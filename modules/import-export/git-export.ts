@@ -20,7 +20,13 @@ import { dirname, posix, resolve } from "node:path";
 import git from "isomorphic-git";
 import http from "isomorphic-git/http/node";
 import type { HttpClient } from "isomorphic-git";
-import { id, one, run, transaction, nowText } from "@/modules/platform/db";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { id, transaction, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { htmlState } from "@/modules/document-model/document-server";
@@ -191,12 +197,13 @@ async function updateDocument(user: Identity, pageId: string, markdown: string, 
   // Aliases come back from the frontmatter (the export writes them there).
   const aliases = frontmatterAliases(data);
   const aliasesChanged = JSON.stringify(aliases) !== JSON.stringify(pageAliases(page));
-  if (aliasesChanged) await run("UPDATE pages SET aliases=? WHERE id=?", storedAliases(aliases), page.id);
+  const thePage = eq(pagesTable.id, page.id);
+  if (aliasesChanged) await orm.update(pagesTable).set({ aliases: storedAliases(aliases) }).where(thePage);
   // So do tags and property values (#70) and numbered captions (#84).
   let metaChanged = await syncMetaFromFrontmatter(user, page, data);
   const numbered = numberedInFrontmatter(data) ? 1 : 0;
   if (numbered !== (page.caption_numbers || 0)) {
-    await run("UPDATE pages SET caption_numbers=? WHERE id=?", numbered, page.id);
+    await orm.update(pagesTable).set({ caption_numbers: numbered }).where(thePage);
     metaChanged = true;
   }
   const body = text.replace(/^\s*#\s+[^\n]*\n+/, "")
@@ -205,24 +212,30 @@ async function updateDocument(user: Identity, pageId: string, markdown: string, 
     body.replace(/^!\[Cover\]\([^)]*\)\n+/, ""),
     (href, kind) => (kind === "image" ? (/^(https?:|mailto:|\/#page=)/i.test(href) ? href : null) : link(href)),
     // Embedded boards come back as embeds when this person may read them.
-    { whiteboard: async (id) => (await one<{ workspace_id: string; kind: string }>("SELECT workspace_id,kind FROM pages WHERE id=? AND deleted_at IS NULL", id))?.workspace_id === page.workspace_id && await readableBoard(user, id) },
+    {
+      whiteboard: async (id) =>
+        (await orm.select({ workspace_id: pagesTable.workspace_id }).from(pagesTable).where(and(eq(pagesTable.id, id), isNull(pagesTable.deleted_at))).limit(1))[0]
+          ?.workspace_id === page.workspace_id && await readableBoard(user, id),
+    },
   );
-  const current = await one<{ html: string; state: Uint8Array | null }>("SELECT html,state FROM documents WHERE page_id=?", page.id);
+  const d = documentsTable;
+  // html as the raw read typed it (the column has a default, never NULL in practice).
+  const [current] = (await orm.select({ html: d.html, state: d.state }).from(d).where(eq(d.page_id, page.id)).limit(1)) as { html: string; state: Uint8Array | null }[];
   if (!current || current.html === html) return aliasesChanged || metaChanged;
-  await run(
-    "INSERT INTO snapshots(id,page_id,state,html,title,created_by,kind) VALUES(?,?,?,?,?,?,'manual')",
-    id(),
-    page.id,
-    current.state || htmlState(current.html),
-    current.html,
-    page.title,
-    user.id,
-  );
+  await orm.insert(snapshotsTable).values({
+    id: id(),
+    page_id: page.id,
+    state: current.state || htmlState(current.html),
+    html: current.html,
+    title: page.title,
+    created_by: user.id,
+    kind: "manual",
+  });
   // A new generation that keeps the lineage: what a device has not sent
   // yet still merges (#943, modules/document-model/document-lineage.ts).
   const imported = replacedState(current.state, html);
-  await run("UPDATE documents SET state=?,html=?,generation=?,updated_at=? WHERE page_id=?", imported.state, imported.html, id(), nowText(), page.id);
-  await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), page.id);
+  await orm.update(d).set({ state: imported.state, html: imported.html, generation: id(), updated_at: nowText() }).where(eq(d.page_id, page.id));
+  await orm.update(pagesTable).set({ updated_at: nowText() }).where(thePage);
   documentChanged(page.id);
   return true;
 }
@@ -238,15 +251,26 @@ export async function journalDayOf(rootId: string, inside: string, text: string)
   const flowplan = splitFrontmatter(text).data.flowplan;
   const stored = flowplan && typeof flowplan === "object" && !Array.isArray(flowplan) ? String(flowplan.id || "") : "";
   const byId = /^[0-9a-f-]{36}$/.test(stored)
-    ? (await one<{ id: string }>("SELECT id FROM pages WHERE id=? AND parent_id=? AND journal_date IS NOT NULL AND deleted_at IS NULL", stored, journalId))?.id
+    ? (
+        await orm
+          .select({ id: pagesTable.id })
+          .from(pagesTable)
+          .where(and(eq(pagesTable.id, stored), eq(pagesTable.parent_id, journalId), isNotNull(pagesTable.journal_date), isNull(pagesTable.deleted_at)))
+          .limit(1)
+      )[0]?.id
     : undefined;
+  const p = pagesTable;
+  const j = alias(pagesTable, "j");
   return (
     byId ||
-    (await one<{ id: string }>(
-      "SELECT p.id FROM pages p JOIN pages j ON j.id=p.parent_id WHERE p.parent_id=? AND j.kind='journal' AND p.journal_date=? AND p.deleted_at IS NULL",
-      journalId,
-      match[4],
-    ))?.id
+    (
+      await orm
+        .select({ id: p.id })
+        .from(p)
+        .innerJoin(j, eq(j.id, p.parent_id))
+        .where(and(eq(p.parent_id, journalId), eq(j.kind, "journal"), eq(p.journal_date, match[4]), isNull(p.deleted_at)))
+        .limit(1)
+    )[0]?.id
   );
 }
 

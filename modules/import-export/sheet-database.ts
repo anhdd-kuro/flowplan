@@ -28,7 +28,11 @@
 import { command } from "@/modules/api/api";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
-import { id, one, run, transaction } from "@/modules/platform/db";
+import { eq, sql } from "drizzle-orm";
+import { id, one, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { requirePlaintext } from "@/modules/auth/e2ee-server";
 import { forEachAsync } from "@/modules/shared/each-async";
 import { readableFile, type StoredFile } from "@/modules/files/file-access";
@@ -46,6 +50,7 @@ import type { Identity, Page, Space, View } from "@/modules/shared/types";
 // checks of page.create, modules/api/api.ts, which runs them again).
 async function requireDatabaseRights(user: Identity, page: Page) {
   await requireMember(user, page.workspace_id, "editor");
+  // Raw: the whole row as a Space for spaceRole().
   const space = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=?", page.space_id, page.workspace_id);
   if (!space || !["editor", "owner"].includes((await spaceRole(user, space)) || "")) throw new HttpError(403, "Kein Zugriff auf Bereich.");
   // The sheet would be read into a space whose content the server must not see.
@@ -154,10 +159,14 @@ async function createSheetDatabase(
     const created = (
       (await command(user, { action: "page.create", ...place, title, kind: "database", databaseKind: "empty" }, true)) as { id: string }
     ).id;
-    await run("UPDATE databases SET fields=?,views=?,version=version+1 WHERE page_id=?", JSON.stringify(converted.fields), JSON.stringify([view]), created);
+    const db = databasesTable;
+    await orm
+      .update(db)
+      .set({ fields: JSON.stringify(converted.fields), views: JSON.stringify([view]), version: sql`${db.version} + 1` })
+      .where(eq(db.page_id, created));
     const now = Date.now();
     await forEachAsync(converted.rows, async (cells, i) =>
-      await run("INSERT INTO rows(id,page_id,cells,position,created_by,updated_by) VALUES(?,?,?,?,?,?)", id(), created, JSON.stringify(cells), now + i, user.id, user.id),
+      await orm.insert(rowsTable).values({ id: id(), page_id: created, cells: JSON.stringify(cells), position: now + i, created_by: user.id, updated_by: user.id }),
     );
     return { id: created, title, rows: converted.rows.length, fields: converted.fields.length, truncated: preview.truncated, view };
   }, user);

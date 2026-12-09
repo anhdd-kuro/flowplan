@@ -30,7 +30,13 @@ import * as fs from "node:fs";
 import { dirname, resolve } from "node:path";
 import git, { type HttpClient } from "isomorphic-git";
 import { z } from "zod";
-import { all, audit, one, run } from "@/modules/platform/db";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { audit, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { spaceGitExportsTable } from "./db-schema/space-git-exports";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, memberRole } from "@/modules/workspaces/permissions";
 import { pinnedLookup, privateAddress } from "@/modules/platform/safe-fetch";
@@ -59,6 +65,24 @@ type Row = {
   history: number;
   last_run: string | null;
 };
+// The settings of a space as Row (the columns of the type, not SELECT *:
+// the row never leaves this file).
+const g = spaceGitExportsTable;
+const rowColumns = {
+  space_id: g.space_id,
+  user_id: g.user_id,
+  url: g.url,
+  branch: g.branch,
+  username: g.username,
+  token: g.token,
+  frequency: sql<Row["frequency"]>`${g.frequency}`,
+  history: g.history,
+  last_run: g.last_run,
+};
+async function settingsOf(spaceId: string, userId?: string): Promise<Row | undefined> {
+  const where = userId === undefined ? eq(g.space_id, spaceId) : and(eq(g.space_id, spaceId), eq(g.user_id, userId));
+  return (await orm.select(rowColumns).from(g).where(where).limit(1))[0];
+}
 
 export const spaceGitEnabled = () => process.env.SPACE_GIT_EXPORT === "true";
 export const spaceGitHosts = () =>
@@ -166,6 +190,7 @@ async function requireGitOwner(user: Identity, spaceId: string) {
   if (!spaceGitEnabled()) throw new HttpError(404, "Der Git-Export für Bereiche ist auf dieser Instanz nicht eingeschaltet.");
   if (user.demo) throw new HttpError(403, "In der Demo nicht verfügbar. Registriere dich, um das zu nutzen.");
   if (user.apiScope) throw new HttpError(403, "Mit einem API-Token nicht möglich.");
+  // Raw: the whole row as a Space (columns the generated schema lacks stay).
   const space = await one<Space>("SELECT * FROM spaces WHERE id=? AND deleted_at IS NULL", z.uuid().parse(spaceId));
   if (!space) throw new HttpError(404, "Bereich nicht gefunden.");
   if (space.owner_id !== user.id || !(await memberRole(user, space.workspace_id)) || await isGuest(user, space.workspace_id))
@@ -188,7 +213,7 @@ export async function spaceGitStatus(user: Identity, spaceId: string) {
     if (error instanceof HttpError && (error.status === 403 || error.status === 404)) return { available: false as const };
     throw error;
   }
-  const row = await one<Row>("SELECT * FROM space_git_exports WHERE space_id=?", spaceId);
+  const row = await settingsOf(spaceId);
   return {
     available: true as const,
     configured: !!row,
@@ -229,9 +254,9 @@ const settings = z
 export async function saveSpaceGitExport(user: Identity, input: unknown) {
   const b = settings.parse(input);
   const space = await requireGitOwner(user, b.spaceId);
-  const existing = await one<Row>("SELECT * FROM space_git_exports WHERE space_id=?", space.id);
+  const existing = await settingsOf(space.id);
   if (!b.enabled) {
-    await run("DELETE FROM space_git_exports WHERE space_id=?", space.id);
+    await orm.delete(g).where(eq(g.space_id, space.id));
     if (existing) await audit(user.id, "space.gitExport.off", space.id);
     return await spaceGitStatus(user, space.id);
   }
@@ -244,20 +269,36 @@ export async function saveSpaceGitExport(user: Identity, input: unknown) {
     throw new HttpError(400, existing ? "Für eine neue Adresse bitte das Zugangstoken neu eingeben." : "Bitte ein Zugangstoken mit Schreibrechten eingeben.");
   if (!b.username) throw new HttpError(400, "Bitte den Benutzernamen für das Token eingeben.");
   const now = Date.now();
-  await run(
-    `INSERT INTO space_git_exports(space_id,user_id,url,branch,username,token,frequency,history,last_run,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,NULL,?,?)
-     ON CONFLICT(space_id) DO UPDATE SET user_id=excluded.user_id,url=excluded.url,branch=excluded.branch,username=excluded.username,token=excluded.token,frequency=excluded.frequency,history=excluded.history,updated_at=excluded.updated_at${moved ? ",last_run=NULL" : ""}`,
-    space.id,
-    user.id,
-    url,
-    branch,
-    b.username,
-    token,
-    b.frequency || existing?.frequency || "daily",
-    (b.history ?? !!existing?.history) ? 1 : 0,
-    now,
-    now,
-  );
+  const excluded = (column: string) => sql`excluded.${sql.identifier(column)}`;
+  await orm
+    .insert(g)
+    .values({
+      space_id: space.id,
+      user_id: user.id,
+      url,
+      branch,
+      username: b.username,
+      token,
+      frequency: b.frequency || existing?.frequency || "daily",
+      history: (b.history ?? !!existing?.history) ? 1 : 0,
+      last_run: null,
+      created_at: now,
+      updated_at: now,
+    })
+    .onConflictDoUpdate({
+      target: g.space_id,
+      set: {
+        user_id: excluded("user_id"),
+        url: excluded("url"),
+        branch: excluded("branch"),
+        username: excluded("username"),
+        token: excluded("token"),
+        frequency: excluded("frequency"),
+        history: excluded("history"),
+        updated_at: excluded("updated_at"),
+        ...(moved ? { last_run: null } : {}),
+      },
+    });
   // Another repository or branch starts from a fresh working copy.
   if (moved && !running.has(space.id)) rmSync(copyDir(space.id), { recursive: true, force: true });
   await audit(user.id, existing ? "space.gitExport.update" : "space.gitExport.on", space.id);
@@ -271,7 +312,7 @@ export async function sweepSpaceGitCopies() {
   const root = spacesDir();
   if (!existsSync(root)) return;
   for (const name of readdirSync(root))
-    if (!running.has(name) && !(await one("SELECT 1 FROM space_git_exports WHERE space_id=?", name))) rmSync(resolve(root, name), { recursive: true, force: true });
+    if (!running.has(name) && !(await orm.select({ one: sql`1` }).from(g).where(eq(g.space_id, name)).limit(1)).length) rmSync(resolve(root, name), { recursive: true, force: true });
 }
 
 // The owner as they would be signed in, without SSO groups: reading pages
@@ -279,6 +320,7 @@ export async function sweepSpaceGitCopies() {
 // longer own the space (the export ends), "disabled" while their account
 // is deactivated (the export waits).
 async function exporter(row: Row): Promise<{ owner: Identity; space: Space } | "disabled" | null> {
+  // Raw: whole rows as User (spread into the Identity) and Space.
   const user = await one<User>("SELECT * FROM users WHERE id=?", row.user_id);
   const space = await one<Space>("SELECT * FROM spaces WHERE id=? AND deleted_at IS NULL", row.space_id);
   if (!user || !space || space.owner_id !== user.id) return null;
@@ -311,11 +353,15 @@ async function staleCopy(dir: string, url: string, branch: string) {
   }
 }
 
+async function setLastRun(row: Row, last: SpaceGitRun) {
+  await orm.update(g).set({ last_run: JSON.stringify(last) }).where(and(eq(g.space_id, row.space_id), eq(g.user_id, row.user_id)));
+}
+
 async function exportSpace(row: Row, now: number): Promise<SpaceGitRun | null> {
   const found = await exporter(row);
   if (!found) {
     // The owner no longer owns the space: the export ends.
-    await run("DELETE FROM space_git_exports WHERE space_id=? AND user_id=?", row.space_id, row.user_id);
+    await orm.delete(g).where(and(eq(g.space_id, row.space_id), eq(g.user_id, row.user_id)));
     await sweepSpaceGitCopies();
     return null;
   }
@@ -324,7 +370,7 @@ async function exportSpace(row: Row, now: number): Promise<SpaceGitRun | null> {
     // stay; the status says why nothing is pushed, and the hourly retry of
     // a failed run picks it up again once the account is enabled.
     const paused: SpaceGitRun = { at: now, commit: lastRun(row)?.commit ?? null, files: 0, pushed: false, error: OWNER_DISABLED };
-    await run("UPDATE space_git_exports SET last_run=? WHERE space_id=? AND user_id=?", JSON.stringify(paused), row.space_id, row.user_id);
+    await setLastRun(row, paused);
     return null;
   }
   if (running.has(row.space_id)) throw new HttpError(409, "Der Git-Export dieses Bereichs läuft gerade.");
@@ -360,7 +406,7 @@ async function exportSpace(row: Row, now: number): Promise<SpaceGitRun | null> {
   } finally {
     running.delete(row.space_id);
   }
-  await run("UPDATE space_git_exports SET last_run=? WHERE space_id=? AND user_id=?", JSON.stringify(result), row.space_id, row.user_id);
+  await setLastRun(row, result);
   // Turned off while it ran: the copy goes now.
   await sweepSpaceGitCopies();
   return result;
@@ -369,7 +415,7 @@ async function exportSpace(row: Row, now: number): Promise<SpaceGitRun | null> {
 // "Run now" in the space settings.
 export async function runSpaceGitExport(user: Identity, spaceId: string) {
   const space = await requireGitOwner(user, spaceId);
-  const row = await one<Row>("SELECT * FROM space_git_exports WHERE space_id=? AND user_id=?", space.id, user.id);
+  const row = await settingsOf(space.id, user.id);
   if (!row) throw new HttpError(404, "Der Git-Export ist für diesen Bereich nicht eingerichtet.");
   await exportSpace(row, Date.now());
   return await spaceGitStatus(user, space.id);
@@ -381,7 +427,7 @@ export async function runDueSpaceGitExports(now = Date.now()) {
   await sweepSpaceGitCopies();
   if (!spaceGitEnabled()) return [];
   const results: SpaceGitRun[] = [];
-  for (const row of await all<Row>("SELECT * FROM space_git_exports ORDER BY updated_at")) {
+  for (const row of await orm.select(rowColumns).from(g).orderBy(asc(g.updated_at))) {
     const next = nextRun(row);
     if ((next !== null && now < next) || running.has(row.space_id)) continue;
     const result = await exportSpace(row, now).catch((error) => {
@@ -396,9 +442,13 @@ export async function runDueSpaceGitExports(now = Date.now()) {
 // Admin → Instance: how many spaces use it and their last errors – without
 // addresses or content.
 export async function spaceGitOverview() {
-  const rows = await all<{ last_run: string | null; workspace: string; owner: string }>(
-    "SELECT g.last_run,w.name workspace,u.name owner FROM space_git_exports g JOIN spaces s ON s.id=g.space_id JOIN workspaces w ON w.id=s.workspace_id JOIN users u ON u.id=g.user_id ORDER BY g.updated_at DESC",
-  );
+  const rows = await orm
+    .select({ last_run: g.last_run, workspace: workspacesTable.name, owner: usersTable.name })
+    .from(g)
+    .innerJoin(spacesTable, eq(spacesTable.id, g.space_id))
+    .innerJoin(workspacesTable, eq(workspacesTable.id, spacesTable.workspace_id))
+    .innerJoin(usersTable, eq(usersTable.id, g.user_id))
+    .orderBy(desc(g.updated_at));
   const failing = rows
     .map((row) => ({ last: lastRun(row), workspace: row.workspace, owner: row.owner }))
     .filter((row) => row.last?.error)
