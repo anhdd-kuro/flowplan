@@ -24,6 +24,12 @@ const vector = (seed: number, dims: number) => toVector(Array.from({ length: dim
 const QUERIES = ["planung", "Projekt", "kuhlschrank", "réunion", "eleve", "项目计划", "测试", "budget", "Angebot", "kommentar", "anhang", "ab", "zz-nichts"];
 
 if (mode === "seed") {
+  // The example pages in German, as the search results compared below were
+  // measured on: with the default language (Japanese) the corpus differs and
+  // two "budget" hits come within BM25 rounding of each other, which FTS5
+  // and the PostgreSQL search store then order differently.
+  const { enterContentLocale } = await import("../../modules/platform/content-locale");
+  enterContentLocale("de");
   const { createWorkspace } = await import("../../modules/workspaces/seed");
   const { command, bootstrap, database } = await import("../../modules/api/api");
   const owner = async (name: string) => {
