@@ -3617,6 +3617,20 @@
         "modules/publishing/record-share.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); sharesOf reads the columns it lists instead of SELECT *, record_share_fields is an upsert with excluded.fields. Raw: the whole-row reads of recordScope (record_shares, pages, rows), readableRelationTarget (pages) and recordFile (files). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/publishing/share-canvas.ts",
+      "names": [
+        "guestName",
+        "boardContext",
+        "realBoard",
+        "syncSharedBoard",
+        "sharedInkVersions"
+      ],
+      "to": [
+        "modules/publishing/share-canvas.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); realBoard's sql.forUpdate() is .for(\"update\"). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

@@ -27,7 +27,17 @@ import { kindModule, requireModule } from "@/modules/feature-modules/instance-mo
 import { createHash } from "node:crypto";
 import * as Y from "yjs";
 import { z } from "zod";
-import { all, one, run, id, nowText, transaction, audit, lockFor, sql } from "@/modules/platform/db";
+import { and, eq, gt, isNull } from "drizzle-orm";
+import { id, nowText, transaction, audit, lockFor } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { pageInkTable } from "@/modules/platform/db-schema/page-ink";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { recordSharesTable } from "@/modules/platform/db-schema/record-shares";
+import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
+import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
+import { whiteboardsTable } from "@/modules/platform/db-schema/whiteboards";
 import { HttpError } from "@/modules/platform/http-error";
 import { publicFile, publicPage } from "./publication";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
@@ -64,8 +74,8 @@ export async function canvasAccess(token: string, pageId: string, kind: Kind, wr
 // How guests of this link appear to the others (as on documents).
 export async function guestName(token: string) {
   const link =
-    (await one<{ name: string }>("SELECT name FROM share_links WHERE token=?", token)) ||
-    (await one<{ name: string }>("SELECT name FROM record_shares WHERE token=?", token));
+    (await orm.select({ name: shareLinksTable.name }).from(shareLinksTable).where(eq(shareLinksTable.token, token)).limit(1))[0] ||
+    (await orm.select({ name: recordSharesTable.name }).from(recordSharesTable).where(eq(recordSharesTable.token, token)).limit(1))[0];
   return link?.name ? `Gast · ${link.name}`.slice(0, 100) : "Gast";
 }
 // A stable pseudonym for a member, per link: guests never see user ids.
@@ -128,7 +138,7 @@ async function boardContext(token: string, page: Page, shared: Set<string>, item
       if (m) files.set(m[1], false);
     }
   for (const fid of files.keys()) {
-    const file = await one<{ page_id: string }>("SELECT page_id FROM files WHERE id=? AND deleted_at IS NULL", fid);
+    const [file] = await orm.select({ page_id: filesTable.page_id }).from(filesTable).where(and(eq(filesTable.id, fid), isNull(filesTable.deleted_at))).limit(1);
     if (!file) continue;
     // The board's own files are published with it (it shows them); files
     // of other pages only if the link publishes them there.
@@ -348,11 +358,14 @@ function applyGuestChanges(real: Y.Doc, before: Map<string, Props>, after: Map<s
 }
 
 async function realBoard(page: Page, forUpdate: boolean) {
-  const query = `SELECT state,generation FROM whiteboards WHERE page_id=?${forUpdate ? sql.forUpdate() : ""}`;
-  let row = await one<{ state: Uint8Array; generation: string }>(query, page.id);
+  const read = async () => {
+    const q = orm.select({ state: whiteboardsTable.state, generation: whiteboardsTable.generation }).from(whiteboardsTable).where(eq(whiteboardsTable.page_id, page.id)).limit(1);
+    return (await (forUpdate ? q.for("update") : q))[0];
+  };
+  let row = await read();
   if (!row) {
     await whiteboardData(page);
-    row = (await one<{ state: Uint8Array; generation: string }>(query, page.id))!;
+    row = (await read())!;
   }
   return row;
 }
@@ -413,29 +426,33 @@ export async function syncSharedBoard(token: string, input: unknown) {
         if (changed) {
           const items = whiteboardItems(real);
           if (items.length > MAX_ITEMS && items.length > before.size) throw new HttpError(413, "Zu viele Elemente auf dem Whiteboard.");
-          if (!(await one("SELECT id FROM snapshots WHERE page_id=? AND created_at>?", page.id, nowText(Date.now() - 300_000)))) {
+          const recent = await orm
+            .select({ id: snapshotsTable.id })
+            .from(snapshotsTable)
+            .where(and(eq(snapshotsTable.page_id, page.id), gt(snapshotsTable.created_at, nowText(Date.now() - 300_000))))
+            .limit(1);
+          if (!recent.length) {
             const previous = new Y.Doc();
             try {
               Y.applyUpdate(previous, board.state);
-              await run(
-                "INSERT INTO snapshots(id,page_id,state,html,title,created_by) VALUES(?,?,?,?,?,?)",
-                id(),
-                page.id,
-                board.state,
-                whiteboardSummary(whiteboardItems(previous)),
-                page.title,
-                "guest",
-              );
+              await orm.insert(snapshotsTable).values({
+                id: id(),
+                page_id: page.id,
+                state: board.state,
+                html: whiteboardSummary(whiteboardItems(previous)),
+                title: page.title,
+                created_by: "guest",
+              });
             } finally {
               previous.destroy();
             }
             // Like the snapshots: once in five minutes of guest editing.
             await audit("guest", "share.whiteboard", page.id);
           }
-          await run("UPDATE whiteboards SET state=?,updated_at=? WHERE page_id=?", Y.encodeStateAsUpdate(real), nowText(), page.id);
+          await orm.update(whiteboardsTable).set({ state: Y.encodeStateAsUpdate(real), updated_at: nowText() }).where(eq(whiteboardsTable.page_id, page.id));
           boardChanged(page.id, b.client);
-          await run("UPDATE documents SET html=?,updated_at=? WHERE page_id=?", whiteboardSummary(items), nowText(), page.id);
-          await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), page.id);
+          await orm.update(documentsTable).set({ html: whiteboardSummary(items), updated_at: nowText() }).where(eq(documentsTable.page_id, page.id));
+          await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, page.id));
           ctx = await boardContext(token, page, shared, plainItems(real));
         }
         // What was refused goes back to how the board has it.
@@ -526,7 +543,9 @@ export async function sharedNotebook(token: string, pageId: string) {
 }
 export async function sharedInkVersions(token: string, pageId: string) {
   const { page } = await canvasAccess(token, pageId, "notebook");
-  return Object.fromEntries((await all<{ surface: string; version: number }>("SELECT surface,version FROM page_ink WHERE page_id=?", page.id)).map((r) => [r.surface, r.version]));
+  return Object.fromEntries(
+    (await orm.select({ surface: pageInkTable.surface, version: pageInkTable.version }).from(pageInkTable).where(eq(pageInkTable.page_id, page.id))).map((r) => [r.surface, r.version]),
+  );
 }
 export async function sharedInk(token: string, pageId: string, surface: string) {
   const { page } = await canvasAccess(token, pageId, "notebook");

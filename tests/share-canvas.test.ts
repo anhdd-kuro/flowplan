@@ -98,6 +98,11 @@ test("an edit link edits the whiteboard live with members; their changes reach t
   assert.ok(!items.some((i) => i.id === "m1"));
   // Snapshot and audit as guest.
   assert.ok(await one("SELECT 1 FROM snapshots WHERE page_id=? AND created_by='guest'", board));
+  assert.equal(
+    Number((await one<{ n: number }>("SELECT COUNT(*) n FROM snapshots WHERE page_id=? AND created_by='guest'", board))?.n),
+    1,
+    "one guest snapshot in five minutes, however many edits",
+  );
   assert.ok(await one("SELECT 1 FROM audit WHERE action='share.whiteboard' AND resource_id=?", board));
 });
 
