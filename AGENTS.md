@@ -27,6 +27,8 @@ A fork of `yannicschuller/flowplan` whose sources moved from `lib/` and `compone
 
 Gotcha lines from code review (format in [Code review](#code-review)), newest first. Delete a line when its case is fixed in code.
 
+- 2026-12-09 table ownership check: SQL whose table name is built by string concatenation (`"SELECT 1 FROM " + "card_states"`) → `tests/table-owners.test.ts` passes although a lower or peer module uses the table (`scripts/modules/table-users.mjs`, `isSqlOn`).
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
