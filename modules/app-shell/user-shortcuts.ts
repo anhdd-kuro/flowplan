@@ -2,13 +2,16 @@
 // the actions that differ from the defaults. Sent along with the bootstrap,
 // changed with the command `shortcuts.save`.
 import { z } from "zod";
-import { one, run, sql } from "@/modules/platform/db";
+import { eq, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { userShortcutsTable } from "@/modules/platform/db-schema/user-shortcuts";
 import { HttpError } from "@/modules/platform/http-error";
 import { cleanOverrides, MAX_COMBOS, normalizeCombo, SHORTCUT_ACTIONS, type KeymapOverrides } from "@/modules/ui/keymap";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userShortcuts(user: Pick<Identity, "id">): Promise<KeymapOverrides> {
-  const row = await one<{ bindings: string }>("SELECT bindings FROM user_shortcuts WHERE user_id=?", user.id);
+  const [row] = await orm.select({ bindings: userShortcutsTable.bindings }).from(userShortcutsTable).where(eq(userShortcutsTable.user_id, user.id)).limit(1);
   if (!row) return {};
   try {
     return cleanOverrides(JSON.parse(row.bindings));
@@ -37,7 +40,7 @@ export async function saveShortcuts(user: Identity, body: unknown): Promise<{ bi
   if (b.set) {
     // The person's row locked (PostgreSQL): two merges at once do not both
     // start from the same set.
-    await one(`SELECT id FROM users WHERE id=?${sql.forUpdate()}`, user.id);
+    await orm.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.id, user.id)).for("update");
     const now: Record<string, unknown> = { ...(await userShortcuts(user)) };
     for (const [action, value] of Object.entries(b.set)) {
       if (value === null) delete now[action];
@@ -46,14 +49,11 @@ export async function saveShortcuts(user: Identity, body: unknown): Promise<{ bi
     whole = now;
   }
   const bindings = cleanOverrides(whole);
-  if (!Object.keys(bindings).length) await run("DELETE FROM user_shortcuts WHERE user_id=?", user.id);
+  if (!Object.keys(bindings).length) await orm.delete(userShortcutsTable).where(eq(userShortcutsTable.user_id, user.id));
   else
-    await run(
-      `INSERT INTO user_shortcuts(user_id,bindings,updated_at) VALUES(?,?,?)
-       ON CONFLICT(user_id) DO UPDATE SET bindings=excluded.bindings,updated_at=excluded.updated_at`,
-      user.id,
-      JSON.stringify(bindings),
-      Date.now(),
-    );
+    await orm
+      .insert(userShortcutsTable)
+      .values({ user_id: user.id, bindings: JSON.stringify(bindings), updated_at: Date.now() })
+      .onConflictDoUpdate({ target: userShortcutsTable.user_id, set: { bindings: sql`excluded.bindings`, updated_at: sql`excluded.updated_at` } });
   return { bindings };
 }

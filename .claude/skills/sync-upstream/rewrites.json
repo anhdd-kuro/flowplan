@@ -936,6 +936,40 @@
         "modules/pdf/ink-store.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). The pruning of file_ink_versions keeps its subquery (LIMIT 1 OFFSET INK_VERSIONS_KEPT). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/app-shell/user-shortcuts.ts",
+      "names": [
+        "userShortcuts",
+        "saveShortcuts"
+      ],
+      "to": [
+        "modules/app-shell/user-shortcuts.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). sql.forUpdate() is .for(\"update\"). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/app-shell/user-sidebar-tools.ts",
+      "names": [
+        "userHiddenSidebarTools",
+        "setUserHiddenSidebarTools"
+      ],
+      "to": [
+        "modules/app-shell/user-sidebar-tools.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). sql.forUpdate() is .for(\"update\"). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/app-shell/sidebar-state.ts",
+      "names": [
+        "knownIn",
+        "stored",
+        "saveSidebarState"
+      ],
+      "to": [
+        "modules/app-shell/sidebar-state.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
     }
   ]
 }

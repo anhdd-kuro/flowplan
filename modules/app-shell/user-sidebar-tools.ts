@@ -2,13 +2,16 @@
 // modules/shared/sidebar-tools-pref.ts), kept in users.sidebar_tools as JSON (NULL:
 // never chosen or every symbol shown again).
 import { z } from "zod";
-import { one, run, sql } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { applyListDelta } from "@/modules/shared/list-delta";
 import { hiddenSidebarToolsOf, hiddenSidebarToolsSchema, SIDEBAR_TOOL_IDS } from "@/modules/shared/sidebar-tools-pref";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userHiddenSidebarTools(userId: string) {
-  return hiddenSidebarToolsOf((await one<{ sidebar_tools: string | null }>("SELECT sidebar_tools FROM users WHERE id=?", userId))?.sidebar_tools);
+  const [row] = await orm.select({ sidebar_tools: usersTable.sidebar_tools }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+  return hiddenSidebarToolsOf(row?.sidebar_tools);
 }
 // `hidden`: the whole list (older clients); `hide` / `show`: only what
 // changed (#945), merged into the list as it is stored now – a tab no
@@ -19,9 +22,10 @@ export async function setUserHiddenSidebarTools(user: Identity, input: { hidden?
   let hidden;
   if (input.hide !== undefined || input.show !== undefined) {
     const delta = sidebarToolsDeltaSchema.parse({ hide: input.hide, show: input.show });
-    const now = (await one<{ sidebar_tools: string | null }>(`SELECT sidebar_tools FROM users WHERE id=?${sql.forUpdate()}`, user.id))?.sidebar_tools;
+    const [row] = await orm.select({ sidebar_tools: usersTable.sidebar_tools }).from(usersTable).where(eq(usersTable.id, user.id)).for("update");
+    const now = row?.sidebar_tools;
     hidden = hiddenSidebarToolsOf(applyListDelta(hiddenSidebarToolsOf(now), delta));
   } else hidden = hiddenSidebarToolsOf(hiddenSidebarToolsSchema.parse(input.hidden));
-  await run("UPDATE users SET sidebar_tools=? WHERE id=?", hidden.length ? JSON.stringify(hidden) : null, user.id);
+  await orm.update(usersTable).set({ sidebar_tools: hidden.length ? JSON.stringify(hidden) : null }).where(eq(usersTable.id, user.id));
   return { hidden };
 }

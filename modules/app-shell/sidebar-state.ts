@@ -11,31 +11,35 @@
 // list keeps at most SIDEBAR_STATE_LIMIT keys (the oldest go first).
 // Folding is nobody else's business: no event, no version, no activity.
 import { z } from "zod";
-import { all, one, run } from "@/modules/platform/db";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { sidebarStateTable } from "@/modules/platform/db-schema/sidebar-state";
 import { requireMember } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { applySidebarChanges, isSidebarKey, pruneSidebarKeys, SIDEBAR_CHANGES_LIMIT } from "@/modules/ui/sidebar-folds";
 
 async function knownIn(workspaceId: string) {
-  const pages = await all<{ id: string; parent_id: string | null }>(
-    "SELECT id,parent_id FROM pages WHERE workspace_id=? AND deleted_at IS NULL",
-    workspaceId,
-  );
+  const pages = await orm
+    .select({ id: pagesTable.id, parent_id: pagesTable.parent_id })
+    .from(pagesTable)
+    .where(and(eq(pagesTable.workspace_id, workspaceId), isNull(pagesTable.deleted_at)));
   return {
     pages: new Set(pages.map((p) => p.id)),
     parents: new Set(pages.flatMap((p) => (p.parent_id ? [p.parent_id] : []))),
     spaces: new Set(
-      (await all<{ id: string }>("SELECT id FROM spaces WHERE workspace_id=? AND deleted_at IS NULL", workspaceId)).map((s) => s.id),
+      (await orm.select({ id: spacesTable.id }).from(spacesTable).where(and(eq(spacesTable.workspace_id, workspaceId), isNull(spacesTable.deleted_at)))).map((s) => s.id),
     ),
   };
 }
 
 async function stored(userId: string, workspaceId: string) {
-  const row = await one<{ keys: string; updated_at: number }>(
-    "SELECT keys,updated_at FROM sidebar_state WHERE user_id=? AND workspace_id=?",
-    userId,
-    workspaceId,
-  );
+  const [row] = await orm
+    .select({ keys: sidebarStateTable.keys, updated_at: sidebarStateTable.updated_at })
+    .from(sidebarStateTable)
+    .where(and(eq(sidebarStateTable.user_id, userId), eq(sidebarStateTable.workspace_id, workspaceId)))
+    .limit(1);
   if (!row) return null;
   let keys: unknown;
   try {
@@ -73,13 +77,12 @@ export async function saveSidebarState(user: Identity, body: unknown): Promise<{
     await knownIn(b.workspaceId),
   );
   const updatedAt = Date.now();
-  await run(
-    `INSERT INTO sidebar_state(user_id,workspace_id,keys,updated_at) VALUES(?,?,?,?)
-     ON CONFLICT(user_id,workspace_id) DO UPDATE SET keys=excluded.keys,updated_at=excluded.updated_at`,
-    user.id,
-    b.workspaceId,
-    JSON.stringify(keys),
-    updatedAt,
-  );
+  await orm
+    .insert(sidebarStateTable)
+    .values({ user_id: user.id, workspace_id: b.workspaceId, keys: JSON.stringify(keys), updated_at: updatedAt })
+    .onConflictDoUpdate({
+      target: [sidebarStateTable.user_id, sidebarStateTable.workspace_id],
+      set: { keys: sql`excluded.keys`, updated_at: sql`excluded.updated_at` },
+    });
   return { keys, updatedAt };
 }
