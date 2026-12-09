@@ -27,6 +27,8 @@ try {
       ...process.env,
       NEXT_TELEMETRY_DISABLED: "1",
       FLOWPLAN_E2E_BUILD: "1",
+      // The specs run in German, which the fork does not offer (modules/i18n/i18n.ts).
+      NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES: process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES ?? "de",
       FLOWPLAN_DIST_DIR: distDir,
     },
   });

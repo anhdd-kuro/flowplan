@@ -3,7 +3,7 @@
 // after the checks; long content is summarised hierarchically (map-reduce):
 // parts → part summaries → (merged further while too long) → the final
 // summary, which streams.
-import { DEFAULT_LOCALE } from "@/modules/i18n/i18n";
+import { DEFAULT_LOCALE, offeredOr } from "@/modules/i18n/i18n";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
@@ -113,7 +113,7 @@ const input = z.object({
   text: z.string().max(SUMMARY_LIMITS.maxText).optional(),
   // A voice note's summary: link relevant existing pages (modules/ai/links.ts).
   links: z.boolean().optional(),
-  locale: z.enum(["de", "en", "fr", "pl", "pt", "zh", "ru", "ja"]).default(DEFAULT_LOCALE),
+  locale: z.enum(["de", "en", "fr", "pl", "pt", "zh", "ru", "ja"]).default(DEFAULT_LOCALE).transform(offeredOr),
   // The reader's time zone: which day "An diesem Tag erledigt" covers (#273).
   zone: z.string().max(100).optional(),
 });

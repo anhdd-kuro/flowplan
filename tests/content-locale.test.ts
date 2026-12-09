@@ -8,6 +8,7 @@ const { run, id, all, one } = await import("../modules/platform/db");
 const { ensureWorkspace } = await import("../modules/workspaces/seed");
 const { withContentLocale, localeOfRequest } = await import("../modules/platform/content-locale");
 const { isAutoDayTitle, dayTitle } = await import("../modules/journal/journal-title");
+const { offeredLocalesOnly } = await import("./helpers/offered-locales");
 
 const user = async (name: string) => {
   const uid = id();
@@ -36,12 +37,19 @@ test("the first workspace follows the reader's language", async () => {
   assert.deepEqual(fields[1].options, ["Not started", "In progress", "Done"]);
 });
 
-test("the language of a request: cookie first, then the browser", () => {
+test("the language of a request: cookie first, then the browser; only Japanese and English", async () => {
   const req = (headers: Record<string, string>) => new Request("http://x/", { headers });
-  assert.equal(localeOfRequest(req({ cookie: "a=1; flowplan-lang=en", "accept-language": "de" })), "en");
-  assert.equal(localeOfRequest(req({ "accept-language": "de-DE" })), "de");
-  assert.equal(localeOfRequest(req({})), "ja");
-  assert.equal(localeOfRequest(req({ "accept-language": "es-ES" })), "ja");
+  await offeredLocalesOnly(() => {
+    assert.equal(localeOfRequest(req({ cookie: "a=1; flowplan-lang=en", "accept-language": "de" })), "en");
+    assert.equal(localeOfRequest(req({ "accept-language": "en-GB" })), "en");
+    assert.equal(localeOfRequest(req({ "accept-language": "ja-JP" })), "ja");
+    assert.equal(localeOfRequest(req({})), "ja");
+    assert.equal(localeOfRequest(req({ "accept-language": "es-ES" })), "ja");
+    // German, French … are no longer offered: the next language that is, else Japanese.
+    assert.equal(localeOfRequest(req({ "accept-language": "de-DE" })), "ja");
+    assert.equal(localeOfRequest(req({ "accept-language": "de-DE,fr;q=0.9,en;q=0.5" })), "en");
+    assert.equal(localeOfRequest(req({ cookie: "flowplan-lang=fr", "accept-language": "en-US" })), "en-US");
+  });
 });
 
 test("journal days keep their automatic title in both languages", () => {

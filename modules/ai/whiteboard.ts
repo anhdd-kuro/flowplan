@@ -21,7 +21,7 @@
 // request goes through aiJson → aiComplete (rate limit, size limits,
 // cancellation when the browser goes away). Results are plain data; the
 // browser applies them as normal board edits, so collaborators get them live.
-import { DEFAULT_LOCALE } from "@/modules/i18n/i18n";
+import { DEFAULT_LOCALE, offeredOr } from "@/modules/i18n/i18n";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { all, audit } from "@/modules/platform/db";
@@ -69,7 +69,7 @@ const WORDS: Record<Locale, { other: string; summary: string; title: string; fro
   ru: { other: "Прочее", summary: "Краткое содержание", title: "Краткое содержание", from: "Создано из доски", themes: "Темы", decisions: "Решения", questions: "Открытые вопросы", actions: "Задачи", none: "Нет", left: "Не учтено" },
   ja: { other: "その他", summary: "まとめ", title: "まとめ", from: "ホワイトボードから作成", themes: "テーマ", decisions: "決定事項", questions: "未解決の質問", actions: "アクションアイテム", none: "なし", left: "対象外" },
 };
-const localeSchema = z.enum(["de", "en", "fr", "pl", "pt", "zh", "ru", "ja"]).default(DEFAULT_LOCALE);
+const localeSchema = z.enum(["de", "en", "fr", "pl", "pt", "zh", "ru", "ja"]).default(DEFAULT_LOCALE).transform(offeredOr);
 const itemId = z.string().min(1).max(100);
 
 // The board as an editor whose AI may read it.

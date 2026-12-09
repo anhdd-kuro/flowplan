@@ -29,6 +29,9 @@ jobs:
     if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # The baselines are German, which the fork does not offer (modules/i18n/i18n.ts).
+      NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES: de
     # Write access only for "update": it pushes the branch visual-baselines.
     permissions:
       contents: write

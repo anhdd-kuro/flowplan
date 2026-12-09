@@ -21,6 +21,8 @@ concurrency:
 
 env:
   NEXT_TELEMETRY_DISABLED: "1"
+  # The specs run in German, which the fork does not offer (modules/i18n/i18n.ts).
+  NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES: de
 
 jobs:
   # One production build for all runners: `next build` with the switch that

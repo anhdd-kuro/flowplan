@@ -3047,12 +3047,35 @@
       "from": "modules/i18n/i18n.ts",
       "names": [
         "LANGUAGES",
-        "pickLocale"
+        "pickLocale",
+        "LOCALES",
+        "isLocale",
+        "docsLanguage"
       ],
       "to": [
         "modules/i18n/i18n.ts"
       ],
-      "note": "Japanese (ja) UI language, the fork default: ja joined LANGUAGES and DEFAULT_LOCALE (\"ja\") is new; pickLocale falls back to DEFAULT_LOCALE instead of \"en\" when neither cookie nor browser names a supported language."
+      "note": "Japanese (ja) UI language, the fork default: ja joined LANGUAGES and DEFAULT_LOCALE (\"ja\") is new; pickLocale falls back to DEFAULT_LOCALE instead of \"en\" when neither cookie nor browser names a supported language. Only ja/en offered (owner, 2026-12-09): LOCALES lists ja, en, en-US; offeredOr (new) maps any other to DEFAULT_LOCALE; isLocale accepts only those (plus NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES in test builds), so browser, cookie, profile and stored values in de/fr/… count as none; docsLanguage is always en; CATALOG_LOCALES (new) keeps every catalogue language for content code."
+    },
+    {
+      "from": "modules/journal/journal-title.ts",
+      "names": [
+        "automaticTitles"
+      ],
+      "to": [
+        "modules/journal/journal-title.ts"
+      ],
+      "note": "Only ja/en offered (owner, 2026-12-09): automatic day titles are recognised in every catalogue language (CATALOG_LOCALES), not only the offered LOCALES, so existing German or French titles stay automatic."
+    },
+    {
+      "from": "modules/api/facts.ts",
+      "names": [
+        "facts"
+      ],
+      "to": [
+        "modules/api/facts.ts"
+      ],
+      "note": "Only ja/en offered (owner, 2026-12-09): the language count and names are the offered LOCALES (ja, en, en-US), not every LANGUAGES entry."
     },
     {
       "from": "modules/i18n/i18n-catalogs-server.ts",
@@ -3103,7 +3126,7 @@
       "to": [
         "app/global-error.tsx"
       ],
-      "note": "Japanese (ja) UI language, the fork default: an unknown or missing browser language gives DEFAULT_LOCALE instead of \"en\". GlobalError shows its three texts in Japanese from an inline table (texts, JAPANESE) under lang=\"ja\", as the page cannot load a catalogue."
+      "note": "Japanese (ja) UI language, the fork default: an unknown or missing browser language gives DEFAULT_LOCALE instead of \"en\". GlobalError shows its three texts in Japanese from an inline table (texts, JAPANESE) under lang=\"ja\", as the page cannot load a catalogue. Only ja/en offered (owner, 2026-12-09): browserLocale matches with isLocale (offered languages), so a German browser gets Japanese."
     },
     {
       "from": "modules/platform/content-locale.ts",
@@ -3185,12 +3208,14 @@
     {
       "from": "modules/workflows/engine.ts",
       "names": [
-        "scopeFor"
+        "scopeFor",
+        "startLiveRun",
+        "startInlineRun"
       ],
       "to": [
         "modules/workflows/engine.ts"
       ],
-      "note": "Japanese (ja) UI language, the fork default: a run without a locale setting or person is in DEFAULT_LOCALE instead of \"de\"."
+      "note": "Japanese (ja) UI language, the fork default: a run without a locale setting or person is in DEFAULT_LOCALE instead of \"de\". Only ja/en offered (owner, 2026-12-09): a workflow locale setting that is not offered counts as none (graphLocale, new)."
     },
     {
       "from": "modules/notifications/notification-templates.ts",
@@ -3205,7 +3230,7 @@
       "to": [
         "modules/notifications/notification-templates.ts"
       ],
-      "note": "Japanese (ja) UI language, the fork default: the chat messages' language defaults to DEFAULT_LOCALE instead of \"de\"."
+      "note": "Japanese (ja) UI language, the fork default: the chat messages' language defaults to DEFAULT_LOCALE instead of \"de\". Only ja/en offered (owner, 2026-12-09): language also .catch(…isLocale…): a stored hidden language reads as ja and keeps the other settings."
     },
     {
       "from": "modules/auth/emergency-deny-page.ts",
@@ -3267,7 +3292,7 @@
       "to": [
         "modules/workflows/ai-builder.ts"
       ],
-      "note": "Japanese (ja) UI language, the fork default: ja in the locale union, its language name, the schema default DEFAULT_LOCALE instead of \"de\"."
+      "note": "Japanese (ja) UI language, the fork default: ja in the locale union, its language name, the schema default DEFAULT_LOCALE instead of \"de\". Only ja/en offered (owner, 2026-12-09): the locale enum keeps every language but ends in .transform(offeredOr), so a hidden UI language from an old client reads as ja."
     },
     {
       "from": "modules/ai/prompts.ts",
@@ -3297,7 +3322,7 @@
       "to": [
         "modules/ai/whiteboard.ts"
       ],
-      "note": "Japanese (ja) UI language, the fork default: ja in the union, its language name and words, the schema default DEFAULT_LOCALE instead of \"de\"."
+      "note": "Japanese (ja) UI language, the fork default: ja in the union, its language name and words, the schema default DEFAULT_LOCALE instead of \"de\". Only ja/en offered (owner, 2026-12-09): the locale enum keeps every language but ends in .transform(offeredOr), so a hidden UI language from an old client reads as ja."
     },
     {
       "from": "modules/ai/flashcards.ts",
@@ -3318,7 +3343,7 @@
       "to": [
         "modules/ai/feature-suggest.ts"
       ],
-      "note": "Japanese (ja) UI language, the fork default: ja in the locale enum, default DEFAULT_LOCALE instead of \"de\"."
+      "note": "Japanese (ja) UI language, the fork default: ja in the locale enum, default DEFAULT_LOCALE instead of \"de\". Only ja/en offered (owner, 2026-12-09): the locale enum keeps every language but ends in .transform(offeredOr), so a hidden UI language from an old client reads as ja."
     },
     {
       "from": "modules/ai/titles.ts",
@@ -3328,7 +3353,7 @@
       "to": [
         "modules/ai/titles.ts"
       ],
-      "note": "Japanese (ja) UI language, the fork default: ja in the locale enum, default DEFAULT_LOCALE instead of \"de\"."
+      "note": "Japanese (ja) UI language, the fork default: ja in the locale enum, default DEFAULT_LOCALE instead of \"de\". Only ja/en offered (owner, 2026-12-09): the locale enum keeps every language but ends in .transform(offeredOr), so a hidden UI language from an old client reads as ja."
     },
     {
       "from": "modules/ai/summarize.ts",
@@ -3338,7 +3363,7 @@
       "to": [
         "modules/ai/summarize.ts"
       ],
-      "note": "Japanese (ja) UI language, the fork default: ja in the locale enum, default DEFAULT_LOCALE instead of \"de\"."
+      "note": "Japanese (ja) UI language, the fork default: ja in the locale enum, default DEFAULT_LOCALE instead of \"de\". Only ja/en offered (owner, 2026-12-09): the locale enum keeps every language but ends in .transform(offeredOr), so a hidden UI language from an old client reads as ja."
     },
     {
       "from": "modules/ai/write.ts",
@@ -3348,7 +3373,7 @@
       "to": [
         "modules/ai/write.ts"
       ],
-      "note": "Japanese (ja) UI language, the fork default: ja in the locale enum, default DEFAULT_LOCALE instead of \"de\"."
+      "note": "Japanese (ja) UI language, the fork default: ja in the locale enum, default DEFAULT_LOCALE instead of \"de\". Only ja/en offered (owner, 2026-12-09): the locale enum keeps every language but ends in .transform(offeredOr), so a hidden UI language from an old client reads as ja."
     },
     {
       "from": "modules/ai/journal-summary.ts",
@@ -3358,7 +3383,7 @@
       "to": [
         "modules/ai/journal-summary.ts"
       ],
-      "note": "Japanese (ja) UI language, the fork default: ja in the locale enum, default DEFAULT_LOCALE instead of \"de\"."
+      "note": "Japanese (ja) UI language, the fork default: ja in the locale enum, default DEFAULT_LOCALE instead of \"de\". Only ja/en offered (owner, 2026-12-09): the locale enum keeps every language but ends in .transform(offeredOr), so a hidden UI language from an old client reads as ja."
     },
     {
       "from": "modules/ai/capture-improve.ts",
@@ -3368,7 +3393,7 @@
       "to": [
         "modules/ai/capture-improve.ts"
       ],
-      "note": "Japanese (ja) UI language, the fork default: ja in the locale enum, default DEFAULT_LOCALE instead of \"de\"."
+      "note": "Japanese (ja) UI language, the fork default: ja in the locale enum, default DEFAULT_LOCALE instead of \"de\". Only ja/en offered (owner, 2026-12-09): the locale enum keeps every language but ends in .transform(offeredOr), so a hidden UI language from an old client reads as ja."
     },
     {
       "from": "modules/ai/content-references.ts",

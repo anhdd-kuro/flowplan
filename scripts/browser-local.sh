@@ -14,6 +14,8 @@
 # At the end the script stops only the server it started (by its PID).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# The specs run in German, which the fork does not offer (modules/i18n/i18n.ts).
+export NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES="${NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES-de}"
 
 mode=dev
 repeat=1

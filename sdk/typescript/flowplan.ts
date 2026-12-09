@@ -967,7 +967,7 @@ export type Webhook = {
   templates: Record<string, string>;
   /** language of chat messages; digestTime (HH:MM) and timeZone of the daily digest; matrixRoom for the Matrix client API; slackChannel (channel ID) for a Slack bot token */
   config: {
-    language?: "de" | "en" | "en-US" | "fr" | "pl" | "pt" | "zh" | "ru" | "ja";
+    language?: "ja" | "en" | "en-US";
     digestTime?: string;
     timeZone?: string;
     matrixRoom?: string;
@@ -1007,7 +1007,7 @@ export type WebhookCreate = {
   templates?: Record<string, string>;
   /** language of chat messages; digestTime (HH:MM) and timeZone of the daily digest; matrixRoom for the Matrix client API; slackChannel (channel ID) for a Slack bot token */
   config?: {
-    language?: "de" | "en" | "en-US" | "fr" | "pl" | "pt" | "zh" | "ru" | "ja";
+    language?: "ja" | "en" | "en-US";
     digestTime?: string;
     timeZone?: string;
     matrixRoom?: string;
@@ -1036,7 +1036,7 @@ export type WebhookUpdate = {
   templates?: Record<string, string>;
   /** language of chat messages; digestTime (HH:MM) and timeZone of the daily digest; matrixRoom for the Matrix client API; slackChannel (channel ID) for a Slack bot token */
   config?: {
-    language?: "de" | "en" | "en-US" | "fr" | "pl" | "pt" | "zh" | "ru" | "ja";
+    language?: "ja" | "en" | "en-US";
     digestTime?: string;
     timeZone?: string;
     matrixRoom?: string;

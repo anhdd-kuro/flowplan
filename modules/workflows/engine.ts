@@ -5,7 +5,7 @@
 // through UNIQUE(run_id,node_id,iteration,via)), the run finished when no
 // step is open any more. Retries with backoff for transient errors; the
 // node's onError decides what happens after that.
-import { DEFAULT_LOCALE } from "@/modules/i18n/i18n";
+import { DEFAULT_LOCALE, isLocale } from "@/modules/i18n/i18n";
 import { and, count, eq, gt, inArray, isNull, max, ne, notExists, notInArray, sql as q } from "drizzle-orm";
 import { id, inSavepoint, lockFor, one, transaction } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
@@ -213,9 +213,11 @@ async function dayAnchor(info: RunInfo) {
   }
   return Math.min(at, Date.now());
 }
+// A workflow's own language, when it is one the fork offers (a stored de or fr counts as none).
+const graphLocale = (graph: WorkflowGraph): Locale | undefined => (isLocale(graph.settings.locale) ? graph.settings.locale : undefined);
 async function scopeFor(info: RunInfo, values: Record<string, unknown>, warnings: string[]): Promise<RenderScope> {
   const tz = info.graph.settings.timeZone || "UTC";
-  const locale = (info.graph.settings.locale as Locale | undefined) || (info.runner ? await userLocale(info.runner.id) : DEFAULT_LOCALE);
+  const locale = graphLocale(info.graph) || (info.runner ? await userLocale(info.runner.id) : DEFAULT_LOCALE);
   return {
     values: {
       ...values,
@@ -436,7 +438,7 @@ export async function startLiveRun(input: {
   }
   if (!input.skipObserve && !(await mayObserve(runner, input.event.page_id, input.event.row_id))) return null;
   if ((await admitLiveRun(input.page.id, input.workflow.workspace_id, input.graph, input.event.depth)) !== "ok") return null;
-  const triggerValue = await triggerOutput(input.node.type, input.event, input.payload, runner, { timeZone: input.graph.settings.timeZone, locale: input.graph.settings.locale as Locale | undefined });
+  const triggerValue = await triggerOutput(input.node.type, input.event, input.payload, runner, { timeZone: input.graph.settings.timeZone, locale: graphLocale(input.graph) });
   return await createRun({
     workflow: input.workflow,
     page: input.page,
@@ -477,7 +479,7 @@ export async function startInlineRun(input: {
   }
   if (!(await mayObserve(runner, input.record.page.id, input.record.rowId))) return false;
   if ((await admitLiveRun(page.id, workflow.workspace_id, input.graph, input.event.depth)) !== "ok") return false;
-  const triggerValue = await triggerOutput(input.node.type, input.event, input.payload, runner, { timeZone: input.graph.settings.timeZone, locale: input.graph.settings.locale as Locale | undefined });
+  const triggerValue = await triggerOutput(input.node.type, input.event, input.payload, runner, { timeZone: input.graph.settings.timeZone, locale: graphLocale(input.graph) });
   const runId = await createRunWithoutSuccessors({ workflow, page, graph: input.graph, node: input.node, triggerValue, runner: runner!, event: input.event });
   const triggerStep = (await orm.select({ id: steps_.id }).from(steps_).where(and(eq(steps_.run_id, runId), eq(steps_.node_id, input.node.id))).limit(1))[0]!.id;
   const info: RunInfo = { id: runId, page, workspaceId: workflow.workspace_id, mode: "live", depth: input.event.depth, triggerNodeId: input.node.id, runner, graph: input.graph };

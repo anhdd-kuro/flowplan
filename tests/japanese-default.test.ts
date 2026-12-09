@@ -5,9 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-japanese-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { run, id } = await import("../modules/platform/db");
-const { DEFAULT_LOCALE, LANGUAGES, LOCALES, docsLanguage, isLocale, localeTag, pickLocale, textLocale, translate } = await import("../modules/i18n/i18n");
-const { userLocale } = await import("../modules/i18n/user-locale");
+const { run, id, one } = await import("../modules/platform/db");
+const { CATALOG_LOCALES, DEFAULT_LOCALE, LANGUAGES, LOCALES, docsLanguage, isLocale, localeTag, pickLocale, textLocale, translate } = await import("../modules/i18n/i18n");
+const { userLocale, fixedLanguage, setFixedLanguage } = await import("../modules/i18n/user-locale");
+const { hookConfigSchema } = await import("../modules/notifications/notification-templates");
+const { offeredLocalesOnly } = await import("./helpers/offered-locales");
 const { ensureCatalog } = await import("../modules/i18n/i18n-catalogs-server");
 const { localizedMessage } = await import("../modules/i18n/i18n-errors");
 const mail = await import("../modules/notifications/mail");
@@ -23,17 +25,40 @@ test("Japanese is offered: its catalogue, ja-JP dates, the English docs", () => 
   assert.equal(localeTag("ja"), "ja-JP");
   assert.equal(textLocale("ja"), "ja");
   assert.equal(docsLanguage("ja"), "en");
-  assert.ok(LOCALES.includes("de"), "German stays selectable");
 });
 
-test("no supported language from the reader: Japanese; a supported one is kept", () => {
-  assert.equal(pickLocale(null, null), "ja");
-  assert.equal(pickLocale(undefined, ""), "ja");
-  assert.equal(pickLocale("xx", "es-ES,it;q=0.9"), "ja");
-  assert.equal(pickLocale(undefined, "ja-JP,ja;q=0.9"), "ja");
-  assert.equal(pickLocale(undefined, "de-DE,de;q=0.9"), "de");
-  assert.equal(pickLocale(undefined, "en-US"), "en-US");
-  assert.equal(pickLocale("fr", "ja"), "fr");
+test("only Japanese and English are offered; every catalogue stays for code and syncs", () =>
+  offeredLocalesOnly(() => {
+    assert.deepEqual(LOCALES, ["ja", "en", "en-US"]);
+    for (const hidden of ["de", "fr", "pl", "pt", "ru", "zh"]) {
+      assert.equal(isLocale(hidden), false, hidden);
+      assert.ok(CATALOG_LOCALES.includes(hidden as never), `${hidden} keeps its catalogue`);
+    }
+    assert.equal(docsLanguage("en"), "en");
+    // German stays the source language of the code.
+    assert.equal(translate("de")("Anmelden", "Sign in"), "Anmelden");
+  }));
+
+test("no offered language from the reader: Japanese; an offered one is kept", () =>
+  offeredLocalesOnly(() => {
+    assert.equal(pickLocale(null, null), "ja");
+    assert.equal(pickLocale(undefined, ""), "ja");
+    assert.equal(pickLocale("xx", "es-ES,it;q=0.9"), "ja");
+    assert.equal(pickLocale(undefined, "ja-JP,ja;q=0.9"), "ja");
+    assert.equal(pickLocale(undefined, "en-US"), "en-US");
+    assert.equal(pickLocale("en", "ja"), "en");
+    // A hidden language in the browser or an old cookie counts as none.
+    assert.equal(pickLocale(undefined, "de-DE,de;q=0.9"), "ja");
+    assert.equal(pickLocale(undefined, "zh-CN,en;q=0.5"), "en");
+    assert.equal(pickLocale("fr", "ja"), "ja");
+    assert.equal(pickLocale("de", "en-GB"), "en");
+  }));
+
+test("a missing Japanese or English text shows in English, never German", async () => {
+  await ensureCatalog("ja");
+  assert.equal(translate("ja")("Ein Text ohne Übersetzung", "A text without a translation"), "A text without a translation");
+  assert.equal(translate("en")("Ein Text ohne Übersetzung", "A text without a translation"), "A text without a translation");
+  assert.equal(translate("en-US")("Offen", "Open||state"), "Open");
 });
 
 test("the Japanese catalogue translates every text, placeholders kept", () => {
@@ -59,11 +84,28 @@ const account = async (locale: string | null) => {
   return uid;
 };
 
-test("a person without a stored language gets Japanese; a stored one is kept", async () => {
-  assert.equal(await userLocale(await account(null)), "ja");
-  assert.equal(await userLocale(await account("tlh")), "ja");
-  assert.equal(await userLocale(await account("de")), "de");
-});
+test("a person without a stored language gets Japanese; a stored offered one is kept, a hidden one ignored", () =>
+  offeredLocalesOnly(async () => {
+    assert.equal(await userLocale(await account(null)), "ja");
+    assert.equal(await userLocale(await account("tlh")), "ja");
+    assert.equal(await userLocale(await account("en")), "en");
+    for (const hidden of ["de", "fr", "zh"]) assert.equal(await userLocale(await account(hidden)), "ja", hidden);
+    // A profile language no longer offered counts as none (the browser decides) and is not written again.
+    const uid = await account("de");
+    await run("UPDATE users SET language='de' WHERE id=?", uid);
+    assert.equal(await fixedLanguage(uid), null);
+    assert.equal(await setFixedLanguage(uid, "fr"), null);
+    assert.equal((await one<{ language: string | null }>("SELECT language FROM users WHERE id=?", uid))?.language, null);
+    assert.equal(await setFixedLanguage(uid, "en"), "en");
+  }));
+
+test("a chat webhook with a stored hidden language speaks Japanese, its other settings kept", () =>
+  offeredLocalesOnly(() => {
+    const config = hookConfigSchema.parse({ language: "de", digestTime: "07:30" });
+    assert.equal(config.language, "ja");
+    assert.equal(config.digestTime, "07:30");
+    assert.equal(hookConfigSchema.parse({ language: "en-US" }).language, "en-US");
+  }));
 
 test("an e-mail to a person without a stored language is in Japanese", async () => {
   process.env.SMTP_HOST = "smtp.example.test";

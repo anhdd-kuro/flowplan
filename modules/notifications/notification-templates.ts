@@ -7,7 +7,7 @@
 // "> " quotes) that is converted to each platform's own markup.
 // Client-safe: the settings show a live preview with the same renderers.
 import { z } from "zod";
-import { DEFAULT_LOCALE, LOCALES, localeTag, translate, type Locale } from "@/modules/i18n/i18n";
+import { DEFAULT_LOCALE, LOCALES, isLocale, localeTag, translate, type Locale } from "@/modules/i18n/i18n";
 
 export const chatFormats = ["json", "slack", "matrix", "teams", "discord"] as const;
 export type ChatFormat = (typeof chatFormats)[number];
@@ -52,7 +52,9 @@ const validZone = (zone: string) => {
   }
 };
 export const hookConfigSchema = z.object({
-  language: z.enum(LOCALES as [Locale, ...Locale[]]).default(DEFAULT_LOCALE),
+  // A stored language the fork no longer offers (de, fr …) reads as the
+  // default, the other settings kept (a test build's extra languages pass).
+  language: z.enum(LOCALES as [Locale, ...Locale[]]).default(DEFAULT_LOCALE).catch((ctx) => (isLocale(ctx.input) ? ctx.input : DEFAULT_LOCALE)),
   // The daily digest of due records: local time and time zone.
   digestTime: z.string().regex(timePattern).default("08:00"),
   timeZone: z.string().max(100).refine(validZone).default("Europe/Berlin"),

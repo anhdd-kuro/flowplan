@@ -22,6 +22,11 @@ if (typeof globalThis.AsyncLocalStorage !== "function") globalThis.AsyncLocalSto
 // awaits ensureCatalog() first.
 if (isMainThread) await import("../../modules/i18n/i18n-catalogs-server.ts");
 
+// Most tests check German texts, a language the fork no longer offers
+// (modules/i18n/i18n.ts LOCALES): recognised here as in the browser specs'
+// build. Tests of the offered languages turn it off (tests/helpers/offered-locales.ts).
+process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES ??= "de";
+
 // DATABASE_URL=postgres://…: this test file runs against PostgreSQL, in a
 // schema of its own (tests/helpers/postgres-backend.ts); else SQLite.
 const databaseUrl = process.env.DATABASE_URL || "";

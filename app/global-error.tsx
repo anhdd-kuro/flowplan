@@ -3,13 +3,13 @@
 // without the app's styles and language provider, so the text follows the
 // browser's language and the look stays plain.
 import { useEffect } from "react";
-import { DEFAULT_LOCALE, LOCALES, translate, type Locale } from "@/modules/i18n/i18n";
+import { DEFAULT_LOCALE, isLocale, translate, type Locale } from "@/modules/i18n/i18n";
 import { CHECK_EVENT, STALE_CHUNK_EVENT } from "@/modules/platform/stale-copy";
 
 function browserLocale(): Locale {
   if (typeof navigator === "undefined") return DEFAULT_LOCALE;
   const tag = (navigator.language || "").slice(0, 2).toLowerCase();
-  return (LOCALES as string[]).includes(tag) ? (tag as Locale) : DEFAULT_LOCALE;
+  return isLocale(tag) ? tag : DEFAULT_LOCALE;
 }
 
 // This page cannot wait for a catalogue: the default language's texts

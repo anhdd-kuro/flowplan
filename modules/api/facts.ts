@@ -6,7 +6,7 @@
 // tests/facts.test.ts fails when it is out of date.
 import { field, view } from "@/modules/databases/database-schema";
 import { surveyTypes } from "@/modules/database-model/survey";
-import { LANGUAGES, textLocale } from "@/modules/i18n/i18n";
+import { LANGUAGES, LOCALES, textLocale } from "@/modules/i18n/i18n";
 import { CALLOUT_TYPES } from "@/modules/document-model/document-schema";
 import { templateKeys } from "@/modules/templates/template-catalog";
 import { templateCategoryIds } from "@/modules/platform/template-categories";
@@ -38,7 +38,8 @@ void checks;
 
 export type Facts = Awaited<ReturnType<typeof facts>>;
 export function facts() {
-  const languages = Object.keys(LANGUAGES) as (keyof typeof LANGUAGES)[];
+  // The languages offered (English and Japanese), not every catalogue.
+  const languages = LOCALES;
   return {
     views: viewTypes.length,
     fieldTypes: fieldTypes.length,
@@ -55,7 +56,7 @@ export function facts() {
       questionTypes: [...surveyTypes],
       languages: Object.fromEntries(
         languages.map((code) => [code, LANGUAGES[code].name]),
-      ) as Record<keyof typeof LANGUAGES, string>,
+      ) as Partial<Record<keyof typeof LANGUAGES, string>>,
       calloutTypes: [...CALLOUT_TYPES],
       exportFormats: [...exportFormats],
       templateCategories: [...templateCategoryIds],

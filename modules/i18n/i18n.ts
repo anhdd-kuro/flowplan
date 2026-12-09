@@ -36,18 +36,33 @@ export const DEFAULT_LOCALE = "ja" as const satisfies Locale;
 export const IN_TRANSLATION: readonly string[] = [];
 // The language of the texts: "en-US" → "en".
 export type TextLocale = Exclude<Locale, `${string}-${string}`>;
-// The language path of docs.flowplan.org for a UI language (#367): German,
-// English, and French and Chinese (a translated first-steps page, the
-// rest in English with a note); Russian, Japanese and others read the
-// English docs.
-export const docsLanguage = (locale: string): "de" | "en" | "fr" | "zh" => (locale === "de" || locale === "fr" || locale === "zh" ? locale : "en");
+// The language path of docs.flowplan.org for a UI language (#367). The fork
+// offers English and Japanese only, and Japanese reads the English docs.
+export const docsLanguage = (_locale: string): "de" | "en" | "fr" | "zh" => "en";
 export const textLocale = (locale: Locale) => locale.split("-")[0] as TextLocale;
-export const LOCALES = Object.keys(LANGUAGES) as Locale[];
+// Every language with a catalogue (locales/*.json stay for upstream syncs
+// and `pnpm run i18n`), for code that reads content written in any of them.
+export const CATALOG_LOCALES = Object.keys(LANGUAGES) as Locale[];
+// The languages the fork offers: Japanese (the default) and English with its
+// US variant. Only these are listed, matched from a browser, cookie or
+// profile, or read back from stored settings; any other stored value counts
+// as none. German stays the source language of the code (t(de, en)).
+export const LOCALES: Locale[] = ["ja", "en", "en-US"];
+// Test builds only (the browser specs and most unit tests run in German):
+// further catalogue languages, comma-separated, that are recognised like
+// offered ones – from the browser, a cookie, the profile, stored settings –
+// but not listed. Never set in production. Read on each call, so a test can
+// turn it off; the browser gets the value of the build.
+const testLocale = (code: string) =>
+  !(LOCALES as string[]).includes(code) && Object.hasOwn(LANGUAGES, code) &&
+  (process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES || "").split(",").some((entry) => entry.trim() === code);
 export const LOCALE_COOKIE = "flowplan-lang";
 
 export function isLocale(value: unknown): value is Locale {
-  return typeof value === "string" && Object.hasOwn(LANGUAGES, value);
+  return typeof value === "string" && ((LOCALES as string[]).includes(value) || testLocale(value));
 }
+// A language from a request or stored setting: itself when offered, else the default.
+export const offeredOr = <T extends string>(locale: T): T | typeof DEFAULT_LOCALE => (isLocale(locale) ? locale : DEFAULT_LOCALE);
 export const localeTag = (locale: Locale) => LANGUAGES[locale].tag;
 // Numbers with a decimal comma (2,5) rather than a point (2.5).
 export const decimalComma = (locale: Locale) => (1.5).toLocaleString(localeTag(locale)).includes(",");

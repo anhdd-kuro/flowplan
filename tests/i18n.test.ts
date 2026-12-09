@@ -1,21 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { localeTag, pickLocale, textLocale, translate, weekStart } from "../modules/i18n/i18n";
+import { offeredLocalesOnly } from "./helpers/offered-locales";
 
-test("the language: the reader's choice first, then the browser, Japanese otherwise", () => {
-  assert.equal(pickLocale("en", "de-DE,de;q=0.9"), "en");
-  assert.equal(pickLocale("de", "en-US"), "de");
-  assert.equal(pickLocale(null, "de-AT,de;q=0.9,en;q=0.8"), "de");
-  assert.equal(pickLocale(undefined, "en-GB,en;q=0.9,de;q=0.8"), "en");
-  assert.equal(pickLocale(undefined, "fr-FR,fr;q=0.9,de;q=0.8"), "fr");
-  assert.equal(pickLocale(undefined, "it-IT,es;q=0.9"), "ja");
-  assert.equal(pickLocale("fr", "de-DE"), "fr");
-  assert.equal(pickLocale(undefined, "en;q=0.5,de;q=0.9"), "de");
-  assert.equal(pickLocale("xx", null), "ja");
-  assert.equal(pickLocale(undefined, "ru-RU,ru;q=0.9,en;q=0.8"), "ru");
-  assert.equal(pickLocale("ru", "de-DE"), "ru");
-  assert.equal(translate("en")("Anmelden", "Sign in"), "Sign in");
-});
+test("the language: the reader's choice first, then the browser, Japanese otherwise; only ja and en", () =>
+  offeredLocalesOnly(() => {
+    assert.equal(pickLocale("en", "de-DE,de;q=0.9"), "en");
+    assert.equal(pickLocale("ja", "en-US"), "ja");
+    assert.equal(pickLocale(null, "de-AT,de;q=0.9,en;q=0.8"), "en");
+    assert.equal(pickLocale(undefined, "en-GB,en;q=0.9,de;q=0.8"), "en");
+    assert.equal(pickLocale(undefined, "fr-FR,fr;q=0.9,de;q=0.8"), "ja");
+    assert.equal(pickLocale(undefined, "it-IT,es;q=0.9"), "ja");
+    assert.equal(pickLocale("fr", "de-DE"), "ja");
+    assert.equal(pickLocale(undefined, "en;q=0.5,ja;q=0.9"), "ja");
+    assert.equal(pickLocale("xx", null), "ja");
+    assert.equal(pickLocale(undefined, "ru-RU,ru;q=0.9,en;q=0.8"), "en");
+    assert.equal(pickLocale("ru", "de-DE"), "ja");
+    assert.equal(translate("en")("Anmelden", "Sign in"), "Sign in");
+  }));
 
 test("US English: chosen for US browsers, English texts with US dates and Sunday first", () => {
   // Automatic: only a US browser gets it; other English stays British.
@@ -153,9 +155,9 @@ test("further languages come from catalogues keyed by the English text", async (
   assert.equal(localizedMessage("Eigenschaft „Status“ wurde nicht gefunden.", "fr"), "La propriété « Status » est introuvable.");
 });
 
-test("Russian is offered: its catalogue, ru-RU dates, the English docs", async () => {
+test("Russian is not offered but keeps its catalogue, ru-RU dates and the English docs", async () => {
   const { LOCALES, LANGUAGES, IN_TRANSLATION, docsLanguage, isLocale } = await import("../modules/i18n/i18n");
-  assert.ok(LOCALES.includes("ru") && isLocale("ru"));
+  await offeredLocalesOnly(() => assert.ok(!LOCALES.includes("ru") && !isLocale("ru")));
   assert.equal(LANGUAGES.ru.name, "Русский");
   assert.equal(localeTag("ru"), "ru-RU");
   assert.equal(textLocale("ru"), "ru");

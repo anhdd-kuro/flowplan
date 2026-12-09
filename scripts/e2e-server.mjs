@@ -56,6 +56,8 @@ const child = spawn(process.execPath, several ? [join(root, "scripts/processes.m
     NEXT_TELEMETRY_DISABLED: "1",
     // The runtime half of the demo sign-in's switch (modules/platform/e2e-build.ts).
     FLOWPLAN_E2E_DEMO: "1",
+    // German for the specs (scripts/build-e2e.mjs; modules/i18n/i18n.ts).
+    NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES: process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES ?? "de",
     // The update check asks the stand-in above, never GitHub.
     FLOWPLAN_UPDATE_URL: process.env.FLOWPLAN_UPDATE_URL || releasesUrl,
     // The BookStack import's spec asks a mock on 127.0.0.1 (#329).

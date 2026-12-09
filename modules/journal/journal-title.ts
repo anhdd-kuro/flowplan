@@ -9,7 +9,7 @@
 // later makes no old day look renamed (or a renamed one automatic). A custom
 // pattern is recognised only as the journal stores it now – days titled with
 // an earlier pattern count as renamed once it changes.
-import { LOCALES, localeTag, type Locale } from "@/modules/i18n/i18n";
+import { CATALOG_LOCALES, localeTag, type Locale } from "@/modules/i18n/i18n";
 
 export const DAY_TITLE_FORMATS = ["long", "short", "iso", "iso-weekday", "weekday-iso", "custom"] as const;
 export type DayTitleFormat = (typeof DAY_TITLE_FORMATS)[number];
@@ -88,7 +88,7 @@ function automaticTitles(date: string, pattern = "") {
   const forms: [DayTitleFormat, string][] = [...PRESETS.map((format) => [format, ""] as [DayTitleFormat, string])];
   if (validDayTitlePattern(pattern)) forms.push(["custom", pattern]);
   return forms.flatMap(([format, own]) =>
-    LOCALES.map((locale) => ({ format, title: dayTitle(date, locale, format, own) })),
+    CATALOG_LOCALES.map((locale) => ({ format, title: dayTitle(date, locale, format, own) })),
   );
 }
 export const isAutoDayTitle = (title: string, date: string, pattern = "") =>
