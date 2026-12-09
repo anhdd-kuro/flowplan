@@ -20,8 +20,10 @@ function files(dir: string, out: string[] = []): string[] {
   }
   return out;
 }
-const sources = [...files("components"), ...files("lib"), ...files("app")].map((path) => ({ path, text: readFileSync(path, "utf8") }));
-const components = sources.filter((s) => s.path.startsWith("components")).map((s) => s.text).join("\n");
+// The fork keeps upstream's lib/ and components/ in modules/<m>/ and
+// modules/<m>/ui/: components are the files under a ui/ folder.
+const sources = [...files("modules"), ...files("app")].map((path) => ({ path, text: readFileSync(path, "utf8") }));
+const components = sources.filter((s) => /^modules\/[^/]+\/ui\//.test(s.path)).map((s) => s.text).join("\n");
 
 // The files that draw each tabbed section.
 const OWN_FILES: Record<string, string[]> = {
@@ -64,7 +66,7 @@ test("every search entry of a tabbed section has its tab", () => {
 test("every anchor of a tab is drawn by some component", () => {
   for (const def of defs)
     for (const tab of def.tabs)
-      for (const anchor of tab.anchors) assert.ok(components.includes(`"${anchor}"`), `${def.section}/${tab.id}: "${anchor}" not found in components/`);
+      for (const anchor of tab.anchors) assert.ok(components.includes(`"${anchor}"`), `${def.section}/${tab.id}: "${anchor}" not found in modules/*/ui/`);
 });
 
 test("links in the code to a tabbed section name a tab or a card of one", () => {

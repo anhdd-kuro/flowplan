@@ -2136,6 +2136,17 @@
       "note": "Tailwind: progressFills walks into @layer/@media blocks (CSSGroupingRule), because the fork's build wraps the legacy CSS in @layer legacy (scripts/postcss/legacy-layer.mjs); a top-level-only walk finds no rule. Port an upstream edit of the probe keeping that walk."
     },
     {
+      "from": "tests/settings-tabs.test.ts",
+      "names": [
+        "sources",
+        "components"
+      ],
+      "to": [
+        "tests/settings-tabs.test.ts"
+      ],
+      "note": "Layout: reads modules/ and app/ instead of lib/, components/ and app/; components are the files under modules/<m>/ui/. Port an upstream edit keeping those folders."
+    },
+    {
       "from": "modules/scheduling/freebusy.ts",
       "names": [
         "rowBlocks",
