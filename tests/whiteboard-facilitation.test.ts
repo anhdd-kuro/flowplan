@@ -345,7 +345,10 @@ async function overlap(lock: Awaited<ReturnType<typeof blocker>>, writers: (() =
   const running: Promise<unknown>[] = [];
   try {
     for (const writer of writers) {
-      running.push(writer());
+      const write = writer();
+      // Handled at once: a writer may fail while the blocker commits.
+      write.catch(() => {});
+      running.push(write);
       await untilWaiting(lock.pid, running.length);
     }
   } finally {
