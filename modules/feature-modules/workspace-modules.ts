@@ -28,7 +28,12 @@
 // Every change is in the activity log (workspace.modules: "off: …; on: …").
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { audit, one, run, sql } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { audit } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { FEATURE_MODULES, OPT_IN_MODULES, hiddenModulesOf, type FeatureModule } from "@/modules/instance/feature-modules";
 import { applyListDelta } from "@/modules/shared/list-delta";
 import { hiddenModulesSchema } from "@/modules/instance/feature-modules-schema";
@@ -68,10 +73,12 @@ export const workspaceModuleOffError = (module: FeatureModule) => new HttpError(
 // The features of OPT_IN_MODULES (#951 chat, #952 calls) count as off until the owners
 // switched them on (workspaces.modules_on): the list says them off then.
 export async function storedWorkspaceModules(workspaceId: string): Promise<{ off: FeatureModule[]; by: string | null }> {
-  const row = await one<{ modules_off: string | null; modules_on: string | null; name: string | null }>(
-    "SELECT w.modules_off,w.modules_on,u.name FROM workspaces w LEFT JOIN users u ON u.id=w.modules_off_by WHERE w.id=?",
-    workspaceId,
-  );
+  const [row] = await orm
+    .select({ modules_off: workspacesTable.modules_off, modules_on: workspacesTable.modules_on, name: usersTable.name })
+    .from(workspacesTable)
+    .leftJoin(usersTable, eq(usersTable.id, workspacesTable.modules_off_by))
+    .where(eq(workspacesTable.id, workspaceId))
+    .limit(1);
   if (!row) return { off: [], by: null };
   const on = hiddenModulesOf(row.modules_on);
   const off = new Set([...hiddenModulesOf(row.modules_off), ...OPT_IN_MODULES.filter((m) => !on.includes(m))]);
@@ -113,8 +120,7 @@ export async function requireModuleIn(module: FeatureModule | undefined, workspa
 // The same for a page: its workspace.
 export async function requireModuleForPage(module: FeatureModule | undefined, pageId: string) {
   if (!module) return;
-  const page = await one<{ workspace_id: string }>("SELECT workspace_id FROM pages WHERE id=?", pageId);
-  await requireModuleIn(module, page?.workspace_id);
+  await requireModuleIn(module, await pageWorkspace(pageId));
 }
 
 // The commands of POST /api/command that create something of a block –
@@ -133,11 +139,14 @@ const CREATE_COMMANDS: Record<string, FeatureModule> = {
   "calendarSync.map": "calendar",
 };
 export const createCommandModule = (action: string): FeatureModule | undefined => CREATE_COMMANDS[action];
+// The workspace of a page (null: none, or no such page).
+const pageWorkspace = async (pageId: string) =>
+  (await orm.select({ workspace_id: pagesTable.workspace_id }).from(pagesTable).where(eq(pagesTable.id, pageId)).limit(1))[0]?.workspace_id ?? null;
 // The workspace a command acts in: its workspaceId, else its page's.
 async function commandWorkspace(b: Record<string, unknown>): Promise<string | null> {
   if (typeof b.workspaceId === "string") return b.workspaceId;
   if (typeof b.pageId !== "string") return null;
-  return (await one<{ workspace_id: string }>("SELECT workspace_id FROM pages WHERE id=?", b.pageId))?.workspace_id ?? null;
+  return await pageWorkspace(b.pageId);
 }
 export async function refuseWorkspaceOffCommand(action: string, b: Record<string, unknown>) {
   const module = createCommandModule(action);
@@ -158,7 +167,7 @@ export async function setWorkspaceModules(user: Identity, input: unknown) {
   await requireMember(user, b.workspaceId, "owner");
   // The workspace's row locked (PostgreSQL): two merges at once do not
   // both start from the same list.
-  if (!b.off) await one(`SELECT id FROM workspaces WHERE id=?${sql.forUpdate()}`, b.workspaceId);
+  if (!b.off) await orm.select({ id: workspacesTable.id }).from(workspacesTable).where(eq(workspacesTable.id, b.workspaceId)).for("update");
   const before = await workspaceModulesOff(b.workspaceId);
   // The whole list (`off`) of a client that may not know the features that
   // are off until switched on (chat, #951): those it does not name keep
@@ -166,7 +175,10 @@ export async function setWorkspaceModules(user: Identity, input: unknown) {
   const keptOff = b.off ? before.filter((m) => OPT_IN_MODULES.includes(m)) : [];
   const next = withDependents(b.off ? [...b.off, ...keptOff] : applyListDelta(before, { hide: b.turnOff, show: b.turnOn }));
   const stored = storedLists(next);
-  await run("UPDATE workspaces SET modules_off=?,modules_on=?,modules_off_by=? WHERE id=?", stored.off, stored.on, user.id, b.workspaceId);
+  await orm
+    .update(workspacesTable)
+    .set({ modules_off: stored.off, modules_on: stored.on, modules_off_by: user.id })
+    .where(eq(workspacesTable.id, b.workspaceId));
   const change = modulesOffChange(before, next);
   // Besides the command's own entry: what changed (like admin.modulesOff).
   if (change) await audit(user.id, "workspace.modulesOff", b.workspaceId, change);

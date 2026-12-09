@@ -12,39 +12,68 @@
 // documents, the AI makes nothing of its own) are left out; the warning
 // then just does not show. Pages in the trash do not count.
 import { z } from "zod";
-import { all, one } from "@/modules/platform/db";
+import { and, count, eq, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
+import { orm } from "@/modules/platform/orm";
+import { caldavAccessesTable } from "@/modules/platform/db-schema/caldav-accesses";
+import { calendarFeedsTable } from "@/modules/platform/db-schema/calendar-feeds";
+import { calendarSyncMappingsTable } from "@/modules/platform/db-schema/calendar-sync-mappings";
+import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
+import { chatMessagesTable } from "@/modules/platform/db-schema/chat-messages";
+import { commentsTable } from "@/modules/platform/db-schema/comments";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { fileInkTable } from "@/modules/platform/db-schema/file-ink";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { inlineThreadsTable } from "@/modules/platform/db-schema/inline-threads";
+import { meetingsTable } from "@/modules/platform/db-schema/meetings";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { pluginsTable } from "@/modules/platform/db-schema/plugins";
+import { recordSharesTable } from "@/modules/platform/db-schema/record-shares";
+import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
+import { timeEntriesTable } from "@/modules/platform/db-schema/time-entries";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin, requireMember } from "@/modules/workspaces/permissions";
 import { FEATURE_MODULES, PAGE_KIND_MODULE, VIEW_MODULE, type FeatureModule } from "@/modules/instance/feature-modules";
 import type { Identity, PageKind } from "@/modules/shared/types";
-import type { Param } from "@/modules/platform/db-driver/types";
 
 export const featureCountsInput = z.object({ scope: z.enum(["me", "workspace", "instance"]), workspaceId: z.uuid().optional() });
 export type FeatureCounts = Partial<Record<FeatureModule, number>>;
 
-// A filter on pages (alias p) for the scope, with its parameters.
+// A filter on pages for the scope (undefined: every page).
 type Scope = { kind: "me"; userId: string } | { kind: "workspace"; workspaceId: string } | { kind: "instance" };
-const pageFilter = (s: Scope): [string, Param[]] =>
-  s.kind === "me" ? ["COALESCE(p.owner_id,p.created_by)=?", [s.userId]] : s.kind === "workspace" ? ["p.workspace_id=?", [s.workspaceId]] : ["1=1", []];
-// The same for rows that name their author in `column` and sit on a page.
-const authored = (s: Scope, column: string): [string, Param[]] =>
-  s.kind === "me" ? [`${column}=?`, [s.userId]] : s.kind === "workspace" ? ["p.workspace_id=?", [s.workspaceId]] : ["1=1", []];
-const count = async (sql: string, params: Param[]) => Number((await one<{ n: number | string }>(sql, ...params))?.n || 0);
+const pageFilter = (s: Scope): SQL | undefined =>
+  s.kind === "me"
+    ? sql`coalesce(${pagesTable.owner_id}, ${pagesTable.created_by}) = ${s.userId}`
+    : s.kind === "workspace"
+      ? eq(pagesTable.workspace_id, s.workspaceId)
+      : undefined;
+// The same for rows that name their author in `author`; the workspace is
+// the page's unless `workspace` names another column.
+const authored = (s: Scope, author: PgColumn, workspace: PgColumn = pagesTable.workspace_id): SQL | undefined =>
+  s.kind === "me" ? eq(author, s.userId) : s.kind === "workspace" ? eq(workspace, s.workspaceId) : undefined;
+const total = async (rows: PromiseLike<{ n: number }[]>) => Number((await rows)[0]?.n || 0);
+const onPage = (column: PgColumn) => eq(pagesTable.id, column);
 
 export async function countFeatureContent(s: Scope): Promise<FeatureCounts> {
   const out: FeatureCounts = {};
-  const [where, params] = pageFilter(s);
+  const where = pageFilter(s);
+  const live = isNull(pagesTable.deleted_at);
   // Pages of a kind (journal days are pages of their journal, not counted).
-  const kinds = await all<{ kind: string; n: number | string }>(
-    `SELECT p.kind,COUNT(*) n FROM pages p WHERE p.deleted_at IS NULL AND p.journal_date IS NULL AND ${where} GROUP BY p.kind`,
-    ...params,
-  );
+  const kinds = await orm
+    .select({ kind: pagesTable.kind, n: count() })
+    .from(pagesTable)
+    .where(and(live, isNull(pagesTable.journal_date), where))
+    .groupBy(pagesTable.kind);
   for (const k of kinds) {
     const module = PAGE_KIND_MODULE[k.kind as PageKind];
     if (module) out[module] = (out[module] || 0) + Number(k.n);
   }
   // Databases with a view of a block's type, once per database and block.
-  const dbs = await all<{ views: string }>(`SELECT d.views FROM databases d JOIN pages p ON p.id=d.page_id WHERE p.deleted_at IS NULL AND ${where}`, ...params);
+  const dbs = await orm
+    .select({ views: databasesTable.views })
+    .from(databasesTable)
+    .innerJoin(pagesTable, onPage(databasesTable.page_id))
+    .where(and(live, where));
   for (const d of dbs) {
     let types: string[] = [];
     try {
@@ -52,35 +81,45 @@ export async function countFeatureContent(s: Scope): Promise<FeatureCounts> {
     } catch {}
     for (const module of new Set(types.map((t) => VIEW_MODULE[t as keyof typeof VIEW_MODULE]).filter(Boolean) as FeatureModule[])) out[module] = (out[module] || 0) + 1;
   }
-  const [cw, cp] = authored(s, "c.author_id");
-  const [tw, tp] = authored(s, "t.author_id");
+  const n = { n: count() };
   out.comments =
-    (await count(`SELECT COUNT(*) n FROM comments c JOIN pages p ON p.id=c.page_id WHERE p.deleted_at IS NULL AND ${cw}`, cp)) +
-    (await count(`SELECT COUNT(*) n FROM inline_threads t JOIN pages p ON p.id=t.page_id WHERE p.deleted_at IS NULL AND ${tw}`, tp));
-  const [mw, mp] = authored(s, "m.created_by");
-  out.meetings = await count(`SELECT COUNT(*) n FROM meetings m JOIN pages p ON p.id=m.page_id WHERE ${mw}`, mp);
-  const [iw, ip] = authored(s, "i.updated_by");
-  out.pdf = await count(`SELECT COUNT(*) n FROM file_ink i JOIN files f ON f.id=i.file_id JOIN pages p ON p.id=f.page_id WHERE f.deleted_at IS NULL AND ${iw}`, ip);
-  const [fw, fp] = authored(s, "x.user_id");
+    (await total(orm.select(n).from(commentsTable).innerJoin(pagesTable, onPage(commentsTable.page_id)).where(and(live, authored(s, commentsTable.author_id))))) +
+    (await total(orm.select(n).from(inlineThreadsTable).innerJoin(pagesTable, onPage(inlineThreadsTable.page_id)).where(and(live, authored(s, inlineThreadsTable.author_id)))));
+  out.meetings = await total(orm.select(n).from(meetingsTable).innerJoin(pagesTable, onPage(meetingsTable.page_id)).where(authored(s, meetingsTable.created_by)));
+  out.pdf = await total(
+    orm
+      .select(n)
+      .from(fileInkTable)
+      .innerJoin(filesTable, eq(filesTable.id, fileInkTable.file_id))
+      .innerJoin(pagesTable, onPage(filesTable.page_id))
+      .where(and(isNull(filesTable.deleted_at), authored(s, fileInkTable.updated_by))),
+  );
   out.calendar =
-    (await count(`SELECT COUNT(*) n FROM calendar_feeds x JOIN pages p ON p.id=x.page_id WHERE ${fw}`, fp)) +
-    (await count(`SELECT COUNT(*) n FROM caldav_accesses x JOIN pages p ON p.id=x.page_id WHERE ${fw}`, fp)) +
-    (await count(`SELECT COUNT(*) n FROM calendar_sync_mappings x JOIN pages p ON p.id=x.page_id WHERE ${fw}`, fp));
-  out.timetracking = await count(`SELECT COUNT(*) n FROM time_entries x JOIN pages p ON p.id=x.page_id WHERE ${fw}`, fp);
-  const [sw, sp] = authored(s, "x.created_by");
+    (await total(orm.select(n).from(calendarFeedsTable).innerJoin(pagesTable, onPage(calendarFeedsTable.page_id)).where(authored(s, calendarFeedsTable.user_id)))) +
+    (await total(orm.select(n).from(caldavAccessesTable).innerJoin(pagesTable, onPage(caldavAccessesTable.page_id)).where(authored(s, caldavAccessesTable.user_id)))) +
+    (await total(
+      orm.select(n).from(calendarSyncMappingsTable).innerJoin(pagesTable, onPage(calendarSyncMappingsTable.page_id)).where(authored(s, calendarSyncMappingsTable.user_id)),
+    ));
+  out.timetracking = await total(orm.select(n).from(timeEntriesTable).innerJoin(pagesTable, onPage(timeEntriesTable.page_id)).where(authored(s, timeEntriesTable.user_id)));
   out.publishing =
-    (await count(`SELECT COUNT(*) n FROM share_links x JOIN pages p ON p.id=x.root_id WHERE ${sw}`, sp)) +
-    (await count(`SELECT COUNT(*) n FROM record_shares x JOIN pages p ON p.id=x.page_id WHERE x.kind IN ('link','publication') AND ${sw}`, sp)) +
-    (await count(`SELECT COUNT(*) n FROM pages p WHERE p.public_token IS NOT NULL AND p.deleted_at IS NULL AND ${where}`, params));
+    (await total(orm.select(n).from(shareLinksTable).innerJoin(pagesTable, onPage(shareLinksTable.root_id)).where(authored(s, shareLinksTable.created_by)))) +
+    (await total(
+      orm
+        .select(n)
+        .from(recordSharesTable)
+        .innerJoin(pagesTable, onPage(recordSharesTable.page_id))
+        .where(and(inArray(recordSharesTable.kind, ["link", "publication"]), authored(s, recordSharesTable.created_by))),
+    )) +
+    (await total(orm.select(n).from(pagesTable).where(and(isNotNull(pagesTable.public_token), live, where))));
   // Chat messages (#951): the channels' workspace stands in for the page's.
-  const [chw, chp] = authored(s, "m.author_id");
-  out.chat = await count(`SELECT COUNT(*) n FROM chat_messages m JOIN chat_channels p ON p.id=m.channel_id WHERE m.deleted_at IS NULL AND ${chw}`, chp);
-  out.marketplace =
-    s.kind === "me"
-      ? await count("SELECT COUNT(*) n FROM plugins WHERE created_by=?", [s.userId])
-      : s.kind === "workspace"
-        ? await count("SELECT COUNT(*) n FROM plugins WHERE workspace_id=?", [s.workspaceId])
-        : await count("SELECT COUNT(*) n FROM plugins", []);
+  out.chat = await total(
+    orm
+      .select(n)
+      .from(chatMessagesTable)
+      .innerJoin(chatChannelsTable, eq(chatChannelsTable.id, chatMessagesTable.channel_id))
+      .where(and(isNull(chatMessagesTable.deleted_at), authored(s, chatMessagesTable.author_id, chatChannelsTable.workspace_id))),
+  );
+  out.marketplace = await total(orm.select(n).from(pluginsTable).where(authored(s, pluginsTable.created_by, pluginsTable.workspace_id)));
   return Object.fromEntries(FEATURE_MODULES.filter((m) => out[m] !== undefined).map((m) => [m, out[m]!])) as FeatureCounts;
 }
 

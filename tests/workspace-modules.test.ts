@@ -255,6 +255,69 @@ test("features.counts: what exists, for the warning before switching off", async
   assert.equal(await status(() => command({ ...admin, apiScope: "read" } as Identity, { action: "features.counts", scope: "instance" })), 403);
 });
 
+test("features.counts: every count follows its scope, without the trash", async () => {
+  const { countFeatureContent } = await import("../modules/feature-modules/feature-content");
+  const { createPage } = await import("../modules/workspaces/seed");
+  const scopes = async () => [
+    await countFeatureContent({ kind: "me", userId: anna.id }),
+    await countFeatureContent({ kind: "me", userId: bob.id }),
+    await countFeatureContent({ kind: "workspace", workspaceId: wid }),
+    await countFeatureContent({ kind: "workspace", workspaceId: other }),
+    await countFeatureContent({ kind: "instance" }),
+  ];
+  const before = await scopes();
+  const now = Date.now();
+  // Bob's things in the school workspace, Anna's in her private one.
+  const made = async (user: Identity, workspaceId: string, page: string) => {
+    await run("INSERT INTO comments(id,page_id,author_id,body) VALUES(?,?,?,?)", id(), page, user.id, "x");
+    await run("INSERT INTO inline_threads(id,page_id,author_id,anchor) VALUES(?,?,?,?)", id(), page, user.id, "{}");
+    await run("INSERT INTO meetings(id,workspace_id,page_id,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?)", id(), workspaceId, page, user.id, now, now);
+    const file = id();
+    await run("INSERT INTO files(id,page_id,name) VALUES(?,?,?)", file, page, "a.pdf");
+    await run("INSERT INTO file_ink(file_id,data,version,updated_at,updated_by) VALUES(?,?,?,?,?)", file, "{}", 1, now, user.id);
+    await run("INSERT INTO calendar_feeds(id,user_id,page_id,view_id,token_hash,created_at) VALUES(?,?,?,?,?,?)", id(), user.id, page, "v", id(), now);
+    await run("INSERT INTO caldav_accesses(id,user_id,page_id,view_id,token_hash,created_at) VALUES(?,?,?,?,?,?)", id(), user.id, page, "v", id(), now);
+    await run("INSERT INTO time_entries(id,page_id,row_id,field_id,user_id,start) VALUES(?,?,?,?,?,?)", id(), page, id(), "f", user.id, now);
+    await run("INSERT INTO share_links(token,root_id,name,role,created_by) VALUES(?,?,?,?,?)", id(), page, "Link", "viewer", user.id);
+    await run("UPDATE pages SET public_token=? WHERE id=?", id(), page);
+    const channel = id();
+    await run("INSERT INTO chat_channels(id,workspace_id,kind,created_at) VALUES(?,?,?,?)", channel, workspaceId, "channel", now);
+    await run("INSERT INTO chat_messages(id,channel_id,seq,created_at,author_id) VALUES(?,?,?,?,?)", id(), channel, 1, now, user.id);
+    await run("INSERT INTO chat_messages(id,channel_id,seq,created_at,author_id,deleted_at) VALUES(?,?,?,?,?,?)", id(), channel, 2, now, user.id, now);
+    await run(
+      "INSERT INTO plugins(id,workspace_id,url,origin,manifest,created_at,updated_at,created_by) VALUES(?,?,?,?,?,?,?,?)",
+      id(),
+      workspaceId,
+      `https://plugin.example.test/${id()}`,
+      "https://plugin.example.test",
+      "{}",
+      now,
+      now,
+      user.id,
+    );
+  };
+  const bobPage = await createPage(wid, space, bob.id, "Bob", "whiteboard");
+  await made(bob, wid, bobPage);
+  await made(anna, other, await createPage(other, otherSpace, anna.id, "Anna", "document"));
+  // In the trash: the page, its comment and a deleted file's markings count nothing.
+  const gone = await createPage(wid, space, bob.id, "Weg", "whiteboard");
+  await run("INSERT INTO comments(id,page_id,author_id,body) VALUES(?,?,?,?)", id(), gone, bob.id, "x");
+  await run("UPDATE pages SET deleted_at=? WHERE id=?", "2026-01-01 00:00:00", gone);
+  const deletedFile = id();
+  await run("INSERT INTO files(id,page_id,name,deleted_at) VALUES(?,?,?,?)", deletedFile, bobPage, "b.pdf", "2026-01-01 00:00:00");
+  await run("INSERT INTO file_ink(file_id,data,version,updated_at,updated_by) VALUES(?,?,?,?,?)", deletedFile, "{}", 1, now, bob.id);
+  const after = await scopes();
+  const delta = (i: number) =>
+    Object.fromEntries(Object.entries(after[i]).flatMap(([m, n]) => (n !== ((before[i] as Record<string, number>)[m] ?? 0) ? [[m, n - ((before[i] as Record<string, number>)[m] ?? 0)]] : [])));
+  const each = { comments: 2, meetings: 1, pdf: 1, calendar: 2, timetracking: 1, publishing: 2, chat: 1, marketplace: 1 };
+  const twice = Object.fromEntries(Object.entries(each).map(([m, n]) => [m, 2 * n]));
+  assert.deepEqual(delta(0), each);
+  assert.deepEqual(delta(1), { ...each, whiteboards: 1 });
+  assert.deepEqual(delta(2), { ...each, whiteboards: 1 });
+  assert.deepEqual(delta(3), each);
+  assert.deepEqual(delta(4), { ...twice, whiteboards: 1 });
+});
+
 test("settings file: the new ids go out and come back", async () => {
   await saveInstanceSettings({ modulesOff: ["pdf", "calendar"], modulesDefault: ["marketplace", "timetracking"] });
   const file = await exportSettingsFile(admin);

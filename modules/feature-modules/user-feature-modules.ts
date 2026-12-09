@@ -4,7 +4,9 @@
 // reads it: nothing here limits what the person may open or do.
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { one, run, sql } from "@/modules/platform/db";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { changes, orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { FEATURE_MODULES, hiddenModulesOf, type FeatureModule, type FeatureModulesBoot } from "@/modules/instance/feature-modules";
 import { applyListDelta } from "@/modules/shared/list-delta";
 import { hiddenModulesSchema } from "@/modules/instance/feature-modules-schema";
@@ -12,6 +14,10 @@ import { instanceSettings } from "@/modules/instance/instance-settings";
 import { withDependents } from "./feature-blocks";
 import { storedWorkspaceModules } from "./workspace-modules";
 import type { Identity } from "@/modules/shared/types";
+
+// The person's own list as stored (null: none; undefined: no such account).
+const storedModules = async (userId: string) =>
+  (await orm.select({ modules: usersTable.modules }).from(usersTable).where(eq(usersTable.id, userId)).limit(1))[0]?.modules;
 
 export async function instanceModules(): Promise<FeatureModule[]> {
   return hiddenModulesOf((await instanceSettings()).modulesDefault);
@@ -32,7 +38,7 @@ export function modulesState(stored: string | null | undefined, standard: Featur
 // With a workspace (the bootstrap's): what its owners switched off there
 // (#836, modules/feature-modules/workspace-modules.ts) and who did, only when there is any.
 export async function userFeatureModules(userId: string, workspaceId?: string): Promise<FeatureModulesBoot> {
-  const stored = (await one<{ modules: string | null }>("SELECT modules FROM users WHERE id=?", userId))?.modules;
+  const stored = await storedModules(userId);
   const { standard, off } = await instanceState();
   const state = modulesState(stored, standard, off);
   if (!workspaceId) return state;
@@ -45,7 +51,7 @@ export async function userFeatureModules(userId: string, workspaceId?: string): 
 // are the one feature this changes anything on the server for: who hides
 // them is told nothing about comments (modules/document-model/comment-recipients.ts).
 export async function hidesModule(userId: string, module: FeatureModule): Promise<boolean> {
-  const stored = (await one<{ modules: string | null }>("SELECT modules FROM users WHERE id=?", userId))?.modules;
+  const stored = await storedModules(userId);
   const { standard, off } = await instanceState();
   return off.includes(module) || (stored === null || stored === undefined ? standard : hiddenModulesOf(stored)).includes(module);
 }
@@ -66,14 +72,14 @@ export async function setUserFeatureModules(user: Identity, input: { hidden?: un
     const delta = modulesDeltaSchema.parse({ hide: input.hide, show: input.show });
     // The row locked (PostgreSQL): two merges at once do not both start
     // from the same list.
-    const now = (await one<{ modules: string | null }>(`SELECT modules FROM users WHERE id=?${sql.forUpdate()}`, user.id))?.modules;
+    const now = (await orm.select({ modules: usersTable.modules }).from(usersTable).where(eq(usersTable.id, user.id)).for("update"))[0]?.modules;
     const base = now === null || now === undefined ? standard : hiddenModulesOf(now);
     stored = JSON.stringify(hiddenModulesOf(applyListDelta(base, delta)));
   } else {
     const hidden = modulesInputSchema.parse(input.hidden);
     stored = hidden === null ? null : JSON.stringify(hiddenModulesOf(hidden));
   }
-  await run("UPDATE users SET modules=? WHERE id=?", stored, user.id);
+  await orm.update(usersTable).set({ modules: stored }).where(eq(usersTable.id, user.id));
   return { modules: modulesState(stored, standard, off) };
 }
 
@@ -83,7 +89,7 @@ export async function setUserFeatureModules(user: Identity, input: { hidden?: un
 export const adminModulesSchema = z.object({ userId: z.uuid() });
 export async function adminResetFeatureModules(input: unknown) {
   const b = adminModulesSchema.parse(input);
-  if (!(await run("UPDATE users SET modules=NULL WHERE id=? AND demo_until IS NULL", b.userId)).changes) throw new HttpError(404, "Benutzer nicht gefunden.");
+  if (!(await changes(orm.update(usersTable).set({ modules: null }).where(and(eq(usersTable.id, b.userId), isNull(usersTable.demo_until)))))) throw new HttpError(404, "Benutzer nicht gefunden.");
   const { standard, off } = await instanceState();
   return { modules: modulesState(null, standard, off) };
 }
@@ -91,6 +97,6 @@ export async function adminResetFeatureModules(input: unknown) {
 // admin.modulesApplyAll: every account follows the instance's default from
 // now on – also after later changes of it; own choices go.
 export async function applyModulesToAll() {
-  const changed = (await run("UPDATE users SET modules=NULL WHERE modules IS NOT NULL AND demo_until IS NULL")).changes;
+  const changed = await changes(orm.update(usersTable).set({ modules: null }).where(and(isNotNull(usersTable.modules), isNull(usersTable.demo_until))));
   return { changed: Number(changed) || 0, standard: await instanceModules() };
 }

@@ -2080,6 +2080,50 @@
         "modules/meetings/meeting-reminders.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (meeting_reminders in modules/meetings/db-schema, the others in modules/platform/db-schema); the upsert's fired_at CASE is an sql`` fragment; Due allows the null users.disabled the schema has. Raw: processMeetingReminders' SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/feature-modules/feature-content.ts",
+      "names": [
+        "pageFilter",
+        "authored",
+        "count",
+        "total",
+        "onPage",
+        "countFeatureContent"
+      ],
+      "to": [
+        "modules/feature-modules/feature-content.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over modules/platform/db-schema; pageFilter and authored return SQL conditions (undefined for the instance: the old 1=1) instead of text with parameters, authored takes the author column and, for chat and plugins, the column of the workspace; count is gone (total, new, reads a COUNT built with count()), onPage (new) is the join on pages. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/feature-modules/user-feature-modules.ts",
+      "names": [
+        "storedModules",
+        "userFeatureModules",
+        "hidesModule",
+        "setUserFeatureModules",
+        "adminResetFeatureModules",
+        "applyModulesToAll"
+      ],
+      "to": [
+        "modules/feature-modules/user-feature-modules.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); storedModules (new) is the SELECT modules FROM users of userFeatureModules and hidesModule; sql.forUpdate() is .for(\"update\"). Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/feature-modules/workspace-modules.ts",
+      "names": [
+        "storedWorkspaceModules",
+        "requireModuleForPage",
+        "pageWorkspace",
+        "commandWorkspace",
+        "setWorkspaceModules"
+      ],
+      "to": [
+        "modules/feature-modules/workspace-modules.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); pageWorkspace (new) is the SELECT workspace_id FROM pages of requireModuleForPage and commandWorkspace; sql.forUpdate() is .for(\"update\"). Nothing stays raw. Port an upstream SQL change into the query."
     }
   ]
 }
