@@ -8,8 +8,9 @@
  * would override the utilities' own values.
  *
  * No preflight: the old CSS has a reset of its own (app/globals.css).
- * source(none): utilities only come from the folders named by @source –
- * the modules converted to Tailwind (none yet).
+ * source(none): utilities only come from the folders and files named by
+ * @source – the code converted to Tailwind (a file while the rest of its
+ * folder is not converted yet).
  */
 @layer properties, vendor, theme, base, legacy, components, utilities;
 
@@ -21,6 +22,9 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 @custom-variant motion-off (&:where([data-motion=off], [data-motion=off] *));
 @custom-variant pointer-mod (&:where([data-modality=pointer], [data-modality=pointer] *));
+/* The old CSS's narrow width, `@media (max-width: 600px)` as it is written
+ * there (`max-[600px]:` would be `width < 600px`). */
+@custom-variant narrow (@media (max-width: 600px));
 
 /* Tailwind's own palette, type scale, fonts, radii, shadows and easings are
  * gone: only the app's tokens exist (`bg-red-500` generates nothing).
@@ -109,9 +113,52 @@
   --ease-spring: var(--ease-spring);
 }
 
+/* Fixed values of the old CSS that the converted code keeps, named by what
+ * they are (no theme variable carries them; the type scale above follows
+ * the phone and a person's text size, these do not). Utilities use the
+ * value itself; nothing is declared. */
+@theme inline reference {
+  --color-white: #fff;
+
+  --text-13px: 13px;
+  --text-14px: 14px;
+
+  --radius-8px: 8px;
+  --radius-12px: 12px;
+  --radius-circle: 50%;
+
+  /* A file viewer's bar (the frame of modules/viewers/ui): 52px high and
+   * 6px of padding above, below the phone's status bar (--safe-top). */
+  --spacing-viewer-bar: calc(52px + var(--safe-top, 0px));
+  --spacing-viewer-bar-top: calc(6px + var(--safe-top, 0px));
+
+  /* The keyframes are the old CSS's (app/globals.css fade-in, spin). */
+  --animate-fade-in: fade-in 0.15s ease both;
+  --animate-fade-in-late: fade-in 0.2s ease 0.25s both;
+  --animate-spinner: spin 0.8s linear infinite;
+  --animate-spinner-slow: spin 2.4s linear infinite;
+}
+
+/* Utilities the theme cannot express. `fixed` is a class of the old CSS
+ * (below), so position: fixed has a name of its own. Tailwind's shadow-*
+ * stack four empty shadows in front of the value: these are one shadow, as
+ * the old CSS writes it. */
+@utility position-fixed {
+  position: fixed;
+}
+@utility shadow-sheet {
+  box-shadow: 0 6px 24px #0000001a;
+}
+@utility shadow-off {
+  box-shadow: none;
+}
+
 /* Class names of the old CSS that are also utility names: never generated,
  * so a converted file cannot put `.inline { display: inline }` next to the
  * old `.sd-row.inline` (tests/tailwind-tokens.test.ts checks every class
  * name of the old CSS). The eight of the report, and outline-popover, which
  * the colour name `popover` made a utility. */
+@source "../../viewers/ui/viewer-state.tsx";
+@source "../../viewers/ui/html-viewer.tsx";
+@source "../../viewers/ui/html-viewer-dialog.tsx";
 @source not inline("fixed font-mono font-serif grid inline size-full sr-only sticky outline-popover");

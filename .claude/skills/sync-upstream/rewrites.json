@@ -2319,6 +2319,33 @@
         "modules/database-model/repeat-records.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the copy of the record grants is insert().select() with the new row id as a bound value. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/viewers/ui/viewer-state.css",
+      "names": [
+        "*"
+      ],
+      "prefixes": [
+        "viewer-state"
+      ],
+      "to": [
+        "modules/viewers/ui/viewer-state.tsx",
+        "modules/ui/ui/view-fallback.css"
+      ],
+      "note": "Tailwind: the viewer frame's styles are utilities in viewer-state.tsx (the card's look in the frame, .viewer-state .view-unavailable, as [&_.view-unavailable] variants there); .view-unavailable and .view-unavailable p moved unchanged to modules/ui/ui/view-fallback.css."
+    },
+    {
+      "from": "modules/viewers/ui/html-viewer.css",
+      "names": [
+        "*"
+      ],
+      "prefixes": [
+        "html-viewer-"
+      ],
+      "to": [
+        "modules/viewers/ui/html-viewer-dialog.tsx"
+      ],
+      "note": "Tailwind: the html viewer's styles are utilities in html-viewer-dialog.tsx (@media (max-width: 600px) is the narrow: variant)."
     }
   ]
 }

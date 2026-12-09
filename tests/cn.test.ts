@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { cn } from "../modules/ui/cn";
-import { TEXT_SIZES } from "../modules/ui/cn-theme.mjs";
+import { FIXED_TEXT_SIZES, TEXT_SIZES } from "../modules/ui/cn-theme.mjs";
 const { generate, OUT, THEME_CSS } = (await import("../scripts/cn-tables.mjs")) as { generate(): Promise<string>; OUT: string; THEME_CSS: string };
 
 test("the committed tables are current (pnpm run cn)", async () => {
@@ -24,6 +24,8 @@ test("the fork's type scale merges as font size, apart from text colour", () => 
   assert.equal(cn("text-sm text-md-plus"), "text-md-plus");
   assert.equal(cn("text-md-plus text-2xs"), "text-2xs");
   assert.equal(cn("text-muted-foreground text-foreground"), "text-foreground");
+  assert.equal(cn("text-14px text-secondary-text"), "text-14px text-secondary-text");
+  assert.equal(cn("text-13px text-sm"), "text-sm");
 });
 
 test("conflicts: the later class wins", () => {
@@ -78,5 +80,5 @@ test("the scale in cn-theme.mjs is the one app/globals.css defines", () => {
 test("the scale agrees with the @theme of the Tailwind entry, once it exists", { skip: !existsSync(THEME_CSS) && `${THEME_CSS} does not exist yet` }, () => {
   const css = readFileSync(THEME_CSS, "utf8");
   const themes = [...css.matchAll(/@theme[^{]*\{([^}]*)\}/g)].map((m) => m[1]).join("\n");
-  assert.deepEqual([...new Set(textNames(themes))].sort(), [...TEXT_SIZES].sort());
+  assert.deepEqual([...new Set(textNames(themes))].sort(), [...TEXT_SIZES, ...FIXED_TEXT_SIZES].sort());
 });

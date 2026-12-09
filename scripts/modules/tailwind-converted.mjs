@@ -1,5 +1,7 @@
 // Which folders are converted to Tailwind, and the checks that keep the
-// three places naming them in step (tests/tailwind-converted.test.ts):
+// three places naming them in step (tests/tailwind-converted.test.ts). A
+// file can stand for its folder while the rest of the folder is not
+// converted yet: `@source "<file>"` and files "<file>".
 //
 //   modules/ui/ui/tailwind.css    `@source "<folder>"`: Tailwind scans the folder for utilities
 //   .oxlintrc.json                an override with shadcn/* rules on, files "<folder>/**"; no
@@ -20,6 +22,9 @@ import { cssRulesOf, isCssEntry } from "../../.claude/skills/sync-upstream/css-r
 export const TAILWIND_CSS = "modules/ui/ui/tailwind.css";
 export const OXLINTRC = ".oxlintrc.json";
 export const REWRITES = ".claude/skills/sync-upstream/rewrites.json";
+
+// A converted file named on its own (no glob), while the rest of its folder is not converted yet.
+const CONVERTED_FILE = /^[^*?{[]+\/[^/*?{[]+\.(tsx|ts|jsx|js)$/;
 
 // A glob reduced to its folder: "modules/viewers/ui/**/*.tsx" → "modules/viewers/ui".
 export function folderOf(glob) {
@@ -66,7 +71,7 @@ export function lintFolders(config) {
     const on = Object.entries(o.rules ?? {}).filter(([name, level]) => name.startsWith("shadcn/") && !isOff(level)).map(([name]) => name);
     if (!on.length) return;
     for (const f of [o.files].flat()) {
-      if (!/^[^*?{[]+\/\*\*$/.test(f)) problems.push(`${OXLINTRC}: override files "${f}" is not "<folder>/**"`);
+      if (!/^[^*?{[]+\/\*\*$/.test(f) && !CONVERTED_FILE.test(f)) problems.push(`${OXLINTRC}: override files "${f}" is not "<folder>/**" or a file`);
       const folder = folderOf(f);
       folders.push(folder);
       overrides.slice(i + 1).forEach((later, k) => {

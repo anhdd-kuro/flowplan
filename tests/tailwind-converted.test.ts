@@ -50,12 +50,23 @@ test("Oxlint's config is read with its comments; only overrides with shadcn rule
     { "files": ["modules/viewers/ui/**"], "rules": { "shadcn/no-unknown-classes": "error" } },
     { "files": ["modules/forms/ui/**"], "rules": { "shadcn/no-raw-colors": "off" } },
     { "files": ["tests/**"], "rules": { "eslint/no-debugger": "error" } },
-    { "files": ["modules/ai/ui/*.tsx"], "rules": { "shadcn/no-raw-colors": ["warn", {}] } }
+    { "files": ["modules/ai/ui/*.tsx"], "rules": { "shadcn/no-raw-colors": ["warn", {}] } },
+    { "files": ["modules/forms/ui/form-view.tsx"], "rules": { "shadcn/no-raw-colors": "error" } }
   ]
 }`);
   const { folders, problems } = lintFolders(config);
-  assert.deepEqual(folders, ["modules/ai/ui", "modules/viewers/ui"]);
-  assert.deepEqual(problems, ['.oxlintrc.json: override files "modules/ai/ui/*.tsx" is not "<folder>/**"']);
+  assert.deepEqual(folders, ["modules/ai/ui", "modules/forms/ui/form-view.tsx", "modules/viewers/ui"]);
+  assert.deepEqual(problems, ['.oxlintrc.json: override files "modules/ai/ui/*.tsx" is not "<folder>/**" or a file']);
+});
+
+test("a file stands for itself while the rest of its folder is not converted", () => {
+  assert.deepEqual(sourceFolders('@source "../../viewers/ui/viewer-state.tsx";\n', "modules/ui/ui/tailwind.css"), ["modules/viewers/ui/viewer-state.tsx"]);
+  const on = { files: ["modules/viewers/ui/viewer-state.tsx"], rules: { "shadcn/no-unknown-classes": "error" } };
+  assert.deepEqual(lintFolders({ overrides: [on] }), { folders: ["modules/viewers/ui/viewer-state.tsx"], problems: [] });
+  // Its folder turned off afterwards turns the file off too.
+  assert.equal(lintFolders({ overrides: [on, { files: ["modules/viewers/ui/**"], rules: { "shadcn/no-unknown-classes": "off" } }] }).problems.length, 1);
+  assert.deepEqual(strayTargets([{ ...VIEWERS, to: ["modules/viewers/ui/viewer-state.tsx"] }], ["modules/viewers/ui/viewer-state.tsx"]), []);
+  assert.equal(strayTargets([{ ...VIEWERS, to: ["modules/viewers/ui/html-viewer.tsx"] }], ["modules/viewers/ui/viewer-state.tsx"]).length, 1);
 });
 
 test("a later override that turns a shadcn rule off again is a problem (later overrides win)", () => {

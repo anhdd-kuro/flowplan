@@ -33,7 +33,6 @@ import { htmlPreviewUrl } from "@/modules/files/html-files";
 import { api } from "@/modules/ui/ui/ui";
 import { useViewerDialog } from "./use-viewer-dialog";
 import "@/modules/viewers/ui/viewer3d.css";
-import "@/modules/viewers/ui/html-viewer.css";
 
 type State = "loading" | "ready" | "large" | "missing" | "failed";
 
@@ -134,7 +133,12 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
     </a>
   );
   return (
-    <div className="viewer3d html-viewer" role="dialog" aria-modal="true" aria-label={name} ref={dialog} tabIndex={-1}>
+    // On the 3D viewer's frame (viewer3d.css); the rest is Tailwind (the
+    // fork, unit U1). The page in the frame keeps its own look: a white
+    // sheet, as a browser shows a page without a background of its own, in
+    // light and dark mode. `html-viewer-frame` is kept as a hook for the
+    // tests, without styles.
+    <div className="viewer3d" role="dialog" aria-modal="true" aria-label={name} ref={dialog} tabIndex={-1}>
       <header className="viewer3d-bar">
         <FileHtml size={20} aria-hidden />
         <strong title={name}>{name}</strong>
@@ -146,14 +150,14 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
           </button>
         </span>
       </header>
-      <div className={scripts ? "viewer3d-note html-viewer-note is-running" : "viewer3d-note html-viewer-note"}>
+      <div className={scripts ? "viewer3d-note narrow:flex-wrap [&_svg]:text-primary" : "viewer3d-note narrow:flex-wrap"}>
         <Info size={16} aria-hidden />
-        <span className="html-viewer-note-text" role="status">
+        <span className="flex-1 min-w-0" role="status">
           {scripts
             ? t("Skripte laufen abgeschottet, ohne Netzwerk.", "Scripts run isolated, without network.")
             : t("Skripte und externe Inhalte sind abgeschaltet.", "Scripts and external content are switched off.")}
           {always && state === "ready" && (
-            <span className="html-viewer-note-more">
+            <span>
               {" "}
               {t(
                 "Für diese Datei immer zugelassen, auf all deinen Geräten – ändert sich die Datei, fragt Flowplan erneut.",
@@ -162,7 +166,7 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
             </span>
           )}
           {!scripts && !always && scriptsAllowed && state === "ready" && (
-            <span className="html-viewer-note-more">
+            <span>
               {" "}
               {t(
                 "Skripte ausführen lässt sie abgeschottet laufen: ohne Zugriff auf Flowplan, deine Sitzung oder Daten, ohne Netzwerk, Pop-ups oder Weiterleitungen.",
@@ -172,35 +176,37 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
           )}
         </span>
         {inFrame && scripts && (
-          <span className="html-viewer-keys" role="status">
+          // Focus in a frame running scripts (#731): its keys stay there.
+          <span className="shrink-0 text-foreground font-medium" role="status">
             {t("Tasten gehen jetzt an die Vorschau – Esc schließt, sobald du daneben klickst.", "Keys go to the preview now – Esc closes once you click beside it.")}
           </span>
         )}
         {problem && (
-          <span className="html-viewer-problem-text" role="alert">
+          <span className="shrink-0 text-danger" role="alert">
             {problem}
           </span>
         )}
         {always !== null && scriptsAllowed && state === "ready" && (
-          <label className="html-viewer-remember" title={t("Nur für dich; ändert sich die Datei, fragt Flowplan erneut.", "Only for you; if the file changes, Flowplan asks again.")}>
-            <input type="checkbox" checked={always} disabled={saving} onChange={(event) => void remember(event.target.checked)} />
+          // "Bei dieser Datei immer zulassen" (#425): next to the button.
+          <label className="inline-flex shrink-0 items-center gap-1.5 text-foreground cursor-pointer select-none" title={t("Nur für dich; ändert sich die Datei, fragt Flowplan erneut.", "Only for you; if the file changes, Flowplan asks again.")}>
+            <input className="m-0" type="checkbox" checked={always} disabled={saving} onChange={(event) => void remember(event.target.checked)} />
             {t("Bei dieser Datei immer zulassen", "Always allow for this file")}
           </label>
         )}
         {scriptsAllowed && state === "ready" && (
-          <button type="button" className="button html-viewer-scripts" onClick={() => setScripts(!scripts)}>
+          <button type="button" className="button shrink-0 min-h-7.5 py-1 px-2.5 text-13px" onClick={() => setScripts(!scripts)}>
             {scripts ? <Stop size={14} aria-hidden /> : <Play size={14} aria-hidden />}
             {scripts ? t("Skripte anhalten", "Stop scripts") : t("Skripte ausführen", "Run scripts")}
           </button>
         )}
       </div>
-      <div className="viewer3d-stage html-viewer-stage">
+      <div className="viewer3d-stage flex p-4 narrow:p-0">
         {state === "ready" &&
           (scripts ? (
             // Scripts only (see above); keyed, so the page starts afresh.
             <iframe
               key="scripts"
-              className="html-viewer-frame"
+              className="html-viewer-frame flex-1 w-full min-w-0 h-full border border-border rounded-8px bg-white scheme-light shadow-sheet narrow:border-none narrow:border-current narrow:rounded-none narrow:shadow-off"
               src={`${preview}?scripts=1`}
               sandbox="allow-scripts"
               referrerPolicy="no-referrer"
@@ -208,7 +214,7 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
             />
           ) : (
             // An empty sandbox: everything off (see above).
-            <iframe key="inert" className="html-viewer-frame" src={preview} sandbox="" referrerPolicy="no-referrer" title={t(`Vorschau von ${name}`, `Preview of ${name}`)} />
+            <iframe key="inert" className="html-viewer-frame flex-1 w-full min-w-0 h-full border border-border rounded-8px bg-white scheme-light shadow-sheet narrow:border-none narrow:border-current narrow:rounded-none narrow:shadow-off" src={preview} sandbox="" referrerPolicy="no-referrer" title={t(`Vorschau von ${name}`, `Preview of ${name}`)} />
           ))}
         {state === "loading" && (
           <p className="viewer3d-message" role="status">

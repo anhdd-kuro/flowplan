@@ -1,10 +1,15 @@
 // Oxlint, host of @shadcn/lint (docs/research/tailwind-v4.md §6).
 // No built-in rule is on: the upstream code has 572 warnings under the
 // default set, and fixing them would conflict at every sync.
-// The shadcn/* rules are switched on per folder converted to Tailwind, in
-// `overrides` (files = the folder's globs, the same as the @source lines of
-// modules/ui/ui/tailwind.css; tests/tailwind-converted.test.ts checks).
-// None is converted yet.
+// The shadcn/* rules are switched on per folder (or file) converted to
+// Tailwind, in `overrides` (files = "<folder>/**" or the file, the same as
+// the @source lines of modules/ui/ui/tailwind.css;
+// tests/tailwind-converted.test.ts checks).
+// no-unknown-classes allows the old classes converted code still uses:
+// shared ones whose module is not converted (icon-button, button), the 3D
+// viewer's frame (viewer3d*, is-error; converted next, Tailwind unit U2),
+// and hooks that tests find elements by (viewer-state, html-viewer-frame),
+// which no style sheet may style again.
 // Plugins, ignorePatterns and --type-aware follow the Next.js with-oxlint example
 // (examples/with-oxlint). integrations/n8n is ignored: its tsconfig uses
 // moduleResolution=node10, which tsgolint rejects.
@@ -17,5 +22,34 @@
     "correctness": "off"
   },
   "rules": {},
-  "overrides": []
+  "overrides": [
+    {
+      "files": ["modules/viewers/ui/viewer-state.tsx", "modules/viewers/ui/html-viewer.tsx", "modules/viewers/ui/html-viewer-dialog.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "icon-button",
+              "button",
+              "viewer3d",
+              "viewer3d-bar",
+              "viewer3d-format",
+              "viewer3d-actions",
+              "viewer3d-note",
+              "viewer3d-stage",
+              "viewer3d-message",
+              "viewer3d-problem",
+              "is-error",
+              "viewer-state",
+              "html-viewer-frame"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": "error",
+        "shadcn/require-static-classes": "error"
+      }
+    }
+  ]
 }
