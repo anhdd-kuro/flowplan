@@ -18,6 +18,9 @@ const { requireAffineMemory, AFFINE_MEMORY_FACTOR } = await import("../modules/i
 const { HttpError } = await import("../modules/platform/http-error");
 const { englishMessage } = await import("../modules/i18n/i18n-errors");
 const { largeAffine } = await import("./helpers/affine-large-run");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 setFlagsFromString("--expose-gc");
 const gc = runInNewContext("gc") as () => void;

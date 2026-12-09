@@ -11,6 +11,9 @@ const { command } = await import("../modules/api/api");
 const { ownerRenameRefusals, managedNames, parseDisplayName } = await import("../modules/auth/member-name");
 const { updateLocalProfile } = await import("../modules/auth/local-auth");
 const { notificationLine } = await import("../modules/notifications/notification-display");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 // Changing someone else's display name (#975, modules/auth/member-name.ts).
 

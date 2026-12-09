@@ -32,6 +32,9 @@ const { resolveAi } = await import("../modules/ai/resolve");
 const { webmClusters, webmHeader } = await import("../modules/transcription/webm");
 import * as Y from "yjs";
 import type { Identity } from "../modules/shared/types";
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

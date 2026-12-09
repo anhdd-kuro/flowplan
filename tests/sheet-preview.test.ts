@@ -24,6 +24,9 @@ const { csvRows, csvText, readSheet, sheetPreviewLimit, sheetPreviewResponse } =
 const { readXlsx, serialDate, isDateFormat, XLSX_LIMITS } = await import("../modules/viewers/sheet-xlsx");
 const files = await import("../modules/files/sheet-files");
 const { HttpError } = await import("../modules/platform/http-error");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

@@ -10,10 +10,10 @@
 import type { PromptLink } from "./links";
 import type { AiRunInput } from "./run";
 
-export type AiLocale = "de" | "en" | "fr" | "pl" | "pt" | "zh" | "ru";
+export type AiLocale = "de" | "en" | "fr" | "pl" | "pt" | "zh" | "ru" | "ja";
 // Languages the answers are written in (a superset of the interface's: any
 // WRITE_LANGUAGES entry may be the language of the text being worked on).
-export type TextLanguage = "de" | "en" | "fr" | "pl" | "pt" | "zh" | "ru";
+export type TextLanguage = "de" | "en" | "fr" | "pl" | "pt" | "zh" | "ru" | "ja";
 
 // i18n-table: 2 4 – [id, German, English, German hint, English hint]
 export const WRITE_ACTIONS = [
@@ -75,7 +75,7 @@ const STOPWORDS: Record<"de" | "en" | "fr" | "pl" | "pt", Set<string>> = {
   en: new Set("the and is are not a an with for on i we you it to of in this that be will can or but as at by from have has was were if what which our your there".split(" ")),
   fr: new Set("le la les et est pas un une des du de avec pour sur je nous vous il elle ce cette qui que dans au aux sont être ou mais comme par plus se".split(" ")),
 };
-// "de", "en", "fr", "zh" or "ru" when the text clearly is in that language, else
+// "de", "en", "fr", "ja", "zh" or "ru" when the text clearly is in that language, else
 // null (too short, mixed or another language: the model then keeps the text's
 // language by itself).
 export function guessLanguage(text: string): TextLanguage | null {
@@ -83,6 +83,9 @@ export function guessLanguage(text: string): TextLanguage | null {
   if (words.length < 3) return null;
   const cjk = (text.match(/[㐀-鿿]/g) || []).length;
   const letters = (text.match(/\p{L}/gu) || []).length;
+  // Japanese writes kanji with kana (ひらがな, カタカナ); Chinese has none.
+  const kana = (text.match(/[\u3040-\u30ff]/g) || []).length;
+  if (kana >= 5 && (kana + cjk) / letters > 0.2) return "ja";
   if (cjk >= 10 && cjk / letters > 0.2) return "zh";
   // Mostly Cyrillic and none of the letters only Ukrainian has (і ї є ґ).
   const cyrillic = (text.match(/[\u0400-\u04ff]/g) || []).length;
@@ -291,6 +294,7 @@ export const SUMMARY_HEADINGS: Record<TextLanguage, { summary: string; points: s
   fr: { summary: "Résumé", points: "Points clés", tasks: "Tâches ouvertes", none: "Aucune" },
   zh: { summary: "总结", points: "要点", tasks: "待办事项", none: "无" },
   ru: { summary: "Краткое содержание", points: "Ключевые моменты", tasks: "Открытые задачи", none: "Нет" },
+  ja: { summary: "要約", points: "要点", tasks: "未完了のタスク", none: "なし" },
 };
 
 const KIND_TEXT: Record<SummaryKind, string> = {
@@ -377,6 +381,7 @@ export const JOURNAL_SUMMARY_HEADINGS: Record<TextLanguage, { highlights: string
   fr: { highlights: "Points forts et réussites", overview: "Aperçu chronologique", open: "Points ouverts et suites à donner", none: "Aucun" },
   zh: { highlights: "亮点与成就", overview: "时间线概览", open: "待办与后续", none: "无" },
   ru: { highlights: "Главное и достижения", overview: "Хронологический обзор", open: "Открытые вопросы и дальнейшие шаги", none: "Нет" },
+  ja: { highlights: "ハイライトと成果", overview: "時系列の概要", open: "未完了の項目と次のステップ", none: "なし" },
 };
 
 export function journalSummaryPrompt(request: { content: string; title?: string; period: string; language: TextLanguage; partial?: boolean; note?: string }): AiRunInput {

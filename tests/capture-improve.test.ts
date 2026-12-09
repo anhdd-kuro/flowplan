@@ -23,6 +23,9 @@ const { command } = await import("../modules/api/api");
 const { aiWriteResponse } = await import("../modules/ai/write");
 const { captureImproveSource, parseCaptureImprove, captureImproveChanged, captureImprovable, CAPTURE_IMPROVE_LIMITS } = await import("../modules/capture/capture-improve");
 import type { Identity } from "../modules/shared/types";
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 test("source: the title as heading over the text; either alone", () => {
   assert.equal(captureImproveSource({ title: "  Einkauf  morgen ", text: "milch, brot\r\n\r\n\r\n\r\nund käse  " }), "# Einkauf morgen\n\nmilch, brot\n\nund käse");

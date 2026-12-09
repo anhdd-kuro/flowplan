@@ -10,6 +10,7 @@
 // with everything of theirs. Long periods go through the same map-reduce
 // and size limits; the answer streams. Nothing is stored here: the review
 // saves the answer as a page only when asked (modules/journal/journal-summary.ts).
+import { DEFAULT_LOCALE } from "@/modules/i18n/i18n";
 import { z } from "zod";
 import { all } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
@@ -31,7 +32,7 @@ export const journalSummaryInput = z.object({
   journalId: z.uuid(),
   from: journalDay,
   to: journalDay,
-  locale: z.enum(["de", "en", "fr", "pl", "pt", "zh", "ru"]).default("de"),
+  locale: z.enum(["de", "en", "fr", "pl", "pt", "zh", "ru", "ja"]).default(DEFAULT_LOCALE),
   // The reader's time zone: which day "An diesem Tag erledigt" covers (#273).
   zone: z.string().max(100).optional(),
 });

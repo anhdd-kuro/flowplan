@@ -27,6 +27,9 @@ const { documentConfluence } = await import("../modules/import-export/export-con
 const { buildDocx } = await import("../modules/import-export/export-docx");
 const { readExportZip } = await import("./helpers/read-export-zip");
 const { assertWellFormedXml } = await import("./helpers/xml-check");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 type PMNode = ReturnType<typeof schema.nodeFromJSON>;
 const schema = documentSchema();

@@ -1,14 +1,18 @@
 // The language for content the server creates on behalf of a request: the
 // first workspace, new databases, journal day titles, copies. Set at the
-// entry points (API routes, the start page); German outside of a request.
+// entry points (API routes, the start page); the default language (DEFAULT_LOCALE) outside of a request.
 import { AsyncLocalStorage } from "node:async_hooks";
-import { LOCALE_COOKIE, pickLocale, translate, type Locale } from "@/modules/i18n/i18n";
+import { DEFAULT_LOCALE, LOCALE_COOKIE, pickLocale, translate, type Locale } from "@/modules/i18n/i18n";
 import { withReadMemo } from "@/modules/platform/read-memo";
 import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
 
 const store = new AsyncLocalStorage<Locale>();
-export const contentLocale = (): Locale => store.getStore() ?? "de";
+export const contentLocale = (): Locale => store.getStore() ?? DEFAULT_LOCALE;
 export const withContentLocale = <T>(locale: Locale, fn: () => T): T => store.run(locale, fn);
+// The content language for the rest of the current asynchronous context:
+// scripts and tests that work outside of a request and expect a language
+// other than the default one.
+export const enterContentLocale = (locale: Locale) => store.enterWith(locale);
 // ct("Ohne Titel", "Untitled")
 export const ct = (de: string, en: string) => translate(contentLocale())(de, en);
 

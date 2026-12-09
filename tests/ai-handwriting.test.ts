@@ -21,6 +21,9 @@ const { command } = await import("../modules/api/api");
 const { recognizeHandwriting, cleanHandwriting, pngSize, checkedPng, HANDWRITING_LIMITS } = await import("../modules/ai/handwriting");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Identity } from "../modules/shared/types";
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

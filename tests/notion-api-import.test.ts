@@ -14,6 +14,9 @@ const { launchJob, jobOutcome } = await import("../modules/platform/background-j
 const { listNotionRoots, parseNotionApi, notionClient, checkNotionToken } = await import("../modules/import-export/importers/notion-api");
 const { importNotion, listNotion } = await import("../modules/import-export/importers/notion-import");
 const { writeImport } = await import("../modules/import-export/importers/write");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 // A mock of Notion's API (https://api.notion.com/v1, Notion-Version
 // 2022-06-28) on a local port: the sandbox cannot reach Notion, and the

@@ -24,7 +24,7 @@ async function account(
 ) {
   const userId = id();
   await run(
-    "INSERT INTO users(id,subject,email,name,created_at,last_login_at) VALUES(?,?,?,?,'2026-01-01 00:00:00',?)",
+    "INSERT INTO users(id,subject,email,name,created_at,last_login_at,locale) VALUES(?,?,?,?,'2026-01-01 00:00:00',?,'de')",
     userId,
     `s-${userId}`,
     email,

@@ -20,6 +20,9 @@ const { drainWorkflows } = await import("../modules/workflows/queue");
 const { sourcesOf, frame, typedValue } = await import("../modules/workflows/nodes/ai");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 const S = await import("./helpers/workflow-setup");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 const { act, owner, editor, node, edge, chain, workflow, runsOf, stepsOf, outputOf, manual, opsNotices, makeDatabase, cells, wid, space } = S;
 
 const admin = { ...owner, isAdmin: true };

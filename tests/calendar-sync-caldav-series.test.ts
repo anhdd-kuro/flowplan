@@ -23,6 +23,9 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const sync = await import("../modules/calendar/calendar-sync");
 const client = await import("../modules/calendar/caldav-client");
 const { expandRule } = await import("../modules/calendar/ical-recurrence");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 sync.calendarSyncTesting({ sleep: async () => {} });
 // What the server logs (each test mocks console.error and fills this).

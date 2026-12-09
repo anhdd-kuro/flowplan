@@ -11,6 +11,9 @@ const mail = await import("../modules/notifications/mail");
 const change = await import("../modules/auth/email-change");
 const events = await import("../modules/auth/security-events");
 const { mySecurity } = await import("../modules/auth/my-security");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 // Changing the e-mail address of an account with e-mail and password (#405).
 const sent: { to: string; subject: string; text: string }[] = [];
@@ -32,7 +35,7 @@ const address = () => `10.9.0.${++addresses}`;
 
 const account = async (name: string, email: string) => {
   const uid = id();
-  await run("INSERT INTO users(id,subject,name,email,email_verified) VALUES(?,?,?,?,1)", uid, `local:${uid}`, name, email);
+  await run("INSERT INTO users(id,subject,name,email,email_verified,locale) VALUES(?,?,?,?,1,'de')", uid, `local:${uid}`, name, email);
   await run(
     "INSERT INTO local_accounts(user_id,email,password_hash,is_admin,email_verified,verify_required,created_at) VALUES(?,?,?,0,1,0,?)",
     uid,

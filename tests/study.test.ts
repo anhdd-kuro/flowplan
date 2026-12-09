@@ -41,6 +41,9 @@ const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { studyDecks } = await import("../modules/study/study-stats");
 const { htmlState } = await import("../modules/document-model/document-server");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

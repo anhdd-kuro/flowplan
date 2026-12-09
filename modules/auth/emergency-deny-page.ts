@@ -4,7 +4,7 @@
 // HTML without scripts or styles (strict policy below), in the holder's
 // language.
 import { denyPreview, denyWithToken } from "./emergency-access";
-import { translate, type Locale } from "@/modules/i18n/i18n";
+import { DEFAULT_LOCALE, translate, type Locale } from "@/modules/i18n/i18n";
 import { mailAppUrl } from "@/modules/notifications/mail";
 
 const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -23,7 +23,7 @@ function page(locale: Locale, title: string, body: string, status = 200) {
     },
   );
 }
-function gone(locale: Locale = "de") {
+function gone(locale: Locale = DEFAULT_LOCALE) {
   const t = translate(locale);
   return page(
     locale,

@@ -3,12 +3,12 @@
 // load the language's catalogue (modules/i18n/i18n-catalogs-server.ts) before they
 // return, so the texts rendered with it are translated.
 import { one, run } from "@/modules/platform/db";
-import { isLocale, type Locale } from "./i18n";
+import { DEFAULT_LOCALE, isLocale, type Locale } from "./i18n";
 import { ensureCatalog } from "./i18n-catalogs-server";
 
 export async function userLocale(userId: string): Promise<Locale> {
   const value = (await one<{ locale: string | null }>("SELECT locale FROM users WHERE id=?", userId))?.locale;
-  const locale = isLocale(value) ? value : "de";
+  const locale = isLocale(value) ? value : DEFAULT_LOCALE;
   await ensureCatalog(locale);
   return locale;
 }

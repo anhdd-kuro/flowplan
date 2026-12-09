@@ -21,6 +21,9 @@ const { journalDraftPage, journalDayLink, emptyJournalDays, removeEmptyJournalDa
 const { searchWorkspace } = await import("../modules/search/search-index");
 const { pageGraph } = await import("../modules/documents/page-graph");
 const { journalDayQuery } = await import("../modules/shared/journal-links");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

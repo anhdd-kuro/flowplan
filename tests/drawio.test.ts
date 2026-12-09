@@ -27,6 +27,9 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command } = await import("../modules/api/api");
 const { exportMarkdown } = await import("../modules/import-export/markdown-export");
 const { readExportZip } = await import("./helpers/read-export-zip");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 const XML = '<mxfile host="embed.diagrams.net"><diagram id="a" name="Seite-1">7Vhdb5swFP01PFIBJh95TNJ0m7RJ0zJp3aODb8CqsZExDdmv3zXYCYS2y7Ql1aY+gH3PtcE+5/hiCMiyaN5rWuafFQMRJBFrAnIbJEk8iWbYWGTfIdNw3gGZ5sw1OgBr/hMcGDm05gyqQUOjlDC8HIKpkhJSM8Co1mo3bLZVYvjUkmYwAtYpFWP0G2cm79B5Mjvi4HxufuzeTGXT9tX+aXcLkyn4Dc0V1CNapQa3Y6R6JJn3FT/QXstBh9KL0q</diagram></mxfile>';
 const SVG = `<?xml version="1.0" encoding="UTF-8"?>

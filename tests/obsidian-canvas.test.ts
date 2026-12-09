@@ -11,6 +11,9 @@ const { parseObsidian } = await import("../modules/import-export/importers/obsid
 const { canvasBoard, canvasText, readCanvas } = await import("../modules/import-export/importers/obsidian-canvas");
 const { BOARD_IMPORT_LIMITS } = await import("../modules/whiteboards/whiteboard-import");
 const { pageRef } = await import("../modules/import-export/importers/html");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 // The smallest PNG signature the importer accepts.
 const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32)]);

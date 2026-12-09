@@ -32,6 +32,9 @@ const { exportMarkdown } = await import("../modules/import-export/markdown-expor
 const { exportPrintHtml } = await import("../modules/import-export/export-pdf");
 const { readExportZip } = await import("./helpers/read-export-zip");
 const { withInkPictures } = await import("../modules/notebooks/ink-export");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function account(name: string) {
   const uid = id();

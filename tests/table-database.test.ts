@@ -25,6 +25,9 @@ const { run, one, all, id } = await import("../modules/platform/db");
 const { command, bootstrap, database } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { MAX_IMPORT_ROWS } = await import("../modules/import-export/zip-import");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 const cells = (...values: string[]): TableCell[] => values.map((text) => ({ text }));
 

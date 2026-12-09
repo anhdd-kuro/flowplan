@@ -22,6 +22,9 @@ const { command, bootstrap } = await import("../modules/api/api");
 const M = await import("../modules/notifications/messengers");
 const S = await import("../modules/notifications/messenger-send");
 const ops = await import("../modules/admin/admin-ops");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 type Request = import("../modules/notifications/messenger-send").HttpRequest;
 type Response = import("../modules/notifications/messenger-send").HttpResponse;
 

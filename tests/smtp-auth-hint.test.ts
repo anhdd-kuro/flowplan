@@ -14,6 +14,9 @@ process.env.SMTP_PORT = "587";
 process.env.SMTP_USER = "flowplan@example.test";
 const { sendTestMail, setMailSender, smtpAuthHint, smtpHint } = await import("../modules/notifications/mail");
 const { withContentLocale } = await import("../modules/platform/content-locale");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 const en = <T>(fn: () => T) => withContentLocale("en", fn);
 
 const METHOD = "Invalid login: 504 5.7.4 Unrecognized authentication type [AM0PR01CA0001.eurprd01.prod.exchangelabs.com]";

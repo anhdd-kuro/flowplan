@@ -11,6 +11,9 @@ const { id, run, all, one } = await import("../modules/platform/db");
 const { bootstrap, database, rows } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { importTracker, parseJira } = await import("../modules/import-export/tracker-import");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function user(name: string, email: string): Promise<Identity> {
   const uid = id();

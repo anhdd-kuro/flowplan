@@ -24,6 +24,9 @@ const { sheetRecords, sheetDatabase, sheetDateValue } = await import("../modules
 const { canMakeDatabase, importSheetCells, sheetToDatabase } = await import("../modules/import-export/sheet-database");
 const { csvImporter } = await import("../modules/databases/database-csv");
 const { HttpError } = await import("../modules/platform/http-error");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

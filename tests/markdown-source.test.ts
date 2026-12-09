@@ -12,6 +12,9 @@ const { htmlState, stateHtml } = await import("../modules/document-model/documen
 const { markdownSource } = await import("../modules/import-export/markdown");
 const { markdownToHtml } = await import("../modules/import-export/markdown-import");
 const Y = await import("yjs");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 const canonical = (html: string) => {
   const doc = new Y.Doc();

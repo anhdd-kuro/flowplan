@@ -17,6 +17,9 @@ const { upsertUser } = await import("../modules/auth/auth");
 const { instanceSettings } = await import("../modules/instance/instance-settings");
 const { starterSpaceStatus, starterSpaceChoices } = await import("../modules/workspaces/starter-content");
 const { htmlState } = await import("../modules/document-model/document-server");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function user(name: string, isAdmin = false): Promise<Identity> {
   const uid = id();

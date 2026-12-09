@@ -21,6 +21,9 @@ const { documentConfluence } = await import("../modules/import-export/export-con
 const { documentJira } = await import("../modules/import-export/export-jira");
 const { buildDocx } = await import("../modules/import-export/export-docx");
 const { readExportZip } = await import("./helpers/read-export-zip");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 const person = async (name: string) => {
   const uid = id();

@@ -18,6 +18,9 @@ const { exportEpub } = await import("../modules/import-export/export-epub");
 const { exportPrintHtml } = await import("../modules/import-export/export-pdf");
 const { collectExportContent } = await import("../modules/import-export/export-content");
 const { englishMessage } = await import("../modules/i18n/i18n-errors");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

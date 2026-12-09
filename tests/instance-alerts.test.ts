@@ -27,6 +27,9 @@ const totp = await import("../modules/auth/totp");
 const events = await import("../modules/auth/security-events");
 const ops = await import("../modules/admin/admin-ops");
 const { securityIncident } = await import("../modules/auth/security-admin");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 await saveInstanceSettings({ allowSignup: true });
 async function account(name: string, admin = false): Promise<Identity> {

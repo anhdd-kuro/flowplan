@@ -17,6 +17,9 @@ const { htmlState } = await import("../modules/document-model/document-server");
 const { collectTasks, replaceTasks, restoreTasks, taskSummary, tasksToDatabasePlan } = await import("../modules/tasks/tasks-to-database");
 const { myTasks } = await import("../modules/tasks/doc-tasks");
 const { undoFor } = await import("../modules/app-shell/undo");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 const person = async (name: string) => {
   const uid = id();

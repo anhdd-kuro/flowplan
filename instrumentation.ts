@@ -52,8 +52,11 @@ export async function register() {
     startRuntimeMetrics();
     // Catalogues of further languages for server-side texts: loaded on first
     // use, not here (modules/i18n/i18n-catalogs-server.ts); this only sets up the
-    // loader, so a text that comes before its catalogue logs once.
-    await import("./modules/i18n/i18n-catalogs-server");
+    // loader, so a text that comes before its catalogue logs once. The
+    // default language's catalogue is loaded right away: texts outside of a
+    // request (timed jobs, e-mails to people without a language) use it.
+    const [{ ensureCatalog }, { DEFAULT_LOCALE }] = await Promise.all([import("./modules/i18n/i18n-catalogs-server"), import("./modules/i18n/i18n")]);
+    await ensureCatalog(DEFAULT_LOCALE);
     if (!primary) {
       // Requests per minute and this process's CPU and memory (modules/admin/metrics.ts).
       const { startMetricsWorker } = await import("./modules/admin/metrics-worker");

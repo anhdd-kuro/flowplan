@@ -17,6 +17,9 @@ const { identityFromApiToken } = await import("../modules/auth/api-tokens");
 const { handleMcpMessage, mcpToolNames, appendToPage } = await import("../modules/mcp/mcp");
 const { documentKey, watchDocument } = await import("../modules/document-model/document-live");
 import type { Identity } from "../modules/shared/types";
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function person(name: string) {
   const uid = id();

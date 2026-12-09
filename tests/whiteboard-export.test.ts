@@ -16,6 +16,9 @@ const { exportMarkdown } = await import("../modules/import-export/markdown-expor
 const { whiteboardSvg } = await import("../modules/whiteboards/whiteboard-svg");
 const { readExportZip } = await import("./helpers/read-export-zip");
 const { markdownToHtml } = await import("../modules/import-export/markdown-import");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Ada", "ada@example.test");

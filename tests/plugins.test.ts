@@ -26,6 +26,9 @@ const roundTrip = (html: string) => {
 };
 const { htmlToMarkdown } = await import("../modules/import-export/markdown");
 const { documentText } = await import("../modules/search/search-index");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

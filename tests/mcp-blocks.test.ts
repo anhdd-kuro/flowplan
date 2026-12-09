@@ -24,6 +24,9 @@ const { htmlToMarkdown } = await import("../modules/import-export/markdown");
 const { markdownToHtml } = await import("../modules/import-export/markdown-import");
 const { parseAttributes, formatAttributes, scanContainer } = await import("../modules/import-export/markdown-directives");
 import type { Identity } from "../modules/shared/types";
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function person(name: string) {
   const uid = id();

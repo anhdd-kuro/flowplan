@@ -26,6 +26,9 @@ const { readableFile } = await import("../modules/files/file-access");
 const { readOffice, officePreviewLimit, officePreviewResponse, officeImageResponse, shownImages } = await import("../modules/viewers/office-preview");
 const files = await import("../modules/files/office-files");
 const { HttpError } = await import("../modules/platform/http-error");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

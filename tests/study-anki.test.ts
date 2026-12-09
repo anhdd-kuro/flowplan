@@ -23,6 +23,9 @@ const { importFromSource } = await import("../modules/import-export/importers");
 const { studyQueue, studyAnkiExport } = await import("../modules/study/study");
 const { ankiFieldHtml } = await import("../modules/study/study-anki-export");
 const { ankiOptionsSchema } = await import("../modules/study/anki-mapping");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

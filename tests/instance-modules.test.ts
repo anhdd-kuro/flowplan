@@ -35,6 +35,9 @@ const { studyReminderRound } = await import("../modules/study/study-reminders");
 const { meetingReminderRound } = await import("../modules/meetings/meeting-reminders");
 const { getForm } = await import("../modules/forms/forms");
 const { handleMcpMessage } = await import("../modules/mcp/mcp");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function account(name: string, admin = false) {
   const uid = id();

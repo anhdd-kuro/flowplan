@@ -31,7 +31,7 @@ const NOTE = "Die Zugangsdaten liegen im Ordner „Haus“. Ruft bitte Tante Ing
 async function user(name: string): Promise<Identity> {
   const uid = id();
   const unique = `${name}${uid.slice(0, 6)}`;
-  await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, unique, `${unique}@example.com`);
+  await run("INSERT INTO users(id,subject,name,email,locale) VALUES(?,?,?,?,'de')", uid, uid, unique, `${unique}@example.com`);
   return { id: uid, name: unique, email: `${unique}@example.com`, groups: [], isAdmin: false, disabled: 0, created_at: "" };
 }
 const act = async (who: Identity, input: Record<string, unknown>) => (await command(who, input)) as Record<string, unknown>;

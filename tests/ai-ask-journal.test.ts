@@ -25,6 +25,9 @@ const { emptyInk, withPage } = await import("../modules/shared/ink/model");
 const { createNotebook, notebookSheets } = await import("../modules/notebooks/notebook");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Identity } from "../modules/shared/types";
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

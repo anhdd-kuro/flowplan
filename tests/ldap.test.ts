@@ -157,6 +157,9 @@ const { command } = await import("../modules/api/api");
 const { afterPassword, pendingToken } = await import("../modules/auth/two-factor");
 const { twoFactorRequired } = await import("../modules/auth/two-factor-policy");
 const { hashPassword } = await import("../modules/auth/local-auth");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 // ---- BER and filters ----
 

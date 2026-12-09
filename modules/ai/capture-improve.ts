@@ -13,6 +13,7 @@
 // pageId is the capture's target (the inbox database, a database, a page or
 // the journal); the AI must be allowed to read it, as for the editor. Rate
 // limits and quotas are the writing assistant's (modules/ai/run.ts).
+import { DEFAULT_LOCALE } from "@/modules/i18n/i18n";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
@@ -39,7 +40,7 @@ const input = z.object({
   pageId: z.uuid(),
   text: z.string().max(IMPROVE_LIMITS.text),
   today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  locale: z.enum(["de", "en", "fr", "pl", "pt", "zh", "ru"]).default("de"),
+  locale: z.enum(["de", "en", "fr", "pl", "pt", "zh", "ru", "ja"]).default(DEFAULT_LOCALE),
   device: z.boolean().default(false),
   // The Mac's answer, to be checked.
   answer: z.string().max(IMPROVE_LIMITS.text * 2).optional(),

@@ -5,6 +5,7 @@
 // through UNIQUE(run_id,node_id,iteration,via)), the run finished when no
 // step is open any more. Retries with backoff for transient errors; the
 // node's onError decides what happens after that.
+import { DEFAULT_LOCALE } from "@/modules/i18n/i18n";
 import { and, count, eq, gt, inArray, isNull, max, ne, notExists, notInArray, sql as q } from "drizzle-orm";
 import { id, inSavepoint, lockFor, one, transaction } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
@@ -214,7 +215,7 @@ async function dayAnchor(info: RunInfo) {
 }
 async function scopeFor(info: RunInfo, values: Record<string, unknown>, warnings: string[]): Promise<RenderScope> {
   const tz = info.graph.settings.timeZone || "UTC";
-  const locale = (info.graph.settings.locale as Locale | undefined) || (info.runner ? await userLocale(info.runner.id) : "de");
+  const locale = (info.graph.settings.locale as Locale | undefined) || (info.runner ? await userLocale(info.runner.id) : DEFAULT_LOCALE);
   return {
     values: {
       ...values,

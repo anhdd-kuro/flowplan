@@ -26,6 +26,7 @@
 //   (markHallucinations), hidden and left out of the summary.
 // - Live: windows transcribed while recording are merged without the
 //   repeated overlap (mergeLiveWindow).
+import { DEFAULT_LOCALE } from "@/modules/i18n/i18n";
 import { z } from "zod";
 import { formatTimestamp } from "@/modules/shared/format-timestamp";
 import { MEETING_LANGUAGES } from "@/modules/shared/meeting-languages";
@@ -293,7 +294,7 @@ export const MEETING_TEXT: Record<
     title: "新しい会議",
   },
 };
-export const meetingLanguage = (value: unknown): MeetingLanguage => (isMeetingLanguage(value) ? value : "de");
+export const meetingLanguage = (value: unknown): MeetingLanguage => (isMeetingLanguage(value) ? value : DEFAULT_LOCALE);
 
 // ---- Which language a meeting is in (#778) ----
 

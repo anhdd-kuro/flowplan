@@ -7,6 +7,7 @@
 //
 // Writes on the triggering record are collected and made in one update at
 // the end; they cause no further rules or immediate parts (no loops).
+import { DEFAULT_LOCALE } from "@/modules/i18n/i18n";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { nowText, one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
@@ -349,5 +350,5 @@ export async function walkInline(input: {
   return { ran, queued, stopped, failure };
 }
 export { flush as flushInline, batchFor as inlineBatch };
-export const runnerLocale = async (userId: string | null | undefined) => (userId ? await userLocale(userId) : "de");
+export const runnerLocale = async (userId: string | null | undefined) => (userId ? await userLocale(userId) : DEFAULT_LOCALE);
 export { personValue, recordValue, triggerOutput };

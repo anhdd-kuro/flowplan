@@ -31,6 +31,9 @@ const { englishMessage } = await import("../modules/i18n/i18n-errors");
 const { extractPendingFileTexts } = await import("../modules/files/file-text");
 const files = await import("../modules/files/office-files");
 const { HttpError } = await import("../modules/platform/http-error");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

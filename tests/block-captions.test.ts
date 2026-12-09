@@ -29,6 +29,9 @@ const { readExportZip } = await import("./helpers/read-export-zip");
 const { parseImport } = await import("../modules/import-export/importers");
 const { affineFileV2, note, page: affinePage, para } = await import("./helpers/affine-fixture");
 const { sampleWorkspace, IDS } = await import("./helpers/affine-sample");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 const nodes = (html: string) => generateJSON(cleanHtml(html), documentExtensions).content as { type: string; attrs?: Record<string, unknown> }[];
 const roundTrip = (html: string) => generateHTML(generateJSON(cleanHtml(html), documentExtensions), documentExtensions);

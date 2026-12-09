@@ -13,6 +13,9 @@ const { importFromSource, parseImport, detectSource, zipEntries } = await import
 const { convertWikilinks, noteTags } = await import("../modules/import-export/importers/obsidian");
 const { unwrapGoogleLink } = await import("../modules/import-export/importers/google-docs");
 const { docxEntriesToHtml } = await import("../modules/import-export/importers/docx");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function account(name: string) {
   const uid = id();

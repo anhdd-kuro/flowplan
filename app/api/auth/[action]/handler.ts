@@ -106,7 +106,7 @@ import {
 } from "@/modules/auth/two-factor";
 import { totpEnabled } from "@/modules/auth/two-factor-policy";
 import { requestLocale } from "@/modules/i18n/i18n-server";
-import { translate } from "@/modules/i18n/i18n";
+import { DEFAULT_LOCALE, translate } from "@/modules/i18n/i18n";
 import {
   createDesktopCode,
   desktopPage,
@@ -396,7 +396,7 @@ async function handleGET(
     console.error("OIDC sign-in failed:", oidcFailure(e));
     return NextResponse.redirect(
       new URL(
-        `/?authError=${encodeURIComponent(e instanceof HttpError ? e.message : translate(await requestLocale().catch(() => "de" as const))("Anmeldung fehlgeschlagen. Bitte erneut versuchen.", "Sign-in failed. Please try again."))}${new URL(returnTo, appUrl()).hash}`,
+        `/?authError=${encodeURIComponent(e instanceof HttpError ? e.message : translate(await requestLocale().catch(() => DEFAULT_LOCALE))("Anmeldung fehlgeschlagen. Bitte erneut versuchen.", "Sign-in failed. Please try again."))}${new URL(returnTo, appUrl()).hash}`,
         appUrl(),
       ),
     );

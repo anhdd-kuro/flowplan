@@ -20,6 +20,9 @@ const { identityFromToken } = await import("../modules/auth/auth");
 const { command, database } = await import("../modules/api/api");
 const { proposeFlashcards, addFlashcards, checkCard, frontKey, FLASHCARDS_SYSTEM, FLASHCARD_LIMITS } = await import("../modules/ai/flashcards");
 const { startOllamaMock } = await import("./helpers/ai-mock");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

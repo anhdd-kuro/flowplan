@@ -15,6 +15,9 @@ const { htmlState, stateHtml, cleanHtml } =
   await import("../modules/document-model/document-server");
 import type { Identity, Page, Row, Field, View } from "../modules/shared/types";
 import { everyAsync } from "../modules/shared/each-async";
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 async function user(name: string, groups: string[] = []): Promise<Identity> {
   const uid = id();
   await run(

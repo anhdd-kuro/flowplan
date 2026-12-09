@@ -14,7 +14,8 @@ const { withReadMemo } = await import("../../modules/platform/read-memo");
 
 export async function user(name: string): Promise<Identity> {
   const uid = id();
-  await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, name, `${name}@test.invalid`);
+  // German, as the workflow tests check German texts (not the default language).
+  await run("INSERT INTO users(id,subject,name,email,locale) VALUES(?,?,?,?,'de')", uid, uid, name, `${name}@test.invalid`);
   return { id: uid, name, email: `${name}@test.invalid`, groups: [], isAdmin: false, disabled: 0, created_at: "" };
 }
 export const owner = await user("owner"),

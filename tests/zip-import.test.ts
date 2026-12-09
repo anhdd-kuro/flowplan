@@ -15,6 +15,9 @@ const { writeZip } = await import("../modules/import-export/archive");
 const { importZip, inferField, importDate, exportTitle } =
   await import("../modules/import-export/zip-import");
 const { markdownToHtml } = await import("../modules/import-export/markdown-import");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function account(name: string) {
   const uid = id();

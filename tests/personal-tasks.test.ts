@@ -18,6 +18,9 @@ const { myTasks, openTasksEverywhere } = await import("../modules/tasks/doc-task
 const { personalTaskPage } = await import("../modules/tasks/personal-tasks");
 const { completedOn } = await import("../modules/journal/journal-completed");
 const { pageRole } = await import("../modules/workspaces/permissions");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function account(name: string): Promise<Identity> {
   const uid = id();

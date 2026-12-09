@@ -7,7 +7,7 @@
 // "> " quotes) that is converted to each platform's own markup.
 // Client-safe: the settings show a live preview with the same renderers.
 import { z } from "zod";
-import { LOCALES, localeTag, translate, type Locale } from "@/modules/i18n/i18n";
+import { DEFAULT_LOCALE, LOCALES, localeTag, translate, type Locale } from "@/modules/i18n/i18n";
 
 export const chatFormats = ["json", "slack", "matrix", "teams", "discord"] as const;
 export type ChatFormat = (typeof chatFormats)[number];
@@ -52,7 +52,7 @@ const validZone = (zone: string) => {
   }
 };
 export const hookConfigSchema = z.object({
-  language: z.enum(LOCALES as [Locale, ...Locale[]]).default("de"),
+  language: z.enum(LOCALES as [Locale, ...Locale[]]).default(DEFAULT_LOCALE),
   // The daily digest of due records: local time and time zone.
   digestTime: z.string().regex(timePattern).default("08:00"),
   timeZone: z.string().max(100).refine(validZone).default("Europe/Berlin"),
@@ -444,7 +444,7 @@ export type RenderOptions = { templates?: Templates; config?: Partial<HookConfig
 // The message in Markdown, plus whether the changes still need a place of
 // their own (the template does not use {changes}).
 export function messageMarkdown(notice: Notice, options: RenderOptions = {}) {
-  const lang = options.config?.language || "de";
+  const lang = options.config?.language || DEFAULT_LOCALE;
   const template = (notice.event !== "test" && notice.event !== "workflow.message" && options.templates?.[notice.event]?.trim()) || defaultTemplate(notice.event, lang);
   return {
     markdown: fillTemplate(template, notice, lang),
@@ -459,7 +459,7 @@ const header = (notice: Notice, lang: Locale) =>
   notice.page && notice.event !== "digest.due" && notice.event !== "test" ? `${notice.event === "workflow.message" && notice.title ? notice.title : eventLabel(notice.event, lang)} · ${notice.page}` : eventLabel(notice.event, lang);
 
 export function renderSlack(notice: Notice, options: RenderOptions = {}) {
-  const lang = options.config?.language || "de";
+  const lang = options.config?.language || DEFAULT_LOCALE;
   const { markdown, structured } = messageMarkdown(notice, options);
   const mrkdwn = cap(toSlack(markdown), 3000);
   const blocks: Record<string, unknown>[] = [
@@ -488,7 +488,7 @@ export function renderSlack(notice: Notice, options: RenderOptions = {}) {
 }
 
 export function renderMatrix(notice: Notice, options: RenderOptions = {}) {
-  const lang = options.config?.language || "de";
+  const lang = options.config?.language || DEFAULT_LOCALE;
   const { markdown, structured } = messageMarkdown(notice, options);
   const changes = structured ? "\n" + listMarkdown({ ...notice, items: undefined }, lang) : "";
   const full = `**${escapeMarkdown(header(notice, lang))}**\n${markdown}${changes}`;
@@ -499,7 +499,7 @@ export function renderMatrix(notice: Notice, options: RenderOptions = {}) {
 }
 
 export function renderTeams(notice: Notice, options: RenderOptions = {}) {
-  const lang = options.config?.language || "de";
+  const lang = options.config?.language || DEFAULT_LOCALE;
   const say = translate(lang);
   const { markdown, structured } = messageMarkdown(notice, options);
   const body: Record<string, unknown>[] = [
@@ -523,7 +523,7 @@ export function renderTeams(notice: Notice, options: RenderOptions = {}) {
 }
 
 export function renderDiscord(notice: Notice, options: RenderOptions = {}) {
-  const lang = options.config?.language || "de";
+  const lang = options.config?.language || DEFAULT_LOCALE;
   const { markdown, structured } = messageMarkdown(notice, options);
   // Discord allows 6000 characters per message across all embed texts.
   const embed: Record<string, unknown> = {

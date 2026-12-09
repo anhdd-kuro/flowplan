@@ -22,6 +22,7 @@ const loaders: Record<string, () => Promise<{ default: Catalog }>> = {
   pt: () => import("@/locales/pt.json", { with: { type: "json" } }),
   zh: () => import("@/locales/zh.json", { with: { type: "json" } }),
   ru: () => import("@/locales/ru.json", { with: { type: "json" } }),
+  ja: () => import("@/locales/ja.json", { with: { type: "json" } }),
 };
 export const SERVER_CATALOGS: readonly string[] = Object.keys(loaders);
 

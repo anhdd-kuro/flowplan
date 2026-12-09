@@ -13,6 +13,9 @@ const { importZip } = await import("../modules/import-export/zip-import");
 const { notionCsvColumns, notionPropertyTypes, relationItems, notionDate, notionNumber, notionFormula } = await import("../modules/import-export/importers/notion-props");
 const { importReport } = await import("../modules/import-export/importers/types");
 const { reportHtml } = await import("../modules/import-export/importers/report");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 // Notion's HTML export with two related databases (tests/fixtures/import/
 // notion-relations): Projekte ↔ Aufgaben, a rollup and a formula, property

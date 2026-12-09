@@ -10,6 +10,7 @@
 // sends the titles of further matching pages; list items naming a page
 // exactly are linked afterwards (modules/ai/title-links.ts, POST
 // /api/ai/links/resolve).
+import { DEFAULT_LOCALE } from "@/modules/i18n/i18n";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { one } from "@/modules/platform/db";
@@ -48,7 +49,7 @@ const input = z.object({
   // A quick capture (#172): its shorthand (#tag @person !priority dates)
   // stays as typed (modules/ai/prompts.ts CAPTURE_RULES).
   capture: z.boolean().optional(),
-  locale: z.enum(["de", "en", "fr", "pl", "pt", "zh", "ru"]).default("de"),
+  locale: z.enum(["de", "en", "fr", "pl", "pt", "zh", "ru", "ja"]).default(DEFAULT_LOCALE),
   // The reader's time zone: which day "An diesem Tag erledigt" covers (#273).
   zone: z.string().max(100).optional(),
 });

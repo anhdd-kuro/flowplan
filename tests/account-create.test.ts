@@ -23,6 +23,9 @@ const mail = await import("../modules/notifications/mail");
 const local = await import("../modules/auth/local-auth");
 const create = await import("../modules/auth/account-create");
 const { instanceSettings } = await import("../modules/instance/instance-settings");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 const sent: { to: string; subject: string; text: string }[] = [];
 mail.setMailSender(async (m) => void sent.push(m));

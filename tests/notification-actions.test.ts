@@ -17,11 +17,14 @@ const { flushPushQueue } = await import("../modules/notifications/push");
 const { registerMobileDevice, identityFromDeviceToken } = await import("../modules/mobile/mobile-devices");
 const { notificationAction, nextDay } = await import("../modules/notifications/notification-actions");
 const { NOTIFICATION_CATEGORIES, notificationCategory } = await import("../modules/notifications/notification-targets");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function account(name: string) {
   const uid = id(),
     token = id();
-  await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, name, `${name}@example.test`);
+  await run("INSERT INTO users(id,subject,name,email,locale) VALUES(?,?,?,?,'de')", uid, uid, name, `${name}@example.test`);
   await run("INSERT INTO sessions(token,user_id,groups_json,expires) VALUES(?,?,?,?)", token, uid, "[]", Date.now() + 3600000);
   const user = { id: uid, name, email: `${name}@example.test`, groups: [], isAdmin: false, disabled: 0, created_at: "" } as Identity;
   return { user, token };

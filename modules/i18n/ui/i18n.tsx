@@ -4,10 +4,14 @@
 // and client render the same language.
 import { createContext, useContext, useMemo } from "react";
 import { LOCALE_COOKIE, translate, type Locale } from "@/modules/i18n/i18n";
+import { PAGE_LOCALE } from "@/modules/i18n/locale-tag";
 import { translateLabel } from "@/modules/i18n/i18n-labels";
 import { saveStatusLabel, saveStatusOf, type SaveStatus } from "@/modules/document-model/save-status";
 
-const LocaleContext = createContext<Locale>("de");
+// Without a provider (a React root of its own in the editor): the page's
+// language in the browser (DEFAULT_LOCALE when it names none), German on
+// the server (modules/i18n/locale-tag.ts).
+const LocaleContext = createContext<Locale>(PAGE_LOCALE);
 
 export function LocaleProvider({ locale, children }: { locale: Locale; children: React.ReactNode }) {
   return <LocaleContext.Provider value={locale}>{children}</LocaleContext.Provider>;

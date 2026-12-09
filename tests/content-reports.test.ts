@@ -28,6 +28,9 @@ const reports = await import("../modules/publishing/content-reports");
 const { englishMessage } = await import("../modules/i18n/i18n-errors");
 const { withContentLocale } = await import("../modules/platform/content-locale");
 const handler = await import("../app/api/report/handler");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 // Mails leave the queue through this instead of SMTP; the tests read the
 // queue (mail_queue), which keeps them.

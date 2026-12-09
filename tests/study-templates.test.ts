@@ -30,6 +30,9 @@ const { officialPackages, FLASHCARD_TAG } = await import("../modules/marketplace
 const { readZip } = await import("../modules/import-export/archive");
 const { recordType } = await import("../modules/study/study-content");
 const { studySettingsSchema } = await import("../modules/shared/study-schema");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 const zone = "Europe/Berlin";
 const other = await user("deck-owner");

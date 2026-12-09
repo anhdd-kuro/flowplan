@@ -20,6 +20,9 @@ const { saveInstanceSettings } = await import("../modules/instance/instance-sett
 const { computedCells } = await import("../modules/database-model/database");
 const { rollJournal } = await import("../modules/journal/journal");
 const { whiteboardItems } = await import("../modules/whiteboards/whiteboard");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function session(uid: string) {
   const token = randomBytes(16).toString("hex");

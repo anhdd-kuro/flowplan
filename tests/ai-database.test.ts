@@ -19,6 +19,9 @@ const { renderAiPrompt, constrainAiValue, INVALID, normalizeProposal, promptRefe
 const { runAiCell, queueAiCells, processAiCellJobs, processAutoDirty, proposeDatabase, aiDatabaseStatus } = await import("../modules/ai/database");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Field, Identity } from "../modules/shared/types";
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

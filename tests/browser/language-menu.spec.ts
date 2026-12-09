@@ -11,7 +11,7 @@ test("the language menu on the sign-in page switches the language", async ({ pag
   await expect(trigger).toContainText("DE");
   await trigger.click();
   const menu = page.getByRole("menu");
-  await expect(menu.getByRole("menuitemradio")).toHaveCount(8);
+  await expect(menu.getByRole("menuitemradio")).toHaveCount(9);
   await expect(menu.getByRole("menuitemradio", { name: "Deutsch" })).toHaveAttribute("aria-checked", "true");
   await page.waitForTimeout(400); // the menu fades in
   await page.screenshot({ path: `test-results/language-menu/${info.project.name}-login.png` });
@@ -44,7 +44,7 @@ test("the language list in the settings shows flags and the automatic choice", a
   await page.goto("/#settings/appearance");
   const select = page.getByRole("combobox", { name: "Sprache" });
   await expect(select).toBeAttached({ timeout: 60_000 });
-  await expect(select.locator("option")).toHaveText(["🌐 Automatisch (folgt dem Browser)", "🇩🇪 Deutsch", "🇬🇧 English", "🇺🇸 English (US)", "🇫🇷 Français", "🇵🇱 Polski", "🇵🇹 Português", "🇨🇳 简体中文", "🇷🇺 Русский"]);
+  await expect(select.locator("option")).toHaveText(["🌐 Automatisch (folgt dem Browser)", "🇩🇪 Deutsch", "🇬🇧 English", "🇺🇸 English (US)", "🇫🇷 Français", "🇵🇱 Polski", "🇵🇹 Português", "🇨🇳 简体中文", "🇷🇺 Русский", "🇯🇵 日本語"]);
   await expect(select).toHaveValue("");
   await select.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `test-results/language-menu/${info.project.name}-settings.png` });
@@ -85,4 +85,29 @@ test("Русский in the settings switches the interface to Russian", async (
   await page.locator(".language-select").click();
   await page.locator(".fp-select-list").getByText(/^🌐/).click();
   await expect(page.locator("html")).not.toHaveAttribute("lang", "ru", { timeout: 30_000 });
+});
+
+// Japanese is the default language: a browser that asks for no language
+// Flowplan speaks gets the Japanese interface; German stays one choice away.
+test.describe("Japanese by default", () => {
+  test.use({ locale: "es-ES", extraHTTPHeaders: { "Accept-Language": "es-ES,es;q=0.9" } });
+  test("a browser without a supported language sees Japanese", async ({ page, context }, info) => {
+    await context.clearCookies();
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ja", { timeout: 30_000 });
+    const trigger = page.getByRole("button", { name: "言語: 日本語 – JA" });
+    await expect(trigger).toBeVisible({ timeout: 30_000 });
+    await page.screenshot({ path: `test-results/language-menu/${info.project.name}-login-ja.png` });
+    await trigger.click();
+    await expect(page.getByRole("menu").getByRole("menuitemradio", { name: "日本語" })).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("Escape");
+    // Signed in, the workspace is Japanese too.
+    const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
+    await page.request.post("/api/auth/demo", { headers: { origin, "Accept-Language": "es-ES,es;q=0.9" } });
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ja", { timeout: 30_000 });
+    await expect(page.getByRole("button", { name: "検索" }).first()).toBeVisible({ timeout: 60_000 });
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `test-results/language-menu/${info.project.name}-workspace-ja.png` });
+  });
 });

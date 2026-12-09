@@ -26,7 +26,7 @@ import { allow } from "@/modules/platform/action-limits";
 import { clientAddress } from "@/modules/platform/client-address";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { contentLocale } from "@/modules/platform/content-locale";
-import { isLocale, translate, type Locale } from "@/modules/i18n/i18n";
+import { DEFAULT_LOCALE, isLocale, translate, type Locale } from "@/modules/i18n/i18n";
 import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
 import { cellText } from "@/modules/shared/cell-text";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
@@ -291,7 +291,7 @@ async function contactLine(say: (de: string, en: string) => string) {
   return contact || say("die Administration dieser Instanz", "the administration of this instance");
 }
 async function sayIn(locale: string) {
-  const l: Locale = isLocale(locale) ? locale : "de";
+  const l: Locale = isLocale(locale) ? locale : DEFAULT_LOCALE;
   await ensureCatalog(l);
   return { locale: l, say: translate(l) };
 }
@@ -374,7 +374,7 @@ function restrictionText(r: ReportRow, say: (de: string, en: string) => string) 
 // followed a report (the notifier is not named), that a person decided,
 // the optional note, and where to turn to.
 export async function restrictionNotice(r: ReportRow, recipient: { id: string; email: string; suspended: boolean }) {
-  const { locale, say } = await sayIn((await one<{ locale: string | null }>("SELECT locale FROM users WHERE id=?", recipient.id))?.locale || "de");
+  const { locale, say } = await sayIn((await one<{ locale: string | null }>("SELECT locale FROM users WHERE id=?", recipient.id))?.locale || DEFAULT_LOCALE);
   const title = r.title || say("Ohne Titel", "Untitled");
   const subject = say(`Dein Inhalt „${title}“ wurde eingeschränkt`, `Your content “${title}” was restricted`);
   const lines = [

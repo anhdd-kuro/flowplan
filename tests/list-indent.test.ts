@@ -12,6 +12,9 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-list-indent
 const { cleanHtml, htmlState, stateHtml } = await import("../modules/document-model/document-server");
 const { markdownSource } = await import("../modules/import-export/markdown");
 const { documentXhtml } = await import("../modules/import-export/export-xhtml");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 const LISTS =
   '<ul data-indent="1"><li><p>bullet</p></li></ul>' +

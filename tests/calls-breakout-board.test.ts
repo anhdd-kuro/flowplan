@@ -25,6 +25,9 @@ const media = await import("../modules/calls/media");
 const bb = await import("../modules/calls/breakout-board");
 const { breakoutFollowKey, parseBreakoutFollow } = await import("../modules/whiteboards/ui/breakout-follow");
 import type { Page } from "../modules/shared/types";
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

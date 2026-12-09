@@ -27,6 +27,9 @@ const { schedulingDueRound } = await import("../modules/scheduling/reminders");
 const { signToken, readToken } = await import("../modules/calls/tokens");
 const callStore = await import("../modules/calls/store");
 const { watchCall } = await import("../modules/calls/hub");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 type Mail = { to: string; subject: string; text: string; html: string; icalEvent?: { method: string; content: string } };
 const sent: Mail[] = [];

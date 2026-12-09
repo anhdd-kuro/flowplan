@@ -23,6 +23,9 @@ const { publishedHtml } = await import("../modules/publishing/publication");
 const { pageEmbed, embedSection, documentOutline } = await import("../modules/document-model/page-embed-server");
 const { expandPageEmbeds } = await import("../modules/document-model/page-embed-export");
 const { parseEmbedSyntax, embedSyntax, findEmbedPage, embedPageId, EMBED_MAX_BLOCKS } = await import("../modules/document-model/page-embed");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function account(name: string) {
   const uid = id();

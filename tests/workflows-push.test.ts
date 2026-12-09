@@ -22,6 +22,9 @@ const { notificationAction } = await import("../modules/notifications/notificati
 const { decideApprovalOnDevice, DEVICE_APPROVAL_IDLE_MS } = await import("../modules/workflows/actions");
 const { NOTIFICATION_CATEGORIES } = await import("../modules/notifications/notification-targets");
 const S = await import("./helpers/workflow-setup");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 const { act, owner, editor, viewer, node, edge, workflow, runsOf, outputOf, manual } = S;
 
 // A phone of `who`: a session, the registration (Expo push, and with

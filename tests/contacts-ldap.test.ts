@@ -56,6 +56,9 @@ const { id, run, one, all } = await import("../modules/platform/db");
 const { command, bootstrap, pageData, database } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const ldapContacts = await import("../modules/contacts/contacts-ldap");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 const { browseUnits, listPeople, importContacts, syncContactsNow, syncContactsSource, saveContactsLdapSettings, contactsLdapStatus, contactsSourceStatus, unsubscribeUnit } = ldapContacts;
 
 async function user(name: string, isAdmin = false): Promise<Identity> {

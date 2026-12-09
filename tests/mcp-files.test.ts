@@ -21,6 +21,9 @@ const { uploadFile, MCP_CONTENT_MAX_BYTES, MCP_MAX_BODY } = await import("../mod
 const { setUserLimits } = await import("../modules/admin/user-limits");
 const { uploadPath } = await import("../modules/platform/storage");
 import type { Identity } from "../modules/shared/types";
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function person(name: string) {
   const uid = id();

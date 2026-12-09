@@ -26,6 +26,9 @@ const { saveInstanceSettings } = await import("../modules/instance/instance-sett
 const { knownAccount } = await import("../modules/auth/oidc-link");
 const { completeSignIn, pendingToken } = await import("../modules/auth/two-factor");
 const { runDataSteps, DISABLED_REASON_STEP } = await import("../modules/api/data-steps");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 const DAY = 86400_000;
 const PASSWORD = "a-long-password";
@@ -45,7 +48,7 @@ async function account(name: string, away = 0, admin = false) {
   const uid = id();
   const email = `${name.toLowerCase()}@example.test`;
   await run(
-    "INSERT INTO users(id,subject,name,email,email_verified,created_at,last_login_at) VALUES(?,?,?,?,1,'2025-01-01 00:00:00',?)",
+    "INSERT INTO users(id,subject,name,email,email_verified,created_at,last_login_at,locale) VALUES(?,?,?,?,1,'2025-01-01 00:00:00',?,'de')",
     uid,
     `local:${uid}`,
     name,

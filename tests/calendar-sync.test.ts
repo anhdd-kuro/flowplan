@@ -22,6 +22,9 @@ const { parseIcs, icsEventsOn } = await import("../modules/journal/journal-extra
 const { withMeetingNotes } = await import("../modules/meetings/meeting-notes");
 const sync = await import("../modules/calendar/calendar-sync");
 const { syncedAttendees } = await import("../modules/database-model/synced-attendees");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 type CalendarRequest = import("../modules/calendar/calendar-sync").CalendarRequest;
 
 async function user(name: string): Promise<Identity> {

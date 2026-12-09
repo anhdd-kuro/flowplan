@@ -17,6 +17,9 @@ const { writeZip } = await import("../modules/import-export/archive");
 const { importFromSource, parseImport } = await import("../modules/import-export/importers");
 const { pagePropertiesOf, reportLabel, statusHtml } = await import("../modules/import-export/importers/confluence-macros");
 const { parseHtml } = await import("../modules/import-export/importers/html");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Ana", "ana@example.test");

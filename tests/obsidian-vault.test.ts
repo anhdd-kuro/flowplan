@@ -18,6 +18,9 @@ const { importFromSource } = await import("../modules/import-export/importers");
 const { convertWikilinks, noteTags, parseObsidian, stripComments, highlights, dataviewQueries, pageMeta, closestPath } = await import("../modules/import-export/importers/obsidian");
 const { propertyColumns, MAX_DATABASE_FIELDS } = await import("../modules/import-export/importers/property-columns");
 const { importReport } = await import("../modules/import-export/importers/types");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 type FrontmatterValue = import("../modules/import-export/frontmatter").FrontmatterValue;
 
 const vault = (files: Record<string, string | Buffer>) => new Map(Object.entries(files).map(([k, v]) => [k, Buffer.isBuffer(v) ? v : Buffer.from(v)]));

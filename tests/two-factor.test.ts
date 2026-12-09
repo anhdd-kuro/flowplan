@@ -18,6 +18,9 @@ const tf = await import("../modules/auth/two-factor");
 const policy = await import("../modules/auth/two-factor-policy");
 const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
 const { command } = await import("../modules/api/api");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 await saveInstanceSettings({ allowSignup: true });
 const T0 = Date.UTC(2026, 9, 19, 12, 0, 0);
@@ -220,6 +223,8 @@ test("required by the administration: setup right after signing in, passkeys cou
 test("administrators reset the app of an account (lost phone), noted and told by e-mail", async () => {
   const hanna = await account("hanna");
   await enable(hanna.id);
+  // Her e-mails in German, as checked below.
+  await run("UPDATE users SET locale='de' WHERE id=?", hanna.id);
   process.env.SMTP_HOST = "smtp.example.test";
   try {
     const admin = (await one<{ user_id: string }>("SELECT user_id FROM local_accounts WHERE is_admin=1"))!.user_id;

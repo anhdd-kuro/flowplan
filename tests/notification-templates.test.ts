@@ -16,6 +16,9 @@ const templates = await import("../modules/notifications/notification-templates"
 const { createWebhook, updateWebhook, listWebhooks, flushWebhooks, processDigests, testWebhook } = await import("../modules/notifications/webhooks");
 const { receiveSlackEvent, verifySlackSignature, slackToPlain } = await import("../modules/comments/slack-replies");
 const { localClock } = await import("../modules/notifications/notification-events");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 type Notice = import("../modules/notifications/notification-templates").Notice;
 const { renderSlack, renderMatrix, renderTeams, renderDiscord, fillTemplate, toSlack, toMatrixHtml, toPlain, toTeams, toDiscord, sampleNotice } = templates;
@@ -148,16 +151,16 @@ test("Matrix: HTML subset and plain body; Teams: Adaptive Card; Discord: embed",
 
 test("every event has a default template and a sample that renders in every format", async () => {
   const { ensureCatalog } = await import("../modules/i18n/i18n-catalogs-server");
-  for (const lang of ["fr", "zh", "ru"]) await ensureCatalog(lang);
+  for (const lang of ["fr", "zh", "ru", "ja"]) await ensureCatalog(lang);
   for (const event of [...templates.noticeEvents, "test" as const])
-    for (const lang of ["de", "en", "fr", "zh", "ru"] as const) {
+    for (const lang of ["de", "en", "fr", "zh", "ru", "ja"] as const) {
       const sample = sampleNotice(event, lang);
       for (const format of ["slack", "matrix", "teams", "discord"] as const) {
         const json = JSON.stringify(templates.renderPayload(format, sample, { config: { language: lang } }));
         assert.ok(!json.includes("{title}") && !json.includes("{url}"), `${event} ${format} ${lang}`);
       }
     }
-  const digest = toPlain(templates.messageMarkdown(sampleNotice("digest.due", "de")).markdown);
+  const digest = toPlain(templates.messageMarkdown(sampleNotice("digest.due", "de"), { config: { language: "de" } }).markdown);
   assert.match(digest, /^2 fällige oder überfällige Einträge am /);
   assert.match(digest, /- Rechnung prüfen \([^)]+\) · Buchhaltung · überfällig seit 02\.01\.2026/);
 });
@@ -216,6 +219,7 @@ test("chat webhooks render at delivery; record done, comments and the test messa
     events: ["row.updated", "row.done", "comment.created"],
     format: "slack",
     templates: { "comment.created": "{actor} sagt: {text}" },
+    config: { language: "de" },
   });
   const row = ((await command(ana, { action: "row.create", pageId: db, cells: { title: "Angebot", status: "In Arbeit" } })) as { id: string }).id;
   const version = (await one<{ version: number }>("SELECT version FROM rows WHERE id=?", row))!.version;
@@ -238,7 +242,7 @@ test("chat webhooks render at delivery; record done, comments and the test messa
   assert.equal((await lastBody(slack.id)).notice.text, "Bitte *heute* prüfen");
 
   // A changed template applies to queued messages too (rendered on delivery).
-  await updateWebhook(ana, { workspaceId: wid, id: slack.id, events: ["row.updated"], format: "discord", templates: {} });
+  await updateWebhook(ana, { workspaceId: wid, id: slack.id, events: ["row.updated"], format: "discord", templates: {}, config: { language: "de" } });
   const listed = (await listWebhooks(ana, wid)).find((h) => h.id === slack.id)!;
   assert.equal(listed.format, "discord");
   assert.deepEqual(listed.events, ["row.updated"]);
@@ -300,7 +304,7 @@ test("the daily digest lists due and overdue open records once per day after its
     events: ["digest.due"],
     pageId: db,
     format: "teams",
-    config: { digestTime: "08:00", timeZone: "Europe/Berlin" },
+    config: { language: "de", digestTime: "08:00", timeZone: "Europe/Berlin" },
   });
   await run("DELETE FROM rows WHERE page_id=?", db);
   const today = localClock(Date.parse("2026-10-21T07:00:00Z"), "Europe/Berlin").day;

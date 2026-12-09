@@ -4,7 +4,7 @@
 // with `pnpm run i18n` and any translation tool (docs: Translations). A text
 // missing from a catalogue shows in English. The language comes from the
 // "flowplan-lang" cookie (the reader's or the profile's choice) or the
-// browser; English for languages Flowplan does not speak.
+// browser; DEFAULT_LOCALE (Japanese) when neither names a language Flowplan speaks.
 import { translateCatalog } from "./i18n-catalogs";
 
 // To add a language: its catalogue in locales/, an entry here and a loader
@@ -22,8 +22,13 @@ export const LANGUAGES = {
   pt: { name: "Português", tag: "pt-PT", flag: "🇵🇹" },
   zh: { name: "简体中文", tag: "zh-CN", flag: "🇨🇳" },
   ru: { name: "Русский", tag: "ru-RU", flag: "🇷🇺" },
+  ja: { name: "日本語", tag: "ja-JP", flag: "🇯🇵" },
 } as const;
 export type Locale = keyof typeof LANGUAGES;
+// The language when nobody chose one: no profile language, no cookie, no
+// supported browser language, no stored preference (e-mails, push). The
+// fork defaults to Japanese; the code stays German first – t(de, en).
+export const DEFAULT_LOCALE = "ja" as const satisfies Locale;
 // Catalogues being translated at translate.flowplan.org that are not offered
 // yet: their file in locales/ gets every new text (pnpm run i18n), but the
 // language joins LANGUAGES only once most of it is translated (about 80 %) –
@@ -33,7 +38,8 @@ export const IN_TRANSLATION: readonly string[] = [];
 export type TextLocale = Exclude<Locale, `${string}-${string}`>;
 // The language path of docs.flowplan.org for a UI language (#367): German,
 // English, and French and Chinese (a translated first-steps page, the
-// rest in English with a note); Russian and others read the English docs.
+// rest in English with a note); Russian, Japanese and others read the
+// English docs.
 export const docsLanguage = (locale: string): "de" | "en" | "fr" | "zh" => (locale === "de" || locale === "fr" || locale === "zh" ? locale : "en");
 export const textLocale = (locale: Locale) => locale.split("-")[0] as TextLocale;
 export const LOCALES = Object.keys(LANGUAGES) as Locale[];
@@ -67,7 +73,7 @@ export function pickLocale(cookie?: string | null, acceptLanguage?: string | nul
     const lang = tag.slice(0, 2);
     if (isLocale(lang)) return lang;
   }
-  return "en";
+  return DEFAULT_LOCALE;
 }
 
 // An English text may carry a context after "||" ("Open||status"): English

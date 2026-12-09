@@ -30,6 +30,9 @@ const { readableOfflinePages } = await import("../modules/offline/offline-change
 const { inPinJournal, lockedPageIds, lockedNotification } = await import("../modules/page-locks/page-locks");
 const protection = await import("../modules/page-locks/protected-pages");
 const { sessionUnlockKey } = await import("../modules/auth/auth");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function account(name: string) {
   const uid = id();

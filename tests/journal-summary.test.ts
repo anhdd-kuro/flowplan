@@ -11,6 +11,9 @@ const { command, bootstrap } = await import("../modules/api/api");
 const { rollJournal } = await import("../modules/journal/journal");
 const { journalSettings } = await import("../modules/journal/journal-extras");
 const { existingSummary } = await import("../modules/journal/journal-summary");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 // "Tage in der Seitenleiste" and the month summary of a journal (#49).
 const person = async (name: string) => {

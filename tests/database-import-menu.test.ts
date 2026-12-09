@@ -9,6 +9,8 @@ import assert from "node:assert/strict";
 import { Window } from "happy-dom";
 
 const win = new Window({ url: "https://flowplan.test/#page=p1" });
+// A German page: the texts below are the German ones, not the default language.
+win.document.documentElement.lang = "de";
 Object.assign(globalThis, {
   window: win,
   document: win.document,

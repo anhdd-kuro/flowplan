@@ -22,6 +22,9 @@ const { documentXhtml } = await import("../modules/import-export/export-xhtml");
 const { runQueryBlock, queryBlockOptions } = await import("../modules/documents/query-block-server");
 const { expandQueryBlocks, queryResultHtml } = await import("../modules/documents/query-block-export");
 const { normalizeQueryConfig, serializeQueryConfig, cleanQueryAttribute, defaultQueryConfig, QUERY_BLOCK_MAX, QUERY_CONFIG_MAX } = await import("../modules/document-model/query-block");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function account(name: string) {
   const uid = id();

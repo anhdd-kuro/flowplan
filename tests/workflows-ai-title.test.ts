@@ -26,6 +26,9 @@ const { titlePatternProblems, parseTitlePattern, fillTitlePattern, isDefaultTitl
 const { cleanTitle, parseTitles, TITLE_LIMITS } = await import("../modules/shared/title-shared");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 const S = await import("./helpers/workflow-setup");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 const { act, owner, editor, node, chain, workflow, redraft, runsOf, stepsOf, outputOf, manual, makeDatabase, cells, fields, wid, space } = S;
 
 const admin = { ...owner, isAdmin: true };

@@ -14,6 +14,9 @@ const { exportMarkdown } = await import("../modules/import-export/markdown-expor
 const { importMarkdownRecords, markdownEntries, guessType } = await import("../modules/import-export/markdown-records");
 const { captureTargets } = await import("../modules/capture/capture");
 const { readExportZip } = await import("./helpers/read-export-zip");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

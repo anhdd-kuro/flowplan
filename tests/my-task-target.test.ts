@@ -18,6 +18,9 @@ const { myTaskTarget, taskTargetDatabases } = await import("../modules/tasks/my-
 const { personalTaskPage } = await import("../modules/tasks/personal-tasks");
 const { crossRecords } = await import("../modules/tasks/cross-records");
 const { commandActionNames } = await import("../modules/api/openapi");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function account(name: string): Promise<Identity> {
   const uid = id();

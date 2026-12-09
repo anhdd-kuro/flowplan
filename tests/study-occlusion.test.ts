@@ -34,6 +34,9 @@ const { studyOffline, studyExport } = await import("../modules/study/study");
 const { studyDue } = await import("../modules/study/study-stats");
 const { localQueue } = await import("../modules/study/study-offline");
 const { cleanHtml, htmlState } = await import("../modules/document-model/document-server");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 const A = "11111111-1111-4111-8111-111111111111",
   B = "22222222-2222-4222-8222-222222222222",

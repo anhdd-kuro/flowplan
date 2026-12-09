@@ -8,6 +8,8 @@ import { Window } from "happy-dom";
 import { contentClipped, feedExcerpt } from "../modules/database-model/database-feed";
 
 const win = new Window({ url: "https://flowplan.test/" });
+// A German page: the texts below are the German ones, not the default language.
+win.document.documentElement.lang = "de";
 Object.assign(globalThis, {
   window: win,
   document: win.document,

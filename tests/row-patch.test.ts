@@ -7,6 +7,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { patchBase, patchStillApplies, sameCell } from "../modules/databases/row-patch";
 import type { Identity } from "../modules/shared/types";
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 test("cells compare by value; empty values are alike", () => {
   assert.ok(sameCell(undefined, null));

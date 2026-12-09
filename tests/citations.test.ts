@@ -27,6 +27,9 @@ const {
   citedWorks,
 } = await import("../modules/document-model/citations");
 const { bibliography, resolveDoi, bibliographyForDoi } = await import("../modules/documents/citations-server");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtures", "citations", name), "utf8");
 const english = (_de: string, en: string) => en;

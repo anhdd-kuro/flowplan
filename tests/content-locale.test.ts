@@ -22,7 +22,7 @@ const titles = async (uid: string) =>
 
 test("the first workspace follows the reader's language", async () => {
   const de = await user("Jana");
-  await ensureWorkspace(de);
+  await withContentLocale("de", async () => await ensureWorkspace(de));
   assert.ok((await titles(de)).includes("Willkommen bei Flowplan"));
   const en = await user("Jane");
   await withContentLocale("en", async () => await ensureWorkspace(en));
@@ -40,7 +40,8 @@ test("the language of a request: cookie first, then the browser", () => {
   const req = (headers: Record<string, string>) => new Request("http://x/", { headers });
   assert.equal(localeOfRequest(req({ cookie: "a=1; flowplan-lang=en", "accept-language": "de" })), "en");
   assert.equal(localeOfRequest(req({ "accept-language": "de-DE" })), "de");
-  assert.equal(localeOfRequest(req({})), "en");
+  assert.equal(localeOfRequest(req({})), "ja");
+  assert.equal(localeOfRequest(req({ "accept-language": "es-ES" })), "ja");
 });
 
 test("journal days keep their automatic title in both languages", () => {

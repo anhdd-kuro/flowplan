@@ -23,6 +23,9 @@ const { completedLine } = await import("../modules/ai/journal-completed");
 const { homeData } = await import("../modules/home/home-widgets");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { studyDay } = await import("../modules/study/study-day");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

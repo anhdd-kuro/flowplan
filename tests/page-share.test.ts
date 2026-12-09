@@ -11,11 +11,14 @@ const { command, bootstrap } = await import("../modules/api/api");
 const { requirePage } = await import("../modules/workspaces/permissions");
 const { acceptInvites, acceptInviteToken } = await import("../modules/auth/auth");
 const { pageShares } = await import("../modules/workspaces/page-share");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 // Accounts with a proven address by default (as after SSO or a confirmation link).
 async function person(name: string, verified = true): Promise<Identity> {
   const uid = id();
-  await run("INSERT INTO users(id,subject,name,email,email_verified) VALUES(?,?,?,?,?)", uid, uid, name, `${name.toLowerCase()}@example.test`, verified ? 1 : 0);
+  await run("INSERT INTO users(id,subject,name,email,email_verified,locale) VALUES(?,?,?,?,?,'de')", uid, uid, name, `${name.toLowerCase()}@example.test`, verified ? 1 : 0);
   return { id: uid, name, email: `${name.toLowerCase()}@example.test`, groups: [], isAdmin: false, disabled: 0, created_at: "" } as Identity;
 }
 const ada = await person("Ada"),

@@ -23,7 +23,7 @@ import { requireRow } from "@/modules/record-access/require-row";
 import { cellText } from "@/modules/shared/cell-text";
 import { formConfigSchema, orderedFormFields } from "@/modules/database-model/form-settings";
 import { contentLocale } from "@/modules/platform/content-locale";
-import { translate, isLocale, type Locale } from "@/modules/i18n/i18n";
+import { DEFAULT_LOCALE, translate, isLocale, type Locale } from "@/modules/i18n/i18n";
 import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
 import { queueCustomerMail } from "@/modules/notifications/mail";
 import type { Field, Identity, Page } from "@/modules/shared/types";
@@ -120,7 +120,7 @@ const messages = async (rowId: string): Promise<Message[]> =>
 // What the customer sees.
 export async function customerTicket(token: string) {
   const { ticket, config } = await ticketRecord(token);
-  const locale: Locale = isLocale(contentLocale()) ? contentLocale() : "de";
+  const locale: Locale = isLocale(contentLocale()) ? contentLocale() : DEFAULT_LOCALE;
   // Properties with a read rule never reach the customer (modules/record-access/field-access.ts).
   const every = await fieldsOf(ticket.page_id),
     hidden = publicHiddenFieldIds(every),
@@ -224,7 +224,7 @@ export async function teamReply(user: Identity, pageId: string, rowId: string, i
   const body = messageBody.parse(input);
   await orm.insert(ticketMessagesTable).values({ id: id(), row_id: rowId, author_id: user.id, author_name: user.name || "Team", body, created_at: Date.now() });
   if (ticket.email) {
-    const locale: Locale = isLocale(ticket.locale) ? ticket.locale : "de";
+    const locale: Locale = isLocale(ticket.locale) ? ticket.locale : DEFAULT_LOCALE;
     await ensureCatalog(locale);
     const t = translate(locale);
     const fields = await fieldsOf(pageId);

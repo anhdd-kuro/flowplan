@@ -35,6 +35,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 async function importTwice(file: string) {
   process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-affine-large-"));
   const { all, id, one, run } = await import("../../modules/platform/db");
+  // German texts, as the test expects: not the default language, whose
+  // catalogue would also take its share of the small heap.
+  (await import("../../modules/platform/content-locale")).enterContentLocale("de");
   const { createWorkspace } = await import("../../modules/workspaces/seed");
   const { bootstrap, command } = await import("../../modules/api/api");
   const { importFromSource } = await import("../../modules/import-export/importers");

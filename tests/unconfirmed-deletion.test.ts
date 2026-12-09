@@ -24,6 +24,9 @@ const { HttpError } = await import("../modules/platform/http-error");
 const local = await import("../modules/auth/local-auth");
 const u = await import("../modules/auth/unconfirmed-deletion");
 const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 const DAY = 86_400_000;
 const withMail = () => {
@@ -37,7 +40,7 @@ async function account(name: string, options: { admin?: boolean; verified?: bool
   const uid = id();
   const email = `${name.toLowerCase()}-${++n}@example.test`;
   const verified = options.verified ? 1 : 0;
-  await run("INSERT INTO users(id,subject,name,email,email_verified) VALUES(?,?,?,?,?)", uid, `local:${uid}`, name, email, verified);
+  await run("INSERT INTO users(id,subject,name,email,email_verified,locale) VALUES(?,?,?,?,?,'de')", uid, `local:${uid}`, name, email, verified);
   await run(
     "INSERT INTO local_accounts(user_id,email,password_hash,is_admin,email_verified,verify_required,created_at) VALUES(?,?,?,?,?,0,?)",
     uid,

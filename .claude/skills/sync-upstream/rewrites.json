@@ -3042,6 +3042,325 @@
         "modules/notifications/messengers.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); TARGET_ROW and ownTarget (new) are TargetRow's columns (SELECT * FROM messenger_targets before, also the t.* of the queue join) and the person's target by id; n_exists is a case expression in sql``. Raw: SELECT * FROM pages of handle (the whole row goes to pageRole and isEncryptedPage) and the two UPDATEs with the dialect's sql.greatest() in handle. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/i18n/i18n.ts",
+      "names": [
+        "LANGUAGES",
+        "pickLocale"
+      ],
+      "to": [
+        "modules/i18n/i18n.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: ja joined LANGUAGES and DEFAULT_LOCALE (\"ja\") is new; pickLocale falls back to DEFAULT_LOCALE instead of \"en\" when neither cookie nor browser names a supported language."
+    },
+    {
+      "from": "modules/i18n/i18n-catalogs-server.ts",
+      "names": [
+        "loaders"
+      ],
+      "to": [
+        "modules/i18n/i18n-catalogs-server.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: a loader for locales/ja.json."
+    },
+    {
+      "from": "modules/i18n/user-locale.ts",
+      "names": [
+        "userLocale"
+      ],
+      "to": [
+        "modules/i18n/user-locale.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: a person without a stored language gets DEFAULT_LOCALE instead of \"de\" (e-mails, push)."
+    },
+    {
+      "from": "modules/i18n/locale-tag.ts",
+      "names": [
+        "PAGE_LOCALE"
+      ],
+      "to": [
+        "modules/i18n/locale-tag.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: in the browser a page without a known lang falls back to DEFAULT_LOCALE; the server keeps \"de\", the source language."
+    },
+    {
+      "from": "modules/i18n/ui/i18n.tsx",
+      "names": [
+        "LocaleContext"
+      ],
+      "to": [
+        "modules/i18n/ui/i18n.tsx"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: the context default is PAGE_LOCALE (the page's language, else DEFAULT_LOCALE; \"de\" on the server) instead of \"de\"."
+    },
+    {
+      "from": "app/global-error.tsx",
+      "names": [
+        "browserLocale"
+      ],
+      "to": [
+        "app/global-error.tsx"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: an unknown or missing browser language gives DEFAULT_LOCALE instead of \"en\"."
+    },
+    {
+      "from": "modules/platform/content-locale.ts",
+      "names": [
+        "contentLocale",
+        "enterContentLocale"
+      ],
+      "to": [
+        "modules/platform/content-locale.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: content outside of a request is in DEFAULT_LOCALE instead of \"de\"; enterContentLocale (new) sets it for scripts and tests that expect another language."
+    },
+    {
+      "from": "modules/publishing/content-reports.ts",
+      "names": [
+        "sayIn",
+        "restrictionNotice"
+      ],
+      "to": [
+        "modules/publishing/content-reports.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: \"de\" fallbacks for a recipient without a language became DEFAULT_LOCALE."
+    },
+    {
+      "from": "modules/forms/service-desk.ts",
+      "names": [
+        "customerTicket",
+        "teamReply"
+      ],
+      "to": [
+        "modules/forms/service-desk.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: \"de\" fallbacks for a ticket without a language became DEFAULT_LOCALE."
+    },
+    {
+      "from": "modules/workflows/inline.ts",
+      "names": [
+        "runnerLocale"
+      ],
+      "to": [
+        "modules/workflows/inline.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: a run without a person is in DEFAULT_LOCALE instead of \"de\"."
+    },
+    {
+      "from": "modules/workflows/engine.ts",
+      "names": [
+        "scopeFor"
+      ],
+      "to": [
+        "modules/workflows/engine.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: a run without a locale setting or person is in DEFAULT_LOCALE instead of \"de\"."
+    },
+    {
+      "from": "modules/notifications/notification-templates.ts",
+      "names": [
+        "hookConfigSchema",
+        "messageMarkdown",
+        "renderSlack",
+        "renderMatrix",
+        "renderTeams",
+        "renderDiscord"
+      ],
+      "to": [
+        "modules/notifications/notification-templates.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: the chat messages' language defaults to DEFAULT_LOCALE instead of \"de\"."
+    },
+    {
+      "from": "modules/auth/emergency-deny-page.ts",
+      "names": [
+        "gone"
+      ],
+      "to": [
+        "modules/auth/emergency-deny-page.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: the page without a known language is in DEFAULT_LOCALE instead of \"de\"."
+    },
+    {
+      "from": "modules/auth/dead-man-page.ts",
+      "names": [
+        "gone"
+      ],
+      "to": [
+        "modules/auth/dead-man-page.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: the page without a known language is in DEFAULT_LOCALE instead of \"de\"."
+    },
+    {
+      "from": "modules/meetings/meeting-core.ts",
+      "names": [
+        "meetingLanguage"
+      ],
+      "to": [
+        "modules/meetings/meeting-core.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: an unknown meeting language gives DEFAULT_LOCALE instead of \"de\"."
+    },
+    {
+      "from": "modules/meetings/ui/meeting-block.tsx",
+      "names": [
+        "MeetingView"
+      ],
+      "to": [
+        "modules/meetings/ui/meeting-block.tsx"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: speech output (utterance.lang) knows ja-JP."
+    },
+    {
+      "from": "modules/workflows/placeholders.ts",
+      "names": [
+        "localeTagOf"
+      ],
+      "to": [
+        "modules/workflows/placeholders.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: ja maps to ja-JP."
+    },
+    {
+      "from": "modules/workflows/ai-builder.ts",
+      "names": [
+        "Locale",
+        "LANGUAGE",
+        "aiDraftInput"
+      ],
+      "to": [
+        "modules/workflows/ai-builder.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: ja in the locale union, its language name, the schema default DEFAULT_LOCALE instead of \"de\"."
+    },
+    {
+      "from": "modules/ai/prompts.ts",
+      "names": [
+        "AiLocale",
+        "TextLanguage",
+        "SUMMARY_HEADINGS",
+        "JOURNAL_SUMMARY_HEADINGS",
+        "guessLanguage"
+      ],
+      "to": [
+        "modules/ai/prompts.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: ja in the unions, Japanese headings, and guessLanguage tells Japanese (kana) from Chinese."
+    },
+    {
+      "from": "modules/ai/whiteboard.ts",
+      "names": [
+        "Locale",
+        "LANGUAGE",
+        "WORDS",
+        "localeSchema"
+      ],
+      "to": [
+        "modules/ai/whiteboard.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: ja in the union, its language name and words, the schema default DEFAULT_LOCALE instead of \"de\"."
+    },
+    {
+      "from": "modules/ai/flashcards.ts",
+      "names": [
+        "proposeCardsInput",
+        "LANGUAGE_NAMES"
+      ],
+      "to": [
+        "modules/ai/flashcards.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: ja in the language enum and names."
+    },
+    {
+      "from": "modules/ai/feature-suggest.ts",
+      "names": [
+        "featureSuggestInput"
+      ],
+      "to": [
+        "modules/ai/feature-suggest.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: ja in the locale enum, default DEFAULT_LOCALE instead of \"de\"."
+    },
+    {
+      "from": "modules/ai/titles.ts",
+      "names": [
+        "titlesInput"
+      ],
+      "to": [
+        "modules/ai/titles.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: ja in the locale enum, default DEFAULT_LOCALE instead of \"de\"."
+    },
+    {
+      "from": "modules/ai/summarize.ts",
+      "names": [
+        "input"
+      ],
+      "to": [
+        "modules/ai/summarize.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: ja in the locale enum, default DEFAULT_LOCALE instead of \"de\"."
+    },
+    {
+      "from": "modules/ai/write.ts",
+      "names": [
+        "input"
+      ],
+      "to": [
+        "modules/ai/write.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: ja in the locale enum, default DEFAULT_LOCALE instead of \"de\"."
+    },
+    {
+      "from": "modules/ai/journal-summary.ts",
+      "names": [
+        "journalSummaryInput"
+      ],
+      "to": [
+        "modules/ai/journal-summary.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: ja in the locale enum, default DEFAULT_LOCALE instead of \"de\"."
+    },
+    {
+      "from": "modules/ai/capture-improve.ts",
+      "names": [
+        "input"
+      ],
+      "to": [
+        "modules/ai/capture-improve.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: ja in the locale enum, default DEFAULT_LOCALE instead of \"de\"."
+    },
+    {
+      "from": "modules/ai/content-references.ts",
+      "names": [
+        "CONTENT_REFERENCES"
+      ],
+      "to": [
+        "modules/ai/content-references.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: the Japanese word for \"Content\" (コンテンツ) joined the list."
+    },
+    {
+      "from": "app/api/auth/[action]/handler.ts",
+      "names": [
+        "handleGET"
+      ],
+      "to": [
+        "app/api/auth/[action]/handler.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: the sign-in error falls back to DEFAULT_LOCALE instead of \"de\"."
+    },
+    {
+      "from": "instrumentation.ts",
+      "names": [
+        "register"
+      ],
+      "to": [
+        "instrumentation.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: the DEFAULT_LOCALE catalogue is loaded at start, so texts outside of a request find it."
     }
   ]
 }

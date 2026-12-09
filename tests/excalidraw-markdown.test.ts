@@ -21,6 +21,9 @@ const { parseObsidian } = await import("../modules/import-export/importers/obsid
 const { whiteboardSnapshotItems } = await import("../modules/whiteboards/whiteboard");
 const { BoardImportError } = await import("../modules/whiteboards/whiteboard-import");
 const { lzDecompressFromBase64, isExcalidrawMarkdown, readExcalidrawMarkdown, drawingTitle } = await import("../modules/import-export/excalidraw-markdown");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 // A 1×1 PNG.
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");

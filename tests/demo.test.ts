@@ -10,6 +10,9 @@ const { startDemo, endDemo, cleanupDemos, demoAllows } = await import("../module
 const { saveInstanceSettings, instanceSettings } = await import("../modules/instance/instance-settings");
 const { identityFromToken } = await import("../modules/auth/auth");
 const { command, bootstrap } = await import("../modules/api/api");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function session(userId: string, expires = Date.now() + 60_000) {
   const token = randomBytes(16).toString("hex");

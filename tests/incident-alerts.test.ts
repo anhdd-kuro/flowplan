@@ -24,6 +24,9 @@ const { notificationUrl, loginReturnPath } = await import("../modules/ui/page-lo
 const { englishMessage } = await import("../modules/i18n/i18n-errors");
 const { securityOverview } = await import("../modules/auth/security-admin");
 const M = await import("../modules/notifications/messengers");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function person(name: string, admin = false): Promise<Identity> {
   const uid = id();

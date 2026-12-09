@@ -15,6 +15,9 @@ const { requirePage } = await import("../modules/workspaces/permissions");
 const { acceptInvites } = await import("../modules/auth/auth");
 const { pageShares } = await import("../modules/workspaces/page-share");
 const requests = await import("../modules/workspaces/share-requests");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

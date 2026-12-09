@@ -23,6 +23,9 @@ const { writeZip } = await import("../modules/import-export/archive");
 const { withContentLocale } = await import("../modules/platform/content-locale");
 const { setMarkdownExport, runMarkdownExports, markdownExportStatus } = await import("../modules/admin/scheduled-markdown-export");
 const { readExportZip } = await import("./helpers/read-export-zip");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 async function person(name: string, admin = false): Promise<Identity> {
   const uid = id();

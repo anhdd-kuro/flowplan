@@ -17,6 +17,9 @@ const { parseObsidian } = await import("../modules/import-export/importers/obsid
 const { compileDateFormat, vaultConfig, templateVariables } = await import("../modules/import-export/importers/obsidian-daily");
 const { embedTranscluder, countNoteEmbeds } = await import("../modules/import-export/importers/obsidian-embeds");
 const { importReport } = await import("../modules/import-export/importers/types");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 
 const vault = (files: Record<string, string>) => new Map(Object.entries(files).map(([k, v]) => [k, Buffer.from(v)]));
 const dateOf = (format: string, name: string) => {
