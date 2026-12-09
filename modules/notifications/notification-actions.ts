@@ -16,7 +16,12 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { Temporal } from "@js-temporal/polyfill";
-import { all, one, run } from "@/modules/platform/db";
+import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { chatMessagesTable } from "@/modules/platform/db-schema/chat-messages";
+import { docTasksTable } from "@/modules/platform/db-schema/doc-tasks";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { command } from "@/modules/api/api";
@@ -46,7 +51,9 @@ export const notificationActionSchema = z.discriminatedUnion("action", [
 
 const writerOf = (user: Identity): Identity => ({ ...user, apiScope: "write" });
 const nowText = () => new Date().toISOString().replace("T", " ").slice(0, 19);
-const unread = async (user: Identity) => Number((await one<{ n: number }>("SELECT COUNT(*) n FROM notifications WHERE user_id=? AND read_at IS NULL AND push_only IS NULL", user.id))?.n || 0);
+const n = notificationsTable;
+const unread = async (user: Identity) =>
+  Number((await orm.select({ n: count() }).from(n).where(and(eq(n.user_id, user.id), isNull(n.read_at), isNull(n.push_only))))[0]?.n || 0);
 const gone = () => new HttpError(404, ct("Benachrichtigung nicht gefunden.", "Notification not found."));
 const changed = () => new HttpError(409, ct("Die Aufgabe gibt es so nicht mehr. Bitte in Flowplan öffnen.", "The task no longer exists as it was. Please open it in Flowplan."));
 
@@ -65,11 +72,12 @@ function postponed(date: string, tomorrow: string) {
 
 // The reminder's document task as it is now (its position may have moved).
 async function docTask(target: Extract<TaskTarget, { type: "doc" }>) {
-  const task = (await all<{ idx: number; text: string; checked: number; due: string | null }>(
-    "SELECT idx,text,checked,due FROM doc_tasks WHERE page_id=? AND row_id=? ORDER BY idx",
-    target.pageId,
-    target.rowId || "",
-  )).find((t) => taskKey(t.text) === target.key);
+  const t = docTasksTable;
+  const task = (await orm
+    .select({ idx: t.idx, text: t.text, checked: t.checked, due: t.due })
+    .from(t)
+    .where(and(eq(t.page_id, target.pageId), eq(t.row_id, target.rowId || "")))
+    .orderBy(asc(t.idx))).find((t) => taskKey(t.text) === target.key);
   if (!task) throw changed();
   return task;
 }
@@ -92,7 +100,8 @@ async function postpone(user: Identity, target: TaskTarget, today?: string) {
     await command(writerOf(user), { action: "task.update", pageId: target.pageId, rowId: target.rowId, index: task.idx, key: target.key, due });
     return due;
   }
-  const row = await one<{ cells: string; version: number }>("SELECT cells,version FROM rows WHERE id=? AND page_id=?", target.rowId, target.pageId);
+  const r = rowsTable;
+  const [row] = await orm.select({ cells: r.cells, version: r.version }).from(r).where(and(eq(r.id, target.rowId), eq(r.page_id, target.pageId))).limit(1);
   const value = row ? (JSON.parse(row.cells) as Record<string, unknown>)[target.fieldId] : undefined;
   if (!row || !validDateValue(value)) throw changed();
   // The time of day stays: "2026-05-04T09:30" becomes "2026-05-05T09:30".
@@ -106,7 +115,12 @@ async function reply(user: Identity, notification: CategoryInput, text: string) 
   // thread when the message was a reply there – with the chat's own rights.
   const chat = notification.kind === "chat" ? chatMessageOf(notification.link) : null;
   if (chat) {
-    const message = await one<{ thread_id: string | null }>("SELECT thread_id FROM chat_messages WHERE id=? AND channel_id=? AND deleted_at IS NULL", chat.messageId, chat.channelId);
+    const m = chatMessagesTable;
+    const [message] = await orm
+      .select({ thread_id: m.thread_id })
+      .from(m)
+      .where(and(eq(m.id, chat.messageId), eq(m.channel_id, chat.channelId), isNull(m.deleted_at)))
+      .limit(1);
     if (!message) throw gone();
     await command(writerOf(user), { action: "chat.send", channelId: chat.channelId, messageId: randomUUID(), text, ...(message.thread_id ? { threadId: message.thread_id } : {}) });
     return;
@@ -134,7 +148,11 @@ export async function notificationAction(user: Identity, input: unknown, device?
   if (!allow(`notification-actions:${user.id}`, 30, 60_000))
     throw new HttpError(429, ct("Zu viele Anfragen in kurzer Zeit. Bitte später erneut versuchen.", "Too many requests in a short time. Please try again later."));
   const body = notificationActionSchema.parse(input);
-  const notification = await one<CategoryInput>("SELECT id,kind,page_id,row_id,thread_id,link FROM notifications WHERE id=? AND user_id=?", body.notificationId, user.id);
+  const [notification] = (await orm
+    .select({ id: n.id, kind: n.kind, page_id: n.page_id, row_id: n.row_id, thread_id: n.thread_id, link: n.link })
+    .from(n)
+    .where(and(eq(n.id, body.notificationId), eq(n.user_id, user.id)))
+    .limit(1)) as CategoryInput[];
   if (!notification) throw gone();
   let result: { due?: string; decision?: string; already?: boolean } = {};
   if (body.action === "done" || body.action === "tomorrow") {
@@ -155,6 +173,9 @@ export async function notificationAction(user: Identity, input: unknown, device?
     result = { decision: decided.decision, ...("already" in decided ? { already: true } : {}) };
   }
   // Whatever the button did, the notification has been dealt with.
-  await run("UPDATE notifications SET read_at=COALESCE(read_at,?) WHERE id=? AND user_id=?", nowText(), notification.id, user.id);
+  await orm
+    .update(n)
+    .set({ read_at: sql`coalesce(${n.read_at}, ${nowText()})` })
+    .where(and(eq(n.id, notification.id), eq(n.user_id, user.id)));
   return { ok: true, action: body.action, ...result, unread: await unread(user) };
 }

@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { all, one, run, sql } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { notificationPrefsTable } from "@/modules/platform/db-schema/notification-prefs";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import type { Identity } from "@/modules/shared/types";
@@ -15,6 +18,7 @@ import {
 } from "@/modules/platform/notification-kinds";
 export { notificationKinds, type NotificationKind, type NotificationPrefs };
 
+const np = notificationPrefsTable;
 const kindIds = Object.keys(notificationKinds) as [
   NotificationKind,
   ...NotificationKind[],
@@ -23,10 +27,10 @@ const kindIds = Object.keys(notificationKinds) as [
 // Unset kinds follow notificationDefaults.
 export async function notificationPrefs(user: Identity): Promise<NotificationPrefs> {
   const stored = new Map(
-    (await all<{ kind: string; inbox: number; push: number; email: number; messenger: number | null }>(
-      "SELECT kind,inbox,push,email,messenger FROM notification_prefs WHERE user_id=?",
-      user.id,
-    )).map((p) => [p.kind, p]),
+    (await orm
+      .select({ kind: np.kind, inbox: np.inbox, push: np.push, email: np.email, messenger: np.messenger })
+      .from(np)
+      .where(eq(np.user_id, user.id))).map((p) => [p.kind, p]),
   );
   return Object.fromEntries(
     kindIds.map((kind) => {
@@ -47,10 +51,11 @@ export async function notificationPrefs(user: Identity): Promise<NotificationPre
 // The severity from which an administrator hears about incidents of the
 // instance (Settings → Notifications); "all" when never chosen.
 export async function incidentThreshold(userId: string): Promise<IncidentThreshold> {
-  const value = (await one<{ min_severity: string | null }>(
-    "SELECT min_severity FROM notification_prefs WHERE user_id=? AND kind='incident'",
-    userId,
-  ))?.min_severity;
+  const value = (await orm
+    .select({ min_severity: np.min_severity })
+    .from(np)
+    .where(and(eq(np.user_id, userId), eq(np.kind, "incident")))
+    .limit(1))[0]?.min_severity;
   return (incidentThresholds as readonly string[]).includes(value || "") ? (value as IncidentThreshold) : "all";
 }
 
@@ -75,7 +80,7 @@ export async function setNotificationPref(user: Identity, input: unknown) {
   if (b.threshold && b.kind !== "incident") throw new HttpError(400, ct("Eine Schwelle gibt es nur für Sicherheitsvorfälle.", "Only security incidents have a threshold."));
   // The person's row locked (PostgreSQL): two changes of one kind at once
   // do not both start from the same channels.
-  await one(`SELECT id FROM users WHERE id=?${sql.forUpdate()}`, user.id);
+  await orm.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.id, user.id)).limit(1).for("update");
   const current = (await notificationPrefs(user))[b.kind];
   const inbox = b.inbox ?? current.inbox;
   const push = b.push ?? current.push;
@@ -84,26 +89,35 @@ export async function setNotificationPref(user: Identity, input: unknown) {
   // Push is only sent for notifications that reach the inbox – except for
   // the kinds that do without it (a study reminder, inboxFreeKinds).
   const carried = inbox || inboxFreeKinds.includes(b.kind);
-  await run(
-    `INSERT INTO notification_prefs(user_id,kind,inbox,push,email,messenger,min_severity) VALUES(?,?,?,?,?,?,?)
-     ON CONFLICT(user_id,kind) DO UPDATE SET inbox=excluded.inbox,push=excluded.push,email=excluded.email,messenger=excluded.messenger,
-       min_severity=COALESCE(excluded.min_severity,notification_prefs.min_severity)`,
-    user.id,
-    b.kind,
-    inbox ? 1 : 0,
-    carried && push ? 1 : 0,
-    // The e-mail summary is made of inbox notifications.
-    carried && email ? 1 : 0,
-    // So are the messages to chat apps (modules/notifications/messengers.ts).
-    carried && messenger ? 1 : 0,
-    b.threshold ?? null,
-  );
+  await orm
+    .insert(np)
+    .values({
+      user_id: user.id,
+      kind: b.kind,
+      inbox: inbox ? 1 : 0,
+      push: carried && push ? 1 : 0,
+      // The e-mail summary is made of inbox notifications.
+      email: carried && email ? 1 : 0,
+      // So are the messages to chat apps (modules/notifications/messengers.ts).
+      messenger: carried && messenger ? 1 : 0,
+      min_severity: b.threshold ?? null,
+    })
+    .onConflictDoUpdate({
+      target: [np.user_id, np.kind],
+      set: {
+        inbox: sql`excluded.inbox`,
+        push: sql`excluded.push`,
+        email: sql`excluded.email`,
+        messenger: sql`excluded.messenger`,
+        min_severity: sql`coalesce(excluded.min_severity, ${np.min_severity})`,
+      },
+    });
   return await notificationPrefs(user);
 }
 
 // Back to the defaults for every kind.
 export async function resetNotificationPrefs(user: Identity) {
-  await run("DELETE FROM notification_prefs WHERE user_id=?", user.id);
+  await orm.delete(np).where(eq(np.user_id, user.id));
   return await notificationPrefs(user);
 }
 
@@ -114,14 +128,15 @@ export async function setEmailForAll(user: Identity, input: unknown) {
   const prefs = await notificationPrefs(user);
   // Every kind, so the answer is uniform; incidents only reach admins anyway.
   for (const kind of kindIds)
-    await run(
-      `INSERT INTO notification_prefs(user_id,kind,inbox,push,email) VALUES(?,?,?,?,?)
-       ON CONFLICT(user_id,kind) DO UPDATE SET email=excluded.email`,
-      user.id,
-      kind,
-      prefs[kind].inbox ? 1 : 0,
-      prefs[kind].push ? 1 : 0,
-      on && notificationDefaults[kind].email && prefs[kind].inbox ? 1 : 0,
-    );
+    await orm
+      .insert(np)
+      .values({
+        user_id: user.id,
+        kind,
+        inbox: prefs[kind].inbox ? 1 : 0,
+        push: prefs[kind].push ? 1 : 0,
+        email: on && notificationDefaults[kind].email && prefs[kind].inbox ? 1 : 0,
+      })
+      .onConflictDoUpdate({ target: [np.user_id, np.kind], set: { email: sql`excluded.email` } });
   return await notificationPrefs(user);
 }

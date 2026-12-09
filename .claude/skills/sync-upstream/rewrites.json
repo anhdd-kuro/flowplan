@@ -2818,6 +2818,58 @@
         "modules/notifications/notification-targets.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); storeTarget and storedTarget (new) are the upsert and the read of notification_targets the four target functions shared as copies. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/notification-prefs.ts",
+      "names": [
+        "notificationPrefs",
+        "incidentThreshold",
+        "setNotificationPref",
+        "resetNotificationPrefs",
+        "setEmailForAll"
+      ],
+      "to": [
+        "modules/notifications/notification-prefs.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the person's row lock is .for(\"update\"); the upserts are onConflictDoUpdate() with excluded.* (min_severity keeps the stored value through coalesce()). Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/notification-events.ts",
+      "names": [
+        "fieldsOf",
+        "relatedTitles",
+        "display",
+        "buildNotice",
+        "dueItems"
+      ],
+      "to": [
+        "modules/notifications/notification-events.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); raw: the whole-row page reads (SELECT * FROM pages in relatedTitles, SELECT p.* … JOIN databases in dueItems), whose rows go to pageRole, journalLocked and visibleRows. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/notification-feed.ts",
+      "names": [
+        "notificationFeed"
+      ],
+      "to": [
+        "modules/notifications/notification-feed.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the push column is notificationOn() of platform/notification-kinds.ts as sql.raw() over the qualified columns. Raw: SELECT * FROM pages (the whole row goes to pageRole and hiddenRowIds). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/notification-actions.ts",
+      "names": [
+        "unread",
+        "docTask",
+        "postpone",
+        "reply",
+        "notificationAction"
+      ],
+      "to": [
+        "modules/notifications/notification-actions.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); Nothing stays raw. Port an upstream SQL change into the query."
     }
   ]
 }

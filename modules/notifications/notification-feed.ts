@@ -9,7 +9,12 @@
 // messages, mentions, channels set to all messages) – never a call's ring,
 // which the window shows itself – and whether the person is silenced now
 // (do not disturb, quiet hours: `quiet`).
-import { all, one } from "@/modules/platform/db";
+import { and, count, desc, eq, gte, isNull, or, sql } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { cellText } from "@/modules/shared/cell-text";
 import { contentLocale } from "@/modules/platform/content-locale";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
@@ -33,7 +38,31 @@ const toSql = (ms: number) => new Date(ms).toISOString().replace("T", " ").slice
 // parseSince); notifications from that second on, the app drops the ones it
 // already knows by their id.
 export async function notificationFeed(user: Identity, since: number | null, options: { pushOnly?: boolean } = {}) {
-  const rows = await all<{
+  const n = notificationsTable;
+  const rows = (await orm
+    .select({
+      id: n.id,
+      kind: n.kind,
+      body: n.body,
+      page_id: n.page_id,
+      row_id: n.row_id,
+      thread_id: n.thread_id,
+      link: n.link,
+      read_at: n.read_at,
+      created_at: n.created_at,
+      // The platform's preference test, written for qualified columns.
+      push: sql<number>`${sql.raw(notificationOn("push", '"notifications"."user_id"', '"notifications"."kind"'))}`,
+    })
+    .from(n)
+    .where(
+      and(
+        eq(n.user_id, user.id),
+        options.pushOnly ? or(isNull(n.push_only), and(eq(n.kind, "chat"), sql`coalesce(${n.subtype}, '') <> 'call_ring'`)) : isNull(n.push_only),
+        since === null ? undefined : gte(n.created_at, toSql(since)),
+      ),
+    )
+    .orderBy(desc(n.created_at), desc(n.seq))
+    .limit(since === null ? FIRST : LIMIT)) as {
     id: string;
     kind: string | null;
     body: string | null;
@@ -44,20 +73,17 @@ export async function notificationFeed(user: Identity, since: number | null, opt
     read_at: string | null;
     created_at: string;
     push: number;
-  }>(
-    `SELECT n.id,n.kind,n.body,n.page_id,n.row_id,n.thread_id,n.link,n.read_at,n.created_at,
-       ${notificationOn("push", "n.user_id", "n.kind")} push
-     FROM notifications n WHERE n.user_id=? AND ${options.pushOnly ? "(n.push_only IS NULL OR (n.kind='chat' AND COALESCE(n.subtype,'')<>'call_ring'))" : "n.push_only IS NULL"} ${since === null ? "" : "AND n.created_at>=?"}
-     ORDER BY n.created_at DESC, n.seq DESC LIMIT ?`,
-    ...(since === null ? [user.id, FIRST] : [user.id, toSql(since), LIMIT]),
-  );
-  const unread = Number(
-    (await one<{ n: number }>("SELECT COUNT(*) n FROM notifications WHERE user_id=? AND read_at IS NULL AND push_only IS NULL", user.id))?.n || 0,
-  );
+  }[];
+  const [counted] = await orm
+    .select({ n: count() })
+    .from(n)
+    .where(and(eq(n.user_id, user.id), isNull(n.read_at), isNull(n.push_only)));
+  const unread = Number(counted?.n || 0);
   const locale = contentLocale();
   const pages = new Map<string, Page | null>();
   const pageOf = async (pid: string) => {
     if (!pages.has(pid)) {
+      // The whole page row goes to pageRole and hiddenRowIds: raw, so no column is left out.
       const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", pid);
       pages.set(pid, page && await pageRole(user, page) ? page : null);
     }
@@ -81,8 +107,10 @@ export async function notificationFeed(user: Identity, since: number | null, opt
       const gone = (!!n.page_id && !page) || hidden || chatGone;
       let detail = "";
       if (page && n.row_id && !hidden && !secret) {
-        const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))?.fields || "[]") as Field[];
-        const cells = await one<{ cells: string }>("SELECT cells FROM rows WHERE id=? AND page_id=?", n.row_id, page.id);
+        const d = databasesTable,
+          r = rowsTable;
+        const fields = JSON.parse((await orm.select({ fields: d.fields }).from(d).where(eq(d.page_id, page.id)).limit(1))[0]?.fields || "[]") as Field[];
+        const [cells] = await orm.select({ cells: r.cells }).from(r).where(and(eq(r.id, n.row_id), eq(r.page_id, page.id))).limit(1);
         if (cells) detail = cellText((JSON.parse(cells.cells) as Record<string, unknown>)[fields[0]?.id || "title"]).trim();
       }
       return {

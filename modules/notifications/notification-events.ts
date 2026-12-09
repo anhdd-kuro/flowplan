@@ -2,7 +2,13 @@
 // for a webhook event from the database: record and page titles, property
 // names and readable values of what changed, the address in Flowplan, and
 // the due records of a workspace for the daily digest.
+import { and, eq, ne } from "drizzle-orm";
 import { all, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { cellText } from "@/modules/shared/cell-text";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { doneRule, dueField, isDone } from "@/modules/database-model/database-settings-schema";
@@ -19,7 +25,7 @@ export const recordUrl = (pageId: string, rowId?: string | null) =>
   `${appUrl()}/#page=${pageId}${rowId ? `&row=${rowId}` : ""}`;
 
 const fieldsOf = async (pageId: string) => {
-  const raw = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId);
+  const [raw] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
   return raw ? (JSON.parse(raw.fields) as Field[]) : [];
 };
 export const titleOf = (fields: Field[], cells: Cells) => cellText(cells[fields[0]?.id || "title"]).trim();
@@ -30,14 +36,16 @@ export const titleOf = (fields: Field[], cells: Cells) => cellText(cells[fields[
 // (the channel is not a person) nor records hidden from them.
 async function relatedTitles(field: Field, ids: string[], reader: Identity | null | undefined) {
   if (!reader || !field.relationPage || !ids.length) return [];
+  // The whole page row goes to pageRole and journalLocked: raw, so no column is left out.
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", field.relationPage);
   if (!page || !(await pageRole(reader, page)) || (await journalLocked(reader, page))) return [];
+  const r = rowsTable;
   const stored = (await mapAsync(ids, async (rid) =>
-    await one<{ id: string; cells: string; access: string; created_by: string | null }>(
-      "SELECT id,cells,access,created_by FROM rows WHERE id=? AND page_id=? AND access!='private'",
-      rid,
-      page.id,
-    ))).filter((r): r is NonNullable<typeof r> => !!r);
+    (await orm
+      .select({ id: r.id, cells: r.cells, access: r.access, created_by: r.created_by })
+      .from(r)
+      .where(and(eq(r.id, rid), eq(r.page_id, page.id), ne(r.access, "private")))
+      .limit(1))[0])).filter((row): row is NonNullable<typeof row> => !!row);
   const target = await fieldsOf(page.id);
   return (await visibleRows(reader, page, stored)).map((r) => titleOf(target, JSON.parse(r.cells)));
 }
@@ -48,7 +56,7 @@ async function display(field: Field, value: unknown, reader?: Identity | null): 
   if (field.type === "checkbox") return value === true ? "✓" : "✗";
   if (field.type === "person" || field.type === "created_by" || field.type === "updated_by") {
     const ids = (Array.isArray(value) ? value : [value]).filter((v): v is string => typeof v === "string").slice(0, 20);
-    return (await mapAsync(ids, async (uid) => (await one<{ name: string }>("SELECT name FROM users WHERE id=?", uid))?.name || "?")).join(", ");
+    return (await mapAsync(ids, async (uid) => (await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, uid)).limit(1))[0]?.name || "?")).join(", ");
   }
   if (field.type === "relation") {
     const ids = (Array.isArray(value) ? value : [value]).filter((v): v is string => typeof v === "string").slice(0, 10);
@@ -63,7 +71,8 @@ async function display(field: Field, value: unknown, reader?: Identity | null): 
 export async function buildNotice(event: NoticeEvent, data: Record<string, unknown>, actor?: string | null, reader?: Identity | null): Promise<Notice> {
   const pageId = typeof data.pageId === "string" ? data.pageId : "";
   const rowId = typeof data.rowId === "string" ? data.rowId : null;
-  const page = pageId ? (await one<{ title: string; parent_id: string | null }>("SELECT title,parent_id FROM pages WHERE id=?", pageId)) : undefined;
+  const p = pagesTable;
+  const page = pageId ? (await orm.select({ title: p.title, parent_id: p.parent_id }).from(p).where(eq(p.id, pageId)).limit(1))[0] : undefined;
   const notice: Notice = {
     event,
     title: page?.title || "",
@@ -76,14 +85,14 @@ export async function buildNotice(event: NoticeEvent, data: Record<string, unkno
   };
   if (event === "page.created") {
     notice.title = typeof data.title === "string" ? data.title : notice.title;
-    const parent = page?.parent_id ? (await one<{ title: string }>("SELECT title FROM pages WHERE id=?", page.parent_id)) : undefined;
+    const parent = page?.parent_id ? (await orm.select({ title: p.title }).from(p).where(eq(p.id, page.parent_id)).limit(1))[0] : undefined;
     notice.page = parent?.title || "";
     return notice;
   }
   notice.page = page?.title || "";
   if (!rowId) return notice;
   const fields = await fieldsOf(pageId);
-  const stored = await one<{ cells: string }>("SELECT cells FROM rows WHERE id=?", rowId);
+  const [stored] = await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.id, rowId)).limit(1);
   const cells = (data.cells && typeof data.cells === "object" ? data.cells : stored ? JSON.parse(stored.cells) : {}) as Cells;
   notice.title = titleOf(fields, cells);
   const shown =
@@ -102,6 +111,7 @@ export async function buildNotice(event: NoticeEvent, data: Record<string, unkno
 // records they may read, without properties hidden from them.
 export async function dueItems(workspaceId: string, pageId: string | null, day: string, limit = 100, reader?: Identity) {
   const items: (NoticeItem & { pageId: string; rowId: string })[] = [];
+  // Whole page rows go to pageRole and visibleRows: raw, so no column is left out.
   const pages = await all<Page>(
     "SELECT p.* FROM pages p JOIN databases d ON d.page_id=p.id WHERE p.workspace_id=? AND p.deleted_at IS NULL AND (? IS NULL OR p.id=?)",
     workspaceId,
@@ -116,10 +126,11 @@ export async function dueItems(workspaceId: string, pageId: string | null, day: 
     const due = dueField(fields, settings);
     if (!due) continue;
     const rule = doneRule(fields, settings);
-    const stored = await all<{ id: string; cells: string; access: string; created_by: string | null }>(
-      "SELECT id,cells,access,created_by FROM rows WHERE page_id=? AND access!='private'",
-      page.id,
-    );
+    const r = rowsTable;
+    const stored = await orm
+      .select({ id: r.id, cells: r.cells, access: r.access, created_by: r.created_by })
+      .from(r)
+      .where(and(eq(r.page_id, page.id), ne(r.access, "private")));
     for (const row of reader ? (await visibleRows(reader, page, stored)) : stored) {
       const cells = JSON.parse(row.cells) as Cells;
       const value = cells[due.id];
