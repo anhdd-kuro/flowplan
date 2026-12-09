@@ -52,13 +52,14 @@ export function ViewerTools({ label, children }: { label: string; children: Reac
 }
 
 // A tool: an icon, or an icon and a word (`labelled`: the word, and any
-// other text in it, hidden on a phone). Pressed or open: the accent.
+// other text in it, hidden on a phone). Pressed or open: the accent, also under the
+// pointer; the hover colour only on an enabled tool that is neither.
 export function ViewerTool({ labelled, className, ...props }: ComponentProps<"button"> & { labelled?: boolean }) {
   return (
     <button
       type="button"
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-1.5 min-w-8.5 h-8.5 py-0 px-2 rounded-[0.5rem] bg-transparent text-secondary-text text-md cursor-pointer hover:bg-hover [&:hover:not(:disabled)]:bg-hover [&:hover:not(:disabled)]:text-foreground aria-pressed:bg-blue-light aria-pressed:text-accent-strong aria-expanded:bg-blue-light aria-expanded:text-accent-strong disabled:opacity-45 disabled:cursor-default focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2",
+        "inline-flex shrink-0 items-center justify-center gap-1.5 min-w-8.5 h-8.5 py-0 px-2 rounded-[0.5rem] bg-transparent text-secondary-text text-md cursor-pointer [&:hover:not(:disabled):not([aria-pressed=true]):not([aria-expanded=true])]:bg-hover [&:hover:not(:disabled):not([aria-pressed=true]):not([aria-expanded=true])]:text-foreground aria-pressed:bg-blue-light aria-pressed:text-accent-strong aria-expanded:bg-blue-light aria-expanded:text-accent-strong disabled:opacity-45 disabled:cursor-default focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2",
         labelled && "max-sm:[&_span]:hidden",
         className,
       )}

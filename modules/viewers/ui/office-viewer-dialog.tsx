@@ -237,7 +237,7 @@ export default function OfficeViewerDialog({ src, title, onClose }: { src: strin
                   <li key={i}>
                     <button
                       type="button"
-                      className="flex items-baseline justify-start gap-2.5 w-full py-1.75 px-2.5 rounded-[0.5rem] bg-transparent text-secondary-text text-md leading-snug text-left cursor-pointer [&:hover:not([aria-current=true])]:bg-hover [&:hover]:text-foreground aria-[current=true]:bg-blue-light aria-[current=true]:text-accent-strong aria-[current=true]:font-semibold focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
+                      className="flex items-baseline justify-start gap-2.5 w-full py-1.75 px-2.5 rounded-[0.5rem] bg-transparent text-secondary-text text-md leading-snug text-left cursor-pointer [&:hover:not([aria-current=true])]:bg-hover [&:hover:not([aria-current=true])]:text-foreground aria-[current=true]:bg-blue-light aria-[current=true]:text-accent-strong aria-[current=true]:font-semibold focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
                       aria-current={i === index}
                       onClick={() => go(i)}
                     >
