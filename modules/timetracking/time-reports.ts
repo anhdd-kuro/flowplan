@@ -212,7 +212,7 @@ function projectTitles(user: Identity) {
     if (cache.has(rowId)) return cache.get(rowId)!;
     const [row] = await orm.select({ id: rowsTable.id, page_id: rowsTable.page_id, cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.id, rowId)).limit(1);
     // A record without a database has no context (no page has the id NULL).
-    const context = row?.page_id ? (await pages(row.page_id)) : null;
+    const context = row?.page_id != null ? (await pages(row.page_id)) : null;
     const result =
       row && context?.role && !context.hiddenRows.has(row.id)
         ? { id: row.id, title: cellText(JSON.parse(row.cells)[context.fields[0]?.id || "title"]) || ct("Ohne Titel", "Untitled") }

@@ -157,8 +157,16 @@ test("rates and currency overwrite on a second save; reopening clears the billin
   await setRate(owner, { workspace: wid, kind: "person", targetId: viewer.id, rate: 50 });
   const rates = await setRate(owner, { workspace: wid, kind: "person", targetId: viewer.id, rate: 60.5 });
   assert.deepEqual(rates.filter((r) => r.targetId === viewer.id), [{ kind: "person", targetId: viewer.id, rate: 60.5 }]);
-  // Sorted by kind, then target.
-  assert.deepEqual(rates.map((r) => r.kind), [...rates.map((r) => r.kind)].sort());
+  // Sorted by kind, then target: two targets in each kind.
+  await setRate(owner, { workspace: wid, kind: "person", targetId: editor.id, rate: 40 });
+  await setRate(owner, { workspace: wid, kind: "project", targetId: beta, rate: 90 });
+  const sorted = await setRate(owner, { workspace: wid, kind: "project", targetId: alpha, rate: 80 });
+  const key = (r: { kind: string; targetId: string }) => `${r.kind} ${r.targetId}`;
+  assert.deepEqual(sorted.map(key), [
+    ...[editor.id, viewer.id].sort().map((t) => `person ${t}`),
+    ...[alpha, beta].sort().map((t) => `project ${t}`),
+  ]);
+  for (const [kind, targetId] of [["person", editor.id], ["project", beta], ["project", alpha]] as const) await setRate(owner, { workspace: wid, kind, targetId, rate: null });
   await setRate(owner, { workspace: wid, kind: "person", targetId: viewer.id, rate: null });
   assert.equal((await one("SELECT 1 FROM time_rates WHERE target_id=?", viewer.id)) ?? null, null);
   await setCurrency(owner, { workspace: wid, currency: "USD" });
@@ -178,14 +186,17 @@ test("entries of a removed record or an unknown person, and running ones", async
   const start = new Date().setHours(0, 5, 0, 0);
   await run(`INSERT INTO time_entries(id,page_id,row_id,field_id,user_id,start,"end",note) VALUES(?,?,?,?,?,?,?,?)`, id(), tasks, gone, "spent", owner.id, start, start + 600_000, "weg");
   await run(`INSERT INTO time_entries(id,page_id,row_id,field_id,user_id,start,"end",note) VALUES(?,?,?,?,?,?,?,?)`, id(), tasks, design, "spent", ghost, start, start + 60_000, "");
-  await run(`INSERT INTO time_entries(id,page_id,row_id,field_id,user_id,start) VALUES(?,?,?,?,?,?)`, id(), tasks, build, "spent", editor.id, Date.now() - 120_000);
-  const report = await timeReportData(owner, { page: tasks, period: "this-week" });
+  // Started two minutes ago, but not before today (a run just after Monday 00:00 stays in this week).
+  const runStart = Math.max(new Date().setHours(0, 0, 0, 0), Date.now() - 120_000);
+  await run(`INSERT INTO time_entries(id,page_id,row_id,field_id,user_id,start) VALUES(?,?,?,?,?,?)`, id(), tasks, build, "spent", editor.id, runStart);
+  const before = Date.now();
+  const report = await timeReportData(owner, { page: tasks, period: "this-week" }, before);
   const removed = report.entries.find((e) => e.rowId === gone)!;
   assert.equal(removed.restricted, true);
   assert.equal(removed.note, "weg");
   assert.equal(report.entries.find((e) => e.userId === ghost)!.person, "?");
   const running = report.entries.find((e) => e.end === null)!;
-  assert.ok(running.seconds >= 119);
+  assert.ok(running.seconds >= Math.floor((before - runStart) / 1000) - 1);
   assert.equal(running.editable, false);
   // Newest first.
   assert.deepEqual(report.entries.map((e) => e.start), [...report.entries.map((e) => e.start)].sort((a, b) => b - a));
