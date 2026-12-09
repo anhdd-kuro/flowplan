@@ -67,13 +67,100 @@ export async function seedSnapshot(api, origin, dataDir) {
       `<div data-html-file="true" data-title="bericht.html" class="html-block"><a href="${html}">bericht.html</a></div>`,
   );
 
+  // The other viewers (Tailwind unit U2): a workbook with two sheets, a
+  // presentation and a text document, a 3D model and a drawing.
+  const { docx, pptx, zip } = await import("../tests/helpers/office-fixtures.ts");
+  const { diagramPng } = await import("../tests/helpers/png.ts");
+  const { stlCube } = await import("../tests/helpers/model-fixtures.ts");
+  const { dxfPlan } = await import("../tests/helpers/drawing-fixtures.ts");
+  const png = diagramPng(320, 200);
+  const viewers = await command({ action: "page.create", ...where, title: "Viewer", kind: "document" });
+  const octet = "application/octet-stream";
+  const xlsx = await upload(viewers.id, "umsatz.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", await workbook(zip));
+  const deck = await upload(
+    viewers.id,
+    "bericht.pptx",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    await pptx(
+      [
+        {
+          title: "Quartalsbericht",
+          body: ["Umsatz gestiegen", { text: "Vor allem im Norden", level: 1 }, { text: "Und im Süden", level: 1 }, "Neue Kunden"],
+          notes: ["Mit den Zahlen anfangen.", "Danach die Karte zeigen."],
+        },
+        { title: "Zahlen", box: ["Die wichtigsten Werte:"], table: [["Region", "Umsatz"], ["Nord", "1.200"], ["Süd", "950"]], pictures: ["karte.png"] },
+        { title: "Ausblick", body: ["Mehr Märkte", "Weniger Papier"] },
+      ],
+      { media: { "ppt/media/karte.png": png } },
+    ),
+  );
+  const letter = await upload(
+    viewers.id,
+    "protokoll.docx",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    await docx(
+      [
+        { heading: 1, text: "Protokoll der Sitzung" },
+        { text: "Anwesend waren alle, die eingeladen waren." },
+        { heading: 2, text: "Beschlüsse" },
+        { number: "Das Budget wird freigegeben." },
+        { number: "Die Planung beginnt im Januar." },
+        { number: "Zuerst die Räume", level: 1 },
+        { bullet: "Offene Fragen sammeln" },
+        { table: [["Wer", "Was", "Bis"], ["Anna", "Angebot", "Freitag"], ["Ben", "Plan", "Montag"]] },
+        { picture: "skizze.png" },
+      ],
+      { media: { "skizze.png": png } },
+    ),
+  );
+  const stl = await upload(viewers.id, "Würfel.stl", octet, stlCube(20));
+  const dxf = await upload(viewers.id, "Grundriss.dxf", octet, Buffer.from(dxfPlan()));
+  await writeDocument(
+    viewers.id,
+    `<p>Viewer:</p>` +
+      `<div data-sheet-file="true" data-title="umsatz.xlsx" class="sheet-block"><a href="${xlsx}">umsatz.xlsx</a></div>` +
+      `<div data-office-file="true" data-title="bericht.pptx" class="office-block"><a href="${deck}">bericht.pptx</a></div>` +
+      `<div data-office-file="true" data-title="protokoll.docx" class="office-block"><a href="${letter}">protokoll.docx</a></div>` +
+      `<div data-model="${stl}" data-title="Würfel.stl" class="model-block"><a href="${stl}">Würfel.stl</a></div>` +
+      `<div data-model="${dxf}" data-title="Grundriss.dxf" class="model-block"><a href="${dxf}">Grundriss.dxf</a></div>`,
+  );
+
   const board = await command({ action: "page.create", ...where, title: "Planung", kind: "whiteboard" });
   await fillBoard(api, command, board.id);
 
   fixEditTimes(dataDir);
   const db = await (await api.get(`/api/pages/${ids.databaseId}`)).json();
   const row = (db.rows ?? db.database?.rows ?? []).find((r) => JSON.stringify(r).includes("Release vorbereiten"));
-  return { ...ids, diagramsId: diagrams.id, filesId: files.id, boardId: board.id, rowId: row?.id };
+  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id };
+}
+
+// A workbook of two sheets (as tests/browser/sheet-viewer.spec.ts): a header
+// row, text, numbers, a date and a formula; `zip` from tests/helpers/office-fixtures.ts.
+async function workbook(zip) {
+  const NS = `xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"`;
+  const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const inline = (ref, text) => `<c r="${ref}" t="inlineStr"><is><t>${text}</t></is></c>`;
+  const row = (n, cells) => `<row r="${n}">${cells}</row>`;
+  const sheets = {
+    Januar:
+      row(1, `<c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c>`) +
+      row(2, `${inline("A2", "Nord")}<c r="B2"><v>1200</v></c><c r="C2" s="1"><v>46346</v></c>`) +
+      row(3, `${inline("A3", "Süd")}<c r="B3"><v>950.5</v></c><c r="C3" s="1"><v>46347</v></c>`) +
+      row(4, `${inline("A4", "West")}<c r="B4"><f>B2+B3</f><v>2150.5</v></c><c r="C4" t="b"><v>1</v></c>`),
+    Februar: row(1, `<c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c>`) + row(2, `${inline("A2", "Ost")}<c r="B2"><v>77</v></c>`),
+  };
+  const names = Object.keys(sheets);
+  const xml = (text) => `<?xml version="1.0" encoding="UTF-8"?>${text}`;
+  return zip({
+    "_rels/.rels": xml(`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`),
+    "xl/workbook.xml": xml(`<workbook ${NS}><sheets>${names.map((n, i) => `<sheet name="${n}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`),
+    "xl/_rels/workbook.xml.rels": xml(
+      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${names.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${REL}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rS" Type="${REL}/sharedStrings" Target="sharedStrings.xml"/><Relationship Id="rT" Type="${REL}/styles" Target="styles.xml"/></Relationships>`,
+    ),
+    "xl/sharedStrings.xml": xml(`<sst ${NS}><si><t>Region</t></si><si><t>Umsatz</t></si><si><t>Datum</t></si></sst>`),
+    "xl/styles.xml": xml(`<styleSheet ${NS}><cellXfs><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs></styleSheet>`),
+    ...Object.fromEntries(Object.values(sheets).map((rows, i) => [`xl/worksheets/sheet${i + 1}.xml`, xml(`<worksheet ${NS}><sheetData>${rows}</sheetData></worksheet>`)])),
+  });
 }
 
 const escapeAttr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -103,7 +190,7 @@ async function fillBoard(api, command, pageId) {
 // As tests/visual/global-setup.ts: fixed edit times, so the start page's
 // "Zuletzt bearbeitet" comes in the same order on every run – here for
 // every page, the snapshot's own pages too.
-const EDIT_ORDER = ["Projektbriefing", "Projekte", "Willkommen bei Flowplan", "Team-Handbuch", "Diagramme und Formeln", "Dateien", "Planung", "Projektseiten verlinken"];
+const EDIT_ORDER = ["Projektbriefing", "Projekte", "Willkommen bei Flowplan", "Team-Handbuch", "Diagramme und Formeln", "Dateien", "Planung", "Projektseiten verlinken", "Viewer"];
 function fixEditTimes(dataDir) {
   const db = new DatabaseSync(join(dataDir, "flowplan.sqlite"));
   try {
@@ -151,6 +238,71 @@ const openFileCard = async (page, ctx, label, dialog) => {
   await visible(card);
   await card.click();
   await visible(page.getByRole("dialog", { name: dialog }));
+};
+
+// A card on the page of the other viewers (seedSnapshot, "Viewer") opened: its dialog.
+const openViewerCard = async (page, ctx, label, dialog) => {
+  await openDocument(page, ctx, ctx.ids.viewersId);
+  const card = page.getByRole("button", { name: label });
+  await visible(card);
+  await card.click();
+  const viewer = page.getByRole("dialog", { name: dialog });
+  await visible(viewer);
+  return viewer;
+};
+const openSlides = async (page, ctx) => {
+  const viewer = await openViewerCard(page, ctx, "Vorschau von „bericht.pptx“ öffnen", "bericht.pptx");
+  await visible(viewer.locator("article.office-slide h2").filter({ hasText: "Quartalsbericht" }));
+  return viewer;
+};
+const openDocx = async (page, ctx) => {
+  const viewer = await openViewerCard(page, ctx, "Vorschau von „protokoll.docx“ öffnen", "protokoll.docx");
+  await visible(viewer.locator("article.office-page h2"));
+  await reached(page, "picture", () => [...document.querySelectorAll("img.office-image")].some((img) => img.complete && img.naturalWidth > 0));
+  return viewer;
+};
+const openModel = async (page, ctx) => {
+  const viewer = await openViewerCard(page, ctx, "3D-Modell „Würfel.stl“ öffnen", "Würfel.stl");
+  await visible(viewer.locator(".viewer3d-size").filter({ hasText: "20 × 20 × 20 mm" }));
+  await visible(viewer.locator(".viewcube"));
+  return viewer;
+};
+const openDrawing = async (page, ctx) => {
+  const viewer = await openViewerCard(page, ctx, "Zeichnung „Grundriss.dxf“ öffnen", "Grundriss.dxf");
+  await visible(viewer.locator(".viewer2d-size").filter({ hasText: "100 × 50 mm" }));
+  return viewer;
+};
+// Two points across the front face (as tests/browser/model-viewer.spec.ts),
+// then the dimension lines, measuring left on.
+const measureModel = async (page, viewer) => {
+  await viewer.getByRole("button", { name: "Ansicht", exact: true }).click();
+  await viewer.getByRole("menuitemradio", { name: "Vorne", exact: true }).click();
+  await visible(viewer.locator('canvas.viewer3d-canvas[data-view="front"]'));
+  await viewer.getByRole("button", { name: "Messen" }).click();
+  const box = await viewer.locator("canvas.viewer3d-canvas").boundingBox();
+  const cx = box.x + box.width / 2,
+    cy = box.y + box.height / 2,
+    d = Math.min(box.width, box.height) * 0.12;
+  await page.mouse.click(cx - d, cy);
+  await visible(viewer.getByText("Jetzt den zweiten Punkt anklicken."));
+  await page.mouse.click(cx + d, cy);
+  await visible(viewer.locator(".viewer3d-distance"));
+  await viewer.getByRole("button", { name: "Maße" }).click();
+  await visible(viewer.locator('.viewer3d-dimension[data-axis="width"]'));
+};
+// Two clicks near the room's lower corners, which snap to them (as tests/browser/drawing-viewer.spec.ts).
+const measureDrawing = async (page, viewer, touch = false) => {
+  const canvas = viewer.locator("canvas.viewer2d-canvas");
+  await viewer.getByRole("button", { name: "Messen" }).click();
+  const box = await canvas.boundingBox();
+  const s = Number(await canvas.getAttribute("data-scale"));
+  const cx = box.x + box.width / 2,
+    cy = box.y + box.height / 2;
+  const press = (x, y) => (touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+  await press(cx - 50 * s + 4, cy + 25 * s - 3);
+  await visible(viewer.getByText("Jetzt den zweiten Punkt anklicken."));
+  await press(cx + 50 * s - 5, cy + 25 * s + 2);
+  await visible(viewer.locator(".viewer3d-distance").filter({ hasText: "100 mm" }));
 };
 
 // The visible error messages ([role="alert"]) on the page: { text, dialog },
@@ -382,6 +534,193 @@ export const STATES = [
       await p.route("**/_next/static/**", (route) => route.abort());
       await p.getByRole("button", { name: "Vorschau von „bericht.html“ öffnen" }).click();
       await visible(p.getByRole("dialog", { name: "bericht.html" }).getByRole("button", { name: "Erneut versuchen" }));
+    },
+  },
+  // The spreadsheet, office, 3D and drawing viewers (Tailwind unit U2).
+  {
+    // Two sheets: the tabs; sorted by a column, the letter marked.
+    name: "sheet-viewer-tabs",
+    open: async (p, c) => {
+      await openViewerCard(p, c, "Vorschau von „umsatz.xlsx“ öffnen", "umsatz.xlsx");
+      const viewer = p.getByRole("dialog", { name: "umsatz.xlsx" });
+      await visible(viewer.locator(".sheet-head th").filter({ hasText: "Region" }));
+      await viewer.locator(".sheet-letters th button").nth(1).click();
+      await visible(viewer.locator('.sheet-letters th[aria-sort="ascending"]'));
+      await visible(viewer.getByRole("tab", { name: "Februar" }));
+    },
+  },
+  {
+    // A filter no row matches, typed into the focused field.
+    name: "sheet-viewer-filter",
+    open: async (p, c) => {
+      await openFileCard(p, c, "Vorschau von „staedte.csv“ öffnen", "staedte.csv");
+      const viewer = p.getByRole("dialog", { name: "staedte.csv" });
+      await reached(p, "sheet", () => !!document.querySelector("table.sheet-grid td"));
+      await viewer.getByRole("searchbox", { name: "Zeilen filtern" }).fill("Zürich");
+      await visible(viewer.getByText("Keine Zeile enthält „Zürich“."));
+    },
+  },
+  {
+    name: "sheet-viewer-phone",
+    phone: true,
+    open: async (p, c) => {
+      await openViewerCard(p, c, "Vorschau von „umsatz.xlsx“ öffnen", "umsatz.xlsx");
+      await visible(p.getByRole("dialog", { name: "umsatz.xlsx" }).locator(".sheet-head th").filter({ hasText: "Region" }));
+    },
+  },
+  {
+    // While the sheet loads: the tools, the message.
+    name: "sheet-viewer-loading",
+    open: async (p, c) => {
+      await p.route(/\/sheet(\?|$)/, () => {});
+      await openFileCard(p, c, "Vorschau von „staedte.csv“ öffnen", "staedte.csv");
+      await visible(p.getByRole("dialog", { name: "staedte.csv" }).getByText("Vorschau wird geladen …"));
+    },
+  },
+  {
+    name: "sheet-viewer-large",
+    alert: { dialog: "staedte.csv", text: "Die Datei ist zu groß für die Vorschau. Du kannst sie herunterladen. Herunterladen" },
+    open: async (p, c) => {
+      await p.route(/\/sheet(\?|$)/, (route) => route.fulfill({ status: 413 }));
+      await openFileCard(p, c, "Vorschau von „staedte.csv“ öffnen", "staedte.csv");
+      await visibleAlert(p, "staedte.csv", "Die Datei ist zu groß für die Vorschau.");
+    },
+  },
+  {
+    // The first slide, the list beside it, the notes unfolded.
+    name: "office-slides",
+    open: async (p, c) => {
+      const viewer = await openSlides(p, c);
+      await viewer.locator("details.office-notes summary").click();
+      await visible(viewer.getByText("Mit den Zahlen anfangen."));
+    },
+  },
+  {
+    // The second slide: a text box, a table and a picture.
+    name: "office-slide-table",
+    open: async (p, c) => {
+      const viewer = await openSlides(p, c);
+      await viewer.getByRole("button", { name: "Nächste Folie" }).click();
+      await reached(p, "picture", () => [...document.querySelectorAll("img.office-image")].some((img) => img.complete && img.naturalWidth > 0));
+    },
+  },
+  {
+    name: "office-slides-phone",
+    phone: true,
+    open: async (p, c) => {
+      await openSlides(p, c);
+    },
+  },
+  {
+    name: "office-slides-dark",
+    dark: true,
+    open: async (p, c) => {
+      await openSlides(p, c);
+    },
+  },
+  {
+    name: "office-document",
+    open: async (p, c) => {
+      await openDocx(p, c);
+    },
+  },
+  {
+    name: "office-document-phone",
+    phone: true,
+    open: async (p, c) => {
+      await openDocx(p, c);
+    },
+  },
+  {
+    name: "office-large",
+    alert: { dialog: "protokoll.docx", text: "Die Datei ist zu groß für die Vorschau. Du kannst sie herunterladen. Herunterladen" },
+    open: async (p, c) => {
+      await p.route(/\/office(\?|$)/, (route) => route.fulfill({ status: 413 }));
+      await openViewerCard(p, c, "Vorschau von „protokoll.docx“ öffnen", "protokoll.docx");
+      await visibleAlert(p, "protokoll.docx", "Die Datei ist zu groß für die Vorschau.");
+    },
+  },
+  {
+    name: "model-viewer",
+    open: async (p, c) => {
+      await openModel(p, c);
+    },
+  },
+  {
+    // The View menu open below its button.
+    name: "model-viewer-menu",
+    open: async (p, c) => {
+      const viewer = await openModel(p, c);
+      await viewer.getByRole("button", { name: "Ansicht", exact: true }).click();
+      await visible(viewer.getByRole("menuitemradio", { name: "Oben" }));
+    },
+  },
+  {
+    // Dimension lines with their labels, a measurement, measuring on (the hint).
+    name: "model-viewer-measure",
+    open: async (p, c) => {
+      await measureModel(p, await openModel(p, c));
+    },
+  },
+  {
+    name: "model-viewer-measure-dark",
+    dark: true,
+    open: async (p, c) => {
+      await measureModel(p, await openModel(p, c));
+    },
+  },
+  {
+    name: "model-viewer-phone",
+    phone: true,
+    open: async (p, c) => {
+      await openModel(p, c);
+    },
+  },
+  {
+    name: "model-viewer-problem",
+    alert: { dialog: "Würfel.stl", text: "Die Datei konnte nicht geladen werden." },
+    open: async (p, c) => {
+      // The model's file (/api/files/<id>, fetched by the viewer) is gone.
+      await p.route(/\/api\/files\/[\w-]+$/, (route) => (route.request().resourceType() === "fetch" ? route.fulfill({ status: 404 }) : route.fallback()));
+      await openViewerCard(p, c, "3D-Modell „Würfel.stl“ öffnen", "Würfel.stl");
+      await visibleAlert(p, "Würfel.stl", "Die Datei konnte nicht geladen werden.");
+    },
+  },
+  {
+    // The layers open, a measurement, measuring on.
+    name: "drawing-viewer",
+    open: async (p, c) => {
+      const viewer = await openDrawing(p, c);
+      await measureDrawing(p, viewer);
+      await viewer.getByRole("button", { name: "Layer", exact: true }).click();
+      await visible(viewer.getByRole("region", { name: "Layer" }));
+    },
+  },
+  {
+    name: "drawing-viewer-dark-paper",
+    open: async (p, c) => {
+      const viewer = await openDrawing(p, c);
+      await viewer.getByRole("button", { name: "Dunkles Papier" }).click();
+      await visible(viewer.locator('.viewer2d-stage[data-paper="dark"]'));
+    },
+  },
+  {
+    name: "drawing-viewer-phone",
+    phone: true,
+    open: async (p, c) => {
+      const viewer = await openDrawing(p, c);
+      await measureDrawing(p, viewer, true);
+      await viewer.getByRole("button", { name: "Layer", exact: true }).click();
+      await visible(viewer.getByRole("region", { name: "Layer" }));
+    },
+  },
+  {
+    // The message on the paper while the drawing loads (its file never arrives).
+    name: "drawing-viewer-loading",
+    open: async (p, c) => {
+      await p.route(/\/api\/files\/[\w-]+$/, (route) => (route.request().resourceType() === "fetch" ? undefined : route.fallback()));
+      const viewer = await openViewerCard(p, c, "Zeichnung „Grundriss.dxf“ öffnen", "Grundriss.dxf");
+      await visible(viewer.getByText("Zeichnung wird geladen …"));
     },
   },
   // Whiteboard, diagrams, formulas, workflow canvas.
