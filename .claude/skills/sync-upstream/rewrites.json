@@ -3568,6 +3568,16 @@
         "modules/publishing/content-reports.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); PageRow is inferred from PAGE_ROW. Raw: the whole-row reads of content_reports (SELECT * in reportDetail, decideReport and reportList with its filter and CASE order), restrict()'s SELECT * FROM pages, and the notification inserts (NOTIFICATION_FIELDS). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/publishing/publication-copy.ts",
+      "names": [
+        "copyPublication"
+      ],
+      "to": [
+        "modules/publishing/publication-copy.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Raw: the whole-row reads SELECT * FROM spaces (a Space for spaceRole) and SELECT * FROM rows (a Row for ensureRowDocument). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

@@ -4,7 +4,16 @@ import { copyFileSync, mkdirSync, unlinkSync } from "node:fs";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
 import { resolve } from "node:path";
 import { z } from "zod";
-import { all, id, one, onTransactionRollback, run } from "@/modules/platform/db";
+import { and, eq, isNull } from "drizzle-orm";
+import { all, id, one, onTransactionRollback } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { publicationsTable } from "@/modules/platform/db-schema/publications";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember, spaceRole } from "@/modules/workspaces/permissions";
 import { publicFile, publicTree } from "./publication";
@@ -34,10 +43,12 @@ export async function copyPublication(user: Identity, input: unknown) {
       spaceId: z.string().uuid(),
     })
     .parse(input);
-  const publication = await one<{ allow_copy: number; password_hash: string | null }>(
-    "SELECT p.allow_copy,p.password_hash FROM publications p JOIN pages g ON g.id=p.page_id WHERE g.public_token=? AND g.deleted_at IS NULL",
-    b.token,
-  );
+  const [publication] = await orm
+    .select({ allow_copy: publicationsTable.allow_copy, password_hash: publicationsTable.password_hash })
+    .from(publicationsTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, publicationsTable.page_id))
+    .where(and(eq(pagesTable.public_token, b.token), isNull(pagesTable.deleted_at)))
+    .limit(1);
   // A publication behind a password stays with those who know it.
   if (!publication || !publication.allow_copy || publication.password_hash)
     throw new HttpError(
@@ -47,6 +58,7 @@ export async function copyPublication(user: Identity, input: unknown) {
   const { root, pages } = await publicTree(b.token);
   await requireMember(user, b.workspaceId, "editor");
   const quota = await quotaCheckpoint(b.workspaceId);
+  // Raw: the whole space (SELECT *), read as a Space.
   const space = await one<Space>(
     "SELECT * FROM spaces WHERE id=? AND workspace_id=? AND deleted_at IS NULL",
     b.spaceId,
@@ -80,19 +92,8 @@ export async function copyPublication(user: Identity, input: unknown) {
     copyFileSync(source, resolve(dir, nid));
     onTransactionRollback(() => unlinkSync(resolve(dir, nid)));
     await publishUpload(nid);
-    const meta = (await one<{ name: string; mime: string; size: number }>(
-      "SELECT name,mime,size FROM files WHERE id=?",
-      fid,
-    ))!;
-    await run(
-      "INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)",
-      nid,
-      target,
-      meta.name,
-      meta.mime,
-      meta.size,
-      user.id,
-    );
+    const meta = (await orm.select({ name: filesTable.name, mime: filesTable.mime, size: filesTable.size }).from(filesTable).where(eq(filesTable.id, fid)).limit(1))[0]!;
+    await orm.insert(filesTable).values({ id: nid, page_id: target, name: meta.name, mime: meta.mime, size: meta.size, created_by: user.id });
     fileIds.set(fid, nid);
     return `/api/files/${nid}`;
   };
@@ -165,37 +166,26 @@ export async function copyPublication(user: Identity, input: unknown) {
     const copy = pageIds.get(p.id)!;
     const icon = imageFileId(p.icon) ? (await copyFile(p.icon)) : p.icon;
     const cover = imageFileId(p.cover) ? (await copyCover(p.cover)) : p.cover;
-    await run(
-      "UPDATE pages SET icon=?,cover=?,cover_position=?,full_width=?,caption_numbers=?,font=?,position=? WHERE id=?",
-      icon || "file",
-      cover,
-      p.cover_position ?? 50,
-      p.full_width,
-      p.caption_numbers || 0,
-      p.font,
-      p.position,
-      copy,
-    );
+    await orm
+      .update(pagesTable)
+      .set({
+        icon: icon || "file",
+        cover,
+        cover_position: p.cover_position ?? 50,
+        full_width: p.full_width,
+        caption_numbers: p.caption_numbers || 0,
+        font: p.font,
+        position: p.position,
+      })
+      .where(eq(pagesTable.id, copy));
     if (p.kind === "document") {
       const html = await rewriteHtml(
-        (await one<{ html: string }>(
-          "SELECT html FROM documents WHERE page_id=?",
-          p.id,
-        ))?.html || "",
+        (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, p.id)).limit(1))[0]?.html || "",
       );
-      await run(
-        "UPDATE documents SET html=?,state=?,generation=? WHERE page_id=?",
-        html,
-        htmlState(html),
-        id(),
-        copy,
-      );
+      await orm.update(documentsTable).set({ html, state: htmlState(html), generation: id() }).where(eq(documentsTable.page_id, copy));
       continue;
     }
-    const stored = (await one<{ fields: string; views: string }>(
-      "SELECT fields,views FROM databases WHERE page_id=?",
-      p.id,
-    ))!;
+    const stored = (await orm.select({ fields: databasesTable.fields, views: databasesTable.views }).from(databasesTable).where(eq(databasesTable.page_id, p.id)).limit(1))[0]!;
     // Public properties only, never one the field rules hide from public
     // readers (an AI, progress or time property reading a restricted one).
     const defined = JSON.parse(stored.fields) as Field[];
@@ -217,13 +207,9 @@ export async function copyPublication(user: Identity, input: unknown) {
     // nobody's learning state is copied.
     const study = fittingStudySettings((await databaseSettings(p.id)).study, fields);
     if (study) views.unshift({ id: id(), name: ct("Lernen", "Study"), type: "study", filters: [], sorts: [] });
-    await run(
-      "UPDATE databases SET fields=?,views=? WHERE page_id=?",
-      JSON.stringify(fields),
-      JSON.stringify(views),
-      copy,
-    );
+    await orm.update(databasesTable).set({ fields: JSON.stringify(fields), views: JSON.stringify(views) }).where(eq(databasesTable.page_id, copy));
     if (study) await storeSettings(copy, { ...(await databaseSettings(copy)), study });
+    // Raw: whole records (SELECT *), read as a Row for ensureRowDocument.
     for (const row of await all<Row & { cells: string }>(
       "SELECT * FROM rows WHERE page_id=? AND access!='private' ORDER BY position",
       p.id,
@@ -237,25 +223,18 @@ export async function copyPublication(user: Identity, input: unknown) {
         (await ensureRowDocument({ ...row, cells: JSON.parse(row.cells) })).html,
       );
       const rid = id();
-      await run(
-        "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,content,icon,cover) VALUES(?,?,?,?,?,?,?,?,?)",
-        rid,
-        copy,
-        JSON.stringify(cells),
-        row.position,
-        user.id,
-        user.id,
+      await orm.insert(rowsTable).values({
+        id: rid,
+        page_id: copy,
+        cells: JSON.stringify(cells),
+        position: row.position,
+        created_by: user.id,
+        updated_by: user.id,
         content,
-        imageFileId(row.icon || "") ? (await copyFile(row.icon!)) : row.icon || "",
-        imageFileId(row.cover || "") ? (await copyCover(row.cover!)) : row.cover || "",
-      );
-      await run(
-        "INSERT INTO row_documents(row_id,state,html,generation) VALUES(?,?,?,?)",
-        rid,
-        htmlState(content),
-        content,
-        id(),
-      );
+        icon: imageFileId(row.icon || "") ? await copyFile(row.icon!) : row.icon || "",
+        cover: imageFileId(row.cover || "") ? await copyCover(row.cover!) : row.cover || "",
+      });
+      await orm.insert(rowDocumentsTable).values({ row_id: rid, state: htmlState(content), html: content, generation: id() });
     }
   }
   await quota();
