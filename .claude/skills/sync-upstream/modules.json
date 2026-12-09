@@ -1776,6 +1776,7 @@
   "lib/settings-level.ts": "settings-kit",
   "lib/settings-nav-groups.ts": "settings",
   "lib/settings-sections.ts": "settings-kit",
+  "lib/settings-tabs.ts": "settings",
   "lib/setup-restore.ts": "admin",
   "lib/sftp-backup.ts": "admin",
   "lib/sftp.ts": "admin",
