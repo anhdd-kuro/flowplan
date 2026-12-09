@@ -1,5 +1,15 @@
 import { z } from "zod";
-import { all, one, run, nowText, sql } from "@/modules/platform/db";
+import { and, eq, ne, or, sql as q } from "drizzle-orm";
+import { run, nowText, sql } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { twoWayRelationsTable } from "@/modules/platform/db-schema/two-way-relations";
+import { relationChangesTable } from "./db-schema/relation-changes";
+import { relationEndpointsTable } from "./db-schema/relation-endpoints";
+import { relationInitializationsTable } from "./db-schema/relation-initializations";
+import { relationSyncControlTable } from "./db-schema/relation-sync-control";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import type { Field, Identity, Page } from "@/modules/shared/types";
@@ -19,21 +29,18 @@ export const relationPairSchema = z.object({
   right_field: z.string().min(1).max(500),
 });
 export async function relationPairs(pageId?: string) {
+  const t = twoWayRelationsTable;
   return pageId
-    ? (await all<RelationPair>(
-        "SELECT * FROM two_way_relations WHERE left_page=? OR right_page=?",
-        pageId,
-        pageId,
-      ))
-    : (await all<RelationPair>("SELECT * FROM two_way_relations"));
+    ? await orm.select().from(t).where(or(eq(t.left_page, pageId), eq(t.right_page, pageId)))
+    : await orm.select().from(t);
 }
 export async function relationFields(pageId: string): Promise<Field[]> {
-  return JSON.parse(
-    String(
-      (await one("SELECT fields FROM databases WHERE page_id=?", pageId))?.fields ||
-        "[]",
-    ),
-  );
+  const [row] = await orm
+    .select({ fields: databasesTable.fields })
+    .from(databasesTable)
+    .where(eq(databasesTable.page_id, pageId))
+    .limit(1);
+  return JSON.parse(String(row?.fields || "[]"));
 }
 export async function insertRelationPair(pair: RelationPair) {
   if (
@@ -49,51 +56,45 @@ export async function insertRelationPair(pair: RelationPair) {
     [pair.right_page, pair.right_field],
   ])
     if (
-      await one(
-        "SELECT pair_id FROM relation_endpoints WHERE page_id=? AND field_id=?",
-        page,
-        field,
-      )
+      (
+        await orm
+          .select({ pair_id: relationEndpointsTable.pair_id })
+          .from(relationEndpointsTable)
+          .where(and(eq(relationEndpointsTable.page_id, page), eq(relationEndpointsTable.field_id, field)))
+          .limit(1)
+      ).length
     )
       throw new HttpError(
         409,
         "Eigenschaft ist bereits bidirektional verknüpft.",
       );
-  await run(
-    "INSERT INTO two_way_relations VALUES(?,?,?,?,?)",
-    pair.id,
-    pair.left_page,
-    pair.left_field,
-    pair.right_page,
-    pair.right_field,
-  );
-  await run(
-    "INSERT INTO relation_endpoints VALUES(?,?,?)",
-    pair.left_page,
-    pair.left_field,
-    pair.id,
-  );
-  await run(
-    "INSERT INTO relation_endpoints VALUES(?,?,?)",
-    pair.right_page,
-    pair.right_field,
-    pair.id,
-  );
+  await orm.insert(twoWayRelationsTable).values({
+    id: pair.id,
+    left_page: pair.left_page,
+    left_field: pair.left_field,
+    right_page: pair.right_page,
+    right_field: pair.right_field,
+  });
+  await orm.insert(relationEndpointsTable).values({ page_id: pair.left_page, field_id: pair.left_field, pair_id: pair.id });
+  await orm.insert(relationEndpointsTable).values({ page_id: pair.right_page, field_id: pair.right_field, pair_id: pair.id });
 }
 // Initialize from the authoritative forward side. Existing independent relations are untouched.
 export async function initializeRelationPair(pair: RelationPair) {
-  const stored = (await one<RelationPair>(
-    "SELECT * FROM two_way_relations WHERE id=?",
-    pair.id,
-  ))!;
-  await run(
-    "INSERT INTO relation_initializations VALUES(?,?) ON CONFLICT(pair_id) DO UPDATE SET reversed=excluded.reversed",
-    pair.id,
-    stored.left_page === pair.left_page && stored.left_field === pair.left_field
-      ? 0
-      : 1,
-  );
+  const stored = (await relationPair(pair.id))!;
+  await orm
+    .insert(relationInitializationsTable)
+    .values({
+      pair_id: pair.id,
+      reversed: stored.left_page === pair.left_page && stored.left_field === pair.left_field ? 0 : 1,
+    })
+    .onConflictDoUpdate({ target: relationInitializationsTable.pair_id, set: { reversed: q`excluded.reversed` } });
 }
+async function relationPair(id: string): Promise<RelationPair | undefined> {
+  return (await orm.select().from(twoWayRelationsTable).where(eq(twoWayRelationsTable.id, id)).limit(1))[0];
+}
+const deleteRelationPair = (id: string) => orm.delete(twoWayRelationsTable).where(eq(twoWayRelationsTable.id, id));
+const setSyncing = (syncing: number) =>
+  orm.update(relationSyncControlTable).set({ syncing }).where(eq(relationSyncControlTable.id, 1));
 
 export async function restoreRelationPairs(
   actor: Identity,
@@ -123,12 +124,9 @@ export async function restoreRelationPairs(
   }
   for (const pair of await relationPairs(pageId))
     if (!saved.some((p) => p.id === pair.id))
-      await run("DELETE FROM two_way_relations WHERE id=?", pair.id);
+      await deleteRelationPair(pair.id);
   for (const pair of saved) {
-    const existing = await one<RelationPair>(
-      "SELECT * FROM two_way_relations WHERE id=?",
-      pair.id,
-    );
+    const existing = await relationPair(pair.id);
     if (
       existing &&
       Object.keys(pair).some(
@@ -177,17 +175,9 @@ export async function flushRelationChanges(actor?: Identity) {
       .map((p) => p.id),
   );
   const initializations = new Map(
-    (await all<{ pair_id: string; reversed: number }>(
-      "SELECT * FROM relation_initializations",
-    )).map((p) => [p.pair_id, p.reversed]),
+    (await orm.select().from(relationInitializationsTable)).map((p) => [p.pair_id, p.reversed]),
   );
-  const changes = await all<{
-    row_id: string;
-    page_id: string;
-    old_cells: string | null;
-    new_cells: string | null;
-    old_version: number | null;
-  }>("SELECT * FROM relation_changes");
+  const changes = await orm.select().from(relationChangesTable);
   const patches = new Map<
     string,
     { id: string; page_id: string; cells: Record<string, unknown> }
@@ -226,13 +216,14 @@ export async function flushRelationChanges(actor?: Identity) {
   async function patchRow(rowId: string, pageId: string) {
     const key = pageId + ":" + rowId;
     if (!patches.has(key)) {
-      const row = await one<{ id: string; page_id: string; cells: string; access: string; created_by: string | null }>(
-        "SELECT id,page_id,cells,access,created_by FROM rows WHERE id=? AND page_id=?",
-        rowId,
-        pageId,
-      );
+      const [row] = await orm
+        .select({ id: rowsTable.id, page_id: rowsTable.page_id, cells: rowsTable.cells, access: rowsTable.access, created_by: rowsTable.created_by })
+        .from(rowsTable)
+        .where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, pageId)))
+        .limit(1);
       if (!row) return undefined;
-      patches.set(key, { ...row, cells: JSON.parse(row.cells) });
+      // page_id matched pageId above.
+      patches.set(key, { ...row, page_id: pageId, cells: JSON.parse(row.cells) });
     }
     return patches.get(key)!;
   }
@@ -253,10 +244,7 @@ export async function flushRelationChanges(actor?: Identity) {
       const inversePage = reversed ? pair.left_page : pair.right_page,
         inverseField = reversed ? pair.left_field : pair.right_field;
       // Clear stale edges first, then replace them from the restored/forward side.
-      for (const row of await all<{ id: string; cells: string }>(
-        "SELECT id,cells FROM rows WHERE page_id=?",
-        inversePage,
-      ))
+      for (const row of await orm.select({ id: rowsTable.id, cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.page_id, inversePage)))
         for (const target of ids.parse(
           JSON.parse(row.cells)[inverseField] || [],
         )) {
@@ -264,10 +252,7 @@ export async function flushRelationChanges(actor?: Identity) {
             right = reversed ? target : row.id;
           intents.set(left + ":" + right, { left, right, value: false });
         }
-      for (const row of await all<{ id: string; cells: string }>(
-        "SELECT id,cells FROM rows WHERE page_id=?",
-        authoritativePage,
-      ))
+      for (const row of await orm.select({ id: rowsTable.id, cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.page_id, authoritativePage)))
         for (const target of ids.parse(
           JSON.parse(row.cells)[authoritativeField] || [],
         )) {
@@ -343,37 +328,32 @@ export async function flushRelationChanges(actor?: Identity) {
   // another transaction committed meanwhile, and concurrent transactions
   // queue on that row.)
   if (!patches.size && !changes.length && !invalid.size && !initializations.size) return;
-  await run("UPDATE relation_sync_control SET syncing=1 WHERE id=1");
+  await setSyncing(1);
   try {
     for (const row of patches.values()) {
       const cells = JSON.stringify(row.cells);
       if (cells.length > 200000)
         throw new HttpError(413, "Datensatz mit Rückrelationen ist zu groß.");
-      await run(
-        "UPDATE rows SET cells=?,version=version+1,updated_at=?,updated_by=? WHERE id=? AND cells!=?",
-        cells, nowText(),
-        actor?.id || null,
-        row.id,
-        cells,
-      );
-      await run(
-        "UPDATE pages SET updated_at=? WHERE id=?", nowText(),
-        row.page_id,
-      );
+      await orm
+        .update(rowsTable)
+        .set({ cells, version: q`${rowsTable.version} + 1`, updated_at: nowText(), updated_by: actor?.id || null })
+        .where(and(eq(rowsTable.id, row.id), ne(rowsTable.cells, cells)));
+      await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, row.page_id));
     }
     for (const change of changes)
       if (change.old_version !== null)
+        // Raw: sql.greatest is dialect SQL (MAX on SQLite).
         await run(
           `UPDATE rows SET version=${sql.greatest("version", "?")} WHERE id=?`,
           change.old_version + 1,
           change.row_id,
         );
     for (const pairId of invalid)
-      await run("DELETE FROM two_way_relations WHERE id=?", pairId);
-    await run("DELETE FROM relation_changes");
-    await run("DELETE FROM relation_initializations");
+      await deleteRelationPair(pairId);
+    await orm.delete(relationChangesTable);
+    await orm.delete(relationInitializationsTable);
   } finally {
-    await run("UPDATE relation_sync_control SET syncing=0 WHERE id=1");
+    await setSyncing(0);
   }
 }
 
