@@ -98,6 +98,7 @@ test("group.usage lists where a group is used, without names of what the caller 
   await act(olga, { action: "grant.set", resourceId: privateSpace, groupId: gid, role: "viewer" });
   await act(olga, { action: "grant.set", resourceId: page, groupId: gid, role: "editor" });
   await act(olga, { action: "sso.mapping.add", workspaceId: wid, ssoGroup: "Flowplan Plus", groupId: gid });
+  await act(olga, { action: "sso.mapping.add", workspaceId: wid, ssoGroup: "Ohne SCIM", groupId: gid });
   await run("INSERT INTO scim_groups(id,display_name,external_id,version,created_at,updated_at) VALUES(?,?,NULL,1,?,?)", id(), "Flowplan Plus", Date.now(), Date.now());
   await run("INSERT INTO ai_model_rules(scope,target,model,kind,updated_at) VALUES('group',?,'haiku','',?)", gid, Date.now());
   const usage = (await act(olga, { action: "group.usage", groupId: gid })) as unknown as {
@@ -112,7 +113,7 @@ test("group.usage lists where a group is used, without names of what the caller 
   assert.deepEqual(usage.group, { id: gid, name: "Nutzung", members: 1 });
   assert.deepEqual(usage.spaces, [{ id: privateSpace, name: "Projekt", role: "viewer" }]);
   assert.deepEqual(usage.pages.map((p) => [p.id, p.title, p.role]), [[page, "Geteilt", "editor"]]);
-  assert.deepEqual(usage.sso.map((s) => [s.ssoGroup, s.scim]), [["Flowplan Plus", true]]);
+  assert.deepEqual(usage.sso.map((s) => [s.ssoGroup, s.scim]), [["Flowplan Plus", true], ["Ohne SCIM", false]]);
   assert.equal(usage.aiModel, true);
   assert.equal(usage.aiQuota, false);
   assert.equal(usage.limits, false);
@@ -197,6 +198,7 @@ test("SCIM, LDAP and SSO groups are refused: they are managed elsewhere", async 
 
 test("space.access lists groups and people; only who sees the space may grant", async () => {
   const gid = await newGroup("Zugriff", [vera]);
+  const empty = await newGroup("Zugriff leer");
   await act(olga, { action: "grant.set", resourceId: privateSpace, groupId: gid, role: "editor" });
   await act(olga, { action: "grant.set", resourceId: privateSpace, userId: ed.id, role: "viewer" });
   assert.equal(await status(() => act(ed, { action: "space.access", spaceId: privateSpace })), 403);
@@ -204,11 +206,14 @@ test("space.access lists groups and people; only who sees the space may grant", 
     visibility: string;
     canGrant: boolean;
     owner: { id: string } | null;
-    groups: { id: string; role: string | null }[];
+    groups: { id: string; role: string | null; members: number }[];
     people: { id: string; role: string }[];
     members: { id: string }[];
   };
   assert.equal(info.visibility, "private");
+  // Each group's own member count (a correlated count, per group).
+  assert.equal(info.groups.find((g) => g.id === gid)?.members, 1);
+  assert.equal(info.groups.find((g) => g.id === empty)?.members, 0);
   assert.equal(info.canGrant, true);
   assert.equal(info.owner?.id, olga.id);
   assert.equal(info.groups.find((g) => g.id === gid)?.role, "editor");

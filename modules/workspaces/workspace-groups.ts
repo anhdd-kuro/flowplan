@@ -32,13 +32,37 @@
 // LDAP and SSO groups to the directory. The commands refuse them with a
 // message saying where they are managed.
 import { z } from "zod";
-import { all, audit, lockMembership, one, run } from "@/modules/platform/db";
+import { and, asc, count as countRows, eq, like, ne, sql, type SQL } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
+import { all, audit, lockMembership, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { aiModelRulesTable } from "@/modules/platform/db-schema/ai-model-rules";
+import { aiQuotaRulesTable } from "@/modules/platform/db-schema/ai-quota-rules";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { grantsTable } from "@/modules/platform/db-schema/grants";
+import { groupLimitsTable } from "@/modules/platform/db-schema/group-limits";
+import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
+import { groupsTable } from "@/modules/platform/db-schema/groups";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowGrantsTable } from "@/modules/platform/db-schema/row-grants";
+import { scimGroupsTable } from "@/modules/platform/db-schema/scim-groups";
+import { ssoMappingsTable } from "@/modules/platform/db-schema/sso-mappings";
+import { ssoSourcesTable } from "@/modules/platform/db-schema/sso-sources";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requireMember, spaceRole } from "./permissions";
 import { directoryName, isDirectoryKey } from "@/modules/instance/group-keys";
 import type { Identity, Page, Role, Space } from "@/modules/shared/types";
 
 type GroupRow = { id: string; workspace_id: string; name: string };
+
+// Whether a row matching `where` exists.
+const exists = async (table: PgTable, where: SQL | undefined) => (await orm.select({ one: sql`1` }).from(table).where(where).limit(1)).length > 0;
+// The instance's rules and limits naming a group.
+const aiQuotaOf = (gid: string) => exists(aiQuotaRulesTable, and(eq(aiQuotaRulesTable.scope, "group"), eq(aiQuotaRulesTable.target, gid)));
+const aiModelOf = (gid: string) => exists(aiModelRulesTable, and(eq(aiModelRulesTable.scope, "group"), eq(aiModelRulesTable.target, gid)));
+const limitsOf = (gid: string) => exists(groupLimitsTable, eq(groupLimitsTable.target, gid));
 
 export const MAX_GROUP_NAME = 200;
 
@@ -54,8 +78,9 @@ export function groupName(raw: unknown) {
 
 // The SCIM group of that id or directory key, if there is one.
 async function scimGroup(raw: string) {
-  if (isDirectoryKey(raw)) return await one<{ display_name: string }>("SELECT display_name FROM scim_groups WHERE lower(display_name)=lower(?)", directoryName(raw));
-  return await one<{ display_name: string }>("SELECT display_name FROM scim_groups WHERE id=?", raw);
+  const g = scimGroupsTable;
+  const where = isDirectoryKey(raw) ? sql`lower(${g.display_name}) = lower(${directoryName(raw)})` : eq(g.id, raw);
+  return (await orm.select({ display_name: g.display_name }).from(g).where(where).limit(1))[0];
 }
 
 // The workspace group a command names, its workspace locked; owners only.
@@ -67,7 +92,7 @@ async function ownedGroup(user: Identity, raw: unknown): Promise<GroupRow> {
   if (isDirectoryKey(key))
     throw new HttpError(409, `Die Gruppe „${directoryName(key)}“ kommt aus dem Verzeichnis (LDAP oder SSO). Ändere sie dort.`);
   const gid = z.uuid().parse(key);
-  const g = await one<GroupRow>("SELECT id,workspace_id,name FROM groups WHERE id=?", gid);
+  const [g] = (await orm.select({ id: groupsTable.id, workspace_id: groupsTable.workspace_id, name: groupsTable.name }).from(groupsTable).where(eq(groupsTable.id, gid)).limit(1)) as GroupRow[];
   if (!g?.workspace_id) throw new HttpError(404, "Gruppe nicht gefunden.");
   await lockMembership(g.workspace_id);
   await requireMember(user, g.workspace_id, "owner");
@@ -104,22 +129,36 @@ async function usageOf(user: Identity, g: GroupRow): Promise<GroupUsage> {
     g.workspace_id,
   ))
     pages.push({ id: r.id, title: (await pageRole(user, r)) ? r.title : null, kind: r.kind, role: r.role });
-  const count = async (sql: string, ...args: string[]) => Number((await one<{ n: number }>(sql, ...args))?.n || 0);
+  const count = async (query: PromiseLike<{ n: number }[]>) => Number((await query)[0]?.n || 0);
+  const m = ssoMappingsTable;
   return {
-    group: { id: g.id, name: g.name, members: await count("SELECT COUNT(*) n FROM group_members WHERE group_id=?", g.id) },
+    group: { id: g.id, name: g.name, members: await count(orm.select({ n: countRows() }).from(groupMembersTable).where(eq(groupMembersTable.group_id, g.id))) },
     spaces,
     pages,
-    records: await count("SELECT COUNT(*) n FROM row_grants WHERE group_id=?", g.id),
-    fields: await count("SELECT COUNT(*) n FROM databases d JOIN pages p ON p.id=d.page_id WHERE p.workspace_id=? AND d.fields LIKE ?", g.workspace_id, `%${JSON.stringify(g.id)}%`),
+    records: await count(orm.select({ n: countRows() }).from(rowGrantsTable).where(eq(rowGrantsTable.group_id, g.id))),
+    fields: await count(
+      orm
+        .select({ n: countRows() })
+        .from(databasesTable)
+        .innerJoin(pagesTable, eq(pagesTable.id, databasesTable.page_id))
+        .where(and(eq(pagesTable.workspace_id, g.workspace_id), like(databasesTable.fields, `%${JSON.stringify(g.id)}%`))),
+    ),
     sso: (
-      await all<{ id: string; sso_group: string; role: Role | null; scim: number }>(
-        "SELECT m.id,m.sso_group,m.role,EXISTS(SELECT 1 FROM scim_groups s WHERE lower(s.display_name)=lower(m.sso_group)) scim FROM sso_mappings m WHERE m.group_id=? ORDER BY m.sso_group",
-        g.id,
-      )
-    ).map((m) => ({ id: m.id, ssoGroup: m.sso_group, role: m.role, scim: !!Number(m.scim) })),
-    aiQuota: !!(await one("SELECT 1 FROM ai_quota_rules WHERE scope='group' AND target=?", g.id)),
-    aiModel: !!(await one("SELECT 1 FROM ai_model_rules WHERE scope='group' AND target=?", g.id)),
-    limits: !!(await one("SELECT 1 FROM group_limits WHERE target=?", g.id)),
+      await orm
+        .select({
+          id: m.id,
+          sso_group: m.sso_group,
+          role: m.role,
+          // Qualified: a bare column of a one-table select renders unqualified.
+          scim: sql<number>`exists(select 1 from ${scimGroupsTable} where lower(${scimGroupsTable.display_name}) = lower(${m}.${sql.identifier("sso_group")}))`,
+        })
+        .from(m)
+        .where(eq(m.group_id, g.id))
+        .orderBy(asc(m.sso_group))
+    ).map((r) => ({ id: r.id, ssoGroup: r.sso_group, role: r.role as Role | null, scim: !!Number(r.scim) })),
+    aiQuota: await aiQuotaOf(g.id),
+    aiModel: await aiModelOf(g.id),
+    limits: await limitsOf(g.id),
   };
 }
 
@@ -134,14 +173,11 @@ export async function renameGroup(user: Identity, b: Record<string, unknown>) {
   const g = await ownedGroup(user, b.groupId);
   const name = groupName(b.name);
   if (name === g.name) return { ok: true as const, limitsFile: false };
-  if (await one("SELECT 1 FROM groups WHERE workspace_id=? AND lower(name)=lower(?) AND id<>?", g.workspace_id, name, g.id))
+  if (await exists(groupsTable, and(eq(groupsTable.workspace_id, g.workspace_id), sql`lower(${groupsTable.name}) = lower(${name})`, ne(groupsTable.id, g.id))))
     throw new HttpError(409, "Eine Gruppe mit diesem Namen gibt es in diesem Arbeitsbereich schon.");
-  await run("UPDATE groups SET name=? WHERE id=?", name, g.id);
+  await orm.update(groupsTable).set({ name }).where(eq(groupsTable.id, g.id));
   await audit(user.id, "group.rename", g.id, JSON.stringify({ workspaceId: g.workspace_id, from: g.name, to: name }));
-  const limitsFile =
-    !!(await one("SELECT 1 FROM group_limits WHERE target=?", g.id)) ||
-    !!(await one("SELECT 1 FROM ai_quota_rules WHERE scope='group' AND target=?", g.id)) ||
-    !!(await one("SELECT 1 FROM ai_model_rules WHERE scope='group' AND target=?", g.id));
+  const limitsFile = (await limitsOf(g.id)) || (await aiQuotaOf(g.id)) || (await aiModelOf(g.id));
   return { ok: true as const, limitsFile };
 }
 
@@ -153,15 +189,15 @@ export async function deleteGroup(user: Identity, b: Record<string, unknown>) {
   if (b.confirmName !== undefined && z.string().max(500).parse(b.confirmName) !== g.name)
     throw new HttpError(409, "Die Gruppe wurde inzwischen umbenannt. Bitte neu laden.");
   const usage = await usageOf(user, g);
-  await run("DELETE FROM grants WHERE group_id=?", g.id);
-  await run("DELETE FROM row_grants WHERE group_id=?", g.id);
-  await run("DELETE FROM sso_sources WHERE workspace_id=? AND target=?", g.workspace_id, g.id);
-  await run("DELETE FROM sso_mappings WHERE group_id=?", g.id);
-  await run("DELETE FROM ai_quota_rules WHERE scope='group' AND target=?", g.id);
-  await run("DELETE FROM ai_model_rules WHERE scope='group' AND target=?", g.id);
-  await run("DELETE FROM group_limits WHERE target=?", g.id);
-  await run("DELETE FROM group_members WHERE group_id=?", g.id);
-  await run("DELETE FROM groups WHERE id=?", g.id);
+  await orm.delete(grantsTable).where(eq(grantsTable.group_id, g.id));
+  await orm.delete(rowGrantsTable).where(eq(rowGrantsTable.group_id, g.id));
+  await orm.delete(ssoSourcesTable).where(and(eq(ssoSourcesTable.workspace_id, g.workspace_id), eq(ssoSourcesTable.target, g.id)));
+  await orm.delete(ssoMappingsTable).where(eq(ssoMappingsTable.group_id, g.id));
+  await orm.delete(aiQuotaRulesTable).where(and(eq(aiQuotaRulesTable.scope, "group"), eq(aiQuotaRulesTable.target, g.id)));
+  await orm.delete(aiModelRulesTable).where(and(eq(aiModelRulesTable.scope, "group"), eq(aiModelRulesTable.target, g.id)));
+  await orm.delete(groupLimitsTable).where(eq(groupLimitsTable.target, g.id));
+  await orm.delete(groupMembersTable).where(eq(groupMembersTable.group_id, g.id));
+  await orm.delete(groupsTable).where(eq(groupsTable.id, g.id));
   const removed = {
     members: usage.group.members,
     spaces: usage.spaces.length,
@@ -197,19 +233,27 @@ export async function spaceAccess(user: Identity, b: Record<string, unknown>): P
   // Loaded when needed (modules/workspaces/workspace-lifecycle.ts reaches this module).
   if (s.parent_id && (await (await import("./workspace-lifecycle")).canManageSpace(user, s))) await requireMember(user, s.workspace_id, "editor");
   else await requireMember(user, s.workspace_id, "owner");
-  const grants = await all<{ user_id: string; group_id: string; role: "viewer" | "editor" }>(
-    "SELECT COALESCE(user_id,'') user_id,COALESCE(group_id,'') group_id,role FROM grants WHERE resource_id=? AND resource_kind='space' AND workspace_id=?",
-    s.id,
-    s.workspace_id,
-  );
-  const groups = await all<{ id: string; name: string; members: number }>(
-    "SELECT g.id,g.name,(SELECT COUNT(*) FROM group_members m WHERE m.group_id=g.id) members FROM groups g WHERE g.workspace_id=? ORDER BY lower(g.name)",
-    s.workspace_id,
-  );
-  const members = await all<{ id: string; name: string; email: string }>(
-    "SELECT u.id,u.name,u.email FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? ORDER BY lower(u.name)",
-    s.workspace_id,
-  );
+  const gr = grantsTable;
+  const grants = (await orm
+    .select({ user_id: sql<string>`coalesce(${gr.user_id}, '')`, group_id: sql<string>`coalesce(${gr.group_id}, '')`, role: gr.role })
+    .from(gr)
+    .where(and(eq(gr.resource_id, s.id), eq(gr.resource_kind, "space"), eq(gr.workspace_id, s.workspace_id)))) as { user_id: string; group_id: string; role: "viewer" | "editor" }[];
+  const groups = await orm
+    .select({
+      id: groupsTable.id,
+      name: groupsTable.name,
+      // Qualified: a bare column of a one-table select renders unqualified.
+      members: sql<number>`(select count(*) from ${groupMembersTable} where ${groupMembersTable.group_id} = ${groupsTable}.${sql.identifier("id")})`,
+    })
+    .from(groupsTable)
+    .where(eq(groupsTable.workspace_id, s.workspace_id))
+    .orderBy(sql`lower(${groupsTable.name})`);
+  const members = await orm
+    .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email })
+    .from(membersTable)
+    .innerJoin(usersTable, eq(usersTable.id, membersTable.user_id))
+    .where(eq(membersTable.workspace_id, s.workspace_id))
+    .orderBy(sql`lower(${usersTable.name})`);
   const owner = members.find((m) => m.id === s.owner_id);
   const people = grants
     .filter((g) => g.user_id && !g.group_id)

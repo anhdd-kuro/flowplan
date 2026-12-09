@@ -16,7 +16,12 @@
 //   private content they cannot see (#473, the rule of group.member).
 // - Each membership added is written to the activity log like group.member.
 import { z } from "zod";
-import { all, audit, one, run } from "@/modules/platform/db";
+import { and, asc, eq, sql } from "drizzle-orm";
+import { audit, one } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
+import { groupsTable } from "@/modules/platform/db-schema/groups";
+import { membersTable } from "@/modules/platform/db-schema/members";
 import { HttpError } from "@/modules/platform/http-error";
 import { isDirectoryKey } from "@/modules/instance/group-keys";
 import { canJoinGroup } from "./permissions";
@@ -34,7 +39,7 @@ export async function chosenInviteGroups(workspaceId: string, raw: unknown): Pro
   if (!ids.length) return null;
   if (ids.some(isDirectoryKey))
     throw new HttpError(400, "Gruppen aus dem Verzeichnis (SSO, SCIM, LDAP) können nicht mit einer Einladung vergeben werden.");
-  const known = new Set((await all<{ id: string }>("SELECT id FROM groups WHERE workspace_id=?", workspaceId)).map((g) => g.id));
+  const known = new Set((await orm.select({ id: groupsTable.id }).from(groupsTable).where(eq(groupsTable.workspace_id, workspaceId))).map((g) => g.id));
   if (ids.some((gid) => !known.has(gid))) throw new HttpError(404, "Gruppe nicht gefunden.");
   return JSON.stringify(ids);
 }
@@ -55,7 +60,7 @@ export function inviteGroupNames(json: string | null | undefined, groups: Map<st
   return storedInviteGroups(json).flatMap((gid) => (groups.has(gid) ? [{ id: gid, name: groups.get(gid)! }] : []));
 }
 export async function workspaceGroupMap(workspaceId: string) {
-  return new Map((await all<{ id: string; name: string }>("SELECT id,name FROM groups WHERE workspace_id=? ORDER BY name", workspaceId)).map((g) => [g.id, g.name]));
+  return new Map((await orm.select({ id: groupsTable.id, name: groupsTable.name }).from(groupsTable).where(eq(groupsTable.workspace_id, workspaceId)).orderBy(asc(groupsTable.name))).map((g) => [g.id, g.name]));
 }
 
 // Adds `userId` to the stored groups of an invitation in `workspaceId`;
@@ -64,7 +69,7 @@ export async function workspaceGroupMap(workspaceId: string) {
 export async function addInviteGroups(userId: string, workspaceId: string, json: string | null | undefined, via: string): Promise<string[]> {
   const ids = storedInviteGroups(json);
   if (!ids.length) return [];
-  const member = await one<{ role: string }>("SELECT role FROM members WHERE workspace_id=? AND user_id=?", workspaceId, userId);
+  const [member] = await orm.select({ role: membersTable.role }).from(membersTable).where(and(eq(membersTable.workspace_id, workspaceId), eq(membersTable.user_id, userId))).limit(1);
   if (!member) return [];
   let identity: Identity | null = null;
   if (member.role === "owner") {
@@ -73,9 +78,9 @@ export async function addInviteGroups(userId: string, workspaceId: string, json:
   }
   const added: string[] = [];
   for (const gid of ids) {
-    if (!(await one("SELECT 1 FROM groups WHERE id=? AND workspace_id=?", gid, workspaceId))) continue;
+    if (!(await orm.select({ one: sql`1` }).from(groupsTable).where(and(eq(groupsTable.id, gid), eq(groupsTable.workspace_id, workspaceId))).limit(1)).length) continue;
     if (member.role === "owner" && (!identity || !(await canJoinGroup(identity, gid, workspaceId)))) continue;
-    if (!(await run("INSERT INTO group_members(group_id,user_id) VALUES(?,?) ON CONFLICT DO NOTHING", gid, userId)).changes) continue;
+    if (!(await changes(orm.insert(groupMembersTable).values({ group_id: gid, user_id: userId }).onConflictDoNothing()))) continue;
     await audit(userId, "group.member", userId, JSON.stringify({ groupId: gid, workspaceId, via }));
     added.push(gid);
   }

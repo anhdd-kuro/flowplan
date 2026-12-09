@@ -25,7 +25,14 @@
 //   them, revoke the link and create a new one.
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { all, id, lockMembership, one, run, transaction } from "@/modules/platform/db";
+import { and, count, desc, eq, getTableColumns, gt, isNull, lt, or, sql } from "drizzle-orm";
+import { id, lockMembership, transaction } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { inviteLinksTable } from "@/modules/platform/db-schema/invite-links";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { hash } from "@/modules/auth/auth";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
@@ -76,6 +83,11 @@ type Row = {
   group_ids: string | null;
 };
 
+const links = inviteLinksTable;
+// One link as stored (role narrowed).
+const linkWhere = async (where: ReturnType<typeof eq>) => (await orm.select().from(links).where(where).limit(1))[0] as Row | undefined;
+const exists = async (query: PromiseLike<unknown[]>) => (await query).length > 0;
+
 const off = () => new HttpError(403, "Einladungslinks sind auf dieser Instanz ausgeschaltet.");
 
 // Owners only (checked by the caller, modules/api/api.ts, under the membership lock)
@@ -84,11 +96,7 @@ export async function createInviteLink(user: Pick<User, "id">, workspaceId: stri
   if (!(await inviteLinksEnabled())) throw off();
   const input = inviteLinkInput.parse(raw);
   limitInviter(user.id);
-  const active = Number((await one<{ n: number }>(
-    "SELECT COUNT(*) n FROM invite_links WHERE workspace_id=? AND revoked_at IS NULL AND expires_at>?",
-    workspaceId,
-    now,
-  ))?.n || 0);
+  const active = Number((await orm.select({ n: count() }).from(links).where(and(eq(links.workspace_id, workspaceId), isNull(links.revoked_at), gt(links.expires_at, now))))[0]?.n || 0);
   if (active >= MAX_ACTIVE_LINKS) throw new HttpError(409, `Höchstens ${MAX_ACTIVE_LINKS} Einladungslinks können gleichzeitig offen sein. Zieh zuerst einen zurück.`);
   const groupIds = await chosenInviteGroups(workspaceId, input.groupIds);
   const linkId = id(),
@@ -100,20 +108,20 @@ export async function createInviteLink(user: Pick<User, "id">, workspaceId: stri
   } catch {
     // Without a usable secrets key the link is shown once, not again.
   }
-  await run(
-    "INSERT INTO invite_links(id,workspace_id,token_hash,token_sealed,role,guest,max_uses,uses,expires_at,created_by,created_at,group_ids) VALUES(?,?,?,?,?,?,?,0,?,?,?,?)",
-    linkId,
-    workspaceId,
-    hash(token),
-    sealed,
-    input.role,
-    input.guest ? 1 : 0,
-    input.maxUses ?? null,
-    expiresAt,
-    user.id,
-    now,
-    groupIds,
-  );
+  await orm.insert(links).values({
+    id: linkId,
+    workspace_id: workspaceId,
+    token_hash: hash(token),
+    token_sealed: sealed,
+    role: input.role,
+    guest: input.guest ? 1 : 0,
+    max_uses: input.maxUses ?? null,
+    uses: 0,
+    expires_at: expiresAt,
+    created_by: user.id,
+    created_at: now,
+    group_ids: groupIds,
+  });
   const groups = groupIds ? (JSON.parse(groupIds) as string[]) : [];
   securityEvent("invite_link.created", {
     actorId: user.id,
@@ -123,8 +131,10 @@ export async function createInviteLink(user: Pick<User, "id">, workspaceId: stri
 }
 
 export async function revokeInviteLink(user: Pick<User, "id">, workspaceId: string, linkId: string, now = Date.now()) {
-  const changed = (await run("UPDATE invite_links SET revoked_at=?,token_sealed=NULL WHERE id=? AND workspace_id=? AND revoked_at IS NULL", now, linkId, workspaceId)).changes;
-  if (!changed && !(await one("SELECT 1 FROM invite_links WHERE id=? AND workspace_id=?", linkId, workspaceId)))
+  const changed = await changes(
+    orm.update(links).set({ revoked_at: now, token_sealed: null }).where(and(eq(links.id, linkId), eq(links.workspace_id, workspaceId), isNull(links.revoked_at))),
+  );
+  if (!changed && !(await exists(orm.select({ one: sql`1` }).from(links).where(and(eq(links.id, linkId), eq(links.workspace_id, workspaceId))).limit(1))))
     throw new HttpError(404, "Einladungslink nicht gefunden.");
   if (changed) securityEvent("invite_link.revoked", { actorId: user.id, detail: `link ${linkId} workspace ${workspaceId}` });
   return { ok: true as const };
@@ -133,12 +143,13 @@ export async function revokeInviteLink(user: Pick<User, "id">, workspaceId: stri
 // The open links of a workspace for its owners: neither revoked nor expired
 // (used-up ones stay until they expire, marked as such).
 export async function listInviteLinks(workspaceId: string, now = Date.now()) {
-  await run("DELETE FROM invite_links WHERE workspace_id=? AND (expires_at<? OR revoked_at<?)", workspaceId, now - KEEP_ENDED_MS, now - KEEP_ENDED_MS);
-  const rows = await all<Row & { creator: string | null }>(
-    "SELECT l.*,u.name creator FROM invite_links l LEFT JOIN users u ON u.id=l.created_by WHERE l.workspace_id=? AND l.revoked_at IS NULL AND l.expires_at>? ORDER BY l.created_at DESC",
-    workspaceId,
-    now,
-  );
+  await orm.delete(links).where(and(eq(links.workspace_id, workspaceId), or(lt(links.expires_at, now - KEEP_ENDED_MS), lt(links.revoked_at, now - KEEP_ENDED_MS))));
+  const rows = (await orm
+    .select({ ...getTableColumns(links), creator: usersTable.name })
+    .from(links)
+    .leftJoin(usersTable, eq(usersTable.id, links.created_by))
+    .where(and(eq(links.workspace_id, workspaceId), isNull(links.revoked_at), gt(links.expires_at, now)))
+    .orderBy(desc(links.created_at))) as (Row & { creator: string | null })[];
   const groups = await workspaceGroupMap(workspaceId);
   return rows.map((r) => {
     let url: string | null = null;
@@ -178,7 +189,7 @@ export const inviteLinkMessages: Record<InviteLinkRefusal, string> = {
 async function findLink(token: string) {
   if (!inviteLinkTokenShape.test(token)) return null;
   const digest = hash(token);
-  const row = await one<Row>("SELECT * FROM invite_links WHERE token_hash=?", digest);
+  const row = await linkWhere(eq(links.token_hash, digest));
   if (!row) return null;
   const a = Buffer.from(row.token_hash, "hex"),
     b = Buffer.from(digest, "hex");
@@ -201,7 +212,7 @@ export async function inviteLinkPreview(token: string | undefined, address = "",
   const row = await findLink(token);
   const reason = refusal(row, now);
   if (reason || !row) return { ok: false, reason: reason || "invalid" };
-  const ws = await one<{ name: string }>("SELECT name FROM workspaces WHERE id=?", row.workspace_id);
+  const [ws] = await orm.select({ name: workspacesTable.name }).from(workspacesTable).where(eq(workspacesTable.id, row.workspace_id)).limit(1);
   return { ok: true, workspace: ws?.name || "" };
 }
 // Whether a sign-up may go ahead through this link (closed sign-ups).
@@ -227,8 +238,8 @@ export async function acceptInviteLink(user: Pick<User, "id"> & { demo_until?: n
   if (!found) return refuse("invalid");
   return await transaction(async () => {
     await lockMembership(found.workspace_id);
-    const row = await one<Row>("SELECT * FROM invite_links WHERE id=?", found.id);
-    if (await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=?", found.workspace_id, user.id)) {
+    const row = await linkWhere(eq(links.id, found.id));
+    if (await exists(orm.select({ one: sql`1` }).from(membersTable).where(and(eq(membersTable.workspace_id, found.workspace_id), eq(membersTable.user_id, user.id))).limit(1))) {
       // Revoked or expired links give nothing; a used-up one still gives
       // its groups, as a member costs no use.
       if (row && !row.revoked_at && row.expires_at > now) {
@@ -239,17 +250,18 @@ export async function acceptInviteLink(user: Pick<User, "id"> & { demo_until?: n
     }
     const reason = refusal(row ?? null, now);
     if (reason || !row) return refuse(reason || "invalid", found.id);
-    if (!(await one("SELECT 1 FROM workspaces WHERE id=?", row.workspace_id))) return refuse("invalid", found.id);
+    if (!(await exists(orm.select({ one: sql`1` }).from(workspacesTable).where(eq(workspacesTable.id, row.workspace_id)).limit(1)))) return refuse("invalid", found.id);
     // Counted only while there is room: a parallel join on another
     // instance cannot pass the limit.
-    const counted = (await run(
-      "UPDATE invite_links SET uses=uses+1 WHERE id=? AND revoked_at IS NULL AND expires_at>? AND (max_uses IS NULL OR uses<max_uses)",
-      row.id,
-      now,
-    )).changes;
+    const counted = await changes(
+      orm
+        .update(links)
+        .set({ uses: sql`${links.uses} + 1` })
+        .where(and(eq(links.id, row.id), isNull(links.revoked_at), gt(links.expires_at, now), or(isNull(links.max_uses), lt(links.uses, links.max_uses)))),
+    );
     if (!counted) return refuse("used_up", row.id);
-    await run("INSERT INTO members VALUES(?,?,?) ON CONFLICT DO NOTHING", row.workspace_id, user.id, row.role);
-    if (row.guest) await run("INSERT INTO workspace_guests(workspace_id,user_id) VALUES(?,?) ON CONFLICT DO NOTHING", row.workspace_id, user.id);
+    await orm.insert(membersTable).values({ workspace_id: row.workspace_id, user_id: user.id, role: row.role }).onConflictDoNothing();
+    if (row.guest) await orm.insert(workspaceGuestsTable).values({ workspace_id: row.workspace_id, user_id: user.id }).onConflictDoNothing();
     const added = await addInviteGroups(user.id, row.workspace_id, row.group_ids, `invite_link:${row.id}`);
     securityEvent("invite_link.used", { actorId: user.id, detail: `link ${row.id} workspace ${row.workspace_id} ${row.role}${row.guest ? " guest" : ""}${added.length ? ` groups ${added.join(",")}` : ""}` });
     return { status: "joined" as const, workspaceId: row.workspace_id };

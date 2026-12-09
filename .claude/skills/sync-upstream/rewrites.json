@@ -4640,6 +4640,48 @@
         "modules/import-export/archive.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the document, workspace and template reads are documentHtml(), workspaceNameIcon() and archivedTemplates() (new; `(visibility='workspace' AND guest=0) OR created_by=?` is chosen in TypeScript), page updates updatePage() (new), and template_files is read by the archive's columns. Raw: snapshotFor's SELECT * FROM pages and spaces (whole rows as Pages and Spaces for pageRole() and spaceRole(); spaces in SPACE_ORDER), the version sizes (sql.byteLength()) and the comments with the guests' comments (UNION ALL). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/workspaces/workspace-groups.ts",
+      "names": [
+        "scimGroup",
+        "ownedGroup",
+        "usageOf",
+        "renameGroup",
+        "deleteGroup",
+        "spaceAccess"
+      ],
+      "to": [
+        "modules/workspaces/workspace-groups.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema in modules/platform/db-schema; exists(), aiQuotaOf(), aiModelOf() and limitsOf() are the fork's helpers for the SELECT 1 checks, the correlated counts and EXISTS name the outer table explicitly. Raw: usageOf's SELECT s.*/p.*,g.role joins and spaceAccess's SELECT * FROM spaces (read as Spaces and Pages for spaceRole()/pageRole()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/workspaces/invite-groups.ts",
+      "names": [
+        "chosenInviteGroups",
+        "workspaceGroupMap",
+        "addInviteGroups"
+      ],
+      "to": [
+        "modules/workspaces/invite-groups.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); addInviteGroups reads the insert's row count with changes(). Raw: addInviteGroups' SELECT * FROM users (read as an Identity). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/workspaces/invite-links.ts",
+      "names": [
+        "createInviteLink",
+        "revokeInviteLink",
+        "listInviteLinks",
+        "findLink",
+        "inviteLinkPreview",
+        "acceptInviteLink"
+      ],
+      "to": [
+        "modules/workspaces/invite-links.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); linkWhere() reads one link (its schema columns, used only here) and exists() the SELECT 1 checks; the conditional use count and the revoke read the row count with changes(). Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
