@@ -12,7 +12,11 @@
 // and counted once.
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { all, one, run } from "@/modules/platform/db";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { withUploadFile } from "@/modules/platform/storage";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
@@ -33,13 +37,16 @@ export async function sha256File(path: string): Promise<string> {
 // Hashes up to `limit` files without one (only those of a workspace, when
 // given), oldest first; the number handled.
 export async function hashPendingFiles(limit = 20, workspaceId?: string) {
+  const f = filesTable;
   const pending = workspaceId
-    ? await all<{ id: string }>(
-        "SELECT f.id FROM files f JOIN pages p ON p.id=f.page_id WHERE f.sha256 IS NULL AND p.workspace_id=? ORDER BY f.created_at,f.seq LIMIT ?",
-        workspaceId,
-        limit,
-      )
-    : await all<{ id: string }>("SELECT id FROM files WHERE sha256 IS NULL ORDER BY created_at,seq LIMIT ?", limit);
+    ? await orm
+        .select({ id: f.id })
+        .from(f)
+        .innerJoin(pagesTable, eq(pagesTable.id, f.page_id))
+        .where(and(isNull(f.sha256), eq(pagesTable.workspace_id, workspaceId)))
+        .orderBy(asc(f.created_at), asc(f.seq))
+        .limit(limit)
+    : await orm.select({ id: f.id }).from(f).where(isNull(f.sha256)).orderBy(asc(f.created_at), asc(f.seq)).limit(limit);
   for (const file of pending) {
     let hash = "";
     try {
@@ -47,7 +54,7 @@ export async function hashPendingFiles(limit = 20, workspaceId?: string) {
     } catch {
       hash = "";
     }
-    await run("UPDATE files SET sha256=? WHERE id=? AND sha256 IS NULL", hash, file.id);
+    await orm.update(f).set({ sha256: hash }).where(and(eq(f.id, file.id), isNull(f.sha256)));
   }
   return pending.length;
 }
@@ -92,19 +99,20 @@ export async function reusableFile(
   upload: { sha256: string | null; name: string; size: number },
 ): Promise<LinkedFile | null> {
   if (!upload.sha256) return null;
-  const candidates = await all<LinkedFile>(
-    `SELECT f.id,f.page_id,f.name,f.mime,f.size,f.deleted_at FROM files f JOIN pages p ON p.id=f.page_id
-     WHERE f.sha256=? AND f.size=? AND f.deleted_at IS NULL AND p.workspace_id=? AND p.deleted_at IS NULL
-     ORDER BY CASE WHEN f.page_id=? THEN 0 ELSE 1 END,f.created_at,f.seq LIMIT 20`,
-    upload.sha256,
-    upload.size,
-    target.workspace_id,
-    target.id,
-  );
+  const f = filesTable,
+    p = pagesTable;
+  const candidates = (await orm
+    .select({ id: f.id, page_id: f.page_id, name: f.name, mime: f.mime, size: f.size, deleted_at: f.deleted_at })
+    .from(f)
+    .innerJoin(p, eq(p.id, f.page_id))
+    .where(and(eq(f.sha256, upload.sha256), eq(f.size, upload.size), isNull(f.deleted_at), eq(p.workspace_id, target.workspace_id), isNull(p.deleted_at)))
+    .orderBy(sql`case when ${f.page_id} = ${target.id} then 0 else 1 end`, asc(f.created_at), asc(f.seq))
+    .limit(20)) as LinkedFile[];
   const { readableFile } = await import("./file-access");
   for (const file of candidates) {
     if ((file.name || "").toLocaleLowerCase() !== upload.name.toLocaleLowerCase()) continue;
     if (isPdf(file)) continue;
+    // Raw: read as a Page.
     const owner = await one<Page>("SELECT * FROM pages WHERE id=?", file.page_id);
     if (!owner || (await isEncryptedPage(owner))) continue;
     // Not a file of a protected page or a PIN journal for a page outside

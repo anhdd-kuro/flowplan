@@ -1962,6 +1962,58 @@
         "modules/files/file-usage.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Stays raw: TEXT_SOURCES and STATE_SOURCES with scanUses (SQL over many tables, scoped by wrapping it). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/files/file-links.ts",
+      "names": [
+        "linkFile",
+        "readableThroughLink"
+      ],
+      "to": [
+        "modules/files/file-links.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Stays raw: SELECT * FROM pages (read as a Page) here and in linkReadableFile. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/files/file-hashes.ts",
+      "names": [
+        "hashPendingFiles",
+        "reusableFile"
+      ],
+      "to": [
+        "modules/files/file-hashes.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Stays raw: SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/files/file-trash.ts",
+      "names": [
+        "f",
+        "visibleFile",
+        "reindex",
+        "trash",
+        "requireUnused",
+        "restoreFile",
+        "purgeFiles",
+        "expireTrashedFiles"
+      ],
+      "to": [
+        "modules/files/file-trash.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). f (new) names filesTable. Stays raw: SELECT * FROM pages (read as a Page) and listFileTrash (p.*). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/files/file-duplicates.ts",
+      "names": [
+        "annotatedFiles",
+        "rewriteBoard",
+        "rewritePrivateBoards",
+        "mergeFiles"
+      ],
+      "to": [
+        "modules/files/file-duplicates.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). rewriteBoard locks with .for(\"update\"). Stays raw: replaceIn (table and column names from lists, sql.instr), rewritePageFile (sql.instr) and SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

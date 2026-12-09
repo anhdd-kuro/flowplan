@@ -14,7 +14,14 @@
 // (mayDeleteFiles in modules/files/media-library.ts); private pages and records,
 // journals behind a PIN and guests keep their protections.
 import { z } from "zod";
-import { all, audit, nowText, one, run, transaction } from "@/modules/platform/db";
+import { and, eq, isNotNull, lt } from "drizzle-orm";
+import { all, audit, nowText, one, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { pendingFileDeletionsTable } from "@/modules/platform/db-schema/pending-file-deletions";
+import { searchDirtyTable } from "@/modules/platform/db-schema/search-dirty";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { removeEntry } from "@/modules/platform/search-store";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requireMember } from "@/modules/workspaces/permissions";
@@ -28,13 +35,19 @@ import { FILES_BULK_MAX } from "@/modules/shared/bulk-limits";
 const uuid = z.string().uuid();
 export const MAX_FILES_PER_DELETE = FILES_BULK_MAX;
 type FileRow = { id: string; page_id: string; name: string; mime: string; size: number; deleted_at: string | null };
+const f = filesTable;
 
 // The file with its page, if this person may see it. Hidden files (other
 // people's private records, journals behind a PIN, unreadable pages) are
 // simply missing.
 async function visibleFile(user: Identity, fileId: string, trashed: boolean) {
-  const file = await one<FileRow>("SELECT id,page_id,name,mime,size,deleted_at FROM files WHERE id=?", fileId);
+  const [file] = (await orm
+    .select({ id: f.id, page_id: f.page_id, name: f.name, mime: f.mime, size: f.size, deleted_at: f.deleted_at })
+    .from(f)
+    .where(eq(f.id, fileId))
+    .limit(1)) as FileRow[];
   if (!file || !!file.deleted_at !== trashed) throw new HttpError(404, "Datei fehlt.");
+  // Raw: read as a Page.
   const page = await one<Page>("SELECT * FROM pages WHERE id=?", file.page_id);
   if (!page || page.deleted_at || !(await pageRole(user, page)) || (await journalLocked(user, page)))
     throw new HttpError(404, "Datei fehlt.");
@@ -47,9 +60,9 @@ async function requireDeletable(user: Identity, page: Page) {
   if (!(await mayDeleteFiles(user, page))) throw new HttpError(403, "Keine Berechtigung für diese Seite.");
 }
 const reindex = (file: Pick<FileRow, "id" | "page_id">) =>
-  run("INSERT INTO search_dirty(page_id,row_id) VALUES(?,?) ON CONFLICT DO NOTHING", file.page_id, `f:${file.id}`);
+  orm.insert(searchDirtyTable).values({ page_id: file.page_id, row_id: `f:${file.id}` }).onConflictDoNothing();
 async function trash(user: Identity, file: Pick<FileRow, "id" | "page_id" | "name">) {
-  await run("UPDATE files SET deleted_at=?,deleted_by=? WHERE id=?", nowText(), user.id, file.id);
+  await orm.update(f).set({ deleted_at: nowText(), deleted_by: user.id }).where(eq(f.id, file.id));
   await reindex(file);
   await audit(user.id, "file.trashed", file.id, file.name);
 }
@@ -64,7 +77,7 @@ export const moveFileToTrash = trash;
 async function requireUnused(found: { file: FileRow; page: Page }[]) {
   const byWorkspace = new Map<string, string[]>();
   for (const { file, page } of found) {
-    const space = page.space_id ? await one<{ encrypted: number | null }>("SELECT encrypted FROM spaces WHERE id=?", page.space_id) : undefined;
+    const [space] = page.space_id ? await orm.select({ encrypted: spacesTable.encrypted }).from(spacesTable).where(eq(spacesTable.id, page.space_id)).limit(1) : [];
     if (space?.encrypted) throw new HttpError(409, "Diese Datei wird noch verwendet.");
     byWorkspace.set(page.workspace_id, [...(byWorkspace.get(page.workspace_id) || []), file.id]);
   }
@@ -110,7 +123,7 @@ export async function trashUnusedFiles(user: Identity, input: Record<string, unk
 export async function restoreFile(user: Identity, input: Record<string, unknown>) {
   const { file, page } = await visibleFile(user, uuid.parse(input.fileId), true);
   await requireDeletable(user, page);
-  await run("UPDATE files SET deleted_at=NULL,deleted_by=NULL WHERE id=?", file.id);
+  await orm.update(f).set({ deleted_at: null, deleted_by: null }).where(eq(f.id, file.id));
   await reindex(file);
   await audit(user.id, "file.restored", file.id, file.name);
   return { ok: true };
@@ -122,9 +135,9 @@ export async function restoreFile(user: Identity, input: Record<string, unknown>
 // upload marks go with the row (foreign keys).
 export async function purgeFiles(files: Pick<FileRow, "id" | "page_id">[]) {
   for (const file of files) {
-    await run("INSERT INTO pending_file_deletions(id) VALUES(?) ON CONFLICT DO NOTHING", file.id);
+    await orm.insert(pendingFileDeletionsTable).values({ id: file.id }).onConflictDoNothing();
     await removeEntry(file.page_id, `f:${file.id}`);
-    await run("DELETE FROM files WHERE id=?", file.id);
+    await orm.delete(f).where(eq(f.id, file.id));
   }
 }
 
@@ -153,6 +166,7 @@ export type TrashedFile = {
 export async function listFileTrash(user: Identity, workspaceId: string): Promise<TrashedFile[]> {
   await requireMember(user, workspaceId);
   const locked = await lockedPageIds(user, workspaceId);
+  // Raw: read as a Page (p.*).
   const rows = await all<Page & { file_id: string; file_name: string; mime: string; size: number; file_deleted: string }>(
     `SELECT p.*,f.id file_id,f.name file_name,f.mime,f.size,f.deleted_at file_deleted
      FROM files f JOIN pages p ON p.id=f.page_id
@@ -184,10 +198,10 @@ export async function listFileTrash(user: Identity, workspaceId: string): Promis
 // Retention (modules/documents/trash.ts expireTrash): files longer than `days` in the
 // trash (`cutoff`: daysAgoText(days)). Inside a transaction.
 export async function expireTrashedFiles(cutoff: string) {
-  const files = await all<Pick<FileRow, "id" | "page_id">>(
-    "SELECT id,page_id FROM files WHERE deleted_at IS NOT NULL AND deleted_at<?",
-    cutoff,
-  );
+  const files = (await orm
+    .select({ id: f.id, page_id: f.page_id })
+    .from(f)
+    .where(and(isNotNull(f.deleted_at), lt(f.deleted_at, cutoff)))) as Pick<FileRow, "id" | "page_id">[];
   await purgeFiles(files);
   return files.length;
 }

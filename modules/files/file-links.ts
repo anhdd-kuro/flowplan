@@ -25,7 +25,11 @@
 // goes with the page or the file (foreign keys). Moving the file to the
 // trash hides it everywhere, as before.
 import { z } from "zod";
-import { all, audit, one, run } from "@/modules/platform/db";
+import { asc, eq } from "drizzle-orm";
+import { audit, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { fileLinksTable } from "./db-schema/file-links";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked, requireUnlocked, SHIELDED_FILE, shieldsCover } from "@/modules/page-locks/page-locks";
@@ -39,16 +43,18 @@ const uuid = z.string().uuid();
 export type LinkedFile = { id: string; page_id: string; name: string; mime: string; size: number; deleted_at?: string | null };
 
 export async function linkFile(fileId: string, pageId: string, userId: string | null) {
-  await run("INSERT INTO file_links(file_id,page_id,created_by) VALUES(?,?,?) ON CONFLICT DO NOTHING", fileId, pageId, userId);
+  await orm.insert(fileLinksTable).values({ file_id: fileId, page_id: pageId, created_by: userId }).onConflictDoNothing();
 }
 
 // Whether the person may read the file through one of its links (see above).
 export async function readableThroughLink(user: Identity, file: Pick<LinkedFile, "id" | "deleted_at"> & { page_id?: string | null }): Promise<boolean> {
   if (file.deleted_at) return false;
-  const owner = file.page_id ?? (await one<{ page_id: string }>("SELECT page_id FROM files WHERE id=?", file.id))?.page_id;
+  const owner = file.page_id ?? (await orm.select({ page_id: filesTable.page_id }).from(filesTable).where(eq(filesTable.id, file.id)).limit(1))[0]?.page_id;
   if (!owner) return false;
-  const links = await all<{ page_id: string }>("SELECT page_id FROM file_links WHERE file_id=? ORDER BY page_id LIMIT 200", file.id);
+  const l = fileLinksTable;
+  const links = await orm.select({ page_id: l.page_id }).from(l).where(eq(l.file_id, file.id)).orderBy(asc(l.page_id)).limit(200);
   for (const { page_id } of links) {
+    // Raw: read as a Page.
     const page = await one<Page>("SELECT * FROM pages WHERE id=?", page_id);
     if (!page || page.deleted_at || !(await pageRole(user, page))) continue;
     if (await journalLocked(user, page)) continue;
@@ -82,6 +88,7 @@ export async function linkTarget(user: Identity, pageId: unknown) {
 export async function linkReadableFile(user: Identity, fileId: unknown, target: Page) {
   const { readableFile } = await import("./file-access");
   const file = (await readableFile(user, uuid.parse(fileId))) as LinkedFile;
+  // Raw: read as a Page.
   const owner = await one<Page>("SELECT * FROM pages WHERE id=?", file.page_id);
   if (!owner || owner.workspace_id !== target.workspace_id) throw new HttpError(404, "Datei fehlt.");
   if (await isEncryptedPage(owner)) throw new HttpError(409, "Für verschlüsselte Seiten nicht verfügbar.");

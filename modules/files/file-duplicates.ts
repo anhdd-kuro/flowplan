@@ -24,7 +24,15 @@
 // by files.merge) – a file can still be deleted by hand.
 import * as Y from "yjs";
 import { z } from "zod";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { all, audit, nowText, one, run, sql, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { fileInkTable } from "@/modules/platform/db-schema/file-ink";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { whiteboardPrivateTable } from "@/modules/platform/db-schema/whiteboard-private";
+import { whiteboardPrivatePartsTable } from "@/modules/platform/db-schema/whiteboard-private-parts";
+import { whiteboardsTable } from "@/modules/platform/db-schema/whiteboards";
 import { HttpError } from "@/modules/platform/http-error";
 import { memberRole, pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { deleteBlockedFor, mediaEntries, type MediaItem, type MediaKind } from "./media-library";
@@ -76,10 +84,7 @@ export async function annotatedFiles(ids: string[]): Promise<Set<string>> {
   const out = new Set<string>();
   for (let i = 0; i < ids.length; i += 500) {
     const chunk = ids.slice(i, i + 500);
-    const rows = await all<{ file_id: string; data: string }>(
-      `SELECT file_id,data FROM file_ink WHERE file_id IN (${chunk.map(() => "?").join(",")})`,
-      ...chunk,
-    );
+    const rows = await orm.select({ file_id: fileInkTable.file_id, data: fileInkTable.data }).from(fileInkTable).where(inArray(fileInkTable.file_id, chunk));
     for (const row of rows) if (inkItemCount(parseInk(row.data)) > 0) out.add(row.file_id);
   }
   return out;
@@ -164,6 +169,7 @@ async function annotationPages(user: Identity, files: MediaItem[], uses: Map<str
   const pages: { pageId: string; title: string }[] = [];
   let hidden = 0;
   for (const pageId of [...ids].sort()) {
+    // Raw: read as a Page.
     const page = await one<Page>("SELECT * FROM pages WHERE id=?", pageId);
     if (!page) continue;
     if (await pageRole(user, page)) pages.push({ pageId: page.id, title: page.title });
@@ -195,6 +201,7 @@ async function mergeBlockers(
   if (settings && (await memberRole(user, workspaceId)) !== "owner") blockers.push({ reason: "workspace" });
   let unreadable = 0;
   for (const pageId of [...pages].sort()) {
+    // Raw: read as a Page.
     const page = await one<Page>("SELECT * FROM pages WHERE id=?", pageId);
     if (!page) continue;
     if (!(await pageRole(user, page))) {
@@ -235,6 +242,8 @@ const WORKSPACE_COLUMNS: [table: string, column: string, where: string][] = [
   ["workspaces", "icon", "id=?"],
 ];
 
+// Raw: the table and column are names from the lists above, and
+// sql.instr is dialect SQL.
 async function replaceIn(table: string, column: string, where: string, key: string, from: string, to: string) {
   try {
     await run(`UPDATE ${table} SET ${column}=REPLACE(${column},?,?) WHERE ${where} AND ${sql.instr(column, "?")}>0`, from, to, key, from);
@@ -247,7 +256,7 @@ async function replaceIn(table: string, column: string, where: string, key: stri
 // A whiteboard's items: every string (also inside objects such as link
 // cards and previews) with `from` gets `to`, as an edit open boards sync.
 async function rewriteBoard(page: Page, from: string, to: string) {
-  const stored = await one<{ state: Uint8Array | null }>(`SELECT state FROM whiteboards WHERE page_id=?${sql.forUpdate()}`, page.id);
+  const [stored] = await orm.select({ state: whiteboardsTable.state }).from(whiteboardsTable).where(eq(whiteboardsTable.page_id, page.id)).for("update");
   if (!stored?.state) return;
   const doc = new Y.Doc();
   try {
@@ -267,8 +276,8 @@ async function rewriteBoard(page: Page, from: string, to: string) {
     });
     if (Y.encodeStateAsUpdate(doc, vector).length <= 2) return;
     const { whiteboardItems, whiteboardSummary, boardChanged } = await import("@/modules/whiteboards/whiteboard");
-    await run("UPDATE whiteboards SET state=?,updated_at=? WHERE page_id=?", Y.encodeStateAsUpdate(doc), nowText(), page.id);
-    await run("UPDATE documents SET html=? WHERE page_id=?", whiteboardSummary(whiteboardItems(doc)), page.id);
+    await orm.update(whiteboardsTable).set({ state: Y.encodeStateAsUpdate(doc), updated_at: nowText() }).where(eq(whiteboardsTable.page_id, page.id));
+    await orm.update(documentsTable).set({ html: whiteboardSummary(whiteboardItems(doc)) }).where(eq(documentsTable.page_id, page.id));
     boardChanged(page.id);
   } finally {
     doc.destroy();
@@ -278,10 +287,14 @@ async function rewriteBoard(page: Page, from: string, to: string) {
 // Private parts of a whiteboard (private mode): ids are ASCII of the same
 // length, so the bytes are swapped in place in the stored update.
 async function rewritePrivateBoards(page: Page, from: string, to: string) {
-  const parts = await all<{ session_id: string; user_id: string; state: Uint8Array | null }>(
-    "SELECT x.session_id,x.user_id,x.state FROM whiteboard_private_parts x JOIN whiteboard_private w ON w.id=x.session_id WHERE w.page_id=? AND x.state IS NOT NULL",
-    page.id,
-  ).catch(() => []);
+  const x = whiteboardPrivatePartsTable,
+    w = whiteboardPrivateTable;
+  const parts = await orm
+    .select({ session_id: x.session_id, user_id: x.user_id, state: x.state })
+    .from(x)
+    .innerJoin(w, eq(w.id, x.session_id))
+    .where(and(eq(w.page_id, page.id), isNotNull(x.state)))
+    .catch(() => []);
   const needle = Buffer.from(from, "latin1"),
     swap = Buffer.from(to, "latin1");
   for (const part of parts) {
@@ -289,12 +302,13 @@ async function rewritePrivateBoards(page: Page, from: string, to: string) {
     let at = bytes.indexOf(needle);
     if (at < 0) continue;
     for (; at >= 0; at = bytes.indexOf(needle, at + swap.length)) swap.copy(bytes, at);
-    await run("UPDATE whiteboard_private_parts SET state=? WHERE session_id=? AND user_id=?", bytes, part.session_id, part.user_id);
+    await orm.update(x).set({ state: bytes }).where(and(eq(x.session_id, part.session_id), eq(x.user_id, part.user_id)));
   }
 }
 
 // Every reference to file `from` on the page becomes one to `to`. Returns
 // what to run once the transaction committed (open editors).
+// Raw here: the documents and record documents reads (sql.instr is dialect SQL).
 export async function rewritePageFile(user: Identity, page: Page, from: string, to: string): Promise<(() => void)[]> {
   const after: (() => void)[] = [];
   const swap = (value: string) => (value.includes(from) ? value.split(from).join(to) : value);
@@ -323,16 +337,18 @@ export async function mergeFiles(user: Identity, input: Record<string, unknown>)
   const requested = input.keepId === undefined || input.keepId === null ? null : uuid.parse(input.keepId);
   if (requested && !ids.includes(requested)) throw new HttpError(400, "Die Datei, die bleiben soll, gehört nicht zur Gruppe.");
   if (ids.length < 2) throw new HttpError(400, "Zum Zusammenführen braucht es mindestens zwei Dateien.");
-  const files = await all<{ id: string; page_id: string; name: string; sha256: string | null; deleted_at: string | null }>(
-    `SELECT id,page_id,name,sha256,deleted_at FROM files WHERE id IN (${ids.map(() => "?").join(",")})`,
-    ...ids,
-  );
+  const f = filesTable;
+  const files = (await orm
+    .select({ id: f.id, page_id: f.page_id, name: f.name, sha256: f.sha256, deleted_at: f.deleted_at })
+    .from(f)
+    .where(inArray(f.id, ids))) as { id: string; page_id: string; name: string; sha256: string | null; deleted_at: string | null }[];
   if (files.length !== ids.length || files.some((f) => f.deleted_at)) throw new HttpError(404, "Datei fehlt.");
   // Each one readable by this person (as GET /api/files/<id>).
   const { readableFile } = await import("./file-access");
   for (const file of files) await readableFile(user, file.id);
   const owners = new Map<string, Page>();
   for (const file of files) {
+    // Raw: read as a Page.
     const page = await one<Page>("SELECT * FROM pages WHERE id=?", file.page_id);
     if (!page) throw new HttpError(404, "Datei fehlt.");
     if (await isEncryptedPage(page)) throw new HttpError(409, "Für verschlüsselte Seiten nicht verfügbar.");
@@ -344,7 +360,7 @@ export async function mergeFiles(user: Identity, input: Record<string, unknown>)
   // The same bytes, known for sure.
   if (files.some((f) => f.sha256 === null)) {
     await hashPendingFiles(MERGE_MAX, workspaceId);
-    for (const file of files) file.sha256 = (await one<{ sha256: string | null }>("SELECT sha256 FROM files WHERE id=?", file.id))?.sha256 ?? null;
+    for (const file of files) file.sha256 = (await orm.select({ sha256: f.sha256 }).from(f).where(eq(f.id, file.id)).limit(1))[0]?.sha256 ?? null;
   }
   const hash = files[0].sha256;
   if (!hash || files.some((f) => f.sha256 !== hash)) throw new HttpError(409, "Diese Dateien sind nicht gleich – nur gleiche Dateien lassen sich zusammenführen.");
@@ -377,6 +393,7 @@ export async function mergeFiles(user: Identity, input: Record<string, unknown>)
           for (const [table, column, where] of WORKSPACE_COLUMNS) await replaceIn(table, column, where, workspaceId, from, keepId);
           continue;
         }
+        // Raw: read as a Page.
         const page = await one<Page>("SELECT * FROM pages WHERE id=?", pageId);
         if (!page) continue;
         publish.push(...(await rewritePageFile(user, page, from, keepId)));
