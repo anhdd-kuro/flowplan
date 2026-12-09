@@ -47,3 +47,25 @@ test("the build's commit and id come from the standalone build, and a build of a
   assert.match(staleBuild(info, "6d5299a3a0c84f5c614a709a0bd1a90e7f00c3a3") ?? "", /859c917b8ec1.*6d5299a3a0c8/);
   assert.match(staleBuild({ ...info, commit: "" }, "6d5299a3a0c8") ?? "", /no commit/);
 });
+
+test("a list item's ::marker is recorded, so a marker colour change shows in the diff", async (t) => {
+  const { launchChromium } = await import("../scripts/chromium.mjs");
+  const { captureInPage } = await import("../scripts/style-snapshot.mjs");
+  const { browser, error } = await launchChromium();
+  if (!browser) return t.skip(`no Chromium: ${error}`);
+  try {
+    const page = await browser.newPage();
+    const capture = async (style: string) => {
+      await page.setContent(`<style>${style}</style><ol><li>eins</li></ol>`);
+      return page.evaluate(captureInPage);
+    };
+    const a = await capture("");
+    const b = await capture("li::marker { color: rgb(255, 0, 0) }");
+    const marker = "html>body>ol>li::marker";
+    assert.ok(marker in a.elements, `recorded: ${Object.keys(a.elements).join(", ")}`);
+    const change = diffSnapshots({ meta: {}, states: { s: a } }, { meta: {}, states: { s: b } }).states.s.changes.find((c: { prop: string }) => c.prop === "color");
+    assert.deepEqual(change?.paths, [marker]);
+  } finally {
+    await browser.close();
+  }
+});

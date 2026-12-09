@@ -15,8 +15,8 @@
 // paused). A state whose page shows an error message ([role="alert"]) fails
 // rather than being recorded. It then records, for every element of the document by its DOM
 // path (tag names and positions, not classes), getComputedStyle() and the
-// border box (getBoundingClientRect, as `box`), and the computed style of
-// the ::before/::after that have content. Left out: custom properties, and
+// border box (getBoundingClientRect, as `box`), the computed style of the
+// ::before/::after that have content and of every list item's ::marker. Left out: custom properties, and
 // margins – Chrome reports the used value of an `auto` margin of a flex item
 // differently from load to load while the box stays where it is; a margin
 // that moves something shows in the boxes. Not recorded: <head> (a new
@@ -56,7 +56,7 @@ function args(argv) {
 
 // Runs in the browser: finishes animations, then records the computed style
 // of every element. Identical style strings are stored once (`styles`).
-function captureInPage() {
+export function captureInPage() {
   for (const animation of document.getAnimations()) {
     try {
       const timing = animation.effect?.getComputedTiming?.();
@@ -87,7 +87,11 @@ function captureInPage() {
   const round = (n) => Math.round(n * 100) / 100;
   const walk = (el, path) => {
     const r = el.getBoundingClientRect();
-    elements[path] = [ref(getComputedStyle(el)), `${round(r.x)},${round(r.y)} ${round(r.width)}×${round(r.height)}`];
+    const own = getComputedStyle(el);
+    elements[path] = [ref(own), `${round(r.x)},${round(r.y)} ${round(r.width)}×${round(r.height)}`];
+    // A list item's marker, whatever its content (`normal` is the counter or
+    // bullet of list-style).
+    if (own.display.includes("list-item")) elements[`${path}::marker`] = [ref(getComputedStyle(el, "::marker")), ""];
     for (const pseudo of ["::before", "::after"]) {
       const cs = getComputedStyle(el, pseudo);
       if (cs.content !== "none" && cs.content !== "normal") elements[path + pseudo] = [ref(cs), ""];
