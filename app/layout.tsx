@@ -1,3 +1,4 @@
+import "@/modules/ui/ui/tailwind.css";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./mobile-ux.css";

@@ -1,0 +1,17 @@
+/* Tailwind v4 entry (fork-owned; docs/research/tailwind-v4.md §4).
+ *
+ * Layer order: utilities win over the old CSS, which the PostCSS plugin
+ * scripts/postcss/legacy-layer.mjs wraps into `legacy` at build time (the
+ * library sheets the old code imports too; `vendor` is for library CSS that
+ * new code brings in). `properties` comes first: Tailwind
+ * puts the fallbacks of its --tw-* variables there, and as the last layer it
+ * would override the utilities' own values.
+ *
+ * No preflight: the old CSS has a reset of its own (app/globals.css).
+ * source(none): utilities only come from the folders named by @source –
+ * the modules converted to Tailwind (none yet).
+ */
+@layer properties, vendor, theme, base, legacy, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
