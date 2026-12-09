@@ -6,7 +6,12 @@ import { certificateProblem, hostnameProblem, tlsIdentity, tlsServername, tlsVer
 // with retries, so a slow or failing mail server never blocks a request.
 // Without SMTP_HOST nothing is queued or sent.
 import nodemailer, { type Transporter } from "nodemailer";
-import { all, id, one, run, transaction, nowText } from "@/modules/platform/db";
+import { and, asc, count as countRows, desc, eq, gte, isNotNull, isNull, like, lt, lte, sql, type SQL } from "drizzle-orm";
+import { id, one, transaction, nowText } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { mailQueueTable } from "@/modules/platform/db-schema/mail-queue";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { contentLocale, ct } from "@/modules/platform/content-locale";
@@ -155,17 +160,16 @@ export const mailAppUrl = appUrl;
 // message (#282, modules/auth/dead-man-switch.ts).
 export async function queueMail(to: string, subject: string, text: string, html: string, options: { fromName?: string; ics?: string } = {}) {
   if (!mailConfig() || !/^[^\s@]+@[^\s@]+$/.test(to)) return false;
-  await run(
-    "INSERT INTO mail_queue(id,recipient,subject,text,html,next_at,from_name,ics) VALUES(?,?,?,?,?,?,?,?)",
-    id(),
-    to,
-    subject.slice(0, 250),
+  await orm.insert(mailQueueTable).values({
+    id: id(),
+    recipient: to,
+    subject: subject.slice(0, 250),
     text,
     html,
-    Date.now(),
-    options.fromName ? senderName(options.fromName) : null,
-    options.ics ?? null,
-  );
+    next_at: Date.now(),
+    from_name: options.fromName ? senderName(options.fromName) : null,
+    ics: options.ics ?? null,
+  });
   return true;
 }
 // A display name without line breaks, quotes or angle brackets.
@@ -247,7 +251,7 @@ export async function queueInviteMail(input: {
 }) {
   const url = input.token ? `${appUrl()}/?invite=${input.token}` : appUrl();
   // The invited person's language if they have an account, else the inviter's.
-  const known = await one<{ id: string }>("SELECT id FROM users WHERE lower(email)=lower(?)", input.email);
+  const [known] = await orm.select({ id: usersTable.id }).from(usersTable).where(sql`lower(${usersTable.email}) = lower(${input.email})`).limit(1);
   const locale = known ? (await userLocale(known.id)) : contentLocale();
   const t = translate(locale);
   const role = input.guest ? t("als Gast ", "as a guest ") : "";
@@ -303,8 +307,10 @@ export async function queueInviteMail(input: {
 // not with the next summary, unless the person turned e-mails for shared
 // pages off. Returns whether a mail was queued.
 export async function queueShareMail(input: { userId: string; inviter: string; pageId: string; page: string; workspace: string }) {
-  const user = await one<{ email: string; disabled: number; demo_until: number | null }>("SELECT email,disabled,demo_until FROM users WHERE id=?", input.userId);
+  const u = usersTable;
+  const [user] = await orm.select({ email: u.email, disabled: u.disabled, demo_until: u.demo_until }).from(u).where(eq(u.id, input.userId)).limit(1);
   if (!user || user.disabled || user.demo_until) return false;
+  // Raw: a SELECT without a table, the platform's preference test alone.
   if (!(await one(`SELECT 1 WHERE ${notificationOn("email", "?", "'share'")}`, input.userId))) return false;
   const t = translate(await userLocale(input.userId));
   const url = `${appUrl()}/#page=${input.pageId}`;
@@ -333,7 +339,38 @@ const DIGEST_DELAY_MS = 10 * 60_000;
 export async function queueNotificationDigests(now = Date.now()) {
   if (!mailConfig()) return 0;
   const cutoff = new Date(now - DIGEST_DELAY_MS).toISOString().replace("T", " ").slice(0, 19);
-  const pending = await all<{
+  const n = notificationsTable,
+    u = usersTable;
+  const pending = (await orm
+    .select({
+      id: n.id,
+      user_id: n.user_id,
+      body: n.body,
+      markup: n.markup,
+      page_id: n.page_id,
+      row_id: n.row_id,
+      thread_id: n.thread_id,
+      link: n.link,
+      kind: n.kind,
+      email: u.email,
+      name: u.name,
+    })
+    .from(n)
+    .innerJoin(u, eq(u.id, n.user_id))
+    .where(
+      and(
+        isNull(n.read_at),
+        isNull(n.emailed_at),
+        lte(n.created_at, cutoff),
+        eq(u.disabled, 0),
+        isNull(u.demo_until),
+        like(u.email, "%@%"),
+        // The platform's preference test, written for qualified columns.
+        sql.raw(notificationOn("email", '"notifications"."user_id"', `COALESCE("notifications"."kind",'comment')`)),
+      ),
+    )
+    .orderBy(asc(n.created_at))
+    .limit(2000)) as {
     id: string;
     user_id: string;
     body: string;
@@ -345,15 +382,7 @@ export async function queueNotificationDigests(now = Date.now()) {
     kind: string | null;
     email: string;
     name: string;
-  }>(
-    `SELECT n.id,n.user_id,n.body,n.markup,n.page_id,n.row_id,n.thread_id,n.link,n.kind,u.email,u.name FROM notifications n
-     JOIN users u ON u.id=n.user_id
-     WHERE n.read_at IS NULL AND n.emailed_at IS NULL AND n.created_at<=? AND u.disabled=0 AND u.demo_until IS NULL
-       AND u.email LIKE '%@%'
-       AND ${notificationOn("email", "n.user_id", "COALESCE(n.kind,'comment')")}
-     ORDER BY n.created_at LIMIT 2000`,
-    cutoff,
-  );
+  }[];
   const byUser = new Map<string, typeof pending>();
   for (const n of pending) byUser.set(n.user_id, [...(byUser.get(n.user_id) || []), n]);
   const url = appUrl();
@@ -398,7 +427,7 @@ export async function queueNotificationDigests(now = Date.now()) {
       );
       if (await queueMail(first.email, subject, text, html)) queued++;
       for (const n of items)
-        await run("UPDATE notifications SET emailed_at=? WHERE id=?", nowText(), n.id);
+        await orm.update(notificationsTable).set({ emailed_at: nowText() }).where(eq(notificationsTable.id, n.id));
     }
   });
   return queued;
@@ -409,14 +438,17 @@ export async function queueNotificationDigests(now = Date.now()) {
 export async function flushMailQueue(now = Date.now()) {
   const config = mailConfig();
   if (!config || (await workersPaused())) return;
-  const due = await all<{ id: string; recipient: string; subject: string; text: string; html: string; attempts: number; from_name: string | null; ics: string | null }>(
-    "SELECT id,recipient,subject,text,html,attempts,from_name,ics FROM mail_queue WHERE sent_at IS NULL AND attempts<8 AND next_at<=? ORDER BY next_at LIMIT 50",
-    now,
-  );
+  const q = mailQueueTable;
+  const due = await orm
+    .select({ id: q.id, recipient: q.recipient, subject: q.subject, text: q.text, html: q.html, attempts: q.attempts, from_name: q.from_name, ics: q.ics })
+    .from(q)
+    .where(and(isNull(q.sent_at), lt(q.attempts, 8), lte(q.next_at, now)))
+    .orderBy(asc(q.next_at))
+    .limit(50);
   for (const mail of due) {
     // Claim it first: another run (worker, immediate dispatch) must not
     // send the same message at the same time.
-    if (!(await run("UPDATE mail_queue SET next_at=? WHERE id=? AND sent_at IS NULL AND next_at<=?", Date.now() + 10 * 60_000, mail.id, now)).changes)
+    if (!(await changes(orm.update(q).set({ next_at: Date.now() + 10 * 60_000 }).where(and(eq(q.id, mail.id), isNull(q.sent_at), lte(q.next_at, now))))))
       continue;
     try {
       await send(config, {
@@ -427,20 +459,17 @@ export async function flushMailQueue(now = Date.now()) {
         ...(mail.from_name ? { from: { name: mail.from_name, address: senderAddress(config) } } : {}),
         ...(mail.ics ? { icalEvent: { method: /^METHOD:(\w+)/m.exec(mail.ics)?.[1] ?? "REQUEST", content: mail.ics } } : {}),
       });
-      await run("UPDATE mail_queue SET sent_at=?,error=NULL WHERE id=?", Date.now(), mail.id);
+      await orm.update(q).set({ sent_at: Date.now(), error: null }).where(eq(q.id, mail.id));
     } catch (error) {
       const attempts = mail.attempts + 1;
-      await run(
-        "UPDATE mail_queue SET attempts=?,next_at=?,error=? WHERE id=?",
-        attempts,
-        Date.now() + Math.min(6 * 3600_000, 60_000 * 2 ** attempts),
-        String((error as Error).message || error).slice(0, 500),
-        mail.id,
-      );
+      await orm
+        .update(q)
+        .set({ attempts, next_at: Date.now() + Math.min(6 * 3600_000, 60_000 * 2 ** attempts), error: String((error as Error).message || error).slice(0, 500) })
+        .where(eq(q.id, mail.id));
     }
   }
   // Sent mail is kept a week for the overview, then removed.
-  await run("DELETE FROM mail_queue WHERE sent_at IS NOT NULL AND sent_at<?", now - 7 * 86400_000);
+  await orm.delete(q).where(and(isNotNull(q.sent_at), lt(q.sent_at, now - 7 * 86400_000)));
 }
 
 export function dispatchMail() {
@@ -478,7 +507,8 @@ export function startMailWorker() {
 // For the administration: configuration (without secrets) and queue state.
 export async function mailStatus() {
   const config = mailConfig();
-  const count = async (sql: string) => Number((await one<{ n: number }>(sql))?.n || 0);
+  const q = mailQueueTable;
+  const count = async (where: SQL | undefined) => Number((await orm.select({ n: countRows() }).from(q).where(where))[0]?.n || 0);
   return {
     configured: !!config,
     host: config ? `${config.host}:${config.port}${config.secure ? " (TLS)" : ""}` : null,
@@ -487,13 +517,10 @@ export async function mailStatus() {
     tlsServername: config?.tlsServername || null,
     tlsUnverified: !!config && !config.tlsRejectUnauthorized,
     from: config?.from || null,
-    pending: await count("SELECT COUNT(*) n FROM mail_queue WHERE sent_at IS NULL AND attempts<8"),
-    failed: await count("SELECT COUNT(*) n FROM mail_queue WHERE sent_at IS NULL AND attempts>=8"),
-    sentWeek: await count("SELECT COUNT(*) n FROM mail_queue WHERE sent_at IS NOT NULL"),
-    lastError:
-      (await one<{ error: string }>(
-        "SELECT error FROM mail_queue WHERE error IS NOT NULL ORDER BY next_at DESC LIMIT 1",
-      ))?.error || null,
+    pending: await count(and(isNull(q.sent_at), lt(q.attempts, 8))),
+    failed: await count(and(isNull(q.sent_at), gte(q.attempts, 8))),
+    sentWeek: await count(isNotNull(q.sent_at)),
+    lastError: (await orm.select({ error: q.error }).from(q).where(isNotNull(q.error)).orderBy(desc(q.next_at)).limit(1))[0]?.error || null,
   };
 }
 

@@ -2918,6 +2918,43 @@
         "modules/notifications/weekly-digest.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); Raw: SELECT * FROM users of asIdentity (the whole row becomes an Identity) and the followed pages with SELECT p.*, MAX() … GROUP BY of buildWeeklyDigest (whole rows go to pageRole and journalLocked). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/push-status.ts",
+      "names": [
+        "count",
+        "devices",
+        "pushStatus"
+      ],
+      "to": [
+        "modules/notifications/push-status.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); count takes a table and a condition instead of SQL text; the endpoint prefixes are like()/notLike() with bound patterns. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/push-test.ts",
+      "names": [
+        "sendTestPush"
+      ],
+      "to": [
+        "modules/notifications/push-test.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the endpoint prefixes are notLike() with bound patterns; the wait for answers is exists() of a subquery. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/mail.ts",
+      "names": [
+        "queueMail",
+        "queueInviteMail",
+        "queueShareMail",
+        "queueNotificationDigests",
+        "flushMailQueue",
+        "mailStatus"
+      ],
+      "to": [
+        "modules/notifications/mail.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the digest's email preference is notificationOn() of platform/notification-kinds.ts as sql.raw() over the qualified columns. Raw: SELECT 1 WHERE notificationOn(…) of queueShareMail (a SELECT without a table). Port an upstream SQL change into the query."
     }
   ]
 }

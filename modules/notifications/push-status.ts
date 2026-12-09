@@ -20,7 +20,15 @@
 //   success and the last failure (modules/admin/metrics.ts).
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { one } from "@/modules/platform/db";
+import { and, count as countRows, eq, gt, gte, isNull, like, lt, notLike, type SQL } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
+import { orm } from "@/modules/platform/orm";
+import { mobileDevicesTable } from "@/modules/platform/db-schema/mobile-devices";
+import { pushDeliveriesTable } from "@/modules/platform/db-schema/push-deliveries";
+import { pushSubscriptionsTable } from "@/modules/platform/db-schema/push-subscriptions";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { mobilePushRelayTable } from "./db-schema/mobile-push-relay";
+import { mobileWidgetPushTable } from "./db-schema/mobile-widget-push";
 import { mobilePushEnabled } from "@/modules/mobile/mobile-devices";
 import { pushIdentityStatus } from "./push-identity";
 import { DEFAULT_PUSH_RELAY, relayConfig, strictOrigin } from "./push-relay";
@@ -241,29 +249,41 @@ function vapidSource(): "env" | "partial" | "file" | "pending" {
   return file ? "file" : "pending";
 }
 
-const count = async (sql: string, ...args: (string | number)[]) => {
+// The number of rows of a table (that match `where`); 0 when it cannot be read.
+const count = async (table: PgTable, where?: SQL) => {
   try {
-    return Number((await one<{ n: number }>(sql, ...args))?.n || 0);
+    return Number((await orm.select({ n: countRows() }).from(table).where(where))[0]?.n || 0);
   } catch {
     return 0;
   }
 };
 async function devices(now: number) {
+  const md = mobileDevicesTable,
+    s = pushSubscriptionsTable;
   return {
     // App installations; of them registered with the relay, with the relay
     // only (no Expo token), and with an Expo token.
-    apps: await count("SELECT COUNT(*) n FROM mobile_devices"),
+    apps: await count(md),
     // Installations of an inactive app profile (summary and widgets only)
     // and those the instance sends widget pushes to (iOS).
-    widgetsOnly: await count("SELECT COUNT(*) n FROM mobile_devices WHERE push_enabled=0"),
-    widgetPush: await count("SELECT COUNT(*) n FROM mobile_widget_push"),
-    relay: await count("SELECT COUNT(*) n FROM mobile_push_relay"),
-    relayOnly: await count(`SELECT COUNT(*) n FROM push_subscriptions WHERE endpoint LIKE '${RELAY_ENDPOINT}%'`),
-    expo: await count(`SELECT COUNT(*) n FROM push_subscriptions WHERE endpoint LIKE '${EXPO_ENDPOINT}%'`),
-    web: await count(
-      `SELECT COUNT(*) n FROM push_subscriptions s JOIN sessions se ON se.token=s.session_token WHERE se.expires>? AND s.endpoint NOT LIKE '${EXPO_ENDPOINT}%' AND s.endpoint NOT LIKE '${RELAY_ENDPOINT}%'`,
-      now,
-    ),
+    widgetsOnly: await count(md, eq(md.push_enabled, 0)),
+    widgetPush: await count(mobileWidgetPushTable),
+    relay: await count(mobilePushRelayTable),
+    relayOnly: await count(s, like(s.endpoint, `${RELAY_ENDPOINT}%`)),
+    expo: await count(s, like(s.endpoint, `${EXPO_ENDPOINT}%`)),
+    web: await (async () => {
+      try {
+        const se = sessionsTable;
+        const [row] = await orm
+          .select({ n: countRows() })
+          .from(s)
+          .innerJoin(se, eq(se.token, s.session_token))
+          .where(and(gt(se.expires, now), notLike(s.endpoint, `${EXPO_ENDPOINT}%`), notLike(s.endpoint, `${RELAY_ENDPOINT}%`)));
+        return Number(row?.n || 0);
+      } catch {
+        return 0;
+      }
+    })(),
   };
 }
 
@@ -309,6 +329,7 @@ export async function pushStatus(options: PushStatusOptions = {}) {
       ]);
   }
   const deliveries = await pushDeliveries(now);
+  const pd = pushDeliveriesTable;
   return {
     at: now,
     tone: pushTone({ relay, health, self, deliveries }, now),
@@ -324,8 +345,8 @@ export async function pushStatus(options: PushStatusOptions = {}) {
     web: { vapid: vapidSource(), subject: !!process.env.WEB_PUSH_SUBJECT?.trim() },
     devices: await devices(now),
     queue: {
-      pending: await count("SELECT COUNT(*) n FROM push_deliveries WHERE delivered_at IS NULL AND attempts<5"),
-      givenUp: await count("SELECT COUNT(*) n FROM push_deliveries WHERE delivered_at IS NULL AND attempts>=5"),
+      pending: await count(pd, and(isNull(pd.delivered_at), lt(pd.attempts, 5))),
+      givenUp: await count(pd, and(isNull(pd.delivered_at), gte(pd.attempts, 5))),
     },
     deliveries,
   };

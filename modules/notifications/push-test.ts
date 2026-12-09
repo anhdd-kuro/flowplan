@@ -15,7 +15,12 @@
 // person gave their devices and the browser kind – never a token, key or
 // push address. Administrators also get a line of diagnostics.
 import { randomUUID } from "node:crypto";
-import { all, one, run } from "@/modules/platform/db";
+import { and, asc, eq, exists, gt, isNull, notLike, or, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { mobileDevicesTable } from "@/modules/platform/db-schema/mobile-devices";
+import { pushSubscriptionsTable } from "@/modules/platform/db-schema/push-subscriptions";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { pushTestsTable } from "./db-schema/push-tests";
 import { adminGroup } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
@@ -104,7 +109,11 @@ export type PushTestOptions = {
 
 export async function sendTestPush(user: Identity, sessionToken: string, options: PushTestOptions = {}): Promise<PushTestReport> {
   if (user.apiScope) throw new HttpError(403, ct("Mit einem API-Token nicht erlaubt.", "Not allowed with an API token."));
-  if (!(await one("SELECT 1 FROM sessions WHERE token=? AND user_id=? AND expires>?", sessionToken, user.id, Date.now())))
+  const se = sessionsTable,
+    ps = pushSubscriptionsTable,
+    md = mobileDevicesTable,
+    pt = pushTestsTable;
+  if (!(await orm.select({ one: sql`1` }).from(se).where(and(eq(se.token, sessionToken), eq(se.user_id, user.id), gt(se.expires, Date.now()))).limit(1)).length)
     throw new HttpError(401, ct("Sitzung abgelaufen.", "Session expired."));
   if (!allow(`push-test:${user.id}`, PUSH_TEST_LIMIT.max, PUSH_TEST_LIMIT.windowMs))
     throw new HttpError(429, ct("Höchstens 5 Testbenachrichtigungen in 10 Minuten. Bitte warte kurz.", "At most 5 test notifications in 10 minutes. Please wait a moment."));
@@ -116,12 +125,12 @@ export async function sendTestPush(user: Identity, sessionToken: string, options
   const targets: Pending[] = [];
 
   // Browsers (Web Push) of live sessions.
-  for (const s of await all<{ id: string; endpoint: string; session_token: string; agent: string | null }>(
-    `SELECT s.id,s.endpoint,s.session_token,se.agent FROM push_subscriptions s JOIN sessions se ON se.token=s.session_token
-     WHERE s.user_id=? AND se.expires>? AND s.endpoint NOT LIKE '${EXPO_ENDPOINT}%' AND s.endpoint NOT LIKE '${RELAY_ENDPOINT}%' ORDER BY s.created_at`,
-    user.id,
-    now,
-  ))
+  for (const s of await orm
+    .select({ id: ps.id, endpoint: ps.endpoint, session_token: ps.session_token, agent: se.agent })
+    .from(ps)
+    .innerJoin(se, eq(se.token, ps.session_token))
+    .where(and(eq(ps.user_id, user.id), gt(se.expires, now), notLike(ps.endpoint, `${EXPO_ENDPOINT}%`), notLike(ps.endpoint, `${RELAY_ENDPOINT}%`)))
+    .orderBy(asc(ps.created_at)))
     targets.push({
       key: randomUUID(),
       kind: "browser",
@@ -133,12 +142,13 @@ export async function sendTestPush(user: Identity, sessionToken: string, options
       subscription: s.id,
     });
   // App installations, also those without push (permission not given).
-  for (const d of await all<{ id: string; name: string; platform: string; push_subscription_id: string | null; push_enabled: number }>(
-    `SELECT md.id,md.name,md.platform,s.id push_subscription_id,md.push_enabled FROM mobile_devices md JOIN sessions se ON se.token=md.session_token
-     LEFT JOIN push_subscriptions s ON s.id=md.push_subscription_id WHERE md.user_id=? AND se.expires>? ORDER BY md.created_at`,
-    user.id,
-    now,
-  ))
+  for (const d of (await orm
+    .select({ id: md.id, name: md.name, platform: md.platform, push_subscription_id: ps.id, push_enabled: md.push_enabled })
+    .from(md)
+    .innerJoin(se, eq(se.token, md.session_token))
+    .leftJoin(ps, eq(ps.id, md.push_subscription_id))
+    .where(and(eq(md.user_id, user.id), gt(se.expires, now)))
+    .orderBy(asc(md.created_at))) as { id: string; name: string; platform: string; push_subscription_id: string | null; push_enabled: number }[])
     targets.push({
       key: randomUUID(),
       kind: "app",
@@ -157,20 +167,19 @@ export async function sendTestPush(user: Identity, sessionToken: string, options
 
   for (const target of targets)
     if (target.subscription)
-      await run(
-        "INSERT INTO push_tests(id,run_id,user_id,subscription_id,created_at) VALUES(?,?,?,?,?)",
-        target.key,
-        runId,
-        user.id,
-        target.subscription,
-        now,
-      );
+      await orm.insert(pt).values({ id: target.key, run_id: runId, user_id: user.id, subscription_id: target.subscription, created_at: now });
 
   const waiting = async () =>
-    !!(await one(
-      "SELECT 1 FROM push_tests t WHERE t.run_id=? AND (t.status='sending' OR (t.status IS NULL AND EXISTS(SELECT 1 FROM push_subscriptions s WHERE s.id=t.subscription_id)))",
-      runId,
-    ));
+    (await orm
+      .select({ one: sql`1` })
+      .from(pt)
+      .where(
+        and(
+          eq(pt.run_id, runId),
+          or(eq(pt.status, "sending"), and(isNull(pt.status), exists(orm.select({ one: sql`1` }).from(ps).where(eq(ps.id, pt.subscription_id))))),
+        ),
+      )
+      .limit(1)).length > 0;
   if (targets.some((t) => t.subscription)) {
     const flush = options.flush ?? dispatchPush;
     const deadline = now + (options.timeoutMs ?? PUSH_TEST_TIMEOUT_MS);
@@ -184,19 +193,16 @@ export async function sendTestPush(user: Identity, sessionToken: string, options
     }
   }
   const rows = new Map(
-    (await all<{ id: string; status: string | null; channel: string | null; detail: string | null; note: string | null }>(
-      "SELECT id,status,channel,detail,note FROM push_tests WHERE run_id=?",
-      runId,
-    )).map((r) => [r.id, r]),
+    (await orm.select({ id: pt.id, status: pt.status, channel: pt.channel, detail: pt.detail, note: pt.note }).from(pt).where(eq(pt.run_id, runId))).map((r) => [r.id, r]),
   );
-  await run("DELETE FROM push_tests WHERE run_id=?", runId);
+  await orm.delete(pt).where(eq(pt.run_id, runId));
 
   const report: PushTestReport = {
     targets: await mapAsync(targets, async ({ subscription, status, ...target }) => {
       const row = rows.get(target.key);
       const answered = row?.status && row.status !== "sending" ? (row.status as PushTestStatus) : null;
       // Not answered and the subscription gone meanwhile (session ended).
-      const vanished = !!row && !row.status && !(await one("SELECT 1 FROM push_subscriptions WHERE id=?", subscription));
+      const vanished = !!row && !row.status && !(await orm.select({ one: sql`1` }).from(ps).where(eq(ps.id, subscription!)).limit(1)).length;
       return {
         ...target,
         channel: (row?.channel as PushTestTarget["channel"]) ?? (target.kind === "browser" ? "web" : null),
