@@ -1512,6 +1512,99 @@
         "modules/page-locks/protected-pages.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); unlockRow (new) is the SELECT until FROM space_unlocks of spaceUnlocked and unlockedUntil; protected_at IS NOT NULL (partial index pages_protected) is the literal protectedPages() of page-locks-indexes.ts; protectedRoots and requireProtectedMovable keep the old row types by assertion (space_id string). Raw: spaceRow's and protectedLockInfo's SELECT * FROM spaces (read as a Space), requireReader's SELECT * FROM pages (read as a Page), the statements checkAttempt and attemptsAlert hand to refuseKeeping (text), TREE with markTreeDirty and reindexIfShielded, protectedAbove, underProtection and protectingRoot (WITH RECURSIVE). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/templates/public-templates.ts",
+      "names": [
+        "published",
+        "LISTED",
+        "publicTemplates",
+        "publicTemplate",
+        "publicTemplateFile"
+      ],
+      "to": [
+        "modules/templates/public-templates.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); published() (new) is the shared visibility='public' AND deleted_at IS NULL, LISTED (new) the listed columns; publicTemplates and publicTemplate keep the old row types by assertion. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/templates/page-placeholders.ts",
+      "names": [
+        "fillPagePlaceholders"
+      ],
+      "to": [
+        "modules/templates/page-placeholders.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts); the documents read keeps its old row type by assertion. Raw: SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/templates/page-templates.ts",
+      "names": [
+        "requireTemplate",
+        "applyPageTemplate",
+        "databaseTemplateExtras",
+        "managePageTemplate",
+        "copyPageTemplate"
+      ],
+      "to": [
+        "modules/templates/page-templates.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); version=version+1 and the upserts' excluded.x are sql`` fragments (dsql), requireTemplate and databaseTemplateExtras keep the old row types by assertion. Raw: the SELECT * FROM spaces of requireTemplateSpace and listPageTemplates (read as a Space), listPageTemplates' templates query (dialect helper sql.jsonText), applyPageTemplate's INSERT INTO snapshots … SELECT (bound values; insert().select() needs every column). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/templates/record-template-apply.ts",
+      "names": [
+        "fieldsOf",
+        "storeTemplateNames",
+        "names",
+        "formatFor",
+        "spaceName",
+        "fillNewRecord",
+        "applyTemplate",
+        "templateForApply",
+        "prepareManualApply"
+      ],
+      "to": [
+        "modules/templates/record-template-apply.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); IN (?…) is inArray(), templateForApply keeps the old row type by assertion. Raw: formatFor's SELECT * FROM pages (read as a Page), fillNewRecord's SELECT * FROM rows (read as a Row). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/templates/template-drafts.ts",
+      "names": [
+        "openTemplateDraft",
+        "replaceTemplateContent",
+        "purgeTemplateDrafts",
+        "pageExists",
+        "templateDraftInfo",
+        "expireTemplateDrafts"
+      ],
+      "to": [
+        "modules/templates/template-drafts.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); pageExists (new) is the SELECT 1 FROM pages of purgeTemplateDrafts and expireTemplateDrafts, templateDraftInfo keeps the old row type by assertion. Raw: SELECT * FROM pages (read as a Page: openTemplateDraft, ownDraft, purgeTemplateDrafts, expireTemplateDrafts) and draftTree (WITH RECURSIVE). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/templates/template-exchange.ts",
+      "names": [
+        "exportTemplate",
+        "importTemplate"
+      ],
+      "to": [
+        "modules/templates/template-exchange.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/templates/template-files.ts",
+      "names": [
+        "captureTemplateFiles",
+        "instantiateTemplateFiles"
+      ],
+      "to": [
+        "modules/templates/template-files.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); captureTemplateFiles reads only page_id, name and mime of the file (was SELECT *), with the old row type by assertion. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

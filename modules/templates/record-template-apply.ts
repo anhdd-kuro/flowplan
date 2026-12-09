@@ -6,7 +6,16 @@ import { withLookups, type Awaitable } from "@/modules/shared/resolve-ahead";
 // empty document or is appended below it, and fills only empty properties.
 import { escapeInline, isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import { z } from "zod";
-import { all, audit, id, one, run } from "@/modules/platform/db";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { audit, id, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { rowSnapshotsTable } from "@/modules/platform/db-schema/row-snapshots";
+import { rowTemplatesTable } from "@/modules/platform/db-schema/row-templates";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
@@ -40,7 +49,7 @@ export type ApplyMode = "empty" | "append";
 export const applyModeSchema = z.enum(["empty", "append"]).default("empty");
 
 const fieldsOf = async (pageId: string) =>
-  JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))?.fields || "[]") as Field[];
+  JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]?.fields || "[]") as Field[];
 
 // Properties a template cannot carry: computed or kept by the system.
 const COMPUTED = new Set(["formula", "rollup", "created_at", "updated_at", "created_by", "updated_by", "id", "progress", "time"]);
@@ -65,11 +74,14 @@ export function rawTemplate(template: RowTemplate, fields: Field[]) {
 // with the properties as they were).
 export async function storeTemplateNames(pageId: string, fields: Field[]) {
   const store = (key: string) => storeKey(key, fields);
-  for (const t of await all<{ id: string; cells: string; html: string }>("SELECT id,cells,html FROM row_templates WHERE page_id=?", pageId)) {
+  for (const t of await orm
+    .select({ id: rowTemplatesTable.id, cells: rowTemplatesTable.cells, html: rowTemplatesTable.html })
+    .from(rowTemplatesTable)
+    .where(eq(rowTemplatesTable.page_id, pageId))) {
     if (!t.html.includes("{{") && !t.cells.includes("{{")) continue;
     const html = mapHtmlPlaceholders(t.html, store);
     const cells = JSON.stringify(mapTextCells(JSON.parse(t.cells) as Cells, fields, (text) => mapPlaceholders(text, store)));
-    if (html !== t.html || cells !== t.cells) await run("UPDATE row_templates SET html=?,cells=? WHERE id=?", html, cells, t.id);
+    if (html !== t.html || cells !== t.cells) await orm.update(rowTemplatesTable).set({ html, cells }).where(eq(rowTemplatesTable.id, t.id));
   }
 }
 
@@ -78,10 +90,7 @@ export async function storeTemplateNames(pageId: string, fields: Field[]) {
 const names = async (ids: string[]) =>
   ids.length
     ? new Map(
-        (await all<{ id: string; name: string }>(
-          `SELECT id,name FROM users WHERE id IN (${ids.map(() => "?").join(",")})`,
-          ...ids,
-        )).map((u) => [u.id, u.name]),
+        (await orm.select({ id: usersTable.id, name: usersTable.name }).from(usersTable).where(inArray(usersTable.id, ids))).map((u) => [u.id, u.name]),
       )
     : new Map<string, string>();
 
@@ -98,22 +107,22 @@ export function formatFor(actor: Identity | null, zone: string): Awaitable<Place
     // Titles of the related records the person may see.
     relation: async (field, ids) => {
       if (!field.relationPage || !ids.length) return [];
+      // Raw: read as a Page.
       const target = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", field.relationPage);
       if (!target || (actor && !(await pageRole(actor, target)))) return [];
       const hidden = actor ? (await hiddenRowIds(actor, target)) : new Set<string>();
       const titleId = (await fieldsOf(target.id))[0]?.id || "title";
       const rows = new Map(
-        (await all<{ id: string; cells: string }>(
-          `SELECT id,cells FROM rows WHERE page_id=? AND id IN (${ids.map(() => "?").join(",")})`,
-          target.id,
-          ...ids,
-        )).map((r) => [r.id, cellText(JSON.parse(r.cells)[titleId])]),
+        (await orm
+          .select({ id: rowsTable.id, cells: rowsTable.cells })
+          .from(rowsTable)
+          .where(and(eq(rowsTable.page_id, target.id), inArray(rowsTable.id, ids)))).map((r) => [r.id, cellText(JSON.parse(r.cells)[titleId])]),
       );
       return ids.filter((rid) => rows.has(rid) && !hidden.has(rid)).map((rid) => rows.get(rid)!);
     },
     file: async (url) => {
       const fid = /^\/api\/files\/([0-9a-f-]{36})$/i.exec(url)?.[1];
-      return (fid && (await one<{ name: string }>("SELECT name FROM files WHERE id=?", fid))?.name) || url.split("/").pop() || url;
+      return (fid && (await orm.select({ name: filesTable.name }).from(filesTable).where(eq(filesTable.id, fid)).limit(1))[0]?.name) || url.split("/").pop() || url;
     },
   };
 }
@@ -147,7 +156,7 @@ export async function withPlaceholders<T>(
 export const placeholderZone = (zone: string | undefined) => (zone && validZone(zone) ? zone : browserZone());
 // The name of the space a page is in ({{Space}}).
 export const spaceName = async (spaceId: string | null | undefined) =>
-  spaceId ? ((await one<{ name: string }>("SELECT name FROM spaces WHERE id=?", spaceId))?.name ?? "") : "";
+  spaceId ? ((await orm.select({ name: spacesTable.name }).from(spacesTable).where(eq(spacesTable.id, spaceId)).limit(1))[0]?.name ?? "") : "";
 
 // What a built-in placeholder becomes, for records and pages alike;
 // undefined keeps it as written.
@@ -229,6 +238,7 @@ function fillCells(cells: Cells, keys: Set<string>, fields: Field[], resolve: (k
 // template (unchanged) and returns the template's text for the document.
 export async function fillNewRecord(input: { page: Page; rowId: string; template: RowTemplate; actor: Identity | null; zone?: string }) {
   const fields = await fieldsOf(input.page.id);
+  // Raw: read as a Row.
   const raw = await one<Row & { cells: string }>("SELECT * FROM rows WHERE id=?", input.rowId);
   if (!raw) return input.template.html;
   const cells = JSON.parse(raw.cells) as Cells;
@@ -237,7 +247,7 @@ export async function fillNewRecord(input: { page: Page; rowId: string; template
   const record = { ...raw, cells };
   const filled = await withPlaceholders(input.page, fields, record, input.actor, input.zone, (resolve) => fillCells(cells, keys, fields, resolve));
   if (JSON.stringify(filled) !== JSON.stringify(cells))
-    await run("UPDATE rows SET cells=? WHERE id=?", JSON.stringify(filled), input.rowId);
+    await orm.update(rowsTable).set({ cells: JSON.stringify(filled) }).where(eq(rowsTable.id, input.rowId));
   return withPlaceholders(input.page, fields, { ...record, cells: filled }, input.actor, input.zone, (resolve) => mapHtmlPlaceholders(input.template.html, resolve));
 }
 
@@ -316,14 +326,14 @@ export async function applyTemplate(input: {
     mapHtmlPlaceholders(template.html, resolve),
   );
   if (input.snapshotId || !empty)
-    await run(
-      "INSERT INTO row_snapshots(id,row_id,state,html,created_by,kind) VALUES(?,?,?,?,?,'auto')",
-      input.snapshotId || id(),
-      row.id,
-      d.state,
-      d.html,
-      input.actor?.id || null,
-    );
+    await orm.insert(rowSnapshotsTable).values({
+      id: input.snapshotId || id(),
+      row_id: row.id,
+      state: d.state,
+      html: d.html,
+      created_by: input.actor?.id || null,
+      kind: "auto",
+    });
   await replaceRowDocument(row.id, empty ? text : d.html + text, input.actor?.id || row.updated_by || row.created_by);
   return { document: empty ? "applied" : "appended", cells: patch };
 }
@@ -338,13 +348,18 @@ export const applyCommandSchema = z.object({
   snapshotId: z.uuid().optional(),
 });
 export async function templateForApply(pageId: string, templateId: string) {
-  const template = await one<RowTemplate>("SELECT * FROM row_templates WHERE id=? AND page_id=?", templateId, pageId);
+  // The old row type: a stored record template has its page and is_default (DEFAULT 0).
+  const [template] = (await orm
+    .select()
+    .from(rowTemplatesTable)
+    .where(and(eq(rowTemplatesTable.id, templateId), eq(rowTemplatesTable.page_id, pageId)))
+    .limit(1)) as RowTemplate[];
   if (!template) throw new HttpError(404, "Datensatzvorlage nicht gefunden.");
   return template;
 }
 export async function prepareManualApply(user: Identity, pageId: string, body: unknown) {
   const input = applyCommandSchema.parse(body);
-  if (input.snapshotId && await one("SELECT 1 FROM row_snapshots WHERE id=?", input.snapshotId))
+  if (input.snapshotId && (await orm.select({ one: sql`1` }).from(rowSnapshotsTable).where(eq(rowSnapshotsTable.id, input.snapshotId)).limit(1)).length)
     throw new HttpError(409, "Diese Kennung ist bereits vergeben.");
   const { page, row } = await requireRow(user, pageId, input.rowId, true);
   return { input, page, row, template: await templateForApply(page.id, input.templateId) };

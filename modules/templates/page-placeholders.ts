@@ -7,7 +7,11 @@
 // {{Ersteller}}, {{Ich}} and {{Bereich}}; values only ever as plain text,
 // unknown placeholders stay as written, empty properties become empty.
 import { withLookups } from "@/modules/shared/resolve-ahead";
-import { one, run, id } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { one, id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { htmlState } from "@/modules/document-model/document-server";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { contextProperties, pageMeta, setPageValue } from "@/modules/documents/page-properties-server";
@@ -60,9 +64,11 @@ export function pagePlaceholderResolver(
 // text properties with the placeholders filled. Encrypted pages are left
 // alone (the server never reads them).
 export async function fillPagePlaceholders(actor: Identity, pageId: string, zone?: string) {
+  // Raw: read as a Page.
   const page = await one<Page>("SELECT * FROM pages WHERE id=?", pageId);
   if (!page || page.kind !== "document" || (await isEncryptedPage(page))) return;
-  const doc = await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", pageId);
+  // The old row type: html is never null (DEFAULT '').
+  const [doc] = (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, pageId)).limit(1)) as { html: string }[];
   const meta = await pageMeta(pageId);
   const defs = await contextProperties(page.workspace_id, page.space_id);
   const texts = defs.filter((d) => d.type === "text" && typeof meta.values[d.id] === "string" && (meta.values[d.id] as string).includes("{{"));
@@ -88,9 +94,9 @@ export async function fillPagePlaceholders(actor: Identity, pageId: string, zone
       };
     },
   );
-  if (filled.title !== page.title) await run("UPDATE pages SET title=? WHERE id=?", filled.title.slice(0, 500), pageId);
+  if (filled.title !== page.title) await orm.update(pagesTable).set({ title: filled.title.slice(0, 500) }).where(eq(pagesTable.id, pageId));
   if (doc && filled.html !== undefined && filled.html !== doc.html)
-    await run("UPDATE documents SET html=?,state=?,generation=? WHERE page_id=?", filled.html, htmlState(filled.html), id(), pageId);
+    await orm.update(documentsTable).set({ html: filled.html, state: htmlState(filled.html), generation: id() }).where(eq(documentsTable.page_id, pageId));
   for (const [propertyId, value] of filled.texts)
     if (value !== meta.values[propertyId]) await setPageValue(pageId, propertyId, value.trim() ? value : null);
 }

@@ -1,7 +1,11 @@
 import { mapFileCell } from "@/modules/database-model/file-cells";
 import { mkdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { resolve } from "node:path";
-import { all, one, run, id, onTransactionRollback } from "@/modules/platform/db";
+import { and, eq, isNull } from "drizzle-orm";
+import { id, onTransactionRollback } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { templateFilesTable } from "@/modules/platform/db-schema/template-files";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { hiddenFileIds } from "@/modules/databases/row-files";
@@ -69,10 +73,12 @@ export async function captureTemplateFiles(
   let total = 0;
   const hiddenOf = new Map<string, Set<string>>();
   for (const fid of references) {
-    const file = await one<{ page_id: string; name: string; mime: string }>(
-      "SELECT * FROM files WHERE id=? AND deleted_at IS NULL",
-      fid,
-    );
+    // The old row type: a stored upload has its page, name and type.
+    const [file] = (await orm
+      .select({ page_id: filesTable.page_id, name: filesTable.name, mime: filesTable.mime })
+      .from(filesTable)
+      .where(and(eq(filesTable.id, fid), isNull(filesTable.deleted_at)))
+      .limit(1)) as { page_id: string; name: string; mime: string }[];
     // Deleted (in the trash or for good, #164): the reference stays and
     // shows as a missing file, like in the page itself.
     if (!file) continue;
@@ -96,15 +102,7 @@ export async function captureTemplateFiles(
         413,
         "Vorlagenanhänge überschreiten 10 MB je Datei oder 100 MB insgesamt.",
       );
-    await run(
-      "INSERT INTO template_files(id,template_id,original_id,name,mime,data) VALUES(?,?,?,?,?,?)",
-      id(),
-      templateId,
-      fid,
-      file.name,
-      file.mime,
-      bytes,
-    );
+    await orm.insert(templateFilesTable).values({ id: id(), template_id: templateId, original_id: fid, name: file.name, mime: file.mime, data: bytes });
   }
 }
 export async function instantiateTemplateFiles(
@@ -113,15 +111,10 @@ export async function instantiateTemplateFiles(
   templateId: string,
   payload: string,
 ) {
-  const files = await all<{
-    original_id: string;
-    name: string;
-    mime: string;
-    data: Uint8Array;
-  }>(
-    "SELECT original_id,name,mime,data FROM template_files WHERE template_id=?",
-    templateId,
-  );
+  const files = await orm
+    .select({ original_id: templateFilesTable.original_id, name: templateFilesTable.name, mime: templateFilesTable.mime, data: templateFilesTable.data })
+    .from(templateFilesTable)
+    .where(eq(templateFilesTable.template_id, templateId));
   const mapping = new Map<string, string>();
   const dir = resolve(process.env.FLOWPLAN_DATA_DIR || "./data", "uploads");
   if (files.length) mkdirSync(dir, { recursive: true });
@@ -136,15 +129,7 @@ export async function instantiateTemplateFiles(
     });
     writeFileSync(path, file.data, { flag: "wx" });
     await publishUpload(fid);
-    await run(
-      "INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)",
-      fid,
-      pageId,
-      file.name,
-      file.mime,
-      file.data.length,
-      user.id,
-    );
+    await orm.insert(filesTable).values({ id: fid, page_id: pageId, name: file.name, mime: file.mime, size: file.data.length, created_by: user.id });
     mapping.set(file.original_id, fid);
   }
   return mapTemplateFiles(payload, (url) => {

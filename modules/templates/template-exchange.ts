@@ -2,7 +2,11 @@ import { createHash } from "node:crypto";
 import { templateCategoryIds } from "@/modules/platform/template-categories";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
 import { z } from "zod";
-import { all, id, run, transaction } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { id, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { templateFilesTable } from "@/modules/platform/db-schema/template-files";
+import { templatesTable } from "@/modules/platform/db-schema/templates";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember } from "@/modules/workspaces/permissions";
 import { readZip, writeZip } from "@/modules/import-export/archive";
@@ -40,15 +44,10 @@ export async function exportTemplate(
   templateId: string,
 ) {
   const template = await requireTemplate(user, templateId, workspaceId);
-  const files = await all<{
-    original_id: string;
-    name: string;
-    mime: string;
-    data: Uint8Array;
-  }>(
-    "SELECT original_id,name,mime,data FROM template_files WHERE template_id=?",
-    template.id,
-  );
+  const files = await orm
+    .select({ original_id: templateFilesTable.original_id, name: templateFilesTable.name, mime: templateFilesTable.mime, data: templateFilesTable.data })
+    .from(templateFilesTable)
+    .where(eq(templateFilesTable.template_id, template.id));
   const manifest = {
     format: TEMPLATE_FORMAT,
     name: template.name,
@@ -128,28 +127,26 @@ export async function importTemplate(
   return await transaction(async () => {
     const quota = await quotaCheckpoint(workspaceId);
     const templateId = id();
-    await run(
-      "INSERT INTO templates(id,workspace_id,space_id,name,kind,payload,created_by,visibility,category) VALUES(?,?,?,?,?,?,?,?,?)",
-      templateId,
-      workspaceId,
-      spaceId,
-      manifest.name,
-      manifest.kind,
-      manifest.payload,
-      user.id,
+    await orm.insert(templatesTable).values({
+      id: templateId,
+      workspace_id: workspaceId,
+      space_id: spaceId,
+      name: manifest.name,
+      kind: manifest.kind,
+      payload: manifest.payload,
+      created_by: user.id,
       visibility,
-      manifest.category || "",
-    );
+      category: manifest.category || "",
+    });
     for (const file of manifest.files)
-      await run(
-        "INSERT INTO template_files(id,template_id,original_id,name,mime,data) VALUES(?,?,?,?,?,?)",
-        id(),
-        templateId,
-        file.id,
-        file.name,
-        file.mime,
-        entries.get(`files/${file.id}`)!,
-      );
+      await orm.insert(templateFilesTable).values({
+        id: id(),
+        template_id: templateId,
+        original_id: file.id,
+        name: file.name,
+        mime: file.mime,
+        data: entries.get(`files/${file.id}`)!,
+      });
     await quota();
     return { id: templateId };
   }, user);

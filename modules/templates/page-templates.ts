@@ -34,7 +34,20 @@ import {
 } from "@/modules/shared/fold-name";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { z } from "zod";
+import { and, eq, isNotNull, or, sql as dsql } from "drizzle-orm";
 import { all, one, run, id, nowText, sql } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { commentsTable } from "@/modules/platform/db-schema/comments";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { formsTable } from "@/modules/platform/db-schema/forms";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowTemplatesTable } from "@/modules/platform/db-schema/row-templates";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { templateFilesTable } from "@/modules/platform/db-schema/template-files";
+import { templatesTable } from "@/modules/platform/db-schema/templates";
+import { twoWayRelationsTable } from "@/modules/platform/db-schema/two-way-relations";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { cleanHtml, htmlState } from "@/modules/document-model/document-server";
@@ -117,6 +130,7 @@ export type PageTemplate = {
 // A space a template may belong to: a live one of the workspace the person
 // may write in.
 export async function requireTemplateSpace(user: Identity, workspaceId: string, spaceId: string): Promise<Space> {
+  // Raw: read as a Space.
   const space = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=?", spaceId, workspaceId);
   if (!space || space.deleted_at) throw new HttpError(404, "Bereich nicht gefunden.");
   if (!["editor", "owner"].includes(await spaceRole(user, space) || "")) throw new HttpError(403, "Keine Schreibrechte in diesem Bereich.");
@@ -163,10 +177,12 @@ export async function requireTemplate(
   workspaceId: string,
   includeDeleted = false,
 ) {
-  const template = await one<PageTemplate>(
-    "SELECT * FROM templates WHERE id=?",
-    z.string().uuid().parse(templateId),
-  );
+  // The old row type: a template always has its workspace, name, kind, payload and creator.
+  const [template] = (await orm
+    .select()
+    .from(templatesTable)
+    .where(eq(templatesTable.id, z.string().uuid().parse(templateId)))
+    .limit(1)) as PageTemplate[];
   if (!template || (template.deleted_at && !includeDeleted))
     throw new HttpError(404, "Vorlage fehlt.");
   // Instance templates are published by admins for every workspace.
@@ -224,6 +240,7 @@ export async function applyPageTemplate(
     const html = cleanHtml(source.html);
     if (backup) {
       snapshotId = id();
+      // Raw: INSERT … SELECT with bound values (the builder's insert().select() needs every column of snapshots).
       await run(
         "INSERT INTO snapshots(id,page_id,state,html,title,created_by) SELECT ?,page_id,state,html,?,? FROM documents WHERE page_id=?",
         snapshotId,
@@ -232,13 +249,7 @@ export async function applyPageTemplate(
         page.id,
       );
     }
-    await run(
-      "UPDATE documents SET html=?,state=?,generation=? WHERE page_id=?",
-      html,
-      htmlState(html),
-      id(),
-      page.id,
-    );
+    await orm.update(documentsTable).set({ html, state: htmlState(html), generation: id() }).where(eq(documentsTable.page_id, page.id));
   } else if (page.kind === "notebook") {
     // Paper and handwriting of the sheets; imported PDF pages become plain
     // paper of their size (the PDFs are not part of templates).
@@ -318,11 +329,7 @@ export async function applyPageTemplate(
                 if (typeof rid !== "string" || !target) return [];
                 if (f.relationPage === source.database.page_id)
                   return rowMap.has(rid) ? [rowMap.get(rid)!] : [];
-                return (await one(
-                  "SELECT id FROM rows WHERE id=? AND page_id=?",
-                  rid,
-                  target,
-                ))
+                return (await orm.select({ id: rowsTable.id }).from(rowsTable).where(and(eq(rowsTable.id, rid), eq(rowsTable.page_id, target))).limit(1)).length
                   ? [rid]
                   : [];
               });
@@ -330,11 +337,11 @@ export async function applyPageTemplate(
               // One id or, with "Mehrere Personen", a list (#535): keep the
               // people who are members of this workspace (#886).
               const kept = await filterAsync(personIds(value), async (uid) =>
-                !!(await one(
-                  "SELECT user_id FROM members WHERE workspace_id=? AND user_id=?",
-                  page.workspace_id,
-                  uid,
-                )),
+                (await orm
+                  .select({ user_id: membersTable.user_id })
+                  .from(membersTable)
+                  .where(and(eq(membersTable.workspace_id, page.workspace_id), eq(membersTable.user_id, uid)))
+                  .limit(1)).length > 0,
               );
               value = personCell(f, kept);
             }
@@ -362,32 +369,27 @@ export async function applyPageTemplate(
         "Die Datenbank enthält private Einträge, die du nicht siehst. Nur Besitzer ersetzen sie durch eine Vorlage.",
       );
     if (backup) snapshotId = await databaseSnapshot(user, page);
-    await run("DELETE FROM comments WHERE page_id=? AND row_id IS NOT NULL", page.id);
-    await run("DELETE FROM rows WHERE page_id=?", page.id);
+    await orm.delete(commentsTable).where(and(eq(commentsTable.page_id, page.id), isNotNull(commentsTable.row_id)));
+    await orm.delete(rowsTable).where(eq(rowsTable.page_id, page.id));
     await flushRelationChanges(user);
-    await run(
-      "DELETE FROM two_way_relations WHERE left_page=? OR right_page=?",
-      page.id,
-      page.id,
-    );
-    await run("DELETE FROM row_templates WHERE page_id=?", page.id);
-    await run(
-      "UPDATE databases SET fields=?,views=?,version=version+1 WHERE page_id=?",
-      // Templates saved before #868: their options get their colours.
-      JSON.stringify(withOptionColors(nextFields)),
-      JSON.stringify(
-        remapViewReferences(source.database.views, fields, rowMap),
-      ),
-      page.id,
-    );
+    await orm.delete(twoWayRelationsTable).where(or(eq(twoWayRelationsTable.left_page, page.id), eq(twoWayRelationsTable.right_page, page.id)));
+    await orm.delete(rowTemplatesTable).where(eq(rowTemplatesTable.page_id, page.id));
+    await orm
+      .update(databasesTable)
+      .set({
+        // Templates saved before #868: their options get their colours.
+        fields: JSON.stringify(withOptionColors(nextFields)),
+        views: JSON.stringify(remapViewReferences(source.database.views, fields, rowMap)),
+        version: dsql`${databasesTable.version} + 1`,
+      })
+      .where(eq(databasesTable.page_id, page.id));
     // The template's record layout, for its properties; a template
     // without one keeps the database's.
     if (source.database.recordLayout !== undefined)
-      await run(
-        "UPDATE databases SET record_layout=? WHERE page_id=?",
-        JSON.stringify(cleanRecordLayout(parseRecordLayout(source.database.recordLayout), nextFields)),
-        page.id,
-      );
+      await orm
+        .update(databasesTable)
+        .set({ record_layout: JSON.stringify(cleanRecordLayout(parseRecordLayout(source.database.recordLayout), nextFields)) })
+        .where(eq(databasesTable.page_id, page.id));
     // The card mapping of a flashcard deck, before the records (their
     // cards are indexed with it).
     const study = fittingStudySettings(source.database.settings?.study, nextFields);
@@ -396,15 +398,9 @@ export async function applyPageTemplate(
     await claimTicketPrefix(page.id);
     for (const row of rows) {
       const rid = rowMap.get(row.id)!;
-      await run(
-        "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by) VALUES(?,?,?,?,?,?)",
-        rid,
-        page.id,
-        JSON.stringify(row.cells),
-        row.position,
-        user.id,
-        user.id,
-      );
+      await orm
+        .insert(rowsTable)
+        .values({ id: rid, page_id: page.id, cells: JSON.stringify(row.cells), position: row.position, created_by: user.id, updated_by: user.id });
       await replaceRowDocument(rid, row.html, user.id);
     }
     // Tasks in the template's records count in "My tasks" right away.
@@ -425,33 +421,33 @@ export async function applyPageTemplate(
     for (const t of templates) {
       const isDefault: boolean = t.is_default === 1 && !defaultUsed;
       defaultUsed ||= isDefault;
-      await run(
-        "INSERT INTO row_templates(id,page_id,name,cells,html,is_default,created_by) VALUES(?,?,?,?,?,?,?)",
-        id(),
-        page.id,
-        t.name,
-        JSON.stringify(t.cells),
-        t.html,
-        isDefault ? 1 : 0,
-        user.id,
-      );
+      await orm.insert(rowTemplatesTable).values({
+        id: id(),
+        page_id: page.id,
+        name: t.name,
+        cells: JSON.stringify(t.cells),
+        html: t.html,
+        is_default: isDefault ? 1 : 0,
+        created_by: user.id,
+      });
     }
     // A copied form always starts with a new inactive, members-only link.
-    await run(
-      "INSERT INTO forms(page_id,token,enabled,internal,anonymous,config) VALUES(?,?,0,1,0,?) ON CONFLICT(page_id) DO UPDATE SET token=excluded.token,enabled=0,internal=1,anonymous=0,config=excluded.config",
-      page.id,
-      id(),
-      JSON.stringify(source.formConfig || formConfigSchema.parse({})),
-    );
+    await orm
+      .insert(formsTable)
+      .values({ page_id: page.id, token: id(), enabled: 0, internal: 1, anonymous: 0, config: JSON.stringify(source.formConfig || formConfigSchema.parse({})) })
+      .onConflictDoUpdate({
+        target: formsTable.page_id,
+        set: { token: dsql`excluded.token`, enabled: 0, internal: 1, anonymous: 0, config: dsql`excluded.config` },
+      });
   }
-  await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), page.id);
+  await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, page.id));
   const appearance = z
     .object({ appearance: appearanceSchema.optional() })
     .parse(JSON.parse(payload)).appearance;
   if (appearance) await applyAppearance(page.id, appearance);
   // An emoji the template brings (imported templates, #116).
   const icon = z.object({ icon: templateIconSchema }).safeParse(JSON.parse(payload));
-  if (icon.success) await run("UPDATE pages SET icon=? WHERE id=?", icon.data.icon, page.id);
+  if (icon.success) await orm.update(pagesTable).set({ icon: icon.data.icon }).where(eq(pagesTable.id, page.id));
   // Tags and property values of the template's page (modules/documents/page-properties-server.ts).
   const meta = z.object({ meta: portableMetaSchema }).safeParse(JSON.parse(payload));
   if (meta.success) await applyPortableMeta(user, page, meta.data.meta, { createProperties: resolved.createProperties });
@@ -464,20 +460,19 @@ export async function databaseTemplateExtras(user: Identity, page: Page) {
     relationPairs: (await relationPairs(pageId)).filter(
       (p) => p.left_page === pageId && p.right_page === pageId,
     ),
-    rowTemplates: await mapAsync(await all<{
-      name: string;
-      cells: string;
-      html: string;
-      is_default: number;
-    }>(
-      "SELECT name,cells,html,is_default FROM row_templates WHERE page_id=?",
-      pageId,
+    rowTemplates: await mapAsync(
+      // The old row type: is_default is 0 or 1 (DEFAULT 0).
+      (await orm
+        .select({ name: rowTemplatesTable.name, cells: rowTemplatesTable.cells, html: rowTemplatesTable.html, is_default: rowTemplatesTable.is_default })
+        .from(rowTemplatesTable)
+        .where(eq(rowTemplatesTable.page_id, pageId))) as { name: string; cells: string; html: string; is_default: number }[],
       // Without the values of properties hidden from the person saving.
-    ), async (t) => ({ ...t, cells: await readableTemplateCells(user, page, t.cells) })),
+      async (t) => ({ ...t, cells: await readableTemplateCells(user, page, t.cells) }),
+    ),
     formConfig: formConfigSchema.parse(
       JSON.parse(
         String(
-          (await one("SELECT config FROM forms WHERE page_id=?", pageId))?.config ||
+          (await orm.select({ config: formsTable.config }).from(formsTable).where(eq(formsTable.page_id, pageId)).limit(1))[0]?.config ||
             "{}",
         ),
       ),
@@ -488,6 +483,7 @@ export async function databaseTemplateExtras(user: Identity, page: Page) {
 export async function listPageTemplates(user: Identity, workspaceId: string) {
   const role = await requireMember(user, workspaceId);
   const guest = await isGuest(user, workspaceId);
+  // Raw: SELECT * FROM spaces (read as a Space); the templates' query uses the dialect helper sql.jsonText.
   const spaces = new Map((await all<Space>("SELECT * FROM spaces WHERE workspace_id=?", workspaceId)).map((sp) => [sp.id, sp]));
   return (await filterAsync(await all<PageTemplate & { icon?: unknown }>(
     `SELECT id,workspace_id,space_id,name,kind,visibility,category,created_by,version,deleted_at,${sql.jsonText("payload", "$.icon")} icon FROM templates
@@ -530,15 +526,9 @@ export async function managePageTemplate(
       "Vorlage wurde zwischenzeitlich geändert. Bitte neu laden.",
     );
   if (input.action === "template.delete")
-    await run(
-      "UPDATE templates SET deleted_at=?,version=version+1 WHERE id=?", nowText(),
-      template.id,
-    );
+    await orm.update(templatesTable).set({ deleted_at: nowText(), version: dsql`${templatesTable.version} + 1` }).where(eq(templatesTable.id, template.id));
   else if (input.action === "template.restore")
-    await run(
-      "UPDATE templates SET deleted_at=NULL,version=version+1 WHERE id=?",
-      template.id,
-    );
+    await orm.update(templatesTable).set({ deleted_at: null, version: dsql`${templatesTable.version} + 1` }).where(eq(templatesTable.id, template.id));
   else {
     if (template.deleted_at)
       throw new HttpError(409, "Vorlage zuerst wiederherstellen.");
@@ -565,19 +555,21 @@ export async function managePageTemplate(
       await requireTemplateScope(user, workspaceId, spaceId, visibility);
       payload = await rescopedPayload(user, template, workspaceId, spaceId, input);
     }
-    await run(
-      "UPDATE templates SET name=?,visibility=?,category=?,space_id=?,payload=?,version=version+1 WHERE id=?",
-      z.string().trim().min(1).max(500).parse(input.name),
-      visibility,
-      z
-        .enum(templateCategoryIds)
-        .or(z.literal(""))
-        .catch("")
-        .parse(input.category ?? template.category ?? ""),
-      spaceId,
-      payload,
-      template.id,
-    );
+    await orm
+      .update(templatesTable)
+      .set({
+        name: z.string().trim().min(1).max(500).parse(input.name),
+        visibility,
+        category: z
+          .enum(templateCategoryIds)
+          .or(z.literal(""))
+          .catch("")
+          .parse(input.category ?? template.category ?? ""),
+        space_id: spaceId,
+        payload,
+        version: dsql`${templatesTable.version} + 1`,
+      })
+      .where(eq(templatesTable.id, template.id));
   }
   return { ok: true };
 }
@@ -620,23 +612,24 @@ export async function copyPageTemplate(user: Identity, input: Record<string, unk
   await requireTemplateScope(user, workspaceId, spaceId, visibility);
   const payload = await rescopedPayload(user, { ...template, space_id: template.workspace_id === workspaceId ? (template.space_id ?? null) : null }, workspaceId, spaceId, input);
   const copyId = id();
-  await run(
-    "INSERT INTO templates(id,workspace_id,space_id,name,kind,payload,created_by,visibility,category) VALUES(?,?,?,?,?,?,?,?,?)",
-    copyId,
-    workspaceId,
-    spaceId,
-    z.string().trim().min(1).max(500).parse(input.name ?? template.name),
-    template.kind,
+  await orm.insert(templatesTable).values({
+    id: copyId,
+    workspace_id: workspaceId,
+    space_id: spaceId,
+    name: z.string().trim().min(1).max(500).parse(input.name ?? template.name),
+    kind: template.kind,
     payload,
-    user.id,
+    created_by: user.id,
     visibility,
-    template.category ?? "",
-  );
-  for (const file of await all<{ original_id: string; name: string; mime: string; data: Uint8Array }>(
-    "SELECT original_id,name,mime,data FROM template_files WHERE template_id=?",
-    template.id,
-  ))
-    await run("INSERT INTO template_files(id,template_id,original_id,name,mime,data) VALUES(?,?,?,?,?,?)", id(), copyId, file.original_id, file.name, file.mime, file.data);
+    category: template.category ?? "",
+  });
+  for (const file of await orm
+    .select({ original_id: templateFilesTable.original_id, name: templateFilesTable.name, mime: templateFilesTable.mime, data: templateFilesTable.data })
+    .from(templateFilesTable)
+    .where(eq(templateFilesTable.template_id, template.id)))
+    await orm
+      .insert(templateFilesTable)
+      .values({ id: id(), template_id: copyId, original_id: file.original_id, name: file.name, mime: file.mime, data: file.data });
   return { ok: true, id: copyId };
 }
 

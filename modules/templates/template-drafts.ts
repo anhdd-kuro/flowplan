@@ -25,7 +25,12 @@
 // administrator for templates of all workspaces. Pages made from the
 // template earlier are never changed.
 import { z } from "zod";
-import { all, audit, daysAgoText, one, run, transaction } from "@/modules/platform/db";
+import { eq, sql } from "drizzle-orm";
+import { all, audit, daysAgoText, one, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { templateFilesTable } from "@/modules/platform/db-schema/template-files";
+import { templatesTable } from "@/modules/platform/db-schema/templates";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { createPage } from "@/modules/workspaces/seed";
@@ -73,6 +78,7 @@ export async function requireEditableTemplate(user: Identity, workspaceId: strin
 export async function openTemplateDraft(user: Identity, input: Record<string, unknown>) {
   const workspaceId = uuid.parse(input.workspaceId);
   const template = await requireEditableTemplate(user, workspaceId, input.templateId, input.version);
+  // Raw: read as a Page.
   const existing = await one<Page>(
     "SELECT * FROM pages WHERE template_draft=? AND created_by=? AND workspace_id=? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1",
     template.id,
@@ -86,7 +92,7 @@ export async function openTemplateDraft(user: Identity, input: Record<string, un
   // Not into an end-to-end encrypted space: the template is plaintext.
   await requirePlaintextSpace({ id: spaceId });
   const pageId = await createPage(workspaceId, spaceId, user.id, template.name.slice(0, 200), template.kind);
-  await run("UPDATE pages SET template_draft=? WHERE id=?", template.id, pageId);
+  await orm.update(pagesTable).set({ template_draft: template.id }).where(eq(pagesTable.id, pageId));
   const page = await requirePage(user, pageId, true);
   // The template's own space (or the workspace's tags): nothing to map.
   await applyPageTemplate(user, page, template, false);
@@ -96,6 +102,7 @@ export async function openTemplateDraft(user: Identity, input: Record<string, un
 // The draft this person opened, or a 404 – also for others' drafts (they do
 // not see them at all).
 async function ownDraft(user: Identity, pageId: string) {
+  // Raw: read as a Page.
   const page = await one<Page>("SELECT * FROM pages WHERE id=?", pageId);
   if (!page || !page.template_draft || page.created_by !== user.id)
     throw new HttpError(404, "Entwurf nicht gefunden.");
@@ -103,7 +110,7 @@ async function ownDraft(user: Identity, pageId: string) {
 }
 
 // The draft with every page below it (sub-pages made inside it, in the trash
-// or not): they are as private as the draft and go with it.
+// or not): they are as private as the draft and go with it. Raw: WITH RECURSIVE.
 async function draftTree(page: Page) {
   return await all<Page>(
     "WITH RECURSIVE tree(id) AS (SELECT id FROM pages WHERE id=? UNION ALL SELECT p.id FROM pages p JOIN tree t ON p.parent_id=t.id) SELECT p.* FROM pages p JOIN tree t ON t.id=p.id",
@@ -150,8 +157,8 @@ export async function replaceTemplateContent(
     if (refs.length) stored = await stripSpaceRefs(payload, refs);
   }
   // The template keeps only copies of the files its new content refers to.
-  await run("DELETE FROM template_files WHERE template_id=?", template.id);
-  await run("UPDATE templates SET payload=?,version=version+1 WHERE id=?", stored, template.id);
+  await orm.delete(templateFilesTable).where(eq(templateFilesTable.template_id, template.id));
+  await orm.update(templatesTable).set({ payload: stored, version: sql`${templatesTable.version} + 1` }).where(eq(templatesTable.id, template.id));
   const quota = await quotaCheckpoint(template.workspace_id);
   await captureTemplateFiles(user, template.id, stored);
   await quota();
@@ -162,24 +169,33 @@ export async function replaceTemplateContent(
 
 // The drafts of a template deleted for good (template.purge, trash.empty).
 export async function purgeTemplateDrafts(templateId: string) {
+  // Raw: read as a Page.
   for (const page of await all<Page>("SELECT * FROM pages WHERE template_draft=?", templateId))
-    if (await one("SELECT 1 FROM pages WHERE id=?", page.id)) await purgeDraft(page);
+    if (await pageExists(page.id)) await purgeDraft(page);
+}
+
+// Whether the page is still there (an earlier draft's purge may have taken it).
+async function pageExists(pageId: string) {
+  return (await orm.select({ one: sql`1` }).from(pagesTable).where(eq(pagesTable.id, pageId)).limit(1)).length > 0;
 }
 
 // What the page view shows on a draft: the template it belongs to (null:
 // not a draft of this person's, or the template is gone).
 export async function templateDraftInfo(user: Identity, page: Page) {
   if (!page.template_draft || page.created_by !== user.id) return null;
-  const template = await one<{ id: string; name: string; version: number; deleted_at: string | null; space_id: string | null }>(
-    "SELECT id,name,version,deleted_at,space_id FROM templates WHERE id=?",
-    page.template_draft,
-  );
+  // The old row type: a template always has a name.
+  const [template] = (await orm
+    .select({ id: templatesTable.id, name: templatesTable.name, version: templatesTable.version, deleted_at: templatesTable.deleted_at, space_id: templatesTable.space_id })
+    .from(templatesTable)
+    .where(eq(templatesTable.id, page.template_draft))
+    .limit(1)) as { id: string; name: string; version: number; deleted_at: string | null; space_id: string | null }[];
   return template ? { id: template.id, name: template.name, version: template.version, deleted: !!template.deleted_at, workspaceWide: !template.space_id } : null;
 }
 
 // Retention (modules/documents/version-history.ts): drafts nobody touched for `days`, and
 // those of templates deleted for good. Each in a transaction of its own.
 export async function expireTemplateDrafts(days = TEMPLATE_DRAFT_DAYS) {
+  // Raw: read as a Page.
   const stale = await all<Page>(
     "SELECT * FROM pages WHERE template_draft IS NOT NULL AND (updated_at<? OR NOT EXISTS(SELECT 1 FROM templates t WHERE t.id=pages.template_draft))",
     daysAgoText(days),
@@ -187,7 +203,7 @@ export async function expireTemplateDrafts(days = TEMPLATE_DRAFT_DAYS) {
   let removed = 0;
   for (const page of stale)
     await transaction(async () => {
-      if (!(await one("SELECT 1 FROM pages WHERE id=?", page.id))) return;
+      if (!(await pageExists(page.id))) return;
       await purgeDraft(page);
       await audit("", "template.draft.expired", page.id, page.template_draft || "");
       removed++;
