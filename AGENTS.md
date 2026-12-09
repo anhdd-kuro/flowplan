@@ -27,6 +27,7 @@ A fork of `yannicschuller/flowplan` whose sources moved from `lib/` and `compone
 
 Gotcha lines from code review (format in [Code review](#code-review)), newest first. Delete a line when its case is fixed in code.
 
+- 2026-12-09 home activity widget (upstream, pre-existing): a readable record with `updated_at` NULL reaches the feed → the widget request fails with HTTP 500 (`modules/home/home-widgets.ts`, activity record items, `.replace()` on the date).
 - 2026-12-09 saved record views (upstream, pre-existing): two saves at the same time both count 29 views → the person ends with 31, over the cap of 30 (`modules/tasks/cross-records.ts`, count then insert without a lock).
 - 2026-12-09 whiteboard facilitation (upstream, pre-existing): a private reveal reads the board, a normal save commits, then the reveal writes its merge → the normal edit is lost (`modules/whiteboards/whiteboard-facilitation.ts`, `applyToBoard`; no row lock, unlike `whiteboard.ts` sync).
 - 2026-12-09 whiteboard facilitation (upstream, pre-existing): two tabs of one participant sync private parts at the same time → the later write overwrites the other tab's edit (`modules/whiteboards/whiteboard-facilitation.ts`, `privateSync`).
