@@ -2216,6 +2216,16 @@
         "modules/mcp/mcp-structure.ts"
       ],
       "note": "Drizzle: people is the query builder (modules/platform/orm.ts). Raw: SELECT * FROM spaces of spaceAnswer, createSpace and updateSpace (read as a Space). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/database-model/issue-sync-queue.ts",
+      "names": [
+        "queueIssuePush"
+      ],
+      "to": [
+        "modules/database-model/issue-sync-queue.ts"
+      ],
+      "note": "Drizzle: the SQL of queueIssuePush is the query builder (modules/platform/orm.ts): the issue_sync_maps lookup and the issue_sync_queue upsert (onConflictDoUpdate, at=excluded.at). Nothing stays raw. Port an upstream SQL change into the query."
     }
   ]
 }

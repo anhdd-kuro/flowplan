@@ -2,7 +2,10 @@
 // apart from the sync engine so that the write paths (modules/workflows/automations.ts,
 // comments) can note a change without loading it. Changes the sync makes
 // itself run "quietly" and are not queued again.
-import { one, run } from "@/modules/platform/db";
+import { eq, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { issueSyncMapsTable } from "@/modules/platform/db-schema/issue-sync-maps";
+import { issueSyncQueueTable } from "./db-schema/issue-sync-queue";
 
 type QueueState = { quiet: number; onQueued?: (pageId: string) => void };
 const runtime = globalThis as typeof globalThis & { flowplanIssueQueue?: QueueState };
@@ -21,19 +24,21 @@ export async function quietly<T>(fn: () => T): Promise<T> {
 // syncs towards GitHub/GitLab. One indexed lookup for all other databases.
 export async function queueIssuePush(pageId: string, rowId: string) {
   if (state.quiet) return;
-  const map = await one<{ config: string }>("SELECT config FROM issue_sync_maps WHERE page_id=?", pageId);
+  const [map] = await orm
+    .select({ config: issueSyncMapsTable.config })
+    .from(issueSyncMapsTable)
+    .where(eq(issueSyncMapsTable.page_id, pageId))
+    .limit(1);
   if (!map) return;
   try {
     if ((JSON.parse(map.config) as { direction?: string }).direction === "pull") return;
   } catch {
     return;
   }
-  await run(
-    "INSERT INTO issue_sync_queue(row_id,page_id,at) VALUES(?,?,?) ON CONFLICT(row_id) DO UPDATE SET at=excluded.at",
-    rowId,
-    pageId,
-    Date.now(),
-  );
+  await orm
+    .insert(issueSyncQueueTable)
+    .values({ row_id: rowId, page_id: pageId, at: Date.now() })
+    .onConflictDoUpdate({ target: issueSyncQueueTable.row_id, set: { at: sql`excluded.at` } });
   state.onQueued?.(pageId);
 }
 

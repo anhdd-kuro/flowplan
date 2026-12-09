@@ -37,7 +37,7 @@ import { commentsTable } from "@/modules/platform/db-schema/comments";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { issueConnectionsTable } from "@/modules/platform/db-schema/issue-connections";
 import { issueSyncMapsTable } from "@/modules/platform/db-schema/issue-sync-maps";
-import { issueSyncQueueTable } from "@/modules/platform/db-schema/issue-sync-queue";
+import { issueSyncQueueTable } from "@/modules/database-model/db-schema/issue-sync-queue";
 import { membersTable } from "@/modules/platform/db-schema/members";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
