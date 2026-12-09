@@ -13,7 +13,7 @@
 // in Chromium (scripts/chromium.mjs): the clock stands still, motion is
 // reduced, every running animation is finished (infinite ones rewound and
 // paused). A state whose page shows an error message ([role="alert"]) fails
-// rather than being recorded. It then records, for every element of the document by its DOM
+// rather than being recorded, unless that message is the state (`alerts: true`). It then records, for every element of the document by its DOM
 // path (tag names and positions, not classes), getComputedStyle() and the
 // border box (getBoundingClientRect, as `box`), the computed style of the
 // ::before/::after that have content and of every list item's ::marker. Left out: custom properties, and
@@ -191,8 +191,8 @@ async function record(browser, state, ctx) {
     await page.clock.setFixedTime(ctx.FIXED_TIME);
     await state.open(page, ctx);
     await stableLayout(page);
-    // A state that ended in an error message is not the state.
-    const errors = await ctx.shownErrors(page);
+    // A state that ended in an error message is not the state (unless the message is the state).
+    const errors = state.alerts ? [] : await ctx.shownErrors(page);
     if (errors.length) throw new Error(`shows an error: ${errors.join(" | ")}`);
     // Twice: an animation finished on the first pass may start another.
     await page.evaluate(captureInPage);

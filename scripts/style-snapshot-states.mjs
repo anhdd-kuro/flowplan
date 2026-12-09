@@ -3,11 +3,12 @@
 // a whiteboard, Mermaid, KaTeX, the workflow canvas, dark mode, a workspace
 // look and a personal font. Fork-owned (Tailwind step, docs/research/tailwind-v4.md).
 //
-// Each state: { name, signedOut?, phone?, dark?, locale?, open(page, ctx) }.
+// Each state: { name, signedOut?, phone?, dark?, locale?, alerts?, open(page, ctx) }.
 // open() leaves the page as it should be recorded; it waits for what it
 // needs – a viewer for its content (the PDF's drawn pages, the HTML file in
 // its frame), not only for its dialog. A state that shows an error
-// ([role="alert"], shownErrors) fails instead of being recorded. The seed (seedSnapshot) runs once per server, and the states run in
+// ([role="alert"], shownErrors) fails instead of being recorded, unless it
+// is that error's state (`alerts: true`). The seed (seedSnapshot) runs once per server, and the states run in
 // this order: the look and the font change the account, so they come last.
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
@@ -312,6 +313,70 @@ export const STATES = [
       await openFileCard(p, c, "Vorschau von „bericht.html“ öffnen", "bericht.html");
       await reached(p, "HTML preview", () => !!document.querySelector("iframe.html-viewer-frame"));
       await visible(p.frameLocator("iframe.html-viewer-frame").getByRole("heading", { name: "Bericht" }));
+    },
+  },
+  {
+    name: "html-viewer-phone",
+    phone: true,
+    open: async (p, c) => {
+      await openFileCard(p, c, "Vorschau von „bericht.html“ öffnen", "bericht.html");
+      await visible(p.frameLocator("iframe.html-viewer-frame").getByRole("heading", { name: "Bericht" }));
+    },
+  },
+  {
+    // Scripts running, and the frame holding the keys (#731).
+    name: "html-viewer-scripts",
+    open: async (p, c) => {
+      await openFileCard(p, c, "Vorschau von „bericht.html“ öffnen", "bericht.html");
+      await p.getByRole("button", { name: "Skripte ausführen" }).click();
+      await visible(p.frameLocator('iframe[sandbox="allow-scripts"]').getByRole("heading", { name: "Bericht" }));
+      await p.locator('iframe[sandbox="allow-scripts"]').focus();
+      await visible(p.getByText("Tasten gehen jetzt an die Vorschau", { exact: false }));
+    },
+  },
+  {
+    // "Always allow" refused by the server: the box unticked again, the reason beside it.
+    name: "html-viewer-problem",
+    alerts: true,
+    open: async (p, c) => {
+      await p.route("**/api/command", async (route) => {
+        if (route.request().postDataJSON()?.action !== "profile.htmlScripts") return route.fallback();
+        await route.fulfill({ status: 500, contentType: "application/json", body: "{}" });
+      });
+      await openFileCard(p, c, "Vorschau von „bericht.html“ öffnen", "bericht.html");
+      await p.getByRole("checkbox", { name: "Bei dieser Datei immer zulassen" }).check({ force: true }).catch(() => {});
+      await visible(p.getByRole("alert").filter({ hasText: "schiefgelaufen" }));
+    },
+  },
+  {
+    // A file too large for the preview: the message and the download.
+    name: "html-viewer-large",
+    alerts: true,
+    open: async (p, c) => {
+      await p.route("**/html", (route) => (route.request().method() === "HEAD" ? route.fulfill({ status: 413 }) : route.fallback()));
+      await openFileCard(p, c, "Vorschau von „bericht.html“ öffnen", "bericht.html");
+      await visible(p.getByRole("alert").filter({ hasText: "zu groß" }));
+    },
+  },
+  {
+    // The viewer's frame while its code loads (#725): the chunks never arrive.
+    name: "viewer-loading",
+    open: async (p, c) => {
+      await openDocument(p, c, c.ids.filesId);
+      await p.route("**/_next/static/**", () => {});
+      await p.getByRole("button", { name: "Vorschau von „bericht.html“ öffnen" }).click();
+      await visible(p.getByRole("dialog", { name: "bericht.html" }).getByRole("status"));
+    },
+  },
+  {
+    // The viewer's frame when its code cannot load (#725): the "Try again" card.
+    name: "viewer-unavailable",
+    alerts: true,
+    open: async (p, c) => {
+      await openDocument(p, c, c.ids.filesId);
+      await p.route("**/_next/static/**", (route) => route.abort());
+      await p.getByRole("button", { name: "Vorschau von „bericht.html“ öffnen" }).click();
+      await visible(p.getByRole("dialog", { name: "bericht.html" }).getByRole("button", { name: "Erneut versuchen" }));
     },
   },
   // Whiteboard, diagrams, formulas, workflow canvas.
