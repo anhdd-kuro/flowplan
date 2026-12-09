@@ -3,12 +3,14 @@
 // a whiteboard, Mermaid, KaTeX, the workflow canvas, dark mode, a workspace
 // look and a personal font. Fork-owned (Tailwind step, docs/research/tailwind-v4.md).
 //
-// Each state: { name, signedOut?, phone?, dark?, locale?, alerts?, open(page, ctx) }.
+// Each state: { name, signedOut?, phone?, dark?, locale?, alert?, open(page, ctx) }.
 // open() leaves the page as it should be recorded; it waits for what it
 // needs – a viewer for its content (the PDF's drawn pages, the HTML file in
 // its frame), not only for its dialog. A state that shows an error
-// ([role="alert"], shownErrors) fails instead of being recorded, unless it
-// is that error's state (`alerts: true`). The seed (seedSnapshot) runs once per server, and the states run in
+// ([role="alert"], shownErrors) fails instead of being recorded. A state
+// that is an error message names it, `alert: { dialog, text }`: once the page
+// has settled it must show exactly that message (the whole text), inside the
+// dialog of that name, and no other (style-snapshot.mjs, unexpectedErrors). The seed (seedSnapshot) runs once per server, and the states run in
 // this order: the look and the font change the account, so they come last.
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
@@ -130,6 +132,8 @@ const go = async (page, ctx, hash) => {
   await settle(page);
 };
 const visible = (locator, timeout = 30_000) => locator.first().waitFor({ state: "visible", timeout });
+// The error message inside the dialog of that name (a state that is that message).
+const visibleAlert = (page, dialog, text) => visible(page.getByRole("dialog", { name: dialog }).getByRole("alert").filter({ hasText: text }));
 const docText = (page) => page.locator(".page-content .ProseMirror").first();
 
 const openDocument = async (page, ctx, id = ctx.ids.documentId) => {
@@ -149,11 +153,12 @@ const openFileCard = async (page, ctx, label, dialog) => {
   await visible(page.getByRole("dialog", { name: dialog }));
 };
 
-// The texts of the visible error messages ([role="alert"]) on the page.
+// The visible error messages ([role="alert"]) on the page: { text, dialog },
+// `dialog` the label of the dialog the message stands in (null outside one).
 const errorsInPage = () =>
   [...document.querySelectorAll('[role="alert"]')]
     .filter((el) => el.checkVisibility() && el.textContent.trim())
-    .map((el) => el.textContent.trim().replace(/\s+/g, " ").slice(0, 120));
+    .map((el) => ({ text: el.textContent.trim().replace(/\s+/g, " "), dialog: el.closest('[role="dialog"]')?.getAttribute("aria-label") ?? null }));
 export const shownErrors = (page) => page.evaluate(errorsInPage);
 
 // Waits until `ready()` holds in the page (at most 30 s); throws as soon as
@@ -337,7 +342,7 @@ export const STATES = [
   {
     // "Always allow" refused by the server: the box unticked again, the reason beside it.
     name: "html-viewer-problem",
-    alerts: true,
+    alert: { dialog: "bericht.html", text: "Auf dem Server ist etwas schiefgelaufen. Bitte erneut versuchen." },
     open: async (p, c) => {
       await p.route("**/api/command", async (route) => {
         if (route.request().postDataJSON()?.action !== "profile.htmlScripts") return route.fallback();
@@ -345,17 +350,17 @@ export const STATES = [
       });
       await openFileCard(p, c, "Vorschau von „bericht.html“ öffnen", "bericht.html");
       await p.getByRole("checkbox", { name: "Bei dieser Datei immer zulassen" }).check({ force: true }).catch(() => {});
-      await visible(p.getByRole("alert").filter({ hasText: "schiefgelaufen" }));
+      await visibleAlert(p, "bericht.html", "Auf dem Server ist etwas schiefgelaufen. Bitte erneut versuchen.");
     },
   },
   {
     // A file too large for the preview: the message and the download.
     name: "html-viewer-large",
-    alerts: true,
+    alert: { dialog: "bericht.html", text: "Die Datei ist zu groß für die Vorschau. Du kannst sie herunterladen. Herunterladen" },
     open: async (p, c) => {
       await p.route("**/html", (route) => (route.request().method() === "HEAD" ? route.fulfill({ status: 413 }) : route.fallback()));
       await openFileCard(p, c, "Vorschau von „bericht.html“ öffnen", "bericht.html");
-      await visible(p.getByRole("alert").filter({ hasText: "zu groß" }));
+      await visibleAlert(p, "bericht.html", "Die Datei ist zu groß für die Vorschau.");
     },
   },
   {
@@ -371,7 +376,7 @@ export const STATES = [
   {
     // The viewer's frame when its code cannot load (#725): the "Try again" card.
     name: "viewer-unavailable",
-    alerts: true,
+    alert: { dialog: "bericht.html", text: "Dieser Teil der App konnte nicht geladen werden.Erneut versuchen" },
     open: async (p, c) => {
       await openDocument(p, c, c.ids.filesId);
       await p.route("**/_next/static/**", (route) => route.abort());

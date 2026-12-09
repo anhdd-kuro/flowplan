@@ -13,7 +13,8 @@
 // in Chromium (scripts/chromium.mjs): the clock stands still, motion is
 // reduced, every running animation is finished (infinite ones rewound and
 // paused). A state whose page shows an error message ([role="alert"]) fails
-// rather than being recorded, unless that message is the state (`alerts: true`). It then records, for every element of the document by its DOM
+// rather than being recorded; a state that is an error message (`alert`) must show exactly
+// that one, in its dialog, and no other (unexpectedErrors). It then records, for every element of the document by its DOM
 // path (tag names and positions, not classes), getComputedStyle() and the
 // border box (getBoundingClientRect, as `box`), the computed style of the
 // ::before/::after that have content and of every list item's ::marker. Left out: custom properties, and
@@ -191,8 +192,8 @@ async function record(browser, state, ctx) {
     await page.clock.setFixedTime(ctx.FIXED_TIME);
     await state.open(page, ctx);
     await stableLayout(page);
-    // A state that ended in an error message is not the state (unless the message is the state).
-    const errors = state.alerts ? [] : await ctx.shownErrors(page);
+    // A state that ended in an error message is not the state, unless it is exactly the state's message.
+    const errors = unexpectedErrors(await ctx.shownErrors(page), state.alert);
     if (errors.length) throw new Error(`shows an error: ${errors.join(" | ")}`);
     // Twice: an animation finished on the first pass may start another.
     await page.evaluate(captureInPage);
@@ -203,6 +204,16 @@ async function record(browser, state, ctx) {
   } finally {
     await context.close();
   }
+}
+
+// The error messages ({ text, dialog }, shownErrors) a state must not show: all of them, or for a
+// state that is an error message (`alert: { dialog, text }`) all but that one – the whole text,
+// inside the dialog of that name – and, when that one is missing, a note saying so.
+export function unexpectedErrors(errors, alert) {
+  const own = (e) => Boolean(alert) && e.dialog === alert.dialog && e.text === alert.text;
+  const out = errors.filter((e) => !own(e)).map((e) => `${e.text.slice(0, 120)}${e.dialog ? ` (in "${e.dialog}")` : ""}`);
+  if (alert && !errors.some(own)) out.push(`not shown: "${alert.text}" in "${alert.dialog}"`);
+  return out;
 }
 
 // Waits until the boxes of all elements stay the same for 400 ms (at most

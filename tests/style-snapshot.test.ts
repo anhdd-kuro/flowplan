@@ -3,7 +3,7 @@
 // named for --only that does not exist is refused before the run.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { diffSnapshots as diffUntyped, unknownStates } from "../scripts/style-snapshot.mjs";
+import { diffSnapshots as diffUntyped, unexpectedErrors, unknownStates } from "../scripts/style-snapshot.mjs";
 
 type Diff = { total: number; error?: string; states: Record<string, { error?: string; changes: { prop: string; paths: string[] }[] }> };
 const diffSnapshots = (a: unknown, b: unknown) => diffUntyped(a as never, b as never) as Diff;
@@ -25,6 +25,22 @@ test("a state in only one snapshot counts as a difference", () => {
 
 test("two equal snapshots have no differences", () => {
   assert.equal(diffSnapshots(snapshot({ home: state }), snapshot({ home: state })).total, 0);
+});
+
+test("a state that is an error message accepts only that message, whole, inside its dialog", () => {
+  const alert = { dialog: "bericht.html", text: "Die Datei ist zu groß für die Vorschau." };
+  const own = { text: alert.text, dialog: "bericht.html" };
+  const crash = { text: "Etwas ist schiefgelaufen.", dialog: null };
+  assert.deepEqual(unexpectedErrors([own], alert), []);
+  // The root error boundary instead of, or next to, the state's message.
+  assert.deepEqual(unexpectedErrors([crash], alert), ["Etwas ist schiefgelaufen.", 'not shown: "Die Datei ist zu groß für die Vorschau." in "bericht.html"']);
+  assert.deepEqual(unexpectedErrors([own, crash], alert), ["Etwas ist schiefgelaufen."]);
+  // The same text outside the dialog, or only part of it: not the state.
+  assert.equal(unexpectedErrors([{ ...own, dialog: null }], alert).length, 2);
+  assert.equal(unexpectedErrors([{ ...own, text: `${alert.text} Mehr` }], alert).length, 2);
+  // A state without a message of its own accepts none.
+  assert.deepEqual(unexpectedErrors([own], undefined), ['Die Datei ist zu groß für die Vorschau. (in "bericht.html")']);
+  assert.deepEqual(unexpectedErrors([], undefined), []);
 });
 
 test("--only names that are not states are reported", () => {
