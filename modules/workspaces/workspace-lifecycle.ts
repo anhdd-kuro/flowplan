@@ -5,7 +5,46 @@ import { duplicatePages } from "@/modules/documents/page-tree";
 import { placeAfter } from "./space-order";
 import { claimTicketPrefix } from "@/modules/database-model/ticket-refs";
 import { z } from "zod";
+import { and, asc, count, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { all, one, run, id, nowText, lockMembership } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { aiAccessRulesTable } from "@/modules/platform/db-schema/ai-access-rules";
+import { aiBlocksTable } from "@/modules/platform/db-schema/ai-blocks";
+import { collectionsTable } from "@/modules/platform/db-schema/collections";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { formSubmissionsTable } from "@/modules/platform/db-schema/form-submissions";
+import { formsTable } from "@/modules/platform/db-schema/forms";
+import { grantsTable } from "@/modules/platform/db-schema/grants";
+import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
+import { groupsTable } from "@/modules/platform/db-schema/groups";
+import { inboundMessagesTable } from "@/modules/platform/db-schema/inbound-messages";
+import { inviteGrantsTable } from "@/modules/platform/db-schema/invite-grants";
+import { inviteLinksTable } from "@/modules/platform/db-schema/invite-links";
+import { invitesTable } from "@/modules/platform/db-schema/invites";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { pendingFileDeletionsTable } from "@/modules/platform/db-schema/pending-file-deletions";
+import { presenceTable } from "@/modules/platform/db-schema/presence";
+import { publicationPagesTable } from "@/modules/platform/db-schema/publication-pages";
+import { publicationsTable } from "@/modules/platform/db-schema/publications";
+import { rowGrantsTable } from "@/modules/platform/db-schema/row-grants";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { schedAttendeesTable } from "@/modules/platform/db-schema/sched-attendees";
+import { schedMeetingsTable } from "@/modules/platform/db-schema/sched-meetings";
+import { searchDirtyTable } from "@/modules/platform/db-schema/search-dirty";
+import { shareLinkPagesTable } from "@/modules/platform/db-schema/share-link-pages";
+import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { ssoSourcesTable } from "@/modules/platform/db-schema/sso-sources";
+import { templatesTable } from "@/modules/platform/db-schema/templates";
+import { timeRatesTable } from "@/modules/platform/db-schema/time-rates";
+import { twoWayRelationsTable } from "@/modules/platform/db-schema/two-way-relations";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
+import { spaceTrashPagesTable } from "./db-schema/space-trash-pages";
 import { removePages } from "@/modules/platform/search-store";
 import { HttpError } from "@/modules/platform/http-error";
 import { memberRole, requireMember, spaceRole } from "./permissions";
@@ -16,6 +55,11 @@ import { pinnedIds } from "./subspace-tree";
 import { fileHeirs } from "@/modules/files/file-usage";
 import { inWorkspaceOrder } from "./user-workspace-order";
 const uuid = z.string().uuid();
+// The ids of the pages and of the spaces of a workspace (`IN (SELECT id FROM pages … UNION SELECT id FROM spaces …)` as two lists).
+const pagesOf = (wid: string) => orm.select({ id: pagesTable.id }).from(pagesTable).where(eq(pagesTable.workspace_id, wid));
+const spacesOf = (wid: string) => orm.select({ id: spacesTable.id }).from(spacesTable).where(eq(spacesTable.workspace_id, wid));
+// A space with its version counted up.
+const bumped = <T extends Record<string, unknown>>(set: T) => ({ ...set, version: sql`${spacesTable.version} + 1` });
 // Workspace owners, and editors who own the space – or, for a sub-space
 // (#818), a space it sits in.
 export async function canManageSpace(user: Identity, space: Space) {
@@ -43,20 +87,16 @@ function confirmName(input: unknown, name: string) {
     );
 }
 async function revokePage(pageId: string) {
-  await run(
-    "DELETE FROM publication_pages WHERE root_id=? OR page_id=?",
-    pageId,
-    pageId,
-  );
-  await run("DELETE FROM publications WHERE page_id=?", pageId);
+  await orm.delete(publicationPagesTable).where(or(eq(publicationPagesTable.root_id, pageId), eq(publicationPagesTable.page_id, pageId)));
+  await orm.delete(publicationsTable).where(eq(publicationsTable.page_id, pageId));
   await dropLiveProjectionsOfRoot(pageId);
-  await run("DELETE FROM share_links WHERE root_id=?", pageId);
-  await run("DELETE FROM share_link_pages WHERE page_id=?", pageId);
+  await orm.delete(shareLinksTable).where(eq(shareLinksTable.root_id, pageId));
+  await orm.delete(shareLinkPagesTable).where(eq(shareLinkPagesTable.page_id, pageId));
   await revokeRecordSharesOfPage(pageId);
-  await run("UPDATE pages SET public_token=NULL WHERE id=?", pageId);
-  await run("UPDATE forms SET enabled=0 WHERE page_id=?", pageId);
-  await run("DELETE FROM notifications WHERE page_id=?", pageId);
-  await run("DELETE FROM presence WHERE page_id=?", pageId);
+  await orm.update(pagesTable).set({ public_token: null }).where(eq(pagesTable.id, pageId));
+  await orm.update(formsTable).set({ enabled: 0 }).where(eq(formsTable.page_id, pageId));
+  await orm.delete(notificationsTable).where(eq(notificationsTable.page_id, pageId));
+  await orm.delete(presenceTable).where(eq(presenceTable.page_id, pageId));
   forgetPagePresence(pageId);
 }
 // Only invoked inside the command transaction. File removal is queued until commit.
@@ -72,33 +112,27 @@ export async function purgePages(workspaceId: string, pages: Page[], whole = fal
   // the pages have no files.
   const files: string[] = [];
   for (const page of pages)
-    for (const f of await all<{ id: string }>("SELECT id FROM files WHERE page_id=?", page.id)) files.push(f.id);
+    for (const f of await orm.select({ id: filesTable.id }).from(filesTable).where(eq(filesTable.page_id, page.id))) files.push(f.id);
   const heirs = whole || !files.length ? new Map<string, string>() : await fileHeirs(workspaceId, files, ids);
   for (const [fileId, heir] of heirs) {
-    await run("UPDATE files SET page_id=? WHERE id=?", heir, fileId);
-    await run("INSERT INTO search_dirty(page_id,row_id) VALUES(?,?) ON CONFLICT DO NOTHING", heir, `f:${fileId}`);
+    await orm.update(filesTable).set({ page_id: heir }).where(eq(filesTable.id, fileId));
+    await orm.insert(searchDirtyTable).values({ page_id: heir, row_id: `f:${fileId}` }).onConflictDoNothing();
   }
   // Sever pairs before deleting their endpoints. Remaining relation fields stay visible,
   // but their references to deleted records are removed as referential cleanup.
   for (const page of pages)
-    await run(
-      "DELETE FROM two_way_relations WHERE left_page=? OR right_page=?",
-      page.id,
-      page.id,
-    );
-  for (const db of await all<{ page_id: string; fields: string }>(
-    "SELECT d.* FROM databases d JOIN pages p ON p.id=d.page_id WHERE p.workspace_id=?",
-    workspaceId,
-  )) {
+    await orm.delete(twoWayRelationsTable).where(or(eq(twoWayRelationsTable.left_page, page.id), eq(twoWayRelationsTable.right_page, page.id)));
+  for (const db of await orm
+    .select({ page_id: databasesTable.page_id, fields: databasesTable.fields })
+    .from(databasesTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, databasesTable.page_id))
+    .where(eq(pagesTable.workspace_id, workspaceId))) {
     if (ids.has(db.page_id)) continue;
     const fields = (JSON.parse(db.fields) as Field[]).filter(
       (field) => field.type === "relation" && ids.has(field.relationPage || ""),
     );
     if (!fields.length) continue;
-    for (const row of await all<{ id: string; cells: string }>(
-      "SELECT id,cells FROM rows WHERE page_id=?",
-      db.page_id,
-    )) {
+    for (const row of await orm.select({ id: rowsTable.id, cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.page_id, db.page_id))) {
       const cells = JSON.parse(row.cells);
       let changed = false;
       for (const field of fields)
@@ -107,47 +141,42 @@ export async function purgePages(workspaceId: string, pages: Page[], whole = fal
           changed = true;
         }
       if (changed)
-        await run(
-          "UPDATE rows SET cells=?,version=version+1,updated_at=? WHERE id=?",
-          JSON.stringify(cells), nowText(),
-          row.id,
-        );
+        await orm
+          .update(rowsTable)
+          .set({ cells: JSON.stringify(cells), version: sql`${rowsTable.version} + 1`, updated_at: nowText() })
+          .where(eq(rowsTable.id, row.id));
     }
   }
   for (const page of pages) {
     await revokePage(page.id);
     // What is left of the page's files (the ones still used moved above).
-    await run(
-      "INSERT INTO pending_file_deletions(id) SELECT id FROM files WHERE page_id=? ON CONFLICT DO NOTHING",
-      page.id,
-    );
-    await run(
-      "DELETE FROM form_submissions WHERE form_token IN (SELECT token FROM forms WHERE page_id=?)",
-      page.id,
-    );
-    await run("DELETE FROM grants WHERE resource_id=?", page.id);
-    await run(
-      "UPDATE pages SET parent_id=NULL WHERE parent_id=? AND workspace_id=?",
-      page.id,
-      workspaceId,
-    );
+    await orm
+      .insert(pendingFileDeletionsTable)
+      .select(orm.select({ id: filesTable.id }).from(filesTable).where(eq(filesTable.page_id, page.id)))
+      .onConflictDoNothing();
+    await orm
+      .delete(formSubmissionsTable)
+      .where(inArray(formSubmissionsTable.form_token, orm.select({ token: formsTable.token }).from(formsTable).where(eq(formsTable.page_id, page.id))));
+    await orm.delete(grantsTable).where(eq(grantsTable.resource_id, page.id));
+    await orm.update(pagesTable).set({ parent_id: null }).where(and(eq(pagesTable.parent_id, page.id), eq(pagesTable.workspace_id, workspaceId)));
   }
   // What does not go with the page by itself (no foreign key): search and AI
   // entries, reminders, rules and logs naming the page or its records.
   for (const page of pages) {
+    // Raw: table names from a list.
     for (const table of ["automation_runs", "ticket_messages", "calendar_sync_items"])
       await run(`DELETE FROM ${table} WHERE row_id IN (SELECT id FROM rows WHERE page_id=?)`, page.id);
     for (const table of ["task_reminders", "ai_auto_dirty", "ai_embeddings", "offline_changes", "webhooks"])
       await run(`DELETE FROM ${table} WHERE page_id=?`, page.id);
-    await run("DELETE FROM ai_access_rules WHERE target_id=? AND kind='page'", page.id);
-    await run("DELETE FROM ai_blocks WHERE target_id=? AND kind='page'", page.id);
-    await run("DELETE FROM invite_grants WHERE resource_id=?", page.id);
-    await run("DELETE FROM time_rates WHERE kind='project' AND target_id=?", page.id);
-    await run("UPDATE inbound_messages SET page_id=NULL,row_id=NULL WHERE page_id=?", page.id);
+    await orm.delete(aiAccessRulesTable).where(and(eq(aiAccessRulesTable.target_id, page.id), eq(aiAccessRulesTable.kind, "page")));
+    await orm.delete(aiBlocksTable).where(and(eq(aiBlocksTable.target_id, page.id), eq(aiBlocksTable.kind, "page")));
+    await orm.delete(inviteGrantsTable).where(eq(inviteGrantsTable.resource_id, page.id));
+    await orm.delete(timeRatesTable).where(and(eq(timeRatesTable.kind, "project"), eq(timeRatesTable.target_id, page.id)));
+    await orm.update(inboundMessagesTable).set({ page_id: null, row_id: null }).where(eq(inboundMessagesTable.page_id, page.id));
   }
   // The full-text index in one pass per batch (a scan, page_id is not indexed).
   await removePages([...ids]);
-  for (const page of pages) await run("DELETE FROM pages WHERE id=?", page.id);
+  for (const page of pages) await orm.delete(pagesTable).where(eq(pagesTable.id, page.id));
 }
 // A space in the trash with all its pages, for good. Inside a transaction.
 // With its sub-spaces (#818), the deepest first; one already gone is skipped.
@@ -160,56 +189,51 @@ async function purgeOne(space: Space) {
     space.workspace_id,
     await all<Page>("SELECT * FROM pages WHERE space_id=?", space.id),
   );
-  await run("DELETE FROM grants WHERE resource_id=?", space.id);
+  await orm.delete(grantsTable).where(eq(grantsTable.resource_id, space.id));
   await keepSpaceTemplates(space.id);
-  await run("DELETE FROM spaces WHERE id=?", space.id);
+  await orm.delete(spacesTable).where(eq(spacesTable.id, space.id));
 }
 // The templates of a space deleted for good (#136) are not lost: they
 // become private templates of their creators (nobody else could see the
 // space's content before either).
 export async function keepSpaceTemplates(spaceId: string) {
-  await run(
-    "UPDATE templates SET space_id=NULL,visibility=CASE WHEN visibility IN ('instance','public') THEN visibility ELSE 'private' END,version=version+1 WHERE space_id=?",
-    spaceId,
-  );
+  const t = templatesTable;
+  await orm
+    .update(t)
+    .set({ space_id: null, visibility: sql`case when ${t.visibility} in ('instance', 'public') then ${t.visibility} else 'private' end`, version: sql`${t.version} + 1` })
+    .where(eq(t.space_id, spaceId));
 }
 // Removes a workspace with everything in it. Inside a transaction.
 export async function purgeWorkspace(wid: string) {
   await purgePages(wid, await all<Page>("SELECT * FROM pages WHERE workspace_id=?", wid), true);
-  await run(
-    "DELETE FROM grants WHERE resource_id IN (SELECT id FROM spaces WHERE workspace_id=?) OR group_id IN (SELECT id FROM groups WHERE workspace_id=?)",
-    wid,
-    wid,
-  );
-  await run("DELETE FROM templates WHERE workspace_id=?", wid);
-  await run("DELETE FROM invites WHERE workspace_id=?", wid);
-  await run("DELETE FROM invite_links WHERE workspace_id=?", wid);
-  await run("DELETE FROM workspaces WHERE id=?", wid);
+  await orm
+    .delete(grantsTable)
+    .where(or(inArray(grantsTable.resource_id, spacesOf(wid)), inArray(grantsTable.group_id, orm.select({ id: groupsTable.id }).from(groupsTable).where(eq(groupsTable.workspace_id, wid)))));
+  await orm.delete(templatesTable).where(eq(templatesTable.workspace_id, wid));
+  await orm.delete(invitesTable).where(eq(invitesTable.workspace_id, wid));
+  await orm.delete(inviteLinksTable).where(eq(inviteLinksTable.workspace_id, wid));
+  await orm.delete(workspacesTable).where(eq(workspacesTable.id, wid));
 }
 // A space to the trash with its pages (kept in space_trash_pages for
 // restoring); public pages, share links and forms are switched off.
 async function trashSpace(space: Space, stamp: string) {
-  await run("DELETE FROM space_trash_pages WHERE space_id=?", space.id);
-  await run(
-    "INSERT INTO space_trash_pages(space_id,page_id) SELECT ?,id FROM pages WHERE space_id=? AND deleted_at IS NULL",
-    space.id,
-    space.id,
-  );
+  const st = spaceTrashPagesTable;
+  await orm.delete(st).where(eq(st.space_id, space.id));
+  await orm
+    .insert(st)
+    .select(orm.select({ space_id: sql<string>`${space.id}`.as("space_id"), page_id: pagesTable.id }).from(pagesTable).where(and(eq(pagesTable.space_id, space.id), isNull(pagesTable.deleted_at))));
   for (const page of await all<Page>("SELECT * FROM pages WHERE space_id=?", space.id)) await revokePage(page.id);
-  await run("UPDATE pages SET deleted_at=? WHERE space_id=? AND deleted_at IS NULL", stamp, space.id);
-  await run("UPDATE spaces SET deleted_at=?,version=version+1 WHERE id=?", stamp, space.id);
+  await orm.update(pagesTable).set({ deleted_at: stamp }).where(and(eq(pagesTable.space_id, space.id), isNull(pagesTable.deleted_at)));
+  await orm.update(spacesTable).set(bumped({ deleted_at: stamp })).where(eq(spacesTable.id, space.id));
 }
 async function restoreSpace(space: Space) {
-  await run("UPDATE spaces SET deleted_at=NULL,version=version+1 WHERE id=?", space.id);
-  await run(
-    "UPDATE pages SET deleted_at=NULL WHERE space_id=? AND id IN (SELECT page_id FROM space_trash_pages WHERE space_id=?)",
-    space.id,
-    space.id,
-  );
+  const st = spaceTrashPagesTable;
+  const trashed = () => orm.select({ page_id: st.page_id }).from(st).where(eq(st.space_id, space.id));
+  await orm.update(spacesTable).set(bumped({ deleted_at: null })).where(eq(spacesTable.id, space.id));
+  await orm.update(pagesTable).set({ deleted_at: null }).where(and(eq(pagesTable.space_id, space.id), inArray(pagesTable.id, trashed())));
   // Prefixes taken meanwhile by another database: new ones (WEB2).
-  for (const p of await all<{ page_id: string }>("SELECT page_id FROM space_trash_pages WHERE space_id=?", space.id))
-    await claimTicketPrefix(p.page_id);
-  await run("DELETE FROM space_trash_pages WHERE space_id=?", space.id);
+  for (const p of await trashed()) await claimTicketPrefix(p.page_id);
+  await orm.delete(st).where(eq(st.space_id, space.id));
 }
 export async function manageSpace(user: Identity, input: Record<string, unknown>) {
   const space = await requireSpaceManager(user, uuid.parse(input.spaceId));
@@ -222,10 +246,12 @@ export async function manageSpace(user: Identity, input: Record<string, unknown>
     // The last top-level space stays; sub-spaces (#818) do not count.
     if (
       !space.parent_id &&
-      ((await one<{ n: number }>(
-        "SELECT count(*) n FROM spaces WHERE workspace_id=? AND deleted_at IS NULL AND parent_id IS NULL",
-        space.workspace_id,
-      ))?.n || 0) <= 1
+      ((
+        await orm
+          .select({ n: count() })
+          .from(spacesTable)
+          .where(and(eq(spacesTable.workspace_id, space.workspace_id), isNull(spacesTable.deleted_at), isNull(spacesTable.parent_id)))
+      )[0]?.n || 0) <= 1
     )
       throw new HttpError(
         409,
@@ -274,17 +300,20 @@ export async function manageWorkspace(
   // (or demoting each other) at once take turns (PostgreSQL).
   await lockMembership(wid);
   const role = await requireMember(user, wid);
-  const workspace = (await one<{ name: string }>(
-    "SELECT name FROM workspaces WHERE id=?",
-    wid,
-  ))!;
+  const workspace = (await orm.select({ name: workspacesTable.name }).from(workspacesTable).where(eq(workspacesTable.id, wid)).limit(1))[0]!;
   // The first of the others in the person's own order (#991).
   const next =
-    (await inWorkspaceOrder(user.id, await all<{ id: string }>(
-      "SELECT w.id FROM workspaces w JOIN members m ON m.workspace_id=w.id WHERE m.user_id=? AND w.id!=? ORDER BY w.created_at,w.id",
-      user.id,
-      wid,
-    )))[0]?.id || null;
+    (
+      await inWorkspaceOrder(
+        user.id,
+        await orm
+          .select({ id: workspacesTable.id })
+          .from(workspacesTable)
+          .innerJoin(membersTable, eq(membersTable.workspace_id, workspacesTable.id))
+          .where(and(eq(membersTable.user_id, user.id), ne(workspacesTable.id, wid)))
+          .orderBy(asc(workspacesTable.created_at), asc(workspacesTable.id)),
+      )
+    )[0]?.id || null;
   if (input.action === "workspace.delete") {
     await requireMember(user, wid, "owner");
     if (!next)
@@ -296,21 +325,17 @@ export async function manageWorkspace(
     await purgeWorkspace(wid);
   } else if (input.action === "workspace.leave") {
     confirmName(input.confirmName, workspace.name);
-    const owners = await all<{ id: string }>(
-      "SELECT u.id FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND m.role='owner' AND u.id!=? AND u.disabled=0",
-      wid,
-      user.id,
-    );
+    const owners = await orm
+      .select({ id: usersTable.id })
+      .from(membersTable)
+      .innerJoin(usersTable, eq(usersTable.id, membersTable.user_id))
+      .where(and(eq(membersTable.workspace_id, wid), eq(membersTable.role, "owner"), ne(usersTable.id, user.id), eq(usersTable.disabled, 0)));
     if (role === "owner" && !owners.length)
       throw new HttpError(
         409,
         "Übertrage zuerst die Eigentümerrolle an ein aktives Mitglied.",
       );
-    const owned = await one(
-      "SELECT id FROM spaces WHERE workspace_id=? AND owner_id=?",
-      wid,
-      user.id,
-    );
+    const [owned] = await orm.select({ id: spacesTable.id }).from(spacesTable).where(and(eq(spacesTable.workspace_id, wid), eq(spacesTable.owner_id, user.id))).limit(1);
     if (owned) {
       const target = uuid.parse(input.transferTo);
       if (!owners.some((owner) => owner.id === target))
@@ -318,12 +343,7 @@ export async function manageWorkspace(
           409,
           "Für die Bereichsübergabe ist ein aktiver verbleibender Eigentümer erforderlich.",
         );
-      await run(
-        "UPDATE spaces SET owner_id=?,version=version+1 WHERE workspace_id=? AND owner_id=?",
-        target,
-        wid,
-        user.id,
-      );
+      await orm.update(spacesTable).set(bumped({ owner_id: target })).where(and(eq(spacesTable.workspace_id, wid), eq(spacesTable.owner_id, user.id)));
     }
     await removeFromWorkspace(user.id, wid);
   } else throw new HttpError(400, "Unbekannte Arbeitsbereichsaktion.");
@@ -339,31 +359,34 @@ export async function manageWorkspace(
 export async function removeFromWorkspace(userId: string, wid: string, spacesTo?: string) {
   await lockMembership(wid);
   if (spacesTo)
-    await run("UPDATE spaces SET owner_id=?,version=version+1 WHERE workspace_id=? AND owner_id=?", spacesTo, wid, userId);
-  await run(
-    "DELETE FROM grants WHERE user_id=? AND resource_id IN (SELECT id FROM pages WHERE workspace_id=? UNION SELECT id FROM spaces WHERE workspace_id=?)",
-    userId,
-    wid,
-    wid,
-  );
-  await run(
-    "DELETE FROM row_grants WHERE user_id=? AND row_id IN (SELECT r.id FROM rows r JOIN pages p ON p.id=r.page_id WHERE p.workspace_id=?)",
-    userId,
-    wid,
-  );
-  await run("DELETE FROM group_members WHERE user_id=? AND group_id IN (SELECT id FROM groups WHERE workspace_id=?)", userId, wid);
+    await orm.update(spacesTable).set(bumped({ owner_id: spacesTo })).where(and(eq(spacesTable.workspace_id, wid), eq(spacesTable.owner_id, userId)));
+  await orm.delete(grantsTable).where(and(eq(grantsTable.user_id, userId), or(inArray(grantsTable.resource_id, pagesOf(wid)), inArray(grantsTable.resource_id, spacesOf(wid)))));
+  await orm
+    .delete(rowGrantsTable)
+    .where(
+      and(
+        eq(rowGrantsTable.user_id, userId),
+        inArray(rowGrantsTable.row_id, orm.select({ id: rowsTable.id }).from(rowsTable).innerJoin(pagesTable, eq(pagesTable.id, rowsTable.page_id)).where(eq(pagesTable.workspace_id, wid))),
+      ),
+    );
+  await orm
+    .delete(groupMembersTable)
+    .where(and(eq(groupMembersTable.user_id, userId), inArray(groupMembersTable.group_id, orm.select({ id: groupsTable.id }).from(groupsTable).where(eq(groupsTable.workspace_id, wid)))));
   // Own collections of the workspace (#86) leave with the person.
-  await run("DELETE FROM collections WHERE owner_id=? AND workspace_id=?", userId, wid);
+  await orm.delete(collectionsTable).where(and(eq(collectionsTable.owner_id, userId), eq(collectionsTable.workspace_id, wid)));
   // Invitations to the workspace's meetings (#953) leave with the person.
-  await run("DELETE FROM sched_attendees WHERE user_id=? AND meeting_id IN (SELECT id FROM sched_meetings WHERE workspace_id=?)", userId, wid);
+  await orm
+    .delete(schedAttendeesTable)
+    .where(and(eq(schedAttendeesTable.user_id, userId), inArray(schedAttendeesTable.meeting_id, orm.select({ id: schedMeetingsTable.id }).from(schedMeetingsTable).where(eq(schedMeetingsTable.workspace_id, wid)))));
+  // Raw: table names from a list.
   for (const table of ["favorites", "today_favorites", "date_reminders", "page_reminders", "notifications", "presence", "page_follows", "page_view_prefs", "search_visits", "study_prefs"])
     await run(`DELETE FROM ${table} WHERE user_id=? AND page_id IN (SELECT id FROM pages WHERE workspace_id=?)`, userId, wid);
-  const email = (await one<{ email: string }>("SELECT email FROM users WHERE id=?", userId))?.email || "";
-  await run("DELETE FROM invites WHERE workspace_id=? AND lower(email)=lower(?)", wid, email);
-  await run("DELETE FROM invite_grants WHERE workspace_id=? AND lower(email)=lower(?)", wid, email);
-  await run("DELETE FROM workspace_guests WHERE workspace_id=? AND user_id=?", wid, userId);
-  await run("DELETE FROM sso_sources WHERE workspace_id=? AND user_id=?", wid, userId);
-  await run("DELETE FROM members WHERE workspace_id=? AND user_id=?", wid, userId);
+  const email = (await orm.select({ email: usersTable.email }).from(usersTable).where(eq(usersTable.id, userId)).limit(1))[0]?.email || "";
+  await orm.delete(invitesTable).where(and(eq(invitesTable.workspace_id, wid), sql`lower(${invitesTable.email}) = lower(${email})`));
+  await orm.delete(inviteGrantsTable).where(and(eq(inviteGrantsTable.workspace_id, wid), sql`lower(${inviteGrantsTable.email}) = lower(${email})`));
+  await orm.delete(workspaceGuestsTable).where(and(eq(workspaceGuestsTable.workspace_id, wid), eq(workspaceGuestsTable.user_id, userId)));
+  await orm.delete(ssoSourcesTable).where(and(eq(ssoSourcesTable.workspace_id, wid), eq(ssoSourcesTable.user_id, userId)));
+  await orm.delete(membersTable).where(and(eq(membersTable.workspace_id, wid), eq(membersTable.user_id, userId)));
 }
 
 export async function duplicateSpace(user: Identity, input: Record<string, unknown>) {
@@ -393,37 +416,37 @@ export async function duplicateSpace(user: Identity, input: Record<string, unkno
   );
   const copySpace = async (source: Space, parentId: string | null, name: string, visibility: string) => {
     const target = id();
-    await run(
-      "INSERT INTO spaces(id,workspace_id,name,icon,icon_color,visibility,owner_id,library,parent_id,description,overview,page_mode) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-      target,
-      source.workspace_id,
+    await orm.insert(spacesTable).values({
+      id: target,
+      workspace_id: source.workspace_id,
       name,
-      source.icon,
-      source.icon_color || "none",
+      icon: source.icon,
+      icon_color: source.icon_color || "none",
       visibility,
-      user.id,
-      source.library ? 1 : 0,
-      parentId,
-      source.description ?? "",
-      source.overview ?? "wiki",
+      owner_id: user.id,
+      library: source.library ? 1 : 0,
+      parent_id: parentId,
+      description: source.description ?? "",
+      overview: source.overview ?? "wiki",
       // How its pages open (#938).
-      spacePageModeOf(source.page_mode),
-    );
+      page_mode: spacePageModeOf(source.page_mode),
+    });
     return target;
   };
   // The overview's pinned pages and page (#818), as their copies.
   const copyOverview = async (source: Space, target: string, pageIds: Map<string, string>) => {
     const pinned = pinnedIds(source.pinned).flatMap((p) => (pageIds.has(p) ? [pageIds.get(p)!] : []));
     const page = source.overview_page ? (pageIds.get(source.overview_page) ?? null) : null;
-    await run(
-      "UPDATE spaces SET pinned=?,overview_page=?,overview=?,card_fields=? WHERE id=?",
-      JSON.stringify(pinned),
-      page,
-      source.overview === "page" && !page ? "wiki" : (source.overview ?? "wiki"),
-      // What the cards show (#858): the same properties, in the same workspace.
-      source.card_fields ?? null,
-      target,
-    );
+    await orm
+      .update(spacesTable)
+      .set({
+        pinned: JSON.stringify(pinned),
+        overview_page: page,
+        overview: source.overview === "page" && !page ? "wiki" : (source.overview ?? "wiki"),
+        // What the cards show (#858): the same properties, in the same workspace.
+        card_fields: source.card_fields ?? null,
+      })
+      .where(eq(spacesTable.id, target));
   };
   const target = await copySpace(space, space.parent_id ?? null, name, visibility);
   // Right after the original in the sidebar.

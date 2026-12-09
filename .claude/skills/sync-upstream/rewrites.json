@@ -4837,6 +4837,26 @@
         "modules/workspaces/starter-content.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: the SELECT * FROM users, spaces and pages and the s.*,w.name joins (read as Users, Spaces and Pages for spaceRole() and duplicatePages()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/workspaces/workspace-lifecycle.ts",
+      "names": [
+        "revokePage",
+        "purgePages",
+        "purgeOne",
+        "keepSpaceTemplates",
+        "purgeWorkspace",
+        "trashSpace",
+        "restoreSpace",
+        "manageSpace",
+        "manageWorkspace",
+        "removeFromWorkspace",
+        "duplicateSpace"
+      ],
+      "to": [
+        "modules/workspaces/workspace-lifecycle.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (space_trash_pages in modules/workspaces/db-schema, the others in modules/platform/db-schema); pagesOf(), spacesOf() and bumped() (new) are the id lists of a workspace and the version+1 of a space; resource_id IN (pages UNION spaces) is two IN lists joined by OR; the INSERT … SELECT of pending_file_deletions and space_trash_pages are insert().select(); purgePages' database read selects page_id and fields only. Raw: every SELECT * FROM spaces and pages (read as Spaces and Pages), and the deletes over table names from a list (purgePages, removeFromWorkspace). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
