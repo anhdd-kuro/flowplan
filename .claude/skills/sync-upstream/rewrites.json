@@ -4606,6 +4606,16 @@
         "modules/import-export/archive-extras.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the upserts' excluded.<column> is excluded() (new), workspace_id IN (?, '') inArray(). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/import-export/markdown-export.ts",
+      "names": [
+        "collect"
+      ],
+      "to": [
+        "modules/import-export/markdown-export.ts"
+      ],
+      "note": "Drizzle: the member, file, plugin, comment, inline thread and message, version and document reads of collect() are the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the record document read is recordDocument() (new), the row_id=? / row_id IS NULL choice an eq()/isNull(). Raw: collect's SELECT * FROM spaces and SELECT * FROM pages (whole rows as Space and Pages for spaceRole(), pageRole() and the export). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

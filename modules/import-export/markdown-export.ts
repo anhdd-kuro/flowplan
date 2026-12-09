@@ -13,7 +13,20 @@ import { createHash } from "node:crypto";
 import { sanitizeDrawioSvg } from "@/modules/document-model/drawio-svg";
 import { drawioSvgFile } from "@/modules/document-model/drawio";
 import { resolve, posix } from "node:path";
+import { and, asc, desc, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import { all, one, transaction, audit } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { commentsTable } from "@/modules/platform/db-schema/comments";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { inlineMessagesTable } from "@/modules/platform/db-schema/inline-messages";
+import { inlineThreadsTable } from "@/modules/platform/db-schema/inline-threads";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pluginsTable } from "@/modules/platform/db-schema/plugins";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowSnapshotsTable } from "@/modules/platform/db-schema/row-snapshots";
+import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage, pageRole, spaceRole } from "@/modules/workspaces/permissions";
@@ -145,6 +158,11 @@ function journalDayPath(page: Page, parentPath: string | undefined, selected: Pa
   return selected.some((other) => other !== page && other.parent_id === page.parent_id && other.journal_date === date && selected.indexOf(other) < selected.indexOf(page)) ? null : path;
 }
 
+// A record's content document (row_documents).
+async function recordDocument(rowId: string) {
+  return (await orm.select({ html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, rowId)).limit(1))[0];
+}
+
 async function collect(user: Identity, options: MarkdownExportOptions) {
   const zip = options.format === "zip";
   let space: Space | null = null,
@@ -152,6 +170,7 @@ async function collect(user: Identity, options: MarkdownExportOptions) {
   if (options.spaceId) {
     if (options.pageId || options.rowId) throw new HttpError(400, "Entweder eine Seite oder einen Bereich exportieren.");
     if (!zip) throw new HttpError(400, "Ein Bereich lässt sich nur als ZIP exportieren.");
+    // Raw: the whole row as a Space (spaceRole(), and it names the export).
     space = await one<Space>("SELECT * FROM spaces WHERE id=? AND deleted_at IS NULL", options.spaceId) || null;
     if (!space) throw new HttpError(404, "Bereich nicht gefunden.");
     if (!(await spaceRole(user, space))) throw new HttpError(403, "Keine Berechtigung für diesen Bereich.");
@@ -175,6 +194,7 @@ async function collect(user: Identity, options: MarkdownExportOptions) {
     throw new HttpError(400, "Unterseiten sind nur im ZIP-Export verfügbar.");
   if (options.rowId && (root?.kind !== "database" || options.includeSubpages))
     throw new HttpError(400, "Nur ein Eintrag einer Datenbank.");
+  // Raw: whole rows as Pages for pageRole() and the export.
   const visible = await filterAsync(await all<Page>(
     "SELECT * FROM pages WHERE workspace_id=? AND deleted_at IS NULL ORDER BY position,id",
     workspaceId,
@@ -247,10 +267,13 @@ async function collect(user: Identity, options: MarkdownExportOptions) {
     return pageCache.get(id)!;
   };
   const members = new Map(
-    (await all<{ id: string; name: string }>(
-      "SELECT u.id,u.name FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=?",
-      workspaceId,
-    )).map((member) => [member.id, member.name]),
+    (
+      await orm
+        .select({ id: usersTable.id, name: usersTable.name })
+        .from(usersTable)
+        .innerJoin(membersTable, eq(membersTable.user_id, usersTable.id))
+        .where(eq(membersTable.workspace_id, workspaceId))
+    ).map((member) => [member.id, member.name]),
   );
   // For the AI and the emergency access no values from other databases:
   // only the database's own records (subtask progress), never another
@@ -299,10 +322,11 @@ async function collect(user: Identity, options: MarkdownExportOptions) {
   const hiddenFiles = new Map<string, Set<string>>();
   const fileInfo = async (id: string) => {
     if (!/^[a-f0-9-]{36}$/i.test(id)) return null;
-    const file = await one<{ id: string; page_id: string; name: string }>(
-      "SELECT id,page_id,name FROM files WHERE id=?",
-      id,
-    );
+    const [file] = (await orm
+      .select({ id: filesTable.id, page_id: filesTable.page_id, name: filesTable.name })
+      .from(filesTable)
+      .where(eq(filesTable.id, id))
+      .limit(1)) as { id: string; page_id: string; name: string }[];
     const owner = file ? (await readable(file.page_id)) : null;
     if (!file || !owner || locked.has(owner.id)) return null;
     try {
@@ -372,7 +396,9 @@ async function collect(user: Identity, options: MarkdownExportOptions) {
             const query = viewQuery(view);
             if (!zip)
               return `${appUrl().replace(/\/$/, "")}/api/files/${file.id}${query ? `?${query}` : ""}`;
-            const mime = query ? (await one<{ mime: string }>("SELECT mime FROM files WHERE id=?", file.id))?.mime || "" : "";
+            const mime = query
+              ? (await orm.select({ mime: filesTable.mime }).from(filesTable).where(eq(filesTable.id, file.id)).limit(1))[0]?.mime || ""
+              : "";
             if (query && viewableMime(mime)) {
               // Drawn after the transaction (sharp works in the background),
               // with the notebooks.
@@ -453,11 +479,13 @@ async function collect(user: Identity, options: MarkdownExportOptions) {
       },
       async plugin(pluginId) {
         // Only the exporting person's own workspaces name their plugins.
-        const row = await one<{ url: string; manifest: string; workspace_id: string }>(
-          "SELECT p.url,p.manifest,p.workspace_id FROM plugins p JOIN members m ON m.workspace_id=p.workspace_id AND m.user_id=? WHERE p.id=?",
-          user.id,
-          pluginId,
-        );
+        const p = pluginsTable;
+        const [row] = await orm
+          .select({ url: p.url, manifest: p.manifest, workspace_id: p.workspace_id })
+          .from(p)
+          .innerJoin(membersTable, and(eq(membersTable.workspace_id, p.workspace_id), eq(membersTable.user_id, user.id)))
+          .where(eq(p.id, pluginId))
+          .limit(1);
         if (!row) return null;
         try {
           return { name: String(JSON.parse(row.manifest).name || ""), url: row.url.replace(/flowplan-plugin\.json$/, "") };
@@ -647,15 +675,19 @@ async function collect(user: Identity, options: MarkdownExportOptions) {
         return "";
       }
     };
-    const comments = await all<{ name: string | null; body: string; rich_body: string | null; resolved: number; created_at: string }>(
-      `SELECT u.name,c.body,c.rich_body,c.resolved,c.created_at FROM comments c LEFT JOIN users u ON u.id=c.author_id
-       WHERE c.page_id=? AND ${rowId ? "c.row_id=?" : "c.row_id IS NULL"} ORDER BY c.created_at`,
-      ...(rowId ? [pageId, rowId] : [pageId]),
-    );
-    const threads = await all<{ id: string; anchor: string; resolved: number }>(
-      `SELECT id,anchor,resolved FROM inline_threads WHERE page_id=? AND ${rowId ? "row_id=?" : "row_id IS NULL"} ORDER BY created_at`,
-      ...(rowId ? [pageId, rowId] : [pageId]),
-    );
+    const c = commentsTable;
+    const comments = (await orm
+      .select({ name: usersTable.name, body: c.body, rich_body: c.rich_body, resolved: c.resolved, created_at: c.created_at })
+      .from(c)
+      .leftJoin(usersTable, eq(usersTable.id, c.author_id))
+      .where(and(eq(c.page_id, pageId), rowId ? eq(c.row_id, rowId) : isNull(c.row_id)))
+      .orderBy(asc(c.created_at))) as { name: string | null; body: string; rich_body: string | null; resolved: number; created_at: string }[];
+    const t = inlineThreadsTable;
+    const threads = await orm
+      .select({ id: t.id, anchor: t.anchor, resolved: t.resolved })
+      .from(t)
+      .where(and(eq(t.page_id, pageId), rowId ? eq(t.row_id, rowId) : isNull(t.row_id)))
+      .orderBy(asc(t.created_at));
     const when = (at: string) => at.replace("T", " ").slice(0, 16);
     let text = "";
     for (const c of comments)
@@ -666,23 +698,33 @@ async function collect(user: Identity, options: MarkdownExportOptions) {
         quote = String(JSON.parse(thread.anchor).quote || "");
       } catch {}
       text += `## ${ct("Zur Textstelle", "On the passage")}${thread.resolved ? ` · ${ct("erledigt", "resolved")}` : ""}\n\n${quote ? `> ${markdownText(quote).replace(/\n/g, "\n> ")}\n\n` : ""}`;
-      for (const m of await all<{ author_name: string; body: string; rich_body: string | null; created_at: string }>(
-        "SELECT author_name,body,rich_body,created_at FROM inline_messages WHERE thread_id=? AND deleted=0 ORDER BY created_at,seq",
-        thread.id,
-      ))
+      const im = inlineMessagesTable;
+      for (const m of (await orm
+        .select({ author_name: im.author_name, body: im.body, rich_body: im.rich_body, created_at: im.created_at })
+        .from(im)
+        .where(and(eq(im.thread_id, thread.id), eq(im.deleted, 0)))
+        .orderBy(asc(im.created_at), asc(im.seq))) as { author_name: string; body: string; rich_body: string | null; created_at: string }[])
         text += `- **${markdownText(m.author_name)}** · ${when(m.created_at)}: ${[markdownText(commentBody(m.body)).replace(/\n/g, " "), markdownText(files(m.rich_body))].filter(Boolean).join(" ")}\n`;
       text += "\n";
     }
     if (text) add(`${base}.comments.md`, Buffer.from(`# ${ct("Kommentare", "Comments")} – ${markdownText(title)}\n\n${text.trimEnd()}\n`), true);
-    const versions = rowId
-      ? (await all<{ id: string; html: string; created_at: string }>(
-          "SELECT id,html,created_at FROM row_snapshots WHERE row_id=? ORDER BY created_at DESC,seq DESC LIMIT 50",
-          rowId,
-        ))
-      : (await all<{ id: string; html: string; created_at: string }>(
-          "SELECT id,html,created_at FROM snapshots WHERE page_id=? AND html IS NOT NULL AND html!='' ORDER BY created_at DESC,seq DESC LIMIT 50",
-          pageId,
-        ));
+    const rs = rowSnapshotsTable,
+      s = snapshotsTable;
+    const versions = (
+      rowId
+        ? await orm
+            .select({ id: rs.id, html: rs.html, created_at: rs.created_at })
+            .from(rs)
+            .where(eq(rs.row_id, rowId))
+            .orderBy(desc(rs.created_at), desc(rs.seq))
+            .limit(50)
+        : await orm
+            .select({ id: s.id, html: s.html, created_at: s.created_at })
+            .from(s)
+            .where(and(eq(s.page_id, pageId), isNotNull(s.html), ne(s.html, "")))
+            .orderBy(desc(s.created_at), desc(s.seq))
+            .limit(50)
+    ) as { id: string; html: string; created_at: string }[];
     for (const version of versions) {
       const versionPath = `${base}.versions/${version.created_at.replace(/[: T]/g, "-").slice(0, 19)}-${version.id.slice(0, 8)}.md`;
       add(versionPath, Buffer.from(`# ${markdownText(title)} (${when(version.created_at)})\n\n${await render(version.html, context(versionPath))}`), true);
@@ -863,10 +905,7 @@ async function collect(user: Identity, options: MarkdownExportOptions) {
       }
     } else if (page.kind === "document" || page.kind === "journal")
       markdown += (await render(
-        (await one<{ html: string }>(
-          "SELECT html FROM documents WHERE page_id=?",
-          page.id,
-        ))?.html || "",
+        (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, page.id)).limit(1))[0]?.html || "",
         ctx,
         page,
       ));
@@ -935,7 +974,7 @@ async function collect(user: Identity, options: MarkdownExportOptions) {
         // A single record is its own file, with frontmatter in both formats.
         if (options.rowId) {
           const content =
-            (await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", row.id))?.html ?? row.content ?? "";
+            (await recordDocument(row.id))?.html ?? row.content ?? "";
           add(
             "index.md",
             Buffer.from(
@@ -963,10 +1002,7 @@ async function collect(user: Identity, options: MarkdownExportOptions) {
               .join("\n") +
             "\n\n";
         const content =
-          (await one<{ html: string }>(
-            "SELECT html FROM row_documents WHERE row_id=?",
-            row.id,
-          ))?.html ??
+          (await recordDocument(row.id))?.html ??
           row.content ??
           "";
         document += content.trimStart().startsWith("<")
