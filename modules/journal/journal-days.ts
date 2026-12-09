@@ -67,7 +67,10 @@ export async function ensureDraft(journalId: string, date: string) {
   await orm.insert(journalDraftsTable).values({ id: id(), journal_id: journalId, date, created_at: Date.now() }).onConflictDoNothing();
   // Drafts of days long gone are of no use any more.
   await orm.delete(journalDraftsTable).where(and(eq(journalDraftsTable.journal_id, journalId), lt(journalDraftsTable.date, shiftDay(date, -7))));
-  return (await draftId(journalId, date))!;
+  const draft = await draftId(journalId, date);
+  // Another request made the day and removed its draft in between; the raw read failed here too.
+  if (!draft) throw new Error(`journal draft ${journalId}/${date} is gone`);
+  return draft;
 }
 export async function draftId(journalId: string, date: string) {
   const [row] = await orm
