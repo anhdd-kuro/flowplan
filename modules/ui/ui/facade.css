@@ -24,7 +24,10 @@
  * 1.125rem); radii more than 10 % off --radius (10px) in rem; offsets of
  * shadows and the blur in rem; 1px lines are Tailwind's `border`/`px`.
  * Breakpoints: max-width 767.98px → max-phone (< 768px), 600px and 620px →
- * max-sm (< 40rem, the nearest). Relative values (%, dvh, vw, var(), calc
+ * max-sm (< 40rem, the nearest); the record header keeps 600px (width <=
+ * 37.5rem), the breakpoint of its rules still in app/globals.css (the close
+ * button, the action sizes, .center-page, .record-page-bar), so the group
+ * switches at one width. Relative values (%, dvh, vw, var(), calc
  * over var()) stay as they are. */
 
 .modal-overlay {
@@ -326,14 +329,14 @@
   gap: --spacing(0.5);
   margin-left: auto;
   min-width: 0;
-  @variant max-sm {
+  @media (width <= 37.5rem) {
     order: 2;
     flex-basis: 100%;
     flex-wrap: nowrap;
     margin-left: 0;
   }
 }
-@variant max-sm {
+@media (width <= 37.5rem) {
   .modal-heading:has(.modal-heading-actions) {
     flex-wrap: wrap;
     gap: --spacing(1);

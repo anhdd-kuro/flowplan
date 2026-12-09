@@ -3,7 +3,8 @@
 // a whiteboard, Mermaid, KaTeX, the workflow canvas, dark mode, a workspace
 // look and a personal font. Fork-owned (Tailwind step, docs/research/tailwind-v4.md).
 //
-// Each state: { name, signedOut?, phone?, dark?, locale?, alert?, open(page, ctx) }.
+// Each state: { name, signedOut?, phone?, width?, dark?, locale?, alert?, open(page, ctx) }
+// (width: a desktop window of that many pixels instead of 1280).
 // open() leaves the page as it should be recorded; it waits for what it
 // needs – a viewer for its content (the PDF's drawn pages, the HTML file in
 // its frame), not only for its dialog. A state that shows an error
@@ -528,6 +529,9 @@ export const STATES = [
   { name: "record-dialog-dark", dark: true, open: recordDialog },
   // On a phone a record is a full-screen dialog (.modal-full).
   { name: "phone-record-dialog", phone: true, open: recordDialog },
+  // Between the record header's 600px breakpoint and max-sm (640px): the header
+  // must switch as one group (modules/ui/ui/facade.css, U3).
+  { name: "record-dialog-620", width: 620, open: recordDialog },
   {
     name: "record-side-panel",
     open: async (p, c) => {

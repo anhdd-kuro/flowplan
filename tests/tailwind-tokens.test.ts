@@ -169,3 +169,21 @@ test("the facade's rules compile into @layer legacy, on the spacing scale", asyn
   assert.match(legacy, /@media \(width < 768px\)/);
   assert.doesNotMatch(legacy, /--spacing\(/, "a --spacing() left uncompiled");
 });
+
+// The record header's rules are split between the facade and app/globals.css
+// (the close button, the action sizes): both halves switch at one width, or
+// between the two the actions wrap while the rest keeps the wide layout.
+test("the facade's record header switches at the width of its rules in globals.css", async () => {
+  const globals = readFileSync("app/globals.css", "utf8");
+  const old = globals.match(/@media \(max-width: (\d+)px\) \{\s*\.modal-heading:has\(\.modal-heading-actions\) > \.icon-button/);
+  assert.ok(old, "the close button's phone rule in app/globals.css");
+  const compiler = await compile(readFileSync(ENTRY, "utf8"), { base: dirname(ENTRY), loadStylesheet });
+  const legacy = compiler.build([]).replace(/\/\*[\s\S]*?\*\//g, "");
+  const actions = legacy.slice(legacy.indexOf(".modal-heading-actions {"));
+  const own = actions.match(/@media \(([^)]*)\) \{\s*order: 2;/);
+  assert.ok(own, "the actions' own row on phones");
+  assert.equal(own[1], `width <= ${Number(old[1]) / 16}rem`);
+  const wrap = legacy.match(/@media \(([^)]*)\) \{\s*\.modal-heading:has\(\.modal-heading-actions\) \{\s*flex-wrap: wrap;/);
+  assert.ok(wrap, "the heading wrapping on phones");
+  assert.equal(wrap[1], `width <= ${Number(old[1]) / 16}rem`);
+});
