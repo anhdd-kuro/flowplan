@@ -3,7 +3,10 @@
 // by title (only those they may see), computed properties computed. Null
 // when the view adds nothing, so events stay byte for byte as before.
 import { createHash } from "node:crypto";
-import { all } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { visibleFields } from "@/modules/record-access/field-access";
 import { relatedData } from "@/modules/database-model/related-data";
 import { computedCells } from "@/modules/database-model/database";
@@ -67,10 +70,11 @@ export async function eventDecor(user: Identity, page: Page, fields: Field[], vi
     );
   }
   if (used.some((f) => PEOPLE.has(f.type)))
-    ctx.members = await all<{ id: string; name: string }>(
-      "SELECT u.id,u.name FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=?",
-      page.workspace_id,
-    );
+    ctx.members = await orm
+      .select({ id: usersTable.id, name: usersTable.name })
+      .from(membersTable)
+      .innerJoin(usersTable, eq(usersTable.id, membersTable.user_id))
+      .where(eq(membersTable.workspace_id, page.workspace_id));
   if (used.some((f) => f.type === "sprint")) ctx.sprints = (await databaseSettings(page.id)).sprints || [];
   const computes = used.some((f) => COMPUTED.has(f.type));
   const cellsOf = new WeakMap<Row, Record<string, unknown>>();

@@ -25,7 +25,17 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { Temporal } from "@js-temporal/polyfill";
-import { all, audit, id, one, run, transaction, nowText } from "@/modules/platform/db";
+import { and, asc, eq, lt, lte, or, sql } from "drizzle-orm";
+import { all, audit, id, one, transaction, nowText } from "@/modules/platform/db";
+import { changes as changed, orm } from "@/modules/platform/orm";
+import { calendarSyncItemsTable } from "@/modules/platform/db-schema/calendar-sync-items";
+import { calendarSyncMappingsTable } from "@/modules/platform/db-schema/calendar-sync-mappings";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { calendarConnectionsTable } from "./db-schema/calendar-connections";
+import { calendarOauthFlowsTable } from "./db-schema/calendar-oauth-flows";
 import { hash } from "@/modules/auth/auth";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
@@ -194,17 +204,8 @@ export async function startCalendarConnection(user: Identity, provider: OAuthPro
     state = randomBytes(24).toString("base64url"),
     nonce = randomBytes(24).toString("base64url"),
     flow = randomBytes(32).toString("base64url");
-  await run("DELETE FROM calendar_oauth_flows WHERE expires<? OR user_id=?", Date.now(), user.id);
-  await run(
-    "INSERT INTO calendar_oauth_flows(id,user_id,provider,state,verifier,nonce,expires) VALUES(?,?,?,?,?,?,?)",
-    hash(flow),
-    user.id,
-    provider,
-    state,
-    verifier,
-    nonce,
-    Date.now() + FLOW_MS,
-  );
+  await orm.delete(calendarOauthFlowsTable).where(or(lt(calendarOauthFlowsTable.expires, Date.now()), eq(calendarOauthFlowsTable.user_id, user.id)));
+  await orm.insert(calendarOauthFlowsTable).values({ id: hash(flow), user_id: user.id, provider, state, verifier, nonce, expires: Date.now() + FLOW_MS });
   const url = new URL(config.authorize);
   const params: Record<string, string> = {
     client_id: config.clientId,
@@ -254,11 +255,8 @@ async function tokenRequest(config: ProviderConfig, form: Record<string, string>
 export async function finishCalendarConnection(user: Identity, provider: OAuthProvider, flow: string | undefined, params: URLSearchParams) {
   const config = requireProvider(provider);
   if (!flow) throw new HttpError(400, "Die Kalenderverbindung ist abgelaufen. Bitte erneut verbinden.");
-  const stored = await one<{ user_id: string; provider: string; state: string; verifier: string; nonce: string; expires: number }>(
-    "SELECT * FROM calendar_oauth_flows WHERE id=?",
-    hash(flow),
-  );
-  await run("DELETE FROM calendar_oauth_flows WHERE id=?", hash(flow));
+  const [stored] = await orm.select().from(calendarOauthFlowsTable).where(eq(calendarOauthFlowsTable.id, hash(flow))).limit(1);
+  await orm.delete(calendarOauthFlowsTable).where(eq(calendarOauthFlowsTable.id, hash(flow)));
   if (!stored || stored.expires < Date.now() || stored.user_id !== user.id || stored.provider !== provider)
     throw new HttpError(400, "Die Kalenderverbindung ist abgelaufen. Bitte erneut verbinden.");
   if (!same(params.get("state") || "", stored.state)) throw new HttpError(400, "Ungültige Antwort des Kalenderanbieters.");
@@ -288,29 +286,34 @@ export async function finishCalendarConnection(user: Identity, provider: OAuthPr
   if (typeof refresh !== "string" || !refresh)
     throw new HttpError(502, "Kein Aktualisierungstoken erhalten. Bitte den Zugriff erneut erlauben.", { service: "calendar" });
   const account = String(claims.email || claims.preferred_username || claims.upn || "").slice(0, 300);
-  const existing = await one<{ id: string }>("SELECT id FROM calendar_connections WHERE user_id=? AND provider=? AND account=?", user.id, provider, account);
+  const [existing] = await orm
+    .select({ id: calendarConnectionsTable.id })
+    .from(calendarConnectionsTable)
+    .where(and(eq(calendarConnectionsTable.user_id, user.id), eq(calendarConnectionsTable.provider, provider), eq(calendarConnectionsTable.account, account)))
+    .limit(1);
   const cid = existing?.id || id();
   const expires = Date.now() + Math.max(60, Number(token.data.expires_in) || 3600) * 1000;
   if (existing)
-    await run(
-      "UPDATE calendar_connections SET refresh_token=?,access_token=?,access_expires=?,last_error=NULL WHERE id=?",
-      sealSecret(refresh, refreshAad(cid)),
-      sealSecret(token.data.access_token as string, accessAad(cid)),
-      expires,
-      cid,
-    );
+    await orm
+      .update(calendarConnectionsTable)
+      .set({
+        refresh_token: sealSecret(refresh, refreshAad(cid)),
+        access_token: sealSecret(token.data.access_token as string, accessAad(cid)),
+        access_expires: expires,
+        last_error: null,
+      })
+      .where(eq(calendarConnectionsTable.id, cid));
   else
-    await run(
-      "INSERT INTO calendar_connections(id,user_id,provider,account,refresh_token,access_token,access_expires,created_at) VALUES(?,?,?,?,?,?,?,?)",
-      cid,
-      user.id,
+    await orm.insert(calendarConnectionsTable).values({
+      id: cid,
+      user_id: user.id,
       provider,
       account,
-      sealSecret(refresh, refreshAad(cid)),
-      sealSecret(token.data.access_token as string, accessAad(cid)),
-      expires,
-      Date.now(),
-    );
+      refresh_token: sealSecret(refresh, refreshAad(cid)),
+      access_token: sealSecret(token.data.access_token as string, accessAad(cid)),
+      access_expires: expires,
+      created_at: Date.now(),
+    });
   await audit(user.id, "calendar.connect", cid, provider);
   return cid;
 }
@@ -338,7 +341,7 @@ async function accessToken(conn: ConnectionRow) {
   });
   if (answer.status !== 200 || typeof answer.data.access_token !== "string") {
     if (answer.status === 400 || answer.status === 401) {
-      await run("UPDATE calendar_connections SET last_error=? WHERE id=?", REVOKED, conn.id);
+      await orm.update(calendarConnectionsTable).set({ last_error: REVOKED }).where(eq(calendarConnectionsTable.id, conn.id));
       throw new HttpError(409, REVOKED);
     }
     throw new HttpError(502, "Der Kalenderanbieter ist gerade nicht erreichbar.", { service: "calendar" });
@@ -349,13 +352,10 @@ async function accessToken(conn: ConnectionRow) {
   // Microsoft rotates refresh tokens.
   if (typeof answer.data.refresh_token === "string" && answer.data.refresh_token)
     conn.refresh_token = sealSecret(answer.data.refresh_token, refreshAad(conn.id));
-  await run(
-    "UPDATE calendar_connections SET access_token=?,access_expires=?,refresh_token=?,last_error=NULL WHERE id=?",
-    conn.access_token,
-    conn.access_expires,
-    conn.refresh_token,
-    conn.id,
-  );
+  await orm
+    .update(calendarConnectionsTable)
+    .set({ access_token: conn.access_token, access_expires: conn.access_expires, refresh_token: conn.refresh_token, last_error: null })
+    .where(eq(calendarConnectionsTable.id, conn.id));
   return access;
 }
 
@@ -774,7 +774,7 @@ async function withDav<T>(conn: ConnectionRow, fn: (client: CalDavClient, secret
   try {
     const result = await fn(client, secret);
     if (conn.last_error) {
-      await run("UPDATE calendar_connections SET last_error=NULL WHERE id=?", conn.id);
+      await orm.update(calendarConnectionsTable).set({ last_error: null }).where(eq(calendarConnectionsTable.id, conn.id));
       conn.last_error = null;
     }
     return result;
@@ -784,7 +784,7 @@ async function withDav<T>(conn: ConnectionRow, fn: (client: CalDavClient, secret
 }
 async function davError(error: unknown, connectionId: string | null) {
   if (error instanceof DavAuthError) {
-    if (connectionId) await run("UPDATE calendar_connections SET last_error=? WHERE id=?", CALDAV_REJECTED, connectionId);
+    if (connectionId) await orm.update(calendarConnectionsTable).set({ last_error: CALDAV_REJECTED }).where(eq(calendarConnectionsTable.id, connectionId));
     return new HttpError(409, CALDAV_REJECTED);
   }
   if (error instanceof DavChanged) return new ChangedMeanwhile();
@@ -1148,20 +1148,19 @@ export async function connectCalDav(user: Identity, input: unknown) {
   if (!calendars.length) throw new HttpError(400, "Dieses Konto hat keinen Kalender, in den Flowplan schreiben darf.");
   // "anna@cloud.example.org", or "anna@icloud.com (caldav.icloud.com)".
   const account = (b.username.includes("@") ? `${b.username} (${start.host})` : `${b.username}@${start.host}`).slice(0, 300);
-  const existing = await one<{ id: string }>("SELECT id FROM calendar_connections WHERE user_id=? AND provider='caldav' AND account=?", user.id, account);
+  const [existing] = await orm
+    .select({ id: calendarConnectionsTable.id })
+    .from(calendarConnectionsTable)
+    .where(and(eq(calendarConnectionsTable.user_id, user.id), eq(calendarConnectionsTable.provider, "caldav"), eq(calendarConnectionsTable.account, account)))
+    .limit(1);
   const cid = existing?.id || id();
   const sealed = sealSecret(JSON.stringify({ server: start.toString(), home, ...credentials } satisfies CalDavSecret), caldavAad(cid));
-  if (existing) await run("UPDATE calendar_connections SET refresh_token=?,access_token=NULL,access_expires=0,last_error=NULL WHERE id=?", sealed, cid);
+  if (existing)
+    await orm.update(calendarConnectionsTable).set({ refresh_token: sealed, access_token: null, access_expires: 0, last_error: null }).where(eq(calendarConnectionsTable.id, cid));
   else
-    await run(
-      "INSERT INTO calendar_connections(id,user_id,provider,account,refresh_token,access_token,access_expires,created_at) VALUES(?,?,?,?,?,NULL,0,?)",
-      cid,
-      user.id,
-      "caldav",
-      account,
-      sealed,
-      Date.now(),
-    );
+    await orm
+      .insert(calendarConnectionsTable)
+      .values({ id: cid, user_id: user.id, provider: "caldav", account, refresh_token: sealed, access_token: null, access_expires: 0, created_at: Date.now() });
   await audit(user.id, "calendar.connect", cid, "caldav");
   return { id: cid, account, calendars: calendars.map((c, i) => ({ id: c.url, name: c.name, primary: i === 0 })) };
 }
@@ -1171,7 +1170,11 @@ const adapters: Record<CalendarProvider, Adapter> = { google, microsoft, caldav 
 /* ---------- Connections and mappings ---------- */
 
 async function ownConnection(user: Identity, connectionId: unknown) {
-  const conn = await one<ConnectionRow>("SELECT * FROM calendar_connections WHERE id=? AND user_id=?", z.uuid().parse(connectionId), user.id);
+  const [conn] = (await orm
+    .select()
+    .from(calendarConnectionsTable)
+    .where(and(eq(calendarConnectionsTable.id, z.uuid().parse(connectionId)), eq(calendarConnectionsTable.user_id, user.id)))
+    .limit(1)) as ConnectionRow[];
   if (!conn) throw new HttpError(404, "Kalenderverbindung nicht gefunden.");
   return conn;
 }
@@ -1179,11 +1182,14 @@ export async function listExternalCalendars(user: Identity, connectionId: unknow
   const conn = await ownConnection(user, connectionId);
   return adapters[conn.provider].calendars(conn);
 }
+const databaseOf = async (pageId: string) =>
+  (await orm.select({ fields: databasesTable.fields, views: databasesTable.views }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0];
 async function viewsOf(pageId: string) {
-  const d = await one<{ fields: string; views: string }>("SELECT fields,views FROM databases WHERE page_id=?", pageId);
+  const d = await databaseOf(pageId);
   if (!d) throw new HttpError(400, "Keine Datenbank.");
   return { fields: JSON.parse(d.fields) as Field[], views: JSON.parse(d.views) as View[] };
 }
+const dropMapping = async (mappingId: string) => await orm.delete(calendarSyncMappingsTable).where(eq(calendarSyncMappingsTable.id, mappingId));
 const mappingInput = z.object({
   connectionId: z.uuid(),
   pageId: z.uuid(),
@@ -1207,63 +1213,59 @@ export async function saveCalendarMapping(user: Identity, input: unknown) {
   const view = views.find((v) => v.id === b.viewId);
   if (!view) throw new HttpError(404, "Ansicht nicht gefunden.");
   if (!scheduleFields(fields, view).start) throw new HttpError(400, "Diese Ansicht hat kein Datum.");
-  const taken = await one<{ id: string; page_id: string; view_id: string }>(
-    "SELECT id,page_id,view_id FROM calendar_sync_mappings WHERE connection_id=? AND calendar_id=?",
-    conn.id,
-    b.calendarId,
-  );
+  const [taken] = await orm
+    .select({ id: calendarSyncMappingsTable.id, page_id: calendarSyncMappingsTable.page_id, view_id: calendarSyncMappingsTable.view_id })
+    .from(calendarSyncMappingsTable)
+    .where(and(eq(calendarSyncMappingsTable.connection_id, conn.id), eq(calendarSyncMappingsTable.calendar_id, b.calendarId)))
+    .limit(1);
   const elsewhere = taken && (taken.page_id !== page.id || taken.view_id !== view.id) ? taken : null;
   if (elsewhere && !b.move) throw new HttpError(409, "Dieser Kalender ist schon mit einer anderen Ansicht verbunden.");
-  const current = await one<{ id: string; connection_id: string; calendar_id: string }>(
-    "SELECT id,connection_id,calendar_id FROM calendar_sync_mappings WHERE user_id=? AND page_id=? AND view_id=?",
-    user.id,
-    page.id,
-    view.id,
-  );
+  const [current] = await orm
+    .select({ id: calendarSyncMappingsTable.id, connection_id: calendarSyncMappingsTable.connection_id, calendar_id: calendarSyncMappingsTable.calendar_id })
+    .from(calendarSyncMappingsTable)
+    .where(and(eq(calendarSyncMappingsTable.user_id, user.id), eq(calendarSyncMappingsTable.page_id, page.id), eq(calendarSyncMappingsTable.view_id, view.id)))
+    .limit(1);
   if (elsewhere) {
     // The connection is the caller's, so the sync it is taken by is theirs too.
-    if (current) await run("DELETE FROM calendar_sync_mappings WHERE id=?", current.id);
+    if (current) await dropMapping(current.id);
     if (elsewhere.page_id === page.id) {
       // Another view of the same database (a deleted or duplicated one): the
       // records are the same, so the links and the sync state stay.
-      await run(
-        "UPDATE calendar_sync_mappings SET view_id=?,calendar_name=?,last_error=NULL,failures=0,next_at=0 WHERE id=?",
-        view.id,
-        b.calendarName || "",
-        elsewhere.id,
-      );
+      await orm
+        .update(calendarSyncMappingsTable)
+        .set({ view_id: view.id, calendar_name: b.calendarName || "", last_error: null, failures: 0, next_at: 0 })
+        .where(eq(calendarSyncMappingsTable.id, elsewhere.id));
       return { id: elsewhere.id };
     }
     // Another database: its records are not these, so the sync starts anew.
-    await run("DELETE FROM calendar_sync_mappings WHERE id=?", elsewhere.id);
+    await dropMapping(elsewhere.id);
   }
   if (current && current.connection_id === conn.id && current.calendar_id === b.calendarId) {
-    await run("UPDATE calendar_sync_mappings SET calendar_name=? WHERE id=?", b.calendarName || "", current.id);
+    await orm.update(calendarSyncMappingsTable).set({ calendar_name: b.calendarName || "" }).where(eq(calendarSyncMappingsTable.id, current.id));
     return { id: current.id };
   }
-  if (current) await run("DELETE FROM calendar_sync_mappings WHERE id=?", current.id);
+  if (current) await dropMapping(current.id);
   const mid = id();
-  await run(
-    "INSERT INTO calendar_sync_mappings(id,connection_id,user_id,page_id,view_id,calendar_id,calendar_name,created_at) VALUES(?,?,?,?,?,?,?,?)",
-    mid,
-    conn.id,
-    user.id,
-    page.id,
-    view.id,
-    b.calendarId,
-    b.calendarName || "",
-    Date.now(),
-  );
+  await orm.insert(calendarSyncMappingsTable).values({
+    id: mid,
+    connection_id: conn.id,
+    user_id: user.id,
+    page_id: page.id,
+    view_id: view.id,
+    calendar_id: b.calendarId,
+    calendar_name: b.calendarName || "",
+    created_at: Date.now(),
+  });
   return { id: mid };
 }
 export async function deleteCalendarMapping(user: Identity, input: unknown) {
   const mid = z.object({ id: z.uuid() }).parse(input).id;
-  if (!(await run("DELETE FROM calendar_sync_mappings WHERE id=? AND user_id=?", mid, user.id)).changes)
+  if (!(await changed(orm.delete(calendarSyncMappingsTable).where(and(eq(calendarSyncMappingsTable.id, mid), eq(calendarSyncMappingsTable.user_id, user.id))))))
     throw new HttpError(404, "Kalenderzuordnung nicht gefunden.");
 }
 export async function disconnectCalendar(user: Identity, input: unknown) {
   const cid = z.object({ connectionId: z.uuid() }).parse(input).connectionId;
-  if (!(await run("DELETE FROM calendar_connections WHERE id=? AND user_id=?", cid, user.id)).changes)
+  if (!(await changed(orm.delete(calendarConnectionsTable).where(and(eq(calendarConnectionsTable.id, cid), eq(calendarConnectionsTable.user_id, user.id))))))
     throw new HttpError(404, "Kalenderverbindung nicht gefunden.");
   await audit(user.id, "calendar.disconnect", cid);
 }
@@ -1272,7 +1274,7 @@ export async function disconnectCalendar(user: Identity, input: unknown) {
 async function mappedViews(pageIds: string[]) {
   const databases = new Map<string, { fields: Field[]; views: View[] }>();
   for (const pid of new Set(pageIds)) {
-    const d = await one<{ fields: string; views: string }>("SELECT fields,views FROM databases WHERE page_id=?", pid);
+    const d = await databaseOf(pid);
     if (d) databases.set(pid, { fields: JSON.parse(d.fields) as Field[], views: JSON.parse(d.views) as View[] });
   }
   return (pageId: string, viewId: string) => {
@@ -1293,35 +1295,43 @@ function unsyncedIn(raw: string | null): SyncResult["unsynced"] {
 // also those of a page in the trash or of a view that is gone, so they can
 // still be ended (#964).
 export async function calendarSyncStatus(user: Identity, pageId?: string | null) {
-  const rows = await all<{
-    id: string;
-    connection_id: string;
-    page_id: string;
-    title: string;
-    deleted_at: string | null;
-    view_id: string;
-    calendar_id: string;
-    calendar_name: string;
-    last_sync_at: number | null;
-    last_error: string | null;
-    failures: number;
-    next_at: number;
-    sync_token: string | null;
-    items: number;
-  }>(
-    `SELECT m.id,m.connection_id,m.page_id,p.title,p.deleted_at,m.view_id,m.calendar_id,m.calendar_name,m.last_sync_at,m.last_error,m.failures,m.next_at,m.sync_token,
-       (SELECT COUNT(*) FROM calendar_sync_items i WHERE i.mapping_id=m.id) AS items
-     FROM calendar_sync_mappings m JOIN pages p ON p.id=m.page_id
-     WHERE m.user_id=? ${pageId ? "AND m.page_id=?" : ""} ORDER BY m.created_at`,
-    ...(pageId ? [user.id, pageId] : [user.id]),
-  );
+  const rows = await orm
+    .select({
+      id: calendarSyncMappingsTable.id,
+      connection_id: calendarSyncMappingsTable.connection_id,
+      page_id: calendarSyncMappingsTable.page_id,
+      title: pagesTable.title,
+      deleted_at: pagesTable.deleted_at,
+      view_id: calendarSyncMappingsTable.view_id,
+      calendar_id: calendarSyncMappingsTable.calendar_id,
+      calendar_name: calendarSyncMappingsTable.calendar_name,
+      last_sync_at: calendarSyncMappingsTable.last_sync_at,
+      last_error: calendarSyncMappingsTable.last_error,
+      failures: calendarSyncMappingsTable.failures,
+      next_at: calendarSyncMappingsTable.next_at,
+      sync_token: calendarSyncMappingsTable.sync_token,
+      items: sql<number>`(select count(*) from ${calendarSyncItemsTable} where ${calendarSyncItemsTable.mapping_id} = ${calendarSyncMappingsTable.id})`,
+    })
+    .from(calendarSyncMappingsTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, calendarSyncMappingsTable.page_id))
+    .where(and(eq(calendarSyncMappingsTable.user_id, user.id), pageId ? eq(calendarSyncMappingsTable.page_id, pageId) : undefined))
+    .orderBy(asc(calendarSyncMappingsTable.created_at));
   const viewOf = await mappedViews(rows.map((m) => m.page_id));
   return {
     providers: calendarProviders.map((p) => ({ id: p, configured: providerConfigured(p) })),
-    connections: (await all<{ id: string; provider: CalendarProvider; account: string; last_error: string | null; created_at: number }>(
-      "SELECT id,provider,account,last_error,created_at FROM calendar_connections WHERE user_id=? ORDER BY created_at",
-      user.id,
-    )).map((c) => ({ id: c.id, provider: c.provider, account: c.account, lastError: c.last_error, createdAt: c.created_at })),
+    connections: (
+      await orm
+        .select({
+          id: calendarConnectionsTable.id,
+          provider: calendarConnectionsTable.provider,
+          account: calendarConnectionsTable.account,
+          last_error: calendarConnectionsTable.last_error,
+          created_at: calendarConnectionsTable.created_at,
+        })
+        .from(calendarConnectionsTable)
+        .where(eq(calendarConnectionsTable.user_id, user.id))
+        .orderBy(asc(calendarConnectionsTable.created_at))
+    ).map((c) => ({ id: c.id, provider: c.provider as CalendarProvider, account: c.account, lastError: c.last_error, createdAt: c.created_at })),
     mappings: rows.map((m) => ({
       id: m.id,
       connectionId: m.connection_id,
@@ -1386,13 +1396,14 @@ export type SyncResult = {
 };
 
 async function identityOf(userId: string): Promise<Identity | null> {
+  // Raw: SELECT * read as an Identity (a Page and Rows below too).
   const account = await one<Identity>("SELECT * FROM users WHERE id=? AND disabled=0 AND demo_until IS NULL", userId);
   if (!account) return null;
-  const groups = (await all<{ group_id: string }>("SELECT group_id FROM group_members WHERE user_id=?", userId)).map((g) => g.group_id);
+  const groups = (await orm.select({ group_id: groupMembersTable.group_id }).from(groupMembersTable).where(eq(groupMembersTable.user_id, userId))).map((g) => g.group_id);
   return { ...account, groups, isAdmin: false } as Identity;
 }
 async function contextOf(mapping: MappingRow): Promise<Context> {
-  const conn = await one<ConnectionRow>("SELECT * FROM calendar_connections WHERE id=?", mapping.connection_id);
+  const [conn] = (await orm.select().from(calendarConnectionsTable).where(eq(calendarConnectionsTable.id, mapping.connection_id)).limit(1)) as ConnectionRow[];
   if (!conn) throw new HttpError(404, "Kalenderverbindung nicht gefunden.");
   const user = await identityOf(mapping.user_id);
   if (!user) throw new HttpError(403, "Keine Berechtigung für diese Seite.");
@@ -1516,19 +1527,22 @@ const unsyncedOf = (ctx: Context, row: Row) => {
 };
 const stamp = (sqlTime: string) => Date.parse(`${sqlTime.replace(" ", "T")}${/Z|[+-]\d\d:\d\d$/.test(sqlTime) ? "" : "Z"}`) || 0;
 async function saveItem(ctx: Context, rowId: string, eventId: string, hashValue: string, attendees?: Attendee[], etag?: string) {
-  await run(
-    `INSERT INTO calendar_sync_items(mapping_id,row_id,event_id,hash,attendees,synced_at,etag) VALUES(?,?,?,?,?,?,?)
-     ON CONFLICT(mapping_id,row_id) DO UPDATE SET event_id=excluded.event_id,hash=excluded.hash,synced_at=excluded.synced_at,etag=excluded.etag${attendees ? ",attendees=excluded.attendees" : ""}`,
-    ctx.mapping.id,
-    rowId,
-    eventId,
-    hashValue,
-    JSON.stringify(attendees || []),
-    Date.now(),
-    etag || null,
-  );
+  await orm
+    .insert(calendarSyncItemsTable)
+    .values({ mapping_id: ctx.mapping.id, row_id: rowId, event_id: eventId, hash: hashValue, attendees: JSON.stringify(attendees || []), synced_at: Date.now(), etag: etag || null })
+    .onConflictDoUpdate({
+      target: [calendarSyncItemsTable.mapping_id, calendarSyncItemsTable.row_id],
+      set: {
+        event_id: sql`excluded.event_id`,
+        hash: sql`excluded.hash`,
+        synced_at: sql`excluded.synced_at`,
+        etag: sql`excluded.etag`,
+        ...(attendees ? { attendees: sql`excluded.attendees` } : {}),
+      },
+    });
 }
-const dropItem = async (ctx: Context, rowId: string) => await run("DELETE FROM calendar_sync_items WHERE mapping_id=? AND row_id=?", ctx.mapping.id, rowId);
+const itemOf = (ctx: Context, rowId: string) => and(eq(calendarSyncItemsTable.mapping_id, ctx.mapping.id), eq(calendarSyncItemsTable.row_id, rowId));
+const dropItem = async (ctx: Context, rowId: string) => await orm.delete(calendarSyncItemsTable).where(itemOf(ctx, rowId));
 async function conflict(ctx: Context, rowId: string, detail: Record<string, unknown>) {
   await audit(ctx.user.id, "calendar.sync.conflict", rowId, JSON.stringify({ mapping: ctx.mapping.id, event: detail.event, ...detail }));
 }
@@ -1580,15 +1594,7 @@ async function applyRemote(ctx: Context, event: RemoteEvent, items: Map<string, 
     const cells = { ...(await validFilterCells(ctx.user, ctx.page, ctx.fields, cellsFromFilters(ctx.fields, ctx.view, Object.keys(patch)))), ...patch };
     const rid = id();
     await transaction(async () => {
-      await run(
-        "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by) VALUES(?,?,?,?,?,?)",
-        rid,
-        ctx.page.id,
-        JSON.stringify(cells),
-        Date.now(),
-        ctx.user.id,
-        ctx.user.id,
-      );
+      await orm.insert(rowsTable).values({ id: rid, page_id: ctx.page.id, cells: JSON.stringify(cells), position: Date.now(), created_by: ctx.user.id, updated_by: ctx.user.id });
       await rowCreated(ctx.user, ctx.page, rid);
       if (event.description) await replaceRowDocument(rid, textToHtml(event.description), ctx.user.id);
       await saveItem(ctx, rid, event.id, remoteHash, event.attendees, event.etag);
@@ -1599,9 +1605,9 @@ async function applyRemote(ctx: Context, event: RemoteEvent, items: Map<string, 
   }
   // The version seen now (CalDAV): what a push of the record names in If-Match.
   if (event.etag) {
-    await run("UPDATE calendar_sync_items SET attendees=?,etag=? WHERE mapping_id=? AND row_id=?", JSON.stringify(event.attendees), event.etag, ctx.mapping.id, item.row_id);
+    await orm.update(calendarSyncItemsTable).set({ attendees: JSON.stringify(event.attendees), etag: event.etag }).where(itemOf(ctx, item.row_id));
     item.etag = event.etag;
-  } else await run("UPDATE calendar_sync_items SET attendees=? WHERE mapping_id=? AND row_id=?", JSON.stringify(event.attendees), ctx.mapping.id, item.row_id);
+  } else await orm.update(calendarSyncItemsTable).set({ attendees: JSON.stringify(event.attendees) }).where(itemOf(ctx, item.row_id));
   // Unchanged in the calendar (also our own change coming back).
   if (remoteHash === item.hash) return;
   const [row] = await rowsOf(ctx, [item.row_id]);
@@ -1647,10 +1653,13 @@ async function applyRemote(ctx: Context, event: RemoteEvent, items: Map<string, 
   const patch = patchOf(ctx, event, row);
   await assertFieldsWritable(ctx.user, ctx.page, ctx.fields, Object.keys(patch));
   await transaction(async () => {
-    const stored = (await one<{ cells: string }>("SELECT cells FROM rows WHERE id=?", row.id))!;
+    const stored = (await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.id, row.id)).limit(1))[0]!;
     const before = JSON.parse(stored.cells),
       after = { ...before, ...patch };
-    await run("UPDATE rows SET cells=?,version=version+1,updated_at=?,updated_by=? WHERE id=?", JSON.stringify(after), nowText(), ctx.user.id, row.id);
+    await orm
+      .update(rowsTable)
+      .set({ cells: JSON.stringify(after), version: sql`${rowsTable.version} + 1`, updated_at: nowText(), updated_by: ctx.user.id })
+      .where(eq(rowsTable.id, row.id));
     await rowChanged(ctx.user, ctx.page, row.id, before, after, ctx.fields);
     // Title and dates only; the document stays as it is (#979). A description
     // that differs leaves the item unlike the record, so the push sends it.
@@ -1726,7 +1735,7 @@ async function pushLocal(ctx: Context, items: Map<string, Item>, result: SyncRes
   // Linked records that are gone (deleted here) or hidden from the person now.
   for (const item of byRow.values()) {
     if (budget <= 0) break;
-    if (await one("SELECT 1 FROM rows WHERE id=? AND page_id=?", item.row_id, ctx.page.id)) {
+    if ((await orm.select({ one: sql`1` }).from(rowsTable).where(and(eq(rowsTable.id, item.row_id), eq(rowsTable.page_id, ctx.page.id))).limit(1)).length) {
       await dropItem(ctx, item.row_id);
       continue;
     }
@@ -1771,14 +1780,29 @@ const REFUSED = "Der Kalenderserver lehnt Änderungen an Terminen wiederholt ab,
 // One sync run of a mapping. Errors of single events are counted, not
 // fatal; an error of the calendar itself ends the run (the worker backs off).
 export async function syncCalendarMapping(mappingId: string): Promise<SyncResult> {
-  const mapping = await one<MappingRow>("SELECT * FROM calendar_sync_mappings WHERE id=?", mappingId);
+  const [mapping] = await orm
+    .select({
+      id: calendarSyncMappingsTable.id,
+      connection_id: calendarSyncMappingsTable.connection_id,
+      user_id: calendarSyncMappingsTable.user_id,
+      page_id: calendarSyncMappingsTable.page_id,
+      view_id: calendarSyncMappingsTable.view_id,
+      calendar_id: calendarSyncMappingsTable.calendar_id,
+      sync_token: calendarSyncMappingsTable.sync_token,
+      failures: calendarSyncMappingsTable.failures,
+    })
+    .from(calendarSyncMappingsTable)
+    .where(eq(calendarSyncMappingsTable.id, mappingId))
+    .limit(1);
   if (!mapping) throw new HttpError(404, "Kalenderzuordnung nicht gefunden.");
   const result: SyncResult = { pulled: 0, created: 0, updated: 0, deleted: 0, pushed: 0, removed: 0, conflicts: 0, skipped: 0, unsynced: {} };
   try {
     const ctx = await contextOf(mapping);
     const stored = readToken(mapping.sync_token);
     const items = new Map(
-      (await all<Item>("SELECT row_id,event_id,hash,etag FROM calendar_sync_items WHERE mapping_id=?", mapping.id)).map((i) => [i.event_id, i]),
+      (
+        await orm.select({ row_id: calendarSyncItemsTable.row_id, event_id: calendarSyncItemsTable.event_id, hash: calendarSyncItemsTable.hash, etag: calendarSyncItemsTable.etag }).from(calendarSyncItemsTable).where(eq(calendarSyncItemsTable.mapping_id, mapping.id))
+      ).map((i): [string, Item] => [i.event_id, i]),
     );
     const known = new Map([...items.values()].map((i) => [i.event_id, i.etag]));
     let changes: { events: RemoteEvent[]; token: string };
@@ -1800,44 +1824,43 @@ export async function syncCalendarMapping(mappingId: string): Promise<SyncResult
         if (!(error instanceof HttpError)) console.error("Calendar sync: event", error);
       }
     }
-    await run("UPDATE calendar_sync_mappings SET sync_token=? WHERE id=?", JSON.stringify({ token: changes.token, since }), mapping.id);
+    await orm.update(calendarSyncMappingsTable).set({ sync_token: JSON.stringify({ token: changes.token, since }) }).where(eq(calendarSyncMappingsTable.id, mapping.id));
     const refused = new Set<string>();
     await pushLocal(ctx, items, result, refused);
     const stuck = (stored?.refused || []).some((rowId) => refused.has(rowId));
     if (stuck) console.error(`Calendar sync: the calendar keeps refusing writes (mapping ${mapping.id})`);
-    await run(
-      "UPDATE calendar_sync_mappings SET sync_token=?,last_sync_at=?,last_error=?,failures=0,next_at=? WHERE id=?",
-      JSON.stringify({
-        token: changes.token,
-        since,
-        ...(refused.size ? { refused: [...refused].slice(0, 200) } : {}),
-        ...(Object.keys(result.unsynced).length ? { unsynced: result.unsynced } : {}),
-      }),
-      Date.now(),
-      stuck ? REFUSED : null,
-      Date.now() + SYNC_INTERVAL_MS,
-      mapping.id,
-    );
+    await orm
+      .update(calendarSyncMappingsTable)
+      .set({
+        sync_token: JSON.stringify({
+          token: changes.token,
+          since,
+          ...(refused.size ? { refused: [...refused].slice(0, 200) } : {}),
+          ...(Object.keys(result.unsynced).length ? { unsynced: result.unsynced } : {}),
+        }),
+        last_sync_at: Date.now(),
+        last_error: stuck ? REFUSED : null,
+        failures: 0,
+        next_at: Date.now() + SYNC_INTERVAL_MS,
+      })
+      .where(eq(calendarSyncMappingsTable.id, mapping.id));
     return result;
   } catch (error) {
     const message = error instanceof HttpError ? error.message : "Die Synchronisierung ist fehlgeschlagen.";
     if (!(error instanceof HttpError)) console.error("Calendar sync", error);
     // Back off: 20 minutes, 40, 80 … at most a day.
     const failures = mapping.failures + 1;
-    await run(
-      "UPDATE calendar_sync_mappings SET last_error=?,failures=?,next_at=? WHERE id=?",
-      message,
-      failures,
-      Date.now() + Math.min(DAY_MS, SYNC_INTERVAL_MS * 2 ** failures),
-      mapping.id,
-    );
+    await orm
+      .update(calendarSyncMappingsTable)
+      .set({ last_error: message, failures, next_at: Date.now() + Math.min(DAY_MS, SYNC_INTERVAL_MS * 2 ** failures) })
+      .where(eq(calendarSyncMappingsTable.id, mapping.id));
     throw error instanceof HttpError ? error : new HttpError(502, message);
   }
 }
 // "Jetzt synchronisieren" of the person who set the mapping up.
 export async function syncOwnMapping(user: Identity, input: unknown) {
   const mid = z.object({ id: z.uuid() }).parse(input).id;
-  if (!(await one("SELECT 1 FROM calendar_sync_mappings WHERE id=? AND user_id=?", mid, user.id))) throw new HttpError(404, "Kalenderzuordnung nicht gefunden.");
+  if (!(await orm.select({ one: sql`1` }).from(calendarSyncMappingsTable).where(and(eq(calendarSyncMappingsTable.id, mid), eq(calendarSyncMappingsTable.user_id, user.id))).limit(1)).length) throw new HttpError(404, "Kalenderzuordnung nicht gefunden.");
   return syncCalendarMapping(mid);
 }
 
@@ -1848,7 +1871,7 @@ export async function syncDueCalendars(now = Date.now()) {
   if (runtime.flowplanCalendarBusy || (await workersPaused()) || (await moduleOff("calendar"))) return;
   runtime.flowplanCalendarBusy = true;
   try {
-    for (const m of await all<{ id: string }>("SELECT id FROM calendar_sync_mappings WHERE next_at<=? ORDER BY next_at LIMIT 50", now))
+    for (const m of await orm.select({ id: calendarSyncMappingsTable.id }).from(calendarSyncMappingsTable).where(lte(calendarSyncMappingsTable.next_at, now)).orderBy(asc(calendarSyncMappingsTable.next_at)).limit(50))
       await syncCalendarMapping(m.id).catch(() => {});
   } finally {
     runtime.flowplanCalendarBusy = false;

@@ -1018,6 +1018,99 @@
         "modules/record-access/row-access.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). access<>'inherit' (partial index rows_restricted) is the literal restrictedRows() of record-access-indexes.ts. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/calendar/calendar-feed.ts",
+      "names": [
+        "calendarView",
+        "createCalendarFeed",
+        "revokeCalendarFeed",
+        "hasCalendarFeed",
+        "calendarFeed"
+      ],
+      "to": [
+        "modules/calendar/calendar-feed.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: calendarFeed's SELECT * FROM users and SELECT * FROM pages (read as an Identity and a Page). The person/page/view filter is the helper feedOf(). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/calendar/caldav.ts",
+      "names": [
+        "createCalDavAccess",
+        "revokeCalDavAccess",
+        "hasCalDavAccess",
+        "viewOf",
+        "authenticate",
+        "handleCalDav"
+      ],
+      "to": [
+        "modules/calendar/caldav.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: SELECT * FROM users, pages and rows (read as an Identity, a Page and Rows) in authenticate, events and handleCalDav. The person/page/view filter is the helper accessOf(). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/calendar/caldav-profile.ts",
+      "names": [
+        "calendarViews",
+        "profileCalendars",
+        "createProfileLink",
+        "redeemProfileLink"
+      ],
+      "to": [
+        "modules/calendar/caldav-profile.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). caldav_profile_links is calendar's (modules/calendar/db-schema). Raw: profileCalendars' p.* join (read as a Page), redeemProfileLink's SELECT * FROM users and pages. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/calendar/calendar-event-context.ts",
+      "names": [
+        "eventDecor"
+      ],
+      "to": [
+        "modules/calendar/calendar-event-context.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Nothing stayed raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/calendar/recurrence-detach.ts",
+      "names": [
+        "detachOccurrence"
+      ],
+      "to": [
+        "modules/calendar/recurrence-detach.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). The copy of the series' row_grants is an INSERT … SELECT of the builder. Nothing stayed raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/calendar/calendar-sync.ts",
+      "names": [
+        "startCalendarConnection",
+        "finishCalendarConnection",
+        "accessToken",
+        "withDav",
+        "davError",
+        "connectCalDav",
+        "ownConnection",
+        "viewsOf",
+        "saveCalendarMapping",
+        "deleteCalendarMapping",
+        "disconnectCalendar",
+        "mappedViews",
+        "calendarSyncStatus",
+        "identityOf",
+        "contextOf",
+        "saveItem",
+        "dropItem",
+        "applyRemote",
+        "pushLocal",
+        "syncCalendarMapping",
+        "syncOwnMapping",
+        "syncDueCalendars"
+      ],
+      "to": [
+        "modules/calendar/calendar-sync.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). calendar_connections and calendar_oauth_flows are calendar's (modules/calendar/db-schema); calendar_sync_mappings and calendar_sync_items stay in platform (admin, database-model, feature-modules, mobile and scheduling read them). Raw: SELECT * FROM users, pages and rows (read as an Identity, a Page and Rows) in identityOf, contextOf and rowsOf. New helpers: databaseOf, dropMapping, itemOf. Port an upstream SQL change into the query."
     }
   ]
 }

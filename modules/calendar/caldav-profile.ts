@@ -13,7 +13,12 @@
 // the hash of its own token.
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
-import { all, id, one, run} from "@/modules/platform/db";
+import { eq, lte } from "drizzle-orm";
+import { all, id, one } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { caldavAccessesTable } from "@/modules/platform/db-schema/caldav-accesses";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { caldavProfileLinksTable } from "./db-schema/caldav-profile-links";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { translate } from "@/modules/i18n/i18n";
@@ -28,7 +33,9 @@ const appUrl = () => (process.env.APP_URL || "http://localhost:3000").replace(/\
 
 
 const calendarViews = async (pageId: string) =>
-  (JSON.parse((await one<{ views: string }>("SELECT views FROM databases WHERE page_id=?", pageId))?.views || "[]") as View[]).filter((v) => v.type === "calendar");
+  (
+    JSON.parse((await orm.select({ views: databasesTable.views }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]?.views || "[]") as View[]
+  ).filter((v) => v.type === "calendar");
 
 function refuse(user: Identity) {
   if (user.apiScope) throw new HttpError(403, "Mit einem API-Token nicht erlaubt.");
@@ -38,6 +45,7 @@ function refuse(user: Identity) {
 // The calendar views of all the person's workspaces, for the settings.
 export async function profileCalendars(user: Identity) {
   refuse(user);
+  // Raw: p.* read as a Page.
   const pages = await all<Page & { workspace_name: string }>(
     `SELECT p.*,w.name workspace_name FROM pages p JOIN members m ON m.workspace_id=p.workspace_id AND m.user_id=?
        JOIN workspaces w ON w.id=p.workspace_id
@@ -45,7 +53,9 @@ export async function profileCalendars(user: Identity) {
     user.id,
   );
   const syncing = new Set(
-    (await all<{ page_id: string; view_id: string }>("SELECT page_id,view_id FROM caldav_accesses WHERE user_id=?", user.id)).map((a) => `${a.page_id}|${a.view_id}`),
+    (
+      await orm.select({ page_id: caldavAccessesTable.page_id, view_id: caldavAccessesTable.view_id }).from(caldavAccessesTable).where(eq(caldavAccessesTable.user_id, user.id))
+    ).map((a) => `${a.page_id}|${a.view_id}`),
   );
   return (await flatMapAsync(await filterAsync(pages, async (page) => await pageRole(user, page)), async (page) =>
       (await calendarViews(page.id)).map((view) => ({
@@ -73,9 +83,9 @@ export async function createProfileLink(user: Identity, input: unknown, now = Da
     const page = await requirePage(user, calendar.pageId);
     if (!(await calendarViews(page.id)).some((v) => v.id === calendar.viewId)) throw new HttpError(404, "Kalenderansicht nicht gefunden.");
   }
-  await run("DELETE FROM caldav_profile_links WHERE expires<=?", now);
+  await orm.delete(caldavProfileLinksTable).where(lte(caldavProfileLinksTable.expires, now));
   const token = randomBytes(24).toString("base64url");
-  await run("INSERT INTO caldav_profile_links(token_hash,user_id,calendars,expires) VALUES(?,?,?,?)", hash(token), user.id, JSON.stringify(calendars), now + LINK_MS);
+  await orm.insert(caldavProfileLinksTable).values({ token_hash: hash(token), user_id: user.id, calendars: JSON.stringify(calendars), expires: now + LINK_MS });
   return { url: `${appUrl()}/api/calendar-profile?token=${token}`, expires: now + LINK_MS };
 }
 
@@ -87,8 +97,9 @@ const entry = (key: string, value: string | number | boolean) =>
 // used up by this call.
 export async function redeemProfileLink(token: string, now = Date.now()) {
   if (!/^[A-Za-z0-9_-]{32}$/.test(token)) return null;
-  const link = await one<{ token_hash: string; user_id: string; calendars: string; expires: number }>("SELECT * FROM caldav_profile_links WHERE token_hash=?", hash(token));
-  if (!link || !(await run("DELETE FROM caldav_profile_links WHERE token_hash=?", link.token_hash)).changes || link.expires <= now) return null;
+  const [link] = await orm.select().from(caldavProfileLinksTable).where(eq(caldavProfileLinksTable.token_hash, hash(token))).limit(1);
+  if (!link || !(await changes(orm.delete(caldavProfileLinksTable).where(eq(caldavProfileLinksTable.token_hash, link.token_hash)))) || link.expires <= now) return null;
+  // Raw: SELECT * read as an Identity and a Page.
   const account = await one<Identity & { demo_until: string | null }>("SELECT * FROM users WHERE id=? AND disabled=0", link.user_id);
   if (!account || account.demo_until) return null;
   const user = { ...account, groups: [], isAdmin: false } as Identity;
@@ -104,15 +115,7 @@ export async function redeemProfileLink(token: string, now = Date.now()) {
     if (!page || !view) continue;
     const password = randomBytes(18).toString("base64url");
     const access = id();
-    await run(
-      "INSERT INTO caldav_accesses(id,user_id,page_id,view_id,token_hash,created_at) VALUES(?,?,?,?,?,?)",
-      access,
-      user.id,
-      page.id,
-      view.id,
-      hash(password),
-      now,
-    );
+    await orm.insert(caldavAccessesTable).values({ id: access, user_id: user.id, page_id: page.id, view_id: view.id, token_hash: hash(password), created_at: now });
     const name = `${page.title || say("Ohne Titel", "Untitled")} · ${view.name || say("Kalender", "Calendar")}`;
     accounts.push(
       `<dict>${[

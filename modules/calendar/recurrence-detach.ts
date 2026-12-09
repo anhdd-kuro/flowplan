@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { all, id, one, run, nowText } from "@/modules/platform/db";
+import { eq, sql } from "drizzle-orm";
+import { id, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { dateRemindersTable } from "@/modules/platform/db-schema/date-reminders";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowGrantsTable } from "@/modules/platform/db-schema/row-grants";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
@@ -43,10 +50,7 @@ export async function detachOccurrence(user: Identity, raw: unknown) {
   const rule = parseRecurrence(row.recurrence);
   if (!rule) throw new HttpError(400, "Der Eintrag wiederholt sich nicht.");
   const fields = JSON.parse(
-    (await one<{ fields: string }>(
-      "SELECT fields FROM databases WHERE page_id=?",
-      b.pageId,
-    ))!.fields,
+    (await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, b.pageId)).limit(1))[0]!.fields,
   ) as Field[];
   const dateField = (fid?: string) =>
     fid ? fields.find((f) => f.id === fid && f.type === "date") : undefined;
@@ -117,73 +121,73 @@ export async function detachOccurrence(user: Identity, raw: unknown) {
         : null;
   }
   const rid = id();
-  await run(
-    "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,icon,cover,recurrence,access) VALUES(?,?,?,?,?,?,?,?,?,?)",
-    rid,
-    b.pageId,
-    JSON.stringify(copy),
-    row.position + 0.5,
+  await orm.insert(rowsTable).values({
+    id: rid,
+    page_id: b.pageId,
+    cells: JSON.stringify(copy),
+    position: row.position + 0.5,
     // The occurrence keeps the series' creator (its manager) and record
     // permissions: a grantee who detaches must not become its manager, and
     // a private series must not turn into a record everyone can see (#486).
-    row.created_by ?? null,
-    user.id,
-    row.icon || "",
-    row.cover || "",
-    tail,
-    row.access || "inherit",
-  );
-  await run(
-    "INSERT INTO row_grants(row_id,user_id,group_id,role) SELECT ?,user_id,group_id,role FROM row_grants WHERE row_id=?",
-    rid,
-    row.id,
+    created_by: row.created_by ?? null,
+    updated_by: user.id,
+    icon: row.icon || "",
+    cover: row.cover || "",
+    recurrence: tail,
+    access: row.access || "inherit",
+  });
+  await orm.insert(rowGrantsTable).select(
+    orm
+      .select({ row_id: sql<string>`${rid}`.as("row_id"), user_id: rowGrantsTable.user_id, group_id: rowGrantsTable.group_id, role: rowGrantsTable.role })
+      .from(rowGrantsTable)
+      .where(eq(rowGrantsTable.row_id, row.id)),
   );
   await replaceRowDocument(
     rid,
     String(
-      (await one<{ html: string }>(
-        "SELECT html FROM row_documents WHERE row_id=?",
-        row.id,
-      ))?.html ||
+      (await orm.select({ html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, row.id)).limit(1))[0]?.html ||
         row.content ||
         "",
     ),
     user.id,
   );
   // Reminders of the series keep working for the detached occurrence.
-  for (const r of await all<{
-    user_id: string;
-    field_id: string;
-    offset_minutes: number;
-    time_zone: string;
-  }>(
-    "SELECT user_id,field_id,offset_minutes,time_zone FROM date_reminders WHERE row_id=?",
-    row.id,
-  ))
-    await run(
-      "INSERT INTO date_reminders(user_id,page_id,row_id,field_id,offset_minutes,time_zone,observed_value,armed_at) VALUES(?,?,?,?,?,?,?,?)",
-      r.user_id,
-      b.pageId,
-      rid,
-      r.field_id,
-      r.offset_minutes,
-      r.time_zone,
-      String(copy[r.field_id] ?? ""),
-      Date.now(),
-    );
-  await run(
-    "UPDATE rows SET recurrence=?,version=version+1,updated_by=?,updated_at=? WHERE id=?",
-    b.mode === "following"
-      ? head
-        ? JSON.stringify(head)
-        : ""
-      : JSON.stringify({
-          ...rule,
-          exclude: [...(rule.exclude || []), b.date].sort(),
-        }),
-    user.id, nowText(),
-    row.id,
-  );
+  for (const r of await orm
+    .select({
+      user_id: dateRemindersTable.user_id,
+      field_id: dateRemindersTable.field_id,
+      offset_minutes: dateRemindersTable.offset_minutes,
+      time_zone: dateRemindersTable.time_zone,
+    })
+    .from(dateRemindersTable)
+    .where(eq(dateRemindersTable.row_id, row.id)))
+    await orm.insert(dateRemindersTable).values({
+      user_id: r.user_id,
+      page_id: b.pageId,
+      row_id: rid,
+      field_id: r.field_id,
+      offset_minutes: r.offset_minutes,
+      time_zone: r.time_zone,
+      observed_value: String(copy[r.field_id] ?? ""),
+      armed_at: Date.now(),
+    });
+  await orm
+    .update(rowsTable)
+    .set({
+      recurrence:
+        b.mode === "following"
+          ? head
+            ? JSON.stringify(head)
+            : ""
+          : JSON.stringify({
+              ...rule,
+              exclude: [...(rule.exclude || []), b.date].sort(),
+            }),
+      version: sql`${rowsTable.version} + 1`,
+      updated_by: user.id,
+      updated_at: nowText(),
+    })
+    .where(eq(rowsTable.id, row.id));
   await maintainRowOrders(b.pageId, new Map([[row.id, rid]]));
   return { id: rid };
 }

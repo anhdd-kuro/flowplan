@@ -496,6 +496,12 @@ test("Microsoft Graph: delta link, UTC times, all-day events and removals", asyn
       return { status: 201, body: e };
     }
     const eventId = decodeURIComponent(url.pathname.split("/me/events/")[1] || "");
+    if (r.method === "PATCH") {
+      const e = { ...events.get(eventId)!, ...JSON.parse(r.body!), lastModifiedDateTime: new Date().toISOString() };
+      events.set(eventId, e);
+      delta.push(e);
+      return { status: 200, body: e };
+    }
     if (r.method === "DELETE") {
       events.delete(eventId);
       delta.push({ id: eventId, "@removed": { reason: "deleted" } });
@@ -528,6 +534,11 @@ test("Microsoft Graph: delta link, UTC times, all-day events and removals", asyn
   // The echo of the created event changes nothing.
   result = await sync.syncCalendarMapping(mapping);
   assert.deepEqual([result.created, result.updated, result.pushed], [0, 0, 0]);
+  // A push of the record (no attendees of its own) keeps the attendees the pull stored.
+  await act({ action: "row.update", pageId, rowId: customer, version: await version(customer), cells: { title: "Kundentermin neu" } });
+  result = await sync.syncCalendarMapping(mapping);
+  assert.equal(result.pushed, 1);
+  assert.deepEqual((await syncedAttendees(customer)).map((a) => a.email), ["viewer@test.invalid", "guest@example.test"]);
   // Removed in Outlook.
   events.delete("x1");
   delta.push({ id: "x1", "@removed": { reason: "deleted" } });

@@ -11,7 +11,13 @@ import { serverError } from "@/modules/platform/request-context";
 import { assertFieldsWritable } from "@/modules/record-access/field-access";
 import { createHash, randomBytes } from "node:crypto";
 import { Temporal } from "@js-temporal/polyfill";
-import { all, id, one, run, transaction, nowText } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { all, id, one, transaction, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { caldavAccessesTable } from "@/modules/platform/db-schema/caldav-accesses";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { rowTrashTable } from "@/modules/platform/db-schema/row-trash";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { readOnlyRefusal } from "@/modules/instance/instance-read-only";
 import { HttpError } from "@/modules/platform/http-error";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
@@ -37,6 +43,9 @@ const BASE = "/api/caldav";
 
 /* ---------- Accesses ---------- */
 
+const accessOf = (userId: string, pageId: string, viewId: string) =>
+  and(eq(caldavAccessesTable.user_id, userId), eq(caldavAccessesTable.page_id, pageId), eq(caldavAccessesTable.view_id, viewId));
+
 export async function createCalDavAccess(user: Identity, pageId: string, viewId: string) {
   // A credential of its own would outlive the API token (as for CardDAV).
   if (user.apiScope) throw new HttpError(403, "Mit einem API-Token nicht erlaubt.");
@@ -44,17 +53,9 @@ export async function createCalDavAccess(user: Identity, pageId: string, viewId:
   const view = await viewOf(page.id, viewId);
   if (!view) throw new HttpError(404, "Kalenderansicht nicht gefunden.");
   const password = randomBytes(18).toString("base64url");
-  await run("DELETE FROM caldav_accesses WHERE user_id=? AND page_id=? AND view_id=?", user.id, page.id, viewId);
+  await orm.delete(caldavAccessesTable).where(accessOf(user.id, page.id, viewId));
   const access = id();
-  await run(
-    "INSERT INTO caldav_accesses(id,user_id,page_id,view_id,token_hash,created_at) VALUES(?,?,?,?,?,?)",
-    access,
-    user.id,
-    page.id,
-    viewId,
-    hash(password),
-    Date.now(),
-  );
+  await orm.insert(caldavAccessesTable).values({ id: access, user_id: user.id, page_id: page.id, view_id: viewId, token_hash: hash(password), created_at: Date.now() });
   return {
     server: `${appUrl()}${BASE}`,
     calendar: `${appUrl()}${BASE}/calendars/${access}/`,
@@ -63,14 +64,14 @@ export async function createCalDavAccess(user: Identity, pageId: string, viewId:
   };
 }
 export async function revokeCalDavAccess(user: Identity, pageId: string, viewId: string) {
-  await run("DELETE FROM caldav_accesses WHERE user_id=? AND page_id=? AND view_id=?", user.id, pageId, viewId);
+  await orm.delete(caldavAccessesTable).where(accessOf(user.id, pageId, viewId));
 }
 export async function hasCalDavAccess(user: Identity, pageId: string, viewId: string) {
-  return !!(await one("SELECT 1 FROM caldav_accesses WHERE user_id=? AND page_id=? AND view_id=?", user.id, pageId, viewId));
+  return !!(await orm.select({ one: sql`1` }).from(caldavAccessesTable).where(accessOf(user.id, pageId, viewId)).limit(1)).length;
 }
 
 async function viewOf(pageId: string, viewId: string) {
-  const raw = await one<{ views: string }>("SELECT views FROM databases WHERE page_id=?", pageId);
+  const [raw] = await orm.select({ views: databasesTable.views }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
   return (JSON.parse(raw?.views || "[]") as View[]).find((v) => v.id === viewId && v.type === "calendar");
 }
 
@@ -86,11 +87,13 @@ async function authenticate(request: Request): Promise<Context | null> {
   const decoded = Buffer.from(basic[1], "base64").toString("utf8");
   const password = decoded.slice(decoded.indexOf(":") + 1);
   if (!password || password.length > 200) return null;
-  const access = await one<{ id: string; user_id: string; page_id: string; view_id: string }>(
-    "SELECT * FROM caldav_accesses WHERE token_hash=?",
-    hash(password),
-  );
+  const [access] = await orm
+    .select({ id: caldavAccessesTable.id, user_id: caldavAccessesTable.user_id, page_id: caldavAccessesTable.page_id, view_id: caldavAccessesTable.view_id })
+    .from(caldavAccessesTable)
+    .where(eq(caldavAccessesTable.token_hash, hash(password)))
+    .limit(1);
   if (!access) return null;
+  // Raw: SELECT * read as an Identity, a Page and a Row (here and below).
   const account = await one<Identity>("SELECT * FROM users WHERE id=? AND disabled=0 AND demo_until IS NULL", access.user_id);
   if (!account) return null;
   const user = { ...account, groups: [], isAdmin: false } as Identity;
@@ -99,7 +102,7 @@ async function authenticate(request: Request): Promise<Context | null> {
   const view = page ? (await viewOf(page.id, access.view_id)) : undefined;
   // Behind a journal PIN the calendar stays closed like any other way in.
   if (!page || !role || !view || await journalLocked(user, page)) return null;
-  const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))!.fields) as Field[];
+  const fields = JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1))[0]!.fields) as Field[];
   const zone = calendarSchema.safeParse(view.calendar).success ? (view.calendar as { timeZone: string }).timeZone : "UTC";
   return { access: access.id, user, page, view, fields, zone, canWrite: (role === "owner" || role === "editor") && !page.locked, decor: await eventDecor(user, page, fields, view, zone) };
 }
@@ -394,7 +397,7 @@ export async function handleCalDav(request: Request): Promise<Response> {
     if (request.method === "PUT") {
       const ifMatch = request.headers.get("if-match");
       if (row && ifMatch && ifMatch !== "*" && ifMatch !== etag(ctx, row)) return new Response("Geändert", { status: 412 });
-      if (!row && request.headers.get("if-none-match") !== "*" && await one("SELECT 1 FROM rows WHERE id=?", rowId)) return new Response("Geändert", { status: 412 });
+      if (!row && request.headers.get("if-none-match") !== "*" && (await orm.select({ one: sql`1` }).from(rowsTable).where(eq(rowsTable.id, rowId)).limit(1)).length) return new Response("Geändert", { status: 412 });
       const event = parseEvent(body);
       const { start, end } = scheduleFields(ctx.fields, ctx.view);
       if (!start) return new Response("Diese Ansicht hat kein Datum", { status: 409 });
@@ -425,26 +428,28 @@ export async function handleCalDav(request: Request): Promise<Response> {
           await assertRowAccess(ctx.user, ctx.page, stored, true);
           const before = JSON.parse(stored.cells as unknown as string);
           const after = { ...before, ...patch };
-          await run("UPDATE rows SET cells=?,recurrence=?,version=version+1,updated_at=?,updated_by=? WHERE id=?", JSON.stringify(after), rule, nowText(), ctx.user.id, row.id);
+          await orm
+            .update(rowsTable)
+            .set({ cells: JSON.stringify(after), recurrence: rule, version: sql`${rowsTable.version} + 1`, updated_at: nowText(), updated_by: ctx.user.id })
+            .where(eq(rowsTable.id, row.id));
           await rowChanged(ctx.user, ctx.page, row.id, before, after, ctx.fields);
           return row.id;
         }
         // A new event: a new record (the client's name becomes its id when it is one).
-        const rid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rowId) && !(await one("SELECT 1 FROM row_trash WHERE id=?", rowId)) ? rowId : id();
-        await run(
-          "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,recurrence) VALUES(?,?,?,?,?,?,?)",
-          rid,
-          ctx.page.id,
-          JSON.stringify({ [ctx.fields[0].id]: event.title || "Termin", ...fromFilters, ...patch }),
-          Date.now(),
-          ctx.user.id,
-          ctx.user.id,
-          rule,
-        );
+        const rid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rowId) && !(await orm.select({ one: sql`1` }).from(rowTrashTable).where(eq(rowTrashTable.id, rowId)).limit(1)).length ? rowId : id();
+        await orm.insert(rowsTable).values({
+          id: rid,
+          page_id: ctx.page.id,
+          cells: JSON.stringify({ [ctx.fields[0].id]: event.title || "Termin", ...fromFilters, ...patch }),
+          position: Date.now(),
+          created_by: ctx.user.id,
+          updated_by: ctx.user.id,
+          recurrence: rule,
+        });
         await rowCreated(ctx.user, ctx.page, rid);
         return rid;
       });
-      const stored = (await one<{ id: string; version: number }>("SELECT id,version FROM rows WHERE id=?", saved))!;
+      const stored = (await orm.select({ id: rowsTable.id, version: rowsTable.version }).from(rowsTable).where(eq(rowsTable.id, saved)).limit(1))[0] as { id: string; version: number };
       // With event text the version as the calendar will list it.
       const shown = ctx.decor ? (await events(ctx)).find((r) => r.id === saved) : undefined;
       const headers: Record<string, string> = { ETag: shown ? etag(ctx, shown) : plainEtag(stored) };

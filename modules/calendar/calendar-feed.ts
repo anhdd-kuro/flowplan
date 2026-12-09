@@ -5,7 +5,11 @@
 // to that person. Repeating entries become RRULE/EXDATE, so calendar apps
 // show the series themselves.
 import { createHash, randomBytes } from "node:crypto";
-import { id, one, run } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { id, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { calendarFeedsTable } from "@/modules/platform/db-schema/calendar-feeds";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { HttpError } from "@/modules/platform/http-error";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
@@ -21,10 +25,7 @@ const hashToken = (token: string) => createHash("sha256").update(token).digest("
 const appUrl = () => (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
 
 async function calendarView(pageId: string, viewId: string) {
-  const db = await one<{ fields: string; views: string }>(
-    "SELECT fields,views FROM databases WHERE page_id=?",
-    pageId,
-  );
+  const [db] = await orm.select({ fields: databasesTable.fields, views: databasesTable.views }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
   if (!db) throw new HttpError(404, "Datenbank nicht gefunden.");
   const fields = JSON.parse(db.fields) as Field[];
   const view = (JSON.parse(db.views) as View[]).find((v) => v.id === viewId);
@@ -33,6 +34,9 @@ async function calendarView(pageId: string, viewId: string) {
   return { fields, view };
 }
 
+const feedOf = (userId: string, pageId: string, viewId: string) =>
+  and(eq(calendarFeedsTable.user_id, userId), eq(calendarFeedsTable.page_id, pageId), eq(calendarFeedsTable.view_id, viewId));
+
 // A new secret link for this person and view; an older one stops working.
 export async function createCalendarFeed(user: Identity, pageId: string, viewId: string) {
   // A credential of its own would outlive the API token (as for CardDAV).
@@ -40,23 +44,15 @@ export async function createCalendarFeed(user: Identity, pageId: string, viewId:
   const page = await requirePage(user, pageId);
   await calendarView(page.id, viewId);
   const token = randomBytes(24).toString("base64url");
-  await run("DELETE FROM calendar_feeds WHERE user_id=? AND page_id=? AND view_id=?", user.id, page.id, viewId);
-  await run(
-    "INSERT INTO calendar_feeds(id,user_id,page_id,view_id,token_hash,created_at) VALUES(?,?,?,?,?,?)",
-    id(),
-    user.id,
-    page.id,
-    viewId,
-    hashToken(token),
-    Date.now(),
-  );
+  await orm.delete(calendarFeedsTable).where(feedOf(user.id, page.id, viewId));
+  await orm.insert(calendarFeedsTable).values({ id: id(), user_id: user.id, page_id: page.id, view_id: viewId, token_hash: hashToken(token), created_at: Date.now() });
   return { url: `${appUrl()}/api/calendar/${token}.ics` };
 }
 export async function revokeCalendarFeed(user: Identity, pageId: string, viewId: string) {
-  await run("DELETE FROM calendar_feeds WHERE user_id=? AND page_id=? AND view_id=?", user.id, pageId, viewId);
+  await orm.delete(calendarFeedsTable).where(feedOf(user.id, pageId, viewId));
 }
 export async function hasCalendarFeed(user: Identity, pageId: string, viewId: string) {
-  return !!(await one("SELECT 1 FROM calendar_feeds WHERE user_id=? AND page_id=? AND view_id=?", user.id, pageId, viewId));
+  return !!(await orm.select({ one: sql`1` }).from(calendarFeedsTable).where(feedOf(user.id, pageId, viewId)).limit(1)).length;
 }
 
 // RFC 5545 text: escape, then fold lines at 75 octets.
@@ -90,11 +86,13 @@ export async function calendarFeed(token: string) {
   if (!/^[A-Za-z0-9_-]{20,80}$/.test(token)) throw new HttpError(404, "Unbekannter Kalender.");
   // Calendar sync switched off for the instance (#836): no feed is served.
   if (await moduleOff("calendar")) throw new HttpError(404, "Unbekannter Kalender.");
-  const feed = await one<{ user_id: string; page_id: string; view_id: string }>(
-    "SELECT user_id,page_id,view_id FROM calendar_feeds WHERE token_hash=?",
-    hashToken(token),
-  );
+  const [feed] = await orm
+    .select({ user_id: calendarFeedsTable.user_id, page_id: calendarFeedsTable.page_id, view_id: calendarFeedsTable.view_id })
+    .from(calendarFeedsTable)
+    .where(eq(calendarFeedsTable.token_hash, hashToken(token)))
+    .limit(1);
   if (!feed) throw new HttpError(404, "Unbekannter Kalender.");
+  // Raw: SELECT * read as an Identity and a Page.
   const account = await one<Identity>(
     "SELECT * FROM users WHERE id=? AND disabled=0 AND demo_until IS NULL",
     feed.user_id,
