@@ -8,7 +8,10 @@
 // trash), and for records the record's own permissions. Anything else is
 // left out of the answer – no icon, no kind, not even whether it exists.
 // No titles: the link keeps its own text.
-import { all, one } from "@/modules/platform/db";
+import { and, eq } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { journalLocked } from "@/modules/page-locks/page-locks";
@@ -31,6 +34,7 @@ export async function linkTargets(user: Identity, keys: readonly string[]): Prom
   const resolvers = new Map<string, Awaited<ReturnType<typeof rowRoleResolver>>>();
   const readable = async (pageId: string) => {
     if (!pages.has(pageId)) {
+      // Raw: the whole page row (SELECT *) is read as a Page for pageRole().
       const page = await one<Page>("SELECT * FROM pages WHERE id=?", pageId) || null;
       pages.set(pageId, page && !page.deleted_at && !page.synced && await pageRole(user, page) && !(await journalLocked(user, page)) ? page : null);
     }
@@ -46,11 +50,12 @@ export async function linkTargets(user: Identity, keys: readonly string[]): Prom
       continue;
     }
     if (page.kind !== "database") continue;
-    const row = (await all<{ id: string; access: string; created_by: string; icon: string | null }>(
-      "SELECT id,access,created_by,icon FROM rows WHERE id=? AND page_id=?",
-      target.rowId,
-      page.id,
-    ))[0];
+    const r = rowsTable;
+    const [row] = await orm
+      .select({ id: r.id, access: r.access, created_by: r.created_by, icon: r.icon })
+      .from(r)
+      .where(and(eq(r.id, target.rowId), eq(r.page_id, page.id)))
+      .limit(1);
     if (!row) continue;
     if (!resolvers.has(page.id)) resolvers.set(page.id, await rowRoleResolver(user, page));
     if (!resolvers.get(page.id)!(row)) continue;

@@ -16,18 +16,37 @@
 // Looking is not changing: anyone who may open the page may choose, and the
 // choice is nobody else's business (no notification, no version, no event).
 import { z } from "zod";
-import { one, run } from "@/modules/platform/db";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { pageViewPrefsTable } from "@/modules/platform/db-schema/page-view-prefs";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
 
+const v = pageViewPrefsTable;
+const prefsOf = (userId: string, pageId: string) => and(eq(v.user_id, userId), eq(v.page_id, pageId));
+const isDatabase = async (pageId: string) =>
+  (await orm.select({ ok: sql`1` }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1)).length > 0;
+// Nothing chosen any more: no row.
+const dropEmptyPrefs = async (userId: string, pageId: string) =>
+  await orm
+    .delete(v)
+    .where(
+      and(
+        prefsOf(userId, pageId),
+        isNull(v.properties_collapsed),
+        isNull(v.completed_mine),
+        isNull(v.record_properties_phone),
+        isNull(v.record_properties_desktop),
+        isNull(v.related_collapsed),
+        isNull(v.feed_folds),
+      ),
+    );
+
 // The person's choice for the page's property bar (null: none yet).
 export async function propertiesCollapsed(user: Pick<Identity, "id">, pageId: string): Promise<boolean | null> {
-  const row = await one<{ properties_collapsed: number | null }>(
-    "SELECT properties_collapsed FROM page_view_prefs WHERE user_id=? AND page_id=?",
-    user.id,
-    pageId,
-  );
+  const [row] = await orm.select({ properties_collapsed: v.properties_collapsed }).from(v).where(prefsOf(user.id, pageId)).limit(1);
   return row && row.properties_collapsed !== null ? row.properties_collapsed === 1 : null;
 }
 
@@ -38,16 +57,15 @@ const input = z.object({ pageId: z.string().uuid(), collapsed: z.boolean().nulla
 export async function setPropertiesCollapsed(user: Identity, body: unknown): Promise<{ collapsed: boolean | null }> {
   const b = input.parse(body);
   const page = await requirePage(user, b.pageId);
-  if (b.collapsed === null) await run("DELETE FROM page_view_prefs WHERE user_id=? AND page_id=?", user.id, page.id);
+  if (b.collapsed === null) await orm.delete(v).where(prefsOf(user.id, page.id));
   else
-    await run(
-      `INSERT INTO page_view_prefs(user_id,page_id,properties_collapsed,updated_at) VALUES(?,?,?,?)
-       ON CONFLICT(user_id,page_id) DO UPDATE SET properties_collapsed=excluded.properties_collapsed,updated_at=excluded.updated_at`,
-      user.id,
-      page.id,
-      b.collapsed ? 1 : 0,
-      Date.now(),
-    );
+    await orm
+      .insert(v)
+      .values({ user_id: user.id, page_id: page.id, properties_collapsed: b.collapsed ? 1 : 0, updated_at: Date.now() })
+      .onConflictDoUpdate({
+        target: [v.user_id, v.page_id],
+        set: { properties_collapsed: sql`excluded.properties_collapsed`, updated_at: sql`excluded.updated_at` },
+      });
   return { collapsed: b.collapsed };
 }
 
@@ -55,11 +73,11 @@ export async function setPropertiesCollapsed(user: Identity, body: unknown): Pro
 export type RecordPropertiesChoice = { phone: boolean | null; desktop: boolean | null };
 const bool = (value: unknown) => (value === null || value === undefined ? null : Number(value) === 1);
 export async function recordPropertiesCollapsed(user: Pick<Identity, "id">, databaseId: string): Promise<RecordPropertiesChoice> {
-  const row = await one<{ record_properties_phone: number | null; record_properties_desktop: number | null }>(
-    "SELECT record_properties_phone,record_properties_desktop FROM page_view_prefs WHERE user_id=? AND page_id=?",
-    user.id,
-    databaseId,
-  );
+  const [row] = await orm
+    .select({ record_properties_phone: v.record_properties_phone, record_properties_desktop: v.record_properties_desktop })
+    .from(v)
+    .where(prefsOf(user.id, databaseId))
+    .limit(1);
   return { phone: bool(row?.record_properties_phone), desktop: bool(row?.record_properties_desktop) };
 }
 
@@ -71,25 +89,17 @@ const recordInput = z.object({ pageId: z.string().uuid(), device: z.enum(["phone
 export async function setRecordPropertiesCollapsed(user: Identity, body: unknown): Promise<{ device: "phone" | "desktop"; collapsed: boolean | null }> {
   const b = recordInput.parse(body);
   const page = await requirePage(user, b.pageId);
-  if (!(await one("SELECT 1 AS ok FROM databases WHERE page_id=?", page.id))) throw new HttpError(400, "Keine Datenbank.");
+  if (!(await isDatabase(page.id))) throw new HttpError(400, "Keine Datenbank.");
   const column = b.device === "phone" ? "record_properties_phone" : "record_properties_desktop";
   const value = b.collapsed === null ? null : b.collapsed ? 1 : 0;
-  await run(
-    `INSERT INTO page_view_prefs(user_id,page_id,${column},updated_at) VALUES(?,?,?,?)
-     ON CONFLICT(user_id,page_id) DO UPDATE SET ${column}=excluded.${column},updated_at=excluded.updated_at`,
-    user.id,
-    page.id,
-    value,
-    Date.now(),
-  );
-  // Nothing chosen any more: no row.
-  if (value === null)
-    await run(
-      `DELETE FROM page_view_prefs WHERE user_id=? AND page_id=? AND properties_collapsed IS NULL AND completed_mine IS NULL
-       AND record_properties_phone IS NULL AND record_properties_desktop IS NULL AND related_collapsed IS NULL AND feed_folds IS NULL`,
-      user.id,
-      page.id,
-    );
+  await orm
+    .insert(v)
+    .values({ user_id: user.id, page_id: page.id, [column]: value, updated_at: Date.now() })
+    .onConflictDoUpdate({
+      target: [v.user_id, v.page_id],
+      set: { [column]: sql`excluded.${sql.identifier(column)}`, updated_at: sql`excluded.updated_at` },
+    });
+  if (value === null) await dropEmptyPrefs(user.id, page.id);
   return { device: b.device, collapsed: b.collapsed };
 }
 
@@ -97,11 +107,7 @@ export async function setRecordPropertiesCollapsed(user: Identity, body: unknown
 // or open: the person's choice for all records of the database (null: none
 // yet – then folded, showing only the count).
 export async function recordRelatedCollapsed(user: Pick<Identity, "id">, databaseId: string): Promise<boolean | null> {
-  const row = await one<{ related_collapsed: number | null }>(
-    "SELECT related_collapsed FROM page_view_prefs WHERE user_id=? AND page_id=?",
-    user.id,
-    databaseId,
-  );
+  const [row] = await orm.select({ related_collapsed: v.related_collapsed }).from(v).where(prefsOf(user.id, databaseId)).limit(1);
   return bool(row?.related_collapsed);
 }
 
@@ -113,22 +119,15 @@ const relatedInput = z.object({ pageId: z.string().uuid(), collapsed: z.boolean(
 export async function setRecordRelatedCollapsed(user: Identity, body: unknown): Promise<{ collapsed: boolean | null }> {
   const b = relatedInput.parse(body);
   const page = await requirePage(user, b.pageId);
-  if (!(await one("SELECT 1 AS ok FROM databases WHERE page_id=?", page.id))) throw new HttpError(400, "Keine Datenbank.");
+  if (!(await isDatabase(page.id))) throw new HttpError(400, "Keine Datenbank.");
   const value = b.collapsed === null ? null : b.collapsed ? 1 : 0;
-  await run(
-    `INSERT INTO page_view_prefs(user_id,page_id,related_collapsed,updated_at) VALUES(?,?,?,?)
-     ON CONFLICT(user_id,page_id) DO UPDATE SET related_collapsed=excluded.related_collapsed,updated_at=excluded.updated_at`,
-    user.id,
-    page.id,
-    value,
-    Date.now(),
-  );
-  if (value === null)
-    await run(
-      `DELETE FROM page_view_prefs WHERE user_id=? AND page_id=? AND properties_collapsed IS NULL AND completed_mine IS NULL
-       AND record_properties_phone IS NULL AND record_properties_desktop IS NULL AND related_collapsed IS NULL AND feed_folds IS NULL`,
-      user.id,
-      page.id,
-    );
+  await orm
+    .insert(v)
+    .values({ user_id: user.id, page_id: page.id, related_collapsed: value, updated_at: Date.now() })
+    .onConflictDoUpdate({
+      target: [v.user_id, v.page_id],
+      set: { related_collapsed: sql`excluded.related_collapsed`, updated_at: sql`excluded.updated_at` },
+    });
+  if (value === null) await dropEmptyPrefs(user.id, page.id);
   return { collapsed: b.collapsed };
 }

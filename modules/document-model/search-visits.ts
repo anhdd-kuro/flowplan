@@ -11,7 +11,13 @@
 // older than RETENTION_DAYS are deleted, and at most ENTRIES_KEPT entries
 // per person are kept. Not page_visits: that table is shared on purpose
 // (read receipts, "changed since your visit") and keeps one time only.
-import { all, one, run } from "@/modules/platform/db";
+import { and, desc, eq, gt, inArray, lt, lte, ne, notExists, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { favoritesTable } from "@/modules/platform/db-schema/favorites";
+import { pageEditsTable } from "@/modules/platform/db-schema/page-edits";
+import { rowFavoritesTable } from "@/modules/platform/db-schema/row-favorites";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { searchVisitsTable } from "./db-schema/search-visits";
 import type { Identity } from "@/modules/shared/types";
 
 export const VISITS_KEPT = 10;
@@ -33,24 +39,19 @@ const parse = (visits: string) =>
 export async function recordSearchVisit(user: Identity, pageId: string, rowId = "", at = Date.now()) {
   if (user.apiScope) return;
   const minute = Math.floor(at / MINUTE);
-  const row = await one<{ visits: string }>(
-    "SELECT visits FROM search_visits WHERE user_id=? AND page_id=? AND row_id=?",
-    user.id,
-    pageId,
-    rowId,
-  );
+  const v = searchVisitsTable;
+  const [row] = await orm
+    .select({ visits: v.visits })
+    .from(v)
+    .where(and(eq(v.user_id, user.id), eq(v.page_id, pageId), eq(v.row_id, rowId)))
+    .limit(1);
   const previous = row ? parse(row.visits) : [];
   if (previous[0] === minute) return;
   const visits = [minute, ...previous.filter((m) => m < minute)].slice(0, VISITS_KEPT).join(",");
-  await run(
-    `INSERT INTO search_visits(user_id,page_id,row_id,visits,last_at) VALUES(?,?,?,?,?)
-     ON CONFLICT(user_id,page_id,row_id) DO UPDATE SET visits=excluded.visits,last_at=excluded.last_at`,
-    user.id,
-    pageId,
-    rowId,
-    visits,
-    at,
-  );
+  await orm
+    .insert(v)
+    .values({ user_id: user.id, page_id: pageId, row_id: rowId, visits, last_at: at })
+    .onConflictDoUpdate({ target: [v.user_id, v.page_id, v.row_id], set: { visits: sql`excluded.visits`, last_at: sql`excluded.last_at` } });
   // Bounded per person: what is older than the retention period, and
   // beyond the newest ENTRIES_KEPT (checked now and then, it is cheap).
   if (!row) await pruneSearchVisits(user.id, at);
@@ -60,19 +61,26 @@ export async function recordSearchVisit(user: Identity, pageId: string, rowId = 
 // retention worker, modules/documents/version-history.ts).
 export async function pruneSearchVisits(userId?: string, now = Date.now()) {
   const cutoff = now - RETENTION_DAYS * DAY;
+  const v = searchVisitsTable;
   if (userId) {
-    await run("DELETE FROM search_visits WHERE user_id=? AND last_at<?", userId, cutoff);
-    const edge = await one<{ last_at: number }>(
-      "SELECT last_at FROM search_visits WHERE user_id=? ORDER BY last_at DESC LIMIT 1 OFFSET ?",
-      userId,
-      ENTRIES_KEPT,
-    );
-    if (edge) await run("DELETE FROM search_visits WHERE user_id=? AND last_at<=?", userId, Number(edge.last_at));
+    await orm.delete(v).where(and(eq(v.user_id, userId), lt(v.last_at, cutoff)));
+    const [edge] = await orm.select({ last_at: v.last_at }).from(v).where(eq(v.user_id, userId)).orderBy(desc(v.last_at)).limit(1).offset(ENTRIES_KEPT);
+    if (edge) await orm.delete(v).where(and(eq(v.user_id, userId), lte(v.last_at, Number(edge.last_at))));
     return;
   }
-  await run("DELETE FROM search_visits WHERE last_at<?", cutoff);
+  await orm.delete(v).where(lt(v.last_at, cutoff));
   // Records that are gone (deleted, or in the trash: rows has them no more).
-  await run("DELETE FROM search_visits WHERE row_id<>'' AND NOT EXISTS(SELECT 1 FROM rows r WHERE r.id=search_visits.row_id)");
+  // The subquery names search_visits in full: Drizzle writes the columns of
+  // a one-table statement without it, and a bare row_id there is no column
+  // of rows.
+  await orm
+    .delete(v)
+    .where(
+      and(
+        ne(v.row_id, ""),
+        notExists(orm.select({ one: sql`1` }).from(rowsTable).where(sql`${rowsTable.id} = ${v}.${sql.identifier("row_id")}`)),
+      ),
+    );
 }
 
 // The frecency of a list of visit minutes: each visit weighs 1 today and
@@ -90,30 +98,31 @@ export function frecency(visits: number[], now = Date.now()) {
 export type PersonalSignals = { frecency: Map<string, number>; edited: Map<string, number>; favourite: Set<string> };
 export async function personalSignals(user: Identity, pageIds: string[], now = Date.now()): Promise<PersonalSignals> {
   const result: PersonalSignals = { frecency: new Map(), edited: new Map(), favourite: new Set() };
-  for (const v of await all<{ page_id: string; row_id: string; visits: string }>(
-    "SELECT page_id,row_id,visits FROM search_visits WHERE user_id=? ORDER BY last_at DESC LIMIT ?",
-    user.id,
-    ENTRIES_KEPT,
-  ))
+  const sv = searchVisitsTable;
+  for (const v of await orm
+    .select({ page_id: sv.page_id, row_id: sv.row_id, visits: sv.visits })
+    .from(sv)
+    .where(eq(sv.user_id, user.id))
+    .orderBy(desc(sv.last_at))
+    .limit(ENTRIES_KEPT))
     result.frecency.set(`${v.page_id}:${v.row_id}`, frecency(parse(v.visits), now));
   const ids = [...new Set(pageIds)];
   for (let i = 0; i < ids.length; i += 500) {
     const batch = ids.slice(i, i + 500);
-    const list = batch.map(() => "?").join(",");
-    for (const e of await all<{ page_id: string; at: number }>(
-      `SELECT page_id,at FROM page_edits WHERE user_id=? AND page_id IN (${list}) AND at>?`,
-      user.id,
-      ...batch,
-      now - 30 * DAY,
-    ))
-      result.edited.set(e.page_id, Math.pow(0.5, (now - Number(e.at)) / (7 * DAY)));
-    for (const f of await all<{ page_id: string }>(`SELECT page_id FROM favorites WHERE user_id=? AND page_id IN (${list})`, user.id, ...batch))
+    const e = pageEditsTable;
+    for (const edit of await orm
+      .select({ page_id: e.page_id, at: e.at })
+      .from(e)
+      .where(and(eq(e.user_id, user.id), inArray(e.page_id, batch), gt(e.at, now - 30 * DAY))))
+      result.edited.set(edit.page_id, Math.pow(0.5, (now - Number(edit.at)) / (7 * DAY)));
+    const fav = favoritesTable,
+      rowFav = rowFavoritesTable;
+    for (const f of await orm.select({ page_id: fav.page_id }).from(fav).where(and(eq(fav.user_id, user.id), inArray(fav.page_id, batch))))
       result.favourite.add(`${f.page_id}:`);
-    for (const f of await all<{ page_id: string; row_id: string }>(
-      `SELECT page_id,row_id FROM row_favorites WHERE user_id=? AND page_id IN (${list})`,
-      user.id,
-      ...batch,
-    ))
+    for (const f of await orm
+      .select({ page_id: rowFav.page_id, row_id: rowFav.row_id })
+      .from(rowFav)
+      .where(and(eq(rowFav.user_id, user.id), inArray(rowFav.page_id, batch))))
       result.favourite.add(`${f.page_id}:${f.row_id}`);
   }
   return result;

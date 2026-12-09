@@ -6,7 +6,13 @@
 // nothing of an end-to-end encrypted space. For the exports
 // (expandPageBlocks) the blocks become static lists at export time.
 import { z } from "zod";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { all } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { pageEditsTable } from "@/modules/platform/db-schema/page-edits";
+import { pageTagLinksTable } from "@/modules/platform/db-schema/page-tag-links";
+import { pageTagsTable } from "@/modules/platform/db-schema/page-tags";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
@@ -48,11 +54,11 @@ export async function subPageList(user: Identity, host: Page, config: SubPagesCo
   const readable = await readableFilter(user, host.workspace_id);
   const tagged = config.tag
     ? new Set(
-        (await all<{ page_id: string }>(
-          "SELECT l.page_id FROM page_tag_links l JOIN page_tags t ON t.id=l.tag_id WHERE t.workspace_id=? AND LOWER(t.name)=LOWER(?)",
-          host.workspace_id,
-          config.tag,
-        )).map((r) => r.page_id),
+        (await orm
+          .select({ page_id: pageTagLinksTable.page_id })
+          .from(pageTagLinksTable)
+          .innerJoin(pageTagsTable, eq(pageTagsTable.id, pageTagLinksTable.tag_id))
+          .where(and(eq(pageTagsTable.workspace_id, host.workspace_id), sql`lower(${pageTagsTable.name}) = lower(${config.tag})`))).map((r) => r.page_id),
       )
     : null;
   const order = (pages: Page[]) =>
@@ -67,6 +73,7 @@ export async function subPageList(user: Identity, host: Page, config: SubPagesCo
   let level = [host.id];
   for (let depth = 0; depth < config.depth && level.length; depth++) {
     const found = await readable(
+      // Raw: whole page rows (SELECT *) for pageRole().
       await all<Page>(
         `SELECT * FROM pages WHERE parent_id IN (${level.map(() => "?").join(",")}) AND parent_row_id IS NULL AND ${LISTED} ORDER BY position,id`,
         ...level,
@@ -95,6 +102,7 @@ export async function recentPageList(user: Identity, host: Page, config: RecentC
   const items: Page[] = [];
   // Read in batches until enough readable pages are found.
   for (let offset = 0; items.length < config.limit && offset < 2000; offset += 200) {
+    // Raw: whole page rows (SELECT *) for pageRole().
     const batch = await all<Page>(
       `SELECT * FROM pages WHERE workspace_id=?${scope} AND id<>? AND ${LISTED}${config.journal ? "" : " AND journal_date IS NULL"} ORDER BY updated_at DESC,id LIMIT 200 OFFSET ${offset}`,
       host.workspace_id,
@@ -107,10 +115,12 @@ export async function recentPageList(user: Identity, host: Page, config: RecentC
   const shown = items.slice(0, config.limit);
   const editors = new Map<string, string>();
   if (shown.length)
-    for (const e of await all<{ page_id: string; name: string }>(
-      `SELECT e.page_id,u.name FROM page_edits e JOIN users u ON u.id=e.user_id WHERE e.page_id IN (${shown.map(() => "?").join(",")}) ORDER BY e.at`,
-      ...shown.map((p) => p.id),
-    ))
+    for (const e of await orm
+      .select({ page_id: pageEditsTable.page_id, name: usersTable.name })
+      .from(pageEditsTable)
+      .innerJoin(usersTable, eq(usersTable.id, pageEditsTable.user_id))
+      .where(inArray(pageEditsTable.page_id, shown.map((p) => p.id)))
+      .orderBy(asc(pageEditsTable.at)))
       editors.set(e.page_id, e.name);
   return {
     items: shown.map((p) => ({ id: p.id, title: p.title, icon: p.icon, kind: p.kind, depth: 0, updatedAt: p.updated_at, editor: editors.get(p.id) || "" })),

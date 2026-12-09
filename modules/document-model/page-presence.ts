@@ -15,7 +15,10 @@
 // no table either – what one process saw goes to the others over the bus
 // ("presence"), at most every WRITE_EVERY ms per person and page, and they
 // keep it in their memory alongside their own.
-import { all, noteNamesRead, noteNamesWritten, run, sql } from "@/modules/platform/db";
+import { and, eq, gt, sql as dsql } from "drizzle-orm";
+import { all, noteNamesRead, noteNamesWritten, sql } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { presenceTable } from "@/modules/platform/db-schema/presence";
 import { keepUntil } from "@/modules/platform/read-memo";
 import { clusterMode } from "@/modules/platform/cluster/config";
 import { onBus, publish } from "@/modules/platform/cluster/bus";
@@ -86,12 +89,10 @@ export async function notePresence(pageId: string, userId: string, now = Date.no
     publish("presence", { p: pageId, u: userId, at: now });
     return;
   }
-  await run(
-    "INSERT INTO presence VALUES(?,?,?) ON CONFLICT(page_id,user_id) DO UPDATE SET seen=excluded.seen",
-    pageId,
-    userId,
-    now,
-  );
+  await orm
+    .insert(presenceTable)
+    .values({ page_id: pageId, user_id: userId, seen: now })
+    .onConflictDoUpdate({ target: [presenceTable.page_id, presenceTable.user_id], set: { seen: dsql`excluded.seen` } });
 }
 
 // Who asked for the page within the window: id and name, by id.
@@ -111,9 +112,10 @@ export async function pagePresence(pageId: string, now = Date.now(), viewer?: st
     }
   if (first !== Infinity) keepUntil(first + PRESENT_MS);
   if (clusterMode())
-    for (const r of await all<{ user_id: string }>("SELECT user_id FROM presence WHERE page_id=? AND seen>?", pageId, since))
+    for (const r of await orm.select({ user_id: presenceTable.user_id }).from(presenceTable).where(and(eq(presenceTable.page_id, pageId), gt(presenceTable.seen, since))))
       ids.add(r.user_id);
   if (!ids.size) return [];
+  // Raw: the ids as one JSON parameter (sql.jsonValues()), not one per id.
   return await all<{ id: string; name: string }>(
     `SELECT id,name FROM users WHERE id IN ${sql.jsonValues()} ORDER BY id`,
     JSON.stringify([...ids]),

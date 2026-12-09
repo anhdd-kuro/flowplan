@@ -10,7 +10,10 @@
 import { z } from "zod";
 import { parseDocument, DomUtils } from "htmlparser2";
 import type { ChildNode, Element } from "domhandler";
+import { eq } from "drizzle-orm";
 import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { memberRole, pageRole } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
@@ -97,6 +100,7 @@ export async function pageEmbed(
 
 async function readEmbed(user: Identity, sourceId: string, options: { block?: string; heading?: string; outline?: boolean }): Promise<PageEmbedResult> {
   if (!isEmbedPageId(sourceId)) return { state: "missing" };
+  // Raw: the whole page row (SELECT *) is read as a Page for pageRole().
   const page = await one<Page>("SELECT * FROM pages WHERE id=?", sourceId);
   if (!page || page.deleted_at) return { state: "missing" };
   // Whether the page exists is said only to members of its workspace.
@@ -106,7 +110,7 @@ async function readEmbed(user: Identity, sourceId: string, options: { block?: st
   if (page.kind !== "document") return { state: "unsupported", page: head };
   if (await journalLocked(user, page)) return { state: "locked", page: head };
   if (await isEncryptedPage(page)) return { state: "encrypted", page: head };
-  const html = (await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", page.id))?.html || "";
+  const html = (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, page.id)).limit(1))[0]?.html || "";
   const outline = options.outline ? { outline: documentOutline(html) } : {};
   const part = embedSection(html, options);
   if (!part) return { state: "section-missing", page: head, section: { id: cleanEmbedBlock(options.block), text: cleanEmbedHeading(options.heading), level: 0 }, ...outline, updatedAt: page.updated_at };

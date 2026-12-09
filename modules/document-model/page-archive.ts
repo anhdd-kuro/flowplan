@@ -14,7 +14,11 @@
 // trash, archived, or a record no longer there) comes back at the top of
 // its space.
 import { z } from "zod";
-import { all, nowText, one, run } from "@/modules/platform/db";
+import { and, eq, inArray, isNotNull, isNull, max, sql } from "drizzle-orm";
+import { all, nowText, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -26,6 +30,7 @@ const uuid = z.uuid();
 // The pages below `pageId` (with it) that are neither in the trash nor
 // archived already.
 async function liveSubtree(pageId: string) {
+  // Raw: WITH RECURSIVE, and whole page rows (p.*) for requirePage().
   return await all<Page>(
     `WITH RECURSIVE tree(id) AS (SELECT id FROM pages WHERE id=? UNION ALL SELECT p.id FROM pages p JOIN tree t ON p.parent_id=t.id WHERE p.deleted_at IS NULL AND p.archived_at IS NULL)
      SELECT p.* FROM pages p JOIN tree t ON t.id=p.id WHERE p.deleted_at IS NULL AND p.archived_at IS NULL`,
@@ -43,7 +48,7 @@ export async function archivePageTree(user: Identity, input: Record<string, unkn
   // Every page that goes along: editable and behind no journal PIN the
   // person has not entered.
   await forEachAsync(tree, async (p) => await requireUnlocked(user, await requirePage(user, p.id, true)));
-  for (const p of tree) await run("UPDATE pages SET archived_at=?,archived_by=? WHERE id=?", archivedAt, user.id, p.id);
+  for (const p of tree) await orm.update(pagesTable).set({ archived_at: archivedAt, archived_by: user.id }).where(eq(pagesTable.id, p.id));
   return { ok: true, archived: tree.map((p) => p.id), archivedAt };
 }
 
@@ -55,6 +60,7 @@ export async function restoreArchivedPage(user: Identity, input: Record<string, 
   const restored = [page];
   let level = [page.id];
   while (level.length) {
+    // Raw: whole page rows (SELECT *), returned as the restored pages.
     const children = await all<Page>(
       `SELECT * FROM pages WHERE parent_id IN (${level.map(() => "?").join(",")}) AND deleted_at IS NULL AND archived_at=?`,
       ...level,
@@ -66,21 +72,23 @@ export async function restoreArchivedPage(user: Identity, input: Record<string, 
   await forEachAsync(restored, async (p) => await requireUnlocked(user, await requirePage(user, p.id, true)));
   // Back where it was – unless the parent is gone meanwhile.
   if (await parentGone(page)) {
-    const last = await one<{ position: number | null }>(
-      "SELECT MAX(position) position FROM pages WHERE space_id=? AND parent_id IS NULL AND deleted_at IS NULL",
-      page.space_id,
-    );
-    await run("UPDATE pages SET parent_id=NULL,parent_row_id=NULL,position=? WHERE id=?", Number(last?.position ?? 0) + 1, page.id);
+    const p = pagesTable;
+    const [last] = await orm
+      .select({ position: max(p.position) })
+      .from(p)
+      .where(and(eq(p.space_id, page.space_id), isNull(p.parent_id), isNull(p.deleted_at)));
+    await orm.update(p).set({ parent_id: null, parent_row_id: null, position: Number(last?.position ?? 0) + 1 }).where(eq(p.id, page.id));
   }
-  for (const p of restored) await run("UPDATE pages SET archived_at=NULL,archived_by=NULL WHERE id=?", p.id);
+  for (const p of restored) await orm.update(pagesTable).set({ archived_at: null, archived_by: null }).where(eq(pagesTable.id, p.id));
   return { ok: true, restored: restored.map((p) => p.id) };
 }
 
 async function parentGone(page: Page) {
   if (!page.parent_id) return false;
+  // Raw: the whole page row (SELECT *) as a Page.
   const parent = await one<Page>("SELECT * FROM pages WHERE id=?", page.parent_id);
   if (!parent || parent.deleted_at || parent.archived_at || parent.space_id !== page.space_id) return true;
-  return !!page.parent_row_id && !(await one("SELECT 1 FROM rows WHERE id=? AND page_id=?", page.parent_row_id, page.parent_id));
+  return !!page.parent_row_id && !(await orm.select({ one: sql`1` }).from(rowsTable).where(and(eq(rowsTable.id, page.parent_row_id), eq(rowsTable.page_id, page.parent_id))).limit(1)).length;
 }
 
 // The archived pages of a workspace (one query): the search, the AI and
@@ -88,7 +96,7 @@ async function parentGone(page: Page) {
 // modules/documents/related-pages.ts, modules/documents/page-graph.ts).
 export async function archivedPageIds(workspaceId: string): Promise<Set<string>> {
   return new Set(
-    (await all<{ id: string }>("SELECT id FROM pages WHERE workspace_id=? AND archived_at IS NOT NULL", workspaceId)).map((r) => r.id),
+    (await orm.select({ id: pagesTable.id }).from(pagesTable).where(and(eq(pagesTable.workspace_id, workspaceId), isNotNull(pagesTable.archived_at)))).map((r) => r.id),
   );
 }
 // The same across workspaces, for a list of page ids.
@@ -98,10 +106,7 @@ export async function archivedAmong(pageIds: readonly string[]): Promise<Set<str
   const out = new Set<string>();
   for (let i = 0; i < ids.length; i += 500) {
     const slice = ids.slice(i, i + 500);
-    for (const r of await all<{ id: string }>(
-      `SELECT id FROM pages WHERE archived_at IS NOT NULL AND id IN (${slice.map(() => "?").join(",")})`,
-      ...slice,
-    ))
+    for (const r of await orm.select({ id: pagesTable.id }).from(pagesTable).where(and(isNotNull(pagesTable.archived_at), inArray(pagesTable.id, slice))))
       out.add(r.id);
   }
   return out;

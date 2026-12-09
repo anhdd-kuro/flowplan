@@ -3,7 +3,9 @@
 // and the check every tile makes of its source (readableSource). The page
 // tree, the archive and the exports call these; what a tile shows is
 // computed in modules/home/dashboard.ts.
-import { one, run } from "@/modules/platform/db";
+import { eq, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { dashboardsTable } from "@/modules/platform/db-schema/dashboards";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { ct } from "@/modules/platform/content-locale";
@@ -12,18 +14,18 @@ import type { Identity, Page } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
 
 export async function dashboardTiles(pageId: string): Promise<Tile[]> {
-  return parseTiles((await one<{ tiles: string }>("SELECT tiles FROM dashboards WHERE page_id=?", pageId))?.tiles);
+  const d = dashboardsTable;
+  return parseTiles((await orm.select({ tiles: d.tiles }).from(d).where(eq(d.page_id, pageId)).limit(1))[0]?.tiles);
 }
 
 // Copies the tiles of a duplicated or imported dashboard; sources that were
 // copied along point to their copies.
 export async function copyDashboard(from: Tile[], to: string, pageIds: Map<string, string>) {
   const tiles = from.map((t) => ("source" in t ? { ...t, source: pageIds.get(t.source) || t.source } : t));
-  await run(
-    "INSERT INTO dashboards(page_id,tiles) VALUES(?,?) ON CONFLICT(page_id) DO UPDATE SET tiles=excluded.tiles",
-    to,
-    JSON.stringify(tiles),
-  );
+  await orm
+    .insert(dashboardsTable)
+    .values({ page_id: to, tiles: JSON.stringify(tiles) })
+    .onConflictDoUpdate({ target: dashboardsTable.page_id, set: { tiles: sql`excluded.tiles` } });
 }
 
 // A source page the person can read, in the dashboard's workspace and not

@@ -177,6 +177,16 @@ test("retention: old visits go, at most ENTRIES_KEPT per person", async () => {
   assert.equal(Number((await one<{ n: number }>("SELECT count(*) n FROM search_visits WHERE user_id=?", other.id))?.n), 0);
 });
 
+test("retention keeps the visits of records that still exist", async () => {
+  const other = await account("visits-records");
+  await run("INSERT INTO search_visits(user_id,page_id,row_id,visits,last_at) VALUES(?,?,?,?,?)", other.id, db.id, record, "1", now);
+  await run("INSERT INTO search_visits(user_id,page_id,row_id,visits,last_at) VALUES(?,?,?,?,?)", other.id, db.id, "gone-record", "1", now);
+  await run("INSERT INTO search_visits(user_id,page_id,row_id,visits,last_at) VALUES(?,?,?,?,?)", other.id, often, "", "1", now);
+  await pruneSearchVisits(undefined, now);
+  const left = await all<{ row_id: string }>("SELECT row_id FROM search_visits WHERE user_id=? ORDER BY row_id", other.id);
+  assert.deepEqual(left.map((v) => v.row_id), ["", record].sort());
+});
+
 test("leaving the workspace takes the visits along", async () => {
   const guest = await account("visits-leaver");
   await run("INSERT INTO members VALUES(?,?,?)", wid, guest.id, "editor");

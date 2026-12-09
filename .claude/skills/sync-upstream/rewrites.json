@@ -4193,6 +4193,139 @@
         "modules/document-model/shared-live.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (share_live in modules/document-model/db-schema). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/dashboard-tiles.ts",
+      "names": [
+        "dashboardTiles",
+        "copyDashboard"
+      ],
+      "to": [
+        "modules/document-model/dashboard-tiles.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/link-targets.ts",
+      "names": [
+        "linkTargets"
+      ],
+      "to": [
+        "modules/document-model/link-targets.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema. Raw: the SELECT * FROM pages (read as a Page for pageRole()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/page-archive.ts",
+      "names": [
+        "archivePageTree",
+        "restoreArchivedPage",
+        "parentGone",
+        "archivedPageIds",
+        "archivedAmong"
+      ],
+      "to": [
+        "modules/document-model/page-archive.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema. Raw: liveSubtree (WITH RECURSIVE, p.*), restoreArchivedPage's and parentGone's SELECT * FROM pages (read as Pages). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/page-blocks-server.ts",
+      "names": [
+        "subPageList",
+        "recentPageList"
+      ],
+      "to": [
+        "modules/document-model/page-blocks-server.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema. Raw: the SELECT * FROM pages of both lists (read as Pages for pageRole()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/page-covers.ts",
+      "names": [
+        "pageFilesOf",
+        "PageFileRow",
+        "pageImages",
+        "pageFiles",
+        "validateCover",
+        "applyAppearance"
+      ],
+      "to": [
+        "modules/document-model/page-covers.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (file_credits and file_links of modules/files/db-schema); the page's files are pageFilesOf() (new). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/page-embed-server.ts",
+      "names": [
+        "readEmbed"
+      ],
+      "to": [
+        "modules/document-model/page-embed-server.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema. Raw: the SELECT * FROM pages (read as a Page for pageRole()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/page-presence.ts",
+      "names": [
+        "notePresence",
+        "pagePresence"
+      ],
+      "to": [
+        "modules/document-model/page-presence.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema. Raw: pagePresence's users read (the ids as one JSON parameter, sql.jsonValues()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/page-view-prefs.ts",
+      "names": [
+        "prefsOf",
+        "isDatabase",
+        "dropEmptyPrefs",
+        "propertiesCollapsed",
+        "setPropertiesCollapsed",
+        "recordPropertiesCollapsed",
+        "setRecordPropertiesCollapsed",
+        "recordRelatedCollapsed",
+        "setRecordRelatedCollapsed"
+      ],
+      "to": [
+        "modules/document-model/page-view-prefs.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema; prefsOf(), isDatabase() and dropEmptyPrefs() (new) are the person's row, the database check and the delete of an empty row. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/public-plugins.ts",
+      "names": [
+        "publicPluginIds"
+      ],
+      "to": [
+        "modules/document-model/public-plugins.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/search-visits.ts",
+      "names": [
+        "recordSearchVisit",
+        "pruneSearchVisits",
+        "personalSignals"
+      ],
+      "to": [
+        "modules/document-model/search-visits.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (search_visits in modules/document-model/db-schema); the NOT EXISTS of pruneSearchVisits names search_visits.row_id in full. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/user-external-link-icon.ts",
+      "names": [
+        "userExternalLinkIcon",
+        "setUserExternalLinkIcon"
+      ],
+      "to": [
+        "modules/document-model/user-external-link-icon.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

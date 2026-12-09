@@ -1,4 +1,9 @@
-import { all, one, run } from "@/modules/platform/db";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { fileCreditsTable } from "@/modules/files/db-schema/file-credits";
+import { fileLinksTable } from "@/modules/files/db-schema/file-links";
 import { HttpError } from "@/modules/platform/http-error";
 import { creditOf } from "@/modules/ui/cover-credit";
 import {
@@ -21,16 +26,25 @@ async function withoutShielded<T extends { id: string; page_id: string }>(pageId
   for (const owner of others) if (!(await shieldsCover(owner, pageId))) shut.add(owner);
   return shut.size ? files.filter((f) => !shut.has(f.page_id)) : files;
 }
+const f = filesTable,
+  c = fileCreditsTable,
+  l = fileLinksTable;
+// The page's own files and those used here from the media library. The
+// subquery names file_links in full: it refers to no column of files.
+const pageFilesOf = (pageId: string) => or(eq(f.page_id, pageId), inArray(f.id, orm.select({ file_id: l.file_id }).from(l).where(eq(l.page_id, pageId))));
+// The columns as the raw read typed them (files.name and .mime are never NULL for uploads).
+type PageFileRow<T> = { id: string; page_id: string; name: string; mime: string } & T;
 export async function pageImages(pageId: string): Promise<PageImage[]> {
   return (
     await withoutShielded(
       pageId,
-      await all<{ id: string; page_id: string; name: string; mime: string; provider: string | null; author: string | null; author_url: string | null; source_url: string | null }>(
-        // With the files used here from the media library (#947, modules/files/file-links.ts).
-        "SELECT f.id,f.page_id,f.name,f.mime,c.provider,c.author,c.author_url,c.source_url FROM files f LEFT JOIN file_credits c ON c.file_id=f.id WHERE (f.page_id=? OR f.id IN (SELECT file_id FROM file_links WHERE page_id=?)) AND f.deleted_at IS NULL ORDER BY f.created_at DESC,f.seq DESC",
-        pageId,
-        pageId,
-      ),
+      // With the files used here from the media library (#947, modules/files/file-links.ts).
+      (await orm
+        .select({ id: f.id, page_id: f.page_id, name: f.name, mime: f.mime, provider: c.provider, author: c.author, author_url: c.author_url, source_url: c.source_url })
+        .from(f)
+        .leftJoin(c, eq(c.file_id, f.id))
+        .where(and(pageFilesOf(pageId), isNull(f.deleted_at)))
+        .orderBy(desc(f.created_at), desc(f.seq))) as PageFileRow<{ provider: string | null; author: string | null; author_url: string | null; source_url: string | null }>[],
     )
   )
     .filter((file) =>
@@ -53,11 +67,12 @@ export async function pageFiles(pageId: string, hidden: Set<string> = new Set())
   return (
     await withoutShielded(
       pageId,
-      await all<{ id: string; page_id: string; name: string; mime: string; size: number }>(
-        "SELECT id,page_id,name,mime,size FROM files WHERE (page_id=? OR id IN (SELECT file_id FROM file_links WHERE page_id=?)) AND deleted_at IS NULL ORDER BY created_at DESC,seq DESC LIMIT 5000",
-        pageId,
-        pageId,
-      ),
+      (await orm
+        .select({ id: f.id, page_id: f.page_id, name: f.name, mime: f.mime, size: f.size })
+        .from(f)
+        .where(and(pageFilesOf(pageId), isNull(f.deleted_at)))
+        .orderBy(desc(f.created_at), desc(f.seq))
+        .limit(5000)) as PageFileRow<{ size: number }>[],
     )
   )
     .filter((file) => !hidden.has(file.id))
@@ -70,15 +85,16 @@ export async function validateCover(
 ) {
   const fid = imageFileId(value);
   if (!fid) return;
-  const file = await one<{ page_id: string; mime: string }>(
-    "SELECT page_id,mime FROM files WHERE id=? AND deleted_at IS NULL",
-    fid,
-  );
+  const [file] = (await orm
+    .select({ page_id: f.page_id, mime: f.mime })
+    .from(f)
+    .where(and(eq(f.id, fid), isNull(f.deleted_at)))
+    .limit(1)) as { page_id: string; mime: string }[];
   // An image of the page, or one of another page used here from the media
   // library (#947, modules/files/file-links.ts).
   if (
     !file ||
-    (file.page_id !== pageId && !(await one("SELECT 1 FROM file_links WHERE file_id=? AND page_id=?", fid, pageId))) ||
+    (file.page_id !== pageId && !(await orm.select({ one: sql`1` }).from(l).where(and(eq(l.file_id, fid), eq(l.page_id, pageId))).limit(1)).length) ||
     !imageMimes.includes(file.mime as (typeof imageMimes)[number])
   )
     throw new HttpError(400, message);
@@ -92,12 +108,7 @@ export const validateIcon = async (pageId: string, value: string) =>
 export async function applyAppearance(pageId: string, input: unknown) {
   const value = appearanceSchema.parse(input);
   await validateCover(pageId, value.cover);
-  await run(
-    "UPDATE pages SET cover=?,cover_position=? WHERE id=?",
-    value.cover,
-    value.coverPosition,
-    pageId,
-  );
+  await orm.update(pagesTable).set({ cover: value.cover, cover_position: value.coverPosition }).where(eq(pagesTable.id, pageId));
 }
 export async function snapshotAppearance(
   pageId: string,
