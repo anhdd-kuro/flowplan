@@ -12,7 +12,8 @@
 // seeds an account (scripts/style-snapshot-states.mjs) and opens each state
 // in Chromium (scripts/chromium.mjs): the clock stands still, motion is
 // reduced, every running animation is finished (infinite ones rewound and
-// paused). It then records, for every element of the document by its DOM
+// paused). A state whose page shows an error message ([role="alert"]) fails
+// rather than being recorded. It then records, for every element of the document by its DOM
 // path (tag names and positions, not classes), getComputedStyle() and the
 // border box (getBoundingClientRect, as `box`), and the computed style of
 // the ::before/::after that have content. Left out: custom properties, and
@@ -102,7 +103,7 @@ function captureInPage() {
 // ---- snap ----
 
 async function snap(opts) {
-  const { seedSnapshot, STATES, FIXED_TIME, settle } = await import("./style-snapshot-states.mjs");
+  const { seedSnapshot, STATES, FIXED_TIME, settle, shownErrors } = await import("./style-snapshot-states.mjs");
   const only = typeof opts.only === "string" ? new Set(opts.only.split(",")) : null;
   const distDir = typeof opts.dist === "string" ? opts.dist : ".next";
   const server = await startProductionServer({ distDir });
@@ -129,7 +130,7 @@ async function snap(opts) {
       const started = Date.now();
       result.states[state.name] = prepared
         ? { error: `prepare: ${prepared}`, styles: [], elements: {} }
-        : await record(browser, state, { origin: server.origin, ids, signedIn, FIXED_TIME, settle });
+        : await record(browser, state, { origin: server.origin, ids, signedIn, FIXED_TIME, settle, shownErrors });
       const r = result.states[state.name];
       console.log(`${state.name}: ${r.error ? `ERROR ${r.error}` : `${Object.keys(r.elements).length} elements, ${r.styles.length} styles`} (${Date.now() - started} ms)`);
     }
@@ -165,6 +166,9 @@ async function record(browser, state, ctx) {
     await page.clock.setFixedTime(ctx.FIXED_TIME);
     await state.open(page, ctx);
     await stableLayout(page);
+    // A state that ended in an error message is not the state.
+    const errors = await ctx.shownErrors(page);
+    if (errors.length) throw new Error(`shows an error: ${errors.join(" | ")}`);
     // Twice: an animation finished on the first pass may start another.
     await page.evaluate(captureInPage);
     await ctx.settle(page);

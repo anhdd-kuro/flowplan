@@ -5,7 +5,9 @@
 //
 // Each state: { name, signedOut?, phone?, dark?, locale?, open(page, ctx) }.
 // open() leaves the page as it should be recorded; it waits for what it
-// needs. The seed (seedSnapshot) runs once per server, and the states run in
+// needs – a viewer for its content (the PDF's drawn pages, the HTML file in
+// its frame), not only for its dialog. A state that shows an error
+// ([role="alert"], shownErrors) fails instead of being recorded. The seed (seedSnapshot) runs once per server, and the states run in
 // this order: the look and the font change the account, so they come last.
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
@@ -146,6 +148,46 @@ const openFileCard = async (page, ctx, label, dialog) => {
   await visible(page.getByRole("dialog", { name: dialog }));
 };
 
+// The texts of the visible error messages ([role="alert"]) on the page.
+const errorsInPage = () =>
+  [...document.querySelectorAll('[role="alert"]')]
+    .filter((el) => el.checkVisibility() && el.textContent.trim())
+    .map((el) => el.textContent.trim().replace(/\s+/g, " ").slice(0, 120));
+export const shownErrors = (page) => page.evaluate(errorsInPage);
+
+// Waits until `ready()` holds in the page (at most 30 s); throws as soon as
+// the page shows an error instead.
+async function reached(page, what, ready) {
+  const timeout = 30_000;
+  const failed = page
+    .waitForFunction(() => {
+      const el = [...document.querySelectorAll('[role="alert"]')].find((e) => e.checkVisibility() && e.textContent.trim());
+      return el ? el.textContent.trim().replace(/\s+/g, " ").slice(0, 120) : false;
+    }, null, { timeout })
+    .then((handle) => handle.jsonValue(), () => null);
+  const done = page.waitForFunction(ready, null, { timeout }).then(
+    () => "ok",
+    (error) => `not reached: ${String(error?.message || error).split("\n")[0]}`,
+  );
+  const result = await Promise.race([done, failed.then((text) => (text ? `shows an error: ${text}` : done))]);
+  if (result !== "ok") throw new Error(`${what} ${result}`);
+}
+
+// Every page of the PDF viewer drawn (a canvas with pixels; before the
+// drawing it has its default 300×150 and nothing on it).
+const pdfDrawn = () => {
+  const canvases = [...document.querySelectorAll(".pdf-viewer canvas.pdf-page")];
+  return (
+    canvases.length > 0 &&
+    canvases.every((canvas) => {
+      if (!canvas.width || !canvas.height) return false;
+      const pixels = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data ?? [];
+      for (let i = 3; i < pixels.length; i += 4) if (pixels[i]) return true;
+      return false;
+    })
+  );
+};
+
 // ---- the states ----
 
 export const STATES = [
@@ -250,15 +292,28 @@ export const STATES = [
     },
   },
   // Viewers.
-  { name: "pdf-viewer", open: (p, c) => openFileCard(p, c, "PDF „Angebot.pdf“ öffnen", "Angebot.pdf") },
+  {
+    name: "pdf-viewer",
+    open: async (p, c) => {
+      await openFileCard(p, c, "PDF „Angebot.pdf“ öffnen", "Angebot.pdf");
+      await reached(p, "PDF pages", pdfDrawn);
+    },
+  },
   {
     name: "sheet-viewer",
     open: async (p, c) => {
       await openFileCard(p, c, "Vorschau von „staedte.csv“ öffnen", "staedte.csv");
-      await visible(p.locator("table.sheet-grid"));
+      await reached(p, "sheet", () => !!document.querySelector("table.sheet-grid td"));
     },
   },
-  { name: "html-viewer", open: (p, c) => openFileCard(p, c, "Vorschau von „bericht.html“ öffnen", "bericht.html") },
+  {
+    name: "html-viewer",
+    open: async (p, c) => {
+      await openFileCard(p, c, "Vorschau von „bericht.html“ öffnen", "bericht.html");
+      await reached(p, "HTML preview", () => !!document.querySelector("iframe.html-viewer-frame"));
+      await visible(p.frameLocator("iframe.html-viewer-frame").getByRole("heading", { name: "Bericht" }));
+    },
+  },
   // Whiteboard, diagrams, formulas, workflow canvas.
   {
     name: "whiteboard",
