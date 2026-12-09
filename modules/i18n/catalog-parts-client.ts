@@ -64,5 +64,21 @@ export function loadCatalogParts(names: readonly string[]): Promise<void> | unde
   const pending = names.filter((name) => Object.hasOwn(parts.lazy, name)).map((name) => loadPart(parts.locale, name, parts.lazy[name]));
   return pending.length ? Promise.all(pending).then(() => undefined) : undefined;
 }
-// Every part's address, for the offline copy; [] without parts.
-export const catalogPartAddresses = (): string[] => (typeof window === "undefined" ? [] : (config()?.all ?? []));
+// Every part's address a page's HTML names (its head scripts and the
+// config's "all"), for the offline copy of that page; [] without parts. Read
+// from the HTML itself: after a release the open tab's addresses are those
+// of the older build.
+export function catalogPartAddresses(html: string): string[] {
+  const found = [...html.matchAll(/src="(\/i18n\/[^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));
+  // The first copy is the head's script; the page's data repeats it escaped.
+  for (const match of html.matchAll(new RegExp(`globalThis\\.${PARTS_GLOBAL}=(\\{[^<]*?\\});`, "g"))) {
+    try {
+      const all = (JSON.parse(match[1]) as Partial<PartsConfig>).all;
+      if (Array.isArray(all)) found.push(...all.filter((address): address is string => typeof address === "string" && address.startsWith("/i18n/")));
+      break;
+    } catch {
+      // The escaped copy: not JSON as it stands.
+    }
+  }
+  return [...new Set(found)];
+}

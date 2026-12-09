@@ -4388,7 +4388,7 @@
       "to": [
         "modules/offline/ui/offline.ts"
       ],
-      "note": "The offline refresh also stores every catalogue part of the page's language (catalogPartAddresses), so screens opened first offline find their texts."
+      "note": "The offline refresh also stores every catalogue part the stored page names (catalogPartAddresses(html)), so screens opened first offline find their texts; a part it could not store makes the refresh incomplete."
     },
     {
       "from": "scripts/check-fast.mjs",

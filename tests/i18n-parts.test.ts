@@ -191,3 +191,16 @@ test("a part asked for under another version answers 404 that nobody keeps", asy
   assert.equal(plain.status, 200);
   assert.equal(plain.headers.get("Cache-Control"), "public, max-age=300");
 });
+
+test("the offline refresh takes the part addresses from the page it stores", async () => {
+  const { catalogHead } = await import("../modules/i18n/catalog-parts-server");
+  const { catalogPartAddresses } = await import("../modules/i18n/catalog-parts-client");
+  const head = (await catalogHead("ja", "/"))!;
+  const config = JSON.parse(head.config.replace(/^globalThis\.flowplanCatalogParts=/, "").replace(/;$/, "")) as { all: string[] };
+  // As app/layout.tsx renders it, the page's data repeating it escaped first.
+  const html = `<html><head><script>self.__next_f.push([1,${JSON.stringify(head.config)}])</script>${head.scripts.map((src) => `<script src="${src.replace(/&/g, "&amp;")}"></script>`).join("")}<script nonce="n">${head.config}</script></head></html>`;
+  const addresses = catalogPartAddresses(html);
+  assert.deepEqual(new Set(addresses), new Set([...head.scripts, ...config.all]));
+  assert.ok(addresses.some((address) => address.startsWith("/i18n/ja/settings.json?v=")));
+  assert.deepEqual(catalogPartAddresses("<html><head></head></html>"), []);
+});

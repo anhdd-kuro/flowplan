@@ -517,14 +517,18 @@ async function refreshNow({
         if (html && (await live())) {
           const statics = await copies.open(assets ? staticCacheName(assets.build) : LEGACY_STATIC_CACHE);
           const found = [...new Set([...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&")))];
-          // Every part of the page's catalogue: screens opened first offline
-          // load theirs from here (modules/i18n/catalog-parts-client.ts).
-          found.push(...catalogPartAddresses());
-          for (const asset of found)
-            if (!(await statics.match(asset)))
-              await fetch(asset, { credentials: "same-origin", headers: { [OFFLINE_HEADER]: "1" } })
-                .then((answer) => (answer.ok ? statics.put(asset, answer) : undefined))
-                .catch(() => undefined);
+          // Every part of the page's catalogue, as the stored page names them:
+          // screens opened first offline load theirs from here
+          // (modules/i18n/catalog-parts-client.ts). One missing makes the
+          // refresh incomplete – its screen would show English offline.
+          const parts = catalogPartAddresses(html);
+          for (const asset of [...found, ...parts])
+            if (!(await statics.match(asset))) {
+              const kept = await fetch(asset, { credentials: "same-origin", headers: { [OFFLINE_HEADER]: "1" } })
+                .then(async (answer) => (answer.ok ? (await statics.put(asset, answer), true) : false))
+                .catch(() => false);
+              if (!kept && parts.includes(asset)) incomplete = true;
+            }
           await data.put("/", stored(response, html));
           shell = true;
         } else if (!html) incomplete = true;
