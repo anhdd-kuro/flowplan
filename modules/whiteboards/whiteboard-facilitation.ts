@@ -133,10 +133,15 @@ const activeSession = async (pageId: string): Promise<Session | undefined> =>
       .orderBy(desc(whiteboardPrivateTable.started_at))
       .limit(1)
   )[0];
-// Locks (PostgreSQL), always in this order: the session, a person's
-// private part, the board – the normal sync (whiteboard.ts) locks only the
-// board. A reveal locks the session for update, a private sync for share:
-// syncs run side by side, a reveal waits for them and they for the reveal.
+// Locks (PostgreSQL): a private sync takes the session, then the person's
+// private part, then (after the reveal) the board; a reveal takes the
+// session, then the board and its page, then the parts it clears; the normal sync
+// (whiteboard.ts) only the board. A reveal locks the session for update, a
+// private sync for share: syncs run side by side, a reveal waits for them
+// and they for the reveal, so a sync and a reveal never wait on each other's
+// part and board locks. A snapshot restore can lock the page before the
+// board, the reverse of a reveal that updates the page: PostgreSQL then
+// aborts one of the two (deadlock), that request fails.
 const sessionOf = async (sessionId: string, pageId: string, lock?: "update" | "share"): Promise<Session | undefined> => {
   const query = orm
     .select()
