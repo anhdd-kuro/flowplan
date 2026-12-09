@@ -128,7 +128,8 @@ async function snap(opts) {
   const stale = staleBuild(build, head);
   if (stale && opts["any-build"] !== true) throw new Error(`${stale}. Build again (pnpm run build), or pass --any-build to record it anyway.`);
   if (stale) console.warn(`WARNING ${stale}; recorded under the build's commit.`);
-  if (git(["status", "--porcelain", "--untracked-files=no"]))
+  if (build.dirty) console.warn("WARNING the build was made from uncommitted changes: the snapshot is marked dirty, not the plain commit.");
+  else if (git(["status", "--porcelain", "--untracked-files=no"]))
     console.warn("WARNING the checkout has uncommitted changes: the build may contain them, the snapshot names only the commit.");
   const server = await startProductionServer({ distDir });
   const { browser, error } = await launchChromium();
@@ -138,7 +139,7 @@ async function snap(opts) {
   }
   const headers = { "Accept-Language": "de-DE,de;q=0.9" };
   const api = await request.newContext({ baseURL: server.origin, extraHTTPHeaders: headers });
-  const result = { meta: { commit: build.commit.slice(0, 12), buildId: build.buildId, builtAt: build.builtAt, head: head.slice(0, 12), distDir, at: new Date().toISOString() }, states: {} };
+  const result = { meta: { commit: build.commit.slice(0, 12), buildId: build.buildId, builtAt: build.builtAt, dirty: build.dirty, head: head.slice(0, 12), distDir, at: new Date().toISOString() }, states: {} };
   try {
     const ids = await seedSnapshot(api, server.origin, server.data);
     const command = async (data) => {
@@ -248,7 +249,7 @@ export function buildInfo(distDir, root = process.cwd()) {
     }
   };
   const env = JSON.parse(read("required-server-files.json") || "{}").config?.env ?? {};
-  return { commit: env.FLOWPLAN_COMMIT ?? "", buildId: read("BUILD_ID").trim(), builtAt: env.FLOWPLAN_BUILT_AT ?? "" };
+  return { commit: env.FLOWPLAN_COMMIT ?? "", buildId: read("BUILD_ID").trim(), builtAt: env.FLOWPLAN_BUILT_AT ?? "", dirty: env.FLOWPLAN_SOURCE_DIRTY === "1" };
 }
 
 // Why the build does not belong to the checkout (null when it does).
@@ -316,7 +317,7 @@ const cut = (value = "") => (value.length > 100 ? `${value.slice(0, 97)}…` : v
 
 function printDiff(a, b, max) {
   const result = diffSnapshots(a, b);
-  const side = (name, meta) => `${name} commit ${meta.commit || "?"} build ${meta.buildId || "?"}${meta.builtAt ? ` built ${meta.builtAt}` : ""}, recorded ${meta.at}`;
+  const side = (name, meta) => `${name} commit ${meta.commit || "?"}${meta.dirty ? " (dirty)" : ""} build ${meta.buildId || "?"}${meta.builtAt ? ` built ${meta.builtAt}` : ""}, recorded ${meta.at}`;
   console.log(side("A", a.meta));
   console.log(side("B", b.meta));
   for (const [name, entry] of Object.entries(result.states)) {

@@ -14,6 +14,16 @@ function gitCommit() {
     return "";
   }
 }
+// Tracked files with uncommitted changes at build time: the build is not the
+// plain commit (scripts/style-snapshot.mjs warns and records it).
+function gitDirty() {
+  if (process.env.GIT_COMMIT || process.env.SOURCE_COMMIT) return false;
+  try {
+    return execSync("git status --porcelain --untracked-files=no", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim() !== "";
+  } catch {
+    return false;
+  }
+}
 const pkg = JSON.parse(readFileSync("./package.json", "utf8")) as { version: string };
 
 // Next.js's skew protection (deploymentId): during a rolling update a page
@@ -68,6 +78,7 @@ const config: NextConfig = {
   env: {
     FLOWPLAN_VERSION: pkg.version,
     FLOWPLAN_COMMIT: gitCommit(),
+    FLOWPLAN_SOURCE_DIRTY: gitDirty() ? "1" : "",
     // The deployment id above ("" without one): the offline copy's file list
     // names the app's files as the page asks for them (modules/offline/offline-assets-server.ts).
     FLOWPLAN_DEPLOYMENT_ID: deployment || "",
