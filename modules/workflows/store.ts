@@ -7,7 +7,23 @@
 import * as Y from "yjs";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { all, audit, id, nowText, one, run, sql } from "@/modules/platform/db";
+import { and, asc, count, desc, eq, gt, isNull, ne, sql } from "drizzle-orm";
+import { all, audit, id, nowText, one } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
+import { whiteboardPresenceTable } from "@/modules/platform/db-schema/whiteboard-presence";
+import { workflowApprovalsTable } from "@/modules/platform/db-schema/workflow-approvals";
+import { workflowRunsTable } from "@/modules/platform/db-schema/workflow-runs";
+import { workflowTriggersTable } from "@/modules/platform/db-schema/workflow-triggers";
+import { workflowsTable } from "@/modules/platform/db-schema/workflows";
+import { workflowDraftsTable } from "./db-schema/workflow-drafts";
+import { workflowHooksTable } from "./db-schema/workflow-hooks";
+import { workflowStepsTable } from "./db-schema/workflow-steps";
+import { workflowVersionsTable } from "./db-schema/workflow-versions";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { allow } from "@/modules/platform/action-limits";
@@ -46,47 +62,53 @@ export async function assertWorkflowsEnabled() {
 
 export async function createWorkflowRecord(pageId: string, workspaceId: string, userId: string | null, graph: WorkflowGraph = emptyGraph()) {
   const now = Date.now();
-  await run(
-    "INSERT INTO workflows(page_id,workspace_id,status,settings,created_at,updated_at) VALUES(?,?,'draft','{}',?,?) ON CONFLICT(page_id) DO NOTHING",
-    pageId,
-    workspaceId,
-    now,
-    now,
-  );
+  await orm
+    .insert(workflowsTable)
+    .values({ page_id: pageId, workspace_id: workspaceId, status: "draft", settings: "{}", created_at: now, updated_at: now })
+    .onConflictDoNothing({ target: workflowsTable.page_id });
   const doc = graphDoc(graph);
-  await run(
-    "INSERT INTO workflow_drafts(page_id,state,generation,updated_by,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(page_id) DO UPDATE SET state=excluded.state,generation=excluded.generation,updated_by=excluded.updated_by,updated_at=excluded.updated_at",
-    pageId,
-    Y.encodeStateAsUpdate(doc),
-    id(),
-    userId,
-    now,
-  );
-  await run("UPDATE documents SET html=? WHERE page_id=?", graphSummary(graph), pageId);
+  const d = workflowDraftsTable;
+  await orm
+    .insert(d)
+    .values({ page_id: pageId, state: Y.encodeStateAsUpdate(doc), generation: id(), updated_by: userId, updated_at: now })
+    .onConflictDoUpdate({
+      target: d.page_id,
+      set: { state: sql`excluded.state`, generation: sql`excluded.generation`, updated_by: sql`excluded.updated_by`, updated_at: sql`excluded.updated_at` },
+    });
+  await orm.update(documentsTable).set({ html: graphSummary(graph) }).where(eq(documentsTable.page_id, pageId));
   doc.destroy();
 }
 // A workflow page for `user`: readable (never for guests – 404, §3) and,
 // for `write`, editable by a full member (requireMember editor).
 export async function requireWorkflow(user: Identity, pageId: string, write = false, allowDeleted = false): Promise<Page> {
   // Guests learn nothing about workflow pages – not even that they exist.
+  // raw: the whole page row (Page) goes to the permission checks.
   const seen = await one<Page>("SELECT * FROM pages WHERE id=?", uuid.parse(pageId));
   if (!seen || seen.kind !== "workflow" || (await isGuest(user, seen.workspace_id))) throw new HttpError(404, "Seite nicht gefunden.");
   const page = await requirePage(user, seen.id, write, allowDeleted);
   if (write) await requireMember(user, page.workspace_id, "editor");
-  if (!(await one("SELECT 1 FROM workflows WHERE page_id=?", page.id))) await createWorkflowRecord(page.id, page.workspace_id, user.id);
+  if (!(await hasWorkflowRecord(page.id))) await createWorkflowRecord(page.id, page.workspace_id, user.id);
   return page;
 }
+const hasWorkflowRecord = async (pageId: string) =>
+  (await orm.select({ one: sql`1` }).from(workflowsTable).where(eq(workflowsTable.page_id, pageId)).limit(1)).length > 0;
+// raw: the whole workflow row (WorkflowRow) is handed on, last_events and settings included.
 const workflowRow = async (pageId: string) => (await one<WorkflowRow & { activated_at: number | null; paused_at: number | null; pause_reason: string; last_events: string; updated_at: number }>("SELECT * FROM workflows WHERE page_id=?", pageId))!;
 
 /* ---------- Draft ---------- */
 
 type Stored = { state: Uint8Array; generation: string };
 async function storedDraft(page: Page, forUpdate = false): Promise<Stored> {
-  const lock = forUpdate ? sql.forUpdate() : "";
-  let row = await one<Stored>(`SELECT state,generation FROM workflow_drafts WHERE page_id=?${lock}`, page.id);
+  // FOR UPDATE on PostgreSQL; SQLite's bridge drops it (one writer at a time).
+  const read = async (): Promise<Stored | undefined> => {
+    const d = workflowDraftsTable;
+    const q = orm.select({ state: d.state, generation: d.generation }).from(d).where(eq(d.page_id, page.id)).limit(1);
+    return (await (forUpdate ? q.for("update") : q))[0];
+  };
+  let row = await read();
   if (!row) {
     await createWorkflowRecord(page.id, page.workspace_id, null);
-    row = (await one<Stored>(`SELECT state,generation FROM workflow_drafts WHERE page_id=?${lock}`, page.id))!;
+    row = (await read())!;
   }
   return row;
 }
@@ -102,16 +124,22 @@ export async function draftOf(page: Page): Promise<WorkflowGraph> {
 // Stores a changed draft: a snapshot of the state before at most every 5
 // minutes (the version history), the summary for search.
 async function saveDraft(user: Identity, page: Page, before: Uint8Array, doc: Y.Doc) {
-  if (!(await one("SELECT id FROM snapshots WHERE page_id=? AND created_at>?", page.id, nowText(Date.now() - 300_000)))) {
+  const snaps = snapshotsTable;
+  const [recent] = await orm
+    .select({ id: snaps.id })
+    .from(snaps)
+    .where(and(eq(snaps.page_id, page.id), gt(snaps.created_at, nowText(Date.now() - 300_000))))
+    .limit(1);
+  if (!recent) {
     const old = new Y.Doc();
     Y.applyUpdate(old, before);
-    await run("INSERT INTO snapshots(id,page_id,state,html,title,created_by) VALUES(?,?,?,?,?,?)", id(), page.id, before, graphSummary(draftGraph(old)), page.title, user.id);
+    await orm.insert(snaps).values({ id: id(), page_id: page.id, state: before, html: graphSummary(draftGraph(old)), title: page.title, created_by: user.id });
     old.destroy();
   }
-  await run("UPDATE workflow_drafts SET state=?,updated_by=?,updated_at=? WHERE page_id=?", Y.encodeStateAsUpdate(doc), user.id, Date.now(), page.id);
-  await run("UPDATE documents SET html=?,updated_at=? WHERE page_id=?", graphSummary(draftGraph(doc)), nowText(), page.id);
-  await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), page.id);
-  await run("UPDATE workflows SET updated_at=? WHERE page_id=?", Date.now(), page.id);
+  await orm.update(workflowDraftsTable).set({ state: Y.encodeStateAsUpdate(doc), updated_by: user.id, updated_at: Date.now() }).where(eq(workflowDraftsTable.page_id, page.id));
+  await orm.update(documentsTable).set({ html: graphSummary(draftGraph(doc)), updated_at: nowText() }).where(eq(documentsTable.page_id, page.id));
+  await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, page.id));
+  await orm.update(workflowsTable).set({ updated_at: Date.now() }).where(eq(workflowsTable.page_id, page.id));
 }
 
 const syncInput = z.object({
@@ -140,29 +168,25 @@ export async function syncDraft(user: Identity, raw: unknown) {
         await saveDraft(user, page, s.state, doc);
       }
     }
+    const wp = whiteboardPresenceTable;
     if (b.cursor !== undefined)
       if (b.cursor)
-        await run(
-          `INSERT INTO whiteboard_presence(page_id,user_id,name,x,y,seen) VALUES(?,?,?,?,?,?)
-           ON CONFLICT(page_id,user_id) DO UPDATE SET name=excluded.name,x=excluded.x,y=excluded.y,seen=excluded.seen`,
-          page.id,
-          user.id,
-          user.name,
-          b.cursor.x,
-          b.cursor.y,
-          Date.now(),
-        );
-      else await run("DELETE FROM whiteboard_presence WHERE page_id=? AND user_id=?", page.id, user.id);
+        await orm
+          .insert(wp)
+          .values({ page_id: page.id, user_id: user.id, name: user.name, x: b.cursor.x, y: b.cursor.y, seen: Date.now() })
+          .onConflictDoUpdate({
+            target: [wp.page_id, wp.user_id],
+            set: { name: sql`excluded.name`, x: sql`excluded.x`, y: sql`excluded.y`, seen: sql`excluded.seen` },
+          });
+      else await orm.delete(wp).where(and(eq(wp.page_id, page.id), eq(wp.user_id, user.id)));
     const vector = b.vector ? Buffer.from(b.vector, "base64") : null;
     return {
       state: Buffer.from(vector ? Y.encodeStateAsUpdate(doc, vector) : Y.encodeStateAsUpdate(doc)).toString("base64"),
       generation: s.generation,
-      presence: await all<{ user_id: string; name: string; x: number; y: number }>(
-        "SELECT user_id,name,x,y FROM whiteboard_presence WHERE page_id=? AND user_id!=? AND seen>?",
-        page.id,
-        user.id,
-        Date.now() - 8000,
-      ),
+      presence: await orm
+        .select({ user_id: wp.user_id, name: wp.name, x: wp.x, y: wp.y })
+        .from(wp)
+        .where(and(eq(wp.page_id, page.id), ne(wp.user_id, user.id), gt(wp.seen, Date.now() - 8000))),
     };
   } finally {
     doc.destroy();
@@ -219,7 +243,7 @@ export const hashGraph = (graph: WorkflowGraph) => createHash("sha256").update(g
 
 // The triggers of the active version in the lookup table (§4.1).
 async function writeTriggers(page: Page, versionId: string, graph: WorkflowGraph) {
-  await run("DELETE FROM workflow_triggers WHERE page_id=?", page.id);
+  await orm.delete(workflowTriggersTable).where(eq(workflowTriggersTable.page_id, page.id));
   for (const n of graph.nodes) {
     if (!isTrigger(n.type) || n.disabled) continue;
     const spec = nodeSpec(n.type);
@@ -231,19 +255,23 @@ async function writeTriggers(page: Page, versionId: string, graph: WorkflowGraph
       const next = graph.nodes.find((x) => x.id === e.to.node);
       return !!next && runsInline(next);
     });
-    await run(
-      "INSERT INTO workflow_triggers(page_id,node_id,version_id,workspace_id,kind,scope_id,config,inline) VALUES(?,?,?,?,?,?,?,?)",
-      page.id,
-      n.id,
-      versionId,
-      page.workspace_id,
-      spec.event,
-      scope,
-      JSON.stringify(c),
-      inline ? 1 : 0,
-    );
+    await orm.insert(workflowTriggersTable).values({
+      page_id: page.id,
+      node_id: n.id,
+      version_id: versionId,
+      workspace_id: page.workspace_id,
+      kind: spec.event,
+      scope_id: scope,
+      config: JSON.stringify(c),
+      inline: inline ? 1 : 0,
+    });
     // A webhook trigger's address follows the active version's mode.
-    if (n.type === "trigger.webhook") await run("UPDATE workflow_hooks SET mode=? WHERE page_id=? AND node_id=?", c.mode === "token" ? "token" : "signed", page.id, n.id);
+    const h = workflowHooksTable;
+    if (n.type === "trigger.webhook")
+      await orm
+        .update(h)
+        .set({ mode: c.mode === "token" ? "token" : "signed" })
+        .where(and(eq(h.page_id, page.id), eq(h.node_id, n.id)));
   }
 }
 
@@ -267,43 +295,59 @@ export async function activateWorkflow(user: Identity, raw: unknown) {
   if (hasErrors(issues)) return { ok: false, issues };
   const wf = await workflowRow(page.id);
   if (wf.status !== "active") {
-    const active = await one<{ n: number }>("SELECT COUNT(*) n FROM workflows WHERE workspace_id=? AND status='active'", page.workspace_id);
+    const [active] = await orm
+      .select({ n: count() })
+      .from(workflowsTable)
+      .where(and(eq(workflowsTable.workspace_id, page.workspace_id), eq(workflowsTable.status, "active")));
     if (Number(active?.n || 0) >= limits.activePerWorkspace) throw new HttpError(409, `Höchstens ${limits.activePerWorkspace} aktive Workflows je Arbeitsbereich.`);
   }
   const hash = hashGraph(graph);
-  const previous = wf.active_version_id ? await one<{ graph_hash: string }>("SELECT graph_hash FROM workflow_versions WHERE id=?", wf.active_version_id) : undefined;
+  const wv = workflowVersionsTable;
+  const previous = wf.active_version_id
+    ? (await orm.select({ graph_hash: wv.graph_hash }).from(wv).where(eq(wv.id, wf.active_version_id)).limit(1))[0]
+    : undefined;
   let versionId = wf.active_version_id;
   let number = 0;
   // An unchanged draft keeps its version (activating after a pause).
   if (!previous || previous.graph_hash !== hash) {
-    number = Number((await one<{ n: number }>("SELECT COALESCE(MAX(number),0) n FROM workflow_versions WHERE page_id=?", page.id))?.n || 0) + 1;
+    const [top] = await orm
+      .select({ n: sql<number>`coalesce(max(${wv.number}),0)` })
+      .from(wv)
+      .where(eq(wv.page_id, page.id));
+    number = Number(top?.n || 0) + 1;
     versionId = id();
-    await run(
-      "INSERT INTO workflow_versions(id,page_id,number,graph,graph_hash,activated_by,activated_at,note) VALUES(?,?,?,?,?,?,?,?)",
-      versionId,
-      page.id,
+    await orm.insert(wv).values({
+      id: versionId,
+      page_id: page.id,
       number,
-      JSON.stringify(graph),
-      hash,
-      user.id,
-      Date.now(),
-      b.note,
-    );
+      graph: JSON.stringify(graph),
+      graph_hash: hash,
+      activated_by: user.id,
+      activated_at: Date.now(),
+      note: b.note,
+    });
   }
   const runnerChanged = wf.runner_id && wf.runner_id !== user.id;
-  await run(
-    "UPDATE workflows SET status='active',active_version_id=?,runner_id=?,activated_at=?,paused_at=NULL,paused_by=NULL,pause_reason='',failure_streak=0,updated_at=? WHERE page_id=?",
-    versionId,
-    user.id,
-    Date.now(),
-    Date.now(),
-    page.id,
-  );
+  await orm
+    .update(workflowsTable)
+    .set({
+      status: "active",
+      active_version_id: versionId,
+      runner_id: user.id,
+      activated_at: Date.now(),
+      paused_at: null,
+      paused_by: null,
+      pause_reason: "",
+      failure_streak: 0,
+      updated_at: Date.now(),
+    })
+    .where(eq(workflowsTable.page_id, page.id));
   await writeTriggers(page, versionId!, graph);
   await resumeRuns(page.id);
   // A database rule extended into this workflow: replaced now.
   const settings = JSON.parse(wf.settings || "{}") as { replaces?: { database: string; rule: string } };
   if (settings.replaces) {
+    // raw: the whole page row (Page) of the database.
     const db = await one<Page>("SELECT * FROM pages WHERE id=?", settings.replaces.database);
     if (db) {
       const current = await databaseSettings(db.id);
@@ -322,27 +366,24 @@ export async function activateWorkflow(user: Identity, raw: unknown) {
 // Pauses a workflow: no new runs (its triggers leave the lookup table),
 // open runs are held – or cancelled when asked (§8.11).
 export async function pauseWorkflow(pageId: string, options: { status: "paused" | "auto_paused"; reason: string; by: string | null; cancelRuns?: boolean }) {
-  const wf = await one<{ status: string }>("SELECT status FROM workflows WHERE page_id=?", pageId);
+  const [wf] = await orm.select({ status: workflowsTable.status }).from(workflowsTable).where(eq(workflowsTable.page_id, pageId)).limit(1);
   if (!wf) return false;
-  await run("DELETE FROM workflow_triggers WHERE page_id=?", pageId);
+  await orm.delete(workflowTriggersTable).where(eq(workflowTriggersTable.page_id, pageId));
   if (options.cancelRuns) await cancelOpenRuns(pageId);
   else await holdRuns(pageId);
   if (wf.status === "draft") return false;
-  const changed = await run(
-    "UPDATE workflows SET status=?,paused_at=?,paused_by=?,pause_reason=?,updated_at=? WHERE page_id=? AND status<>'draft'",
-    options.status,
-    Date.now(),
-    options.by,
-    options.reason.slice(0, 500),
-    Date.now(),
-    pageId,
+  const changed = await changes(
+    orm
+      .update(workflowsTable)
+      .set({ status: options.status, paused_at: Date.now(), paused_by: options.by, pause_reason: options.reason.slice(0, 500), updated_at: Date.now() })
+      .where(and(eq(workflowsTable.page_id, pageId), ne(workflowsTable.status, "draft"))),
   );
-  if (changed.changes && wf.status === "active") {
+  if (changed && wf.status === "active") {
     await audit(options.by || "system", options.status === "auto_paused" ? "workflow.auto_paused" : "workflow.paused", pageId, options.reason.slice(0, 300));
     // Paused by itself (rights lost, failures): the people responsible hear it.
     if (!options.by) await notePause(pageId, options.status, options.reason);
   }
-  return !!changed.changes;
+  return !!changed;
 }
 export async function pauseCommand(user: Identity, raw: unknown) {
   const b = z.object({ pageId: uuid, cancelRuns: z.boolean().default(false), reason: z.string().trim().max(300).default("") }).parse(raw);
@@ -354,7 +395,7 @@ export async function pauseCommand(user: Identity, raw: unknown) {
 // restored they stay paused (§3).
 export async function trashWorkflows(pageIds: string[], by: string) {
   for (const pid of pageIds)
-    if (await one("SELECT 1 FROM workflows WHERE page_id=?", pid)) await pauseWorkflow(pid, { status: "paused", reason: "Im Papierkorb.", by });
+    if (await hasWorkflowRecord(pid)) await pauseWorkflow(pid, { status: "paused", reason: "Im Papierkorb.", by });
 }
 
 /* ---------- Reading ---------- */
@@ -370,7 +411,17 @@ export async function workflowState(user: Identity, pageId: string) {
   const page = await requireWorkflow(user, pageId);
   const wf = await workflowRow(page.id);
   const canEdit = ["editor", "owner"].includes((await pageRole(user, page)) || "") && !(await isGuest(user, page.workspace_id)) && user.apiScope !== "read";
-  const version = wf.active_version_id ? await one<{ id: string; number: number; graph: string; activated_by: string; activated_at: number; note: string; graph_hash: string }>("SELECT * FROM workflow_versions WHERE id=?", wf.active_version_id) : undefined;
+  const wv = workflowVersionsTable;
+  const runs = workflowRunsTable;
+  const version = wf.active_version_id
+    ? (
+        await orm
+          .select({ id: wv.id, number: wv.number, graph: wv.graph, activated_by: wv.activated_by, activated_at: wv.activated_at, note: wv.note, graph_hash: wv.graph_hash })
+          .from(wv)
+          .where(eq(wv.id, wf.active_version_id))
+          .limit(1)
+      )[0]
+    : undefined;
   const draft = canEdit ? await draftOf(page) : null;
   const stored = canEdit ? await storedDraft(page) : null;
   return {
@@ -406,18 +457,38 @@ export async function workflowState(user: Identity, pageId: string) {
           issues: await checked(user, page, draft),
         }
       : null,
-    lastRun: await one("SELECT id,status,mode,created_at,finished_at FROM workflow_runs WHERE page_id=? ORDER BY created_at DESC,seq DESC LIMIT 1", page.id),
+    lastRun: (
+      await orm
+        .select({ id: runs.id, status: runs.status, mode: runs.mode, created_at: runs.created_at, finished_at: runs.finished_at })
+        .from(runs)
+        .where(eq(runs.page_id, page.id))
+        .orderBy(desc(runs.created_at), desc(runs.seq))
+        .limit(1)
+    )[0],
   };
 }
 export async function listWorkflows(user: Identity, workspaceId: string) {
   await requireMember(user, uuid.parse(workspaceId));
   if (await isGuest(user, workspaceId)) return { workflows: [] };
-  const rows = await all<{ page_id: string; status: string; runner_id: string | null; title: string; manual: number }>(
-    "SELECT w.page_id,w.status,w.runner_id,p.title,(SELECT COUNT(*) FROM workflow_triggers t WHERE t.page_id=w.page_id AND t.kind='manual') manual FROM workflows w JOIN pages p ON p.id=w.page_id WHERE w.workspace_id=? AND p.deleted_at IS NULL ORDER BY p.title",
-    workspaceId,
-  );
+  const w = workflowsTable;
+  const p = pagesTable;
+  const t = workflowTriggersTable;
+  const runs = workflowRunsTable;
+  const rows = await orm
+    .select({
+      page_id: w.page_id,
+      status: w.status,
+      runner_id: w.runner_id,
+      title: p.title,
+      manual: sql<number>`(select count(*) from ${t} where ${t.page_id}=${w.page_id} and ${t.kind}='manual')`,
+    })
+    .from(w)
+    .innerJoin(p, eq(p.id, w.page_id))
+    .where(and(eq(w.workspace_id, workspaceId), isNull(p.deleted_at)))
+    .orderBy(asc(p.title));
   const out = [];
   for (const r of rows) {
+    // raw: the whole page row (Page) goes to pageRole.
     const page = await one<Page>("SELECT * FROM pages WHERE id=?", r.page_id);
     if (!page || !(await pageRole(user, page))) continue;
     out.push({
@@ -427,7 +498,14 @@ export async function listWorkflows(user: Identity, workspaceId: string) {
       runner: await personValue(r.runner_id, workspaceId),
       // Has an active manual trigger (a button can start it).
       manual: Number(r.manual) > 0,
-      lastRun: await one("SELECT id,status,created_at,finished_at FROM workflow_runs WHERE page_id=? AND mode='live' ORDER BY created_at DESC,seq DESC LIMIT 1", r.page_id),
+      lastRun: (
+        await orm
+          .select({ id: runs.id, status: runs.status, created_at: runs.created_at, finished_at: runs.finished_at })
+          .from(runs)
+          .where(and(eq(runs.page_id, r.page_id), eq(runs.mode, "live")))
+          .orderBy(desc(runs.created_at), desc(runs.seq))
+          .limit(1)
+      )[0],
     });
   }
   return { workflows: out };
@@ -436,11 +514,19 @@ export async function listWorkflows(user: Identity, workspaceId: string) {
 // The versions (activated) and draft snapshots as one timeline (§3, §10.5).
 export async function workflowVersions(user: Identity, pageId: string) {
   const page = await requireWorkflow(user, pageId);
-  const versions = await all<{ id: string; number: number; activated_by: string | null; activated_at: number; note: string }>(
-    "SELECT id,number,activated_by,activated_at,note FROM workflow_versions WHERE page_id=? ORDER BY number DESC",
-    page.id,
-  );
-  const snapshots = await all<{ id: string; created_by: string | null; created_at: string }>("SELECT id,created_by,created_at FROM snapshots WHERE page_id=? ORDER BY created_at DESC,seq DESC LIMIT 200", page.id);
+  const wv = workflowVersionsTable;
+  const versions = await orm
+    .select({ id: wv.id, number: wv.number, activated_by: wv.activated_by, activated_at: wv.activated_at, note: wv.note })
+    .from(wv)
+    .where(eq(wv.page_id, page.id))
+    .orderBy(desc(wv.number));
+  const s = snapshotsTable;
+  const snapshots = await orm
+    .select({ id: s.id, created_by: s.created_by, created_at: s.created_at })
+    .from(s)
+    .where(eq(s.page_id, page.id))
+    .orderBy(desc(s.created_at), desc(s.seq))
+    .limit(200);
   return {
     versions: await Promise.all(versions.map(async (v) => ({ ...v, activatedBy: await personValue(v.activated_by, page.workspace_id) }))),
     drafts: await Promise.all(snapshots.map(async (s) => ({ id: s.id, createdAt: s.created_at, createdBy: await personValue(s.created_by, page.workspace_id) }))),
@@ -448,12 +534,18 @@ export async function workflowVersions(user: Identity, pageId: string) {
 }
 export async function workflowVersion(user: Identity, pageId: string, versionId: string) {
   const page = await requireWorkflow(user, pageId);
+  // raw: the whole version row goes into the answer.
   const v = await one<{ id: string; number: number; graph: string; activated_by: string; activated_at: number; note: string }>("SELECT * FROM workflow_versions WHERE id=? AND page_id=?", versionId, page.id);
   if (v) return { ...v, graph: JSON.parse(v.graph) };
-  const snap = await one<{ id: string; state: Uint8Array; created_at: string }>("SELECT id,state,created_at FROM snapshots WHERE id=? AND page_id=?", versionId, page.id);
+  const s = snapshotsTable;
+  const [snap] = await orm
+    .select({ id: s.id, state: s.state, created_at: s.created_at })
+    .from(s)
+    .where(and(eq(s.id, versionId), eq(s.page_id, page.id)))
+    .limit(1);
   if (!snap) throw new HttpError(404, "Version nicht gefunden.");
   const doc = new Y.Doc();
-  Y.applyUpdate(doc, snap.state);
+  Y.applyUpdate(doc, snap.state!);
   const graph = draftGraph(doc);
   doc.destroy();
   return { id: snap.id, draft: true, createdAt: snap.created_at, graph };
@@ -495,11 +587,13 @@ export async function listRuns(user: Identity, pageId: string, query: { status?:
   }
   if (query.status === "waiting") where.push("status='waiting'");
   const limit = Math.max(1, Math.min(200, query.limit || 50));
+  // raw: a filter put together per query, LIKE … ESCAPE, a whole-row read.
   const runs = await all<RunRow & { created_at: number; started_at: number | null; finished_at: number | null; failed_node_id: string | null }>(
     `SELECT * FROM workflow_runs WHERE ${where.join(" AND ")} ORDER BY created_at DESC,seq DESC LIMIT ${limit}`,
     ...params,
   );
-  const numbers = new Map((await all<{ id: string; number: number }>("SELECT id,number FROM workflow_versions WHERE page_id=?", page.id)).map((v) => [v.id, v.number]));
+  const wv = workflowVersionsTable;
+  const numbers = new Map((await orm.select({ id: wv.id, number: wv.number }).from(wv).where(eq(wv.page_id, page.id))).map((v) => [v.id, v.number]));
   return {
     runs: runs.map((r) => ({
       id: r.id,
@@ -519,13 +613,45 @@ export async function listRuns(user: Identity, pageId: string, query: { status?:
   };
 }
 export async function runDetail(user: Identity, runId: string) {
+  // raw: the whole run row (RunRow) goes to graphOf and into the answer.
   const r = await one<RunRow & { created_at: number; started_at: number | null; finished_at: number | null; failed_node_id: string | null; ai_tokens: number }>("SELECT * FROM workflow_runs WHERE id=?", uuid.parse(runId));
   if (!r) throw new HttpError(404, "Lauf nicht gefunden.");
   const page = await requireWorkflow(user, r.page_id);
   const contents = seesContents(user, r);
-  const steps = await all<StepView>("SELECT * FROM workflow_steps WHERE run_id=? ORDER BY created_at,seq", r.id);
+  const st = workflowStepsTable;
+  const steps: StepView[] = await orm
+    .select({
+      id: st.id,
+      node_id: st.node_id,
+      iteration: st.iteration,
+      via: st.via,
+      status: st.status,
+      attempt: st.attempt,
+      port: st.port,
+      input: st.input,
+      output: st.output,
+      error: st.error,
+      error_kind: st.error_kind,
+      started_at: st.started_at,
+      finished_at: st.finished_at,
+      due_at: st.due_at,
+    })
+    .from(st)
+    .where(eq(st.run_id, r.id))
+    .orderBy(asc(st.created_at), asc(st.seq));
   const graph = await graphOf(r);
-  const origin = r.origin_run_id ? await one<{ page_id: string; title: string }>("SELECT r.page_id,p.title FROM workflow_runs r JOIN pages p ON p.id=r.page_id WHERE r.id=?", r.origin_run_id) : undefined;
+  const runs = workflowRunsTable;
+  const ap = workflowApprovalsTable;
+  const origin = r.origin_run_id
+    ? (
+        await orm
+          .select({ page_id: runs.page_id, title: pagesTable.title })
+          .from(runs)
+          .innerJoin(pagesTable, eq(pagesTable.id, runs.page_id))
+          .where(eq(runs.id, r.origin_run_id))
+          .limit(1)
+      )[0]
+    : undefined;
   return {
     id: r.id,
     pageId: page.id,
@@ -537,6 +663,7 @@ export async function runDetail(user: Identity, runId: string) {
     contentsVisible: contents,
     triggerNodeId: r.trigger_node_id,
     depth: r.depth,
+    // raw: the whole page row (Page) goes to pageRole.
     origin: origin ? { runId: r.origin_run_id, pageId: origin.page_id, title: (await pageRole(user, (await one<Page>("SELECT * FROM pages WHERE id=?", origin.page_id))!)) ? origin.title : null } : null,
     error: r.error,
     errorKind: (r as { error_kind?: string | null }).error_kind ?? null,
@@ -544,7 +671,10 @@ export async function runDetail(user: Identity, runId: string) {
     steps: r.steps,
     aiTokens: r.ai_tokens,
     approvals: (
-      await all<{ id: string; step_id: string; decision: string | null; approvers: string; expires_at: number | null; decided_by: string | null }>("SELECT id,step_id,decision,approvers,expires_at,decided_by FROM workflow_approvals WHERE run_id=?", r.id)
+      await orm
+        .select({ id: ap.id, step_id: ap.step_id, decision: ap.decision, approvers: ap.approvers, expires_at: ap.expires_at, decided_by: ap.decided_by })
+        .from(ap)
+        .where(eq(ap.run_id, r.id))
     ).map((a) => ({ id: a.id, stepId: a.step_id, decision: a.decision, expiresAt: a.expires_at, canDecide: !a.decision && (JSON.parse(a.approvers) as string[]).includes(user.id) })),
     createdAt: r.created_at,
     startedAt: r.started_at,
@@ -570,7 +700,7 @@ export async function runDetail(user: Identity, runId: string) {
 }
 export async function cancelRunCommand(user: Identity, raw: unknown) {
   const b = z.object({ runId: uuid }).parse(raw);
-  const r = await one<RunRow>("SELECT * FROM workflow_runs WHERE id=?", b.runId);
+  const [r] = await orm.select({ id: workflowRunsTable.id, page_id: workflowRunsTable.page_id }).from(workflowRunsTable).where(eq(workflowRunsTable.id, b.runId)).limit(1);
   if (!r) throw new HttpError(404, "Lauf nicht gefunden.");
   await requireWorkflow(user, r.page_id, true);
   const cancelled = await cancelRun(r.id);
@@ -629,7 +759,7 @@ export async function startTestRun(user: Identity, raw: unknown) {
       (triggerValue as { body: Record<string, unknown> }).body = Object.fromEntries(((node.config.fields as { name: string; type: string }[]) || []).map((f) => [f.name, f.type === "number" ? 1 : f.type === "boolean" ? true : "…"]));
   }
   else if (d.kind === "record") {
-    const row = await one<{ id: string; page_id: string }>("SELECT id,page_id FROM rows WHERE id=?", d.rowId);
+    const [row] = await orm.select({ id: rowsTable.id, page_id: rowsTable.page_id }).from(rowsTable).where(eq(rowsTable.id, d.rowId)).limit(1);
     if (!row || !(await mayObserve(tester, row.page_id, row.id))) throw new HttpError(404, "Eintrag nicht gefunden.");
     triggerValue = await triggerOutput(node.type, { workspace_id: page.workspace_id, page_id: row.page_id, row_id: row.id, actor_id: user.id }, { via: "app" }, tester);
   } else if (d.kind === "page") {
@@ -669,6 +799,7 @@ export async function startTestRun(user: Identity, raw: unknown) {
 // this workflow). Never guests, never read tokens. The run always runs as
 // the workflow's runner; the starter is `startedBy`.
 async function startRights(user: Identity, pageId: string, host?: string) {
+  // raw: whole page rows (Page) go to the permission checks and the run.
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", uuid.parse(pageId));
   if (!page || page.kind !== "workflow" || (await isGuest(user, page.workspace_id))) throw new HttpError(404, "Seite nicht gefunden.");
   await requireMember(user, page.workspace_id);
@@ -676,12 +807,16 @@ async function startRights(user: Identity, pageId: string, host?: string) {
   let viaHost = false;
   if (!role && host) {
     const hostPage = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", uuid.parse(host));
-    const html = hostPage && hostPage.workspace_id === page.workspace_id && (await pageRole(user, hostPage)) ? (await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", hostPage.id))?.html || "" : "";
+    const html = hostPage && hostPage.workspace_id === page.workspace_id && (await pageRole(user, hostPage)) ? (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, hostPage.id)).limit(1))[0]?.html || "" : "";
     viaHost = html.includes(`data-workflow-button="${page.id}"`);
   }
   if (!role && !viaHost) throw new HttpError(404, "Seite nicht gefunden.");
   const wf = await workflowRow(page.id);
-  const v = wf.status === "active" && wf.active_version_id ? await one<{ graph: string }>("SELECT graph FROM workflow_versions WHERE id=?", wf.active_version_id) : undefined;
+  const wv = workflowVersionsTable;
+  const v =
+    wf.status === "active" && wf.active_version_id
+      ? (await orm.select({ graph: wv.graph }).from(wv).where(eq(wv.id, wf.active_version_id)).limit(1))[0]
+      : undefined;
   const graph = v ? parseGraph(JSON.parse(v.graph)) : null;
   const nodes = (graph?.nodes || []).filter((n) => n.type === "trigger.manual" && !n.disabled);
   const may = (node: { config: Record<string, unknown> }) =>
@@ -767,7 +902,7 @@ export async function workflowFromRule(user: Identity, raw: unknown) {
   if (rule.workflow) throw new HttpError(409, "Diese Regel ist schon als Workflow erweitert.");
   // "Aufgabe erstellen" of a rule (#380) has no node of the canvas yet.
   if (rule.actions.some((a) => a.type === "task")) throw new HttpError(409, "Regeln mit „Aufgabe erstellen“ lassen sich noch nicht im Canvas öffnen.");
-  const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", db.id))!.fields);
+  const fields = JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, db.id)).limit(1))[0]!.fields);
   const graph = automationToGraph(rule, db.id, fields);
   if (rule.trigger.type !== "schedule" && b.timeZone) graph.settings.timeZone = b.timeZone;
   // Readable labels for the nodes (the rules' graphs use short English ones).
@@ -784,7 +919,10 @@ export async function workflowFromRule(user: Identity, raw: unknown) {
   const title = `${rule.name || (de ? "Regel" : "Rule")} (Workflow)`.slice(0, 200);
   const pageId = await createPage(db.workspace_id, db.space_id, user.id, title, "workflow" as never, db.parent_id);
   await createWorkflowRecord(pageId, db.workspace_id, user.id, graph);
-  await run("UPDATE workflows SET settings=? WHERE page_id=?", JSON.stringify({ replaces: { database: db.id, rule: rule.id } }), pageId);
+  await orm
+    .update(workflowsTable)
+    .set({ settings: JSON.stringify({ replaces: { database: db.id, rule: rule.id } }) })
+    .where(eq(workflowsTable.page_id, pageId));
   return { id: pageId };
 }
 
@@ -793,7 +931,7 @@ export async function workflowFromRule(user: Identity, raw: unknown) {
 // A duplicate copies the draft as a draft – never active, no secrets, no
 // hook addresses (§3).
 export async function copyWorkflow(source: string, target: string, workspaceId: string, userId: string) {
-  const s = await one<{ state: Uint8Array }>("SELECT state FROM workflow_drafts WHERE page_id=?", source);
+  const [s] = await orm.select({ state: workflowDraftsTable.state }).from(workflowDraftsTable).where(eq(workflowDraftsTable.page_id, source)).limit(1);
   const doc = new Y.Doc();
   if (s) Y.applyUpdate(doc, s.state);
   const graph = draftGraph(doc);

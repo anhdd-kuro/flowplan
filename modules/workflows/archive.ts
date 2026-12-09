@@ -5,7 +5,12 @@
 // database ids inside the graphs follow the archive's new ids.
 import * as Y from "yjs";
 import { z } from "zod";
-import { all, id, one, run } from "@/modules/platform/db";
+import { asc, eq } from "drizzle-orm";
+import { id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { workflowsTable } from "@/modules/platform/db-schema/workflows";
+import { workflowDraftsTable } from "./db-schema/workflow-drafts";
+import { workflowVersionsTable } from "./db-schema/workflow-versions";
 import { draftGraph } from "./draft";
 import { parseGraph } from "./graph";
 import { createWorkflowRecord, hashGraph } from "./store";
@@ -21,14 +26,15 @@ export const workflowArchiveSchema = z.object({
 export type WorkflowArchive = z.infer<typeof workflowArchiveSchema>;
 
 export async function workflowArchive(pageId: string): Promise<WorkflowArchive> {
-  const draft = await one<{ state: Uint8Array }>("SELECT state FROM workflow_drafts WHERE page_id=?", pageId);
+  const [draft] = await orm.select({ state: workflowDraftsTable.state }).from(workflowDraftsTable).where(eq(workflowDraftsTable.page_id, pageId)).limit(1);
   const doc = new Y.Doc();
   if (draft) Y.applyUpdate(doc, draft.state);
   const graph = draftGraph(doc);
   doc.destroy();
-  const wf = await one<{ status: WorkflowArchive["status"] }>("SELECT status FROM workflows WHERE page_id=?", pageId);
-  const versions = await all<{ number: number; graph: string; note: string; activated_at: number }>("SELECT number,graph,note,activated_at FROM workflow_versions WHERE page_id=? ORDER BY number", pageId);
-  return { graph, status: wf?.status ?? "draft", versions: versions.map((v) => ({ number: v.number, graph: JSON.parse(v.graph), note: v.note, activatedAt: v.activated_at })) };
+  const [wf] = await orm.select({ status: workflowsTable.status }).from(workflowsTable).where(eq(workflowsTable.page_id, pageId)).limit(1);
+  const v = workflowVersionsTable;
+  const versions = await orm.select({ number: v.number, graph: v.graph, note: v.note, activated_at: v.activated_at }).from(v).where(eq(v.page_id, pageId)).orderBy(asc(v.number));
+  return { graph, status: (wf?.status as WorkflowArchive["status"] | undefined) ?? "draft", versions: versions.map((v) => ({ number: v.number, graph: JSON.parse(v.graph), note: v.note, activatedAt: v.activated_at })) };
 }
 
 // The draft for exports (Markdown ZIP: .flowplan-workflow.json).
@@ -57,19 +63,21 @@ export async function importWorkflow(pageId: string, workspaceId: string, archiv
       continue;
     }
     last = id();
-    await run(
-      "INSERT INTO workflow_versions(id,page_id,number,graph,graph_hash,activated_by,activated_at,note) VALUES(?,?,?,?,?,?,?,?)",
-      last,
-      pageId,
-      v.number,
-      JSON.stringify(graph),
-      hashGraph(graph),
-      null,
-      v.activatedAt,
-      v.note,
-    );
+    await orm.insert(workflowVersionsTable).values({
+      id: last,
+      page_id: pageId,
+      number: v.number,
+      graph: JSON.stringify(graph),
+      graph_hash: hashGraph(graph),
+      activated_by: null,
+      activated_at: v.activatedAt,
+      note: v.note,
+    });
   }
   // Never active after an import: paused (with its versions) or a draft.
   if (last && archive.status !== "draft")
-    await run("UPDATE workflows SET status='paused',active_version_id=?,pause_reason=?,paused_at=? WHERE page_id=?", last, "Importiert.", Date.now(), pageId);
+    await orm
+      .update(workflowsTable)
+      .set({ status: "paused", active_version_id: last, pause_reason: "Importiert.", paused_at: Date.now() })
+      .where(eq(workflowsTable.page_id, pageId));
 }

@@ -7,7 +7,15 @@
 //
 // Writes on the triggering record are collected and made in one update at
 // the end; they cause no further rules or immediate parts (no loops).
-import { all, nowText, one, run } from "@/modules/platform/db";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { nowText, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { workflowTriggersTable } from "@/modules/platform/db-schema/workflow-triggers";
+import { workflowsTable } from "@/modules/platform/db-schema/workflows";
+import { workflowVersionsTable } from "./db-schema/workflow-versions";
 import { cellText } from "@/modules/shared/cell-text";
 import { computedCells } from "@/modules/database-model/database";
 import { databaseSettings } from "@/modules/databases/database-settings";
@@ -113,10 +121,12 @@ async function walk(w: Walk, fromNode: string, port: string): Promise<{ stopped?
 
 // Loads the record and makes the batch the immediate part writes into.
 async function batchFor(page: Page, rowId: string): Promise<InlineBatch | null> {
+  // raw: the whole record row goes to computedCells (database-model).
   const raw = await one<Row & { cells: string }>("SELECT * FROM rows WHERE id=? AND page_id=?", rowId, page.id);
   if (!raw) return null;
   const row: Row = { ...raw, cells: JSON.parse(raw.cells) };
-  const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))!.fields) as Field[];
+  const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1);
+  const fields = JSON.parse(db!.fields) as Field[];
   return { databasePage: page, rowId, fields, row: { id: row.id, created_by: row.created_by || null, cells: row.cells }, cells: computedCells(row, fields), patch: {}, setBy: {}, templates: [] };
 }
 // The collected writes: one update, the status history, then the templates
@@ -124,7 +134,10 @@ async function batchFor(page: Page, rowId: string): Promise<InlineBatch | null> 
 async function flush(batch: InlineBatch, actor: Identity | null) {
   if (Object.keys(batch.patch).length) {
     const settings = await databaseSettings(batch.databasePage.id);
-    await run("UPDATE rows SET cells=?,version=version+1,updated_at=? WHERE id=?", JSON.stringify({ ...batch.row.cells, ...batch.patch }), nowText(), batch.rowId);
+    await orm
+      .update(rowsTable)
+      .set({ cells: JSON.stringify({ ...batch.row.cells, ...batch.patch }), version: sql`${rowsTable.version}+1`, updated_at: nowText() })
+      .where(eq(rowsTable.id, batch.rowId));
     // Who set the done rule's field counts (a rule's creator, a workflow's runner).
     const status = doneRule(batch.fields, settings)?.field.id;
     const by = status && status in batch.setBy ? batch.setBy[status] : null;
@@ -262,17 +275,18 @@ export async function runInlineWorkflows(input: { page: Page; rowId: string; act
   const kinds = recordEventKinds(input.event, input.done);
   if (!kinds.length) return 0;
   if (!(await workflowListeners(input.page.workspace_id, kinds, input.page.id)).inline.size) return 0;
-  const triggers = await all<InlineTrigger>(
-    `SELECT t.page_id,t.node_id,t.version_id,t.kind,t.config,w.runner_id,v.graph,w.settings FROM workflow_triggers t
-       JOIN workflows w ON w.page_id=t.page_id AND w.status='active' AND w.active_version_id=t.version_id
-       JOIN workflow_versions v ON v.id=t.version_id
-       JOIN pages p ON p.id=t.page_id AND p.deleted_at IS NULL
-      WHERE t.workspace_id=? AND t.kind IN (${kinds.map(() => "?").join(",")}) AND t.scope_id=? AND t.inline=1
-      ORDER BY t.page_id,t.node_id`,
-    input.page.workspace_id,
-    ...kinds,
-    input.page.id,
-  );
+  const wt = workflowTriggersTable;
+  const wf = workflowsTable;
+  const wv = workflowVersionsTable;
+  const wp = pagesTable;
+  const triggers: InlineTrigger[] = await orm
+    .select({ page_id: wt.page_id, node_id: wt.node_id, version_id: wt.version_id, kind: wt.kind, config: wt.config, runner_id: wf.runner_id, graph: wv.graph, settings: wf.settings })
+    .from(wt)
+    .innerJoin(wf, and(eq(wf.page_id, wt.page_id), eq(wf.status, "active"), eq(wf.active_version_id, wt.version_id)))
+    .innerJoin(wv, eq(wv.id, wt.version_id))
+    .innerJoin(wp, and(eq(wp.id, wt.page_id), isNull(wp.deleted_at)))
+    .where(and(eq(wt.workspace_id, input.page.workspace_id), inArray(wt.kind, kinds), eq(wt.scope_id, input.page.id), eq(wt.inline, 1)))
+    .orderBy(asc(wt.page_id), asc(wt.node_id));
   if (!triggers.length) return 0;
   let started = 0;
   const origin = currentRun();

@@ -1,7 +1,11 @@
 // Where the rest of Flowplan tells workflows that something happened
 // (docs/specs/workflows.md §8.2): one call per place, next to the webhook
 // events. Each costs one indexed lookup when no workflow listens.
-import { all, one } from "@/modules/platform/db";
+import { and, asc, eq, isNull } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { workflowTriggersTable } from "@/modules/platform/db-schema/workflow-triggers";
+import { workflowEventsTable } from "./db-schema/workflow-events";
 import { cellText } from "@/modules/shared/cell-text";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import type { Identity, Page } from "@/modules/shared/types";
@@ -37,6 +41,7 @@ export async function recordWorkflowEvents(input: { page: Page; rowId: string; a
 }
 
 async function pageRow(pageId: string) {
+  // raw: the whole page row goes to the encryption check and into events.
   return await one<Page>("SELECT * FROM pages WHERE id=?", pageId);
 }
 async function pageEvent(kind: string, pageId: string, actorId: string | null | undefined, payload: Record<string, unknown> = {}, extra: { rowId?: string | null; dedupeKey?: string; dueAt?: number; debounce?: boolean } = {}) {
@@ -72,16 +77,19 @@ export async function pageChangedEvent(pageId: string, actorId: string | null | 
   const page = await pageRow(pageId);
   if (!page) return;
   if (!(await workflowListeners(page.workspace_id, ["page.changed"], "")).queued.has("page.changed")) return;
-  const triggers = await all<{ page_id: string; node_id: string; config: string }>(
-    "SELECT page_id,node_id,config FROM workflow_triggers WHERE workspace_id=? AND kind='page.changed' AND inline=0 AND scope_id='' ORDER BY page_id,node_id",
-    page.workspace_id,
-  );
+  const wt = workflowTriggersTable;
+  const triggers = await orm
+    .select({ page_id: wt.page_id, node_id: wt.node_id, config: wt.config })
+    .from(wt)
+    .where(and(eq(wt.workspace_id, page.workspace_id), eq(wt.kind, "page.changed"), eq(wt.inline, 0), eq(wt.scope_id, "")))
+    .orderBy(asc(wt.page_id), asc(wt.node_id));
   const now = Date.now();
   for (const t of triggers) {
     const config = JSON.parse(t.config || "{}") as Record<string, unknown>;
     if (pageChangedWait(config, changes) === null) continue;
     const dedupeKey = `page.changed:${pageId}:${t.page_id}:${t.node_id}`;
-    const pending = await one<{ payload: string }>("SELECT payload FROM workflow_events WHERE dedupe_key=? AND dispatched_at IS NULL", dedupeKey);
+    const e = workflowEventsTable;
+    const [pending] = await orm.select({ payload: e.payload }).from(e).where(and(eq(e.dedupe_key, dedupeKey), isNull(e.dispatched_at))).limit(1);
     const before = pending ? ((JSON.parse(pending.payload || "{}") as { changes?: unknown }).changes as string[] | undefined) || [] : [];
     const burst = (["title", "content"] as const).filter((c) => before.includes(c) || changes.includes(c));
     const wait = pageChangedWait(config, burst)!;

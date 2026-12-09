@@ -2418,6 +2418,90 @@
         "modules/workflows/retention.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the JSON-array IN of the deletes is inArray over the batch (at most 500, or 10 000 per workflow). Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/store.ts",
+      "names": [
+        "createWorkflowRecord",
+        "requireWorkflow",
+        "hasWorkflowRecord",
+        "storedDraft",
+        "saveDraft",
+        "syncDraft",
+        "writeTriggers",
+        "activateWorkflow",
+        "pauseWorkflow",
+        "trashWorkflows",
+        "workflowState",
+        "listWorkflows",
+        "workflowVersions",
+        "workflowVersion",
+        "listRuns",
+        "runDetail",
+        "cancelRunCommand",
+        "startTestRun",
+        "startRights",
+        "workflowFromRule",
+        "copyWorkflow"
+      ],
+      "to": [
+        "modules/workflows/store.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the draft's row lock is .for(\"update\"), the pause's row count is changes(), the upserts are onConflictDoNothing/onConflictDoUpdate with excluded.*. Kept raw: every SELECT * FROM pages (Page to the permission checks), workflowRow's SELECT * FROM workflows, workflowVersion's SELECT * FROM workflow_versions (spread into the answer), runDetail's SELECT * FROM workflow_runs, and listRuns' filtered SELECT * FROM workflow_runs (built per query, LIKE … ESCAPE). hasWorkflowRecord is new (replaces two SELECT 1). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/archive.ts",
+      "names": [
+        "workflowArchive",
+        "importWorkflow"
+      ],
+      "to": [
+        "modules/workflows/archive.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/inline.ts",
+      "names": [
+        "batchFor",
+        "flush",
+        "runInlineWorkflows"
+      ],
+      "to": [
+        "modules/workflows/inline.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the trigger lookup joins workflows, workflow_versions and pages with inArray on the kinds. Kept raw: batchFor's SELECT * FROM rows (the whole record row goes to computedCells). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/hooks.ts",
+      "names": [
+        "pageChangedEvent"
+      ],
+      "to": [
+        "modules/workflows/hooks.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Kept raw: pageRow's SELECT * FROM pages (Page to the encryption check and into events). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/runner.ts",
+      "names": [
+        "behindJournalPin",
+        "mayObserve"
+      ],
+      "to": [
+        "modules/workflows/runner.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Kept raw: runnerIdentity's SELECT * FROM users (the Identity) and mayObserve's SELECT * FROM pages (Page to pageRole). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/monitoring.ts",
+      "names": [
+        "workflowMonitoring"
+      ],
+      "to": [
+        "modules/workflows/monitoring.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts): count(), min() and coalesce(sum()), each read with Number() as before. Nothing stays raw. Port an upstream SQL change into the query."
     }
   ]
 }

@@ -1,7 +1,13 @@
 // Counters of the workflow engine for the administration's monitoring
 // (docs/specs/workflows.md §9.10, §12): what this instance did since it
 // started, and the state of the queue from the database (all instances).
-import { one } from "@/modules/platform/db";
+import { and, count, eq, gt, inArray, isNull, lte, min, sql, type SQL } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { workflowRunsTable } from "@/modules/platform/db-schema/workflow-runs";
+import { workflowsTable } from "@/modules/platform/db-schema/workflows";
+import { workflowAiUsageTable } from "./db-schema/workflow-ai-usage";
+import { workflowEventsTable } from "./db-schema/workflow-events";
+import { workflowStepsTable } from "./db-schema/workflow-steps";
 
 type Counter = "started" | "succeeded" | "failed" | "throttled" | "cascade" | "claimed" | "leaseLost" | "swept" | "dispatched" | "events";
 const holder = globalThis as { flowplanWorkflowCounters?: Record<Counter, number> & { since: number } };
@@ -13,21 +19,33 @@ export function noteWorkflow(counter: Counter, n = 1) {
 export const workflowCounters = () => ({ ...counters() });
 
 export async function workflowMonitoring(now = Date.now()) {
-  const n = async (sql: string, ...params: (string | number)[]) => Number((await one<{ n: number }>(sql, ...params))?.n || 0);
-  const oldest = await one<{ due: number | null }>("SELECT MIN(due_at) due FROM workflow_steps WHERE status='queued' AND due_at<=?", now);
+  type Counted = typeof workflowRunsTable | typeof workflowsTable | typeof workflowStepsTable | typeof workflowEventsTable;
+  // COUNT(*) as a number on both databases (pg-types reads bigint as a number).
+  const n = async (table: Counted, where: SQL | undefined) => Number((await orm.select({ n: count() }).from(table).where(where))[0]?.n || 0);
+  const runs = workflowRunsTable;
+  const steps = workflowStepsTable;
+  const [oldest] = await orm
+    .select({ due: min(steps.due_at) })
+    .from(steps)
+    .where(and(eq(steps.status, "queued"), lte(steps.due_at, now)));
   const lastHour = now - 3_600_000;
-  const finished = await n("SELECT COUNT(*) n FROM workflow_runs WHERE finished_at>? AND status IN ('succeeded','failed')", lastHour);
-  const failed = await n("SELECT COUNT(*) n FROM workflow_runs WHERE finished_at>? AND status='failed'", lastHour);
+  const finished = await n(runs, and(gt(runs.finished_at, lastHour), inArray(runs.status, ["succeeded", "failed"])));
+  const failed = await n(runs, and(gt(runs.finished_at, lastHour), eq(runs.status, "failed")));
+  const usage = workflowAiUsageTable;
+  const [tokens] = await orm
+    .select({ n: sql<number>`coalesce(sum(${usage.tokens}),0)` })
+    .from(usage)
+    .where(eq(usage.day, new Date(now).toISOString().slice(0, 10)));
   return {
-    activeWorkflows: await n("SELECT COUNT(*) n FROM workflows WHERE status='active'"),
-    runsPerMinute: await n("SELECT COUNT(*) n FROM workflow_runs WHERE created_at>?", now - 60_000),
-    queuedSteps: await n("SELECT COUNT(*) n FROM workflow_steps WHERE status='queued'"),
-    runningSteps: await n("SELECT COUNT(*) n FROM workflow_steps WHERE status='running'"),
-    waitingSteps: await n("SELECT COUNT(*) n FROM workflow_steps WHERE status='waiting'"),
+    activeWorkflows: await n(workflowsTable, eq(workflowsTable.status, "active")),
+    runsPerMinute: await n(runs, gt(runs.created_at, now - 60_000)),
+    queuedSteps: await n(steps, eq(steps.status, "queued")),
+    runningSteps: await n(steps, eq(steps.status, "running")),
+    waitingSteps: await n(steps, eq(steps.status, "waiting")),
     oldestDueMs: oldest?.due ? now - Number(oldest.due) : 0,
-    undispatchedEvents: await n("SELECT COUNT(*) n FROM workflow_events WHERE dispatched_at IS NULL"),
+    undispatchedEvents: await n(workflowEventsTable, isNull(workflowEventsTable.dispatched_at)),
     failureRate: finished ? failed / finished : 0,
-    aiTokensToday: await n("SELECT COALESCE(SUM(tokens),0) n FROM workflow_ai_usage WHERE day=?", new Date(now).toISOString().slice(0, 10)),
+    aiTokensToday: Number(tokens?.n || 0),
     instance: workflowCounters(),
   };
 }
