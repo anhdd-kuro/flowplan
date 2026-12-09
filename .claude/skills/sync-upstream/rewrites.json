@@ -3009,6 +3009,39 @@
         "modules/notifications/push.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); deleteSubscription, deleteDelivery, delivered and deleteDevice (new) are the DELETE/UPDATE statements the queue repeated as copies; the thread check keeps IS NOT DISTINCT FROM in sql``. Raw: SELECT * FROM pages of flushPushQueue (the whole row goes to pageRole) and the two UPDATEs with the dialect's sql.greatest() in dropRelay and relayOutcome (GREATEST on PostgreSQL, MAX on SQLite, attempts may be NULL). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/messengers.ts",
+      "names": [
+        "readStored",
+        "writeStored",
+        "state",
+        "setState",
+        "personalSettings",
+        "messengerOverview",
+        "connectMessenger",
+        "saveTarget",
+        "removeMessenger",
+        "enableMessenger",
+        "setMessengerSettings",
+        "testMessenger",
+        "disableTarget",
+        "sentLastMinute",
+        "handle",
+        "flushMessengerQueue",
+        "opsMessengerAdmins",
+        "queueOpsAlert",
+        "createTelegramLink",
+        "consumeTelegramCode",
+        "pendingLinks",
+        "messengerAdminStatus",
+        "TARGET_ROW",
+        "ownTarget"
+      ],
+      "to": [
+        "modules/notifications/messengers.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); TARGET_ROW and ownTarget (new) are TargetRow's columns (SELECT * FROM messenger_targets before, also the t.* of the queue join) and the person's target by id; n_exists is a case expression in sql``. Raw: SELECT * FROM pages of handle (the whole row goes to pageRole and isEncryptedPage) and the two UPDATEs with the dialect's sql.greatest() in handle. Port an upstream SQL change into the query."
     }
   ]
 }

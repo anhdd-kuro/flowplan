@@ -32,7 +32,18 @@ import { createHash, randomBytes } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { z } from "zod";
-import { all, audit, id, one, run, sql } from "@/modules/platform/db";
+import { and, count as countRows, desc, eq, gt, gte, isNull, lt, lte, sql as q } from "drizzle-orm";
+import { audit, id, one, run, sql } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
+import { instanceStateTable } from "@/modules/platform/db-schema/instance-state";
+import { messengerDeliveriesTable } from "@/modules/platform/db-schema/messenger-deliveries";
+import { messengerTargetsTable } from "@/modules/platform/db-schema/messenger-targets";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { messengerSettingsTable } from "./db-schema/messenger-settings";
+import { telegramLinksTable } from "./db-schema/telegram-links";
 import { adminUserIds } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
@@ -116,7 +127,7 @@ type StoredConfig = {
 };
 const CONFIG_KEY = "messengers";
 async function readStored(): Promise<StoredConfig> {
-  const row = await one<{ value: string }>("SELECT value FROM instance_settings WHERE key=?", CONFIG_KEY);
+  const [row] = await orm.select({ value: instanceSettingsTable.value }).from(instanceSettingsTable).where(eq(instanceSettingsTable.key, CONFIG_KEY)).limit(1);
   try {
     return row ? (JSON.parse(row.value) as StoredConfig) : {};
   } catch {
@@ -124,17 +135,17 @@ async function readStored(): Promise<StoredConfig> {
   }
 }
 async function writeStored(config: StoredConfig) {
-  await run(
-    "INSERT INTO instance_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-    CONFIG_KEY,
-    JSON.stringify(config),
-  );
+  await orm
+    .insert(instanceSettingsTable)
+    .values({ key: CONFIG_KEY, value: JSON.stringify(config) })
+    .onConflictDoUpdate({ target: instanceSettingsTable.key, set: { value: q`excluded.value` } });
 }
-const state = async (key: string) => (await one<{ value: string }>("SELECT value FROM instance_state WHERE key=?", key))?.value ?? null;
+const is = instanceStateTable;
+const state = async (key: string) => (await orm.select({ value: is.value }).from(is).where(eq(is.key, key)).limit(1))[0]?.value ?? null;
 const setState = async (key: string, value: string | null) =>
   value === null
-    ? (await run("DELETE FROM instance_state WHERE key=?", key))
-    : (await run("INSERT INTO instance_state(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", key, value));
+    ? await orm.delete(is).where(eq(is.key, key))
+    : await orm.insert(is).values({ key, value }).onConflictDoUpdate({ target: is.key, set: { value: q`excluded.value` } });
 
 // Internal addresses (Gotify or ntfy in the own network): only when the
 // operator allows them, like webhooks.
@@ -252,6 +263,26 @@ type TargetRow = {
   last_error: string | null;
   last_ok_at: number | null;
 };
+const mt = messengerTargetsTable,
+  dl = messengerDeliveriesTable;
+// Every column of TargetRow.
+const TARGET_ROW = {
+  id: mt.id,
+  user_id: mt.user_id,
+  service: mt.service,
+  mode: mt.mode,
+  config: mt.config,
+  secret: mt.secret,
+  secret_hint: mt.secret_hint,
+  enabled: mt.enabled,
+  disabled_reason: mt.disabled_reason,
+  failures: mt.failures,
+  last_error: mt.last_error,
+  last_ok_at: mt.last_ok_at,
+};
+// The person's target with this id.
+const ownTarget = async (targetId: string, userId: string) =>
+  (await orm.select(TARGET_ROW).from(mt).where(and(eq(mt.id, targetId), eq(mt.user_id, userId))).limit(1))[0] as TargetRow | undefined;
 const sealedFor = (targetId: string) => `messenger:${targetId}`;
 function openTargetSecrets(target: Pick<TargetRow, "id" | "secret">): MessengerSecrets {
   if (!target.secret) return {};
@@ -308,7 +339,8 @@ function targetView(t: TargetRow, config: Awaited<ReturnType<typeof messengerCon
 }
 
 async function personalSettings(userId: string) {
-  const row = await one<{ preview: number; ops: number }>("SELECT preview,ops FROM messenger_settings WHERE user_id=?", userId);
+  const ms = messengerSettingsTable;
+  const [row] = await orm.select({ preview: ms.preview, ops: ms.ops }).from(ms).where(eq(ms.user_id, userId)).limit(1);
   return { preview: row ? !!row.preview : true, ops: row ? !!row.ops : true };
 }
 
@@ -322,7 +354,7 @@ export async function messengerOverview(user: Identity): Promise<MessengerOvervi
     preview: settings.preview,
     ops: settings.ops,
     admin: !!user.isAdmin,
-    targets: (await all<TargetRow>("SELECT * FROM messenger_targets WHERE user_id=? ORDER BY created_at", user.id)).map((t) => targetView(t, config)),
+    targets: ((await orm.select(TARGET_ROW).from(mt).where(eq(mt.user_id, user.id)).orderBy(mt.created_at)) as TargetRow[]).map((t) => targetView(t, config)),
   };
 }
 
@@ -369,7 +401,7 @@ export async function connectMessenger(user: Identity, input: unknown) {
   const b = connectInput.parse(input);
   if (!(await serviceAllowed(b.service)))
     throw new HttpError(403, ct(`${messengerNames[b.service]} ist auf dieser Instanz ausgeschaltet.`, `${messengerNames[b.service]} is switched off on this instance.`));
-  const existing = await one<TargetRow>("SELECT * FROM messenger_targets WHERE user_id=? AND service=?", user.id, b.service);
+  const existing = (await orm.select(TARGET_ROW).from(mt).where(and(eq(mt.user_id, user.id), eq(mt.service, b.service))).limit(1))[0] as TargetRow | undefined;
   const previous = existing ? openTargetSecrets(existing) : {};
   const previousConfig = existing ? parseConfig(existing.config) : {};
   let config: MessengerConfig;
@@ -414,19 +446,22 @@ export async function connectMessenger(user: Identity, input: unknown) {
 }
 
 async function saveTarget(userId: string, targetId: string, service: MessengerService, mode: string, config: MessengerConfig, sealed: string | null, hint: string, existed: boolean) {
-  await run(
-    `INSERT INTO messenger_targets(id,user_id,service,mode,config,secret,secret_hint,enabled,failures,created_at) VALUES(?,?,?,?,?,?,?,1,0,?)
-     ON CONFLICT(user_id,service) DO UPDATE SET mode=excluded.mode,config=excluded.config,secret=excluded.secret,secret_hint=excluded.secret_hint,
-       enabled=1,disabled_reason=NULL,failures=0,last_error=NULL`,
-    targetId,
-    userId,
-    service,
-    mode,
-    JSON.stringify(config),
-    sealed,
-    hint,
-    Date.now(),
-  );
+  await orm
+    .insert(mt)
+    .values({ id: targetId, user_id: userId, service, mode, config: JSON.stringify(config), secret: sealed, secret_hint: hint, enabled: 1, failures: 0, created_at: Date.now() })
+    .onConflictDoUpdate({
+      target: [mt.user_id, mt.service],
+      set: {
+        mode: q`excluded.mode`,
+        config: q`excluded.config`,
+        secret: q`excluded.secret`,
+        secret_hint: q`excluded.secret_hint`,
+        enabled: 1,
+        disabled_reason: null,
+        failures: 0,
+        last_error: null,
+      },
+    });
   // Where it goes (host, never a token) for the person's security log.
   const where = config.server || config.homeserver || (mode === "bot" ? "bot" : config.apiUrl) || "";
   securityEvent("account.messenger_added", { actorId: userId, detail: `${service}${existed ? " (changed)" : ""} ${hostOf(where) || where}`.trim() });
@@ -436,9 +471,9 @@ async function saveTarget(userId: string, targetId: string, service: MessengerSe
 export async function removeMessenger(user: Identity, input: unknown) {
   requireBrowserUser(user);
   const targetId = z.string().max(60).parse((input as { id?: unknown })?.id);
-  const target = await one<TargetRow>("SELECT * FROM messenger_targets WHERE id=? AND user_id=?", targetId, user.id);
+  const target = await ownTarget(targetId, user.id);
   if (!target) throw new HttpError(404, ct("Verbindung nicht gefunden.", "Connection not found."));
-  await run("DELETE FROM messenger_targets WHERE id=?", target.id);
+  await orm.delete(mt).where(eq(mt.id, target.id));
   securityEvent("account.messenger_removed", { actorId: user.id, detail: target.service });
   await audit(user.id, "messenger.remove", target.id, target.service);
   return await messengerOverview(user);
@@ -448,7 +483,7 @@ export async function removeMessenger(user: Identity, input: unknown) {
 export async function enableMessenger(user: Identity, input: unknown) {
   requireBrowserUser(user);
   const targetId = z.string().max(60).parse((input as { id?: unknown })?.id);
-  if (!(await run("UPDATE messenger_targets SET enabled=1,disabled_reason=NULL,failures=0 WHERE id=? AND user_id=?", targetId, user.id)).changes)
+  if (!(await changes(orm.update(mt).set({ enabled: 1, disabled_reason: null, failures: 0 }).where(and(eq(mt.id, targetId), eq(mt.user_id, user.id))))))
     throw new HttpError(404, ct("Verbindung nicht gefunden.", "Connection not found."));
   return await messengerOverview(user);
 }
@@ -457,12 +492,10 @@ export async function setMessengerSettings(user: Identity, input: unknown) {
   requireBrowserUser(user);
   const b = z.object({ preview: z.boolean().optional(), ops: z.boolean().optional() }).parse(input);
   const current = await personalSettings(user.id);
-  await run(
-    "INSERT INTO messenger_settings(user_id,preview,ops) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET preview=excluded.preview,ops=excluded.ops",
-    user.id,
-    (b.preview ?? current.preview) ? 1 : 0,
-    (b.ops ?? current.ops) ? 1 : 0,
-  );
+  await orm
+    .insert(messengerSettingsTable)
+    .values({ user_id: user.id, preview: (b.preview ?? current.preview) ? 1 : 0, ops: (b.ops ?? current.ops) ? 1 : 0 })
+    .onConflictDoUpdate({ target: messengerSettingsTable.user_id, set: { preview: q`excluded.preview`, ops: q`excluded.ops` } });
   return await messengerOverview(user);
 }
 
@@ -549,7 +582,7 @@ async function deliverTo(t: TargetRow, bot: Bot | null, message: MessengerMessag
 export async function testMessenger(user: Identity, input: unknown, now = Date.now()) {
   requireBrowserUser(user);
   const targetId = z.string().max(60).parse((input as { id?: unknown })?.id);
-  const target = await one<TargetRow>("SELECT * FROM messenger_targets WHERE id=? AND user_id=?", targetId, user.id);
+  const target = await ownTarget(targetId, user.id);
   if (!target) throw new HttpError(404, ct("Verbindung nicht gefunden.", "Connection not found."));
   const config = await messengerConfig();
   if (!config.services[target.service])
@@ -560,11 +593,11 @@ export async function testMessenger(user: Identity, input: unknown, now = Date.n
   runtime.flowplanMessengerTests.set(user.id, [...recent, now]);
   const outcome = await deliverTo(target, config.bot, await testMessage(await userLocale(user.id)), `test-${id()}`);
   if (outcome.ok) {
-    await run("UPDATE messenger_targets SET last_ok_at=?,last_error=NULL WHERE id=?", Date.now(), target.id);
+    await orm.update(mt).set({ last_ok_at: Date.now(), last_error: null }).where(eq(mt.id, target.id));
     return { ok: true as const, overview: await messengerOverview(user) };
   }
   const code = failureCode(outcome)!;
-  await run("UPDATE messenger_targets SET last_error=? WHERE id=?", code, target.id);
+  await orm.update(mt).set({ last_error: code }).where(eq(mt.id, target.id));
   return { ok: false as const, error: code, overview: await messengerOverview(user) };
 }
 
@@ -592,30 +625,31 @@ type Job = TargetRow & {
 // Why a target was turned off, as the inbox notification says it.
 async function disableTarget(t: TargetRow, outcome: SendOutcome) {
   const detail = outcome.ok ? "" : outcome.reason === "private" ? "SSRF" : `HTTP ${outcome.status ?? "?"}`;
-  if (!(await run("UPDATE messenger_targets SET enabled=0,disabled_reason=? WHERE id=? AND enabled=1", failureCode(outcome), t.id)).changes) return;
-  await run(
-    "INSERT INTO notifications(id,user_id,body,kind,link) VALUES(?,?,?,'security',?)",
-    id(),
-    t.user_id,
-    `Chat-App ${messengerNames[t.service]} ausgeschaltet: wiederholt abgewiesen (${detail}). Bitte unter Einstellungen → Benachrichtigungen prüfen und wieder einschalten.`,
+  if (!(await changes(orm.update(mt).set({ enabled: 0, disabled_reason: failureCode(outcome) }).where(and(eq(mt.id, t.id), eq(mt.enabled, 1)))))) return;
+  await orm.insert(notificationsTable).values({
+    id: id(),
+    user_id: t.user_id,
+    body: `Chat-App ${messengerNames[t.service]} ausgeschaltet: wiederholt abgewiesen (${detail}). Bitte unter Einstellungen → Benachrichtigungen prüfen und wieder einschalten.`,
+    kind: "security",
     // Leads to the connections (modules/ui/page-location.ts notificationUrl).
-    "#settings/notifications/messengers",
-  );
+    link: "#settings/notifications/messengers",
+  });
   // What waits for it is dropped; the notifications stay in the inbox.
-  await run("DELETE FROM messenger_deliveries WHERE target_id=? AND delivered_at IS NULL", t.id);
+  await orm.delete(dl).where(and(eq(dl.target_id, t.id), isNull(dl.delivered_at)));
 }
 
 async function sentLastMinute(targetId: string, now: number) {
   return Number(
-    (await one<{ n: number }>("SELECT COUNT(*) n FROM messenger_deliveries WHERE target_id=? AND delivered_at>?", targetId, now - 60_000))?.n || 0,
+    (await orm.select({ n: countRows() }).from(dl).where(and(eq(dl.target_id, targetId), gt(dl.delivered_at, now - 60_000))))[0]?.n || 0,
   );
 }
 
 async function handle(job: Job, bot: Bot | null, services: Record<MessengerService, boolean>, now: number) {
-  const drop = async () => await run("DELETE FROM messenger_deliveries WHERE id=?", job.delivery_id);
+  const drop = async () => await orm.delete(dl).where(eq(dl.id, job.delivery_id));
   if (!job.enabled || job.disabled_user || !services[job.service]) return await drop();
   // Per target at most RATE_PER_MINUTE a minute: the rest waits, no attempt lost.
   if ((await sentLastMinute(job.id, now)) >= RATE_PER_MINUTE) {
+    // Raw: GREATEST is the dialect's (MAX on SQLite).
     await run(`UPDATE messenger_deliveries SET available_at=?,attempts=${sql.greatest("0", "attempts-1")} WHERE id=?`, now + 30_000, job.delivery_id);
     return;
   }
@@ -625,9 +659,11 @@ async function handle(job: Job, bot: Bot | null, services: Record<MessengerServi
   if (job.notification_id) {
     // Read in the app meanwhile, removed, or no longer accessible: not sent.
     if (!job.n_exists || job.n_read_at) return await drop();
+    // The whole page row goes to pageRole and isEncryptedPage: raw, so no column is left out.
     const page = job.n_page_id ? (await one<Page>("SELECT * FROM pages WHERE id=?", job.n_page_id)) : undefined;
     if (job.n_page_id && (!page || page.deleted_at || !(await pageRole({ id: job.user_id } as Identity, page)))) return await drop();
-    if (job.n_row_id && !(await one("SELECT 1 FROM rows WHERE id=? AND page_id=?", job.n_row_id, job.n_page_id))) return await drop();
+    if (job.n_row_id && !(await orm.select({ one: q`1` }).from(rowsTable).where(and(eq(rowsTable.id, job.n_row_id), eq(rowsTable.page_id, job.n_page_id!))).limit(1)).length)
+      return await drop();
     message = await notificationMessage(
       { body: job.n_body, kind: job.n_kind, page_id: job.n_page_id, row_id: job.n_row_id, thread_id: job.n_thread_id, link: job.n_link },
       locale,
@@ -642,15 +678,16 @@ async function handle(job: Job, bot: Bot | null, services: Record<MessengerServi
   }
   const outcome = await deliverTo(job, bot, message, `fp-${job.delivery_id}`);
   if (outcome.ok) {
-    await run("UPDATE messenger_deliveries SET delivered_at=?,last_error=NULL WHERE id=?", Date.now(), job.delivery_id);
-    await run("UPDATE messenger_targets SET failures=0,last_ok_at=?,last_error=NULL WHERE id=?", Date.now(), job.id);
+    await orm.update(dl).set({ delivered_at: Date.now(), last_error: null }).where(eq(dl.id, job.delivery_id));
+    await orm.update(mt).set({ failures: 0, last_ok_at: Date.now(), last_error: null }).where(eq(mt.id, job.id));
     return;
   }
   const code = failureCode(outcome);
-  await run("UPDATE messenger_targets SET last_error=? WHERE id=?", code, job.id);
+  await orm.update(mt).set({ last_error: code }).where(eq(mt.id, job.id));
   switch (outcome.reason) {
     case "rate_limited":
       // Not a failed attempt: again once the service allows it.
+      // Raw: GREATEST is the dialect's (MAX on SQLite).
       await run(
         `UPDATE messenger_deliveries SET available_at=?,attempts=${sql.greatest("0", "attempts-1")},last_error=? WHERE id=?`,
         Date.now() + (outcome.retryAfter ?? 60) * 1000,
@@ -662,31 +699,48 @@ async function handle(job: Job, bot: Bot | null, services: Record<MessengerServi
     case "notfound":
     case "private": {
       const failures = job.failures + 1;
-      await run("UPDATE messenger_targets SET failures=? WHERE id=?", failures, job.id);
+      await orm.update(mt).set({ failures }).where(eq(mt.id, job.id));
       if (failures >= DISABLE_AFTER) return await disableTarget(job, outcome);
       break;
     }
     case "rejected":
       // The service will not take this message however often it comes.
-      await run("UPDATE messenger_deliveries SET attempts=?,last_error=? WHERE id=?", MAX_ATTEMPTS, code, job.delivery_id);
+      await orm.update(dl).set({ attempts: MAX_ATTEMPTS, last_error: code }).where(eq(dl.id, job.delivery_id));
       return;
   }
-  await run("UPDATE messenger_deliveries SET available_at=?,last_error=? WHERE id=?", Date.now() + backoff(job.attempts), code, job.delivery_id);
+  await orm.update(dl).set({ available_at: Date.now() + backoff(job.attempts), last_error: code }).where(eq(dl.id, job.delivery_id));
 }
 
 export async function flushMessengerQueue(now = Date.now()) {
   if (await workersPaused()) return;
-  await run("DELETE FROM messenger_deliveries WHERE created_at<?", now - 7 * DAY);
-  const jobs = await all<Job>(
-    `SELECT t.*,d.id delivery_id,d.attempts,d.notification_id,d.title d_title,d.body d_body,d.url d_url,
-       n.body n_body,n.kind n_kind,n.page_id n_page_id,n.row_id n_row_id,n.thread_id n_thread_id,n.link n_link,n.read_at n_read_at,
-       CASE WHEN n.id IS NULL THEN 0 ELSE 1 END n_exists,u.disabled disabled_user
-     FROM messenger_deliveries d JOIN messenger_targets t ON t.id=d.target_id JOIN users u ON u.id=t.user_id
-     LEFT JOIN notifications n ON n.id=d.notification_id
-     WHERE d.delivered_at IS NULL AND d.attempts<? AND d.available_at<=? ORDER BY d.id LIMIT 100`,
-    MAX_ATTEMPTS,
-    now,
-  );
+  await orm.delete(dl).where(lt(dl.created_at, now - 7 * DAY));
+  const n = notificationsTable;
+  const jobs = (await orm
+    .select({
+      ...TARGET_ROW,
+      delivery_id: dl.id,
+      attempts: dl.attempts,
+      notification_id: dl.notification_id,
+      d_title: dl.title,
+      d_body: dl.body,
+      d_url: dl.url,
+      n_body: n.body,
+      n_kind: n.kind,
+      n_page_id: n.page_id,
+      n_row_id: n.row_id,
+      n_thread_id: n.thread_id,
+      n_link: n.link,
+      n_read_at: n.read_at,
+      n_exists: q<number>`case when ${n.id} is null then 0 else 1 end`,
+      disabled_user: usersTable.disabled,
+    })
+    .from(dl)
+    .innerJoin(mt, eq(mt.id, dl.target_id))
+    .innerJoin(usersTable, eq(usersTable.id, mt.user_id))
+    .leftJoin(n, eq(n.id, dl.notification_id))
+    .where(and(isNull(dl.delivered_at), lt(dl.attempts, MAX_ATTEMPTS), lte(dl.available_at, now)))
+    .orderBy(dl.id)
+    .limit(100)) as Job[];
   if (!jobs.length) return;
   const config = await messengerConfig();
   // Targets in parallel, each one's messages in order.
@@ -697,15 +751,15 @@ export async function flushMessengerQueue(now = Date.now()) {
       for (const job of list) {
         // Claimed first: another run must not send the same message.
         if (
-          !(await run(
-            "UPDATE messenger_deliveries SET available_at=?,attempts=attempts+1 WHERE id=? AND available_at<=? AND delivered_at IS NULL",
-            now + 60_000,
-            job.delivery_id,
-            now,
-          )).changes
+          !(await changes(
+            orm
+              .update(dl)
+              .set({ available_at: now + 60_000, attempts: q`${dl.attempts} + 1` })
+              .where(and(eq(dl.id, job.delivery_id), lte(dl.available_at, now), isNull(dl.delivered_at))),
+          ))
         )
           continue;
-        const fresh = await one<{ enabled: number; failures: number }>("SELECT enabled,failures FROM messenger_targets WHERE id=?", job.id);
+        const [fresh] = await orm.select({ enabled: mt.enabled, failures: mt.failures }).from(mt).where(eq(mt.id, job.id)).limit(1);
         if (!fresh) continue;
         await handle({ ...job, enabled: fresh.enabled, failures: fresh.failures }, config.bot, config.services, now);
       }
@@ -724,7 +778,7 @@ export async function opsMessengerAdmins() {
   if (!admins.length) return [];
   return await filterAsync(admins, 
     async (userId) =>
-      (await personalSettings(userId)).ops && !!(await one("SELECT 1 FROM messenger_targets WHERE user_id=? AND enabled=1", userId)),
+      (await personalSettings(userId)).ops && (await orm.select({ one: q`1` }).from(mt).where(and(eq(mt.user_id, userId), eq(mt.enabled, 1))).limit(1)).length > 0,
   );
 }
 export async function queueOpsAlert(title: (say: (de: string, en: string) => string) => string, detail: string, now = Date.now()) {
@@ -732,17 +786,16 @@ export async function queueOpsAlert(title: (say: (de: string, en: string) => str
   let queued = 0;
   for (const userId of await opsMessengerAdmins()) {
     const say = translate(await userLocale(userId));
-    for (const t of await all<{ id: string; service: MessengerService }>("SELECT id,service FROM messenger_targets WHERE user_id=? AND enabled=1", userId)) {
+    for (const t of (await orm.select({ id: mt.id, service: mt.service }).from(mt).where(and(eq(mt.user_id, userId), eq(mt.enabled, 1)))) as { id: string; service: MessengerService }[]) {
       if (!services[t.service]) continue;
-      await run(
-        "INSERT INTO messenger_deliveries(target_id,title,body,url,available_at,created_at) VALUES(?,?,?,?,?,?)",
-        t.id,
-        `${await instanceName()} · ${title(say)}`,
-        detail,
-        `${appUrl()}/#settings/instance/monitoring`,
-        now,
-        now,
-      );
+      await orm.insert(dl).values({
+        target_id: t.id,
+        title: `${await instanceName()} · ${title(say)}`,
+        body: detail,
+        url: `${appUrl()}/#settings/instance/monitoring`,
+        available_at: now,
+        created_at: now,
+      });
       queued++;
     }
   }
@@ -762,14 +815,15 @@ export async function createTelegramLink(user: Identity, now = Date.now()): Prom
   if (!config.services.telegram)
     throw new HttpError(403, ct("Telegram ist auf dieser Instanz ausgeschaltet.", "Telegram is switched off on this instance."));
   if (!config.bot) throw new HttpError(400, ct("Diese Instanz hat keinen Telegram-Bot eingerichtet.", "This instance has no Telegram bot set up."));
-  const recent = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM telegram_links WHERE user_id=? AND expires>?", user.id, now - 45 * 60_000))?.n || 0);
+  const tl = telegramLinksTable;
+  const recent = Number((await orm.select({ n: countRows() }).from(tl).where(and(eq(tl.user_id, user.id), gt(tl.expires, now - 45 * 60_000))))[0]?.n || 0);
   if (recent >= 10) throw new HttpError(429, ct("Zu viele Verbindungscodes – bitte später erneut.", "Too many connection codes – try again later."));
   const username = config.bot.username || await refreshBotName(config.bot);
   if (!username) throw new HttpError(502, ct("Der Telegram-Bot antwortet nicht – bitte Administration prüfen.", "The Telegram bot does not answer – ask an administrator."), { service: "telegram", host: config.bot.apiUrl || TELEGRAM_API });
-  await run("DELETE FROM telegram_links WHERE user_id=? AND used_at IS NULL", user.id);
+  await orm.delete(tl).where(and(eq(tl.user_id, user.id), isNull(tl.used_at)));
   const code = randomBytes(18).toString("base64url");
   const expires = now + LINK_MINUTES * 60_000;
-  await run("INSERT INTO telegram_links(code_hash,user_id,expires) VALUES(?,?,?)", codeHash(code), user.id, expires);
+  await orm.insert(tl).values({ code_hash: codeHash(code), user_id: user.id, expires });
   ensureTelegramPolling();
   return { url: `https://t.me/${username}?start=${code}`, code, expires, username };
 }
@@ -781,17 +835,18 @@ export type LinkResult = { status: "linked"; userId: string } | { status: "inval
 export async function consumeTelegramCode(code: string, chatId: string, now = Date.now()): Promise<LinkResult> {
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(code)) return { status: "invalid" };
   const hash = codeHash(code);
-  const row = await one<{ user_id: string; expires: number; used_at: number | null }>("SELECT user_id,expires,used_at FROM telegram_links WHERE code_hash=?", hash);
+  const tl = telegramLinksTable;
+  const [row] = await orm.select({ user_id: tl.user_id, expires: tl.expires, used_at: tl.used_at }).from(tl).where(eq(tl.code_hash, hash)).limit(1);
   if (!row) return { status: "invalid" };
   if (row.used_at) return { status: "used" };
   if (row.expires < now) return { status: "expired" };
   const config = await messengerConfig();
-  const person = await one<{ disabled: number }>("SELECT disabled FROM users WHERE id=?", row.user_id);
+  const [person] = await orm.select({ disabled: usersTable.disabled }).from(usersTable).where(eq(usersTable.id, row.user_id)).limit(1);
   if (!config.services.telegram || !config.bot || !person || person.disabled) return { status: "unavailable" };
   // Claimed once, even when two messages carry the same code.
-  if (!(await run("UPDATE telegram_links SET used_at=?,chat_id=? WHERE code_hash=? AND used_at IS NULL AND expires>=?", now, chatId, hash, now)).changes)
+  if (!(await changes(orm.update(tl).set({ used_at: now, chat_id: chatId }).where(and(eq(tl.code_hash, hash), isNull(tl.used_at), gte(tl.expires, now))))))
     return { status: "used" };
-  const existing = await one<{ id: string }>("SELECT id FROM messenger_targets WHERE user_id=? AND service='telegram'", row.user_id);
+  const [existing] = await orm.select({ id: mt.id }).from(mt).where(and(eq(mt.user_id, row.user_id), eq(mt.service, "telegram"))).limit(1);
   await saveTarget(row.user_id, existing?.id ?? id(), "telegram", "bot", { chatId }, null, "", !!existing);
   return { status: "linked", userId: row.user_id };
 }
@@ -877,7 +932,8 @@ async function refreshBotName(bot: Bot): Promise<string | null> {
   }
 }
 
-const pendingLinks = async (now = Date.now()) => !!(await one("SELECT 1 FROM telegram_links WHERE used_at IS NULL AND expires>? LIMIT 1", now));
+const pendingLinks = async (now = Date.now()) =>
+  (await orm.select({ one: q`1` }).from(telegramLinksTable).where(and(isNull(telegramLinksTable.used_at), gt(telegramLinksTable.expires, now))).limit(1)).length > 0;
 
 // One getUpdates round; `timeout` seconds of long polling.
 export async function pollTelegram(timeout = 20, now = Date.now()) {
@@ -965,9 +1021,11 @@ export async function messengerAdminStatus(): Promise<MessengerAdminStatus> {
   try {
     poll = JSON.parse(await state("telegramPoll") || "null");
   } catch {}
-  const counts = await all<{ service: MessengerService; enabled: number; n: number }>(
-    "SELECT service,enabled,COUNT(*) n FROM messenger_targets GROUP BY service,enabled",
-  );
+  const counts = (await orm.select({ service: mt.service, enabled: mt.enabled, n: countRows() }).from(mt).groupBy(mt.service, mt.enabled)) as {
+    service: MessengerService;
+    enabled: number;
+    n: number;
+  }[];
   const targets = Object.fromEntries(
     messengerServices.map((s) => [
       s,
@@ -977,7 +1035,7 @@ export async function messengerAdminStatus(): Promise<MessengerAdminStatus> {
       },
     ]),
   ) as MessengerAdminStatus["targets"];
-  const count = async (sql: string, ...args: number[]) => Number((await one<{ n: number }>(sql, ...args))?.n || 0);
+  const count = async (where: ReturnType<typeof and>) => Number((await orm.select({ n: countRows() }).from(dl).where(where))[0]?.n || 0);
   const now = Date.now();
   return {
     services: config.services,
@@ -996,12 +1054,16 @@ export async function messengerAdminStatus(): Promise<MessengerAdminStatus> {
     },
     targets,
     deliveries: {
-      delivered: await count("SELECT COUNT(*) n FROM messenger_deliveries WHERE delivered_at>?", now - DAY),
-      failed: await count("SELECT COUNT(*) n FROM messenger_deliveries WHERE delivered_at IS NULL AND attempts>=? AND created_at>?", MAX_ATTEMPTS, now - DAY),
-      pending: await count("SELECT COUNT(*) n FROM messenger_deliveries WHERE delivered_at IS NULL AND attempts<?", MAX_ATTEMPTS),
+      delivered: await count(gt(dl.delivered_at, now - DAY)),
+      failed: await count(and(isNull(dl.delivered_at), gte(dl.attempts, MAX_ATTEMPTS), gt(dl.created_at, now - DAY))),
+      pending: await count(and(isNull(dl.delivered_at), lt(dl.attempts, MAX_ATTEMPTS))),
       lastError:
-        (await one<{ last_error: string }>("SELECT last_error FROM messenger_deliveries WHERE last_error IS NOT NULL AND created_at>? ORDER BY id DESC LIMIT 1", now - DAY))
-          ?.last_error ?? null,
+        (await orm
+          .select({ last_error: dl.last_error })
+          .from(dl)
+          .where(and(q`${dl.last_error} is not null`, gt(dl.created_at, now - DAY)))
+          .orderBy(desc(dl.id))
+          .limit(1))[0]?.last_error ?? null,
     },
   };
 }
