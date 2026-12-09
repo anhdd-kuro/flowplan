@@ -58,18 +58,24 @@ const typeOnly = (node) =>
   node.importKind === "type" || node.exportKind === "type" || (node.type === "ImportDeclaration" && node.specifiers.length > 0 && node.specifiers.every((s) => s.importKind === "type"));
 
 // keys: key → first place it occurs; german: key → the German texts next to
-// it; fileKeys: file → its keys; modules: file → { client, imports, lazy }.
+// it; fileKeys: file → its keys; dataKeys: file → its keys in tables and
+// { de, en } objects; modules: file → { client, imports, lazy }.
 export function scanSources(root) {
   const keys = new Map();
   const german = new Map();
   const fileKeys = new Map();
+  const dataKeys = new Map();
   const modules = new Map();
   for (const file of SOURCE_DIRS.flatMap((d) => files(join(root, d)))) {
     const rel = relative(root, file);
     const own = new Set();
-    const add = (key, node, de = null) => {
+    const data = new Set();
+    // data: a text in a table or a { de, en } object rather than a call –
+    // a value that may travel (to the browser, in an answer) before it is shown.
+    const add = (key, node, de = null, isData = false) => {
       if (!key || !/\p{L}/u.test(key.replace(/\{\d+\}/g, ""))) return;
       own.add(key);
+      if (isData) data.add(key);
       if (!keys.has(key)) keys.set(key, `${rel}:${node.loc.start.line}`);
       if (de) german.set(key, [...(german.get(key) ?? []), de]);
     };
@@ -95,14 +101,14 @@ export function scanSources(root) {
       if (marker && (node.type === "VariableDeclaration" || node.type === "ExportNamedDeclaration"))
         walk(node, (inner) => {
           if (marker === "values") {
-            if (inner.type === "ObjectProperty" && inner.value.type === "StringLiteral") add(inner.value.value, inner.value);
+            if (inner.type === "ObjectProperty" && inner.value.type === "StringLiteral") add(inner.value.value, inner.value, null, true);
             return;
           }
           if (inner.type !== "ArrayExpression") return;
           for (const index of marker.split(/\s+/).map(Number)) {
             // German sits just before the English ("[German, English]").
             const value = text(inner.elements[index]);
-            if (value !== null) add(value, inner.elements[index], index > 0 ? text(inner.elements[index - 1]) : null);
+            if (value !== null) add(value, inner.elements[index], index > 0 ? text(inner.elements[index - 1]) : null, true);
           }
         });
       if (node.type === "CallExpression" && node.arguments.length >= 2) {
@@ -120,18 +126,19 @@ export function scanSources(root) {
       if (node.type === "ObjectExpression") {
         const prop = (name) => node.properties.find((p) => p.type === "ObjectProperty" && ((p.key.type === "Identifier" && p.key.name === name) || (p.key.type === "StringLiteral" && p.key.value === name)));
         const de = prop("de"), en = prop("en");
-        if (de && en && text(de.value) !== null && text(en.value) !== null) add(text(en.value), en.value, text(de.value));
+        if (de && en && text(de.value) !== null && text(en.value) !== null) add(text(en.value), en.value, text(de.value), true);
       }
       if (!table) return;
       // "German": "English"
       if (node.type === "ObjectProperty" && node.value.type === "StringLiteral" && (node.key.type === "StringLiteral" || node.key.type === "Identifier"))
-        add(node.value.value, node.value, node.key.type === "StringLiteral" ? node.key.value : null);
+        add(node.value.value, node.value, node.key.type === "StringLiteral" ? node.key.value : null, true);
       // [/^German (.+)$/, "English $1"]
       if (node.type === "ArrayExpression" && node.elements.length === 2 && node.elements[0]?.type === "RegExpLiteral" && node.elements[1]?.type === "StringLiteral")
-        add(node.elements[1].value.replace(/\$(\d)/g, (_, n) => `{${Number(n) - 1}}`), node.elements[1]);
+        add(node.elements[1].value.replace(/\$(\d)/g, (_, n) => `{${Number(n) - 1}}`), node.elements[1], null, true);
     });
     if (own.size) fileKeys.set(rel, own);
+    if (data.size) dataKeys.set(rel, data);
     modules.set(rel, info);
   }
-  return { keys, german, fileKeys, modules };
+  return { keys, german, fileKeys, dataKeys, modules };
 }

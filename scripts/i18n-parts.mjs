@@ -21,8 +21,10 @@
 //   when the module loads – are there before anything shows them.
 // - "routes": the head part of each route, by address pattern.
 //
-// Texts used only by server code (e-mails, push, server-rendered pages) are
-// in no part: the browser never shows them. A text of the catalogue in no
+// Texts that server code translates itself (t(), tr(), serverT() in
+// e-mails, push, server-rendered pages) are in no part: the browser never
+// shows them. Texts of tables and { de, en } objects in server code only
+// join "base": answers carry them to the browser untranslated. A text of the catalogue in no
 // part at all (a catalogue newer than this file) joins "base" when the
 // server builds the parts (modules/i18n/catalog-parts-server.ts).
 import { createHash } from "node:crypto";
@@ -93,7 +95,7 @@ const lazyPartOf = (file) => (file.startsWith("modules/") ? file.split("/")[1] :
 // compares it with the catalogue it serves).
 export const textsVersion = (keys) => createHash("sha256").update([...keys].sort().join("\n")).digest("hex").slice(0, 16);
 
-export function catalogParts({ keys, fileKeys, modules }) {
+export function catalogParts({ keys, fileKeys, dataKeys = new Map(), modules }) {
   const pages = [...modules.keys()].filter((file) => /^app\/(.+\/)?page\.tsx?$/.test(file) && !file.startsWith("app/api/")).sort();
   const layoutFiles = routeEntries("app/page.tsx", modules).filter((file) => file !== "app/page.tsx");
   const base = keysOf(staticClient(layoutFiles, modules), fileKeys);
@@ -101,6 +103,12 @@ export function catalogParts({ keys, fileKeys, modules }) {
   const routes = pages.map((page) => ({ page, ...routeOf(page), client: staticClient(routeEntries(page, modules), modules) }));
   const withPage = new Set(routes.flatMap((route) => [...route.client]));
   const lazyFiles = [...reachable(withPage, modules)].filter((file) => !withPage.has(file) && fileKeys.has(file)).sort();
+  // Texts of tables and { de, en } objects in server code only travel to
+  // the browser in answers (an incident's reason, a marketplace entry) and
+  // are shown by whatever screen gets them: they go to "base".
+  const client = reachable(withPage, modules);
+  const clientKeys = keysOf(client, fileKeys);
+  for (const [file, data] of dataKeys) if (!client.has(file)) for (const key of data) if (!clientKeys.has(key)) base.add(key);
 
   // Head parts: per route, without "base"; routes with the same texts share one.
   const head = new Map([["base", base]]);

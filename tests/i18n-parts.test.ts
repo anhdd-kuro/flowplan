@@ -53,7 +53,9 @@ test("a route's head parts hold the texts of the client code it loads with the p
   // Lazily loaded code is not in the head (the workspace, settings …).
   assert.ok(!parts.files["modules/auth/ui/login.tsx"]);
   assert.ok(parts.files["modules/app-shell/ui/workspace-app.tsx"]?.length);
-  // Texts of server code only (e-mails) are in no part.
+  // Server data the browser shows untranslated ({ de, en } of a marketplace
+  // entry) is in "base"; texts server code translates itself are in no part.
+  assert.ok(parts.head.base.includes("Project kickoff"));
   const all = new Set([...Object.values(parts.head).flat(), ...Object.values(parts.lazy).flat()]);
   const english = JSON.parse(readFileSync(new URL("../locales/en.json", import.meta.url), "utf8")) as Record<string, string>;
   for (const key of all) assert.ok(Object.hasOwn(english, key), key);
