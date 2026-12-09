@@ -27,6 +27,8 @@ A fork of `yannicschuller/flowplan` whose sources moved from `lib/` and `compone
 
 Gotcha lines from code review (format in [Code review](#code-review)), newest first. Delete a line when its case is fixed in code.
 
+- 2026-12-09 whiteboard facilitation (upstream, pre-existing): a private reveal reads the board, a normal save commits, then the reveal writes its merge → the normal edit is lost (`modules/whiteboards/whiteboard-facilitation.ts`, `applyToBoard`; no row lock, unlike `whiteboard.ts` sync).
+- 2026-12-09 whiteboard facilitation (upstream, pre-existing): two tabs of one participant sync private parts at the same time → the later write overwrites the other tab's edit (`modules/whiteboards/whiteboard-facilitation.ts`, `privateSync`).
 - 2026-12-09 port list CSS: the fork deletes a rule and upstream changes the breakpoint of its `@media` → both items show as `auto`, though the merge conflicts there (`.claude/skills/sync-upstream/port-list.mjs`, `analyzeCssFile`).
 - 2026-12-09 Tailwind prefix guard: a converted class written as an unquoted hex-escaped attribute value (`[class~=\68 tml-x]`) or in an `@scope` nested inside a style rule → no prefix violation is reported (`.claude/skills/sync-upstream/css-rules.mjs`, `classesOf`).
 - 2026-12-09 Tailwind lint guard: an `.oxlintrc.json` override with a basename-only `files` entry (`card.tsx`), or an `ignorePatterns` entry with a trailing space or matching dot files, turns lint off in a converted folder → the guard still reports agreement (`scripts/modules/tailwind-converted.mjs`, `lintFolders`, `ignoredConverted`).
