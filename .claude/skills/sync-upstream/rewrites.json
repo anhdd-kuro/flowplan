@@ -813,6 +813,27 @@
         "modules/journal/today-favorites.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/instance/instance-read-only.ts",
+      "names": [
+        "readOnlyState"
+      ],
+      "to": [
+        "modules/instance/instance-read-only.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/instance/instance-settings.ts",
+      "names": [
+        "instanceSettings",
+        "saveInstanceSettings"
+      ],
+      "to": [
+        "modules/instance/instance-settings.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
     }
   ]
 }

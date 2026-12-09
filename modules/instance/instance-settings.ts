@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { all, run } from "@/modules/platform/db";
+import { sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
 import { HttpError } from "@/modules/platform/http-error";
 import { updateNotesLevelSchema } from "@/modules/shared/update-notes-pref";
 import { settingsLevelSchema } from "@/modules/settings-kit/settings-level";
@@ -224,9 +226,7 @@ export async function instanceSettings(): Promise<InstanceSettings> {
   let stored: Record<string, unknown> = {};
   try {
     stored = Object.fromEntries(
-      (await all<{ key: string; value: string }>(
-        "SELECT key,value FROM instance_settings",
-      )).map((row) => [row.key, JSON.parse(row.value)]),
+      (await orm.select({ key: instanceSettingsTable.key, value: instanceSettingsTable.value }).from(instanceSettingsTable)).map((row) => [row.key, JSON.parse(row.value)]),
     );
   } catch {}
   const parsed = instanceSettingsSchema.safeParse({ ...defaults, ...stored });
@@ -246,10 +246,9 @@ export async function saveInstanceSettings(input: unknown) {
   if (next.deleteInactiveDays && next.inactiveDays && next.deleteInactiveDays <= next.inactiveDays)
     throw new HttpError(400, "Löschen muss später kommen als Sperren: mehr Tage als bei „Inaktive Konten sperren“.");
   for (const [key, value] of Object.entries(next))
-    await run(
-      "INSERT INTO instance_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-      key,
-      JSON.stringify(value),
-    );
+    await orm
+      .insert(instanceSettingsTable)
+      .values({ key, value: JSON.stringify(value) })
+      .onConflictDoUpdate({ target: instanceSettingsTable.key, set: { value: sql`excluded.value` } });
   return await instanceSettings();
 }

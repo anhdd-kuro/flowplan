@@ -4,7 +4,9 @@
 // its new address. Reads keep working, and so do signing in and out.
 // Read from the database on every check: route handlers and pages run as
 // separate module instances, so an in-memory flag would go stale.
-import { one } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
 
 export const MOVE_KEY = "instanceMove";
 export const INCOMING_KEY = "instanceMoveIncoming";
@@ -12,7 +14,7 @@ export type ReadOnlyState = { readOnly: boolean; movedTo: string | null; redirec
 
 export async function readOnlyState(): Promise<ReadOnlyState> {
   try {
-    const row = await one<{ value: string }>("SELECT value FROM instance_settings WHERE key=?", MOVE_KEY);
+    const [row] = await orm.select({ value: instanceSettingsTable.value }).from(instanceSettingsTable).where(eq(instanceSettingsTable.key, MOVE_KEY)).limit(1);
     if (!row) return { readOnly: false, movedTo: null, redirect: false };
     const state = JSON.parse(row.value) as { readOnlyAt?: number | null; movedTo?: string | null; redirect?: boolean };
     return { readOnly: !!state.readOnlyAt || !!state.movedTo, movedTo: state.movedTo || null, redirect: !!state.movedTo && !!state.redirect };
