@@ -24,7 +24,12 @@
 // (modules/app-shell/ui/workspace-app.tsx) then answers 304 without serialising and
 // hashing them again – and while nothing the last answer was read from was
 // written, without building it at all (modules/platform/kept-answers.ts).
+import { and, eq, exists, sql } from "drizzle-orm";
 import { all, inTransaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
 import { cacheVersion, VersionedCache } from "@/modules/platform/cache-versions";
 import { contentTag, jsonWithTag, tagMatches } from "@/modules/platform/etag";
 import { pageRole, workspaceRoles } from "./permissions";
@@ -131,12 +136,26 @@ export async function sidebarPages(user: Identity, workspaceId: string, guest: b
 // guest; a guest sees only themselves.
 export async function workspaceMembers(user: Identity, workspaceId: string, guest: boolean): Promise<{ members: Member[]; tag: PartTag | null }> {
   const load = async () =>
-    (await all<Member>(
-      `SELECT u.id,u.name,u.email,u.disabled,u.avatar,m.role,
-       EXISTS(SELECT 1 FROM workspace_guests g WHERE g.workspace_id=m.workspace_id AND g.user_id=u.id) guest
-       FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=?`,
-      workspaceId,
-    )).map((m) => Object.freeze(m));
+    (
+      (await orm
+        .select({
+          id: usersTable.id,
+          name: usersTable.name,
+          email: usersTable.email,
+          disabled: usersTable.disabled,
+          avatar: usersTable.avatar,
+          role: membersTable.role,
+          guest: sql<number>`${exists(
+            orm
+              .select({ one: sql`1` })
+              .from(workspaceGuestsTable)
+              .where(and(eq(workspaceGuestsTable.workspace_id, membersTable.workspace_id), eq(workspaceGuestsTable.user_id, usersTable.id))),
+          )}`,
+        })
+        .from(usersTable)
+        .innerJoin(membersTable, eq(membersTable.user_id, usersTable.id))
+        .where(eq(membersTable.workspace_id, workspaceId))) as Member[]
+    ).map((m) => Object.freeze(m));
   const only = (members: Member[]) => (guest ? members.filter((m) => m.id === user.id) : members);
   if (inTransaction()) return { members: only(await load()), tag: null };
   const version = `${await cacheVersion("roles")}|${await cacheVersion("people")}`;

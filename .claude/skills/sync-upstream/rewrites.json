@@ -4751,6 +4751,26 @@
         "modules/workspaces/permissions.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); groupsOf() (new) is the subquery of the person's groups, r.access<>'inherit' is restrictedRows() of workspaces-indexes.ts (partial index rows_restricted), the rows below pages are a below() subquery; every membership, guest and grant predicate is the same. Raw: spaceRow's, pageRow's and computeWorkspaceRoles' SELECT * FROM spaces and pages (read as Spaces and Pages). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/workspaces/bootstrap-pages.ts",
+      "names": [
+        "workspaceMembers"
+      ],
+      "to": [
+        "modules/workspaces/bootstrap-pages.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts); the guest flag is exists() over workspace_guests, the members' columns in the old order. Raw: storedPages' SELECT * FROM pages (read as Pages for the sidebar). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/workspaces/workspace-live.ts",
+      "names": [
+        "versionChanges"
+      ],
+      "to": [
+        "modules/workspaces/workspace-live.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Raw: deliver's and readableCalls' SELECT * FROM pages with sql.jsonValues() (read as Pages for pageRole()). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

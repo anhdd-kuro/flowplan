@@ -59,6 +59,8 @@ import { onBus, publish } from "@/modules/platform/cluster/bus";
 import { hasPeers } from "@/modules/platform/cluster/processes";
 import { all, sql, writeGeneration } from "@/modules/platform/db";
 import { dbContext } from "@/modules/platform/db-driver/context";
+import { orm } from "@/modules/platform/orm";
+import { cacheVersionsTable } from "@/modules/platform/db-schema/cache-versions";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { withReadMemo } from "@/modules/platform/read-memo";
 import type { Identity, Page } from "@/modules/shared/types";
@@ -256,7 +258,7 @@ function received(message: BusMessage) {
 // The versions of modules/platform/cache-versions.ts: which of them moved since the last
 // look. The first look only notes them.
 async function versionChanges(changes: Changes): Promise<Record<string, string> | undefined> {
-  const rows = await all<{ name: string; version: number | string }>("SELECT name,version FROM cache_versions");
+  const rows = await orm.select({ name: cacheVersionsTable.name, version: cacheVersionsTable.version }).from(cacheVersionsTable);
   const now = new Map(rows.map((r) => [r.name, String(r.version)]));
   const before = state.versions;
   state.versions = now;
