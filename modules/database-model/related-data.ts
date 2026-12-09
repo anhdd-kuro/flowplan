@@ -1,12 +1,24 @@
 import { visibleRows } from "@/modules/record-access/row-access";
 import { visibleFields } from "@/modules/record-access/field-access";
-import { all, one } from "@/modules/platform/db";
+import { asc, eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { HttpError } from "@/modules/platform/http-error";
 import { allowedAggregates } from "./rollups";
 import { formulaReferences } from "@/modules/shared/formula";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
+
+// The stored properties of a database (undefined: none).
+async function databaseFields(pageId: string): Promise<{ fields: string } | undefined> {
+  return (await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0];
+}
+// Every record of a database, cells as stored, in position order.
+async function databaseRows(pageId: string) {
+  return (await orm.select().from(rowsTable).where(eq(rowsTable.page_id, pageId)).orderBy(asc(rowsTable.position))) as (Row & { cells: string })[];
+}
 
 // Load only databases this user can read. No server-computed value may bypass that graph.
 // `rootRows: false`: the caller has the root database's own records already
@@ -29,10 +41,7 @@ export async function relatedData(user: Identity, root: Page, options: { rootRow
     // Nothing of a database behind a journal PIN the person has not entered.
     if (page.workspace_id !== root.workspace_id || page.kind !== "database" || await journalLocked(user, page))
       continue;
-    const raw = await one<{ fields: string }>(
-      "SELECT fields FROM databases WHERE page_id=?",
-      pageId,
-    );
+    const raw = await databaseFields(pageId);
     if (!raw) continue;
     const fields: Field[] = JSON.parse(raw.fields);
     relatedSchemas[pageId] = await visibleFields(user, page, fields);
@@ -44,10 +53,7 @@ export async function relatedData(user: Identity, root: Page, options: { rootRow
         : (await visibleRows(
             user,
             page,
-            (await all<Row & { cells: string }>(
-              "SELECT * FROM rows WHERE page_id=? ORDER BY position",
-              pageId,
-            )).map((r) => ({ ...r, cells: JSON.parse(r.cells) as Row["cells"] })),
+            (await databaseRows(pageId)).map((r) => ({ ...r, cells: JSON.parse(r.cells) as Row["cells"] })),
           ));
     for (const field of fields)
       if (field.type === "relation" && field.relationPage)
@@ -79,7 +85,7 @@ export async function relatedForView(user: Identity, root: Page) {
       try {
         const page = await requirePage(user, pageId);
         if (page.workspace_id === root.workspace_id && page.kind === "database" && !(await journalLocked(user, page))) {
-          const raw = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId);
+          const raw = await databaseFields(pageId);
           if (raw) entry = { page, fields: await visibleFields(user, page, JSON.parse(raw.fields) as Field[]) };
         }
       } catch {}
@@ -141,7 +147,7 @@ export async function relatedForView(user: Identity, root: Page) {
     related[databaseId] = (await visibleRows(
       user,
       page,
-      (await all<Row & { cells: string }>("SELECT * FROM rows WHERE page_id=? ORDER BY position", databaseId)).map(({ content: _content, cells: raw, ...r }) => {
+      (await databaseRows(databaseId)).map(({ content: _content, cells: raw, ...r }) => {
         const all = JSON.parse(raw) as Row["cells"];
         if (cells === ALL) return { ...r, cells: all };
         const some: Row["cells"] = {};
@@ -213,8 +219,7 @@ export async function validateDatabaseRelations(
           ? fields
           : JSON.parse(
               String(
-                (await one("SELECT fields FROM databases WHERE page_id=?", target.id))
-                  ?.fields || "[]",
+                (await databaseFields(target.id))?.fields || "[]",
               ),
             );
       const property = targetFields.find((p) => p.id === f.rollupField);
