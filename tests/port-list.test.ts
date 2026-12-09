@@ -418,3 +418,10 @@ test("a rule two CSS entries cover lists both destinations", () => {
   assert.equal(item.to, `${VIEWER_TSX}, modules/viewers/ui/viewer-state.tsx`);
   assert.equal(item.note, "frame; state");
 });
+
+test("an upstream edit to a rule the fork deleted, with no record, is gone", () => {
+  const base = lines(".kept { gap: 0; }", ".dropped { gap: 0; }");
+  const tip = lines(".kept { gap: 1px; }", ".dropped { gap: 1px; }", ".fresh { gap: 0; }");
+  const items = cssCase(base, tip, { forkRules: cssRulesOf(".kept { gap: 0; }\n") });
+  assert.deepEqual(items.map((i) => [i.declaration, i.category]), [[".kept", "auto"], [".dropped", "gone"], [".fresh", "auto"]]);
+});

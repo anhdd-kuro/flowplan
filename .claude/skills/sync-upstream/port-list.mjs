@@ -18,7 +18,7 @@
 //   new-in-split-file  added to a file the fork split, and it uses or sits next to moved
 //                      declarations: it probably belongs in their file (the hint)
 //   unmapped           a file without a fork path: map it in modules.json / move.mjs first
-//   gone               the fork deleted the file or declaration (or style sheet) and nothing says where it went
+//   gone               the fork deleted the file or declaration (or style sheet, or rule) and nothing says where it went
 //   other              a file that is neither code nor CSS: one line, its fork path
 //   auto               the three-way merge carries it
 //
@@ -243,14 +243,16 @@ export function analyzeFile({ file, status, forkFile, baseDecls = [], tipDecls =
   return items;
 }
 
-// One upstream style sheet (status A, M or D), rule by rule. forkExists: the fork file is there.
+// One upstream style sheet (status A, M or D), rule by rule. forkExists: the fork file is there;
+// forkRules: its rules (null: not read), so a changed rule the fork deleted is gone.
 // A new file is one auto item unless a rule of it uses a converted class prefix.
-/** @param {{ file: string, status: string, forkFile: string, baseRules?: any[], tipRules?: any[], hunks: any[], forkExists: boolean, rewrites?: any[] }} input */
-export function analyzeCssFile({ file, status, forkFile, baseRules = [], tipRules = [], hunks, forkExists, rewrites = [] }) {
+/** @param {{ file: string, status: string, forkFile: string, baseRules?: any[], tipRules?: any[], hunks: any[], forkExists: boolean, forkRules?: any[] | null, rewrites?: any[] }} input */
+export function analyzeCssFile({ file, status, forkFile, baseRules = [], tipRules = [], hunks, forkExists, forkRules = null, rewrites = [] }) {
   const item = (category, extra) => ({ category, file, forkFile, status, ...extra });
   const css = rewrites.filter(isCssEntry);
   const base = new Map(baseRules.map((r) => [r.key, r]));
   const tip = new Map(tipRules.map((r) => [r.key, r]));
+  const forkKeys = new Set(forkRules?.map((r) => r.key));
   const items = attribute(hunks, baseRules, tipRules).map((c) => {
     const decl = { declaration: c.key, kind: c.kind, diff: c.diff };
     // Both versions: a nested selector may be renamed away from (or into) a converted class.
@@ -260,7 +262,8 @@ export function analyzeCssFile({ file, status, forkFile, baseRules = [], tipRule
       const note = [...new Set(rws.map((r) => r.note).filter(Boolean))].join("; ");
       return item("rewritten", { ...decl, to: [...new Set(rws.flatMap((r) => [r.to].flat()))].join(", "), ...(note ? { note } : {}) });
     }
-    return item(forkExists || status === "A" || c.kind === "removed" ? "auto" : "gone", decl);
+    const deleted = forkRules && c.kind === "changed" && c.key !== MODULE_SCOPE && !forkKeys.has(c.key);
+    return item((forkExists && !deleted) || status === "A" || c.kind === "removed" ? "auto" : "gone", decl);
   });
   if (status === "A" && items.every((i) => i.category === "auto")) return [item("auto", { declaration: "(new file)", kind: "added" })];
   return items;
@@ -338,8 +341,12 @@ export function portList({ from, to = "upstream/main", repo = process.cwd() } = 
         return text == null ? [] : cssRulesOf(text);
       };
       const forkExists = existsSync(path.join(top, forkFile));
+      let forkRules = null; // the fork's sheet unreadable: its rules are not compared
       try {
-        report.items.push(...analyzeCssFile({ file, status, forkFile, baseRules: rulesAt(from), tipRules: rulesAt(to), hunks: hunks.get(file) ?? [], forkExists, rewrites }));
+        if (forkExists) forkRules = cssRulesOf(readFileSync(path.join(top, forkFile), "utf8"));
+      } catch {}
+      try {
+        report.items.push(...analyzeCssFile({ file, status, forkFile, baseRules: rulesAt(from), tipRules: rulesAt(to), hunks: hunks.get(file) ?? [], forkExists, forkRules, rewrites }));
       } catch (e) {
         // A style sheet postcss cannot read: listed whole, so it is looked at by hand.
         report.items.push({ category: "other", file, forkFile, status, note: `not read by rule (${e.message}): check it against rewrites.json by hand` });
