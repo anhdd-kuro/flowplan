@@ -44,7 +44,9 @@ const zones = (() => {
   }
 })();
 
-export function AiQuotasSection() {
+// `part` (Administration → KI's tabs): "limits" the settings and limits
+// (tab "Kontingente & Preise"), "usage" the usage of a period (tab "Nutzung").
+export function AiQuotasSection({ part }: { part: "limits" | "usage" }) {
   const t = useT();
   const [period, setPeriod] = useState<QuotaPeriod>("month");
   const [view, setView] = useState<AdminQuotaView | null>(null);
@@ -70,7 +72,7 @@ export function AiQuotasSection() {
     });
   if (!view)
     return (
-      <SettingGroup id="quotas" title={t("Kontingente", "Quotas")}>
+      <SettingGroup id={part === "limits" ? "quotas" : "quota-usage"} title={part === "limits" ? t("Kontingente", "Quotas") : t("Nutzung und Grenzen", "Usage and limits")}>
         <p className="settings-loading" role="status">
           {t("Wird geladen …", "Loading …")}
         </p>
@@ -78,10 +80,15 @@ export function AiQuotasSection() {
     );
   const amount = (n: number | null) =>
     n === null ? "–" : view.settings.unit === "cost" ? n.toLocaleString(LOCALE_TAG, { style: "currency", currency: view.currency, maximumFractionDigits: 2 }) : n.toLocaleString(LOCALE_TAG, { maximumFractionDigits: 0 });
+  if (part === "limits")
+    return (
+      <>
+        <QuotaSettings view={view} save={save} status={status} />
+        <QuotaLimitsTable view={view} save={save} saveRule={saveRule} />
+      </>
+    );
   return (
     <>
-      <QuotaSettings view={view} save={save} status={status} />
-      <QuotaLimitsTable view={view} save={save} saveRule={saveRule} />
       <SettingGroup
         id="quota-usage"
         title={t("Nutzung und Grenzen", "Usage and limits")}

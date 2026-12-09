@@ -12,6 +12,7 @@
     "modules/auth/ui/emergency-access.tsx",
     "modules/auth/ui/sign-in-methods.tsx",
     "modules/calendar/ui/calendar-subscribe.tsx",
+    "modules/calls/ui/call-panel.tsx",
     "modules/capture/ui/inbox-sort.tsx",
     "modules/comments/ui/comment-popover.tsx",
     "modules/comments/ui/page-comment.tsx",
