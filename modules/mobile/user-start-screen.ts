@@ -1,14 +1,17 @@
 // The person's "Beim Öffnen auf dem Handy" (modules/shared/start-screen.ts), kept in
 // users.start_screen (NULL: never chosen, the default – the app – applies).
-import { one, run } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { startScreenOf, startScreenSchema } from "@/modules/shared/start-screen";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userStartScreen(userId: string) {
-  return startScreenOf((await one<{ start_screen: string | null }>("SELECT start_screen FROM users WHERE id=?", userId))?.start_screen);
+  const [row] = await orm.select({ start_screen: usersTable.start_screen }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+  return startScreenOf(row?.start_screen);
 }
 export async function setUserStartScreen(user: Identity, input: unknown) {
   const startScreen = startScreenSchema.parse(input);
-  await run("UPDATE users SET start_screen=? WHERE id=?", startScreen, user.id);
+  await orm.update(usersTable).set({ start_screen: startScreen }).where(eq(usersTable.id, user.id));
   return { startScreen };
 }

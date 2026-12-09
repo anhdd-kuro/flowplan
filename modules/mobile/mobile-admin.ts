@@ -14,7 +14,9 @@
 import { adminGroup } from "@/modules/auth/auth";
 import { adminSummary } from "@/modules/admin/admin-summary";
 import { diskUsage, liveNumbers, metricsSetting } from "@/modules/admin/metrics";
-import { one } from "@/modules/platform/db";
+import { and, eq, gte, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { opsEventsTable } from "@/modules/platform/db-schema/ops-events";
 import type { UpdateStatus } from "@/modules/admin/update-check";
 import type { Identity } from "@/modules/shared/types";
 
@@ -36,6 +38,16 @@ const midnight = (now: number) => {
   d.setHours(0, 0, 0, 0);
   return d.getTime();
 };
+
+// Successful sign-ins since `at`.
+async function signinsSince(at: number) {
+  const e = opsEventsTable;
+  const [row] = await orm
+    .select({ n: sql<number>`count(*)` })
+    .from(e)
+    .where(and(eq(e.kind, "login_success"), gte(e.at, at)));
+  return Number(row?.n || 0);
+}
 
 export async function mobileAdminSummary(now = Date.now(), update: UpdateStatus | null = null) {
   const s = await adminSummary(now, update);
@@ -79,7 +91,7 @@ export async function mobileAdminSummary(now = Date.now(), update: UpdateStatus 
           requestsPerMinute: live.requestsPerMinute,
           errorRate: Math.round(live.errorRate * 10_000) / 10_000,
           errorsHour: live.errorsHour,
-          signinsToday: Number((await one<{ n: number }>("SELECT COUNT(*) n FROM ops_events WHERE kind='login_success' AND at>=?", midnight(now)))?.n || 0),
+          signinsToday: await signinsSince(midnight(now)),
           // Requests per hour, the last 24 hours, oldest first (null: not collected).
           requests24h: s.charts.requests24h,
         }

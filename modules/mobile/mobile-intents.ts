@@ -15,7 +15,11 @@
 // permissions, nothing of end-to-end encrypted spaces (titles included),
 // journals behind a PIN only by name, as in the sidebar.
 import { z } from "zod";
+import { eq, sql as dsql } from "drizzle-orm";
 import { all, sql } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { inWorkspaceOrder } from "@/modules/workspaces/user-workspace-order";
 import { ct } from "@/modules/platform/content-locale";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
@@ -56,6 +60,7 @@ export type IntentPage = {
 };
 
 type Candidate = Page & { space_name: string; workspace_name: string; encrypted: number };
+// Raw: the whole page row (p.*) is read as a Page for pageRole().
 const CANDIDATE = `SELECT p.*,s.name space_name,w.name workspace_name,COALESCE(s.encrypted,0) encrypted FROM pages p
   JOIN spaces s ON s.id=p.space_id JOIN workspaces w ON w.id=p.workspace_id
   JOIN members m ON m.workspace_id=p.workspace_id AND m.user_id=?
@@ -134,10 +139,15 @@ export type IntentResult = {
 // By name, unless the person arranged their workspaces (#991): then in
 // their own order, as in the workspace menu.
 const workspacesOf = async (user: Identity) =>
-  await inWorkspaceOrder(user.id, await all<{ id: string; name: string }>(
-    "SELECT w.id,w.name FROM members m JOIN workspaces w ON w.id=m.workspace_id WHERE m.user_id=? ORDER BY lower(w.name)",
+  await inWorkspaceOrder(
     user.id,
-  ));
+    await orm
+      .select({ id: workspacesTable.id, name: workspacesTable.name })
+      .from(membersTable)
+      .innerJoin(workspacesTable, eq(workspacesTable.id, membersTable.workspace_id))
+      .where(eq(membersTable.user_id, user.id))
+      .orderBy(dsql`lower(${workspacesTable.name})`),
+  );
 
 // The full-text search of the web app in every workspace of the person, the
 // best hits of each in turn; snippets as plain text.

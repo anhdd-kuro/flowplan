@@ -7,7 +7,13 @@
 // (app/globals.css --blue / --on-accent). A person with their own accent
 // (#796, users.personal_look): theirs, in every workspace. The app uses it when a widget's
 // colour setting is "accent" (the default); older apps ignore it.
-import { all, one } from "@/modules/platform/db";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceActivityTable } from "@/modules/platform/db-schema/workspace-activity";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { derivePalette, lookChoiceOf, parsePersonalLook, parseTheme, type PersonalLook } from "@/modules/appearance/workspace-theme";
 import type { Identity } from "@/modules/shared/types";
 
@@ -41,18 +47,24 @@ function configPage(config: unknown): string | null {
 // One per data request: the person's look, their workspaces and the
 // workspace they used last (workspace_activity), read once.
 export async function widgetThemes(user: Identity) {
-  const person = await one<{ plain_look: number | null; personal_look: string | null }>("SELECT plain_look,personal_look FROM users WHERE id=?", user.id);
+  const u = usersTable;
+  const [person] = await orm.select({ plain_look: u.plain_look, personal_look: u.personal_look }).from(u).where(eq(u.id, user.id)).limit(1);
   const choice = lookChoiceOf(person?.plain_look);
   const own = choice === "own" ? parsePersonalLook(person?.personal_look) : null;
   const plain = choice !== "workspace";
+  const w = workspacesTable,
+    m = membersTable,
+    a = workspaceActivityTable;
   const workspaces = new Map(
-    (await all<{ id: string; theme: string | null }>(
-      "SELECT w.id,w.theme FROM workspaces w JOIN members m ON m.workspace_id=w.id WHERE m.user_id=? ORDER BY w.created_at,w.id",
-      user.id,
-    )).map((w) => [w.id, w.theme]),
+    (await orm
+      .select({ id: w.id, theme: w.theme })
+      .from(w)
+      .innerJoin(m, eq(m.workspace_id, w.id))
+      .where(eq(m.user_id, user.id))
+      .orderBy(asc(w.created_at), asc(w.id))).map((row) => [row.id, row.theme]),
   );
-  const last = (await all<{ workspace_id: string }>("SELECT workspace_id FROM workspace_activity WHERE user_id=? ORDER BY at DESC LIMIT 20", user.id)).find((w) =>
-    workspaces.has(w.workspace_id),
+  const last = (await orm.select({ workspace_id: a.workspace_id }).from(a).where(eq(a.user_id, user.id)).orderBy(desc(a.at)).limit(20)).find((row) =>
+    workspaces.has(row.workspace_id),
   )?.workspace_id;
   const fallback = last ?? workspaces.keys().next().value ?? null;
   const pages = new Map<string, string | null>();
@@ -60,7 +72,11 @@ export async function widgetThemes(user: Identity) {
     const pageId = configPage(config);
     let workspaceId: string | null = null;
     if (pageId) {
-      if (!pages.has(pageId)) pages.set(pageId, (await one<{ workspace_id: string }>("SELECT workspace_id FROM pages WHERE id=? AND deleted_at IS NULL", pageId))?.workspace_id ?? null);
+      if (!pages.has(pageId)) {
+        const p = pagesTable;
+        const [page] = await orm.select({ workspace_id: p.workspace_id }).from(p).where(and(eq(p.id, pageId), isNull(p.deleted_at))).limit(1);
+        pages.set(pageId, page?.workspace_id ?? null);
+      }
       workspaceId = pages.get(pageId)!;
     }
     // Only a workspace of the person's (no colours of others' pages).

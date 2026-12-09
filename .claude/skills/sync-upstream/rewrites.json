@@ -3888,6 +3888,81 @@
         "modules/chat/chat.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts; chat_admins, chat_links, chat_reactions and chat_reads in modules/chat/db-schema); VISIBLE is inlined into unreadOf, new helpers userName, workspaceRetention, addMember, attach and readState. Raw: every SELECT * (whole ChatChannel, ChatMessageRow, Page, Space rows: channelRow, spaceRow, requireMessage, readableChats, the message reads of sendMessage, editMessage, channelMessages, threadMessages, chatArchive, readableThroughChat), searchChat's word search (sql.instr), markRead (sql.greatest), notify (notificationOn, NOTIFICATION_FIELDS) and pruneChatMessages (a bulk step with JSON list parameters). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/mobile/app-usage.ts",
+      "names": [
+        "appUsage"
+      ],
+      "to": [
+        "modules/mobile/app-usage.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/mobile/user-start-screen.ts",
+      "names": [
+        "userStartScreen",
+        "setUserStartScreen"
+      ],
+      "to": [
+        "modules/mobile/user-start-screen.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/mobile/mobile-admin.ts",
+      "names": [
+        "mobileAdminSummary"
+      ],
+      "to": [
+        "modules/mobile/mobile-admin.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts); the sign-in count is signinsSince() (new). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/mobile/mobile-widget-theme.ts",
+      "names": [
+        "widgetThemes"
+      ],
+      "to": [
+        "modules/mobile/mobile-widget-theme.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/mobile/live-activity-push.ts",
+      "names": [
+        "retry",
+        "forget",
+        "flushLiveActivities"
+      ],
+      "to": [
+        "modules/mobile/live-activity-push.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the notifications tables (modules/notifications/db-schema). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/mobile/mobile-intents.ts",
+      "names": [
+        "workspacesOf"
+      ],
+      "to": [
+        "modules/mobile/mobile-intents.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Raw: CANDIDATE and intentPages (SELECT p.* read as a Page for pageRole(), with sql.ilike()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/mobile/mobile-chat-share.ts",
+      "names": [
+        "shareUser",
+        "shareConversations",
+        "shareToChat"
+      ],
+      "to": [
+        "modules/mobile/mobile-chat-share.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

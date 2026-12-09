@@ -26,7 +26,12 @@ import { resolve } from "node:path";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireAllowed } from "@/modules/platform/action-limits";
-import { all, one } from "@/modules/platform/db";
+import { eq, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { chatMessagesTable } from "@/modules/platform/db-schema/chat-messages";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { mobileDevicesTable } from "@/modules/platform/db-schema/mobile-devices";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { sessionIdentity } from "@/modules/calls/app-tokens";
 import { incomingDir } from "@/modules/files/multipart-stream";
 import { uploadsDir } from "@/modules/platform/storage";
@@ -46,10 +51,12 @@ const digest = (value: string) => createHash("sha256").update(value).digest("hex
 export async function shareUser(authorization: string | null, now = Date.now()): Promise<Identity | null> {
   const match = authorization?.trim().match(TOKEN);
   if (!match) return null;
-  const device = await one<{ user_id: string; session_token: string }>(
-    "SELECT user_id,session_token FROM mobile_devices WHERE share_token_hash=?",
-    digest(match[1]),
-  );
+  const d = mobileDevicesTable;
+  const [device] = await orm
+    .select({ user_id: d.user_id, session_token: d.session_token })
+    .from(d)
+    .where(eq(d.share_token_hash, digest(match[1])))
+    .limit(1);
   return device ? await sessionIdentity(device.user_id, device.session_token, now) : null;
 }
 
@@ -66,10 +73,15 @@ export type ShareConversation = {
 export async function shareConversations(user: Identity, locale: Locale): Promise<{ conversations: ShareConversation[] }> {
   const say = translate(locale);
   const { listChannels } = await import("@/modules/chat/chat");
-  const workspaces = await all<{ id: string; name: string }>(
-    "SELECT w.id,w.name FROM members m JOIN workspaces w ON w.id=m.workspace_id WHERE m.user_id=? ORDER BY lower(w.name) LIMIT 20",
-    user.id,
-  );
+  const w = workspacesTable,
+    m = membersTable;
+  const workspaces = await orm
+    .select({ id: w.id, name: w.name })
+    .from(m)
+    .innerJoin(w, eq(w.id, m.workspace_id))
+    .where(eq(m.user_id, user.id))
+    .orderBy(sql`lower(${w.name})`)
+    .limit(20);
   const list: ShareConversation[] = [];
   for (const workspace of workspaces) {
     let answer: Awaited<ReturnType<typeof listChannels>>;
@@ -120,7 +132,11 @@ export async function shareToChat(user: Identity, input: unknown, files: ShareFi
   const b = shareInput.parse(input);
   if (files.length > SHARE_MAX_FILES) throw new HttpError(400, "Höchstens 10 Dateien.");
   const { sendMessage, requireChannel } = await import("@/modules/chat/chat");
-  const known = await one<{ channel_id: string; author_id: string }>("SELECT channel_id,author_id FROM chat_messages WHERE id=?", b.messageId);
+  const [known] = await orm
+    .select({ channel_id: chatMessagesTable.channel_id, author_id: chatMessagesTable.author_id })
+    .from(chatMessagesTable)
+    .where(eq(chatMessagesTable.id, b.messageId))
+    .limit(1);
   if (known && known.channel_id === b.channelId && known.author_id === user.id) return await sendMessage(user, { channelId: b.channelId, messageId: b.messageId });
   requireAllowed(`chat-share:${user.id}`, SHARE_LIMIT.max, SHARE_LIMIT.windowMs);
   const text = shareText(b);

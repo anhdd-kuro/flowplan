@@ -22,7 +22,10 @@
 //
 // Without the app's labels (older app versions) only the end of an activity
 // is pushed – it disappears at once, so its texts do not matter.
-import { all, one, run } from "@/modules/platform/db";
+import { and, asc, eq, lte, sql } from "drizzle-orm";
+import { changes, orm } from "@/modules/platform/orm";
+import { mobileLiveActivitiesTable } from "@/modules/notifications/db-schema/mobile-live-activities";
+import { pushLiveQueueTable } from "@/modules/notifications/db-schema/push-live-queue";
 import { deviceIdentity, liveLabelsSchema, openLiveToken, type LiveActivityKind, type LiveLabels } from "./mobile-devices";
 import { focusState, runningTimer } from "./mobile-widgets";
 import { pushContent, sendBatched, type RelayMessage, type RelayResult, type RelaySender } from "@/modules/notifications/push-relay";
@@ -156,24 +159,30 @@ export async function liveActivityMessage(kind: LiveActivityKind, user: Identity
 
 async function retry(deviceId: string, kind: string, at: number, attempts: number) {
   if (attempts >= MAX_ATTEMPTS) return;
-  await run("INSERT INTO push_live_queue(device_id,kind,available_at,attempts) VALUES(?,?,?,?) ON CONFLICT DO NOTHING", deviceId, kind, Math.floor(at), attempts);
+  await orm.insert(pushLiveQueueTable).values({ device_id: deviceId, kind, available_at: Math.floor(at), attempts }).onConflictDoNothing();
 }
-const forget = async (deviceId: string, kind: string) => await run("DELETE FROM mobile_live_activities WHERE device_id=? AND kind=?", deviceId, kind);
+const forget = async (deviceId: string, kind: string) =>
+  await orm.delete(mobileLiveActivitiesTable).where(and(eq(mobileLiveActivitiesTable.device_id, deviceId), eq(mobileLiveActivitiesTable.kind, kind)));
 
 export async function flushLiveActivities(send: RelaySender, now = Date.now()) {
-  const due = await all<{ device_id: string; kind: LiveActivityKind; attempts: number }>(
-    "SELECT device_id,kind,MAX(attempts) attempts FROM push_live_queue WHERE available_at<=? GROUP BY device_id,kind ORDER BY MIN(available_at) LIMIT 100",
-    now,
-  );
+  const q = pushLiveQueueTable,
+    l = mobileLiveActivitiesTable;
+  const due = (await orm
+    .select({ device_id: q.device_id, kind: q.kind, attempts: sql<number>`max(${q.attempts})` })
+    .from(q)
+    .where(lte(q.available_at, now))
+    .groupBy(q.device_id, q.kind)
+    .orderBy(asc(sql`min(${q.available_at})`))
+    .limit(100)) as { device_id: string; kind: LiveActivityKind; attempts: number }[];
   const batch: { device_id: string; kind: LiveActivityKind; attempts: number; end: boolean; message: RelayMessage }[] = [];
   for (const item of due) {
     // Claimed by removing what is due; later entries (a phase end) stay.
-    if (!(await run("DELETE FROM push_live_queue WHERE device_id=? AND kind=? AND available_at<=?", item.device_id, item.kind, now)).changes) continue;
-    const stored = await one<{ relay_token: string; labels: string | null }>(
-      "SELECT relay_token,labels FROM mobile_live_activities WHERE device_id=? AND kind=?",
-      item.device_id,
-      item.kind,
-    );
+    if (!(await changes(orm.delete(q).where(and(eq(q.device_id, item.device_id), eq(q.kind, item.kind), lte(q.available_at, now)))))) continue;
+    const [stored] = await orm
+      .select({ relay_token: l.relay_token, labels: l.labels })
+      .from(l)
+      .where(and(eq(l.device_id, item.device_id), eq(l.kind, item.kind)))
+      .limit(1);
     if (!stored) continue;
     const user = await deviceIdentity(item.device_id);
     if (!user) continue;
