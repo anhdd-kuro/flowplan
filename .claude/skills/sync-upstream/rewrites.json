@@ -3722,6 +3722,23 @@
         "modules/chat/chat-typing.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/chat/chat-files.ts",
+      "names": [
+        "ChatFileRow",
+        "storeChatUpload",
+        "readableChatFile",
+        "chatFileAttachable",
+        "purge",
+        "purgeChatFilesOfMessages",
+        "purgeChatFilesOfChannels",
+        "sweepChatFiles"
+      ],
+      "to": [
+        "modules/chat/chat-files.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); ChatFileRow is gone (inferred rows), the attachment check is the new helper attached(). Raw: SELECT * FROM chat_channels (a ChatChannel), chatMediaItems (the caller's kindSql fragment and sql.instr) and chatArchiveFiles (every message of a channel as one JSON list parameter). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

@@ -25,7 +25,15 @@
 //     it exports (not direct conversations, never encrypted spaces).
 import { linkSync, mkdirSync, rmSync, statSync } from "node:fs";
 import { z } from "zod";
-import { all, id, one, run, sql, transaction } from "@/modules/platform/db";
+import { and, eq, inArray, isNotNull, isNull, lt, notExists, sql as q } from "drizzle-orm";
+import { all, id, one, sql, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { chatAttachmentsTable } from "@/modules/platform/db-schema/chat-attachments";
+import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
+import { chatMessagesTable } from "@/modules/platform/db-schema/chat-messages";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { pendingFileDeletionsTable } from "@/modules/platform/db-schema/pending-file-deletions";
+import { chatScheduledTable } from "./db-schema/chat-scheduled";
 import { HttpError } from "@/modules/platform/http-error";
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";
@@ -44,7 +52,6 @@ export const CHAT_FILE_TEXTS = {
   readOnly: "Dieses API-Token darf nur lesen.",
 } as const;
 
-type ChatFileRow = { id: string; page_id: string | null; chat_channel_id: string | null; created_by: string | null; deleted_at?: string | null; name: string; mime: string; size: number };
 const uuid = z.uuid();
 const textTime = (ms: number) => new Date(ms).toISOString().replace("T", " ").slice(0, 19);
 
@@ -90,16 +97,7 @@ export async function storeChatUpload(
     await transaction(async () => {
       await enforceQuota(channel.workspace_id, file.size);
       await enforceUserStorage(user, file.size);
-      await run(
-        "INSERT INTO files(id,page_id,chat_channel_id,name,mime,size,created_by,sha256) VALUES(?,NULL,?,?,?,?,?,?)",
-        fid,
-        channel.id,
-        name,
-        mime,
-        file.size,
-        user.id,
-        sha256,
-      );
+      await orm.insert(filesTable).values({ id: fid, page_id: null, chat_channel_id: channel.id, name, mime, size: file.size, created_by: user.id, sha256 });
     }, user);
   } catch (error) {
     rmSync(path, { force: true });
@@ -113,16 +111,20 @@ export async function storeChatUpload(
 export async function readableChatFile(user: Identity, file: { id: string; chat_channel_id?: string | null; created_by?: string | null; deleted_at?: string | null }) {
   if (!file.chat_channel_id || file.deleted_at) return false;
   const { mayReadChannel } = await import("./chat");
+  // raw: the whole chat_channels row is the ChatChannel mayReadChannel reads
   const channel = await one<ChatChannel>("SELECT * FROM chat_channels WHERE id=?", file.chat_channel_id);
   if (!channel || !(await mayReadChannel(user, channel))) return false;
-  const shown = await one(
-    "SELECT 1 x FROM chat_attachments a JOIN chat_messages m ON m.id=a.message_id WHERE a.file_id=? AND m.channel_id=? AND m.deleted_at IS NULL LIMIT 1",
-    file.id,
-    channel.id,
-  );
+  const a = chatAttachmentsTable;
+  const m = chatMessagesTable;
+  const [shown] = await orm
+    .select({ x: q`1` })
+    .from(a)
+    .innerJoin(m, eq(m.id, a.message_id))
+    .where(and(eq(a.file_id, file.id), eq(m.channel_id, channel.id), isNull(m.deleted_at)))
+    .limit(1);
   if (shown) return true;
   // Not sent yet: its uploader only.
-  return file.created_by === user.id && !(await one("SELECT 1 x FROM chat_attachments WHERE file_id=? LIMIT 1", file.id));
+  return file.created_by === user.id && !(await attached(file.id));
 }
 
 // What a chat file is to an attachment of `channel` by `user`: null when it
@@ -130,11 +132,19 @@ export async function readableChatFile(user: Identity, file: { id: string; chat_
 // else whether it may be attached – uploaded into this conversation by
 // this person, not yet shown by a message.
 export async function chatFileAttachable(user: Pick<Identity, "id">, channel: Pick<ChatChannel, "id">, fileId: string): Promise<boolean | null> {
-  const file = await one<ChatFileRow>("SELECT id,page_id,chat_channel_id,created_by,deleted_at FROM files WHERE id=?", fileId);
+  const f = filesTable;
+  const [file] = await orm
+    .select({ id: f.id, page_id: f.page_id, chat_channel_id: f.chat_channel_id, created_by: f.created_by, deleted_at: f.deleted_at })
+    .from(f)
+    .where(eq(f.id, fileId))
+    .limit(1);
   if (!file || file.page_id || !file.chat_channel_id) return null;
   if (file.chat_channel_id !== channel.id || file.created_by !== user.id || file.deleted_at) return false;
-  return !(await one("SELECT 1 x FROM chat_attachments WHERE file_id=? LIMIT 1", file.id));
+  return !(await attached(file.id));
 }
+// Whether a message shows the file (or one sent later will).
+const attached = async (fileId: string) =>
+  (await orm.select({ x: q`1` }).from(chatAttachmentsTable).where(eq(chatAttachmentsTable.file_id, fileId)).limit(1)).length > 0;
 
 // Deletes chat files for good: the upload once the transaction commits
 // (pending_file_deletions, modules/platform/db.ts), the object storage copy by the
@@ -143,8 +153,8 @@ async function purge(ids: string[]) {
   if (!ids.length) return 0;
   await transaction(async () => {
     for (const fileId of ids) {
-      await run("INSERT INTO pending_file_deletions(id) VALUES(?) ON CONFLICT DO NOTHING", fileId);
-      await run("DELETE FROM files WHERE id=? AND page_id IS NULL AND chat_channel_id IS NOT NULL", fileId);
+      await orm.insert(pendingFileDeletionsTable).values({ id: fileId }).onConflictDoNothing();
+      await orm.delete(filesTable).where(and(eq(filesTable.id, fileId), isNull(filesTable.page_id), isNotNull(filesTable.chat_channel_id)));
     }
   });
   return ids.length;
@@ -155,16 +165,17 @@ export const purgeChatFiles = (ids: string[]) => purge(ids);
 // attachments go).
 export async function purgeChatFilesOfMessages(messageIds: string[]) {
   if (!messageIds.length) return 0;
-  const files = await all<{ id: string }>(
-    `SELECT DISTINCT f.id FROM chat_attachments a JOIN files f ON f.id=a.file_id WHERE a.message_id IN ${sql.jsonValues()} AND f.page_id IS NULL AND f.chat_channel_id IS NOT NULL`,
-    JSON.stringify(messageIds),
-  );
+  const files = await orm
+    .selectDistinct({ id: filesTable.id })
+    .from(chatAttachmentsTable)
+    .innerJoin(filesTable, eq(filesTable.id, chatAttachmentsTable.file_id))
+    .where(and(inArray(chatAttachmentsTable.message_id, messageIds), isNull(filesTable.page_id), isNotNull(filesTable.chat_channel_id)));
   return await purge(files.map((f) => f.id));
 }
 // Every chat file of these conversations (a conversation deleted).
 export async function purgeChatFilesOfChannels(channelIds: string[]) {
   if (!channelIds.length) return 0;
-  const files = await all<{ id: string }>(`SELECT id FROM files WHERE page_id IS NULL AND chat_channel_id IN ${sql.jsonValues()}`, JSON.stringify(channelIds));
+  const files = await orm.select({ id: filesTable.id }).from(filesTable).where(and(isNull(filesTable.page_id), inArray(filesTable.chat_channel_id, channelIds)));
   return await purge(files.map((f) => f.id));
 }
 // The worker's round (modules/chat/chat-extras.ts chatDueRound): chat files whose
@@ -172,19 +183,30 @@ export async function purgeChatFilesOfChannels(channelIds: string[]) {
 // sent after the grace time, unless a message sent later carries them.
 // `olderThan`: also unsent ones older than this (the retention).
 export async function sweepChatFiles(now = Date.now(), olderThan?: number) {
-  const orphans = await all<{ id: string }>(
-    "SELECT f.id FROM files f WHERE f.page_id IS NULL AND f.chat_channel_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM chat_channels c WHERE c.id=f.chat_channel_id) LIMIT 500",
-  );
+  const f = filesTable;
+  const chatFile = and(isNull(f.page_id), isNotNull(f.chat_channel_id));
+  const orphans = await orm
+    .select({ id: f.id })
+    .from(f)
+    .where(and(chatFile, notExists(orm.select({ x: q`1` }).from(chatChannelsTable).where(eq(chatChannelsTable.id, f.chat_channel_id)))))
+    .limit(500);
   const cut = textTime(Math.min(now - CHAT_FILE_GRACE_MS, olderThan ?? Infinity));
-  const unsent = await all<{ id: string; chat_channel_id: string }>(
-    "SELECT f.id,f.chat_channel_id FROM files f WHERE f.page_id IS NULL AND f.chat_channel_id IS NOT NULL AND f.created_at<? AND NOT EXISTS(SELECT 1 FROM chat_attachments a WHERE a.file_id=f.id) LIMIT 500",
-    cut,
-  );
+  const unsent = await orm
+    .select({ id: f.id, chat_channel_id: f.chat_channel_id })
+    .from(f)
+    .where(and(chatFile, lt(f.created_at, cut), notExists(orm.select({ x: q`1` }).from(chatAttachmentsTable).where(eq(chatAttachmentsTable.file_id, f.id)))))
+    .limit(500);
+  const s = chatScheduledTable;
   const waiting = unsent.length
     ? new Set(
-        (await all<{ attachments: string }>(`SELECT attachments FROM chat_scheduled WHERE attachments IS NOT NULL AND channel_id IN ${sql.jsonValues()}`, JSON.stringify([...new Set(unsent.map((f) => f.chat_channel_id))]))).flatMap((r) => {
+        (
+          await orm
+            .select({ attachments: s.attachments })
+            .from(s)
+            .where(and(isNotNull(s.attachments), inArray(s.channel_id, [...new Set(unsent.map((u) => u.chat_channel_id!))])))
+        ).flatMap((r) => {
           try {
-            return JSON.parse(r.attachments) as string[];
+            return JSON.parse(r.attachments!) as string[];
           } catch {
             return [];
           }
@@ -201,6 +223,7 @@ export async function chatMediaItems(user: Identity, workspaceId: string, option
   const { chatAccess, chatRole } = await import("./chat");
   if (!(await chatRole(user, workspaceId))) return [];
   const query = (options.query || "").trim().slice(0, 200);
+  // raw: the caller's kindSql fragment and instr() (sql.instr) for the name
   const rows = await all<{ id: string; name: string; mime: string; size: number; created_at: string; channel_id: string; message_id: string }>(
     `SELECT f.id,f.name,f.mime,f.size,f.created_at,f.chat_channel_id channel_id,MIN(a.message_id) message_id
      FROM files f JOIN chat_channels c ON c.id=f.chat_channel_id JOIN chat_attachments a ON a.file_id=f.id JOIN chat_messages m ON m.id=a.message_id AND m.deleted_at IS NULL
@@ -216,6 +239,7 @@ export async function chatMediaItems(user: Identity, workspaceId: string, option
   const out: ChatMediaItem[] = [];
   for (const row of rows) {
     if (!channels.has(row.channel_id)) {
+      // raw: the whole chat_channels row is the ChatChannel chatAccess reads
       const channel = await one<ChatChannel>("SELECT * FROM chat_channels WHERE id=?", row.channel_id);
       const access = channel ? await chatAccess(user, channel) : null;
       channels.set(row.channel_id, channel && access?.read && !access.encrypted ? channel : null);
@@ -244,6 +268,7 @@ export async function chatMediaItems(user: Identity, workspaceId: string, option
 // their bytes are read from the uploads.
 export async function chatArchiveFiles(messageIds: string[]) {
   if (!messageIds.length) return [];
+  // raw: every message of a channel's archive as one JSON list parameter
   return await all<{ message_id: string; id: string; name: string; mime: string; size: number }>(
     `SELECT a.message_id,f.id,f.name,f.mime,f.size FROM chat_attachments a JOIN files f ON f.id=a.file_id WHERE a.message_id IN ${sql.jsonValues()} AND f.page_id IS NULL AND f.chat_channel_id IS NOT NULL AND f.deleted_at IS NULL ORDER BY a.position`,
     JSON.stringify(messageIds),
