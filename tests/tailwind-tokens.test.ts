@@ -18,7 +18,22 @@ const loadStylesheet = async (id: string, base: string) => {
 };
 async function build(candidates: string[], entry = readFileSync(ENTRY, "utf8")) {
   const compiler = await compile(entry, { base: dirname(ENTRY), loadStylesheet });
-  return compiler.build(candidates).replace(/\/\*[\s\S]*?\*\//g, "");
+  return withoutLegacy(compiler.build(candidates).replace(/\/\*[\s\S]*?\*\//g, ""));
+}
+
+// The compiled CSS without the old CSS's layer: the facade's rules
+// (modules/ui/ui/facade.css, imported into @layer legacy) keep the old class
+// names and declare their own custom properties on their elements, as
+// app/globals.css did; what these tests look at is what Tailwind generates.
+function withoutLegacy(css: string) {
+  const at = css.indexOf("@layer legacy {");
+  if (at < 0) return css;
+  let depth = 0;
+  for (let i = css.indexOf("{", at); i < css.length; i++) {
+    if (css[i] === "{") depth++;
+    else if (css[i] === "}" && --depth === 0) return css.slice(0, at) + withoutLegacy(css.slice(i + 1));
+  }
+  return css.slice(0, at);
 }
 
 // The rule of one class: `.name { … }` (escaped like Tailwind) up to its brace.
@@ -137,4 +152,20 @@ test("the compiled utilities define no keyframes the old CSS defines", async () 
   assert.deepEqual([...keyframeNames(css)].filter((name) => old.has(name)), []);
   // The check sees it: an `animation` shorthand naming spin brings Tailwind's spin back.
   assert.deepEqual([...keyframeNames(await build(["animate-[spin_1s_linear_infinite]"], entry))], ["spin"]);
+});
+
+// The facade's menus and dialogs (unit U3): their rules come in the layer of
+// the old CSS (modules/ui/ui/facade.css says why), with the theme's values.
+test("the facade's rules compile into @layer legacy, on the spacing scale", async () => {
+  const compiler = await compile(readFileSync(ENTRY, "utf8"), { base: dirname(ENTRY), loadStylesheet });
+  const css = compiler.build([]).replace(/\/\*[\s\S]*?\*\//g, "");
+  const legacy = css.slice(css.indexOf("@layer legacy {"));
+  assert.ok(css.includes("@layer legacy {"), "no @layer legacy block");
+  for (const selector of [".modal-overlay {", ".modal {", ".dropdown {", ".dropdown-item {", ".modal-heading {"]) {
+    assert.ok(legacy.includes(selector), `${selector} not in @layer legacy`);
+    assert.ok(!withoutLegacy(css).includes(selector), `${selector} outside @layer legacy`);
+  }
+  assert.match(legacy, /--modal-pad: calc\(var\(--spacing\) \* 5\.75\)/);
+  assert.match(legacy, /@media \(width < 768px\)/);
+  assert.doesNotMatch(legacy, /--spacing\(/, "a --spacing() left uncompiled");
 });

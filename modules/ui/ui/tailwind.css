@@ -16,6 +16,9 @@
 
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
+/* The look of the facade's menus and dialogs (Dropdown, Modal; unit U3), in
+ * the layer of the old CSS, in front of app/globals.css: facade.css says why. */
+@import "./facade.css" layer(legacy);
 
 /* Variants on the attributes the app sets on <html> (and that a subtree may
  * carry, as [data-theme="dark"] does in the old CSS). */

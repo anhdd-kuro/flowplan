@@ -1,0 +1,372 @@
+/* The look of the facade's menus and dialogs (fork-owned, Tailwind unit U3,
+ * docs/research/tailwind-v4.md §8): Dropdown.Content/Item of
+ * modules/ui/ui/dropdown-menu.tsx and Modal of modules/ui/ui/ui.tsx. The
+ * rules of app/globals.css whose selectors name only these classes
+ * (.dropdown*, .modal*, .dialog-actions), in their order there, written
+ * with the theme's values. The class names stay: the upstream call sites
+ * write them (className="dropdown …", "dropdown-item", <Modal className>).
+ *
+ * Imported by the Tailwind entry into `legacy`, the layer of the old CSS,
+ * in front of app/globals.css – not into `components`: the old CSS of the
+ * modules overrides these rules about 240 times (.share-dialog
+ * .modal-heading, mobile-ux.css's bottom sheets, .record-menu
+ * .dropdown-item …), by specificity or by coming later, and a layer above
+ * `legacy` would win over all of them. Moving to `components` waits for
+ * the modules' CSS to be converted (U4+). Coming first in the layer only
+ * changes a tie between two rules of the same specificity on one element
+ * where the old rule stood above the moved one in globals.css; the four
+ * such ties (scratch check over every remaining rule of globals.css and the
+ * class names the components put together) are restored at the end.
+ *
+ * Fixed values (docs/research/tailwind-v4.md §4): lengths of the box on
+ * Tailwind's spacing scale (--spacing(n), exact: n × 0.25rem); type on the
+ * app's scale (11px → --text-xs; 18px is more than 10 % off --text-lg, so
+ * 1.125rem); radii more than 10 % off --radius (10px) in rem; offsets of
+ * shadows and the blur in rem; 1px lines are Tailwind's `border`/`px`.
+ * Breakpoints: max-width 767.98px → max-phone (< 768px), 600px and 620px →
+ * max-sm (< 40rem, the nearest). Relative values (%, dvh, vw, var(), calc
+ * over var()) stay as they are. */
+
+.modal-overlay {
+  --modal-overlay-tint: #17243845;
+  position: fixed;
+  inset: 0;
+  background: var(--modal-overlay-tint);
+  backdrop-filter: blur(0.1875rem);
+  z-index: var(--z-modal-overlay);
+  /* Dialogs fade and scale in. Only backwards fill: a scale or translate
+     held after the end would make the dialog the containing block of its
+     fixed children (#75, see .modal). */
+  animation: fade-in var(--motion-base) ease both;
+}
+/* A sheet dragged down (modules/ui/ui/sheet-gesture.ts): the tint moves to a
+   layer of its own without a filter, which fades with the drag; the blurred
+   layer keeps its opacity, so the blur is not composited again on every
+   move (#777). */
+.modal-overlay[data-sheet-scrim] {
+  background: transparent;
+}
+.modal-overlay[data-sheet-scrim]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--modal-overlay-tint);
+  opacity: var(--sheet-scrim, 1);
+  transition: var(--sheet-scrim-transition, none);
+  will-change: opacity;
+  pointer-events: none;
+}
+/* Centred by insets and auto margins, not a transform: a transformed dialog
+   (or one held by an animation's fill on scale/translate) becomes the
+   containing block of its position: fixed children – the "/" menu, the text
+   menu and the outline in a record would then be placed against the
+   dialog's scrolled content instead of the window (#75). The variants
+   (side panel, full page, bottom sheets) reset inset and margin.
+   --modal-pad-top follows the top padding of each variant: the sticky
+   heading reaches up through it (#139). --modal-pad is the room between
+   the box's edge and its content, --modal-edge the part of it above and
+   below the scroll area that belongs to the box's border (see below).
+   Insets and the largest size keep clear of the notch and the home
+   indicator; --modal-margin (app/globals.css :root) is the gap to the
+   room's edge. */
+.modal {
+  --modal-pad: --spacing(5.75);
+  --modal-edge: 0rem;
+  --modal-pad-top: calc(var(--modal-pad) - var(--modal-edge));
+  --modal-pad-bottom: calc(var(--modal-pad) - var(--modal-edge));
+  --modal-bg: var(--bg);
+  position: fixed;
+  z-index: var(--z-modal);
+  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  margin: auto;
+  height: fit-content;
+  width: min(--spacing(127.5), calc(100% - --spacing(8)));
+  max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 2 * var(--modal-margin));
+  max-height: min(85dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 2 * var(--modal-margin)));
+  overflow: auto;
+  border-radius: 0.75rem;
+  background: var(--modal-bg);
+  border: 1px solid var(--border);
+  padding: var(--modal-pad);
+  padding-top: var(--modal-pad-top);
+  padding-bottom: var(--modal-pad-bottom);
+  box-shadow: var(--shadow);
+  animation: modal-in var(--motion-base) var(--ease-standard) backwards;
+  outline: none;
+  @variant max-phone {
+    max-height: min(90dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 2 * var(--modal-margin)));
+  }
+  /* Phones: dialogs and record pages scroll only up and down. */
+  @variant max-sm {
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
+  }
+}
+/* All four corners stay round while the dialog scrolls (#205). The box is
+   its own scroll container (the sticky heading, the sheet drag, sticky
+   parts of records and fixed menus inside rely on that), and Chromium
+   paints a classic scrollbar (Windows, Linux) square over the rounded
+   corners of its own scroll container. The scrollbar runs between the top
+   and bottom border, so those are as thick as the radius (transparent,
+   showing the dialog's colour) and the padding gives that room back: the
+   content stays where it was. The outline draws the 1px line along the
+   rounded edge instead of the border. No clip-path: it would also cut off
+   the fixed menus and views inside (text menu, a meeting in full view).
+   Full pages and side panels have square corners; the bottom sheets on
+   phones (mobile-ux.css) and the shortcuts dialog (own scrolling list)
+   keep the plain border. */
+.modal:not(.modal-full, .modal-side, .drawio-dialog, .shortcuts-dialog) {
+  --modal-edge: --spacing(2.75);
+  border-color: transparent;
+  border-block-width: calc(1px + var(--modal-edge));
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+}
+.modal-wide {
+  width: min(--spacing(190), calc(100% - --spacing(8)));
+}
+/* Title, actions and close button stay at the dialog's top edge while the
+   content scrolls (#139). The heading reaches up through the dialog's top
+   padding and covers it in the dialog's colour, so nothing shows through
+   above or beside it (the side shadows cover the side padding without
+   widening the scroll area). Its own bottom padding plus margin keep the
+   old gap to the content. A thin line below appears once the content has
+   scrolled (data-stuck, modules/ui/ui/ui.tsx). Menus, popovers and the outline
+   in a dialog have higher z-indices and stay above it. */
+.modal-heading {
+  --modal-heading-cover: -5rem 0 0 var(--modal-bg), 5rem 0 0 var(--modal-bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: --spacing(2.5);
+  position: sticky;
+  /* Sticky offsets count from the dialog's content edge, below its top
+     padding: the heading's own top padding stays covering it. */
+  top: calc(-1 * var(--modal-pad-top));
+  z-index: 20;
+  margin-top: calc(-1 * var(--modal-pad-top));
+  padding-top: var(--modal-pad-top);
+  padding-bottom: --spacing(2);
+  margin-bottom: --spacing(3.5);
+  background: var(--modal-bg);
+  box-shadow:
+    var(--modal-heading-cover),
+    0 0.0625rem 0 transparent,
+    -5rem 0.0625rem 0 transparent,
+    5rem 0.0625rem 0 transparent;
+  transition: box-shadow 0.15s ease;
+  @variant max-phone {
+    margin-bottom: --spacing(3);
+  }
+  @variant motion-reduce {
+    transition: none;
+  }
+}
+/* WebKit (Safari, the iPad and Mac apps) places a sticky heading with a
+   negative offset against the scroll area below the dialog's top padding,
+   so scrolled content showed through that strip above the heading. A cover
+   as tall as the top padding closes it; Chromium clips it away. Bottom
+   sheets have no top padding (the grab handle sits there), so it is 0.
+   It stays as wide as the heading and covers the side padding with
+   shadows: a wider box would widen the dialog's scroll area, so the
+   dialog scrolled sideways. */
+.modal-heading::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: var(--modal-pad-top);
+  background: var(--modal-bg);
+  box-shadow: var(--modal-heading-cover);
+  pointer-events: none;
+}
+.modal-heading[data-stuck] {
+  box-shadow:
+    var(--modal-heading-cover),
+    0 0.0625rem 0 var(--border),
+    -5rem 0.0625rem 0 var(--border),
+    5rem 0.0625rem 0 var(--border);
+}
+/* Leaves the dialog's view as soon as the content scrolls. */
+.modal-scroll-sentinel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.modal-heading h2 {
+  font-size: 1.125rem;
+  margin: 0;
+  font-weight: 600;
+}
+/* The footer of dialogs; .dialog-actions is the calendar's period dialog
+   (modules/screens/ui/database-calendar.tsx, #714), which had no rule. */
+.modal-actions,
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: --spacing(2.25);
+  margin-top: --spacing(6);
+}
+/* Menus unfold from where they open: opacity and scale only. Never taller
+   than the room Radix measured beside the trigger (long menus opened near
+   the edge of a phone screen scroll instead), nor under the home indicator
+   or the notch (modules/ui/ui/safe-area.ts adds the insets to the
+   collision padding, here the height follows). */
+.dropdown {
+  background: var(--bg);
+  padding: --spacing(1.25);
+  border: 1px solid var(--border);
+  border-radius: 0.5625rem;
+  box-shadow: var(--shadow);
+  z-index: 60;
+  min-width: --spacing(52.5);
+  max-height: min(
+    calc(85dvh - var(--safe-top) - var(--safe-bottom)),
+    var(--radix-dropdown-menu-content-available-height, 85dvh)
+  );
+  overflow: auto;
+  overscroll-behavior: contain;
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin, top);
+  animation: menu-in var(--motion-fast) var(--ease-standard) both;
+}
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: --spacing(2.25);
+  padding: --spacing(2) --spacing(2.5);
+  border-radius: 0.3125rem;
+  font-size: var(--text-sm);
+  outline: none;
+  cursor: pointer;
+  color: var(--secondary);
+}
+.dropdown-item svg {
+  width: --spacing(4);
+  height: --spacing(4);
+}
+.dropdown-item[data-highlighted] {
+  background: var(--hover);
+  color: var(--text);
+}
+.dropdown-separator {
+  height: 1px;
+  background: var(--border);
+  margin: --spacing(1.25);
+}
+/* A record as a full page across the whole width (issue #25). */
+.modal.modal-full.modal-full-wide {
+  width: 100vw;
+}
+/* Full pages and side panels reach the edges with their background and
+   pad their content instead, clear of the notch and the home indicator. */
+.modal.modal-full {
+  width: min(--spacing(275), 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  inset: 0;
+  margin: 0 auto;
+  border-radius: 0;
+  animation: fade-in var(--motion-base) ease both;
+  --modal-pad-top: calc(--spacing(5.75) + var(--safe-top));
+  padding-top: var(--modal-pad-top);
+  padding-bottom: calc(--spacing(5.75) + var(--safe-bottom));
+  padding-right: calc(--spacing(5.75) + var(--safe-right));
+  padding-left: calc(--spacing(5.75) + var(--safe-left));
+  @variant max-phone {
+    --modal-pad-top: calc(--spacing(5) + var(--safe-top));
+    padding: var(--modal-pad-top) calc(--spacing(5) + var(--safe-right)) calc(--spacing(5) + var(--safe-bottom))
+      calc(--spacing(5) + var(--safe-left));
+  }
+}
+/* Phones: a little less room around the dialog and its content. After
+   .modal-wide: on a phone a wide dialog is as wide as any. */
+@variant max-phone {
+  .modal {
+    --modal-pad: --spacing(5);
+    width: calc(100% - --spacing(6));
+  }
+}
+.modal.modal-record-wide {
+  width: min(--spacing(260), calc(100% - --spacing(8)));
+}
+/* Side panels slide in from the right; one as wide as the screen also
+   touches the left edge (the phone padding below covers it). */
+.modal.modal-side {
+  width: min(--spacing(155), 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  inset: 0 0 0 auto;
+  margin: 0;
+  border-radius: 0;
+  animation: side-in var(--motion-slow) var(--ease-standard) backwards;
+  --modal-pad-top: calc(--spacing(5.75) + var(--safe-top));
+  padding-top: var(--modal-pad-top);
+  padding-bottom: calc(--spacing(5.75) + var(--safe-bottom));
+  padding-right: calc(--spacing(5.75) + var(--safe-right));
+  @variant max-phone {
+    --modal-pad-top: calc(--spacing(5) + var(--safe-top));
+    padding: var(--modal-pad-top) calc(--spacing(5) + var(--safe-right)) calc(--spacing(5) + var(--safe-bottom))
+      calc(--spacing(5) + var(--safe-left));
+  }
+}
+/* Record header: how it opens, favorite, permissions and layout as quiet
+   icon buttons next to the close button. Phones: the actions get a row of
+   their own below title and close button, so the buttons never overlap;
+   one row: the buttons give up a little width rather than one of them
+   wrapping onto a line of its own (#346). */
+.modal-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: --spacing(0.5);
+  margin-left: auto;
+  min-width: 0;
+  @variant max-sm {
+    order: 2;
+    flex-basis: 100%;
+    flex-wrap: nowrap;
+    margin-left: 0;
+  }
+}
+@variant max-sm {
+  .modal-heading:has(.modal-heading-actions) {
+    flex-wrap: wrap;
+    gap: --spacing(1);
+  }
+}
+.modal-heading-divider {
+  width: 1px;
+  height: --spacing(4.5);
+  margin: 0 --spacing(1.5);
+  background: var(--border);
+}
+.dropdown-hint {
+  margin-left: auto;
+  padding-left: --spacing(2);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.dropdown-item[data-disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Ties kept from app/globals.css: there these .dropdown rules came after
+ * a module's rule of the same specificity on the same menu, and won. In
+ * front of globals.css they would lose, so here they are once more, one
+ * class more specific – only where the module's rule stood above them, and
+ * not where a later rule won before (.my-task-menu's min-width). */
+.dropdown.task-status-menu:not(.my-task-menu) {
+  min-width: --spacing(52.5);
+}
+.dropdown:is(.block-menu, .readers-menu, .text-menu-sub) {
+  max-height: min(
+    calc(85dvh - var(--safe-top) - var(--safe-bottom)),
+    var(--radix-dropdown-menu-content-available-height, 85dvh)
+  );
+}

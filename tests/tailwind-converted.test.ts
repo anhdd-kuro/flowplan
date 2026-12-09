@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { checkRepo, folderOf, ignoredConverted, lintFolders, parseJsonc, prefixViolations, pxValues, REQUIRED_RULES, sourceFolders, sourceProblems, strayTargets } from "../scripts/modules/tailwind-converted.mjs";
+import { checkRepo, folderOf, ignoredConverted, keyViolations, lintFolders, parseJsonc, prefixViolations, pxValues, REQUIRED_RULES, sourceFolders, sourceProblems, strayTargets } from "../scripts/modules/tailwind-converted.mjs";
 
 // The rules of REQUIRED_RULES at "error": what a converted path needs.
 const ALL_ON = Object.fromEntries(REQUIRED_RULES.map((name) => [name, "error"]));
@@ -180,6 +180,20 @@ test("a rule using a converted class prefix is reported, except in the entry's o
     "app/globals.css: @media (max-width: 600px) › .page .html-viewer-frame uses .html-viewer-frame, converted to Tailwind (modules/viewers/ui/html-viewer.css → modules/viewers/ui/html-viewer.tsx, modules/ui/ui/tailwind.css)",
   ]);
   assert.deepEqual(prefixViolations(sheets, [{ ...VIEWERS, prefixes: [] }]), []);
+});
+
+test("a rule moved out of a sheet by key is reported when that sheet has it again", () => {
+  const entry = { from: "app/globals.css", names: [".dropdown", "@media (max-width: 600px) › .modal"], to: ["modules/ui/ui/facade.css"], note: "Tailwind: facade." };
+  const sheets = [
+    { path: "app/globals.css", text: ".dropdown { padding: 5px }\n.dropdown .x { gap: 0 }\n.modal { gap: 0 }\n@media (max-width: 600px) {\n  .modal { overflow-x: hidden }\n}\nbutton, .dropdown { transition: none }\n" },
+    { path: "app/mobile-ux.css", text: ".dropdown { padding: 0 }\n" },
+    { path: "modules/ui/ui/facade.css", text: ".dropdown { padding: 0.3125rem }\n" },
+  ];
+  assert.deepEqual(keyViolations(sheets, [entry]), [
+    "app/globals.css: .dropdown is a rule moved to modules/ui/ui/facade.css; change it there",
+    "app/globals.css: @media (max-width: 600px) › .modal is a rule moved to modules/ui/ui/facade.css; change it there",
+  ]);
+  assert.deepEqual(keyViolations(sheets, [{ ...entry, names: ["*"] }]), []);
 });
 
 test("a converted class is found in attribute selectors, escaped idents and @scope preludes", () => {

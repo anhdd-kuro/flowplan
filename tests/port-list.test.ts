@@ -359,6 +359,18 @@ test("a CSS entry by selector or by class prefix covers only those rules; prefix
   );
 });
 
+test("a CSS entry by key covers that rule under its at-rules only, not a grouped rule sharing a selector", () => {
+  const rewrites = [{ from: CSS_FILE, names: ["@media (max-width: 600px) › .html-viewer-bar", ".page-title"], to: "modules/ui/ui/facade.css", note: "n" }];
+  const items = byName(analyzeCss({ rewrites }));
+  assert.equal(items["@media (max-width: 600px) › .html-viewer-bar"].category, "rewritten");
+  assert.equal(items["@media (max-width: 600px) › .html-viewer-bar"].to, "modules/ui/ui/facade.css");
+  assert.equal(items[".page-title"].category, "rewritten");
+  assert.equal(items[".html-viewer-frame"].category, "auto");
+  // The key names the rule in another sheet only through its own `from`.
+  const elsewhere = byName(analyzeCss({ rewrites: [{ ...rewrites[0], from: "app/globals.css" }] }));
+  assert.equal(elsewhere[".page-title"].category, "auto");
+});
+
 test("the fork deleted the style sheet without a record: its changed rules are gone, removed ones auto", () => {
   const items = analyzeCss({ forkExists: false });
   assert.deepEqual([...new Set(items.map((i) => i.category))], ["gone"]);

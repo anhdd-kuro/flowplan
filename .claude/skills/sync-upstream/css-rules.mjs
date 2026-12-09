@@ -6,7 +6,8 @@
 // re-implemented (a module converted to Tailwind):
 //
 //   { "from": "modules/viewers/ui/html-viewer.css",   the fork path of the upstream style sheet
-//     "names": ["*"],                                 every rule of it, or
+//     "names": ["*"],                                 every rule of it, or rules by key
+//                                                     (".modal", "@media (max-width: 600px) › .modal"), and/or
 //     "selectors": [".html-viewer-frame"],            rules with one of these selectors, and/or
 //     "prefixes": ["html-viewer-"],                   rules using a class with one of these prefixes, in any style sheet
 //     "to": ["modules/viewers/ui/html-viewer.tsx"],   what holds the styles now (TSX, or the CSS that took the rules)
@@ -14,6 +15,10 @@
 //
 // A prefix is global: a rule upstream adds anywhere with such a class is
 // rewritten too, and no style sheet but the entry's own `to` may keep one.
+// A key is exact: the rule with that selector list under those at-rules, so a
+// grouped rule the fork kept (`button, .dropdown-item, a`) is not taken along
+// with the `.dropdown-item` rule it moved; and the `from` sheet may not have a
+// rule of that key again (scripts/modules/tailwind-converted.mjs).
 import postcss from "postcss";
 
 /** @typedef {{ key: string, names: string[], ranges: [number, number][], selectors: string[], classes: string[] }} CssRule */
@@ -107,6 +112,7 @@ export function cssRewritesOf(rewrites, forkFile, rule) {
   return rewrites.filter((r) => {
     if (r.from === forkFile && r.names?.includes("*")) return true;
     if (!rule) return false;
+    if (r.from === forkFile && r.names?.includes(rule.key)) return true;
     if (r.from === forkFile && r.selectors?.some((s) => rule.selectors.includes(s))) return true;
     return !!r.prefixes?.some((p) => rule.classes.some((c) => c.startsWith(p)));
   });

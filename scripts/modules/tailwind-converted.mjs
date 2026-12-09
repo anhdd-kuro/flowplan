@@ -20,6 +20,8 @@
 // - no style sheet has a rule using a class prefix a CSS entry lists, except
 //   the entry's own CSS targets: an upstream rule that merged cleanly would
 //   otherwise style converted markup again, unnoticed;
+// - a CSS entry's `from` sheet has no rule of a key the entry names: a rule
+//   the fork moved out of it is not there again;
 // - converted code has no arbitrary value in px (`p-[13px]`, `max-[600px]:`):
 //   the nearest value of the scale, else rem (docs/research/tailwind-v4.md §4).
 //   shadcn/no-arbitrary-values allows the rem ones, so this check is the px half.
@@ -204,6 +206,27 @@ export function prefixViolations(sheets, rewrites) {
   return out;
 }
 
+// Rules of a CSS entry's `from` sheet with a key the entry names (not "*"): rules the fork
+// moved out of that sheet (the facade's menus and dialogs, unit U3), there again – an upstream
+// edit of a moved rule resolved by keeping upstream's side, or the rule added back.
+export function keyViolations(sheets, rewrites) {
+  const out = [];
+  for (const { path: file, text } of sheets) {
+    const entries = rewrites.filter((r) => isCssEntry(r) && r.from === file && r.names?.some((n) => n !== "*"));
+    if (!entries.length) continue;
+    let rules;
+    try {
+      rules = cssRulesOf(text);
+    } catch (e) {
+      out.push(`${file}: not readable by postcss (${e.message})`);
+      continue;
+    }
+    for (const e of entries)
+      for (const rule of rules) if (e.names.includes(rule.key)) out.push(`${file}: ${rule.key} is a rule moved to ${[e.to].flat().join(", ")}; change it there`);
+  }
+  return out;
+}
+
 // Every check on the checkout at `root`.
 export function checkRepo(root = process.cwd()) {
   const read = (p) => readFileSync(path.join(root, p), "utf8");
@@ -222,6 +245,7 @@ export function checkRepo(root = process.cwd()) {
   for (const f of missing(lint.folders, sources)) problems.push(`${f}: linted as converted in ${OXLINTRC}, but not an @source of ${TAILWIND_CSS}`);
   problems.push(...strayTargets(rewrites, sources));
   const files = execFileSync("git", ["ls-files", "-z", "--", "*.css"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
-  problems.push(...prefixViolations(files.filter((f) => existsSync(path.join(root, f))).map((f) => ({ path: f, text: read(f) })), rewrites));
+  const sheets = files.filter((f) => existsSync(path.join(root, f))).map((f) => ({ path: f, text: read(f) }));
+  problems.push(...prefixViolations(sheets, rewrites), ...keyViolations(sheets, rewrites));
   return { folders: sources, problems };
 }

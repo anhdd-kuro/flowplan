@@ -5020,163 +5020,6 @@ tr:hover .row-open,
 .update-hint-actions .button {
   margin-left: auto;
 }
-.modal-overlay {
-  --modal-overlay-tint: #17243845;
-  position: fixed;
-  inset: 0;
-  background: var(--modal-overlay-tint);
-  backdrop-filter: blur(3px);
-  z-index: var(--z-modal-overlay);
-  animation: fade-in 0.12s ease;
-}
-/* A sheet dragged down (modules/ui/ui/sheet-gesture.ts): the tint moves to a
-   layer of its own without a filter, which fades with the drag; the blurred
-   layer keeps its opacity, so the blur is not composited again on every
-   move (#777). */
-.modal-overlay[data-sheet-scrim] {
-  background: transparent;
-}
-.modal-overlay[data-sheet-scrim]::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--modal-overlay-tint);
-  opacity: var(--sheet-scrim, 1);
-  transition: var(--sheet-scrim-transition, none);
-  will-change: opacity;
-  pointer-events: none;
-}
-/* Centred by insets and auto margins, not a transform: a transformed dialog
-   (or one held by an animation's fill on scale/translate) becomes the
-   containing block of its position: fixed children – the "/" menu, the text
-   menu and the outline in a record would then be placed against the
-   dialog's scrolled content instead of the window (#75). The variants
-   (side panel, full page, bottom sheets) reset inset and margin.
-   --modal-pad-top follows the top padding of each variant: the sticky
-   heading reaches up through it (#139). --modal-pad is the room between
-   the box's edge and its content, --modal-edge the part of it above and
-   below the scroll area that belongs to the box's border (see below). */
-.modal {
-  --modal-pad: 23px;
-  --modal-edge: 0px;
-  --modal-pad-top: calc(var(--modal-pad) - var(--modal-edge));
-  --modal-pad-bottom: calc(var(--modal-pad) - var(--modal-edge));
-  --modal-bg: var(--bg);
-  position: fixed;
-  z-index: var(--z-modal);
-  inset: 0;
-  margin: auto;
-  height: fit-content;
-  width: min(510px, calc(100% - 32px));
-  max-height: 85dvh;
-  overflow: auto;
-  border-radius: 12px;
-  background: var(--modal-bg);
-  border: 1px solid var(--border);
-  padding: var(--modal-pad);
-  padding-top: var(--modal-pad-top);
-  padding-bottom: var(--modal-pad-bottom);
-  box-shadow: var(--shadow);
-  animation: fade-in 0.12s ease;
-  outline: none;
-}
-/* All four corners stay round while the dialog scrolls (#205). The box is
-   its own scroll container (the sticky heading, the sheet drag, sticky
-   parts of records and fixed menus inside rely on that), and Chromium
-   paints a classic scrollbar (Windows, Linux) square over the rounded
-   corners of its own scroll container. The scrollbar runs between the top
-   and bottom border, so those are as thick as the radius (transparent,
-   showing the dialog's colour) and the padding gives that room back: the
-   content stays where it was. The outline draws the 1px line along the
-   rounded edge instead of the border. No clip-path: it would also cut off
-   the fixed menus and views inside (text menu, a meeting in full view).
-   Full pages and side panels have square corners; the bottom sheets on
-   phones (mobile-ux.css) and the shortcuts dialog (own scrolling list)
-   keep the plain border. */
-.modal:not(.modal-full, .modal-side, .drawio-dialog, .shortcuts-dialog) {
-  --modal-edge: 11px;
-  border-color: transparent;
-  border-block-width: calc(1px + var(--modal-edge));
-  outline: 1px solid var(--border);
-  outline-offset: -1px;
-}
-.modal-wide {
-  width: min(760px, calc(100% - 32px));
-}
-.modal-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 22px;
-  gap: 10px;
-}
-/* Title, actions and close button stay at the dialog's top edge while the
-   content scrolls (#139). The heading reaches up through the dialog's top
-   padding and covers it in the dialog's colour, so nothing shows through
-   above or beside it (the side shadows cover the side padding without
-   widening the scroll area). Its own bottom padding plus margin keep the
-   old gap to the content. A thin line below appears once the content has
-   scrolled (data-stuck, modules/ui/ui/ui.tsx). Menus, popovers and the outline
-   in a dialog have higher z-indices and stay above it. */
-.modal-heading {
-  --modal-heading-cover: -80px 0 0 var(--modal-bg), 80px 0 0 var(--modal-bg);
-  position: sticky;
-  /* Sticky offsets count from the dialog's content edge, below its top
-     padding: the heading's own top padding stays covering it. */
-  top: calc(-1 * var(--modal-pad-top));
-  z-index: 20;
-  margin-top: calc(-1 * var(--modal-pad-top));
-  padding-top: var(--modal-pad-top);
-  padding-bottom: 8px;
-  margin-bottom: 14px;
-  background: var(--modal-bg);
-  box-shadow:
-    var(--modal-heading-cover),
-    0 1px 0 transparent,
-    -80px 1px 0 transparent,
-    80px 1px 0 transparent;
-  transition: box-shadow 0.15s ease;
-}
-/* WebKit (Safari, the iPad and Mac apps) places a sticky heading with a
-   negative offset against the scroll area below the dialog's top padding,
-   so scrolled content showed through that strip above the heading. A cover
-   as tall as the top padding closes it; Chromium clips it away. Bottom
-   sheets have no top padding (the grab handle sits there), so it is 0.
-   It stays as wide as the heading and covers the side padding with
-   shadows: a wider box would widen the dialog's scroll area, so the
-   dialog scrolled sideways. */
-.modal-heading::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: var(--modal-pad-top);
-  background: var(--modal-bg);
-  box-shadow: var(--modal-heading-cover);
-  pointer-events: none;
-}
-.modal-heading[data-stuck] {
-  box-shadow:
-    var(--modal-heading-cover),
-    0 1px 0 var(--border),
-    -80px 1px 0 var(--border),
-    80px 1px 0 var(--border);
-}
-@media (prefers-reduced-motion: reduce) {
-  .modal-heading {
-    transition: none;
-  }
-}
-/* Leaves the dialog's view as soon as the content scrolls. */
-.modal-scroll-sentinel {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 1px;
-  height: 1px;
-  pointer-events: none;
-}
 /* An alert or notice at the top of the content (modules/ui/ui/ui.tsx) is
    scrolled into view when it appears: below the sticky heading, not under
    it – there a tap meant for its ✕ hit the dialog's ✕ and closed it. The
@@ -5195,58 +5038,11 @@ tr:hover .row-open,
 .modal .row-columns.properties-side .row-properties {
   top: var(--modal-heading-bottom, 0px);
 }
-.modal-heading h2 {
-  font-size: 18px;
-  margin: 0;
-  font-weight: 600;
-}
-/* The footer of dialogs; .dialog-actions is the calendar's period dialog
-   (modules/screens/ui/database-calendar.tsx, #714), which had no rule. */
-.modal-actions,
-.dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 9px;
-  margin-top: 24px;
-}
 .modal .settings-section {
   padding-top: 20px;
 }
 .modal p.muted {
   font-size: var(--text-md);
-}
-.dropdown {
-  background: var(--bg);
-  padding: 5px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  box-shadow: var(--shadow);
-  z-index: 60;
-  min-width: 210px;
-  /* Never taller than the room Radix measured beside the trigger (long
-     menus opened near the edge of a phone screen scroll instead). */
-  max-height: min(85dvh, var(--radix-dropdown-menu-content-available-height, 85dvh));
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-.dropdown-item {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 8px 10px;
-  border-radius: 5px;
-  font-size: var(--text-sm);
-  outline: none;
-  cursor: pointer;
-  color: var(--secondary);
-}
-.dropdown-item svg {
-  width: 16px;
-  height: 16px;
-}
-.dropdown-item[data-highlighted] {
-  background: var(--hover);
-  color: var(--text);
 }
 /* The page's "⋯" menu (modules/documents/ui/page-menu.tsx): labelled sections with a
    line above, appearance as a submenu (design review). */
@@ -5273,11 +5069,6 @@ tr:hover .row-open,
   padding-left: 8px;
   box-sizing: content-box;
   color: var(--muted);
-}
-.dropdown-separator {
-  height: 1px;
-  background: var(--border);
-  margin: 5px;
 }
 /* The workspace menu (#565): who is signed in on top, the account's entries
    below the workspaces, signing out last and apart. */
@@ -5712,22 +5503,9 @@ td:hover .link-cell-edit,
 .version-compare :is(select, .fp-select) {
   width: auto;
 }
-/* A record as a full page across the whole width (issue #25). */
-.modal.modal-full.modal-full-wide {
-  width: 100vw;
-}
 /* Properties keep a readable width; the text uses the whole page. */
 .modal.modal-full-wide .row-columns:not(.properties-side) .row-properties {
   max-width: 860px;
-}
-.modal.modal-full {
-  width: min(1100px, 100vw);
-  max-width: 100vw;
-  height: 100dvh;
-  max-height: 100dvh;
-  inset: 0;
-  margin: 0 auto;
-  border-radius: 0;
 }
 .row-trash {
   margin-top: 24px;
@@ -8834,17 +8612,6 @@ input:is([type="date"], [type="datetime-local"], [type="time"])::-webkit-date-an
   }
   .admin-page .callout {
     font-size: var(--text-sm);
-  }
-  .modal {
-    --modal-pad: 20px;
-    max-height: 90dvh;
-    width: calc(100% - 24px);
-  }
-  .modal-heading {
-    margin-bottom: 12px;
-  }
-  .modal-heading h2 {
-    font-size: 18px;
   }
   .modal input,
   .modal textarea,
@@ -14443,18 +14210,6 @@ img.inline-comment-mark {
   color: var(--muted);
   font-size: 13px;
 }
-.modal.modal-record-wide {
-  width: min(1040px, calc(100% - 32px));
-}
-.modal.modal-side {
-  width: min(620px, 100vw);
-  max-width: 100vw;
-  height: 100dvh;
-  max-height: 100dvh;
-  inset: 0 0 0 auto;
-  margin: 0;
-  border-radius: 0;
-}
 .record-layout {
   display: grid;
   gap: 8px;
@@ -15141,28 +14896,6 @@ textarea {
     border-color 0.15s ease,
     box-shadow 0.15s ease;
 }
-/* Dialogs fade and scale in; side panels slide in from the right. Only
-   backwards fill: a scale or translate held after the end would make the
-   dialog the containing block of its fixed children (#75, see .modal). */
-.modal-overlay {
-  animation: fade-in var(--motion-base) ease both;
-}
-.modal {
-  animation: modal-in var(--motion-base) var(--ease-standard) backwards;
-}
-.modal.modal-side {
-  animation: side-in var(--motion-slow) var(--ease-standard) backwards;
-}
-.modal.modal-full {
-  animation: fade-in var(--motion-base) ease both;
-}
-/* Phones: dialogs and record pages scroll only up and down. */
-@media (max-width: 600px) {
-  .modal {
-    overflow-x: hidden;
-    overscroll-behavior-x: none;
-  }
-}
 @keyframes modal-in {
   from {
     opacity: 0;
@@ -15174,11 +14907,6 @@ textarea {
     opacity: 0;
     translate: calc(40px * var(--motion-move)) 0;
   }
-}
-/* Menus unfold from where they open: opacity and scale only. */
-.dropdown {
-  transform-origin: var(--radix-dropdown-menu-content-transform-origin, top);
-  animation: menu-in var(--motion-fast) var(--ease-standard) both;
 }
 @keyframes menu-in {
   from {
@@ -24665,16 +24393,6 @@ h3 .block-reactions {
     min-width: 0;
   }
 }
-
-/* Record header: how it opens, favorite, permissions and layout as quiet
-   icon buttons next to the close button. */
-.modal-heading-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: auto;
-  min-width: 0;
-}
 .modal-heading:has(.modal-heading-actions) > .icon-button {
   order: 1;
   margin-left: 2px;
@@ -24682,30 +24400,13 @@ h3 .block-reactions {
 /* Phones: the actions get a row of their own below title and close button,
    so the buttons never overlap. */
 @media (max-width: 600px) {
-  .modal-heading:has(.modal-heading-actions) {
-    flex-wrap: wrap;
-  }
   .modal-heading:has(.modal-heading-actions) > .icon-button {
     margin-left: auto;
-  }
-  /* One row: the buttons give up a little width rather than one of them
-     wrapping onto a line of its own (#346). */
-  .modal-heading-actions {
-    order: 2;
-    flex-basis: 100%;
-    flex-wrap: nowrap;
-    margin-left: 0;
   }
   .modal-heading-actions > .icon-button {
     flex-shrink: 1;
     min-width: 32px;
   }
-}
-.modal-heading-divider {
-  width: 1px;
-  height: 18px;
-  margin: 0 6px;
-  background: var(--border);
 }
 .modal-heading-actions .icon-button {
   width: 32px;
@@ -24796,9 +24497,6 @@ h3 .block-reactions {
   }
   .modal-heading-actions .icon-button {
     width: 30px;
-  }
-  .modal-heading:has(.modal-heading-actions) {
-    gap: 4px;
   }
 }
 /* ---------- 404 (app/not-found.tsx) ---------- */
@@ -27386,12 +27084,6 @@ h3 .block-reactions {
 }
 
 /* ---------- Database tools: automations and workflow ---------- */
-.dropdown-hint {
-  margin-left: auto;
-  padding-left: 12px;
-  color: var(--muted);
-  font-size: 11px;
-}
 .automations > p.muted {
   margin: 0 0 14px;
 }
@@ -29881,55 +29573,13 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
 :root {
   --modal-margin: 16px;
 }
-.modal {
-  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-  max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 2 * var(--modal-margin));
-  max-height: min(85dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 2 * var(--modal-margin)));
-}
 @media (max-width: 767.98px) {
   :root {
     --modal-margin: 12px;
   }
-  .modal {
-    max-height: min(90dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 2 * var(--modal-margin)));
-  }
-}
-.modal.modal-full,
-.modal.modal-side {
-  --modal-pad-top: calc(23px + var(--safe-top));
-  padding-top: var(--modal-pad-top);
-  padding-bottom: calc(23px + var(--safe-bottom));
-  padding-right: calc(23px + var(--safe-right));
-}
-.modal.modal-full {
-  inset: 0;
-  padding-left: calc(23px + var(--safe-left));
-}
-@media (max-width: 767.98px) {
-  .modal.modal-full,
-  .modal.modal-side {
-    --modal-pad-top: calc(20px + var(--safe-top));
-    padding: var(--modal-pad-top) calc(20px + var(--safe-right)) calc(20px + var(--safe-bottom))
-      calc(20px + var(--safe-left));
-  }
-}
-/* A side panel as wide as the screen also touches the left edge. */
-@media (max-width: 620px) {
-  .modal.modal-side {
-    padding-left: calc(20px + var(--safe-left));
-  }
 }
 .modal.survey-builder-modal {
   max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 2 * var(--modal-margin));
-}
-/* Menus never run under the home indicator or the notch (Radix measures
-   the room to the window edge; modules/ui/ui/safe-area.ts adds the insets to
-   its collision padding, here the height follows). */
-.dropdown {
-  max-height: min(
-    calc(85dvh - var(--safe-top) - var(--safe-bottom)),
-    var(--radix-dropdown-menu-content-available-height, 85dvh)
-  );
 }
 .chip-popover {
   max-width: min(560px, calc(100vw - 16px - var(--safe-left) - var(--safe-right)));
@@ -31766,16 +31416,6 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
 .icon-button[aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
-}
-.dropdown-item[data-disabled] {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.dropdown-hint {
-  margin-left: auto;
-  padding-left: 8px;
-  font-size: 11px;
-  color: var(--muted);
 }
 .ai-writer.ai-writer-aside {
   visibility: hidden;

@@ -4856,6 +4856,50 @@
         "modules/workspaces/workspace-lifecycle.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (space_trash_pages in modules/workspaces/db-schema, the others in modules/platform/db-schema); pagesOf(), spacesOf() and bumped() (new) are the id lists of a workspace and the version+1 of a space; resource_id IN (pages UNION spaces) is two IN lists joined by OR; the INSERT … SELECT of pending_file_deletions and space_trash_pages are insert().select(); purgePages' database read selects page_id and fields only. Raw: every SELECT * FROM spaces and pages (read as Spaces and Pages), and the deletes over table names from a list (purgePages, removeFromWorkspace). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".modal-overlay",
+        ".modal-overlay[data-sheet-scrim]",
+        ".modal-overlay[data-sheet-scrim]::before",
+        ".modal",
+        ".modal:not(.modal-full, .modal-side, .drawio-dialog, .shortcuts-dialog)",
+        ".modal-wide",
+        ".modal-heading",
+        ".modal-heading::before",
+        ".modal-heading[data-stuck]",
+        "@media (prefers-reduced-motion: reduce) › .modal-heading",
+        ".modal-scroll-sentinel",
+        ".modal-heading h2",
+        ".modal-actions, .dialog-actions",
+        ".dropdown",
+        ".dropdown-item",
+        ".dropdown-item svg",
+        ".dropdown-item[data-highlighted]",
+        ".dropdown-separator",
+        ".modal.modal-full.modal-full-wide",
+        ".modal.modal-full",
+        "@media (max-width: 767.98px) › .modal",
+        "@media (max-width: 767.98px) › .modal-heading",
+        "@media (max-width: 767.98px) › .modal-heading h2",
+        ".modal.modal-record-wide",
+        ".modal.modal-side",
+        "@media (max-width: 600px) › .modal",
+        ".modal-heading-actions",
+        "@media (max-width: 600px) › .modal-heading:has(.modal-heading-actions)",
+        "@media (max-width: 600px) › .modal-heading-actions",
+        ".modal-heading-divider",
+        ".dropdown-hint",
+        ".modal.modal-full, .modal.modal-side",
+        "@media (max-width: 767.98px) › .modal.modal-full, .modal.modal-side",
+        "@media (max-width: 620px) › .modal.modal-side",
+        ".dropdown-item[data-disabled]"
+      ],
+      "to": [
+        "modules/ui/ui/facade.css"
+      ],
+      "note": "Tailwind (U3): the rules of the facade's menus and dialogs (.dropdown*, .modal*, .dialog-actions; selectors naming no other class) moved to modules/ui/ui/facade.css, in their order, imported by the Tailwind entry into @layer legacy in front of globals.css. Values on the theme's scales: spacing --spacing(n); 11px → --text-xs, 18px → 1.125rem; radii 12/9/5px → rem; shadow offsets and blur in rem; max-width 767.98px → max-phone, 600px/620px → max-sm. Two ties with module rules of the same specificity are kept by rules at the end of facade.css (.dropdown.task-status-menu, .dropdown:is(.block-menu, .readers-menu, .text-menu-sub)). Port an upstream edit of one of these rules to facade.css."
     }
   ]
 }
