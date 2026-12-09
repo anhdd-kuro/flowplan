@@ -508,7 +508,7 @@
       "to": [
         "modules/contacts/contacts.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); contact_ldap_sources and contact_ldap_links are in modules/contacts/db-schema. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema in modules/platform/db-schema (contact_ldap_sources and contact_ldap_links stay there: record-access/contact-writable.ts reads them). Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/contacts/contacts-io.ts",
@@ -539,7 +539,7 @@
       "to": [
         "modules/contacts/carddav.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over modules/contacts/db-schema (carddav_accesses, carddav_profile_links); ofPerson and databaseVersion are the fork's helpers. Raw: the SELECT * FROM users and pages of redeemCardDavProfileLink and authenticate (read as an Identity and a Page). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema in modules/platform/db-schema (carddav_accesses, carddav_profile_links); ofPerson and databaseVersion are the fork's helpers. Raw: the SELECT * FROM users and pages of redeemCardDavProfileLink and authenticate (read as an Identity and a Page). Port an upstream SQL change into the query."
     },
     {
       "from": "modules/contacts/contacts-ldap.ts",

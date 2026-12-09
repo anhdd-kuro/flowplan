@@ -486,13 +486,17 @@ test("the background sync takes databases never synced first, then the oldest, n
     return page;
   };
   const before = await contactsLdapStatus();
-  const synced = await source("Zuletzt", units[0], 2000);
+  // Newer than every sync of the tests before, and two distinct times, so
+  // the status's last sync is the newest, not just any.
+  const future = Date.now() + 86_400_000;
+  const synced = await source("Zuletzt", units[0], future + 2000);
   await source("Nie", units[1], null);
-  await source("Früher", units[2], 1000);
+  await source("Früher", units[2], future + 1000);
   const gone = await source("Gelöscht", units[3], null);
   await run("UPDATE pages SET deleted_at=? WHERE id=?", "2024-01-01 00:00:00", gone);
   const status = await contactsLdapStatus();
   assert.equal(status.databases, before.databases + 3, "the deleted database does not count");
+  assert.equal(status.lastSync?.at, future + 2000, "the status's last sync is the newest");
   assert.equal(status.records, Number((await one<{ n: number }>("SELECT COUNT(*) n FROM contact_ldap_links"))!.n));
   const from = fake.searches.length;
   await ldapContacts.syncAllContactSources();

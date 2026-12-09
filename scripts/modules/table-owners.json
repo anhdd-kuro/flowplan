@@ -3,10 +3,6 @@
   "owners": {
     "card_events": "study",
     "card_states": "study",
-    "carddav_accesses": "contacts",
-    "carddav_profile_links": "contacts",
-    "contact_ldap_links": "contacts",
-    "contact_ldap_sources": "contacts",
     "form_blocked": "forms",
     "form_challenges": "forms",
     "form_senders": "forms",

@@ -38,6 +38,8 @@ import { z } from "zod";
 import { and, asc, count, desc, eq, isNotNull, isNull, ne, sql as dsql } from "drizzle-orm";
 import { audit, id, one, transaction, onTransactionRollback, nowText, sql } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
+import { contactLdapLinksTable } from "@/modules/platform/db-schema/contact-ldap-links";
+import { contactLdapSourcesTable } from "@/modules/platform/db-schema/contact-ldap-sources";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { directoryStatusTable } from "@/modules/platform/db-schema/directory-status";
 import { filesTable } from "@/modules/platform/db-schema/files";
@@ -47,8 +49,6 @@ import { pendingFileDeletionsTable } from "@/modules/platform/db-schema/pending-
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
-import { contactLdapLinksTable } from "./db-schema/contact-ldap-links";
-import { contactLdapSourcesTable } from "./db-schema/contact-ldap-sources";
 import { adminUserIds } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
