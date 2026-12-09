@@ -29,7 +29,18 @@
 import { assertMayPublish } from "./public-sharing";
 import { z } from "zod";
 import { orderRecordFields, parseRecordLayout } from "@/modules/database-model/record-layout";
-import { all, audit, id, lockFor, one, run } from "@/modules/platform/db";
+import { and, asc, count, eq, ne, sql } from "drizzle-orm";
+import { audit, id, lockFor, one } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { recordSharesTable } from "@/modules/platform/db-schema/record-shares";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { fileLinksTable } from "@/modules/files/db-schema/file-links";
+import { recordShareFieldsTable } from "./db-schema/record-share-fields";
+import { shareUploadsTable } from "./db-schema/share-uploads";
 import { HttpError } from "@/modules/platform/http-error";
 import { moduleOff, requireModule } from "@/modules/feature-modules/instance-modules";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
@@ -103,7 +114,7 @@ export function recordShownFields(fields: Field[], chosen: string[] | null) {
   return eligible.filter((f) => set.has(f.id));
 }
 async function chosenFields(rowId: string) {
-  const stored = await one<{ fields: string }>("SELECT fields FROM record_share_fields WHERE row_id=?", rowId);
+  const [stored] = await orm.select({ fields: recordShareFieldsTable.fields }).from(recordShareFieldsTable).where(eq(recordShareFieldsTable.row_id, rowId)).limit(1);
   if (!stored) return null;
   try {
     const parsed = JSON.parse(stored.fields);
@@ -115,13 +126,17 @@ async function chosenFields(rowId: string) {
 // In the record page's order (#305): a shared record lists its properties
 // as the record does inside Flowplan.
 const databaseFields = async (pageId: string): Promise<Field[]> => {
-  const db = await one<{ fields: string; record_layout: string | null }>("SELECT fields,record_layout FROM databases WHERE page_id=?", pageId);
+  const [db] = await orm
+    .select({ fields: databasesTable.fields, record_layout: databasesTable.record_layout })
+    .from(databasesTable)
+    .where(eq(databasesTable.page_id, pageId))
+    .limit(1);
   const fields = JSON.parse(String(db?.fields || "[]")) as Field[];
   return orderRecordFields(fields, parseRecordLayout(db?.record_layout).order);
 };
 // Where the shared record shows its sub-pages (#449), as inside Flowplan.
 export async function recordSubPagesPlace(pageId: string) {
-  const db = await one<{ record_layout: string | null }>("SELECT record_layout FROM databases WHERE page_id=?", pageId);
+  const [db] = await orm.select({ record_layout: databasesTable.record_layout }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
   return parseRecordLayout(db?.record_layout).subpages;
 }
 
@@ -132,6 +147,7 @@ export async function recordSubPagesPlace(pageId: string) {
 // with a PIN (shares have no unlocked session). null otherwise.
 async function readableRelationTarget(who: Identity | null, workspaceId: string, pageId: string | undefined) {
   if (!who || !pageId) return null;
+  // Raw: the whole page (SELECT *), read as a Page.
   const target = await one<Page>("SELECT * FROM pages WHERE id=? AND workspace_id=? AND deleted_at IS NULL", pageId, workspaceId);
   if (!target || !(await pageRole(who, target)) || (await behindJournalPin(target)) || (await isEncryptedPage(target))) return null;
   return target;
@@ -156,6 +172,7 @@ async function withReadableRelations(createdBy: string | null, workspaceId: stri
 // date and password (modules/publishing/share-access.ts).
 export async function recordScope(token: string, options: { protect?: boolean } = {}): Promise<RecordScope | null> {
   if (!/^[0-9a-f-]{36}$/i.test(token)) return null;
+  // Raw: whole rows (SELECT *) of the share, its database page and record, handed to the callers.
   const share = await one<ShareRow>("SELECT * FROM record_shares WHERE token=?", token);
   if (!share) return null;
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", share.page_id);
@@ -233,6 +250,7 @@ export async function recordSubPage(scope: RecordScope, pageId: string | undefin
 // A file the shared record uses. Its own database's other records, the
 // database page's files and anything else stay out.
 export async function recordFile(scope: RecordScope, fileId: string) {
+  // Raw: the whole file (SELECT *), handed to the callers.
   const file = await one<{ id: string; page_id: string; name: string; mime: string }>(
     "SELECT * FROM files WHERE id=? AND deleted_at IS NULL",
     fileId,
@@ -243,12 +261,13 @@ export async function recordFile(scope: RecordScope, fileId: string) {
   if (
     !file ||
     (file.page_id !== scope.page.id &&
-      (!(await one("SELECT 1 FROM file_links WHERE file_id=? AND page_id=?", fileId, scope.page.id)) ||
+      (!(await orm.select({ one: sql`1` }).from(fileLinksTable).where(and(eq(fileLinksTable.file_id, fileId), eq(fileLinksTable.page_id, scope.page.id))).limit(1)).length ||
         // Never a file of a protected page or a PIN journal (#950).
         !(await shieldsCover(file.page_id, scope.page.id))))
   )
     throw new HttpError(404, "Datei nicht veröffentlicht.");
-  if (await one("SELECT 1 FROM share_uploads WHERE file_id=? AND token=?", fileId, scope.token)) return file;
+  if ((await orm.select({ one: sql`1` }).from(shareUploadsTable).where(and(eq(shareUploadsTable.file_id, fileId), eq(shareUploadsTable.token, scope.token))).limit(1)).length)
+    return file;
   if ((await recordFileIds(scope)).has(fileId)) return file;
   throw new HttpError(404, "Datei nicht veröffentlicht.");
 }
@@ -277,7 +296,9 @@ export async function recordFileIds(scope: RecordScope) {
 // The record's document as stored (before publishedHtml() cleans it).
 export async function recordHtml(scope: RecordScope) {
   return String(
-    (await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", scope.row.id))?.html || scope.row.content || "",
+    (await orm.select({ html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, scope.row.id)).limit(1))[0]?.html ||
+      scope.row.content ||
+      "",
   );
 }
 // The record's title for the heading, the tab and the presence name.
@@ -308,11 +329,11 @@ export async function recordReferenceNames(scope: RecordScope) {
       const target = await databaseFields(f.relationPage);
       const titleId = target[0]?.id || "title";
       for (const rid of ids) {
-        const r = await one<{ id: string; access: string; created_by: string | null; cells: string }>(
-          "SELECT id,access,created_by,cells FROM rows WHERE id=? AND page_id=? AND access!='private'",
-          rid,
-          targetPage.id,
-        );
+        const [r] = await orm
+          .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by, cells: rowsTable.cells })
+          .from(rowsTable)
+          .where(and(eq(rowsTable.id, rid), eq(rowsTable.page_id, targetPage.id), ne(rowsTable.access, "private")))
+          .limit(1);
         if (!r || !mayRead(r)) continue;
         const title = (JSON.parse(r.cells) as Record<string, unknown>)[titleId];
         names.push(typeof title === "string" && title.trim() ? title : "—");
@@ -321,11 +342,12 @@ export async function recordReferenceNames(scope: RecordScope) {
     if (["person", "created_by", "updated_by"].includes(f.type)) {
       const names: string[] = [];
       for (const uid of ids) {
-        const u = await one<{ name: string }>(
-          "SELECT u.name FROM users u JOIN members m ON m.user_id=u.id AND m.workspace_id=? WHERE u.id=?",
-          scope.page.workspace_id,
-          uid,
-        );
+        const [u] = await orm
+          .select({ name: usersTable.name })
+          .from(usersTable)
+          .innerJoin(membersTable, and(eq(membersTable.user_id, usersTable.id), eq(membersTable.workspace_id, scope.page.workspace_id)))
+          .where(eq(usersTable.id, uid))
+          .limit(1);
         if (u) names.push(u.name);
       }
       people[f.id] = names;
@@ -363,11 +385,11 @@ async function requireRecordSharer(user: Identity, raw: unknown) {
   const page = await requirePage(user, b.pageId, true);
   await requireUnlocked(user, page);
   if (page.kind !== "database") throw new HttpError(400, "Nur Einträge von Datenbanken lassen sich so teilen.");
-  const row = await one<{ id: string; access: string; created_by: string | null }>(
-    "SELECT id,access,created_by FROM rows WHERE id=? AND page_id=?",
-    b.rowId,
-    page.id,
-  );
+  const [row] = await orm
+    .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by })
+    .from(rowsTable)
+    .where(and(eq(rowsTable.id, b.rowId), eq(rowsTable.page_id, page.id)))
+    .limit(1);
   if (!row) throw new HttpError(404, "Datensatz nicht gefunden.");
   await assertRowAccess(user, page, row, true);
   return { page, row, b };
@@ -383,7 +405,21 @@ async function requireSubPagesShareable(user: Identity, page: Page, rowId: strin
   }
 }
 async function sharesOf(page: Page, rowId: string, access: string): Promise<RecordShares> {
-  const list = await all<ShareRow>("SELECT * FROM record_shares WHERE row_id=? AND page_id=? ORDER BY created_at,token", rowId, page.id);
+  const s = recordSharesTable;
+  const list = await orm
+    .select({
+      token: s.token,
+      kind: s.kind,
+      name: s.name,
+      role: sql<RecordShareRole>`${s.role}`,
+      include_children: s.include_children,
+      password_hash: s.password_hash,
+      expires_at: s.expires_at,
+      created_at: s.created_at,
+    })
+    .from(s)
+    .where(and(eq(s.row_id, rowId), eq(s.page_id, page.id)))
+    .orderBy(asc(s.created_at), asc(s.token));
   const fields = await databaseFields(page.id);
   const chosen = await chosenFields(rowId);
   const shown = new Set(recordShownFields(fields, chosen).map((f) => f.id));
@@ -427,55 +463,65 @@ export async function recordShareCommand(user: Identity, action: string, raw: un
       const includeChildren = z.boolean().default(false).parse(b.includeChildren);
       if (includeChildren) await requireSubPagesShareable(user, page, row.id);
       if (
-        Number((await one<{ n: number }>("SELECT count(*) n FROM record_shares WHERE row_id=? AND kind='link'", row.id))?.n || 0) >=
+        Number((await orm.select({ n: count() }).from(recordSharesTable).where(and(eq(recordSharesTable.row_id, row.id), eq(recordSharesTable.kind, "link"))))[0]?.n || 0) >=
         MAX_RECORD_LINKS
       )
         throw new HttpError(400, "Maximal 50 aktive Links pro Eintrag.");
       // Who may share publicly (#819, modules/publishing/public-sharing.ts).
       await assertMayPublish(user, page.workspace_id);
       const token = id();
-      await run(
-        "INSERT INTO record_shares(token,page_id,row_id,kind,name,role,include_children,password_hash,expires_at,created_by,created_at,appearance) VALUES(?,?,?,'link',?,?,?,?,?,?,?,?)",
+      await orm.insert(recordSharesTable).values({
         token,
-        page.id,
-        row.id,
+        page_id: page.id,
+        row_id: row.id,
+        kind: "link",
         name,
         role,
-        includeChildren ? 1 : 0,
-        protection.password_hash ?? null,
-        protection.expires_at ?? null,
-        user.id,
-        Date.now(),
+        include_children: includeChildren ? 1 : 0,
+        password_hash: protection.password_hash ?? null,
+        expires_at: protection.expires_at ?? null,
+        created_by: user.id,
+        created_at: Date.now(),
         // The creator's page icon, font and done tasks (#526).
-        publicAppearanceJson(await userPublicAppearance(user.id)),
-      );
+        appearance: publicAppearanceJson(await userPublicAppearance(user.id)),
+      });
       await audit(user.id, "record.share", page.id, `${row.id}:${role}`);
       return { token, ...(await sharesOf(page, row.id, row.access)) };
     }
     case "record.share.revoke": {
       const token = z.uuid().parse(b.token);
-      if ((await run("DELETE FROM record_shares WHERE token=? AND row_id=? AND kind='link'", token, row.id)).changes)
+      if (await changes(orm.delete(recordSharesTable).where(and(eq(recordSharesTable.token, token), eq(recordSharesTable.row_id, row.id), eq(recordSharesTable.kind, "link")))))
         await dropLiveProjections([token]);
       return await sharesOf(page, row.id, row.access);
     }
     case "record.share.protect":
     case "record.publication.protect": {
-      const share =
-        action === "record.share.protect"
-          ? await one<{ token: string }>("SELECT token FROM record_shares WHERE token=? AND row_id=? AND kind='link'", z.uuid().parse(b.token), row.id)
-          : await one<{ token: string }>("SELECT token FROM record_shares WHERE row_id=? AND kind='publication'", row.id);
+      const s = recordSharesTable;
+      const [share] = await orm
+        .select({ token: s.token })
+        .from(s)
+        .where(
+          action === "record.share.protect"
+            ? and(eq(s.token, z.uuid().parse(b.token)), eq(s.row_id, row.id), eq(s.kind, "link"))
+            : and(eq(s.row_id, row.id), eq(s.kind, "publication")),
+        )
+        .limit(1);
       if (!share) throw new HttpError(404, action === "record.share.protect" ? "Link nicht gefunden." : "Dieser Eintrag ist nicht veröffentlicht.");
-      const changes = protectionChanges({ password: b.password, expiresAt: b.expiresAt });
-      if (changes.password_hash !== undefined) await run("UPDATE record_shares SET password_hash=? WHERE token=?", changes.password_hash, share.token);
-      if (changes.expires_at !== undefined) await run("UPDATE record_shares SET expires_at=? WHERE token=?", changes.expires_at, share.token);
+      const protection = protectionChanges({ password: b.password, expiresAt: b.expiresAt });
+      if (protection.password_hash !== undefined) await orm.update(s).set({ password_hash: protection.password_hash }).where(eq(s.token, share.token));
+      if (protection.expires_at !== undefined) await orm.update(s).set({ expires_at: protection.expires_at }).where(eq(s.token, share.token));
       return await sharesOf(page, row.id, row.access);
     }
     case "record.publish": {
       const enabled = z.boolean().parse(b.enabled);
-      const existing = await one<{ token: string }>("SELECT token FROM record_shares WHERE row_id=? AND kind='publication'", row.id);
+      const [existing] = await orm
+        .select({ token: recordSharesTable.token })
+        .from(recordSharesTable)
+        .where(and(eq(recordSharesTable.row_id, row.id), eq(recordSharesTable.kind, "publication")))
+        .limit(1);
       if (!enabled) {
         if (existing) {
-          await run("DELETE FROM record_shares WHERE token=?", existing.token);
+          await orm.delete(recordSharesTable).where(eq(recordSharesTable.token, existing.token));
           await dropLiveProjections([existing.token]);
         }
       } else {
@@ -485,19 +531,24 @@ export async function recordShareCommand(user: Identity, action: string, raw: un
         if (includeChildren) await requireSubPagesShareable(user, page, row.id);
         if (!existing) {
           await assertMayPublish(user, page.workspace_id);
-          await run(
-            "INSERT INTO record_shares(token,page_id,row_id,kind,name,role,include_children,created_by,created_at,appearance) VALUES(?,?,?,'publication','','viewer',?,?,?,?)",
-            id(),
-            page.id,
-            row.id,
-            includeChildren ? 1 : 0,
-            user.id,
-            Date.now(),
-            publicAppearanceJson(await userPublicAppearance(user.id)),
-          );
+          await orm.insert(recordSharesTable).values({
+            token: id(),
+            page_id: page.id,
+            row_id: row.id,
+            kind: "publication",
+            name: "",
+            role: "viewer",
+            include_children: includeChildren ? 1 : 0,
+            created_by: user.id,
+            created_at: Date.now(),
+            appearance: publicAppearanceJson(await userPublicAppearance(user.id)),
+          });
           securityEvent("share.public", { actorId: user.id, detail: `record ${row.id} of page ${page.id}` });
         } else if (includeChildren !== undefined) {
-          await run("UPDATE record_shares SET include_children=? WHERE token=?", includeChildren ? 1 : 0, existing.token);
+          await orm
+            .update(recordSharesTable)
+            .set({ include_children: includeChildren ? 1 : 0 })
+            .where(eq(recordSharesTable.token, existing.token));
           // Visitors with a page open lose it at once when sub-pages leave.
           if (!includeChildren) await dropLiveProjections([existing.token]);
         }
@@ -506,7 +557,7 @@ export async function recordShareCommand(user: Identity, action: string, raw: un
     }
     case "record.share.fields": {
       const fields = z.array(z.string().max(100)).max(500).nullable().parse(b.fields);
-      if (fields === null) await run("DELETE FROM record_share_fields WHERE row_id=?", row.id);
+      if (fields === null) await orm.delete(recordShareFieldsTable).where(eq(recordShareFieldsTable.row_id, row.id));
       else {
         // Only what can be shown at all is stored – relations only to
         // databases this person may read.
@@ -514,11 +565,10 @@ export async function recordShareCommand(user: Identity, action: string, raw: un
           (await withReadableRelations(user.id, page.workspace_id, recordEligibleFields(await databaseFields(page.id)))).map((f) => f.id),
         );
         const list = JSON.stringify([...new Set(fields)].filter((f) => eligible.has(f)));
-        await run(
-          "INSERT INTO record_share_fields(row_id,fields) VALUES(?,?) ON CONFLICT(row_id) DO UPDATE SET fields=excluded.fields",
-          row.id,
-          list,
-        );
+        await orm
+          .insert(recordShareFieldsTable)
+          .values({ row_id: row.id, fields: list })
+          .onConflictDoUpdate({ target: recordShareFieldsTable.row_id, set: { fields: sql`excluded.fields` } });
       }
       return await sharesOf(page, row.id, row.access);
     }
@@ -531,16 +581,16 @@ export async function recordShareCommand(user: Identity, action: string, raw: un
 // The database page is deleted or leaves the workspace: every record share
 // in it ends (like the page's own links, modules/workspaces/workspace-lifecycle.ts).
 export async function revokeRecordSharesOfPage(pageId: string) {
-  const tokens = (await all<{ token: string }>("SELECT token FROM record_shares WHERE page_id=?", pageId)).map((s) => s.token);
+  const tokens = (await orm.select({ token: recordSharesTable.token }).from(recordSharesTable).where(eq(recordSharesTable.page_id, pageId))).map((s) => s.token);
   if (!tokens.length) return;
   await dropLiveProjections(tokens);
-  await run("DELETE FROM record_shares WHERE page_id=?", pageId);
+  await orm.delete(recordSharesTable).where(eq(recordSharesTable.page_id, pageId));
 }
 // A record moves to another database: its shares end (the foreign key
 // removes them when it is deleted).
 export async function revokeRecordSharesOfRow(rowId: string) {
-  const tokens = (await all<{ token: string }>("SELECT token FROM record_shares WHERE row_id=?", rowId)).map((s) => s.token);
+  const tokens = (await orm.select({ token: recordSharesTable.token }).from(recordSharesTable).where(eq(recordSharesTable.row_id, rowId))).map((s) => s.token);
   if (!tokens.length) return;
   await dropLiveProjections(tokens);
-  await run("DELETE FROM record_shares WHERE row_id=?", rowId);
+  await orm.delete(recordSharesTable).where(eq(recordSharesTable.row_id, rowId));
 }

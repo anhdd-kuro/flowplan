@@ -3597,6 +3597,26 @@
         "modules/publishing/publication.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); publishedCount reads only public_token. Raw: the WITH RECURSIVE page trees, the whole-row reads (SELECT * of pages in resolveTree, of users in joinedSubPages, of files in publicFile) and pageShowsFile's UNION ALL of LIKE searches. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/publishing/record-share.ts",
+      "names": [
+        "chosenFields",
+        "databaseFields",
+        "recordSubPagesPlace",
+        "recordFile",
+        "recordHtml",
+        "recordReferenceNames",
+        "requireRecordSharer",
+        "sharesOf",
+        "recordShareCommand",
+        "revokeRecordSharesOfPage",
+        "revokeRecordSharesOfRow"
+      ],
+      "to": [
+        "modules/publishing/record-share.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); sharesOf reads the columns it lists instead of SELECT *, record_share_fields is an upsert with excluded.fields. Raw: the whole-row reads of recordScope (record_shares, pages, rows), readableRelationTarget (pages) and recordFile (files). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
