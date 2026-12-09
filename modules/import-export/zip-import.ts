@@ -2,7 +2,15 @@ import { escapeInline } from "@/modules/shared/inline-markdown";
 import { mkdirSync, rmSync, statSync } from "node:fs";
 import { posix, resolve } from "node:path";
 import Papa from "papaparse";
-import { id, one, run } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { id, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember, spaceRole } from "@/modules/workspaces/permissions";
 import { LAZY_ZIP_TEXT, LAZY_ZIP_TOTAL, readZip, readZipFile } from "./archive";
@@ -38,6 +46,11 @@ import { importReport } from "./importers/types";
 import { writeImportReport } from "./importers/report";
 import { ct } from "@/modules/platform/content-locale";
 import { publishUpload } from "@/modules/platform/storage";
+
+const updatePage = (pageId: string, values: Partial<typeof pagesTable.$inferInsert>) => orm.update(pagesTable).set(values).where(eq(pagesTable.id, pageId));
+const updateRow = (rowId: string, values: Partial<typeof rowsTable.$inferInsert>) => orm.update(rowsTable).set(values).where(eq(rowsTable.id, rowId));
+const updateDatabase = (pageId: string, values: Partial<typeof databasesTable.$inferInsert>) =>
+  orm.update(databasesTable).set(values).where(eq(databasesTable.page_id, pageId));
 
 // Imports Markdown/CSV exports (Notion, AppFlowy, Obsidian-like folders):
 // every .md becomes a document, every .csv a database; a folder named like a
@@ -299,6 +312,7 @@ export async function importZip(
   source: ZipSource,
 ) {
   await requireMember(user, workspaceId, "editor");
+  // Raw: the whole row as a Space for spaceRole().
   const space = await one<Space>(
     "SELECT * FROM spaces WHERE id=? AND workspace_id=? AND deleted_at IS NULL",
     spaceId,
@@ -466,12 +480,7 @@ async function importEntries(user: Identity, workspaceId: string, spaceId: strin
         parent,
       );
       if (day && parent)
-        await run(
-          "UPDATE pages SET journal_date=?,icon='day',position=? WHERE id=?",
-          day.date,
-          -Number(day.date.replaceAll("-", "")),
-          created,
-        );
+        await updatePage(created, { journal_date: day.date, icon: "day", position: -Number(day.date.replaceAll("-", "")) });
       batches.page(created);
       pageIds.set(node.key, created);
     }, (count) => jobProgress(0.1 + (0.2 * count) / ordered.length, { phase: "create", done: count, total: ordered.length }));
@@ -531,16 +540,16 @@ async function importEntries(user: Identity, workspaceId: string, spaceId: strin
         try {
           const size = await writeZipData(data, resolve(dir, fid));
           await publishUpload(fid);
-          await batches.step(() =>
-            run(
-              "INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)",
-              fid,
-              pageId,
-              posix.basename(target).slice(0, 200),
-              mimeTypes[ext] || "application/octet-stream",
-              size,
-              user.id,
-            ),
+          await batches.step(
+            async () =>
+              await orm.insert(filesTable).values({
+                id: fid,
+                page_id: pageId,
+                name: posix.basename(target).slice(0, 200),
+                mime: mimeTypes[ext] || "application/octet-stream",
+                size,
+                created_by: user.id,
+              }),
           );
         } catch (error) {
           rmSync(resolve(dir, fid), { force: true });
@@ -603,8 +612,8 @@ async function importEntries(user: Identity, workspaceId: string, spaceId: strin
         const { data, body: rest } = splitFrontmatter(text(node.path));
         const aliases = frontmatterAliases(data);
         const consumed = await batches.step(async () => {
-          if (aliases.length) await run("UPDATE pages SET aliases=? WHERE id=?", storedAliases(aliases), pid);
-          if (numberedInFrontmatter(data)) await run("UPDATE pages SET caption_numbers=1 WHERE id=?", pid);
+          if (aliases.length) await updatePage(pid, { aliases: storedAliases(aliases) });
+          if (numberedInFrontmatter(data)) await updatePage(pid, { caption_numbers: 1 });
           // Tags and properties (#70): known properties by name; other keys
           // become properties when the person manages them.
           const { meta, consumed } = await frontmatterMeta(data, workspaceId, people, { createDefinitions: manageProperties, spaceId });
@@ -673,15 +682,12 @@ async function importEntries(user: Identity, workspaceId: string, spaceId: strin
           );
       databases.set(pid, { fields, path: node.path, title: node.title });
       // Default views may refer to default properties; start with a table.
-      await batches.step(() =>
-        run(
-          "UPDATE databases SET fields=?,views=? WHERE page_id=?",
-          JSON.stringify(fields),
-          JSON.stringify([
-            { id: id(), name: "Tabelle", type: "table", filters: [], sorts: [] },
-          ]),
-          pid,
-        ),
+      await batches.step(
+        async () =>
+          await updateDatabase(pid, {
+            fields: JSON.stringify(fields),
+            views: JSON.stringify([{ id: id(), name: "Tabelle", type: "table", filters: [], sorts: [] }]),
+          }),
       );
       // The records: converted one by one, then written in batches.
       const rowWrites: (() => Promise<void>)[] = [];
@@ -734,18 +740,10 @@ async function importEntries(user: Identity, workspaceId: string, spaceId: strin
         const [createdAt, updatedAt] = [stamp(created), stamp(updated)];
         const stored = JSON.stringify(cells);
         rowWrites.push(async () => {
-          await run(
-            "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,content) VALUES(?,?,?,?,?,?,?)",
-            rid,
-            pid,
-            stored,
-            i,
-            user.id,
-            user.id,
-            html,
-          );
+          await orm.insert(rowsTable).values({ id: rid, page_id: pid, cells: stored, position: i, created_by: user.id, updated_by: user.id, content: html });
+          // COALESCE(?, column): a time left out keeps the column's own.
           if (createdAt || updatedAt)
-            await run("UPDATE rows SET created_at=COALESCE(?,created_at),updated_at=COALESCE(?,?,updated_at) WHERE id=?", createdAt, updatedAt, createdAt, rid);
+            await updateRow(rid, { created_at: createdAt ?? undefined, updated_at: updatedAt ?? createdAt ?? undefined });
         });
         allRows.push({ rid, pid, title, cells, relations: relationCells });
         if (html) recordDocs.push({ rid, html });
@@ -821,16 +819,16 @@ async function importEntries(user: Identity, workspaceId: string, spaceId: strin
           field.type = "text";
           changedDatabases.add(pid);
         }
-        await batches.each(rowsOf, (row) => run("UPDATE rows SET cells=? WHERE id=?", JSON.stringify(row.cells), row.rid));
+        await batches.each(rowsOf, async (row) => await updateRow(row.rid, { cells: JSON.stringify(row.cells) }));
       }
     }
-    await batches.each([...changedDatabases], (pid) => run("UPDATE databases SET fields=? WHERE page_id=?", JSON.stringify(databases.get(pid)!.fields), pid));
+    await batches.each([...changedDatabases], async (pid) => await updateDatabase(pid, { fields: JSON.stringify(databases.get(pid)!.fields) }));
     // Pages of records below their record (#231); one whose record page
     // matched no row of the table stays below the database.
     await batches.each(ordered, async (node) => {
       const record = recordOf(node.key);
       const rid = record && recordIds.get(record);
-      if (rid) await run("UPDATE pages SET parent_row_id=? WHERE id=?", rid, pageIds.get(node.key)!);
+      if (rid) await updatePage(pageIds.get(node.key)!, { parent_row_id: rid });
     });
     // Links to blocks and headings, now that every document has its ids;
     // the editor state is computed outside the transactions.
@@ -842,7 +840,7 @@ async function importEntries(user: Identity, workspaceId: string, spaceId: strin
         const html = resolvePendingAnchors(doc.html, lookup);
         return { html, state: htmlState(html) };
       },
-      (prepared, doc) => run("UPDATE documents SET html=?,state=? WHERE page_id=?", prepared.html, prepared.state, doc.pid),
+      async (prepared, doc) => await orm.update(documentsTable).set({ html: prepared.html, state: prepared.state }).where(eq(documentsTable.page_id, doc.pid)),
       (count) => jobProgress(0.8 + (0.2 * count) / Math.max(1, total), { phase: "write", done: count, total: Math.max(1, total) }),
     );
     await batches.prepared(
@@ -852,8 +850,8 @@ async function importEntries(user: Identity, workspaceId: string, spaceId: strin
         return { html, state: htmlState(html) };
       },
       async (prepared, record) => {
-        if (prepared.html !== record.html) await run("UPDATE rows SET content=? WHERE id=?", prepared.html, record.rid);
-        await run("INSERT INTO row_documents(row_id,state,html,generation) VALUES(?,?,?,?)", record.rid, prepared.state, prepared.html, id());
+        if (prepared.html !== record.html) await updateRow(record.rid, { content: prepared.html });
+        await orm.insert(rowDocumentsTable).values({ row_id: record.rid, state: prepared.state, html: prepared.html, generation: id() });
       },
     );
     const titles = new Map(ordered.map((n) => [pageIds.get(n.key)!, days.get(n.key)?.title || n.title]));

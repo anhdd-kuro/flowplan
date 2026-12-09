@@ -125,6 +125,8 @@ test("a Notion export: property types, relations across databases, rollups and f
   // Created time: the record's own.
   assert.match(alpha.created_at, /^2025-03-03 09:15/);
   assert.match(beta.created_at, /^2025-03-04 22:00/);
+  // Without an edited time, the edited time is the created one (COALESCE(edited, created, column)).
+  assert.equal(alpha.updated_at, alpha.created_at);
   // Record documents still come from the record pages.
   assert.match((await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", alpha.id))!.html, /Projekt Alpha/);
 
