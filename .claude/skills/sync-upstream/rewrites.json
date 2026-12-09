@@ -2014,6 +2014,20 @@
         "modules/files/file-duplicates.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). rewriteBoard locks with .for(\"update\"). Stays raw: replaceIn (table and column names from lists, sql.instr), rewritePageFile (sql.instr) and SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/files/staging-quota.ts",
+      "names": [
+        "s",
+        "reserveStaged",
+        "releaseStaged",
+        "closeStaged",
+        "sweepStaged"
+      ],
+      "to": [
+        "modules/files/staging-quota.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). s (new) names stagedUploadsTable; the sums are sql<number | null> without mapWith (the driver's number, null without rows), the upsert uses onConflictDoUpdate with excluded. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

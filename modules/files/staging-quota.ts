@@ -17,8 +17,13 @@
 // finished, discarded or swept, sweepStaged() for rows older than the
 // staging's own time to live.
 import { HttpError } from "@/modules/platform/http-error";
-import { all, lockFor, one, run, transaction } from "@/modules/platform/db";
+import { and, eq, gt, like, lt, ne, not, sql } from "drizzle-orm";
+import { lockFor, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { stagedUploadsTable } from "./db-schema/staged-uploads";
 import type { Identity } from "@/modules/shared/types";
+
+const s = stagedUploadsTable;
 
 export type StagingKind = "notebook-audio" | "meetings" | "transcribe";
 
@@ -44,42 +49,42 @@ export async function reserveStaged(user: Identity, r: StagingReservation): Prom
   return await transaction(async () => {
     await lockFor(`staging:${user.id}`);
     const now = Date.now();
-    const owner = await one<{ user_id: string }>("SELECT user_id FROM staged_uploads WHERE kind=? AND upload_id=? AND user_id<>? LIMIT 1", r.kind, r.upload, user.id);
+    const owner = (await orm
+      .select({ user_id: s.user_id })
+      .from(s)
+      .where(and(eq(s.kind, r.kind), eq(s.upload_id, r.upload), ne(s.user_id, user.id)))
+      .limit(1))[0];
     if (owner) throw new HttpError(403, "Keine Berechtigung.");
-    const open = await all<{ upload_id: string }>(
-      "SELECT upload_id FROM staged_uploads WHERE user_id=? AND kind=? AND active=1 GROUP BY upload_id HAVING MAX(at)>?",
-      user.id,
-      r.kind,
-      now - r.staleAfter,
-    );
+    const open = await orm
+      .select({ upload_id: s.upload_id })
+      .from(s)
+      .where(and(eq(s.user_id, user.id), eq(s.kind, r.kind), eq(s.active, 1)))
+      .groupBy(s.upload_id)
+      .having(gt(sql`max(${s.at})`, now - r.staleAfter));
     const created = !open.some((o) => o.upload_id === r.upload);
     if (created && open.length >= r.maxOpen) throw new HttpError(429, "Zu viele Aufnahmen gleichzeitig. Bitte später erneut versuchen.");
     if (r.uploadMax !== undefined) {
-      const upload = await one<{ n: number | null }>("SELECT SUM(bytes) n FROM staged_uploads WHERE kind=? AND upload_id=? AND part<>?", r.kind, r.upload, r.part);
+      // The sum as the database gives it (null without rows), as the raw read did.
+      const [upload] = await orm
+        .select({ n: sql<number | null>`sum(${s.bytes})` })
+        .from(s)
+        .where(and(eq(s.kind, r.kind), eq(s.upload_id, r.upload), ne(s.part, r.part)));
       if (Number(upload?.n || 0) + r.bytes > r.uploadMax) throw new HttpError(413, r.tooLong || "Die Aufnahme ist zu lang.");
     }
     if (r.room) {
       const room = await r.room();
       if (room !== null) {
-        const mine = await one<{ n: number | null }>(
-          "SELECT SUM(bytes) n FROM staged_uploads WHERE user_id=? AND NOT (kind=? AND upload_id=? AND part=?)",
-          user.id,
-          r.kind,
-          r.upload,
-          r.part,
-        );
+        const [mine] = await orm
+          .select({ n: sql<number | null>`sum(${s.bytes})` })
+          .from(s)
+          .where(and(eq(s.user_id, user.id), not(and(eq(s.kind, r.kind), eq(s.upload_id, r.upload), eq(s.part, r.part))!)));
         if (Number(mine?.n || 0) + r.bytes > room) throw new HttpError(413, r.noRoom || "Der Speicher reicht für diese Aufnahme nicht.");
       }
     }
-    await run(
-      "INSERT INTO staged_uploads(kind,upload_id,part,user_id,bytes,active,at) VALUES(?,?,?,?,?,1,?) ON CONFLICT(kind,upload_id,part) DO UPDATE SET bytes=excluded.bytes,active=1,at=excluded.at",
-      r.kind,
-      r.upload,
-      r.part,
-      user.id,
-      r.bytes,
-      now,
-    );
+    await orm
+      .insert(s)
+      .values({ kind: r.kind, upload_id: r.upload, part: r.part, user_id: user.id, bytes: r.bytes, active: 1, at: now })
+      .onConflictDoUpdate({ target: [s.kind, s.upload_id, s.part], set: { bytes: sql`excluded.bytes`, active: 1, at: sql`excluded.at` } });
     return { created };
   }, user);
 }
@@ -92,16 +97,16 @@ const likePrefix = (prefix: string) => {
 // The parts of an upload are gone (finished, discarded, swept); with
 // `partPrefix` only those below it (one session of a meeting).
 export async function releaseStaged(kind: StagingKind, upload: string, partPrefix?: string) {
-  if (partPrefix === undefined) await run("DELETE FROM staged_uploads WHERE kind=? AND upload_id=?", kind, upload);
-  else await run("DELETE FROM staged_uploads WHERE kind=? AND upload_id=? AND part LIKE ?", kind, upload, likePrefix(partPrefix));
+  if (partPrefix === undefined) await orm.delete(s).where(and(eq(s.kind, kind), eq(s.upload_id, upload)));
+  else await orm.delete(s).where(and(eq(s.kind, kind), eq(s.upload_id, upload), like(s.part, likePrefix(partPrefix))));
 }
 // The upload is complete and waits to be processed: it no longer counts as
 // open, its bytes still do.
 export async function closeStaged(kind: StagingKind, upload: string, partPrefix: string) {
-  await run("UPDATE staged_uploads SET active=0 WHERE kind=? AND upload_id=? AND part LIKE ?", kind, upload, likePrefix(partPrefix));
+  await orm.update(s).set({ active: 0 }).where(and(eq(s.kind, kind), eq(s.upload_id, upload), like(s.part, likePrefix(partPrefix))));
 }
 // Rows of uploads nobody added to within the staging's time to live (the
 // sweep removed the bytes, or will).
 export async function sweepStaged(kind: StagingKind, olderThan: number) {
-  await run("DELETE FROM staged_uploads WHERE kind=? AND at<?", kind, olderThan);
+  await orm.delete(s).where(and(eq(s.kind, kind), lt(s.at, olderThan)));
 }
