@@ -77,20 +77,19 @@ export function cssRulesOf(text) {
 }
 
 /**
- * The CSS entry of rewrites.json that covers a rule of `forkFile`, or null.
+ * The CSS entries of rewrites.json that cover a rule of `forkFile` (every one: a
+ * grouped selector can have two destinations).
  * `rule` null: lines outside any rule (module scope), covered only by "*".
  * @param {{ from: string, names?: string[], selectors?: string[], prefixes?: string[] }[]} rewrites
  * @param {string} forkFile @param {CssRule | null} rule
  */
-export function cssRewriteOf(rewrites, forkFile, rule) {
-  return (
-    rewrites.find((r) => {
-      if (r.from === forkFile && r.names?.includes("*")) return true;
-      if (!rule) return false;
-      if (r.from === forkFile && r.selectors?.some((s) => rule.selectors.includes(s))) return true;
-      return !!r.prefixes?.some((p) => rule.classes.some((c) => c.startsWith(p)));
-    }) ?? null
-  );
+export function cssRewritesOf(rewrites, forkFile, rule) {
+  return rewrites.filter((r) => {
+    if (r.from === forkFile && r.names?.includes("*")) return true;
+    if (!rule) return false;
+    if (r.from === forkFile && r.selectors?.some((s) => rule.selectors.includes(s))) return true;
+    return !!r.prefixes?.some((p) => rule.classes.some((c) => c.startsWith(p)));
+  });
 }
 
 export const isCssEntry = (r) => /\.css$/.test(r.from);

@@ -398,3 +398,23 @@ test("a change to an at-rule header only goes to the rules it governs", () => {
     ["@media (min-width: 700px) › .html-viewer-frame", "rewritten"],
   ]);
 });
+
+test("a rule is matched against the CSS entries in its base and its tip version", () => {
+  const base = lines(".wrapper {", "  .converted-child { gap: 0; }", "}");
+  const tip = lines(".wrapper {", "  .legacy-child { gap: 0; }", "}");
+  const items = cssCase(base, tip, { rewrites: [{ from: "modules/x/ui/x.css", prefixes: ["converted-"], to: VIEWER_TSX, note: "n" }] });
+  assert.deepEqual(items.map((i) => [i.declaration, i.category]), [[".wrapper", "rewritten"]]);
+});
+
+test("a rule two CSS entries cover lists both destinations", () => {
+  const base = lines(".html-viewer-frame, .viewer-state-empty { gap: 0; }");
+  const tip = lines(".html-viewer-frame, .viewer-state-empty { gap: 1px; }");
+  const rewrites = [
+    { from: CSS_FILE, selectors: [".html-viewer-frame"], to: VIEWER_TSX, note: "frame" },
+    { from: CSS_FILE, selectors: [".viewer-state-empty"], to: "modules/viewers/ui/viewer-state.tsx", note: "state" },
+  ];
+  const [item] = cssCase(base, tip, { rewrites });
+  assert.equal(item.category, "rewritten");
+  assert.equal(item.to, `${VIEWER_TSX}, modules/viewers/ui/viewer-state.tsx`);
+  assert.equal(item.note, "frame; state");
+});

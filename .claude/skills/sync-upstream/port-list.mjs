@@ -32,7 +32,7 @@ import { API } from "typescript/unstable/sync";
 import { createVirtualFileSystem } from "typescript/unstable/fs";
 import { SyntaxKind } from "typescript/unstable/ast";
 import { FOLDERS, targetOf } from "./move.mjs";
-import { cssRewriteOf, cssRulesOf, isCssEntry } from "./css-rules.mjs";
+import { cssRewritesOf, cssRulesOf, isCssEntry } from "./css-rules.mjs";
 
 export const CATEGORIES = ["rewritten", "moved", "new-in-split-file", "unmapped", "gone", "other", "auto"];
 const WORK = CATEGORIES.filter((c) => c !== "auto");
@@ -249,11 +249,17 @@ export function analyzeFile({ file, status, forkFile, baseDecls = [], tipDecls =
 export function analyzeCssFile({ file, status, forkFile, baseRules = [], tipRules = [], hunks, forkExists, rewrites = [] }) {
   const item = (category, extra) => ({ category, file, forkFile, status, ...extra });
   const css = rewrites.filter(isCssEntry);
-  const rules = new Map([...baseRules, ...tipRules].map((r) => [r.key, r]));
+  const base = new Map(baseRules.map((r) => [r.key, r]));
+  const tip = new Map(tipRules.map((r) => [r.key, r]));
   const items = attribute(hunks, baseRules, tipRules).map((c) => {
     const decl = { declaration: c.key, kind: c.kind, diff: c.diff };
-    const rw = cssRewriteOf(css, forkFile, rules.get(c.key) ?? null);
-    if (rw) return item("rewritten", { ...decl, to: [rw.to].flat().join(", "), ...(rw.note ? { note: rw.note } : {}) });
+    // Both versions: a nested selector may be renamed away from (or into) a converted class.
+    const versions = [base.get(c.key), tip.get(c.key)].filter(Boolean);
+    const rws = [...new Set((versions.length ? versions : [null]).flatMap((r) => cssRewritesOf(css, forkFile, r)))];
+    if (rws.length) {
+      const note = [...new Set(rws.map((r) => r.note).filter(Boolean))].join("; ");
+      return item("rewritten", { ...decl, to: [...new Set(rws.flatMap((r) => [r.to].flat()))].join(", "), ...(note ? { note } : {}) });
+    }
     return item(forkExists || status === "A" || c.kind === "removed" ? "auto" : "gone", decl);
   });
   if (status === "A" && items.every((i) => i.category === "auto")) return [item("auto", { declaration: "(new file)", kind: "added" })];
