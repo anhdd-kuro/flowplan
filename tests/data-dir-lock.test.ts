@@ -62,8 +62,11 @@ test("PostgreSQL: the data folder marker is not used", { skip: !onPostgres && "n
 });
 
 test("Überwachung shows it with the existing conflict warning and links the docs", () => {
-  const ui = readFileSync("modules/settings/ui/admin/monitoring.tsx", "utf8");
-  const warning = ui.slice(ui.indexOf("function SecondInstanceWarning"), ui.indexOf("function System("));
+  // Upstream's monitoring tabs moved the warning to the overview tab.
+  const ui = readFileSync("modules/settings/ui/admin/monitoring-overview.tsx", "utf8");
+  const start = ui.indexOf("function SecondInstanceWarning");
+  const end = ui.indexOf("\nfunction ", start + 1);
+  const warning = ui.slice(start, end < 0 ? undefined : end);
   assert.match(warning, /s\.waitingContainer/);
   assert.match(warning, /className="mon-note warn" role="alert"/);
   assert.match(warning, /docs\("coolify-and-proxy", "sqlite-ohne-ueberlappung-ausrollen", "roll-out-sqlite-without-overlap"\)/);

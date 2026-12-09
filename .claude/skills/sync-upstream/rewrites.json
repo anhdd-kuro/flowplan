@@ -2147,6 +2147,22 @@
       "note": "Layout: reads modules/ and app/ instead of lib/, components/ and app/; components are the files under modules/<m>/ui/. Port an upstream edit keeping those folders."
     },
     {
+      "from": "tests/chart-accent.test.ts",
+      "names": [],
+      "to": [
+        "tests/chart-accent.test.ts"
+      ],
+      "note": "Upstream a81666e6 left .mon-bars b and .mon-kpi-meter b in the meter list after the monitoring tabs replaced them with ShareBar (.mon-share-fill); the fork drops both entries. Take upstream's own fix when it lands."
+    },
+    {
+      "from": "tests/data-dir-lock.test.ts",
+      "names": [],
+      "to": [
+        "tests/data-dir-lock.test.ts"
+      ],
+      "note": "Upstream a81666e6 moved SecondInstanceWarning to monitoring-overview.tsx but the test still reads monitoring.tsx; the fork reads monitoring-overview.tsx and ends the slice at the next function. Take upstream's own fix when it lands."
+    },
+    {
       "from": "modules/scheduling/freebusy.ts",
       "names": [
         "rowBlocks",
