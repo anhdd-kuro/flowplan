@@ -69,7 +69,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run typecheck
-      # Oxlint with @shadcn/lint (.oxlintrc.json); under a second.
+      # Oxlint --type-aware with @shadcn/lint (.oxlintrc.json); a few seconds.
       - run: pnpm run lint
       # Turbopack's build cache (on by default since Next.js 16.3), kept
       # between runs: a build on top of the last one's cache took 30 s

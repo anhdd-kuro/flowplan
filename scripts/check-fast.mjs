@@ -13,7 +13,7 @@
 //   help-docs --check  modules/ai/help-docs.json matches the flowplan-docs
 //                      checkout (skipped without one)
 //   i18n --check       what the catalogues still miss (a report, never fails)
-//   lint               Oxlint with @shadcn/lint (.oxlintrc.json)
+//   lint               Oxlint --type-aware with @shadcn/lint (.oxlintrc.json), as pnpm run lint
 //
 // The flowplan-docs checkout: FLOWPLAN_DOCS_DIR, else ../flowplan-docs next
 // to this repository – from a git worktree, next to its main checkout.
@@ -49,7 +49,7 @@ const steps = [
   ["guard tests", [process.execPath, "--import", "tsx", "--import", "./tests/helpers/cleanup.mjs", "--test", ...TESTS]],
   ["help-docs", [process.execPath, "scripts/help-docs.mjs", "--check"]],
   ["i18n report", [process.execPath, "scripts/i18n.mjs", "--check"]],
-  ["lint", [process.execPath, "node_modules/oxlint/bin/oxlint"]],
+  ["lint", [process.execPath, "node_modules/oxlint/bin/oxlint", "--type-aware"]],
 ];
 const failed = [];
 for (const [name, [command, ...args]] of steps) {
