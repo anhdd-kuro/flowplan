@@ -920,6 +920,22 @@
         "modules/transcription/transcription-quota.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). lockFor() is unchanged. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/pdf/ink-store.ts",
+      "names": [
+        "userName",
+        "readableFile",
+        "stored",
+        "saveFileInk",
+        "saveFileRecognized",
+        "fileInkVersions",
+        "fileInkVersion"
+      ],
+      "to": [
+        "modules/pdf/ink-store.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). The pruning of file_ink_versions keeps its subquery (LIMIT 1 OFFSET INK_VERSIONS_KEPT). Port an upstream SQL change into the query."
     }
   ]
 }

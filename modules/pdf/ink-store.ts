@@ -4,7 +4,13 @@
 // new version (file_ink_versions); a save based on an older version than
 // the stored one still wins, and the answer says who saved in between.
 // Format and API: modules/notebooks/ink/README.md.
-import { all, audit, one, run, transaction } from "@/modules/platform/db";
+import { and, desc, eq, sql } from "drizzle-orm";
+import { audit, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { fileInkTable } from "@/modules/platform/db-schema/file-ink";
+import { fileInkVersionsTable } from "@/modules/platform/db-schema/file-ink-versions";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -43,10 +49,14 @@ export type InkState = {
 export const isPdfFile = (file: Pick<FileRow, "name" | "mime">) => file.mime === "application/pdf" || /\.pdf$/i.test(file.name || "");
 
 async function userName(userId: string | null) {
-  return userId ? ((await one<{ name: string }>("SELECT name FROM users WHERE id=?", userId))?.name ?? null) : null;
+  return userId ? ((await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, userId)).limit(1))[0]?.name ?? null) : null;
 }
 async function readableFile(user: Identity, fileId: string): Promise<{ file: FileRow; page: Page }> {
-  const file = await one<FileRow>("SELECT id,page_id,name,mime FROM files WHERE id=?", fileId);
+  const [file] = (await orm
+    .select({ id: filesTable.id, page_id: filesTable.page_id, name: filesTable.name, mime: filesTable.mime })
+    .from(filesTable)
+    .where(eq(filesTable.id, fileId))
+    .limit(1)) as FileRow[];
   if (!file) throw new HttpError(404, "Datei fehlt.");
   const page = await requirePage(user, file.page_id);
   await requireUnlocked(user, page);
@@ -63,7 +73,15 @@ async function mayEdit(user: Identity, page: Page) {
     return false;
   }
 }
-const stored = async (fileId: string) => await one<InkRow>("SELECT data,version,updated_by,updated_at,recognized FROM file_ink WHERE file_id=?", fileId);
+const INK_ROW = {
+  data: fileInkTable.data,
+  version: fileInkTable.version,
+  updated_by: fileInkTable.updated_by,
+  updated_at: fileInkTable.updated_at,
+  recognized: fileInkTable.recognized,
+};
+const stored = async (fileId: string): Promise<InkRow | undefined> =>
+  (await orm.select(INK_ROW).from(fileInkTable).where(eq(fileInkTable.file_id, fileId)).limit(1))[0];
 async function state(fileId: string, canEdit: boolean): Promise<InkState> {
   const row = await stored(fileId);
   return {
@@ -121,24 +139,33 @@ export async function saveFileInk(user: Identity, fileId: string, input: unknown
     // recognises the new state.
     const recognized = { ...parseRecognizedMap(current?.recognized), ...cleanRecognizedMap(body.recognized) };
     for (const key of Object.keys(recognized)) if (!doc.pages[key]?.length) delete recognized[key];
-    await run(
-      `INSERT INTO file_ink(file_id,data,text,recognized,version,updated_by,updated_at) VALUES(?,?,?,?,?,?,?)
-       ON CONFLICT(file_id) DO UPDATE SET data=excluded.data,text=excluded.text,recognized=excluded.recognized,version=excluded.version,updated_by=excluded.updated_by,updated_at=excluded.updated_at`,
-      file.id,
-      data,
-      inkText(doc).slice(0, 100000),
-      JSON.stringify(cleanRecognizedMap(recognized)),
-      version,
-      user.id,
-      now,
-    );
-    await run("INSERT INTO file_ink_versions(file_id,version,data,created_by,created_at) VALUES(?,?,?,?,?)", file.id, version, data, user.id, now);
-    await run(
-      "DELETE FROM file_ink_versions WHERE file_id=? AND version<=(SELECT version FROM file_ink_versions WHERE file_id=? ORDER BY version DESC LIMIT 1 OFFSET ?)",
-      file.id,
-      file.id,
-      INK_VERSIONS_KEPT,
-    );
+    await orm
+      .insert(fileInkTable)
+      .values({
+        file_id: file.id,
+        data,
+        text: inkText(doc).slice(0, 100000),
+        recognized: JSON.stringify(cleanRecognizedMap(recognized)),
+        version,
+        updated_by: user.id,
+        updated_at: now,
+      })
+      .onConflictDoUpdate({
+        target: fileInkTable.file_id,
+        set: {
+          data: sql`excluded.data`,
+          text: sql`excluded.text`,
+          recognized: sql`excluded.recognized`,
+          version: sql`excluded.version`,
+          updated_by: sql`excluded.updated_by`,
+          updated_at: sql`excluded.updated_at`,
+        },
+      });
+    const versions = fileInkVersionsTable;
+    await orm.insert(versions).values({ file_id: file.id, version, data, created_by: user.id, created_at: now });
+    // Versions from the INK_VERSIONS_KEPT-th newest one down (none while there are fewer).
+    const oldest = orm.select({ version: versions.version }).from(versions).where(eq(versions.file_id, file.id)).orderBy(desc(versions.version)).limit(1).offset(INK_VERSIONS_KEPT);
+    await orm.delete(versions).where(and(eq(versions.file_id, file.id), sql`${versions.version} <= (${oldest})`));
     await audit(user.id, "file.ink", page.id, `${file.name} (${inkItemCount(doc)})`);
     return { version, conflict };
   });
@@ -161,7 +188,10 @@ export async function saveFileRecognized(user: Identity, fileId: string, input: 
     const doc = parseInk(current.data);
     const next = { ...parseRecognizedMap(current.recognized), ...cleanRecognizedMap(body.recognized) };
     for (const key of Object.keys(next)) if (!doc.pages[key]?.length) delete next[key];
-    await run("UPDATE file_ink SET recognized=? WHERE file_id=? AND version=?", JSON.stringify(cleanRecognizedMap(next)), file.id, version);
+    await orm
+      .update(fileInkTable)
+      .set({ recognized: JSON.stringify(cleanRecognizedMap(next)) })
+      .where(and(eq(fileInkTable.file_id, file.id), eq(fileInkTable.version, version)));
     return { saved: true };
   });
 }
@@ -169,16 +199,23 @@ export async function saveFileRecognized(user: Identity, fileId: string, input: 
 export async function fileInkVersions(user: Identity, fileId: string) {
   const { page } = await readableFile(user, fileId);
   if (await isEncryptedPage(page)) return [];
-  return (await all<{ version: number; data: string; created_by: string | null; created_at: number; name: string | null }>(
-    "SELECT v.version,v.data,v.created_by,v.created_at,u.name FROM file_ink_versions v LEFT JOIN users u ON u.id=v.created_by WHERE v.file_id=? ORDER BY v.version DESC",
-    fileId,
-  )).map((v) => ({ version: v.version, by: v.name, at: v.created_at, items: inkItemCount(parseInk(v.data)) }));
+  const v = fileInkVersionsTable;
+  return (await orm
+    .select({ version: v.version, data: v.data, created_by: v.created_by, created_at: v.created_at, name: usersTable.name })
+    .from(v)
+    .leftJoin(usersTable, eq(usersTable.id, v.created_by))
+    .where(eq(v.file_id, fileId))
+    .orderBy(desc(v.version))).map((v) => ({ version: v.version, by: v.name, at: v.created_at, items: inkItemCount(parseInk(v.data)) }));
 }
 export async function fileInkVersion(user: Identity, fileId: string, version: number) {
   const { page } = await readableFile(user, fileId);
   const row = (await isEncryptedPage(page))
     ? null
-    : (await one<{ data: string }>("SELECT data FROM file_ink_versions WHERE file_id=? AND version=?", fileId, version));
+    : (await orm
+        .select({ data: fileInkVersionsTable.data })
+        .from(fileInkVersionsTable)
+        .where(and(eq(fileInkVersionsTable.file_id, fileId), eq(fileInkVersionsTable.version, version)))
+        .limit(1))[0];
   if (!row) throw new HttpError(404, "Version nicht gefunden.");
   return { version, doc: parseInk(row.data) };
 }
