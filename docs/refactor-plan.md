@@ -27,6 +27,7 @@ CI của fork chạy từ 2026-12-08 (Actions bật tay; `browser.yml` cần `gh
 - [x] `docker build .` chạy hết, kể cả các dòng COPY vào `/app/modules/platform/db-driver/`.
 - [x] Chạy thử image trên SQLite: `/api/health` và `/login` trả 200.
 - [ ] Chạy thử image trên PostgreSQL.
+- [ ] Browser specs `calls*`, `meetings` đỏ từ upstream `a81666e6` (panel cuộc gọi mới, spec chưa sửa; upstream cũng đỏ): lấy fix của upstream ở lần sync sau.
 
 Xong khi: CI xanh và image khởi động được.
 
@@ -308,6 +309,11 @@ Làm theo từng module, mỗi module một commit.
   - JS gzip mỗi trang +24,5 KB, đo cùng máy so với `b84ac2b8`: login 257,6 → 282,0, document 1417,0 → 1439,8, database 1076,1 → 1100,8, home 891,2 → 915,8 KB; ngân sách nâng trong `scripts/quality-check.mjs`.
   - Browser spec (cả bộ, hai lần): mọi spec còn fail trên Mac cũng fail trên `b84ac2b8` cùng máy; các spec từng fail chỉ ở bản mới (focus, phím, đóng, bấm ngoài) đã được sửa trong các commit `fix(ui)`.
 - [ ] **Drizzle**: viết schema cho toàn bộ bảng trước; pilot trên `study`; sau đó từng module. Chỉ PostgreSQL (quyết định 2026-12-08, xem "Quyết định còn mở").
+  - [x] Schema toàn bộ bảng, cầu nối SQLite (`modules/platform/orm.ts`), pilot `study`.
+  - [x] Đã đổi (2026-12-09): app-shell, appearance, calendar, capture, comments, contacts, database-model, databases, editor-kit, feature-modules, files, forms, home, instance, issues, journal, marketplace, mcp, meetings, notebooks, notifications, offline, onboarding, page-locks, pdf, record-access, scheduling, search, settings, study, tasks, templates, timetracking, transcription, viewers, whiteboards, workflows. Query còn raw có lý do ghi trong `rewrites.json`.
+  - [ ] Đợt tiếp: `chat`, `publishing`, `mobile`.
+  - [ ] Sau đó: `workspaces`, `import-export`, `document-model`, `calls`, `ai`, `admin`, `documents`, `api`, `auth`, `platform` (module lớn tách nhiều unit).
+  - [ ] Bỏ cầu nối SQLite khi mọi module đã đổi (owner quyết chỉ PostgreSQL).
 - [ ] **Tailwind v4**: `app/globals.css` 46k dòng. Cài Tailwind song song với CSS cũ, đổi theo từng `modules/<m>/ui/`, xoá rule cũ khi module xong. Thiết kế: `docs/research/tailwind-v4.md` (plan theo unit ở §8). Quyết định của owner (2026-12-09):
   - CSS cũ được bọc vào `@layer legacy` bằng một plugin PostCSS của fork lúc build; file CSS của upstream không sửa. Chứng minh bằng computed-style diff toàn app.
   - Phạm vi: đổi **mọi** module, kể cả module upstream sửa CSS hằng ngày; chấp nhận port tay khi sync (port-list phải chỉ ra rule CSS nào upstream sửa, unit U0e).
@@ -316,6 +322,10 @@ Làm theo từng module, mỗi module một commit.
   - Lint: Oxlint + `@shadcn/lint`, một bước CI; rule chỉ bật cho thư mục đã đổi. Cấu hình Oxlint theo example `with-oxlint` của Next.js (https://github.com/vercel/next.js/blob/canary/examples/with-oxlint/README.md): `plugins` eslint, react, unicorn, oxc, typescript, nextjs; `ignorePatterns` cho `.next`, `dist`, `build`, `node_modules`; `oxlint --type-aware` với `oxlint-tsgolint`.
   - Pilot `viewers` (hai unit); test upstream kiểm rule CSS đã xoá được viết lại theo fork và ghi `rewrites.json`.
   - Giá trị cố định của CSS cũ: giá trị gần nhất trên thang (thang của app khi theme của fork có, vd. cỡ chữ 13px → `text-md`; không thì thang Tailwind), bằng nhau lấy giá trị nhỏ hơn; lệch quá 10 % thì arbitrary value bằng rem, không bao giờ px. Chấp nhận rem theo cỡ chữ gốc và cỡ chữ theo điện thoại/người dùng. Diff style-snapshot chỉ được chứa các thay đổi đó, liệt kê kèm ảnh A/B (`docs/research/tailwind-v4.md` §4).
+  - [x] U0 (Tailwind cài song song, `@layer legacy`, `cn`, Oxlint, style-snapshot), U1 `viewer-state` + `html-viewer`.
+  - [ ] U2 `viewers` còn lại: `sheet-viewer`, `office-viewer`, `viewer2d`, `viewer3d`.
+  - [ ] U3 facade + shadcn (`dropdown-menu`, `Modal` sang `@layer components`, `no-restyle`).
+  - [ ] U4+ từng module theo thứ tự §8 của `docs/research/tailwind-v4.md`.
 
 ## Quyết định còn mở
 
