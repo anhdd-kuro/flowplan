@@ -516,7 +516,9 @@ export const FlowTaskItem = TaskItem.extend<FlowTaskItemOptions>({
         box.classList.toggle("task-box-locked", locked);
         if (locked) box.setAttribute("aria-disabled", "true");
         else box.removeAttribute("aria-disabled");
-        const hint = locked ? options.readOnlyHint?.() || options.translate("Nicht änderbar", "Cannot be changed") : "";
+        // Through a name pnpm run i18n reads (scripts/i18n-extract.mjs).
+        const t = options.translate;
+        const hint = locked ? options.readOnlyHint?.() || t("Nicht änderbar", "Cannot be changed") : "";
         const title = [continuedTitle, hint].filter(Boolean).join(" · ");
         if (title) box.title = title;
         else box.removeAttribute("title");

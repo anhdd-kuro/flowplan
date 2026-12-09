@@ -4399,6 +4399,36 @@
         "scripts/check-fast.mjs"
       ],
       "note": "tests/i18n-parts.test.ts (the catalogue parts follow the code) runs in check:fast."
+    },
+    {
+      "from": "modules/ai/ui/ai-title-suggest.tsx",
+      "names": [
+        "AiTitleSuggest"
+      ],
+      "to": [
+        "modules/ai/ui/ai-title-suggest.tsx"
+      ],
+      "note": "A translator call through a property (tRef.current(de, en), options.translate(de, en)) goes through a local t binding, so pnpm run i18n puts its text in the catalogue part the file loads (scripts/i18n-parts.mjs); keep that when porting."
+    },
+    {
+      "from": "modules/study/ui/focus.tsx",
+      "names": [
+        "StudyFocus"
+      ],
+      "to": [
+        "modules/study/ui/focus.tsx"
+      ],
+      "note": "A translator call through a property (tRef.current(de, en), options.translate(de, en)) goes through a local t binding, so pnpm run i18n puts its text in the catalogue part the file loads (scripts/i18n-parts.mjs); keep that when porting."
+    },
+    {
+      "from": "modules/document-model/document-schema.ts",
+      "names": [
+        "FlowTaskItem"
+      ],
+      "to": [
+        "modules/document-model/document-schema.ts"
+      ],
+      "note": "A translator call through a property (tRef.current(de, en), options.translate(de, en)) goes through a local t binding, so pnpm run i18n puts its text in the catalogue part the file loads (scripts/i18n-parts.mjs); keep that when porting."
     }
   ]
 }

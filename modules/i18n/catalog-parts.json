@@ -1996,6 +1996,9 @@
    "shared",
    "study"
   ],
+  "modules/study/ui/focus.tsx": [
+   "study"
+  ],
   "modules/study/ui/import.tsx": [
    "shared",
    "study"
@@ -7468,6 +7471,7 @@
    "Calendars on iPhone, iPad and Mac",
    "Calls: recordings and transcripts",
    "Cancelled",
+   "Cannot be changed",
    "Capture",
    "Card",
    "Carried over to a later day",
@@ -10776,6 +10780,7 @@
    "Calendars on iPhone, iPad and Mac",
    "Calls: recordings and transcripts",
    "Cancelled",
+   "Cannot be changed",
    "Capture",
    "Card",
    "Card {0}",
@@ -12109,6 +12114,7 @@
    "Calendars on iPhone, iPad and Mac",
    "Calls: recordings and transcripts",
    "Cancelled",
+   "Cannot be changed",
    "Captions",
    "Captions on",
    "Captions, polls and sharing",
@@ -14087,6 +14093,7 @@
    "Calendars on iPhone, iPad and Mac",
    "Calls: recordings and transcripts",
    "Cancelled",
+   "Cannot be changed",
    "Capture",
    "Card",
    "Carried over to a later day",
@@ -16595,6 +16602,7 @@
    "Text stays on your server.",
    "Text you use an AI feature with goes to {0}. Only what you choose for it and what the AI may read (below).",
    "The AI did not propose any change to this page.",
+   "The AI did not return a usable title. Please try again.",
    "The AI fills in “{0}” in {1} selected records – only where it is empty, from the title, the other properties and the content.",
    "The AI is proposing actions …",
    "The AI never reads more than you may see yourself. Pages closed to the AI, journals with a PIN, other people's private records and the trash are always excluded. Rules apply to sub-pages and records too; the closest rule wins.",

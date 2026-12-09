@@ -50,7 +50,11 @@ export function StudyFocus({
   const userRef = useRef<string | undefined>(undefined),
     offlineRef = useRef(false);
   const [userId, setUserId] = useState<string | undefined>(undefined);
-  const notOffline = () => new Error(tRef.current("Dieser Stapel ist auf diesem Gerät nicht offline verfügbar.", "This deck is not available offline on this device."));
+  // Through a name pnpm run i18n reads (scripts/i18n-extract.mjs).
+  const notOffline = () => {
+    const t = tRef.current;
+    return new Error(t("Dieser Stapel ist auf diesem Gerät nicht offline verfügbar.", "This deck is not available offline on this device."));
+  };
   const editRef = useRef(onEdit),
     closeRef = useRef(onClose);
   editRef.current = onEdit;

@@ -69,7 +69,11 @@ export function AiTitleSuggest({
         },
       });
       if (controller.current !== abort) return;
-      if (!result.length) throw new Error(tRef.current("Die KI hat keinen brauchbaren Titel geliefert. Bitte erneut versuchen.", "The AI did not return a usable title. Please try again."));
+      if (!result.length) {
+        // Through a name pnpm run i18n reads (scripts/i18n-extract.mjs).
+        const t = tRef.current;
+        throw new Error(t("Die KI hat keinen brauchbaren Titel geliefert. Bitte erneut versuchen.", "The AI did not return a usable title. Please try again."));
+      }
       setPhase({ step: "done", titles: result });
       setValue(result[0]);
     } catch (e) {

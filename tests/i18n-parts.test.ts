@@ -114,6 +114,48 @@ test("the server serves the parts of a language, versioned, and the head of a ro
   assert.equal(await catalogPart("ja-xx", "base.js"), null);
 });
 
+test("translator calls through a property (tRef.current(de, en)) are not left out of the parts", async () => {
+  // pnpm run i18n reads t(de, en) and friends by name only; a call through
+  // a property finds no part and shows in English on a Japanese page.
+  const { parse } = await import("@babel/parser");
+  const { SOURCE_DIRS } = await import("../scripts/i18n-extract.mjs");
+  const { readdirSync, statSync } = await import("node:fs");
+  const { join, relative } = await import("node:path");
+  const list = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) return name === "node_modules" ? [] : list(path);
+      return /\.tsx?$/.test(name) && !name.endsWith(".d.ts") ? [path] : [];
+    });
+  const literal = (node: { type: string } | undefined) => node?.type === "StringLiteral" || node?.type === "TemplateLiteral";
+  const found: string[] = [];
+  for (const file of (SOURCE_DIRS as string[]).flatMap((dir) => list(join(root, dir)))) {
+    const source = readFileSync(file, "utf8");
+    if (!/\.(current|translate|t|tr|ct)\s*\(/.test(source)) continue;
+    const ast = parse(source, { sourceType: "module", plugins: ["typescript", ...(file.endsWith(".tsx") ? (["jsx"] as const) : [])] });
+    const visit = (node: unknown): void => {
+      if (!node || typeof node !== "object") return;
+      const n = node as Record<string, unknown> & { type?: string; loc?: { start: { line: number } } };
+      if (n.type === "CallExpression") {
+        const callee = n.callee as { type: string; property?: { type: string; name?: string } };
+        const args = n.arguments as { type: string }[];
+        if (callee.type === "MemberExpression" && callee.property?.type === "Identifier" && ["current", "translate", "t", "tr", "ct"].includes(callee.property.name!) && literal(args[0]) && literal(args[1]))
+          found.push(`${relative(root, file)}:${n.loc?.start.line}`);
+      }
+      for (const [key, value] of Object.entries(n)) if (key !== "loc" && !key.endsWith("Comments")) (Array.isArray(value) ? value : [value]).forEach(visit);
+    };
+    visit(ast.program);
+  }
+  assert.deepEqual(found, [], "call the translator through a local name: const t = tRef.current; t(de, en)");
+  // The texts of the calls fixed so are in the parts their files await.
+  const { parts } = generated();
+  for (const [file, key] of [
+    ["modules/ai/ui/ai-title-suggest.tsx", "The AI did not return a usable title. Please try again."],
+    ["modules/study/ui/focus.tsx", "This deck is not available offline on this device."],
+  ])
+    assert.ok((parts.files[file] ?? []).some((name) => parts.lazy[name]?.includes(key)), `${file}: ${key}`);
+});
+
 test("a catalogue part whose answer stalls fails after the deadline instead of waiting for good", async () => {
   const { createServer } = await import("node:http");
   const { fetchPart } = await import("../modules/i18n/catalog-parts-client");
