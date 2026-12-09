@@ -13,7 +13,7 @@
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import { one } from "@/modules/platform/db";
+import { all, one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { filesTable } from "@/modules/platform/db-schema/files";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
@@ -37,16 +37,16 @@ export async function sha256File(path: string): Promise<string> {
 // Hashes up to `limit` files without one (only those of a workspace, when
 // given), oldest first; the number handled.
 export async function hashPendingFiles(limit = 20, workspaceId?: string) {
-  const f = filesTable;
+  // Raw: the bound LIMIT keeps each database's answer to a negative limit
+  // (PostgreSQL refuses it, SQLite reads all); Drizzle's .limit() drops it.
   const pending = workspaceId
-    ? await orm
-        .select({ id: f.id })
-        .from(f)
-        .innerJoin(pagesTable, eq(pagesTable.id, f.page_id))
-        .where(and(isNull(f.sha256), eq(pagesTable.workspace_id, workspaceId)))
-        .orderBy(asc(f.created_at), asc(f.seq))
-        .limit(limit)
-    : await orm.select({ id: f.id }).from(f).where(isNull(f.sha256)).orderBy(asc(f.created_at), asc(f.seq)).limit(limit);
+    ? await all<{ id: string }>(
+        "SELECT f.id FROM files f JOIN pages p ON p.id=f.page_id WHERE f.sha256 IS NULL AND p.workspace_id=? ORDER BY f.created_at,f.seq LIMIT ?",
+        workspaceId,
+        limit,
+      )
+    : await all<{ id: string }>("SELECT id FROM files WHERE sha256 IS NULL ORDER BY created_at,seq LIMIT ?", limit);
+  const f = filesTable;
   for (const file of pending) {
     let hash = "";
     try {

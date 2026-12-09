@@ -1893,17 +1893,6 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). version=version+1 is a sql fragment. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
-      "from": "modules/files/file-text.ts",
-      "names": [
-        "TEXT_SUFFIXES",
-        "extractPendingFileTexts"
-      ],
-      "to": [
-        "modules/files/file-text.ts"
-      ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). TEXT_SUFFIXES (new) lists the extensions the LIKEs match, inArray() builds the IN list. Stays raw: the INSERT … SELECT into file_texts (the builder wants every column). Port an upstream SQL change into the query; the column names are the SQL's."
-    },
-    {
       "from": "modules/files/file-pages.ts",
       "names": [
         "createFilePage"
@@ -1983,7 +1972,7 @@
       "to": [
         "modules/files/file-hashes.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Stays raw: SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Stays raw: SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's; hashPendingFiles' pending read stays raw (bound LIMIT)."
     },
     {
       "from": "modules/files/file-trash.ts",
