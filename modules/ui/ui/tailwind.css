@@ -1,7 +1,7 @@
 /* Tailwind v4 entry (fork-owned; docs/research/tailwind-v4.md §4).
  *
  * Layer order: utilities win over the old CSS, which the PostCSS plugin
- * scripts/postcss/legacy-layer.mjs wraps into `legacy` at build time (the
+ * scripts/postcss/legacy-layer.cjs wraps into `legacy` at build time (the
  * library sheets the old code imports too; `vendor` is for library CSS that
  * new code brings in). `properties` comes first: Tailwind
  * puts the fallbacks of its --tw-* variables there, and as the last layer it

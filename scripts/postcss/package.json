@@ -1,0 +1,9 @@
+{
+  "name": "flowplan-legacy-layer",
+  "version": "0.0.0",
+  "private": true,
+  "description": "PostCSS plugin of this fork: every style sheet but the Tailwind entry into @layer legacy (postcss.config.mjs).",
+  "license": "AGPL-3.0-only",
+  "type": "commonjs",
+  "main": "legacy-layer.cjs"
+}

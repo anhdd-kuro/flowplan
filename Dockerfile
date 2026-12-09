@@ -8,6 +8,8 @@
 FROM --platform=$BUILDPLATFORM node:26-trixie-slim AS deps
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# The PostCSS plugin of the fork, a link: dependency (postcss.config.mjs).
+COPY scripts/postcss ./scripts/postcss
 # pnpm in the version package.json names (packageManager). Its store survives
 # between builds (BuildKit cache mount).
 RUN --mount=type=cache,target=/root/.npm npm install --global "$(node -p 'require("./package.json").packageManager')"

@@ -144,6 +144,7 @@
     "@types/yazl": "^3.3.1",
     "axe-core": "^4.14.1",
     "fast-check": "4.11.0",
+    "flowplan-legacy-layer": "link:./scripts/postcss",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2008",
     "postcss": "8.5.30",

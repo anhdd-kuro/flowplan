@@ -446,6 +446,9 @@ importers:
       fast-check:
         specifier: 4.11.0
         version: 4.11.0
+      flowplan-legacy-layer:
+        specifier: link:./scripts/postcss
+        version: link:scripts/postcss
       oxlint:
         specifier: 1.97.0
         version: 1.97.0(oxlint-tsgolint@7.0.2008)

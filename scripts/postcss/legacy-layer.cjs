@@ -17,16 +17,18 @@
 // Each wrapped sheet starts with the order statement, so the order holds in
 // whichever chunk Next puts the sheet. Rules that may not sit in a layer
 // block (@charset, @import, @namespace, @property) stay outside it, in
-// front. Registered in postcss.config.mjs.
-export const LAYER_ORDER = "properties, vendor, theme, base, legacy, components, utilities";
+// front. Registered in postcss.config.mjs by its package name
+// (scripts/postcss/package.json, a link: dependency): CommonJS, because
+// Next's webpack loader require()s the package and calls what it returns.
+const LAYER_ORDER = "properties, vendor, theme, base, legacy, components, utilities";
 const ENTRY = /[\\/]modules[\\/]ui[\\/]ui[\\/]tailwind\.css$/;
 const TOP_LEVEL = new Set(["charset", "import", "namespace", "property"]);
 
-export function layerFor(file) {
+function layerFor(file) {
   return !file || ENTRY.test(file) ? null : "legacy";
 }
 
-export default function legacyLayer() {
+function legacyLayer() {
   return {
     postcssPlugin: "flowplan-legacy-layer",
     Once(root, { AtRule }) {
@@ -42,3 +44,4 @@ export default function legacyLayer() {
   };
 }
 legacyLayer.postcss = true;
+module.exports = Object.assign(legacyLayer, { LAYER_ORDER, layerFor });

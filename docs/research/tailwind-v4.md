@@ -159,7 +159,7 @@ Hệ quả cho component shadcn: reset `button` cũ (padding 6px, gap 7px, hover
 @source "../../viewers/ui";            /* chỉ thư mục đã đổi */
 ```
 
-- Plugin `scripts/postcss/legacy-layer.mjs` (đã thử): bọc mọi stylesheet trong `app/` và `modules/` vào `@layer legacy { … }`, CSS từ `node_modules` vào `@layer vendor`, và chèn câu khai báo thứ tự layer lên đầu mỗi file. Thứ tự và specificity giữa các rule cũ giữ nguyên, vì tất cả cùng một layer.
+- Plugin `scripts/postcss/legacy-layer.cjs` (package `flowplan-legacy-layer`, đã thử): bọc mọi stylesheet trong `app/` và `modules/` vào `@layer legacy { … }`, CSS từ `node_modules` vào `@layer vendor`, và chèn câu khai báo thứ tự layer lên đầu mỗi file. Thứ tự và specificity giữa các rule cũ giữ nguyên, vì tất cả cùng một layer.
 - `properties` phải đứng **đầu**: Tailwind phát `@layer properties` (fallback `--tw-*` cho trình duyệt không có `@property`). Nếu nó xuất hiện sau cùng, nó thành layer mạnh nhất và đè `--tw-border-style` của utility. Đã thấy trong output thử.
 - **Thay đổi khi bọc legacy vào layer** (U0 phải kiểm):
   1. CSS không layer bây giờ thắng CSS cũ: các `<style>` runtime (workspace look `html:root`, `data-text-size`, content labels) vốn đã thắng nhờ specificity/thứ tự, nên không đổi. Style mà thư viện chèn lúc chạy (Mermaid SVG, xyflow, pdf.js) sẽ thắng các override cũ cùng property. Có 68 selector Mermaid/ProseMirror/pdf trong `globals.css`.
