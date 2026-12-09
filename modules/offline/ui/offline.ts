@@ -29,6 +29,7 @@ import {
   withoutDeployment,
   type OfflineAssets,
 } from "@/modules/offline/offline-assets";
+import { catalogPartAddresses } from "@/modules/i18n/catalog-parts-client";
 import { installAppOffline } from "@/modules/offline/offline-app";
 import { DATA_CACHE, OFFLINE_CHANGED, OFFLINE_MARKER, SETTINGS_CACHE, appOfflineBridge, isStorageRefusal, type OfflineCache } from "@/modules/ui/offline-store";
 import { browserSupported, offlineMarker, offlineSupported, store, type OfflineApp, type OfflineMarker } from "@/modules/ui/offline-marker";
@@ -516,6 +517,9 @@ async function refreshNow({
         if (html && (await live())) {
           const statics = await copies.open(assets ? staticCacheName(assets.build) : LEGACY_STATIC_CACHE);
           const found = [...new Set([...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&")))];
+          // Every part of the page's catalogue: screens opened first offline
+          // load theirs from here (modules/i18n/catalog-parts-client.ts).
+          found.push(...catalogPartAddresses());
           for (const asset of found)
             if (!(await statics.match(asset)))
               await fetch(asset, { credentials: "same-origin", headers: { [OFFLINE_HEADER]: "1" } })

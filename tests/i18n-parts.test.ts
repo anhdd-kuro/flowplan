@@ -1,0 +1,113 @@
+// The catalogue parts (scripts/i18n-parts.mjs, modules/i18n/catalog-parts.json):
+// generated from the code, complete for every screen, served per part.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { scanSources } from "../scripts/i18n-extract.mjs";
+import { catalogParts, committedParts, partsJson } from "../scripts/i18n-parts.mjs";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+type Parts = { texts: string; routes: [string, string][]; files: Record<string, string[]>; head: Record<string, string[]>; lazy: Record<string, string[]> };
+type Scan = { keys: Map<string, string>; fileKeys: Map<string, Set<string>>; modules: Map<string, { client: boolean; imports: Set<string>; lazy: Set<string> }> };
+let scanned: { scan: Scan; parts: Parts } | null = null;
+const generated = () => {
+  if (!scanned) {
+    const scan = scanSources(root) as unknown as Scan;
+    scanned = { scan, parts: catalogParts(scan) as unknown as Parts };
+  }
+  return scanned;
+};
+
+test("modules/i18n/catalog-parts.json is up to date with the code (pnpm run i18n writes it)", () => {
+  // Compared as a whole; the message stays short (the file is about 1 MB).
+  assert.ok(committedParts(root) === partsJson(generated().parts), "modules/i18n/catalog-parts.json is out of date – run `pnpm run i18n`");
+});
+
+test("every file loaded through import() finds all its texts in base and the parts it awaits", () => {
+  const { scan, parts } = generated();
+  const base = new Set(parts.head.base);
+  const missing: string[] = [];
+  for (const [file, names] of Object.entries(parts.files)) {
+    const have = new Set([...base, ...names.flatMap((name) => parts.lazy[name] ?? [])]);
+    for (const key of scan.fileKeys.get(file) ?? []) if (!have.has(key)) missing.push(`${file}: ${key}`);
+  }
+  assert.deepEqual(missing.slice(0, 10), []);
+  // Every lazy part is awaited somewhere, every awaited part exists.
+  const awaited = new Set(Object.values(parts.files).flat());
+  assert.deepEqual([...awaited].filter((name) => !parts.lazy[name]), []);
+  assert.deepEqual(Object.keys(parts.lazy).filter((name) => !awaited.has(name)), []);
+});
+
+test("a route's head parts hold the texts of the client code it loads with the page", () => {
+  const { scan, parts } = generated();
+  const head = (name: string) => new Set([...parts.head.base, ...parts.head[name]]);
+  const route = (pattern: string) => parts.routes.find(([p]) => p === pattern)?.[1] ?? "";
+  // The sign-in form and the language menu; the sign-in page is small.
+  const login = head(route("/login"));
+  for (const file of ["modules/auth/ui/login.tsx"]) for (const key of scan.fileKeys.get(file) ?? []) assert.ok(login.has(key), `${file}: ${key}`);
+  assert.ok(login.size < 2000, `the sign-in page loads ${login.size} texts`);
+  assert.equal(route("/register"), route("/login"), "the same texts share one part");
+  assert.ok(parts.routes.some(([pattern]) => pattern === "/share/*/*"));
+  // Lazily loaded code is not in the head (the workspace, settings …).
+  assert.ok(!parts.files["modules/auth/ui/login.tsx"]);
+  assert.ok(parts.files["modules/app-shell/ui/workspace-app.tsx"]?.length);
+  // Texts of server code only (e-mails) are in no part.
+  const all = new Set([...Object.values(parts.head).flat(), ...Object.values(parts.lazy).flat()]);
+  const english = JSON.parse(readFileSync(new URL("../locales/en.json", import.meta.url), "utf8")) as Record<string, string>;
+  for (const key of all) assert.ok(Object.hasOwn(english, key), key);
+});
+
+test("the loader puts the await after the directives and keeps the line numbers", () => {
+  const require = createRequire(import.meta.url);
+  const { injectParts } = require("../scripts/i18n-parts-loader.cjs") as { injectParts: (source: string, parts?: string[]) => string };
+  const source = `"use client";\n// A comment\nimport { a } from "./a";\nexport const x = a;\n`;
+  const out = injectParts(source, ["settings", "shared"]);
+  assert.equal(out.split("\n").length, source.split("\n").length);
+  assert.ok(out.startsWith(`"use client";\n// A comment\nimport { loadCatalogParts as __flowplanCatalogParts }`));
+  assert.match(out, /await __flowplanCatalogParts\(\["settings","shared"\]\); import \{ a \}/);
+  assert.equal(injectParts(source, undefined), source);
+  assert.equal(injectParts(source, []), source);
+  assert.ok(injectParts(`import x from "y";\n`, ["a"]).startsWith("import { loadCatalogParts"));
+});
+
+test("the server serves the parts of a language, versioned, and the head of a route", async () => {
+  const { catalogHead, catalogPart, headPartsFor, HEAD_PARTS } = await import("../modules/i18n/catalog-parts-server");
+  const parts = JSON.parse(readFileSync(new URL("../modules/i18n/catalog-parts.json", import.meta.url), "utf8")) as Parts;
+  const login = parts.routes.find(([p]) => p === "/login")![1];
+  assert.deepEqual(headPartsFor("/login"), ["base", login]);
+  assert.deepEqual(headPartsFor("/share/abc/def"), ["base", parts.routes.find(([p]) => p === "/share/*/*")![1]]);
+  assert.deepEqual(headPartsFor("/"), ["base", parts.routes.find(([p]) => p === "/")![1]]);
+  // Unknown addresses (a 404 page) and no address: every head part.
+  assert.deepEqual(headPartsFor("/nowhere/at/all"), [...HEAD_PARTS]);
+  assert.deepEqual(headPartsFor(null), [...HEAD_PARTS]);
+
+  const head = await catalogHead("ja", "/login");
+  assert.ok(head);
+  assert.deepEqual(head.scripts.map((s) => s.replace(/\?v=[0-9a-f]{12}$/, "")), ["/i18n/ja/base.js", `/i18n/ja/${login}.js`]);
+  const config = JSON.parse(head.config.replace(/^globalThis\.flowplanCatalogParts=/, "").replace(/;$/, "")) as { locale: string; lazy: Record<string, string>; all: string[] };
+  assert.equal(config.locale, "ja");
+  assert.match(config.lazy.settings, /^\/i18n\/ja\/settings\.json\?v=[0-9a-f]{12}$/);
+  assert.ok(config.all.length > Object.keys(parts.lazy).length);
+  assert.equal(await catalogHead("de", "/login"), null);
+  assert.equal(await catalogHead("en-US", "/login"), null);
+
+  const ja = JSON.parse(readFileSync(new URL("../locales/ja.json", import.meta.url), "utf8")) as Record<string, string>;
+  const json = await catalogPart("ja", "settings.json");
+  assert.ok(json && json.type.startsWith("application/json"));
+  const body = JSON.parse(json.body) as Record<string, string>;
+  const key = parts.lazy.settings.find((k) => ja[k])!;
+  assert.equal(body[key], ja[key]);
+  assert.equal(config.lazy.settings, `/i18n/ja/settings.json?v=${json.version}`);
+  // The head's script adds to what is registered.
+  const script = await catalogPart("ja", "base.js");
+  assert.ok(script && script.type.startsWith("text/javascript"));
+  const sandbox = { flowplanCatalogs: { ja: { kept: "yes" } as Record<string, string> } };
+  new Function("globalThis", script.body)(sandbox);
+  assert.equal(sandbox.flowplanCatalogs.ja.kept, "yes");
+  assert.equal(sandbox.flowplanCatalogs.ja[parts.head.base.find((k) => ja[k])!], ja[parts.head.base.find((k) => ja[k])!]);
+  for (const bad of ["nope.json", "settings.txt", "../x.json", "base"]) assert.equal(await catalogPart("ja", bad), null, bad);
+  assert.equal(await catalogPart("de", "base.js"), null);
+  assert.equal(await catalogPart("ja-xx", "base.js"), null);
+});

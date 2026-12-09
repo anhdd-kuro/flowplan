@@ -9,6 +9,8 @@
 //   release-notes      the curated release notes are valid
 //   i18n, i18n-literals  English for every text and message, catalogues
 //                      keep their placeholders, no German in the English UI
+//   i18n-parts         the catalogue parts (modules/i18n/catalog-parts.json)
+//                      follow the code
 //   workflows-docs     the docs' node reference names every node
 //   help-docs --check  modules/ai/help-docs.json matches the flowplan-docs
 //                      checkout (skipped without one)
@@ -30,6 +32,7 @@ const TESTS = [
   "release-notes",
   "i18n",
   "i18n-literals",
+  "i18n-parts",
   "workflows-docs",
 ].map((name) => `tests/${name}.test.ts`);
 

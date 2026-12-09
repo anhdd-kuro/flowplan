@@ -103,6 +103,19 @@ const config: NextConfig = {
         condition: { path: /node_modules\/@phosphor-icons\/react\/dist\/defs\// },
         loaders: ["./scripts/icon-weights-loader.cjs"],
       },
+      // Code that only loads through import() awaits the catalogue parts
+      // with its texts before it runs (scripts/i18n-parts-loader.cjs,
+      // modules/i18n/catalog-parts.json). The development server serves the
+      // whole catalogue instead (modules/i18n/catalog-parts-server.ts).
+      ...Object.fromEntries(
+        ["*.ts", "*.tsx"].map((glob) => [
+          glob,
+          {
+            condition: { all: ["browser" as const, "production" as const, { not: "foreign" as const }, { path: /^(modules|app)\// }] },
+            loaders: ["./scripts/i18n-parts-loader.cjs"],
+          },
+        ]),
+      ),
     },
   },
   // Server chunks for dynamic imports (await import(…) in modules/, the

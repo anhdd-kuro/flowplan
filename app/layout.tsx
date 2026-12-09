@@ -66,7 +66,8 @@ import { requestLocale } from "@/modules/i18n/i18n-server";
 import { localeTag, translate } from "@/modules/i18n/i18n";
 import { siteUrl } from "@/modules/publishing/seo";
 import { LocaleProvider } from "@/modules/i18n/ui/i18n";
-import { catalogScript } from "@/modules/i18n/i18n-catalogs-server";
+import { catalogHead } from "@/modules/i18n/catalog-parts-server";
+import { PATH_HEADER } from "@/modules/i18n/catalog-parts-client";
 import { PdfViewerHost } from "@/modules/pdf/ui/pdf-viewer";
 import { FileImageHost } from "@/modules/databases/ui/file-image-viewer";
 import { ModelViewerHost } from "@/modules/viewers/ui/model-viewer";
@@ -137,8 +138,10 @@ export default async function RootLayout({
 }) {
   const locale = await requestLocale();
   // The page's own scripts carry the nonce of the Content Security Policy (proxy.ts).
-  const nonce = (await headers()).get("x-nonce") || undefined;
-  const catalog = await catalogScript(locale);
+  const requestHeaders = await headers();
+  const nonce = requestHeaders.get("x-nonce") || undefined;
+  // The catalogue parts of this page's route (proxy.ts names the address).
+  const catalog = await catalogHead(locale, requestHeaders.get(PATH_HEADER));
   const build = runningBuild();
   // The address for public pages (PUBLIC_PAGES_URL, #819): share dialogs
   // build their links with it (modules/publishing/public-pages.ts clientPublicBase).
@@ -162,8 +165,11 @@ export default async function RootLayout({
             (modules/mobile/app-safe-areas.ts, #61). */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: APP_BARS_SCRIPT }} />
         {/* The catalogue of a language beyond German and English, before the
-            app (modules/i18n/i18n-catalogs.ts) – only on such pages. */}
-        {catalog && <script nonce={nonce} src={`/i18n/${locale}?v=${catalog.version}`} />}
+            app (modules/i18n/i18n-catalogs.ts) – only on such pages: the parts
+            of this route, and where the code finds the parts it loads later
+            (modules/i18n/catalog-parts-server.ts). */}
+        {catalog && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: catalog.config }} />}
+        {catalog?.scripts.map((src) => <script key={src} nonce={nonce} src={src} />)}
         <link
           rel="preload"
           href="/fonts/instrument-sans-latin-standard-normal.woff2"

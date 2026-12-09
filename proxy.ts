@@ -7,6 +7,7 @@ import {
 } from "./modules/publishing/custom-domain-routing";
 import { upgradeInsecureRequests } from "./modules/platform/instance-https";
 import { BUILD_HEADER } from "./modules/platform/stale-copy";
+import { PATH_HEADER } from "./modules/i18n/catalog-parts-client";
 import { drawioServerConfig } from "./modules/drawio/drawio-bundle";
 import { mediaServerOrigins } from "./modules/instance/media-config";
 import { appHostRedirect, appOrigin, framedByApp, onPublicHost, PUBLIC_HOST_HEADER, publicHostCookies, publicHostRoute, publicPagesHost } from "./modules/publishing/public-pages";
@@ -206,6 +207,8 @@ export async function proxy(request: NextRequest) {
   headers.delete(PUBLIC_HOST_HEADER);
   if (nonce) headers.set("x-nonce", nonce);
   headers.set("Content-Security-Policy", policy);
+  // The route whose catalogue parts the page loads (app/layout.tsx).
+  headers.set(PATH_HEADER, path);
   auth?.request(headers);
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", policy);
@@ -262,6 +265,7 @@ async function publicHostResponse(request: NextRequest, path: string) {
     policy = contentSecurityPolicy(nonce, process.env.NODE_ENV === "development", await pluginOrigins(), servedOverHttps(request));
     headers.set("x-nonce", nonce);
     headers.set("Content-Security-Policy", policy);
+    headers.set(PATH_HEADER, path);
   }
   const response = NextResponse.next({ request: { headers } });
   if (policy) response.headers.set("Content-Security-Policy", policy);
@@ -308,6 +312,7 @@ async function customHostResponse(request: NextRequest, state: HostState, host: 
     );
     headers.set("x-nonce", nonce);
     headers.set("Content-Security-Policy", policy);
+    headers.set(PATH_HEADER, route.path);
   }
   let response: NextResponse;
   if (route.kind === "rewrite") {

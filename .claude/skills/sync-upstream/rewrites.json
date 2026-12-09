@@ -4345,6 +4345,60 @@
         "scripts/i18n.mjs"
       ],
       "note": "The text extraction moved into scanSources() of scripts/i18n-extract.mjs, which also records each file's texts and imports; i18n.mjs uses it and writes modules/i18n/catalog-parts.json (scripts/i18n-parts.mjs) – an upstream change to the extraction is ported into i18n-extract.mjs."
+    },
+    {
+      "from": "app/layout.tsx",
+      "names": [
+        "RootLayout"
+      ],
+      "to": [
+        "app/layout.tsx",
+        "modules/i18n/catalog-parts-server.ts"
+      ],
+      "note": "The catalogue script /i18n/<code> became the catalogue parts of the page's route (catalogHead: base + route part as scripts, an inline config with the addresses of the lazy parts)."
+    },
+    {
+      "from": "proxy.ts",
+      "names": [
+        "proxy",
+        "publicHostResponse",
+        "customHostResponse"
+      ],
+      "to": [
+        "proxy.ts"
+      ],
+      "note": "Pages get the request header x-flowplan-path (PATH_HEADER, the rewritten path on custom domains), so the root layout loads the catalogue parts of the route."
+    },
+    {
+      "from": "next.config.ts",
+      "names": [
+        "config"
+      ],
+      "to": [
+        "next.config.ts",
+        "scripts/i18n-parts-loader.cjs"
+      ],
+      "note": "turbopack.rules runs scripts/i18n-parts-loader.cjs on the browser code of modules/ and app/ in production builds: lazily loaded files await their catalogue parts."
+    },
+    {
+      "from": "modules/offline/ui/offline.ts",
+      "names": [
+        "refreshNow"
+      ],
+      "to": [
+        "modules/offline/ui/offline.ts"
+      ],
+      "note": "The offline refresh also stores every catalogue part of the page's language (catalogPartAddresses), so screens opened first offline find their texts."
+    },
+    {
+      "from": "scripts/check-fast.mjs",
+      "names": [
+        "TESTS"
+      ],
+      "to": [
+        "scripts/check-fast.mjs"
+      ],
+      "note": "tests/i18n-parts.test.ts (the catalogue parts follow the code) runs in check:fast."
     }
   ]
 }
