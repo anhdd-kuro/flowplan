@@ -1,9 +1,9 @@
 import { visibleRows } from "@/modules/record-access/row-access";
 import { visibleFields } from "@/modules/record-access/field-access";
-import { asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
+import { all } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
-import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { HttpError } from "@/modules/platform/http-error";
@@ -16,8 +16,9 @@ async function databaseFields(pageId: string): Promise<{ fields: string } | unde
   return (await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0];
 }
 // Every record of a database, cells as stored, in position order.
+// Raw: the whole row, read as a Row (columns the schema does not list reach the response).
 async function databaseRows(pageId: string) {
-  return (await orm.select().from(rowsTable).where(eq(rowsTable.page_id, pageId)).orderBy(asc(rowsTable.position))) as (Row & { cells: string })[];
+  return all<Row & { cells: string }>("SELECT * FROM rows WHERE page_id=? ORDER BY position", pageId);
 }
 
 // Load only databases this user can read. No server-computed value may bypass that graph.

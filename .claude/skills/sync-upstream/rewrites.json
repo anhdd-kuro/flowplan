@@ -2230,7 +2230,6 @@
     {
       "from": "modules/database-model/relation-sync.ts",
       "names": [
-        "relationPairs",
         "relationFields",
         "insertRelationPair",
         "initializeRelationPair",
@@ -2243,7 +2242,7 @@
       "to": [
         "modules/database-model/relation-sync.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); relationPair, deleteRelationPair and setSyncing (new) are the SELECT/DELETE of two_way_relations by id and the relation_sync_control toggle; the positional INSERT … VALUES are column-named inserts. Stays raw: the version bump of flushRelationChanges (sql.greatest is dialect SQL). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); relationPair, deleteRelationPair and setSyncing (new) are the SELECT/DELETE of two_way_relations by id and the relation_sync_control toggle; the positional INSERT … VALUES are column-named inserts. Stays raw: relationPairs (SELECT * read as RelationPair; archive manifests carry every column) and the version bump of flushRelationChanges (sql.greatest is dialect SQL). Port an upstream SQL change into the query."
     },
     {
       "from": "modules/database-model/related-data.ts",
@@ -2257,7 +2256,7 @@
       "to": [
         "modules/database-model/related-data.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); databaseFields and databaseRows (new) are the SELECT fields FROM databases and the SELECT * FROM rows … ORDER BY position they shared. Nothing stays raw. Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); databaseFields and databaseRows (new) are the SELECT fields FROM databases and the SELECT * FROM rows … ORDER BY position they shared. Stays raw: databaseRows' SELECT * FROM rows (the whole row reaches the response, also columns the schema does not list). Port an upstream SQL change into the query."
     },
     {
       "from": "modules/database-model/synced-attendees.ts",

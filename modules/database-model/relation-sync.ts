@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { and, eq, ne, or, sql as q } from "drizzle-orm";
-import { run, nowText, sql } from "@/modules/platform/db";
+import { and, eq, ne, sql as q } from "drizzle-orm";
+import { all, run, nowText, sql } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
@@ -28,11 +28,11 @@ export const relationPairSchema = z.object({
   right_page: z.string().uuid(),
   right_field: z.string().min(1).max(500),
 });
+// Raw: the whole pair, read as a RelationPair (archive manifests carry every column).
 export async function relationPairs(pageId?: string) {
-  const t = twoWayRelationsTable;
   return pageId
-    ? await orm.select().from(t).where(or(eq(t.left_page, pageId), eq(t.right_page, pageId)))
-    : await orm.select().from(t);
+    ? await all<RelationPair>("SELECT * FROM two_way_relations WHERE left_page=? OR right_page=?", pageId, pageId)
+    : await all<RelationPair>("SELECT * FROM two_way_relations");
 }
 export async function relationFields(pageId: string): Promise<Field[]> {
   const [row] = await orm
