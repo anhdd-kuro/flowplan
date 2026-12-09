@@ -7,7 +7,29 @@ import { request as httpsRequest } from "node:https";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
-import { all, one, run, id, nowText, sql } from "@/modules/platform/db";
+import { and, asc, count, eq, gte, inArray, isNull, lt, lte, or, sql as q } from "drizzle-orm";
+import { one, run, id, nowText, sql } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { inlineThreadsTable } from "@/modules/platform/db-schema/inline-threads";
+import { mobileDevicesTable } from "@/modules/platform/db-schema/mobile-devices";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { pushDeliveriesTable } from "@/modules/platform/db-schema/push-deliveries";
+import { pushSubscriptionsTable } from "@/modules/platform/db-schema/push-subscriptions";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { mobilePushRelayTable } from "./db-schema/mobile-push-relay";
+import { pushLiveQueueTable } from "./db-schema/push-live-queue";
+import { pushTestsTable } from "./db-schema/push-tests";
+
+const ps = pushSubscriptionsTable,
+  pd = pushDeliveriesTable,
+  md = mobileDevicesTable,
+  relayRows = mobilePushRelayTable;
+const deleteSubscription = async (subscriptionId: string) => await orm.delete(ps).where(eq(ps.id, subscriptionId));
+const deleteDelivery = async (deliveryId: number) => await orm.delete(pd).where(eq(pd.id, deliveryId));
+const delivered = async (deliveryId: number) => await orm.update(pd).set({ delivered_at: Date.now(), last_error: null }).where(eq(pd.id, deliveryId));
+const deleteDevice = async (deviceId: string | null) => await orm.delete(md).where(eq(md.id, deviceId!));
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import type { Identity, Page } from "@/modules/shared/types";
@@ -96,19 +118,15 @@ export async function subscribePush(
   input: unknown,
 ) {
   if (
-    !(await one(
-      "SELECT token FROM sessions WHERE token=? AND user_id=? AND expires>?",
-      sessionToken,
-      user.id,
-      Date.now(),
-    ))
+    !(await orm
+      .select({ token: sessionsTable.token })
+      .from(sessionsTable)
+      .where(and(eq(sessionsTable.token, sessionToken), eq(sessionsTable.user_id, user.id), q`${sessionsTable.expires} > ${Date.now()}`))
+      .limit(1)).length
   )
     throw new HttpError(401, "Sitzung abgelaufen.");
   const sub = validatePushSubscription(input);
-  const existing = await one<{ id: string; p256dh: string; auth: string }>(
-    "SELECT * FROM push_subscriptions WHERE endpoint=?",
-    sub.endpoint,
-  );
+  const [existing] = await orm.select({ id: ps.id, p256dh: ps.p256dh, auth: ps.auth }).from(ps).where(eq(ps.endpoint, sub.endpoint)).limit(1);
   if (
     existing &&
     (existing.p256dh !== sub.keys.p256dh || existing.auth !== sub.keys.auth)
@@ -117,32 +135,17 @@ export async function subscribePush(
   if (
     !existing &&
     Number(
-      (await one<{ count: number }>(
-        "SELECT count(*) count FROM push_subscriptions WHERE user_id=?",
-        user.id,
-      ))!.count,
+      (await orm.select({ count: count() }).from(ps).where(eq(ps.user_id, user.id)))[0]!.count,
     ) >= 20
   )
     throw new HttpError(429, "Höchstens 20 Push-Geräte pro Konto.");
   // Rebinding a browser after login discards deliveries addressed to its previous session.
-  if (existing) await run("DELETE FROM push_subscriptions WHERE id=?", existing.id);
-  await run(
-    "INSERT INTO push_subscriptions(id,user_id,session_token,endpoint,p256dh,auth) VALUES(?,?,?,?,?,?)",
-    id(),
-    user.id,
-    sessionToken,
-    sub.endpoint,
-    sub.keys.p256dh,
-    sub.keys.auth,
-  );
+  if (existing) await deleteSubscription(existing.id);
+  await orm.insert(ps).values({ id: id(), user_id: user.id, session_token: sessionToken, endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth: sub.keys.auth });
   return { ok: true };
 }
 export async function unsubscribePush(user: Identity, endpoint: unknown) {
-  await run(
-    "DELETE FROM push_subscriptions WHERE user_id=? AND endpoint=?",
-    user.id,
-    z.string().max(2048).parse(endpoint),
-  );
+  await orm.delete(ps).where(and(eq(ps.user_id, user.id), eq(ps.endpoint, z.string().max(2048).parse(endpoint))));
   return { ok: true };
 }
 type Sender = (
@@ -265,7 +268,12 @@ function webPushOptions(keys: { publicKey: string; privateKey: string }): webpus
   };
 }
 const unreadCount = async (userId: string) =>
-  Number((await one<{ n: number }>("SELECT COUNT(*) n FROM notifications WHERE user_id=? AND read_at IS NULL AND push_only IS NULL", userId))?.n || 0);
+  Number(
+    (await orm
+      .select({ n: count() })
+      .from(notificationsTable)
+      .where(and(eq(notificationsTable.user_id, userId), isNull(notificationsTable.read_at), isNull(notificationsTable.push_only))))[0]?.n || 0,
+  );
 const backoff = (attempts: number) => Math.min(600000, 30000 * 2 ** attempts);
 // Counts a Web Push or Expo answer for the push status (modules/admin/metrics.ts):
 // ok, or the failure by HTTP status (404/410 gone, 403 forbidden, 429
@@ -288,14 +296,49 @@ export async function flushPushQueue(
 ) {
   if (await workersPaused()) return;
   const now = Date.now();
-  await run(
-    "DELETE FROM push_subscriptions WHERE session_token IN (SELECT token FROM sessions WHERE expires<=?) OR user_id IN (SELECT id FROM users WHERE disabled=1)",
-    now,
-  );
-  await run(
-    "DELETE FROM push_deliveries WHERE notification_id IN (SELECT id FROM notifications WHERE created_at<?)", nowText(Date.now() - 604_800_000),
-  );
-  const jobs = await all<{
+  await orm
+    .delete(ps)
+    .where(
+      or(
+        inArray(ps.session_token, orm.select({ token: sessionsTable.token }).from(sessionsTable).where(lte(sessionsTable.expires, now))),
+        inArray(ps.user_id, orm.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.disabled, 1))),
+      ),
+    );
+  await orm
+    .delete(pd)
+    .where(inArray(pd.notification_id, orm.select({ id: notificationsTable.id }).from(notificationsTable).where(lt(notificationsTable.created_at, nowText(Date.now() - 604_800_000)))));
+  const n = notificationsTable;
+  const jobs = (await orm
+    .select({
+      id: pd.id,
+      subscription_id: pd.subscription_id,
+      notification_id: pd.notification_id,
+      attempts: pd.attempts,
+      user_id: ps.user_id,
+      endpoint: ps.endpoint,
+      p256dh: ps.p256dh,
+      auth: ps.auth,
+      page_id: n.page_id,
+      row_id: n.row_id,
+      thread_id: n.thread_id,
+      read_at: n.read_at,
+      body: n.body,
+      kind: n.kind,
+      link: n.link,
+      subtype: n.subtype,
+      device_id: md.id,
+      relay_token: relayRows.relay_token,
+      public_key: relayRows.public_key,
+      push_enabled: md.push_enabled,
+    })
+    .from(pd)
+    .innerJoin(ps, eq(ps.id, pd.subscription_id))
+    .innerJoin(n, eq(n.id, pd.notification_id))
+    .leftJoin(md, eq(md.push_subscription_id, ps.id))
+    .leftJoin(relayRows, eq(relayRows.device_id, md.id))
+    .where(and(isNull(pd.delivered_at), lt(pd.attempts, 5), lte(pd.available_at, now)))
+    .orderBy(asc(pd.id))
+    .limit(20)) as {
     id: number;
     subscription_id: string;
     notification_id: string;
@@ -316,15 +359,12 @@ export async function flushPushQueue(
     relay_token: string | null;
     public_key: string | null;
     push_enabled: number | null;
-  }>(
-    "SELECT d.id,d.subscription_id,d.notification_id,d.attempts,s.user_id,s.endpoint,s.p256dh,s.auth,n.page_id,n.row_id,n.thread_id,n.read_at,n.body,n.kind,n.link,n.subtype,md.id device_id,r.relay_token,r.public_key,md.push_enabled FROM push_deliveries d JOIN push_subscriptions s ON s.id=d.subscription_id JOIN notifications n ON n.id=d.notification_id LEFT JOIN mobile_devices md ON md.push_subscription_id=s.id LEFT JOIN mobile_push_relay r ON r.device_id=md.id WHERE d.delivered_at IS NULL AND d.attempts<5 AND d.available_at<=? ORDER BY d.id LIMIT 20",
-    now,
-  );
+  }[];
   const relay = relayConfig();
   // Test notifications from the settings (modules/notifications/push-test.ts) go first.
   await flushPushTests(send, sendExpo, sendRelay, relay);
   // Live Activities (modules/mobile/live-activity-push.ts) – loaded only when some exist.
-  const live = relay.enabled && !!(await one("SELECT 1 FROM push_live_queue WHERE available_at<=? LIMIT 1", now));
+  const live = relay.enabled && (await orm.select({ one: q`1` }).from(pushLiveQueueTable).where(lte(pushLiveQueueTable.available_at, now)).limit(1)).length > 0;
   // Widget pushes (modules/mobile/widget-push.ts) – likewise.
   const widgets = relay.enabled && (await (await import("@/modules/mobile/widget-push")).widgetPushWaiting(now));
   if (!jobs.length) {
@@ -338,44 +378,40 @@ export async function flushPushQueue(
   await Promise.all(
     jobs.map(async (job) => {
       if (
-        !(await run(
-          "UPDATE push_deliveries SET available_at=?,attempts=attempts+1 WHERE id=? AND available_at<=? AND delivered_at IS NULL",
-          now + 60000,
-          job.id,
-          now,
-        )).changes
+        !(await changes(
+          orm
+            .update(pd)
+            .set({ available_at: now + 60000, attempts: q`${pd.attempts} + 1` })
+            .where(and(eq(pd.id, job.id), lte(pd.available_at, now), isNull(pd.delivered_at))),
+        ))
       )
         return;
       // An app profile that is not the active one: summary and widgets
       // only, no notifications (modules/mobile/mobile-devices.ts, `push: false`).
       if (job.device_id && Number(job.push_enabled) === 0) {
-        await run("DELETE FROM push_deliveries WHERE id=?", job.id);
+        await deleteDelivery(job.id);
         return;
       }
+      // The whole page row goes to pageRole: raw, so no column is left out.
       const page = job.page_id
         ? (await one<Page>("SELECT * FROM pages WHERE id=?", job.page_id))
         : undefined;
       if (
         job.read_at ||
         (job.row_id &&
-          !(await one(
-            "SELECT id FROM rows WHERE id=? AND page_id=?",
-            job.row_id,
-            job.page_id,
-          ))) ||
+          !(await orm.select({ id: rowsTable.id }).from(rowsTable).where(and(eq(rowsTable.id, job.row_id), eq(rowsTable.page_id, job.page_id!))).limit(1)).length) ||
         (job.thread_id &&
-          !(await one(
-            "SELECT id FROM inline_threads WHERE id=? AND page_id=? AND row_id IS NOT DISTINCT FROM ?",
-            job.thread_id,
-            job.page_id,
-            job.row_id,
-          ))) ||
+          !(await orm
+            .select({ id: inlineThreadsTable.id })
+            .from(inlineThreadsTable)
+            .where(and(eq(inlineThreadsTable.id, job.thread_id), eq(inlineThreadsTable.page_id, job.page_id!), q`${inlineThreadsTable.row_id} is not distinct from ${job.row_id}`))
+            .limit(1)).length) ||
         (job.page_id &&
           (!page ||
             page.deleted_at ||
             !(await pageRole({ id: job.user_id } as Identity, page))))
       ) {
-        await run("DELETE FROM push_deliveries WHERE id=?", job.id);
+        await deleteDelivery(job.id);
         return;
       }
       // A chat message (#951): only while it is there and the recipient may
@@ -388,18 +424,18 @@ export async function flushPushQueue(
           ? await (await import("@/modules/chat/chat-calls")).ringStillOn(job.user_id, job.link)
           : await (await import("@/modules/chat/chat")).chatLinkReadable(job.user_id, job.link))
       ) {
-        await run("DELETE FROM push_deliveries WHERE id=?", job.id);
+        await deleteDelivery(job.id);
         return;
       }
       // Do not disturb or quiet hours (#951, modules/chat/chat-presence.ts): no push;
       // the inbox still has it.
       if (await silencedNow(job.user_id, now)) {
-        await run("DELETE FROM push_deliveries WHERE id=?", job.id);
+        await deleteDelivery(job.id);
         return;
       }
       // A Focus filter of the app holds other workspaces back (modules/notifications/mobile-focus.ts).
       if (isMobile(job.endpoint) && await focusSilences(job.subscription_id, page?.workspace_id, now)) {
-        await run("DELETE FROM push_deliveries WHERE id=?", job.id);
+        await deleteDelivery(job.id);
         return;
       }
       // The app registered with the relay: end-to-end encrypted through it.
@@ -415,8 +451,8 @@ export async function flushPushQueue(
       // Registered with the relay only, which is off now (PUSH_RELAY=off) or
       // refused the device: nothing can reach it.
       if (job.endpoint.startsWith(RELAY_ENDPOINT)) {
-        if (!job.relay_token) await run("DELETE FROM push_subscriptions WHERE id=?", job.subscription_id);
-        else await run("DELETE FROM push_deliveries WHERE id=?", job.id);
+        if (!job.relay_token) await deleteSubscription(job.subscription_id);
+        else await deleteDelivery(job.id);
         return;
       }
       try {
@@ -445,11 +481,7 @@ export async function flushPushQueue(
             priority: "high",
           });
           await countPush("expo");
-          await run(
-            "UPDATE push_deliveries SET delivered_at=?,last_error=NULL WHERE id=?",
-            Date.now(),
-            job.id,
-          );
+          await delivered(job.id);
           return;
         }
         validatePushSubscription({
@@ -471,25 +503,19 @@ export async function flushPushQueue(
           webPushOptions(keys),
         );
         await countPush("web");
-        await run(
-          "UPDATE push_deliveries SET delivered_at=?,last_error=NULL WHERE id=?",
-          Date.now(),
-          job.id,
-        );
+        await delivered(job.id);
       } catch (error) {
         await countPush(job.endpoint.startsWith(EXPO_ENDPOINT) ? "expo" : "web", error);
         const status = Number(
           (error as { statusCode?: number }).statusCode || 0,
         );
         if (status === 404 || status === 410)
-          await run("DELETE FROM push_subscriptions WHERE id=?", job.subscription_id);
+          await deleteSubscription(job.subscription_id);
         else
-          await run(
-            "UPDATE push_deliveries SET available_at=?,last_error=? WHERE id=?",
-            Date.now() + backoff(job.attempts),
-            status ? `HTTP ${status}` : "Senden fehlgeschlagen",
-            job.id,
-          );
+          await orm
+            .update(pd)
+            .set({ available_at: Date.now() + backoff(job.attempts), last_error: status ? `HTTP ${status}` : "Senden fehlgeschlagen" })
+            .where(eq(pd.id, job.id));
       }
     }),
   );
@@ -570,7 +596,7 @@ async function relayAlert(job: RelayJob, instance: string): Promise<RelayMessage
 // the caller's name from the notification's params.
 async function ringData(job: { subtype?: string | null; link: string | null; notification_id: string }) {
   if (job.subtype !== "call_ring") return null;
-  const row = await one<{ params: string | null }>("SELECT params FROM notifications WHERE id=?", job.notification_id);
+  const [row] = await orm.select({ params: notificationsTable.params }).from(notificationsTable).where(eq(notificationsTable.id, job.notification_id)).limit(1);
   let actor: string | null = null;
   try {
     const params = row?.params ? (JSON.parse(row.params) as { actor?: unknown }) : null;
@@ -584,30 +610,32 @@ async function ringData(job: { subtype?: string | null; link: string | null; not
 // again through Expo right away, otherwise the subscription goes.
 async function dropRelay(job: RelayJob, status = "unreadable") {
   if (await dropRelayPart(job, status))
+    // Raw: GREATEST is the dialect's (MAX on SQLite), with its NULL handling.
     await run(`UPDATE push_deliveries SET available_at=?,attempts=${sql.greatest("0", "attempts-1")} WHERE id=?`, Date.now(), job.id);
 }
 // The relay part of an installation goes; true when an Expo token remains.
 async function dropRelayPart(job: { device_id: string | null; endpoint: string; subscription_id: string }, status: string) {
   console.warn(`push relay: removed the relay registration of an app installation (${status})`);
-  await run("DELETE FROM mobile_push_relay WHERE device_id=?", job.device_id);
+  await orm.delete(relayRows).where(eq(relayRows.device_id, job.device_id!));
   if (job.endpoint.startsWith(EXPO_ENDPOINT)) return true;
-  await run("DELETE FROM push_subscriptions WHERE id=?", job.subscription_id);
+  await deleteSubscription(job.subscription_id);
   return false;
 }
 
 async function relayOutcome(job: RelayJob, result: RelayResult) {
   switch (result.status) {
     case "ok":
-      await run("UPDATE push_deliveries SET delivered_at=?,last_error=NULL WHERE id=?", Date.now(), job.id);
+      await delivered(job.id);
       return;
     case "gone":
       // The app is no longer reachable (uninstalled, token revoked): the
       // installation goes with its push subscription.
-      await run("DELETE FROM mobile_devices WHERE id=?", job.device_id);
-      await run("DELETE FROM push_subscriptions WHERE id=?", job.subscription_id);
+      await deleteDevice(job.device_id);
+      await deleteSubscription(job.subscription_id);
       return;
     case "rate_limited":
       // Not a failed attempt: again once the relay allows it.
+      // Raw: GREATEST is the dialect's (MAX on SQLite), with its NULL handling.
       await run(
         `UPDATE push_deliveries SET available_at=?,attempts=${sql.greatest("0", "attempts-1")},last_error=? WHERE id=?`,
         Date.now() + (result.retryAfter ?? 60) * 1000,
@@ -620,7 +648,7 @@ async function relayOutcome(job: RelayJob, result: RelayResult) {
       await dropRelay(job, result.status);
       return;
     default:
-      await run("UPDATE push_deliveries SET available_at=?,last_error=? WHERE id=?", Date.now() + backoff(job.attempts), "Relay: error", job.id);
+      await orm.update(pd).set({ available_at: Date.now() + backoff(job.attempts), last_error: "Relay: error" }).where(eq(pd.id, job.id));
   }
 }
 // ---- Test notifications (modules/notifications/push-test.ts) ----
@@ -644,7 +672,8 @@ type TestJob = {
 // The outcome of one target, as modules/notifications/push-test.ts reads it: never a token,
 // key or address – only codes, an HTTP status or Expo's error name.
 async function testResult(job: TestJob, status: string, channel: string | null, detail: string | null = null, note: string | null = null) {
-  await run("UPDATE push_tests SET status=?,channel=?,detail=?,note=COALESCE(?,note) WHERE id=?", status, channel, detail, note, job.id);
+  const t = pushTestsTable;
+  await orm.update(t).set({ status, channel, detail, note: q`coalesce(${note}, ${t.note})` }).where(eq(t.id, job.id));
 }
 const expoErrorName = (error: unknown) => {
   const message = (error as Error)?.message || "";
@@ -669,7 +698,7 @@ async function testViaExpo(job: TestJob, sendExpo: ExpoSender, note: string | nu
     await countPush("expo", error);
     if (error instanceof PushGoneError || Number((error as { statusCode?: number }).statusCode) === 410) {
       // As for every notification: the app is not reachable through Expo any more.
-      await run("DELETE FROM push_subscriptions WHERE id=?", job.subscription_id);
+      await deleteSubscription(job.subscription_id);
       await testResult(job, "expo-gone", "expo", null, note);
     } else await testResult(job, "expo-error", "expo", expoErrorName(error), note);
   }
@@ -681,16 +710,33 @@ async function testViaExpo(job: TestJob, sendExpo: ExpoSender, note: string | nu
 // hours and Focus filters of the instance do not hold a test back; the
 // device's own permission and Focus still do.
 async function flushPushTests(send: Sender, sendExpo: ExpoSender, sendRelay: RelaySender, relay: Awaited<ReturnType<typeof relayConfig>>) {
-  await run("DELETE FROM push_tests WHERE created_at<?", Date.now() - 3_600_000);
-  const tests = await all<TestJob>(
-    "SELECT t.id,t.user_id,t.subscription_id,s.endpoint,s.p256dh,s.auth,md.id device_id,r.relay_token,r.public_key FROM push_tests t JOIN push_subscriptions s ON s.id=t.subscription_id AND s.user_id=t.user_id LEFT JOIN mobile_devices md ON md.push_subscription_id=s.id LEFT JOIN mobile_push_relay r ON r.device_id=md.id WHERE t.status IS NULL ORDER BY t.created_at LIMIT 50",
-  );
+  const t = pushTestsTable;
+  await orm.delete(t).where(lt(t.created_at, Date.now() - 3_600_000));
+  const tests = (await orm
+    .select({
+      id: t.id,
+      user_id: t.user_id,
+      subscription_id: t.subscription_id,
+      endpoint: ps.endpoint,
+      p256dh: ps.p256dh,
+      auth: ps.auth,
+      device_id: md.id,
+      relay_token: relayRows.relay_token,
+      public_key: relayRows.public_key,
+    })
+    .from(t)
+    .innerJoin(ps, and(eq(ps.id, t.subscription_id), eq(ps.user_id, t.user_id)))
+    .leftJoin(md, eq(md.push_subscription_id, ps.id))
+    .leftJoin(relayRows, eq(relayRows.device_id, md.id))
+    .where(isNull(t.status))
+    .orderBy(asc(t.created_at))
+    .limit(50)) as TestJob[];
   if (!tests.length) return;
   const viaRelay: { job: TestJob; message: RelayMessage }[] = [];
   let keys: Awaited<ReturnType<typeof pushKeys>> | undefined;
   await Promise.all(
     tests.map(async (job) => {
-      if (!(await run("UPDATE push_tests SET status='sending' WHERE id=? AND status IS NULL", job.id)).changes) return;
+      if (!(await changes(orm.update(t).set({ status: "sending" }).where(and(eq(t.id, job.id), isNull(t.status)))))) return;
       if (relay.enabled && job.device_id && job.relay_token && job.public_key) {
         try {
           const token = openSecret(job.relay_token, relayTokenAad(job.device_id));
@@ -746,7 +792,7 @@ async function flushPushTests(send: Sender, sendExpo: ExpoSender, sendRelay: Rel
         await countPush("web", error);
         const status = Number((error as { statusCode?: number }).statusCode || 0);
         if (status === 404 || status === 410) {
-          await run("DELETE FROM push_subscriptions WHERE id=?", job.subscription_id);
+          await deleteSubscription(job.subscription_id);
           await testResult(job, "web-gone", "web", `HTTP ${status}`);
         } else if (status) await testResult(job, "web-error", "web", `HTTP ${status}`);
         else await testResult(job, "web-unreachable", "web");
@@ -767,8 +813,8 @@ async function flushPushTests(send: Sender, sendExpo: ExpoSender, sendRelay: Rel
           return;
         case "gone":
           // As for every notification: the installation goes.
-          await run("DELETE FROM mobile_devices WHERE id=?", job.device_id);
-          await run("DELETE FROM push_subscriptions WHERE id=?", job.subscription_id);
+          await deleteDevice(job.device_id);
+          await deleteSubscription(job.subscription_id);
           await testResult(job, "relay-registration", "relay", "gone");
           return;
         case "forbidden":
