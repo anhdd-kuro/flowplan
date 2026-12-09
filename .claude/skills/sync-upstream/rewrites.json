@@ -834,6 +834,18 @@
         "modules/instance/instance-settings.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/settings/user-settings-level.ts",
+      "names": [
+        "userSettingsLevel",
+        "setUserSettingsLevel",
+        "adminSetSettingsLevel"
+      ],
+      "to": [
+        "modules/settings/user-settings-level.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
     }
   ]
 }

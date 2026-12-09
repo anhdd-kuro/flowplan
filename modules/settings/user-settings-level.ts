@@ -5,7 +5,9 @@
 // instance's default (admin.settingsLevel, Administration → Benutzer).
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { one, run } from "@/modules/platform/db";
+import { and, eq, isNull } from "drizzle-orm";
+import { changes, orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { isSettingsLevel, settingsLevelSchema, type SettingsLevel, type SettingsLevelBoot } from "@/modules/settings-kit/settings-level";
 import type { Identity } from "@/modules/shared/types";
@@ -16,14 +18,15 @@ async function effectiveLevel(stored: string | null | undefined): Promise<Settin
 }
 
 export async function userSettingsLevel(userId: string): Promise<SettingsLevelBoot> {
-  const stored = (await one<{ settings_level: string | null }>("SELECT settings_level FROM users WHERE id=?", userId))?.settings_level;
+  const [row] = await orm.select({ settings_level: usersTable.settings_level }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+  const stored = row?.settings_level;
   return { level: await effectiveLevel(stored), own: isSettingsLevel(stored) };
 }
 
 // profile.settingsLevel: the person's own level (one of the three).
 export async function setUserSettingsLevel(user: Identity, input: unknown) {
   const level = settingsLevelSchema.parse(input);
-  await run("UPDATE users SET settings_level=? WHERE id=?", level, user.id);
+  await orm.update(usersTable).set({ settings_level: level }).where(eq(usersTable.id, user.id));
   return { settingsLevel: { level, own: true } satisfies SettingsLevelBoot };
 }
 
@@ -33,7 +36,7 @@ export async function setUserSettingsLevel(user: Identity, input: unknown) {
 export const adminSettingsLevelSchema = z.object({ userId: z.uuid(), level: settingsLevelSchema.nullable() });
 export async function adminSetSettingsLevel(input: unknown) {
   const b = adminSettingsLevelSchema.parse(input);
-  if (!(await run("UPDATE users SET settings_level=? WHERE id=? AND demo_until IS NULL", b.level, b.userId)).changes)
+  if (!(await changes(orm.update(usersTable).set({ settings_level: b.level }).where(and(eq(usersTable.id, b.userId), isNull(usersTable.demo_until))))))
     throw new HttpError(404, "Benutzer nicht gefunden.");
   return { level: b.level, effective: await effectiveLevel(b.level) };
 }
