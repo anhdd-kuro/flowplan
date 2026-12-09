@@ -2,7 +2,8 @@
 // three places naming them in step (tests/tailwind-converted.test.ts):
 //
 //   modules/ui/ui/tailwind.css    `@source "<folder>"`: Tailwind scans the folder for utilities
-//   .oxlintrc.json                an override with shadcn/* rules on, files "<folder>/**"
+//   .oxlintrc.json                an override with shadcn/* rules on, files "<folder>/**"; no
+//                                 later override turns them off there, no ignore pattern skips it
 //   sync-upstream/rewrites.json   CSS entries: the upstream rules the folder's code replaced
 //
 // - the @source folders and the lint folders are the same set;
@@ -52,21 +53,52 @@ export function parseJsonc(text) {
   return JSON.parse(out);
 }
 
-// The folders whose override turns a shadcn/* rule on; `problems` for files globs that are not "<folder>/**".
+const isOff = (level) => [level].flat()[0] === "off" || [level].flat()[0] === 0;
+const inside = (file, folder) => folder === "" || file === folder || file.startsWith(`${folder}/`);
+
+// The folders whose override turns a shadcn/* rule on; `problems` for files globs that are not
+// "<folder>/**", and for a later override (later ones win) that turns such a rule off again
+// for files of the folder.
 export function lintFolders(config) {
   const folders = [], problems = [];
-  for (const o of config.overrides ?? []) {
-    const on = Object.entries(o.rules ?? {}).some(([name, level]) => name.startsWith("shadcn/") && [level].flat()[0] !== "off" && [level].flat()[0] !== 0);
-    if (!on) continue;
+  const overrides = config.overrides ?? [];
+  overrides.forEach((o, i) => {
+    const on = Object.entries(o.rules ?? {}).filter(([name, level]) => name.startsWith("shadcn/") && !isOff(level)).map(([name]) => name);
+    if (!on.length) return;
     for (const f of [o.files].flat()) {
       if (!/^[^*?{[]+\/\*\*$/.test(f)) problems.push(`${OXLINTRC}: override files "${f}" is not "<folder>/**"`);
-      folders.push(folderOf(f));
+      const folder = folderOf(f);
+      folders.push(folder);
+      overrides.slice(i + 1).forEach((later, k) => {
+        for (const g of [later.files].flat()) {
+          const gf = folderOf(g);
+          if (!inside(folder, gf) && !inside(gf, folder)) continue;
+          for (const name of on) if (name in (later.rules ?? {}) && isOff(later.rules[name])) problems.push(`${OXLINTRC}: override ${i + k + 2} turns ${name} off for "${g}", after override ${i + 1} turned it on for "${f}"`);
+        }
+      });
     }
-  }
+  });
   return { folders: [...new Set(folders)].sort(), problems };
 }
 
-const inside = (file, folder) => file === folder || file.startsWith(`${folder}/`);
+// ignorePatterns that exclude a converted file: Oxlint would skip it and still exit 0.
+// `files`: tracked files; a folder without any is probed with "<folder>/…".
+export function ignoredConverted(patterns, folders, files) {
+  const out = [];
+  for (const p of patterns ?? []) {
+    if (p.startsWith("!")) continue;
+    const bare = p.replace(/^\//, "").replace(/\/$/, "");
+    const globs = p.replace(/\/$/, "").includes("/") ? [bare, `${bare}/**`] : [`**/${bare}`, `**/${bare}/**`];
+    const hit = folders
+      .flatMap((f) => {
+        const own = files.filter((file) => inside(file, f));
+        return own.length ? own : [`${f}/…`];
+      })
+      .find((file) => globs.some((g) => path.posix.matchesGlob(file, g)));
+    if (hit) out.push(`${OXLINTRC}: ignorePatterns "${p}" excludes converted files (${hit})`);
+  }
+  return out;
+}
 
 // CSS entries whose code targets lie outside every converted folder.
 export function strayTargets(rewrites, folders) {
@@ -104,9 +136,12 @@ export function prefixViolations(sheets, rewrites) {
 export function checkRepo(root = process.cwd()) {
   const read = (p) => readFileSync(path.join(root, p), "utf8");
   const sources = existsSync(path.join(root, TAILWIND_CSS)) ? sourceFolders(read(TAILWIND_CSS), TAILWIND_CSS) : [];
-  const lint = lintFolders(parseJsonc(read(OXLINTRC)));
+  const oxlint = parseJsonc(read(OXLINTRC));
+  const lint = lintFolders(oxlint);
   const rewrites = JSON.parse(read(REWRITES)).rewrites;
   const problems = [...lint.problems];
+  const tracked = lint.folders.length ? execFileSync("git", ["ls-files", "-z", "--", ...lint.folders], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean) : [];
+  problems.push(...ignoredConverted(oxlint.ignorePatterns, lint.folders, tracked));
   const missing = (a, b) => a.filter((f) => !b.includes(f));
   for (const f of missing(sources, lint.folders)) problems.push(`${f}: in @source of ${TAILWIND_CSS}, but no ${OXLINTRC} override turns the shadcn/* rules on for "${f}/**"`);
   for (const f of missing(lint.folders, sources)) problems.push(`${f}: linted as converted in ${OXLINTRC}, but not an @source of ${TAILWIND_CSS}`);

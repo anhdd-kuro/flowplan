@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { checkRepo, folderOf, lintFolders, parseJsonc, prefixViolations, sourceFolders, strayTargets } from "../scripts/modules/tailwind-converted.mjs";
+import { checkRepo, folderOf, ignoredConverted, lintFolders, parseJsonc, prefixViolations, sourceFolders, strayTargets } from "../scripts/modules/tailwind-converted.mjs";
 
 const VIEWERS = {
   from: "modules/viewers/ui/html-viewer.css",
@@ -56,6 +56,27 @@ test("Oxlint's config is read with its comments; only overrides with shadcn rule
   const { folders, problems } = lintFolders(config);
   assert.deepEqual(folders, ["modules/ai/ui", "modules/viewers/ui"]);
   assert.deepEqual(problems, ['.oxlintrc.json: override files "modules/ai/ui/*.tsx" is not "<folder>/**"']);
+});
+
+test("a later override that turns a shadcn rule off again is a problem (later overrides win)", () => {
+  const on = { files: ["modules/viewers/ui/**"], rules: { "shadcn/no-unknown-classes": "error" } };
+  const later = (files: string[], level: string) => ({ files, rules: { "shadcn/no-unknown-classes": level } });
+  assert.deepEqual(lintFolders({ overrides: [on, later(["modules/viewers/ui/legacy/**"], "off")] }).problems, [
+    '.oxlintrc.json: override 2 turns shadcn/no-unknown-classes off for "modules/viewers/ui/legacy/**", after override 1 turned it on for "modules/viewers/ui/**"',
+  ]);
+  assert.equal(lintFolders({ overrides: [on, later(["**/*.tsx"], "off")] }).problems.length, 1);
+  // Off first, then on: the later one wins, no problem; another folder: no problem.
+  assert.deepEqual(lintFolders({ overrides: [later(["modules/viewers/ui/**"], "off"), on, later(["modules/forms/ui/**"], "off")] }).problems, []);
+});
+
+test("an ignore pattern that matches a converted file is a problem", () => {
+  const patterns = ["node_modules/**", "dist/**", "modules/viewers/**", "legacy", "!modules/viewers/ui/keep.tsx"];
+  const files = ["modules/viewers/ui/html-viewer.tsx", "modules/viewers/ui/legacy/old.tsx"];
+  assert.deepEqual(ignoredConverted(patterns, ["modules/viewers/ui"], files), [
+    '.oxlintrc.json: ignorePatterns "modules/viewers/**" excludes converted files (modules/viewers/ui/html-viewer.tsx)',
+    '.oxlintrc.json: ignorePatterns "legacy" excludes converted files (modules/viewers/ui/legacy/old.tsx)',
+  ]);
+  assert.deepEqual(ignoredConverted(["node_modules/**", "integrations/n8n/**"], ["modules/viewers/ui"], files), []);
 });
 
 test("a CSS entry's code must lie in a converted folder; CSS targets may lie anywhere", () => {
@@ -121,6 +142,10 @@ test("a fixture checkout: agreement, then each kind of drift", () => {
     ]);
 
     write("app/globals.css", ".frame { color: red }\n");
+    // Oxlint skips the converted folder: it would exit 0 with nothing checked.
+    write(".oxlintrc.json", JSON.stringify({ ...JSON.parse(oxlint(["modules/viewers/ui/**"])), ignorePatterns: ["modules/**"] }));
+    assert.deepEqual(checkRepo(root).problems, ['.oxlintrc.json: ignorePatterns "modules/**" excludes converted files (modules/viewers/ui/…)']);
+
     write("modules/ui/ui/tailwind.css", "/* nothing converted */\n");
     write(".oxlintrc.json", oxlint([]));
     assert.match(checkRepo(root).problems.join("\n"), /html-viewer\.tsx is not in a converted folder \(none\)/);
