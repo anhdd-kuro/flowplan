@@ -26,7 +26,14 @@
 // notifications (modules/notifications/push.ts) and the ringing of calls (modules/calls/store.ts:
 // the ring is marked quiet – no sound, no push); the inbox still collects.
 import { z } from "zod";
-import { all, one, run, sql } from "@/modules/platform/db";
+import { and, asc, eq, inArray, notExists, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { callMembersTable } from "@/modules/platform/db-schema/call-members";
+import { callsTable } from "@/modules/platform/db-schema/calls";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { userStatusTable } from "@/modules/platform/db-schema/user-status";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
 import { HttpError } from "@/modules/platform/http-error";
 import { onBus, publish } from "@/modules/platform/cluster/bus";
 import type { Identity } from "@/modules/shared/types";
@@ -71,16 +78,18 @@ export function inQuietHours(from: number | null, to: number | null, timeZone: s
   return from < to ? m >= from && m < to : m >= from || m < to;
 }
 type StatusRow = { user_id: string; emoji: string | null; text: string | null; expires_at: number | null; dnd_until: number | null; quiet_from: number | null; quiet_to: number | null; time_zone: string | null; updated_at: number };
+const statusOf = async (userId: string): Promise<StatusRow | undefined> => (await orm.select().from(userStatusTable).where(eq(userStatusTable.user_id, userId)).limit(1))[0];
+const statusesOf = async (userIds: string[]): Promise<StatusRow[]> => await orm.select().from(userStatusTable).where(inArray(userStatusTable.user_id, userIds));
 // Do not disturb right now: by hand or by the quiet hours. Pure.
 export const silencedBy = (row: Pick<StatusRow, "dnd_until" | "quiet_from" | "quiet_to" | "time_zone"> | undefined, now: number) =>
   !!row && ((row.dnd_until !== null && Number(row.dnd_until) > now) || inQuietHours(row.quiet_from === null ? null : Number(row.quiet_from), row.quiet_to === null ? null : Number(row.quiet_to), row.time_zone, now));
 export async function silencedNow(userId: string, now = Date.now()) {
-  return silencedBy(await one<StatusRow>("SELECT * FROM user_status WHERE user_id=?", userId), now);
+  return silencedBy(await statusOf(userId), now);
 }
 // Of these people, those not to be disturbed now.
 export async function silencedPeople(userIds: string[], now = Date.now()) {
   if (!userIds.length) return new Set<string>();
-  const rows = await all<StatusRow>(`SELECT * FROM user_status WHERE user_id IN ${sql.jsonValues()}`, JSON.stringify(userIds));
+  const rows = await statusesOf(userIds);
   return new Set(rows.filter((r) => silencedBy(r, now)).map((r) => r.user_id));
 }
 
@@ -169,11 +178,24 @@ const uuid = z.uuid();
 // The full members (no guests, not disabled) of a workspace.
 const fullMembers = async (workspaceId: string) =>
   (
-    await all<{ id: string }>(
-      "SELECT u.id FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND u.disabled=0 AND NOT EXISTS(SELECT 1 FROM workspace_guests g WHERE g.workspace_id=m.workspace_id AND g.user_id=m.user_id) ORDER BY u.id LIMIT ?",
-      workspaceId,
-      STATUS_LIMITS.presenceIds,
-    )
+    await orm
+      .select({ id: usersTable.id })
+      .from(membersTable)
+      .innerJoin(usersTable, eq(usersTable.id, membersTable.user_id))
+      .where(
+        and(
+          eq(membersTable.workspace_id, workspaceId),
+          eq(usersTable.disabled, 0),
+          notExists(
+            orm
+              .select({ x: sql`1` })
+              .from(workspaceGuestsTable)
+              .where(and(eq(workspaceGuestsTable.workspace_id, membersTable.workspace_id), eq(workspaceGuestsTable.user_id, membersTable.user_id))),
+          ),
+        ),
+      )
+      .orderBy(asc(usersTable.id))
+      .limit(STATUS_LIMITS.presenceIds)
   ).map((r) => r.id);
 
 // GET /api/chat/presence?workspace=: the state of the workspace's full
@@ -187,7 +209,7 @@ export async function workspacePresence(user: Identity, workspaceId: unknown, op
   const people = await fullMembers(wid);
   const inCall = new Set(
     (
-      await all<{ user_id: string }>("SELECT DISTINCT m.user_id FROM call_members m JOIN calls c ON c.id=m.call_id WHERE c.workspace_id=?", wid)
+      await orm.selectDistinct({ user_id: callMembersTable.user_id }).from(callMembersTable).innerJoin(callsTable, eq(callsTable.id, callMembersTable.call_id)).where(eq(callsTable.workspace_id, wid))
     ).map((r) => r.user_id),
   );
   const meeting = new Set<string>();
@@ -200,7 +222,7 @@ export async function workspacePresence(user: Identity, workspaceId: unknown, op
       console.error("Chat status source failed", error);
     }
   const statuses = new Map(
-    (people.length ? await all<StatusRow>(`SELECT * FROM user_status WHERE user_id IN ${sql.jsonValues()}`, JSON.stringify(people)) : []).map((r) => [r.user_id, r]),
+    (people.length ? await statusesOf(people) : []).map((r) => [r.user_id, r]),
   );
   const out: Record<string, PersonPresence> = {};
   for (const person of people) {
@@ -227,7 +249,7 @@ export type OwnStatus = {
   silenced: boolean;
 };
 export async function ownStatus(userId: string, now = Date.now()): Promise<OwnStatus> {
-  const s = await one<StatusRow>("SELECT * FROM user_status WHERE user_id=?", userId);
+  const s = await statusOf(userId);
   const expired = !!s && s.expires_at !== null && Number(s.expires_at) <= now;
   return {
     emoji: s && !expired ? s.emoji : null,
@@ -259,12 +281,11 @@ const YEAR = 366 * 86_400_000;
 
 async function upsert(userId: string, values: Partial<Omit<StatusRow, "user_id" | "updated_at">>, now: number) {
   const columns = Object.keys(values) as (keyof typeof values)[];
-  await run(
-    `INSERT INTO user_status(user_id,${columns.join(",")},updated_at) VALUES(?,${columns.map(() => "?").join(",")},?) ON CONFLICT(user_id) DO UPDATE SET ${columns.map((c) => `${c}=excluded.${c}`).join(",")},updated_at=excluded.updated_at`,
-    userId,
-    ...columns.map((c) => values[c] ?? null),
-    now,
-  );
+  const excluded = (c: string) => sql.raw(`excluded."${c}"`);
+  await orm
+    .insert(userStatusTable)
+    .values({ user_id: userId, ...Object.fromEntries(columns.map((c) => [c, values[c] ?? null])), updated_at: now })
+    .onConflictDoUpdate({ target: userStatusTable.user_id, set: { ...Object.fromEntries(columns.map((c) => [c, excluded(c)])), updated_at: excluded("updated_at") } });
 }
 
 // chat.status: the custom status (emoji and text; null clears it), with an

@@ -122,6 +122,8 @@ test("custom status, do not disturb, quiet hours: own commands, shown to the wor
   await act(ed, { action: "chat.dnd", until: now + 3_600_000 });
   assert.equal(await presence.silencedNow(ed.id), true);
   assert.equal((await presence.workspacePresence(olga, wid)).people[ed.id].dnd, true);
+  // The upsert changes only its own columns: the status stays.
+  assert.deepEqual((await presence.workspacePresence(olga, wid)).people[ed.id].status, { emoji: "🌴", text: "Im Urlaub" });
   await act(ed, { action: "chat.dnd", until: null });
   assert.equal(await presence.silencedNow(ed.id), false);
   // Quiet hours: the whole day but a minute.

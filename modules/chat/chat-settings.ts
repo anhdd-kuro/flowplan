@@ -16,7 +16,13 @@
 //                                         conversation; not of end-to-end encrypted spaces –
 //                                         the server cannot read them, 409)
 import { z } from "zod";
-import { all, audit, one, run, sql } from "@/modules/platform/db";
+import { and, asc, eq, isNotNull, sql as q } from "drizzle-orm";
+import { all, audit, one, sql } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { chatMembersTable } from "@/modules/platform/db-schema/chat-members";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { chatAdminsTable } from "./db-schema/chat-admins";
+import { chatReadsTable } from "./db-schema/chat-reads";
 import { HttpError } from "@/modules/platform/http-error";
 import { CHAT_LIMITS, CHAT_TEXTS, chatAccess, readableText, readers, requireChannel, type ChatChannel, type ChatMessageRow } from "./chat";
 import { canManageSpace } from "@/modules/workspaces/workspace-lifecycle";
@@ -44,21 +50,28 @@ async function adminReason(channel: ChatChannel, space: Space | undefined, userI
 
 export async function channelPeople(user: Identity, channelId: unknown) {
   const { channel } = await requireChannel(user, channelId);
+  // raw: the whole spaces row is the Space canManageSpace reads
   const space = channel.space_id ? await one<Space>("SELECT * FROM spaces WHERE id=?", channel.space_id) : undefined;
   const ids =
     channel.kind === "direct" || channel.private
-      ? (await all<{ user_id: string }>("SELECT user_id FROM chat_members WHERE channel_id=? ORDER BY joined_at,user_id", channel.id)).map((r) => r.user_id)
+      ? (
+          await orm
+            .select({ user_id: chatMembersTable.user_id })
+            .from(chatMembersTable)
+            .where(eq(chatMembersTable.channel_id, channel.id))
+            .orderBy(asc(chatMembersTable.joined_at), asc(chatMembersTable.user_id))
+        ).map((r) => r.user_id)
       : await readers(channel, CHAT_LIMITS.channelMention + 1);
   const left = new Set(
     channel.kind === "channel" && !channel.private
-      ? (await all<{ user_id: string }>("SELECT user_id FROM chat_reads WHERE channel_id=? AND left_at IS NOT NULL", channel.id)).map((r) => r.user_id)
+      ? (await orm.select({ user_id: chatReadsTable.user_id }).from(chatReadsTable).where(and(eq(chatReadsTable.channel_id, channel.id), isNotNull(chatReadsTable.left_at)))).map((r) => r.user_id)
       : [],
   );
-  const promoted = new Set((await all<{ user_id: string }>("SELECT user_id FROM chat_admins WHERE channel_id=?", channel.id)).map((r) => r.user_id));
+  const promoted = new Set((await orm.select({ user_id: chatAdminsTable.user_id }).from(chatAdminsTable).where(eq(chatAdminsTable.channel_id, channel.id))).map((r) => r.user_id));
   const people: ChannelPerson[] = [];
   for (const person of ids.slice(0, CHAT_LIMITS.channelMention)) {
     if (left.has(person)) continue;
-    const name = (await one<{ name: string }>("SELECT name FROM users WHERE id=?", person))?.name ?? "";
+    const name = (await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, person)).limit(1))[0]?.name ?? "";
     people.push({ id: person, name, admin: await adminReason(channel, space, person, promoted) });
   }
   people.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
@@ -76,13 +89,13 @@ export async function setChannelAdmins(user: Identity, input: unknown) {
   if (!access.channelAdmin) fail(403, CHAT_TEXTS.channelAdmins);
   for (const person of new Set(b.add || [])) {
     const theirs = await chatAccess(asUser(person), channel);
-    const active = await one("SELECT 1 FROM users WHERE id=? AND disabled=0", person);
+    const [active] = await orm.select({ x: q`1` }).from(usersTable).where(and(eq(usersTable.id, person), eq(usersTable.disabled, 0))).limit(1);
     if (!theirs.read || !active) fail(400, CHAT_TEXTS.adminTarget);
-    await run("INSERT INTO chat_admins(channel_id,user_id,added_by,added_at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING", channel.id, person, user.id, Date.now());
+    await orm.insert(chatAdminsTable).values({ channel_id: channel.id, user_id: person, added_by: user.id, added_at: Date.now() }).onConflictDoNothing();
     await audit(user.id, "chat.channel.admin.add", channel.id, person);
   }
   for (const person of new Set(b.remove || [])) {
-    if ((await run("DELETE FROM chat_admins WHERE channel_id=? AND user_id=?", channel.id, person)).changes) await audit(user.id, "chat.channel.admin.remove", channel.id, person);
+    if (await changes(orm.delete(chatAdminsTable).where(and(eq(chatAdminsTable.channel_id, channel.id), eq(chatAdminsTable.user_id, person))))) await audit(user.id, "chat.channel.admin.remove", channel.id, person);
   }
   chatsChanged([channel.id]);
   return await channelPeople(user, channel.id);
@@ -116,6 +129,8 @@ export const exportFileName = (title: string, format: "md" | "json", now = Date.
 export async function exportChannel(user: Identity, channelId: unknown, format: "md" | "json", now = Date.now()) {
   const { channel, access } = await requireChannel(user, channelId);
   if (access.encrypted || channel.name_cipher) fail(409, CHAT_TEXTS.exportEncrypted);
+  // raw: whole chat_messages rows into the export (columns the schema may lack stay), and
+  // the attachments and reactions of up to EXPORT_MAX messages as one JSON list parameter
   const rows = (
     await all<ChatMessageRow & { author: string | null }>(
       "SELECT m.*,COALESCE(u.name,m.import_author) author FROM chat_messages m LEFT JOIN users u ON u.id=m.author_id WHERE m.channel_id=? AND m.deleted_at IS NULL AND m.cipher IS NULL ORDER BY m.seq DESC LIMIT ?",
@@ -154,7 +169,16 @@ export async function exportChannel(user: Identity, channelId: unknown, format: 
       reactions: reactions.filter((r) => r.message_id === m.id).map((r) => ({ emoji: r.emoji, count: Number(r.n) })),
     });
   const members =
-    channel.kind === "direct" ? (await all<{ name: string }>("SELECT u.name FROM chat_members c JOIN users u ON u.id=c.user_id WHERE c.channel_id=? ORDER BY lower(u.name)", channel.id)).map((r) => r.name) : [];
+    channel.kind === "direct"
+      ? (
+          await orm
+            .select({ name: usersTable.name })
+            .from(chatMembersTable)
+            .innerJoin(usersTable, eq(usersTable.id, chatMembersTable.user_id))
+            .where(eq(chatMembersTable.channel_id, channel.id))
+            .orderBy(q`lower(${usersTable.name})`)
+        ).map((r) => r.name)
+      : [];
   const title = channel.kind === "direct" ? members.join(", ") : channel.general ? "Allgemein" : (channel.name ?? "");
   const head = {
     id: channel.id,

@@ -18,7 +18,10 @@
 // default): off, the person's typing is never passed on. Each person is
 // heard at most TYPING_PER_MINUTE times a minute; more is dropped quietly.
 import { z } from "zod";
-import { one, run } from "@/modules/platform/db";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { chatMessagesTable } from "@/modules/platform/db-schema/chat-messages";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { onRemoteTyping, typingChanged, type TypingSignal } from "@/modules/workspaces/workspace-live";
@@ -97,12 +100,13 @@ export function resetTyping() {
 
 // "Anzeigen, wenn ich schreibe": on unless switched off.
 export async function typingShown(userId: string) {
-  return (await one<{ chat_typing: number | null }>("SELECT chat_typing FROM users WHERE id=?", userId))?.chat_typing !== 0;
+  const [row] = await orm.select({ chat_typing: usersTable.chat_typing }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+  return row?.chat_typing !== 0;
 }
 // chat.showTyping {on}
 export async function setTypingShown(user: Identity, input: unknown) {
   const b = z.object({ on: z.boolean() }).parse(input);
-  await run("UPDATE users SET chat_typing=? WHERE id=?", b.on ? null : 0, user.id);
+  await orm.update(usersTable).set({ chat_typing: b.on ? null : 0 }).where(eq(usersTable.id, user.id));
   // Off: what the others see of it now ends at once.
   if (!b.on)
     for (const entry of [...typing.values()]) if (entry.user === user.id) stopTypingIn(user.id, entry.chat);
@@ -119,7 +123,11 @@ export async function setTyping(user: Identity, input: unknown, now = Date.now()
   const { channel, access } = await requireChannel(user, b.channelId);
   if (!access.post) throw new HttpError(403, CHAT_TEXTS.noPost);
   const thread = b.threadId ?? null;
-  if (thread && !(await one("SELECT 1 FROM chat_messages WHERE id=? AND channel_id=? AND thread_id IS NULL AND deleted_at IS NULL", thread, channel.id)))
+  const m = chatMessagesTable;
+  if (
+    thread &&
+    !(await orm.select({ x: sql`1` }).from(m).where(and(eq(m.id, thread), eq(m.channel_id, channel.id), isNull(m.thread_id), isNull(m.deleted_at))).limit(1)).length
+  )
     throw new HttpError(404, CHAT_TEXTS.messageNotFound);
   // Off for this person: nothing goes out (a stop still does – it may have
   // been switched off while writing).

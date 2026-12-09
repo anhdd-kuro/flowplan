@@ -3648,6 +3648,80 @@
         "modules/publishing/shared-content.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the guest comment lists, page touch, guest notifications and property updates are the helpers comments(), touchPage(), guestNotice() and guestCells(), a guest record's position a sql`` subquery. Raw: source()'s whole rows (SELECT * of rows and documents) and limitShareRequests' share_requests/record_share_requests table chosen at run time. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/chat/chat-extras.ts",
+      "names": [
+        "messageOf",
+        "pinnedIds",
+        "pinMessage",
+        "scheduleMessage",
+        "cancelScheduled",
+        "scheduledMessages",
+        "sendScheduledMessages",
+        "remindOfMessage",
+        "fireChatReminders",
+        "receiptsOn",
+        "setReceipts",
+        "readReceipts"
+      ],
+      "to": [
+        "modules/chat/chat-extras.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts; chat_scheduled, chat_reminders and chat_reads in modules/chat/db-schema). Raw: SELECT * FROM users (the writer's Identity) and SELECT * FROM chat_channels (a ChatChannel), the notifications insert (NOTIFICATION_FIELDS). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/chat/chat-presence.ts",
+      "names": [
+        "silencedNow",
+        "silencedPeople",
+        "fullMembers",
+        "workspacePresence",
+        "ownStatus",
+        "upsert"
+      ],
+      "to": [
+        "modules/chat/chat-presence.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the user_status reads are the new helpers statusOf/statusesOf next to StatusRow, upsert's dynamic column list is an onConflictDoUpdate built from the keys. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/chat/chat-settings.ts",
+      "names": [
+        "channelPeople",
+        "setChannelAdmins",
+        "exportChannel"
+      ],
+      "to": [
+        "modules/chat/chat-settings.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts; chat_admins and chat_reads in modules/chat/db-schema). Raw: SELECT * FROM spaces (a Space), exportChannel's SELECT m.* (whole rows into the export) and its attachments and reactions reads (up to EXPORT_MAX ids as one JSON list parameter). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/chat/chat-calls.ts",
+      "names": [
+        "voiceRoomPeople",
+        "callToAnnounce",
+        "ringForAnnouncement",
+        "ringPushData",
+        "ringStillOn"
+      ],
+      "to": [
+        "modules/chat/chat-calls.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: the ring hook's notificationOn() read and notifications insert (SQL text with ? placeholders, NOTIFICATION_FIELDS). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/chat/chat-typing.ts",
+      "names": [
+        "typingShown",
+        "setTypingShown",
+        "setTyping"
+      ],
+      "to": [
+        "modules/chat/chat-typing.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Nothing stays raw. Port an upstream SQL change into the query."
     }
   ]
 }

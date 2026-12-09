@@ -20,7 +20,13 @@
 //            screen later, #955) – never for someone who does not want to
 //            be disturbed now (modules/chat/chat-presence.ts).
 import { HttpError } from "@/modules/platform/http-error";
-import { all, id, one, run } from "@/modules/platform/db";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { id, one, run } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { callMembersTable } from "@/modules/platform/db-schema/call-members";
+import { callsTable } from "@/modules/platform/db-schema/calls";
+import { chatMembersTable } from "@/modules/platform/db-schema/chat-members";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { registerCallContext, type ContextAccess } from "@/modules/calls/rights";
 import { registerCallRingHook, ringInCall } from "@/modules/calls/store";
 import { registerCallReaders } from "@/modules/workspaces/workspace-live";
@@ -61,13 +67,20 @@ registerCallReaders("direct", readers);
 // room stays joinable). At most 50.
 export const VOICE_PEOPLE_MAX = 50;
 export async function voiceRoomPeople(channelId: string): Promise<{ id: string; name: string }[]> {
-  const call = await one<{ id: string }>("SELECT id FROM calls WHERE context_kind='channel' AND context_id=?", channelId);
+  const [call] = await orm
+    .select({ id: callsTable.id })
+    .from(callsTable)
+    .where(and(eq(callsTable.context_kind, "channel"), eq(callsTable.context_id, channelId)))
+    .limit(1);
   if (!call) return [];
-  const members = await all<{ id: string; name: string; joined_at: number }>(
-    "SELECT u.id,u.name,m.joined_at FROM call_members m JOIN users u ON u.id=m.user_id WHERE m.call_id=? ORDER BY m.joined_at,u.id LIMIT ?",
-    call.id,
-    VOICE_PEOPLE_MAX,
-  );
+  const m = callMembersTable;
+  const members = await orm
+    .select({ id: usersTable.id, name: usersTable.name, joined_at: m.joined_at })
+    .from(m)
+    .innerJoin(usersTable, eq(usersTable.id, m.user_id))
+    .where(eq(m.call_id, call.id))
+    .orderBy(asc(m.joined_at), asc(usersTable.id))
+    .limit(VOICE_PEOPLE_MAX);
   const { extraParticipants } = await import("@/modules/calls/extras");
   const guests = (await extraParticipants(call.id).catch(() => [])).map((g) => ({ id: g.id, name: g.name, joined_at: g.joinedAt }));
   return [...members, ...guests]
@@ -79,12 +92,12 @@ export async function voiceRoomPeople(channelId: string): Promise<{ id: string; 
 // The running call of the conversation `user` is in (the one a message
 // announces), or a 409.
 export async function callToAnnounce(user: Identity, channel: Pick<ChatChannel, "id" | "kind">) {
-  const row = await one<{ id: string }>(
-    "SELECT c.id FROM calls c JOIN call_members m ON m.call_id=c.id AND m.user_id=? WHERE c.context_kind=? AND c.context_id=?",
-    user.id,
-    channel.kind,
-    channel.id,
-  );
+  const [row] = await orm
+    .select({ id: callsTable.id })
+    .from(callsTable)
+    .innerJoin(callMembersTable, and(eq(callMembersTable.call_id, callsTable.id), eq(callMembersTable.user_id, user.id)))
+    .where(and(eq(callsTable.context_kind, channel.kind), eq(callsTable.context_id, channel.id)))
+    .limit(1);
   if (!row) throw new HttpError(409, CHAT_CALL_TEXTS.notInCall);
   return row.id;
 }
@@ -95,7 +108,8 @@ export function ringTargets(kind: "channel" | "direct", members: string[], menti
   return [...new Set(kind === "direct" ? members : mentioned)].filter((p) => p !== self);
 }
 export async function ringForAnnouncement(user: Identity, channel: Pick<ChatChannel, "id" | "kind">, callId: string, mentioned: string[]) {
-  const members = channel.kind === "direct" ? (await all<{ user_id: string }>("SELECT user_id FROM chat_members WHERE channel_id=?", channel.id)).map((r) => r.user_id) : [];
+  const members =
+    channel.kind === "direct" ? (await orm.select({ user_id: chatMembersTable.user_id }).from(chatMembersTable).where(eq(chatMembersTable.channel_id, channel.id))).map((r) => r.user_id) : [];
   const targets = ringTargets(channel.kind, members, mentioned, user.id).slice(0, 50);
   if (!targets.length) return { rung: 0 };
   return await ringInCall(user, callId, targets);
@@ -108,6 +122,8 @@ registerCallRingHook(async (ring) => {
   const quiet = new Set(ring.quiet);
   for (const person of ring.to) {
     if (quiet.has(person)) continue;
+    // raw: notificationOn() builds SQL text with ? placeholders, and the column list of the
+    // notification fields comes from notifications (NOTIFICATION_FIELDS)
     const push = await one<{ n: number | string }>(`SELECT CASE WHEN ${notificationOn("push", "?", "'chat'")} THEN 1 ELSE 0 END n`, person);
     if (!Number(push?.n)) continue;
     await run(
@@ -129,7 +145,11 @@ export const RING_TTL_S = 60;
 export async function ringPushData(link: string | null, actor: string | null) {
   const channelId = link ? /^#chat\/([0-9a-f-]{36})$/.exec(link)?.[1] : undefined;
   if (!channelId) return null;
-  const call = await one<{ id: string; context_kind: string }>("SELECT id,context_kind FROM calls WHERE context_id=? AND context_kind IN ('channel','direct')", channelId);
+  const [call] = await orm
+    .select({ id: callsTable.id, context_kind: callsTable.context_kind })
+    .from(callsTable)
+    .where(and(eq(callsTable.context_id, channelId), inArray(callsTable.context_kind, ["channel", "direct"])))
+    .limit(1);
   if (!call) return null;
   return { type: "call" as const, call: call.id, context: `${call.context_kind}:${channelId}`, by: (actor ?? "").slice(0, 100) };
 }
@@ -139,9 +159,18 @@ export async function ringPushData(link: string | null, actor: string | null) {
 export async function ringStillOn(userId: string, link: string) {
   const channelId = /^#chat\/([0-9a-f-]{36})$/.exec(link)?.[1];
   if (!channelId) return false;
-  const call = await one<{ id: string }>("SELECT id FROM calls WHERE context_id=? AND context_kind IN ('channel','direct')", channelId);
+  const [call] = await orm
+    .select({ id: callsTable.id })
+    .from(callsTable)
+    .where(and(eq(callsTable.context_id, channelId), inArray(callsTable.context_kind, ["channel", "direct"])))
+    .limit(1);
   if (!call) return false;
-  if (await one("SELECT 1 x FROM call_members WHERE call_id=? AND user_id=?", call.id, userId)) return false;
+  const [inCall] = await orm
+    .select({ x: sql`1` })
+    .from(callMembersTable)
+    .where(and(eq(callMembersTable.call_id, call.id), eq(callMembersTable.user_id, userId)))
+    .limit(1);
+  if (inCall) return false;
   const { chatLinkReadable } = await import("./chat");
   return await chatLinkReadable(userId, link);
 }
