@@ -220,7 +220,7 @@ async function indexExtra(pageId: string, key: string) {
         ? withAttachmentNames(
             (
               await orm
-                .select({ title: q<string>`'Textkommentar von '||${m.author_name}`, body: m.body, rich_body: m.rich_body })
+                .select({ title: q<string>`'Textkommentar von '||coalesce(${m.author_name},'')`, body: m.body, rich_body: m.rich_body })
                 .from(m)
                 .innerJoin(inlineThreadsTable, eq(inlineThreadsTable.id, m.thread_id))
                 .where(and(eq(m.id, id), eq(inlineThreadsTable.page_id, pageId), eq(m.deleted, 0)))
@@ -229,8 +229,9 @@ async function indexExtra(pageId: string, key: string) {
         : ((
             await orm
               .select({
-                title: f.name,
-                body: q<string>`${f.name}||' '||${f.mime}||coalesce('\n'||${fileTextsTable.text},'')||coalesce('\n'||nullif(${fileInkTable.text},''),'')`,
+                // A file without name or type (fork): still indexed by its text, and no NULL that stops the batch.
+                title: q<string>`coalesce(${f.name},'')`,
+                body: q<string>`coalesce(${f.name},'')||' '||coalesce(${f.mime},'')||coalesce('\n'||${fileTextsTable.text},'')||coalesce('\n'||nullif(${fileInkTable.text},''),'')`,
               })
               .from(f)
               .leftJoin(fileTextsTable, eq(fileTextsTable.file_id, f.id))

@@ -323,3 +323,12 @@ test("PDF attachments are searchable by their text with the page's permissions",
   await run("DELETE FROM files WHERE id=?", visible);
   assert.deepEqual(await find("wartungsintervall", member), []);
 });
+
+test("a file without a name is indexed by its text and does not stop the index", async () => {
+  const file = id();
+  await run("INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)", file, doc, null, null, 10, owner.id);
+  await run("INSERT INTO file_texts(file_id,text,status) VALUES(?,?,?)", file, "Namenlosbeleg Inventur", "done");
+  while ((await processSearchIndex()) > 0);
+  const [hit] = await find("Namenlosbeleg", owner, { kind: "file" });
+  assert.equal(hit?.kind, "file");
+});
