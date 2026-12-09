@@ -27,7 +27,11 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, audit } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { audit } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { isGuest, pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 import { readZip, writeZip } from "@/modules/import-export/archive";
@@ -252,7 +256,11 @@ async function payloadFor(user: Identity, source: PackageSource): Promise<Payloa
 
 // The members of a workspace (guests too): what a package leaves out.
 async function workspacePeople(workspaceId: string): Promise<People> {
-  const members = await all<{ id: string; email: string }>("SELECT u.id,u.email FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=?", workspaceId);
+  const members = await orm
+    .select({ id: usersTable.id, email: usersTable.email })
+    .from(membersTable)
+    .innerJoin(usersTable, eq(usersTable.id, membersTable.user_id))
+    .where(eq(membersTable.workspace_id, workspaceId));
   return { ids: new Set(members.map((m) => m.id.toLowerCase())), emails: new Set(members.map((m) => (m.email || "").toLowerCase()).filter(Boolean)) };
 }
 

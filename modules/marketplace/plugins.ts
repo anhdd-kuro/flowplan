@@ -7,7 +7,12 @@
 // granted. Addresses must be HTTPS and on the instance's allow-list
 // (PLUGIN_ALLOWED_ORIGINS) unless an admin allows any origin.
 import { z } from "zod";
-import { all, audit, id, lockFor, one, run, transaction } from "@/modules/platform/db";
+import { and, asc, count, eq } from "drizzle-orm";
+import { audit, id, lockFor, one, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { pluginsTable } from "@/modules/platform/db-schema/plugins";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";
@@ -133,13 +138,27 @@ export function pluginView(row: PluginRow, withSettings = true) {
     public: !!row.public,
   };
 }
+// The plugin a workspace registered from an address.
+async function pluginAt(workspaceId: string, url: string) {
+  const [row]: (PluginRow | undefined)[] = await orm.select().from(pluginsTable).where(and(eq(pluginsTable.workspace_id, workspaceId), eq(pluginsTable.url, url)));
+  return row;
+}
+// A workspace's plugins in the order they were registered (`enabledOnly`: the switched-on ones).
+async function workspacePlugins(workspaceId: string, enabledOnly: boolean): Promise<PluginRow[]> {
+  return await orm
+    .select()
+    .from(pluginsTable)
+    .where(and(eq(pluginsTable.workspace_id, workspaceId), enabledOnly ? eq(pluginsTable.enabled, 1) : undefined))
+    .orderBy(asc(pluginsTable.created_at));
+}
 async function requirePlugin(pluginId: unknown) {
-  const row = await one<PluginRow>("SELECT * FROM plugins WHERE id=?", uuid.parse(pluginId));
+  const [row]: (PluginRow | undefined)[] = await orm.select().from(pluginsTable).where(eq(pluginsTable.id, uuid.parse(pluginId)));
   if (!row) throw new HttpError(404, "Block-Erweiterung nicht gefunden.");
   return row;
 }
 // A database an owner grants: in the same workspace and readable by them.
 async function checkGrantable(user: Identity, workspaceId: string, databaseId: string) {
+  // Raw: read as a Page.
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", databaseId);
   if (!page || page.workspace_id !== workspaceId || page.kind !== "database")
     throw new HttpError(400, "Die Datenbank gehört nicht zu diesem Arbeitsbereich.");
@@ -178,37 +197,40 @@ export async function registerPlugin(user: Identity, input: unknown) {
     // Rights may have changed while the manifest loaded.
     await requireMember(user, b.workspaceId, "owner");
     const permissions = await grantPermissions(user, b.workspaceId, fetched.manifest, b.databases?.map((d) => d.toLowerCase()));
-    const existing = await one<PluginRow>("SELECT * FROM plugins WHERE workspace_id=? AND url=?", b.workspaceId, fetched.url);
+    const existing = await pluginAt(b.workspaceId, fetched.url);
     const now = Date.now();
     const settings = validatePluginSettings(fetched.manifest, existing ? settingsOf(existing) : {});
     if (existing)
-      await run(
-        "UPDATE plugins SET manifest=?,permissions=?,settings=?,origin=?,updated_at=? WHERE id=?",
-        JSON.stringify(fetched.manifest),
-        JSON.stringify(permissions),
-        JSON.stringify(settings),
-        fetched.origin,
-        now,
-        existing.id,
-      );
+      await orm
+        .update(pluginsTable)
+        .set({
+          manifest: JSON.stringify(fetched.manifest),
+          permissions: JSON.stringify(permissions),
+          settings: JSON.stringify(settings),
+          origin: fetched.origin,
+          updated_at: now,
+        })
+        .where(eq(pluginsTable.id, existing.id));
     else {
-      if (((await one<{ n: number }>("SELECT count(*) n FROM plugins WHERE workspace_id=?", b.workspaceId))?.n || 0) >= 50)
+      const [registered] = await orm.select({ n: count() }).from(pluginsTable).where(eq(pluginsTable.workspace_id, b.workspaceId));
+      if ((registered?.n || 0) >= 50)
         throw new HttpError(409, "Höchstens 50 Block-Erweiterungen je Arbeitsbereich.");
-      await run(
-        "INSERT INTO plugins(id,workspace_id,url,origin,manifest,permissions,settings,enabled,public,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,1,0,?,?,?)",
-        id(),
-        b.workspaceId,
-        fetched.url,
-        fetched.origin,
-        JSON.stringify(fetched.manifest),
-        JSON.stringify(permissions),
-        JSON.stringify(settings),
-        user.id,
-        now,
-        now,
-      );
+      await orm.insert(pluginsTable).values({
+        id: id(),
+        workspace_id: b.workspaceId,
+        url: fetched.url,
+        origin: fetched.origin,
+        manifest: JSON.stringify(fetched.manifest),
+        permissions: JSON.stringify(permissions),
+        settings: JSON.stringify(settings),
+        enabled: 1,
+        public: 0,
+        created_by: user.id,
+        created_at: now,
+        updated_at: now,
+      });
     }
-    const row = (await one<PluginRow>("SELECT * FROM plugins WHERE workspace_id=? AND url=?", b.workspaceId, fetched.url))!;
+    const row = (await pluginAt(b.workspaceId, fetched.url))!;
     await audit(user.id, "plugin.register", row.id, `${fetched.manifest.name} ${fetched.manifest.version} ${fetched.url}`);
     return pluginView(row);
   }, user);
@@ -218,10 +240,7 @@ export async function registerPlugin(user: Identity, input: unknown) {
 // also the switched-off ones.
 export async function listPlugins(user: Identity, workspaceId: string) {
   const role = await requireMember(user, uuid.parse(workspaceId));
-  const rows = await all<PluginRow>(
-    `SELECT * FROM plugins WHERE workspace_id=? ${role === "owner" ? "" : "AND enabled=1"} ORDER BY created_at`,
-    workspaceId,
-  );
+  const rows = await workspacePlugins(workspaceId, role !== "owner");
   return { plugins: rows.map((row) => pluginView(row)), canManage: role === "owner" && !user.apiScope };
 }
 export async function pluginsForPage(user: Identity, pageId: string) {
@@ -230,9 +249,7 @@ export async function pluginsForPage(user: Identity, pageId: string) {
   // renders; they are kept and come back once it is on.
   if (await moduleOff("marketplace")) return { plugins: [] };
   return {
-    plugins: (await all<PluginRow>("SELECT * FROM plugins WHERE workspace_id=? AND enabled=1 ORDER BY created_at", page.workspace_id)).map((row) =>
-      pluginView(row),
-    ),
+    plugins: (await workspacePlugins(page.workspace_id, true)).map((row) => pluginView(row)),
   };
 }
 
@@ -248,24 +265,20 @@ export async function updatePlugin(user: Identity, input: Record<string, unknown
     })
     .parse(input);
   const manifest = manifestOf(row);
-  if (b.enabled !== undefined) await run("UPDATE plugins SET enabled=? WHERE id=?", b.enabled ? 1 : 0, row.id);
-  if (b.public !== undefined) await run("UPDATE plugins SET public=? WHERE id=?", b.public ? 1 : 0, row.id);
-  if (b.settings !== undefined)
-    await run("UPDATE plugins SET settings=? WHERE id=?", JSON.stringify(validatePluginSettings(manifest, b.settings)), row.id);
+  const set = (values: Partial<typeof pluginsTable.$inferInsert>) => orm.update(pluginsTable).set(values).where(eq(pluginsTable.id, row.id));
+  if (b.enabled !== undefined) await set({ enabled: b.enabled ? 1 : 0 });
+  if (b.public !== undefined) await set({ public: b.public ? 1 : 0 });
+  if (b.settings !== undefined) await set({ settings: JSON.stringify(validatePluginSettings(manifest, b.settings)) });
   if (b.databases !== undefined)
-    await run(
-      "UPDATE plugins SET permissions=? WHERE id=?",
-      JSON.stringify(await grantPermissions(user, row.workspace_id, manifest, b.databases.map((d) => d.toLowerCase()))),
-      row.id,
-    );
-  await run("UPDATE plugins SET updated_at=? WHERE id=?", Date.now(), row.id);
+    await set({ permissions: JSON.stringify(await grantPermissions(user, row.workspace_id, manifest, b.databases.map((d) => d.toLowerCase()))) });
+  await set({ updated_at: Date.now() });
   await audit(user.id, "plugin.update", row.id, JSON.stringify({ enabled: b.enabled, public: b.public }));
   return pluginView(await requirePlugin(row.id));
 }
 export async function deletePlugin(user: Identity, input: Record<string, unknown>) {
   const row = await requirePlugin(input.pluginId);
   await requireMember(user, row.workspace_id, "owner");
-  await run("DELETE FROM plugins WHERE id=?", row.id);
+  await orm.delete(pluginsTable).where(eq(pluginsTable.id, row.id));
   await audit(user.id, "plugin.delete", row.id, manifestOf(row).name);
   return { ok: true };
 }
@@ -302,16 +315,18 @@ export async function queryPluginDatabase(user: Identity, input: Record<string, 
     throw new HttpError(404, "Datenbank nicht gefunden.");
   // Below a journal behind a PIN: closed until the reader enters it.
   await requireUnlocked(user, source);
-  const stored = JSON.parse(String((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", source.id))?.fields || "[]")) as Field[];
+  const [database] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, source.id));
+  const stored = JSON.parse(String(database?.fields || "[]")) as Field[];
   const fields = await visibleFields(user, source, stored);
   const shown = new Set(fields.map((f) => f.id));
   const records = (await visibleRows(
     user,
     source,
-    (await all<{ id: string; access: string; created_by: string | null; cells: string }>(
-      "SELECT id,access,created_by,cells FROM rows WHERE page_id=? ORDER BY position",
-      source.id,
-    )).map((r) => ({ ...r, cells: JSON.parse(r.cells) as Record<string, unknown> })),
+    (await orm
+      .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by, cells: rowsTable.cells })
+      .from(rowsTable)
+      .where(eq(rowsTable.page_id, source.id))
+      .orderBy(asc(rowsTable.position))).map((r) => ({ ...r, cells: JSON.parse(r.cells) as Record<string, unknown> })),
   )).slice(0, b.limit || 50);
   return {
     database: { id: source.id, title: source.title },

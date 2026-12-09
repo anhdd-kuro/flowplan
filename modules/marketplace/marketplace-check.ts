@@ -28,7 +28,15 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
+import { and, asc, count, eq, inArray, notExists, sql, type SQL } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
 import { all, one, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { templateFilesTable } from "@/modules/platform/db-schema/template-files";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
 import { allow } from "@/modules/platform/action-limits";
 import { buildInfo } from "@/modules/platform/build-info";
 import { englishMessage } from "@/modules/i18n/i18n-errors";
@@ -129,13 +137,26 @@ async function targetWorkspace(user: Identity, workspaceId: unknown): Promise<st
     if (await isGuest(user, wid)) throw new HttpError(403, "Gäste können keine Vorlagen importieren.");
     return wid;
   }
-  const rows = await all<{ workspace_id: string; role: string }>(
-    "SELECT m.workspace_id,m.role FROM members m WHERE m.user_id=? AND m.role IN ('owner','editor') AND NOT EXISTS(SELECT 1 FROM workspace_guests g WHERE g.workspace_id=m.workspace_id AND g.user_id=m.user_id) ORDER BY CASE m.role WHEN 'owner' THEN 0 ELSE 1 END, m.workspace_id",
-    user.id,
-  );
+  const m = membersTable,
+    g = workspaceGuestsTable;
+  const guest = orm
+    .select({ one: sql`1` })
+    .from(g)
+    .where(and(eq(g.workspace_id, m.workspace_id), eq(g.user_id, m.user_id)));
+  const rows = await orm
+    .select({ workspace_id: m.workspace_id, role: m.role })
+    .from(m)
+    .where(and(eq(m.user_id, user.id), inArray(m.role, ["owner", "editor"]), notExists(guest)))
+    .orderBy(sql`case ${m.role} when 'owner' then 0 else 1 end`, asc(m.workspace_id));
   return rows[0]?.workspace_id ?? null;
 }
+// How many rows of a table match.
+async function countOf(table: PgTable, where: SQL) {
+  const [row] = await orm.select({ n: count() }).from(table).where(where);
+  return Number(row?.n ?? 0);
+}
 async function plainSpace(user: Identity, wid: string): Promise<Space | null> {
+  // Raw: read as a Space.
   for (const s of await all<Space>("SELECT * FROM spaces WHERE workspace_id=? AND encrypted=0 ORDER BY name,id", wid))
     if (["editor", "owner"].includes((await spaceRole(user, s)) || "")) return s;
   return null;
@@ -146,7 +167,8 @@ const graphIssue = (i: GraphIssue, at: string): CheckIssue => ({ code: `graph_${
 async function dryRun(user: Identity, pkg: ParsedPackage, wid: string, result: CheckResult) {
   const p = pkg.payload;
   const { errors, warnings, creates } = result;
-  const role = (await one<{ role: string }>("SELECT role FROM members WHERE workspace_id=? AND user_id=?", wid, user.id))?.role ?? null;
+  const [member] = await orm.select({ role: membersTable.role }).from(membersTable).where(and(eq(membersTable.workspace_id, wid), eq(membersTable.user_id, user.id)));
+  const role = member?.role ?? null;
   switch (p.kind) {
     case "document":
     case "database": {
@@ -157,15 +179,17 @@ async function dryRun(user: Identity, pkg: ParsedPackage, wid: string, result: C
       const space = await plainSpace(user, wid);
       const made = await rolledBack(async () => {
         const template = await importTemplate(user, wid, p.zip, "private", null);
+        // Raw: read as a PageTemplate.
         const row = (await one<PageTemplate>("SELECT * FROM templates WHERE id=?", template.id))!;
-        const files = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM template_files WHERE template_id=?", template.id))?.n ?? 0);
+        const files = await countOf(templateFilesTable, eq(templateFilesTable.template_id, template.id));
         if (!space) return { files, page: null };
         // A page made from it, the way "Neue Seite aus Vorlage" does.
         const pageId = await createPage(wid, space.id, user.id, row.name, row.kind, null, "empty");
+        // Raw: read as a Page.
         const page = (await one<Page>("SELECT * FROM pages WHERE id=?", pageId))!;
         await applyPageTemplate(user, page, row, false);
-        const records = p.kind === "database" ? Number((await one<{ n: number }>("SELECT COUNT(*) n FROM rows WHERE page_id=?", pageId))?.n ?? 0) : undefined;
-        const pageFiles = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM files WHERE page_id=?", pageId))?.n ?? 0);
+        const records = p.kind === "database" ? await countOf(rowsTable, eq(rowsTable.page_id, pageId)) : undefined;
+        const pageFiles = await countOf(filesTable, eq(filesTable.page_id, pageId));
         return { files, page: { records, pageFiles } };
       });
       creates.templates = 1;

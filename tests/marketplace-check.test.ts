@@ -168,6 +168,23 @@ test("workspace: given ones need membership (not as a guest); without one the ca
   assert.ok(asViewer.warnings.some((w) => w.code === "dry_run_role"));
 });
 
+test("workspace without one given: a workspace the caller owns or edits, never one they are only a guest or viewer of", async () => {
+  const bytes = await build("document", docTemplate);
+  const asGuest = await user("mc-guest-editor"),
+    asViewer = await user("mc-viewer"),
+    asEditor = await user("mc-editor");
+  await run("INSERT INTO members VALUES(?,?,?)", wid, asGuest.id, "editor");
+  await run("INSERT INTO workspace_guests(workspace_id,user_id) VALUES(?,?)", wid, asGuest.id);
+  await run("INSERT INTO members VALUES(?,?,?)", wid, asViewer.id, "viewer");
+  await run("INSERT INTO members VALUES(?,?,?)", wid, asEditor.id, "editor");
+  for (const who of [asGuest, asViewer]) {
+    const r = await check.checkPackage(who, bytes);
+    assert.deepEqual([r.dryRun.workspace, r.dryRun.reason], [false, "no_workspace"], who.name);
+  }
+  const edited = await check.checkPackage(asEditor, bytes);
+  assert.deepEqual([edited.dryRun.workspace, edited.dryRun.ran], [true, true]);
+});
+
 test("official workflows with gaps pass: steps completed on import are hints, not errors", async () => {
   const { officialPackages } = await import("../modules/marketplace/marketplace-official");
   const flows = (await officialPackages("0.9.4")).filter((p) => p.kind === "workflow");

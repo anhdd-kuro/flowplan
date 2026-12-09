@@ -1809,6 +1809,56 @@
         "modules/appearance/workspace-fonts.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over modules/platform/db-schema (workspace_fonts stays in platform: admin, a peer, sums its bytes); fontCount (new) is the COUNT(*) of uploadWorkspaceFont and importLook, setStoredTheme (new) the UPDATE workspaces SET theme, insertFont (new) the INSERT INTO workspace_fonts of both; workspaceFonts orders by lower(name) as SQL text; setPersonalLook's row lock is .for(\"update\"). Raw: none. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/marketplace/marketplace-check.ts",
+      "names": [
+        "targetWorkspace",
+        "dryRun",
+        "countOf"
+      ],
+      "to": [
+        "modules/marketplace/marketplace-check.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); countOf (new) is the COUNT(*) of template_files, rows and files in dryRun; targetWorkspace's NOT EXISTS is notExists(), its ORDER BY CASE is SQL text. Raw: plainSpace's SELECT * FROM spaces (read as a Space), dryRun's SELECT * FROM templates (read as a PageTemplate) and SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/marketplace/marketplace-package.ts",
+      "names": [
+        "workspacePeople"
+      ],
+      "to": [
+        "modules/marketplace/marketplace-package.ts"
+      ],
+      "note": "Drizzle: the SQL of workspacePeople is the query builder (modules/platform/orm.ts). Raw: none. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/marketplace/plugin-origins.ts",
+      "names": [
+        "pluginFrameOrigins"
+      ],
+      "to": [
+        "modules/marketplace/plugin-origins.ts"
+      ],
+      "note": "Drizzle: the SQL of pluginFrameOrigins is the query builder (modules/platform/orm.ts), selectDistinct. Raw: none. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/marketplace/plugins.ts",
+      "names": [
+        "pluginAt",
+        "workspacePlugins",
+        "requirePlugin",
+        "registerPlugin",
+        "listPlugins",
+        "pluginsForPage",
+        "updatePlugin",
+        "deletePlugin",
+        "queryPluginDatabase"
+      ],
+      "to": [
+        "modules/marketplace/plugins.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over modules/platform/db-schema (plugins stays in platform: document-model, admin and feature-modules read it); pluginAt (new) is the SELECT * FROM plugins WHERE workspace_id AND url of registerPlugin, workspacePlugins (new) the list of listPlugins and pluginsForPage; updatePlugin's UPDATE plugins SET … per field is one helper. Raw: checkGrantable's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query."
     }
   ]
 }

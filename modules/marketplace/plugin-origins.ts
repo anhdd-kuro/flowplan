@@ -1,6 +1,8 @@
 // Origins block extensions may load from (modules/marketplace/plugins.ts). Kept small: the
 // proxy (proxy.ts) reads it for the frame-src of the Content Security Policy.
-import { all } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { pluginsTable } from "@/modules/platform/db-schema/plugins";
 
 // PLUGIN_ALLOWED_ORIGINS: HTTPS origins separated by commas or spaces.
 export function envPluginOrigins(raw = process.env.PLUGIN_ALLOWED_ORIGINS || ""): string[] {
@@ -18,7 +20,7 @@ export function envPluginOrigins(raw = process.env.PLUGIN_ALLOWED_ORIGINS || "")
 export async function pluginFrameOrigins(): Promise<string[]> {
   const out = new Set(envPluginOrigins());
   try {
-    for (const row of await all<{ origin: string }>("SELECT DISTINCT origin FROM plugins WHERE enabled=1"))
+    for (const row of await orm.selectDistinct({ origin: pluginsTable.origin }).from(pluginsTable).where(eq(pluginsTable.enabled, 1)))
       if (/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(row.origin)) out.add(row.origin);
   } catch {}
   return [...out].sort();
