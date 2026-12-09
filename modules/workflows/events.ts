@@ -3,7 +3,12 @@
 // turns them into runs. Cheap when nobody listens: before anything else one
 // indexed lookup in workflow_triggers (which only holds the triggers of
 // active versions), remembered for the request (modules/platform/read-memo.ts).
-import { all, id, inSavepoint, one, run, sql, transaction } from "@/modules/platform/db";
+import { and, asc, eq, inArray, isNull, sql as q } from "drizzle-orm";
+import { all, id, inSavepoint, one, sql, transaction } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { workflowRunsTable } from "@/modules/platform/db-schema/workflow-runs";
+import { workflowTriggersTable } from "@/modules/platform/db-schema/workflow-triggers";
+import { workflowEventsTable } from "./db-schema/workflow-events";
 import { memoized } from "@/modules/platform/read-memo";
 import type { Page } from "@/modules/shared/types";
 import { currentRun } from "./context";
@@ -23,12 +28,11 @@ export const triggerLookups = () => holder.flowplanWorkflowLookups ?? 0;
 export async function workflowListeners(workspaceId: string, kinds: string[], scopeId = ""): Promise<{ inline: Set<string>; queued: Set<string> }> {
   return await memoized(`wf-listen:${workspaceId}:${kinds.join(",")}:${scopeId}`, async () => {
     holder.flowplanWorkflowLookups = (holder.flowplanWorkflowLookups ?? 0) + 1;
-    const rows = await all<{ kind: string; inline: number }>(
-      `SELECT DISTINCT kind,inline FROM workflow_triggers WHERE workspace_id=? AND kind IN (${kinds.map(() => "?").join(",")}) AND scope_id IN (?,'')`,
-      workspaceId,
-      ...kinds,
-      scopeId,
-    );
+    const t = workflowTriggersTable;
+    const rows = await orm
+      .selectDistinct({ kind: t.kind, inline: t.inline })
+      .from(t)
+      .where(and(eq(t.workspace_id, workspaceId), inArray(t.kind, kinds), inArray(t.scope_id, [scopeId, ""])));
     const out = { inline: new Set<string>(), queued: new Set<string>() };
     for (const r of rows) (Number(r.inline) ? out.inline : out.queued).add(r.kind);
     return out;
@@ -65,28 +69,30 @@ export async function emitWorkflowEvent(kind: string, input: EmitInput): Promise
   const origin = currentRun();
   const now = Date.now();
   const eventId = id();
-  const columns = "id,workspace_id,kind,scope_id,page_id,row_id,payload,actor_id,origin_run_id,depth,dedupe_key,due_at,created_at";
-  const values = [
-    eventId,
-    input.workspaceId,
+  const e = workflowEventsTable;
+  const insert = orm.insert(e).values({
+    id: eventId,
+    workspace_id: input.workspaceId,
     kind,
-    input.scopeId ?? "",
-    input.pageId ?? null,
-    input.rowId ?? null,
-    JSON.stringify(input.payload ?? {}).slice(0, 500_000),
-    input.actorId ?? null,
-    origin?.runId ?? null,
-    origin ? origin.depth + 1 : 0,
-    input.dedupeKey ?? null,
-    input.dueAt ?? now,
-    now,
-  ];
-  const conflict = input.dedupeKey
-    ? input.debounce
-      ? " ON CONFLICT(dedupe_key) DO UPDATE SET due_at=excluded.due_at,payload=excluded.payload,actor_id=excluded.actor_id WHERE workflow_events.dispatched_at IS NULL"
-      : " ON CONFLICT(dedupe_key) DO NOTHING"
-    : "";
-  await run(`INSERT INTO workflow_events(${columns}) VALUES(${values.map(() => "?").join(",")})${conflict}`, ...values);
+    scope_id: input.scopeId ?? "",
+    page_id: input.pageId ?? null,
+    row_id: input.rowId ?? null,
+    payload: JSON.stringify(input.payload ?? {}).slice(0, 500_000),
+    actor_id: input.actorId ?? null,
+    origin_run_id: origin?.runId ?? null,
+    depth: origin ? origin.depth + 1 : 0,
+    dedupe_key: input.dedupeKey ?? null,
+    due_at: input.dueAt ?? now,
+    created_at: now,
+  });
+  if (!input.dedupeKey) await insert;
+  else if (input.debounce)
+    await insert.onConflictDoUpdate({
+      target: e.dedupe_key,
+      set: { due_at: q`excluded.due_at`, payload: q`excluded.payload`, actor_id: q`excluded.actor_id` },
+      setWhere: isNull(e.dispatched_at),
+    });
+  else await insert.onConflictDoNothing({ target: e.dedupe_key });
   noteWorkflow("events");
   wakeAfterCommit();
   return eventId;
@@ -95,6 +101,7 @@ export async function emitWorkflowEvent(kind: string, input: EmitInput): Promise
 type TriggerRow = { page_id: string; node_id: string; version_id: string; kind: string; config: string };
 
 async function claimEvents(now: number, limit = 20) {
+  // raw: the claim locks rows inside a subquery of UPDATE … RETURNING, which the builder and SQLite's bridge cannot take.
   return await all<WorkflowEvent & { due_at: number }>(
     `UPDATE workflow_events SET lease_until=? WHERE id IN (SELECT id FROM workflow_events WHERE dispatched_at IS NULL AND due_at<=? AND lease_until<=? ORDER BY due_at LIMIT ${limit}${sql.skipLocked()}) RETURNING id,workspace_id,kind,scope_id,page_id,row_id,payload,actor_id,origin_run_id,depth,due_at`,
     now + EVENT_LEASE_MS,
@@ -121,25 +128,33 @@ export async function dispatchEvents(now = Date.now()) {
 
 async function dispatchOne(event: WorkflowEvent) {
   // Taken once: a second dispatcher (another instance) changes nothing.
-  const mine = await run(
-    "UPDATE workflow_events SET dispatched_at=?,dedupe_key=CASE WHEN kind='page.changed' THEN NULL ELSE dedupe_key END WHERE id=? AND dispatched_at IS NULL",
-    Date.now(),
-    event.id,
+  const e = workflowEventsTable;
+  const mine = await changes(
+    orm
+      .update(e)
+      .set({ dispatched_at: Date.now(), dedupe_key: q`CASE WHEN ${e.kind}='page.changed' THEN NULL ELSE ${e.dedupe_key} END` })
+      .where(and(eq(e.id, event.id), isNull(e.dispatched_at))),
   );
-  if (!mine.changes) return false;
+  if (!mine) return false;
   const payload = JSON.parse(event.payload || "{}") as Record<string, unknown>;
   // Schedules, dates and manual starts are aimed at one trigger.
-  const triggers =
+  const tr = workflowTriggersTable;
+  const columns = { page_id: tr.page_id, node_id: tr.node_id, version_id: tr.version_id, kind: tr.kind, config: tr.config };
+  const triggers: TriggerRow[] =
     typeof payload.workflow === "string" && typeof payload.node === "string"
-      ? await all<TriggerRow>("SELECT page_id,node_id,version_id,kind,config FROM workflow_triggers WHERE page_id=? AND node_id=? AND kind=?", payload.workflow, payload.node, event.kind)
-      : await all<TriggerRow>(
-          "SELECT page_id,node_id,version_id,kind,config FROM workflow_triggers WHERE workspace_id=? AND kind=? AND scope_id IN (?,'') AND inline=0 ORDER BY page_id,node_id",
-          event.workspace_id,
-          event.kind,
-          event.scope_id,
-        );
-  const originPage = event.origin_run_id ? (await one<{ page_id: string }>("SELECT page_id FROM workflow_runs WHERE id=?", event.origin_run_id))?.page_id : null;
+      ? await orm
+          .select(columns)
+          .from(tr)
+          .where(and(eq(tr.page_id, payload.workflow), eq(tr.node_id, payload.node), eq(tr.kind, event.kind)))
+      : await orm
+          .select(columns)
+          .from(tr)
+          .where(and(eq(tr.workspace_id, event.workspace_id), eq(tr.kind, event.kind), inArray(tr.scope_id, [event.scope_id, ""]), eq(tr.inline, 0)))
+          .orderBy(asc(tr.page_id), asc(tr.node_id));
+  const r = workflowRunsTable;
+  const originPage = event.origin_run_id ? (await orm.select({ page_id: r.page_id }).from(r).where(eq(r.id, event.origin_run_id)).limit(1))[0]?.page_id : null;
   for (const t of triggers) {
+    // raw: whole rows of workflows and pages, handed on to the run as WorkflowRow and Page.
     const workflow = await one<WorkflowRow>("SELECT * FROM workflows WHERE page_id=?", t.page_id);
     const page = await one<Page>("SELECT * FROM pages WHERE id=?", t.page_id);
     if (!workflow || !page || page.deleted_at || workflow.status !== "active" || workflow.active_version_id !== t.version_id) continue;

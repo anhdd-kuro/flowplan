@@ -9,7 +9,11 @@
 // shutdown budget (modules/platform/cluster/runtime.ts) and gives back the leases of
 // those still running then.
 import { randomUUID } from "node:crypto";
-import { all, one, run, sql } from "@/modules/platform/db";
+import { and, eq, inArray, lt, sql as q } from "drizzle-orm";
+import { all, one, sql } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { workflowRunsTable } from "@/modules/platform/db-schema/workflow-runs";
+import { workflowStepsTable } from "./db-schema/workflow-steps";
 import { instanceId } from "@/modules/platform/cluster/config";
 import { onBus, publish } from "@/modules/platform/cluster/bus";
 import { onShutdown, onShutdownTask, SHUTDOWN_PHASE, untilDeadline } from "@/modules/platform/cluster/runtime";
@@ -44,6 +48,7 @@ export async function claimSteps(limit: number, now = Date.now()): Promise<StepR
   const parallel = (await workflowLimits({ cached: true })).parallelRuns;
   const token = randomUUID();
   const lock = sql.name === "postgres" ? " FOR UPDATE OF s SKIP LOCKED" : "";
+  // raw: the claim locks rows inside a subquery of UPDATE … RETURNING, which the builder and SQLite's bridge cannot take.
   const rows = await all<StepRow>(
     `UPDATE workflow_steps SET status='running',lease_token=?,lease_until=?,claimed_by=?,started_at=COALESCE(started_at,?)
       WHERE id IN (SELECT s.id FROM workflow_steps s
@@ -64,7 +69,11 @@ export async function claimSteps(limit: number, now = Date.now()): Promise<StepR
   );
   if (rows.length) {
     noteWorkflow("claimed", rows.length);
-    await run(`UPDATE workflow_runs SET status='running' WHERE status IN ('queued','waiting') AND id IN ${sql.jsonValues()}`, JSON.stringify([...new Set(rows.map((r) => r.run_id))]));
+    const r = workflowRunsTable;
+    await orm
+      .update(r)
+      .set({ status: "running" })
+      .where(and(inArray(r.status, ["queued", "waiting"]), inArray(r.id, [...new Set(rows.map((x) => x.run_id))])));
   }
   return rows;
 }
@@ -72,30 +81,39 @@ export async function claimSteps(limit: number, now = Date.now()): Promise<StepR
 // Steps whose lease ran out (a stopped or hung instance) go back into the
 // queue with a new attempt and a backoff.
 export async function sweepLeases(now = Date.now()) {
-  const expired = await all<{ id: string; attempt: number; lease_token: string }>("SELECT id,attempt,lease_token FROM workflow_steps WHERE status='running' AND lease_until<? LIMIT 500", now);
+  const t = workflowStepsTable;
+  const expired = await orm
+    .select({ id: t.id, attempt: t.attempt, lease_token: t.lease_token })
+    .from(t)
+    .where(and(eq(t.status, "running"), lt(t.lease_until, now)))
+    .limit(500);
   let swept = 0;
   for (const s of expired)
-    swept += (
-      await run(
-        "UPDATE workflow_steps SET status='queued',attempt=attempt+1,due_at=?,lease_token=NULL,lease_until=0,claimed_by=NULL WHERE id=? AND lease_token=? AND status='running' AND lease_until<?",
-        now + backoff(s.attempt, true),
-        s.id,
-        s.lease_token,
-        now,
-      )
-    ).changes;
+    swept += await changes(
+      orm
+        .update(t)
+        .set({ status: "queued", attempt: q`${t.attempt}+1`, due_at: now + backoff(s.attempt, true), lease_token: null, lease_until: 0, claimed_by: null })
+        .where(and(eq(t.id, s.id), eq(t.lease_token, s.lease_token as string), eq(t.status, "running"), lt(t.lease_until, now))),
+    );
   if (swept) noteWorkflow("swept", swept);
   return swept;
 }
 // A stopping instance gives its leases back (no attempt used).
 export async function releaseLeases() {
-  return (await run("UPDATE workflow_steps SET status='queued',lease_token=NULL,lease_until=0,claimed_by=NULL WHERE status='running' AND claimed_by=?", instanceId())).changes;
+  const t = workflowStepsTable;
+  return await changes(
+    orm
+      .update(t)
+      .set({ status: "queued", lease_token: null, lease_until: 0, claimed_by: null })
+      .where(and(eq(t.status, "running"), eq(t.claimed_by, instanceId()))),
+  );
 }
 
 // Whether anything is due: an undispatched event or a queued or waiting
 // step. One indexed lookup each – an instance without workflows asks
 // nothing more.
 export async function workDue(now = Date.now()) {
+  // raw: a sum of two counts over LIMIT 1 derived tables, which the builder has no form for.
   const row = await one<{ n: number }>(
     "SELECT (SELECT COUNT(*) FROM (SELECT 1 FROM workflow_events WHERE dispatched_at IS NULL AND due_at<=? AND lease_until<=? LIMIT 1) e) + (SELECT COUNT(*) FROM (SELECT 1 FROM workflow_steps WHERE status IN ('queued','waiting') AND due_at<=? LIMIT 1) s) n",
     now,
@@ -171,6 +189,7 @@ async function pump() {
 async function armTimer() {
   const s = state();
   if (s.stopping || !s.started) return;
+  // raw: MIN over a UNION ALL of two tables, which the builder has no form for.
   const next = await one<{ at: number | null }>(
     "SELECT MIN(at) at FROM (SELECT MIN(due_at) at FROM workflow_steps WHERE status IN ('queued','waiting') UNION ALL SELECT MIN(due_at) at FROM workflow_events WHERE dispatched_at IS NULL) x",
   ).catch(() => undefined);

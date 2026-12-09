@@ -2346,6 +2346,78 @@
         "modules/viewers/ui/html-viewer-dialog.tsx"
       ],
       "note": "Tailwind: the html viewer's styles are utilities in html-viewer-dialog.tsx (@media (max-width: 600px) is `max-sm:`, below 40rem: the nearest breakpoint, docs/research/tailwind-v4.md §4)."
+    },
+    {
+      "from": "modules/workflows/engine.ts",
+      "names": [
+        "OPEN",
+        "testOptions",
+        "graphOf",
+        "dayAnchor",
+        "pathValues",
+        "enqueueSuccessors",
+        "finishIfDone",
+        "cancelOpenSteps",
+        "failRun",
+        "createRun",
+        "admitLiveRun",
+        "startInlineRun",
+        "fence",
+        "completeStep",
+        "afterStep",
+        "waitStep",
+        "markWaiting",
+        "startIterations",
+        "startLoop",
+        "loopProgress",
+        "endLoop",
+        "release",
+        "executeStep",
+        "handleFailure",
+        "holdRuns",
+        "resumeRuns",
+        "cancelRun",
+        "cancelOpenRuns"
+      ],
+      "to": [
+        "modules/workflows/engine.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts), with fork helpers triggerInput, queueStep, cancelApprovals, held, addStep and failClaimed; OPEN is a list for inArray. Kept raw: the whole-row reads SELECT * FROM workflow_runs / workflows / pages (failRun, startInlineRun, executeStep; read as RunRow, WorkflowRow, Page). The row-lock writes (steps=steps, open_children=open_children), lease fences and changes() counts are unchanged. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/events.ts",
+      "names": [
+        "workflowListeners",
+        "emitWorkflowEvent",
+        "dispatchOne"
+      ],
+      "to": [
+        "modules/workflows/events.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the outbox insert is insert().onConflictDoNothing / onConflictDoUpdate(setWhere: dispatched_at is null). Kept raw: claimEvents (UPDATE … RETURNING with SKIP LOCKED in a subquery) and dispatchOne's SELECT * FROM workflows / pages (WorkflowRow, Page). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/queue.ts",
+      "names": [
+        "claimSteps",
+        "sweepLeases",
+        "releaseLeases"
+      ],
+      "to": [
+        "modules/workflows/queue.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Kept raw: claimSteps' claim (UPDATE … RETURNING with FOR UPDATE OF s SKIP LOCKED in a subquery; only the following run-status update is the builder), workDue (sum of counts over LIMIT 1 derived tables) and armTimer (MIN over UNION ALL). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/retention.ts",
+      "names": [
+        "FINISHED",
+        "workflowRetention"
+      ],
+      "to": [
+        "modules/workflows/retention.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the JSON-array IN of the deletes is inArray over the batch (at most 500, or 10 000 per workflow). Nothing stays raw. Port an upstream SQL change into the query."
     }
   ]
 }

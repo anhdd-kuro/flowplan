@@ -4,28 +4,47 @@
 // workflow (oldest first; open runs are never deleted), dispatched events
 // after a day, undispatched ones after seven (counted). Versions stay as
 // long as the page.
-import { all, run, sql } from "@/modules/platform/db";
+import { and, asc, count, eq, gt, inArray, isNotNull, isNull, lt } from "drizzle-orm";
+import { changes, orm } from "@/modules/platform/orm";
+import { workflowRunsTable } from "@/modules/platform/db-schema/workflow-runs";
+import { workflowEventsTable } from "./db-schema/workflow-events";
 import { workflowLimits } from "@/modules/platform/limits";
 
 const BATCH = 500;
-const FINISHED = "('succeeded','failed','cancelled')";
+const FINISHED = ["succeeded", "failed", "cancelled"];
 
 export async function workflowRetention(now = Date.now()) {
   const limits = await workflowLimits();
+  const r = workflowRunsTable;
+  const e = workflowEventsTable;
   let runs = 0;
   for (;;) {
-    const old = await all<{ id: string }>(`SELECT id FROM workflow_runs WHERE status IN ${FINISHED} AND finished_at<? LIMIT ${BATCH}`, now - limits.runDays * 86_400_000);
+    const old = await orm
+      .select({ id: r.id })
+      .from(r)
+      .where(and(inArray(r.status, FINISHED), lt(r.finished_at, now - limits.runDays * 86_400_000)))
+      .limit(BATCH);
     if (!old.length) break;
-    runs += (await run(`DELETE FROM workflow_runs WHERE id IN ${sql.jsonValues()}`, JSON.stringify(old.map((r) => r.id)))).changes;
+    runs += await changes(orm.delete(r).where(inArray(r.id, old.map((x) => x.id))));
     if (old.length < BATCH) break;
   }
   // Per workflow: the newest finished runs within the limit.
-  for (const p of await all<{ page_id: string; n: number }>("SELECT page_id,COUNT(*) n FROM workflow_runs GROUP BY page_id HAVING COUNT(*)>?", limits.runsPerWorkflow)) {
+  const crowded = await orm
+    .select({ page_id: r.page_id, n: count() })
+    .from(r)
+    .groupBy(r.page_id)
+    .having(gt(count(), limits.runsPerWorkflow));
+  for (const p of crowded) {
     const extra = Number(p.n) - limits.runsPerWorkflow;
-    const victims = await all<{ id: string }>(`SELECT id FROM workflow_runs WHERE page_id=? AND status IN ${FINISHED} ORDER BY created_at,seq LIMIT ${Math.min(extra, 10_000)}`, p.page_id);
-    if (victims.length) runs += (await run(`DELETE FROM workflow_runs WHERE id IN ${sql.jsonValues()}`, JSON.stringify(victims.map((r) => r.id)))).changes;
+    const victims = await orm
+      .select({ id: r.id })
+      .from(r)
+      .where(and(eq(r.page_id, p.page_id), inArray(r.status, FINISHED)))
+      .orderBy(asc(r.created_at), asc(r.seq))
+      .limit(Math.min(extra, 10_000));
+    if (victims.length) runs += await changes(orm.delete(r).where(inArray(r.id, victims.map((x) => x.id))));
   }
-  const dispatched = (await run("DELETE FROM workflow_events WHERE dispatched_at IS NOT NULL AND dispatched_at<?", now - 86_400_000)).changes;
-  const stale = (await run("DELETE FROM workflow_events WHERE dispatched_at IS NULL AND created_at<?", now - 7 * 86_400_000)).changes;
+  const dispatched = await changes(orm.delete(e).where(and(isNotNull(e.dispatched_at), lt(e.dispatched_at, now - 86_400_000))));
+  const stale = await changes(orm.delete(e).where(and(isNull(e.dispatched_at), lt(e.created_at, now - 7 * 86_400_000))));
   return { runs, events: dispatched, undispatched: stale };
 }
