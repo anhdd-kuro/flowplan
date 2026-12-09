@@ -21,7 +21,12 @@
 // request's timeout plus a margin) and is swept.
 import { randomUUID } from "node:crypto";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, lockFor, one, run, transaction } from "@/modules/platform/db";
+import { and, eq, gt, lte, sql, sum } from "drizzle-orm";
+import { lockFor, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { transcriptionUsageTable } from "@/modules/platform/db-schema/transcription-usage";
+import { transcriptionReservationsTable } from "@/modules/platform/db-schema/transcription-reservations";
 import type { Identity } from "@/modules/shared/types";
 import { effectiveUserLimits, MAX_RECORDING_MINUTES } from "@/modules/admin/user-limits";
 
@@ -61,9 +66,13 @@ export async function transcriptionLimits(user: QuotaUser): Promise<Transcriptio
 // Settled seconds of the month plus open reservations (not lapsed).
 export async function usedTranscriptionSeconds(userId: string, now = Date.now()) {
   const month = usageMonth(now);
-  const settled = Number((await one<{ n: number | null }>("SELECT seconds n FROM transcription_usage WHERE user_id=? AND month=?", userId, month))?.n || 0);
+  const usage = transcriptionUsageTable;
+  const settled = Number(
+    (await orm.select({ n: usage.seconds }).from(usage).where(and(eq(usage.user_id, userId), eq(usage.month, month))).limit(1))[0]?.n || 0,
+  );
+  const r = transcriptionReservationsTable;
   const reserved = Number(
-    (await one<{ n: number | null }>("SELECT SUM(seconds) n FROM transcription_reservations WHERE user_id=? AND month=? AND expires>?", userId, month, now))?.n || 0,
+    (await orm.select({ n: sum(r.seconds) }).from(r).where(and(eq(r.user_id, userId), eq(r.month, month), gt(r.expires, now))))[0]?.n || 0,
   );
   return { settled, reserved, used: settled + reserved };
 }
@@ -123,7 +132,7 @@ export async function reserveTranscription(user: QuotaUser, seconds: number, ttl
   const { minutes } = await transcriptionLimits(user);
   return await transaction(async () => {
     await lockFor(`transcription:${user.id}`);
-    await run("DELETE FROM transcription_reservations WHERE user_id=? AND expires<=?", user.id, now);
+    await orm.delete(transcriptionReservationsTable).where(and(eq(transcriptionReservationsTable.user_id, user.id), lte(transcriptionReservationsTable.expires, now)));
     if (minutes) {
       const { used } = await usedTranscriptionSeconds(user.id, now);
       const limit = minutes * 60;
@@ -137,15 +146,14 @@ export async function reserveTranscription(user: QuotaUser, seconds: number, ttl
         );
     }
     const reservation = { id: randomUUID(), userId: user.id, month: usageMonth(now), seconds: want };
-    await run(
-      "INSERT INTO transcription_reservations(id,user_id,month,seconds,at,expires) VALUES(?,?,?,?,?,?)",
-      reservation.id,
-      user.id,
-      reservation.month,
-      want,
-      now,
-      now + Math.max(60_000, ttlMs),
-    );
+    await orm.insert(transcriptionReservationsTable).values({
+      id: reservation.id,
+      user_id: user.id,
+      month: reservation.month,
+      seconds: want,
+      at: now,
+      expires: now + Math.max(60_000, ttlMs),
+    });
     return reservation;
   });
 }
@@ -155,15 +163,17 @@ export async function settleTranscription(reservation: TranscriptionReservation,
   const real = Math.max(0, Math.ceil(Number.isFinite(seconds) ? seconds : reservation.seconds));
   await transaction(async () => {
     await lockFor(`transcription:${reservation.userId}`);
-    await run("DELETE FROM transcription_reservations WHERE id=?", reservation.id);
+    await orm.delete(transcriptionReservationsTable).where(eq(transcriptionReservationsTable.id, reservation.id));
     // The account may be gone meanwhile (deleted, merged).
-    if (!(await one("SELECT 1 FROM users WHERE id=?", reservation.userId))) return;
-    await run(
-      "INSERT INTO transcription_usage(user_id,month,seconds,requests) VALUES(?,?,?,1) ON CONFLICT(user_id,month) DO UPDATE SET seconds=transcription_usage.seconds+excluded.seconds,requests=transcription_usage.requests+1",
-      reservation.userId,
-      reservation.month,
-      real,
-    );
+    if (!(await orm.select({ one: sql`1` }).from(usersTable).where(eq(usersTable.id, reservation.userId)).limit(1)).length) return;
+    const usage = transcriptionUsageTable;
+    await orm
+      .insert(usage)
+      .values({ user_id: reservation.userId, month: reservation.month, seconds: real, requests: 1 })
+      .onConflictDoUpdate({
+        target: [usage.user_id, usage.month],
+        set: { seconds: sql`${usage.seconds} + excluded.seconds`, requests: sql`${usage.requests} + 1` },
+      });
   });
   // The instance's statistics (modules/admin/comms-stats.ts): seconds per day only.
   await (await import("@/modules/admin/comms-stats")).noteTranscriptionSeconds(real).catch(() => {});
@@ -171,12 +181,15 @@ export async function settleTranscription(reservation: TranscriptionReservation,
 
 // The request failed: nothing counts.
 export async function releaseTranscription(reservation: TranscriptionReservation) {
-  await run("DELETE FROM transcription_reservations WHERE id=?", reservation.id);
+  await orm.delete(transcriptionReservationsTable).where(eq(transcriptionReservationsTable.id, reservation.id));
 }
 
 // For the administration: the seconds of the current month per account.
 export async function transcriptionUsageByUser(now = Date.now()) {
   return new Map(
-    (await all<{ user_id: string; seconds: number }>("SELECT user_id,seconds FROM transcription_usage WHERE month=?", usageMonth(now))).map((r) => [r.user_id, Number(r.seconds)]),
+    (await orm
+      .select({ user_id: transcriptionUsageTable.user_id, seconds: transcriptionUsageTable.seconds })
+      .from(transcriptionUsageTable)
+      .where(eq(transcriptionUsageTable.month, usageMonth(now)))).map((r) => [r.user_id, Number(r.seconds)]),
   );
 }

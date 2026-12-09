@@ -906,6 +906,20 @@
         "modules/onboarding/getting-started.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). The rows of one person and workspace are theRow(). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/transcription/transcription-quota.ts",
+      "names": [
+        "usedTranscriptionSeconds",
+        "reserveTranscription",
+        "settleTranscription",
+        "releaseTranscription",
+        "transcriptionUsageByUser"
+      ],
+      "to": [
+        "modules/transcription/transcription-quota.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). lockFor() is unchanged. Port an upstream SQL change into the query."
     }
   ]
 }
