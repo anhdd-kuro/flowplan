@@ -27,6 +27,8 @@ A fork of `yannicschuller/flowplan` whose sources moved from `lib/` and `compone
 
 Gotcha lines from code review (format in [Code review](#code-review)), newest first. Delete a line when its case is fixed in code.
 
+- 2026-12-09 file duplicates (upstream, pre-existing): a merge reads a participant's private whiteboard part, the participant's private sync commits, then the merge writes its rewritten bytes → the participant's private edit is lost (`modules/files/file-duplicates.ts`, `rewritePrivateBoards`; no row lock).
+- 2026-12-09 file trash (upstream, pre-existing): a restore reads the trashed file, the retention job purges it and commits, then the restore updates no row → the person sees the file as restored, but it is gone (`modules/files/file-trash.ts`, `restoreFile`, `expireTrashedFiles`).
 - 2026-12-09 search index (upstream, pre-existing, PostgreSQL): a record edit commits after the indexer read the record but before it deletes the dirty key → the key is deleted and search shows the old text until the next edit (`modules/search/search-index.ts`, `processSearchIndex`).
 - 2026-12-09 home activity widget (upstream, pre-existing): a readable record with `updated_at` NULL reaches the feed → the widget request fails with HTTP 500 (`modules/home/home-widgets.ts`, activity record items, `.replace()` on the date).
 - 2026-12-09 saved record views (upstream, pre-existing): two saves at the same time both count 29 views → the person ends with 31, over the cap of 30 (`modules/tasks/cross-records.ts`, count then insert without a lock).
