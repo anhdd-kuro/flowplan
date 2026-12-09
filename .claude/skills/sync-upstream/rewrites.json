@@ -2870,6 +2870,54 @@
         "modules/notifications/notification-actions.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/push-identity.ts",
+      "names": [
+        "insertKey",
+        "purge",
+        "signingRow",
+        "pushIdentityDocument",
+        "signRelayRequest",
+        "rotatePushIdentity",
+        "pushIdentityStatus",
+        "KEY_ROW",
+        "live",
+        "signingAt"
+      ],
+      "to": [
+        "modules/notifications/push-identity.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); KEY_ROW, live and signingAt (new) are the key columns, the not-retired condition and the newest active key that signingRow and rotatePushIdentity read as copies; the pruning keeps the newest three as notInArray() of a subquery with orderBy/limit. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/page-reminders.ts",
+      "names": [
+        "titleOf",
+        "setPageReminder",
+        "deletePageReminder",
+        "listPageReminders",
+        "processPageReminders",
+        "STORED"
+      ],
+      "to": [
+        "modules/notifications/page-reminders.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); STORED (new) is the reminder's columns that SELECT * read; the row filter of the list stays IS NOT DISTINCT FROM in sql``; the notification insert names the columns of NOTIFICATION_FIELDS from notificationFields(). Raw: SELECT * FROM pages (the whole row goes to pageRole and mayHear). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/weekly-digest.ts",
+      "names": [
+        "weeklyDigestPrefs",
+        "setWeeklyDigest",
+        "asIdentity",
+        "buildWeeklyDigest",
+        "queueWeeklyDigests"
+      ],
+      "to": [
+        "modules/notifications/weekly-digest.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); Raw: SELECT * FROM users of asIdentity (the whole row becomes an Identity) and the followed pages with SELECT p.*, MAX() … GROUP BY of buildWeeklyDigest (whole rows go to pageRole and journalLocked). Port an upstream SQL change into the query."
     }
   ]
 }

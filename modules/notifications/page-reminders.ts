@@ -19,7 +19,14 @@
 // is deleted in the same transaction as its notification is written – a
 // second round, or a second server, finds nothing left to send.
 import { z } from "zod";
-import { all, id, one, run, transaction } from "@/modules/platform/db";
+import { and, asc, count, eq, isNull, lte, sql, type SQL } from "drizzle-orm";
+import { id, one, transaction } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { pageRemindersTable } from "./db-schema/page-reminders";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/record-access/require-row";
@@ -29,7 +36,7 @@ import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { validZone } from "@/modules/shared/date-values";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "./notification-fields";
+import { notificationFields } from "./notification-fields";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
 export const MAX_PAGE_REMINDERS = 500;
@@ -51,6 +58,9 @@ export type PageReminder = {
   icon: string;
 };
 type Stored = { id: string; user_id: string; workspace_id: string; page_id: string; row_id: string | null; at: number; time_zone: string; note: string; created_at: number };
+const pr = pageRemindersTable;
+// Every column of Stored (the reminders stay inside this file).
+const STORED = { id: pr.id, user_id: pr.user_id, workspace_id: pr.workspace_id, page_id: pr.page_id, row_id: pr.row_id, at: pr.at, time_zone: pr.time_zone, note: pr.note, created_at: pr.created_at };
 
 export const pageReminderInput = z.object({
   // Given: that reminder of the person changes (its time and note).
@@ -67,8 +77,8 @@ export const pageReminderInput = z.object({
 // The title of the page, or of the record for a record's reminder.
 async function titleOf(page: Page, rowId: string | null) {
   if (!rowId) return page.title || "";
-  const row = await one<{ cells: string }>("SELECT cells FROM rows WHERE id=? AND page_id=?", rowId, page.id);
-  const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))?.fields || "[]") as Field[];
+  const [row] = await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, page.id))).limit(1);
+  const fields = JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1))[0]?.fields || "[]") as Field[];
   const cells = row ? (JSON.parse(row.cells || "{}") as Record<string, unknown>) : {};
   return (fields[0] && cellText(cells[fields[0].id]).slice(0, 200)) || "";
 }
@@ -104,27 +114,16 @@ export async function setPageReminder(user: Identity, input: unknown, now = Date
   if (note && (await isEncryptedPage(page))) throw new HttpError(409, "Eine Notiz ist bei verschlüsselten Seiten nicht möglich.");
   let stored: Stored;
   if (b.id) {
-    const own = await one<Stored>("SELECT * FROM page_reminders WHERE id=? AND user_id=?", b.id, user.id);
+    const [own] = await orm.select(STORED).from(pr).where(and(eq(pr.id, b.id), eq(pr.user_id, user.id))).limit(1);
     if (!own) throw new HttpError(404, "Erinnerung nicht gefunden.");
     if (own.page_id !== page.id || (own.row_id || null) !== rowId) throw new HttpError(400, "Die Erinnerung gehört zu einer anderen Seite.");
-    await run("UPDATE page_reminders SET at=?,time_zone=?,note=? WHERE id=? AND user_id=?", at, zone, note, own.id, user.id);
+    await orm.update(pr).set({ at, time_zone: zone, note }).where(and(eq(pr.id, own.id), eq(pr.user_id, user.id)));
     stored = { ...own, at, time_zone: zone, note };
   } else {
-    const count = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM page_reminders WHERE user_id=?", user.id))?.n || 0);
-    if (count >= MAX_PAGE_REMINDERS) throw new HttpError(400, "Du hast schon zu viele offene Erinnerungen.");
+    const stock = Number((await orm.select({ n: count() }).from(pr).where(eq(pr.user_id, user.id)))[0]?.n || 0);
+    if (stock >= MAX_PAGE_REMINDERS) throw new HttpError(400, "Du hast schon zu viele offene Erinnerungen.");
     stored = { id: id(), user_id: user.id, workspace_id: page.workspace_id, page_id: page.id, row_id: rowId, at, time_zone: zone, note, created_at: now };
-    await run(
-      "INSERT INTO page_reminders(id,user_id,workspace_id,page_id,row_id,at,time_zone,note,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
-      stored.id,
-      user.id,
-      stored.workspace_id,
-      page.id,
-      rowId,
-      at,
-      zone,
-      note,
-      now,
-    );
+    await orm.insert(pr).values(stored);
   }
   return { reminder: shape(stored, await titleOf(page, rowId), page.icon || "") };
 }
@@ -132,8 +131,8 @@ export async function setPageReminder(user: Identity, input: unknown, now = Date
 // Command "pageReminder.delete": only the person's own.
 export async function deletePageReminder(user: Identity, input: unknown) {
   const b = z.object({ id: z.uuid() }).parse(input);
-  const removed = await run("DELETE FROM page_reminders WHERE id=? AND user_id=?", b.id, user.id);
-  if (!removed.changes) throw new HttpError(404, "Erinnerung nicht gefunden.");
+  const removed = await changes(orm.delete(pr).where(and(eq(pr.id, b.id), eq(pr.user_id, user.id))));
+  if (!removed) throw new HttpError(404, "Erinnerung nicht gefunden.");
   return { ok: true };
 }
 
@@ -144,23 +143,23 @@ export async function listPageReminders(user: Identity, input: unknown) {
   const b = z
     .object({ workspaceId: z.uuid().optional(), pageId: z.uuid().optional(), rowId: z.uuid().nullable().optional() })
     .parse(input ?? {});
-  const where = ["r.user_id=?", "p.deleted_at IS NULL"];
-  const params: (string | null)[] = [user.id];
-  const add = (clause: string, value: string | null) => {
-    where.push(clause);
-    params.push(value);
-  };
-  if (b.workspaceId) add("r.workspace_id=?", b.workspaceId);
-  if (b.pageId) add("r.page_id=?", b.pageId);
-  if (b.rowId !== undefined) add("r.row_id IS NOT DISTINCT FROM ?", b.rowId);
-  const rows = await all<Stored & { title: string; icon: string }>(
-    `SELECT r.*,p.title,p.icon FROM page_reminders r JOIN pages p ON p.id=r.page_id WHERE ${where.join(" AND ")} ORDER BY r.at,r.created_at LIMIT ${MAX_PAGE_REMINDERS}`,
-    ...params,
-  );
+  const p = pagesTable;
+  const where: (SQL | undefined)[] = [eq(pr.user_id, user.id), isNull(p.deleted_at)];
+  if (b.workspaceId) where.push(eq(pr.workspace_id, b.workspaceId));
+  if (b.pageId) where.push(eq(pr.page_id, b.pageId));
+  if (b.rowId !== undefined) where.push(sql`${pr.row_id} is not distinct from ${b.rowId}`);
+  const rows = (await orm
+    .select({ ...STORED, title: p.title, icon: p.icon })
+    .from(pr)
+    .innerJoin(p, eq(p.id, pr.page_id))
+    .where(and(...where))
+    .orderBy(asc(pr.at), asc(pr.created_at))
+    .limit(MAX_PAGE_REMINDERS)) as (Stored & { title: string; icon: string })[];
   const readable = new Map<string, Page | null>();
   const reminders: PageReminder[] = [];
   for (const r of rows) {
     if (!readable.has(r.page_id)) {
+      // The whole page row goes to pageRole and mayHear: raw, so no column is left out.
       const page = await one<Page>("SELECT * FROM pages WHERE id=?", r.page_id);
       readable.set(r.page_id, page && (await pageRole(user, page)) ? page : null);
     }
@@ -173,28 +172,34 @@ export async function listPageReminders(user: Identity, input: unknown) {
 
 // Sends what is due by `now`; returns how many notifications went out.
 export async function processPageReminders(now = Date.now()) {
-  const due = await all<Stored>("SELECT * FROM page_reminders WHERE at<=? ORDER BY at LIMIT 500", now);
+  const due = await orm.select(STORED).from(pr).where(lte(pr.at, now)).orderBy(asc(pr.at)).limit(500);
   let fired = 0;
   for (const reminder of due) {
+    // The whole page row goes to mayHear: raw, so no column is left out.
     const page = await one<Page>("SELECT * FROM pages WHERE id=?", reminder.page_id);
     const rowId = reminder.row_id || null;
     // Still readable for the person (an active account, the page and the
     // record), and the page not in the trash: else it lapses unseen.
     const deliver =
-      !!page && !page.deleted_at && (!rowId || !!(await one("SELECT 1 FROM rows WHERE id=? AND page_id=?", rowId, page.id))) && (await mayHear(reminder.user_id, page, rowId));
+      !!page && !page.deleted_at && (!rowId || (await orm.select({ one: sql`1` }).from(rowsTable).where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, page.id))).limit(1)).length > 0) && (await mayHear(reminder.user_id, page, rowId));
     const title = page && deliver ? await titleOf(page, rowId) : "";
     await transaction(async () => {
       // Gone already: another round or server sent it.
-      if (!(await run("DELETE FROM page_reminders WHERE id=?", reminder.id)).changes || !deliver) return;
-      await run(
-        `INSERT INTO notifications(id,user_id,body,page_id,row_id,kind,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,?,'page_reminder',${NOTIFICATION_FIELD_VALUES})`,
-        id(),
-        reminder.user_id,
-        `Erinnerung: „${title || "Ohne Titel"}“${reminder.note ? ` – ${reminder.note}` : ""}`,
-        reminder.page_id,
-        rowId,
-        ...notificationFields({ subtype: "page_reminder", params: { page: title, ...(reminder.note ? { note: reminder.note } : {}) } }),
-      );
+      if (!(await changes(orm.delete(pr).where(eq(pr.id, reminder.id)))) || !deliver) return;
+      const [actor_id, subtype, severity, params, excerpt] = notificationFields({ subtype: "page_reminder", params: { page: title, ...(reminder.note ? { note: reminder.note } : {}) } });
+      await orm.insert(notificationsTable).values({
+        id: id(),
+        user_id: reminder.user_id,
+        body: `Erinnerung: „${title || "Ohne Titel"}“${reminder.note ? ` – ${reminder.note}` : ""}`,
+        page_id: reminder.page_id,
+        row_id: rowId,
+        kind: "page_reminder",
+        actor_id,
+        subtype,
+        severity,
+        params,
+        excerpt,
+      });
       fired++;
     });
   }

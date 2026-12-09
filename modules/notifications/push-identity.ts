@@ -10,7 +10,10 @@
 // emergency (`immediate`) the new key signs at once and the old one is
 // removed at once.
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, type KeyObject } from "node:crypto";
-import { all, one, run, transaction } from "@/modules/platform/db";
+import { and, asc, desc, eq, gt, isNotNull, isNull, lte, ne, notInArray, or } from "drizzle-orm";
+import { transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { pushIdentityKeysTable } from "./db-schema/push-identity-keys";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 
 export const PUSH_SIGNATURE_CONTEXT = "flowplan-push-v1";
@@ -19,6 +22,19 @@ export const PUBLISH_DELAY = 65 * 60_000;
 export const DEFAULT_GRACE = 7 * 24 * 3_600_000;
 
 type KeyRow = { kid: string; public_key: string; private_key: string; created_at: number; active_from: number; retire_at: number | null };
+
+const k = pushIdentityKeysTable;
+const KEY_ROW = { kid: k.kid, public_key: k.public_key, private_key: k.private_key, created_at: k.created_at, active_from: k.active_from, retire_at: k.retire_at };
+// Not retired at `now`.
+const live = (now: number) => or(isNull(k.retire_at), gt(k.retire_at, now));
+// The key that signs at `now`: the newest active one.
+const signingAt = async (now: number) =>
+  (await orm
+    .select(KEY_ROW)
+    .from(k)
+    .where(and(lte(k.active_from, now), live(now)))
+    .orderBy(desc(k.active_from), desc(k.created_at))
+    .limit(1))[0] as KeyRow | undefined;
 
 const aad = (kid: string) => `push-identity:${kid}`;
 // The raw 32-byte public key from a KeyObject.
@@ -31,25 +47,19 @@ async function insertKey(now: number, activeFrom: number) {
   const pub = rawPublic(publicKey);
   const kid = keyId(pub);
   const pkcs8 = privateKey.export({ format: "der", type: "pkcs8" }).toString("base64");
-  await run(
-    "INSERT INTO push_identity_keys(kid,public_key,private_key,created_at,active_from,retire_at) VALUES(?,?,?,?,?,NULL)",
-    kid,
-    pub.toString("base64url"),
-    sealSecret(pkcs8, aad(kid)),
-    now,
-    activeFrom,
-  );
+  await orm
+    .insert(k)
+    .values({ kid, public_key: pub.toString("base64url"), private_key: sealSecret(pkcs8, aad(kid)), created_at: now, active_from: activeFrom, retire_at: null });
   return kid;
 }
 
 async function purge(now: number) {
-  await run("DELETE FROM push_identity_keys WHERE retire_at IS NOT NULL AND retire_at<=?", now);
+  await orm.delete(k).where(and(isNotNull(k.retire_at), lte(k.retire_at, now)));
 }
 
 // The key that signs now (newest active one), created on first use.
 async function signingRow(now: number): Promise<KeyRow> {
-  const pick = async () =>
-    await one<KeyRow>("SELECT * FROM push_identity_keys WHERE active_from<=? AND (retire_at IS NULL OR retire_at>?) ORDER BY active_from DESC,created_at DESC LIMIT 1", now, now);
+  const pick = async () => await signingAt(now);
   const found = await pick();
   if (found) return found;
   return await transaction(async () => {
@@ -69,10 +79,7 @@ function privateKeyOf(row: KeyRow): KeyObject {
 export async function pushIdentityDocument(now = Date.now()) {
   await signingRow(now);
   await purge(now);
-  const keys = await all<Pick<KeyRow, "kid" | "public_key">>(
-    "SELECT kid,public_key FROM push_identity_keys WHERE retire_at IS NULL OR retire_at>? ORDER BY created_at",
-    now,
-  );
+  const keys = await orm.select({ kid: k.kid, public_key: k.public_key }).from(k).where(live(now)).orderBy(asc(k.created_at));
   return { version: 1 as const, keys: keys.map((k) => ({ id: k.kid, alg: "Ed25519" as const, publicKey: k.public_key })) };
 }
 
@@ -93,7 +100,7 @@ export async function signRelayRequest(instance: string, body: Uint8Array, now =
     // the document on an unknown key id).
     console.warn("push relay: the instance signing key could not be decrypted; a new one was created");
     await transaction(async () => {
-      await run("DELETE FROM push_identity_keys WHERE kid=?", row.kid);
+      await orm.delete(k).where(eq(k.kid, row.kid));
       await insertKey(now, now);
     });
     row = await signingRow(now);
@@ -110,33 +117,31 @@ export async function rotatePushIdentity(options: { immediate?: boolean; graceMs
   return await transaction(async () => {
     await purge(now);
     // The key that signs now (it may already be retiring after an earlier rotation).
-    const previous = await one<KeyRow>(
-      "SELECT * FROM push_identity_keys WHERE active_from<=? AND (retire_at IS NULL OR retire_at>?) ORDER BY active_from DESC,created_at DESC LIMIT 1",
-      now,
-      now,
-    );
+    const previous = await signingAt(now);
     if (options.immediate || !previous) {
       // Every older key goes now (a key that may have leaked).
-      await run("DELETE FROM push_identity_keys");
+      await orm.delete(k);
       const kid = await insertKey(now, now);
       return { kid, activeFrom: now, retired: previous?.kid ?? null, retiredAt: previous ? now : null };
     }
     // Keys still waiting from an earlier rotation are replaced.
-    await run("DELETE FROM push_identity_keys WHERE active_from>?", now);
+    await orm.delete(k).where(gt(k.active_from, now));
     const activeFrom = now + PUBLISH_DELAY;
     const kid = await insertKey(now, activeFrom);
     const retiredAt = activeFrom + grace;
     // Older keys end with the grace period at the latest.
-    await run("UPDATE push_identity_keys SET retire_at=? WHERE kid!=? AND (retire_at IS NULL OR retire_at>?)", retiredAt, kid, retiredAt);
+    await orm.update(k).set({ retire_at: retiredAt }).where(and(ne(k.kid, kid), live(retiredAt)));
     // The document stays small (a relay accepts at most 10 keys): the new
     // key, the one signing now and at most three before them.
-    await run(
-      "DELETE FROM push_identity_keys WHERE kid NOT IN (?,?) AND kid NOT IN (SELECT kid FROM push_identity_keys WHERE kid NOT IN (?,?) ORDER BY created_at DESC LIMIT 3)",
-      kid,
-      previous.kid,
-      kid,
-      previous.kid,
-    );
+    const kept = [kid, previous.kid];
+    await orm
+      .delete(k)
+      .where(
+        and(
+          notInArray(k.kid, kept),
+          notInArray(k.kid, orm.select({ kid: k.kid }).from(k).where(notInArray(k.kid, kept)).orderBy(desc(k.created_at)).limit(3)),
+        ),
+      );
     return { kid, activeFrom, retired: previous.kid, retiredAt };
   });
 }
@@ -146,9 +151,10 @@ export async function pushIdentityStatus(now = Date.now()) {
   await signingRow(now);
   await purge(now);
   const signing = (await signingRow(now)).kid;
-  return (await all<Pick<KeyRow, "kid" | "created_at" | "active_from" | "retire_at">>(
-    "SELECT kid,created_at,active_from,retire_at FROM push_identity_keys ORDER BY created_at",
-  )).map((k) => ({ id: k.kid, createdAt: k.created_at, activeFrom: k.active_from, retireAt: k.retire_at, signing: k.kid === signing }));
+  return (await orm
+    .select({ kid: k.kid, created_at: k.created_at, active_from: k.active_from, retire_at: k.retire_at })
+    .from(k)
+    .orderBy(asc(k.created_at))).map((k) => ({ id: k.kid, createdAt: k.created_at, activeFrom: k.active_from, retireAt: k.retire_at, signing: k.kid === signing }));
 }
 
 // Public keys as KeyObjects (tests, verification of own signatures).

@@ -11,7 +11,13 @@
 // AI request of theirs. Mails go through the ordinary mail queue
 // (modules/notifications/mail.ts); the worker checks every minute which digests are due.
 import { z } from "zod";
-import { all, one, run } from "@/modules/platform/db";
+import { and, desc, eq, gt, isNull, like, ne, sql } from "drizzle-orm";
+import { all, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
+import { pageEditsTable } from "@/modules/platform/db-schema/page-edits";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { weeklyDigestsTable } from "./db-schema/weekly-digests";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { openTasksEverywhere } from "@/modules/tasks/doc-tasks";
@@ -27,6 +33,7 @@ import { filterAsync, mapAsync } from "@/modules/shared/each-async";
 
 export type WeeklyDigestPrefs = { enabled: boolean; aiSummary: boolean; timeZone: string };
 
+const wd = weeklyDigestsTable;
 const validZone = (zone: string) => {
   try {
     new Intl.DateTimeFormat("en", { timeZone: zone });
@@ -37,7 +44,7 @@ const validZone = (zone: string) => {
 };
 
 export async function weeklyDigestPrefs(user: Pick<Identity, "id">): Promise<WeeklyDigestPrefs> {
-  const row = await one<{ enabled: number; ai_summary: number; time_zone: string }>("SELECT enabled,ai_summary,time_zone FROM weekly_digests WHERE user_id=?", user.id);
+  const [row] = await orm.select({ enabled: wd.enabled, ai_summary: wd.ai_summary, time_zone: wd.time_zone }).from(wd).where(eq(wd.user_id, user.id)).limit(1);
   return { enabled: !!row?.enabled, aiSummary: !!row?.ai_summary, timeZone: row?.time_zone || "UTC" };
 }
 
@@ -50,15 +57,19 @@ export async function setWeeklyDigest(user: Identity, input: unknown) {
     })
     .parse(input);
   const current = await weeklyDigestPrefs(user);
-  await run(
-    `INSERT INTO weekly_digests(user_id,enabled,ai_summary,time_zone,updated_at) VALUES(?,?,?,?,?)
-     ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled,ai_summary=excluded.ai_summary,time_zone=excluded.time_zone,updated_at=excluded.updated_at`,
-    user.id,
-    b.enabled ? 1 : 0,
-    (b.aiSummary ?? current.aiSummary) ? 1 : 0,
-    b.timeZone || current.timeZone,
-    Date.now(),
-  );
+  await orm
+    .insert(wd)
+    .values({
+      user_id: user.id,
+      enabled: b.enabled ? 1 : 0,
+      ai_summary: (b.aiSummary ?? current.aiSummary) ? 1 : 0,
+      time_zone: b.timeZone || current.timeZone,
+      updated_at: Date.now(),
+    })
+    .onConflictDoUpdate({
+      target: wd.user_id,
+      set: { enabled: sql`excluded.enabled`, ai_summary: sql`excluded.ai_summary`, time_zone: sql`excluded.time_zone`, updated_at: sql`excluded.updated_at` },
+    });
   return await weeklyDigestPrefs(user);
 }
 
@@ -78,9 +89,10 @@ export function digestDue(now: number, zone: string, lastWeek: string | null) {
 }
 
 const asIdentity = async (userId: string): Promise<Identity | null> => {
+  // The whole user row becomes the Identity other modules get: raw, so no column is left out.
   const person = await one<Identity>("SELECT * FROM users WHERE id=? AND disabled=0 AND demo_until IS NULL", userId);
   if (!person) return null;
-  const groups = (await all<{ group_id: string }>("SELECT group_id FROM group_members WHERE user_id=?", userId)).map((g) => g.group_id);
+  const groups = (await orm.select({ group_id: groupMembersTable.group_id }).from(groupMembersTable).where(eq(groupMembersTable.user_id, userId))).map((g) => g.group_id);
   return { ...person, groups, isAdmin: false };
 };
 
@@ -94,6 +106,7 @@ export type WeeklyDigest = {
 export async function buildWeeklyDigest(user: Identity, now = Date.now(), today?: string): Promise<WeeklyDigest> {
   if (today === undefined) today = localTime(now, (await weeklyDigestPrefs(user)).timeZone).date;
   const since = now - 7 * 86_400_000;
+  // Whole page rows go to pageRole and journalLocked: raw, so no column is left out.
   const pages = await filterAsync(await all<Page & { at: number; workspace: string }>(
     `SELECT p.*,MAX(e.at) at,MAX(w.name) workspace FROM page_follows f
      JOIN pages p ON p.id=f.page_id JOIN page_edits e ON e.page_id=p.id JOIN workspaces w ON w.id=p.workspace_id
@@ -110,12 +123,13 @@ export async function buildWeeklyDigest(user: Identity, now = Date.now(), today?
     workspaceId: p.workspace_id,
     workspace: p.workspace,
     at: Number(p.at),
-    editors: (await all<{ name: string }>(
-      "SELECT u.name FROM page_edits e JOIN users u ON u.id=e.user_id WHERE e.page_id=? AND e.user_id<>? AND e.at>? ORDER BY e.at DESC LIMIT 5",
-      p.id,
-      user.id,
-      since,
-    )).map((e) => e.name),
+    editors: (await orm
+      .select({ name: usersTable.name })
+      .from(pageEditsTable)
+      .innerJoin(usersTable, eq(usersTable.id, pageEditsTable.user_id))
+      .where(and(eq(pageEditsTable.page_id, p.id), ne(pageEditsTable.user_id, user.id), gt(pageEditsTable.at, since)))
+      .orderBy(desc(pageEditsTable.at))
+      .limit(5)).map((e) => e.name),
   }));
   const tasks = (await openTasksEverywhere(user)).map((t) => ({ text: t.text, due: t.due, pageId: t.pageId, title: t.title }));
   return {
@@ -209,15 +223,24 @@ export function queueWeeklyDigests(now = Date.now()): Promise<number> {
   runtime.flowplanWeeklyDigestRun ??= (async () => {
     if (!mailConfig()) return 0;
     let queued = 0;
-    const people = await all<{ user_id: string; ai_summary: number; time_zone: string; last_week: string | null; email: string; name: string }>(
-      `SELECT d.user_id,d.ai_summary,d.time_zone,d.last_week,u.email,u.name FROM weekly_digests d JOIN users u ON u.id=d.user_id
-       WHERE d.enabled=1 AND u.disabled=0 AND u.demo_until IS NULL AND u.email LIKE '%@%'`,
-    );
+    const u = usersTable;
+    const people = (await orm
+      .select({ user_id: wd.user_id, ai_summary: wd.ai_summary, time_zone: wd.time_zone, last_week: wd.last_week, email: u.email, name: u.name })
+      .from(wd)
+      .innerJoin(u, eq(u.id, wd.user_id))
+      .where(and(eq(wd.enabled, 1), eq(u.disabled, 0), isNull(u.demo_until), like(u.email, "%@%")))) as {
+      user_id: string;
+      ai_summary: number;
+      time_zone: string;
+      last_week: string | null;
+      email: string;
+      name: string;
+    }[];
     for (const person of people) {
       const week = digestDue(now, person.time_zone, person.last_week);
       if (!week) continue;
       // Marked first: a slow AI answer must not lead to a second mail.
-      await run("UPDATE weekly_digests SET last_week=? WHERE user_id=?", week, person.user_id);
+      await orm.update(wd).set({ last_week: week }).where(eq(wd.user_id, person.user_id));
       const user = await asIdentity(person.user_id);
       if (!user) continue;
       const locale = await userLocale(user.id);

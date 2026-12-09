@@ -132,3 +132,16 @@ test("reminders go with the page when it is deleted for good, and remind of reco
   assert.equal(last.row_id, rowId);
   assert.match(last.body, /ACME GmbH/);
 });
+
+test("the list of one page tells the page's own reminders (rowId null) from a record's", async () => {
+  const db = await newPage("Projekte", "database");
+  const rowId = ((await command(anna, { action: "row.create", pageId: db, cells: {} })) as { id: string }).id;
+  const now = Date.parse("2027-03-01T00:00:00Z");
+  const own = (await setPageReminder(anna, { pageId: db, at: "2027-08-01T09:00:00Z" }, now)).reminder;
+  const record = (await setPageReminder(anna, { pageId: db, rowId, at: "2027-08-02T09:00:00Z" }, now)).reminder;
+  const list = async (extra: Record<string, unknown>) =>
+    ((await command(anna, { action: "pageReminder.list", pageId: db, ...extra })) as { reminders: { id: string }[] }).reminders.map((r) => r.id);
+  assert.deepEqual(await list({}), [own.id, record.id]);
+  assert.deepEqual(await list({ rowId: null }), [own.id]);
+  assert.deepEqual(await list({ rowId }), [record.id]);
+});
