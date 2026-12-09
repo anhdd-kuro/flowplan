@@ -128,10 +128,30 @@ export async function seedSnapshot(api, origin, dataDir) {
   const board = await command({ action: "page.create", ...where, title: "Planung", kind: "whiteboard" });
   await fillBoard(api, command, board.id);
 
+  // Menus and dialogs (Tailwind unit U3): a paragraph and a task for the block
+  // menu and the task's status menu; a database whose records
+  // open as a side panel.
+  const menus = await command({ action: "page.create", ...where, title: "Menüs", kind: "document" });
+  await writeDocument(menus.id, '<p>Alpha Beta Gamma</p><ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p>Einkaufen</p></li></ul><p>Ende</p>');
+  const recordsIn = async (title, recordOpen) => {
+    const db = await command({ action: "page.create", ...where, title, kind: "database" });
+    const current = await (await api.get(`/api/pages/${db.id}`)).json();
+    await command({
+      action: "database.update",
+      pageId: db.id,
+      version: current.database.version,
+      fields: [{ id: "title", name: "Name", type: "text" }],
+      views: [{ id: "table", name: "Tabelle", type: "table", filters: [], sorts: [], recordOpen }],
+    });
+    const row = await command({ action: "row.create", pageId: db.id, cells: { title: "Eintrag eins" } });
+    return { databaseId: db.id, rowId: row.id };
+  };
+  const side = await recordsIn("Seitenpanel", "side");
+
   fixEditTimes(dataDir);
   const db = await (await api.get(`/api/pages/${ids.databaseId}`)).json();
   const row = (db.rows ?? db.database?.rows ?? []).find((r) => JSON.stringify(r).includes("Release vorbereiten"));
-  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id };
+  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side };
 }
 
 // A workbook of two sheets (as tests/browser/sheet-viewer.spec.ts): a header
@@ -190,7 +210,7 @@ async function fillBoard(api, command, pageId) {
 // As tests/visual/global-setup.ts: fixed edit times, so the start page's
 // "Zuletzt bearbeitet" comes in the same order on every run – here for
 // every page, the snapshot's own pages too.
-const EDIT_ORDER = ["Projektbriefing", "Projekte", "Willkommen bei Flowplan", "Team-Handbuch", "Diagramme und Formeln", "Dateien", "Planung", "Projektseiten verlinken", "Viewer"];
+const EDIT_ORDER = ["Projektbriefing", "Projekte", "Willkommen bei Flowplan", "Team-Handbuch", "Diagramme und Formeln", "Dateien", "Planung", "Projektseiten verlinken", "Viewer", "Menüs", "Seitenpanel"];
 function fixEditTimes(dataDir) {
   const db = new DatabaseSync(join(dataDir, "flowplan.sqlite"));
   try {
@@ -226,6 +246,24 @@ const docText = (page) => page.locator(".page-content .ProseMirror").first();
 const openDocument = async (page, ctx, id = ctx.ids.documentId) => {
   await go(page, ctx, `#page=${id}`);
   await visible(docText(page));
+};
+// The page's "⋯" menu.
+const pageActionsMenu = async (page, ctx) => {
+  await openDocument(page, ctx);
+  await page.getByRole("button", { name: "Seitenaktionen" }).first().click();
+  await visible(page.getByRole("menu"));
+};
+// The block menu of the paragraph on the menus page (the handle beside it).
+const blockMenu = async (page, ctx) => {
+  await openDocument(page, ctx, ctx.ids.menusId);
+  await docText(page).getByText("Alpha Beta Gamma", { exact: true }).hover();
+  await page.getByRole("button", { name: "Blockaktionen: Absatz · Alpha Beta Gamma", exact: true }).click();
+  await visible(page.getByRole("menu", { name: "Absatz · Alpha Beta Gamma" }));
+};
+const recordDialog = async (page, ctx) => {
+  if (!ctx.ids.rowId) throw new Error("no row id from the seed");
+  await go(page, ctx, `#page=${ctx.ids.databaseId}&row=${ctx.ids.rowId}`);
+  await visible(page.getByRole("dialog", { name: "Eintrag", exact: true }));
 };
 const openBoard = async (page, ctx) => {
   await go(page, ctx, `#page=${ctx.ids.databaseId}`);
@@ -447,6 +485,80 @@ export const STATES = [
     },
     async prepare(command, ids) {
       await command({ action: "tag.save", workspaceId: ids.workspaceId, name: "Snapshot-Tag", spaceId: ids.spaceId });
+    },
+  },
+  // Menus and dialogs of the facade (Tailwind unit U3: .dropdown*, .modal*).
+  { name: "page-actions-menu-dark", dark: true, open: pageActionsMenu },
+  { name: "phone-page-actions-menu", phone: true, open: pageActionsMenu },
+  {
+    name: "page-menu-submenu",
+    open: async (p, c) => {
+      await pageActionsMenu(p, c);
+      await p.getByRole("menu").getByRole("menuitem", { name: /^Darstellung/ }).first().click();
+      await visible(p.getByRole("menu").nth(1));
+    },
+  },
+  {
+    name: "help-menu",
+    open: async (p, c) => {
+      await go(p, c, "#home");
+      await p.locator("aside.sidebar .sidebar-tools").getByRole("button", { name: "Hilfe & Feedback", exact: true }).click();
+      await visible(p.getByRole("menu", { name: "Hilfe" }));
+    },
+  },
+  {
+    name: "shortcuts-dialog",
+    open: async (p, c) => {
+      await go(p, c, "#home");
+      await p.locator("aside.sidebar .sidebar-tools").getByRole("button", { name: "Hilfe & Feedback", exact: true }).click();
+      await p.getByRole("menu", { name: "Hilfe" }).getByRole("menuitem", { name: "Tastenkürzel" }).click();
+      await visible(p.getByRole("dialog", { name: "Tastenkürzel" }));
+    },
+  },
+  { name: "block-menu", open: blockMenu },
+  { name: "block-menu-dark", dark: true, open: blockMenu },
+  {
+    name: "task-status-menu",
+    open: async (p, c) => {
+      await openDocument(p, c, c.ids.menusId);
+      await docText(p).locator("li[data-checked]").filter({ hasText: "Einkaufen" }).locator("> label").click({ button: "right" });
+      await visible(p.getByRole("menu", { name: "Status der Aufgabe" }));
+    },
+  },
+  { name: "record-dialog-dark", dark: true, open: recordDialog },
+  // On a phone a record is a full-screen dialog (.modal-full).
+  { name: "phone-record-dialog", phone: true, open: recordDialog },
+  {
+    name: "record-side-panel",
+    open: async (p, c) => {
+      await go(p, c, `#page=${c.ids.side.databaseId}&row=${c.ids.side.rowId}`);
+      await visible(p.locator(".modal.modal-side"));
+    },
+  },
+  {
+    name: "share-dialog",
+    open: async (p, c) => {
+      await openDocument(p, c);
+      await p.getByRole("button", { name: "Teilen" }).first().click();
+      await visible(p.getByRole("dialog").filter({ has: p.locator(".modal-heading") }));
+    },
+  },
+  {
+    name: "confirm-dialog-dark",
+    dark: true,
+    open: async (p, c) => {
+      await go(p, c, "#settings/tags");
+      await p.getByRole("button", { name: "Snapshot-Tag löschen", exact: true }).click();
+      await visible(p.getByRole("alertdialog"));
+    },
+  },
+  {
+    name: "phone-confirm-dialog",
+    phone: true,
+    open: async (p, c) => {
+      await go(p, c, "#settings/tags");
+      await p.getByRole("button", { name: "Snapshot-Tag löschen", exact: true }).click();
+      await visible(p.getByRole("alertdialog"));
     },
   },
   // Viewers.
