@@ -1,0 +1,300 @@
+// Computed-style snapshot of the whole app, and the diff of two snapshots.
+// Fork-owned: the proof that a styling change (Tailwind step,
+// docs/research/tailwind-v4.md §7) changes nothing on screen. It does not
+// depend on fonts or anti-aliasing, so it works on any machine as long as
+// both snapshots come from the same one.
+//
+//   node --import tsx scripts/style-snapshot.mjs snap --out <file.json.gz> [--dist .next] [--only a,b]
+//   node scripts/style-snapshot.mjs diff <a.json.gz> <b.json.gz> [--max 20]
+//
+// snap starts the production build in --dist (`pnpm run build` → .next,
+// default) with an empty data directory (scripts/production-server.mjs),
+// seeds an account (scripts/style-snapshot-states.mjs) and opens each state
+// in Chromium (scripts/chromium.mjs): the clock stands still, motion is
+// reduced, every running animation is finished (infinite ones rewound and
+// paused). It then records, for every element of the document by its DOM
+// path (tag names and positions, not classes), getComputedStyle() and the
+// border box (getBoundingClientRect, as `box`), and the computed style of
+// the ::before/::after that have content. Left out: custom properties, and
+// margins – Chrome reports the used value of an `auto` margin of a flex item
+// differently from load to load while the box stays where it is; a margin
+// that moves something shows in the boxes. Iframes' documents are not
+// recorded.
+//
+// diff prints, per state, elements only in one snapshot and the changed
+// properties, grouped by (property, before, after); exit code 1 when anything
+// differs, so `diff` of two runs of the same build is the self-check.
+//
+// A/B across two commits, on one machine:
+//   git checkout <A> && pnpm run build && node --import tsx scripts/style-snapshot.mjs snap --out /tmp/a.json.gz
+//   git checkout <B> && pnpm run build && node --import tsx scripts/style-snapshot.mjs snap --out /tmp/b.json.gz
+//   node scripts/style-snapshot.mjs diff /tmp/a.json.gz /tmp/b.json.gz
+import { request } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { gunzipSync, gzipSync } from "node:zlib";
+import { launchChromium } from "./chromium.mjs";
+import { startProductionServer } from "./production-server.mjs";
+
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+const DESKTOP = { viewport: { width: 1280, height: 800 } };
+
+function args(argv) {
+  const out = { _: [] };
+  for (let i = 0; i < argv.length; i++)
+    if (argv[i].startsWith("--")) out[argv[i].slice(2)] = argv[i + 1]?.startsWith("--") || argv[i + 1] === undefined ? true : argv[++i];
+    else out._.push(argv[i]);
+  return out;
+}
+
+// ---- in the page ----
+
+// Runs in the browser: finishes animations, then records the computed style
+// of every element. Identical style strings are stored once (`styles`).
+function captureInPage() {
+  for (const animation of document.getAnimations()) {
+    try {
+      const timing = animation.effect?.getComputedTiming?.();
+      if (timing && timing.endTime === Infinity) {
+        animation.pause();
+        animation.currentTime = 0;
+      } else animation.finish();
+    } catch {}
+  }
+  const styles = [];
+  const index = new Map();
+  const ref = (cs) => {
+    const parts = [];
+    for (let i = 0; i < cs.length; i++) {
+      const name = cs[i];
+      if (!name.startsWith("--") && !name.startsWith("margin-")) parts.push(`${name}:${cs.getPropertyValue(name)}`);
+    }
+    const text = parts.join("\n");
+    let id = index.get(text);
+    if (id === undefined) {
+      id = styles.length;
+      styles.push(text);
+      index.set(text, id);
+    }
+    return id;
+  };
+  const elements = {};
+  const round = (n) => Math.round(n * 100) / 100;
+  const walk = (el, path) => {
+    const r = el.getBoundingClientRect();
+    elements[path] = [ref(getComputedStyle(el)), `${round(r.x)},${round(r.y)} ${round(r.width)}×${round(r.height)}`];
+    for (const pseudo of ["::before", "::after"]) {
+      const cs = getComputedStyle(el, pseudo);
+      if (cs.content !== "none" && cs.content !== "normal") elements[path + pseudo] = [ref(cs), ""];
+    }
+    const seen = {};
+    for (const child of el.children) {
+      const tag = child.localName;
+      seen[tag] = (seen[tag] || 0) + 1;
+      walk(child, `${path}>${tag}${seen[tag] > 1 ? `[${seen[tag]}]` : ""}`);
+    }
+  };
+  walk(document.documentElement, "html");
+  return { styles, elements };
+}
+
+// ---- snap ----
+
+async function snap(opts) {
+  const { seedSnapshot, STATES, FIXED_TIME, settle } = await import("./style-snapshot-states.mjs");
+  const only = typeof opts.only === "string" ? new Set(opts.only.split(",")) : null;
+  const distDir = typeof opts.dist === "string" ? opts.dist : ".next";
+  const server = await startProductionServer({ distDir });
+  const { browser, error } = await launchChromium();
+  if (!browser) {
+    await server.stop();
+    throw new Error(`No Chromium: ${error}`);
+  }
+  const headers = { "Accept-Language": "de-DE,de;q=0.9" };
+  const api = await request.newContext({ baseURL: server.origin, extraHTTPHeaders: headers });
+  const result = { meta: { commit: commit(), distDir, at: new Date().toISOString() }, states: {} };
+  try {
+    const ids = await seedSnapshot(api, server.origin, server.data);
+    const command = async (data) => {
+      const response = await api.post("/api/command", { headers: { origin: server.origin }, data });
+      if (!response.ok()) throw new Error(`${data.action}: ${response.status()} ${await response.text()}`);
+      return response.json();
+    };
+    const signedIn = await api.storageState();
+    signedIn.origins = [{ origin: server.origin, localStorage: [{ name: "flowplan-offline-offer", value: "never" }] }];
+    for (const state of STATES) {
+      const prepared = state.prepare ? await state.prepare(command, ids).then(() => null, (e) => String(e?.message || e)) : null;
+      if (only && !only.has(state.name)) continue;
+      const started = Date.now();
+      result.states[state.name] = prepared
+        ? { error: `prepare: ${prepared}`, styles: [], elements: {} }
+        : await record(browser, state, { origin: server.origin, ids, signedIn, FIXED_TIME, settle });
+      const r = result.states[state.name];
+      console.log(`${state.name}: ${r.error ? `ERROR ${r.error}` : `${Object.keys(r.elements).length} elements, ${r.styles.length} styles`} (${Date.now() - started} ms)`);
+    }
+  } finally {
+    await api.dispose();
+    await browser.close();
+    await server.stop();
+  }
+  return result;
+}
+
+async function record(browser, state, ctx) {
+  const locale = state.locale ?? "de-DE";
+  const context = await browser.newContext({
+    ...(state.phone ? PHONE : DESKTOP),
+    deviceScaleFactor: 1,
+    locale,
+    timezoneId: "Europe/Berlin",
+    colorScheme: state.dark ? "dark" : "light",
+    reducedMotion: "reduce",
+    extraHTTPHeaders: { "Accept-Language": `${locale},${locale.slice(0, 2)};q=0.9` },
+    storageState: state.signedOut ? { cookies: [], origins: [] } : ctx.signedIn,
+  });
+  // The server's uptime ("läuft seit 2 Min.", settings) depends on when the
+  // state comes in the run: answered as a fixed 10 minutes.
+  await context.route(/\/api\/(command|health)\b/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/"uptimeSeconds":\s*[\d.]+/g, '"uptimeSeconds":600');
+    await route.fulfill({ response, body });
+  });
+  try {
+    const page = await context.newPage();
+    await page.clock.setFixedTime(ctx.FIXED_TIME);
+    await state.open(page, ctx);
+    await stableLayout(page);
+    // Twice: an animation finished on the first pass may start another.
+    await page.evaluate(captureInPage);
+    await ctx.settle(page);
+    return await page.evaluate(captureInPage);
+  } catch (error) {
+    return { error: String(error?.message || error).split("\n")[0], styles: [], elements: {} };
+  } finally {
+    await context.close();
+  }
+}
+
+// Waits until the boxes of all elements stay the same for 400 ms (at most
+// 10 s): content that arrives late (side panels, measured widths) settles
+// before the record.
+async function stableLayout(page) {
+  const layout = () =>
+    page.evaluate(() => {
+      let sum = 0;
+      for (const el of document.querySelectorAll("*")) {
+        const r = el.getBoundingClientRect();
+        sum = (sum * 31 + r.x * 7 + r.y * 13 + r.width * 17 + r.height * 19) % 1e12;
+      }
+      return `${document.querySelectorAll("*").length}:${sum}`;
+    });
+  const deadline = Date.now() + 10_000;
+  let last = await layout();
+  while (Date.now() < deadline) {
+    await page.waitForTimeout(400);
+    const next = await layout();
+    if (next === last) return;
+    last = next;
+  }
+}
+
+function commit() {
+  try {
+    return execFileSync("git", ["rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim();
+  } catch {
+    return "";
+  }
+}
+
+// ---- diff ----
+
+const load = (file) => JSON.parse(gunzipSync(readFileSync(file)).toString("utf8"));
+const parseStyle = (text) => new Map(text.split("\n").map((line) => [line.slice(0, line.indexOf(":")), line.slice(line.indexOf(":") + 1)]));
+
+// { states: { name: { onlyA, onlyB, changes: [{ prop, a, b, paths }] , error } }, total }
+export function diffSnapshots(a, b) {
+  const out = { states: {}, total: 0 };
+  for (const name of new Set([...Object.keys(a.states), ...Object.keys(b.states)])) {
+    const sa = a.states[name];
+    const sb = b.states[name];
+    const entry = { onlyA: [], onlyB: [], changes: [] };
+    if (!sa || !sb || sa.error || sb.error) {
+      entry.error = !sa ? "missing in A" : !sb ? "missing in B" : sa.error || sb.error;
+      out.states[name] = entry;
+      out.total++;
+      continue;
+    }
+    const groups = new Map();
+    const parsed = new Map();
+    const style = (snapshot, side, id) => {
+      const key = `${side}:${id}`;
+      if (!parsed.has(key)) parsed.set(key, parseStyle(snapshot.styles[id]));
+      return parsed.get(key);
+    };
+    for (const [path, [ia, boxA]] of Object.entries(sa.elements)) {
+      if (!(path in sb.elements)) {
+        entry.onlyA.push(path);
+        continue;
+      }
+      const [ib, boxB] = sb.elements[path];
+      if (sa.styles[ia] === sb.styles[ib] && boxA === boxB) continue;
+      const pa = new Map([...style(sa, "a", ia), ["box", boxA]]);
+      const pb = new Map([...style(sb, "b", ib), ["box", boxB]]);
+      for (const prop of new Set([...pa.keys(), ...pb.keys()])) {
+        if (pa.get(prop) === pb.get(prop)) continue;
+        const key = `${prop}\u0000${pa.get(prop)}\u0000${pb.get(prop)}`;
+        if (!groups.has(key)) groups.set(key, { prop, a: pa.get(prop), b: pb.get(prop), paths: [] });
+        groups.get(key).paths.push(path);
+      }
+    }
+    for (const path of Object.keys(sb.elements)) if (!(path in sa.elements)) entry.onlyB.push(path);
+    entry.changes = [...groups.values()].sort((x, y) => y.paths.length - x.paths.length);
+    out.states[name] = entry;
+    if (entry.onlyA.length || entry.onlyB.length || entry.changes.length) out.total++;
+  }
+  return out;
+}
+
+const cut = (value = "") => (value.length > 100 ? `${value.slice(0, 97)}…` : value);
+
+function printDiff(a, b, max) {
+  const result = diffSnapshots(a, b);
+  console.log(`A ${a.meta.commit} (${a.meta.at})  B ${b.meta.commit} (${b.meta.at})`);
+  for (const [name, entry] of Object.entries(result.states)) {
+    const elements = Object.keys(b.states[name]?.elements ?? {}).length;
+    if (entry.error) {
+      console.log(`${name}: ERROR ${entry.error}`);
+      continue;
+    }
+    if (!entry.onlyA.length && !entry.onlyB.length && !entry.changes.length) {
+      console.log(`${name}: same (${elements} elements)`);
+      continue;
+    }
+    console.log(`${name}: ${entry.onlyA.length} only in A, ${entry.onlyB.length} only in B, ${entry.changes.length} changed properties`);
+    for (const path of entry.onlyA.slice(0, max)) console.log(`  - ${path}`);
+    for (const path of entry.onlyB.slice(0, max)) console.log(`  + ${path}`);
+    for (const change of entry.changes.slice(0, max))
+      console.log(`  ${change.prop}: ${cut(change.a)} → ${cut(change.b)} (${change.paths.length}×, e.g. ${change.paths[0]})`);
+  }
+  console.log(result.total ? `${result.total} state(s) differ` : "no differences");
+  return result.total;
+}
+
+// ---- main ----
+
+const opts = args(process.argv.slice(2));
+const [command, ...files] = opts._;
+if (command === "snap") {
+  if (typeof opts.out !== "string") throw new Error("snap needs --out <file.json.gz>");
+  const result = await snap(opts);
+  writeFileSync(opts.out, gzipSync(JSON.stringify(result)));
+  const failed = Object.entries(result.states).filter(([, s]) => s.error);
+  console.log(`${Object.keys(result.states).length} states → ${opts.out}${failed.length ? `; ${failed.length} failed: ${failed.map(([n]) => n).join(", ")}` : ""}`);
+  process.exit(failed.length ? 1 : 0);
+} else if (command === "diff" && files.length === 2) {
+  const max = Number(opts.max) || 20;
+  process.exit(printDiff(load(files[0]), load(files[1]), max) ? 1 : 0);
+} else if (command) {
+  console.error("Usage: snap --out <file> [--dist .next] [--only a,b] | diff <a> <b> [--max n]");
+  process.exit(2);
+}
