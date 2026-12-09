@@ -58,6 +58,9 @@ export interface ButtonProps extends Omit<ButtonPrimitive.Props, "className"> {
   className?: string;
 }
 
-export function Button({ className, variant = "default", size = "default", ...props }: ButtonProps) {
-  return <ButtonPrimitive data-slot="button" className={buttonVariants({ variant, size, className })} {...props} />;
+// Base UI writes type="button"; a native <button> without a type submits its
+// form, and so does this one (an explicit type stays; not on a non-button element).
+export function Button({ className, variant = "default", size = "default", type, ...props }: ButtonProps) {
+  const own = type ?? (props.nativeButton === false ? undefined : "submit");
+  return <ButtonPrimitive data-slot="button" type={own} className={buttonVariants({ variant, size, className })} {...props} />;
 }
