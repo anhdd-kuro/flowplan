@@ -109,7 +109,8 @@ test("a customer may send 20 replies an hour; team replies and older ones do not
   // Older than an hour, and from the team: not counted.
   for (let i = 0; i < 5; i++) await run("INSERT INTO ticket_messages(id,row_id,author_id,author_name,body,created_at) VALUES(?,?,NULL,'',?,?)", `old${i}`, row, "old", now - 2 * 3600_000);
   for (let i = 0; i < 5; i++) await run("INSERT INTO ticket_messages(id,row_id,author_id,author_name,body,created_at) VALUES(?,?,?,?,?,?)", `team${i}`, row, owner.id, "Olivia", "team", now - 60_000);
-  for (let i = 0; i < 19; i++) await run("INSERT INTO ticket_messages(id,row_id,author_id,author_name,body,created_at) VALUES(?,?,NULL,'',?,?)", `new${String(i).padStart(2, "0")}`, row, "new", now - 30_000);
+  // Inserted in reverse id order: the order below comes from ORDER BY id, not from the insert.
+  for (let i = 18; i >= 0; i--) await run("INSERT INTO ticket_messages(id,row_id,author_id,author_name,body,created_at) VALUES(?,?,NULL,'',?,?)", `new${String(i).padStart(2, "0")}`, row, "new", now - 30_000);
   await transaction(async () => await customerReply(token, { body: "Twentieth." }));
   await assert.rejects(async () => await transaction(async () => await customerReply(token, { body: "One more." })), /Zu viele Nachrichten/);
   const messages = (await customerTicket(token)).messages;
@@ -117,6 +118,7 @@ test("a customer may send 20 replies an hour; team replies and older ones do not
   // By time, then by id among messages of the same time.
   assert.deepEqual(messages.slice(0, 7).map((m) => m.body), ["old", "old", "old", "old", "old", "team", "team"]);
   assert.deepEqual(messages.slice(10, 12).map((m) => [m.body, m.team, m.name]), [["new", false, ""], ["new", false, ""]]);
+  assert.deepEqual(messages.slice(10, 29).map((m) => m.id), Array.from({ length: 19 }, (_, i) => `new${String(i).padStart(2, "0")}`));
   assert.equal(messages.at(-1)!.body, "Twentieth.");
   assert.deepEqual(messages.filter((m) => m.team).map((m) => m.name), Array(5).fill("Olivia"));
 });

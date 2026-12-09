@@ -82,7 +82,7 @@ export async function getForm(token: string, user: Identity | null) {
   }
   if (!f.anonymous && !user)
     throw new HttpError(401, "Dieses Formular erfordert eine Anmeldung.");
-  const fields: Field[] = JSON.parse((await databaseFields(f.page_id))!),
+  const fields: Field[] = JSON.parse((await databaseRow(f.page_id))!.fields),
     config = formConfigSchema.parse(JSON.parse(f.config));
   const internal = !!f.internal && !!user;
   const guest = internal && await isGuest(user!, f.workspace_id);
@@ -121,10 +121,14 @@ export async function getForm(token: string, user: Identity | null) {
 async function exists(table: PgTable, where: SQL | undefined) {
   return (await orm.select({ one: sql`1` }).from(table).where(where).limit(1)).length > 0;
 }
+// The database row of a page (its properties as stored JSON), or undefined without one.
+async function databaseRow(pageId: string) {
+  const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
+  return db;
+}
 // The properties of a database as stored (JSON), or undefined without one.
 async function databaseFields(pageId: string) {
-  const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
-  return db?.fields;
+  return (await databaseRow(pageId))?.fields;
 }
 async function relationChoices(user: Identity, fields: Field[]) {
   const related: Record<string, { id: string; cells: { title: string } }[]> =
@@ -180,7 +184,7 @@ export async function saveFormSubmission(
   const form = await formSettings(pageId),
     config = form?.config || formConfigSchema.parse({});
   const internal = memberSubmission || (!!form?.internal && !!user);
-  const fields: Field[] = JSON.parse((await databaseFields(pageId))!);
+  const fields: Field[] = JSON.parse((await databaseRow(pageId))!.fields);
   for (const key of Object.keys(values)) {
     const f = fields.find((f) => f.id === key);
     if (f && !publicWritable(f, fields))
