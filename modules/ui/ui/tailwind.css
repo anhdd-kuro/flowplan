@@ -22,6 +22,9 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 @custom-variant motion-off (&:where([data-motion=off], [data-motion=off] *));
 @custom-variant pointer-mod (&:where([data-modality=pointer], [data-modality=pointer] *));
+/* The office viewer hides its outline at 900px and below: inclusive, as
+ * max-width: 900px of office-viewer.css was (Tailwind's max-[…] is width < …). */
+@custom-variant office-narrow (@media (width <= 56.25rem));
 
 /* Tailwind's own palette, type scale, fonts, radii, shadows and easings are
  * gone: only the app's tokens exist (`bg-red-500` generates nothing).

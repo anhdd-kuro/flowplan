@@ -231,7 +231,7 @@ export default function OfficeViewerDialog({ src, title, onClose }: { src: strin
       <ViewerStage plain>
         {slides && count > 0 && slide && (
           <div className="absolute inset-0 flex">
-            <nav className="grow-0 shrink-0 basis-60 overflow-y-auto overscroll-contain border-r border-r-border bg-surface max-[56.25rem]:hidden" aria-label={t("Folien", "Slides")} ref={outline}>
+            <nav className="grow-0 shrink-0 basis-60 overflow-y-auto overscroll-contain border-r border-r-border bg-surface office-narrow:hidden" aria-label={t("Folien", "Slides")} ref={outline}>
               <ol className="m-0 p-2 list-none">
                 {slides.map((s, i) => (
                   <li key={i}>

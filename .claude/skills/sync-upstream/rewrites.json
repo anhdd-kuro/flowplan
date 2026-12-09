@@ -2422,7 +2422,7 @@
       "to": [
         "modules/viewers/ui/office-viewer-dialog.tsx"
       ],
-      "note": "Tailwind (U2): the office preview's styles are utilities in office-viewer-dialog.tsx (HEADING, LEVEL and SHEET; Blocks takes `slide` for the slide's smaller levels and margins), on the frame of viewer-parts.tsx; em values kept. Scale: 18px → 1.125rem, 28px → 1.75rem, 21px → 1.3125rem, 16px and 15px → text-lg, 14px → text-base, 13px → text-md; 12px/8px/6px/4px radius → rem, 10px → rounded-md; line-height 1.45 → leading-normal, 1.6 → leading-relaxed, 1.3 and 1.25 → leading-tight, 1.4 and 1.35 → leading-snug; @media (max-width: 900px) → max-[56.25rem]:, (max-width: 600px) → max-sm:."
+      "note": "Tailwind (U2): the office preview's styles are utilities in office-viewer-dialog.tsx (HEADING, LEVEL and SHEET; Blocks takes `slide` for the slide's smaller levels and margins), on the frame of viewer-parts.tsx; em values kept. Scale: 18px → 1.125rem, 28px → 1.75rem, 21px → 1.3125rem, 16px and 15px → text-lg, 14px → text-base, 13px → text-md; 12px/8px/6px/4px radius → rem, 10px → rounded-md; line-height 1.45 → leading-normal, 1.6 → leading-relaxed, 1.3 and 1.25 → leading-tight, 1.4 and 1.35 → leading-snug; @media (max-width: 900px) → office-narrow: (a @custom-variant of tailwind.css, inclusive like before), (max-width: 600px) → max-sm:."
     },
     {
       "from": "tests/css-tokens.test.ts",
