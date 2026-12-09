@@ -6,7 +6,11 @@
 import * as Y from "yjs";
 import { Node as PMNode, type Schema } from "@tiptap/pm/model";
 import { updateYFragment, yDocToProsemirrorJSON } from "y-prosemirror";
+import { and, asc, eq, isNull, ne } from "drizzle-orm";
 import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { htmlState } from "@/modules/document-model/document-server";
 import { documentSchema } from "@/modules/document-model/document-schema";
@@ -142,7 +146,12 @@ async function writeBlocks(ctx: NodeRun, page: Page, blocks: Json[], where: { ki
 // returning null writes nothing.
 export async function changeDocument(ctx: NodeRun, page: Page, change: (doc: PMNode, schema: Schema) => PMNode | null) {
   if (page.kind !== "document") throw new StepError("Kein Dokument.", "validation");
-  const stored = await one<{ state: Uint8Array | null; html: string; generation: string }>("SELECT state,html,generation FROM documents WHERE page_id=?", page.id);
+  const d = documentsTable;
+  const [stored] = (await orm.select({ state: d.state, html: d.html, generation: d.generation }).from(d).where(eq(d.page_id, page.id)).limit(1)) as {
+    state: Uint8Array | null;
+    html: string;
+    generation: string;
+  }[];
   if (!stored) throw new StepError("Dokument nicht gefunden.", "validation");
   const schema = documentSchema();
   const ydoc = new Y.Doc();
@@ -218,7 +227,14 @@ export const pageMove: NodeImpl = async (ctx) => {
   if (dryRun(ctx)) return { port: "out", output: { wouldMove: { page: page.id, parent: parent.id, position: c.position } } };
   const first =
     c.position === "start"
-      ? await one<{ id: string }>("SELECT id FROM pages WHERE parent_id=? AND deleted_at IS NULL AND id!=? ORDER BY position,id LIMIT 1", parent.id, page.id)
+      ? (
+          await orm
+            .select({ id: pagesTable.id })
+            .from(pagesTable)
+            .where(and(eq(pagesTable.parent_id, parent.id), isNull(pagesTable.deleted_at), ne(pagesTable.id, page.id)))
+            .orderBy(asc(pagesTable.position), asc(pagesTable.id))
+            .limit(1)
+        )[0]
       : undefined;
   await asCommand(ctx, first ? { action: "page.move", pageId: page.id, targetId: first.id, placement: "before" } : { action: "page.move", pageId: page.id, targetId: parent.id, placement: "inside" });
   return { port: "out", output: { page: await pageValue(page.id) } };
@@ -247,6 +263,7 @@ export const taskCreate: NodeImpl = async (ctx) => {
   if (people.length > 1) throw new StepError("Eine Aufgabe bekommt höchstens eine Person.", "validation");
   let assignee: Identity | null = null;
   if (people[0]) {
+    // raw: a whole-row read of the person (Identity), as other modules read it
     const member = await one<Identity>(
       "SELECT u.* FROM users u JOIN members m ON m.user_id=u.id AND m.workspace_id=? WHERE u.id=? AND COALESCE(u.disabled,0)=0",
       ctx.run.workspaceId,

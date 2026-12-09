@@ -2588,6 +2588,151 @@
         "modules/workflows/ai-builder.ts"
       ],
       "note": "Drizzle: the spaces read of this declaration is the query builder (modules/platform/orm.ts). Kept raw: SELECT * FROM pages (whole pages for pageRole and aiFilter). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/nodes/data.ts",
+      "names": [
+        "personValue",
+        "databaseFields",
+        "pageValue"
+      ],
+      "to": [
+        "modules/workflows/nodes/data.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); stays raw: the whole-row reads SELECT * FROM pages (pageValue, recordValue) and SELECT * FROM rows (recordValue), read as Page and Row for other modules. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/nodes/notify.ts",
+      "names": [
+        "notifyPerson",
+        "workspaceMembers",
+        "mailRecipients",
+        "notifyEmail"
+      ],
+      "to": [
+        "modules/workflows/nodes/notify.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the mail quota claim is changes() of a conditional UPDATE after INSERT … ON CONFLICT DO NOTHING; the notification insert counts changes(). Stays raw: SELECT * FROM pages and SELECT * FROM users (read as Page and Identity for other modules). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/nodes/records.ts",
+      "names": [
+        "requireRecordWrite",
+        "targetRecord",
+        "legacyCreate",
+        "recordTemplate",
+        "applyTemplateOnce"
+      ],
+      "to": [
+        "modules/workflows/nodes/records.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the once-per-record claim on automation_runs is changes() of INSERT … ON CONFLICT DO NOTHING. Stays raw: SELECT * FROM pages, row_templates and rows (legacyCreate, applyTemplateOnce, recordFind), read as Page, RowTemplate and Row for other modules. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/nodes/journal.ts",
+      "names": [
+        "journalAppend"
+      ],
+      "to": [
+        "modules/workflows/nodes/journal.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); stays raw: SELECT * FROM pages of the journal and its day (read as Page for other modules). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/nodes/triggers.ts",
+      "names": [
+        "inScope"
+      ],
+      "to": [
+        "modules/workflows/nodes/triggers.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); stays raw: SELECT * FROM pages in outputFor and the record-changed output (read as Page for other modules). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/nodes/logic.ts",
+      "names": [
+        "approvalRow",
+        "logicApproval"
+      ],
+      "to": [
+        "modules/workflows/nodes/logic.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the approval reads select the columns of ApprovalRow (a new helper approvalRow replaces two SELECT *); nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/nodes/ai.ts",
+      "names": [
+        "budgetLeft",
+        "addUsage",
+        "fieldText",
+        "titleSource",
+        "aiTitle"
+      ],
+      "to": [
+        "modules/workflows/nodes/ai.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the AI budget is an upsert adding excluded.tokens. Stays raw: SELECT * FROM pages in the title write (read as Page for other modules). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/nodes/pages.ts",
+      "names": [
+        "changeDocument",
+        "pageMove"
+      ],
+      "to": [
+        "modules/workflows/nodes/pages.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); stays raw: SELECT u.* FROM users of a task's assignee (read as Identity for other modules). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/nodes/http.ts",
+      "names": [
+        "credentialOf"
+      ],
+      "to": [
+        "modules/workflows/nodes/http.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/notices.ts",
+      "names": [
+        "opsNotify",
+        "throttled",
+        "workflowInfo",
+        "noteRunFailed",
+        "flushNotices",
+        "responsible",
+        "checkFailureRate"
+      ],
+      "to": [
+        "modules/workflows/notices.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the throttle and flush claims are changes() of conditional UPDATEs. Stays raw: SELECT * FROM pages (read as Page for other modules) and the notification insert with the notification fields, whose column list comes from modules/notifications/notification-fields.ts. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/portable.ts",
+      "names": [
+        "exportWorkflow",
+        "resolveReferences"
+      ],
+      "to": [
+        "modules/workflows/portable.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); stays raw: SELECT * FROM pages in the export's references and the import's candidates (read as Page for other modules). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/validate.ts",
+      "names": [
+        "validateGraph",
+        "waveTwoChecks",
+        "isMember",
+        "hasTemplate"
+      ],
+      "to": [
+        "modules/workflows/validate.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); new helpers isMember and hasTemplate replace five member and two template probes. Stays raw: SELECT * FROM pages (read as Page for other modules). Port an upstream SQL change into the query."
     }
   ]
 }

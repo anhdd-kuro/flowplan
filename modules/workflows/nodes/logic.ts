@@ -8,7 +8,10 @@ import { isEmpty, renderCompare, renderText, renderValue, type RenderScope } fro
 import { compareNumberText, toNumber } from "../values";
 import { databaseFields, personValue, refId } from "./data";
 import { dryRun, FAR, StepError, type NodeImpl, type NodeRun } from "./types";
-import { id, one, run } from "@/modules/platform/db";
+import { and, eq, isNull } from "drizzle-orm";
+import { id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { workflowApprovalsTable } from "@/modules/platform/db-schema/workflow-approvals";
 import { isGuest, memberRole, pageRole } from "@/modules/workspaces/permissions";
 import { Temporal } from "@/modules/shared/date-values";
 import { durationMs } from "../catalog";
@@ -253,6 +256,16 @@ export async function approversOf(ctx: NodeRun, entries: string[]): Promise<stri
 }
 
 type ApprovalRow = { id: string; decision: string | null; decided_by: string | null; comment: string; decided_at: number | null; expires_at: number | null };
+// The columns of ApprovalRow (the only ones read of an approval).
+const approvalRow = async (approvalId: string): Promise<ApprovalRow | undefined> => {
+  const t = workflowApprovalsTable;
+  const [a] = await orm
+    .select({ id: t.id, decision: t.decision, decided_by: t.decided_by, comment: t.comment, decided_at: t.decided_at, expires_at: t.expires_at })
+    .from(t)
+    .where(eq(t.id, approvalId))
+    .limit(1);
+  return a;
+};
 // The port and output of a decided approval.
 export async function approvalResult(a: ApprovalRow, onTimeout: string, workspaceId: string) {
   const decision = a.decision === "timeout" && onTimeout === "rejected" ? "rejected" : a.decision;
@@ -266,12 +279,16 @@ export const logicApproval: NodeImpl = async (ctx) => {
   const c = ctx.config as { approvers: string[]; message: string; deadline?: { amount: number; unit: string }; onTimeout: string };
   const resumed = ctx.resume as { $wait?: boolean; approvalId?: string } | undefined;
   if (resumed?.$wait && resumed.approvalId) {
-    let a = await one<ApprovalRow>("SELECT * FROM workflow_approvals WHERE id=?", resumed.approvalId);
+    let a = await approvalRow(resumed.approvalId);
     if (!a) throw new StepError("Die Freigabe gibt es nicht mehr.", "validation");
     if (!a.decision && a.expires_at && a.expires_at <= Date.now()) {
       // The deadline passed: "timeout" – unless someone decided first.
-      await run("UPDATE workflow_approvals SET decision='timeout',decided_at=? WHERE id=? AND decision IS NULL", Date.now(), a.id);
-      a = (await one<ApprovalRow>("SELECT * FROM workflow_approvals WHERE id=?", a.id))!;
+      const t = workflowApprovalsTable;
+      await orm
+        .update(t)
+        .set({ decision: "timeout", decided_at: Date.now() })
+        .where(and(eq(t.id, a.id), isNull(t.decision)));
+      a = (await approvalRow(a.id))!;
     }
     if (!a.decision) return { wait: a.expires_at ?? FAR, state: resumed };
     if (a.decision === "cancelled") throw new StepError("Die Freigabe wurde abgebrochen.", "validation");
@@ -289,22 +306,25 @@ export const logicApproval: NodeImpl = async (ctx) => {
   const maxDays = (await workflowLimits()).maxWaitDays;
   const expires = c.deadline ? Date.now() + Math.min(durationMs(c.deadline), maxDays * 86_400_000) : null;
   // A retried step asks again (its earlier approval was cancelled with the failure).
-  const existing = await one<{ id: string }>("SELECT id FROM workflow_approvals WHERE step_id=?", ctx.stepId);
+  const t = workflowApprovalsTable;
+  const [existing] = await orm.select({ id: t.id }).from(t).where(eq(t.step_id, ctx.stepId)).limit(1);
   const approvalId = existing?.id ?? id();
   if (existing)
-    await run("UPDATE workflow_approvals SET approvers=?,message=?,decision=NULL,decided_by=NULL,comment='',decided_at=NULL,expires_at=?,created_at=? WHERE id=?", JSON.stringify(approvers), message, expires, Date.now(), approvalId);
+    await orm
+      .update(t)
+      .set({ approvers: JSON.stringify(approvers), message, decision: null, decided_by: null, comment: "", decided_at: null, expires_at: expires, created_at: Date.now() })
+      .where(eq(t.id, approvalId));
   else
-    await run(
-      "INSERT INTO workflow_approvals(id,step_id,run_id,page_id,approvers,message,expires_at,created_at) VALUES(?,?,?,?,?,?,?,?)",
-      approvalId,
-      ctx.stepId,
-      ctx.run.id,
-      ctx.workflowPage.id,
-      JSON.stringify(approvers),
+    await orm.insert(t).values({
+      id: approvalId,
+      step_id: ctx.stepId,
+      run_id: ctx.run.id,
+      page_id: ctx.workflowPage.id,
+      approvers: JSON.stringify(approvers),
       message,
-      expires,
-      Date.now(),
-    );
+      expires_at: expires,
+      created_at: Date.now(),
+    });
   const title = ctx.workflowPage.title || "Workflow";
   await opsNotify(approvers, ctx.workflowPage.id, (tr) => tr(`Freigabe erbeten – ${title}: ${message || tr("Bitte genehmigen oder ablehnen.", "Please approve or reject.")}`, `Approval requested – ${title}: ${message || tr("Bitte genehmigen oder ablehnen.", "Please approve or reject.")}`), null, approvalId, { subtype: "approval", params: { workflow: title, message } });
   return { wait: expires ?? FAR, state: { $wait: true, approvalId, approvers } };

@@ -11,7 +11,14 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { one, run, transaction } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { one, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workflowRunsTable } from "@/modules/platform/db-schema/workflow-runs";
+import { workflowAiUsageTable } from "../db-schema/workflow-ai-usage";
 import { allow } from "@/modules/platform/action-limits";
 import { aiMayRead, AI_BLOCKED_MESSAGE } from "@/modules/ai/access";
 import { aiComplete, requireAi, AI_LIMITS, type AiRunOptions } from "@/modules/ai/run";
@@ -141,13 +148,27 @@ async function checkSources(ctx: NodeRun, texts: string[]) {
 const day = () => new Date().toISOString().slice(0, 10);
 async function budgetLeft(pageId: string) {
   const budget = (await workflowLimits()).aiTokensPerDay;
-  const used = Number((await one<{ tokens: number }>("SELECT tokens FROM workflow_ai_usage WHERE page_id=? AND day=?", pageId, day()))?.tokens || 0);
+  const u = workflowAiUsageTable;
+  const [usage] = await orm
+    .select({ tokens: u.tokens })
+    .from(u)
+    .where(and(eq(u.page_id, pageId), eq(u.day, day())))
+    .limit(1);
+  const used = Number(usage?.tokens || 0);
   return { budget, left: budget - used };
 }
 async function addUsage(ctx: NodeRun, tokens: number) {
   if (!tokens) return;
-  await run("INSERT INTO workflow_ai_usage(page_id,day,tokens) VALUES(?,?,?) ON CONFLICT(page_id,day) DO UPDATE SET tokens=workflow_ai_usage.tokens+excluded.tokens", ctx.run.pageId, day(), tokens);
-  await run("UPDATE workflow_runs SET ai_tokens=ai_tokens+? WHERE id=?", tokens, ctx.run.id);
+  const u = workflowAiUsageTable;
+  await orm
+    .insert(u)
+    .values({ page_id: ctx.run.pageId, day: day(), tokens })
+    .onConflictDoUpdate({ target: [u.page_id, u.day], set: { tokens: sql`${u.tokens}+excluded.tokens` } });
+  const runs = workflowRunsTable;
+  await orm
+    .update(runs)
+    .set({ ai_tokens: sql`${runs.ai_tokens}+${tokens}` })
+    .where(eq(runs.id, ctx.run.id));
 }
 // The boundary of foreign text: random, so the text cannot close it.
 const boundary = () => `DATA-${randomBytes(6).toString("hex")}`;
@@ -420,7 +441,7 @@ async function fieldText(ctx: NodeRun, field: Field, value: unknown) {
   if (PEOPLE.has(field.type)) {
     const names: string[] = [];
     for (const uid of (Array.isArray(value) ? value : [value]).slice(0, 20))
-      if (typeof uid === "string") names.push((await one<{ name: string }>("SELECT name FROM users WHERE id=?", uid))?.name || "");
+      if (typeof uid === "string") names.push((await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, uid)).limit(1))[0]?.name || "");
     return names.filter(Boolean).join(", ");
   }
   return valueText(value, ctx.scope.locale, ctx.scope.timeZone).replace(/\s+/g, " ").trim();
@@ -460,7 +481,7 @@ async function titleSource(ctx: NodeRun, c: TitleConfig, target: TitleTarget) {
     } catch (error) {
       return errorFor(error);
     }
-  const stored = c.source === "properties" ? undefined : await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", target.rowId);
+  const stored = c.source === "properties" ? undefined : (await orm.select({ html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, target.rowId)).limit(1))[0];
   const document = stored ? (await contentAi()).htmlText(stored.html) : "";
   const { hasText } = await titleAi();
   let properties = "";
@@ -541,6 +562,7 @@ export const aiTitle: NodeImpl = async (ctx) => {
   // (someone may have named it while the AI was thinking).
   const changed = await transaction(async () => {
     if (target.kind === "page") {
+      // raw: a whole-row read of the page (Page), as other modules read it
       const now = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", target.page.id);
       if (!now) throw new StepError("Die Seite gibt es nicht (mehr).", "validation");
       if (now.locked) throw new StepError("Diese Seite ist gesperrt.", "permission");
@@ -548,7 +570,12 @@ export const aiTitle: NodeImpl = async (ctx) => {
       await asCommand(ctx, { action: "page.update", pageId: now.id, patch: { title } });
       return true;
     }
-    const row = await one<{ version: number; cells: string }>("SELECT version,cells FROM rows WHERE id=? AND page_id=?", target.rowId, target.page.id);
+    const r = rowsTable;
+    const [row] = (await orm
+      .select({ version: r.version, cells: r.cells })
+      .from(r)
+      .where(and(eq(r.id, target.rowId), eq(r.page_id, target.page.id)))
+      .limit(1)) as { version: number; cells: string }[];
     if (!row) throw new StepError("Den Eintrag gibt es nicht (mehr).", "validation");
     const current = cellText((JSON.parse(row.cells) as Record<string, unknown>)[target.titleField.id]);
     if (current === title || !replaceable(current)) return false;

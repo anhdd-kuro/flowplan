@@ -4,7 +4,11 @@
 // versions, webhooks and the immediate parts of other rules apply as for a
 // click in the browser. In the immediate part (and for the database rules)
 // writes on the triggering record are collected (modules/workflows/inline.ts).
-import { all, id, one, run, nowText } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { all, id, one, nowText } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { automationRunsTable } from "../db-schema/automation-runs";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { assertRowAccess, visibleRows } from "@/modules/record-access/row-access";
 import { assertFieldsWritable, unwritableFieldIds } from "@/modules/record-access/field-access";
@@ -109,7 +113,12 @@ export async function databasePage(ctx: NodeRun, databaseId: string, write: bool
 // the command, and the immediate part writes past it. A record hidden from
 // the runner is "not found", as in test and live runs.
 export async function requireRecordWrite(ctx: NodeRun, page: Page, rowId: string, fields: Field[], keys: string[]) {
-  const access = await one<{ id: string; access: string; created_by: string | null }>("SELECT id,access,created_by FROM rows WHERE id=? AND page_id=?", rowId, page.id);
+  const r = rowsTable;
+  const [access] = await orm
+    .select({ id: r.id, access: r.access, created_by: r.created_by })
+    .from(r)
+    .where(and(eq(r.id, rowId), eq(r.page_id, page.id)))
+    .limit(1);
   if (!access) throw new StepError("Den Eintrag gibt es nicht (mehr).", "validation");
   try {
     await assertRowAccess(ctx.runner!, page, access, true);
@@ -124,7 +133,12 @@ export async function targetRecord(ctx: NodeRun, ref: unknown) {
   const rowId = raw === null ? ctx.trigger.rowId : refId(raw);
   if (!rowId) throw new StepError(raw === null ? "Kein auslösender Eintrag." : "Kein Eintrag angegeben.", "validation");
   if (rowId === SAMPLE_TEXT) throw new StepError(SAMPLE_RECORD, "validation");
-  const row = await one<{ id: string; page_id: string; version: number; cells: string; created_by: string | null }>("SELECT id,page_id,version,cells,created_by FROM rows WHERE id=?", rowId);
+  const r = rowsTable;
+  const [row] = (await orm
+    .select({ id: r.id, page_id: r.page_id, version: r.version, cells: r.cells, created_by: r.created_by })
+    .from(r)
+    .where(eq(r.id, rowId))
+    .limit(1)) as { id: string; page_id: string; version: number; cells: string; created_by: string | null }[];
   if (!row) throw new StepError("Den Eintrag gibt es nicht (mehr).", "validation");
   return row;
 }
@@ -204,21 +218,21 @@ export const recordCreate: NodeImpl = async (ctx) => {
 async function legacyCreate(ctx: NodeRun): Promise<{ port: string; output: unknown }> {
   const c = ctx.config as { database: string; values: Record<string, unknown>; template?: string };
   const who = ctx.runner!;
+  // raw: whole-row reads (Page, RowTemplate), as other modules read them
   const page = (await one<Page>("SELECT * FROM pages WHERE id=?", c.database))!;
   const template = c.template ? await one<RowTemplate>("SELECT * FROM row_templates WHERE id=? AND page_id=?", c.template, c.database) : undefined;
   const cells: Cells = { ...(template ? JSON.parse(template.cells) : {}) };
   for (const [fieldId, raw] of Object.entries(c.values || {})) cells[fieldId] = typeof raw === "string" && hasPlaceholders(raw) ? renderValue(raw, ctx.scope) : raw;
   const rid = id();
-  await run(
-    "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by) VALUES(?,?,?,?,?,?)",
-    rid,
-    c.database,
+  await orm.insert(rowsTable).values({
+    id: rid,
+    page_id: c.database,
     // Properties without a value get their default (#411), as with row.create.
-    JSON.stringify(withDefaults(await databaseFields(c.database), cells, { creator: who.id, timeZone: ctx.scope.timeZone })),
-    Date.now() + (ctx.legacy?.created.n ?? 0),
-    who.id,
-    who.id,
-  );
+    cells: JSON.stringify(withDefaults(await databaseFields(c.database), cells, { creator: who.id, timeZone: ctx.scope.timeZone })),
+    position: Date.now() + (ctx.legacy?.created.n ?? 0),
+    created_by: who.id,
+    updated_by: who.id,
+  });
   if (template?.html) await replaceRowDocument(rid, await fillNewRecord({ page, rowId: rid, template, actor: who, zone: ctx.scope.timeZone }), who.id);
   if (ctx.legacy) {
     ctx.legacy.created.n++;
@@ -246,14 +260,13 @@ export const recordTemplate: NodeImpl = async (ctx) => {
   await requireRecordWrite(ctx, page, row.id, await databaseFields(page.id), []);
   if (dryRun(ctx)) return { port: "out", output: { wouldApply: { record: row.id, template: c.template, mode: c.mode } } };
   // Once per record and node, like the rules (automation_runs).
-  const fresh = await run(
-    "INSERT INTO automation_runs(automation_id,row_id,key,at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
-    `wf:${ctx.run.pageId}:${ctx.node.id}`,
-    row.id,
-    `template:${c.template}`,
-    Date.now(),
+  const fresh = await changes(
+    orm
+      .insert(automationRunsTable)
+      .values({ automation_id: `wf:${ctx.run.pageId}:${ctx.node.id}`, row_id: row.id, key: `template:${c.template}`, at: Date.now() })
+      .onConflictDoNothing(),
   );
-  if (fresh.changes) await asCommand(ctx, { action: "row.template.apply", pageId: page.id, rowId: row.id, templateId: c.template, mode: c.mode });
+  if (fresh) await asCommand(ctx, { action: "row.template.apply", pageId: page.id, rowId: row.id, templateId: c.template, mode: c.mode });
   return { port: "out", output: { record: await recordValue(ctx.runner, row.id) } };
 };
 
@@ -261,17 +274,21 @@ export const recordTemplate: NodeImpl = async (ctx) => {
 // the rules' applyTemplateOnce, unchanged.
 export async function applyTemplateOnce(page: Page, rowId: string, key: string, label: string, templateId: string, mode: "empty" | "append", actor: Identity | null, fields: Field[], by: string | null = null) {
   const settings = await databaseSettings(page.id);
+  // raw: whole-row reads (RowTemplate, Row), as other modules read them
   const template = await one<RowTemplate>("SELECT * FROM row_templates WHERE id=? AND page_id=?", templateId, page.id);
   if (!template) return;
-  const fresh = await run("INSERT INTO automation_runs(automation_id,row_id,key,at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING", key, rowId, `template:${templateId}`, Date.now());
-  if (!fresh.changes) return;
+  const fresh = await changes(orm.insert(automationRunsTable).values({ automation_id: key, row_id: rowId, key: `template:${templateId}`, at: Date.now() }).onConflictDoNothing());
+  if (!fresh) return;
   const raw = await one<Row & { cells: string }>("SELECT * FROM rows WHERE id=? AND page_id=?", rowId, page.id);
   if (!raw) return;
   const row: Row = { ...raw, cells: JSON.parse(raw.cells) };
   const applied = await applyTemplate({ page, row, template, actor, mode });
   if (Object.keys(applied.cells).length) {
     const next = { ...row.cells, ...applied.cells };
-    await run("UPDATE rows SET cells=?,version=version+1,updated_at=? WHERE id=?", JSON.stringify(next), nowText(), row.id);
+    await orm
+      .update(rowsTable)
+      .set({ cells: JSON.stringify(next), version: sql`${rowsTable.version}+1`, updated_at: nowText() })
+      .where(eq(rowsTable.id, row.id));
     await recordStatusChange(page.id, row.id, fields, settings, row.cells, next, by);
   }
   await auditApply(actor?.id || "system", row.id, template, `${label} · ${applied.document}`);
@@ -283,6 +300,7 @@ export const recordFind: NodeImpl = async (ctx) => {
   const c = ctx.config as { database: string; filter: WorkflowConditionGroup; sort?: { field: string; direction: "asc" | "desc" }; limit: number };
   const page = await databasePage(ctx, c.database, false);
   const fields = await databaseFields(page.id);
+  // raw: a whole-row read of the records (Row), as other modules read them
   const raws = (await all<Row & { cells: string }>("SELECT * FROM rows WHERE page_id=?", page.id)).map((r) => ({ ...r, cells: JSON.parse(r.cells) as Cells }));
   const visible = await visibleRows(ctx.runner!, page, raws);
   const now = new Date();

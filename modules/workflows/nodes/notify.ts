@@ -3,7 +3,17 @@
 // wording) – in the app and, as chosen per node, by push, e-mail and chat
 // apps; the person's own settings per kind and channel always win. A link
 // only goes to recipients who may see the page or record.
-import { all, id, nowText, one, run } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { id, nowText, one } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { messengerDeliveriesTable } from "@/modules/platform/db-schema/messenger-deliveries";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { pushDeliveriesTable } from "@/modules/platform/db-schema/push-deliveries";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workflowMailUsageTable } from "../db-schema/workflow-mail-usage";
 import { isAtom, type InlineRun } from "@/modules/shared/inline-markdown";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
@@ -92,14 +102,15 @@ export const notifyPerson: NodeImpl = async (ctx) => {
   } else if (c.link && c.link !== "none") {
     const target = refId(renderValue(c.link, ctx.scope));
     if (target) {
-      const row = await one<{ id: string; page_id: string }>("SELECT id,page_id FROM rows WHERE id=?", target);
+      const [row] = await orm.select({ id: rowsTable.id, page_id: rowsTable.page_id }).from(rowsTable).where(eq(rowsTable.id, target)).limit(1);
       if (row) {
         pageId = row.page_id;
         rowId = row.id;
-      } else if (await one("SELECT 1 FROM pages WHERE id=?", target)) pageId = target;
+      } else if ((await orm.select({ one: sql`1` }).from(pagesTable).where(eq(pagesTable.id, target)).limit(1)).length) pageId = target;
     }
   }
   // A link only into the workflow's own workspace.
+  // raw: whole-row reads (Page, the recipient as Identity), as other modules read them
   const page = pageId ? await one<Page>("SELECT * FROM pages WHERE id=? AND workspace_id=?", pageId, ctx.run.workspaceId) : undefined;
   if (!page) rowId = null;
   const people = await recipients(ctx, c.to, cells, createdBy);
@@ -111,7 +122,8 @@ export const notifyPerson: NodeImpl = async (ctx) => {
     if (!member) continue;
     const who = { ...member, groups: [], isAdmin: false } as Identity;
     // Recipients are members; the link only for those who may see it.
-    if (!(await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=?", ctx.run.workspaceId, uid))) continue;
+    const m = membersTable;
+    if (!(await orm.select({ one: sql`1` }).from(m).where(and(eq(m.workspace_id, ctx.run.workspaceId), eq(m.user_id, uid))).limit(1)).length) continue;
     let linkPage = page?.id ?? null,
       linkRow = rowId;
     if (page && (!(await pageRole(who, page)) || (linkRow && (await hiddenRowIds(who, page)).has(linkRow)))) {
@@ -120,31 +132,34 @@ export const notifyPerson: NodeImpl = async (ctx) => {
       linkPage = linkRow = null;
     }
     const nid = id();
-    const inserted = await run(
-      "INSERT INTO notifications(id,user_id,body,markup,page_id,row_id,kind) VALUES(?,?,?,?,?,?,?)",
-      nid,
-      uid,
-      body.slice(0, 500),
-      markup,
-      linkPage,
-      linkRow,
-      c.kind === "automation" ? "automation" : "workflow",
+    const inserted = await changes(
+      orm.insert(notificationsTable).values({
+        id: nid,
+        user_id: uid,
+        body: body.slice(0, 500),
+        markup,
+        page_id: linkPage,
+        row_id: linkRow,
+        kind: c.kind === "automation" ? "automation" : "workflow",
+      }),
     );
-    if (!inserted.changes) continue;
+    if (!inserted) continue;
     notified++;
     // Channels the node did not choose: their deliveries go again.
     if (c.kind !== "automation") {
       const channels = new Set(c.channels || []);
-      if (!channels.has("push")) await run("DELETE FROM push_deliveries WHERE notification_id=?", nid);
-      if (!channels.has("messenger")) await run("DELETE FROM messenger_deliveries WHERE notification_id=?", nid);
-      if (!channels.has("email")) await run("UPDATE notifications SET emailed_at=? WHERE id=?", nowText(), nid);
+      if (!channels.has("push")) await orm.delete(pushDeliveriesTable).where(eq(pushDeliveriesTable.notification_id, nid));
+      if (!channels.has("messenger")) await orm.delete(messengerDeliveriesTable).where(eq(messengerDeliveriesTable.notification_id, nid));
+      if (!channels.has("email")) await orm.update(notificationsTable).set({ emailed_at: nowText() }).where(eq(notificationsTable.id, nid));
     }
   }
   return { port: "out", output: { notified } };
 };
 // The members of the workspace by id → name: mentions of others become text.
 async function workspaceMembers(workspaceId: string) {
-  const rows = await all<{ id: string; name: string }>("SELECT u.id,u.name FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=? AND u.disabled=0", workspaceId);
+  const u = usersTable;
+  const m = membersTable;
+  const rows = await orm.select({ id: u.id, name: u.name }).from(u).innerJoin(m, eq(m.user_id, u.id)).where(and(eq(m.workspace_id, workspaceId), eq(u.disabled, 0)));
   return new Map(rows.map((r) => [r.id.toLowerCase(), r.name]));
 }
 // Leading and trailing whitespace of a message goes (as trim() did).
@@ -189,7 +204,12 @@ export async function mailRecipients(ctx: NodeRun, to: string[]) {
   }
   const members = new Map<string, string>();
   for (const uid of people) {
-    const u = await one<{ email: string }>("SELECT u.email FROM users u JOIN members m ON m.user_id=u.id AND m.workspace_id=? WHERE u.id=? AND u.disabled=0", ctx.run.workspaceId, uid);
+    const [u] = await orm
+      .select({ email: usersTable.email })
+      .from(usersTable)
+      .innerJoin(membersTable, and(eq(membersTable.user_id, usersTable.id), eq(membersTable.workspace_id, ctx.run.workspaceId)))
+      .where(and(eq(usersTable.id, uid), eq(usersTable.disabled, 0)))
+      .limit(1);
     if (u?.email) members.set(u.email.toLowerCase(), uid);
   }
   const list = [...new Set([...members.keys(), ...addresses])];
@@ -197,7 +217,18 @@ export async function mailRecipients(ctx: NodeRun, to: string[]) {
   // External: an address no member of the workspace has.
   const external: string[] = [];
   for (const a of list)
-    if (!members.has(a) && !(await one("SELECT 1 FROM users u JOIN members m ON m.user_id=u.id AND m.workspace_id=? WHERE lower(u.email)=?", ctx.run.workspaceId, a))) external.push(a);
+    if (
+      !members.has(a) &&
+      !(
+        await orm
+          .select({ one: sql`1` })
+          .from(usersTable)
+          .innerJoin(membersTable, and(eq(membersTable.user_id, usersTable.id), eq(membersTable.workspace_id, ctx.run.workspaceId)))
+          .where(sql`lower(${usersTable.email}) = ${a}`)
+          .limit(1)
+      ).length
+    )
+      external.push(a);
   return { list, external, dynamic: external.filter((a) => !literal.has(a)) };
 }
 export const DYNAMIC_MAIL_OFF = "E-Mails an Adressen außerhalb der Mitglieder, die aus Platzhaltern oder Eigenschaften kommen, sind auf dieser Instanz abgeschaltet – nur im Knoten eingetragene Adressen.";
@@ -218,9 +249,18 @@ export const notifyEmail: NodeImpl = async (ctx) => {
   if (!mailConfig()) throw new StepError("Auf dieser Instanz ist kein E-Mail-Versand eingerichtet.", "permission");
   // At most FLOWPLAN_WORKFLOW_MAILS_PER_DAY per workflow (counted in this
   // step's transaction, so a retry never counts twice).
-  await run("INSERT INTO workflow_mail_usage(page_id,day,mails) VALUES(?,?,0) ON CONFLICT(page_id,day) DO NOTHING", ctx.run.pageId, day());
-  const taken = await run("UPDATE workflow_mail_usage SET mails=mails+? WHERE page_id=? AND day=? AND mails+?<=?", list.length, ctx.run.pageId, day(), list.length, limits.mailsPerDay);
-  if (!taken.changes) throw new StepError(`Höchstens ${limits.mailsPerDay} E-Mails je Workflow und Tag.`, "limit");
+  const usage = workflowMailUsageTable;
+  await orm
+    .insert(usage)
+    .values({ page_id: ctx.run.pageId, day: day(), mails: 0 })
+    .onConflictDoNothing({ target: [usage.page_id, usage.day] });
+  const taken = await changes(
+    orm
+      .update(usage)
+      .set({ mails: sql`${usage.mails} + ${list.length}` })
+      .where(and(eq(usage.page_id, ctx.run.pageId), eq(usage.day, day()), sql`${usage.mails} + ${list.length} <= ${limits.mailsPerDay}`)),
+  );
+  if (!taken) throw new StepError(`Höchstens ${limits.mailsPerDay} E-Mails je Workflow und Tag.`, "limit");
   // The text becomes escaped HTML (§7.4): a value is never markup.
   const paragraphs = text.split(/\n{2,}/).map((p) => mailEscape(p.trim()).replace(/\n/g, "<br>")).filter(Boolean);
   const html = await mailLayout(subject, paragraphs.length ? paragraphs : [""]);

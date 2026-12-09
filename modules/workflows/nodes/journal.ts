@@ -13,7 +13,10 @@
 // page links), so a value never becomes markup (docs/specs/workflows.md
 // §7.4) – the same rule as "An Seite anhängen".
 import { Node as PMNode } from "@tiptap/pm/model";
+import { and, eq, isNull } from "drizzle-orm";
 import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { htmlJson } from "@/modules/document-model/document-server";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
@@ -163,6 +166,7 @@ export const journalRead: NodeImpl = async (ctx) => {
   const c = ctx.config as Pick<JournalAppendConfig, "journal" | "day" | "date">;
   if (!ctx.runner) throw new StepError("Keine ausführende Person.", "permission");
   const runner = ctx.runner;
+  // raw: whole-row reads of pages (Page), as other modules read them
   const journal = c.journal ? await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", String(c.journal)) : undefined;
   if (!journal || journal.kind !== "journal" || journal.workspace_id !== ctx.run.workspaceId || !(await pageRole(runner, journal)))
     throw new StepError("Das Journal gibt es nicht (mehr).", "validation");
@@ -191,6 +195,7 @@ export const journalAppend: NodeImpl = async (ctx) => {
   const c = ctx.config as JournalAppendConfig;
   if (!ctx.runner) throw new StepError("Keine ausführende Person.", "permission");
   const runner = ctx.runner;
+  // raw: whole-row reads of pages (Page), as other modules read them
   const journal = c.journal ? await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", String(c.journal)) : undefined;
   if (!journal || journal.kind !== "journal" || journal.workspace_id !== ctx.run.workspaceId) throw new StepError("Das Journal gibt es nicht (mehr).", "validation");
   const role = await pageRole(runner, journal);
@@ -204,7 +209,12 @@ export const journalAppend: NodeImpl = async (ctx) => {
   const blocks = markdownBlocks(c.content || "", ctx.scope);
   if (!blocks.length) throw new StepError("Es gibt nichts anzuhängen.", "validation");
   const place = c.place === "heading" ? { at: "heading" as const, heading: c.heading || "" } : { at: "end" as const };
-  const existing = await one<{ id: string }>("SELECT id FROM pages WHERE parent_id=? AND journal_date=? AND deleted_at IS NULL", journal.id, date);
+  const p = pagesTable;
+  const [existing] = await orm
+    .select({ id: p.id })
+    .from(p)
+    .where(and(eq(p.parent_id, journal.id), eq(p.journal_date, date), isNull(p.deleted_at)))
+    .limit(1);
   if (dryRun(ctx))
     return {
       port: "out",

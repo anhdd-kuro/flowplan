@@ -4,7 +4,14 @@
 // exist, belong to the workspace and be readable (writable for write
 // actions) by the person who will run it. Errors keep a graph from being
 // activated, warnings not.
+import { and, eq, notExists, sql } from "drizzle-orm";
 import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { inboundAddressesTable } from "@/modules/platform/db-schema/inbound-addresses";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { rowTemplatesTable } from "@/modules/platform/db-schema/row-templates";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
+import { workflowCredentialsTable } from "./db-schema/workflow-credentials";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import type { Field, Identity, Page } from "@/modules/shared/types";
@@ -29,6 +36,7 @@ export async function validateGraph(graph: WorkflowGraph, ctx: { workspaceId: st
   await waveTwoChecks(graph, ctx, issues);
   const pages = new Map<string, Page | null>();
   const pageOf = async (id: string) => {
+    // raw: a whole-row read of the page (Page), as other modules read it
     if (!pages.has(id)) pages.set(id, (await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", id)) ?? null);
     return pages.get(id)!;
   };
@@ -80,7 +88,7 @@ export async function validateGraph(graph: WorkflowGraph, ctx: { workspaceId: st
     }
     if (n.type === "action.record.template") {
       const target = db ?? [...triggerDatabase.values()][0];
-      if (target && UUID.test(target) && !(await one("SELECT 1 FROM row_templates WHERE id=? AND page_id=?", String(c.template), target)))
+      if (target && UUID.test(target) && !(await hasTemplate(String(c.template), target)))
         issues.push({ level: "error", code: "unknown_template", nodeId: n.id });
       if (!String(c.record || "").trim() && !triggerDatabase.size) issues.push({ level: "error", code: "no_record_trigger", nodeId: n.id });
     }
@@ -95,7 +103,7 @@ export async function validateGraph(graph: WorkflowGraph, ctx: { workspaceId: st
         for (const p of titlePatternProblems(c.pattern, "record", names)) if (p.code === "title_pattern_field") issues.push({ level: "error", code: p.code, nodeId: n.id, params: p.params });
       }
     }
-    if (n.type === "action.record.create" && c.template && db && UUID.test(db) && !(await one("SELECT 1 FROM row_templates WHERE id=? AND page_id=?", String(c.template), db)))
+    if (n.type === "action.record.create" && c.template && db && UUID.test(db) && !(await hasTemplate(String(c.template), db)))
       issues.push({ level: "error", code: "unknown_template", nodeId: n.id });
     if (n.type === "action.record.find" && db) {
       const walk = async (g: { rules?: { kind: string; left?: string; rules?: unknown[] }[] } | undefined): Promise<void> => {
@@ -123,7 +131,7 @@ export async function validateGraph(graph: WorkflowGraph, ctx: { workspaceId: st
     if (n.type === "action.task.create" && !String(c.text || "").trim()) issues.push({ level: "error", code: "no_task_text", nodeId: n.id });
     if (n.type === "action.task.create")
       for (const to of (c.assignee as string[]) || [])
-        if (UUID.test(to) && !(await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=?", ctx.workspaceId, to)))
+        if (UUID.test(to) && !(await isMember(ctx.workspaceId, to)))
           issues.push({ level: "error", code: "unknown_person", nodeId: n.id });
     // "An Journaltag anhängen" (#250): a journal the runner may edit, no PIN.
     if (n.type === "action.journal.append") {
@@ -151,15 +159,29 @@ export async function validateGraph(graph: WorkflowGraph, ctx: { workspaceId: st
     }
     if (n.type === "notify.person")
       for (const to of (c.to as string[]) || [])
-        if (UUID.test(to) && !(await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=?", ctx.workspaceId, to)))
+        if (UUID.test(to) && !(await isMember(ctx.workspaceId, to)))
           issues.push({ level: "error", code: "unknown_person", nodeId: n.id });
     if (n.type === "trigger.mention")
       for (const p of (c.people as string[]) || [])
-        if (!(await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=?", ctx.workspaceId, p))) issues.push({ level: "error", code: "unknown_person", nodeId: n.id });
+        if (!(await isMember(ctx.workspaceId, p))) issues.push({ level: "error", code: "unknown_person", nodeId: n.id });
   }
   return issues;
 }
 export const hasErrors = (issues: GraphIssue[]) => issues.some((i) => i.level === "error");
+
+// Whether `userId` is a member of the workspace (`noGuest`: and not its guest).
+async function isMember(workspaceId: string, userId: string, noGuest = false): Promise<boolean> {
+  const m = membersTable;
+  const g = workspaceGuestsTable;
+  const guest = notExists(orm.select({ one: sql`1` }).from(g).where(and(eq(g.workspace_id, m.workspace_id), eq(g.user_id, m.user_id))));
+  const where = and(eq(m.workspace_id, workspaceId), eq(m.user_id, userId), noGuest ? guest : undefined);
+  return (await orm.select({ one: sql`1` }).from(m).where(where).limit(1)).length > 0;
+}
+// Whether the record template `templateId` belongs to the database `pageId`.
+async function hasTemplate(templateId: string, pageId: string): Promise<boolean> {
+  const t = rowTemplatesTable;
+  return (await orm.select({ one: sql`1` }).from(t).where(and(eq(t.id, templateId), eq(t.page_id, pageId))).limit(1)).length > 0;
+}
 
 // Where an AI answer or data from outside would decide a recipient, an
 // approver or a target (§9.8, modules/workflows/provenance.ts): an error unless
@@ -181,7 +203,14 @@ async function waveTwoChecks(graph: WorkflowGraph, ctx: { workspaceId: string; r
       if (host && limits.httpHosts.length && !limits.httpHosts.includes(hostname) && !limits.httpHosts.includes(host))
         issues.push({ level: "error", code: "http_host_not_allowed", nodeId: n.id, params: { host: hostname } });
       if (c.credential) {
-        const cred = ctx.pageId ? await one<{ host: string }>("SELECT host FROM workflow_credentials WHERE id=? AND page_id=?", String(c.credential), ctx.pageId) : undefined;
+        const t = workflowCredentialsTable;
+        const [cred] = ctx.pageId
+          ? await orm
+              .select({ host: t.host })
+              .from(t)
+              .where(and(eq(t.id, String(c.credential)), eq(t.page_id, ctx.pageId)))
+              .limit(1)
+          : [];
         if (!cred) issues.push({ level: "error", code: "unknown_credential", nodeId: n.id });
         else if (host && cred.host !== host) issues.push({ level: "error", code: "credential_host", nodeId: n.id, params: { host: cred.host } });
       }
@@ -193,6 +222,7 @@ async function waveTwoChecks(graph: WorkflowGraph, ctx: { workspaceId: string; r
     if (n.type === "ai.classify" && c.source === "field") {
       const db = typeof c.database === "string" ? c.database : "";
       const fieldId = typeof c.field === "string" ? c.field : "";
+      // raw: a whole-row read of the page (Page), as other modules read it
       const page = UUID.test(db) ? await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", db) : undefined;
       if (!page || page.workspace_id !== ctx.workspaceId || page.kind !== "database") issues.push({ level: "error", code: "unknown_database", nodeId: n.id });
       else if (!(await databaseFields(db)).some((f) => f.id === fieldId && (f.type === "select" || f.type === "multiselect"))) issues.push({ level: "error", code: "unknown_field", nodeId: n.id, params: { field: fieldId } });
@@ -209,16 +239,22 @@ async function waveTwoChecks(graph: WorkflowGraph, ctx: { workspaceId: string; r
       issues.push({ level: "warning", code: "external_mail_dynamic_off", nodeId: n.id });
     if (n.type === "trigger.webhook" && c.mode === "token") issues.push({ level: "warning", code: "token_webhook", nodeId: n.id });
     if (n.type === "trigger.mail.received") {
-      const address = await one<{ page_id: string; workspace_id: string }>("SELECT page_id,workspace_id FROM inbound_addresses WHERE id=?", String(c.address || ""));
+      const i = inboundAddressesTable;
+      const [address] = await orm
+        .select({ page_id: i.page_id, workspace_id: i.workspace_id })
+        .from(i)
+        .where(eq(i.id, String(c.address || "")))
+        .limit(1);
       if (!address || address.workspace_id !== ctx.workspaceId || (ctx.pageId && address.page_id !== ctx.pageId)) issues.push({ level: "error", code: "unknown_address", nodeId: n.id });
     }
     if (n.type === "trigger.journal.day" && c.journal) {
+      // raw: a whole-row read of the journal (Page), as other modules read it
       const j = UUID.test(String(c.journal)) ? await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", String(c.journal)) : undefined;
       if (!j || j.kind !== "journal" || j.workspace_id !== ctx.workspaceId || (await behindJournalPin(j)) || (ctx.runner && !(await pageRole(ctx.runner, j)))) issues.push({ level: "error", code: "unknown_journal", nodeId: n.id });
     }
     if (n.type === "logic.approval")
       for (const a of (c.approvers as string[]) || [])
-        if (UUID.test(a) && !(await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=? AND NOT EXISTS(SELECT 1 FROM workspace_guests g WHERE g.workspace_id=members.workspace_id AND g.user_id=members.user_id)", ctx.workspaceId, a)))
+        if (UUID.test(a) && !(await isMember(ctx.workspaceId, a, true)))
           issues.push({ level: "error", code: "unknown_person", nodeId: n.id });
     if (n.type === "http.request" && !n.disabled) {
       const texts = [typeof c.url === "string" ? c.url : "", ...((c.query as { value?: string }[]) || []).map((q) => String(q?.value || ""))];

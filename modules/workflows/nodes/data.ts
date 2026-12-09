@@ -1,7 +1,17 @@
 // The common output types of workflow nodes (docs/specs/workflows.md §6):
 // record, page and person, as the person a run runs as may see them –
 // properties with a read rule they may not read are left out.
-import { all, one } from "@/modules/platform/db";
+import { and, asc, eq, sql } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pageTagLinksTable } from "@/modules/platform/db-schema/page-tag-links";
+import { pageTagsTable } from "@/modules/platform/db-schema/page-tags";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { computedCells } from "@/modules/database-model/database";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { rowRole } from "@/modules/record-access/row-access";
@@ -45,27 +55,33 @@ const iso = (v: unknown) => {
 // A person; the address only for members of the workspace (as in the member list).
 export async function personValue(userId: string | null | undefined, workspaceId?: string): Promise<PersonValue | null> {
   if (!userId) return null;
-  const u = await one<{ id: string; name: string; email: string }>("SELECT id,name,email FROM users WHERE id=?", userId);
+  const users = usersTable;
+  const [u] = await orm.select({ id: users.id, name: users.name, email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
   if (!u) return null;
-  const member = workspaceId ? await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=?", workspaceId, userId) : null;
+  const m = membersTable;
+  const member = workspaceId ? (await orm.select({ one: sql`1` }).from(m).where(and(eq(m.workspace_id, workspaceId), eq(m.user_id, userId))).limit(1))[0] : null;
   return { id: u.id, name: u.name, ...(member ? { email: u.email } : {}) };
 }
 export const pageRef = (p: Pick<Page, "id" | "title">): PageRef => ({ id: p.id, title: p.title || "", url: recordUrl(p.id) });
 
 export async function databaseFields(pageId: string): Promise<Field[]> {
-  const raw = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId);
+  const [raw] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
   return raw ? (JSON.parse(raw.fields) as Field[]) : [];
 }
 
 export async function pageValue(pageId: string, options: { text?: boolean } = {}): Promise<PageValue | null> {
+  // raw: a whole-row read of the page (Page), as other modules read it
   const p = await one<Page & { created_at?: string | null }>("SELECT * FROM pages WHERE id=?", pageId);
   if (!p) return null;
-  const parent = p.parent_id ? await one<Page>("SELECT id,title FROM pages WHERE id=?", p.parent_id) : undefined;
-  const space = await one<{ id: string; name: string }>("SELECT id,name FROM spaces WHERE id=?", p.space_id);
-  const tags = (await all<{ name: string }>("SELECT t.name FROM page_tag_links l JOIN page_tags t ON t.id=l.tag_id WHERE l.page_id=? ORDER BY l.position,t.name", p.id)).map((t) => t.name);
+  const pages = pagesTable;
+  const [parent] = p.parent_id ? await orm.select({ id: pages.id, title: pages.title }).from(pages).where(eq(pages.id, p.parent_id)).limit(1) : [];
+  const [space] = await orm.select({ id: spacesTable.id, name: spacesTable.name }).from(spacesTable).where(eq(spacesTable.id, p.space_id)).limit(1);
+  const l = pageTagLinksTable;
+  const t = pageTagsTable;
+  const tags = (await orm.select({ name: t.name }).from(l).innerJoin(t, eq(t.id, l.tag_id)).where(eq(l.page_id, p.id)).orderBy(asc(l.position), asc(t.name))).map((tag) => tag.name);
   let text = "";
   if (options.text !== false) {
-    const doc = await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", p.id);
+    const [doc] = await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, p.id)).limit(1);
     text = plainText(doc?.html || "").slice(0, 50_000);
   }
   const ref = pageRef(p);
@@ -86,6 +102,7 @@ export async function pageValue(pageId: string, options: { text?: boolean } = {}
 // A record as `who` sees it (computed properties included, hidden ones left
 // out), null when they may not see it.
 export async function recordValue(who: Identity | null, rowId: string, override?: Record<string, unknown>): Promise<RecordValue | null> {
+  // raw: whole-row reads of the record and its database (Row, Page), as other modules read them
   const raw = await one<Row & { cells: string; number: number | null; created_at: string; updated_at: string }>("SELECT * FROM rows WHERE id=?", rowId);
   if (!raw) return null;
   const db = await one<Page>("SELECT * FROM pages WHERE id=?", raw.page_id);

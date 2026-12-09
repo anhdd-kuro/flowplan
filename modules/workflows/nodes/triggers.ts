@@ -1,7 +1,10 @@
 // Triggers (docs/specs/workflows.md §6.1): whether an event matches a
 // trigger's configuration, and the trigger's output – built with the rights
 // of the person the run runs as (hidden properties left out).
+import { eq } from "drizzle-orm";
 import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { cellText } from "@/modules/shared/cell-text";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import type { Identity, Page } from "@/modules/shared/types";
@@ -30,7 +33,8 @@ const text = (v: unknown) => (typeof v === "boolean" ? String(v) : cellText(v));
 export async function inScope(scope: WorkflowScope | undefined, pageId: string | null): Promise<boolean> {
   if (!scope || scope.kind === "workspace") return true;
   if (!pageId) return false;
-  const page = await one<Page>("SELECT id,parent_id,space_id FROM pages WHERE id=?", pageId);
+  const p = pagesTable;
+  const [page] = await orm.select({ id: p.id, parent_id: p.parent_id, space_id: p.space_id }).from(p).where(eq(p.id, pageId)).limit(1);
   if (!page) return false;
   if (scope.kind === "space") return page.space_id === scope.spaceId;
   if (scope.depth === "children") return page.parent_id === scope.pageId;
@@ -39,7 +43,7 @@ export async function inScope(scope: WorkflowScope | undefined, pageId: string |
   while (parent && !seen.has(parent)) {
     if (parent === scope.pageId) return true;
     seen.add(parent);
-    parent = (await one<{ parent_id: string | null }>("SELECT parent_id FROM pages WHERE id=?", parent))?.parent_id ?? null;
+    parent = (await orm.select({ parent_id: p.parent_id }).from(p).where(eq(p.id, parent)).limit(1))[0]?.parent_id ?? null;
   }
   return false;
 }
@@ -142,6 +146,7 @@ export async function outputFor(type: string, output: Payload, who: Identity, co
   const ref = output.record as { id?: string } | null | undefined;
   if (ref?.id) {
     const rec = await recordValue(who, ref.id);
+    // raw: whole-row reads of pages (Page), as other modules read them
     const page = rec ? await one<Page>("SELECT * FROM pages WHERE id=?", rec.database.id) : undefined;
     const fields = page ? await databaseFields(page.id) : [];
     const hidden = page ? await hiddenFieldsFor(who, page, fields) : new Set(fields.map((f) => f.id));

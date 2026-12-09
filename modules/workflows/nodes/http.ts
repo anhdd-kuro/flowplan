@@ -7,7 +7,9 @@
 // redirects, each checked; a credential goes to its own host only and is
 // never in the run's data (answers that echo it are redacted). The
 // Idempotency-Key is the same on every retry (§8.5).
-import { one } from "@/modules/platform/db";
+import { and, eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { workflowCredentialsTable } from "../db-schema/workflow-credentials";
 import { appUrl } from "@/modules/platform/app-url";
 import { allow } from "@/modules/platform/action-limits";
 import { redirectHop, safeSend } from "@/modules/platform/safe-fetch";
@@ -29,7 +31,12 @@ const HEADER_NAME = /^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,100}$/;
 type Credential = { kind: string; host: string; secret: Record<string, string> };
 async function credentialOf(ctx: NodeRun, credentialId: string): Promise<Credential | null> {
   if (!credentialId) return null;
-  const row = await one<{ id: string; kind: string; host: string; sealed: string }>("SELECT id,kind,host,sealed FROM workflow_credentials WHERE id=? AND page_id=?", credentialId, ctx.run.pageId);
+  const t = workflowCredentialsTable;
+  const [row] = await orm
+    .select({ id: t.id, kind: t.kind, host: t.host, sealed: t.sealed })
+    .from(t)
+    .where(and(eq(t.id, credentialId), eq(t.page_id, ctx.run.pageId)))
+    .limit(1);
   if (!row) throw new StepError("Die Zugangsdaten gibt es nicht (mehr).", "validation");
   const secret = openWorkflowCredential(row);
   if (!secret) throw new StepError("Die Zugangsdaten lassen sich auf dieser Instanz nicht öffnen.", "permission");

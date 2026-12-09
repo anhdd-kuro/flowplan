@@ -16,7 +16,18 @@
 // importing person may read, and nothing in it runs before a person
 // activates the draft.
 import { z } from "zod";
+import { and, eq, notExists, sql } from "drizzle-orm";
 import { all, audit, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { inboundAddressesTable } from "@/modules/platform/db-schema/inbound-addresses";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { rowTemplatesTable } from "@/modules/platform/db-schema/row-templates";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workflowsTable } from "@/modules/platform/db-schema/workflows";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
+import { workflowCredentialsTable } from "./db-schema/workflow-credentials";
+import { workflowVersionsTable } from "./db-schema/workflow-versions";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
@@ -134,13 +145,15 @@ export async function exportWorkflow(user: Identity, pageId: string): Promise<Wo
   const page = await requireWorkflow(user, pageId);
   const role = await pageRole(user, page);
   const editor = (role === "editor" || role === "owner") && user.apiScope !== "read";
-  const wf = await one<{ active_version_id: string | null }>("SELECT active_version_id FROM workflows WHERE page_id=?", page.id);
-  const version = wf?.active_version_id ? await one<{ graph: string }>("SELECT graph FROM workflow_versions WHERE id=?", wf.active_version_id) : undefined;
+  const [wf] = await orm.select({ active_version_id: workflowsTable.active_version_id }).from(workflowsTable).where(eq(workflowsTable.page_id, page.id)).limit(1);
+  const v = workflowVersionsTable;
+  const [version] = wf?.active_version_id ? await orm.select({ graph: v.graph }).from(v).where(eq(v.id, wf.active_version_id)).limit(1) : [];
   // Editors export the draft, readers what runs.
   let graph: WorkflowGraph | null = editor ? await draftOf(page) : version ? parseGraph(JSON.parse(version.graph)) : null;
   if (!graph) throw new HttpError(404, "Dieser Workflow wurde noch nicht aktiviert.");
   const references: Record<string, WorkflowReference> = {};
   for (const ref of idsIn(graph)) {
+    // raw: a whole-row read of the page (Page), as other modules read it
     const p = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", ref);
     if (p && p.workspace_id === page.workspace_id) {
       // Titles only of what the person may read.
@@ -150,28 +163,43 @@ export async function exportWorkflow(user: Identity, pageId: string): Promise<Wo
       else references[ref] = { kind: "page", title: readable ? p.title : "", pageKind: p.kind };
       continue;
     }
-    const person = await one<{ name: string }>("SELECT u.name FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND m.user_id=?", page.workspace_id, ref);
+    const [person] = await orm
+      .select({ name: usersTable.name })
+      .from(membersTable)
+      .innerJoin(usersTable, eq(usersTable.id, membersTable.user_id))
+      .where(and(eq(membersTable.workspace_id, page.workspace_id), eq(membersTable.user_id, ref)))
+      .limit(1);
     if (person) {
       references[ref] = { kind: "person", title: person.name };
       continue;
     }
-    const template = await one<{ name: string }>("SELECT name FROM row_templates WHERE id=?", ref);
+    const [template] = await orm.select({ name: rowTemplatesTable.name }).from(rowTemplatesTable).where(eq(rowTemplatesTable.id, ref)).limit(1);
     if (template) references[ref] = { kind: "template", title: template.name };
   }
   const hooks = new Map((await workflowChatHooks(page.workspace_id)).map((h) => [h.id, h]));
   for (const [ref, kind] of keyedIds(graph)) {
     if (kind === "chatHook") references[ref] = { kind, title: hooks.get(ref)?.host || "", host: hooks.get(ref)?.host };
     if (kind === "address") {
-      const a = await one<{ label: string }>("SELECT label FROM inbound_addresses WHERE id=? AND workspace_id=?", ref, page.workspace_id);
+      const i = inboundAddressesTable;
+      const [a] = await orm
+        .select({ label: i.label })
+        .from(i)
+        .where(and(eq(i.id, ref), eq(i.workspace_id, page.workspace_id)))
+        .limit(1);
       references[ref] = { kind, title: a?.label || "" };
     }
     if (kind === "credential") {
       // Name, kind and host to link again – never the secret.
-      const c = await one<{ name: string; kind: string; host: string }>("SELECT name,kind,host FROM workflow_credentials WHERE id=? AND page_id=?", ref, page.id);
+      const t = workflowCredentialsTable;
+      const [c] = await orm
+        .select({ name: t.name, kind: t.kind, host: t.host })
+        .from(t)
+        .where(and(eq(t.id, ref), eq(t.page_id, page.id)))
+        .limit(1);
       references[ref] = { kind, title: c?.name || "", credentialKind: c?.kind, host: c?.host };
     }
   }
-  const ws = await one<{ id: string; name: string }>("SELECT id,name FROM workspaces WHERE id=?", page.workspace_id);
+  const [ws] = await orm.select({ id: workspacesTable.id, name: workspacesTable.name }).from(workspacesTable).where(eq(workspacesTable.id, page.workspace_id)).limit(1);
   return {
     format: GRAPH_FORMAT,
     version: GRAPH_VERSION,
@@ -193,12 +221,16 @@ export async function resolveReferences(user: Identity, workspaceId: string, dat
   const graph = parseGraph(data.graph);
   const map = new Map<string, string>();
   const unresolved: Unresolved[] = [];
+  // raw: a whole-row read of the pages (Page), as other modules read them
   const pages = await all<Page>("SELECT * FROM pages WHERE workspace_id=? AND deleted_at IS NULL AND kind<>'workflow'", workspaceId);
   const readable = async (p: Page | undefined) => !!p && p.workspace_id === workspaceId && !!(await pageRole(user, p));
-  const members = await all<{ id: string; name: string }>(
-    "SELECT u.id,u.name FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND NOT EXISTS(SELECT 1 FROM workspace_guests g WHERE g.workspace_id=m.workspace_id AND g.user_id=m.user_id)",
-    workspaceId,
-  );
+  const m = membersTable;
+  const g = workspaceGuestsTable;
+  const members = await orm
+    .select({ id: usersTable.id, name: usersTable.name })
+    .from(m)
+    .innerJoin(usersTable, eq(usersTable.id, m.user_id))
+    .where(and(eq(m.workspace_id, workspaceId), notExists(orm.select({ one: sql`1` }).from(g).where(and(eq(g.workspace_id, m.workspace_id), eq(g.user_id, m.user_id))))));
   const hooks = await workflowChatHooks(workspaceId);
   const refs = { ...data.references };
   // Ids in the graph the file says nothing about: matched by id only.
@@ -220,7 +252,7 @@ export async function resolveReferences(user: Identity, workspaceId: string, dat
       const pick = chosen ? hooks.find((h) => h.id === chosen) : hooks.find((h) => h.id === old) || (ref.host ? hooks.find((h) => h.host === ref.host) : undefined);
       target = pick?.id;
     } else if (ref.kind === "template") {
-      const pick = await one<{ id: string; page_id: string }>("SELECT id,page_id FROM row_templates WHERE id=?", chosen || old);
+      const [pick] = await orm.select({ id: rowTemplatesTable.id, page_id: rowTemplatesTable.page_id }).from(rowTemplatesTable).where(eq(rowTemplatesTable.id, chosen || old)).limit(1);
       if (pick && (await readable(pages.find((p) => p.id === pick.page_id)))) target = pick.id;
     }
     // Addresses and credentials belong to one workflow page: always linked again.
