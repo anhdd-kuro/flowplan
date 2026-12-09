@@ -1,15 +1,18 @@
 // The person's "Schriftart" (#512, modules/settings/personal-font.ts), kept in
 // users.ui_font (NULL: never chosen or "Standard" – the workspace's
 // interface font or Flowplan's own applies).
-import { one, run } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { personalFontOf, personalFontSchema } from "@/modules/settings/personal-font";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userFont(userId: string) {
-  return personalFontOf((await one<{ ui_font: string | null }>("SELECT ui_font FROM users WHERE id=?", userId))?.ui_font);
+  const [user] = await orm.select({ ui_font: usersTable.ui_font }).from(usersTable).where(eq(usersTable.id, userId));
+  return personalFontOf(user?.ui_font);
 }
 export async function setUserFont(user: Identity, input: unknown) {
   const font = personalFontSchema.parse(input);
-  await run("UPDATE users SET ui_font=? WHERE id=?", font, user.id);
+  await orm.update(usersTable).set({ ui_font: font }).where(eq(usersTable.id, user.id));
   return { font };
 }

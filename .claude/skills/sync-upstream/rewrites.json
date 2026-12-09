@@ -1741,6 +1741,74 @@
         "modules/search/search-index.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (search_meta in modules/search/db-schema, the others in modules/platform/db-schema); spaceOf (new) is the SELECT space_id FROM pages of indexPage and indexExtra, ranOnce and markRan (new) read and write search_meta; the string concatenations of indexExtra are sql`` fragments; withIcons reads rows with inArray() instead of sql.jsonValues(); indexPage, indexRow and the file entry of indexExtra keep the old row types by assertion. Raw: the INSERT INTO search_dirty … SELECT statements of ensureSearchIndex (bulk data steps), every statement on search_index (FTS: termMatches, the candidates and snippets of searchWorkspace), searchWorkspace's and recentlyVisited's SELECT * / p.* FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's; processSearchIndex reads search_dirty raw (bound LIMIT: a negative limit keeps each database's answer)."
+    },
+    {
+      "from": "modules/appearance/user-clock.ts",
+      "names": [
+        "userClock",
+        "setUserClock"
+      ],
+      "to": [
+        "modules/appearance/user-clock.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: none. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/appearance/user-font.ts",
+      "names": [
+        "userFont",
+        "setUserFont"
+      ],
+      "to": [
+        "modules/appearance/user-font.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: none. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/appearance/user-motion.ts",
+      "names": [
+        "userMotion",
+        "setUserMotion"
+      ],
+      "to": [
+        "modules/appearance/user-motion.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: none. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/appearance/user-text-size.ts",
+      "names": [
+        "userTextSize",
+        "setUserTextSize"
+      ],
+      "to": [
+        "modules/appearance/user-text-size.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: none. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/appearance/workspace-fonts.ts",
+      "names": [
+        "workspaceFonts",
+        "storedTheme",
+        "fontCount",
+        "setStoredTheme",
+        "insertFont",
+        "saveWorkspaceTheme",
+        "userLook",
+        "setPlainLook",
+        "setPersonalLook",
+        "uploadWorkspaceFont",
+        "deleteWorkspaceFont",
+        "renameWorkspaceFont",
+        "workspaceFontFile",
+        "exportLook",
+        "importLook"
+      ],
+      "to": [
+        "modules/appearance/workspace-fonts.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over modules/platform/db-schema (workspace_fonts stays in platform: admin, a peer, sums its bytes); fontCount (new) is the COUNT(*) of uploadWorkspaceFont and importLook, setStoredTheme (new) the UPDATE workspaces SET theme, insertFont (new) the INSERT INTO workspace_fonts of both; workspaceFonts orders by lower(name) as SQL text; setPersonalLook's row lock is .for(\"update\"). Raw: none. Port an upstream SQL change into the query."
     }
   ]
 }

@@ -113,6 +113,11 @@ test("each person saves their own look; it is validated, delivered with the boot
   await command(ben, { action: "profile.personalLook", look: { accent: "#7c3aed" } });
   assert.deepEqual(await command(ben, { action: "profile.personalLook", look: null }), { lookChoice: "workspace", plainLook: false, personalLook: null });
   assert.equal((await one<{ personal_look: string | null }>("SELECT personal_look FROM users WHERE id=?", ben.id))?.personal_look, null);
+  // … and keeps Flowplan's look when that is the choice.
+  await command(ben, { action: "profile.personalLook", look: { accent: "#7c3aed" } });
+  await command(ben, { action: "profile.plainLook", plain: true });
+  assert.deepEqual(await command(ben, { action: "profile.personalLook", look: null }), { lookChoice: "flowplan", plainLook: true, personalLook: null });
+  assert.equal((await one<{ plain_look: number }>("SELECT plain_look FROM users WHERE id=?", ben.id))?.plain_look, 1);
 });
 
 test("widgets of the apps use the own accent", async () => {

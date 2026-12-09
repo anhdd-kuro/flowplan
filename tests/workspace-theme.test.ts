@@ -310,6 +310,26 @@ test("uploads: owners only, real fonts only, at most 5 MB, against the workspace
   await command(owner, { action: "workspace.font.delete", workspaceId: wid, fontId: unnamed.id });
 });
 
+test("faces are listed by name, ignoring case, then in upload order; owners rename only their workspace's", async () => {
+  const listed = async () => (await fonts.workspaceFonts(wid)).filter((f) => f.name.toLowerCase().startsWith("ord"));
+  const b = await upload(owner, wid, inter, "Ord b");
+  const a1 = await upload(owner, wid, plexMono, "ORD A");
+  const a2 = await upload(owner, wid, inter, "ord a");
+  const c = await upload(owner, wid, plexMono, "Ord c");
+  const ids = [b, a1, a2, c].map((f) => f.id);
+  for (const [i, fid] of ids.entries()) await run("UPDATE workspace_fonts SET created_at=? WHERE id=?", 1000 + i, fid);
+  assert.deepEqual((await listed()).map((f) => f.id), [a1.id, a2.id, b.id, c.id]);
+  assert.deepEqual((await listed()).map((f) => f.variable), [false, true, true, false]);
+  const foreign = await upload(stranger, other, inter, "Ord fremd");
+  await rejects(() => command(owner, { action: "workspace.font.rename", workspaceId: wid, fontId: foreign.id, name: "Ord x" }), 404);
+  await rejects(() => command(editor, { action: "workspace.font.rename", workspaceId: wid, fontId: b.id, name: "Ord x" }), 403);
+  const renamed = (await command(owner, { action: "workspace.font.rename", workspaceId: wid, fontId: c.id, name: "  Ord 0  " })) as import("../modules/appearance/workspace-theme").WorkspaceLook;
+  assert.equal(renamed.fonts.find((f) => f.id === c.id)?.name, "Ord 0");
+  assert.deepEqual((await listed()).map((f) => f.id), [c.id, a1.id, a2.id, b.id]);
+  for (const fid of ids) await command(owner, { action: "workspace.font.delete", workspaceId: wid, fontId: fid });
+  await command(stranger, { action: "workspace.font.delete", workspaceId: other, fontId: foreign.id });
+});
+
 // ---- Commands ----
 
 test("only owners set the look; tokens follow the usual rules; everyone gets it in the bootstrap", async () => {

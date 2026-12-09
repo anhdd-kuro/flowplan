@@ -1,14 +1,17 @@
 // The person's "Uhrzeit" (#986, modules/shared/clock-pref.ts), kept in users.clock (NULL:
 // never chosen – automatic).
-import { one, run } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { clockPrefOf, clockPrefSchema } from "@/modules/shared/clock-pref";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userClock(userId: string) {
-  return clockPrefOf((await one<{ clock: string | null }>("SELECT clock FROM users WHERE id=?", userId))?.clock);
+  const [user] = await orm.select({ clock: usersTable.clock }).from(usersTable).where(eq(usersTable.id, userId));
+  return clockPrefOf(user?.clock);
 }
 export async function setUserClock(user: Identity, input: unknown) {
   const clock = clockPrefSchema.parse(input);
-  await run("UPDATE users SET clock=? WHERE id=?", clock === "auto" ? null : clock, user.id);
+  await orm.update(usersTable).set({ clock: clock === "auto" ? null : clock }).where(eq(usersTable.id, user.id));
   return { clock };
 }
