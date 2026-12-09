@@ -27,6 +27,7 @@
     "offline_log": "offline",
     "rack_device_templates": "whiteboards",
     "record_views": "tasks",
+    "sched_sent": "scheduling",
     "search_meta": "search",
     "staged_uploads": "files",
     "study_cards": "study",

@@ -14,7 +14,15 @@
 import { z } from "zod";
 import { Temporal } from "@js-temporal/polyfill";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, one } from "@/modules/platform/db";
+import { and, eq, isNull, like } from "drizzle-orm";
+import { all } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { calendarSyncMappingsTable } from "@/modules/platform/db-schema/calendar-sync-mappings";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { calendarRange } from "@/modules/database-model/database-calendar";
 import { personIds } from "@/modules/database-model/person-values";
 import type { Field, Identity, View } from "@/modules/shared/types";
@@ -66,6 +74,7 @@ export function freeSlots(busy: Block[][], from: number, to: number, duration: n
 // ---- Sources ----
 
 async function meetingBlocks(userId: string, from: number, to: number, except?: string): Promise<Block[]> {
+  // Raw: the whole meeting row, read as a MeetingRow.
   const rows = await all<MeetingRow>(
     `SELECT m.* FROM sched_meetings m WHERE m.status='scheduled' AND m.starts_at<? AND (m.ends_at IS NULL OR m.ends_at>?)
        AND (m.organizer_id=? OR EXISTS(SELECT 1 FROM sched_attendees a WHERE a.meeting_id=m.id AND a.user_id=? AND a.response<>'declined'))
@@ -89,7 +98,7 @@ type Db = { page_id: string; fields: string; views: string };
 async function rowBlocks(db: Db, view: View, from: number, to: number, keep: (cells: Record<string, unknown>, fields: Field[]) => boolean): Promise<Block[]> {
   const fields = JSON.parse(db.fields) as Field[];
   const out: Block[] = [];
-  const rows = await all<{ cells: string }>("SELECT cells FROM rows WHERE page_id=? LIMIT 5000", db.page_id);
+  const rows = await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.page_id, db.page_id)).limit(5000);
   for (const r of rows) {
     let cells: Record<string, unknown>;
     try {
@@ -106,8 +115,10 @@ async function rowBlocks(db: Db, view: View, from: number, to: number, keep: (ce
 }
 async function connectedBlocks(userId: string, from: number, to: number): Promise<Block[]> {
   const out: Block[] = [];
-  for (const map of await all<{ page_id: string; view_id: string }>("SELECT page_id,view_id FROM calendar_sync_mappings WHERE user_id=? LIMIT 20", userId)) {
-    const db = await one<Db>("SELECT page_id,fields,views FROM databases WHERE page_id=?", map.page_id);
+  const c = calendarSyncMappingsTable;
+  const d = databasesTable;
+  for (const map of await orm.select({ page_id: c.page_id, view_id: c.view_id }).from(c).where(eq(c.user_id, userId)).limit(20)) {
+    const [db] = await orm.select({ page_id: d.page_id, fields: d.fields, views: d.views }).from(d).where(eq(d.page_id, map.page_id)).limit(1);
     const view = db && (JSON.parse(db.views) as View[]).find((v) => v.id === map.view_id);
     if (db && view) out.push(...(await rowBlocks(db, view, from, to, () => true)));
   }
@@ -115,7 +126,14 @@ async function connectedBlocks(userId: string, from: number, to: number): Promis
 }
 async function assignedBlocks(userId: string, workspaceId: string, from: number, to: number): Promise<Block[]> {
   const out: Block[] = [];
-  const dbs = await all<Db>("SELECT d.page_id,d.fields,d.views FROM databases d JOIN pages p ON p.id=d.page_id WHERE p.workspace_id=? AND p.deleted_at IS NULL AND d.views LIKE '%\"calendar\"%' LIMIT 50", workspaceId);
+  const d = databasesTable;
+  const p = pagesTable;
+  const dbs = await orm
+    .select({ page_id: d.page_id, fields: d.fields, views: d.views })
+    .from(d)
+    .innerJoin(p, eq(p.id, d.page_id))
+    .where(and(eq(p.workspace_id, workspaceId), isNull(p.deleted_at), like(d.views, '%"calendar"%')))
+    .limit(50);
   for (const db of dbs) {
     const view = (JSON.parse(db.views) as View[]).find((v) => v.type === "calendar");
     if (!view) continue;
@@ -148,11 +166,14 @@ export async function freeBusy(user: Identity, input: unknown) {
   if (!(await fullMember(user, q.workspaceId))) throw new HttpError(403, "Keine Berechtigung für diesen Arbeitsbereich.");
   const people: { id: string; name: string; shared: boolean; busy: Block[] }[] = [];
   for (const id of [...new Set(q.users)]) {
-    const person = await one<{ id: string; name: string; freebusy_off: number }>(
-      "SELECT u.id,u.name,u.freebusy_off FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND m.user_id=? AND u.disabled=0",
-      q.workspaceId,
-      id,
-    );
+    const u = usersTable;
+    const m = membersTable;
+    const [person] = await orm
+      .select({ id: u.id, name: u.name, freebusy_off: u.freebusy_off })
+      .from(m)
+      .innerJoin(u, eq(u.id, m.user_id))
+      .where(and(eq(m.workspace_id, q.workspaceId), eq(m.user_id, id), eq(u.disabled, 0)))
+      .limit(1);
     if (!person) continue;
     // Off: nothing at all – not even that the person is free.
     if (person.freebusy_off && person.id !== user.id) {

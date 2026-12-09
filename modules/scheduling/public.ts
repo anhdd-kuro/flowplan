@@ -10,7 +10,10 @@
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
+import { eq } from "drizzle-orm";
 import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { moduleOffIn } from "@/modules/feature-modules/workspace-modules";
 import { readToken } from "@/modules/calls/tokens";
 import { meetingRow, respondByToken, ruleOf, type AttendeeRow, type MeetingRow } from "@/modules/calls/meetings";
@@ -28,6 +31,7 @@ export async function invitationOf(token: unknown, address = "", now = Date.now(
   if (address && !allow(`meet-public:${address}`, 120, 10 * 60_000, now)) fail(429, PUBLIC_TEXTS.many);
   const t = readToken(token, "respond", now);
   const m = t ? await meetingRow(t.meeting) : null;
+  // Raw: the whole attendee row, read as an AttendeeRow.
   const a = t && m ? await one<AttendeeRow>("SELECT * FROM sched_attendees WHERE id=? AND meeting_id=? AND user_id IS NULL", t.attendee, m.id) : null;
   if (!t || !m || !a || a.nonce !== t.nonce || (await moduleOffIn("scheduling", m.workspace_id))) return fail(404, PUBLIC_TEXTS.invalid);
   return { m: m!, a: a! };
@@ -35,7 +39,7 @@ export async function invitationOf(token: unknown, address = "", now = Date.now(
 
 export async function publicInvitation(token: unknown, address = "") {
   const { m, a } = await invitationOf(token, address);
-  const organizer = m.organizer_id ? ((await one<{ name: string }>("SELECT name FROM users WHERE id=?", m.organizer_id))?.name ?? "") : "";
+  const organizer = m.organizer_id ? ((await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, m.organizer_id)).limit(1))[0]?.name ?? "") : "";
   const { guestUrl } = await import("@/modules/calls/guests");
   return {
     title: m.title,

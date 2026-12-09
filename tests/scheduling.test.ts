@@ -238,6 +238,8 @@ test("poll: members and addresses vote, the organiser picks, then the invitation
   const token = /\/meet\/r\/([A-Za-z0-9_.-]+)/.exec(pollMails.find((m) => m.to === "vera@example.org")!.text)![1];
   const [a, b] = p.poll;
   await act(ben, { action: "scheduling.vote", meetingId: p.id, votes: { [a.id]: "no", [b.id]: "yes" } });
+  // A second vote replaces the first (the upsert on slot and attendee).
+  await publicVote(token, { [b.id]: "no" });
   const external = await publicVote(token, { [b.id]: "yes", [a.id]: "maybe" });
   assert.deepEqual(external.poll.map((s: any) => s.vote), ["maybe", "yes", null]);
   await fails(() => publicVote(token, { [id()]: "yes" }), 400);

@@ -2134,6 +2134,52 @@
         "tests/browser/hints-errors-focus.spec.ts"
       ],
       "note": "Tailwind: progressFills walks into @layer/@media blocks (CSSGroupingRule), because the fork's build wraps the legacy CSS in @layer legacy (scripts/postcss/legacy-layer.mjs); a top-level-only walk finds no rule. Port an upstream edit of the probe keeping that walk."
+    },
+    {
+      "from": "modules/scheduling/freebusy.ts",
+      "names": [
+        "rowBlocks",
+        "connectedBlocks",
+        "assignedBlocks",
+        "freeBusy"
+      ],
+      "to": [
+        "modules/scheduling/freebusy.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over modules/platform/db-schema (rows, calendar_sync_mappings, databases, pages, members, users); assignedBlocks' LIKE '%\"calendar\"%' is like() with a bound pattern. Raw: meetingBlocks' SELECT m.* FROM sched_meetings (read as a MeetingRow). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/scheduling/poll.ts",
+      "names": [
+        "storeVotes",
+        "decideMeeting",
+        "pollFor"
+      ],
+      "to": [
+        "modules/scheduling/poll.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over modules/platform/db-schema (the sched_* tables stay in platform: calls/meetings.ts runs SQL on them); the vote upsert uses onConflictDoUpdate with excluded.vote, decideMeeting's sequence=sequence+1 is an sql`` fragment. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/scheduling/public.ts",
+      "names": [
+        "publicInvitation"
+      ],
+      "to": [
+        "modules/scheduling/public.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: invitationOf's SELECT * FROM sched_attendees (read as an AttendeeRow). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/scheduling/reminders.ts",
+      "names": [
+        "schedulingDueRound",
+        "occurrencePageMade"
+      ],
+      "to": [
+        "modules/scheduling/reminders.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (sched_sent in modules/scheduling/db-schema, the others in modules/platform/db-schema); occurrencePageMade (new) is the SELECT 1 FROM sched_occurrences of the minutes page check; run().changes of the sched_sent insert is changes(); MAX(remind_min) is max(); the notification columns of notificationFields() are named values. Raw: the SELECT * FROM sched_meetings of due meetings (read as a MeetingRow). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
