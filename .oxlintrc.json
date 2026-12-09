@@ -5,9 +5,14 @@
 // `overrides` (files = the folder's globs, the same as the @source lines of
 // modules/ui/ui/tailwind.css; tests/tailwind-converted.test.ts checks).
 // None is converted yet.
+// Plugins, ignorePatterns and --type-aware follow the Next.js with-oxlint example
+// (examples/with-oxlint). integrations/n8n is ignored: its tsconfig uses
+// moduleResolution=node10, which tsgolint rejects.
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "react", "unicorn", "oxc", "typescript", "nextjs"],
   "jsPlugins": ["@shadcn/lint"],
+  "ignorePatterns": ["node_modules/**", ".next/**", "dist/**", "build/**", "integrations/n8n/**"],
   "categories": {
     "correctness": "off"
   },
