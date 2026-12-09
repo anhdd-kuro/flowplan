@@ -927,6 +927,8 @@ test("Forgejo/Gitea: many changed issues – window by `before`, all pages, olde
   }));
 
 test("saving a mapping again keeps its state, start and links; another repository starts over", async () => {
+  // A connection of its own, so the test also runs alone (--test-name-pattern).
+  const connectionId = (await act({ action: "issueSync.connect", workspaceId: wid, provider: "github", repo: "acme/remap", token: "ghp_remap" })).id as string;
   const dbId = await makeDatabase("Remap");
   await act({ action: "issueSync.map", pageId: dbId, connectionId, repo: "acme/remap", config: config() });
   const rid = id();
