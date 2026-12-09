@@ -13,7 +13,11 @@
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { z } from "zod";
-import { all, one, run } from "@/modules/platform/db";
+import { eq, inArray } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { filesTable } from "@/modules/platform/db-schema/files";
 import { HttpError } from "@/modules/platform/http-error";
 import { readableFile, type StoredFile } from "@/modules/files/file-access";
 import { localUpload, uploadPath } from "@/modules/platform/storage";
@@ -42,10 +46,11 @@ export function htmlScriptsEntries(raw: string | null | undefined): Entry[] {
   });
 }
 async function entriesOf(userId: string) {
-  return htmlScriptsEntries((await one<{ html_scripts: string | null }>("SELECT html_scripts FROM users WHERE id=?", userId))?.html_scripts);
+  const [row] = await orm.select({ html_scripts: usersTable.html_scripts }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+  return htmlScriptsEntries(row?.html_scripts);
 }
 async function save(userId: string, entries: Entry[]) {
-  await run("UPDATE users SET html_scripts=? WHERE id=?", entries.length ? JSON.stringify(entries.slice(-HTML_SCRIPTS_MAX)) : null, userId);
+  await orm.update(usersTable).set({ html_scripts: entries.length ? JSON.stringify(entries.slice(-HTML_SCRIPTS_MAX)) : null }).where(eq(usersTable.id, userId));
 }
 
 // The content's hash, as stored on this server (null: the bytes are gone).
@@ -117,10 +122,11 @@ export async function htmlScriptsList(user: Identity) {
   if (!entries.length) return [];
   const pages = new Map(
     (
-      await all<{ id: string; title: string }>(
-        `SELECT p.id,p.title FROM pages p JOIN files f ON f.page_id=p.id WHERE f.id IN (${entries.map(() => "?").join(",")})`,
-        ...entries.map((e) => e.id),
-      )
+      await orm
+        .select({ id: pagesTable.id, title: pagesTable.title })
+        .from(pagesTable)
+        .innerJoin(filesTable, eq(filesTable.page_id, pagesTable.id))
+        .where(inArray(filesTable.id, entries.map((e) => e.id)))
     ).map((p) => [p.id, p.title]),
   );
   const out: { fileId: string; name: string; pageId: string; page: string; at: number; available: boolean }[] = [];
