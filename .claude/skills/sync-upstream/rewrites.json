@@ -4626,6 +4626,20 @@
         "modules/import-export/zip-import.ts"
       ],
       "note": "Drizzle: the page, record, database, document, file and record-document writes of importEntries() are the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema), through updatePage(), updateRow() and updateDatabase() (new); the record times' COALESCE(?, column) leaves an absent time out of the update. Raw: importZip's SELECT * FROM spaces (the whole row as a Space for spaceRole()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/import-export/archive.ts",
+      "names": [
+        "inkBlocksArchive",
+        "addDatabaseVersions",
+        "snapshotFor",
+        "jsonExportWorkspace",
+        "importEntries"
+      ],
+      "to": [
+        "modules/import-export/archive.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the document, workspace and template reads are documentHtml(), workspaceNameIcon() and archivedTemplates() (new; `(visibility='workspace' AND guest=0) OR created_by=?` is chosen in TypeScript), page updates updatePage() (new), and template_files is read by the archive's columns. Raw: snapshotFor's SELECT * FROM pages and spaces (whole rows as Pages and Spaces for pageRole() and spaceRole(); spaces in SPACE_ORDER), the version sizes (sql.byteLength()) and the comments with the guests' comments (UNION ALL). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

@@ -94,7 +94,28 @@ import {
 } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
-import { all, one, run, id, transaction, audit, sql } from "@/modules/platform/db";
+import { and, asc, eq, inArray, or } from "drizzle-orm";
+import { all, one, id, transaction, audit, sql } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { commentsTable } from "@/modules/platform/db-schema/comments";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { favoritesTable } from "@/modules/platform/db-schema/favorites";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { formsTable } from "@/modules/platform/db-schema/forms";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pageTagsTable } from "@/modules/platform/db-schema/page-tags";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowSnapshotsTable } from "@/modules/platform/db-schema/row-snapshots";
+import { rowTemplatesTable } from "@/modules/platform/db-schema/row-templates";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { templateFilesTable } from "@/modules/platform/db-schema/template-files";
+import { templatesTable } from "@/modules/platform/db-schema/templates";
+import { todayFavoritesTable } from "@/modules/platform/db-schema/today-favorites";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { SPACE_ORDER } from "@/modules/workspaces/space-order";
 import { requireMember, pageRole, spaceRole, isGuest } from "@/modules/workspaces/permissions";
 import { applyPortableMeta, canManageTaxonomy, importTaxonomy, portableMeta, portableMetaSchema, workspaceProperties, workspaceTags } from "@/modules/documents/page-properties-server";
@@ -209,7 +230,7 @@ const databaseSchema = z.object({
 });
 // The handwriting of a document's drawing blocks still in it.
 async function inkBlocksArchive(pageId: string) {
-  const html = (await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", pageId))?.html || "";
+  const html = (await documentHtml(pageId))?.html || "";
   const blocks = new Set(inkBlockIds(html));
   const inkBlocks: Record<string, { ink: string; recognized?: string }> = {};
   for (const [surface, ink] of await pageInkDocs(pageId))
@@ -461,7 +482,8 @@ async function addDatabaseVersions(
   let room = MANIFEST_LIMIT - Buffer.byteLength(JSON.stringify(manifest)) - 1024 * 1024;
   for (const v of [...versions].sort((a, b) => b.created_at.localeCompare(a.created_at))) {
     if (v.bytes + 1024 > room) continue;
-    const stored = await one<StoredVersion>("SELECT html,title,created_at,appearance FROM snapshots WHERE id=?", v.id);
+    const s = snapshotsTable;
+    const [stored] = (await orm.select({ html: s.html, title: s.title, created_at: s.created_at, appearance: s.appearance }).from(s).where(eq(s.id, v.id)).limit(1)) as StoredVersion[];
     if (!stored) continue;
     const version = archivedVersion(stored);
     const cost = Buffer.byteLength(JSON.stringify(version)) + 16;
@@ -471,6 +493,32 @@ async function addDatabaseVersions(
   }
   for (const p of manifest.pages) p.snapshots.sort((a, b) => a.created_at.localeCompare(b.created_at));
 }
+// A document's HTML.
+async function documentHtml(pageId: string) {
+  return (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, pageId)).limit(1))[0];
+}
+async function workspaceNameIcon(wid: string) {
+  return (await orm.select({ name: workspacesTable.name, icon: workspacesTable.icon }).from(workspacesTable).where(eq(workspacesTable.id, wid)).limit(1))[0];
+}
+// Templates of kinds an archive carries (not whiteboards or dashboards):
+// the workspace's shared ones (not for guests) and the person's own.
+async function archivedTemplates(wid: string, userId: string, guest: boolean) {
+  const t = templatesTable;
+  const own = eq(t.created_by, userId);
+  return (await orm
+    .select({ id: t.id, name: t.name, kind: t.kind, payload: t.payload, deleted_at: t.deleted_at, space_id: t.space_id, created_by: t.created_by })
+    .from(t)
+    .where(and(eq(t.workspace_id, wid), inArray(t.kind, ["document", "database", "notebook"]), guest ? own : or(eq(t.visibility, "workspace"), own)))) as {
+    id: string;
+    name: string;
+    kind: string;
+    payload: string;
+    deleted_at: string | null;
+    space_id: string | null;
+    created_by: string | null;
+  }[];
+}
+const updatePage = (pageId: string, values: Partial<typeof pagesTable.$inferInsert>) => orm.update(pagesTable).set(values).where(eq(pagesTable.id, pageId));
 function digest(bytes: Buffer) {
   return createHash("sha256").update(bytes).digest("hex");
 }
@@ -478,6 +526,7 @@ async function snapshotFor(user: Identity, wid: string) {
   await requireMember(user, wid);
   // Readable pages; journals behind a PIN stay out until unlocked.
   const locked = await lockedPageIds(user, wid);
+  // Raw: whole rows as Pages (pageRole(), and their columns go into the archive).
   const pages = await filterAsync(await all<Page>(
     "SELECT * FROM pages WHERE workspace_id=? ORDER BY position",
     wid,
@@ -497,6 +546,7 @@ async function snapshotFor(user: Identity, wid: string) {
   const canOpenSpace = async (spaceId: string | null | undefined) => {
     if (!spaceId || owner) return true;
     if (!spaceVisible.has(spaceId)) {
+      // Raw: the whole row as a Space for spaceRole().
       const space = await one<Space>("SELECT * FROM spaces WHERE id=?", spaceId);
       spaceVisible.set(spaceId, !!space && !space.deleted_at && !!(await spaceRole(user, space)));
     }
@@ -506,6 +556,7 @@ async function snapshotFor(user: Identity, wid: string) {
   const laterVersions = async (p: Page): Promise<ArchivedVersion[]> => {
     if ((await pageRole(user, p)) === "owner")
       databaseVersions.push(
+        // Raw: sql.byteLength() is a dialect helper of the raw layer.
         ...await all<VersionSize>(`SELECT id,page_id,${sql.byteLength("html")} bytes,created_at FROM snapshots WHERE page_id=?`, p.id),
       );
     return [];
@@ -518,7 +569,7 @@ async function snapshotFor(user: Identity, wid: string) {
     ),
     exportedAt: new Date().toISOString(),
     exportedBy: user.id,
-    workspace: await one("SELECT name,icon FROM workspaces WHERE id=?", wid),
+    workspace: await workspaceNameIcon(wid),
     // Guests export only what their pages carry.
     ...((await isGuest(user, wid))
       ? {}
@@ -526,7 +577,9 @@ async function snapshotFor(user: Identity, wid: string) {
           pageTaxonomy: {
             // With the icon and whether the colour is automatic (#948).
             tags: await (async () => {
-              const auto = new Set((await all<{ id: string }>("SELECT id FROM page_tags WHERE workspace_id=? AND color_auto=1", wid)).map((r) => r.id));
+              const auto = new Set(
+                (await orm.select({ id: pageTagsTable.id }).from(pageTagsTable).where(and(eq(pageTagsTable.workspace_id, wid), eq(pageTagsTable.color_auto, 1)))).map((r) => r.id),
+              );
               return (await filterAsync(await workspaceTags(wid), async (t) => await canOpenSpace(t.spaceId))).map((t) => ({
                 name: t.name,
                 color: t.color,
@@ -595,41 +648,33 @@ async function snapshotFor(user: Identity, wid: string) {
           }
       return { chat };
     })()),
-    favorites: (await all<{ page_id: string }>(
-      "SELECT page_id FROM favorites WHERE user_id=?",
-      user.id,
-    ))
+    favorites: (await orm.select({ page_id: favoritesTable.page_id }).from(favoritesTable).where(eq(favoritesTable.user_id, user.id)))
       .filter((f) => pageIds.has(f.page_id))
       .map((f) => f.page_id),
-    todayFavorites: (await all<{ page_id: string }>(
-      "SELECT page_id FROM today_favorites WHERE user_id=? ORDER BY created_at,page_id",
-      user.id,
-    ))
+    todayFavorites: (
+      await orm
+        .select({ page_id: todayFavoritesTable.page_id })
+        .from(todayFavoritesTable)
+        .where(eq(todayFavoritesTable.user_id, user.id))
+        .orderBy(asc(todayFavoritesTable.created_at), asc(todayFavoritesTable.page_id))
+    )
       .filter((f) => pageIds.has(f.page_id))
       .map((f) => f.page_id),
-    templates: await mapAsync(await filterAsync(await all<{
-      id: string;
-      name: string;
-      kind: string;
-      payload: string;
-      deleted_at: string | null;
-      space_id: string | null;
-      created_by: string | null;
-    }>(
-      // Templates of kinds an archive carries (not whiteboards or dashboards).
-      "SELECT id,name,kind,payload,deleted_at,space_id,created_by FROM templates WHERE workspace_id=? AND kind IN ('document','database','notebook') AND ((visibility='workspace' AND ?=0) OR created_by=?)",
-      wid,
-      (await isGuest(user, wid)) ? 1 : 0,
-      user.id,
-    ), async (t) => t.created_by === user.id || await canOpenSpace(t.space_id)), async ({ space_id: _space, created_by: _by, ...t }) => ({
+    templates: await mapAsync(await filterAsync(await archivedTemplates(wid, user.id, await isGuest(user, wid)), async (t) => t.created_by === user.id || await canOpenSpace(t.space_id)), async ({ space_id: _space, created_by: _by, ...t }) => ({
       ...t,
-      files: (await all<{
-        id: string;
-        original_id: string;
-        name: string;
-        mime: string;
-        data: Uint8Array;
-      }>("SELECT * FROM template_files WHERE template_id=?", t.id)).map((f) => {
+      // The columns the archive takes (the row is not copied whole).
+      files: (
+        await orm
+          .select({
+            id: templateFilesTable.id,
+            original_id: templateFilesTable.original_id,
+            name: templateFilesTable.name,
+            mime: templateFilesTable.mime,
+            data: templateFilesTable.data,
+          })
+          .from(templateFilesTable)
+          .where(eq(templateFilesTable.template_id, t.id))
+      ).map((f) => {
         const data = Buffer.from(f.data);
         bytes += data.length;
         if (bytes > EXPANDED_LIMIT)
@@ -650,6 +695,7 @@ async function snapshotFor(user: Identity, wid: string) {
     })),
     // In the workspace's order; `position` keeps it on import.
     spaces: await (async () => {
+      // Raw: whole rows as Spaces for spaceRole(), in SPACE_ORDER (a raw fragment).
       const shown = await filterAsync(await all<Space & { position: number | null }>(`SELECT * FROM spaces WHERE workspace_id=? ORDER BY ${SPACE_ORDER}`, wid), async (s) => await spaceRole(user, s) || spaceIds.has(s.id));
       const kept = new Set(shown.map((s) => s.id));
       return shown.map((s, i) => ({
@@ -670,10 +716,13 @@ async function snapshotFor(user: Identity, wid: string) {
     pages: await mapAsync(pages, async (p) => {
       const db =
         p.kind === "database"
-          ? (await one<{ fields: string; views: string; record_layout: string }>(
-              "SELECT fields,views,record_layout FROM databases WHERE page_id=?",
-              p.id,
-            ))
+          ? (
+              await orm
+                .select({ fields: databasesTable.fields, views: databasesTable.views, record_layout: databasesTable.record_layout })
+                .from(databasesTable)
+                .where(eq(databasesTable.page_id, p.id))
+                .limit(1)
+            )[0]
           : null;
       return {
         id: p.id,
@@ -700,14 +749,11 @@ async function snapshotFor(user: Identity, wid: string) {
         ...(p.caption_numbers ? { caption_numbers: 1 } : {}),
         font: p.font,
         form: await (async () => {
-          const form = await one<{
-            internal: number;
-            anonymous: number;
-            config: string;
-          }>(
-            "SELECT internal,anonymous,config FROM forms WHERE page_id=?",
-            p.id,
-          );
+          const [form] = (await orm
+            .select({ internal: formsTable.internal, anonymous: formsTable.anonymous, config: formsTable.config })
+            .from(formsTable)
+            .where(eq(formsTable.page_id, p.id))
+            .limit(1)) as { internal: number; anonymous: number; config: string }[];
           return form
             ? {
                 ...form,
@@ -725,7 +771,24 @@ async function snapshotFor(user: Identity, wid: string) {
                 rows: await mapAsync(await visibleRows(
                   user,
                   p,
-                  await all<{
+                  (await orm
+                    .select({
+                      id: rowsTable.id,
+                      cells: rowsTable.cells,
+                      content: rowsTable.content,
+                      position: rowsTable.position,
+                      icon: rowsTable.icon,
+                      cover: rowsTable.cover,
+                      recurrence: rowsTable.recurrence,
+                      repeat: rowsTable.repeat,
+                      created_at: rowsTable.created_at,
+                      updated_at: rowsTable.updated_at,
+                      access: rowsTable.access,
+                      created_by: rowsTable.created_by,
+                    })
+                    .from(rowsTable)
+                    .where(eq(rowsTable.page_id, p.id))
+                    .orderBy(asc(rowsTable.position))) as {
                     id: string;
                     cells: string;
                     content: string;
@@ -734,10 +797,7 @@ async function snapshotFor(user: Identity, wid: string) {
                     updated_at: string;
                     access: string;
                     created_by: string;
-                  }>(
-                    "SELECT id,cells,content,position,icon,cover,recurrence,repeat,created_at,updated_at,access,created_by FROM rows WHERE page_id=? ORDER BY position",
-                    p.id,
-                  ),
+                  }[],
                 ), 
                   async ({
                     created_by: _by,
@@ -746,30 +806,40 @@ async function snapshotFor(user: Identity, wid: string) {
                   }) => ({
                     ...r,
                     cells: JSON.parse(r.cells),
-                    snapshots: await all(
-                      "SELECT html,created_at FROM row_snapshots WHERE row_id=? ORDER BY created_at,seq",
-                      r.id,
-                    ),
+                    snapshots: await orm
+                      .select({ html: rowSnapshotsTable.html, created_at: rowSnapshotsTable.created_at })
+                      .from(rowSnapshotsTable)
+                      .where(eq(rowSnapshotsTable.row_id, r.id))
+                      .orderBy(asc(rowSnapshotsTable.created_at), asc(rowSnapshotsTable.seq)),
                     ...(await recordInkArchive(p.id, r.id)),
                   }),
                 ),
-                templates: await mapAsync(await all<{
-                  id: string;
-                  name: string;
-                  cells: string;
-                  html: string;
-                  is_default: number;
-                }>(
-                  "SELECT id,name,cells,html,is_default FROM row_templates WHERE page_id=?",
-                  p.id,
+                templates: await mapAsync((await orm
+                  .select({ id: rowTemplatesTable.id, name: rowTemplatesTable.name, cells: rowTemplatesTable.cells, html: rowTemplatesTable.html, is_default: rowTemplatesTable.is_default })
+                  .from(rowTemplatesTable)
+                  .where(eq(rowTemplatesTable.page_id, p.id))) as { id: string; name: string; cells: string; html: string; is_default: number }[],
                   // Without the values of properties hidden from this person.
-                ), async (t) => ({ ...t, cells: await readableTemplateCells(user, p, t.cells) })),
-                ...(await exportDatabaseExtras(p.id, new Set((await visibleRows(user, p, await all<{ id: string; access: string; created_by: string }>("SELECT id,access,created_by FROM rows WHERE page_id=?", p.id))).map((r) => r.id)))),
+                  async (t) => ({ ...t, cells: await readableTemplateCells(user, p, t.cells) })),
+                ...(await exportDatabaseExtras(
+                  p.id,
+                  new Set(
+                    (
+                      await visibleRows(
+                        user,
+                        p,
+                        (await orm
+                          .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by })
+                          .from(rowsTable)
+                          .where(eq(rowsTable.page_id, p.id))) as { id: string; access: string; created_by: string }[],
+                      )
+                    ).map((r) => r.id),
+                  ),
+                )),
               },
             }
           : {
               html:
-                (await one("SELECT html FROM documents WHERE page_id=?", p.id))?.html ||
+                (await documentHtml(p.id))?.html ||
                 "",
               ...(p.kind === "whiteboard"
                 ? { whiteboard: (await whiteboardData(p)).state }
@@ -783,11 +853,13 @@ async function snapshotFor(user: Identity, wid: string) {
         // see every record anyway, and added below as far as they fit.
         snapshots: p.kind === "database"
           ? (await laterVersions(p))
-          : (await all<StoredVersion>(
-              "SELECT html,title,created_at,appearance FROM snapshots WHERE page_id=? ORDER BY created_at,seq",
-              p.id,
-            )).map(archivedVersion),
+          : ((await orm
+              .select({ html: snapshotsTable.html, title: snapshotsTable.title, created_at: snapshotsTable.created_at, appearance: snapshotsTable.appearance })
+              .from(snapshotsTable)
+              .where(eq(snapshotsTable.page_id, p.id))
+              .orderBy(asc(snapshotsTable.created_at), asc(snapshotsTable.seq))) as StoredVersion[]).map(archivedVersion),
         inlineThreads: (await exportInlineComments(p.id)).filter((t) => shown(p.id, t.row_id)),
+        // Raw: UNION ALL with the guests' comments.
         comments: (await all<{ row_id: string | null; rich_body: string | null }>(
           `SELECT c.row_id,COALESCE(u.name,'Unbekannt') author,c.body,c.rich_body,c.resolved,c.created_at FROM comments c LEFT JOIN users u ON u.id=c.author_id WHERE c.page_id=?
            UNION ALL SELECT row_id,name || ' (Gast)' author,body,NULL rich_body,resolved,created_at FROM shared_comments WHERE page_id=? ORDER BY created_at`,
@@ -799,16 +871,10 @@ async function snapshotFor(user: Identity, wid: string) {
       };
     }),
     files: await flatMapAsync(pages, async (p) =>
-      await mapAsync((await all<{
-        id: string;
-        page_id: string;
-        name: string;
-        mime: string;
-        size: number;
-      }>(
-        "SELECT id,page_id,name,mime,size FROM files WHERE page_id=?",
-        p.id,
-      )).filter((f) => !hiddenFiles.has(f.id)), async (f) => {
+      await mapAsync(((await orm
+        .select({ id: filesTable.id, page_id: filesTable.page_id, name: filesTable.name, mime: filesTable.mime, size: filesTable.size })
+        .from(filesTable)
+        .where(eq(filesTable.page_id, p.id))) as { id: string; page_id: string; name: string; mime: string; size: number }[]).filter((f) => !hiddenFiles.has(f.id)), async (f) => {
         const path = (await uploadSource(f.id));
         let size: number;
         try {
@@ -877,7 +943,7 @@ export async function writeZip(entries: Map<string, ArchiveEntry>) {
 // workspace.import command (modules/api/api.ts).
 export async function jsonExportWorkspace(wid: string) {
   return {
-    ...(await one<{ name: string; icon: string }>("SELECT name,icon FROM workspaces WHERE id=?", wid)),
+    ...(await workspaceNameIcon(wid)),
     theme: await storedTheme(wid),
     linkRules: await workspaceLinkRules(wid),
     printPresets: await workspacePrintPresets(wid),
@@ -1449,10 +1515,7 @@ async function importEntries(
               if (!rowMap.has(row.id)) rowMap.set(row.id, id());
           }
       const members = new Set(
-        (await all<{ user_id: string }>(
-          "SELECT user_id FROM members WHERE workspace_id=?",
-          wid,
-        )).map((m) => m.user_id),
+        (await orm.select({ user_id: membersTable.user_id }).from(membersTable).where(eq(membersTable.workspace_id, wid))).map((m) => m.user_id),
       );
       // An archive from elsewhere: the exporter's own references (their
       // assignments, mentions) become the importer's. Within the same
@@ -1551,44 +1614,41 @@ async function importEntries(
         return level;
       };
       for (const s of [...spacesInOrder].sort((a, b) => levelOf(a) - levelOf(b)))
-        await run(
-          "INSERT INTO spaces(id,workspace_id,name,icon,visibility,owner_id,icon_color,library,parent_id,description,overview,page_mode) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-          spaceMap.get(s.id)!,
-          wid,
-          `${s.name} (Import)`,
-          s.icon,
-          "private",
-          user.id,
-          s.icon_color,
-          s.library ? 1 : 0,
-          s.parent_id && archived.has(s.parent_id) && levelOf(s) <= SUBSPACE_DEPTH ? spaceMap.get(s.parent_id)! : null,
-          s.description ?? "",
-          s.overview ?? "wiki",
+        await orm.insert(spacesTable).values({
+          id: spaceMap.get(s.id)!,
+          workspace_id: wid,
+          name: `${s.name} (Import)`,
+          icon: s.icon,
+          visibility: "private",
+          owner_id: user.id,
+          icon_color: s.icon_color,
+          library: s.library ? 1 : 0,
+          parent_id: s.parent_id && archived.has(s.parent_id) && levelOf(s) <= SUBSPACE_DEPTH ? spaceMap.get(s.parent_id)! : null,
+          description: s.description ?? "",
+          overview: s.overview ?? "wiki",
           // How its pages open (#938, modules/shared/page-mode.ts).
-          spacePageModeOf(s.page_mode),
-        );
+          page_mode: spacePageModeOf(s.page_mode),
+        });
       for (const p of data.pages)
-        await run(
-          "INSERT INTO pages(id,workspace_id,space_id,title,icon,cover,cover_position,kind,position,deleted_at,created_by,updated_at,locked,full_width,font,journal_date) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-          pageMap.get(p.id)!,
-          wid,
-          spaceMap.get(p.space_id)!,
-          p.title,
-          rewriteUrl(p.icon),
-          rewriteUrl(p.cover),
-          p.cover_position,
-          p.kind,
-          p.position,
-          p.deleted_at,
-          user.id,
-          p.updated_at,
-          p.locked,
-          p.full_width,
-          p.font,
-          p.journal_date ?? null,
-        );
-      for (const p of data.pages)
-        if (p.caption_numbers) await run("UPDATE pages SET caption_numbers=1 WHERE id=?", pageMap.get(p.id)!);
+        await orm.insert(pagesTable).values({
+          id: pageMap.get(p.id)!,
+          workspace_id: wid,
+          space_id: spaceMap.get(p.space_id)!,
+          title: p.title,
+          icon: rewriteUrl(p.icon),
+          cover: rewriteUrl(p.cover),
+          cover_position: p.cover_position,
+          kind: p.kind,
+          position: p.position,
+          deleted_at: p.deleted_at,
+          created_by: user.id,
+          updated_at: p.updated_at,
+          locked: p.locked,
+          full_width: p.full_width,
+          font: p.font,
+          journal_date: p.journal_date ?? null,
+        });
+      for (const p of data.pages) if (p.caption_numbers) await updatePage(pageMap.get(p.id)!, { caption_numbers: 1 });
       // Tags and property definitions (#70): definitions only by workspace
       // owners, tags by members who may create them.
       const manageTaxonomy = await canManageTaxonomy(user, wid);
@@ -1596,42 +1656,38 @@ async function importEntries(
       for (const p of data.pages) {
         const pid = pageMap.get(p.id)!;
         if (p.review_at || p.review_every_days)
-          await run("UPDATE pages SET review_at=?,review_every_days=? WHERE id=?", p.review_at ?? null, p.review_every_days ?? null, pid);
-        if (p.archived_at) await run("UPDATE pages SET archived_at=? WHERE id=?", p.archived_at, pid);
-        if (p.aliases?.length) await run("UPDATE pages SET aliases=? WHERE id=?", storedAliases(aliasList(p.aliases)), pid);
+          await updatePage(pid, { review_at: p.review_at ?? null, review_every_days: p.review_every_days ?? null });
+        if (p.archived_at) await updatePage(pid, { archived_at: p.archived_at });
+        if (p.aliases?.length) await updatePage(pid, { aliases: storedAliases(aliasList(p.aliases)) });
         await applyPortableMeta(user, { id: pid, workspace_id: wid, space_id: spaceMap.get(p.space_id)! }, p.meta, { createDefinitions: manageTaxonomy, definitionsScope: "marked" });
         if (p.form && p.kind === "database")
-          await run(
-            "INSERT INTO forms(page_id,token,enabled,internal,anonymous,config) VALUES(?,?,0,?,?,?)",
-            pid,
-            id(),
-            p.form.internal,
-            p.form.anonymous,
-            JSON.stringify(p.form.config || formConfigSchema.parse({})),
-          );
+          await orm.insert(formsTable).values({
+            page_id: pid,
+            token: id(),
+            enabled: 0,
+            internal: p.form.internal,
+            anonymous: p.form.anonymous,
+            config: JSON.stringify(p.form.config || formConfigSchema.parse({})),
+          });
         if (p.parent_id)
-          await run(
-            "UPDATE pages SET parent_id=?,parent_row_id=? WHERE id=?",
-            pageMap.get(p.parent_id)!,
+          await updatePage(pid, {
+            parent_id: pageMap.get(p.parent_id)!,
             // The record it sits under, if the archive brought it.
-            (p.parent_row_id &&
-              data.pages.find((x) => x.id === p.parent_id)?.database?.rows.some((r) => r.id === p.parent_row_id) &&
-              rowMap.get(p.parent_row_id)) ||
+            parent_row_id:
+              (p.parent_row_id &&
+                data.pages.find((x) => x.id === p.parent_id)?.database?.rows.some((r) => r.id === p.parent_row_id) &&
+                rowMap.get(p.parent_row_id)) ||
               null,
-            pid,
-          );
+          });
         if (p.database) {
           const d = p.database;
-          await run(
-            "INSERT INTO databases(page_id,fields,views,record_layout) VALUES(?,?,?,?)",
-            pid,
+          await orm.insert(databasesTable).values({
+            page_id: pid,
             // Options of archives from before #868 get their colours (modules/database-model/option-colors.ts).
-            JSON.stringify(withOptionColors(rewriteFields(d.fields))),
-            JSON.stringify(
-              remapViewReferences(d.views, d.fields, rowMap, d.rows),
-            ),
-            JSON.stringify(d.recordLayout || {}),
-          );
+            fields: JSON.stringify(withOptionColors(rewriteFields(d.fields))),
+            views: JSON.stringify(remapViewReferences(d.views, d.fields, rowMap, d.rows)),
+            record_layout: JSON.stringify(d.recordLayout || {}),
+          });
           // A record's editable document (row_documents) is made from its
           // content when it is first opened (modules/document-model/row-document.ts), as for
           // records created in the app. Only records with text comments need
@@ -1642,63 +1698,48 @@ async function importEntries(
           for (const r of d.rows) {
             const rid = rowMap.get(r.id)!,
               content = rewriteHtml(r.content);
-            await run(
-              "INSERT INTO rows(id,page_id,cells,position,created_at,updated_at,created_by,updated_by,content,icon,cover,recurrence,repeat,access) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-              rid,
-              pid,
-              JSON.stringify(rewriteCells(r.cells, d.fields)),
-              r.position,
-              r.created_at,
-              r.updated_at,
-              user.id,
-              user.id,
+            await orm.insert(rowsTable).values({
+              id: rid,
+              page_id: pid,
+              cells: JSON.stringify(rewriteCells(r.cells, d.fields)),
+              position: r.position,
+              created_at: r.created_at,
+              updated_at: r.updated_at,
+              created_by: user.id,
+              updated_by: user.id,
               content,
-              rewriteUrl(r.icon),
-              rewriteUrl(r.cover),
-              r.recurrence,
-              r.repeat,
-              r.access,
-            );
-            if (threadRows.has(r.id))
-              await run(
-                "INSERT INTO row_documents(row_id,state,html,generation) VALUES(?,?,?,?)",
-                rid,
-                htmlState(content),
-                content,
-                id(),
-              );
+              icon: rewriteUrl(r.icon),
+              cover: rewriteUrl(r.cover),
+              recurrence: r.recurrence,
+              repeat: r.repeat,
+              access: r.access,
+            });
+            if (threadRows.has(r.id)) await orm.insert(rowDocumentsTable).values({ row_id: rid, state: htmlState(content), html: content, generation: id() });
             for (const [block, entry] of Object.entries(r.inkBlocks || {})) {
               const items = Object.values(parseInk(entry.ink).pages)[0] || [];
               if (items.length) await writeSurface(pid, block, { ...emptyInk(), pages: { [block]: items } }, entry.recognized || "", user.id, Date.now(), rid);
             }
             for (const snap of r.snapshots) {
               const html = rewriteHtml(snap.html);
-              await run(
-                // Restored history is kept like manually saved versions.
-                "INSERT INTO row_snapshots(id,row_id,state,html,created_by,created_at,kind) VALUES(?,?,?,?,?,?,'manual')",
-                id(),
-                rid,
-                htmlState(html),
-                html,
-                user.id,
-                snap.created_at,
-              );
+              // Restored history is kept like manually saved versions.
+              await orm
+                .insert(rowSnapshotsTable)
+                .values({ id: id(), row_id: rid, state: htmlState(html), html, created_by: user.id, created_at: snap.created_at, kind: "manual" });
             }
           }
           const templateIds = new Map<string, string>();
           for (const t of d.templates) {
             const tid = id();
             if (t.id) templateIds.set(t.id, tid);
-            await run(
-              "INSERT INTO row_templates(id,page_id,name,cells,html,is_default,created_by) VALUES(?,?,?,?,?,?,?)",
-              tid,
-              pid,
-              t.name,
-              JSON.stringify(rewriteCells(t.cells, d.fields)),
-              rewriteHtml(t.html),
-              t.is_default,
-              user.id,
-            );
+            await orm.insert(rowTemplatesTable).values({
+              id: tid,
+              page_id: pid,
+              name: t.name,
+              cells: JSON.stringify(rewriteCells(t.cells, d.fields)),
+              html: rewriteHtml(t.html),
+              is_default: t.is_default,
+              created_by: user.id,
+            });
           }
           await importDatabaseSettings(pid, d.settings, { user: user.id, fields: d.fields, members, templates: templateIds, person, pages: pageMap });
           await importDatabaseHistory(pid, d, { user: user.id, rows: rowMap, fields: d.fields });
@@ -1714,13 +1755,7 @@ async function importEntries(
           );
         } else {
           const html = rewriteHtml(p.html!);
-          await run(
-            "INSERT INTO documents(page_id,state,html,generation) VALUES(?,?,?,?)",
-            pid,
-            htmlState(html),
-            html,
-            id(),
-          );
+          await orm.insert(documentsTable).values({ page_id: pid, state: htmlState(html), html, generation: id() });
           // Tasks in the text show up in "My tasks" right away.
           if ((p.kind === "document" || p.kind === "journal") && !p.deleted_at && html.includes('data-type="taskItem"')) await indexPageTasks(pid, false);
           if (p.kind === "dashboard")
@@ -1750,17 +1785,16 @@ async function importEntries(
                     : null,
               )
             : null;
-          await run(
-            "INSERT INTO comments(id,page_id,row_id,author_id,body,resolved,created_at,rich_body) VALUES(?,?,?,?,?,?,?,?)",
-            id(),
-            pid,
-            c.row_id ? rowMap.get(c.row_id)! : null,
-            user.id,
-            `Import · ${c.author}:\n${c.body}`,
-            c.resolved,
-            c.created_at,
-            content ? JSON.stringify(richCommentSchema.parse(content)) : null,
-          );
+          await orm.insert(commentsTable).values({
+            id: id(),
+            page_id: pid,
+            row_id: c.row_id ? rowMap.get(c.row_id)! : null,
+            author_id: user.id,
+            body: `Import · ${c.author}:\n${c.body}`,
+            resolved: c.resolved,
+            created_at: c.created_at,
+            rich_body: content ? JSON.stringify(richCommentSchema.parse(content)) : null,
+          });
         }
         // Database snapshots use JSON payloads; remap their rows separately from current records.
         // Board versions hold only a text summary in archives.
@@ -1851,37 +1885,23 @@ async function importEntries(
             }
           }
           const snapshotId = id();
-          await run(
-            "INSERT INTO snapshots(id,page_id,state,html,title,created_by,created_at,appearance,kind) VALUES(?,?,?,?,?,?,?,?,'manual')",
-            snapshotId,
-            pid,
+          await orm.insert(snapshotsTable).values({
+            id: snapshotId,
+            page_id: pid,
             state,
             html,
-            snap.title,
-            user.id,
-            snap.created_at,
-            snap.appearance
-              ? JSON.stringify({
-                  ...snap.appearance,
-                  cover: rewriteUrl(snap.appearance.cover),
-                })
-              : null,
-          );
+            title: snap.title,
+            created_by: user.id,
+            created_at: snap.created_at,
+            appearance: snap.appearance ? JSON.stringify({ ...snap.appearance, cover: rewriteUrl(snap.appearance.cover) }) : null,
+            kind: "manual",
+          });
           // Old archives did not record historical covers; do not infer one from today's page.
-          if (!snap.appearance)
-            await run("UPDATE snapshots SET appearance=NULL WHERE id=?", snapshotId);
+          if (!snap.appearance) await orm.update(snapshotsTable).set({ appearance: null }).where(eq(snapshotsTable.id, snapshotId));
         }
       }
       for (const f of data.files)
-        await run(
-          "INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)",
-          fileMap.get(f.id)!,
-          pageMap.get(f.page_id)!,
-          f.name,
-          f.mime,
-          f.size,
-          user.id,
-        );
+        await orm.insert(filesTable).values({ id: fileMap.get(f.id)!, page_id: pageMap.get(f.page_id)!, name: f.name, mime: f.mime, size: f.size, created_by: user.id });
       for (const f of data.files) await importFileInk(fileMap.get(f.id)!, f.ink, user.id);
       // Notebook recordings once their files are there (modules/notebooks/notebook-audio.ts).
       for (const p of data.pages) if (p.kind === "notebook" && p.notebook?.recordings) await restoreRecordings(pageMap.get(p.id)!, p.notebook.recordings, fileMap, user.id);
@@ -1902,19 +1922,10 @@ async function importEntries(
       }
       for (const favorite of data.favorites)
         if (pageMap.has(favorite))
-          await run(
-            "INSERT INTO favorites(user_id,page_id) VALUES(?,?)",
-            user.id,
-            pageMap.get(favorite)!,
-          );
+          await orm.insert(favoritesTable).values({ user_id: user.id, page_id: pageMap.get(favorite)! });
       for (const favorite of data.todayFavorites)
         if (pageMap.has(favorite) && data.pages.find((p) => p.id === favorite)?.kind === "journal")
-          await run(
-            "INSERT INTO today_favorites(user_id,page_id,created_at) VALUES(?,?,?) ON CONFLICT DO NOTHING",
-            user.id,
-            pageMap.get(favorite)!,
-            Date.now(),
-          );
+          await orm.insert(todayFavoritesTable).values({ user_id: user.id, page_id: pageMap.get(favorite)!, created_at: Date.now() }).onConflictDoNothing();
       for (const template of data.templates) {
         let payload;
         try {
@@ -1999,26 +2010,25 @@ async function importEntries(
           throw new HttpError(400, "Ungültige Seitenvorlage im Archiv.");
         }
         const templateId = id();
-        await run(
-          "INSERT INTO templates(id,workspace_id,name,kind,payload,created_by,visibility,deleted_at) VALUES(?,?,?,?,?,?,'private',?)",
-          templateId,
-          wid,
-          template.name,
-          template.kind,
-          JSON.stringify(payload),
-          user.id,
-          template.deleted_at || null,
-        );
+        await orm.insert(templatesTable).values({
+          id: templateId,
+          workspace_id: wid,
+          name: template.name,
+          kind: template.kind,
+          payload: JSON.stringify(payload),
+          created_by: user.id,
+          visibility: "private",
+          deleted_at: template.deleted_at || null,
+        });
         for (const f of template.files)
-          await run(
-            "INSERT INTO template_files(id,template_id,original_id,name,mime,data) VALUES(?,?,?,?,?,?)",
-            id(),
-            templateId,
-            fileMap.get(f.original_id) || f.original_id,
-            f.name,
-            f.mime,
-            entryBytes(entries.get(`template-files/${f.id}`)!),
-          );
+          await orm.insert(templateFilesTable).values({
+            id: id(),
+            template_id: templateId,
+            original_id: fileMap.get(f.original_id) || f.original_id,
+            name: f.name,
+            mime: f.mime,
+            data: entryBytes(entries.get(`template-files/${f.id}`)!),
+          });
       }
       for (const pair of remapPairs(data.relationPairs))
         await insertRelationPair(pair);
