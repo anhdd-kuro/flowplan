@@ -970,6 +970,54 @@
         "modules/app-shell/sidebar-state.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/databases/tag-fields.ts",
+      "names": [
+        "guestKnownTags"
+      ],
+      "to": [
+        "modules/record-access/guest-tags.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/contacts/contacts.ts",
+      "names": [
+        "assertContactWritable"
+      ],
+      "to": [
+        "modules/record-access/contact-writable.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/record-access/field-access.ts",
+      "names": [
+        "fieldViewer",
+        "storedFields",
+        "validateFieldAccess"
+      ],
+      "to": [
+        "modules/record-access/field-access.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: remoteResolver's SELECT * FROM pages (read as a Page). The group check of validateFieldAccess is the helper groupIn(). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/record-access/row-access.ts",
+      "names": [
+        "restrictedGrants",
+        "roleWithGrants",
+        "subPageRecordRole",
+        "hiddenRowIds",
+        "assertRowsWritable",
+        "rowGrants",
+        "setRowAccess"
+      ],
+      "to": [
+        "modules/record-access/row-access.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). access<>'inherit' (partial index rows_restricted) is the literal restrictedRows() of record-access-indexes.ts. Port an upstream SQL change into the query."
     }
   ]
 }

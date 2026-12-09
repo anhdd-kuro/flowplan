@@ -1,5 +1,14 @@
 import { z } from "zod";
-import { all, one, run, audit } from "@/modules/platform/db";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { audit } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { rowGrantsTable } from "@/modules/platform/db-schema/row-grants";
+import { rowTrashTable } from "@/modules/platform/db-schema/row-trash";
+import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
+import { groupsTable } from "@/modules/platform/db-schema/groups";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { restrictedRows } from "./record-access-indexes";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { memoized } from "@/modules/platform/read-memo";
@@ -19,6 +28,13 @@ export type RowGrant = {
 type AccessRow = { id: string; access?: string; created_by?: string | null };
 const rank: Record<Role, number> = { viewer: 1, editor: 2, owner: 3 };
 const lower = (a: Role, b: Role) => (rank[a] < rank[b] ? a : b);
+const ACCESS_ROW = { id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by };
+const GRANT = { user_id: rowGrantsTable.user_id, group_id: rowGrantsTable.group_id, role: rowGrantsTable.role };
+// The groups a person is in.
+const groupsOf = (userId: string) => orm.select({ group_id: groupMembersTable.group_id }).from(groupMembersTable).where(eq(groupMembersTable.user_id, userId));
+// A record of the database.
+const rowIn = async (rowId: string, pageId: string): Promise<AccessRow | undefined> =>
+  (await orm.select(ACCESS_ROW).from(rowsTable).where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, pageId))).limit(1))[0];
 
 export async function rowRoleResolver(
   user: Identity,
@@ -38,13 +54,18 @@ export async function rowRoleResolver(
 async function restrictedGrants(user: Identity, pageId: string) {
   return await memoized(`row-grants:${pageId}:${user.id}`, async () => {
     const restricted = new Map<string, RowGrant[]>();
-    for (const g of await all<RowGrant & { row_id: string }>(
-      `SELECT g.row_id,g.user_id,g.group_id,g.role FROM row_grants g JOIN rows r ON r.id=g.row_id
-       WHERE r.page_id=? AND r.access<>'inherit' AND (g.user_id=? OR g.group_id IN (SELECT group_id FROM group_members WHERE user_id=?))`,
-      pageId,
-      user.id,
-      user.id,
-    ))
+    const grants = (await orm
+      .select({ row_id: rowGrantsTable.row_id, ...GRANT })
+      .from(rowGrantsTable)
+      .innerJoin(rowsTable, eq(rowsTable.id, rowGrantsTable.row_id))
+      .where(
+        and(
+          eq(rowsTable.page_id, pageId),
+          restrictedRows(),
+          or(eq(rowGrantsTable.user_id, user.id), inArray(rowGrantsTable.group_id, groupsOf(user.id))),
+        ),
+      )) as (RowGrant & { row_id: string })[];
+    for (const g of grants)
       restricted.set(g.row_id, [...(restricted.get(g.row_id) || []), g]);
     return restricted;
   });
@@ -79,10 +100,7 @@ export async function roleWithGrants(
   grants: RowGrant[],
 ) {
   const groups = new Set(
-    (await all<{ group_id: string }>(
-      "SELECT group_id FROM group_members WHERE user_id=?",
-      user.id,
-    )).map((g) => g.group_id),
+    (await groupsOf(user.id)).map((g) => g.group_id),
   );
   return combine(
     user,
@@ -99,9 +117,13 @@ export async function roleWithGrants(
 // a template, an old database version) leaves its pages to the database.
 export async function subPageRecordRole(user: Identity, database: Page, rowId: string): Promise<Role | null> {
   return await memoized(`record-role:${database.id}:${rowId}:${user.id}`, async () => {
-    const row = await one<AccessRow & { page_id: string }>("SELECT id,page_id,access,created_by FROM rows WHERE id=?", rowId);
+    const [row] = await orm.select({ ...ACCESS_ROW, page_id: rowsTable.page_id }).from(rowsTable).where(eq(rowsTable.id, rowId)).limit(1);
     if (row?.page_id === database.id) return await rowRole(user, database, row);
-    const trashed = await one<{ payload: string }>("SELECT payload FROM row_trash WHERE id=? AND page_id=?", rowId, database.id);
+    const [trashed] = await orm
+      .select({ payload: rowTrashTable.payload })
+      .from(rowTrashTable)
+      .where(and(eq(rowTrashTable.id, rowId), eq(rowTrashTable.page_id, database.id)))
+      .limit(1);
     if (trashed) {
       const payload = JSON.parse(trashed.payload) as { row: Record<string, unknown>; grants?: RowGrant[] };
       return await roleWithGrants(
@@ -140,11 +162,11 @@ export async function visibleRows<T extends AccessRow>(
 export async function hiddenRowIds(user: Identity, page: Page) {
   const resolve = await rowRoleResolver(user, page);
   return new Set(
-    (await all<AccessRow>(
+    (await orm
+      .select(ACCESS_ROW)
+      .from(rowsTable)
       // (access<>'inherit' as well: the partial index rows_restricted.)
-      "SELECT id,access,created_by FROM rows WHERE page_id=? AND access<>'inherit' AND access='private'",
-      page.id,
-    ))
+      .where(and(eq(rowsTable.page_id, page.id), restrictedRows(), eq(rowsTable.access, "private"))))
       .filter((r) => !resolve(r))
       .map((r) => r.id),
   );
@@ -168,11 +190,7 @@ export async function assertRowsWritable(
 ) {
   const resolve = await rowRoleResolver(user, page);
   for (const rowId of rowIds) {
-    const row = await one<AccessRow>(
-      "SELECT id,access,created_by FROM rows WHERE id=? AND page_id=?",
-      rowId,
-      page.id,
-    );
+    const row = await rowIn(rowId, page.id);
     if (!row) continue;
     const role = resolve(row);
     if (!role) throw new HttpError(404, "Datensatz nicht gefunden.");
@@ -181,10 +199,11 @@ export async function assertRowsWritable(
   }
 }
 export async function rowGrants(rowId: string) {
-  return await all<RowGrant>(
-    "SELECT user_id,group_id,role FROM row_grants WHERE row_id=? ORDER BY user_id,group_id",
-    rowId,
-  );
+  return (await orm
+    .select(GRANT)
+    .from(rowGrantsTable)
+    .where(eq(rowGrantsTable.row_id, rowId))
+    .orderBy(rowGrantsTable.user_id, rowGrantsTable.group_id)) as RowGrant[];
 }
 export async function canManageRow(user: Identity, page: Page, row: AccessRow) {
   const role = await pageRole(user, page);
@@ -208,11 +227,7 @@ export async function setRowAccess(user: Identity, raw: unknown) {
   const b = accessInput.parse(raw);
   const page = await requirePage(user, b.pageId, true);
   if (page.locked) throw new HttpError(409, "Diese Seite ist gesperrt.");
-  const row = await one<AccessRow>(
-    "SELECT id,access,created_by FROM rows WHERE id=? AND page_id=?",
-    b.rowId,
-    page.id,
-  );
+  const row = await rowIn(b.rowId, page.id);
   if (!row) throw new HttpError(404, "Datensatz nicht gefunden.");
   if (!(await canManageRow(user, page, row)))
     throw new HttpError(
@@ -228,33 +243,27 @@ export async function setRowAccess(user: Identity, raw: unknown) {
     seen.add(key);
     if (
       g.userId &&
-      !(await one(
-        "SELECT 1 FROM members WHERE workspace_id=? AND user_id=?",
-        page.workspace_id,
-        g.userId,
-      ))
+      !(await orm
+        .select({ one: sql`1` })
+        .from(membersTable)
+        .where(and(eq(membersTable.workspace_id, page.workspace_id), eq(membersTable.user_id, g.userId)))
+        .limit(1)).length
     )
       throw new HttpError(400, "Mitglied fehlt.");
     if (
       g.groupId &&
-      !(await one(
-        "SELECT 1 FROM groups WHERE id=? AND workspace_id=?",
-        g.groupId,
-        page.workspace_id,
-      ))
+      !(await orm
+        .select({ one: sql`1` })
+        .from(groupsTable)
+        .where(and(eq(groupsTable.id, g.groupId), eq(groupsTable.workspace_id, page.workspace_id)))
+        .limit(1)).length
     )
       throw new HttpError(400, "Gruppe fehlt.");
   }
-  await run("UPDATE rows SET access=? WHERE id=?", b.access, row.id);
-  await run("DELETE FROM row_grants WHERE row_id=?", row.id);
+  await orm.update(rowsTable).set({ access: b.access }).where(eq(rowsTable.id, row.id));
+  await orm.delete(rowGrantsTable).where(eq(rowGrantsTable.row_id, row.id));
   for (const g of b.grants)
-    await run(
-      "INSERT INTO row_grants(row_id,user_id,group_id,role) VALUES(?,?,?,?)",
-      row.id,
-      g.userId || "",
-      g.groupId || "",
-      g.role,
-    );
+    await orm.insert(rowGrantsTable).values({ row_id: row.id, user_id: g.userId || "", group_id: g.groupId || "", role: g.role });
   await audit(user.id, "row.access", page.id, `${row.id}:${b.access}`);
   return { access: b.access, grants: await rowGrants(row.id) };
 }

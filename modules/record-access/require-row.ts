@@ -16,6 +16,7 @@ export async function requireRow(
   await requireUnlocked(user, page);
   if (write && page.locked)
     throw new HttpError(409, "Diese Seite ist gesperrt.");
+  // Raw: SELECT * read as a Row.
   const row = await one<Row>(
     "SELECT * FROM rows WHERE id=? AND page_id=?",
     rowId,

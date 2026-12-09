@@ -1,4 +1,6 @@
-import { all } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { isGuest } from "@/modules/workspaces/permissions";
 import { rowRoleResolver } from "./row-access";
 import { isTagField } from "@/modules/shared/tag-field";
@@ -11,10 +13,10 @@ import { mapAsync } from "@/modules/shared/each-async";
 export async function guestKnownTags(user: Identity, page: Page, field: Field) {
   const resolve = await rowRoleResolver(user, page);
   const known = new Set<string>();
-  for (const row of await all<{ id: string; cells: string; access: string; created_by: string }>(
-    "SELECT id,cells,access,created_by FROM rows WHERE page_id=?",
-    page.id,
-  )) {
+  for (const row of await orm
+    .select({ id: rowsTable.id, cells: rowsTable.cells, access: rowsTable.access, created_by: rowsTable.created_by })
+    .from(rowsTable)
+    .where(eq(rowsTable.page_id, page.id))) {
     if (!resolve(row)) continue;
     const value = (JSON.parse(row.cells) as Record<string, unknown>)[field.id];
     if (Array.isArray(value)) for (const v of value) if (typeof v === "string") known.add(foldName(v));

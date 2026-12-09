@@ -1,4 +1,9 @@
-import { all, one } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { groupsTable } from "@/modules/platform/db-schema/groups";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { formulaReferences } from "@/modules/shared/formula";
@@ -54,10 +59,7 @@ export async function fieldViewer(
     role,
     groups: new Set([
       ...(user.groups || []),
-      ...(await all<{ group_id: string }>(
-        "SELECT group_id FROM group_members WHERE user_id=?",
-        user.id,
-      )).map((g) => g.group_id),
+      ...(await orm.select({ group_id: groupMembersTable.group_id }).from(groupMembersTable).where(eq(groupMembersTable.user_id, user.id))).map((g) => g.group_id),
     ]),
   };
 }
@@ -144,9 +146,12 @@ export function canWriteField(viewer: FieldViewer, field: Field, readable: Set<s
   return open(rule) || ruleAllows(rule, viewer);
 }
 
+// Whether a group of the workspace exists.
+const groupIn = async (groupId: string, workspaceId: string) =>
+  (await orm.select({ one: sql`1` }).from(groupsTable).where(and(eq(groupsTable.id, groupId), eq(groupsTable.workspace_id, workspaceId))).limit(1)).length > 0;
 const storedFields = async (pageId: string): Promise<Field[]> =>
   JSON.parse(
-    String((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))?.fields || "[]"),
+    String((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]?.fields || "[]"),
   );
 // Rollups read a property of another database: visible when the person may
 // read that page and that property there (nested rollups a few levels deep).
@@ -167,6 +172,7 @@ async function remoteResolver(user: Identity, fields: Field[], depth = 0): Promi
       continue;
     }
     if (!cache.has(pageId)) {
+      // Raw: SELECT * read as a Page.
       const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", pageId);
       const role = page ? await pageRole(user, page) : null;
       const target = page ? await storedFields(pageId) : [];
@@ -303,7 +309,7 @@ export async function validateFieldAccess(
       if (rule && typeof rule === "object")
         for (const gid of rule.groups)
           if (
-            !(await one("SELECT 1 FROM groups WHERE id=? AND workspace_id=?", gid, page.workspace_id)) &&
+            !(await groupIn(gid, page.workspace_id)) &&
             !(old?.access && JSON.stringify(old.access).includes(JSON.stringify(gid)))
           )
             throw new HttpError(400, "Gruppe fehlt.");
