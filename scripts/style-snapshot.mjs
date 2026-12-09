@@ -18,8 +18,8 @@
 // the ::before/::after that have content. Left out: custom properties, and
 // margins – Chrome reports the used value of an `auto` margin of a flex item
 // differently from load to load while the box stays where it is; a margin
-// that moves something shows in the boxes. Iframes' documents are not
-// recorded.
+// that moves something shows in the boxes. Not recorded: <head> (a new
+// <link> there changes nothing on screen) and iframes' documents.
 //
 // diff prints, per state, elements only in one snapshot and the changed
 // properties, grouped by (property, before, after); exit code 1 when anything
@@ -90,6 +90,7 @@ function captureInPage() {
     const seen = {};
     for (const child of el.children) {
       const tag = child.localName;
+      if (tag === "head") continue;
       seen[tag] = (seen[tag] || 0) + 1;
       walk(child, `${path}>${tag}${seen[tag] > 1 ? `[${seen[tag]}]` : ""}`);
     }
@@ -232,6 +233,7 @@ export function diffSnapshots(a, b) {
       return parsed.get(key);
     };
     for (const [path, [ia, boxA]] of Object.entries(sa.elements)) {
+      if (path.startsWith("html>head")) continue;
       if (!(path in sb.elements)) {
         entry.onlyA.push(path);
         continue;
@@ -247,7 +249,7 @@ export function diffSnapshots(a, b) {
         groups.get(key).paths.push(path);
       }
     }
-    for (const path of Object.keys(sb.elements)) if (!(path in sa.elements)) entry.onlyB.push(path);
+    for (const path of Object.keys(sb.elements)) if (!(path in sa.elements) && !path.startsWith("html>head")) entry.onlyB.push(path);
     entry.changes = [...groups.values()].sort((x, y) => y.paths.length - x.paths.length);
     out.states[name] = entry;
     if (entry.onlyA.length || entry.onlyB.length || entry.changes.length) out.total++;
