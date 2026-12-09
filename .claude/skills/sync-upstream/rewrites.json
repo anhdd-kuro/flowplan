@@ -4735,6 +4735,22 @@
         "modules/workspaces/subspaces.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); spaceProperty() and setParent() (new) are the repeated page_property_defs check and parent_id/version update. Raw: every SELECT * FROM spaces and pages (read as Spaces and Pages; storedDescendants' sql.jsonValues() list). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/workspaces/permissions.ts",
+      "names": [
+        "memberRole",
+        "isGuest",
+        "grantRole",
+        "canJoinGroup",
+        "callShareRole",
+        "pageLinks",
+        "computeWorkspaceRoles"
+      ],
+      "to": [
+        "modules/workspaces/permissions.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); groupsOf() (new) is the subquery of the person's groups, r.access<>'inherit' is restrictedRows() of workspaces-indexes.ts (partial index rows_restricted), the rows below pages are a below() subquery; every membership, guest and grant predicate is the same. Raw: spaceRow's, pageRow's and computeWorkspaceRoles' SELECT * FROM spaces and pages (read as Spaces and Pages). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
