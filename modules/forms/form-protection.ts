@@ -27,10 +27,14 @@
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, one, run } from "@/modules/platform/db";
+import { and, count, eq, gt, gte, lt, lte, sql } from "drizzle-orm";
+import { changes, orm } from "@/modules/platform/orm";
 import { signValue, validSignature } from "@/modules/platform/secret-box";
 import { ipKey } from "@/modules/auth/security-events";
 import { leadingZeroBits, NONCE_PATTERN, powInput } from "./form-pow";
+import { formBlockedTable } from "./db-schema/form-blocked";
+import { formChallengesTable } from "./db-schema/form-challenges";
+import { formSendersTable } from "./db-schema/form-senders";
 
 export const FORM_POW_BITS = 16;
 export const CHALLENGE_TTL_MS = 10 * 60_000;
@@ -147,23 +151,26 @@ export async function checkAnonymousAnswer(input: {
 }
 
 export async function senderAnswers(token: string, sender: string, now = Date.now()) {
-  return Number(
-    (await one<{ n: number }>("SELECT COUNT(*) n FROM form_senders WHERE form_token=? AND sender=? AND at>?", token, sender, now - SENDER_WINDOW_MS))?.n || 0,
-  );
+  const [row] = await orm
+    .select({ n: count() })
+    .from(formSendersTable)
+    .where(and(eq(formSendersTable.form_token, token), eq(formSendersTable.sender, sender), gt(formSendersTable.at, now - SENDER_WINDOW_MS)));
+  return Number(row?.n || 0);
 }
 
 // Inside the transaction that stores the answer: the challenge is used up
 // and the sender counted – both undone when storing fails.
 export async function takeAnonymousAnswer(token: string, guard: AnswerGuard, now = Date.now()) {
-  const taken = await run(
-    "INSERT INTO form_challenges(id,expires) VALUES(?,?) ON CONFLICT(id) DO NOTHING",
-    guard.challenge.i,
-    guard.challenge.t + CHALLENGE_TTL_MS,
+  const taken = await changes(
+    orm
+      .insert(formChallengesTable)
+      .values({ id: guard.challenge.i, expires: guard.challenge.t + CHALLENGE_TTL_MS })
+      .onConflictDoNothing({ target: formChallengesTable.id }),
   );
-  if (!taken.changes) throw refused("pow", 400, POW_FAILED);
+  if (!taken) throw refused("pow", 400, POW_FAILED);
   if (guard.sender) {
-    await run("DELETE FROM form_senders WHERE form_token=? AND at<=?", token, now - SENDER_WINDOW_MS);
-    await run("INSERT INTO form_senders(form_token,sender,at) VALUES(?,?,?)", token, guard.sender, now);
+    await orm.delete(formSendersTable).where(and(eq(formSendersTable.form_token, token), lte(formSendersTable.at, now - SENDER_WINDOW_MS)));
+    await orm.insert(formSendersTable).values({ form_token: token, sender: guard.sender, at: now });
   }
 }
 
@@ -172,22 +179,23 @@ export async function takeAnonymousAnswer(token: string, guard: AnswerGuard, now
 const dayOf = (at: number) => new Date(at).toISOString().slice(0, 10);
 
 export async function recordBlocked(token: string, reason: BlockReason, now = Date.now()) {
-  await run(
-    "INSERT INTO form_blocked(form_token,day,reason,n) VALUES(?,?,?,1) ON CONFLICT(form_token,day,reason) DO UPDATE SET n=form_blocked.n+1",
-    token,
-    dayOf(now),
-    reason,
-  );
+  await orm
+    .insert(formBlockedTable)
+    .values({ form_token: token, day: dayOf(now), reason, n: 1 })
+    .onConflictDoUpdate({
+      target: [formBlockedTable.form_token, formBlockedTable.day, formBlockedTable.reason],
+      set: { n: sql`${formBlockedTable.n} + 1` },
+    });
 }
 
 // Blocked answers of the last seven days (today included), per reason.
 export async function blockedAnswers(token: string, now = Date.now()) {
   const counts: Record<BlockReason, number> = { pow: 0, honeypot: 0, fast: 0, rate: 0 };
-  const rows = await all<{ reason: string; n: number }>(
-    "SELECT reason,SUM(n) n FROM form_blocked WHERE form_token=? AND day>=? GROUP BY reason",
-    token,
-    dayOf(now - (BLOCKED_DAYS - 1) * DAY),
-  );
+  const rows = await orm
+    .select({ reason: formBlockedTable.reason, n: sql<number | string | null>`sum(${formBlockedTable.n})` })
+    .from(formBlockedTable)
+    .where(and(eq(formBlockedTable.form_token, token), gte(formBlockedTable.day, dayOf(now - (BLOCKED_DAYS - 1) * DAY))))
+    .groupBy(formBlockedTable.reason);
   for (const row of rows) if ((blockReasons as readonly string[]).includes(row.reason)) counts[row.reason as BlockReason] = Number(row.n);
   return { ...counts, total: Object.values(counts).reduce((a, b) => a + b, 0) };
 }
@@ -195,9 +203,9 @@ export async function blockedAnswers(token: string, now = Date.now()) {
 // The leader's sweep (modules/admin/admin-ops.ts): used challenges past their
 // validity, senders past their window, counters past their week.
 export async function sweepFormProtection(now = Date.now()) {
-  await run("DELETE FROM form_challenges WHERE expires<?", now);
-  await run("DELETE FROM form_senders WHERE at<=?", now - SENDER_WINDOW_MS);
-  await run("DELETE FROM form_blocked WHERE day<?", dayOf(now - BLOCKED_DAYS * DAY));
+  await orm.delete(formChallengesTable).where(lt(formChallengesTable.expires, now));
+  await orm.delete(formSendersTable).where(lte(formSendersTable.at, now - SENDER_WINDOW_MS));
+  await orm.delete(formBlockedTable).where(lt(formBlockedTable.day, dayOf(now - BLOCKED_DAYS * DAY)));
 }
 
 // The form's settings as the database page sends them: with the blocked

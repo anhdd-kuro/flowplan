@@ -99,3 +99,24 @@ test("switching the portal off closes the links", async () => {
   const result = await submit({ title: "No portal" });
   assert.equal(result.ticket, undefined);
 });
+
+test("a customer may send 20 replies an hour; team replies and older ones do not count; messages keep their order", async () => {
+  const config = (await formSettings(desk))!.config;
+  await act({ action: "form.update", pageId: desk, config: { ...config, portal: true } });
+  const token = (await submit({ title: "Many replies" })).ticket!;
+  const row = (await one<{ row_id: string }>("SELECT row_id FROM tickets WHERE token=?", token))!.row_id;
+  const now = Date.now();
+  // Older than an hour, and from the team: not counted.
+  for (let i = 0; i < 5; i++) await run("INSERT INTO ticket_messages(id,row_id,author_id,author_name,body,created_at) VALUES(?,?,NULL,'',?,?)", `old${i}`, row, "old", now - 2 * 3600_000);
+  for (let i = 0; i < 5; i++) await run("INSERT INTO ticket_messages(id,row_id,author_id,author_name,body,created_at) VALUES(?,?,?,?,?,?)", `team${i}`, row, owner.id, "Olivia", "team", now - 60_000);
+  for (let i = 0; i < 19; i++) await run("INSERT INTO ticket_messages(id,row_id,author_id,author_name,body,created_at) VALUES(?,?,NULL,'',?,?)", `new${String(i).padStart(2, "0")}`, row, "new", now - 30_000);
+  await transaction(async () => await customerReply(token, { body: "Twentieth." }));
+  await assert.rejects(async () => await transaction(async () => await customerReply(token, { body: "One more." })), /Zu viele Nachrichten/);
+  const messages = (await customerTicket(token)).messages;
+  assert.equal(messages.length, 30);
+  // By time, then by id among messages of the same time.
+  assert.deepEqual(messages.slice(0, 7).map((m) => m.body), ["old", "old", "old", "old", "old", "team", "team"]);
+  assert.deepEqual(messages.slice(10, 12).map((m) => [m.body, m.team, m.name]), [["new", false, ""], ["new", false, ""]]);
+  assert.equal(messages.at(-1)!.body, "Twentieth.");
+  assert.deepEqual(messages.filter((m) => m.team).map((m) => m.name), Array(5).fill("Olivia"));
+});

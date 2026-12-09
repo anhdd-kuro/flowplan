@@ -427,6 +427,75 @@
         "modules/issues/git-backlinks.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (git_backlinks in modules/issues/db-schema). Raw: deliver's SELECT p.*,… FROM pages LEFT JOIN spaces (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/forms/forms.ts",
+      "names": [
+        "formSettings",
+        "getForm",
+        "relationChoices",
+        "saveFormSubmission",
+        "notifyTeam",
+        "confirmFormAnswer",
+        "formDraft",
+        "saveFormDraft",
+        "deleteFormDraft"
+      ],
+      "to": [
+        "modules/forms/forms.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the fork's exists() and databaseFields() replace the SELECT 1 checks and the SELECT fields FROM databases reads, and the selects keep the old row types by assertion. Raw: SELECT * FROM pages (relationChoices, saveFormSubmission, confirmFormAnswer; read as a Page) and notifyTeam's SELECT u.* FROM users (read as an Identity). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/forms/form-protection.ts",
+      "names": [
+        "senderAnswers",
+        "takeAnonymousAnswer",
+        "recordBlocked",
+        "blockedAnswers",
+        "sweepFormProtection"
+      ],
+      "to": [
+        "modules/forms/form-protection.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over form_challenges, form_senders and form_blocked in modules/forms/db-schema; takeAnonymousAnswer reads the insert's row count with changes(). Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/forms/form-suggestions.ts",
+      "names": [
+        "formSuggestions"
+      ],
+      "to": [
+        "modules/forms/form-suggestions.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts); the optional created_by condition is an and() term. Raw: SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/forms/service-desk.ts",
+      "names": [
+        "fieldsOf",
+        "createTicket",
+        "ticketRecord",
+        "messages",
+        "customerReply",
+        "teamThread",
+        "teamReply"
+      ],
+      "to": [
+        "modules/forms/service-desk.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts), ticket_messages in modules/forms/db-schema; the fork's ticketOf() is the SELECT * FROM tickets of teamThread and teamReply. Raw: customerReply's SELECT * FROM pages (read as a Page) and SELECT * FROM users (read as an Identity). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/forms/survey-server.ts",
+      "names": [
+        "saveSurvey",
+        "starterSurvey"
+      ],
+      "to": [
+        "modules/forms/survey-server.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); version=version+1 and the upsert's excluded.config are sql`` fragments. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

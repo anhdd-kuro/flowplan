@@ -4,7 +4,19 @@ import { requireModule } from "@/modules/feature-modules/instance-modules";
 import { z } from "zod";
 import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";
 import { fieldWriteMessage, publicWritable } from "@/modules/record-access/field-access";
-import { all, one, run, id, nowText } from "@/modules/platform/db";
+import { and, asc, eq, getTableColumns, isNull, lt, sql, type SQL } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
+import { one, id, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { formDraftsTable } from "@/modules/platform/db-schema/form-drafts";
+import { formsTable } from "@/modules/platform/db-schema/forms";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { inPinJournal, journalLocked } from "@/modules/page-locks/page-locks";
@@ -27,13 +39,13 @@ import { mailConfig, queueFormConfirmationMail } from "@/modules/notifications/m
 import { allow, mailAllowed } from "@/modules/platform/action-limits";
 import { withDefaults } from "@/modules/database-model/field-defaults";
 export async function formSettings(pageId: string) {
-  const raw = await one<{
+  const [raw] = (await orm.select().from(formsTable).where(eq(formsTable.page_id, pageId)).limit(1)) as {
     token: string;
     enabled: number;
     internal: number;
     anonymous: number;
     config: string;
-  }>("SELECT * FROM forms WHERE page_id=?", pageId);
+  }[];
   return raw
     ? { ...raw, config: formConfigSchema.parse(JSON.parse(raw.config)) }
     : null;
@@ -42,17 +54,19 @@ export async function getForm(token: string, user: Identity | null) {
   // Forms switched off for the instance (#386): every form is closed – the
   // public page, its answers, drafts, suggestions and fonts.
   await requireModule("forms");
-  const f = await one<{
+  const [f] = (await orm
+    .select({ ...getTableColumns(formsTable), title: pagesTable.title, workspace_id: pagesTable.workspace_id })
+    .from(formsTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, formsTable.page_id))
+    .where(and(eq(formsTable.token, token), eq(formsTable.enabled, 1), isNull(pagesTable.deleted_at)))
+    .limit(1)) as {
     page_id: string;
     title: string;
     workspace_id: string;
     internal: number;
     anonymous: number;
     config: string;
-  }>(
-    "SELECT f.*,p.title,p.workspace_id FROM forms f JOIN pages p ON p.id=f.page_id WHERE f.token=? AND f.enabled=1 AND p.deleted_at IS NULL",
-    token,
-  );
+  }[];
   // A public form of a database in a journal with a PIN stays closed.
   if (!f || (!f.internal && await inPinJournal({ id: f.page_id }))) throw new HttpError(404, "Formular nicht gefunden.");
   // A public form is a public link (#836): closed while publishing is off
@@ -68,12 +82,7 @@ export async function getForm(token: string, user: Identity | null) {
   }
   if (!f.anonymous && !user)
     throw new HttpError(401, "Dieses Formular erfordert eine Anmeldung.");
-  const fields: Field[] = JSON.parse(
-      (await one<{ fields: string }>(
-        "SELECT fields FROM databases WHERE page_id=?",
-        f.page_id,
-      ))!.fields,
-    ),
+  const fields: Field[] = JSON.parse((await databaseFields(f.page_id))!),
     config = formConfigSchema.parse(JSON.parse(f.config));
   const internal = !!f.internal && !!user;
   const guest = internal && await isGuest(user!, f.workspace_id);
@@ -98,13 +107,24 @@ export async function getForm(token: string, user: Identity | null) {
     // Choices for people and relations, only for signed-in members; guests
     // see nobody of the workspace but themselves.
     members: internal
-      ? (await all<{ id: string; name: string }>(
-          "SELECT u.id,u.name FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=? AND u.disabled=0 ORDER BY u.name",
-          f.workspace_id,
-        )).filter((m) => !guest || m.id === user!.id)
+      ? (await orm
+          .select({ id: usersTable.id, name: usersTable.name })
+          .from(usersTable)
+          .innerJoin(membersTable, eq(membersTable.user_id, usersTable.id))
+          .where(and(eq(membersTable.workspace_id, f.workspace_id), eq(usersTable.disabled, 0)))
+          .orderBy(asc(usersTable.name))).filter((m) => !guest || m.id === user!.id)
       : [],
     related: internal ? (await relationChoices(user!, questions)) : {},
   };
+}
+// Whether a row matching `where` exists.
+async function exists(table: PgTable, where: SQL | undefined) {
+  return (await orm.select({ one: sql`1` }).from(table).where(where).limit(1)).length > 0;
+}
+// The properties of a database as stored (JSON), or undefined without one.
+async function databaseFields(pageId: string) {
+  const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
+  return db?.fields;
 }
 async function relationChoices(user: Identity, fields: Field[]) {
   const related: Record<string, { id: string; cells: { title: string } }[]> =
@@ -112,6 +132,7 @@ async function relationChoices(user: Identity, fields: Field[]) {
   for (const f of fields) {
     if (f.type !== "relation" || !f.relationPage || related[f.relationPage])
       continue;
+    // Raw: the whole row, read as a Page for pageRole().
     const target = await one<Page>(
       "SELECT * FROM pages WHERE id=? AND deleted_at IS NULL",
       f.relationPage,
@@ -119,20 +140,17 @@ async function relationChoices(user: Identity, fields: Field[]) {
     if (!target || !(await pageRole(user, target)) || await journalLocked(user, target)) continue;
     const title =
       (
-        JSON.parse(
-          (await one<{ fields: string }>(
-            "SELECT fields FROM databases WHERE page_id=?",
-            target.id,
-          ))?.fields || "[]",
-        ) as Field[]
+        JSON.parse((await databaseFields(target.id)) || "[]") as Field[]
       )[0]?.id || "title";
     related[target.id] = (await visibleRows(
       user,
       target,
-      await all<{ id: string; cells: string; access: string; created_by: string }>(
-        "SELECT id,cells,access,created_by FROM rows WHERE page_id=? ORDER BY position LIMIT 1000",
-        target.id,
-      ),
+      (await orm
+        .select({ id: rowsTable.id, cells: rowsTable.cells, access: rowsTable.access, created_by: rowsTable.created_by })
+        .from(rowsTable)
+        .where(eq(rowsTable.page_id, target.id))
+        .orderBy(asc(rowsTable.position))
+        .limit(1000)) as { id: string; cells: string; access: string; created_by: string }[],
     )).map((r) => ({
       id: r.id,
       cells: { title: cellText(JSON.parse(r.cells)[title]) },
@@ -162,12 +180,7 @@ export async function saveFormSubmission(
   const form = await formSettings(pageId),
     config = form?.config || formConfigSchema.parse({});
   const internal = memberSubmission || (!!form?.internal && !!user);
-  const fields: Field[] = JSON.parse(
-    (await one<{ fields: string }>(
-      "SELECT fields FROM databases WHERE page_id=?",
-      pageId,
-    ))!.fields,
-  );
+  const fields: Field[] = JSON.parse((await databaseFields(pageId))!);
   for (const key of Object.keys(values)) {
     const f = fields.find((f) => f.id === key);
     if (f && !publicWritable(f, fields))
@@ -191,13 +204,14 @@ export async function saveFormSubmission(
   );
   if (Object.keys(result.errors).length)
     throw new HttpError(400, Object.values(result.errors).join(" "));
+  // Raw: the whole row, read as a Page.
   const page = (await one<Page>("SELECT * FROM pages WHERE id=?", pageId))!;
   for (const f of fields) {
     const value = result.cells[f.id];
     if (value === undefined || value === null || value === "") continue;
     if (f.type === "person")
       for (const uid of personIds(value))
-        if (!(await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=?", page.workspace_id, uid)))
+        if (!(await exists(membersTable, and(eq(membersTable.workspace_id, page.workspace_id), eq(membersTable.user_id, uid)))))
           throw new HttpError(400, `${f.name}: Mitglied nicht gefunden.`);
     if (f.type === "relation" && Array.isArray(value) && value.length) {
       if (!f.relationPage || !user)
@@ -205,11 +219,7 @@ export async function saveFormSubmission(
       await requirePage(user, f.relationPage);
       for (const rid of value)
         if (
-          !(await one(
-            "SELECT 1 FROM rows WHERE id=? AND page_id=?",
-            rid,
-            f.relationPage,
-          ))
+          !(await exists(rowsTable, and(eq(rowsTable.id, rid), eq(rowsTable.page_id, f.relationPage))))
         )
           throw new HttpError(400, `${f.name}: Eintrag nicht gefunden.`);
     }
@@ -217,11 +227,7 @@ export async function saveFormSubmission(
     if (f.type === "files" && Array.isArray(value))
       for (const url of value)
         if (
-          !(await one(
-            "SELECT 1 FROM files WHERE id=? AND page_id=?",
-            String(url).split("/").pop() || "",
-            pageId,
-          ))
+          !(await exists(filesTable, and(eq(filesTable.id, String(url).split("/").pop() || ""), eq(filesTable.page_id, pageId))))
         )
           throw new HttpError(400, `${f.name}: Datei nicht gefunden.`);
   }
@@ -234,39 +240,38 @@ export async function saveFormSubmission(
   // Questions hidden or left empty get the property's default (#411); "Ersteller"
   // is the person who sends it (nobody for an anonymous answer).
   const stored = withDefaults(fields, escaped, { creator: form?.anonymous ? null : user?.id || null });
-  await run(
-    "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by) VALUES(?,?,?,?,?,?)",
-    rid,
-    pageId,
-    JSON.stringify(stored),
-    submissionPosition(),
-    form?.anonymous ? null : user?.id || null,
-    form?.anonymous ? null : user?.id || null,
-  );
-  await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), pageId);
+  await orm.insert(rowsTable).values({
+    id: rid,
+    page_id: pageId,
+    cells: JSON.stringify(stored),
+    position: submissionPosition(),
+    created_by: form?.anonymous ? null : user?.id || null,
+    updated_by: form?.anonymous ? null : user?.id || null,
+  });
+  await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, pageId));
   // Survey answers without a title get a running one ("Antwort 12").
   const titleField = fields[0];
   let cells = stored;
   if (config.survey?.enabled && titleField?.type === "text" && !result.cells[titleField.id]) {
-    const number = (await one<{ number: number }>("SELECT number FROM rows WHERE id=?", rid))?.number;
+    const number = (await orm.select({ number: rowsTable.number }).from(rowsTable).where(eq(rowsTable.id, rid)).limit(1))[0]?.number;
     if (number) {
       cells = { ...stored, [titleField.id]: `${ct("Antwort", "Response")} ${number}` };
-      await run("UPDATE rows SET cells=? WHERE id=?", JSON.stringify(cells), rid);
+      await orm.update(rowsTable).set({ cells: JSON.stringify(cells) }).where(eq(rowsTable.id, rid));
     }
   }
   // A sent answer replaces the person's saved draft.
-  if (user) await run("DELETE FROM form_drafts WHERE page_id=? AND user_id=?", pageId, user.id);
+  if (user) await orm.delete(formDraftsTable).where(and(eq(formDraftsTable.page_id, pageId), eq(formDraftsTable.user_id, user.id)));
   await notifyTeam(page, config, rid);
   const confirmed =
     options.confirm !== false &&
     await confirmFormAnswer(pageId, user, result.cells, { sender: options.sender ?? user?.id ?? "", anonymous: !!form?.anonymous });
   // Automations: "a new record arrives through a form".
   await rowCreated(user, page, rid, true);
-  const workspace = await one<{ workspace_id: string }>("SELECT workspace_id FROM pages WHERE id=?", pageId);
+  const [workspace] = await orm.select({ workspace_id: pagesTable.workspace_id }).from(pagesTable).where(eq(pagesTable.id, pageId)).limit(1);
   if (workspace) {
     const payload = { pageId, rowId: rid, cells: stored, anonymous: !!form?.anonymous };
-    await emitWebhook(workspace.workspace_id, "form.submitted", payload);
-    await emitWebhook(workspace.workspace_id, "row.created", payload);
+    await emitWebhook(workspace.workspace_id as string, "form.submitted", payload);
+    await emitWebhook(workspace.workspace_id as string, "row.created", payload);
   }
   return { id: rid, cells, confirmed };
 }
@@ -277,6 +282,7 @@ async function notifyTeam(page: Page, config: FormConfig, rowId: string) {
   if (!config.notifyMembers.length) return;
   const title = config.title || page.title;
   for (const uid of new Set(config.notifyMembers)) {
+    // Raw: the whole user row, read as an Identity.
     const member = await one<Identity>(
       "SELECT u.* FROM users u JOIN members m ON m.user_id=u.id AND m.workspace_id=? WHERE u.id=? AND u.disabled=0",
       page.workspace_id,
@@ -285,14 +291,14 @@ async function notifyTeam(page: Page, config: FormConfig, rowId: string) {
     if (!member) continue;
     const who = { ...member, groups: [], isAdmin: false } as Identity;
     if (!(await pageRole(who, page)) || (await hiddenRowIds(who, page)).has(rowId)) continue;
-    await run(
-      "INSERT INTO notifications(id,user_id,body,page_id,row_id,kind) VALUES(?,?,?,?,?,'guest')",
-      id(),
-      uid,
-      `Neue Antwort über „${title.slice(0, 200)}“`,
-      page.id,
-      rowId,
-    );
+    await orm.insert(notificationsTable).values({
+      id: id(),
+      user_id: uid,
+      body: `Neue Antwort über „${title.slice(0, 200)}“`,
+      page_id: page.id,
+      row_id: rowId,
+      kind: "guest",
+    });
   }
 }
 
@@ -312,9 +318,10 @@ export async function confirmFormAnswer(
   const form = await formSettings(pageId);
   const config = form?.config;
   if (!config?.confirmation.enabled || !mailConfig()) return false;
+  // Raw: the whole row, read as a Page.
   const page = await one<Page>("SELECT * FROM pages WHERE id=?", pageId);
   if (!page) return false;
-  const fields: Field[] = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))?.fields || "[]");
+  const fields: Field[] = JSON.parse((await databaseFields(pageId)) || "[]");
   // People and relations never appear; they are internal.
   const questions = orderedFormFields(fields, config, false);
   const typed = questions
@@ -378,11 +385,11 @@ async function draftForm(token: string, user: Identity | null) {
 }
 export async function formDraft(token: string, user: Identity | null) {
   const form = await draftForm(token, user);
-  const draft = await one<{ cells: string; page: number; updated_at: number }>(
-    "SELECT cells,page,updated_at FROM form_drafts WHERE page_id=? AND user_id=?",
-    form.page_id,
-    user!.id,
-  );
+  const [draft] = await orm
+    .select({ cells: formDraftsTable.cells, page: formDraftsTable.page, updated_at: formDraftsTable.updated_at })
+    .from(formDraftsTable)
+    .where(and(eq(formDraftsTable.page_id, form.page_id), eq(formDraftsTable.user_id, user!.id)))
+    .limit(1);
   return draft ? { cells: JSON.parse(draft.cells) as Record<string, unknown>, page: draft.page, updatedAt: draft.updated_at } : null;
 }
 export async function saveFormDraft(token: string, user: Identity | null, input: unknown) {
@@ -395,20 +402,19 @@ export async function saveFormDraft(token: string, user: Identity | null, input:
   const json = JSON.stringify(cells);
   if (json.length > 100_000) throw new HttpError(413, "Entwurf zu groß.");
   const now = Date.now();
-  await run(
-    "INSERT INTO form_drafts(page_id,user_id,cells,page,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(page_id,user_id) DO UPDATE SET cells=excluded.cells,page=excluded.page,updated_at=excluded.updated_at",
-    form.page_id,
-    user!.id,
-    json,
-    b.page,
-    now,
-  );
+  await orm
+    .insert(formDraftsTable)
+    .values({ page_id: form.page_id, user_id: user!.id, cells: json, page: b.page, updated_at: now })
+    .onConflictDoUpdate({
+      target: [formDraftsTable.page_id, formDraftsTable.user_id],
+      set: { cells: sql`excluded.cells`, page: sql`excluded.page`, updated_at: sql`excluded.updated_at` },
+    });
   // Drafts nobody came back to for half a year go away.
-  await run("DELETE FROM form_drafts WHERE updated_at<?", now - 180 * 24 * HOUR);
+  await orm.delete(formDraftsTable).where(lt(formDraftsTable.updated_at, now - 180 * 24 * HOUR));
   return { updatedAt: now };
 }
 export async function deleteFormDraft(token: string, user: Identity | null) {
   const form = await draftForm(token, user);
-  await run("DELETE FROM form_drafts WHERE page_id=? AND user_id=?", form.page_id, user!.id);
+  await orm.delete(formDraftsTable).where(and(eq(formDraftsTable.page_id, form.page_id), eq(formDraftsTable.user_id, user!.id)));
   return { ok: true };
 }

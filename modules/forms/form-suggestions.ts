@@ -5,7 +5,11 @@
 // database role, record rules (private records, grants) and property rules.
 // "own" limits them to records the person created. Only the asked
 // property's values leave the server, nothing else of the records.
-import { all, one } from "@/modules/platform/db";
+import { and, desc, eq } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { journalLocked } from "@/modules/page-locks/page-locks";
@@ -65,16 +69,20 @@ export async function formSuggestions(token: string, user: Identity | null, fiel
   const scope = field && suggestionScope(field, form.config);
   if (!field || !scope) throw new HttpError(404, "Keine Vorschläge für diese Frage.");
   if (fold(query).length < SUGGESTION_MIN_CHARS) return [];
+  // Raw: the whole row, read as a Page.
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", form.page_id);
   if (!page || await journalLocked(user, page)) return [];
-  const rows = await all<{ id: string; cells: string; access: string; created_by: string | null }>(
-    `SELECT id,cells,access,created_by FROM rows WHERE page_id=?${scope === "own" ? " AND created_by=?" : ""} ORDER BY created_at DESC,position DESC LIMIT ${SCAN_ROWS}`,
-    ...(scope === "own" ? [page.id, user.id] : [page.id]),
-  );
+  const rows = (await orm
+    .select({ id: rowsTable.id, cells: rowsTable.cells, access: rowsTable.access, created_by: rowsTable.created_by })
+    .from(rowsTable)
+    .where(and(eq(rowsTable.page_id, page.id), scope === "own" ? eq(rowsTable.created_by, user.id) : undefined))
+    .orderBy(desc(rowsTable.created_at), desc(rowsTable.position))
+    .limit(SCAN_ROWS)) as { id: string; cells: string; access: string; created_by: string | null }[];
   // Records the person may not see drop out, hidden properties lose their
   // cells (the asked property has no read rule, but the schema may change).
   const readable = await visibleRows(user, page, rows);
-  const fields: Field[] = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))?.fields || "[]");
+  const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1);
+  const fields: Field[] = JSON.parse(db?.fields || "[]");
   const stored = fields.find((f) => f.id === field.id);
   if (!stored || stored.type !== "text") return [];
   const formatted = isFormattedText(stored, fields);

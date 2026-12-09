@@ -6,7 +6,16 @@
 import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { all, id, one, run } from "@/modules/platform/db";
+import { and, asc, count, eq, getTableColumns, gt, isNotNull, isNull } from "drizzle-orm";
+import { id, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { formsTable } from "@/modules/platform/db-schema/forms";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { ticketsTable } from "@/modules/platform/db-schema/tickets";
+import { ticketMessagesTable } from "./db-schema/ticket-messages";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
@@ -26,7 +35,7 @@ const appUrl = () => (process.env.APP_URL || "http://localhost:3000").replace(/\
 const ticketUrl = (token: string) => `${appUrl()}/ticket/${token}`;
 export const messageBody = z.string().trim().min(1).max(5000);
 const fieldsOf = async (pageId: string): Promise<Field[]> =>
-  JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))?.fields || "[]");
+  JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]?.fields || "[]");
 // The record's title: its first property.
 const rowTitle = (fields: Field[], cells: Record<string, unknown>) => cellText(cells[fields[0]?.id || "title"]).slice(0, 200);
 function display(field: Field, value: unknown, locale: Locale) {
@@ -51,15 +60,7 @@ export async function createTicket(input: { pageId: string; rowId: string; title
       .filter((f) => f.type === "email")
       .map((f) => String(input.cells[f.id] || "").trim())
       .find((v) => /^[^\s@]+@[^\s@]+$/.test(v)) || null;
-  await run(
-    "INSERT INTO tickets(token,row_id,page_id,email,locale,created_at) VALUES(?,?,?,?,?,?)",
-    token,
-    input.rowId,
-    input.pageId,
-    email,
-    locale,
-    Date.now(),
-  );
+  await orm.insert(ticketsTable).values({ token, row_id: input.rowId, page_id: input.pageId, email, locale, created_at: Date.now() });
   const mailed = !!email && input.mail !== false && await mailTicketLink({ token, email, title: input.title, locale });
   return { token, mailed, email, url: ticketUrl(token) };
 }
@@ -85,10 +86,14 @@ export async function mailTicketLink(input: { token: string; email: string; titl
 
 async function ticketRecord(token: string) {
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) throw new HttpError(404, "Anfrage nicht gefunden.");
-  const ticket = await one<Ticket & { cells: string; title: string; config: string; enabled: number }>(
-    "SELECT t.*,r.cells,p.title,f.config,f.enabled FROM tickets t JOIN rows r ON r.id=t.row_id AND r.page_id=t.page_id JOIN pages p ON p.id=t.page_id AND p.deleted_at IS NULL JOIN forms f ON f.page_id=t.page_id WHERE t.token=?",
-    token,
-  );
+  const [ticket] = (await orm
+    .select({ ...getTableColumns(ticketsTable), cells: rowsTable.cells, title: pagesTable.title, config: formsTable.config, enabled: formsTable.enabled })
+    .from(ticketsTable)
+    .innerJoin(rowsTable, and(eq(rowsTable.id, ticketsTable.row_id), eq(rowsTable.page_id, ticketsTable.page_id)))
+    .innerJoin(pagesTable, and(eq(pagesTable.id, ticketsTable.page_id), isNull(pagesTable.deleted_at)))
+    .innerJoin(formsTable, eq(formsTable.page_id, ticketsTable.page_id))
+    .where(eq(ticketsTable.token, token))
+    .limit(1)) as (Ticket & { cells: string; title: string; config: string; enabled: number })[];
   if (!ticket || !ticket.enabled) throw new HttpError(404, "Anfrage nicht gefunden.");
   const config = formConfigSchema.parse(JSON.parse(ticket.config));
   // Switching the portal off closes every link.
@@ -99,8 +104,18 @@ async function ticketRecord(token: string) {
 export async function requireTicketLink(token: string) {
   await ticketRecord(token);
 }
-const messages = async (rowId: string) =>
-  await all<Message>("SELECT id,author_id,author_name,body,created_at FROM ticket_messages WHERE row_id=? ORDER BY created_at,id", rowId);
+const messages = async (rowId: string): Promise<Message[]> =>
+  await orm
+    .select({
+      id: ticketMessagesTable.id,
+      author_id: ticketMessagesTable.author_id,
+      author_name: ticketMessagesTable.author_name,
+      body: ticketMessagesTable.body,
+      created_at: ticketMessagesTable.created_at,
+    })
+    .from(ticketMessagesTable)
+    .where(eq(ticketMessagesTable.row_id, rowId))
+    .orderBy(asc(ticketMessagesTable.created_at), asc(ticketMessagesTable.id));
 
 // What the customer sees.
 export async function customerTicket(token: string) {
@@ -138,19 +153,15 @@ export async function customerReply(token: string, input: unknown) {
   const { ticket } = await ticketRecord(token);
   const body = messageBody.parse(z.object({ body: z.string() }).parse(input).body);
   const recent =
-    (await one<{ n: number }>(
-      "SELECT count(*) n FROM ticket_messages WHERE row_id=? AND author_id IS NULL AND created_at>?",
-      ticket.row_id,
-      Date.now() - 3600_000,
-    ))?.n || 0;
+    (
+      await orm
+        .select({ n: count() })
+        .from(ticketMessagesTable)
+        .where(and(eq(ticketMessagesTable.row_id, ticket.row_id), isNull(ticketMessagesTable.author_id), gt(ticketMessagesTable.created_at, Date.now() - 3600_000)))
+    )[0]?.n || 0;
   if (recent >= 20) throw new HttpError(429, "Zu viele Nachrichten. Bitte später erneut versuchen.");
-  await run(
-    "INSERT INTO ticket_messages(id,row_id,author_id,author_name,body,created_at) VALUES(?,?,NULL,'',?,?)",
-    id(),
-    ticket.row_id,
-    body,
-    Date.now(),
-  );
+  await orm.insert(ticketMessagesTable).values({ id: id(), row_id: ticket.row_id, author_id: null, author_name: "", body, created_at: Date.now() });
+  // Raw: the whole row, read as a Page.
   const page = (await one<Page>("SELECT * FROM pages WHERE id=?", ticket.page_id))!;
   const fields = await fieldsOf(page.id);
   const cells = JSON.parse(ticket.cells) as Record<string, unknown>;
@@ -159,31 +170,38 @@ export async function customerReply(token: string, input: unknown) {
     .filter((f) => f.type === "person")
     .flatMap((f) => (Array.isArray(cells[f.id]) ? (cells[f.id] as unknown[]) : [cells[f.id]]))
     .filter((v): v is string => typeof v === "string");
-  const answered = (await all<{ author_id: string }>(
-    "SELECT DISTINCT author_id FROM ticket_messages WHERE row_id=? AND author_id IS NOT NULL",
-    ticket.row_id,
-  )).map((m) => m.author_id);
+  const answered = (
+    await orm
+      .selectDistinct({ author_id: ticketMessagesTable.author_id })
+      .from(ticketMessagesTable)
+      .where(and(eq(ticketMessagesTable.row_id, ticket.row_id), isNotNull(ticketMessagesTable.author_id)))
+  ).map((m) => m.author_id as string);
   const subject = rowTitle(fields, cells) || page.title;
   for (const uid of new Set([...people, ...answered, page.created_by].filter(Boolean) as string[])) {
+    // Raw: the whole user row, read as an Identity.
     const member = await one<Identity>("SELECT * FROM users WHERE id=? AND disabled=0", uid);
     if (!member || !(await pageRole({ ...member, groups: [], isAdmin: false } as Identity, page))) continue;
     if ((await hiddenRowIds({ ...member, groups: [], isAdmin: false } as Identity, page)).has(ticket.row_id)) continue;
-    await run(
-      "INSERT INTO notifications(id,user_id,body,page_id,row_id,kind) VALUES(?,?,?,?,?,'guest')",
-      id(),
-      uid,
-      `Neue Kundenantwort zu „${subject}“`,
-      page.id,
-      ticket.row_id,
-    );
+    await orm.insert(notificationsTable).values({
+      id: id(),
+      user_id: uid,
+      body: `Neue Kundenantwort zu „${subject}“`,
+      page_id: page.id,
+      row_id: ticket.row_id,
+      kind: "guest",
+    });
   }
   return await customerTicket(token);
 }
 
+// The record's request, if it has one.
+const ticketOf = async (rowId: string, pageId: string): Promise<Ticket | undefined> =>
+  (await orm.select().from(ticketsTable).where(and(eq(ticketsTable.row_id, rowId), eq(ticketsTable.page_id, pageId))).limit(1))[0] as Ticket | undefined;
+
 // The conversation inside the record, for the team.
 export async function teamThread(user: Identity, pageId: string, rowId: string) {
   await requireRow(user, pageId, rowId);
-  const ticket = await one<Ticket>("SELECT * FROM tickets WHERE row_id=? AND page_id=?", rowId, pageId);
+  const ticket = await ticketOf(rowId, pageId);
   if (!ticket) return { ticket: null, messages: [] };
   const page = await requirePage(user, pageId);
   const canWrite = (await pageRole(user, page)) === "owner" || (await pageRole(user, page)) === "editor";
@@ -201,18 +219,10 @@ export async function teamThread(user: Identity, pageId: string, rowId: string) 
 // A reply from the team: e-mailed to the customer in their language.
 export async function teamReply(user: Identity, pageId: string, rowId: string, input: unknown) {
   const { row } = await requireRow(user, pageId, rowId, true);
-  const ticket = await one<Ticket>("SELECT * FROM tickets WHERE row_id=? AND page_id=?", rowId, pageId);
+  const ticket = await ticketOf(rowId, pageId);
   if (!ticket) throw new HttpError(404, "Zu diesem Eintrag gibt es keine Kundenanfrage.");
   const body = messageBody.parse(input);
-  await run(
-    "INSERT INTO ticket_messages(id,row_id,author_id,author_name,body,created_at) VALUES(?,?,?,?,?,?)",
-    id(),
-    rowId,
-    user.id,
-    user.name || "Team",
-    body,
-    Date.now(),
-  );
+  await orm.insert(ticketMessagesTable).values({ id: id(), row_id: rowId, author_id: user.id, author_name: user.name || "Team", body, created_at: Date.now() });
   if (ticket.email) {
     const locale: Locale = isLocale(ticket.locale) ? ticket.locale : "de";
     await ensureCatalog(locale);

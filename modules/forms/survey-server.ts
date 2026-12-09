@@ -4,7 +4,11 @@
 // form settings follow the survey (order, required, hidden, hints).
 import { translate, type Locale } from "@/modules/i18n/i18n";
 import { z } from "zod";
-import { id, one, run } from "@/modules/platform/db";
+import { eq, sql } from "drizzle-orm";
+import { id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { formsTable } from "@/modules/platform/db-schema/forms";
 import { HttpError } from "@/modules/platform/http-error";
 import { field as fieldSchema } from "@/modules/databases/database-schema";
 import { formConfigSchema, formFollowUpSchema, publicFormFields } from "@/modules/database-model/form-settings";
@@ -37,7 +41,11 @@ const inputSchema = z.object({
 export async function saveSurvey(page: Pick<Page, "id">, raw: unknown) {
   const b = inputSchema.parse(raw);
   const sentForm = ((raw as { form?: unknown }).form && typeof (raw as { form?: unknown }).form === "object" ? (raw as { form: object }).form : {}) as object;
-  const db = await one<{ fields: string; version: number }>("SELECT fields,version FROM databases WHERE page_id=?", page.id);
+  const [db] = await orm
+    .select({ fields: databasesTable.fields, version: databasesTable.version })
+    .from(databasesTable)
+    .where(eq(databasesTable.page_id, page.id))
+    .limit(1);
   if (!db) throw new HttpError(404, "Datenbank nicht gefunden.");
   if (db.version !== b.version) throw new HttpError(409, "Die Datenbank wurde zwischenzeitlich geändert. Bitte neu laden.");
   const fields: Field[] = JSON.parse(db.fields);
@@ -85,7 +93,10 @@ export async function saveSurvey(page: Pick<Page, "id">, raw: unknown) {
   // Answers that are new options get their colours (#868).
   colorOptions(fields, before);
   const stored = z.array(fieldSchema).max(80).parse(fields);
-  await run("UPDATE databases SET fields=?,version=version+1 WHERE page_id=?", JSON.stringify(stored), page.id);
+  await orm
+    .update(databasesTable)
+    .set({ fields: JSON.stringify(stored), version: sql`${databasesTable.version} + 1` })
+    .where(eq(databasesTable.page_id, page.id));
 
   // Form settings follow the survey, so other places show the same questions.
   const previous = await formSettings(page.id);
@@ -107,15 +118,17 @@ export async function saveSurvey(page: Pick<Page, "id">, raw: unknown) {
     ),
     survey,
   }));
-  await run(
-    "INSERT INTO forms(page_id,token,enabled,internal,anonymous,config) VALUES(?,?,?,?,?,?) ON CONFLICT(page_id) DO UPDATE SET config=excluded.config",
-    page.id,
-    id(),
-    previous?.enabled ?? 0,
-    previous?.internal ?? 1,
-    previous?.anonymous ?? 0,
-    JSON.stringify(next),
-  );
+  await orm
+    .insert(formsTable)
+    .values({
+      page_id: page.id,
+      token: id(),
+      enabled: previous?.enabled ?? 0,
+      internal: previous?.internal ?? 1,
+      anonymous: previous?.anonymous ?? 0,
+      config: JSON.stringify(next),
+    })
+    .onConflictDoUpdate({ target: formsTable.page_id, set: { config: sql`excluded.config` } });
   return { fields: Object.fromEntries(refs), survey };
 }
 
@@ -129,7 +142,7 @@ function unique(name: string, fields: Field[]) {
 // people use, and an open question for low scores.
 export async function starterSurvey(pageId: string, locale: Locale) {
   const say = translate(locale);
-  const version = (await one<{ version: number }>("SELECT version FROM databases WHERE page_id=?", pageId))!.version;
+  const version = (await orm.select({ version: databasesTable.version }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]!.version;
   const nps = newQuestion("nps", locale),
     use = newQuestion("multiple", locale),
     why = newQuestion("long", locale);

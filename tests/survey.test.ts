@@ -246,3 +246,27 @@ test("a ranking option added after answers comes last, without an average", () =
     { label: "Neu", average: null },
   ]);
 });
+
+test("survey.save bumps the database version once, refuses a stale one, and a new form starts closed and for members", async () => {
+  const fresh = (await act({ action: "page.create", workspaceId: wid, spaceId: boot.spaces[0].id, kind: "database", title: "Fresh" })).id as string;
+  const version = (await database(fresh)).version;
+  const body = (v: number) => ({
+    action: "survey.save",
+    pageId: fresh,
+    version: v,
+    survey: { enabled: true, items: [nps.question] },
+    questions: { [nps.question.id]: { title: nps.title } },
+    form: { submitLabel: "Senden", successTitle: "Danke!" },
+  });
+  await act(body(version));
+  assert.equal((await database(fresh)).version, version + 1);
+  const form = (await formSettings(fresh))!;
+  assert.deepEqual([form.enabled, form.internal, form.anonymous], [0, 1, 0]);
+  await assert.rejects(async () => await act(body(version)), /zwischenzeitlich geändert/);
+  // A second save keeps the token and the switches, and changes only the config.
+  await run("UPDATE forms SET enabled=1,anonymous=1 WHERE page_id=?", fresh);
+  await act({ ...body(version + 1), form: { submitLabel: "Los", successTitle: "Danke!" } });
+  const again = (await formSettings(fresh))!;
+  assert.deepEqual([again.token, again.enabled, again.internal, again.anonymous, again.config.submitLabel], [form.token, 1, 1, 1, "Los"]);
+  assert.equal((await database(fresh)).version, version + 2);
+});
