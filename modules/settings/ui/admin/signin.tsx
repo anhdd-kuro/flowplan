@@ -4,6 +4,8 @@
 // sessions last (browser and apps, modules/auth/session-policy.ts), single
 // sign-on, the SSO groups mapped centrally, and the directories (SCIM,
 // LDAP) – each as a card with its state.
+import { useState } from "react";
+import { MagicWand } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { SsoMappings } from "@/modules/auth/ui/sso-mappings";
 import { AdminDirectory, useDirectory } from "@/modules/auth/ui/admin-directory";
@@ -13,12 +15,17 @@ import { useAdminData } from "../admin-context";
 import { AdminLoading } from "../shell";
 import { APP_DAY_CHOICES, REMEMBER_DAY_CHOICES, SESSION_HOUR_CHOICES } from "@/modules/auth/session-choices";
 import { AdminStatus, FixLink, InstanceNumber, InstanceSelect, InstanceSwitch, useDocs, type StatusItem } from "./parts";
+import dynamic from "next/dynamic";
+// The setup wizard loads when it opens (the settings bundle stays small).
+const SsoWizard = dynamic(() => import("../sso-wizard").then((m) => ({ default: m.SsoWizard })), { ssr: false });
 
 export default function SigninSection() {
   const t = useT();
   const docs = useDocs();
   const { data, act, onError } = useAdminData();
   const directory = useDirectory(onError);
+  // "SSO / Verzeichnis einrichten …" (modules/settings/ui/sso-wizard.tsx).
+  const [wizard, setWizard] = useState(false);
   if (!data) return <AdminLoading />;
   const s = data.settings;
   const local = Object.values(data.localAccounts || {});
@@ -340,8 +347,23 @@ export default function SigninSection() {
           "Anmeldung über einen Identitätsanbieter wie Keycloak, Authentik, Entra ID oder Google.",
           "Sign-in through an identity provider such as Keycloak, Authentik, Entra ID or Google.",
         )}
-        actions={data.oidcConfigured ? <StatusBadge tone="ok">{t("Eingerichtet", "Set up")}</StatusBadge> : <StatusBadge tone="off">{t("Nicht eingerichtet", "Not set up")}</StatusBadge>}
+        actions={
+          <>
+            {data.oidcConfigured ? <StatusBadge tone="ok">{t("Eingerichtet", "Set up")}</StatusBadge> : <StatusBadge tone="off">{t("Nicht eingerichtet", "Not set up")}</StatusBadge>}
+            <button type="button" className="button compact" onClick={() => setWizard(true)}>
+              <MagicWand size={15} aria-hidden /> {t("SSO / Verzeichnis einrichten …", "Set up SSO / directory …")}
+            </button>
+          </>
+        }
       >
+        {wizard && (
+          <SsoWizard
+            onClose={() => {
+              setWizard(false);
+              void directory.reload();
+            }}
+          />
+        )}
         <SettingRow
           label={t("OIDC-Anbieter", "OIDC provider")}
           description={

@@ -11,6 +11,7 @@ import { shiftArea } from "@/modules/platform/server-metrics";
 import { setUserTextMenu, userTextMenu } from "@/modules/documents/user-text-menu";
 import { setUserPageIcon, userPageIcon } from "@/modules/documents/user-page-icon";
 import { setUserExternalLinkIcon, userExternalLinkIcon } from "@/modules/document-model/user-external-link-icon";
+import { discoveryPanelsBoot, setUserDiscoveryPanels, setWorkspaceDiscoveryPanels } from "@/modules/document-model/discovery-panels-server";
 import { setUserQuoteShortcut, userQuoteShortcut } from "@/modules/documents/user-quote-shortcut";
 import { setUserFormattingToolbar, userFormattingToolbar } from "@/modules/documents/user-formatting-toolbar";
 import { setUserToolbarLayout, userToolbarLayoutState } from "@/modules/documents/user-toolbar-layout";
@@ -177,13 +178,12 @@ import { cleanDefaults, creationTime, withDefaults } from "@/modules/database-mo
 import { cleanRequired } from "@/modules/database-model/field-required";
 import { isLdapAccount } from "@/modules/auth/ldap-auth";
 import { validWorkspaceIcon } from "@/modules/workspaces/workspace-icon";
+import { applyWorkspaceSetup, setupSummary, workspaceSetupSchema } from "@/modules/feature-modules/workspace-setup";
 import { cleanRecordLayout, parseRecordLayout, recordLayoutSchema } from "@/modules/database-model/record-layout";
 import { afterContactWrite, contactCellsFor, contactsPageData } from "@/modules/contacts/contacts";
 import {
   assertRowAccess,
-  canManageRow,
   hiddenRowIds,
-  rowGrants,
   setRowAccess,
   visibleRows,
 } from "@/modules/record-access/row-access";
@@ -237,8 +237,7 @@ import {
 } from "@/modules/document-model/page-covers";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
 import { inboxNotifications, notificationBulk, unreadNotifications } from "@/modules/notifications/notification-inbox";
-import { documentPreview } from "@/modules/document-model/document-preview";
-import { recordPreviews } from "@/modules/databases/record-previews";
+import { appRows, presentRows } from "@/modules/databases/row-delta";
 import {
   moveRow,
   maintainRowOrders,
@@ -301,6 +300,7 @@ import {
   assertNoNewTimes,
   assertEditableTitle,
 } from "@/modules/databases/database-operations";
+import { versionHtml } from "@/modules/document-model/version-payload";
 import { cleanNoTime, validZone, withoutNewTimes } from "@/modules/shared/date-values";
 import { cleanMultiPerson, personCell, personIds } from "@/modules/database-model/person-values";
 import { convertPersonValues } from "@/modules/databases/person-values-server";
@@ -351,7 +351,7 @@ import { deleteGroup, groupUsage, renameGroup, spaceAccess } from "@/modules/wor
 import { acceptInvite, acceptPendingInvites, inviteToken, type Invite } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { chosenInviteGroups } from "@/modules/workspaces/invite-groups";
-import { createInviteLink, revokeInviteLink } from "@/modules/workspaces/invite-links";
+import { createInviteLink, inviteLinksEnabled, revokeInviteLink } from "@/modules/workspaces/invite-links";
 import { documentRevision } from "@/modules/document-model/document-revision";
 import { upgradePageChips } from "@/modules/document-model/page-chip-upgrade";
 import {
@@ -534,6 +534,9 @@ export async function bootstrap(user: Identity, wid?: string) {
     pageIcon: await userPageIcon(user.id),
     // "Symbol bei externen Links" (#217, modules/document-model/external-link-icon-pref.ts).
     externalLinkIcon: await userExternalLinkIcon(user.id),
+    // The panels below pages and records (#1015, modules/shared/discovery-panels.ts):
+    // what applies, the person's own choice and the workspace's default.
+    discoveryPanels: await discoveryPanelsBoot(user.id, workspace.id),
     // "`>` erzeugt" (#230, modules/shared/quote-shortcut-pref.ts).
     quoteShortcut: await userQuoteShortcut(user.id),
     // "Formatierungsleiste" (#235, modules/shared/toolbar-pref.ts).
@@ -646,6 +649,8 @@ export async function bootstrap(user: Identity, wid?: string) {
       // instance (#386): diagrams stay as pictures, the editor does not open.
       drawio: (await moduleOffIn("drawio", workspace.id)) ? null : drawioServerConfig(),
       mail: !!mailConfig(),
+      // Invitation links (#320): for the configurator of a new workspace.
+      inviteLinks: await inviteLinksEnabled(),
       legal: legalLinks(),
       // The marketplace's origin and this version (modules/marketplace/marketplace-config.ts); null: off.
       marketplace: (await moduleOffIn("marketplace", workspace.id)) ? null : await marketplaceConfig(),
@@ -740,7 +745,12 @@ async function pageTemplatePayload(user: Identity, p: Page): Promise<string> {
 }
 // `renew`: an opening (not a refresh) – it keeps the space of a protected
 // page unlocked for another 15 minutes (#950).
-export async function pageData(user: Identity, pid: string, options: { presence?: boolean; renew?: boolean } = {}) {
+// `rows` (databases): the app's records – "slim" (modules/databases/row-delta.ts), with
+// `rowsSince` only what changed since that cursor; "window": above the
+// threshold none at all, the view loads them in windows (modules/api/row-window.ts).
+// Without it, every visible record in the API's shape.
+export type PageRowsOptions = { rows?: "slim" | "window"; rowsSince?: string };
+export async function pageData(user: Identity, pid: string, options: { presence?: boolean; renew?: boolean } & PageRowsOptions = {}) {
   const data = await pageContent(user, pid, options);
   // Tags and property values (#70); none behind a journal PIN or for
   // encrypted pages.
@@ -770,7 +780,7 @@ export async function pageData(user: Identity, pid: string, options: { presence?
   // so the bar opens in the right state without a jump.
   return properties ? { ...data, ...records, ...draft, ...shielded, properties, propertiesCollapsed: await propertiesCollapsed(user, data.page.id) } : { ...data, ...records, ...draft, ...shielded };
 }
-async function pageContent(user: Identity, pid: string, options: { presence?: boolean } = {}) {
+async function pageContent(user: Identity, pid: string, options: { presence?: boolean } & PageRowsOptions = {}) {
   const p = await requirePage(user, pid);
   const role = await pageRole(user, p);
   // Behind a journal PIN: only what the lock screen needs.
@@ -828,10 +838,15 @@ async function pageContent(user: Identity, pid: string, options: { presence?: bo
     const data = await database(pid);
     // This database's own rows are already in rows (the client adds them);
     // of related databases only what the view needs (#383).
-    const relations = await relatedForView(user, p);
-    const records = await rows(pid);
-    // Kept previews of the records' texts (modules/databases/record-previews.ts).
-    const { previews } = await recordPreviews(pid, records);
+    const { ownRows, ...relations } = await relatedForView(user, p);
+    // Each record carries the viewer's role; hidden ones are left out.
+    // `content` stays: saving a record document keeps the text there as
+    // well, and API callers (and the browser specs) read it. The app's
+    // records are slim, a delta or a window (modules/databases/row-delta.ts).
+    // (Typed as the API's answer: the app's answer only goes out as JSON.)
+    const records = options.rows
+      ? ((await appRows(user, p, role, { rows: options.rows, rowsSince: options.rowsSince, ownRows, hidden: hidden as Set<string> }, () => rows(pid))) as unknown as { rows: Awaited<ReturnType<typeof presentRows<Row>>> })
+      : { rows: await presentRows(user, p, await rows(pid)) };
     return {
       page: p,
       images: await pageImages(pid),
@@ -848,17 +863,7 @@ async function pageContent(user: Identity, pid: string, options: { presence?: bo
       // Visible properties this person may not change.
       readOnlyFields: await readOnlyFieldIds(user, p, data.fields),
       relationPairs: await relationPairs(pid),
-      // Each record carries the viewer's role; hidden ones are left out.
-      // `content` stays: saving a record document keeps the text there as
-      // well, and API callers (and the browser specs) read it.
-      rows: await mapAsync(await visibleRows(user, p, records), async (r) =>
-        // (`r` is a copy of its own already.)
-        Object.assign(r, {
-          preview: previews.get(r.id) ?? documentPreview(""),
-          ...(r.access !== "inherit" && await canManageRow(user, p, r)
-            ? { grants: await rowGrants(r.id) }
-            : {}),
-        })),
+      ...records,
       rowTemplates: await rowTemplates(pid),
       // Groups for record permissions.
       groups:
@@ -1087,6 +1092,10 @@ export async function command(
   // An Idempotency-Key, reserved and answered in the action's transaction
   // (modules/platform/idempotency.ts idempotencyHook).
   keyed?: TransactionHook,
+  // Inside another command's transaction (withinTransaction): its work for
+  // after the commit goes to the outer command's list instead of running
+  // before the commit (modules/feature-modules/workspace-setup.ts).
+  deferred?: (() => unknown)[],
 ): Promise<unknown> {
   // Time per action and the CPU of live sync for the monitoring
   // (modules/admin/metrics.ts, modules/platform/server-metrics.ts): two counters, no I/O.
@@ -1099,7 +1108,7 @@ export async function command(
     upstream = false;
   try {
     // Permission lookups are remembered until the next write (modules/platform/read-memo.ts).
-    return await withReadMemo(async () => await runCommand(user, input, withinTransaction, keyed));
+    return await withReadMemo(async () => await runCommand(user, input, withinTransaction, keyed, deferred));
   } catch (error) {
     failed = !(error instanceof HttpError) || error.status >= 500;
     // A failing third-party service is not the command's error (#514).
@@ -1142,6 +1151,7 @@ async function runCommand(
   input: unknown,
   withinTransaction: boolean,
   keyed: TransactionHook | undefined,
+  deferred?: (() => unknown)[],
 ): Promise<unknown> {
   const base = z.object({ action: str }).passthrough().parse(input);
   const action = base.action;
@@ -1256,6 +1266,24 @@ async function runCommand(
             "Neue Arbeitsbereiche legen auf dieser Instanz nur Admins an.",
           );
         await assertMayCreateWorkspace(user);
+        // With the configurator's settings (modules/feature-modules/workspace-setup.ts): checked
+        // before anything is made, applied in this transaction – a failing
+        // step takes the new workspace back with it.
+        if (b.setup !== undefined && b.setup !== null) {
+          const setup = workspaceSetupSchema.parse(b.setup);
+          const name = str.parse(b.name);
+          const made = await applyWorkspaceSetup(
+            {
+              create: () => createWorkspaceInner(user.id, name),
+              firstSpace: async (workspaceId) => (await one<{ id: string }>("SELECT id FROM spaces WHERE workspace_id=?", workspaceId))!.id,
+              run: (body) => command(user, body, true, undefined, afterCommit),
+            },
+            setup,
+          );
+          await audit(user.id, "workspace.setup", made.id, setupSummary(setup));
+          result = made;
+          break;
+        }
         result = { id: await createWorkspaceInner(user.id, str.parse(b.name)) };
         break;
       case "admin.settings": {
@@ -1388,6 +1416,11 @@ async function runCommand(
       case "profile.externalLinkIcon":
         result = await setUserExternalLinkIcon(user, b.externalLinkIcon);
         break;
+      // The panels below pages and records, null for the workspace's
+      // default (#1015, modules/shared/discovery-panels.ts).
+      case "profile.discoveryPanels":
+        result = await setUserDiscoveryPanels(user, b.discoveryPanels);
+        break;
       // What "> " typed at the start of a line creates (#230,
       // modules/shared/quote-shortcut-pref.ts).
       case "profile.quoteShortcut":
@@ -1477,6 +1510,13 @@ async function runCommand(
       case "workspace.modules":
         result = await setWorkspaceModules(user, b);
         // Every member's tabs take the new list with the bootstrap (#945).
+        afterCommit.push(() => treeChanged(wid()));
+        break;
+      // The panels below pages and records for members without a choice
+      // of their own (#1015, modules/document-model/discovery-panels-server.ts), owners only.
+      case "workspace.discoveryPanels":
+        result = await setWorkspaceDiscoveryPanels(user, wid(), b.discoveryPanels);
+        // Every member's tabs take it with the bootstrap.
         afterCommit.push(() => treeChanged(wid()));
         break;
       // What exists of each block, for "Du hast 3 Stapel – trotzdem
@@ -3079,6 +3119,7 @@ async function runCommand(
           s = await one<{
             state: Uint8Array | null;
             html: string;
+            html_gzip: Uint8Array | null;
             title: string;
             appearance: string | null;
           }>(
@@ -3132,7 +3173,8 @@ async function runCommand(
           );
           documentChanged(p.id);
         } else {
-          const data = JSON.parse(s.html);
+          // Compressed or not (schema 195, modules/document-model/version-payload.ts).
+          const data = JSON.parse(versionHtml(s));
           // Versions with restricted records are restored by owners only.
           if (
             (await pageRole(user, p)) !== "owner" &&
@@ -3718,7 +3760,10 @@ async function runCommand(
         await manageRowTemplate(user, pid(), b.templateId, "delete");
         break;
       case "rows.import": {
-        await write();
+        // The database's version before the import (once per editing
+        // session): an import has no "Rückgängig", a large one comes in
+        // several calls (modules/databases/import-batches.ts).
+        await autoDatabaseSnapshot(user, await write());
         const imported = z
           .array(z.record(z.string(), z.unknown()))
           .max(5000)
@@ -3764,6 +3809,10 @@ async function runCommand(
           .optional()
           .parse(b.documents);
         result = { imported: imported.length, newOptions: options.added, ...(newFields.length ? { newFields: newFields.map((f) => f.id) } : {}) };
+        // After the database's last record – also after the batch before,
+        // when the batches of one file follow each other within seconds.
+        const last = (await one<{ p: number | null }>("SELECT MAX(position) AS p FROM rows WHERE page_id=?", pid()))?.p;
+        const start = Math.max(Date.now(), Number(last ?? 0) + 1);
         await forEachAsync(imported, async (cells, i) => {
           const rid = id();
           const html = documents?.[i] ? cleanHtml(documents[i]) : "";
@@ -3782,7 +3831,7 @@ async function runCommand(
                 mode: "missing",
               }),
             ),
-            Date.now() + i,
+            start + i,
             user.id,
             user.id,
             html,
@@ -5355,6 +5404,10 @@ async function runCommand(
     await gettingStartedAfterCommand(user, action, b, result);
   } catch (error) {
     console.error("Checkliste „Erste Schritte“ nicht aktualisiert", error);
+  }
+  if (deferred && withinTransaction) {
+    deferred.push(...afterCommit);
+    return result;
   }
   for (const task of afterCommit)
     try {

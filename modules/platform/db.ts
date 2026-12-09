@@ -43,7 +43,7 @@ function outsideAsyncTransaction(write: boolean) {
 // PRAGMA user_version: a restore refuses a backup from a newer version
 // (modules/admin/setup-restore.ts); older ones are brought up to date by migrate().
 // Raise it together with the "Schema NN" step at the end of migrate().
-export const SCHEMA_VERSION = 192;
+export const SCHEMA_VERSION = 196;
 // Tables with an explicit insertion order (schema 94): `ORDER BY …,seq`
 // (pages have one as well, filled by the trigger pages_created_at).
 // Schema 97 (workflows): tables created with their seq column (and its
@@ -1896,6 +1896,19 @@ function migrate(d: DatabaseSync) {
   // (modules/admin/comms-stats.ts): metrics_comms_day, metrics_calls_open and an
   // index of chat messages by time.
   migrateCommsStats(d);
+  // Schema 193 – the panels below pages and records per account and as a
+  // workspace's default (#1015, modules/shared/discovery-panels.ts):
+  // users.discovery_panels and workspaces.discovery_panels.
+  migrateDiscoveryPanels(d);
+  // Schema 194 – the records of a database in their order: an index
+  // rows(page_id,position).
+  migrateRowOrder(d);
+  // Schema 195 – versions of a database stored compressed
+  // (modules/document-model/version-payload.ts): snapshots.html_gzip and snapshots.html_bytes.
+  migrateVersionCompression(d);
+  // Schema 196 – what changed in a database's records since a tab last
+  // loaded them (modules/databases/row-delta.ts): row_seq, row_changes and their triggers.
+  migrateRowChanges(d);
   // A database from a newer version keeps its number.
   if (Number((d.prepare("PRAGMA user_version").get() as { user_version: number }).user_version) < SCHEMA_VERSION)
     d.exec(`PRAGMA user_version=${SCHEMA_VERSION}`);
@@ -3476,6 +3489,79 @@ export function migrateVoiceRoomsAndClips(d: DatabaseSync) {
     d.exec("ALTER TABLE chat_channels ADD COLUMN voice INTEGER NOT NULL DEFAULT 0");
   d.exec(`CREATE TABLE IF NOT EXISTS video_clips(file_id TEXT PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,seconds INTEGER NOT NULL,source TEXT NOT NULL,transcript TEXT NOT NULL,created_by TEXT REFERENCES users(id) ON DELETE SET NULL,created_at INTEGER NOT NULL,tried_at INTEGER);
     CREATE INDEX IF NOT EXISTS video_clips_pending ON video_clips(transcript) WHERE transcript='pending';`);
+}
+// Schema 195 – a version of a database (the whole database as JSON, about
+// 50 MB at 70,000 records, kept daily for 180 days) is stored
+// gzip-compressed (modules/document-model/version-payload.ts): snapshots.html_gzip holds the
+// compressed JSON and html stays NULL; snapshots.html_bytes its size before
+// compression (what an archive makes room for). NULL in both: the plain
+// html as before. An older version would find a database version without
+// content, hence the number.
+export function migrateVersionCompression(d: DatabaseSync) {
+  const columns = (d.prepare("PRAGMA table_info(snapshots)").all() as { name: string }[]).map((c) => c.name);
+  if (!columns.includes("html_gzip")) d.exec("ALTER TABLE snapshots ADD COLUMN html_gzip BLOB");
+  if (!columns.includes("html_bytes")) d.exec("ALTER TABLE snapshots ADD COLUMN html_bytes INTEGER");
+}
+// Schema 196 – the change log of a database's records (modules/databases/row-delta.ts):
+// an open tab fetches only the records changed, added or removed since its
+// last answer instead of all of them.
+// row_seq – per database a counter, raised by every write to one of its
+//   records, and `reset`: the counter at a change a delta cannot describe
+//   (the creator of a private record changed) – older cursors load all.
+// row_changes – per database and record (also one deleted, moved to another
+//   database or to the trash) the counter of its last change; `open_seq` the
+//   last counter at which it was not private (seen by everyone who reads the
+//   database), `creator` its creator then. A delta names a record that is
+//   gone or hidden only to whoever may have seen it (modules/databases/row-delta.ts).
+// Written by triggers on rows and row_grants, whatever writes them. A
+// record deleted with its database (the cascade) leaves nothing; the
+// entries of a deleted database go with it. An older version would leave
+// the log behind its writes, hence the number.
+export function migrateRowChanges(d: DatabaseSync) {
+  const bump = (page: string) => `INSERT INTO row_seq(page_id,seq) VALUES(${page},1) ON CONFLICT(page_id) DO UPDATE SET seq=row_seq.seq+1;`;
+  const note = (page: string, row: string, open: string, creator: string) =>
+    `INSERT INTO row_changes(page_id,row_id,seq,open_seq,creator) SELECT s.page_id,${row},s.seq,CASE WHEN ${open} THEN s.seq ELSE 0 END,${creator} FROM row_seq s WHERE s.page_id=${page}
+       ON CONFLICT(page_id,row_id) DO UPDATE SET seq=excluded.seq,open_seq=CASE WHEN excluded.open_seq>row_changes.open_seq THEN excluded.open_seq ELSE row_changes.open_seq END,creator=excluded.creator;`;
+  const open = (r: string) => `COALESCE(${r}.access,'inherit')<>'private'`;
+  // A grant of a record changed: the record (its `grants`) for the delta.
+  const grant = (r: string) =>
+    `INSERT INTO row_seq(page_id,seq) SELECT page_id,1 FROM rows WHERE id=${r}.row_id ON CONFLICT(page_id) DO UPDATE SET seq=row_seq.seq+1;
+     INSERT INTO row_changes(page_id,row_id,seq,open_seq,creator) SELECT r.page_id,r.id,s.seq,CASE WHEN ${open("r")} THEN s.seq ELSE 0 END,r.created_by FROM rows r JOIN row_seq s ON s.page_id=r.page_id WHERE r.id=${r}.row_id
+       ON CONFLICT(page_id,row_id) DO UPDATE SET seq=excluded.seq,open_seq=CASE WHEN excluded.open_seq>row_changes.open_seq THEN excluded.open_seq ELSE row_changes.open_seq END,creator=excluded.creator;`;
+  d.exec(`CREATE TABLE IF NOT EXISTS row_seq(page_id TEXT PRIMARY KEY,seq INTEGER NOT NULL DEFAULT 0,reset INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS row_changes(page_id TEXT NOT NULL,row_id TEXT NOT NULL,seq INTEGER NOT NULL,open_seq INTEGER NOT NULL DEFAULT 0,creator TEXT,PRIMARY KEY(page_id,row_id));
+    CREATE INDEX IF NOT EXISTS row_changes_seq ON row_changes(page_id,seq);
+    CREATE TRIGGER IF NOT EXISTS row_changes_insert AFTER INSERT ON rows BEGIN ${bump("NEW.page_id")} ${note("NEW.page_id", "NEW.id", open("NEW"), "NEW.created_by")} END;
+    CREATE TRIGGER IF NOT EXISTS row_changes_update AFTER UPDATE ON rows BEGIN ${bump("NEW.page_id")} ${note("NEW.page_id", "NEW.id", `${open("NEW")} OR ${open("OLD")}`, "NEW.created_by")} END;
+    CREATE TRIGGER IF NOT EXISTS row_changes_move AFTER UPDATE OF page_id ON rows WHEN NEW.page_id IS NOT OLD.page_id BEGIN ${bump("OLD.page_id")} ${note("OLD.page_id", "OLD.id", open("OLD"), "OLD.created_by")} END;
+    CREATE TRIGGER IF NOT EXISTS row_changes_creator AFTER UPDATE OF created_by ON rows WHEN NEW.created_by IS NOT OLD.created_by AND COALESCE(OLD.access,'inherit')='private' BEGIN ${bump("NEW.page_id")} UPDATE row_seq SET reset=seq WHERE page_id=NEW.page_id; END;
+    CREATE TRIGGER IF NOT EXISTS row_changes_delete AFTER DELETE ON rows WHEN EXISTS(SELECT 1 FROM pages WHERE id=OLD.page_id) BEGIN ${bump("OLD.page_id")} ${note("OLD.page_id", "OLD.id", open("OLD"), "OLD.created_by")} END;
+    CREATE TRIGGER IF NOT EXISTS row_changes_grant_insert AFTER INSERT ON row_grants BEGIN ${grant("NEW")} END;
+    CREATE TRIGGER IF NOT EXISTS row_changes_grant_delete AFTER DELETE ON row_grants BEGIN ${grant("OLD")} END;
+    CREATE TRIGGER IF NOT EXISTS row_changes_page_delete AFTER DELETE ON pages BEGIN DELETE FROM row_changes WHERE page_id=OLD.id; DELETE FROM row_seq WHERE page_id=OLD.id; END;`);
+}
+// Schema 194 – rows_page_position: a database's records in their order
+// (`WHERE page_id=? ORDER BY position`, every opening of a database) and the
+// end of that order (rows.import: `MAX(position)`) come from the index
+// instead of sorting every record – a database of 70,000 records sorted
+// them on each opening. With `id` as its last column: as (page_id,position)
+// alone it won over the partial index rows_restricted for the restricted
+// records of a database while the tables had no statistics yet
+// (tests/db-indexes-383.test.ts).
+export function migrateRowOrder(d: DatabaseSync) {
+  d.exec("CREATE INDEX IF NOT EXISTS rows_page_position ON rows(page_id,position,id)");
+}
+// Schema 193 – the panels below pages and records (#1015,
+// modules/shared/discovery-panels.ts): users.discovery_panels, the person's own choice
+// ({ related, backlinks, mentions } as JSON; NULL: none – the workspace's
+// default applies), and workspaces.discovery_panels, that default set by the
+// workspace's owners (NULL: all on). An older version would show panels a
+// person switched off, hence the number.
+export function migrateDiscoveryPanels(d: DatabaseSync) {
+  if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "discovery_panels"))
+    d.exec("ALTER TABLE users ADD COLUMN discovery_panels TEXT");
+  if (!(d.prepare("PRAGMA table_info(workspaces)").all() as { name: string }[]).some((c) => c.name === "discovery_panels"))
+    d.exec("ALTER TABLE workspaces ADD COLUMN discovery_panels TEXT");
 }
 // Schema 192 – statistics of chat and calls (Administration → Überwachung →
 // Chat & Anrufe, modules/admin/comms-stats.ts). Counts only – no person, call,

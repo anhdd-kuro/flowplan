@@ -1,5 +1,5 @@
 // The state of the import panels (Settings → Import & Export,
-// modules/import-export/ui/import-sources.tsx and the ZIP import in
+// components/import-sources.tsx and the ZIP import in
 // modules/settings/ui/user/data.tsx) kept outside them (#855): an import
 // runs on after another settings section is opened, or the settings are
 // closed – the upload in the browser, the work on the server – and coming

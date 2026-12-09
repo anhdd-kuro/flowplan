@@ -1,6 +1,7 @@
 "use client";
 // Settings → Arbeitsbereich → Allgemein: name and icon, the workspace as a
-// library (#564), the content upkeep (#806, owners), inbound e-mail
+// library (#564), the default for the panels below pages and records
+// (#1015), the content upkeep (#806, owners), inbound e-mail
 // (owners), and – in the danger zone at the end – leaving and deleting.
 import { useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -11,6 +12,7 @@ import { InboundMailSettings } from "@/modules/capture/ui/inbound-mail-settings"
 import { WorkspaceLifecycle } from "@/modules/workspaces/ui/workspace-lifecycle";
 import { useUserSettings } from "../user-context";
 import { WorkspaceLibrarySettings } from "./workspace-library";
+import { WorkspaceDiscoverySettings } from "./workspace-discovery";
 
 export default function WorkspaceSection() {
   const t = useT();
@@ -68,6 +70,8 @@ export default function WorkspaceSection() {
       </SettingGroup>
       {/* The workspace as a library (#564): members see what applies. */}
       {!boot.workspace.guest && <WorkspaceLibrarySettings />}
+      {/* The panels below pages and records for every member (#1015). */}
+      {!boot.workspace.guest && <WorkspaceDiscoverySettings />}
       {/* The content manager of the whole workspace (#806): opens over the settings. */}
       {owner && (
         <SettingGroup
@@ -89,6 +93,23 @@ export default function WorkspaceSection() {
         </SettingGroup>
       )}
       {owner && <InboundMailSettings workspaceId={boot.workspace.id} pages={boot.pages} onError={onError} />}
+      {/* Another workspace: the configurator of the workspace menu opens over the settings. */}
+      {boot.instance?.allowWorkspaceCreation !== false && (
+        <SettingGroup
+          id="new-workspace"
+          title={t("Weiterer Arbeitsbereich", "Another workspace")}
+          description={t(
+            "Ein eigener Arbeitsbereich mit Zweck, Funktionen, Bereichen, Mitgliedern und Aussehen – Schritt für Schritt, oder nur mit einem Namen.",
+            "A workspace of its own with purpose, features, spaces, members and look – step by step, or with just a name.",
+          )}
+        >
+          <SettingRow label={t("Arbeitsbereich erstellen", "Create workspace")}>
+            <button type="button" className="button" onClick={() => window.dispatchEvent(new CustomEvent("flowplan:create-workspace"))}>
+              {t("Arbeitsbereich erstellen …", "Create workspace …")}
+            </button>
+          </SettingRow>
+        </SettingGroup>
+      )}
       <WorkspaceLifecycle key={boot.workspace.id} boot={boot} onExit={onWorkspaceExit} />
     </>
   );

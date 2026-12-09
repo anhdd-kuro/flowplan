@@ -1,5 +1,55 @@
 {
+  "features": [
+    {
+      "de": "Dokumentliste: eine optionale Spalte zwischen Seitenbaum und Seite zeigt die Seiten des im Baum gewählten Bereichs oder der Seite – mit Filter, Sortierung nach Titel oder Änderung und einer Zeile Text je Seite. Sie bleibt, während du Seiten daraus öffnest; auf dem Handy ein eigener Bildschirm.",
+      "en": "Document list: an optional column between the page tree and the page lists the pages of the space or page chosen in the tree – with a filter, sorting by title or last update and a line of text per page. It stays put while you open pages from it; on phones a screen of its own.",
+      "fr": "Liste des documents : une colonne facultative entre l’arborescence et la page affiche les pages de l’espace ou de la page choisis – avec filtre, tri par titre ou modification et une ligne de texte par page. Elle reste en place quand vous ouvrez une page ; sur téléphone, un écran à part.",
+      "zh": "文档列表：在页面树和页面之间新增可选栏，显示在页面树中所选空间或页面下的页面——支持筛选、按标题或最近更新排序，每页显示一行文字。从列表打开页面时列表保持不变；在手机上是独立的界面。",
+      "issues": [
+        1010
+      ]
+    },
+    {
+      "de": "Favoriten per Tastatur: Hältst du ⌥ ⌘ (Strg + Alt), stehen Nummern neben den ersten neun Favoriten, ⌥ ⌘ 1 … 9 öffnet sie. Die Tasten zu den Ziffern – auch für Arbeitsbereiche und die Tabs der Desktop-App – änderst du in der Übersicht der Tastenkürzel.",
+      "en": "Favourites by keyboard: holding ⌥ ⌘ (Ctrl + Alt) shows numbers beside the first nine favourites, ⌥ ⌘ 1 … 9 opens them. The keys held with the digits – for workspaces and the desktop app's tabs too – can be changed in the keyboard shortcut overview.",
+      "fr": "Favoris au clavier : en maintenant ⌥ ⌘ (Ctrl + Alt), des numéros s’affichent près des neuf premiers favoris ; ⌥ ⌘ 1 … 9 les ouvre. Les touches tenues avec les chiffres – aussi pour les espaces de travail et les onglets de l’app de bureau – se changent dans l’aperçu des raccourcis.",
+      "zh": "用键盘打开收藏：按住 ⌥ ⌘（Ctrl + Alt）时，前九个收藏旁会显示编号，⌥ ⌘ 1 … 9 即可打开。与数字一起按住的按键（也适用于工作区和桌面应用的标签页）可在键盘快捷键概览中更改。"
+    },
+    {
+      "de": "Arbeitsbereich erstellen: Ein Name genügt weiterhin – oder du richtest ihn Schritt für Schritt ein. Der Zweck (Team, Projekt, Wissensbasis, Privat, Leer) füllt Funktionen, Bereiche und Aussehen vor; dazu Einladungen, Symbol und Farbe, mit Vorschau der Seitenleiste.",
+      "en": "Create workspace: a name is still enough – or set it up step by step. The purpose (team, project, knowledge base, personal, empty) fills in features, spaces and look; plus invitations, icon and colour, with a preview of the sidebar.",
+      "fr": "Créer un espace de travail : un nom suffit toujours – ou configurez-le étape par étape. L’objectif (équipe, projet, base de connaissances, personnel, vide) préremplit fonctions, espaces et apparence ; plus invitations, icône et couleur, avec un aperçu de la barre latérale.",
+      "zh": "创建工作区：只填名称依然可以——也可以逐步设置。选择用途（团队、项目、知识库、个人、空白）会预先填好功能、空间和外观；还可设置邀请、图标和颜色，并预览侧边栏。"
+    },
+    {
+      "de": "Assistenten für Admins: „SSO / Verzeichnis einrichten“ (OIDC mit Vorlagen für Keycloak, Authentik, Entra ID und Google, LDAP, SCIM), „Backup-Ziel einrichten“ (SFTP, Hetzner Storage Box) und „Eigene Domain“ für Veröffentlichungen führen Schritt für Schritt mit Test und Zusammenfassung.",
+      "en": "Wizards for admins: “Set up SSO / directory” (OIDC with presets for Keycloak, Authentik, Entra ID and Google, LDAP, SCIM), “Set up a backup target” (SFTP, Hetzner Storage Box) and “Custom domain” for publications guide you step by step, with a test and a summary.",
+      "fr": "Assistants pour les admins : « Configurer SSO / annuaire » (OIDC avec modèles Keycloak, Authentik, Entra ID et Google, LDAP, SCIM), « Configurer une cible de sauvegarde » (SFTP, Hetzner Storage Box) et « Domaine personnalisé » pour les publications guident pas à pas, avec test et récapitulatif.",
+      "zh": "管理员向导：“设置 SSO / 目录”（OIDC，含 Keycloak、Authentik、Entra ID 和 Google 预设，以及 LDAP、SCIM）、“设置备份目标”（SFTP、Hetzner Storage Box）和发布内容的“自定义域名”，逐步引导，并提供测试和摘要。"
+    },
+    {
+      "de": "Meeting planen und Kalender verbinden gehen jetzt Schritt für Schritt: ein Titel oder ein iCal-Link genügt weiterhin – oder du wählst Zeit bzw. Abstimmung, Eingeladene, Agenda und Erinnerung, beim Kalender Konto, Verbindungstest, Kalender und Ansicht, mit Vorschau.",
+      "en": "Plan a meeting and Connect a calendar now go step by step: a title or an iCal link is still enough – or choose the time or a poll, invitees, agenda and reminder; for a calendar the account, a connection test, the calendar and the view, with a preview.",
+      "fr": "Planifier une réunion et Connecter un calendrier se font désormais étape par étape : un titre ou un lien iCal suffit toujours – ou choisissez horaire ou sondage, invités, ordre du jour et rappel ; pour un calendrier compte, test de connexion, calendrier et vue, avec aperçu.",
+      "zh": "安排会议和连接日历现在可逐步完成：只填标题或 iCal 链接依然可以——也可以选择时间或投票、受邀者、议程和提醒；连接日历时选择帐户、测试连接、日历和视图，并附带预览。"
+    },
+    {
+      "de": "Importieren als Assistent: Datei hineinziehen – Flowplan erkennt Notion, Obsidian, Markdown, CSV, Excel, PDF, Word, Jira, Trello und mehr und zeigt gleich, was kommt. Oder Schritt für Schritt: Quelle, Datei oder Verbindung (Notion, BookStack), Vorschau mit Hinweisen, Ziel, Optionen und Fortschritt.",
+      "en": "Import as an assistant: drop a file – Flowplan recognises Notion, Obsidian, Markdown, CSV, Excel, PDF, Word, Jira, Trello and more and shows right away what comes in. Or step by step: source, file or connection (Notion, BookStack), preview with notes, target, options and progress.",
+      "fr": "L’import devient un assistant : déposez un fichier – Flowplan reconnaît Notion, Obsidian, Markdown, CSV, Excel, PDF, Word, Jira, Trello et plus, et montre aussitôt ce qui arrive. Ou pas à pas : source, fichier ou connexion (Notion, BookStack), aperçu avec remarques, cible, options et progression.",
+      "zh": "导入变成向导：拖入文件——Flowplan 会识别 Notion、Obsidian、Markdown、CSV、Excel、PDF、Word、Jira、Trello 等，并立即显示将导入的内容。也可以逐步进行：来源、文件或连接（Notion、BookStack）、带提示的预览、目标、选项和进度。"
+    }
+  ],
   "improvements": [
+    {
+      "de": "Verwandte Seiten, „Verlinkt von“ und nicht verlinkte Erwähnungen haben je einen eigenen Schalter und gelten fürs Konto auf allen Geräten – im Browser, im iframe und in der App. Eigentümer legen unter Arbeitsbereich → Allgemein den Standard für alle Mitglieder fest.",
+      "en": "Related pages, “Linked from” and unlinked mentions each have their own switch and apply to your account on every device – browser, iframe and app. Owners set the default for every member under Workspace → General.",
+      "fr": "Pages associées, « Lié depuis » et mentions non liées ont chacune leur interrupteur et valent pour le compte sur tous les appareils – navigateur, iframe et application. Les propriétaires fixent la valeur par défaut des membres sous Espace de travail → Général.",
+      "zh": "相关页面、“链接自”和未关联的提及各有独立开关，并按账户在所有设备上生效——浏览器、iframe 和应用。所有者可在“工作区 → 常规”中为所有成员设置默认值。",
+      "issues": [
+        1015
+      ]
+    },
     {
       "de": "Favoriten zeigen gesperrte und geschützte Seiten mit ihrem Schloss, wie der Seitenbaum.",
       "en": "Favourites show locked and protected pages with their lock, like the page tree.",
@@ -30,6 +80,54 @@
       "en": "Features: the building blocks are a compact list with icon, sentence and switch – about a third as long as before. The preview picture appears when you open a row.",
       "fr": "Fonctionnalités : les briques forment une liste compacte avec icône, phrase et interrupteur – environ un tiers de la longueur d’avant. L’image d’aperçu apparaît quand vous dépliez une ligne.",
       "zh": "功能：各功能模块以紧凑列表显示，包含图标、一句说明和开关——长度约为之前的三分之一。展开某一行时会显示预览图。"
+    },
+    {
+      "de": "SFTP-Sicherung: „Jetzt sichern“ läuft im Hintergrund weiter, auch wenn du die Seite schließt; die Karte zeigt Schritt, Fortschritt, Dateien, Megabytes und Dauer – auch nach dem Neuladen. Es läuft nur eine Sicherung zugleich, und die Karte zeigt den freien Platz auf dem Ziel.",
+      "en": "SFTP backup: “Back up now” keeps running in the background even when you close the page; the card shows the step, progress, files, megabytes and time so far – after a reload too. Only one backup runs at a time, and the card shows the free space on the target.",
+      "fr": "Sauvegarde SFTP : « Sauvegarder maintenant » continue en arrière-plan même si vous fermez la page ; la carte affiche l’étape, la progression, les fichiers, les mégaoctets et la durée – même après un rechargement. Une seule sauvegarde à la fois, et l’espace libre sur la cible.",
+      "zh": "SFTP 备份：“立即备份”会在后台继续运行，即使关闭页面也不受影响；卡片显示当前步骤、进度条、文件数、兆字节和已用时间——重新加载或在其他设备上也能看到。同一时间只运行一个备份，卡片还会显示目标上的可用空间。"
+    },
+    {
+      "de": "CSV- und Excel-Import in eine Datenbank: Große Dateien mit bis zu 100.000 Datensätzen teilen sich selbst in Schritte zu je 5.000 auf. Der Dialog zeigt den Fortschritt und lässt sich abbrechen; stoppt ein Schritt, nennt er, was importiert ist. Auch CSV-Dateien in einem ZIP-Import dürfen so groß sein.",
+      "en": "CSV and Excel import into a database: large files with up to 100,000 records split themselves into steps of 5,000. The dialog shows the progress and can be cancelled; if a step fails, it says what was imported. CSV files in a ZIP import may be that large too.",
+      "fr": "Import CSV et Excel dans une base de données : les gros fichiers jusqu’à 100 000 enregistrements se découpent d’eux-mêmes en étapes de 5 000. Le dialogue affiche la progression et peut être annulé ; si une étape échoue, il indique ce qui a été importé. De même pour les CSV d’un import ZIP.",
+      "zh": "CSV 和 Excel 导入数据库：最多 100,000 条记录的大文件会自动拆分为每步 5,000 条。对话框显示进度，可随时取消；若某一步失败，会说明已导入的内容。ZIP 导入中的 CSV 文件也可以这么大。"
+    },
+    {
+      "de": "Board: ruhigere Karten – Titel zuerst, darunter auf festen Zeilen Projekt (grau statt Akzentfarbe), Personen, Datum; leere Eigenschaften fallen weg. Griff und Öffnen-Symbol erscheinen beim Darüberfahren. Spalten sind hell in ihrer Statusfarbe getönt („Spalten einfärben“). Aktive Chips sind neutral.",
+      "en": "Board: calmer cards – title first, then fixed lines for project (grey instead of the accent colour), people and date; empty properties are left out. Handle and open icon appear on hover. Columns are lightly tinted in their status colour (“Tint columns”). Active chips are neutral.",
+      "fr": "Tableau : cartes plus calmes – le titre d’abord, puis des lignes fixes pour le projet (gris au lieu de la couleur d’accent), les personnes et la date ; les propriétés vides disparaissent. Poignée et icône d’ouverture au survol. Colonnes teintées de leur statut (« Teinter les colonnes »).",
+      "zh": "看板：卡片更清爽——标题在前，下方按固定行显示项目（灰色而非强调色）、人员和日期；空属性不再显示。拖动手柄和打开图标在悬停时出现。各列以状态颜色浅色着色（“为列着色”）。已启用的标签改为中性样式。",
+      "issues": [
+        1014
+      ]
+    },
+    {
+      "de": "Große Datenbanken: Filtern, Sortieren und Gruppieren sind bei vielen Einträgen rund dreimal schneller (70.000 Einträge: etwa 0,15 statt 0,5 Sekunden), und die Einträge kommen beim Öffnen in ihrer Reihenfolge direkt aus einem Index.",
+      "en": "Large databases: filtering, sorting and grouping many records is about three times faster (70,000 records: about 0.15 instead of 0.5 seconds), and opening a database reads its records in order straight from an index.",
+      "fr": "Grandes bases de données : filtrer, trier et grouper de nombreux enregistrements est environ trois fois plus rapide (70 000 enregistrements : environ 0,15 au lieu de 0,5 seconde), et à l’ouverture les enregistrements sont lus dans l’ordre directement depuis un index.",
+      "zh": "大型数据库：对大量记录进行筛选、排序和分组的速度提升约三倍（70,000 条记录：约 0.15 秒，而非 0.5 秒）；打开数据库时，记录直接按顺序从索引读取。"
+    },
+    {
+      "de": "Große Datenbanken: Versionen werden komprimiert gespeichert (70.000 Einträge: rund 5 statt 50 MB, ältere Versionen folgen im Hintergrund). Die Suche in der Ansicht filtert erst nach einer kurzen Tipppause und ist wie das Sortieren nach Text mehrfach schneller.",
+      "en": "Large databases: versions are stored compressed (70,000 records: about 5 instead of 50 MB, older versions follow in the background). The search in a view filters after a short pause in typing and, like sorting by text, is several times faster.",
+      "fr": "Grandes bases de données : les versions sont stockées compressées (70 000 enregistrements : environ 5 au lieu de 50 Mo, les anciennes suivent en arrière-plan). La recherche dans une vue filtre après une courte pause de frappe et, comme le tri par texte, est plusieurs fois plus rapide.",
+      "zh": "大型数据库：版本以压缩方式保存（70,000 条记录：约 5 MB，而非 50 MB；旧版本在后台陆续压缩）。视图内搜索会在输入短暂停顿后再筛选，并且与按文本排序一样快了数倍。"
+    },
+    {
+      "de": "Whiteboard: Text in Formen wird nicht mehr abgeschnitten – je Element wächst die Form mit dem Text (neu Standard), der Text wird kleiner oder die Größe bleibt fest und eine Markierung zeigt, dass Text fehlt. Schriftgrößen ab 6 px.",
+      "en": "Whiteboard: text in shapes is no longer cut off – per element the shape grows with the text (the new default), the text shrinks to fit, or the size stays fixed and a mark shows that text is hidden. Font sizes from 6 px.",
+      "fr": "Tableau blanc : le texte des formes n’est plus coupé – par élément, la forme s’agrandit avec le texte (par défaut), le texte rétrécit ou la taille reste fixe et une marque signale le texte masqué. Tailles de police dès 6 px.",
+      "zh": "白板：形状中的文本不再被截断——可为每个元素选择形状随文本增大（新默认）、文本自动缩小，或保持固定大小并以标记提示有文本被隐藏。字号最小可设为 6 px。",
+      "issues": [
+        1017
+      ]
+    },
+    {
+      "de": "Große Datenbanken: Ab 10.000 Einträgen laden Tabellen und Listen nur die Einträge, zu denen du scrollst – Anzahl, Spaltenberechnungen, „Alle auswählen“ und CSV-Export gelten weiter für alle. Ändert jemand etwas, holen offene Tabs nur die geänderten Einträge statt aller.",
+      "en": "Large databases: from 10,000 records, tables and lists load only the records you scroll to – the count, column calculations, “Select all” and the CSV export still cover all of them. When someone changes something, open tabs fetch just the changed records instead of all.",
+      "fr": "Grandes bases de données : à partir de 10 000 enregistrements, tableaux et listes ne chargent que ceux vers lesquels vous défilez – le nombre, les calculs de colonne, « Tout sélectionner » et l’export CSV portent toujours sur tous. Les onglets ouverts ne récupèrent ensuite que les modifications.",
+      "zh": "大型数据库：超过 10,000 条记录时，表格和列表只加载你滚动到的记录——计数、列计算、“全选”和 CSV 导出仍涵盖全部记录。有人修改后，已打开的标签页只获取改动的记录，而不是全部。"
     }
   ],
   "fixes": [
@@ -45,6 +143,66 @@
     {
       "de": "Anrufe: Gäste sehen eine im Anruf freigegebene Seite wieder neben dem Anruf statt einer leeren weißen Fläche – auch auf Instanzen mit einer eigenen Adresse für öffentliche Seiten.",
       "en": "Calls: guests see a page shared in the call beside the call again instead of an empty white panel – on instances with their own address for public pages too."
+    },
+    {
+      "de": "Datenbanken auf dem Handy: Karten und Tabelle sehen gleich aus – dieselben Ansichts-Chips, dieselbe kompakte Werkzeugzeile und der runde +-Knopf; dasselbe Symbol in der Zeile wechselt zwischen beiden. „Auf dem Handy zeigen“ listet die Eigenschaften kompakt, eine pro Zeile.",
+      "en": "Databases on phones: cards and table look the same – the same view chips, the same compact tools row and the round + button; the same icon in that row switches between them. “Show on phones” lists the properties compactly, one per line.",
+      "fr": "Bases de données sur téléphone : cartes et tableau ont le même aspect – les mêmes puces de vues, la même ligne d’outils compacte et le bouton rond + ; la même icône de cette ligne passe de l’un à l’autre. « Afficher sur les téléphones » liste les propriétés de façon compacte, une par ligne.",
+      "zh": "手机上的数据库：卡片和表格外观一致——相同的视图标签、相同的紧凑工具栏和圆形 + 按钮；工具栏中的同一个图标可在两者之间切换。“在手机上显示”以紧凑列表列出属性，每行一个。",
+      "issues": [
+        1013
+      ]
+    },
+    {
+      "de": "Angriffe & Vorfälle: Die Details eines Vorfalls „Abtasten von Adressen und IDs“ und seiner Ereignisse und Benachrichtigungen erscheinen in der Sprache der Oberfläche statt immer auf Deutsch – auch bei schon gespeicherten Vorfällen.",
+      "en": "Threats & incidents: the details of a “Probing of addresses and IDs” incident, its events and its notifications show in the interface language instead of always in German – also for incidents already stored.",
+      "fr": "Menaces et incidents : les détails d’un incident « Sondage d’adresses et d’identifiants », de ses événements et de ses notifications s’affichent dans la langue de l’interface au lieu de toujours en allemand – aussi pour les incidents déjà enregistrés.",
+      "zh": "威胁与事件：“地址和 ID 探测”事件及其事件记录和通知的详情现在以界面语言显示，而不再总是德语——已保存的事件也是如此。",
+      "issues": [
+        1016
+      ]
+    },
+    {
+      "de": "Tags im Text: Ein mit „#“ eingefügter Tag erscheint in seiner Farbe statt immer grau.",
+      "en": "Tags in the text: a tag put in with “#” shows in its colour instead of always grey.",
+      "fr": "Tags dans le texte : un tag inséré avec « # » s’affiche dans sa couleur au lieu de toujours en gris.",
+      "zh": "文本中的标签：用“#”插入的标签现在以其颜色显示，而不再总是灰色。",
+      "issues": [
+        984
+      ]
+    },
+    {
+      "de": "Handy-Widgets: „Mein Tag“, „Heute“, „Journal und Gewohnheiten“ und andere Widgets mit ausgewählten Kalendern oder Datenbanken zeigen wieder ihre Inhalte statt „Gerade nicht erreichbar“.",
+      "en": "Phone widgets: “My day”, “Today”, “Journal and habits” and other widgets with chosen calendars or databases show their content again instead of “Can’t be reached right now”.",
+      "fr": "Widgets du téléphone : « Ma journée », « Aujourd’hui », « Journal et habitudes » et les autres widgets avec des calendriers ou bases de données choisis affichent à nouveau leur contenu au lieu de « Injoignable pour le moment ».",
+      "zh": "手机小组件：“我的一天”“今天”“日记与习惯”等选择了日历或数据库的小组件重新显示内容，不再提示“暂时无法访问”。",
+      "issues": [
+        1018
+      ]
+    },
+    {
+      "de": "Startseite und Dashboards: Das Widget „Meine Aufgaben“ zeigt auch die Einträge aus Aufgaben-Datenbanken, in denen du verantwortlich bist – wie die Seite „Meine Aufgaben“ – statt „Nichts fällig – schön!“. Ebenso die Aufgaben in „Termine“ und die offenen Aufgaben in „Diese Woche“.",
+      "en": "Home page and dashboards: the “My tasks” widget also lists the records of task databases you are assigned to – as the My tasks page does – instead of “Nothing due – nice!”. So do the tasks in “Agenda” and the open tasks in “This week”.",
+      "fr": "Page d’accueil et tableaux de bord : le widget « Mes tâches » affiche aussi les entrées des bases de tâches qui vous sont assignées – comme la page « Mes tâches » – au lieu de « Rien à faire – parfait ! ». De même les tâches de l’agenda et de « Cette semaine ».",
+      "zh": "首页和仪表板：“我的任务”小组件现在也会列出分配给你的任务数据库条目（与“我的任务”页面一致），不再显示“没有到期事项——太好了！”。日程小组件中的任务和“这周”中的未完成任务也是如此。",
+      "issues": [
+        1019
+      ]
+    },
+    {
+      "de": "Auswahllisten (etwa die Sprache im Willkommensdialog) reichen nicht mehr über den Fensterrand hinaus: Eine lange Liste ist so hoch wie der Platz bis zum Rand und scrollt.",
+      "en": "Dropdown lists (such as the language in the welcome dialog) no longer run past the edge of the window: a long list is as tall as the room to the edge and scrolls.",
+      "fr": "Les listes déroulantes (comme la langue dans la fenêtre de bienvenue) ne dépassent plus le bord de la fenêtre : une longue liste prend la place disponible et défile.",
+      "zh": "下拉列表（例如欢迎对话框中的语言）不再超出窗口边缘：较长的列表只占用到边缘的空间，并可滚动。"
+    },
+    {
+      "de": "Zeichenblock auf Tablets: Beim Zeichnen scrollt keine Berührung mehr die Seite – weder die aufliegende Hand (auch wenn das Tablet sie so klein wie eine Fingerspitze meldet) noch ein Finger, auch nicht auf Werkzeugleiste oder Rand. Mit zwei Fingern auf dem Block scrollst du weiter.",
+      "en": "Drawing block on tablets: while drawing, no touch scrolls the page any more – not the resting hand (even when the tablet reports it as small as a fingertip), not a finger, not on the toolbar or the block's edge. Two fingers on the block still scroll.",
+      "fr": "Bloc de dessin sur tablette : pendant le dessin, plus aucun contact ne fait défiler la page – ni la main posée (même si la tablette la signale aussi petite qu’un doigt), ni un doigt, ni sur la barre d’outils ou le bord du bloc. Deux doigts sur le bloc font toujours défiler.",
+      "zh": "平板上的绘图块：绘图时，任何触摸都不会再滚动页面——无论是搁在屏幕上的手（即使平板将其报告为指尖大小）、手指，还是触摸工具栏或块边缘。在块上用两根手指仍可滚动。",
+      "issues": [
+        441
+      ]
     }
   ]
 }

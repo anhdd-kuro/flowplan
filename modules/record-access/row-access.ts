@@ -51,7 +51,7 @@ export async function rowRoleResolver(
 // next write (modules/platform/read-memo.ts): the sidebar, the search and the backlinks
 // ask once per database, not once per record or sub-page (#383). Never
 // changed once built.
-async function restrictedGrants(user: Identity, pageId: string) {
+export async function restrictedGrants(user: Identity, pageId: string) {
   return await memoized(`row-grants:${pageId}:${user.id}`, async () => {
     const restricted = new Map<string, RowGrant[]>();
     const grants = (await orm

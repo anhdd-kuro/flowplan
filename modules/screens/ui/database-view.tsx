@@ -19,6 +19,8 @@ import { isEmptyValue } from "@/modules/database-model/empty-value";
 import { RecordPropertyValue } from "@/modules/databases/ui/record-property-value";
 import { LinkCellDisplay, LinkValue } from "@/modules/databases/ui/link-cell";
 import { type CsvContext, csvImporter, databaseCsv, parseCsvFile, viewCsvFields } from "@/modules/databases/database-csv";
+import { takeDatabaseImport } from "@/modules/import-export/ui/pending-database-import";
+import { type BatchAnswer, type ImportProgress, IMPORT_BATCH_ROWS, IMPORT_MAX_FILE_BYTES, IMPORT_MAX_ROWS, IMPORT_NEW_OPTIONS_LIMIT, countNewOptions, importInBatches, mapInSlices } from "@/modules/databases/import-batches";
 import { recordsClipboard, type ClipboardContext } from "@/modules/databases/database-clipboard";
 import { suggestedPrefix } from "@/modules/database-model/ticket-ids";
 import { parentField, treeOrder } from "@/modules/database-model/subtasks";
@@ -49,7 +51,7 @@ import { tagByName, useTagOptions } from "@/modules/document-model/ui/tag-option
 import { TagSymbol } from "@/modules/document-model/ui/tag-symbol";
 import { isTagField } from "@/modules/shared/tag-field";
 import { cleanOptions, hasOwnSettings, mergesOf, optionRenames, type OptionRename } from "@/modules/databases/option-renames";
-import { OPTION_COLORS, carryColors, choiceChipClass, colorOptions, hasOwnOptions, legacyOptionColor, optionColor, type OptionColor } from "@/modules/database-model/option-colors";
+import { OPTION_COLORS, carryColors, choiceChipClass, colorOptions, columnTint, hasOwnOptions, legacyOptionColor, optionColor, type OptionColor } from "@/modules/database-model/option-colors";
 import { foldOption } from "@/modules/database-model/option-search";
 import { SprintContext } from "@/modules/databases/ui/sprint-context";
 import { RecordLayoutEditor } from "@/modules/databases/ui/record-layout-editor";
@@ -71,7 +73,7 @@ import { canHideField, filterChipLabel, groupChipLabel, sortChipLabel, visibleVi
 import { recordOpenFor } from "@/modules/database-model/page-open-pref";
 import { usePageOpen } from "@/modules/database-model/page-open-pref-client";
 import { DatabaseToolbarChips, FilterChipBody, GroupChipBody, SearchChip, SortChipBody } from "@/modules/databases/ui/database-toolbar";
-import { PhoneCard, PhoneFieldsSetting, PhoneGroupHeader, PhoneLayoutSwitch, PhoneQuickAdd, PhoneRecordMenu, PhoneRecordPager, PhoneSelectBar, PhoneTools, cardActions, usePhoneGroupFolds, usePhoneTables, useRecordSwipe, type BulkField, type PhoneSheet, type SheetAction } from "@/modules/databases/ui/database-phone";
+import { PhoneCard, PhoneFieldsSetting, PhoneGroupHeader, PhoneQuickAdd, PhoneRecordMenu, PhoneRecordPager, PhoneSelectBar, PhoneTools, cardActions, usePhoneGroupFolds, usePhoneTables, useRecordSwipe, type BulkField, type PhoneSheet, type SheetAction } from "@/modules/databases/ui/database-phone";
 import { PhoneDatePanel, type PhoneReminder } from "@/modules/databases/ui/database-phone-date";
 import { PHONE_CARD_MAX, filterChipText, filterChips, pagerPosition, phoneCardFields, quickAddCells, quickAddFields, showsPhoneTable, swipeRightChange, withoutFilterChip, type SwipeChange } from "@/modules/database-model/database-phone";
 import { PHONE_MEDIA } from "@/modules/ui/phone-media";
@@ -108,7 +110,7 @@ import {
   validDateValue,
 } from "@/modules/shared/date-values";
 import { defaultGallery, galleryColor, galleryImage, galleryShowsCovers, newGallery } from "@/modules/database-model/database-gallery";
-import { cardFields } from "@/modules/database-model/card-fields";
+import { cardFields, cardRows } from "@/modules/database-model/card-fields";
 import { GalleryCover } from "@/modules/databases/ui/gallery-cover";
 import { fileImageProps } from "@/modules/databases/ui/file-image-viewer";
 import { DOCKABLE_VIEWS as dockableViews, neighbourRecord, recordDocks } from "@/modules/ui/side-panel";
@@ -173,7 +175,7 @@ import { moduleOffHere, useHiddenModules } from "@/modules/feature-modules/featu
 import type { AiSummaryTarget } from "@/modules/ai/ui/ai-summary";
 import { UnlinkedMentions } from "@/modules/documents/ui/unlinked-mentions";
 import { DuplicateHint, RelatedPages } from "@/modules/documents/ui/related-pages";
-import { useDiscoveryPanelsShown } from "@/modules/document-model/discovery-panels-prefs";
+import { useDiscoveryPanels } from "@/modules/document-model/discovery-panels-prefs";
 import { MarkdownRecordsImport } from "@/modules/import-export/ui/markdown-records-import";
 import { DatabaseExportMenu, RecordExportMenu } from "@/modules/import-export/ui/record-export";
 import { DatabaseImportMenu } from "@/modules/databases/ui/database-import-menu";
@@ -323,7 +325,8 @@ const ItemQrDialog = dynamic(() => loadView(() => import("@/modules/documents/ui
 // "Titel mit KI vorschlagen" for a record (#805), below its title.
 const AiTitleSuggest = dynamic(() => loadView(() => import("@/modules/ai/ui/ai-title-suggest").then((m) => ({ default: m.AiTitleSuggest }))), { ssr: false });
 const QrLabelsDialog = dynamic(() => loadView(() => import("@/modules/databases/ui/qr-labels")), { ssr: false });
-import { cellText, computedCells, queryRows } from "@/modules/database-model/database";
+import { cellText, computedCells, createQueryCache, queryRows } from "@/modules/database-model/database";
+import { useAppliedSearch } from "@/modules/databases/ui/use-applied-search";
 import { parseTitleInput, titleDisplayText, titleEditText, titleMode, titlePlaceholder } from "@/modules/database-model/title-input";
 import type {
   Database,
@@ -350,6 +353,9 @@ import { ThisRecordContext } from "@/modules/databases/ui/this-record-context";
 import { resolveThisRecord, thisRecordCells, type ThisRecord } from "@/modules/database-model/this-record";
 import type { DatabaseData } from "@/modules/database-model/database-data";
 import { cellsFromFilters } from "@/modules/database-model/filter-cells";
+import { useRowWindow, type RowsUpdate } from "@/modules/databases/ui/row-window";
+import type { RowWindowInfo } from "@/modules/databases/ui/page-rows";
+import { downloadExport } from "@/modules/import-export/ui/export-download";
 // Loads when the dialog opens (#788): neither the shell nor the database
 // view carries the icon tabs.
 const IconChoice = dynamic(() => loadView(() => import("@/modules/ui/ui/icon-choice").then((m) => ({ default: m.IconChoice }))), { ssr: false });
@@ -529,7 +535,11 @@ function DatabaseViewBody({
   onFilesDrop,
   onFilesPick,
   onSortInbox,
+  onRows,
 }: {
+  // Where a large database's records go that the view loads itself
+  // (modules/databases/ui/row-window.ts); without it the page has all of them.
+  onRows?: (update: RowsUpdate) => void;
   // The database is the person's capture inbox (#940): "Sortieren" opens
   // the sort view (modules/capture/ui/inbox-sort.tsx).
   onSortInbox?: () => void;
@@ -568,7 +578,9 @@ function DatabaseViewBody({
   compact?: boolean;
   searchRequest?: number;
   routeNavigation?: boolean;
-  mutate: (b: Record<string, unknown>) => Promise<unknown>;
+  // `refresh: false` (where the caller supports it): no reload after this
+  // change – the batches of a large import reload once at the end.
+  mutate: (b: Record<string, unknown>, options?: { refresh?: boolean }) => Promise<unknown>;
   // Failures only; confirmations go to showToast().
   onError: (s: string) => void;
 }) {
@@ -593,8 +605,9 @@ function DatabaseViewBody({
   const [titleSuggest, setTitleSuggest] = useState<string | null>(null);
   const [titleApplied, setTitleApplied] = useState(0);
   const aiBlockedHint = useAiBlockedHint();
-  // Record backlinks, unlinked mentions and related pages (#191).
-  const discoveryPanels = useDiscoveryPanelsShown();
+  // Record backlinks, unlinked mentions and related pages (#191), each
+  // turned off on its own (#1015).
+  const discoveryPanels = useDiscoveryPanels();
   // View types of switched-off features are not offered (#378); views that
   // exist keep showing.
   const hiddenModules = useHiddenModules();
@@ -622,7 +635,7 @@ function DatabaseViewBody({
   const [viewId, setViewId] = useState((data.database.views.find((v) => v.default) || data.database.views[0]).id),
     [query, setQuery] = useState(""),
     // Large databases: rows are drawn in steps (see MoreRows).
-    [rowLimit, setRowLimit] = useState(ROW_STEP),
+    [rowSteps, setRowLimit] = useState(ROW_STEP),
     [groupLimits, setGroupLimits] = useState<Record<string, number>>({}),
     [config, setConfig] = useState(false),
     // "Ansicht konfigurieren": the section shown; every opening starts at "Allgemein".
@@ -954,6 +967,39 @@ function DatabaseViewBody({
     lastMovedId = useRef<string | null>(null);
   const [orderStatus, setOrderStatus] = useState("");
   const importRef = useRef<HTMLInputElement>(null);
+  // A CSV for the import (the Import button, or a file the import
+  // assistant handed over with a new database, modules/import-export/ui/pending-
+  // database-import.ts): read here, mapped and imported in batches.
+  async function readCsvImport(f: File) {
+    // Up to IMPORT_MAX_ROWS records (modules/databases/import-batches.ts): they go
+    // to the server in batches.
+    const mb = Math.round(IMPORT_MAX_FILE_BYTES / 1024 / 1024);
+    if (f.size > IMPORT_MAX_FILE_BYTES) {
+      onError(t(`Die CSV-Datei ist zu groß (höchstens ${mb} MB).`, `The CSV file is too large (at most ${mb} MB).`));
+      return;
+    }
+    const result = parseCsvFile(await f.text());
+    if (result.unreadable) {
+      onError(t("CSV konnte nicht gelesen werden.", "The CSV could not be read."));
+      return;
+    }
+    if (result.rows.length > IMPORT_MAX_ROWS) {
+      const [rows, max] = [result.rows.length.toLocaleString(LOCALE_TAG), IMPORT_MAX_ROWS.toLocaleString(LOCALE_TAG)];
+      onError(
+        t(
+          `Die CSV-Datei hat ${rows} Datensätze; ein Import nimmt höchstens ${max}. Teile die Datei auf.`,
+          `The CSV file has ${rows} records; one import takes at most ${max}. Split the file.`,
+        ),
+      );
+      return;
+    }
+    setImporting(result);
+  }
+  useEffect(() => {
+    const handed = takeDatabaseImport(page.id);
+    if (handed) void readCsvImport(handed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page.id]);
   // The database as it is now, for "Undo" after it changed (#242).
   const databaseRef = useRef(data.database);
   databaseRef.current = data.database;
@@ -1044,14 +1090,27 @@ function DatabaseViewBody({
     fieldDraft.type === "formula" &&
     rewriteFormulaReferences(fieldDraft.formula || "", formulaFields, "store")
       .length > FORMULA_MAX_LENGTH;
+  // The search as applied to the records: after a pause in typing in a
+  // large database (modules/databases/ui/use-applied-search.ts).
+  // A paged database (#383) searches on the server: also after a pause.
+  const appliedQuery = useAppliedSearch(query, data.rowsPaged ? Number.MAX_SAFE_INTEGER : data.rows.length);
+  // Computed cells, search texts and sort ranks kept between searches
+  // (modules/database-model/database.ts QueryCache).
+  const [queryCache] = useState(createQueryCache);
   useEffect(
     () => setSelection(new Map()),
-    [view.id, query, JSON.stringify(effectiveFilterGroup(view))],
+    [view.id, appliedQuery, JSON.stringify(effectiveFilterGroup(view))],
   );
   // The next placeholder of this database has the shape of this view.
   useEffect(() => rememberViewShape(page.id, view.type), [page.id, view.type]);
   const activeFilterCount = filterCount(effectiveFilterGroup(view));
-  const selectionRows = data.rows.filter((r) => selection.has(r.id));
+  // In a window, "select all" may hold records not loaded: as id and version.
+  const selectionRows = data.rowsPaged
+    ? (() => {
+        const byId = new Map(data.rows.map((r) => [r.id, r]));
+        return [...selection].map(([rid, version]) => byId.get(rid) ?? ({ id: rid, version, cells: {} } as Row));
+      })()
+    : data.rows.filter((r) => selection.has(r.id));
   // Bulk actions run all or nothing on the server, up to ROWS_BULK_MAX
   // records (#675): above it they are disabled instead of failing.
   const tooManyRows = selectionRows.length > ROWS_BULK_MAX;
@@ -1142,25 +1201,47 @@ function DatabaseViewBody({
   useEffect(() => {
     setRowLimit(ROW_STEP);
     setGroupLimits({});
-  }, [viewId, query]);
+  }, [viewId, appliedQuery]);
   const filterNow = useFilterClock(
     hasRelativeFilters(effectiveFilterGroup(view)) ||
       hasClockFormulas(fields, data.relatedSchemas),
   );
+  // A large database (#383): the table and list views show windows loaded
+  // from the server; the other views (and grouped ones) every record
+  // (modules/databases/ui/row-window.ts).
+  const paging = useRowWindow({
+    pageId: page.id,
+    paged: !!data.rowsPaged,
+    cursor: data.rowsCursor,
+    role: data.role,
+    viewId: view.id,
+    query: appliedQuery,
+    all: !["table", "list"].includes(view.type) || !!groupingField(fields, view),
+    info: data.rowsWindow,
+    loaded: data.rows.length,
+    rowId,
+    onRows,
+  });
+  // Drawn in steps of ROW_STEP; a window is drawn whole (the next one
+  // loads on scrolling).
+  const rowLimit = paging.window ? Number.MAX_SAFE_INTEGER : rowSteps;
   const shown = useMemo(
     () =>
-      queryRows(
+      !paging.ready ? [] : queryRows(
         data.rows,
         fields,
         resolveThisRecord(view, fields, data.thisRecord),
-        query,
+        appliedQuery,
         related,
         data.relatedSchemas,
         new Date(filterNow),
         { members, sprints: data.database.settings?.sprints },
+        queryCache,
       ),
-    [data, fields, view, query, filterNow, members],
+    [data, fields, view, appliedQuery, filterNow, members, related, queryCache, paging.ready],
   );
+  // How many records the view shows: all of them, also beyond the window.
+  const shownCount = paging.window && paging.total !== null ? paging.total : shown.length;
   // How the event settings' preview names people, related records and sprints (#844).
   const eventLabels = useMemo(
     () => ({
@@ -1176,7 +1257,8 @@ function DatabaseViewBody({
     }),
     [fields, members, data.database.settings?.sprints, related, data.relatedSchemas, page.id],
   );
-  const selected = data.rows.find((r) => r.id === rowId);
+  // (Outside a large database's window: loaded on its own.)
+  const selected = data.rows.find((r) => r.id === rowId) ?? paging.extra ?? undefined;
   const rowIdNow = useRef(rowId);
   rowIdNow.current = rowId;
   // Records whose creation the server has not answered yet (#608, createRow):
@@ -1703,6 +1785,15 @@ function DatabaseViewBody({
   const dateField =
     fields.find((f) => f.id === view.dateField) ||
     fields.find((f) => f.type === "date");
+  // Board columns (and swimlane cells) lightly tinted with their option's
+  // colour (#1014, "Spalten einfärben", on unless the view turns it off);
+  // "no value" and columns without colours stay neutral.
+  const tintColumns = view.type === "board" && view.tintColumns !== false;
+  function columnClass(g: { value: unknown; missing?: boolean; label: string }) {
+    if (!tintColumns || g.missing) return "";
+    const color = columnTint(groupField, g.value === null ? null : g.label, (name) => tagByName(tagOptions.tags, name).color);
+    return color ? ` column-tinted opt-${color}` : "";
+  }
   const allGroups = databaseGroups(shown, groupField, related, members);
   const groups = configuredGroups(allGroups, view);
   const grouped = !!groupField && ["table", "list"].includes(view.type);
@@ -1831,22 +1922,68 @@ function DatabaseViewBody({
   // (#779, modules/import-export/sheet-records.ts): properties with a column in the file;
   // names become ids again; rows.import checks and adds missing options –
   // and first the new properties the mapping step asked for
-  // (modules/databases/ui/import-mapping.tsx).
-  async function importCsvRows(result: { rows: Record<string, string>[]; columns: string[]; newFields: Field[] }) {
+  // (modules/databases/ui/import-mapping.tsx). A large file goes in batches of 5,000
+  // (modules/databases/import-batches.ts) with its progress in the dialog; the view
+  // reloads once at the end. Refused before anything was imported: throws
+  // (the dialog stays open with the message).
+  async function importCsvRows(
+    result: { rows: Record<string, string>[]; columns: string[]; newFields: Field[] },
+    progress?: (p: ImportProgress) => void,
+    signal?: AbortSignal,
+  ) {
     const columns = new Set(result.columns);
     const all = [...fields, ...result.newFields];
-    const imported = result.rows.map(
+    const records = await mapInSlices(
+      result.rows,
       csvImporter(
         all.filter((f) => !computedTypes.includes(f.type) && columns.has(f.name)),
         all,
         csvContext(),
       ),
+      2000,
+      signal,
     );
-    const done = (await act({ action: "rows.import", rows: imported, timeZone: browserZone(), ...(result.newFields.length ? { newFields: result.newFields } : {}) })) as
-      | { newOptions?: { name: string; options: string[] }[] }
-      | null;
+    if (!records) return;
+    // The limit of new options holds for the whole file, not per batch.
+    const options = countNewOptions(all, records);
+    if (options > IMPORT_NEW_OPTIONS_LIMIT)
+      throw new Error(
+        t(
+          `Der Import würde ${options} neue Auswahl-Optionen anlegen (höchstens ${IMPORT_NEW_OPTIONS_LIMIT}). Passt die Spalte zur Eigenschaft?`,
+          `The import would add ${options} new select options (at most ${IMPORT_NEW_OPTIONS_LIMIT}). Does the column match the property?`,
+        ),
+      );
+    const timeZone = browserZone();
+    const outcome = await importInBatches({
+      records,
+      newFields: result.newFields,
+      onProgress: progress,
+      signal,
+      send: async (batch) =>
+        (await rowChange({ action: "rows.import", ...batch, timeZone }, (sent) => mutate({ pageId: page.id, ...sent }, { refresh: false }))) as BatchAnswer,
+    });
+    const count = (n: number) => n.toLocaleString(LOCALE_TAG);
+    if (outcome.failed && !outcome.imported) throw new Error(outcome.failed.message);
+    if (outcome.imported) await onRefresh().catch(() => {});
+    if (outcome.failed) {
+      const { from, to, message } = outcome.failed;
+      onError(
+        t(
+          `Import gestoppt: ${count(outcome.imported)} von ${count(outcome.total)} Datensätzen sind importiert. Die Datensätze ${count(from)}–${count(to)} der Datei konnten nicht importiert werden (${message}); die folgenden wurden nicht mehr versucht.`,
+          `Import stopped: ${count(outcome.imported)} of ${count(outcome.total)} records were imported. Records ${count(from)}–${count(to)} of the file could not be imported (${message}); the ones after them were not attempted.`,
+        ),
+      );
+    } else if (outcome.cancelled)
+      showToast({
+        text: t(
+          `Import abgebrochen: ${count(outcome.imported)} von ${count(outcome.total)} Datensätzen sind importiert.`,
+          `Import cancelled: ${count(outcome.imported)} of ${count(outcome.total)} records were imported.`,
+        ),
+      });
+    else if (outcome.total > IMPORT_BATCH_ROWS)
+      showToast({ text: t(`${count(outcome.imported)} Datensätze importiert.`, `${count(outcome.imported)} records imported.`) });
     // Values that were not options yet were added as options: say where.
-    const added = done?.newOptions || [];
+    const added = outcome.newOptions;
     if (added.length)
       showToast({
         text: added
@@ -3095,7 +3232,8 @@ function DatabaseViewBody({
                   rowId: rid,
                 })}
                 // The record's own icon in front of its title (#190).
-                className={target.icon ? "relation-with-icon" : undefined}
+                // On cards one without an icon gets a small dot (#1014).
+                className={target.icon || place === "button" ? "relation-with-icon" : undefined}
                 onClick={(e) => {
                   e.stopPropagation();
                   // A plain click stays in this view (#192): a record of
@@ -3108,7 +3246,11 @@ function DatabaseViewBody({
                   else relatedRecord.open({ pageId: f.relationPage!, rowId: rid }, e.currentTarget);
                 }}
               >
-                {target.icon && <PageIcon name={target.icon} size={15} className="relation-icon" />}
+                {target.icon ? (
+                  <PageIcon name={target.icon} size={place === "button" ? 13 : 15} className="relation-icon" />
+                ) : (
+                  place === "button" && <span className="relation-dot" aria-hidden="true" />
+                )}
                 {cellText(target.cells.title) || t("Ohne Titel", "Untitled")}
               </a>
             ) : (
@@ -3426,19 +3568,32 @@ function DatabaseViewBody({
             {r.icon && <PageIcon name={r.icon} size={16} className="row-icon" />}
             {recordTitleText(r) || t("Ohne Titel", "Untitled")}
           </strong>
-          <div className="card-properties">
-            {/* Every visible property with a value; the card's date sits
-                in the footer, not twice (#130). */}
-            {cardFields(visibleFields, r.cells, [fields[0].id, dateField?.id])
-              .map((f) => (
-                <span key={f.id}>{display(r, f, "button")}</span>
-              ))}
-          </div>
-          <span className="card-bottom">
-            {dateField && display(r, dateField)}
-            <span className="card-open">
-              <ArrowSquareOut size={14} />
-            </span>
+          {/* Every visible property with a value (#130) – and the view's
+              date, shown even when hidden – in fixed lines (#1014):
+              related records, people, dates, the rest. */}
+          {(() => {
+            const rows = cardRows([
+              ...(dateField && !isEmptyValue(r.cells[dateField.id], dateField.type) ? [dateField] : []),
+              ...cardFields(visibleFields, r.cells, [fields[0].id, dateField?.id]),
+            ]);
+            return (
+              rows.length > 0 && (
+                <div className="card-properties">
+                  {rows.map((row) => (
+                    <div key={row.kind} className={`card-row card-row-${row.kind}`}>
+                      {row.fields.map((f) => (
+                        <span key={f.id}>{display(r, f, "button")}</span>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )
+            );
+          })()}
+          {/* Room for the time tracking button (#963). */}
+          {timerField && <span className="card-bottom" aria-hidden="true" />}
+          <span className="card-open" aria-hidden="true">
+            <ArrowSquareOut size={14} />
           </span>
         </button>
         {timerButton(r, recordTitleText(r) || t("Ohne Titel", "Untitled"))}
@@ -4500,16 +4655,29 @@ function DatabaseViewBody({
     if (!f || isEmptyValue(value, f.type)) return null;
     return display({ id: "", cells: { [f.id]: value }, version: 0 } as unknown as Row, f, "button");
   };
+  // The round "+" of table views on phones, as cards or the table (#1013).
+  function phoneQuickAdd() {
+    if (!editable || phoneLocked || selection.size > 0) return null;
+    const quick = quickAddFields(view, phoneTitleFirst, hiddenFields, phoneReadOnly, data.database.settings);
+    return (
+      <PhoneQuickAdd
+        titleName={fields[0]?.name || t("Titel", "Title")}
+        fields={quick.map((f) => ({ id: f.id, name: f.name, icon: <FieldTypeIcon field={f} /> }))}
+        editor={phoneQuickEditor}
+        preview={phoneQuickPreview}
+        onSave={(title, values) => createRow(quickAddCells(fields, title, values), false)}
+      />
+    );
+  }
   function phoneList() {
-    const quick = editable && !phoneLocked ? quickAddFields(view, phoneTitleFirst, hiddenFields, phoneReadOnly, data.database.settings) : [];
     const groupedCards = grouped && !treeParent;
     const all = groupedCards ? [] : viewOrder();
     return (
       <section className="phone-cards" aria-label={t(`${view.name} – Karten`, `${view.name} – cards`)}>
-        {!shown.length && (
+        {paging.ready && !shown.length && (
           <div className="phone-cards-empty">
-            {query || activeFilterCount ? <MagnifyingGlass size={28} aria-hidden /> : <Rows size={28} aria-hidden />}
-            <p>{query || activeFilterCount ? t("Keine Einträge passen zur Suche oder zu den Filtern.", "No records match the search or the filters.") : t("Noch keine Einträge.", "No records yet.")}</p>
+            {appliedQuery || activeFilterCount ? <MagnifyingGlass size={28} aria-hidden /> : <Rows size={28} aria-hidden />}
+            <p>{appliedQuery || activeFilterCount ? t("Keine Einträge passen zur Suche oder zu den Filtern.", "No records match the search or the filters.") : t("Noch keine Einträge.", "No records yet.")}</p>
             {query ? (
               <button type="button" className="button" onClick={() => setQuery("")}>
                 {t("Suche leeren", "Clear search")}
@@ -4554,17 +4722,10 @@ function DatabaseViewBody({
             <>
               {all.slice(0, rowLimit).map((r) => phoneCard(r))}
               {all.length > rowLimit && <MoreRows auto remaining={all.length - rowLimit} onMore={() => setRowLimit((l) => l + ROW_STEP)} />}
+              {paging.window && shownCount > data.rows.length && <MoreRows auto remaining={shownCount - data.rows.length} onMore={() => void paging.loadMore()} />}
             </>
           )}
-        {editable && !phoneLocked && selection.size === 0 && (
-          <PhoneQuickAdd
-            titleName={fields[0]?.name || t("Titel", "Title")}
-            fields={quick.map((f) => ({ id: f.id, name: f.name, icon: <FieldTypeIcon field={f} /> }))}
-            editor={phoneQuickEditor}
-            preview={phoneQuickPreview}
-            onSave={(title, values) => createRow(quickAddCells(fields, title, values), false)}
-          />
-        )}
+        {phoneQuickAdd()}
         {selection.size > 0 && (
           <PhoneSelectBar
             count={selection.size}
@@ -4609,12 +4770,17 @@ function DatabaseViewBody({
             onError={onError}
             onQrLabels={() => setQrLabels({ rowIds: selection.size ? [...selection.keys()] : null })}
             onCsv={() =>
-              download(
-                `${page.title}.csv`,
-                // The view's columns, people and records by name (modules/databases/database-csv.ts).
-                databaseCsv(viewCsvFields(view, fields, visibleFields), fields, shown, csvContext()),
-                "text/csv",
-              )
+              paging.window
+                ? // Every record of the view, written by the server (modules/api/row-window.ts).
+                  void downloadExport(paging.csvUrl(viewCsvFields(view, fields, visibleFields).map((f) => f.id)), `${page.title}.csv`).catch((error) =>
+                    onError(error instanceof Error ? error.message : String(error)),
+                  )
+                : download(
+                    `${page.title}.csv`,
+                    // The view's columns, people and records by name (modules/databases/database-csv.ts).
+                    databaseCsv(viewCsvFields(view, fields, visibleFields), fields, shown, csvContext()),
+                    "text/csv",
+                  )
             }
           />
           {recordLayout.card === "contact" && (
@@ -4636,8 +4802,9 @@ function DatabaseViewBody({
           {editable && (
             <>
               <DatabaseImportMenu onTable={() => importRef.current?.click()} onFiles={onFilesPick} />
-              {/* Phones with cards: the round "+" (quick add) instead. */}
-              {!phoneCards && (
+              {/* Table views on phones, as cards or the table: the round
+                  "+" (quick add) instead. */}
+              {!phoneTableView && (
                 <button
                   className="button primary compact"
                   onClick={() => createRow()}
@@ -4697,7 +4864,8 @@ function DatabaseViewBody({
         query={query}
         onQuery={setQuery}
         onConfigure={() => setConfig(true)}
-        onTable={() => setPhoneTable(view.id, true)}
+        table={!phoneCards}
+        onTable={(table) => setPhoneTable(view.id, table)}
         onReset={
           viewEditable
             ? {
@@ -4710,7 +4878,7 @@ function DatabaseViewBody({
         sheetBody={(sheet) =>
           sheet === "search" ? (
             <p className="phone-search-count muted" role="status">
-              {shown.length === 1 ? t("1 Eintrag", "1 record") : t(`${shown.length} Einträge`, `${shown.length} records`)}
+              {shownCount === 1 ? t("1 Eintrag", "1 record") : t(`${shownCount} Einträge`, `${shownCount} records`)}
             </p>
           ) : sheet === "filter" ? (
             <FilterChipBody
@@ -4816,9 +4984,10 @@ function DatabaseViewBody({
           <SearchChip key={searchRequest} query={query} onQuery={setQuery} startOpen onFold={() => setCompactSearch(false)} />
         </div>
       )}
-      {phoneCards && phoneTools()}
-      {phoneTableView && !phoneCards && <PhoneLayoutSwitch table onChange={(table) => setPhoneTable(view.id, table)} />}
-      {!compact && !phoneCards && (<>
+      {/* Phones (#992, #1013): the same view chips and tools for the cards
+          and the real table. */}
+      {phoneTableView && phoneTools()}
+      {!compact && !phoneTableView && (<>
       <ScrollFade className="database-tabs" role="group" aria-label={t("Ansichten", "Views")}>
         {viewTabs.shown.map((v) => {
           const Icon = viewIcons[v.type];
@@ -5076,6 +5245,7 @@ function DatabaseViewBody({
       <ViewTransition key={view.id} enter="none" exit="db-view-out" default="none">
       <>
       {phoneCards && phoneList()}
+      {phoneTableView && !phoneCards && phoneQuickAdd()}
       {view.type === "table" && !phoneCards && (
         <ScrollFade
           className="data-table-scroll pinned-table-scroll"
@@ -5124,18 +5294,28 @@ function DatabaseViewBody({
                           aria-label={t("Alle sichtbaren Einträge auswählen", "Select all visible records")}
                           disabled={bulkBusy}
                           checked={
-                            selectableRows.length > 0 &&
-                            selectableRows.every((r) => selection.has(r.id))
+                            paging.window
+                              ? shownCount > 0 && selection.size >= Math.min(shownCount, ROWS_BULK_MAX + 1)
+                              : selectableRows.length > 0 &&
+                                selectableRows.every((r) => selection.has(r.id))
                           }
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            // A window: every record of the view, from the server.
+                            if (paging.window && e.target.checked) {
+                              void paging
+                                .selectAll()
+                                .then((ids) => setSelection(new Map(ids.map((r) => [r.id, r.version]))))
+                                .catch((error) => onError(error instanceof Error ? error.message : String(error)));
+                              return;
+                            }
                             setSelection(
                               e.target.checked
                                 ? new Map(
                                     selectableRows.map((r) => [r.id, r.version]),
                                   )
                                 : new Map(),
-                            )
-                          }
+                            );
+                          }}
                         />
                       </label>
                     </div>
@@ -5335,6 +5515,15 @@ function DatabaseViewBody({
                     onMore={() => setRowLimit((l) => l + ROW_STEP)}
                   />
                 )}
+                {paging.window && shownCount > data.rows.length && (
+                  <MoreRows
+                    table
+                    auto
+                    colSpan={Math.max(1, visibleFields.length + (editable ? 2 : 0))}
+                    remaining={shownCount - data.rows.length}
+                    onMore={() => void paging.loadMore()}
+                  />
+                )}
               </tbody>
             )}
 
@@ -5350,7 +5539,7 @@ function DatabaseViewBody({
                     )}
                     {/* With no records the empty state below says so (#606). */}
                     {shown.length > 0 && (
-                      <span className="record-count">{shown.length} {t("Einträge", "records")}</span>
+                      <span className="record-count">{shownCount} {t("Einträge", "records")}</span>
                     )}
                   </div>
                 </td>
@@ -5358,11 +5547,14 @@ function DatabaseViewBody({
               <tr className="table-count column-calculations">
                 {editable && <td />}
                 {visibleFields.map((f) => {
-                  const summary = columnSummary(
-                    f,
-                    shown,
-                    calculationFor(view.calculations, f.id),
-                  );
+                  // A window: over every record of the view, from the server.
+                  const summary = paging.window
+                    ? ((paging.summaries?.[f.id] as ReturnType<typeof columnSummary> | undefined) ?? null)
+                    : columnSummary(
+                        f,
+                        shown,
+                        calculationFor(view.calculations, f.id),
+                      );
                   return (
                     <td key={f.id}>
                       <button
@@ -5401,7 +5593,7 @@ function DatabaseViewBody({
         </ScrollFade>
       )}
       {lanes && (
-        <div className="board board-swimlanes">
+        <div className={`board board-swimlanes${tintColumns ? " board-tinted" : ""}`}>
           <div className="board-lane-head">
             {groups.map((g) => (
               <header
@@ -5476,7 +5668,7 @@ function DatabaseViewBody({
                           key={g.key}
                           role="group"
                           aria-label={`${g.label} · ${lane.label}`}
-                          className={`board-cell${collapsed(g.key) ? " collapsed" : ""}${ungroupedEmpty(g)}`}
+                          className={`board-cell${collapsed(g.key) ? " collapsed" : ""}${ungroupedEmpty(g)}${columnClass(g)}`}
                           {...rowZone(target)}
                         >
                           {collapsed(g.key) ? (
@@ -5536,10 +5728,10 @@ function DatabaseViewBody({
         </p>
       )}
       {view.type === "board" && !lanes && (
-        <ScrollFade className={`board${keyLift ? " board-lifting" : ""}`}>
+        <ScrollFade className={`board${keyLift ? " board-lifting" : ""}${tintColumns && groupField ? " board-tinted" : ""}`}>
           {groups.map((g) => (
             <section
-              className={`board-column${collapsed(g.key) ? " collapsed" : ""}${groupDrop === g.key ? " group-drop" : ""}${ungroupedEmpty(g)}`}
+              className={`board-column${collapsed(g.key) ? " collapsed" : ""}${groupDrop === g.key ? " group-drop" : ""}${ungroupedEmpty(g)}${columnClass(g)}`}
               key={g.key}
               data-group-key={g.key}
               aria-label={t(`Gruppe ${g.label}`, `Group ${g.label}`)}
@@ -5727,7 +5919,7 @@ function DatabaseViewBody({
           display={(row, field) => display(row, field, "block")}
           onOpen={setRowId}
           orderHandle={(r) => (editable ? orderHandle(r) : null)}
-          query={query}
+          query={appliedQuery}
           rowEvents={(r) => ({ className: dropClass(r) })}
           editor={
             editable
@@ -5820,6 +6012,9 @@ function DatabaseViewBody({
                     onMore={() => setRowLimit((l) => l + ROW_STEP)}
                   />
                 ),
+                paging.window && shownCount > data.rows.length && (
+                  <MoreRows key="window" auto remaining={shownCount - data.rows.length} onMore={() => void paging.loadMore()} />
+                ),
               ]}
         </div>
       )}
@@ -5911,14 +6106,20 @@ function DatabaseViewBody({
           version={data.database.version}
         />
       )}
-      {shown.length === 0 && view.type !== "form" && view.type !== "chart" && view.type !== "study" && (
+      {!paging.ready && (
+        // A large database: the view's records are on their way.
+        <p className="database-loading muted" role="status" aria-busy="true">
+          {paging.failed ? t("Die Einträge konnten nicht geladen werden.", "The records could not be loaded.") : t("Einträge werden geladen …", "Loading records …")}
+        </p>
+      )}
+      {paging.ready && shown.length === 0 && view.type !== "form" && view.type !== "chart" && view.type !== "study" && (
         // The view's one empty state (#717): the timeline and the feed show
         // no notice of their own. The funnel only while a search or filter
         // hides records; "Add your first record" is a button.
         <div className="empty-state database-empty">
-          {query || activeFilterCount ? <Funnel size={30} aria-hidden /> : <Rows size={30} aria-hidden />}
+          {appliedQuery || activeFilterCount ? <Funnel size={30} aria-hidden /> : <Rows size={30} aria-hidden />}
           <h3>{t("Keine Einträge", "No records")}</h3>
-          {query || activeFilterCount ? (
+          {appliedQuery || activeFilterCount ? (
             <p>{t("Passe deine Suche oder Filter an.", "Adjust your search or filters.")}</p>
           ) : editable ? (
             <button type="button" className="button primary compact" onClick={() => void createRow()}>
@@ -5955,13 +6156,8 @@ function DatabaseViewBody({
             e.target.value = "";
             return;
           }
-          const result = parseCsvFile(await f.text());
-          if (result.unreadable) {
-            onError(t("CSV konnte nicht gelesen werden.", "The CSV could not be read."));
-            return;
-          }
-          setImporting(result);
           e.target.value = "";
+          await readCsvImport(f);
         }}
       />
       {sheetFile && (
@@ -5983,13 +6179,14 @@ function DatabaseViewBody({
             canCreate={editable && allowFieldChanges}
             onClose={() => setImporting(null)}
             onError={onError}
-            onImport={async (mapped) => {
-              await importCsvRows(mapped);
+            onImport={async (mapped, progress, signal) => {
+              await importCsvRows(mapped, progress, signal);
+              const max = IMPORT_MAX_ROWS.toLocaleString(LOCALE_TAG);
               if (importing.truncated)
                 showToast({
                   text: t(
-                    "Übernommen wurden höchstens die ersten 5.000 Zeilen und 200 Spalten des Blatts.",
-                    "At most the first 5,000 rows and 200 columns of the sheet were taken over.",
+                    `Übernommen wurden höchstens die ersten ${max} Zeilen und 200 Spalten des Blatts.`,
+                    `At most the first ${max} rows and 200 columns of the sheet were taken over.`,
                   ),
                 });
             }}
@@ -6291,8 +6488,17 @@ function DatabaseViewBody({
                     </SettingsBlock>
                   </SettingsGroup>
                 )}
-                {(view.type === "table" || (TIMER_VIEWS.includes(view.type) && timeFields.length > 0)) && (
+                {(view.type === "table" || (view.type === "board" && !!groupField) || (TIMER_VIEWS.includes(view.type) && timeFields.length > 0)) && (
                   <SettingsGroup title={t("Darstellung", "Display")}>
+                    {view.type === "board" && groupField && (
+                      // #1014: on unless turned off.
+                      <SettingsToggle
+                        label={t("Spalten einfärben", "Tint columns")}
+                        disabled={!viewEditable}
+                        checked={view.tintColumns !== false}
+                        onChange={(checked) => updateView({ tintColumns: checked ? undefined : false })}
+                      />
+                    )}
                     {view.type === "table" && (
                       <SettingsToggle
                         label={t("Zellen umbrechen", "Wrap cells")}
@@ -8168,12 +8374,15 @@ function DatabaseViewBody({
                   )}
                 </RecordPropertiesFold>
                 {/* Loaded from the server: once it has the record (#608). */}
-                {discoveryPanels && !selectedCreating && (<>
+                {!selectedCreating && (<>
+                {discoveryPanels.backlinks && (
                 <RelationBacklinks
                   key={`backlinks-${selected.id}-${selected.version}`}
                   pageId={page.id}
                   rowId={selected.id}
                 />
+                )}
+                {discoveryPanels.mentions && (
                 <UnlinkedMentions
                   key={`unlinked-${selected.id}`}
                   pageId={page.id}
@@ -8185,7 +8394,8 @@ function DatabaseViewBody({
                   onLinked={onRefresh}
                   onError={onError}
                 />
-                <RelatedPages key={`related-${selected.id}`} pageId={page.id} rowId={selected.id} fold={{ choice: data.recordRelatedCollapsed }} />
+                )}
+                {discoveryPanels.related && <RelatedPages key={`related-${selected.id}`} pageId={page.id} rowId={selected.id} fold={{ choice: data.recordRelatedCollapsed }} />}
                 </>)}
               </div>
               <div className="row-main">

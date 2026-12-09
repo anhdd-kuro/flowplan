@@ -41,6 +41,7 @@ import { BOARD_IMPORT_LIMITS, placeDrafts, type BoardDraft } from "@/modules/whi
 import { endAnchor, fillColors, shapeKinds, stickyColors, strokeColors, type WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import { webUrl } from "@/modules/whiteboards/whiteboard-embeds";
 import { ownColorProps, type OwnColorProp } from "@/modules/whiteboards/whiteboard-own-colors";
+import { MAX_FONT_SIZE, MIN_FONT_SIZE } from "@/modules/whiteboards/whiteboard-text-fit";
 import type { Identity, Page } from "@/modules/shared/types";
 
 export type WhiteboardTool = {
@@ -104,7 +105,7 @@ const itemFields = {
   color: colorText.optional().describe("Sticky colour, shape or frame fill: yellow, orange, red, pink, purple, indigo, blue, green, lime, gray, white, transparent or #rrggbb"),
   stroke: colorText.optional().describe("Line colour: black, red, orange, green, blue, purple, pink, gray or #rrggbb"),
   textColor: colorText.optional(),
-  fontSize: z.number().int().min(8).max(200).optional(),
+  fontSize: z.number().int().min(MIN_FONT_SIZE).max(MAX_FONT_SIZE).optional(),
   bold: z.boolean().optional(),
   align: z.enum(["left", "center", "right"]).optional(),
   shape: z.enum(shapeKinds).optional().describe("Shapes: the outline"),

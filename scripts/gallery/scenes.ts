@@ -554,11 +554,13 @@ const pages: Scene[] = [
       await page.locator(".pre-join").waitFor();
     },
   },
+  // "Meeting planen" as steps (modules/scheduling/ui/meeting-wizard.tsx):
+  // the first step with the quick path, then the time.
   {
     id: "meetings-plan",
     group: "Dialogs",
     title: "Meetings – plan a meeting",
-    covers: ["modules/scheduling/ui/meeting-dialog.tsx"],
+    covers: ["modules/scheduling/ui/meeting-wizard.tsx", "modules/ui/ui/step-dialog.tsx"],
     realTime: true,
     steps: async (page, ctx) => {
       await ctx.command({ action: "workspace.modules", workspaceId: ctx.ids.workspaceId, turnOn: ["scheduling", "calls"] });
@@ -567,13 +569,11 @@ const pages: Scene[] = [
       await page.getByRole("dialog").waitFor();
     },
   },
-  // The invitees: the members listed on focus, an address typed in (no
-  // e-mail on the gallery's server: offered disabled, with the reason).
   {
-    id: "meetings-plan-invitees",
+    id: "meetings-plan-when",
     group: "Dialogs",
-    title: "Meetings – plan a meeting, choosing who is invited",
-    covers: ["modules/scheduling/ui/meeting-dialog.tsx", "modules/chat/ui/people-picker.tsx"],
+    title: "Meetings – plan a meeting: when",
+    covers: ["modules/scheduling/ui/meeting-wizard.tsx"],
     realTime: true,
     steps: async (page, ctx) => {
       await ctx.command({ action: "workspace.modules", workspaceId: ctx.ids.workspaceId, turnOn: ["scheduling", "calls"] });
@@ -581,9 +581,43 @@ const pages: Scene[] = [
       await page.locator(".meetings-screen").getByRole("button", { name: /^(\+ )?(Plan|Plan a meeting|Planen|Meeting planen)$/ }).first().click();
       const dialog = page.getByRole("dialog");
       await dialog.getByLabel(/^(Title|Titel)$/).fill("Weekly sync");
+      await dialog.getByRole("button", { name: "Continue setting up" }).click();
+    },
+  },
+  // The invitees: the members listed on focus, an address typed in (no
+  // e-mail on the gallery's server: offered disabled, with the reason).
+  {
+    id: "meetings-plan-invitees",
+    group: "Dialogs",
+    title: "Meetings – plan a meeting, choosing who is invited",
+    covers: ["modules/scheduling/ui/meeting-wizard.tsx", "modules/chat/ui/people-picker.tsx"],
+    realTime: true,
+    steps: async (page, ctx) => {
+      await ctx.command({ action: "workspace.modules", workspaceId: ctx.ids.workspaceId, turnOn: ["scheduling", "calls"] });
+      await openMeetings(page, ctx);
+      await page.locator(".meetings-screen").getByRole("button", { name: /^(\+ )?(Plan|Plan a meeting|Planen|Meeting planen)$/ }).first().click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel(/^(Title|Titel)$/).fill("Weekly sync");
+      await dialog.getByRole("button", { name: "Continue setting up" }).click();
+      await dialog.getByRole("button", { name: "Next", exact: true }).click();
       const invitees = dialog.getByRole("combobox", { name: /^(Invited|Eingeladen)$/ });
       await invitees.click();
       await invitees.fill("ada@example.org");
+    },
+  },
+  // Editing a meeting: the compact dialog (modules/scheduling/ui/meeting-dialog.tsx).
+  {
+    id: "meetings-edit",
+    group: "Dialogs",
+    title: "Meetings – edit a meeting",
+    covers: ["modules/scheduling/ui/meeting-dialog.tsx"],
+    realTime: true,
+    steps: async (page, ctx) => {
+      await seedMeetings(ctx);
+      await openMeetings(page, ctx);
+      await page.locator(".meetings-screen").getByText("Design review").first().click();
+      await page.getByRole("button", { name: "Edit", exact: true }).click();
+      await page.getByRole("dialog").waitFor();
     },
   },
   // Similar notifications collapsed into one row, opened.
@@ -835,6 +869,48 @@ const pages: Scene[] = [
   { id: "settings-home", group: "Pages", title: "Settings start page", path: "#settings" },
   // #532: the administration's landing page is the start page's "Instanz
   // auf einen Blick" (an admin's start page, opened at the instance).
+  // The setup wizards of the settings (step dialog): SSO / directory,
+  // the backup target, a publication's custom domain.
+  {
+    id: "admin-sso-wizard",
+    group: "Admin",
+    title: "Set up SSO / directory",
+    covers: ["modules/settings/ui/sso-wizard.tsx"],
+    steps: async (page, ctx) => {
+      await ctx.open("#settings/instance/signin");
+      await button(page, "Set up SSO / directory …").click();
+      await waitDialog(page, "Set up SSO / directory");
+    },
+  },
+  {
+    id: "admin-backup-wizard",
+    group: "Admin",
+    title: "Set up a backup target",
+    covers: ["modules/settings/ui/backup-target-wizard.tsx"],
+    steps: async (page, ctx) => {
+      await ctx.open("#settings/instance/storage");
+      await button(page, "Set up a backup target …").click();
+      await waitDialog(page, "Set up a backup target");
+    },
+  },
+  {
+    id: "domain-wizard",
+    group: "Dialogs",
+    title: "Set up a custom domain",
+    path: docPath,
+    covers: ["modules/publishing/ui/domain-wizard.tsx"],
+    steps: async (page, ctx) => {
+      await ctx.command({ action: "admin.settings", settings: { customDomains: true } });
+      await ctx.command({ action: "page.publish", pageId: ctx.ids.documentId, enabled: true });
+      await page.reload();
+      await openShare(page, ctx);
+      const share = dialog(page, "Share page");
+      await share.getByRole("tab", { name: /Web/ }).click();
+      await share.locator(".sh-opt-block").filter({ hasText: "Custom domain" }).locator("button.sh-value").click();
+      await button(share, "Set up a custom domain …").click();
+      await waitDialog(page, "Set up a custom domain");
+    },
+  },
   { id: "admin-home", group: "Pages", title: "Settings start page: instance at a glance", path: "#settings/instance" },
   { id: "document", group: "Pages", title: "Document", path: docPath, steps: documentReady },
   {
@@ -1660,6 +1736,33 @@ const databaseScenes: Scene[] = [
       await page.getByRole("dialog").last().waitFor();
     },
   },
+  // "Kalender verbinden" as steps (modules/calendar/ui/calendar-wizard.tsx), from the
+  // settings: the kinds, then a CalDAV account's access.
+  {
+    id: "calendar-connect",
+    group: "Dialogs",
+    title: "Connect a calendar",
+    path: "#settings/connections",
+    covers: ["modules/calendar/ui/calendar-wizard.tsx", "modules/ui/ui/step-dialog.tsx"],
+    steps: async (page) => {
+      await button(page, "Connect a calendar").first().click();
+      await page.getByRole("dialog", { name: "Connect a calendar" }).waitFor();
+    },
+  },
+  {
+    id: "calendar-connect-caldav",
+    group: "Dialogs",
+    title: "Connect a calendar: CalDAV access",
+    path: "#settings/connections",
+    covers: ["modules/calendar/ui/calendar-wizard.tsx"],
+    steps: async (page) => {
+      await button(page, "Connect a calendar").first().click();
+      const wizard = page.getByRole("dialog", { name: "Connect a calendar" });
+      await wizard.locator('label[data-kind="caldav"]').click();
+      await wizard.getByRole("button", { name: "Next", exact: true }).click();
+      await wizard.getByLabel("Server address").waitFor();
+    },
+  },
   {
     id: "record-dialog",
     group: "Databases",
@@ -2434,11 +2537,72 @@ const dialogScenes: Scene[] = [
     group: "Dialogs",
     title: "New workspace",
     path: "#home",
-    devices: ["desktop"],
-    steps: async (page) => {
-      await page.getByRole("button", { name: /My workspace/ }).first().click();
+    covers: ["modules/settings/ui/workspace-wizard.tsx", "modules/ui/ui/step-dialog.tsx"],
+    steps: async (page, ctx) => {
+      await accountMenu(page, ctx);
       await menu(page).getByRole("menuitem", { name: "Create workspace" }).click();
       await page.getByRole("dialog").last().waitFor();
+    },
+  },
+  // The configurator's later steps: the purpose, then spaces and members.
+  {
+    id: "new-workspace-purpose",
+    group: "Dialogs",
+    title: "New workspace: purpose",
+    path: "#home",
+    covers: ["modules/settings/ui/workspace-wizard.tsx", "modules/ui/ui/step-dialog.tsx"],
+    steps: async (page, ctx) => {
+      await accountMenu(page, ctx);
+      await menu(page).getByRole("menuitem", { name: "Create workspace" }).click();
+      const wizard = page.getByRole("dialog").last();
+      await wizard.getByLabel("Name").fill("Design team");
+      await wizard.getByRole("button", { name: "Continue setting up" }).click();
+      await wizard.getByRole("radio", { name: /^Team/ }).check();
+    },
+  },
+  {
+    id: "new-workspace-spaces",
+    group: "Dialogs",
+    title: "New workspace: spaces & members",
+    path: "#home",
+    covers: ["modules/settings/ui/workspace-wizard.tsx", "modules/ui/ui/step-dialog.tsx"],
+    steps: async (page, ctx) => {
+      await accountMenu(page, ctx);
+      await menu(page).getByRole("menuitem", { name: "Create workspace" }).click();
+      const wizard = page.getByRole("dialog").last();
+      await wizard.getByLabel("Name").fill("Design team");
+      await wizard.getByRole("button", { name: "Continue setting up" }).click();
+      await wizard.getByRole("radio", { name: /^Team/ }).check();
+      await wizard.getByRole("button", { name: "Next" }).click();
+      await wizard.getByRole("button", { name: "Next" }).click();
+      await wizard.getByRole("heading", { name: /Spaces & members/ }).waitFor();
+    },
+  },
+  // The import assistant: the sources, then a CSV dropped (the quick path).
+  {
+    id: "import-wizard",
+    group: "Dialogs",
+    title: "Import",
+    path: "#settings/data",
+    covers: ["modules/import-export/ui/import-wizard.tsx", "modules/ui/ui/step-dialog.tsx"],
+    steps: async (page) => {
+      await page.getByRole("button", { name: "Import …" }).click();
+      await page.getByRole("dialog", { name: "Import" }).waitFor();
+    },
+  },
+  {
+    id: "import-wizard-csv",
+    group: "Dialogs",
+    title: "Import: a CSV recognised",
+    path: "#settings/data",
+    covers: ["modules/import-export/ui/import-wizard.tsx", "modules/ui/ui/step-dialog.tsx"],
+    steps: async (page) => {
+      await page.getByRole("button", { name: "Import …" }).click();
+      const wizard = page.getByRole("dialog", { name: "Import" });
+      await wizard
+        .getByLabel("File to import")
+        .setInputFiles({ name: "Customers.csv", mimeType: "text/csv", buffer: Buffer.from("Name,Revenue,Since\nACME,10,2024-01-02\nGlobex,20,2023-05-06\nInitech,7,2022-11-30\n") });
+      await wizard.getByRole("region", { name: "Preview of the import" }).getByText("3 records, 3 columns", { exact: false }).waitFor();
     },
   },
   {

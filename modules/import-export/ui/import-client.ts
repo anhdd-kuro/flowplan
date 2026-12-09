@@ -1,5 +1,5 @@
-// The browser's side of the imports (Settings → Import & Export,
-// modules/import-export/ui/import-sources.tsx, and the introduction's "Woher kommst du?",
+// The browser's side of the imports (the import assistant,
+// modules/import-export/ui/import-wizard.tsx, and the introduction's "Woher kommst du?",
 // modules/onboarding/ui/onboarding-import.tsx): sending a file with upload progress and
 // waiting for a background import (#163). The work itself is the server's
 // (modules/import-export/importers, modules/import-export/zip-import.ts).

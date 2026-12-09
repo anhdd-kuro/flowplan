@@ -417,6 +417,7 @@ View = TypedDict("View", {
     "recordOpen": Literal["center", "side", "full"],
     "sidePanel": Literal["beside", "over"],
     "wrapCells": bool,
+    "tintColumns": bool,
     "phoneFields": list[str],
     "timerField": str,
     "eventText": dict[str, Any],
@@ -496,7 +497,10 @@ PageData = TypedDict("PageData", {
     "html": str,  # Documents and whiteboards: the content as HTML
     "generation": str,
     "database": "Database",
-    "rows": list["Row"],  # Databases: the records you may see
+    "rows": list["Row"],  # Databases: the records you may see. With `rows=slim` or `rows=window` slim (see the parameter `rows`); left out when `rowsDelta` is sent.
+    "rowsCursor": str,  # Only with `rows`: the state of the records in this answer; pass it as `rowsSince` to get only what changed since.
+    "rowsDelta": dict[str, Any],  # Only with `rowsSince`, instead of `rows`: the records changed or added since the cursor (slim), and the IDs of those removed – deleted, moved away or no longer visible to you.
+    "rowsPaged": dict[str, Any],  # Only with `rows=window`, for a database above the threshold (10,000 records you can see): `rows` is empty – load windows with GET /api/pages/{pageId}/rows. `total`: the records you can see.
     "related": dict[str, list["Row"]],  # Rows of related databases by page ID
     "files": list["FileInfo"],
     "whiteboard": dict[str, Any],
@@ -1126,14 +1130,16 @@ CommandStudyStatsResult = TypedDict("CommandStudyStatsResult", {
 
 }, total=False)
 
-# Create a workspace
+# Create a workspace. Without `setup` the workspace gets one space “Teamspace” and the defaults. With `setup` (the configurator of “Create workspace”) it is set up in the same transaction, through the commands that change each part later (space.update and space.create, workspace.modules, workspace.update, workspace.theme, inviteLink.create, member.invite – each with its own permissions and limits): `spaces` the starter spaces (the first renames “Teamspace”), `modulesOff` the building blocks switched off in the workspace (all others on, also chat and calls), `icon`, `accent`, `library`, `hidden`, `inviteLink` an invitation link valid for 7 days (its address comes back as `inviteLink`), `invites` invitations by e-mail. If one part fails, nothing is created.
 CommandWorkspaceCreate = TypedDict("CommandWorkspaceCreate", {
     "action": Required[Literal["workspace.create"]],
     "name": Required[str],
+    "setup": dict[str, Any],
 }, total=False)
 
 CommandWorkspaceCreateResult = TypedDict("CommandWorkspaceCreateResult", {
     "id": Required[str],
+    "inviteLink": str,
 }, total=False)
 
 # Change a workspace's name, icon or library mode. Needs the owner role. Fields left out keep their value. `library`: show every space of the workspace as a library (shelves of books, also spaces created later) without changing the spaces' own `library` – switched off, each space shows as it is set. `hidden`: places of the sidebar the workspace does without for every member (tasks: My tasks, journal: “Journal: Today”, study: flashcard study, graph: the graph of links) – their entries in the sidebar, the quick search and the start page's widgets go; nothing is deleted and their addresses still open. With either field the answer carries the new `navigation`. Members get it in the bootstrap (`navigation`); there the spaces carry `library: 1` while the workspace is a library and their own choice in `own_library`.
@@ -1282,6 +1288,16 @@ CommandProfileExternalLinkIcon = TypedDict("CommandProfileExternalLinkIcon", {
 
 CommandProfileExternalLinkIconResult = TypedDict("CommandProfileExternalLinkIconResult", {
     "externalLinkIcon": Required[bool],
+}, total=False)
+
+# Show or hide the panels below pages and records. For the caller, on all devices: which panels show below pages and records – `related` (Related pages), `backlinks` (Linked from, with the backlinks of records) and `mentions` (Unlinked mentions). Turned off, a panel is neither shown nor loaded. null goes back to the workspace's default (set by its owners with workspace.discoveryPanels; without one all on). The bootstrap's `discoveryPanels` carries what applies (`shown`), the caller's own choice (`own`, null: none) and the workspace's default (`workspace`).
+CommandProfileDiscoveryPanels = TypedDict("CommandProfileDiscoveryPanels", {
+    "action": Required[Literal["profile.discoveryPanels"]],
+    "discoveryPanels": Required[Optional[dict[str, Any]]],
+}, total=False)
+
+CommandProfileDiscoveryPanelsResult = TypedDict("CommandProfileDiscoveryPanelsResult", {
+    "discoveryPanels": Required[Optional[dict[str, Any]]],
 }, total=False)
 
 # Choose what typing "> " creates. For the caller, on all devices: what typing "> " at the start of an empty line in the editor creates – a toggle ("toggle", the default) or a quote as in Markdown ("quote"). Only that typing shortcut: pasted and imported Markdown "> text" stays a quote, and documents and exports do not change.
@@ -1504,6 +1520,17 @@ CommandWorkspaceModules = TypedDict("CommandWorkspaceModules", {
 CommandWorkspaceModulesResult = TypedDict("CommandWorkspaceModulesResult", {
     "workspaceOff": Required[list[Literal["flashcards", "whiteboards", "notebooks", "journal", "dashboards", "workflows", "drawio", "ai", "views", "forms", "meetings", "comments", "pdf", "calendar", "timetracking", "publishing", "marketplace", "chat", "calls", "scheduling", "guestlinks"]]],
     "workspaceOffBy": Required[Optional[str]],
+}, total=False)
+
+# The workspace's default for the panels below pages and records (owners). Needs the owner role. Which panels below pages and records – `related` (Related pages), `backlinks` (Linked from, with the backlinks of records) and `mentions` (Unlinked mentions) – show for every member who has not chosen for themselves (profile.discoveryPanels). All on by default. In the activity log; members get it with the bootstrap (`discoveryPanels.workspace`).
+CommandWorkspaceDiscoveryPanels = TypedDict("CommandWorkspaceDiscoveryPanels", {
+    "action": Required[Literal["workspace.discoveryPanels"]],
+    "workspaceId": Required[str],
+    "discoveryPanels": Required[dict[str, Any]],
+}, total=False)
+
+CommandWorkspaceDiscoveryPanelsResult = TypedDict("CommandWorkspaceDiscoveryPanelsResult", {
+    "discoveryPanels": Required[dict[str, Any]],
 }, total=False)
 
 # Always run (or stop remembering) the scripts of an uploaded HTML file. For the caller, on all devices: allow true remembers the file (its id and a hash of its current content, computed by the server) so the HTML viewer starts with its scripts running – isolated as with "Run scripts", without network or access to Flowplan; allow false forgets it. Allowing needs a file the caller may read, an HTML file within the preview limit, and scripts allowed on the instance (409 otherwise). If the file's content changes, the viewer asks again. Never applies to shared links or published pages. At most 500 files; the oldest is dropped.
@@ -2720,7 +2747,7 @@ CommandPageTasksToDatabaseUndoResult = TypedDict("CommandPageTasksToDatabaseUndo
     "removed": Required[int],
 }, total=False)
 
-# Add several records at once. Needs edit rights on the database. Values are checked like every edit: numbers, checkboxes and dates must fit their property, or the whole call is refused (400). Values of select and multi-select properties that are not options yet become new options (a different letter case takes the existing option's spelling); at most 100 new options per call. `newOptions` lists what was added. A date with a time for a date property without time (`noTime: true`) keeps only its day, counted in `timeZone` (IANA, default UTC). `documents` (optional) gives records their document as HTML, by the index of the record (sanitized like every document; `null` for none). `newFields` (optional) adds properties before the records are imported, in the same call – for columns of a file that no property takes: a new UUID as `id`, a `name` no property has (letter case and spaces aside) and the type `text`, `number`, `date`, `checkbox` or `url`; the records then fill them by that id. Adding properties needs the same right as changing them (edit rights on the database) and is refused in an embedded view of a database (400).
+# Add several records at once. Needs edit rights on the database. Values are checked like every edit: numbers, checkboxes and dates must fit their property, or the whole call is refused (400). Values of select and multi-select properties that are not options yet become new options (a different letter case takes the existing option's spelling); at most 100 new options per call. `newOptions` lists what was added. More than 5,000 records go in several calls (the app sends a file of up to 100,000 records that way); each call's records come after the database's last record, and new properties (`newFields`) go with the first call only – the later ones fill them by their ids. A date with a time for a date property without time (`noTime: true`) keeps only its day, counted in `timeZone` (IANA, default UTC). `documents` (optional) gives records their document as HTML, by the index of the record (sanitized like every document; `null` for none). `newFields` (optional) adds properties before the records are imported, in the same call – for columns of a file that no property takes: a new UUID as `id`, a `name` no property has (letter case and spaces aside) and the type `text`, `number`, `date`, `checkbox` or `url`; the records then fill them by that id. Adding properties needs the same right as changing them (edit rights on the database) and is refused in an embedded view of a database (400).
 CommandRowsImport = TypedDict("CommandRowsImport", {
     "action": Required[Literal["rows.import"]],
     "pageId": Required[str],
@@ -3037,7 +3064,7 @@ CommandNotificationWeeklyResult = TypedDict("CommandNotificationWeeklyResult", {
     "timeZone": Required[str],
 }, total=False)
 
-# Save your own keyboard shortcuts. Replaces the whole set. Keys are actions (search, find, newPage, capture, shortcuts, readMode, sidebar, focusMode, comments, ask, theme, splitView, present, journalToday, foldAll, unfoldAll, back, forward, study, goTasks, goHome, goInbox), values up to 3 combinations such as `Mod+Alt+N` (`Mod` is ⌘ on Apple devices, Ctrl elsewhere) or sequences of two such as `G T` (G, then T); an empty list removes the shortcut, a missing action uses its default. `{}` resets everything. Instead of `bindings`, `set` changes only the actions it names (null: back to the default), merged into the set as stored now – a shortcut changed meanwhile on another device is kept.
+# Save your own keyboard shortcuts. Replaces the whole set. Keys are actions (search, find, newPage, capture, shortcuts, readMode, sidebar, docList, focusMode, comments, ask, theme, splitView, present, journalToday, foldAll, unfoldAll, back, forward, study, goTasks, goHome, goInbox, workspaceDigits, tabDigits, favoriteDigits), values up to 3 combinations such as `Mod+Alt+N` (`Mod` is ⌘ on Apple devices, Ctrl elsewhere) or sequences of two such as `G T` (G, then T); the digit shortcuts (workspaceDigits, tabDigits, favoriteDigits) take a chord of modifiers alone such as `Mod+Shift`, held with the digits 1 … 9 (at least Mod, Ctrl, Meta or Alt); an empty list removes the shortcut, a missing action uses its default. `{}` resets everything. Instead of `bindings`, `set` changes only the actions it names (null: back to the default), merged into the set as stored now – a shortcut changed meanwhile on another device is kept.
 CommandShortcutsSave = TypedDict("CommandShortcutsSave", {
     "action": Required[Literal["shortcuts.save"]],
     "bindings": dict[str, list[str]],
@@ -3522,7 +3549,7 @@ CommandChatShowTypingResult = TypedDict("CommandChatShowTypingResult", {
 }, total=False)
 
 # One action of the interface, as sent by POST /api/command.
-Command = Union["CommandInboxApply", "CommandInboxRules", "CommandStudySettings", "CommandStudyQueue", "CommandStudyReview", "CommandStudyReviews", "CommandStudyReminder", "CommandStudyUndo", "CommandStudyPrefs", "CommandStudyCards", "CommandStudyCustom", "CommandStudyOcclusionCreate", "CommandStudyCard", "CommandStudyCardUndo", "CommandStudyInfo", "CommandStudyHistory", "CommandStudyParams", "CommandStudyOptimize", "CommandStudyDue", "CommandStudyStats", "CommandWorkspaceCreate", "CommandWorkspaceUpdate", "CommandWorkspaceTheme", "CommandWorkspaceLinkRules", "CommandWorkspacePrintPresets", "CommandProfilePrint", "CommandProfilePlainLook", "CommandProfilePersonalLook", "CommandProfileFont", "CommandProfileTextSize", "CommandProfileSidebarTools", "CommandProfileTextMenu", "CommandProfilePageIcon", "CommandProfileExternalLinkIcon", "CommandProfileQuoteShortcut", "CommandProfileFormattingToolbar", "CommandProfileToolbarLayout", "CommandProfileToolbarLayoutState", "CommandProfileMotion", "CommandProfileFullWidthPages", "CommandProfileCommentMargin", "CommandProfileStrikeDoneTasks", "CommandProfileWhiteboardCanvas", "CommandProfilePageOpen", "CommandProfileWorkspaceOrder", "CommandProfilePageMode", "CommandProfileNotificationSound", "CommandProfileTaskDoneSound", "CommandProfileClock", "CommandProfileStartScreen", "CommandProfileUpdateNotes", "CommandProfileSettingsLevel", "CommandProfileModules", "CommandFeaturesCounts", "CommandWorkspaceModules", "CommandProfileHtmlScripts", "CommandProfileHtmlScriptsClear", "CommandReleaseNotesList", "CommandSpaceCreate", "CommandSpaceOverview", "CommandSpaceMove", "CommandSpaceUpdate", "CommandSpaceReorder", "CommandSpaceReorderChildren", "CommandPageCreate", "CommandBlockIds", "CommandPageUpdate", "CommandE2eeAppend", "CommandPageOwner", "CommandPageReview", "CommandPageAliases", "CommandPageProperties", "CommandPagesTag", "CommandTagSave", "CommandCollectionCreate", "CommandCollectionUpdate", "CommandPropertySave", "CommandTagScope", "CommandPropertyScope", "CommandGroupRename", "CommandGroupUsage", "CommandGroupDelete", "CommandSpaceAccess", "CommandMetaUsage", "CommandPageMoveCheck", "CommandTemplateCopy", "CommandTemplateDependencies", "CommandTemplateProperties", "CommandRowRepeat", "CommandDatabaseSettings", "CommandPageMove", "CommandPageDelete", "CommandPageArchive", "CommandPageUnarchive", "CommandPageRestore", "CommandPagePurge", "CommandFileDelete", "CommandFilesDeleteUnused", "CommandFileRestore", "CommandFilePurge", "CommandMediaUse", "CommandMediaToRecord", "CommandMediaToPage", "CommandFilesMerge", "CommandTemplatePurge", "CommandTemplateDraft", "CommandTemplateDraftDiscard", "CommandTemplateContent", "CommandTrashEmpty", "CommandPageDuplicate", "CommandPageFollow", "CommandPageCollapseProperties", "CommandDatabaseCollapseRecordProperties", "CommandDatabaseCollapseRelated", "CommandDatabaseFeedFolds", "CommandJournalCompletedMine", "CommandSidebarState", "CommandTaskAdd", "CommandTaskUpdate", "CommandTaskDelete", "CommandTaskRestore", "CommandTaskMove", "CommandTaskMoveUndo", "CommandTasksBatch", "CommandTasksBatchUndo", "CommandTaskMoveTargets", "CommandPageReminderSet", "CommandPageReminderDelete", "CommandPageReminderList", "CommandTaskTarget", "CommandTasksUnassigned", "CommandTasksFolded", "CommandTasksProperties", "CommandTasksSeen", "CommandFavorite", "CommandFavoriteToday", "CommandDatabaseUpdate", "CommandRowCreate", "CommandRowUpdate", "CommandRowDelete", "CommandWhiteboardToRecords", "CommandPageToRecord", "CommandPagesToRecordsPlan", "CommandPagesToRecords", "CommandPageTasksToDatabase", "CommandPageTasksToDatabaseUndo", "CommandRowsImport", "CommandCommentCreate", "CommandCommentResolve", "CommandCommentEdit", "CommandCommentDelete", "CommandMemberInvite", "CommandInviteLinkCreate", "CommandInviteLinkRevoke", "CommandCalendarFeed", "CommandCalendarFeedRevoke", "CommandDashboardSave", "CommandNotebookSheetAdd", "CommandWebhookDelete", "CommandInboundSave", "CommandInboundRotate", "CommandInboundDelete", "CommandIssueSyncConnect", "CommandIssueSyncDisconnect", "CommandIssueSyncMap", "CommandIssueSyncUnmap", "CommandCalendarSyncMap", "CommandCalendarSyncUnmap", "CommandCalendarSyncDisconnect", "CommandMeetingNote", "CommandNotificationWeekly", "CommandShortcutsSave", "CommandHomeSave", "CommandChatChannelCreate", "CommandChatChannelUpdate", "CommandChatChannelJoin", "CommandChatChannelAdmins", "CommandChatDmOpen", "CommandChatSend", "CommandChatEdit", "CommandChatDelete", "CommandChatReact", "CommandChatRead", "CommandChatNotify", "CommandChatToTask", "CommandChatRetention", "CommandChatPin", "CommandChatSchedule", "CommandChatScheduleCancel", "CommandChatRemind", "CommandChatReceipts", "CommandSchedulingCreate", "CommandSchedulingUpdate", "CommandSchedulingCancel", "CommandSchedulingRespond", "CommandSchedulingVote", "CommandSchedulingDecide", "CommandSchedulingMinutes", "CommandSchedulingActions", "CommandSchedulingGuestLink", "CommandSchedulingGuest", "CommandSchedulingFreebusy", "CommandChatStatus", "CommandChatDnd", "CommandChatQuiet", "CommandChatTyping", "CommandChatShowTyping", "CommandOther"]
+Command = Union["CommandInboxApply", "CommandInboxRules", "CommandStudySettings", "CommandStudyQueue", "CommandStudyReview", "CommandStudyReviews", "CommandStudyReminder", "CommandStudyUndo", "CommandStudyPrefs", "CommandStudyCards", "CommandStudyCustom", "CommandStudyOcclusionCreate", "CommandStudyCard", "CommandStudyCardUndo", "CommandStudyInfo", "CommandStudyHistory", "CommandStudyParams", "CommandStudyOptimize", "CommandStudyDue", "CommandStudyStats", "CommandWorkspaceCreate", "CommandWorkspaceUpdate", "CommandWorkspaceTheme", "CommandWorkspaceLinkRules", "CommandWorkspacePrintPresets", "CommandProfilePrint", "CommandProfilePlainLook", "CommandProfilePersonalLook", "CommandProfileFont", "CommandProfileTextSize", "CommandProfileSidebarTools", "CommandProfileTextMenu", "CommandProfilePageIcon", "CommandProfileExternalLinkIcon", "CommandProfileDiscoveryPanels", "CommandProfileQuoteShortcut", "CommandProfileFormattingToolbar", "CommandProfileToolbarLayout", "CommandProfileToolbarLayoutState", "CommandProfileMotion", "CommandProfileFullWidthPages", "CommandProfileCommentMargin", "CommandProfileStrikeDoneTasks", "CommandProfileWhiteboardCanvas", "CommandProfilePageOpen", "CommandProfileWorkspaceOrder", "CommandProfilePageMode", "CommandProfileNotificationSound", "CommandProfileTaskDoneSound", "CommandProfileClock", "CommandProfileStartScreen", "CommandProfileUpdateNotes", "CommandProfileSettingsLevel", "CommandProfileModules", "CommandFeaturesCounts", "CommandWorkspaceModules", "CommandWorkspaceDiscoveryPanels", "CommandProfileHtmlScripts", "CommandProfileHtmlScriptsClear", "CommandReleaseNotesList", "CommandSpaceCreate", "CommandSpaceOverview", "CommandSpaceMove", "CommandSpaceUpdate", "CommandSpaceReorder", "CommandSpaceReorderChildren", "CommandPageCreate", "CommandBlockIds", "CommandPageUpdate", "CommandE2eeAppend", "CommandPageOwner", "CommandPageReview", "CommandPageAliases", "CommandPageProperties", "CommandPagesTag", "CommandTagSave", "CommandCollectionCreate", "CommandCollectionUpdate", "CommandPropertySave", "CommandTagScope", "CommandPropertyScope", "CommandGroupRename", "CommandGroupUsage", "CommandGroupDelete", "CommandSpaceAccess", "CommandMetaUsage", "CommandPageMoveCheck", "CommandTemplateCopy", "CommandTemplateDependencies", "CommandTemplateProperties", "CommandRowRepeat", "CommandDatabaseSettings", "CommandPageMove", "CommandPageDelete", "CommandPageArchive", "CommandPageUnarchive", "CommandPageRestore", "CommandPagePurge", "CommandFileDelete", "CommandFilesDeleteUnused", "CommandFileRestore", "CommandFilePurge", "CommandMediaUse", "CommandMediaToRecord", "CommandMediaToPage", "CommandFilesMerge", "CommandTemplatePurge", "CommandTemplateDraft", "CommandTemplateDraftDiscard", "CommandTemplateContent", "CommandTrashEmpty", "CommandPageDuplicate", "CommandPageFollow", "CommandPageCollapseProperties", "CommandDatabaseCollapseRecordProperties", "CommandDatabaseCollapseRelated", "CommandDatabaseFeedFolds", "CommandJournalCompletedMine", "CommandSidebarState", "CommandTaskAdd", "CommandTaskUpdate", "CommandTaskDelete", "CommandTaskRestore", "CommandTaskMove", "CommandTaskMoveUndo", "CommandTasksBatch", "CommandTasksBatchUndo", "CommandTaskMoveTargets", "CommandPageReminderSet", "CommandPageReminderDelete", "CommandPageReminderList", "CommandTaskTarget", "CommandTasksUnassigned", "CommandTasksFolded", "CommandTasksProperties", "CommandTasksSeen", "CommandFavorite", "CommandFavoriteToday", "CommandDatabaseUpdate", "CommandRowCreate", "CommandRowUpdate", "CommandRowDelete", "CommandWhiteboardToRecords", "CommandPageToRecord", "CommandPagesToRecordsPlan", "CommandPagesToRecords", "CommandPageTasksToDatabase", "CommandPageTasksToDatabaseUndo", "CommandRowsImport", "CommandCommentCreate", "CommandCommentResolve", "CommandCommentEdit", "CommandCommentDelete", "CommandMemberInvite", "CommandInviteLinkCreate", "CommandInviteLinkRevoke", "CommandCalendarFeed", "CommandCalendarFeedRevoke", "CommandDashboardSave", "CommandNotebookSheetAdd", "CommandWebhookDelete", "CommandInboundSave", "CommandInboundRotate", "CommandInboundDelete", "CommandIssueSyncConnect", "CommandIssueSyncDisconnect", "CommandIssueSyncMap", "CommandIssueSyncUnmap", "CommandCalendarSyncMap", "CommandCalendarSyncUnmap", "CommandCalendarSyncDisconnect", "CommandMeetingNote", "CommandNotificationWeekly", "CommandShortcutsSave", "CommandHomeSave", "CommandChatChannelCreate", "CommandChatChannelUpdate", "CommandChatChannelJoin", "CommandChatChannelAdmins", "CommandChatDmOpen", "CommandChatSend", "CommandChatEdit", "CommandChatDelete", "CommandChatReact", "CommandChatRead", "CommandChatNotify", "CommandChatToTask", "CommandChatRetention", "CommandChatPin", "CommandChatSchedule", "CommandChatScheduleCancel", "CommandChatRemind", "CommandChatReceipts", "CommandSchedulingCreate", "CommandSchedulingUpdate", "CommandSchedulingCancel", "CommandSchedulingRespond", "CommandSchedulingVote", "CommandSchedulingDecide", "CommandSchedulingMinutes", "CommandSchedulingActions", "CommandSchedulingGuestLink", "CommandSchedulingGuest", "CommandSchedulingFreebusy", "CommandChatStatus", "CommandChatDnd", "CommandChatQuiet", "CommandChatTyping", "CommandChatShowTyping", "CommandOther"]
 
 # ---- Parameters of the operations ----
 
@@ -3806,6 +3833,11 @@ WorkspaceSettingsQuery = TypedDict("WorkspaceSettingsQuery", {
     "workspace": Required[str],  # Workspace ID
 }, total=False)
 
+GetPageQuery = TypedDict("GetPageQuery", {
+    "rows": Literal["slim", "window"],  # Databases, since 0.14.1: `slim` sends the records without what each one repeats or leaves empty – no `page_id`; `content`, `icon`, `cover`, `recurrence`, `repeat` only when not empty; `number` only when set; `access` only when not `inherit`; `role` only when it differs from your role on the page; `preview` only with content; `updated_at`/`updated_by` only when they differ from `created_at`/`created_by` – and adds `rowsCursor`. `window` does the same, but for a database above the threshold sends no records (`rowsPaged`). Without it, the records keep the full shape.
+    "rowsSince": str,  # With `rows`: a `rowsCursor` of an earlier answer. The answer then carries `rowsDelta` instead of `rows` – or all records with a new cursor when the cursor is too old, unknown or what you may see changed.
+}, total=False)
+
 StudyQueueQuery = TypedDict("StudyQueueQuery", {
     "view": str,  # A study view whose filters select the cards
     "zone": str,  # IANA time zone of the study day
@@ -3842,6 +3874,10 @@ BlockSearchQuery = TypedDict("BlockSearchQuery", {
     "exclude": str,  # Leave out this page
 }, total=False)
 
+PageExcerptsQuery = TypedDict("PageExcerptsQuery", {
+    "ids": Required[str],  # Comma-separated page IDs
+}, total=False)
+
 LinkTargetsQuery = TypedDict("LinkTargetsQuery", {
     "ids": Required[str],  # Comma-separated `<pageId>` or `<pageId>:<rowId>`
 }, total=False)
@@ -3875,6 +3911,18 @@ ImportMarkdownRecordsForm = TypedDict("ImportMarkdownRecordsForm", {
     "dryRun": Literal["0", "1"],
     "createMissing": Literal["0", "1"],
     "updateExisting": Literal["0", "1"],
+}, total=False)
+
+ListRowsQuery = TypedDict("ListRowsQuery", {
+    "view": str,  # View ID (not with `all=1`)
+    "q": str,  # Search text, as the view's search box
+    "offset": int,  # First record, from 0
+    "limit": int,  # Records per window (default 200, at most 1,000)
+    "all": Literal["1"],  # 1: every record you may see
+    "select": Literal["ids"],  # ids: only the IDs and versions
+    "row": str,  # Only this record
+    "format": Literal["csv"],  # csv: the records as a CSV file
+    "columns": str,  # With `format=csv`: property IDs, comma-separated
 }, total=False)
 
 RowSnapshotChangesQuery = TypedDict("RowSnapshotChangesQuery", {
@@ -4650,9 +4698,9 @@ class FlowplanClient:
         """Change something — The same actions the interface sends: one JSON object with `action` and its fields. Write tokens only; `admin.*`, `token.*`, `ai.*`, `emergency.*` (emergency access), `deadman.*` (inactivity message) and `protection.*` (protected pages) are refused for every token (session only). A protected page (marked "Protected" in a space with a protection password) and everything below it is never delivered to a token: reads and writes answer 423 with "This page is protected" – tokens cannot unlock it. Bodies up to 10 MB. Actions that send mail (`member.invite`, `page.share`, `share.request.decide`) and requests for someone (`share.request`, also at most 10 per hour) are limited to 40 per hour per person (429). (POST /api/command)"""
         return self._json("POST", "/api/command", json_body=body, headers=headers, idempotent=True, idempotency_key=idempotency_key)
 
-    def get_page(self, page_id: str, headers: Optional[dict[str, str]] = None) -> "PageData":
+    def get_page(self, page_id: str, query: Optional["GetPageQuery"] = None, headers: Optional[dict[str, str]] = None) -> "PageData":
         """A page with its content — Documents with their HTML, databases with properties, views and the records you may see (`rows`, with `preview` instead of the full document), whiteboards with their elements. The header `X-Flowplan-Visit: 1` records a visit (read receipts, and your own quick-search history; not for API tokens). (GET /api/pages/{pageId})"""
-        return self._json("GET", "/api/pages/" + _p(page_id), headers=headers)
+        return self._json("GET", "/api/pages/" + _p(page_id), query=dict(query) if query else None, headers=headers)
 
     def database_file_fields(self, page_id: str, headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
         """Where files dropped on a database go — The database's Files properties you may change (`fileFields`: `id`, `name`) and whether you may add one (`canAddFileField`: the right to change its properties, fewer than 80 properties). Used before POST /api/upload with `purpose=record` and by `page.toRecord` for a file page. Answered with `Cache-Control: no-store`. (GET /api/pages/{pageId}/file-fields)"""
@@ -4681,6 +4729,10 @@ class FlowplanClient:
     def block_search(self, query: "BlockSearchQuery", headers: Optional[dict[str, str]] = None) -> list[dict[str, Any]]:
         """Headings and blocks of documents — For links to a block: headings and blocks of the documents a person may read whose text matches `q` (at least two characters). `Page › Heading` (or `Page#Heading`) lists the headings of the pages whose title matches the first part. A hit without `blockId` has no id yet; `block.ids` (POST /api/command with `pageId`, `index` and `text`) gives it one. Answered with `Cache-Control: no-store`. (GET /api/blocks)"""
         return self._json("GET", "/api/blocks", query=dict(query) if query else None, headers=headers)
+
+    def page_excerpts(self, query: "PageExcerptsQuery", headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
+        """Start of the text of documents — For the document list: one line of plain text from the start of each document the caller may read. Pages of encrypted spaces, pages behind a PIN journal or a protected page and anything but documents are left out. At most 100 IDs. Answered with `Cache-Control: no-store`. (GET /api/page-excerpts)"""
+        return self._json("GET", "/api/page-excerpts", query=dict(query) if query else None, headers=headers)
 
     def link_targets(self, query: "LinkTargetsQuery", headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
         """Icons of linked pages and records — For links in documents: the icon (emoji, `icon:<name>:<colour>`, `/api/files/<id>` or empty for the default) and kind of each page (`<pageId>`) or record (`<pageId>:<rowId>`) the caller may read; others are left out. At most 100 IDs. Answered with `Cache-Control: no-store`. (GET /api/link-targets)"""
@@ -4719,12 +4771,16 @@ class FlowplanClient:
         return self._json("POST", "/api/import/sheet-database", form=dict(form), headers=headers)
 
     def import_sheet_cells(self, page_id: str, form: "ImportSheetCellsForm", headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
-        """Read an Excel workbook or Numbers file for a database's import — An `.xlsx` or `.numbers` (Apple Numbers) file (up to 20 MB) for the database the person may change: the names of its visible sheets and, of sheet `sheet` (from 0), the first 5,000 rows and 200 columns as text, as the spreadsheet preview gives them. Nothing is kept; the records are then imported with `rows.import`, the first row naming the properties. (POST /api/pages/{pageId}/import-sheet)"""
+        """Read an Excel workbook or Numbers file for a database's import — An `.xlsx` or `.numbers` (Apple Numbers) file (up to 20 MB) for the database the person may change: the names of its visible sheets and, of sheet `sheet` (from 0), the first 100,000 rows and 200 columns as text. Nothing is kept; the records are then imported with `rows.import`, the first row naming the properties. (POST /api/pages/{pageId}/import-sheet)"""
         return self._json("POST", "/api/pages/" + _p(page_id) + "/import-sheet", form=dict(form), headers=headers)
 
     def import_markdown_records(self, page_id: str, form: "ImportMarkdownRecordsForm", headers: Optional[dict[str, str]] = None, idempotency_key: Optional[str] = None) -> dict[str, Any]:
         """Markdown files as records of a database — One or more `.md` files or a ZIP (100 MB together); frontmatter becomes properties. `dryRun=1` only reports what would change. (POST /api/pages/{pageId}/import-markdown)"""
         return self._json("POST", "/api/pages/" + _p(page_id) + "/import-markdown", form=dict(form), headers=headers, idempotent=True, idempotency_key=idempotency_key)
+
+    def list_rows(self, page_id: str, query: Optional["ListRowsQuery"] = None, headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
+        """Records of a database view, in windows — Since 0.14.1. The records a view shows – its filters, sorts and saved order and the search `q` applied on the server, exactly as the view does – from `offset`, at most `limit` (up to 1,000) at a time, slim as with `GET /api/pages/{pageId}?rows=slim` (computed properties such as formulas and rollups are not sent: compute them or read them through `getPage`). `total` counts every record of the view. The first window of a table view also carries `summaries`: the footer's calculations over every record of the view. `all=1` gives every record you may see (no view needed); `select=ids` the IDs and versions of the view's records (at most 501 – one more than a bulk change takes); `row` that one record (if you may see it); `format=csv` the view's records as CSV, with the columns `columns` (property IDs, comma-separated; hidden properties are left out). Records and properties hidden from you are never part of any answer. Answered with `Cache-Control: no-store`. (GET /api/pages/{pageId}/rows)"""
+        return self._json("GET", "/api/pages/" + _p(page_id) + "/rows", query=dict(query) if query else None, headers=headers)
 
     def get_row(self, page_id: str, row_id: str, headers: Optional[dict[str, str]] = None) -> "RowDocument":
         """A record with its document — The header `X-Flowplan-Visit: 1` records the opening in your own quick-search history (not for API tokens). (GET /api/pages/{pageId}/rows/{rowId})"""

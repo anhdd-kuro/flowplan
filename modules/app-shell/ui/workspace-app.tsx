@@ -27,7 +27,7 @@ import { CommentHub } from "@/modules/comments/ui/comment-hub";
 import { WorkspaceIcon } from "@/modules/workspaces/ui/workspace-icon";
 import { WorkspaceMenuList } from "./workspace-menu-list";
 import { HeldKeyBadge } from "./held-keys";
-import { EDITOR_SHIFT_DIGITS, ownDigitShortcut, workspaceNumber, workspaceShortcut } from "@/modules/app-shell/workspace-shortcuts";
+import { editorDigit, familyShortcut, favoriteNumber, ownDigitShortcut, workspaceNumber } from "@/modules/app-shell/workspace-shortcuts";
 import {
   useOfflineQueue,
   isQueueable,
@@ -196,6 +196,7 @@ import {
   PencilSimple,
   GearSix,
   SidebarSimple,
+  ListDashes,
   DotsThree,
   ArrowSquareOut,
   ListNumbers,
@@ -267,6 +268,7 @@ import type {
 } from "@/modules/shared/types";
 import { PageExportDialog } from "@/modules/import-export/ui/page-export";
 import { queueNotebookImport } from "@/modules/notebooks/ui/pending-import";
+import { importLimitOf } from "@/modules/import-export/import-limit";
 import { MobileTabBar, guardChromeTouches, useShellDocument, useSoftKeyboard } from "./mobile-tab-bar";
 import { useClassicScrollbars } from "./classic-scrollbars";
 import { HideKeyboardButton } from "./hide-keyboard-button";
@@ -304,6 +306,8 @@ import { JournalDayNav, JournalTreeItem, monthLabel } from "@/modules/journal/ui
 import { childSpaces, parseSubspaceHash, rootSpaces, spaceAncestors, spaceDescendants, subspaceHash, SUBSPACE_DEPTH } from "@/modules/workspaces/subspace-tree";
 import { RecordTreeItem } from "./record-tree-item";
 import { PageTreeRow, treeDropStore, treeHaptic, useStableActions, type PageTreeRowActions } from "./page-tree-row";
+import { DocumentList } from "./document-list";
+import { docListIndex, hasListedChildren, parsePlace, placeKey, shownPlace as docListPlace, type DocPlace } from "@/modules/app-shell/document-list";
 import {
   allDaysKey,
   DEFAULT_SIDEBAR_MODE,
@@ -364,6 +368,7 @@ import { chatHash, conversationTitle, isChatPlace, parseChatHash, type ChatPlace
 import { knownConversation as knownChat } from "@/modules/chat/ui/chat-store";
 import { parseMeetingHash } from "@/modules/scheduling/ui/meeting-format";
 import { PLAN_MEETING_EVENT, type PlanMeeting } from "@/modules/scheduling/ui/schedule-button";
+import { CONNECT_CALENDAR_EVENT, connectCalendar, type ConnectCalendar } from "@/modules/calendar/ui/calendar-wizard-event";
 import type { ChatContext } from "@/modules/chat/ui/chat-view";
 import { PROTECTABLE_KINDS } from "@/modules/page-locks/protected-kinds";
 import { PAGE_REMINDER_EVENT, openPageReminder, type PageReminderTarget } from "@/modules/notifications/ui/page-reminder-open";
@@ -379,6 +384,7 @@ import { setAutoLinkRules } from "@/modules/editor-kit/auto-link-active";
 import { setTextMenuPrefLocal } from "@/modules/documents/text-menu-pref-client";
 import { setPageIconPrefLocal } from "@/modules/documents/page-icon-pref-client";
 import { setExternalLinkIconLocal, useExternalLinkIcon } from "@/modules/documents/external-link-icon-pref-client";
+import { primeDiscoveryPanels, setDiscoveryPanelsFromServer, takeOverDeviceChoice } from "@/modules/document-model/discovery-panels-prefs";
 import { setQuoteShortcutLocal } from "@/modules/documents/quote-shortcut-pref-client";
 import { setFormattingToolbarLocal } from "@/modules/documents/toolbar-pref-client";
 import { setToolbarLayoutFromServer } from "@/modules/documents/toolbar-layout-client";
@@ -410,6 +416,8 @@ import { HIDE_EXTERNAL_LINK_ICON_CLASS } from "@/modules/document-model/external
 import { openWhatsNew, setUpdateNotesLevelLocal } from "@/modules/instance/update-notes-client";
 import { visiblePoll } from "@/modules/app-shell/visible-poll";
 import { LIVE_REFRESH_MS, POLL_REFRESH_MS, PRESENCE_REFRESH_MS, useWorkspaceSignals } from "@/modules/ui/ui/use-workspace-signals";
+import { pageRequest, withPageRows } from "@/modules/databases/ui/page-rows";
+import type { RowsUpdate } from "@/modules/databases/ui/row-window";
 import { useNotificationSoundAlerts } from "@/modules/notifications/ui/use-notification-sound-alerts";
 import { WhatsNew } from "@/modules/admin/ui/whats-new";
 // Calls (#952): the header's button and the call screen's place; the call
@@ -444,6 +452,12 @@ const DocumentEditor = dynamic(() => loadView(loadEditor), {
 const DatabaseView = dynamic(() => loadView(loadDatabaseView), { ssr: false, loading: () => <ViewSkeleton /> });
 // The collection editor with its filter builder (#86): loaded when opened.
 const CollectionEditor = dynamic(() => loadView(() => import("@/modules/search/ui/collection-editor")), { ssr: false });
+// "Arbeitsbereich erstellen" as a configurator: loads when opened.
+const WorkspaceWizard = dynamic(() => loadView(() => import("@/modules/settings/ui/workspace-wizard").then((m) => ({ default: m.WorkspaceWizard }))), { ssr: false });
+// "Importieren" (the quick search, "Erste Schritte"): the import assistant
+// and the Anki import it hands packages over to, loaded when opened.
+const ImportWizard = dynamic(() => loadView(() => import("@/modules/import-export/ui/import-wizard").then((m) => ({ default: m.ImportWizard }))), { ssr: false });
+const StudyAnkiImport = dynamic(() => loadView(() => import("@/modules/study/ui/anki-import").then((m) => ({ default: m.StudyAnkiImport }))), { ssr: false });
 // The page's QR code (#448): loaded when opened.
 const ItemQrDialog = dynamic(() => loadView(() => import("@/modules/documents/ui/item-qr")), { ssr: false });
 // "Eingang sortieren" (#940): loaded when opened.
@@ -538,9 +552,12 @@ const ChatView = dynamic(() => loadView(() => import("@/modules/chat/ui/chat-vie
 const ChatNav = dynamic(() => import("@/modules/chat/ui/chat-nav"), { ssr: false });
 const ChatNewDialogs = dynamic(() => import("@/modules/chat/ui/chat-dialogs").then((m) => ({ default: m.NewChatDialogs })), { ssr: false });
 // Scheduled meetings (#953, modules/scheduling/ui/): the screen (#meetings,
-// #meeting/<id>) and the dialog "Meeting planen" (also from calendar views).
+// #meeting/<id>) and the steps of "Meeting planen" (also from calendar views).
 const MeetingScreen = dynamic(() => loadView(() => import("@/modules/scheduling/ui/meeting-view")), { ssr: false, loading: () => <ListSkeleton rows={6} /> });
-const MeetingDialog = dynamic(() => import("@/modules/scheduling/ui/meeting-dialog").then((m) => ({ default: m.MeetingDialog })), { ssr: false });
+const MeetingWizard = dynamic(() => import("@/modules/scheduling/ui/meeting-wizard").then((m) => ({ default: m.MeetingWizard })), { ssr: false });
+// "Kalender verbinden" (modules/calendar/ui/calendar-wizard.tsx): settings, the
+// database's calendar sync, the command palette.
+const CalendarWizard = dynamic(() => import("@/modules/calendar/ui/calendar-wizard").then((m) => ({ default: m.CalendarWizard })), { ssr: false });
 const MyTasks = dynamic(() => loadView(() => import("@/modules/tasks/ui/my-tasks").then((m) => ({ default: m.MyTasks }))), { ssr: false, loading: () => <ListSkeleton rows={6} /> });
 type PageData = DatabaseData & {
   whiteboard?: { state: string; generation: string };
@@ -810,7 +827,8 @@ export default function WorkspaceApp({
     [iconPicker, setIconPicker] = useState(false),
     [coverPicker, setCoverPicker] = useState(false),
     [newWorkspace, setNewWorkspace] = useState(false),
-    [workspaceName, setWorkspaceName] = useState(""),
+    [importWizard, setImportWizard] = useState(false),
+    [ankiImport, setAnkiImport] = useState<{ file: File | null; spaceId: string } | null>(null),
     [newSpace, setNewSpace] = useState(false),
     [spaceName, setSpaceName] = useState(""),
     [spaceIcon, setSpaceIcon] = useState("folder"),
@@ -878,6 +896,11 @@ export default function WorkspaceApp({
   // puts a class on <html> that hides the arrow everywhere in the app;
   // gone again when the app is left (published pages keep the arrow).
   useEffect(() => setExternalLinkIconLocal(boot.externalLinkIcon), [boot.externalLinkIcon]);
+  // The panels below pages and records (#1015, modules/shared/discovery-panels.ts):
+  // from the first bootstrap before anything renders – a panel turned off
+  // is never loaded – later ones in the effect.
+  primeDiscoveryPanels(boot.discoveryPanels);
+  useEffect(() => setDiscoveryPanelsFromServer(boot.discoveryPanels), [boot.discoveryPanels]);
   // "`>` erzeugt" (#230, modules/shared/quote-shortcut-pref.ts): the editor's "> " rule.
   useEffect(() => setQuoteShortcutLocal(boot.quoteShortcut), [boot.quoteShortcut]);
   // "Formatierungsleiste" (#235): the editors read it.
@@ -1039,6 +1062,10 @@ export default function WorkspaceApp({
   const [sidebarWidth, setSidebarWidth] = useState<number | null>(layout?.sidebar ?? null);
   const [askWidth, setAskWidth] = useState<number | null>(layout?.ask ?? null);
   const [askPinned, setAskPinned] = useState(layout?.askPinned ?? false);
+  // The document list beside the tree (#1010, modules/app-shell/ui/document-list.tsx):
+  // on or off and its dragged width, kept with the layout.
+  const [docList, setDocList] = useState(layout?.doclist ?? false);
+  const [docListWidth, setDocListWidth] = useState<number | null>(layout?.doclistWidth ?? null);
   const layoutRead = useRef(false);
   useEffect(() => {
     if (!layoutRead.current) {
@@ -1057,6 +1084,8 @@ export default function WorkspaceApp({
         setAskPinned(update.askPinned);
         setCollapsedChoice(update.collapsed);
         setDesktopCollapsed(update.collapsed);
+        setDocList(!!update.doclist);
+        setDocListWidth(update.doclistWidth ?? null);
         return;
       }
     }
@@ -1067,11 +1096,11 @@ export default function WorkspaceApp({
     writeAskWidth(askWidth);
     writeAskPinned(askPinned);
     writeSidebarCollapsed(collapsedChoice);
-    const current = { sidebar: sidebarWidth, ask: askWidth, askPinned, collapsed: collapsedChoice };
+    const current = { sidebar: sidebarWidth, ask: askWidth, askPinned, collapsed: collapsedChoice, doclist: docList, doclistWidth: docListWidth };
     writeStoredLayout(current);
     document.cookie = layoutCookie(current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sidebarWidth, askWidth, askPinned, collapsedChoice]);
+  }, [sidebarWidth, askWidth, askPinned, collapsedChoice, docList, docListWidth]);
   // The sidebar's width while it lies over the page (phones, and tablets
   // whose sidebar is collapsed; #285): its own, dragged at its right edge
   // and kept per device apart from the docked width (modules/app-shell/edge-swipe.ts).
@@ -1268,6 +1297,7 @@ export default function WorkspaceApp({
   const [chatPlace, setChatPlace] = useState<ChatPlace | null>(null);
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [planning, setPlanning] = useState<PlanMeeting | null>(null);
+  const [connectingCalendar, setConnectingCalendar] = useState<ConnectCalendar | null>(null);
   const [newChat, setNewChat] = useState<"channel" | "direct" | null>(null);
   // The sub-space whose overview is shown (#818) and the one a new
   // sub-space goes into ("Unterbereich hinzufügen").
@@ -1360,10 +1390,12 @@ export default function WorkspaceApp({
       if (only.page === false || !currentId.current || screenRef.current !== "page" || dataRef.current?.page.id !== currentId.current) return;
       if (dataRef.current.draft?.local || dataRef.current.offlineNew) return;
       const pid = currentId.current;
-      const p = await apiIfChanged<PageData>(`/api/pages/${pid}`);
+      // A database's records: only what changed since the last answer
+      // (modules/databases/ui/page-rows.ts).
+      const p = await apiIfChanged<PageData>(pageRequest(pid, dataRef.current));
       if (pid === currentId.current && version === navigationVersion.current && !navigationPending.current && count >= dataShown.current) {
         dataShown.current = count;
-        setData(p);
+        setData((before) => withPageRows(p, before));
       }
       return;
     }
@@ -1427,8 +1459,8 @@ export default function WorkspaceApp({
       // as a visit; later reloads of the same page do not.
       const first = dataRef.current?.page.id !== pid;
       const p = first
-        ? await api<PageData>(`/api/pages/${pid}`, undefined, { "X-Flowplan-Visit": "1" })
-        : await apiIfChanged<PageData>(`/api/pages/${pid}`);
+        ? await api<PageData>(pageRequest(pid, null), undefined, { "X-Flowplan-Visit": "1" })
+        : await apiIfChanged<PageData>(pageRequest(pid, dataRef.current));
       if (
         pid === currentId.current &&
         version === navigationVersion.current &&
@@ -1436,11 +1468,21 @@ export default function WorkspaceApp({
         count >= dataShown.current
       ) {
         dataShown.current = count;
-        setData(p);
+        setData((before) => withPageRows(p, first ? null : before));
       }
     }
   }, []);
   refreshRef.current = refresh;
+  // A large database's records as its view loaded them (modules/databases/ui/row-window.ts).
+  const setPageRows = useCallback(
+    (pageId: string, update: RowsUpdate) =>
+      setData((d) => {
+        if (!d || d.page.id !== pageId) return d;
+        const next = update(d.rows || [], d.rowsWindow);
+        return { ...d, rows: next.rows, rowsWindow: next.info };
+      }),
+    [],
+  );
   // The open page, when it was made offline and is not on the server yet.
   const localOpen = data?.offlineNew ? localPageChange(offlineQueue.queue, offlineQueue.failed, data.page.id) : null;
   // Flashcard ratings made offline (modules/study/ui/sync.ts): sent once
@@ -1468,6 +1510,8 @@ export default function WorkspaceApp({
   missingRef.current = missingPage;
   const bootRef = useRef(boot);
   bootRef.current = boot;
+  // The favourites in the order the sidebar shows them, as what a click on each does (the favourite chord, modules/app-shell/workspace-shortcuts.ts).
+  const favoriteOpenersRef = useRef<(() => void)[]>([]);
   const busyRef = useRef(busy);
   busyRef.current = busy;
   // How a page may be kept: never for journals (a PIN may guard them), only
@@ -1691,8 +1735,10 @@ export default function WorkspaceApp({
   // the server's message. Destructive and bulk changes then offer
   // "Rückgängig" (modules/app-shell/undo.ts), unless the command is itself an undo.
   const undoRef = useRef<(plan: UndoPlan) => Promise<void>>(async () => {});
+  // `refresh: false`: the caller reloads once itself when it is done – the
+  // batches of a large import (modules/databases/import-batches.ts).
   const mutate = useCallback(
-    async (b: Record<string, unknown>) => {
+    async (b: Record<string, unknown>, options?: { refresh?: boolean }) => {
       const rows = () =>
         applyQueue(
           dataRef.current?.rows || [],
@@ -1746,6 +1792,7 @@ export default function WorkspaceApp({
         const plan = undoing.has(b) || !UNDOABLE.has(String(b.action)) ? null : (await import("@/modules/app-shell/undo")).undoFor(b, before, openBefore, result);
         if (plan) showUndo(plan.message, () => undoRef.current(plan));
         // The page beside it may show the same page or database (#652).
+        if (options?.refresh === false) return result;
         for (const reload of splitReloads.current.values()) void reload.current?.().catch(() => {});
         await refresh();
         return result;
@@ -1755,6 +1802,9 @@ export default function WorkspaceApp({
     },
     [refresh, offlineQueue],
   );
+  // This device's "off" for the panels below pages from before 0.14.1
+  // becomes the account's choice once (#1015, modules/document-model/discovery-panels-prefs.ts).
+  useEffect(() => void takeOverDeviceChoice(mutate, boot.discoveryPanels), [mutate, boot.discoveryPanels]);
   // "Erste Schritte" (modules/onboarding/getting-started.ts): the browser reports what the
   // server cannot see – the quick search opened, the app in use (installed
   // web app, desktop or phone app). Once each.
@@ -2000,6 +2050,13 @@ export default function WorkspaceApp({
       window.removeEventListener("focus", check);
     };
   }, [hasJournal, rollJournal]);
+  // "Arbeitsbereich erstellen" from elsewhere (Settings → Arbeitsbereich →
+  // Allgemein): the configurator opens over it.
+  useEffect(() => {
+    const open = () => setNewWorkspace(true);
+    window.addEventListener("flowplan:create-workspace", open);
+    return () => window.removeEventListener("flowplan:create-workspace", open);
+  }, []);
   const act = useCallback(
     async (b: Record<string, unknown>, retry?: () => void) => {
       try {
@@ -2202,9 +2259,14 @@ export default function WorkspaceApp({
       // Asked again: what the last answer said no longer counts.
       setMissingPage((missing) => (missing?.id === id ? null : missing));
       try {
-        const p = await api<PageData>(`/api/pages/${id}`, undefined, {
-          "X-Flowplan-Visit": "1",
-        });
+        // A kept copy shown meanwhile gets only what changed since it.
+        const kept = keptShown ? dataRef.current : null;
+        const p = withPageRows(
+          await api<PageData>(pageRequest(id, kept), undefined, {
+            "X-Flowplan-Visit": "1",
+          }),
+          kept,
+        );
         view.flush();
         if (
           version !== navigationVersion.current ||
@@ -2573,22 +2635,35 @@ export default function WorkspaceApp({
         if (!document.querySelector(".print-dialog")) printOpenPageRef.current();
         return;
       }
-      // Ctrl/⌘ + Shift + 1 … 9: the 1st … 9th workspace in the person's
-      // order (#991, modules/app-shell/workspace-shortcuts.ts). In the editor 7 / 8 / 9
-      // stay its lists; not under a dialog; an own shortcut on the same
-      // combination comes first.
-      const nth = e.defaultPrevented ? null : workspaceShortcut(e, isMacPlatform());
-      if (
-        nth &&
-        !(EDITOR_SHIFT_DIGITS.has(nth) && (e.target as Element | null)?.closest?.('[contenteditable="true"]')) &&
+      // The digit chords (#991, modules/app-shell/workspace-shortcuts.ts): Ctrl/⌘ + Shift
+      // + 1 … 9 the 1st … 9th workspace in the person's order, ⌥ ⌘ / Ctrl +
+      // Alt + 1 … 9 the 1st … 9th favourite as the sidebar shows them – or
+      // the chords the person chose. In the editor its own digits stay its
+      // own (lists, headings); not under a dialog; an own shortcut on the
+      // same combination comes first.
+      const mac = isMacPlatform(),
+        keymap = activeKeymap();
+      const digitAllowed = () =>
+        !(editorDigit(e, mac) && (e.target as Element | null)?.closest?.('[contenteditable="true"]')) &&
         !document.querySelector('[role="dialog"][aria-modal="true"]') &&
-        !ownDigitShortcut(e, activeKeymap(), isMacPlatform())
-      ) {
+        !ownDigitShortcut(e, keymap, mac);
+      const nth = e.defaultPrevented ? null : familyShortcut(e, "workspaces", mac, keymap);
+      if (nth && digitAllowed()) {
         const target = bootRef.current.workspaces[nth - 1];
         if (target) {
           e.preventDefault();
           cancelPendingSequence();
           if (target.id !== currentWorkspace.current) void switchWorkspace(target.id);
+          return;
+        }
+      }
+      const favorite = e.defaultPrevented || nth ? null : familyShortcut(e, "favorites", mac, keymap);
+      if (favorite && digitAllowed()) {
+        const open = favoriteOpenersRef.current[favorite - 1];
+        if (open) {
+          e.preventDefault();
+          cancelPendingSequence();
+          open();
           return;
         }
       }
@@ -2872,6 +2947,9 @@ export default function WorkspaceApp({
         break;
       case "sidebar":
         toggleCollapsed();
+        break;
+      case "docList":
+        toggleDocList();
         break;
       case "focusMode":
         if (screenRef.current === "page" && dataRef.current) setFocusMode((v) => !v);
@@ -3233,16 +3311,29 @@ export default function WorkspaceApp({
       spaces: boot.spaces.filter((sp) => !sp.deleted_at && (!writableSpaces || writableSpaces.has(sp.id)) && boot.workspace.role !== "viewer").map((sp) => ({ id: sp.id, name: sp.name })),
       guestLinks: featureShown("guestlinks") && featureShown("calls"),
       mail: !!boot.instance?.mail,
+      calls: featureShown("calls"),
+      recording: !!boot.myLimits?.mediaServer,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [boot.workspace.id, boot.workspace.role, boot.user.id, boot.user.name, boot.members, boot.spaces, writableSpaces, boot.instance?.mail, hiddenModules],
+    [boot.workspace.id, boot.workspace.role, boot.user.id, boot.user.name, boot.members, boot.spaces, writableSpaces, boot.instance?.mail, boot.myLimits?.mediaServer, hiddenModules],
   );
   const meetingDatabases = useMemo(() => activePages.filter((p) => p.kind === "database").map((p) => ({ id: p.id, title: p.title || t("Ohne Titel", "Untitled") })), [activePages, t]);
   useEffect(() => {
     const plan = (e: Event) => setPlanning((e as CustomEvent<PlanMeeting>).detail ?? {});
+    const connect = (e: Event) => setConnectingCalendar((e as CustomEvent<ConnectCalendar>).detail ?? {});
     window.addEventListener(PLAN_MEETING_EVENT, plan);
-    return () => window.removeEventListener(PLAN_MEETING_EVENT, plan);
+    window.addEventListener(CONNECT_CALENDAR_EVENT, connect);
+    return () => {
+      window.removeEventListener(PLAN_MEETING_EVENT, plan);
+      window.removeEventListener(CONNECT_CALENDAR_EVENT, connect);
+    };
   }, []);
+  // "Kalender verbinden": the journals and databases one may change here.
+  const calendarTargets = useMemo(() => {
+    const writable = (p: (typeof activePages)[number]) => boot.workspace.role !== "viewer" && (!writableSpaces || writableSpaces.has(p.space_id));
+    const list = (kind: string) => activePages.filter((p) => p.kind === kind && writable(p)).map((p) => ({ id: p.id, title: p.title || t("Ohne Titel", "Untitled") }));
+    return { journals: list("journal"), databases: list("database") };
+  }, [activePages, writableSpaces, boot.workspace.role, t]);
   const openChatPlace = (place: string, e?: React.MouseEvent) => {
     if (e && tabs.on && openModeOf(e) !== "here" && tabs.openPlace(place, openModeOf(e))) return;
     setMobile(false);
@@ -4207,6 +4298,83 @@ export default function WorkspaceApp({
       }
     },
   });
+  // The document list (#1010, modules/app-shell/ui/document-list.tsx): its place –
+  // a space or a page with sub-pages, chosen in the tree – kept for this
+  // window (sessionStorage), and on phones whether its screen shows.
+  const docListKey = `flowplan.doclist-place:${boot.workspace.id}`;
+  const [docPlaceChosen, setDocPlaceChosen] = useState<DocPlace | null>(null);
+  useEffect(() => {
+    try {
+      setDocPlaceChosen(parsePlace(sessionStorage.getItem(docListKey)));
+    } catch {
+      setDocPlaceChosen(null);
+    }
+  }, [docListKey]);
+  const chooseDocPlace = (place: DocPlace) => {
+    setDocPlaceChosen(place);
+    try {
+      sessionStorage.setItem(docListKey, placeKey(place));
+    } catch {}
+  };
+  const [docListScreen, setDocListScreen] = useState(false);
+  // The screen gives way to the drawer and to any other place opened
+  // meanwhile (the tab bar, a link).
+  useEffect(() => {
+    if (mobile) setDocListScreen(false);
+  }, [mobile]);
+  useEffect(() => setDocListScreen(false), [screen, pageId]);
+  const docIndex = useMemo(() => docListIndex(activePages), [activePages]);
+  const docPlace = useMemo(
+    () => docListPlace(docPlaceChosen, activePages, boot.spaces, activePages.find((p) => p.id === pageId)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [docPlaceChosen, activePages, boot.spaces, pageId],
+  );
+  const encryptedSpaces = useMemo(() => new Set(boot.spaces.filter((sp) => (sp as { encrypted?: number }).encrypted).map((sp) => sp.id)), [boot.spaces]);
+  const toggleDocList = () => {
+    // On phones the list is a screen: on, it shows at once.
+    const next = !docList;
+    setDocList(next);
+    setDocListScreen(next && phoneLayout());
+    if (next && phoneLayout()) setMobile(false);
+  };
+  // A click in the tree on a space or a page with sub-pages makes it the
+  // list's place. On phones that shows the list instead of the page.
+  // Returns true when the click is done (phones).
+  const placeFromTree = (place: DocPlace): boolean => {
+    if (!docList) return false;
+    chooseDocPlace(place);
+    if (!phoneLayout()) return false;
+    setMobile(false);
+    setDocListScreen(true);
+    return true;
+  };
+  // Beside the page on wide windows (hidden by the stylesheet below 1024 px
+  // and in focus mode); on phones only as its own screen.
+  const docListShown = docList && (phone ? docListScreen : true);
+  const docPlaceInfo = useMemo(() => {
+    if (docPlace?.kind === "page") {
+      const p = activePages.find((x) => x.id === docPlace.id);
+      return { title: p?.title || t("Ohne Titel", "Untitled"), icon: <PageIcon name={shownPageIcon(p?.icon || "", p?.kind || "document")} size={17} emojiSize={SIDEBAR_EMOJI} /> };
+    }
+    const sp = boot.spaces.find((x) => x.id === docPlace?.id);
+    return { title: sp?.name || "", icon: <SpaceIcon icon={sp?.icon || ""} color={sp?.icon_color} /> };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docPlace, activePages, boot.spaces]);
+  const openFromList = (e: React.MouseEvent | React.KeyboardEvent, id: string) => {
+    if ((e.metaKey || e.ctrlKey) && tabs.on) {
+      e.preventDefault();
+      tabs.openPlace(`page=${id}`, openModeOf(e));
+      return;
+    }
+    setDocListScreen(false);
+    if (tabs.on && tabs.openPlace(`page=${id}`, "here")) return;
+    void openPage(id);
+  };
+  const auxOpenFromList = (e: React.MouseEvent, id: string) => {
+    if (e.button !== 1 || !tabs.on) return;
+    e.preventDefault();
+    tabs.openPlace(`page=${id}`, openModeOf(e));
+  };
   // What a page's row in the tree does (modules/app-shell/ui/page-tree-row.tsx): one
   // stable object, so the memoized rows skip the workspace's renders.
   const treeRowActions = useStableActions<PageTreeRowActions>({
@@ -4320,6 +4488,8 @@ export default function WorkspaceApp({
         toggleSelected(p.id, e.shiftKey);
         return;
       }
+      // A page with sub-pages becomes the document list's place (#1010).
+      if (hasListedChildren(docIndex, p.id) && placeFromTree({ kind: "page", id: p.id })) return;
       // In the frame worked in (the right one shows it there).
       if (tabs.on && tabs.openPlace(`page=${p.id}`, "here")) return;
       void openPage(p.id);
@@ -4529,7 +4699,7 @@ export default function WorkspaceApp({
                 label={sub.name}
                 open={open}
                 onToggle={(next) => folds.change({ [`so:${sub.id}`]: next })}
-                onOpen={() => openSubspace(sub.id)}
+                onOpen={() => !placeFromTree({ kind: "space", id: sub.id }) && openSubspace(sub.id)}
                 selected={screen === "subspace" && subspaceId === sub.id}
                 className="subspace-row"
                 badge={
@@ -5018,6 +5188,31 @@ export default function WorkspaceApp({
   function toggleTodayFavorite(journalId: string) {
     return act({ action: "favorite.today", pageId: journalId, value: !boot.todayFavorites?.includes(journalId) });
   }
+  // The entries of "Favoriten" as the sidebar shows them: page favourites
+  // and journals' "Heute" links (#537) in the order of the page tree – a
+  // journal's "Heute" right after the journal itself –, then the favourite
+  // records (#231). The favourite chord with 1 … 9 opens the 1st … 9th as a
+  // click does (modules/app-shell/workspace-shortcuts.ts), also while the list is folded.
+  const favoritePageItems = activePages
+    .filter((p) => favorites.includes(p) || todayFavorites.includes(p))
+    .flatMap((p) => [...(favorites.includes(p) ? [{ p, today: false }] : []), ...(todayFavorites.includes(p) ? [{ p, today: true }] : [])]);
+  favoriteOpenersRef.current = [
+    ...favoritePageItems.map(({ p, today }) =>
+      today
+        ? () => {
+            setMobile(false);
+            void openJournalToday(p.id);
+          }
+        : () => {
+            if (tabs.on && tabs.openPlace(`page=${p.id}`, "here")) return;
+            void openPage(p.id);
+          },
+    ),
+    ...(boot.favoriteRows ?? []).map((f) => () => {
+      setMobile(false);
+      location.hash = pageLocationHash({ pageId: f.pageId, rowId: f.rowId, full: true });
+    }),
+  ];
   // Whether the offline copy holds a page (the service worker's or the app's).
   async function keptOffline(id: string) {
     try {
@@ -5092,6 +5287,19 @@ export default function WorkspaceApp({
         ? [{ label: t("Instanz einrichten", "Set up the instance"), keywords: t("admin status ampel mail sso sicherung backup ki https", "admin status ampel mail sso sicherung backup ki https traffic light setup backup ai"), icon: Compass, run: () => { setOnboardingStep("setup"); setOnboarding(true); } }]
         : []),
       { label: t("Vorlagen öffnen", "Open templates"), keywords: "template galerie", icon: SquaresFour, run: () => setTemplates(true) },
+      ...(boot.workspace.role !== "viewer" && !boot.workspace.guest
+        ? [
+            {
+              label: t("Importieren …", "Import …"),
+              keywords: t(
+                "import notion obsidian markdown csv excel word confluence evernote trello jira anki bookstack zip datei hochladen",
+                "import notion obsidian markdown csv excel word confluence evernote trello jira anki bookstack zip datei hochladen file upload",
+              ),
+              icon: UploadSimple,
+              run: () => setImportWizard(true),
+            },
+          ]
+        : []),
       { label: t("Zur Startseite", "Go to home"), keywords: "home start", icon: House, run: () => go("home") },
       {
         label: t("Startseite anpassen", "Customize home page"),
@@ -5108,6 +5316,17 @@ export default function WorkspaceApp({
         ? [
             { label: t("Meetings öffnen", "Open meetings"), keywords: t("meetings termine besprechung kalender", "meetings termine appointments calendar"), icon: CalendarCheck, module: "scheduling" as const, run: () => go("meetings") },
             { label: t("Meeting planen", "Plan a meeting"), keywords: t("meeting einladen termin", "meeting invite schedule"), icon: CalendarCheck, module: "scheduling" as const, run: () => setPlanning({}) },
+          ]
+        : []),
+      ...(!boot.user.demo
+        ? [
+            {
+              label: t("Kalender verbinden", "Connect a calendar"),
+              keywords: t("kalender ical ics caldav google outlook abonnieren synchronisieren", "kalender calendar ical ics caldav google outlook subscribe sync"),
+              icon: CalendarCheck,
+              module: "calendar" as const,
+              run: () => connectCalendar(),
+            },
           ]
         : []),
       { label: t("Meine Aufgaben", "My tasks"), keywords: t("tasks todo fällig", "tasks todo fällig due aufgaben"), icon: CheckSquare, run: () => go("tasks"), place: "tasks" },
@@ -5139,6 +5358,10 @@ export default function WorkspaceApp({
       { label: t("Graph der Verlinkungen", "Graph of links"), keywords: "graph netz verbindungen links karte", icon: Graph, run: () => go("graph"), place: "graph" },
       { label: t("Papierkorb", "Trash"), keywords: t("trash gelöscht wiederherstellen", "trash gelöscht wiederherstellen papierkorb deleted restore"), icon: Trash, run: () => go("trash") },
       { label: t("Einstellungen", "Settings"), keywords: t("settings konto mitglieder profil sprache", "settings konto mitglieder preferences account members profile language"), icon: GearSix, run: () => go("settings") },
+      // The configurator of a new workspace, as in the workspace menu.
+      ...(boot.instance?.allowWorkspaceCreation !== false
+        ? [{ label: t("Arbeitsbereich erstellen", "Create workspace"), keywords: t("neuer arbeitsbereich anlegen team einrichten", "neuer arbeitsbereich anlegen team einrichten new workspace create team set up"), icon: Plus, run: () => setNewWorkspace(true) }]
+        : []),
       { label: t("Tastenkürzel", "Keyboard shortcuts"), keywords: t("shortcuts tasten hilfe tastatur", "shortcuts tasten hilfe keyboard keys help hotkeys"), icon: Keyboard, run: () => setShortcuts(true) },
       // Feedback (#846): report a bug, suggest an idea, ask in Discord – or
       // the instance's own form; none when the instance switched it off.
@@ -5151,6 +5374,12 @@ export default function WorkspaceApp({
         : []),
       { label: dark ? t("Helles Design", "Light theme") : t("Dunkles Design", "Dark theme"), keywords: "theme dark light nacht farbe", icon: dark ? Sun : Moon, run: toggleTheme },
       { label: t("Seitenleiste ein- oder ausblenden", "Show or hide sidebar"), keywords: "sidebar navigation", icon: SidebarSimple, run: toggleCollapsed },
+      {
+        label: docList ? t("Dokumentliste ausblenden", "Hide the document list") : t("Dokumentliste anzeigen", "Show the document list"),
+        keywords: t("dokumentliste seitenliste notizen liste spalte", "dokumentliste seitenliste notizen liste spalte document list page list notes column"),
+        icon: ListDashes,
+        run: toggleDocList,
+      },
       ...(wide
         ? [
             splitShown
@@ -5412,10 +5641,9 @@ export default function WorkspaceApp({
           const name = catalogFor(LOCALE_TAG === "de-DE" ? "de" : "en").shortcuts?.name ?? "";
           if (first) newPageFromTemplate({ starter: "shortcuts", name, kind: "database" }, first.id, null, false);
         }
-        else
-          location.hash = settingsHash(
-            item === "invite" ? { area: "settings", section: "members" } : item === "app" ? { area: "settings", section: "devices" } : { area: "settings", section: "data", anchor: "import" },
-          );
+        // "Importieren": the import assistant.
+        else if (item === "import") setImportWizard(true);
+        else location.hash = settingsHash(item === "invite" ? { area: "settings", section: "members" } : { area: "settings", section: "devices" });
       }}
     />
   ) : null;
@@ -5476,11 +5704,12 @@ export default function WorkspaceApp({
     <DatabaseLabelsContext.Provider value={databaseLabels}>
     <div
       data-motion={motionAttribute(motion)}
-      className={`app-shell ${mobile ? "nav-open" : ""} ${desktopCollapsed ? "desktop-collapsed" : ""}${focusMode && screen === "page" ? " focus-mode" : ""}${keyboardOpen ? " keyboard-open" : ""}${ask && canAsk && !(focusMode && screen === "page") ? (askNarrowWindow && !askPinned ? " ask-overlay" : " ask-open") : ""}${dock?.docked ? " side-dock-open" : ""}`}
+      className={`app-shell ${mobile ? "nav-open" : ""} ${desktopCollapsed ? "desktop-collapsed" : ""}${focusMode && screen === "page" ? " focus-mode" : ""}${keyboardOpen ? " keyboard-open" : ""}${ask && canAsk && !(focusMode && screen === "page") ? (askNarrowWindow && !askPinned ? " ask-overlay" : " ask-open") : ""}${dock?.docked ? " side-dock-open" : ""}${docList && !phone && docPlace && !(focusMode && screen === "page") ? " doclist-open" : ""}`}
       style={
-        sidebarWidth || askWidth || overlayWidth || dock
+        sidebarWidth || askWidth || overlayWidth || dock || docListWidth
           ? ({
               ...(dock ? { "--side-dock-width": `${dock.width}px` } : {}),
+              ...(docListWidth ? { "--doclist-width": `${docListWidth}px` } : {}),
               ...(sidebarWidth ? { "--sidebar-width": `${sidebarWidth}px` } : {}),
               ...(askWidth ? { "--ask-width": `${askWidth}px` } : {}),
               ...(overlayWidth ? { "--overlay-width": `${overlayWidth}px` } : {}),
@@ -5778,16 +6007,11 @@ export default function WorkspaceApp({
               <Collapse open={!groupFolded("favorites")} className="space-tree">
               {!groupFolded("favorites") ? (
               <div id="favorites-list">
-              {/* Page favourites and journals' "Heute" links (#537) in the
-                  order of the page tree; a journal's "Heute" right after
-                  the journal itself. */}
-              {activePages
-                .filter((p) => favorites.includes(p) || todayFavorites.includes(p))
-                .flatMap((p) => [
-                  ...(favorites.includes(p) ? [{ p, today: false }] : []),
-                  ...(todayFavorites.includes(p) ? [{ p, today: true }] : []),
-                ])
-                .map(({ p, today }) => today ? (
+              {/* Page favourites and journals' "Heute" links (#537), then the
+                  favourite records (favoritePageItems); while the favourite
+                  chord is held, the number of its digit beside the first
+                  nine. */}
+              {favoritePageItems.map(({ p, today }, index) => today ? (
                 <button
                   className={`favorite-nav today-favorite ${screen === "page" && todayOpen(p.id) ? "selected" : ""}`}
                   key={`today:${p.id}`}
@@ -5804,6 +6028,7 @@ export default function WorkspaceApp({
                 >
                   <CalendarDot size={16} aria-hidden="true" />
                   <span>{todayFavoriteLabel(p)}</span>
+                  <HeldKeyBadge chord="favorites" number={favoriteNumber(index)} />
                 </button>
               ) : (
                 <button
@@ -5836,11 +6061,12 @@ export default function WorkspaceApp({
                       <span className="sr-only">{t("Geschützt", "Protected")}</span>
                     </span>
                   )}
+                  <HeldKeyBadge chord="favorites" number={favoriteNumber(index)} />
                 </button>
               ))}
               {/* Favourite records open as pages of their own (#231), by
                   a real link: ⌘/Ctrl or the middle button open a new tab. */}
-              {boot.favoriteRows?.map((f) => {
+              {boot.favoriteRows?.map((f, row) => {
                 const target = { pageId: f.pageId, rowId: f.rowId, full: true };
                 return (
                   <a
@@ -5853,6 +6079,7 @@ export default function WorkspaceApp({
                   >
                     <PageIcon name={shownPageIcon(f.icon, "document")} emojiSize={SIDEBAR_EMOJI} />
                     <span>{f.title}</span>
+                    <HeldKeyBadge chord="favorites" number={favoriteNumber(favoritePageItems.length + row)} />
                   </a>
                 );
               })}
@@ -6035,7 +6262,20 @@ export default function WorkspaceApp({
                   aria-expanded={!spaceClosed}
                   aria-controls={`space-tree-${space.id}`}
                   title={spaceClosed ? t(`${space.name} aufklappen`, `Expand ${space.name}`) : t(`${space.name} zuklappen`, `Collapse ${space.name}`)}
-                  onClick={() => foldSpace(space.id, !folded)}
+                  onClick={(e) => {
+                    // With the document list (#1010) the space becomes its
+                    // place: unfolded, and folded only by a second click
+                    // (on phones its list shows; the caret folds).
+                    if (docList && !(phone && (e.target as Element).closest(".space-caret"))) {
+                      const chosen = docPlaceChosen?.kind === "space" && docPlaceChosen.id === space.id;
+                      if (placeFromTree({ kind: "space", id: space.id })) return;
+                      if (!chosen) {
+                        if (spaceClosed) foldSpace(space.id, false);
+                        return;
+                      }
+                    }
+                    foldSpace(space.id, !folded);
+                  }}
                 >
                   <CaretRight size={10} className="space-caret" aria-hidden="true" />
                   <SpaceIcon icon={space.icon} color={space.icon_color} />
@@ -6273,7 +6513,33 @@ export default function WorkspaceApp({
           />
         )}
       </aside>
-      <main className="main" id="main-content" tabIndex={-1} ref={mainRef} inert={mobile}>
+      {docListShown && docPlace && (
+        <DocumentList
+          place={docPlace}
+          placeTitle={docPlaceInfo.title}
+          placeIcon={docPlaceInfo.icon}
+          index={docIndex}
+          encryptedSpaces={encryptedSpaces}
+          currentId={screen === "page" ? pageId : null}
+          clock={clock}
+          screen={phone}
+          width={docListWidth}
+          onWidth={setDocListWidth}
+          onOpen={openFromList}
+          onAuxOpen={auxOpenFromList}
+          onOpenPlace={docPlace.kind === "page" ? (e) => openFromList(e, docPlace.id) : undefined}
+          onBack={
+            phone
+              ? () => {
+                  setDocListScreen(false);
+                  setMobile(true);
+                }
+              : undefined
+          }
+          onClose={toggleDocList}
+        />
+      )}
+      <main className="main" id="main-content" tabIndex={-1} ref={mainRef} inert={mobile || (phone && docListShown)}>
         {boot.user.demo && (
           <div className="demo-banner" role="note">
             <span>
@@ -6336,6 +6602,22 @@ export default function WorkspaceApp({
               }}
             >
               <SidebarSimple size={21} />
+            </button>
+            {/* The document list (#1010): on or off; on phones, where it is a
+                screen of its own, the way back to it. */}
+            <button
+              type="button"
+              className={`icon-button doclist-toggle${docList ? " active" : ""}`}
+              aria-pressed={phone ? undefined : docList}
+              aria-label={phone && docList ? t("Zur Dokumentliste", "To the document list") : t("Dokumentliste", "Document list")}
+              title={
+                phone && docList
+                  ? t("Zur Dokumentliste", "To the document list")
+                  : (docList ? t("Dokumentliste ausblenden", "Hide the document list") : t("Dokumentliste anzeigen", "Show the document list")) + hint("docList")
+              }
+              onClick={() => (phone && docList ? setDocListScreen(true) : toggleDocList())}
+            >
+              <ListDashes size={20} />
             </button>
             <HistoryButtons
               backHint={keyHints.visible ? preferredCombo("back", mac) : ""}
@@ -6692,6 +6974,20 @@ export default function WorkspaceApp({
                         >
                           <Crosshair />
                           {t("Im Seitenbaum fokussieren", "Focus in sidebar")}
+                        </PageMenu.Item>
+                      )}
+                      {/* Its sub-pages in the document list (#1010), which stays on that place. */}
+                      {hasListedChildren(docIndex, data.page.id) && (
+                        <PageMenu.Item
+                          className="dropdown-item"
+                          onSelect={() => {
+                            chooseDocPlace({ kind: "page", id: data.page.id });
+                            setDocList(true);
+                            if (phone) setDocListScreen(true);
+                          }}
+                        >
+                          <ListDashes />
+                          {t("Unterseiten in der Dokumentliste", "Sub-pages in the document list")}
                         </PageMenu.Item>
                       )}
                       {data.page.kind !== "database" && !data.page.journal_date && !data.encrypted && (
@@ -7203,6 +7499,7 @@ export default function WorkspaceApp({
                         onFilesDrop={phone ? undefined : (dropped) => dropFilesOnDatabase(dropped, data.page)}
                         onFilesPick={(files) => dropFilesOnDatabase(files.map((file) => ({ file })), data.page)}
                         onSortInbox={boot.captureInbox?.pageId === data.page.id ? () => setInboxSort(data.page.id) : undefined}
+                        onRows={(update) => setPageRows(data.page.id, update)}
                       />
                     </>
                   ) : data.page.kind === "journal" && data.journal ? (
@@ -7723,7 +8020,7 @@ export default function WorkspaceApp({
       </main>
       {newChat && <ChatNewDialogs ctx={chatCtx} kind={newChat} onClose={() => setNewChat(null)} />}
       {planning && meetingsShown && (
-        <MeetingDialog
+        <MeetingWizard
           ctx={meetingCtx}
           calendar={planning.calendar ?? null}
           initialStart={planning.start}
@@ -7732,6 +8029,15 @@ export default function WorkspaceApp({
             setPlanning(null);
             location.hash = `meeting/${id}`;
           }}
+        />
+      )}
+      {connectingCalendar && !boot.user.demo && (
+        <CalendarWizard
+          journals={calendarTargets.journals}
+          databases={calendarTargets.databases}
+          demo={!!boot.user.demo}
+          initial={connectingCalendar}
+          onClose={() => setConnectingCalendar(null)}
         />
       )}
       {/* The docked side panel's place (modules/app-shell/ui/side-panel.tsx). */}
@@ -8429,43 +8735,49 @@ export default function WorkspaceApp({
       {spaceKeys && (
         <EncryptedSpaceMembers spaceId={spaceKeys} userId={boot.user.id} open onClose={() => setSpaceKeys(null)} onChanged={() => void refresh()} />
       )}
-      <Modal sheet
-        open={newWorkspace}
-        onClose={() => setNewWorkspace(false)}
-        title={t("Arbeitsbereich erstellen", "Create workspace")}
-      >
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const r = await act({
-              action: "workspace.create",
-              name: workspaceName,
-            });
-            if (r?.id) {
-              await switchWorkspace(String(r.id), { fromSidebar: true });
-              setNewWorkspace(false);
-            }
+      {importWizard && (
+        <ImportWizard
+          workspace={{ id: boot.workspace.id, name: boot.workspace.name }}
+          spaces={liveSpaces.filter((sp) => !(sp as { encrypted?: number }).encrypted && !(sp as { encrypt_titles?: number }).encrypt_titles)}
+          pages={boot.pages}
+          spaceId={currentSpaceId}
+          canWrite={boot.workspace.role !== "viewer"}
+          importLimit={importLimitOf(boot.myLimits)}
+          slack={boot.workspace.role === "owner" && chatShown}
+          mutate={(b) => mutate(b)}
+          onRefresh={() => refresh()}
+          onClose={() => setImportWizard(false)}
+          onAnki={(file, spaceId) => {
+            setImportWizard(false);
+            setAnkiImport({ file, spaceId });
           }}
-        >
-          <label>
-            {t("Name", "Name")}
-            <input
-              required
-              autoFocus
-              value={workspaceName}
-              onChange={(e) => setWorkspaceName(e.target.value)}
-              placeholder="z. B. Design-Team"
-            />
-          </label>
-          {/* Like the other dialogs: cancel and the main action, right-aligned. */}
-          <div className="modal-actions">
-            <button type="button" className="button" onClick={() => setNewWorkspace(false)}>
-              {t("Abbrechen", "Cancel")}
-            </button>
-            <button className="button primary">{t("Erstellen", "Create")}</button>
-          </div>
-        </form>
-      </Modal>
+          onSlack={() => {
+            setImportWizard(false);
+            location.hash = settingsHash({ area: "settings", section: "data", anchor: "slack" });
+          }}
+        />
+      )}
+      {ankiImport && (
+        <StudyAnkiImport
+          open
+          initialFile={ankiImport.file}
+          spaceId={ankiImport.spaceId}
+          workspaceId={boot.workspace.id}
+          spaces={liveSpaces}
+          onClose={() => {
+            setAnkiImport(null);
+            void refresh();
+          }}
+        />
+      )}
+      {newWorkspace && (
+        <WorkspaceWizard
+          boot={boot}
+          act={act}
+          onCreated={(id) => switchWorkspace(id, { fromSidebar: true })}
+          onClose={() => setNewWorkspace(false)}
+        />
+      )}
       <Modal sheet
         open={newSpace}
         onClose={() => setNewSpace(false)}

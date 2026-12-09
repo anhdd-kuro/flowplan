@@ -75,7 +75,8 @@ test("plan a meeting, check the devices, admit a waiting guest from the banner i
     await org.getByRole("button", { name: "Meeting planen", exact: true }).click();
     const dialog = org.getByRole("dialog", { name: "Meeting planen" });
     await dialog.getByLabel("Titel").fill(title);
-    await dialog.getByRole("button", { name: "Einladen" }).click();
+    // The quick path of the steps (meeting-wizard.spec.ts): the next half hour.
+    await dialog.getByRole("button", { name: "Planen", exact: true }).click();
     await expect(org.getByRole("heading", { level: 1, name: title })).toBeVisible({ timeout: 15_000 });
 
     // The guest link: one read-only field with "Kopieren"; more in ⋯.
@@ -96,7 +97,7 @@ test("plan a meeting, check the devices, admit a waiting guest from the banner i
     await expect(panel.getByRole("button", { name: "Mit Mikrofon" })).toHaveAttribute("aria-pressed", "true");
     await panel.getByRole("button", { name: "Beitreten", exact: true }).click();
     await expect(panel.locator(".call-tile")).toHaveCount(1, { timeout: 15_000 });
-    await expect(panel.getByRole("button", { name: "Stummschalten" })).toBeVisible({ timeout: 15_000 });
+    await expect(panel.getByRole("button", { name: "Stummschalten", exact: true })).toBeVisible({ timeout: 15_000 });
 
     // The guest: no account, no cookie – the start page with the device
     // check, then the waiting room.

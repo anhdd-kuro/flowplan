@@ -11,6 +11,7 @@ import type { FormConfig } from "./form-settings";
 import type { RecordPropertiesChoice } from "@/modules/document-model/page-view-prefs";
 import type { ThisRecord } from "./this-record";
 import type { FeedFolds } from "./feed-folds";
+import type { RowWindowInfo } from "@/modules/databases/ui/page-rows";
 
 export type ContactsData = { ldapFields: string[]; synced: Record<string, { missing: boolean }>; lastSync: number | null };
 export type DatabaseData = {
@@ -48,4 +49,10 @@ export type DatabaseData = {
   // A linked view in a record's content (#649): the record it sits in, for
   // "Relation = this record" (modules/database-model/this-record.ts).
   thisRecord?: ThisRecord;
+  // A large database (modules/databases/row-delta.ts, modules/databases/ui/row-window.ts): the
+  // records' cursor; `rowsPaged` when the page came without records, and
+  // what the view loaded into `rows` since.
+  rowsCursor?: string;
+  rowsPaged?: { total: number };
+  rowsWindow?: RowWindowInfo;
 };

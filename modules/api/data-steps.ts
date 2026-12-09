@@ -19,6 +19,7 @@ import type { Field } from "@/modules/shared/types";
 import { RETENTION_DAYS } from "@/modules/document-model/search-visits";
 import { drainTextLinks, markAllTextLinks } from "@/modules/document-model/text-links";
 import { registerDataSteps } from "@/modules/platform/data-steps-registry";
+import { packVersion, versionHtml } from "@/modules/document-model/version-payload";
 
 type Cells = Record<string, unknown>;
 export type DataStep = { name: string; run: () => Promise<void> };
@@ -332,12 +333,19 @@ async function escapeFormattedText() {
       }
     return changed ? JSON.stringify(data) : null;
   };
-  for (const snap of await all<{ id: string; html: string }>("SELECT s.id,s.html FROM snapshots s JOIN pages p ON p.id=s.page_id WHERE p.kind='database' AND s.html LIKE '{%'")) {
+  // Compressed or not (schema 195, modules/document-model/version-payload.ts).
+  for (const snap of await all<{ id: string; html: string | null; html_gzip: Uint8Array | null }>(
+    "SELECT s.id,s.html,s.html_gzip FROM snapshots s JOIN pages p ON p.id=s.page_id WHERE p.kind='database' AND (s.html LIKE '{%' OR s.html_gzip IS NOT NULL)",
+  )) {
     let next: string | null = null;
     try {
-      next = escapeSnapshot(snap.html);
+      next = escapeSnapshot(versionHtml(snap));
     } catch {}
-    if (next) await run("UPDATE snapshots SET html=? WHERE id=?", next, snap.id);
+    if (!next) continue;
+    if (snap.html_gzip) {
+      const packed = await packVersion(next);
+      await run("UPDATE snapshots SET html=NULL,html_gzip=?,html_bytes=? WHERE id=?", packed.html_gzip, packed.html_bytes, snap.id);
+    } else await run("UPDATE snapshots SET html=? WHERE id=?", next, snap.id);
   }
   for (const template of await all<{ id: string; payload: string }>("SELECT id,payload FROM templates WHERE kind='database'")) {
     let next: string | null = null;

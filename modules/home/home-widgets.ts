@@ -30,7 +30,7 @@ import { allow } from "@/modules/platform/action-limits";
 import { command } from "@/modules/api/api";
 import { cellText } from "@/modules/shared/cell-text";
 import { ct } from "@/modules/platform/content-locale";
-import { myTasks, taskKey } from "@/modules/tasks/doc-tasks";
+import { taskKey } from "@/modules/tasks/doc-tasks";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { hiddenFieldsFor, visibleFields } from "@/modules/record-access/field-access";
 import { databaseSettings } from "@/modules/databases/database-settings";
@@ -42,11 +42,14 @@ import { pagePreview } from "@/modules/documents/page-preview";
 import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { htmlText } from "@/modules/search/search-index";
-import { sortTasks } from "@/modules/database-model/task-order";
+import { sortTasks, type OrderedTask } from "@/modules/database-model/task-order";
+import { myTaskLists } from "@/modules/tasks/task-badges";
 import {
   calendarSourceList,
   habitDatabases,
   pageAccess,
+  spaceInfo,
+  url as recordUrl,
   widgetContext,
   widgetData,
   widgetOptions,
@@ -117,6 +120,16 @@ function editableIn(user: Identity) {
 
 type Builder<K extends ServerWidgetKind> = (ctx: Context, scope: Scope, config: WidgetConfig<K>) => Record<string, unknown> | Promise<Record<string, unknown>>;
 
+// Records of end-to-end encrypted spaces stay out of the lists that show
+// titles: the server cannot show them.
+async function shownRecords<R extends { spaceId: string }>(records: R[]) {
+  const encrypted = new Map<string, boolean>();
+  return await filterAsync(records, async (r) => {
+    if (!encrypted.has(r.spaceId)) encrypted.set(r.spaceId, !!(await spaceInfo(r.spaceId))?.encrypted);
+    return !encrypted.get(r.spaceId);
+  });
+}
+
 const tasks: Builder<"tasks"> = async (ctx, scope, config) => {
   const { today } = ctx;
   const keep = (due: string | null) =>
@@ -129,28 +142,51 @@ const tasks: Builder<"tasks"> = async (ctx, scope, config) => {
     const items = ((data.items as WidgetTask[] | undefined) || []).filter((t) => keep(t.due));
     return { ...data, items: items.slice(0, config.max), total: config.filter === "due" ? items.length : data.total };
   }
+  // What My tasks lists (#1019): the tasks from documents and the open
+  // records of task databases given to the person, from the same lists.
   const canEdit = editableIn(ctx.user);
-  const mine = (await myTasks(ctx.user, scope.workspaceId)).filter((t) => keep(t.due));
-  const sorted = sortTasks(
-    mine.map((t) => ({ due: t.due, page: t.title, pageId: t.pageId, rowId: t.rowId, index: t.index, task: t })),
-    today,
-  );
+  const range = config.filter === "open" ? "any" : config.filter === "overdue" ? "overdue" : "today";
+  const lists = await myTaskLists(ctx.user, scope.workspaceId, range, today);
+  const readable = await shownRecords(lists.records);
+  type Entry = OrderedTask & ({ doc: (typeof lists.tasks)[number] } | { record: (typeof lists.records)[number] });
+  const entries: Entry[] = [
+    ...lists.tasks.filter((t) => keep(t.due)).map((t) => ({ due: t.due, page: t.title, pageId: t.pageId, rowId: t.rowId, index: t.index, doc: t })),
+    ...readable.filter((r) => keep(r.due)).map((r) => ({ due: r.due, priority: r.priority, page: r.database, pageId: r.pageId, rowId: r.rowId, record: r })),
+  ];
+  const sorted = sortTasks(entries, today);
   return {
     title: ct("Meine Aufgaben", "My tasks"),
     total: sorted.length,
-    items: await mapAsync(sorted.slice(0, config.max), async ({ task: t }) => ({
-      source: "doc",
-      pageId: t.pageId,
-      rowId: t.rowId,
-      index: t.index,
-      key: taskKey(t.text),
-      text: clip(t.text, 200),
-      due: t.due,
-      done: false,
-      page: clip(t.title || untitled(), 80),
-      icon: t.icon,
-      canEdit: await canEdit(t.pageId),
-    })),
+    items: await mapAsync(sorted.slice(0, config.max), async (entry) => {
+      if ("record" in entry) {
+        const r = entry.record;
+        return {
+          source: "row",
+          pageId: r.pageId,
+          rowId: r.rowId,
+          text: clip(r.title || untitled(), 200),
+          due: r.due,
+          done: false,
+          page: clip(r.database || untitled(), 80),
+          icon: r.icon,
+          canEdit: r.doneEditable,
+        };
+      }
+      const t = entry.doc;
+      return {
+        source: "doc",
+        pageId: t.pageId,
+        rowId: t.rowId,
+        index: t.index,
+        key: taskKey(t.text),
+        text: clip(t.text, 200),
+        due: t.due,
+        done: false,
+        page: clip(t.title || untitled(), 80),
+        icon: t.icon,
+        canEdit: await canEdit(t.pageId),
+      };
+    }),
   };
 };
 
@@ -165,9 +201,21 @@ const calendar: Builder<"calendar"> = async (ctx, scope, config) => {
     ? (await widgetData(ctx, "calendar", { sources, range: config.range, tasks: false, max: 10 }, HOME_WIDGET_BYTES))
     : { from: ctx.today, to: last, items: [] as Record<string, unknown>[], total: 0 };
   const items = [...((data.items as Record<string, unknown>[]) || [])];
-  if (config.tasks)
-    for (const t of (await myTasks(ctx.user, scope.workspaceId)).filter((t) => t.due && t.due >= ctx.today && t.due <= last))
-      items.push({ type: "task", title: clip(t.text, 120), day: t.due, start: t.due, end: t.due, timed: false, calendar: clip(t.title || untitled(), 40), pageId: t.pageId, rowId: t.rowId });
+  // My tasks of these days, as My tasks lists them (#1019): the tasks from
+  // documents and the records of task databases given to the person.
+  if (config.tasks) {
+    const lists = await myTaskLists(ctx.user, scope.workspaceId, "dated", ctx.today);
+    const inside = (due: string | null): due is string => !!due && due >= ctx.today && due <= last;
+    for (const t of lists.tasks)
+      if (inside(t.due))
+        items.push({ type: "task", title: clip(t.text, 120), day: t.due, start: t.due, end: t.due, timed: false, calendar: clip(t.title || untitled(), 40), pageId: t.pageId, rowId: t.rowId });
+    // A record a chosen calendar already shows on that day stays an event
+    // (the default task database has a calendar view).
+    const shown = new Set(items.map((i) => `${i.url}:${i.day}`));
+    for (const r of await shownRecords(lists.records))
+      if (inside(r.due) && !shown.has(`${recordUrl(r.pageId, r.rowId)}:${r.due}`))
+        items.push({ type: "task", title: clip(r.title || untitled(), 120), day: r.due, start: r.due, end: r.due, timed: false, calendar: clip(r.database || untitled(), 40), pageId: r.pageId, rowId: r.rowId });
+  }
   items.sort((a, b) => String(a.day).localeCompare(String(b.day)) || Number(b.type === "event") - Number(a.type === "event") || String(a.start).localeCompare(String(b.start)));
   return { from: ctx.today, to: last, calendars: sources.length, total: items.length, items: items.slice(0, config.max) };
 };
@@ -363,7 +411,10 @@ const stats: Builder<"stats"> = async (ctx, scope) => {
     .innerJoin(pagesTable, eq(pagesTable.id, l.page_id))
     .where(and(eq(pagesTable.workspace_id, workspaceId), eq(l.done, 1), gte(l.at, from)))
     .limit(5000), async (row) => await countable(row.page_id, row.row_id));
-  const open = await myTasks(user, workspaceId);
+  // Open and overdue as My tasks counts them (#1019): tasks from documents
+  // and the records of task databases given to the person.
+  const lists = await myTaskLists(user, workspaceId, "any", ctx.today);
+  const open = [...lists.tasks, ...lists.records];
   const time = (await widgetData(ctx, "time", {}, HOME_WIDGET_BYTES)) as { week?: number };
   return {
     from: monday.toString(),

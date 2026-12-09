@@ -123,6 +123,7 @@ import { PAGE_PROPERTY_TYPES } from "@/modules/document-model/page-properties";
 import { HttpError } from "@/modules/platform/http-error";
 import { field, view } from "@/modules/databases/database-schema";
 import { cleanHtml, htmlState } from "@/modules/document-model/document-server";
+import { packVersion, versionHtml } from "@/modules/document-model/version-payload";
 import type { Identity, Page, Field, Space } from "@/modules/shared/types";
 import { MANIFEST_LIMIT, MANIFEST_TOO_LARGE, MAX_ARCHIVE_ROWS } from "./archive-limits";
 import { filterAsync, flatMapAsync, mapAsync } from "@/modules/shared/each-async";
@@ -459,11 +460,14 @@ export const archiveSchema = z.object({
     )
     .max(MAX_ARCHIVE_FILES),
 });
-type StoredVersion = { html: string; title: string | null; created_at: string; appearance: string | null };
+// A version as stored: a database's compressed or not (schema 195,
+// modules/document-model/version-payload.ts); in the archive always plain.
+type StoredVersion = { html: string | null; html_gzip: Uint8Array | null; title: string | null; created_at: string; appearance: string | null };
 type ArchivedVersion = { html: string; title: string; created_at: string; appearance: unknown };
 type VersionSize = { id: string; page_id: string; bytes: number; created_at: string };
-const archivedVersion = (s: StoredVersion): ArchivedVersion => ({
+const archivedVersion = ({ html_gzip, ...s }: StoredVersion): ArchivedVersion => ({
   ...s,
+  html: versionHtml({ html: s.html, html_gzip }),
   title: s.title || "",
   appearance: s.appearance ? JSON.parse(String(s.appearance)) : null,
 });
@@ -483,7 +487,7 @@ async function addDatabaseVersions(
   for (const v of [...versions].sort((a, b) => b.created_at.localeCompare(a.created_at))) {
     if (v.bytes + 1024 > room) continue;
     const s = snapshotsTable;
-    const [stored] = (await orm.select({ html: s.html, title: s.title, created_at: s.created_at, appearance: s.appearance }).from(s).where(eq(s.id, v.id)).limit(1)) as StoredVersion[];
+    const [stored] = (await orm.select({ html: s.html, html_gzip: s.html_gzip, title: s.title, created_at: s.created_at, appearance: s.appearance }).from(s).where(eq(s.id, v.id)).limit(1)) as StoredVersion[];
     if (!stored) continue;
     const version = archivedVersion(stored);
     const cost = Buffer.byteLength(JSON.stringify(version)) + 16;
@@ -557,7 +561,7 @@ async function snapshotFor(user: Identity, wid: string) {
     if ((await pageRole(user, p)) === "owner")
       databaseVersions.push(
         // Raw: sql.byteLength() is a dialect helper of the raw layer.
-        ...await all<VersionSize>(`SELECT id,page_id,${sql.byteLength("html")} bytes,created_at FROM snapshots WHERE page_id=?`, p.id),
+        ...await all<VersionSize>(`SELECT id,page_id,COALESCE(html_bytes,${sql.byteLength("html")}) bytes,created_at FROM snapshots WHERE page_id=?`, p.id),
       );
     return [];
   };
@@ -854,7 +858,7 @@ async function snapshotFor(user: Identity, wid: string) {
         snapshots: p.kind === "database"
           ? (await laterVersions(p))
           : ((await orm
-              .select({ html: snapshotsTable.html, title: snapshotsTable.title, created_at: snapshotsTable.created_at, appearance: snapshotsTable.appearance })
+              .select({ html: snapshotsTable.html, html_gzip: snapshotsTable.html_gzip, title: snapshotsTable.title, created_at: snapshotsTable.created_at, appearance: snapshotsTable.appearance })
               .from(snapshotsTable)
               .where(eq(snapshotsTable.page_id, p.id))
               .orderBy(asc(snapshotsTable.created_at), asc(snapshotsTable.seq))) as StoredVersion[]).map(archivedVersion),
@@ -1885,11 +1889,16 @@ async function importEntries(
             }
           }
           const snapshotId = id();
+          // A database's version is stored compressed (schema 195,
+          // modules/document-model/version-payload.ts).
+          const packed = p.kind === "document" || p.kind === "journal" ? null : await packVersion(html);
           await orm.insert(snapshotsTable).values({
             id: snapshotId,
             page_id: pid,
             state,
-            html,
+            html: packed ? null : html,
+            html_gzip: packed?.html_gzip ?? null,
+            html_bytes: packed?.html_bytes ?? null,
             title: snap.title,
             created_by: user.id,
             created_at: snap.created_at,

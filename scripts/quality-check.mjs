@@ -143,6 +143,7 @@ import { hasBuild, seedAccount, startProductionServer } from "./production-serve
 // fork): database 1108.8 KB; the other pages stay within budget (document
 // 1446.8, workflow 1176.8, home 918.3, settings 952.4, settings section
 // 1042.4, monitoring 987.0, push status 961.5, login 284.1).
+// 2026-12-09, 0.14.1: settings and monitoring tabs, the document list (#1010), numbered favourites and digit chords, discovery panels per account (#1015), phone databases (#1013), large databases' windows and deltas (#383), the wizards' entry points (each wizard itself loads when it opens) – no library slipped in, the growth is spread over these features: measured login/register 260.3, document 1446.9, workflow 1176.4, home 918.4, settings 952.5, settings section 1041.6, instance 952.0, push status 961.0 KB.
 // 2026-12-05: the budgets became measured value + 2 % (JS_HEADROOM, see the
 // header) instead of a hand-set value 0-1 KB above the measurement, which
 // turned CI red with every feature: measured login/register 255.1, document

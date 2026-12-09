@@ -24,14 +24,16 @@
 [data-motion="reduced"] .phone-tools {
   transition: none;
 }
-.phone-view-chips > div,
-.phone-filter-chips > div {
+/* The scrollers themselves (ScrollFade's inner box, the fade on its
+   parent), not the row of chips inside, which is as wide as its chips. */
+.phone-view-chips,
+.phone-filter-chips {
   overflow-x: auto;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
 }
-.phone-view-chips > div::-webkit-scrollbar,
-.phone-filter-chips > div::-webkit-scrollbar {
+.phone-view-chips::-webkit-scrollbar,
+.phone-filter-chips::-webkit-scrollbar {
   display: none;
 }
 .phone-view-chip-row {
@@ -39,6 +41,22 @@
   gap: 6px;
   width: max-content;
   padding: 1px 0;
+}
+/* A view chip is 34 px tall, its area for a finger 44 px: 5 px above and
+   below inside the scroller (which clips), taken back by its margin. */
+.phone-view-chips {
+  margin: -4px 0;
+}
+.phone-view-chips > .phone-view-chip-row {
+  padding: 5px 0;
+}
+.phone-view-chip {
+  position: relative;
+}
+.phone-view-chip::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0; /* from inside the 1 px border */
 }
 .phone-view-chip {
   display: inline-flex;
@@ -60,6 +78,8 @@
   color: var(--bg);
 }
 .phone-view-add {
+  justify-content: center;
+  min-width: 44px;
   padding: 0 10px;
 }
 .phone-tool-row {
@@ -85,6 +105,12 @@
 .phone-tool-extra > button {
   color: var(--secondary);
   white-space: nowrap;
+}
+/* The view's further actions (export, import, tools): 44 px for a finger,
+   as the row's own icon buttons. */
+.phone-tool-extra button {
+  min-width: 44px;
+  min-height: 44px;
 }
 .phone-tool {
   display: inline-flex;
@@ -170,31 +196,6 @@
 .phone-tool-sheet .chip-panel {
   padding: 0;
   border: 0;
-}
-.phone-layout-switch {
-  display: inline-flex;
-  margin: 0 0 8px;
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-}
-.phone-layout-switch button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--secondary);
-  font-size: var(--text-md, 13px);
-}
-.phone-layout-switch button[aria-pressed="true"] {
-  background: var(--bg);
-  color: var(--text);
-  box-shadow: 0 1px 2px #0000001a;
 }
 
 /* ---- Cards ---- */
@@ -529,18 +530,41 @@
   margin: 0 0 6px;
   font-size: var(--text-sm-plus, 12.5px);
 }
+/* One line per property – box, icon, name – as the other checkbox lists
+   of the dialog (#1013); a whole row is the target. */
 .phone-fields-auto,
 .phone-fields-list label {
   display: flex;
+  flex-direction: row;
   align-items: center;
-  gap: 8px;
-  min-height: 32px;
+  justify-content: flex-start;
+  gap: 9px;
+  min-height: 40px;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 400;
+}
+.phone-fields-auto input,
+.phone-fields-list label input {
+  flex: none;
+  width: 16px;
+  margin: 0;
+}
+.phone-fields-list label > svg {
+  flex: none;
+  color: var(--muted);
+}
+.phone-fields-list label > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .phone-fields-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 0 12px;
-  margin: 4px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }

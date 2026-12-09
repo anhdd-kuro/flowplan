@@ -25,7 +25,7 @@ import { safeSend } from "@/modules/platform/safe-fetch";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
-import { securityRules, type SecurityRule } from "@/modules/auth/security-kinds";
+import { securityDetail, securityRules, type SecurityRule } from "@/modules/auth/security-kinds";
 import { sweepSecurityEvents } from "@/modules/auth/security-events";
 import { sweepPendingDomains } from "@/modules/publishing/custom-domains";
 import { opsMessengerAdmins, queueOpsAlert } from "@/modules/notifications/messengers";
@@ -482,7 +482,7 @@ export async function sendSecurityAlert(rule: SecurityRule, detail: string, now 
   const config = await storedAlerts();
   if (!config?.plainSecret || !config.events.includes("security")) return null;
   const title = securityRules[rule];
-  return deliver(config, "security", `${ct(title.de, title.en)}${detail ? ` – ${detail}` : ""}`, now, { rule, severity: title.severity });
+  return deliver(config, "security", `${ct(title.de, title.en)}${detail ? ` – ${securityDetail(detail, ct)}` : ""}`, now, { rule, severity: title.severity });
 }
 
 export async function sendTestAlert(actorId: string) {

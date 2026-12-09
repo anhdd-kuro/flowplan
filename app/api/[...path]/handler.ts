@@ -4,10 +4,12 @@ import { e2eBuild } from "@/modules/platform/e2e-build";
 import { e2eFailure, failForE2e } from "@/modules/platform/e2e-failure";
 import { CSV_FORMULA } from "@/modules/shared/cell-text";
 import { jsonTextWithTag, jsonWithTag } from "@/modules/platform/etag";
-import { openDatabase } from "@/modules/databases/page-open";
+import { openDatabase, rowsKind, type RowsKind } from "@/modules/databases/page-open";
+import { windowCsv, windowRows } from "@/modules/api/row-window";
 import { bootstrapResponse } from "@/modules/workspaces/bootstrap-pages";
 import { keepAnswer, keptNotModified, trackedAnswer } from "@/modules/platform/kept-answers";
 import { linkTargets } from "@/modules/document-model/link-targets";
+import { pageExcerpts } from "@/modules/search/page-excerpts";
 import { contentLocale, withRequestLocale } from "@/modules/platform/content-locale";
 import { notePresence } from "@/modules/document-model/page-presence";
 import { listPlugins, pluginsForPage, publicPlugin, queryPluginDatabase, registerPlugin } from "@/modules/marketplace/plugins";
@@ -98,7 +100,7 @@ import {
 import {
   HttpError,
 } from "@/modules/platform/http-error";
-import { bootstrap, pageData, command, rows, database } from "@/modules/api/api";
+import { bootstrap, pageData, command, rows, database, type PageRowsOptions } from "@/modules/api/api";
 import { idempotencyHook, withIdempotency } from "@/modules/platform/idempotency";
 import {
   requirePage,
@@ -962,6 +964,13 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
         { targets: await linkTargets(user, (url.searchParams.get("ids") || "").split(",").filter(Boolean)) },
         { headers: { "Cache-Control": "no-store" } },
       );
+    // The start of the text of documents in the document list (#1010):
+    // pages one may read, outside encrypted spaces and locks.
+    if (path[0] === "page-excerpts" && !path[1])
+      return NextResponse.json(
+        { excerpts: await pageExcerpts(user, (url.searchParams.get("ids") || "").split(",").filter(Boolean)) },
+        { headers: { "Cache-Control": "no-store" } },
+      );
     if (path[0] === "pages" && path[1] && path[2] === "preview") {
       // With ?full=1 the whole document (page cards on whiteboards, #549),
       // with an ETag: the cards' refresh gets 304 while nothing changed.
@@ -1035,6 +1044,48 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
           z.uuid().parse(path[3]),
         ),
       );
+    // A large database's records in windows of a view, "select all" and
+    // the CSV export of the view (modules/api/row-window.ts).
+    if (path.length === 3 && path[0] === "pages" && path[2] === "rows") {
+      const pageId = z.uuid().parse(path[1]);
+      const params = url.searchParams;
+      const number = (name: string) => (params.get(name) === null ? undefined : z.coerce.number().int().min(0).max(10_000_000).parse(params.get(name)));
+      if (params.get("format") === "csv") {
+        const out = await windowCsv(user, pageId, {
+          view: params.get("view") || undefined,
+          query: params.get("q") || undefined,
+          columns: (params.get("columns") || "").split(",").filter(Boolean).slice(0, 500),
+        });
+        const encoder = new TextEncoder();
+        const chunks = out.chunks();
+        const body = new ReadableStream<Uint8Array>({
+          pull(controller) {
+            const next = chunks.next();
+            if (next.done) controller.close();
+            else controller.enqueue(encoder.encode(next.value));
+          },
+        });
+        return new Response(body, {
+          headers: {
+            "Content-Type": "text/csv; charset=utf-8",
+            "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(out.name)}`,
+            "Cache-Control": "no-store",
+          },
+        });
+      }
+      return NextResponse.json(
+        await windowRows(user, pageId, {
+          view: params.get("view") || undefined,
+          query: params.get("q") || undefined,
+          offset: number("offset"),
+          limit: number("limit"),
+          all: params.get("all") === "1",
+          ids: params.get("select") === "ids",
+          row: params.get("row") ? z.uuid().parse(params.get("row")) : undefined,
+        }),
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
     if (path[0] === "pages" && path[2] === "rows" && path[3]) {
       const data = await rowDocumentData(user, path[1], path[3]);
       // Opening a record (dialog or full page, X-Flowplan-Visit) counts for
@@ -1055,10 +1106,13 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
       // (X-Flowplan-Prefetch, modules/app-shell/ui/prefetch.ts) do not count as presence.
       const presence = req.headers.get("x-flowplan-offline") !== "1" && req.headers.get("x-flowplan-prefetch") !== "1",
         visit = req.headers.get("x-flowplan-visit") === "1";
+      // The app's records of a database (modules/databases/row-delta.ts): slim, only
+      // what changed since a cursor, or in windows above the threshold.
+      const rowsOptions = pageRowsOptions(url);
       // The refresh of an open page (no visit): 304 right away while
       // nothing its last answer was read from changed (modules/platform/kept-answers.ts);
       // the person stays present on the page as with a full answer.
-      const key = !visit && path.length === 2 ? `page\n${path[1]}\n${presence ? 1 : 0}\n${contentLocale()}\n${JSON.stringify(user)}` : null;
+      const key = !visit && path.length === 2 ? `page\n${path[1]}\n${presence ? 1 : 0}\n${contentLocale()}\n${JSON.stringify(user)}\n${JSON.stringify(rowsOptions)}` : null;
       if (key) {
         const unchanged = keptNotModified(key, req.headers.get("if-none-match"));
         if (unchanged) {
@@ -1068,11 +1122,11 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
       }
       // Opening a database: built in a worker thread when one is free (modules/databases/page-open.ts).
       if (visit && path.length === 2) {
-        const opened = await openDatabase(user, path[1], presence);
-        if (opened) return jsonTextWithTag(req, opened.body as Uint8Array<ArrayBuffer>, {}, opened.etag);
+        const opened = await openDatabase(user, path[1], presence, rowsOptions);
+        if (opened) return jsonTextWithTag(req, opened.body as Uint8Array<ArrayBuffer>, { headers: rowsHeader(opened.rows) }, opened.etag);
       }
-      const tracked = await trackedAnswer(async () => await withActivity(user, await pageData(user, path[1], { presence, renew: visit && presence }), visit));
-      const response = jsonWithTag(req, tracked.value);
+      const tracked = await trackedAnswer(async () => await withActivity(user, await pageData(user, path[1], { presence, renew: visit && presence, ...rowsOptions }), visit));
+      const response = jsonWithTag(req, tracked.value, { headers: rowsHeader(rowsKind(tracked.value)) });
       return key ? keepAnswer(key, tracked, response) : response;
     }
     if (path[0] === "settings") {
@@ -2686,4 +2740,18 @@ function streamGuard(sessionToken: string, check: () => unknown) {
       return false;
     }
   };
+}
+// `?rows=slim|window` and `rowsSince=<cursor>` of GET /api/pages/{id}
+// (modules/databases/row-delta.ts); anything else is the API's full answer.
+function pageRowsOptions(url: URL): PageRowsOptions {
+  const rows = url.searchParams.get("rows");
+  if (rows !== "slim" && rows !== "window") return {};
+  const since = url.searchParams.get("rowsSince");
+  return { rows, ...(since && since.length <= 40 ? { rowsSince: since } : {}) };
+}
+// What an answer with `rows` holds (X-Flowplan-Rows): every record ("all"),
+// a delta or none ("window") – the service worker keeps only "all" for
+// offline use (public/sw.js).
+function rowsHeader(kind: RowsKind | null): Record<string, string> {
+  return kind ? { "X-Flowplan-Rows": kind } : {};
 }

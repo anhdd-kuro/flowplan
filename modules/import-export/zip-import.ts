@@ -46,6 +46,7 @@ import { importReport } from "./importers/types";
 import { writeImportReport } from "./importers/report";
 import { ct } from "@/modules/platform/content-locale";
 import { publishUpload } from "@/modules/platform/storage";
+import { IMPORT_MAX_ROWS } from "@/modules/databases/import-batches";
 
 const updatePage = (pageId: string, values: Partial<typeof pagesTable.$inferInsert>) => orm.update(pagesTable).set(values).where(eq(pagesTable.id, pageId));
 const updateRow = (rowId: string, values: Partial<typeof rowsTable.$inferInsert>) => orm.update(rowsTable).set(values).where(eq(rowsTable.id, rowId));
@@ -60,7 +61,10 @@ const updateDatabase = (pageId: string, values: Partial<typeof databasesTable.$i
 // (#234) is read the same way: its .html pages become documents
 // (modules/import-export/importers/notion-html.ts) – with toggles, callouts and colours –, the
 // CSV beside a database's HTML table the database.
-export const MAX_IMPORT_ROWS = 5000;
+// Records of one CSV of the ZIP (a database): as many as the CSV import into
+// a database takes (modules/databases/import-batches.ts IMPORT_MAX_ROWS) – they are written
+// in short transactions like everything here (modules/import-export/importers/batches.ts).
+export const MAX_IMPORT_ROWS = IMPORT_MAX_ROWS;
 const NOTION_ID = /\s+([0-9a-f]{32})$/i;
 const mimeTypes: Record<string, string> = {
   png: "image/png",
@@ -759,7 +763,12 @@ async function importEntries(user: Identity, workspaceId: string, spaceId: strin
     }
     const databaseOf = new Map(allRows.map((r) => [r.rid, r.pid]));
     const byTitle = new Map<string, string[]>();
-    for (const r of allRows) if (r.title) byTitle.set(r.title, [...(byTitle.get(r.title) || []), r.rid]);
+    for (const r of allRows)
+      if (r.title) {
+        const same = byTitle.get(r.title);
+        if (same) same.push(r.rid);
+        else byTitle.set(r.title, [r.rid]);
+      }
     const notionId = (href: string) => {
       const bare = href.split(/[?#]/)[0].replace(/\.(md|html?)$/i, "");
       return (/([0-9a-f]{32})$/i.exec(bare) || /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(bare))?.[1].replaceAll("-", "").toLowerCase();

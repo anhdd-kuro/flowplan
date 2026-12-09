@@ -2,7 +2,7 @@
 // server answers in German; the browser shows the reader's language.
 import { localeTag, translate, type Locale } from "./i18n";
 import { PAGE_LOCALE } from "./locale-tag";
-import { securityRules } from "@/modules/auth/security-kinds";
+import { securityDetail, securityRules } from "@/modules/auth/security-kinds";
 import { REPORT_LIMITS, REPORT_REASON_TEXTS } from "@/modules/publishing/content-report-reasons";
 
 const exact: Record<string, string> = {
@@ -718,6 +718,9 @@ const exact: Record<string, string> = {
   "Der Ordner auf dem SFTP-Server ist nicht beschreibbar.": "The folder on the SFTP server is not writable.",
   "Bitte zuerst die Verbindung testen und dann den angezeigten Hostschlüssel bestätigen.": "Please test the connection first and then confirm the host key shown.",
   "Kein SFTP-Ziel eingerichtet.": "No SFTP target set up.",
+  // One backup run at a time (modules/admin/run-lock.ts).
+  "Eine Sicherung läuft schon.": "A backup is already running.",
+  "Abgebrochen (keine Rückmeldung mehr).": "Aborted (no sign of life any more).",
   "Dateien nicht gespiegelt: Der Ordner uploads fehlt oder ist leer, obwohl die Datenbank Dateien verzeichnet.": "Files not mirrored: the uploads folder is missing or empty although the database lists files.",
   "Die Sicherung stammt aus einer neueren Flowplan-Version. Bitte zuerst Flowplan auf diese Version aktualisieren.": "The backup comes from a newer Flowplan version. Please update Flowplan to that version first.",
   "Der Schlüssel passt nicht zu dieser Sicherung.": "The key does not fit this backup.",
@@ -1138,6 +1141,9 @@ const exact: Record<string, string> = {
   "Änderung zu groß.": "Change too large.",
   "Datenbank ist gesperrt.": "Database is locked.",
   "Keine Datenbank.": "Not a database.",
+  // Large databases in windows (modules/api/row-window.ts).
+  "Verschlüsselte Datenbanken laden ihre Einträge im Browser.": "Encrypted databases load their records in the browser.",
+  "Keine Spalten.": "No columns.",
   "Doppelte Einträge in der Auswahl.": "Duplicate records in the selection.",
   "Eintrag nicht gefunden.": "Record not found.",
   // Sub-pages under records (#231, modules/databases/record-pages.ts).
@@ -1667,6 +1673,8 @@ const exact: Record<string, string> = {
   "Zu viele Uploads in kurzer Zeit. Bitte in ein paar Minuten erneut versuchen.": "Too many uploads in a short time. Please try again in a few minutes.",
   "Das Dokument ist für die Bearbeitung über einen Link zu groß geworden.": "The document has grown too large for editing through a link.",
   "Die Adresse liefert keinen Kalender.": "The address does not return a calendar.",
+  // "Verbindung testen" of an iCal link in "Kalender verbinden" (modules/journal/journal-extras.ts testIcsCalendar).
+  "Gib die Adresse des Kalenders ein.": "Enter the calendar's address.",
   "Unbekannter Kalender.": "Unknown calendar.",
   "Unbekannter Push-Dienst.": "Unknown push service.",
   "Unbekannte Push-Aktion.": "Unknown push action.",
@@ -2560,13 +2568,18 @@ const patterns: [RegExp, string][] = [
 ];
 
 // An incident of the instance for the administrators (modules/auth/security-detect.ts
-// report): with the rule's own English title.
-const incidentNotice = /^(Kritischer )?Sicherheitsvorfall: (.+?)( – .+)?\. Details unter (?:Administration|Einstellungen → Instanz) → Sicherheit\.$/s;
-function incidentEnglish(message: string) {
+// report): in the recipient's language piece by piece – the rule's own
+// title and the detail worded anew (modules/auth/security-kinds.ts securityDetail,
+// #1016: a probing incident's detail was German).
+const incidentNotice = /^(Kritischer )?Sicherheitsvorfall: (.+?)(?: – (.+))?\. Details unter (?:Administration|Einstellungen → Instanz) → Sicherheit\.$/s;
+function incidentText(message: string, locale: Locale) {
   const m = incidentNotice.exec(message);
   if (!m) return null;
+  const tr = translate(locale);
   const rule = Object.values(securityRules).find((r) => r.de === m[2]);
-  return `${m[1] ? "Critical security incident" : "Security incident"}: ${rule ? rule.en : m[2]}${m[3] || ""}. Details under Settings → Instance → Security.`;
+  const head = m[1] ? tr("Kritischer Sicherheitsvorfall", "Critical security incident") : tr("Sicherheitsvorfall", "Security incident");
+  const detail = m[3] ? ` – ${securityDetail(m[3], tr)}` : "";
+  return `${head}: ${rule ? tr(rule.de, rule.en) : m[2]}${detail}. ${tr("Details unter Einstellungen → Instanz → Sicherheit.", "Details under Settings → Instance → Security.")}`;
 }
 
 // Reports of public content (modules/publishing/content-reports.ts): the administrators'
@@ -2629,7 +2642,7 @@ function english(message: string, locale: Locale): string {
     return `${english(message.slice(0, note.index), locale)} · 📎 ${note[1]} ${note[1] === "1" ? "attachment" : "attachments"}`;
   const task = taskFailureEnglish(message);
   if (task) return task;
-  const incident = incidentEnglish(message);
+  const incident = incidentText(message, "en");
   if (incident) return incident;
   const report = reportEnglish(message);
   if (report) return report;
@@ -2643,7 +2656,9 @@ function english(message: string, locale: Locale): string {
 }
 // A German message in another language (e-mails, push notifications).
 export function localizedMessage(message: string, locale: Locale) {
-  return locale === "de" ? message : translate(locale)(message, english(message, locale));
+  if (locale === "de") return message;
+  // An incident notice is worded piece by piece in the language itself.
+  return incidentText(message, locale) ?? translate(locale)(message, english(message, locale));
 }
 // A message from the server in the language of the page.
 export function serverMessage(message: string): string;

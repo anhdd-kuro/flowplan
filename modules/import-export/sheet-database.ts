@@ -45,6 +45,7 @@ import { sheetKindOf, type SheetPreview } from "@/modules/files/sheet-files";
 import { readSheet, readStoredSheet, sheetPreviewLimit } from "@/modules/viewers/sheet-preview";
 import { sheetDatabase } from "./sheet-records";
 import type { Identity, Page, Space, View } from "@/modules/shared/types";
+import { IMPORT_MAX_ROWS } from "@/modules/databases/import-batches";
 
 // Whether this person may create a database in the page's space (the
 // checks of page.create, modules/api/api.ts, which runs them again).
@@ -225,5 +226,6 @@ export async function importSheetCells(user: Identity, pageId: string, upload: {
     throw new HttpError(413, ct(`Die Datei ist zu groß (höchstens ${mb} MB).`, `The file is too large (at most ${mb} MB).`));
   }
   const n = Number(sheet ?? 0);
-  return await readSheet(await upload.bytes(), upload.name, Number.isInteger(n) && n >= 0 ? n : 0);
+  // As many rows as one import takes (it goes in batches, modules/databases/import-batches.ts).
+  return await readSheet(await upload.bytes(), upload.name, Number.isInteger(n) && n >= 0 ? n : 0, IMPORT_MAX_ROWS);
 }

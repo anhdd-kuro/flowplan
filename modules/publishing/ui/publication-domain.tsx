@@ -6,12 +6,16 @@
 // the look folded away under "Aussehen".
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useCallback, useEffect, useId, useState } from "react";
-import { CaretRight, Copy } from "@phosphor-icons/react";
+import { CaretRight, Copy, MagicWand } from "@phosphor-icons/react";
 import { api } from "@/modules/ui/ui/ui";
+import dynamic from "next/dynamic";
+// The setup wizard loads when it opens.
+const DomainWizard = dynamic(() => import("./domain-wizard").then((m) => ({ default: m.DomainWizard })), { ssr: false });
 
 type Theme = { logo?: string; favicon?: string; accent?: string; footer?: string; hideBranding?: boolean };
 type DomainState = {
   enabled: boolean;
+  appHost?: string;
   domain: {
     host: string;
     verified: boolean;
@@ -25,11 +29,16 @@ const DEFAULT_ACCENT = "#3b3fd8";
 
 export function PublicationDomain({
   pageId,
+  title,
+  pages = 1,
   editable,
   password,
   onError,
 }: {
   pageId: string;
+  // The publication's title and number of pages (for the wizard).
+  title?: string;
+  pages?: number;
   editable: boolean;
   password: boolean;
   onError: (message: string) => void;
@@ -40,7 +49,9 @@ export function PublicationDomain({
     [host, setHost] = useState(""),
     [theme, setTheme] = useState<Theme>({}),
     [busy, setBusy] = useState(false),
-    [open, setOpen] = useState(false);
+    [open, setOpen] = useState(false),
+    // "Eigene Domain einrichten …" (modules/publishing/ui/domain-wizard.tsx).
+    [wizard, setWizard] = useState(false);
   const load = useCallback(async () => {
     try {
       const next = await api<DomainState>(`/api/domains?page=${pageId}`);
@@ -81,6 +92,20 @@ export function PublicationDomain({
   const accent = theme.accent || DEFAULT_ACCENT;
   return (
     <>
+      {wizard && (
+        <DomainWizard
+          pageId={pageId}
+          title={title || t("Ohne Titel", "Untitled")}
+          pages={pages}
+          initial={state}
+          onChange={(next) => setState({ ...state, ...next })}
+          onClose={() => {
+            setWizard(false);
+            setOpen(true);
+            void load();
+          }}
+        />
+      )}
       {state.enabled && (
         <div className="sh-opt-block">
           <div className="sh-opt">
@@ -150,6 +175,7 @@ export function PublicationDomain({
                 )}
               </>
             ) : editable ? (
+              <>
               <div className="domain-add">
                 <input value={host} placeholder="docs.example.org" aria-label={t("Domain", "Domain")} onChange={(e) => setHost(e.target.value)} />
                 <button
@@ -160,6 +186,10 @@ export function PublicationDomain({
                   {t("Domain hinzufügen", "Add domain")}
                 </button>
               </div>
+              <button type="button" className="button compact primary domain-wizard-open" onClick={() => setWizard(true)}>
+                <MagicWand size={14} aria-hidden /> {t("Eigene Domain einrichten …", "Set up a custom domain …")}
+              </button>
+              </>
             ) : (
               <p className="muted">{t("Keine eigene Domain.", "No custom domain.")}</p>
             )}

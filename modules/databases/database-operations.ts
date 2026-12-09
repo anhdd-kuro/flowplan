@@ -12,6 +12,7 @@ import { isMultiPerson, MAX_PEOPLE, ONE_PERSON_MESSAGE, personCell, personIds } 
 import { dateOnly, isTimed, newTimeRefused, NO_TIME_MESSAGE, validDateValue } from "@/modules/shared/date-values";
 import { z } from "zod";
 import { all, one, run, id, nowText } from "@/modules/platform/db";
+import { packVersion } from "@/modules/document-model/version-payload";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { rowGrants, rowRoleResolver } from "@/modules/record-access/row-access";
 import { HttpError } from "@/modules/platform/http-error";
@@ -22,6 +23,7 @@ import { parseAliases } from "@/modules/documents/page-aliases";
 import { colorOptions } from "@/modules/database-model/option-colors";
 import { clearedRequired, requiredMessage } from "@/modules/database-model/field-required";
 import type { Identity, Field, Page, Row } from "@/modules/shared/types";
+import { IMPORT_NEW_OPTIONS_LIMIT } from "./import-batches";
 const computed = [
   "formula",
   "rollup",
@@ -50,9 +52,9 @@ export function assertEditableTitle(next: Field[], before: Field[]) {
     "Die erste Eigenschaft ist der Titel und kann keine ID oder automatisch gefüllte Eigenschaft sein.",
   );
 }
-// Most new options one import may add to select properties – a column of
-// free text matched to a select property would otherwise make thousands.
-export const IMPORT_NEW_OPTIONS_LIMIT = 100;
+// Most new options one import may add to select properties (per call; the
+// browser checks a whole file that goes in batches, modules/databases/import-batches.ts).
+export { IMPORT_NEW_OPTIONS_LIMIT };
 const OPTIONS_MAX = 1000;
 const fold = (v: string) => v.normalize("NFKC").trim().toLocaleLowerCase();
 
@@ -323,55 +325,70 @@ export async function autoDatabaseSnapshot(user: Identity, page: Page) {
   if (!recent) await databaseSnapshot(user, page);
 }
 export async function databaseSnapshot(user: Identity, page: Page) {
-  const db = (await one<{ fields: string; views: string; record_layout: string }>(
-    "SELECT fields,views,record_layout FROM databases WHERE page_id=?",
-    page.id,
-  ))!;
-  const rows = await mapAsync(await all<Row & { cells: string }>(
-    "SELECT * FROM rows WHERE page_id=? ORDER BY position",
-    page.id,
-  ), async (r) => ({
-    ...r,
-    cells: JSON.parse(r.cells),
-    ...(r.access && r.access !== "inherit" ? { grants: await rowGrants(r.id) } : {}),
-  }));
+  const json = await databaseVersionJson(page.id);
+  // Stored compressed (schema 195, modules/document-model/version-payload.ts).
+  const { html_gzip, html_bytes } = await packVersion(json);
   const snapshotId = id();
   await run(
-    "INSERT INTO snapshots(id,page_id,html,title,created_by) VALUES(?,?,?,?,?)",
+    "INSERT INTO snapshots(id,page_id,html,html_gzip,html_bytes,title,created_by) VALUES(?,?,NULL,?,?,?,?)",
     snapshotId,
     page.id,
-    JSON.stringify({
-      database: {
-        fields: JSON.parse(db.fields),
-        views: JSON.parse(db.views),
-        recordLayout: JSON.parse(db.record_layout || "{}"),
-      },
-      relationPairs: await relationPairs(page.id),
-      rows,
-      comments: await all("SELECT * FROM comments WHERE page_id=?", page.id),
-      inlineThreads: await exportInlineComments(page.id),
-      rowTemplates: (await all<{
-        name: string;
-        cells: string;
-        html: string;
-        is_default: number;
-      }>(
-        "SELECT name,cells,html,is_default FROM row_templates WHERE page_id=?",
-        page.id,
-      )).map((t) => ({ ...t, cells: JSON.parse(t.cells) })),
-      formConfig: JSON.parse(
-        String(
-          (await one("SELECT config FROM forms WHERE page_id=?", page.id))?.config ||
-            "{}",
-        ),
-      ),
-      // The settings that name options, restored with them (#173).
-      ...(await versionSettings(page.id)),
-    }),
+    html_gzip,
+    html_bytes,
     page.title,
     user.id,
   );
   return snapshotId;
+}
+// The JSON of a version of the database. The records' cells are stored as
+// JSON (always written with JSON.stringify) and go into it as they are:
+// parsing and writing them again took about half the time of a version of
+// 70,000 records.
+export async function databaseVersionJson(pageId: string) {
+  const db = (await one<{ fields: string; views: string; record_layout: string }>(
+    "SELECT fields,views,record_layout FROM databases WHERE page_id=?",
+    pageId,
+  ))!;
+  const rows: string[] = [];
+  for (const r of await all<Row & { cells: string }>(
+    "SELECT * FROM rows WHERE page_id=? ORDER BY position",
+    pageId,
+  )) {
+    const { cells, ...rest } = r;
+    const own = r.access && r.access !== "inherit" ? { grants: await rowGrants(r.id) } : {};
+    const text = typeof cells === "string" && cells.startsWith("{") && cells.endsWith("}") ? cells : JSON.stringify(JSON.parse(cells));
+    rows.push(`${JSON.stringify({ ...rest, ...own }).slice(0, -1)},"cells":${text}}`);
+  }
+  const head = JSON.stringify({
+    database: {
+      fields: JSON.parse(db.fields),
+      views: JSON.parse(db.views),
+      recordLayout: JSON.parse(db.record_layout || "{}"),
+    },
+    relationPairs: await relationPairs(pageId),
+  });
+  const tail = JSON.stringify({
+    comments: await all("SELECT * FROM comments WHERE page_id=?", pageId),
+    inlineThreads: await exportInlineComments(pageId),
+    rowTemplates: (await all<{
+      name: string;
+      cells: string;
+      html: string;
+      is_default: number;
+    }>(
+      "SELECT name,cells,html,is_default FROM row_templates WHERE page_id=?",
+      pageId,
+    )).map((t) => ({ ...t, cells: JSON.parse(t.cells) })),
+    formConfig: JSON.parse(
+      String(
+        (await one("SELECT config FROM forms WHERE page_id=?", pageId))?.config ||
+          "{}",
+      ),
+    ),
+    // The settings that name options, restored with them (#173).
+    ...(await versionSettings(pageId)),
+  });
+  return `${head.slice(0, -1)},"rows":[${rows.join(",")}],${tail.slice(1)}`;
 }
 export async function bulkRows(
   user: Identity,

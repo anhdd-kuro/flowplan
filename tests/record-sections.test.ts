@@ -2,6 +2,7 @@
 // database's record layout (database.recordLayout → sections), validated
 // on the server, kept in the versions and carried by duplicates; deleting
 // one moves its properties back to the top.
+import type { StoredVersionContent } from "../modules/document-model/version-payload";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
@@ -11,6 +12,7 @@ import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-record-sections-"));
 const { id, run, all } = await import("../modules/platform/db");
+const { versionHtml } = await import("../modules/document-model/version-payload");
 const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const sections = await import("../modules/database-model/record-sections");
@@ -225,8 +227,8 @@ test("sections are kept in the versions and carried by a duplicate", async () =>
   await run("UPDATE pages SET updated_at='2000-01-01 00:00:00' WHERE id=?", pageId);
   await run("UPDATE rows SET updated_at='2000-01-01 00:00:00' WHERE page_id=?", pageId);
   await act({ action: "database.recordLayout", pageId, layout: { ...(await layout()), sections: [] } });
-  const snapshots = await all<{ html: string }>("SELECT html FROM snapshots WHERE page_id=?", pageId);
-  assert.deepEqual(snapshots.map((s) => JSON.parse(s.html).database.recordLayout.sections), [[{ id: "s_more", name: "More", fields: ["note"] }]]);
+  const snapshots = await all<StoredVersionContent>("SELECT html,html_gzip FROM snapshots WHERE page_id=?", pageId);
+  assert.deepEqual(snapshots.map((s) => JSON.parse(versionHtml(s)).database.recordLayout.sections), [[{ id: "s_more", name: "More", fields: ["note"] }]]);
   await act({
     action: "database.recordLayout",
     pageId,

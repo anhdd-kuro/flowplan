@@ -342,6 +342,9 @@ export type View = {
   sidePanel?: import("@/modules/ui/side-panel").SidePanelPlace;
   // Table: cells wrap to show their whole content (#638); unset is one line.
   wrapCells?: boolean;
+  // Board: columns tinted with their option's colour (#1014); unset is on,
+  // false turns it off ("Spalten einfärben").
+  tintColumns?: boolean;
   // Table on phones (#992, modules/database-model/database-phone.ts): the properties its cards
   // show ("Auf dem Handy zeigen", at most four); unset: chosen automatically.
   phoneFields?: string[];
@@ -424,6 +427,8 @@ export type Bootstrap = {
   pageIcon?: import("./page-icon-pref").PageIconPref;
   // "Symbol bei externen Links" (#217, modules/document-model/external-link-icon-pref.ts).
   externalLinkIcon?: boolean;
+  // The panels below pages and records (#1015, modules/shared/discovery-panels.ts).
+  discoveryPanels?: import("./discovery-panels").DiscoveryPanelsBoot;
   // "`>` erzeugt" (#230, modules/shared/quote-shortcut-pref.ts).
   quoteShortcut?: import("./quote-shortcut-pref").QuoteShortcutPref;
   // "Formatierungsleiste" (#235, modules/shared/toolbar-pref.ts).
@@ -569,6 +574,8 @@ export type Bootstrap = {
     // when the address is unusable.
     drawio?: import("@/modules/document-model/drawio").DrawioConfig | null;
     mail?: boolean;
+    // Invitation links switched on (modules/workspaces/invite-links.ts).
+    inviteLinks?: boolean;
     // Legal notice and privacy policy of the operator (IMPRINT_URL, PRIVACY_URL).
     legal?: { imprint?: string; privacy?: string };
     // The Flowplan Marketplace (modules/marketplace/marketplace-config.ts); null: switched off.

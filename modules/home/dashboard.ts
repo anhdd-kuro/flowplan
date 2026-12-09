@@ -11,6 +11,7 @@ import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { notificationsTable } from "@/modules/platform/db-schema/notifications";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { visibleFields } from "@/modules/record-access/field-access";
@@ -20,7 +21,8 @@ import { computeMetric } from "@/modules/databases/dashboard-metric";
 import { defaultChart, type ChartConfig } from "@/modules/database-model/database-chart";
 import { journalDayDetails } from "@/modules/journal/journal-extras";
 import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
-import { myTasks } from "@/modules/tasks/doc-tasks";
+import { myTaskLists } from "@/modules/tasks/task-badges";
+import { ct } from "@/modules/platform/content-locale";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
 import { escaped } from "@/modules/document-model/document-server";
 import { tilesSchema, type Tile } from "@/modules/shared/dashboard-schema";
@@ -122,7 +124,22 @@ async function tileData(user: Identity, dashboard: Page, tile: Tile, cache: { lo
     }
     case "tasks": {
       // "Meine Aufgaben" with a due date; the browser picks today and earlier.
-      const tasks = (await myTasks(user, dashboard.workspace_id)).filter((t) => t.due && !t.checked);
+      // As My tasks (#1019): the tasks from documents and the open records
+      // of task databases given to the person (not of end-to-end encrypted
+      // spaces, whose titles the server cannot show).
+      const lists = await myTaskLists(user, dashboard.workspace_id, "dated");
+      const encrypted = new Map<string, boolean>();
+      const records = await filterAsync(lists.records, async (r) => {
+        if (!encrypted.has(r.spaceId)) {
+          const [space] = await orm.select({ e: spacesTable.encrypted }).from(spacesTable).where(eq(spacesTable.id, r.spaceId)).limit(1);
+          encrypted.set(r.spaceId, !!space?.e);
+        }
+        return !encrypted.get(r.spaceId);
+      });
+      const tasks = [
+        ...lists.tasks.filter((t) => t.due && !t.checked),
+        ...records.map((r) => ({ pageId: r.pageId, rowId: r.rowId, index: 0, text: r.title || ct("Ohne Titel", "Untitled"), due: r.due, title: r.database, icon: r.icon })),
+      ].sort((a, b) => (a.due ?? "").localeCompare(b.due ?? ""));
       return { available: true, tasks: tasks.slice(0, 100) };
     }
     case "recent": {

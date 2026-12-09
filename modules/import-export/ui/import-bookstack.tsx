@@ -1,7 +1,8 @@
 "use client";
 // Import from BookStack through its API (modules/import-export/importers/bookstack-api.ts,
-// #329), the source "BookStack (API)" of modules/import-export/ui/import-sources.tsx and
-// of the introduction (modules/onboarding/ui/onboarding-import.tsx): the person gives
+// #329), for the introduction (modules/onboarding/ui/onboarding-import.tsx; the import
+// assistant, modules/import-export/ui/import-wizard.tsx, has the same steps of its own):
+// the person gives
 // the address and an API token, loads the shelves and books it sees, picks
 // some or all, checks the preview (counts and warnings, nothing downloaded)
 // and imports – preview and import as background jobs (#163), whose
