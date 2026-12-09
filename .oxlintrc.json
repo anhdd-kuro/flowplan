@@ -1,0 +1,16 @@
+// Oxlint, host of @shadcn/lint (docs/research/tailwind-v4.md §6).
+// No built-in rule is on: the upstream code has 572 warnings under the
+// default set, and fixing them would conflict at every sync.
+// The shadcn/* rules are switched on per folder converted to Tailwind, in
+// `overrides` (files = the folder's globs, the same as the @source lines of
+// modules/ui/ui/tailwind.css; tests/tailwind-converted.test.ts checks).
+// None is converted yet.
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["@shadcn/lint"],
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {},
+  "overrides": []
+}
