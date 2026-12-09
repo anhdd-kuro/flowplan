@@ -140,12 +140,13 @@ export function lintFolders(config, required = REQUIRED_RULES) {
   return { folders: [...new Set(folders)].sort(), problems };
 }
 
-// Arbitrary values in px in converted code (`p-[13px]`, `max-[600px]:`, `[width:3px]`, `grid-cols-[1rem_2px_1fr]`, `2PX`):
+// Arbitrary values in px in converted code (`p-[13px]`, `max-[600px]:`, `[width:3px]`, `grid-cols-[1rem_2px_1fr]`, `2PX`),
+// also in a custom property's fallback (`top-(--y,0px)`, `w-(--w,calc(1rem+2px))`):
 // [{ file, text }] → problems, one per value.
 export function pxValues(sources) {
   const out = [];
   for (const { file, text } of sources)
-    for (const m of text.matchAll(/[\w:&.-]*\[[^\]\s"'`]*?\d(?:\.\d+)?px(?![a-z])[^\]\s"'`]*\]/gi)) {
+    for (const m of text.matchAll(/[\w:&.-]*(?:\[[^\]\s"'`]*?\d(?:\.\d+)?px(?![a-z])[^\]\s"'`]*\]|\(--[^\s"'`]*?\d(?:\.\d+)?px(?![a-z])[^\s"'`]*\))/gi)) {
       const line = text.slice(0, m.index).split("\n").length;
       out.push(`${file}:${line}: "${m[0]}" is an arbitrary value in px; use the scale, else rem`);
     }
