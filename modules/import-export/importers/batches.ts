@@ -25,7 +25,12 @@
 // Inside a transaction of the caller (a test, or a caller that wants it
 // atomic) the run writes into that transaction: no batches, no record.
 import { randomUUID } from "node:crypto";
-import { all, one, run, transaction } from "@/modules/platform/db";
+import { eq, inArray, like, or } from "drizzle-orm";
+import { all, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { instanceStateTable } from "@/modules/platform/db-schema/instance-state";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { templatesTable } from "@/modules/platform/db-schema/templates";
 import { database } from "@/modules/platform/db-driver";
 import { currentTx, dbContext } from "@/modules/platform/db-driver/context";
 import type { Identity, Page } from "@/modules/shared/types";
@@ -35,6 +40,10 @@ const HEARTBEAT_MS = 30_000;
 export const IMPORT_RUN_STALE_MS = 10 * 60_000;
 const PURGE_PAGES = 100;
 const PREFIX = "import-run:";
+
+const state = instanceStateTable;
+// A run's record: its header and its batches (`<key>:<n>`).
+const deleteRecord = (key: string) => orm.delete(state).where(or(eq(state.key, key), like(state.key, `${key}:%`)));
 
 type Header = { workspaceId: string; userId: string; at: number };
 type Created = { pages?: string[]; templates?: string[] };
@@ -64,16 +73,24 @@ export function importRun(user: Identity, workspaceId: string) {
     if (!started) {
       started = true;
       const header: Header = { workspaceId, userId: user.id, at: Date.now() };
-      await run("INSERT INTO instance_state(key,value) VALUES(?,?)", key, JSON.stringify(header));
+      await orm.insert(state).values({ key, value: JSON.stringify(header) });
       // Outside the transaction's async context.
       heartbeat = dbContext.als.exit(() =>
-        setInterval(() => void run("UPDATE instance_state SET value=? WHERE key=?", JSON.stringify({ ...header, at: Date.now() }), key).catch(() => {}), HEARTBEAT_MS),
+        setInterval(
+          () =>
+            void orm
+              .update(state)
+              .set({ value: JSON.stringify({ ...header, at: Date.now() }) })
+              .where(eq(state.key, key))
+              .catch(() => {}),
+          HEARTBEAT_MS,
+        ),
       );
       heartbeat.unref?.();
     }
     if (!pages.length && !templates.length) return;
     const created: Created = { ...(pages.length ? { pages } : {}), ...(templates.length ? { templates } : {}) };
-    await run("INSERT INTO instance_state(key,value) VALUES(?,?)", `${key}:${++batch}`, JSON.stringify(created));
+    await orm.insert(state).values({ key: `${key}:${++batch}`, value: JSON.stringify(created) });
   };
   // One transaction: `work`, then the record of what it created.
   const inTransaction = async <T>(work: () => Promise<T>): Promise<T> => {
@@ -160,7 +177,7 @@ export function importRun(user: Identity, workspaceId: string) {
     async finish<T>(work: () => Promise<T>): Promise<T> {
       const value = await inTransaction(async () => {
         const value = await work();
-        if (!outer) await run("DELETE FROM instance_state WHERE key=? OR key LIKE ?", key, `${key}:%`);
+        if (!outer) await deleteRecord(key);
         return value;
       });
       stop();
@@ -173,7 +190,7 @@ export function importRun(user: Identity, workspaceId: string) {
       if (outer || !started) return;
       try {
         await purgeCreated(workspaceId, committed, user);
-        await run("DELETE FROM instance_state WHERE key=? OR key LIKE ?", key, `${key}:%`);
+        await deleteRecord(key);
       } catch (error) {
         console.error("Import cleanup failed; the sweep retries", (error as Error)?.message || error);
       }
@@ -192,6 +209,7 @@ async function purgeCreated(workspaceId: string, created: Created, actor?: Pick<
   for (let i = 0; i < ids.length; i += PURGE_PAGES) {
     const chunk = ids.slice(i, i + PURGE_PAGES);
     await transaction(async () => {
+      // Raw: whole rows as Pages for purgePages() (workspaces).
       const pages = await all<Page>(`SELECT * FROM pages WHERE id IN (${chunk.map(() => "?").join(",")})`, ...chunk);
       if (pages.length) await purgePages(workspaceId, pages);
     }, actor as Identity | undefined);
@@ -200,14 +218,14 @@ async function purgeCreated(workspaceId: string, created: Created, actor?: Pick<
   const templates = [...new Set(created.templates || [])];
   for (let i = 0; i < templates.length; i += PURGE_PAGES) {
     const chunk = templates.slice(i, i + PURGE_PAGES);
-    await run(`DELETE FROM templates WHERE id IN (${chunk.map(() => "?").join(",")})`, ...chunk);
+    await orm.delete(templatesTable).where(inArray(templatesTable.id, chunk));
   }
 }
 
 // Runs of imports whose process ended (no heartbeat for STALE_MS): what
 // they made is deleted (the leader's sweep, modules/admin/admin-ops.ts).
 export async function sweepAbandonedImports(now = Date.now()) {
-  const rows = await all<{ key: string; value: string }>("SELECT key,value FROM instance_state WHERE key LIKE ?", `${PREFIX}%`);
+  const rows = await orm.select({ key: state.key, value: state.value }).from(state).where(like(state.key, `${PREFIX}%`));
   let swept = 0;
   for (const row of rows) {
     const runId = row.key.slice(PREFIX.length);
@@ -229,9 +247,11 @@ export async function sweepAbandonedImports(now = Date.now()) {
     // The workspace of the pages themselves (a header that cannot be read).
     const workspaceId =
       header.workspaceId ||
-      (created.pages!.length ? (await one<{ workspace_id: string }>("SELECT workspace_id FROM pages WHERE id=?", created.pages![0]))?.workspace_id : undefined);
+      (created.pages!.length
+        ? (await orm.select({ workspace_id: pagesTable.workspace_id }).from(pagesTable).where(eq(pagesTable.id, created.pages![0])).limit(1))[0]?.workspace_id
+        : undefined);
     if (workspaceId) await purgeCreated(workspaceId, created);
-    await run("DELETE FROM instance_state WHERE key=? OR key LIKE ?", row.key, `${row.key}:%`);
+    await deleteRecord(row.key);
     swept++;
   }
   return swept;

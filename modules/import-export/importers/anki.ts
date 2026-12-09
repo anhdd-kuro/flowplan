@@ -29,7 +29,10 @@
 import { IN_MEMORY_FILE_MB } from "@/modules/instance/upload-limit";
 import { readFileSync, statSync } from "node:fs";
 import sanitize from "sanitize-html";
+import { eq } from "drizzle-orm";
 import { id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { jobProgress } from "@/modules/platform/background-jobs";
 import { ct } from "@/modules/platform/content-locale";
@@ -604,13 +607,12 @@ async function replayAnki(user: Identity, pkg: AnkiPackage, plan: AnkiPlan, zone
     perRow.set(row.rowId, list);
   }
   let total = 0;
-  const { one } = await import("@/modules/platform/db");
   const decks = new Map<number, string[]>();
   for (const [rowId, row] of [...plan.rows].map(([, r]) => [r.rowId, r] as const)) if (perRow.has(rowId)) pushTo(decks, row.deck, rowId);
   for (const rowIds of decks.values()) {
-    const page = await one<{ page_id: string }>("SELECT page_id FROM rows WHERE id=?", rowIds[0]);
+    const [page] = await orm.select({ page_id: rowsTable.page_id }).from(rowsTable).where(eq(rowsTable.id, rowIds[0])).limit(1);
     if (!page) continue;
-    total += await importStudyHistory(user, page.page_id, rowIds.flatMap((r) => perRow.get(r) || []), zone);
+    total += await importStudyHistory(user, page.page_id as string, rowIds.flatMap((r) => perRow.get(r) || []), zone);
   }
   return total;
 }

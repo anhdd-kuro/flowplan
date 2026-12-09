@@ -7,7 +7,17 @@ import { tagColorFrom } from "@/modules/document-model/page-properties";
 import { colorOptions } from "@/modules/database-model/option-colors";
 import { mkdirSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
-import { all, id, one, run, nowText } from "@/modules/platform/db";
+import { and, eq, isNull, max, sql } from "drizzle-orm";
+import { all, id, one, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { templateFilesTable } from "@/modules/platform/db-schema/template-files";
+import { templatesTable } from "@/modules/platform/db-schema/templates";
 import { writeZipData } from "../zip-file";
 import { BATCH_MS, importRun } from "./batches";
 import { HttpError } from "@/modules/platform/http-error";
@@ -186,10 +196,18 @@ export async function importTemplateVisibility(user: Identity, workspaceId: stri
 }
 // Limits of a saved template (modules/templates/template-files.ts captureTemplateFiles).
 const TEMPLATE_FILES = 200;
+const updatePage = (pageId: string, values: Partial<typeof pagesTable.$inferInsert>) => orm.update(pagesTable).set(values).where(eq(pagesTable.id, pageId));
+const updateDocument = (pageId: string, html: string, state: Uint8Array) =>
+  orm.update(documentsTable).set({ html, state }).where(eq(documentsTable.page_id, pageId));
+const updateDatabase = (pageId: string, values: Partial<typeof databasesTable.$inferInsert>) =>
+  orm.update(databasesTable).set(values).where(eq(databasesTable.page_id, pageId));
+// A record's content document (row_documents).
+const insertRowDocument = (rowId: string, html: string) => orm.insert(rowDocumentsTable).values({ row_id: rowId, state: htmlState(html), html, generation: id() });
 const TEMPLATE_FILE_BYTES = 10 * 1024 * 1024;
 // The journal days of an import go to: the writable journal in the target
 // space, else one elsewhere in the workspace, else a new one.
 async function importJournal(user: Identity, workspaceId: string, spaceId: string, created: (pageId: string) => void) {
+  // Raw: whole rows as Pages for pageRole() and journalLocked().
   const journals = await filterAsync(await all<Page>(
     "SELECT * FROM pages WHERE workspace_id=? AND kind='journal' AND deleted_at IS NULL ORDER BY (space_id=?) DESC, updated_at DESC",
     workspaceId,
@@ -203,6 +221,7 @@ async function importJournal(user: Identity, workspaceId: string, spaceId: strin
 
 export async function requireSpace(user: Identity, workspaceId: string, spaceId: string) {
   await requireMember(user, workspaceId, "editor");
+  // Raw: the whole row as a Space for spaceRole() and requirePlaintextSpace().
   const space = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=? AND deleted_at IS NULL", spaceId, workspaceId);
   if (!space || !["editor", "owner"].includes(await spaceRole(user, space) || "")) throw new HttpError(403, "Keine Schreibrechte im Zielbereich.");
   // End-to-end encrypted spaces never take plaintext from the server.
@@ -537,18 +556,19 @@ export async function writeImport(
         if (page.journalDate && journal && mode === "pages") {
           let day = days.get(page.journalDate);
           if (!day) {
-            const existing = await one<{ id: string }>(
-              "SELECT id FROM pages WHERE parent_id=? AND journal_date=? AND deleted_at IS NULL AND kind='document'",
-              journal.id,
-              page.journalDate,
-            );
+            const p = pagesTable;
+            const [existing] = await orm
+              .select({ id: p.id })
+              .from(p)
+              .where(and(eq(p.parent_id, journal.id), eq(p.journal_date, page.journalDate), isNull(p.deleted_at), eq(p.kind, "document")))
+              .limit(1);
             // A day lives in its journal's space.
             day = existing
               ? { id: existing.id, existing: true }
               : { id: await createPage(workspaceId, journal.spaceId, user.id, await journalDayTitle(journal.id, page.journalDate), "document", journal.id), existing: false };
             if (!existing) {
               batches.page(day.id);
-              await run("UPDATE pages SET journal_date=?,icon='day',position=? WHERE id=?", page.journalDate, -Number(page.journalDate.replaceAll("-", "")), day.id);
+              await updatePage(day.id, { journal_date: page.journalDate, icon: "day", position: -Number(page.journalDate.replaceAll("-", "")) });
               spaces.set(day.id, journal.spaceId);
             }
             days.set(page.journalDate, day);
@@ -567,7 +587,12 @@ export async function writeImport(
             at,
             parent && made.has(parent)
               ? null
-              : ((await one<{ position: number | null }>("SELECT MAX(position) AS position FROM pages WHERE space_id=? AND parent_id IS NOT DISTINCT FROM ?", spaceId, parent))?.position ?? null),
+              : ((
+                  await orm
+                    .select({ position: max(pagesTable.position) })
+                    .from(pagesTable)
+                    .where(and(eq(pagesTable.space_id, spaceId), sql`${pagesTable.parent_id} IS NOT DISTINCT FROM ${parent}`))
+                )[0]?.position ?? null),
           );
         const position = Math.max(Date.now(), Math.floor(Number(last.get(at) ?? 0)) + 1) + ++created;
         last.set(at, position);
@@ -586,7 +611,7 @@ export async function writeImport(
         );
         batches.page(pid);
         // The content of a synced block: not in the page tree.
-        if (page.synced) await run("UPDATE pages SET synced=1 WHERE id=?", pid);
+        if (page.synced) await updatePage(pid, { synced: 1 });
         made.add(pid);
         spaces.set(pid, spaceId);
         pageIds.set(page.key, pid);
@@ -623,7 +648,7 @@ export async function writeImport(
         await batches.step(async () => {
           for (let i = 0; i < fileRows.length; i += FILE_ROWS) {
             const chunk = fileRows.slice(i, i + FILE_ROWS);
-            await run(`INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES${chunk.map(() => "(?,?,?,?,?,?)").join(",")}`, ...chunk.flat());
+            await orm.insert(filesTable).values(chunk.map(([id, page_id, name, mime, size, created_by]) => ({ id, page_id, name, mime, size, created_by })));
           }
         });
       } catch (error) {
@@ -638,7 +663,7 @@ export async function writeImport(
           const cover = page.cover ? fileUrls.get(page.cover) : undefined;
           return cover && isImage(cover.mime) && used.get(page.cover!) === page.key;
         }),
-        async ({ page }) => await run("UPDATE pages SET cover=? WHERE id=?", fileUrls.get(page.cover!)!.url, pageIds.get(page.key)!),
+        async ({ page }) => await updatePage(pageIds.get(page.key)!, { cover: fileUrls.get(page.cover!)!.url }),
       );
     let rows = 0;
     if (databaseId) {
@@ -669,13 +694,12 @@ export async function writeImport(
       const tagColors = Object.fromEntries(tags.flatMap((name) => (tree.tagColors?.[name] ? [[name, tagColorFrom(tree.tagColors[name])]] : [])));
       if (Object.keys(tagColors).length) fields[1].optionColors = tagColors;
       colorOptions(fields);
-      await batches.step(() =>
-        run(
-          "UPDATE databases SET fields=?,views=? WHERE page_id=?",
-          JSON.stringify(fields),
-          JSON.stringify([{ id: id(), name: ct("Tabelle", "Table"), type: "table", filters: [], sorts: [] }]),
-          databaseId!,
-        ),
+      await batches.step(
+        async () =>
+          await updateDatabase(databaseId!, {
+            fields: JSON.stringify(fields),
+            views: JSON.stringify([{ id: id(), name: ct("Tabelle", "Table"), type: "table", filters: [], sorts: [] }]),
+          }),
       );
       await batches.each(notes, async ({ page }, i) => {
         const rid = rowIds.get(page.key)!;
@@ -690,19 +714,18 @@ export async function writeImport(
           ...(folder && folders.includes(folder) ? { imp_folder: folder } : {}),
           ...(page.url && /^https?:\/\//i.test(page.url) ? { imp_url: page.url.slice(0, 2000) } : {}),
         };
-        await run(
-          "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,content,created_at,updated_at) VALUES(?,?,?,?,?,?,?,COALESCE(?,?),COALESCE(?,?))",
-          rid,
-          databaseId!,
-          JSON.stringify(cells),
-          i,
-          user.id,
-          user.id,
-          html,
-          sqlTime(page.created), nowText(),
-          sqlTime(page.updated || page.created), nowText(),
-        );
-        if (html) await run("INSERT INTO row_documents(row_id,state,html,generation) VALUES(?,?,?,?)", rid, htmlState(html), html, id());
+        await orm.insert(rowsTable).values({
+          id: rid,
+          page_id: databaseId!,
+          cells: JSON.stringify(cells),
+          position: i,
+          created_by: user.id,
+          updated_by: user.id,
+          content: html,
+          created_at: sqlTime(page.created) ?? nowText(),
+          updated_at: sqlTime(page.updated || page.created) ?? nowText(),
+        });
+        if (html) await insertRowDocument(rid, html);
         rows++;
       }, (count) => progress("write", count, notes.length));
     } else {
@@ -748,10 +771,10 @@ export async function writeImport(
           });
           const relations = fields.filter((f) => f.type === "relation");
           colorOptions(fields);
-          await run("UPDATE databases SET fields=?,views=? WHERE page_id=?", JSON.stringify(fields), JSON.stringify(views), pid);
+          await updateDatabase(pid, { fields: JSON.stringify(fields), views: JSON.stringify(views) });
           // Settings (a deck's card mapping) before the records: the card
           // index sees them as they come (modules/platform/db.ts study triggers).
-          if (page.database.settings) await run("UPDATE databases SET settings=? WHERE page_id=?", JSON.stringify(page.database.settings), pid);
+          if (page.database.settings) await updateDatabase(pid, { settings: JSON.stringify(page.database.settings) });
           rowsOf.slice(0, tree.maxRows ?? MAX_IMPORT_ROWS).forEach((record, i) => recordWrites.push(async () => {
             const own = record.key ? records.get(record.key) : undefined;
             const rid = record.id || (own?.pageId === pid ? own.rowId : id());
@@ -765,20 +788,19 @@ export async function writeImport(
                   const target = records.get(decodeKey(value.slice("fp-import://page/".length)));
                   return target && f.relationPage && target.pageId === f.relationPage ? [target.rowId] : [];
                 });
-            await run(
-              "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,content,created_at,updated_at,icon) VALUES(?,?,?,?,?,?,?,COALESCE(?,?),COALESCE(?,?),?)",
-              rid,
-              pid,
-              JSON.stringify(cells),
-              i,
-              user.id,
-              user.id,
-              html,
-              sqlTime(record.created), nowText(),
-              sqlTime(record.updated), nowText(),
-              importIcon(record.icon) || "",
-            );
-            if (html) await run("INSERT INTO row_documents(row_id,state,html,generation) VALUES(?,?,?,?)", rid, htmlState(html), html, id());
+            await orm.insert(rowsTable).values({
+              id: rid,
+              page_id: pid,
+              cells: JSON.stringify(cells),
+              position: i,
+              created_by: user.id,
+              updated_by: user.id,
+              content: html,
+              created_at: sqlTime(record.created) ?? nowText(),
+              updated_at: sqlTime(record.updated) ?? nowText(),
+              icon: importIcon(record.icon) || "",
+            });
+            if (html) await insertRowDocument(rid, html);
             rows++;
           }));
           return;
@@ -793,7 +815,7 @@ export async function writeImport(
           dayBodies.set(pid, [...(dayBodies.get(pid) || []), { title: page.title, body }]);
           return;
         }
-        await run("UPDATE documents SET html=?,state=? WHERE page_id=?", body, doc?.state ?? cleanHtmlState(body), pid);
+        await updateDocument(pid, body, doc?.state ?? cleanHtmlState(body));
         // Aliases and the source's time of the last change: one statement,
         // after the content.
         const set = [
@@ -801,7 +823,7 @@ export async function writeImport(
           ...(page.updated ? [["updated_at", sqlTime(page.updated)] as const] : []),
           ...(page.created ? [["created_at", sqlTime(page.created)] as const] : []),
         ];
-        if (set.length) await run(`UPDATE pages SET ${set.map(([column]) => `${column}=?`).join(",")} WHERE id=?`, ...set.map(([, value]) => value), pid);
+        if (set.length) await updatePage(pid, Object.fromEntries(set));
       }, (count) => progress("write", count, ordered.length));
       await batches.each(recordWrites, (write) => write());
       await batches.each([...dayBodies], async ([pid, bodies]) => {
@@ -810,7 +832,7 @@ export async function writeImport(
         const titled = bodies.length > 1 || existingDays.has(pid);
         const body = cleanHtml(bodies.map((b) => (titled ? `<h2>${esc(b.title)}</h2>` : "") + b.body).join(""));
         if (existingDays.has(pid)) appends.push({ pageId: pid, html: body });
-        else await run("UPDATE documents SET html=?,state=? WHERE page_id=?", body, htmlState(body), pid);
+        else await updateDocument(pid, body, htmlState(body));
       });
     }
     // Templates (#116): saved templates of the workspace, category "other";
@@ -910,27 +932,18 @@ async function writeTemplates(
     }
     const templateId = id();
     saved(templateId);
-    await run(
-      "INSERT INTO templates(id,workspace_id,name,kind,payload,created_by,visibility,category) VALUES(?,?,?,?,?,?,?,?)",
-      templateId,
-      workspaceId,
-      template.name.slice(0, 500) || ct("Ohne Titel", "Untitled"),
-      template.kind,
+    await orm.insert(templatesTable).values({
+      id: templateId,
+      workspace_id: workspaceId,
+      name: template.name.slice(0, 500) || ct("Ohne Titel", "Untitled"),
+      kind: template.kind,
       payload,
-      user.id,
+      created_by: user.id,
       visibility,
-      "other",
-    );
+      category: "other",
+    });
     for (const file of files.files)
-      await run(
-        "INSERT INTO template_files(id,template_id,original_id,name,mime,data) VALUES(?,?,?,?,?,?)",
-        id(),
-        templateId,
-        file.original,
-        file.name,
-        file.mime,
-        file.data,
-      );
+      await orm.insert(templateFilesTable).values({ id: id(), template_id: templateId, original_id: file.original, name: file.name, mime: file.mime, data: file.data });
   }
   if (skipped) warnings.push(`${skipped} Anhänge von Vorlagen über 10 MB oder über 200 je Vorlage werden nicht übernommen.`);
   return warnings;
@@ -969,7 +982,8 @@ type MetaContext = { spaces: Map<string, string>; manage: Map<string, boolean>; 
 // The tags (with the source's colours) and frontmatter properties of an
 // imported page; new properties only for workspace owners.
 async function importPageMeta(user: Identity, workspaceId: string, pageId: string, page: ImportPage, colors: Record<string, string> = {}, context: MetaContext) {
-  const spaceId = context.spaces.get(pageId) ?? (await one<{ space_id: string }>("SELECT space_id FROM pages WHERE id=?", pageId))?.space_id;
+  const spaceId =
+    context.spaces.get(pageId) ?? (await orm.select({ space_id: pagesTable.space_id }).from(pagesTable).where(eq(pagesTable.id, pageId)).limit(1))[0]?.space_id;
   if (!spaceId) return;
   let manage = context.manage.get(spaceId);
   if (manage === undefined) context.manage.set(spaceId, (manage = await canManageScope(user, workspaceId, spaceId)));

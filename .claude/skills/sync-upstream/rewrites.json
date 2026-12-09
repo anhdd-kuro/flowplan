@@ -4503,6 +4503,60 @@
         "modules/import-export/sheet-database.ts"
       ],
       "note": "Drizzle: the UPDATE databases and INSERT INTO rows of the import are the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: requireDatabaseRights' SELECT * FROM spaces (the whole row as a Space). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/import-export/importers/write.ts",
+      "names": [
+        "writeImport",
+        "writeTemplates",
+        "importPageMeta"
+      ],
+      "to": [
+        "modules/import-export/importers/write.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the page, document and database updates and the row_documents insert are updatePage(), updateDocument(), updateDatabase() and insertRowDocument() (new), COALESCE(?, now) of the record inserts is `?? nowText()`, IS NOT DISTINCT FROM a sql fragment. Raw: importJournal's SELECT * FROM pages (Pages for pageRole()) and requireSpace's SELECT * FROM spaces (a Space for spaceRole()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/import-export/importers/batches.ts",
+      "names": [
+        "importRun",
+        "purgeCreated",
+        "sweepAbandonedImports"
+      ],
+      "to": [
+        "modules/import-export/importers/batches.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the DELETE of a run's record is deleteRecord() (new), the template delete inArray() (chunks of PURGE_PAGES ids). Raw: purgeCreated's SELECT * FROM pages (whole rows as Pages for purgePages() of workspaces). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/import-export/importers/report.ts",
+      "names": [
+        "writeImportReport"
+      ],
+      "to": [
+        "modules/import-export/importers/report.ts"
+      ],
+      "note": "Drizzle: the two updates are the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/import-export/importers/notion-import.ts",
+      "names": [
+        "importNotion"
+      ],
+      "to": [
+        "modules/import-export/importers/notion-import.ts"
+      ],
+      "note": "Drizzle: the members read is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/import-export/importers/anki.ts",
+      "names": [
+        "replayAnki"
+      ],
+      "to": [
+        "modules/import-export/importers/anki.ts"
+      ],
+      "note": "Drizzle: the record's page read is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema), imported statically (was import() of db). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

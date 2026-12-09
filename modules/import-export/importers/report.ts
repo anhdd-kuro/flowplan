@@ -6,7 +6,10 @@
 // Importers push entries into the tree's collector (modules/import-export/importers/types.ts
 // importReport); modules/import-export/importers/write.ts and modules/import-export/zip-import.ts write the page
 // once everything else is written, inside the import's transaction.
-import { run } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { createPage } from "@/modules/workspaces/seed";
 import { cleanHtml, htmlState } from "@/modules/document-model/document-server";
 import { ct } from "@/modules/platform/content-locale";
@@ -82,8 +85,8 @@ export async function writeImportReport(
   const title = `${ct("Importbericht", "Import report")}: ${source}`.slice(0, 200);
   const pageId = await createPage(workspaceId, spaceId, user.id, title, "document", null);
   const html = reportHtml(source, report, target);
-  await run("UPDATE documents SET html=?,state=? WHERE page_id=?", html, htmlState(html), pageId);
-  await run("UPDATE pages SET icon=? WHERE id=?", "📋", pageId);
+  await orm.update(documentsTable).set({ html, state: htmlState(html) }).where(eq(documentsTable.page_id, pageId));
+  await orm.update(pagesTable).set({ icon: "📋" }).where(eq(pagesTable.id, pageId));
   return { pageId, total, counts: { ...report.counts } };
 }
 

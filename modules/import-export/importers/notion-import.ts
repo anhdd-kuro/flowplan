@@ -4,7 +4,10 @@
 // any other import (modules/import-export/importers/write.ts), with the import report. The
 // token is an argument here and nothing more: never stored, never logged.
 import { IN_MEMORY_FILE_MB } from "@/modules/instance/upload-limit";
-import { all } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { jobProgress } from "@/modules/platform/background-jobs";
 import { maxUploadMbFor } from "@/modules/admin/user-limits";
@@ -37,10 +40,11 @@ export async function importNotion(
   await requireSpace(user, workspaceId, spaceId);
   if (!items.length) throw new HttpError(400, "Bitte wähle mindestens eine Seite oder Datenbank aus.");
   // People of Notion become the workspace's members with that name or e-mail.
-  const members = await all<{ id: string; name: string; email: string }>(
-    "SELECT u.id,u.name,u.email FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=?",
-    workspaceId,
-  );
+  const members = await orm
+    .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email })
+    .from(usersTable)
+    .innerJoin(membersTable, eq(membersTable.user_id, usersTable.id))
+    .where(eq(membersTable.workspace_id, workspaceId));
   const member = (person: { name?: string; email?: string }) =>
     members.find((m) => (person.email && m.email.toLowerCase() === person.email.toLowerCase()) || (person.name && foldName(m.name) === foldName(person.name)))?.id;
   const tree = await parseNotionApi(secret, items, { ...test, member, maxFileBytes: Math.min(IN_MEMORY_FILE_MB, await maxUploadMbFor(user)) * 1024 * 1024 });
