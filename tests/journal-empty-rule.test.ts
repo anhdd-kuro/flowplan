@@ -193,6 +193,12 @@ const variants: Variant[] = [
     },
     empty: false,
   },
+  // Records anywhere in the workspace: a relation to the day (cells), a
+  // link in their content or in their document.
+  { name: "a record that names it", set: async (day) => await record({ cells: JSON.stringify({ rel: [day] }) }), empty: false },
+  { name: "a link in a record's content", set: async (day) => await record({ content: `<p><a href="/#page=${day}">Tag</a></p>` }), empty: false },
+  { name: "a link in a record's document", set: async (day) => await record({ document: `<p><a href="/#page=${day}">Tag</a></p>` }), empty: false },
+  { name: "a record that names another day", set: async () => await record({ cells: JSON.stringify({ rel: [id()] }), content: "<p>#page=</p>" }), empty: true },
   // "Tage mit erledigten Aufgaben behalten" (option keepCompleted, off by
   // default): only with it on does "An diesem Tag erledigt" keep a day.
   { name: "a task done elsewhere that day", set: async (_day, _jid, date) => await tickedElsewhere(`${date}T10:00:00Z`), empty: true },
@@ -200,6 +206,14 @@ const variants: Variant[] = [
   { name: "a task done elsewhere, kept but the list switched off", options: { keepCompleted: true, completed: false }, set: async (_day, _jid, date) => await tickedElsewhere(`${date}T10:00:00Z`), empty: true },
   { name: "a task done elsewhere another day, days with completed tasks kept", options: { keepCompleted: true }, set: async (_day, _jid, date) => await tickedElsewhere(`${shift(date, -3)}T10:00:00Z`), empty: true },
 ];
+// A record (a row of some page of the workspace), with a document of its own when given.
+async function record(input: { cells?: string; content?: string; document?: string }) {
+  const pid = (await act({ action: "page.create", spaceId: space, title: `Sammlung ${++n}`, kind: "document" })).id as string;
+  const rid = id();
+  await run("INSERT INTO rows(id,page_id,cells,content) VALUES(?,?,?,?)", rid, pid, input.cells ?? "{}", input.content ?? "");
+  if (input.document)
+    await run("INSERT INTO row_documents(row_id,state,html,generation) VALUES(?,?,?,?)", rid, htmlState(input.document), input.document, "1");
+}
 let base = "2026-06-01";
 for (const variant of variants)
   test(`the tidying and the search agree: a day with ${variant.name} ${variant.empty ? "is empty" : "stays"}`, async () => {

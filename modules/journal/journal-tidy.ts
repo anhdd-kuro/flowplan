@@ -28,7 +28,10 @@
 // journals behind a PIN (a background run has no unlocked session, like
 // workflows) and journals in an encrypted space (the server cannot read
 // their days).
-import { all, one, run, transaction } from "@/modules/platform/db";
+import { sql } from "drizzle-orm";
+import { all, one, transaction } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
 import { pageRole } from "@/modules/workspaces/permissions";
@@ -54,6 +57,7 @@ export const tidyCutoff = (now: number) => shiftDay(begunEverywhere(now), -1);
 // The creator of the journal, as the background sees them.
 async function journalActor(journal: Page): Promise<Identity | null> {
   if (!journal.created_by) return null;
+  // Raw SQL: the row is read as a User (modules/shared/types), a shape the table's schema does not give.
   const user = await one<User>("SELECT * FROM users WHERE id=? AND disabled=0", journal.created_by);
   if (!user || (user as { demo_until?: number | null }).demo_until) return null;
   const actor = { ...user, groups: [], isAdmin: false } as Identity;
@@ -66,6 +70,7 @@ async function journalActor(journal: Page): Promise<Identity | null> {
 // in a transaction of its own: one that fails leaves the others alone.
 export async function tidyEmptyJournalDays(now = Date.now()) {
   const today = tidyCutoff(now);
+  // Raw SQL: the rows are read as a Page (modules/shared/types), a shape the table's schema does not give.
   const journals = await all<Page>(
     `SELECT j.* FROM pages j WHERE j.kind='journal' AND j.deleted_at IS NULL AND EXISTS(
        SELECT 1 FROM pages p LEFT JOIN journal_day_meta m ON m.page_id=p.id
@@ -85,6 +90,7 @@ export async function tidyEmptyJournalDays(now = Date.now()) {
       if (!actor) continue;
       const trashed = await transaction(async () => {
         // Judged as it is now: the journal may have changed since the list.
+        // Raw SQL: read as a Page.
         const current = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", journal.id);
         return current ? await tidyJournalDays(actor, current, today) : 0;
       }, actor);
@@ -101,12 +107,17 @@ export async function tidyEmptyJournalDays(now = Date.now()) {
 // instance runs it, once a day.
 export async function claimJournalTidy(now = Date.now()) {
   const value = JSON.stringify({ day: begunEverywhere(now) });
-  const moved = await run(
-    "INSERT INTO instance_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value WHERE instance_settings.value<>excluded.value",
-    RUN_KEY,
-    value,
+  const moved = await changes(
+    orm
+      .insert(instanceSettingsTable)
+      .values({ key: RUN_KEY, value })
+      .onConflictDoUpdate({
+        target: instanceSettingsTable.key,
+        set: { value: sql`excluded.value` },
+        setWhere: sql`${instanceSettingsTable.value} <> excluded.value`,
+      }),
   );
-  return moved.changes > 0;
+  return moved > 0;
 }
 // One round of the worker: nothing while the instance is read-only (a
 // move, modules/instance/instance-read-only.ts) – the day stays unclaimed, so the run

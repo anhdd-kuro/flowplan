@@ -15,7 +15,13 @@ import * as Y from "yjs";
 import { Fragment, Node as PMNode } from "@tiptap/pm/model";
 import { updateYFragment, yDocToProsemirrorJSON } from "y-prosemirror";
 import { z } from "zod";
-import { all, audit, one, run, nowText } from "@/modules/platform/db";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { all, audit, one, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { auditTable } from "@/modules/platform/db-schema/audit";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { journalDraftsTable } from "./db-schema/journal-drafts";
 import { documentSchema } from "@/modules/document-model/document-schema";
 import { htmlState, stateHtml } from "@/modules/document-model/document-server";
 import { createPage } from "@/modules/workspaces/seed";
@@ -181,10 +187,7 @@ export const carriedPlace = (options: { carried?: "top" | "end" | "heading"; car
 });
 
 async function loadDocument(pageId: string) {
-  const row = await one<{ state: Uint8Array | null; html: string }>(
-    "SELECT state,html FROM documents WHERE page_id=?",
-    pageId,
-  );
+  const [row] = await orm.select({ state: documentsTable.state, html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, pageId)).limit(1);
   const ydoc = new Y.Doc();
   Y.applyUpdate(ydoc, row?.state || htmlState(row?.html || ""));
   const doc = PMNode.fromJSON(schema(), yDocToProsemirrorJSON(ydoc, "default"));
@@ -205,14 +208,12 @@ async function storeDocument(pageId: string, ydoc: Y.Doc, doc: PMNode) {
       isOMark: new Map(),
     }),
   );
-  await run(
-    "UPDATE documents SET state=?,html=?,updated_at=? WHERE page_id=?",
-    Y.encodeStateAsUpdate(ydoc),
-    stateHtml(ydoc), nowText(),
-    pageId,
-  );
+  await orm
+    .update(documentsTable)
+    .set({ state: Y.encodeStateAsUpdate(ydoc), html: stateHtml(ydoc), updated_at: nowText() })
+    .where(eq(documentsTable.page_id, pageId));
   documentChanged(pageId);
-  await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), pageId);
+  await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, pageId));
 }
 // How far back a new day judges the days before it again (#547): those
 // dated in the last week – a day emptied since, one brought back from the
@@ -223,7 +224,7 @@ export const TIDY_DAYS = 7;
 // Taken back out of the trash by a person: kept on purpose, never tidied
 // away by the journal again ("Leere Tage suchen" still lists it).
 const restoredByPerson = async (day: Page) =>
-  !!(await one("SELECT 1 FROM audit WHERE action='page.restore' AND resource_id=? LIMIT 1", day.id));
+  !!(await orm.select({ one: sql`1` }).from(auditTable).where(and(eq(auditTable.action, "page.restore"), eq(auditTable.resource_id, day.id))).limit(1)).length;
 // The automatic side of the one rule (modules/journal/journal-days.ts emptyJournalDay):
 // the day goes to the trash when the rule says empty and no person brought
 // it back from there.
@@ -240,6 +241,7 @@ async function tidyDay(user: Identity, day: Page, today: string, zone?: string) 
 // time – the day before for a workflow (it may still append to it), the
 // day rollJournal has just judged.
 async function sweepEmptyDays(user: Identity, journal: Page, today: string, made: string, spare: (string | undefined)[], zone?: string) {
+  // Raw SQL: the rows are read as a Page (modules/shared/types), a shape the table's schema does not give.
   const days = await all<Page>(
     `SELECT p.* FROM pages p LEFT JOIN journal_day_meta m ON m.page_id=p.id
      WHERE p.parent_id=? AND p.journal_date IS NOT NULL AND p.journal_date<? AND p.deleted_at IS NULL AND p.id<>?
@@ -270,7 +272,7 @@ export async function tidyJournalDays(user: Identity, journal: Page, today: stri
 const AUTO_TRASH = "journal.dayTrashed";
 async function trashDay(user: Identity, day: Page) {
   const at = nowText();
-  await run("UPDATE pages SET deleted_at=?,public_token=NULL WHERE id=?", at, day.id);
+  await orm.update(pagesTable).set({ deleted_at: at, public_token: null }).where(eq(pagesTable.id, day.id));
   await audit(user.id, AUTO_TRASH, day.id, at);
 }
 // A day of the date in the trash that the journal put there itself: back
@@ -278,9 +280,13 @@ async function trashDay(user: Identity, day: Page) {
 // marked as carried over (#469) – so nothing doubles).
 async function restoreAutoTrashed(day: Page | undefined) {
   if (!day?.deleted_at) return false;
-  if (!(await one("SELECT 1 FROM audit WHERE action=? AND resource_id=? AND detail=? LIMIT 1", AUTO_TRASH, day.id, day.deleted_at)))
-    return false;
-  await run("UPDATE pages SET deleted_at=NULL WHERE id=?", day.id);
+  const trashedHere = await orm
+    .select({ one: sql`1` })
+    .from(auditTable)
+    .where(and(eq(auditTable.action, AUTO_TRASH), eq(auditTable.resource_id, day.id), eq(auditTable.detail, day.deleted_at)))
+    .limit(1);
+  if (!trashedHere.length) return false;
+  await orm.update(pagesTable).set({ deleted_at: null }).where(eq(pagesTable.id, day.id));
   day.deleted_at = null;
   return true;
 }
@@ -289,6 +295,7 @@ async function restoreAutoTrashed(day: Page | undefined) {
 // (without the template's own tasks, which come back by themselves) and
 // the template. Reads only; rollJournal moves (or copies) the tasks.
 export async function dayStart(journal: Page, today: string) {
+  // Raw SQL: the row is read as a Page (modules/shared/types), a shape the table's schema does not give.
   const previous = await one<Page>(
     "SELECT * FROM pages WHERE parent_id=? AND journal_date<? AND deleted_at IS NULL ORDER BY journal_date DESC LIMIT 1",
     journal.id,
@@ -341,6 +348,7 @@ export async function rollJournal(
   // A client clock far off the server's would create the wrong days.
   if (today < shiftDay(now, -1) || today > shiftDay(now, 1))
     throw new HttpError(400, "Das Datum passt nicht zur Serverzeit.");
+  // Raw SQL: read as a Page.
   const existing = await one<Page>(
     // Also a day moved to the trash: that was a decision, not a gap.
     "SELECT * FROM pages WHERE parent_id=? AND journal_date=?",
@@ -348,7 +356,7 @@ export async function rollJournal(
     today,
   );
   const generationOf = async (pageId: string) =>
-    String((await one<{ generation: string }>("SELECT generation FROM documents WHERE page_id=?", pageId))?.generation || "1");
+    String((await orm.select({ generation: documentsTable.generation }).from(documentsTable).where(eq(documentsTable.page_id, pageId)).limit(1))[0]?.generation || "1");
   // Tidied away by the journal itself (another device a day ahead): back.
   if (await restoreAutoTrashed(existing))
     return {
@@ -358,11 +366,12 @@ export async function rollJournal(
     };
   if (existing && existing.deleted_at && recreate) {
     // The deleted page stays in the trash as an ordinary page.
-    await run("UPDATE pages SET journal_date=NULL WHERE id=?", existing.id);
+    await orm.update(pagesTable).set({ journal_date: null }).where(eq(pagesTable.id, existing.id));
   } else if (existing) {
     // Today was made another way first – by a workflow, which leaves the
     // day before alone –: the day before is judged now (#547).
     if (!options.keep && !existing.deleted_at) {
+      // Raw SQL: read as a Page.
       const previous = await one<Page>(
         "SELECT * FROM pages WHERE parent_id=? AND journal_date<? AND deleted_at IS NULL ORDER BY journal_date DESC LIMIT 1",
         journal.id,
@@ -424,24 +433,19 @@ async function storeNewDay(user: Identity, journal: Page, today: string, doc: PM
     "document",
     journal.id,
     undefined,
-    ...(draft && !(await one("SELECT 1 FROM pages WHERE id=?", draft)) ? [draft] : []),
+    ...(draft && !(await orm.select({ one: sql`1` }).from(pagesTable).where(eq(pagesTable.id, draft)).limit(1)).length ? [draft] : []),
   );
   const seeded = seededDayState(dayId, doc);
   // Newest day first in the page tree.
-  await run(
-    "UPDATE pages SET journal_date=?,icon='day',position=? WHERE id=?",
-    today,
-    -Number(today.replaceAll("-", "")),
-    dayId,
-  );
-  await run(
-    "UPDATE documents SET state=?,html=?,generation=? WHERE page_id=?",
-    Y.encodeStateAsUpdate(seeded.ydoc),
-    stateHtml(seeded.ydoc),
-    seeded.generation,
-    dayId,
-  );
-  if (draft) await run("DELETE FROM journal_drafts WHERE journal_id=? AND date=?", journal.id, today);
+  await orm
+    .update(pagesTable)
+    .set({ journal_date: today, icon: "day", position: -Number(today.replaceAll("-", "")) })
+    .where(eq(pagesTable.id, dayId));
+  await orm
+    .update(documentsTable)
+    .set({ state: Y.encodeStateAsUpdate(seeded.ydoc), html: stateHtml(seeded.ydoc), generation: seeded.generation })
+    .where(eq(documentsTable.page_id, dayId));
+  if (draft) await orm.delete(journalDraftsTable).where(and(eq(journalDraftsTable.journal_id, journal.id), eq(journalDraftsTable.date, today)));
   await rememberDay(dayId, journal.id, await rememberTemplate(journal.id), seeded.hash);
   documentChanged(dayId);
   seeded.ydoc.destroy();
@@ -466,13 +470,18 @@ async function storeNewDay(user: Identity, journal: Page, today: string, doc: PM
 export async function ensureJournalDay(user: Identity, journal: Page, date: string, today: string): Promise<{ dayId: string; created: boolean }> {
   if (journal.kind !== "journal") throw new HttpError(400, "Diese Seite ist kein Journal.");
   journalDate.parse(date);
+  // Raw SQL: read as a Page.
   const existing = await one<Page>("SELECT * FROM pages WHERE parent_id=? AND journal_date=?", journal.id, date);
   if (await restoreAutoTrashed(existing)) return { dayId: existing!.id, created: true };
   if (existing?.deleted_at) throw new HttpError(409, "Dieser Tag liegt im Papierkorb.");
   if (existing) return { dayId: existing.id, created: false };
   if (date > today) throw new HttpError(400, "Ein künftiger Tag lässt sich noch nicht anlegen.");
-  const later = await one("SELECT 1 FROM pages WHERE parent_id=? AND journal_date>? AND deleted_at IS NULL LIMIT 1", journal.id, date);
-  if (!later) {
+  const later = await orm
+    .select({ one: sql`1` })
+    .from(pagesTable)
+    .where(and(eq(pagesTable.parent_id, journal.id), gt(pagesTable.journal_date, date), isNull(pagesTable.deleted_at)))
+    .limit(1);
+  if (!later.length) {
     const rolled = await rollJournal(user, journal, date, date, false, { write: true, keep: true });
     return { dayId: rolled.dayId, created: rolled.changed };
   }
@@ -500,6 +509,7 @@ export async function openJournalDay(
     throw new HttpError(400, "Das Datum passt nicht zur Serverzeit.");
   if (date > today) throw new HttpError(400, "Ein künftiger Tag lässt sich noch nicht anlegen.");
   if (date === today) return await rollJournal(user, journal, today, now, false, { zone });
+  // Raw SQL: read as a Page.
   const existing = await one<Page>("SELECT * FROM pages WHERE parent_id=? AND journal_date=?", journal.id, date);
   if (await restoreAutoTrashed(existing)) return { dayId: existing!.id, changed: true };
   if (existing?.deleted_at) throw new HttpError(409, "Dieser Tag liegt im Papierkorb.");
@@ -512,6 +522,7 @@ export async function openJournalDay(
 // All journals of a workspace the user may edit.
 export async function rollJournals(user: Identity, workspaceId: string, today: string, zone?: string) {
   let changed = false;
+  // Raw SQL: the rows are read as a Page (modules/shared/types), a shape the table's schema does not give.
   for (const journal of await all<Page>(
     "SELECT * FROM pages WHERE workspace_id=? AND kind='journal' AND deleted_at IS NULL",
     workspaceId,

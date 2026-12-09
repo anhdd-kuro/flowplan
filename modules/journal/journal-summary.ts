@@ -11,7 +11,12 @@ import * as Y from "yjs";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { yDocToProsemirrorJSON } from "y-prosemirror";
 import { z } from "zod";
-import { one, run } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { meetingNotesTable } from "@/modules/platform/db-schema/meeting-notes";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { documentSchema } from "@/modules/document-model/document-schema";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
@@ -34,6 +39,30 @@ export const summaryInput = z.object({
   again: z.boolean().optional(),
 });
 
+// The page a journal created for `eventKey` (meeting_notes).
+const notePage = async (journalId: string, eventKey: string) =>
+  (
+    await orm
+      .select({ page_id: meetingNotesTable.page_id })
+      .from(meetingNotesTable)
+      .where(and(eq(meetingNotesTable.journal_id, journalId), eq(meetingNotesTable.event_key, eventKey)))
+      .limit(1)
+  )[0];
+// Remembers the page a journal created for `eventKey`.
+const rememberNote = async (journalId: string, eventKey: string, pageId: string, userId: string) =>
+  await orm
+    .insert(meetingNotesTable)
+    .values({ journal_id: journalId, event_key: eventKey, page_id: pageId, created_by: userId, created_at: Date.now() })
+    .onConflictDoUpdate({
+      target: [meetingNotesTable.journal_id, meetingNotesTable.event_key],
+      set: { page_id: sql`excluded.page_id`, created_by: sql`excluded.created_by`, created_at: sql`excluded.created_at` },
+    });
+// A new summary page: its icon and content.
+const fillPage = async (pageId: string, icon: string, html: string) => {
+  await orm.update(pagesTable).set({ icon }).where(eq(pagesTable.id, pageId));
+  await orm.update(documentsTable).set({ html, state: htmlState(html) }).where(eq(documentsTable.page_id, pageId));
+};
+
 export function summaryTitle(month: string) {
   const name = new Intl.DateTimeFormat(localeTag(contentLocale()), { month: "long", year: "numeric", timeZone: "UTC" }).format(
     new Date(`${month}-01T00:00:00Z`),
@@ -43,12 +72,9 @@ export function summaryTitle(month: string) {
 
 // The summary page of a month, when it still exists and the person may open it.
 export async function existingSummary(user: Identity, journal: Page, month: string): Promise<string | null> {
-  const row = await one<{ page_id: string }>(
-    "SELECT page_id FROM meeting_notes WHERE journal_id=? AND event_key=?",
-    journal.id,
-    summaryKey(month),
-  );
+  const row = await notePage(journal.id, summaryKey(month));
   if (!row) return null;
+  // Raw SQL: the row is read as a Page (modules/shared/types), a shape the table's schema does not give.
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", row.page_id);
   return page && await pageRole(user, page) ? page.id : null;
 }
@@ -61,13 +87,14 @@ const schema = () => (cachedSchema ??= documentSchema());
 // journal's latest day, marked with the day they were first written; copied
 // on instead (#469), the originals left behind are closed and not counted.
 export async function stillOpenTasks(journal: Page, from: string, to: string) {
+  // Raw SQL: read as a Page.
   const latest = await one<Page>(
     "SELECT * FROM pages WHERE parent_id=? AND journal_date>=? AND deleted_at IS NULL ORDER BY journal_date DESC LIMIT 1",
     journal.id,
     from,
   );
   if (!latest) return [];
-  const row = await one<{ state: Uint8Array | null; html: string }>("SELECT state,html FROM documents WHERE page_id=?", latest.id);
+  const [row] = await orm.select({ state: documentsTable.state, html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, latest.id)).limit(1);
   const ydoc = new Y.Doc();
   Y.applyUpdate(ydoc, row?.state || htmlState(row?.html || ""));
   const doc = PMNode.fromJSON(schema(), yDocToProsemirrorJSON(ydoc, "default"));
@@ -154,7 +181,7 @@ export async function summaryHtml(journal: Page, month: string) {
   parts.push(`<h2>${escaped(ct("Tage", "Days"))}</h2>`);
   const excerpts = new Map<string, string>();
   for (const day of review.days) {
-    const html = (await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", day.id))?.html || "";
+    const html = (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, day.id)).limit(1))[0]?.html || "";
     const text = plainText(html);
     excerpts.set(day.id, text.length > 140 ? `${text.slice(0, 140).trimEnd()} …` : text);
   }
@@ -177,16 +204,8 @@ export async function createMonthSummary(user: Identity, journal: Page, input: u
   if (existing && !again) return { id: existing, existing: true };
   const html = await summaryHtml(journal, month);
   const created = await createPage(journal.workspace_id, journal.space_id, user.id, summaryTitle(month), "document", journal.id);
-  await run("UPDATE pages SET icon=? WHERE id=?", "📊", created);
-  await run("UPDATE documents SET html=?,state=? WHERE page_id=?", html, htmlState(html), created);
-  await run(
-    "INSERT INTO meeting_notes(journal_id,event_key,page_id,created_by,created_at) VALUES(?,?,?,?,?) ON CONFLICT(journal_id,event_key) DO UPDATE SET page_id=excluded.page_id,created_by=excluded.created_by,created_at=excluded.created_at",
-    journal.id,
-    summaryKey(month),
-    created,
-    user.id,
-    Date.now(),
-  );
+  await fillPage(created, "📊", html);
+  await rememberNote(journal.id, summaryKey(month), created, user.id);
   return { id: created, existing: false };
 }
 
@@ -228,8 +247,9 @@ export function aiSummaryTitle(from: string, to: string) {
 export async function existingAiSummary(user: Identity, journal: Page, from: string, to: string): Promise<string | null> {
   const period = reviewPeriod(from, to);
   if (!period) return null;
-  const row = await one<{ page_id: string }>("SELECT page_id FROM meeting_notes WHERE journal_id=? AND event_key=?", journal.id, aiSummaryKey(period.key));
+  const row = await notePage(journal.id, aiSummaryKey(period.key));
   if (!row) return null;
+  // Raw SQL: read as a Page.
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", row.page_id);
   return page && (await pageRole(user, page)) ? page.id : null;
 }
@@ -253,15 +273,7 @@ export async function saveAiSummary(user: Identity, journal: Page, input: unknow
     return { id: existing, existing: false, replaced: true };
   }
   const created = await createPage(journal.workspace_id, journal.space_id, user.id, aiSummaryTitle(from, to), "document", journal.id);
-  await run("UPDATE pages SET icon=? WHERE id=?", "✨", created);
-  await run("UPDATE documents SET html=?,state=? WHERE page_id=?", html, htmlState(html), created);
-  await run(
-    "INSERT INTO meeting_notes(journal_id,event_key,page_id,created_by,created_at) VALUES(?,?,?,?,?) ON CONFLICT(journal_id,event_key) DO UPDATE SET page_id=excluded.page_id,created_by=excluded.created_by,created_at=excluded.created_at",
-    journal.id,
-    aiSummaryKey(period.key),
-    created,
-    user.id,
-    Date.now(),
-  );
+  await fillPage(created, "✨", html);
+  await rememberNote(journal.id, aiSummaryKey(period.key), created, user.id);
   return { id: created, existing: false };
 }

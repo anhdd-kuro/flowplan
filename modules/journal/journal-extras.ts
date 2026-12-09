@@ -6,7 +6,20 @@ import { Node as PMNode } from "@tiptap/pm/model";
 import { prosemirrorJSONToYDoc, yDocToProsemirrorJSON } from "y-prosemirror";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { and, desc, eq, isNotNull, isNull, lt, sql as q } from "drizzle-orm";
 import { all, audit, id, lockFor, one, refuseKeeping, run, nowText, sql } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { journalEntriesTable } from "@/modules/platform/db-schema/journal-entries";
+import { journalSettingsTable } from "@/modules/platform/db-schema/journal-settings";
+import { journalUnlocksTable } from "@/modules/platform/db-schema/journal-unlocks";
+import { loginFailuresTable } from "@/modules/platform/db-schema/login-failures";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { publicationPagesTable } from "@/modules/platform/db-schema/publication-pages";
+import { publicationsTable } from "@/modules/platform/db-schema/publications";
+import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { documentSchema } from "@/modules/document-model/document-schema";
 import { isContinuedTask, taskStatusOf } from "@/modules/document-model/task-status";
 import { ct } from "@/modules/platform/content-locale";
@@ -117,23 +130,23 @@ export async function journalSettings(journalId: string) {
 export async function setJournalOptions(journal: Page, input: unknown) {
   await ensureSettings(journal.id);
   const options = journalOptionsSchema.parse({ ...(await journalSettings(journal.id)).options, ...(input as object) });
-  await run("UPDATE journal_settings SET options=? WHERE page_id=?", JSON.stringify(options), journal.id);
+  await orm.update(journalSettingsTable).set({ options: JSON.stringify(options) }).where(eq(journalSettingsTable.page_id, journal.id));
 }
 async function ensureSettings(journalId: string) {
-  await run(
-    "INSERT INTO journal_settings(page_id,trackers) VALUES(?,?) ON CONFLICT DO NOTHING",
-    journalId,
-    JSON.stringify(defaultTrackers()),
-  );
+  await orm.insert(journalSettingsTable).values({ page_id: journalId, trackers: JSON.stringify(defaultTrackers()) }).onConflictDoNothing();
 }
+// The stored options of every journal of a workspace.
+const journalOptionRows = async (workspaceId: string) =>
+  await orm
+    .select({ page_id: journalSettingsTable.page_id, options: journalSettingsTable.options })
+    .from(journalSettingsTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, journalSettingsTable.page_id))
+    .where(and(eq(pagesTable.workspace_id, workspaceId), eq(pagesTable.kind, "journal")));
 // "Tage in der Seitenleiste" of every journal of a workspace, for the page
 // tree (sent with the bootstrap). Journals without settings use the default.
 export async function journalSidebarModes(workspaceId: string): Promise<Record<string, SidebarMode>> {
   const modes: Record<string, SidebarMode> = {};
-  for (const row of await all<{ page_id: string; options: string }>(
-    "SELECT s.page_id,s.options FROM journal_settings s JOIN pages p ON p.id=s.page_id WHERE p.workspace_id=? AND p.kind='journal'",
-    workspaceId,
-  )) {
+  for (const row of await journalOptionRows(workspaceId)) {
     try {
       const mode = sidebarMode(JSON.parse(row.options || "{}").sidebar);
       if (mode !== DEFAULT_SIDEBAR_MODE) modes[row.page_id] = mode;
@@ -147,10 +160,7 @@ export async function journalSidebarModes(workspaceId: string): Promise<Record<s
 export async function journalDayTitleFormats(workspaceId: string) {
   const formats: Record<string, DayTitleFormat> = {};
   const patterns: Record<string, string> = {};
-  for (const row of await all<{ page_id: string; options: string }>(
-    "SELECT s.page_id,s.options FROM journal_settings s JOIN pages p ON p.id=s.page_id WHERE p.workspace_id=? AND p.kind='journal'",
-    workspaceId,
-  )) {
+  for (const row of await journalOptionRows(workspaceId)) {
     // Only these two fields: another option a different version stored
     // does not drop the journal's day title.
     let raw: unknown = {};
@@ -171,6 +181,7 @@ export const journalDayTitlePattern = async (journalId: string) => (await journa
 export async function journalOf(page: Page) {
   if (page.kind === "journal") return page;
   if (!page.journal_date || !page.parent_id) return null;
+  // Raw SQL: the row is read as a Page (modules/shared/types), a shape the table's schema does not give.
   return await one<Page>(
     "SELECT * FROM pages WHERE id=? AND kind='journal'",
     page.parent_id,
@@ -317,14 +328,14 @@ export async function onlyTemplate(
 }
 export async function setJournalTemplate(journal: Page, html: string) {
   await ensureSettings(journal.id);
-  await run(
-    "UPDATE journal_settings SET template=? WHERE page_id=?",
-    html ? normalizeTemplate(html) : "",
-    journal.id,
-  );
+  await orm
+    .update(journalSettingsTable)
+    .set({ template: html ? normalizeTemplate(html) : "" })
+    .where(eq(journalSettingsTable.page_id, journal.id));
 }
 // The template from an existing day: its content with unchecked tasks.
 export async function templateFromDay(journal: Page, dayId: string) {
+  // Raw SQL: read as a Page.
   const day = await one<Page>(
     "SELECT * FROM pages WHERE id=? AND parent_id=? AND journal_date IS NOT NULL",
     dayId,
@@ -332,7 +343,7 @@ export async function templateFromDay(journal: Page, dayId: string) {
   );
   if (!day) throw new HttpError(404, "Tag nicht gefunden.");
   const html = String(
-    (await one("SELECT html FROM documents WHERE page_id=?", day.id))?.html || "",
+    (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, day.id)).limit(1))[0]?.html || "",
   );
   await setJournalTemplate(journal, html);
 }
@@ -344,11 +355,7 @@ export async function setJournalTrackers(journal: Page, trackers: Tracker[]) {
   if (new Set(list.map((t) => t.id)).size !== list.length)
     throw new HttpError(400, "Tracker doppelt.");
   await ensureSettings(journal.id);
-  await run(
-    "UPDATE journal_settings SET trackers=? WHERE page_id=?",
-    JSON.stringify(list),
-    journal.id,
-  );
+  await orm.update(journalSettingsTable).set({ trackers: JSON.stringify(list) }).where(eq(journalSettingsTable.page_id, journal.id));
 }
 export const entrySchema = z.object({
   values: z
@@ -368,10 +375,11 @@ export type EntryData = {
   lon: number | null;
 };
 export async function dayEntry(dayId: string): Promise<EntryData> {
-  const row = await one<{ data: string; place: string; lat: number | null; lon: number | null }>(
-    "SELECT data,place,lat,lon FROM journal_entries WHERE page_id=?",
-    dayId,
-  );
+  const [row] = await orm
+    .select({ data: journalEntriesTable.data, place: journalEntriesTable.place, lat: journalEntriesTable.lat, lon: journalEntriesTable.lon })
+    .from(journalEntriesTable)
+    .where(eq(journalEntriesTable.page_id, dayId))
+    .limit(1);
   let values: Record<string, number | boolean> = {};
   try {
     values = row ? JSON.parse(row.data) : {};
@@ -408,16 +416,14 @@ export async function saveDayEntry(journal: Page, day: Page, input: unknown) {
   };
   if ((next.lat === null) !== (next.lon === null))
     throw new HttpError(400, "Breite und Länge gehören zusammen.");
-  await run(
-    "INSERT INTO journal_entries(page_id,data,place,lat,lon,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(page_id) DO UPDATE SET data=excluded.data,place=excluded.place,lat=excluded.lat,lon=excluded.lon,updated_at=excluded.updated_at",
-    day.id,
-    JSON.stringify(next.values),
-    next.place,
-    next.lat,
-    next.lon,
-    Date.now(),
-  );
-  await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), day.id);
+  await orm
+    .insert(journalEntriesTable)
+    .values({ page_id: day.id, data: JSON.stringify(next.values), place: next.place, lat: next.lat, lon: next.lon, updated_at: Date.now() })
+    .onConflictDoUpdate({
+      target: journalEntriesTable.page_id,
+      set: { data: q`excluded.data`, place: q`excluded.place`, lat: q`excluded.lat`, lon: q`excluded.lon`, updated_at: q`excluded.updated_at` },
+    });
+  await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, day.id));
   return next;
 }
 
@@ -438,21 +444,25 @@ export function words(html: string) {
 // The days with what the journal page shows about them: trackers, place,
 // first photo, number of words.
 export async function journalDayDetails(journalId: string) {
-  return (await all<{
-    id: string;
-    title: string;
-    icon: string;
-    journal_date: string;
-    updated_at: string;
-    html: string | null;
-    data: string | null;
-    place: string | null;
-  }>(
-    `SELECT p.id,p.title,p.icon,p.journal_date,p.updated_at,d.html,e.data,e.place
-     FROM pages p LEFT JOIN documents d ON d.page_id=p.id LEFT JOIN journal_entries e ON e.page_id=p.id
-     WHERE p.parent_id=? AND p.journal_date IS NOT NULL AND p.deleted_at IS NULL ORDER BY p.journal_date DESC`,
-    journalId,
-  )).map(({ html, data, place, ...day }) => {
+  return (
+    await orm
+      .select({
+        id: pagesTable.id,
+        title: pagesTable.title,
+        // Never null for a day (created with icon, journal_date and updated_at).
+        icon: q<string>`${pagesTable.icon}`,
+        journal_date: q<string>`${pagesTable.journal_date}`,
+        updated_at: q<string>`${pagesTable.updated_at}`,
+        html: documentsTable.html,
+        data: journalEntriesTable.data,
+        place: journalEntriesTable.place,
+      })
+      .from(pagesTable)
+      .leftJoin(documentsTable, eq(documentsTable.page_id, pagesTable.id))
+      .leftJoin(journalEntriesTable, eq(journalEntriesTable.page_id, pagesTable.id))
+      .where(and(eq(pagesTable.parent_id, journalId), isNotNull(pagesTable.journal_date), isNull(pagesTable.deleted_at)))
+      .orderBy(desc(pagesTable.journal_date))
+  ).map(({ html, data, place, ...day }) => {
     let values: Record<string, number | boolean> = {};
     try {
       values = data ? JSON.parse(data) : {};
@@ -471,10 +481,7 @@ export async function journalDayDetails(journalId: string) {
 // ---- Review of a week or month ----
 
 async function loadDoc(pageId: string) {
-  const row = await one<{ state: Uint8Array | null; html: string }>(
-    "SELECT state,html FROM documents WHERE page_id=?",
-    pageId,
-  );
+  const [row] = await orm.select({ state: documentsTable.state, html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, pageId)).limit(1);
   const ydoc = new Y.Doc();
   Y.applyUpdate(ydoc, row?.state || htmlState(row?.html || ""));
   const doc = PMNode.fromJSON(schema(), yDocToProsemirrorJSON(ydoc, "default"));
@@ -486,6 +493,7 @@ export async function journalReview(journal: Page, from: string, to: string) {
   const span = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 864e5;
   if (span > 92) throw new HttpError(400, "Höchstens drei Monate auf einmal.");
   const settings = await journalSettings(journal.id);
+  // Raw SQL: the rows are read as a Page (modules/shared/types), a shape the table's schema does not give.
   const days = await all<Page>(
     "SELECT * FROM pages WHERE parent_id=? AND journal_date BETWEEN ? AND ? AND deleted_at IS NULL ORDER BY journal_date",
     journal.id,
@@ -571,6 +579,9 @@ export async function mayManageJournalLock(user: Identity, journal: Page) {
 export async function mayResetJournalLock(user: Identity, journal: Page) {
   return await workspaceOwner(user, journal.workspace_id);
 }
+// A user account that exists and is not disabled.
+const activeUser = async (userId: string) =>
+  !!(await orm.select({ one: q`1` }).from(usersTable).where(and(eq(usersTable.id, userId), eq(usersTable.disabled, 0))).limit(1)).length;
 export async function setJournalLock(user: Identity, journal: Page, pin: string | null, current?: string) {
   if (!(await mayManageJournalLock(user, journal)))
     throw new HttpError(403, "Die PIN setzen nur, wer das Journal angelegt hat, und Besitzer des Arbeitsbereichs.");
@@ -588,21 +599,20 @@ export async function setJournalLock(user: Identity, journal: Page, pin: string 
   if (reset && !user.stepUp) throw new HttpError(403, JOURNAL_RESET_STEP_UP);
   if (reset) {
     await audit(user.id, "journal.lock.reset", journal.id, (journal.title || "").slice(0, 200));
-    if (journal.created_by && journal.created_by !== user.id && await one("SELECT 1 FROM users WHERE id=? AND disabled=0", journal.created_by))
-      await run(
-        "INSERT INTO notifications(id,user_id,body,page_id,kind) VALUES(?,?,?,?,'security')",
-        id(),
-        journal.created_by,
-        `${user.name} hat die PIN von „${journal.title || "Ohne Titel"}“ zurückgesetzt`,
-        journal.id,
-      );
+    if (journal.created_by && journal.created_by !== user.id && await activeUser(journal.created_by))
+      await orm.insert(notificationsTable).values({
+        id: id(),
+        user_id: journal.created_by,
+        body: `${user.name} hat die PIN von „${journal.title || "Ohne Titel"}“ zurückgesetzt`,
+        page_id: journal.id,
+        kind: "security",
+      });
   }
-  await run(
-    "UPDATE journal_settings SET lock_hash=? WHERE page_id=?",
-    pin ? pinHash(pinSchema.parse(pin)) : null,
-    journal.id,
-  );
-  await run("DELETE FROM journal_unlocks WHERE page_id=?", journal.id);
+  await orm
+    .update(journalSettingsTable)
+    .set({ lock_hash: pin ? pinHash(pinSchema.parse(pin)) : null })
+    .where(eq(journalSettingsTable.page_id, journal.id));
+  await orm.delete(journalUnlocksTable).where(eq(journalUnlocksTable.page_id, journal.id));
   if (pin) await unlockUntil(user, journal);
   return { revoked: pin ? (await revokePublicAccess(user, journal)) : 0 };
 }
@@ -615,9 +625,10 @@ export const JOURNAL_RESET_STEP_UP = "Bitte bestätige das Zurücksetzen der PIN
 // records it (modules/auth/security-events.ts, "share.revoked").
 // Marking a page "Geschützt" ends them the same way (#950,
 // modules/page-locks/protected-pages.ts; `action` "protection.revoke").
+// Raw SQL: the statements over JOURNAL_TREE (WITH RECURSIVE, modules/page-locks/page-locks.ts).
 export async function revokePublicAccess(user: Identity, journal: Page, action = "journal.lock.revoke") {
   const links = await all<{ token: string }>(`${JOURNAL_TREE} SELECT token FROM share_links WHERE root_id IN (SELECT id FROM tree)`, journal.id);
-  for (const link of links) await run("DELETE FROM share_links WHERE token=?", link.token);
+  for (const link of links) await orm.delete(shareLinksTable).where(eq(shareLinksTable.token, link.token));
   await dropLiveProjections(links.map((l) => l.token));
   const widerLinks = await all<{ token: string }>(`${JOURNAL_TREE} SELECT DISTINCT token FROM share_link_pages WHERE page_id IN (SELECT id FROM tree)`, journal.id);
   await run(`${JOURNAL_TREE} DELETE FROM share_link_pages WHERE page_id IN (SELECT id FROM tree)`, journal.id);
@@ -626,9 +637,9 @@ export async function revokePublicAccess(user: Identity, journal: Page, action =
     journal.id,
   );
   for (const page of published) {
-    await run("DELETE FROM publication_pages WHERE root_id=?", page.id);
-    await run("DELETE FROM publications WHERE page_id=?", page.id);
-    await run("UPDATE pages SET public_token=NULL WHERE id=?", page.id);
+    await orm.delete(publicationPagesTable).where(eq(publicationPagesTable.root_id, page.id));
+    await orm.delete(publicationsTable).where(eq(publicationsTable.page_id, page.id));
+    await orm.update(pagesTable).set({ public_token: null }).where(eq(pagesTable.id, page.id));
   }
   const widerPublications = await all<{ root_id: string }>(
     `${JOURNAL_TREE} SELECT DISTINCT root_id FROM publication_pages WHERE page_id IN (SELECT id FROM tree)`,
@@ -653,12 +664,10 @@ function checkPin(stored: string, pin: string) {
   return timingSafeEqual(actual, Buffer.from(expected, "hex"));
 }
 async function unlockUntil(user: Identity, journal: Page) {
-  await run(
-    "INSERT INTO journal_unlocks(user_id,page_id,until) VALUES(?,?,?) ON CONFLICT(user_id,page_id) DO UPDATE SET until=excluded.until",
-    user.id,
-    journal.id,
-    Date.now() + UNLOCK_MS,
-  );
+  await orm
+    .insert(journalUnlocksTable)
+    .values({ user_id: user.id, page_id: journal.id, until: Date.now() + UNLOCK_MS })
+    .onConflictDoUpdate({ target: [journalUnlocksTable.user_id, journalUnlocksTable.page_id], set: { until: q`excluded.until` } });
 }
 export async function unlockJournal(user: Identity, journal: Page, pin: string, now = Date.now()) {
   const row = await settingsRow(journal.id);
@@ -676,15 +685,16 @@ export const pinAttemptKey = (user: Pick<Identity, "id">, journalId: string) => 
 async function checkPinAttempt(user: Identity, journal: Page, stored: string, pin: string, wrong: string, now = Date.now()) {
   const key = pinAttemptKey(user, journal.id);
   await lockFor(key);
-  await run("DELETE FROM login_failures WHERE key=? AND at<?", key, now - DAY_MS);
+  await orm.delete(loginFailuresTable).where(and(eq(loginFailuresTable.key, key), lt(loginFailuresTable.at, now - DAY_MS)));
   if ((await failuresSince(key, DAY_MS, now)) >= PIN_PER_DAY)
     throw new HttpError(429, "Zu viele Versuche für heute. Bitte morgen erneut versuchen.");
   const burst = await failuresSince(key, PIN_BURST_MS, now);
   if (burst >= PIN_BURST) throw new HttpError(429, "Zu viele Versuche. Warte ein paar Minuten.");
   if (checkPin(stored, pin)) {
-    await run("DELETE FROM login_failures WHERE key=?", key);
+    await orm.delete(loginFailuresTable).where(eq(loginFailuresTable.key, key));
     return;
   }
+  // Raw SQL: refuseKeeping takes statements as text with ? placeholders.
   await refuseKeeping(
     new HttpError(403, wrong),
     ["INSERT INTO login_failures(key,at) VALUES(?,?)", key, now],
@@ -696,7 +706,8 @@ async function checkPinAttempt(user: Identity, journal: Page, stored: string, pi
 // notification to write.
 async function pinAttemptsAlert(user: Identity, journal: Page): Promise<[string, ...string[]][]> {
   if (!journal.created_by || journal.created_by === user.id) return [];
-  if (!(await one("SELECT 1 FROM users WHERE id=? AND disabled=0", journal.created_by))) return [];
+  if (!(await activeUser(journal.created_by))) return [];
+  // Raw SQL: a statement for refuseKeeping (text with ? placeholders).
   return [
     [
       "INSERT INTO notifications(id,user_id,body,page_id,kind) VALUES(?,?,?,?,'security')",
@@ -708,7 +719,7 @@ async function pinAttemptsAlert(user: Identity, journal: Page): Promise<[string,
   ];
 }
 export async function lockJournalNow(user: Identity, journal: Page) {
-  await run("DELETE FROM journal_unlocks WHERE user_id=? AND page_id=?", user.id, journal.id);
+  await orm.delete(journalUnlocksTable).where(and(eq(journalUnlocksTable.user_id, user.id), eq(journalUnlocksTable.page_id, journal.id)));
 }
 
 // ---- Appointments of a day ----
@@ -776,6 +787,7 @@ export async function databaseEvents(user: Identity, workspaceId: string, date: 
   if (!validZone(zone)) zone = "UTC";
   const events: DayEvent[] = [];
   const off = new Set(choice.off || []);
+  // Raw SQL: the rows are read as a Page (modules/shared/types), a shape the table's schema does not give.
   const pages = (await all<Page & { fields: string; views: string }>(
     "SELECT p.*,d.fields,d.views FROM pages p JOIN databases d ON d.page_id=p.id WHERE p.workspace_id=? AND p.deleted_at IS NULL",
     workspaceId,
@@ -788,6 +800,7 @@ export async function databaseEvents(user: Identity, workspaceId: string, date: 
     if (!start) continue;
     const path = (id: string) => id.replace(/"/g, "");
     // A generous prefilter in SQL; the exact check follows below.
+    // Raw SQL: read as a Row, with the dialect's JSON path (sql.jsonKey).
     const candidates = (await all<Row & { cells: string; recurrence: string | null }>(
       `SELECT * FROM rows WHERE page_id=? AND (
         (recurrence IS NOT NULL AND recurrence!='') OR
@@ -850,6 +863,7 @@ export type EventSource = {
 };
 export async function journalEventSources(user: Identity, journal: Page) {
   const sources: EventSource[] = [];
+  // Raw SQL: read as a Page.
   const pages = await all<Page & { fields: string; views: string; space_name: string | null }>(
     `SELECT p.*,d.fields,d.views,s.name space_name FROM pages p JOIN databases d ON d.page_id=p.id
      LEFT JOIN spaces s ON s.id=p.space_id WHERE p.workspace_id=? AND p.deleted_at IS NULL`,
@@ -902,11 +916,10 @@ export const icsUrlSchema = z
   .refine((v) => v === "" || /^(https|webcal):\/\//i.test(v), "Nur https- oder webcal-Adressen.");
 export async function setJournalCalendar(journal: Page, url: string) {
   await ensureSettings(journal.id);
-  await run(
-    "UPDATE journal_settings SET ics_url=? WHERE page_id=?",
-    icsUrlSchema.parse(url).replace(/^webcal:/i, "https:") || null,
-    journal.id,
-  );
+  await orm
+    .update(journalSettingsTable)
+    .set({ ics_url: icsUrlSchema.parse(url).replace(/^webcal:/i, "https:") || null })
+    .where(eq(journalSettingsTable.page_id, journal.id));
 }
 function unfold(text: string) {
   return text.replace(/\r?\n[ \t]/g, "").split(/\r?\n/);

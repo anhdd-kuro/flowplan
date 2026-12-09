@@ -3,7 +3,9 @@
 // day of the date it is used on (modules/app-shell/ui/workspace-app.tsx
 // openJournalToday), so it moves on at midnight by itself. Kept apart from
 // `favorites`: the journal page can be a favourite at the same time.
-import { all, run } from "@/modules/platform/db";
+import { and, asc, eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { todayFavoritesTable } from "@/modules/platform/db-schema/today-favorites";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
@@ -13,7 +15,13 @@ import type { Identity } from "@/modules/shared/types";
 export async function todayFavoriteIds(userId: string, readable: { id: string; kind: string; deleted_at?: string | null }[]) {
   const journals = new Set(readable.filter((p) => p.kind === "journal" && !p.deleted_at).map((p) => p.id));
   if (!journals.size) return [];
-  return (await all<{ page_id: string }>("SELECT page_id FROM today_favorites WHERE user_id=? ORDER BY created_at,page_id", userId))
+  return (
+    await orm
+      .select({ page_id: todayFavoritesTable.page_id })
+      .from(todayFavoritesTable)
+      .where(eq(todayFavoritesTable.user_id, userId))
+      .orderBy(asc(todayFavoritesTable.created_at), asc(todayFavoritesTable.page_id))
+  )
     .map((f) => f.page_id)
     .filter((id) => journals.has(id));
 }
@@ -23,7 +31,6 @@ export async function todayFavoriteIds(userId: string, readable: { id: string; k
 export async function setTodayFavorite(user: Identity, pageId: string, value: boolean) {
   const page = await requirePage(user, pageId);
   if (page.kind !== "journal") throw new HttpError(400, "Nur Journale haben einen Heute-Favoriten.");
-  if (value)
-    await run("INSERT INTO today_favorites(user_id,page_id,created_at) VALUES(?,?,?) ON CONFLICT DO NOTHING", user.id, page.id, Date.now());
-  else await run("DELETE FROM today_favorites WHERE user_id=? AND page_id=?", user.id, page.id);
+  if (value) await orm.insert(todayFavoritesTable).values({ user_id: user.id, page_id: page.id, created_at: Date.now() }).onConflictDoNothing();
+  else await orm.delete(todayFavoritesTable).where(and(eq(todayFavoritesTable.user_id, user.id), eq(todayFavoritesTable.page_id, page.id)));
 }

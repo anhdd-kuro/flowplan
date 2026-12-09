@@ -701,6 +701,118 @@
         "modules/notebooks/notebook-library.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. StickerRow is the inferred row; stickerOf and templateOf read one whole sticker or template (SELECT *). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/journal/journal.ts",
+      "names": [
+        "loadDocument",
+        "storeDocument",
+        "restoredByPerson",
+        "trashDay",
+        "restoreAutoTrashed",
+        "rollJournal",
+        "storeNewDay",
+        "ensureJournalDay"
+      ],
+      "to": [
+        "modules/journal/journal.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (journal_drafts in modules/journal/db-schema, the others in modules/platform/db-schema). Raw: every SELECT * FROM pages (and p.* joins) read as a Page (rollJournal, ensureJournalDay, dayStart, sweepEmptyDays, openJournalDay, rollJournals). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/journal/journal-days.ts",
+      "names": [
+        "ensureDraft",
+        "draftId",
+        "rememberTemplate",
+        "rememberDay",
+        "dayTemplateHtml",
+        "journalDraftPage",
+        "dayOrDraft",
+        "journalDayLink",
+        "emptyJournalDay",
+        "removeEmptyJournalDays"
+      ],
+      "to": [
+        "modules/journal/journal-days.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); journal_drafts, journal_templates and journal_day_meta are journal's own tables (modules/journal/db-schema). emptyJournalDay's `used` takes a table and a condition, its LIKE … ESCAPE '\\\\' checks are sql`` fragments (SQLite has no default escape); dayOrDraft reads only the page id. Raw: SELECT * FROM pages (and p.* joins) read as a Page (journalDraftPage, dayOrDraft, linkJournal, journalDayLink, emptyJournalDays). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/journal/journal-extras.ts",
+      "names": [
+        "setJournalOptions",
+        "ensureSettings",
+        "journalSidebarModes",
+        "journalDayTitleFormats",
+        "setJournalTemplate",
+        "templateFromDay",
+        "setJournalTrackers",
+        "dayEntry",
+        "saveDayEntry",
+        "journalDayDetails",
+        "loadDoc",
+        "setJournalLock",
+        "revokePublicAccess",
+        "unlockUntil",
+        "checkPinAttempt",
+        "pinAttemptsAlert",
+        "lockJournalNow",
+        "setJournalCalendar"
+      ],
+      "to": [
+        "modules/journal/journal-extras.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); journalSidebarModes and journalDayTitleFormats share journalOptionRows, setJournalLock and pinAttemptsAlert share activeUser (the fork's helpers). Raw: SELECT * FROM pages (and p.* joins) read as a Page (journalOf, templateFromDay, journalReview, databaseEvents, journalEventSources), databaseEvents' rows prefilter (sql.jsonKey), revokePublicAccess' JOURNAL_TREE statements (WITH RECURSIVE), the statements handed to refuseKeeping (checkPinAttempt, pinAttemptsAlert: text with ? placeholders). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/journal/journal-completed.ts",
+      "names": [
+        "completedOn",
+        "completedTasks",
+        "completedMineChoice",
+        "setCompletedMine"
+      ],
+      "to": [
+        "modules/journal/journal-completed.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the NOT EXISTS of a later status change uses alias(row_status_log, \"n\"), IN (?…) is inArray(). Raw: SELECT * FROM pages (and p.* joins) read as a Page (completedOn, completedTasks). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/journal/journal-summary.ts",
+      "names": [
+        "existingSummary",
+        "stillOpenTasks",
+        "summaryHtml",
+        "createMonthSummary",
+        "existingAiSummary",
+        "saveAiSummary"
+      ],
+      "to": [
+        "modules/journal/journal-summary.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the meeting_notes read and upsert and the new page's icon and content are the fork's helpers notePage, rememberNote and fillPage. Raw: SELECT * FROM pages (and p.* joins) read as a Page (existingSummary, stillOpenTasks, existingAiSummary). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/journal/journal-tidy.ts",
+      "names": [
+        "claimJournalTidy"
+      ],
+      "to": [
+        "modules/journal/journal-tidy.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts), the upsert's WHERE is setWhere. Raw: tidyEmptyJournalDays' SELECT j.* FROM pages and SELECT * FROM pages (read as a Page), journalActor's SELECT * FROM users (read as a User). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/journal/today-favorites.ts",
+      "names": [
+        "todayFavoriteIds",
+        "setTodayFavorite"
+      ],
+      "to": [
+        "modules/journal/today-favorites.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

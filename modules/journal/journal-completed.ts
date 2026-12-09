@@ -22,7 +22,16 @@
 // is a calendar). Always the reader's own, under "Alle" as well: nobody
 // sees another person's learning (modules/study/study-stats.ts studiedOn).
 import { z } from "zod";
-import { all, one, run } from "@/modules/platform/db";
+import { and, asc, eq, exists, gt, gte, inArray, isNull, lt, notExists, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { docTasksTable } from "@/modules/platform/db-schema/doc-tasks";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { pageViewPrefsTable } from "@/modules/platform/db-schema/page-view-prefs";
+import { rowStatusLogTable } from "@/modules/platform/db-schema/row-status-log";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { taskDoneLogTable } from "@/modules/platform/db-schema/task-done-log";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { journalSettings } from "./journal-extras";
@@ -96,15 +105,16 @@ export async function completedOn(
   if (!validZone(zone)) zone = "UTC";
   const { start, end } = options.window || dayBounds(date, zone);
   // The latest change of each record, when it is a change to done on this day.
-  const entries = await all<{ page_id: string; row_id: string; at: number; user_id: string | null }>(
-    `SELECT l.page_id,l.row_id,l.at,l.user_id FROM row_status_log l JOIN pages p ON p.id=l.page_id
-     WHERE p.workspace_id=? AND p.deleted_at IS NULL AND l.done=1 AND l.at>=? AND l.at<?
-       AND NOT EXISTS(SELECT 1 FROM row_status_log n WHERE n.page_id=l.page_id AND n.row_id=l.row_id AND n.at>l.at)
-     ORDER BY l.at LIMIT 2000`,
-    workspaceId,
-    start,
-    end,
-  );
+  const l = rowStatusLogTable;
+  const n = alias(rowStatusLogTable, "n");
+  const later = orm.select({ one: sql`1` }).from(n).where(and(eq(n.page_id, l.page_id), eq(n.row_id, l.row_id), gt(n.at, l.at)));
+  const entries = await orm
+    .select({ page_id: l.page_id, row_id: l.row_id, at: l.at, user_id: l.user_id })
+    .from(l)
+    .innerJoin(pagesTable, eq(pagesTable.id, l.page_id))
+    .where(and(eq(pagesTable.workspace_id, workspaceId), isNull(pagesTable.deleted_at), eq(l.done, 1), gte(l.at, start), lt(l.at, end), notExists(later)))
+    .orderBy(asc(l.at))
+    .limit(2000);
   const locked = await lockedPageIds(user, workspaceId);
   const tasks = await completedTasks(user, workspaceId, start, end, locked, dayId);
   const { studiedOn } = await import("@/modules/study/study-stats");
@@ -121,6 +131,7 @@ export async function completedOn(
   let everything = 0;
   for (const [pageId, times] of byPage) {
     if (locked.has(pageId)) continue;
+    // Raw SQL: the row is read as a Page (modules/shared/types), a shape the table's schema does not give.
     const page = await one<Page & { fields: string }>(
       "SELECT p.*,d.fields FROM pages p JOIN databases d ON d.page_id=p.id WHERE p.id=? AND p.deleted_at IS NULL",
       pageId,
@@ -130,11 +141,12 @@ export async function completedOn(
     const rule = doneRule(fields, await databaseSettings(pageId));
     if (!rule) continue;
     const ids = [...times.keys()];
-    const rows = (await all<{ id: string; cells: string; access: string; created_by: string | null }>(
-      `SELECT id,cells,access,created_by FROM rows WHERE page_id=? AND id IN (${ids.map(() => "?").join(",")})`,
-      pageId,
-      ...ids,
-    )).map((r) => ({ ...r, cells: JSON.parse(r.cells) as Record<string, unknown> }));
+    const rows = (
+      await orm
+        .select({ id: rowsTable.id, cells: rowsTable.cells, access: rowsTable.access, created_by: rowsTable.created_by })
+        .from(rowsTable)
+        .where(and(eq(rowsTable.page_id, pageId), inArray(rowsTable.id, ids)))
+    ).map((r) => ({ ...r, cells: JSON.parse(r.cells) as Record<string, unknown> }));
     // Hidden fields are stripped: a status the reader may not see is not done for them.
     for (const row of await visibleRows(user, page, rows)) {
       if (!isDone(rule, row.cells)) continue;
@@ -172,15 +184,19 @@ export async function completedOn(
 // itself show in the day already; journals behind a PIN and encrypted
 // spaces stay out, as do private records of others.
 async function completedTasks(user: Identity, workspaceId: string, start: number, end: number, locked: Set<string>, dayId?: string) {
-  const entries = await all<{ page_id: string; row_id: string; text: string; user_id: string | null; at: number }>(
-    `SELECT l.page_id,l.row_id,l.text,l.user_id,l.at FROM task_done_log l JOIN pages p ON p.id=l.page_id
-     WHERE l.workspace_id=? AND p.deleted_at IS NULL AND l.at>=? AND l.at<?
-       AND EXISTS(SELECT 1 FROM doc_tasks t WHERE t.page_id=l.page_id AND t.row_id=l.row_id AND t.text=l.text AND t.checked=1 AND t.status IS NULL)
-     ORDER BY l.at LIMIT 2000`,
-    workspaceId,
-    start,
-    end,
-  );
+  const l = taskDoneLogTable;
+  const t = docTasksTable;
+  const stillDone = orm
+    .select({ one: sql`1` })
+    .from(t)
+    .where(and(eq(t.page_id, l.page_id), eq(t.row_id, l.row_id), eq(t.text, l.text), eq(t.checked, 1), isNull(t.status)));
+  const entries = await orm
+    .select({ page_id: l.page_id, row_id: l.row_id, text: l.text, user_id: l.user_id, at: l.at })
+    .from(l)
+    .innerJoin(pagesTable, eq(pagesTable.id, l.page_id))
+    .where(and(eq(l.workspace_id, workspaceId), isNull(pagesTable.deleted_at), gte(l.at, start), lt(l.at, end), exists(stillDone)))
+    .orderBy(asc(l.at))
+    .limit(2000);
   // The latest time a task was ticked off counts (ticked, unticked, ticked).
   const latest = new Map<string, (typeof entries)[number]>();
   for (const e of entries) latest.set(`${e.page_id}\u0000${e.row_id}\u0000${e.text}`, e);
@@ -189,20 +205,21 @@ async function completedTasks(user: Identity, workspaceId: string, start: number
   for (const e of latest.values()) {
     if (locked.has(e.page_id) || e.page_id === dayId) continue;
     if (!pages.has(e.page_id)) {
+      // Raw SQL: read as a Page.
       const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", e.page_id);
       const readable = !!page && !!(await pageRole(user, page));
       pages.set(e.page_id, readable ? { ...page!, hidden: page!.kind === "database" ? await hiddenRowIds(user, page!) : new Set() } : null);
     }
     const page = pages.get(e.page_id);
     if (!page || (e.row_id && page.hidden.has(e.row_id))) continue;
-    if (e.row_id && !(await one("SELECT 1 FROM rows WHERE id=? AND page_id=?", e.row_id, e.page_id))) continue;
-    const assigned = !!(await one(
-      "SELECT 1 FROM doc_tasks WHERE page_id=? AND row_id=? AND text=? AND assignee=?",
-      e.page_id,
-      e.row_id,
-      e.text,
-      user.id,
-    ));
+    if (e.row_id && !(await orm.select({ one: sql`1` }).from(rowsTable).where(and(eq(rowsTable.id, e.row_id), eq(rowsTable.page_id, e.page_id))).limit(1)).length) continue;
+    const assigned = !!(
+      await orm
+        .select({ one: sql`1` })
+        .from(docTasksTable)
+        .where(and(eq(docTasksTable.page_id, e.page_id), eq(docTasksTable.row_id, e.row_id), eq(docTasksTable.text, e.text), eq(docTasksTable.assignee, user.id)))
+        .limit(1)
+    ).length;
     out.push({
       mine: e.user_id === user.id || assigned,
       item: { kind: "task", pageId: e.page_id, rowId: e.row_id, title: e.text.slice(0, 200), database: page.title, icon: page.icon, at: Number(e.at) },
@@ -213,11 +230,11 @@ async function completedTasks(user: Identity, workspaceId: string, start: number
 
 // The reader's choice "Alle / Nur meine" for a journal (null: never chosen).
 export async function completedMineChoice(user: Pick<Identity, "id">, journalId: string): Promise<boolean | null> {
-  const row = await one<{ completed_mine: number | null }>(
-    "SELECT completed_mine FROM page_view_prefs WHERE user_id=? AND page_id=?",
-    user.id,
-    journalId,
-  );
+  const [row] = await orm
+    .select({ completed_mine: pageViewPrefsTable.completed_mine })
+    .from(pageViewPrefsTable)
+    .where(and(eq(pageViewPrefsTable.user_id, user.id), eq(pageViewPrefsTable.page_id, journalId)))
+    .limit(1);
   return row && row.completed_mine !== null && row.completed_mine !== undefined ? Number(row.completed_mine) === 1 : null;
 }
 
@@ -230,14 +247,13 @@ export async function setCompletedMine(user: Identity, body: unknown) {
   const b = choiceInput.parse(body);
   const journal = await requirePage(user, b.pageId);
   if (journal.kind !== "journal") throw new HttpError(400, "Kein Journal.");
-  await run(
-    `INSERT INTO page_view_prefs(user_id,page_id,completed_mine,updated_at) VALUES(?,?,?,?)
-     ON CONFLICT(user_id,page_id) DO UPDATE SET completed_mine=excluded.completed_mine,updated_at=excluded.updated_at`,
-    user.id,
-    journal.id,
-    b.mine ? 1 : 0,
-    Date.now(),
-  );
+  await orm
+    .insert(pageViewPrefsTable)
+    .values({ user_id: user.id, page_id: journal.id, completed_mine: b.mine ? 1 : 0, updated_at: Date.now() })
+    .onConflictDoUpdate({
+      target: [pageViewPrefsTable.user_id, pageViewPrefsTable.page_id],
+      set: { completed_mine: sql`excluded.completed_mine`, updated_at: sql`excluded.updated_at` },
+    });
   return { mine: b.mine };
 }
 

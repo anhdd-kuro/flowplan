@@ -18,7 +18,25 @@ import { createHash } from "node:crypto";
 import * as Y from "yjs";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { prosemirrorToYXmlFragment } from "y-prosemirror";
-import { all, audit, id, one, run, nowText } from "@/modules/platform/db";
+import { and, eq, isNull, lt, ne, sql, type SQL } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
+import { all, audit, id, one, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { commentsTable } from "@/modules/platform/db-schema/comments";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { favoritesTable } from "@/modules/platform/db-schema/favorites";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { inlineThreadsTable } from "@/modules/platform/db-schema/inline-threads";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { publicationPagesTable } from "@/modules/platform/db-schema/publication-pages";
+import { publicationsTable } from "@/modules/platform/db-schema/publications";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { shareLinkPagesTable } from "@/modules/platform/db-schema/share-link-pages";
+import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
+import { journalDayMetaTable } from "./db-schema/journal-day-meta";
+import { journalDraftsTable } from "./db-schema/journal-drafts";
+import { journalTemplatesTable } from "./db-schema/journal-templates";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
@@ -46,19 +64,18 @@ const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 
 // The id a day has before it exists; the same for everyone who opens it.
 export async function ensureDraft(journalId: string, date: string) {
-  await run(
-    "INSERT INTO journal_drafts(id,journal_id,date,created_at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
-    id(),
-    journalId,
-    date,
-    Date.now(),
-  );
+  await orm.insert(journalDraftsTable).values({ id: id(), journal_id: journalId, date, created_at: Date.now() }).onConflictDoNothing();
   // Drafts of days long gone are of no use any more.
-  await run("DELETE FROM journal_drafts WHERE journal_id=? AND date<?", journalId, shiftDay(date, -7));
-  return (await one<{ id: string }>("SELECT id FROM journal_drafts WHERE journal_id=? AND date=?", journalId, date))!.id;
+  await orm.delete(journalDraftsTable).where(and(eq(journalDraftsTable.journal_id, journalId), lt(journalDraftsTable.date, shiftDay(date, -7))));
+  return (await draftId(journalId, date))!;
 }
 export async function draftId(journalId: string, date: string) {
-  return (await one<{ id: string }>("SELECT id FROM journal_drafts WHERE journal_id=? AND date=?", journalId, date))?.id || null;
+  const [row] = await orm
+    .select({ id: journalDraftsTable.id })
+    .from(journalDraftsTable)
+    .where(and(eq(journalDraftsTable.journal_id, journalId), eq(journalDraftsTable.date, date)))
+    .limit(1);
+  return row?.id || null;
 }
 function shiftDay(date: string, days: number) {
   const d = new Date(`${date}T00:00:00Z`);
@@ -84,41 +101,39 @@ export async function rememberTemplate(journalId: string) {
   const html = (await journalSettings(journalId)).template;
   if (!html) return "";
   const hash = sha(html).slice(0, 16);
-  await run(
-    "INSERT INTO journal_templates(journal_id,hash,html,created_at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
-    journalId,
-    hash,
-    html,
-    Date.now(),
-  );
+  await orm.insert(journalTemplatesTable).values({ journal_id: journalId, hash, html, created_at: Date.now() }).onConflictDoNothing();
   return hash;
 }
 export async function rememberDay(pageId: string, journalId: string, templateHash: string, baseHash: string) {
-  await run(
-    "INSERT INTO journal_day_meta(page_id,journal_id,template_hash,base_hash,created_at) VALUES(?,?,?,?,?) ON CONFLICT(page_id) DO UPDATE SET journal_id=excluded.journal_id,template_hash=excluded.template_hash,base_hash=excluded.base_hash,created_at=excluded.created_at",
-    pageId,
-    journalId,
-    templateHash,
-    baseHash,
-    Date.now(),
-  );
+  await orm
+    .insert(journalDayMetaTable)
+    .values({ page_id: pageId, journal_id: journalId, template_hash: templateHash, base_hash: baseHash, created_at: Date.now() })
+    .onConflictDoUpdate({
+      target: journalDayMetaTable.page_id,
+      set: {
+        journal_id: sql`excluded.journal_id`,
+        template_hash: sql`excluded.template_hash`,
+        base_hash: sql`excluded.base_hash`,
+        created_at: sql`excluded.created_at`,
+      },
+    });
 }
 // The template HTML a day was created from: "" for none, null when unknown
 // (days from before this was recorded).
 export async function dayTemplateHtml(pageId: string): Promise<string | null> {
-  const meta = await one<{ journal_id: string; template_hash: string }>(
-    "SELECT journal_id,template_hash FROM journal_day_meta WHERE page_id=?",
-    pageId,
-  );
+  const [meta] = await orm
+    .select({ journal_id: journalDayMetaTable.journal_id, template_hash: journalDayMetaTable.template_hash })
+    .from(journalDayMetaTable)
+    .where(eq(journalDayMetaTable.page_id, pageId))
+    .limit(1);
   if (!meta) return null;
   if (!meta.template_hash) return "";
-  return (
-    (await one<{ html: string }>(
-      "SELECT html FROM journal_templates WHERE journal_id=? AND hash=?",
-      meta.journal_id,
-      meta.template_hash,
-    ))?.html ?? null
-  );
+  const [template] = await orm
+    .select({ html: journalTemplatesTable.html })
+    .from(journalTemplatesTable)
+    .where(and(eq(journalTemplatesTable.journal_id, meta.journal_id), eq(journalTemplatesTable.hash, meta.template_hash)))
+    .limit(1);
+  return template?.html ?? null;
 }
 
 // ---- The draft as a page (GET /api/pages/<draft id>) ----
@@ -127,16 +142,21 @@ export type DraftResult =
   | { existing: string }
   | { data: Record<string, unknown> };
 export async function journalDraftPage(user: Identity, pageId: string, now = new Date().toISOString().slice(0, 10)): Promise<DraftResult | null> {
-  const row = await one<{ id: string; journal_id: string; date: string }>("SELECT * FROM journal_drafts WHERE id=?", pageId);
+  const [row] = await orm
+    .select({ id: journalDraftsTable.id, journal_id: journalDraftsTable.journal_id, date: journalDraftsTable.date })
+    .from(journalDraftsTable)
+    .where(eq(journalDraftsTable.id, pageId))
+    .limit(1);
   if (!row) return null;
+  // Raw SQL: the row is read as a Page (modules/shared/types), a shape the table's schema does not give.
   const journal = await one<Page>("SELECT * FROM pages WHERE id=? AND kind='journal' AND deleted_at IS NULL", row.journal_id);
   const role = journal ? (await pageRole(user, journal)) : null;
   if (!journal || !role) throw new HttpError(404, "Seite nicht gefunden.");
-  const day = await one<{ id: string }>(
-    "SELECT id FROM pages WHERE parent_id=? AND journal_date=? AND deleted_at IS NULL",
-    journal.id,
-    row.date,
-  );
+  const [day] = await orm
+    .select({ id: pagesTable.id })
+    .from(pagesTable)
+    .where(and(eq(pagesTable.parent_id, journal.id), eq(pagesTable.journal_date, row.date), isNull(pagesTable.deleted_at)))
+    .limit(1);
   if (day) return { existing: day.id };
   // A draft only stands in for today (as the client's clock may see it).
   if (row.date < shiftDay(now, -1) || row.date > shiftDay(now, 1))
@@ -193,10 +213,15 @@ export async function journalDraftPage(user: Identity, pageId: string, now = new
 }
 // The journal and date behind a page id: a day, or a draft of one.
 export async function dayOrDraft(user: Identity, pageId: string) {
-  const page = await one<Page>("SELECT * FROM pages WHERE id=?", pageId);
+  const [page] = await orm.select({ id: pagesTable.id }).from(pagesTable).where(eq(pagesTable.id, pageId)).limit(1);
   if (page) return null;
-  const row = await one<{ journal_id: string; date: string }>("SELECT journal_id,date FROM journal_drafts WHERE id=?", pageId);
+  const [row] = await orm
+    .select({ journal_id: journalDraftsTable.journal_id, date: journalDraftsTable.date })
+    .from(journalDraftsTable)
+    .where(eq(journalDraftsTable.id, pageId))
+    .limit(1);
   if (!row) return null;
+  // Raw SQL: read as a Page.
   const journal = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", row.journal_id);
   if (!journal || !(await pageRole(user, journal))) return null;
   return { journal, date: row.date };
@@ -207,6 +232,7 @@ export async function dayOrDraft(user: Identity, pageId: string) {
 // The journal such a link goes to: the readable, unlocked journal in the
 // space of the page being written in, else the one written in last.
 export async function linkJournal(user: Identity, workspaceId: string, fromPageId?: string | null) {
+  // Raw SQL: the rows are read as a Page (modules/shared/types), a shape the table's schema does not give.
   const from = fromPageId ? (await one<Page>("SELECT * FROM pages WHERE id=?", fromPageId)) : undefined;
   const journals = await filterAsync(await all<Page & { last: string | null }>(
     `SELECT p.*,(SELECT MAX(journal_date) FROM pages d WHERE d.parent_id=p.id AND d.deleted_at IS NULL) last
@@ -233,6 +259,7 @@ export async function journalDayLink(
   const today = journalDate.parse(input.today);
   const journal = await linkJournal(user, workspaceId, input.fromPageId);
   if (!journal) throw new HttpError(404, "Kein Journal gefunden.");
+  // Raw SQL: read as a Page.
   const day = await one<Page>(
     "SELECT * FROM pages WHERE parent_id=? AND journal_date=? AND deleted_at IS NULL",
     journal.id,
@@ -253,7 +280,8 @@ export async function journalDayLink(
   const rolled = await rollJournal(user, journal, today, now);
   if (rolled.draft) return answer(rolled.dayId, await journalDayTitle(journal.id, date), true);
   if (rolled.trashed) throw new HttpError(404, "Für diesen Tag gibt es keinen Eintrag.");
-  return answer(rolled.dayId, String((await one<{ title: string }>("SELECT title FROM pages WHERE id=?", rolled.dayId))?.title || (await journalDayTitle(journal.id, date))));
+  const [rolledDay] = await orm.select({ title: pagesTable.title }).from(pagesTable).where(eq(pagesTable.id, rolled.dayId)).limit(1);
+  return answer(rolled.dayId, String(rolledDay?.title || (await journalDayTitle(journal.id, date))));
 }
 
 // ---- Empty days: one rule (#547) ----
@@ -305,37 +333,42 @@ export async function emptyJournalDay(user: Identity, day: Page, today: string, 
   settings ??= await journalSettings(day.parent_id);
   if (!automaticDayTitle(day.title, day.journal_date, settings.options.dayTitleCustom)) return false;
   if (await hasEntryData(day.id)) return false;
-  const used = async (sql: string, ...args: string[]) => !!(await one(sql, ...args));
+  const used = async (table: PgTable, where: SQL | undefined) => !!(await orm.select({ one: sql`1` }).from(table).where(where).limit(1)).length;
   if (
-    await used("SELECT 1 FROM pages WHERE parent_id=? LIMIT 1", day.id) ||
-    await used("SELECT 1 FROM comments WHERE page_id=? LIMIT 1", day.id) ||
-    await used("SELECT 1 FROM inline_threads WHERE page_id=? LIMIT 1", day.id) ||
-    await used("SELECT 1 FROM files WHERE page_id=? LIMIT 1", day.id) ||
-    await used("SELECT 1 FROM favorites WHERE page_id=? LIMIT 1", day.id) ||
-    await used("SELECT 1 FROM share_links WHERE root_id=? LIMIT 1", day.id) ||
-    await used("SELECT 1 FROM share_link_pages WHERE page_id=? LIMIT 1", day.id) ||
-    await used("SELECT 1 FROM publications WHERE page_id=? LIMIT 1", day.id) ||
-    await used("SELECT 1 FROM publication_pages WHERE page_id=? LIMIT 1", day.id)
+    await used(pagesTable, eq(pagesTable.parent_id, day.id)) ||
+    await used(commentsTable, eq(commentsTable.page_id, day.id)) ||
+    await used(inlineThreadsTable, eq(inlineThreadsTable.page_id, day.id)) ||
+    await used(filesTable, eq(filesTable.page_id, day.id)) ||
+    await used(favoritesTable, eq(favoritesTable.page_id, day.id)) ||
+    await used(shareLinksTable, eq(shareLinksTable.root_id, day.id)) ||
+    await used(shareLinkPagesTable, eq(shareLinkPagesTable.page_id, day.id)) ||
+    await used(publicationsTable, eq(publicationsTable.page_id, day.id)) ||
+    await used(publicationPagesTable, eq(publicationPagesTable.page_id, day.id))
   )
     return false;
   // Linked from anywhere in the workspace (whatever the person may read).
+  // LIKE with ESCAPE: SQLite has no escape character of its own.
   const needle = like(`#page=${day.id}`);
-  if (
-    await used(
-      "SELECT 1 FROM documents d JOIN pages p ON p.id=d.page_id WHERE p.workspace_id=? AND p.id!=? AND d.html LIKE ? ESCAPE '\\' LIMIT 1",
-      day.workspace_id,
-      day.id,
-      needle,
-    ) ||
-    await used(
-      "SELECT 1 FROM rows r JOIN pages p ON p.id=r.page_id LEFT JOIN row_documents rd ON rd.row_id=r.id WHERE p.workspace_id=? AND (COALESCE(rd.html,'') LIKE ? ESCAPE '\\' OR COALESCE(r.content,'') LIKE ? ESCAPE '\\' OR r.cells LIKE ? ESCAPE '\\') LIMIT 1",
-      day.workspace_id,
-      needle,
-      needle,
-      like(day.id),
+  const linked = await orm
+    .select({ one: sql`1` })
+    .from(documentsTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, documentsTable.page_id))
+    .where(and(eq(pagesTable.workspace_id, day.workspace_id), ne(pagesTable.id, day.id), sql`${documentsTable.html} like ${needle} escape '\\'`))
+    .limit(1);
+  if (linked.length) return false;
+  const inRecord = await orm
+    .select({ one: sql`1` })
+    .from(rowsTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, rowsTable.page_id))
+    .leftJoin(rowDocumentsTable, eq(rowDocumentsTable.row_id, rowsTable.id))
+    .where(
+      and(
+        eq(pagesTable.workspace_id, day.workspace_id),
+        sql`(coalesce(${rowDocumentsTable.html}, '') like ${needle} escape '\\' or coalesce(${rowsTable.content}, '') like ${needle} escape '\\' or ${rowsTable.cells} like ${like(day.id)} escape '\\')`,
+      ),
     )
-  )
-    return false;
+    .limit(1);
+  if (inRecord.length) return false;
   const doc = await dayDoc(day.id);
   const created = await dayTemplateHtml(day.id);
   const templates = [templateNodesOf(settings.template), ...(created ? [templateNodesOf(created)] : [])];
@@ -351,6 +384,7 @@ export async function emptyJournalDays(user: Identity, journal: Page, today: str
   if (journal.kind !== "journal") throw new HttpError(400, "Diese Seite ist kein Journal.");
   journalDate.parse(today);
   const settings = await journalSettings(journal.id);
+  // Raw SQL: the rows are read as a Page (modules/shared/types), a shape the table's schema does not give.
   return (await filterAsync(await all<Page>(
     "SELECT * FROM pages WHERE parent_id=? AND journal_date IS NOT NULL AND deleted_at IS NULL ORDER BY journal_date DESC",
     journal.id,
@@ -363,7 +397,7 @@ export async function removeEmptyJournalDays(user: Identity, journal: Page, ids:
   const wanted = new Set(ids);
   const removed = (await emptyJournalDays(user, journal, today, zone)).filter((day) => wanted.has(day.id));
   for (const day of removed) {
-    await run("UPDATE pages SET deleted_at=?,public_token=NULL WHERE id=?", nowText(), day.id);
+    await orm.update(pagesTable).set({ deleted_at: nowText(), public_token: null }).where(eq(pagesTable.id, day.id));
   }
   if (removed.length) await audit(user.id, "journal.removeEmpty", journal.id, String(removed.length));
   return { removed: removed.length, ids: removed.map((day) => day.id) };

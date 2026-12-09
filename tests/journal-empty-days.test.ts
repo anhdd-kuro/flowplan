@@ -20,7 +20,7 @@ const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { rollJournal, openJournalDay, ensureJournalDay } = await import("../modules/journal/journal");
-const { tidyEmptyJournalDays, journalTidyRound, tidyCutoff } = await import("../modules/journal/journal-tidy");
+const { tidyEmptyJournalDays, journalTidyRound, tidyCutoff, claimJournalTidy } = await import("../modules/journal/journal-tidy");
 
 async function account(name: string): Promise<Identity> {
   const uid = id();
@@ -271,4 +271,12 @@ test("the daily run once a day, idempotent, and nothing while the instance is re
   assert.equal(again.trashed, 0);
   assert.equal((await pageOf(ids["2026-11-23"])).deleted_at, at);
   assert.equal((await all("SELECT 1 FROM audit WHERE action='journal.dayTrashed' AND resource_id=?", ids["2026-11-23"])).length, 1);
+});
+
+test("the daily run is claimed once per date: the next date claims it again", async () => {
+  assert.equal(await claimJournalTidy(Date.parse("2026-12-02T13:00:00Z")), true);
+  assert.equal(await claimJournalTidy(Date.parse("2026-12-02T23:00:00Z")), false);
+  assert.equal(await claimJournalTidy(Date.parse("2026-12-03T13:00:00Z")), true);
+  assert.equal(await claimJournalTidy(Date.parse("2026-12-03T13:30:00Z")), false);
+  assert.equal(String((await one<{ value: string }>("SELECT value FROM instance_settings WHERE key='journal-tidy-run'"))?.value), JSON.stringify({ day: "2026-12-03" }));
 });
