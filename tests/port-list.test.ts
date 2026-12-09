@@ -96,7 +96,7 @@ const forkNames = (overrides: Record<string, string | null> = {}) => ({
 });
 const analyze = (extra: Record<string, unknown> = {}): Item[] =>
   analyzeFile({ file: "lib/journal-extras.ts", status: "M", forkFile: FROM, baseDecls: parsed.get("base"), tipDecls: parsed.get("tip"), hunks, fork: forkNames(), redirects: REDIRECTS, ...extra });
-const byName = (items: Item[]) => Object.fromEntries(items.map((i) => [i.declaration, i]));
+const byName = (items: Item[]): Record<string, Item> => Object.fromEntries(items.map((i) => [i.declaration, i]));
 
 test("parseHunks reads -U0 hunks with omitted counts", () => {
   assert.deepEqual(
@@ -210,4 +210,175 @@ test("the declarations the Drizzle pilot re-implemented are recorded as rewritte
       forkFile,
     );
   }
+});
+
+// ---------------------------------------------------------------- style sheets
+// A style sheet is attributed rule by rule (css-rules.mjs); CSS entries of
+// rewrites.json (a module converted to Tailwind) make its rules `rewritten`.
+const { analyzeCssFile } = await import("../.claude/skills/sync-upstream/port-list.mjs");
+const { cssRulesOf } = await import("../.claude/skills/sync-upstream/css-rules.mjs");
+const { execFileSync } = await import("node:child_process");
+const { mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
+const { tmpdir } = await import("node:os");
+const { join } = await import("node:path");
+
+// `git diff -U0` of two texts, as the port list reads it for `file`.
+function diffOf(file: string, base: string, tip: string) {
+  const dir = mkdtempSync(join(tmpdir(), "flowplan-port-list-css-"));
+  try {
+    writeFileSync(join(dir, "a"), base);
+    writeFileSync(join(dir, "b"), tip);
+    let out = "";
+    try {
+      execFileSync("git", ["diff", "--no-index", "-U0", "a", "b"], { cwd: dir, encoding: "utf8" });
+    } catch (e) {
+      out = (e as { stdout: string }).stdout; // exit 1: they differ
+    }
+    return parseHunks(out.replaceAll("a/a", `a/${file}`).replaceAll("b/b", `b/${file}`)).get(file);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const CSS_BASE = lines(
+  "/* The html viewer. */",
+  "",
+  "/* Its frame. */",
+  ".html-viewer-frame {",
+  "  border: 0;",
+  "}",
+  ".html-viewer-bar, .html-viewer-tools {",
+  "  gap: 6px;",
+  "}",
+  "@media (max-width: 600px) {",
+  "  .html-viewer-bar {",
+  "    gap: 4px;",
+  "  }",
+  "}",
+  ".page-title {",
+  "  font-weight: 600;",
+  "}",
+);
+const CSS_TIP = lines(
+  "/* The html viewer, redone. */",
+  "",
+  "/* Its frame. */",
+  ".html-viewer-frame {",
+  "  border: 1px solid var(--border);",
+  "}",
+  ".html-viewer-bar, .html-viewer-tools {",
+  "  gap: 6px;",
+  "}",
+  "@media (max-width: 600px) {",
+  "  .html-viewer-bar {",
+  "    gap: 2px;",
+  "  }",
+  "}",
+  ".page-title {",
+  "  font-weight: 700;",
+  "}",
+  ".html-viewer-empty {",
+  "  color: var(--muted);",
+  "}",
+);
+const CSS_FILE = "modules/viewers/ui/html-viewer.css";
+const cssHunks = diffOf(CSS_FILE, CSS_BASE, CSS_TIP);
+const analyzeCss = (extra: Record<string, unknown> = {}): Item[] =>
+  analyzeCssFile({ file: CSS_FILE, status: "M", forkFile: CSS_FILE, baseRules: cssRulesOf(CSS_BASE), tipRules: cssRulesOf(CSS_TIP), hunks: cssHunks, forkExists: true, ...extra });
+const VIEWER_TSX = "modules/viewers/ui/html-viewer.tsx";
+
+test("a style sheet's rules: selector keys inside their at-rules, comments right above, classes", () => {
+  const rules = cssRulesOf(CSS_BASE);
+  assert.deepEqual(
+    rules.map((r: { key: string; ranges: number[][] }) => [r.key, r.ranges]),
+    [
+      [".html-viewer-frame", [[3, 6]]],
+      [".html-viewer-bar, .html-viewer-tools", [[7, 9]]],
+      ["@media (max-width: 600px) › .html-viewer-bar", [[11, 13]]],
+      [".page-title", [[15, 17]]],
+    ],
+  );
+  assert.deepEqual(rules[1].classes, ["html-viewer-bar", "html-viewer-tools"]);
+  // The same selector twice is one entry with two ranges; @keyframes is one unit.
+  const twice = cssRulesOf(".a { color: red }\n.b {}\n.a { gap: 0 }\n@keyframes spin { to { rotate: 1turn } }\n");
+  assert.deepEqual(twice.map((r: { key: string; ranges: number[][] }) => [r.key, r.ranges]), [[".a", [[1, 1], [3, 3]]], [".b", [[2, 2]]], ["@keyframes spin", [[4, 4]]]]);
+});
+
+test("without a CSS entry, a style sheet the fork keeps is auto, rule by rule", () => {
+  const items = analyzeCss();
+  assert.deepEqual(
+    items.map((i) => [i.declaration, i.kind, i.category]),
+    [
+      ["(module scope)", "changed", "auto"],
+      [".html-viewer-frame", "changed", "auto"],
+      ["@media (max-width: 600px) › .html-viewer-bar", "changed", "auto"],
+      [".page-title", "changed", "auto"],
+      [".html-viewer-empty", "added", "auto"],
+    ],
+  );
+});
+
+test('a CSS entry with "*" makes every rule of its file rewritten, with the rule\'s own diff', () => {
+  const rewrites = [{ from: CSS_FILE, names: ["*"], to: [VIEWER_TSX], note: "Tailwind: utilities in the TSX." }];
+  const items = byName(analyzeCss({ rewrites, forkExists: false }));
+  assert.deepEqual(Object.values(items).map((i) => i.category), ["rewritten", "rewritten", "rewritten", "rewritten", "rewritten"]);
+  assert.equal(items[".html-viewer-frame"].to, VIEWER_TSX);
+  assert.equal(items[".html-viewer-frame"].note, "Tailwind: utilities in the TSX.");
+  assert.equal(items[".html-viewer-frame"].diff, ["@@ -5 +5 @@", "-  border: 0;", "+  border: 1px solid var(--border);"].join("\n"));
+});
+
+test("a CSS entry by selector or by class prefix covers only those rules; prefixes reach other style sheets", () => {
+  const bySelector = byName(analyzeCss({ rewrites: [{ from: CSS_FILE, selectors: [".html-viewer-frame"], to: VIEWER_TSX, note: "n" }] }));
+  assert.equal(bySelector[".html-viewer-frame"].category, "rewritten");
+  assert.equal(bySelector[".html-viewer-empty"].category, "auto");
+  // The entry is about another file: its prefix still finds the rules here (an upstream rule in globals.css, say).
+  const byPrefix = byName(analyzeCss({ rewrites: [{ from: "modules/viewers/ui/other.css", prefixes: ["html-viewer-"], to: VIEWER_TSX, note: "n" }] }));
+  assert.deepEqual(
+    Object.entries(byPrefix).map(([k, i]) => [k, i.category]),
+    [["(module scope)", "auto"], [".html-viewer-frame", "rewritten"], ["@media (max-width: 600px) › .html-viewer-bar", "rewritten"], [".page-title", "auto"], [".html-viewer-empty", "rewritten"]],
+  );
+});
+
+test("the fork deleted the style sheet without a record: its changed rules are gone, removed ones auto", () => {
+  const items = analyzeCss({ forkExists: false });
+  assert.deepEqual([...new Set(items.map((i) => i.category))], ["gone"]);
+  const removed = analyzeCssFile({ file: CSS_FILE, status: "M", forkFile: CSS_FILE, baseRules: cssRulesOf(CSS_TIP), tipRules: cssRulesOf(CSS_BASE), hunks: diffOf(CSS_FILE, CSS_TIP, CSS_BASE), forkExists: false }) as Item[];
+  assert.equal(byName(removed)[".html-viewer-empty"].category, "auto");
+});
+
+test("a new style sheet is one auto item, unless a rule uses a converted class prefix", () => {
+  const added = (rewrites: unknown[]) =>
+    analyzeCssFile({ file: "app/new.css", status: "A", forkFile: "app/new.css", tipRules: cssRulesOf(CSS_TIP), hunks: diffOf("app/new.css", "", CSS_TIP), forkExists: false, rewrites }) as Item[];
+  assert.deepEqual(added([]).map((i) => [i.declaration, i.category]), [["(new file)", "auto"]]);
+  const rewritten = added([{ from: CSS_FILE, prefixes: ["html-viewer-empty"], to: VIEWER_TSX, note: "n" }]).filter((i) => i.category === "rewritten");
+  assert.deepEqual(rewritten.map((i) => i.declaration), [".html-viewer-empty"]);
+});
+
+// A real upstream change: acb701a7 (content upkeep in the settings dialog's
+// layout) rewrote app/content-manager.css. Had the fork converted the content
+// manager, every content-manager-* rule it touched is a hand port.
+const REAL = "acb701a7daa934c5bef7156a4a1acae963131376";
+const hasReal = (() => {
+  try {
+    execFileSync("git", ["cat-file", "-e", `${REAL}^:app/content-manager.css`], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+})();
+test("an upstream CSS diff from history (acb701a7, content-manager.css)", { skip: !hasReal && "upstream commit acb701a7 is not in this clone" }, () => {
+  const file = "app/content-manager.css";
+  const show = (rev: string) => execFileSync("git", ["show", `${rev}:${file}`], { encoding: "utf8" });
+  const hunksOf = parseHunks(execFileSync("git", ["diff", "-U0", `${REAL}^`, REAL, "--", file], { encoding: "utf8" })).get(file);
+  const rewrites = [{ from: file, prefixes: ["content-manager-"], to: ["modules/documents/ui/content-manager.tsx"], note: "Tailwind: trial." }];
+  const items = analyzeCssFile({ file, status: "M", forkFile: file, baseRules: cssRulesOf(show(`${REAL}^`)), tipRules: cssRulesOf(show(REAL)), hunks: hunksOf, forkExists: true, rewrites }) as Item[];
+  const by = byName(items);
+  assert.equal(by[".content-manager-filters"].category, "rewritten");
+  assert.equal(by[".content-manager-filters"].kind, "removed");
+  assert.equal(by[".content-manager-archive"].kind, "added");
+  assert.equal(by["@media (hover: hover) › .content-manager-title:hover"].category, "rewritten");
+  // `.modal.content-manager` has no class with the prefix (it needs the dash): merged as is.
+  assert.equal(by[".modal.content-manager:not(.sd-dialog)"].category, "auto");
+  assert.ok(items.filter((i) => i.category === "rewritten").length >= 20);
+  assert.ok(items.every((i) => i.category === "rewritten" || i.category === "auto"));
 });

@@ -144,6 +144,7 @@
     "axe-core": "^4.14.1",
     "fast-check": "4.11.0",
     "oxlint": "1.97.0",
+    "postcss": "8.5.30",
     "prettier": "^3.9.10",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"

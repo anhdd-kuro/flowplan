@@ -60,7 +60,7 @@ Every category, what to do with it, and the `pageShielded` worked example: [refe
 | `rewritten` | Port the behaviour into the fork's own version (`to`, `note`); never paste upstream's version over it. |
 | `unmapped` | Step 2. Must be 0 before merging. |
 | `gone` | Find where the code went; record it ("When the fork changes code") and port, or ask the owner. |
-| `other` | Non-code; merged as is. `package-lock.json` → step 5. |
+| `other` | Neither code nor CSS; merged as is. `package-lock.json` → step 5. |
 
 Write down, before merging, the list of items that need a hand: every `moved`, `rewritten`, `gone`, and each `new-in-split-file` you assign to the hint file.
 
@@ -145,7 +145,7 @@ pnpm run check:fast
 pnpm run build && pnpm run check:standalone
 ```
 
-Known failures that are not code: `docker-user` ×2, `sheet-numbers` ×3 (pass with `TZ=UTC`), `space-git-export` ×1 on macOS/JST, `task-reminders` "quick add" (upstream test: "today 00:01 UTC" must be past, so it fails from local midnight until 00:01 UTC, i.e. 00:00–09:01 JST; with `TZ=UTC` it fails only in the first minute of the UTC day); flaky under load: `text-links`, `text-backlinks`, `reactions`, `study-custom`, `document-conversion-limits` (timing), `zip-import-batches`, `affine-large-import`, `mobile-widgets` "time this week…". `properties-yjs` "formatted text merges the same in any order" is a `todo` test: it shows as todo, never as a failure. Any other failure: rerun that file alone three times (`node --import tsx --import ./tests/helpers/cleanup.mjs --test tests/<name>.test.ts`) before blaming anything.
+Known failures that are not code: `docker-user` ×2, `sheet-numbers` ×3 (pass with `TZ=UTC`), `space-git-export` ×1 on macOS/JST, `task-reminders` "quick add" (upstream test: "today 00:01 UTC" must be past, so it fails from local midnight until 00:01 UTC, i.e. 00:00–09:01 JST; with `TZ=UTC` it fails only in the first minute of the UTC day); flaky under load: `text-links`, `text-backlinks`, `reactions`, `study-custom`, `document-conversion-limits` (timing), `zip-import-batches`, `affine-large-import`, `mobile-widgets` "time this week…". `properties-yjs` "formatted text merges the same in any order" is a `todo` test: it shows as todo, never as a failure. `tests/cn.test.ts` "the committed tables are current" fails when upstream TSX brings a class group the tables lacked: `pnpm run cn`, commit `modules/ui/cn-tables.ts` with the merge's follow-ups. Any other failure: rerun that file alone three times (`node --import tsx --import ./tests/helpers/cleanup.mjs --test tests/<name>.test.ts`) before blaming anything.
 
 Then sort each real failure:
 
@@ -187,6 +187,7 @@ The next sync can only point at fork code that is recorded. Any commit that move
 | cuts exports out of a file into another (a knot cut) | [redirects.json](redirects.json) (`from`, `to`, `names`) | `redirect-imports.mjs` re-points upstream callers; edits show as `moved` |
 | re-implements declarations instead of moving them | [rewrites.json](rewrites.json) (`from`, `names`, `to`, `note`) | edits show as `rewritten` with their diff |
 | converts a declaration's SQL to the query builder (`modules/platform/orm.ts`) | [rewrites.json](rewrites.json): one entry per file and conversion commit, `from` = `to` = the file, every converted top-level declaration in `names`, `note` starting "Drizzle:" and naming what stayed raw | upstream's SQL edits to those declarations show as `rewritten`; port the change into the Drizzle query (the column names are the SQL's) |
+| converts a module's styles to Tailwind (removes its rules from a style sheet, or the whole sheet) | [rewrites.json](rewrites.json): a CSS entry per style sheet (`from` the sheet's fork path; `names: ["*"]` for the whole sheet, else `selectors`; `prefixes` = the module's class prefixes; `to` the TSX that now carries the utilities; `note` starting "Tailwind:"). In the same commit: the folder as `@source` in `modules/ui/ui/tailwind.css` and as an override turning the `shadcn/*` rules on in `.oxlintrc.json` (`files: ["<folder>/**"]`); `tests/tailwind-converted.test.ts` checks the three agree; `pnpm run cn` | upstream's edits to those rules show as `rewritten` with their diff, rule by rule; a rule upstream adds anywhere with a converted prefix too. A rule that merged cleanly back into a style sheet fails `tests/tailwind-converted.test.ts` |
 | replaces an npm package by a file of its own with the same API (the Base UI dropdown menu for `@radix-ui/react-dropdown-menu`) | [redirects.json](redirects.json) `packages` (`from` the package, `to` the file, `note`) | `redirect-imports.mjs` points upstream's imports of the package at the file; a new upstream menu file merges with the fork's import |
 
 Private helpers that moved along with listed exports need no entry. `modules.json` cannot express a rename. A renamed or deleted file has no record of its own, so upstream's edits to it show up as `gone`. How to record a rename is not decided yet: ask the owner before renaming an upstream file.

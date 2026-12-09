@@ -7,17 +7,19 @@
 // --to to upstream/main. Every file upstream changed is mapped to its fork
 // path (move.mjs rules + modules.json); in code files each changed hunk is
 // attributed to its enclosing top-level declaration (typescript parser), in
-// the tip and, for deleted lines, in the base. Each declaration then gets
-// one category from the provenance data of the fork:
+// the tip and, for deleted lines, in the base; in style sheets to its rule
+// (css-rules.mjs: selector and the at-rules around it). Each declaration
+// then gets one category from the provenance data of the fork:
 //
 //   rewritten          rewrites.json lists it: the fork has its own version, port by hand
+//                      (a CSS rule: a CSS entry covers its file, selector or class prefix)
 //   moved              redirects.json lists it, or (private helpers) it is gone from the
 //                      fork file and exists in the redirect's `to` file at HEAD: apply there
 //   new-in-split-file  added to a file the fork split, and it uses or sits next to moved
 //                      declarations: it probably belongs in their file (the hint)
 //   unmapped           a file without a fork path: map it in modules.json / move.mjs first
-//   gone               the fork deleted the file or declaration and nothing says where it went
-//   other              a non-code file: one line, its fork path
+//   gone               the fork deleted the file or declaration (or style sheet) and nothing says where it went
+//   other              a file that is neither code nor CSS: one line, its fork path
 //   auto               the three-way merge carries it
 //
 // Reads modules.json, redirects.json and rewrites.json of the checkout it runs
@@ -30,10 +32,12 @@ import { API } from "typescript/unstable/sync";
 import { createVirtualFileSystem } from "typescript/unstable/fs";
 import { SyntaxKind } from "typescript/unstable/ast";
 import { FOLDERS, targetOf } from "./move.mjs";
+import { cssRewriteOf, cssRulesOf, isCssEntry } from "./css-rules.mjs";
 
 export const CATEGORIES = ["rewritten", "moved", "new-in-split-file", "unmapped", "gone", "other", "auto"];
 const WORK = CATEGORIES.filter((c) => c !== "auto");
 const CODE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+const CSS = /\.css$/;
 export const MODULE_SCOPE = "(module scope)";
 const NOTES = { "package-lock.json": "the fork uses pnpm: keep it deleted, run `pnpm import` if dependencies changed" };
 
@@ -239,6 +243,23 @@ export function analyzeFile({ file, status, forkFile, baseDecls = [], tipDecls =
   return items;
 }
 
+// One upstream style sheet (status A, M or D), rule by rule. forkExists: the fork file is there.
+// A new file is one auto item unless a rule of it uses a converted class prefix.
+/** @param {{ file: string, status: string, forkFile: string, baseRules?: any[], tipRules?: any[], hunks: any[], forkExists: boolean, rewrites?: any[] }} input */
+export function analyzeCssFile({ file, status, forkFile, baseRules = [], tipRules = [], hunks, forkExists, rewrites = [] }) {
+  const item = (category, extra) => ({ category, file, forkFile, status, ...extra });
+  const css = rewrites.filter(isCssEntry);
+  const rules = new Map([...baseRules, ...tipRules].map((r) => [r.key, r]));
+  const items = attribute(hunks, baseRules, tipRules).map((c) => {
+    const decl = { declaration: c.key, kind: c.kind, diff: c.diff };
+    const rw = cssRewriteOf(css, forkFile, rules.get(c.key) ?? null);
+    if (rw) return item("rewritten", { ...decl, to: [rw.to].flat().join(", "), ...(rw.note ? { note: rw.note } : {}) });
+    return item(forkExists || status === "A" || c.kind === "removed" ? "auto" : "gone", decl);
+  });
+  if (status === "A" && items.every((i) => i.category === "auto")) return [item("auto", { declaration: "(new file)", kind: "added" })];
+  return items;
+}
+
 // ---------------------------------------------------------------- the report
 function blobs(specs, cwd) {
   const out = execFileSync("git", ["cat-file", "--batch"], { cwd, input: specs.map((s) => `${s}\n`).join(""), maxBuffer: 1 << 30 });
@@ -288,9 +309,12 @@ export function portList({ from, to = "upstream/main", repo = process.cwd() } = 
   for (const c of changed) c.where = forkPathOf(c.file, assigned, cssImported);
   // Code files to attribute: both upstream versions, the fork file and every split's destination, parsed at once.
   const code = changed.filter((c) => CODE.test(c.file) && c.where.path && c.status !== "A");
-  const hunks = code.length ? parseHunks(git(["--literal-pathspecs", "-c", "core.quotePath=false", "diff", "-U0", "--no-renames", from, to, "--", ...code.map((c) => c.file)], top)) : new Map();
-  const content = blobs(code.flatMap((c) => [`${from}:${c.file}`, `${to}:${c.file}`]), top);
-  const forkFiles = [...new Set([...code.map((c) => c.where.path), ...[...redirects, ...rewrites].flatMap((r) => [r.to].flat())])].filter((p) => existsSync(path.join(top, p)));
+  // Style sheets: new ones too, a rule of them may use a converted class.
+  const sheets = changed.filter((c) => CSS.test(c.file) && c.where.path);
+  const diffed = [...code, ...sheets];
+  const hunks = diffed.length ? parseHunks(git(["--literal-pathspecs", "-c", "core.quotePath=false", "diff", "-U0", "--no-renames", from, to, "--", ...diffed.map((c) => c.file)], top)) : new Map();
+  const content = blobs(diffed.flatMap((c) => [`${from}:${c.file}`, `${to}:${c.file}`]), top);
+  const forkFiles = [...new Set([...code.map((c) => c.where.path), ...[...redirects, ...rewrites].flatMap((r) => [r.to].flat())])].filter((p) => CODE.test(p) && existsSync(path.join(top, p)));
   const parsed = parseFiles([
     ...code.flatMap((c) => [[`b:${c.file}`, content.get(`${from}:${c.file}`)], [`t:${c.file}`, content.get(`${to}:${c.file}`)]].filter(([, text]) => text != null).map(([id, text]) => ({ id, file: c.file, text }))),
     ...forkFiles.map((p) => ({ id: `f:${p}`, file: p, text: readFileSync(path.join(top, p), "utf8") })),
@@ -302,6 +326,20 @@ export function portList({ from, to = "upstream/main", repo = process.cwd() } = 
       continue;
     }
     const forkFile = where.path;
+    if (CSS.test(file)) {
+      const rulesAt = (rev) => {
+        const text = content.get(`${rev}:${file}`);
+        return text == null ? [] : cssRulesOf(text);
+      };
+      const forkExists = existsSync(path.join(top, forkFile));
+      try {
+        report.items.push(...analyzeCssFile({ file, status, forkFile, baseRules: rulesAt(from), tipRules: rulesAt(to), hunks: hunks.get(file) ?? [], forkExists, rewrites }));
+      } catch (e) {
+        // A style sheet postcss cannot read: listed whole, so it is looked at by hand.
+        report.items.push({ category: "other", file, forkFile, status, note: `not read by rule (${e.message}): check it against rewrites.json by hand` });
+      }
+      continue;
+    }
     if (!CODE.test(file)) {
       const note = NOTES[file] ?? (status === "M" && !existsSync(path.join(top, forkFile)) ? "the fork deleted it" : undefined);
       report.items.push({ category: "other", file, forkFile, status, ...(note ? { note } : {}) });
@@ -321,7 +359,7 @@ const INTRO = {
   "new-in-split-file": "Added to a file the fork split: it probably belongs with the moved code (hint).",
   unmapped: "No fork path: add it to modules.json (or a folder rule to move.mjs) first.",
   gone: "The fork deleted the file or declaration and nothing records where it went: decide.",
-  other: "Non-code files, merged as they are.",
+  other: "Files that are neither code nor CSS, merged as they are.",
 };
 const fence = (diff) => (diff ? [`  \`\`\`diff`, ...diff.split("\n").map((l) => `  ${l}`), "  ```"] : []);
 

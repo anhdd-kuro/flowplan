@@ -4,17 +4,17 @@ Read from [SKILL.md](SKILL.md) when a step points here.
 
 ## Port list categories
 
-`node .claude/skills/sync-upstream/port-list.mjs [--from <sha>] [--to <ref>] [--json] [--only <category,…>]`. Each changed hunk of an upstream code file is attributed to its top-level declaration; each declaration gets one category from `modules.json`, `redirects.json`, `rewrites.json` and the fork files at HEAD. `sync-upstream.mjs` prints the same list (without `auto`) before merging.
+`node .claude/skills/sync-upstream/port-list.mjs [--from <sha>] [--to <ref>] [--json] [--only <category,…>]`. Each changed hunk of an upstream code file is attributed to its top-level declaration, and of a style sheet to its rule (selector, inside its at-rules: `@media (max-width: 600px) › .x`; [css-rules.mjs](css-rules.mjs)); each declaration gets one category from `modules.json`, `redirects.json`, `rewrites.json` and the fork files at HEAD. `sync-upstream.mjs` prints the same list (without `auto`) before merging.
 
 | Category | Means | Do |
 |---|---|---|
 | `auto` | The declaration still lives in the fork file the merge writes to, or upstream removed it, or the file is new. | Nothing. The rendered list only counts these per fork file. |
 | `moved` | `redirects.json` lists the name, or (private helper, marked `private helper, found there`) it is gone from the fork file and present in a redirect's `to` file. | Apply the diff in the `→ fork` file. The old file conflicts when the hunk touches lines HEAD deleted: keep HEAD's side there. |
 | `new-in-split-file` | Upstream added a declaration to a file the fork split, and it uses or sits next to moved declarations. The `hint` names the destination and why (`uses …`, `next to …`). | Belongs with the moved code → port it into the hint file, add the name to that redirect's `names`, fix its new callers' imports. Unrelated → nothing; it stays in the split file. Say which in the report. |
-| `rewritten` | `rewrites.json` lists the name: the fork has its own implementation (`to`, `note`). | Read the upstream diff, port its behaviour into the fork's version. Keep the fork's code in any conflict. |
+| `rewritten` | `rewrites.json` lists the name, or (a CSS rule) a CSS entry covers its sheet (`"*"`), its selector or a class prefix it uses: the fork has its own implementation (`to`, `note`). | Read the upstream diff, port its behaviour into the fork's version. Keep the fork's code in any conflict. |
 | `unmapped` | No fork path: a new top-level file not in `modules.json`, a file in a folder with no `FOLDERS` rule in `move.mjs`, or an imported `app/*.css` not in `modules.json`. | Map it (SKILL.md step 2) before merging. |
 | `gone` | The fork deleted the file or declaration and no provenance file says where it went. | Search the fork for the name (`git grep -n '<name>' -- modules`). Found → add the missing record (`redirects.json` or `rewrites.json`) and port. Not found and the change matters (a bug fix, a behaviour change) → ask the owner. |
-| `other` | A non-code file: its fork path, and a note when it has one. | Nothing, except: `package-lock.json` → lockfile step; a file "the fork deleted" → check it should stay deleted; `locales/*` → `pnpm run i18n` must leave `locales/` unchanged after the merge. |
+| `other` | A file that is neither code nor CSS: its fork path, and a note when it has one (also a style sheet postcss cannot read). | Nothing, except: `package-lock.json` → lockfile step; a file "the fork deleted" → check it should stay deleted; `locales/*` → `pnpm run i18n` must leave `locales/` unchanged after the merge. |
 
 ### Worked example: `pageShielded` (sync `bb114088`, range `231d5488..5967a7e5`)
 
