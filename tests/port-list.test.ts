@@ -132,6 +132,15 @@ test("a private helper moved along with the exports is derived from the fork's f
   assert.equal(items.pageShields.derived, true);
 });
 
+test("a moved name that its destination re-implemented is rewritten there", () => {
+  const redirects = [{ ...REDIRECTS[0], names: [...REDIRECTS[0].names, "journalTitle"] }];
+  const rewrites = [{ from: TO, to: TO, names: ["journalTitle"], note: "Drizzle: builder" }];
+  const items = byName(analyze({ redirects, rewrites }));
+  assert.equal(items.journalTitle.category, "rewritten");
+  assert.equal(items.journalTitle.to, TO);
+  assert.equal(items.journalTitle.note, "Drizzle: builder");
+});
+
 test("a name listed in redirects.json is moved", () => {
   const items = byName(analyze({ redirects: [{ ...REDIRECTS[0], names: [...REDIRECTS[0].names, "journalTitle"] }] }));
   assert.equal(items.journalTitle.category, "moved");

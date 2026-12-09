@@ -199,7 +199,12 @@ export function analyzeFile({ file, status, forkFile, baseDecls = [], tipDecls =
     const rw = rewritten.find((r) => r.names.includes(name));
     if (rw) return { category: "rewritten", to: [rw.to].flat().join(", "), note: rw.note };
     const rd = splits.find((r) => r.names.includes(name));
-    if (rd) return { category: "moved", to: rd.to };
+    if (rd) {
+      // Moved, then re-implemented at its destination (rewrites.json keys it by the destination).
+      const there = rewrites.find((r) => r.from === rd.to && r.names.includes(name));
+      if (there) return { category: "rewritten", to: [there.to].flat().join(", "), note: there.note };
+      return { category: "moved", to: rd.to };
+    }
     if (own?.has(name)) return null;
     // A private helper moved along with the exports: absent here, present in a destination.
     for (const r of [...splits, ...rewritten]) for (const to of [r.to].flat()) if (fork.names(to)?.has(name)) return { category: "moved", to, derived: true };
