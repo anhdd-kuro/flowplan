@@ -8,7 +8,15 @@ import { colorOptions } from "@/modules/database-model/option-colors";
 import { z } from "zod";
 import { parseDocument, DomUtils } from "htmlparser2";
 import { Text, isTag, isText, type ChildNode, type Element } from "domhandler";
-import { all, audit, one, run, transaction } from "@/modules/platform/db";
+import { and, asc, eq, inArray, like, sql } from "drizzle-orm";
+import { all, audit, one, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { SPACE_ORDER } from "@/modules/workspaces/space-order";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
@@ -68,15 +76,18 @@ const MAX_TARGET_PAGES = 400;
 // Workspaces, spaces and pages (documents and databases) this person may
 // save to, newest first.
 export async function clipperTargets(user: Identity) {
-  const workspaces = await all<{ id: string; name: string }>(
-    "SELECT w.id,w.name FROM workspaces w JOIN members m ON m.workspace_id=w.id WHERE m.user_id=? AND m.role IN ('owner','editor') ORDER BY lower(w.name)",
-    user.id,
-  );
+  const workspaces = await orm
+    .select({ id: workspacesTable.id, name: workspacesTable.name })
+    .from(workspacesTable)
+    .innerJoin(membersTable, eq(membersTable.workspace_id, workspacesTable.id))
+    .where(and(eq(membersTable.user_id, user.id), inArray(membersTable.role, ["owner", "editor"])))
+    .orderBy(asc(sql`lower(${workspacesTable.name})`));
   return {
     user: { name: user.name },
     workspaces: await mapAsync(workspaces, async (w) => {
       // End-to-end encrypted spaces are left out: the server never writes
       // plaintext into them.
+      // Raw: whole rows, read as Space and Page.
       const spaces = await filterAsync(await all<Space>(`SELECT * FROM spaces WHERE workspace_id=? AND deleted_at IS NULL ORDER BY ${SPACE_ORDER}`, w.id), 
         async (s) => ["editor", "owner"].includes(await spaceRole(user, s) || "") && !(await encryptedSpace(s.id)),
       );
@@ -91,7 +102,21 @@ export async function clipperTargets(user: Identity) {
     }),
   };
 }
-const isBookmarks = async (pageId: string) => !!(await one("SELECT 1 FROM databases WHERE page_id=? AND fields LIKE '%\"id\":\"bm_url\"%'", pageId));
+const isBookmarks = async (pageId: string) =>
+  (await orm
+    .select({ one: sql`1` })
+    .from(databasesTable)
+    .where(and(eq(databasesTable.page_id, pageId), like(databasesTable.fields, '%"id":"bm_url"%')))
+    .limit(1)).length > 0;
+// The stored properties (JSON) and the cells of a record; both must exist.
+const storedFields = async (pageId: string) =>
+  (await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]!.fields;
+const storedCells = async (rowId: string) => (await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.id, rowId)).limit(1))[0]!.cells;
+const setFields = async (pageId: string, fields: Field[]) =>
+  await orm.update(databasesTable).set({ fields: JSON.stringify(fields) }).where(eq(databasesTable.page_id, pageId));
+const setCells = async (rowId: string, cells: Record<string, unknown>) => await orm.update(rowsTable).set({ cells: JSON.stringify(cells) }).where(eq(rowsTable.id, rowId));
+const setDocument = async (pageId: string, html: string) =>
+  await orm.update(documentsTable).set({ html, state: htmlState(html) }).where(eq(documentsTable.page_id, pageId));
 
 // ---- Sanitising ----
 
@@ -354,6 +379,7 @@ const openUrl = (pageId: string, rowId?: string) => `${appUrl().replace(/\/$/, "
 // A space the person may create pages in.
 async function writableSpace(user: Identity, workspaceId: string, spaceId: string) {
   await requireMember(user, workspaceId, "editor");
+  // Raw: the whole row, read as a Space.
   const space = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=? AND deleted_at IS NULL", spaceId, workspaceId);
   if (!space || !["editor", "owner"].includes(await spaceRole(user, space) || "")) throw new HttpError(403, "Keine Schreibrechte im Zielbereich.");
   await requirePlaintextSpace(space);
@@ -373,7 +399,7 @@ async function targetPage(user: Identity, workspaceId: string, pageId: string) {
 // value and its options; the tags are then only in the text, if anywhere.
 async function tagRecord(user: Identity, page: Page, rowId: string, tags: string[], create = false) {
   if (!tags.length) return;
-  const stored = (await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))!.fields;
+  const stored = await storedFields(page.id);
   const fields = JSON.parse(stored) as Field[];
   let field = fields.find((f) => ["multiselect", "select"].includes(f.type) && /^(tags?|schlagw(ö|oe)rter|stichw(ö|oe)rter|labels?)$/i.test(f.name.trim()));
   if (field && (await unwritableFieldIds(user, page, fields)).has(field.id)) return;
@@ -386,12 +412,12 @@ async function tagRecord(user: Identity, page: Page, rowId: string, tags: string
   for (const tag of tags) if (!options.some((o) => o.toLowerCase() === tag.toLowerCase()) && options.length < 300) options.push(tag);
   field.options = options;
   const chosen = tags.map((tag) => options.find((o) => o.toLowerCase() === tag.toLowerCase())).filter((t): t is string => !!t);
-  const cells = JSON.parse((await one<{ cells: string }>("SELECT cells FROM rows WHERE id=?", rowId))!.cells) as Record<string, unknown>;
+  const cells = JSON.parse(await storedCells(rowId)) as Record<string, unknown>;
   cells[field.id] = field.type === "select" ? chosen[0] : [...new Set(chosen)];
   // New tags get colours in turn (#242).
   colorOptions(fields, JSON.parse(stored) as Field[]);
-  await run("UPDATE databases SET fields=? WHERE page_id=?", JSON.stringify(fields), page.id);
-  await run("UPDATE rows SET cells=? WHERE id=?", JSON.stringify(cells), rowId);
+  await setFields(page.id, fields);
+  await setCells(rowId, cells);
 }
 
 // The page saved for a web page in a space (#990): a page whose first block
@@ -403,6 +429,7 @@ async function sourcePage(user: Identity, workspaceId: string, spaceId: string, 
   const key = clipUrlKey(url);
   const parsed = new URL(url);
   const near = (parsed.host.replace(/^www\./, "") + parsed.pathname.replace(/\/+$/, "")).replace(/[\\%_]/g, (c) => `\\${c}`);
+  // Raw: whole rows, read as a Page.
   const candidates = await all<Page & { head: string }>(
     `SELECT p.*,substr(d.html,1,4000) head FROM pages p JOIN documents d ON d.page_id=p.id
      WHERE p.workspace_id=? AND p.space_id=? AND p.kind='document' AND p.deleted_at IS NULL AND p.synced=0 AND p.journal_date IS NULL
@@ -455,15 +482,15 @@ export async function saveClip(user: Identity, raw: unknown) {
       const favicon = input.favicon && /^https:\/\//i.test(input.favicon) ? input.favicon : "";
       if (favicon) {
         // The site's icon as a link property (added on first use).
-        const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", db))!.fields) as Field[];
+        const fields = JSON.parse(await storedFields(db)) as Field[];
         if (!fields.some((f) => f.id === "bm_favicon")) {
           fields.push({ id: "bm_favicon", name: ct("Favicon", "Favicon"), type: "url" });
-          await run("UPDATE databases SET fields=? WHERE page_id=?", JSON.stringify(fields), db);
+          await setFields(db, fields);
         }
         // Only when the person may change that property.
         if (!(await unwritableFieldIds(user, dbPage, fields)).has("bm_favicon")) {
-          const cells = JSON.parse((await one<{ cells: string }>("SELECT cells FROM rows WHERE id=?", rowId))!.cells);
-          await run("UPDATE rows SET cells=? WHERE id=?", JSON.stringify({ ...cells, bm_favicon: favicon }), rowId);
+          const cells = JSON.parse(await storedCells(rowId));
+          await setCells(rowId, { ...cells, bm_favicon: favicon });
         }
       }
       await tagRecord(user, dbPage, rowId, tags, true);
@@ -489,7 +516,8 @@ export async function saveClip(user: Identity, raw: unknown) {
         // Appended – unless the passage is there already (#913); the tags
         // go to the page's tags, those that cannot only if the text lacks
         // them.
-        const page = (await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", into.id))?.html || "";
+        const [doc] = await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, into.id)).limit(1);
+        const page = doc?.html || "";
         if (highlighted(page, url, quote)) return { pageId: into.id, duplicate: true };
         const left = await addPageTags(user, into, tags);
         return { pageId: into.id, append: body + tagText(left.filter((tag) => !hasTag(page, tag))), truncated: picked.truncated };
@@ -499,7 +527,7 @@ export async function saveClip(user: Identity, raw: unknown) {
       const pageId = await createPage(workspaceId, space!.id, user.id, title, "document");
       const left = await addPageTags(user, { id: pageId, workspace_id: workspaceId, space_id: space!.id }, tags);
       const intro = cleanHtml(`<p>${link(url, url)}</p>${tagText(left)}`);
-      await run("UPDATE documents SET html=?,state=? WHERE page_id=?", intro, htmlState(intro), pageId);
+      await setDocument(pageId, intro);
       return { pageId, append: body, truncated: picked.truncated };
     }
     // The whole page or the selection.
@@ -528,7 +556,7 @@ export async function saveClip(user: Identity, raw: unknown) {
     const pageId = await createPage(workspaceId, spaceId, user.id, title, "document", target?.id || null);
     const left = await addPageTags(user, { id: pageId, workspace_id: workspaceId, space_id: spaceId }, tags);
     const html = cleanHtml(`<p>${link(url, url)}</p>${tagText(left)}<hr>${content}`);
-    await run("UPDATE documents SET html=?,state=? WHERE page_id=?", html, htmlState(html), pageId);
+    await setDocument(pageId, html);
     await audit(user.id, "page.clip", pageId, url.slice(0, 200));
     return { pageId, truncated: picked.truncated };
   }, user);
@@ -570,13 +598,14 @@ function highlighted(html: string, url: string, quote: string) {
 // this source (private records of others neither count nor tell).
 async function highlightedInRecords(user: Identity, page: Page, url: string, quote: string) {
   const parsed = new URL(url);
-  const like = `%${(parsed.host.replace(/^www\./, "") + parsed.pathname.replace(/\/+$/, "")).replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const pattern = `%${(parsed.host.replace(/^www\./, "") + parsed.pathname.replace(/\/+$/, "")).replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   const hidden = await hiddenRowIds(user, page);
-  const rows = await all<{ id: string; html: string }>(
-    "SELECT r.id,d.html FROM rows r JOIN row_documents d ON d.row_id=r.id WHERE r.page_id=? AND d.html LIKE ? ESCAPE '\\' LIMIT 500",
-    page.id,
-    like,
-  );
+  const rows = await orm
+    .select({ id: rowsTable.id, html: rowDocumentsTable.html })
+    .from(rowsTable)
+    .innerJoin(rowDocumentsTable, eq(rowDocumentsTable.row_id, rowsTable.id))
+    .where(and(eq(rowsTable.page_id, page.id), sql`${rowDocumentsTable.html} like ${pattern} escape '\\'`))
+    .limit(500);
   return rows.some((row) => !hidden.has(row.id) && highlighted(row.html, url, quote));
 }
 // Whether the page's text has the tag as #tag already (any case).

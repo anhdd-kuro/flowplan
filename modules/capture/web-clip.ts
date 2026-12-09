@@ -5,7 +5,12 @@ import { colorOptions } from "@/modules/database-model/option-colors";
 import { escapeInline } from "@/modules/shared/inline-markdown";
 import sanitize from "sanitize-html";
 import { z } from "zod";
-import { all, id, one, run, nowText, sql } from "@/modules/platform/db";
+import { and, asc, eq, isNull, like } from "drizzle-orm";
+import { all, id, nowText, sql } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { createPage } from "@/modules/workspaces/seed";
 import { HttpError } from "@/modules/platform/http-error";
 import { safeFetch } from "@/modules/platform/safe-fetch";
@@ -189,22 +194,27 @@ const BOOKMARK_VIEWS: View[] = [
 ];
 // The bookmarks database of a space; created on first use.
 export async function bookmarksDatabase(workspaceId: string, spaceId: string, userId: string) {
-  const existing = await one<{ id: string }>(
-    `SELECT p.id FROM pages p JOIN databases d ON d.page_id=p.id
-     WHERE p.workspace_id=? AND p.space_id=? AND p.deleted_at IS NULL AND d.fields LIKE '%"id":"bm_url"%'
-     ORDER BY p.created_at,p.id LIMIT 1`,
-    workspaceId,
-    spaceId,
-  );
+  const [existing] = await orm
+    .select({ id: pagesTable.id })
+    .from(pagesTable)
+    .innerJoin(databasesTable, eq(databasesTable.page_id, pagesTable.id))
+    .where(
+      and(
+        eq(pagesTable.workspace_id, workspaceId),
+        eq(pagesTable.space_id, spaceId),
+        isNull(pagesTable.deleted_at),
+        like(databasesTable.fields, '%"id":"bm_url"%'),
+      ),
+    )
+    .orderBy(asc(pagesTable.created_at), asc(pagesTable.id))
+    .limit(1);
   if (existing) return existing.id;
   const pageId = await createPage(workspaceId, spaceId, userId, "Lesezeichen", "database");
-  await run(
-    "UPDATE databases SET fields=?,views=? WHERE page_id=?",
-    JSON.stringify(BOOKMARK_FIELDS),
-    JSON.stringify(BOOKMARK_VIEWS),
-    pageId,
-  );
-  await run("UPDATE pages SET icon='🔖' WHERE id=?", pageId);
+  await orm
+    .update(databasesTable)
+    .set({ fields: JSON.stringify(BOOKMARK_FIELDS), views: JSON.stringify(BOOKMARK_VIEWS) })
+    .where(eq(databasesTable.page_id, pageId));
+  await orm.update(pagesTable).set({ icon: "🔖" }).where(eq(pagesTable.id, pageId));
   return pageId;
 }
 function site(url: string) {
@@ -224,9 +234,10 @@ export async function addBookmarks(
   items: { title: string; url: string; folder?: string; note?: string; added?: string; content?: string }[],
   hidden: ReadonlySet<string>,
 ) {
-  const db = (await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))!;
+  const db = (await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]!;
   const fields = JSON.parse(db.fields) as Field[];
   const known = new Set(
+    // Raw: sql.jsonText() writes the JSON access of the database in use.
     (await all<{ id: string; url: string }>(`SELECT id,${sql.jsonText("cells", "$.bm_url")} url FROM rows WHERE page_id=?`, pageId))
       .filter((r) => !hidden.has(r.id))
       .map((r) => r.url),
@@ -246,11 +257,10 @@ export async function addBookmarks(
     addOption("bm_site", host);
     if (item.folder) addOption("bm_folder", item.folder);
     const rid = id();
-    await run(
-      "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,content) VALUES(?,?,?,?,?,?,?)",
-      rid,
-      pageId,
-      JSON.stringify({
+    await orm.insert(rowsTable).values({
+      id: rid,
+      page_id: pageId,
+      cells: JSON.stringify({
         title: (item.title || host || item.url).slice(0, 300),
         bm_url: item.url.slice(0, 2000),
         ...(host ? { bm_site: host } : {}),
@@ -260,18 +270,18 @@ export async function addBookmarks(
         bm_added: item.added || today,
         bm_read: false,
       }),
-      Date.now() + i,
-      userId,
-      userId,
-      item.content || "",
-    );
+      position: Date.now() + i,
+      created_by: userId,
+      updated_by: userId,
+      content: item.content || "",
+    });
     ids.push(rid);
     added++;
   });
   // New sites and folders get colours in turn (#242).
   colorOptions(fields, JSON.parse(db.fields) as Field[]);
-  await run("UPDATE databases SET fields=? WHERE page_id=?", JSON.stringify(fields), pageId);
-  await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), pageId);
+  await orm.update(databasesTable).set({ fields: JSON.stringify(fields) }).where(eq(databasesTable.page_id, pageId));
+  await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, pageId));
   return { added, skipped: items.length - added, ids };
 }
 

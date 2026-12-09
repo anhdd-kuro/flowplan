@@ -3,7 +3,16 @@
 // a default capture database per workspace; the database's default record
 // template applies, so captured records land in the right view.
 import { z } from "zod";
-import { all, id, one, run } from "@/modules/platform/db";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { all, id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { captureTargetsTable } from "@/modules/platform/db-schema/capture-targets";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { rowTrashTable } from "@/modules/platform/db-schema/row-trash";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
@@ -30,31 +39,40 @@ export async function captureTargets(user: Identity, workspaceId: string) {
   await requireMember(user, workspaceId);
   const locked = await lockedPageIds(user, workspaceId);
   const spaces = new Map(
-    (await all<{ id: string; name: string }>("SELECT id,name FROM spaces WHERE workspace_id=? AND deleted_at IS NULL", workspaceId)).map((s) => [s.id, s.name]),
+    (await orm
+      .select({ id: spacesTable.id, name: spacesTable.name })
+      .from(spacesTable)
+      .where(and(eq(spacesTable.workspace_id, workspaceId), isNull(spacesTable.deleted_at)))).map((s) => [s.id, s.name]),
   );
+  // Raw: the whole row, read as a Page.
   const databases = (await filterAsync(await all<Page>(
     "SELECT * FROM pages WHERE workspace_id=? AND kind='database' AND deleted_at IS NULL AND synced=0 ORDER BY lower(title)",
     workspaceId,
   ), async (page) => spaces.has(page.space_id) && !locked.has(page.id) && await writable(user, page)))
     .map((page) => ({ id: page.id, title: page.title, icon: page.icon, space: spaces.get(page.space_id) || "" }));
-  const chosen = (await one<{ page_id: string }>("SELECT page_id FROM capture_targets WHERE user_id=? AND workspace_id=?", user.id, workspaceId))?.page_id;
+  const chosen = (await targetOf(user.id, workspaceId))?.page_id;
   return { databases, default: databases.some((d) => d.id === chosen) ? chosen! : null };
+}
+
+// The person's capture target of a workspace.
+const targetWhere = (userId: string, workspaceId: string) => and(eq(captureTargetsTable.user_id, userId), eq(captureTargetsTable.workspace_id, workspaceId));
+async function targetOf(userId: string, workspaceId: string) {
+  const [target] = await orm.select({ page_id: captureTargetsTable.page_id }).from(captureTargetsTable).where(targetWhere(userId, workspaceId)).limit(1);
+  return target;
 }
 
 export async function setCaptureTarget(user: Identity, workspaceId: string, pageId: string | null) {
   await requireMember(user, workspaceId);
   if (!pageId) {
-    await run("DELETE FROM capture_targets WHERE user_id=? AND workspace_id=?", user.id, workspaceId);
+    await orm.delete(captureTargetsTable).where(targetWhere(user.id, workspaceId));
     return { default: null };
   }
   const page = await requirePage(user, pageId, true);
   if (page.workspace_id !== workspaceId || !(await writable(user, page))) throw new HttpError(400, "In diese Datenbank kann nicht erfasst werden.");
-  await run(
-    "INSERT INTO capture_targets(user_id,workspace_id,page_id) VALUES(?,?,?) ON CONFLICT(user_id,workspace_id) DO UPDATE SET page_id=excluded.page_id",
-    user.id,
-    workspaceId,
-    page.id,
-  );
+  await orm
+    .insert(captureTargetsTable)
+    .values({ user_id: user.id, workspace_id: workspaceId, page_id: page.id })
+    .onConflictDoUpdate({ target: [captureTargetsTable.user_id, captureTargetsTable.workspace_id], set: { page_id: sql`excluded.page_id` } });
   return { default: page.id };
 }
 
@@ -88,11 +106,12 @@ export async function captureRecord(user: Identity, raw: unknown) {
   if (!(await writable(user, page))) throw new HttpError(400, "In diese Datenbank kann nicht erfasst werden.");
   // Captured offline: a repeat after a lost answer creates nothing new.
   if (input.rowId) {
-    const existing = await one<{ page_id: string }>("SELECT page_id FROM rows WHERE id=?", input.rowId);
+    const [existing] = await orm.select({ page_id: rowsTable.page_id }).from(rowsTable).where(eq(rowsTable.id, input.rowId)).limit(1);
     if (existing?.page_id === page.id) return { id: page.id, rowId: input.rowId };
-    if (existing || await one("SELECT 1 FROM row_trash WHERE id=?", input.rowId)) throw new HttpError(409, "Diese Kennung ist bereits vergeben.");
+    if (existing || (await orm.select({ one: sql`1` }).from(rowTrashTable).where(eq(rowTrashTable.id, input.rowId)).limit(1)).length) throw new HttpError(409, "Diese Kennung ist bereits vergeben.");
   }
-  const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))!.fields) as Field[];
+  const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1);
+  const fields = JSON.parse(db!.fields) as Field[];
   const template = await selectedRowTemplate(page.id, input.templateId);
   // Only properties this person may change (modules/record-access/field-access.ts): the
   // template's cells, the title and the URL property alike.
@@ -110,10 +129,11 @@ export async function captureRecord(user: Identity, raw: unknown) {
   if (fields[0] && titleMode(fields[0]) !== "text") {
     const members =
       fields[0].type === "person"
-        ? await all<{ id: string; name: string; email: string }>(
-            "SELECT u.id,u.name,u.email FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=?",
-            page.workspace_id,
-          )
+        ? await orm
+            .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email })
+            .from(membersTable)
+            .innerJoin(usersTable, eq(usersTable.id, membersTable.user_id))
+            .where(eq(membersTable.workspace_id, page.workspace_id))
         : [];
     const typed = titleMode(fields[0]) === "typed" ? parseTitleInput(fields[0], title, { t: ct, zone: "UTC", members }) : null;
     titleValue = typed?.ok ? typed.value : undefined;
@@ -132,16 +152,15 @@ export async function captureRecord(user: Identity, raw: unknown) {
   ].join("");
   const rid = input.rowId || id();
   await autoDatabaseSnapshot(user, page);
-  await run(
-    "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by) VALUES(?,?,?,?,?,?)",
-    rid,
-    page.id,
+  await orm.insert(rowsTable).values({
+    id: rid,
+    page_id: page.id,
     // Properties without a value get their default (#411).
-    JSON.stringify(withDefaults(fields, cells, { creator: user.id })),
-    Date.now(),
-    user.id,
-    user.id,
-  );
+    cells: JSON.stringify(withDefaults(fields, cells, { creator: user.id })),
+    position: Date.now(),
+    created_by: user.id,
+    updated_by: user.id,
+  });
   // The template's placeholders get this record's values (modules/templates/record-template-apply.ts).
   const html = [template ? (await fillNewRecord({ page, rowId: rid, template, actor: user })) : "", parts].filter(Boolean).join("");
   if (html) {

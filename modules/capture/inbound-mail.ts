@@ -20,7 +20,19 @@ import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import sanitize from "sanitize-html";
 import { z } from "zod";
-import { all, audit, id, lockFor, one, onTransactionRollback, run, transaction, nowText } from "@/modules/platform/db";
+import { and, asc, eq, getTableColumns, gt, lt, sql } from "drizzle-orm";
+import { audit, id, lockFor, one, onTransactionRollback, transaction, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { inboundAddressesTable } from "@/modules/platform/db-schema/inbound-addresses";
+import { inboundMessagesTable } from "@/modules/platform/db-schema/inbound-messages";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { inboundDeliveriesTable } from "./db-schema/inbound-deliveries";
 import { hash } from "@/modules/auth/auth";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
@@ -105,7 +117,11 @@ export const inboundWebhookUrl = (token: string) => `${appUrl().replace(/\/$/, "
 
 async function requireOwner(user: Identity, workspaceId: string) {
   if (user.demo) throw new HttpError(403, "In der Demo nicht verfügbar.");
-  const member = await one<{ role: string }>("SELECT role FROM members WHERE workspace_id=? AND user_id=?", workspaceId, user.id);
+  const [member] = await orm
+    .select({ role: membersTable.role })
+    .from(membersTable)
+    .where(and(eq(membersTable.workspace_id, workspaceId), eq(membersTable.user_id, user.id)))
+    .limit(1);
   if (member?.role !== "owner") throw new HttpError(403, "Nur Eigentümer verwalten E-Mail-Eingänge.");
 }
 
@@ -127,6 +143,7 @@ export function senderAllowed(senders: string[], from: string) {
 // A workflow page as target: the mail starts its e-mail trigger (#168).
 const targetKinds = new Set(["document", "database", "workflow"]);
 async function checkTarget(user: Identity, workspaceId: string, pageId: string) {
+  // Raw: the whole row, read as a Page.
   const page = await one<Page>("SELECT * FROM pages WHERE id=?", pageId);
   if (!page || page.deleted_at || page.workspace_id !== workspaceId) throw new HttpError(404, "Seite nicht gefunden.");
   if (!targetKinds.has(page.kind) || page.synced || page.journal_date)
@@ -154,46 +171,52 @@ export async function saveInboundAddress(user: Identity, raw: unknown) {
   if (!senders.length) throw new HttpError(400, "Bitte mindestens einen erlaubten Absender angeben.");
   const now = Date.now();
   if (input.id) {
-    const existing = await one<AddressRow>("SELECT * FROM inbound_addresses WHERE id=? AND workspace_id=?", input.id, input.workspaceId);
+    const existing = await addressOf(input.id, input.workspaceId);
     if (!existing) throw new HttpError(404, "E-Mail-Eingang nicht gefunden.");
     const secret = input.secret === undefined ? existing.secret : input.secret ? sealSecret(input.secret, `inbound:${existing.id}`) : "";
-    await run(
-      "UPDATE inbound_addresses SET page_id=?,label=?,senders=?,secret=? WHERE id=?",
-      input.pageId,
-      input.label,
-      JSON.stringify(senders),
-      secret,
-      existing.id,
-    );
+    await orm
+      .update(inboundAddressesTable)
+      .set({ page_id: input.pageId, label: input.label, senders: JSON.stringify(senders), secret })
+      .where(eq(inboundAddressesTable.id, existing.id));
     await audit(user.id, "inbound.update", existing.id);
     return { id: existing.id };
   }
   // In the command's transaction: one workspace's new addresses are counted one at a time.
   await lockFor(`inbound-addresses:${input.workspaceId}`);
-  if (Number((await one<{ n: number }>("SELECT COUNT(*) n FROM inbound_addresses WHERE workspace_id=?", input.workspaceId))?.n) >= MAX_ADDRESSES)
+  const [count] = await orm.select({ n: sql<number>`count(*)` }).from(inboundAddressesTable).where(eq(inboundAddressesTable.workspace_id, input.workspaceId));
+  if (Number(count?.n) >= MAX_ADDRESSES)
     throw new HttpError(409, "Höchstens 50 E-Mail-Eingänge pro Arbeitsbereich.");
   const addressId = id();
-  await run(
-    "INSERT INTO inbound_addresses(id,workspace_id,page_id,label,token,secret,senders,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
-    addressId,
-    input.workspaceId,
-    input.pageId,
-    input.label,
-    newInboundToken(),
-    input.secret ? sealSecret(input.secret, `inbound:${addressId}`) : "",
-    JSON.stringify(senders),
-    user.id,
-    now,
-  );
+  await orm.insert(inboundAddressesTable).values({
+    id: addressId,
+    workspace_id: input.workspaceId,
+    page_id: input.pageId,
+    label: input.label,
+    token: newInboundToken(),
+    secret: input.secret ? sealSecret(input.secret, `inbound:${addressId}`) : "",
+    senders: JSON.stringify(senders),
+    created_by: user.id,
+    created_at: now,
+  });
   await audit(user.id, "inbound.create", addressId);
   return { id: addressId };
+}
+
+// An address of the workspace.
+async function addressOf(addressId: string, workspaceId: string): Promise<AddressRow | undefined> {
+  const [row] = await orm
+    .select()
+    .from(inboundAddressesTable)
+    .where(and(eq(inboundAddressesTable.id, addressId), eq(inboundAddressesTable.workspace_id, workspaceId)))
+    .limit(1);
+  return row;
 }
 
 const refSchema = z.object({ workspaceId: z.uuid(), id: z.uuid() });
 async function ownedAddress(user: Identity, raw: unknown) {
   const input = refSchema.parse(raw);
   await requireOwner(user, input.workspaceId);
-  const row = await one<AddressRow>("SELECT * FROM inbound_addresses WHERE id=? AND workspace_id=?", input.id, input.workspaceId);
+  const row = await addressOf(input.id, input.workspaceId);
   if (!row) throw new HttpError(404, "E-Mail-Eingang nicht gefunden.");
   return row;
 }
@@ -201,23 +224,25 @@ async function ownedAddress(user: Identity, raw: unknown) {
 export async function rotateInboundToken(user: Identity, raw: unknown) {
   const row = await ownedAddress(user, raw);
   const token = newInboundToken();
-  await run("UPDATE inbound_addresses SET token=? WHERE id=?", token, row.id);
+  await orm.update(inboundAddressesTable).set({ token }).where(eq(inboundAddressesTable.id, row.id));
   await audit(user.id, "inbound.rotate", row.id);
   return { id: row.id, token };
 }
 export async function deleteInboundAddress(user: Identity, raw: unknown) {
   const row = await ownedAddress(user, raw);
-  await run("DELETE FROM inbound_addresses WHERE id=?", row.id);
+  await orm.delete(inboundAddressesTable).where(eq(inboundAddressesTable.id, row.id));
   await audit(user.id, "inbound.delete", row.id);
   return { ok: true as const };
 }
 
 export async function listInboundAddresses(user: Identity, workspaceId: string) {
   await requireOwner(user, workspaceId);
-  const rows = await all<AddressRow & { title: string | null; kind: string | null; deleted_at: string | null }>(
-    "SELECT a.*,p.title,p.kind,p.deleted_at FROM inbound_addresses a LEFT JOIN pages p ON p.id=a.page_id WHERE a.workspace_id=? ORDER BY a.created_at",
-    workspaceId,
-  );
+  const rows = await orm
+    .select({ ...getTableColumns(inboundAddressesTable), title: pagesTable.title, kind: pagesTable.kind, deleted_at: pagesTable.deleted_at })
+    .from(inboundAddressesTable)
+    .leftJoin(pagesTable, eq(pagesTable.id, inboundAddressesTable.page_id))
+    .where(eq(inboundAddressesTable.workspace_id, workspaceId))
+    .orderBy(asc(inboundAddressesTable.created_at));
   return {
     imap: imapConfigured(),
     domain: inboundDomain(),
@@ -241,7 +266,8 @@ export async function listInboundAddresses(user: Identity, workspaceId: string) 
 
 export async function inboundAddressByToken(token: string) {
   if (!/^[a-z0-9]{32,64}$/.test(token)) return undefined;
-  return await one<AddressRow>("SELECT * FROM inbound_addresses WHERE token=?", token);
+  const [row] = await orm.select().from(inboundAddressesTable).where(eq(inboundAddressesTable.token, token)).limit(1);
+  return row as AddressRow | undefined;
 }
 
 /* ---------- Signatures ---------- */
@@ -537,24 +563,36 @@ export type ReceiveResult =
   | { status: "rejected"; reason: "sender" };
 
 async function creatorIdentity(userId: string): Promise<Identity | null> {
-  const user = await one<{ id: string; subject: string; name: string; email: string; disabled: number }>(
-    "SELECT id,subject,name,email,disabled FROM users WHERE id=?",
-    userId,
-  );
+  const [user] = await orm
+    .select({ id: usersTable.id, subject: usersTable.subject, name: usersTable.name, email: usersTable.email, disabled: usersTable.disabled })
+    .from(usersTable)
+    .where(eq(usersTable.id, userId))
+    .limit(1);
   if (!user || user.disabled) return null;
   return { ...user, groups: [], isAdmin: false } as unknown as Identity;
 }
 async function noteError(addressId: string, message: string) {
-  await run("UPDATE inbound_addresses SET last_error=? WHERE id=?", message.slice(0, 300), addressId);
+  await orm.update(inboundAddressesTable).set({ last_error: message.slice(0, 300) }).where(eq(inboundAddressesTable.id, addressId));
 }
 
 // Counted on its own, before the work: refused and rejected mail count too.
 async function takeRate(addressId: string, now: number) {
-  await run("DELETE FROM inbound_deliveries WHERE at<?", now - HOUR);
-  const n = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM inbound_deliveries WHERE address_id=? AND at>?", addressId, now - HOUR))?.n || 0);
+  await orm.delete(inboundDeliveriesTable).where(lt(inboundDeliveriesTable.at, now - HOUR));
+  const [count] = await orm
+    .select({ n: sql<number>`count(*)` })
+    .from(inboundDeliveriesTable)
+    .where(and(eq(inboundDeliveriesTable.address_id, addressId), gt(inboundDeliveriesTable.at, now - HOUR)));
+  const n = Number(count?.n || 0);
   if (n >= INBOUND_MAILS_PER_HOUR) throw new HttpError(429, "Zu viele E-Mails an diese Adresse. Bitte später erneut versuchen.");
-  await run("INSERT INTO inbound_deliveries(address_id,at) VALUES(?,?)", addressId, now);
+  await orm.insert(inboundDeliveriesTable).values({ address_id: addressId, at: now });
 }
+
+// A mail stored: the address's last delivery, without the last error.
+const markReceived = async (addressId: string, now: number) =>
+  await orm
+    .update(inboundAddressesTable)
+    .set({ last_received_at: now, last_error: null, received: sql`${inboundAddressesTable.received} + 1` })
+    .where(eq(inboundAddressesTable.id, addressId));
 
 const sqlTime = (date: Date) => date.toISOString().slice(0, 19).replace("T", " ");
 
@@ -573,9 +611,14 @@ export async function receiveInboundMail(token: string, mail: InboundMail, now =
     return { status: "rejected", reason: "sender" };
   }
   const messageId = (mail.messageId || "").trim().slice(0, 500) || `sha256:${hash([from, mail.subject, mail.date?.toISOString() || "", mail.text, mail.html].join("\n"))}`;
-  if (await one("SELECT 1 FROM inbound_messages WHERE address_id=? AND message_id=?", address.id, messageId)) return { status: "duplicate" };
+  const seen = await orm
+    .select({ one: sql`1` })
+    .from(inboundMessagesTable)
+    .where(and(eq(inboundMessagesTable.address_id, address.id), eq(inboundMessagesTable.message_id, messageId)))
+    .limit(1);
+  if (seen.length) return { status: "duplicate" };
   try {
-    const target = await one<{ kind: string }>("SELECT kind FROM pages WHERE id=?", address.page_id);
+    const [target] = await orm.select({ kind: pagesTable.kind }).from(pagesTable).where(eq(pagesTable.id, address.page_id)).limit(1);
     if (target?.kind === "workflow") {
       const verdict: MailVerdict = via === "imap" || address.secret ? (mail.auth ?? "unknown") : "unknown";
       return await transaction(async () => await workflowMail(address, mail, from, messageId, verdict, now));
@@ -589,6 +632,7 @@ export async function receiveInboundMail(token: string, mail: InboundMail, now =
 
 async function storeMail(address: AddressRow, mail: InboundMail, from: string, messageId: string, now: number): Promise<ReceiveResult> {
   const user = await creatorIdentity(address.created_by);
+  // Raw: the whole row, read as a Page.
   const target = await one<Page>("SELECT * FROM pages WHERE id=?", address.page_id);
   // The address acts with the rights of the person who created it.
   const role = user && target && !target.deleted_at ? (await pageRole(user, target)) : null;
@@ -618,7 +662,7 @@ async function storeMail(address: AddressRow, mail: InboundMail, from: string, m
   const subject = mail.subject.replace(/\s+/g, " ").trim();
   const title = (subject || ct(`E-Mail von ${from}`, `E-mail from ${from}`)).slice(0, 300);
   const fields: Field[] = database
-    ? JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", target.id))?.fields || "[]")
+    ? JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, target.id)).limit(1))[0]?.fields || "[]")
     : [];
   const filesField = fields.find((f) => f.type === "files");
   const emailField = fields.find((f) => f.type === "email");
@@ -632,7 +676,7 @@ async function storeMail(address: AddressRow, mail: InboundMail, from: string, m
     writeFileSync(path, a.data);
     onTransactionRollback(() => unlinkSync(path));
     await publishUpload(fid);
-    await run("INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)", fid, owner, a.filename, a.mime, a.data.length, null);
+    await orm.insert(filesTable).values({ id: fid, page_id: owner, name: a.filename, mime: a.mime, size: a.data.length, created_by: null });
     return { ...a, url: `/api/files/${fid}` };
   });
   const inlineFiles = new Map(
@@ -661,37 +705,29 @@ async function storeMail(address: AddressRow, mail: InboundMail, from: string, m
     const cells: Record<string, unknown> = { [fields[0]?.id || "title"]: title };
     if (emailField && from) cells[emailField.id] = from;
     if (filesField && rest.length) cells[filesField.id] = rest.map((a) => a.url);
-    await run(
-      "INSERT INTO rows(id,page_id,cells,position,created_at,created_by,updated_by) VALUES(?,?,?,?,?,?,?)",
-      rowId,
-      target.id,
+    await orm.insert(rowsTable).values({
+      id: rowId,
+      page_id: target.id,
       // Properties without a value get their default (#411).
-      JSON.stringify(withDefaults(fields, cells, { creator: user.id, now })),
-      now,
-      sqlTime(date),
-      user.id,
-      user.id,
-    );
+      cells: JSON.stringify(withDefaults(fields, cells, { creator: user.id, now })),
+      position: now,
+      created_at: sqlTime(date),
+      created_by: user.id,
+      updated_by: user.id,
+    });
     await replaceRowDocument(rowId, html, user.id);
-    await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), target.id);
+    await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, target.id));
     await rowCreated(user, target, rowId);
     const payload = { pageId: target.id, rowId, cells, source: "email" };
     await emitWebhook(target.workspace_id, "row.created", payload);
   } else {
     const safe = cleanHtml(html);
-    await run("UPDATE documents SET html=?,state=?,updated_at=? WHERE page_id=?", safe, htmlState(safe), nowText(), owner);
+    await orm.update(documentsTable).set({ html: safe, state: htmlState(safe), updated_at: nowText() }).where(eq(documentsTable.page_id, owner));
     await emitWebhook(target.workspace_id, "page.created", { pageId: owner, title, parentId: target.id, source: "email" });
     await pageCreatedEvent(owner, user.id);
   }
-  await run(
-    "INSERT INTO inbound_messages(address_id,message_id,page_id,row_id,received_at) VALUES(?,?,?,?,?)",
-    address.id,
-    messageId,
-    owner,
-    rowId || null,
-    now,
-  );
-  await run("UPDATE inbound_addresses SET last_received_at=?,last_error=NULL,received=received+1 WHERE id=?", now, address.id);
+  await orm.insert(inboundMessagesTable).values({ address_id: address.id, message_id: messageId, page_id: owner, row_id: rowId || null, received_at: now });
+  await markReceived(address.id, now);
   await audit(address.created_by, "inbound.received", address.id, `${from} → ${rowId ? `row ${rowId}` : `page ${owner}`}`);
   return { status: "stored", pageId: owner, ...(rowId ? { rowId } : {}), files: stored.length, skipped };
 }
@@ -702,6 +738,7 @@ async function storeMail(address: AddressRow, mail: InboundMail, from: string, m
 // check. The sender is never mapped to an account: runs run as the person
 // the workflow runs as.
 async function workflowMail(address: AddressRow, mail: InboundMail, from: string, messageId: string, verdict: MailVerdict, now: number): Promise<ReceiveResult> {
+  // Raw: the whole row, read as a Page.
   const target = await one<Page>("SELECT * FROM pages WHERE id=?", address.page_id);
   if (!target || target.deleted_at) throw new HttpError(409, "Das Ziel dieses E-Mail-Eingangs ist nicht mehr beschreibbar.");
   const skipped: string[] = [];
@@ -730,7 +767,7 @@ async function workflowMail(address: AddressRow, mail: InboundMail, from: string
     writeFileSync(path, a.data);
     onTransactionRollback(() => unlinkSync(path));
     await publishUpload(fid);
-    await run("INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)", fid, target.id, a.filename, a.mime, a.data.length, null);
+    await orm.insert(filesTable).values({ id: fid, page_id: target.id, name: a.filename, mime: a.mime, size: a.data.length, created_by: null });
     return { name: a.filename, size: a.data.length, mime: a.mime, file: fid, url: `/api/files/${fid}` };
   });
   const date = mail.date && mail.date.getTime() <= now ? mail.date : new Date(now);
@@ -754,8 +791,8 @@ async function workflowMail(address: AddressRow, mail: InboundMail, from: string
     },
     dedupeKey: `mail:${address.id}:${messageId}`.slice(0, 600),
   });
-  await run("INSERT INTO inbound_messages(address_id,message_id,page_id,row_id,received_at) VALUES(?,?,?,?,?)", address.id, messageId, target.id, null, now);
-  await run("UPDATE inbound_addresses SET last_received_at=?,last_error=NULL,received=received+1 WHERE id=?", now, address.id);
+  await orm.insert(inboundMessagesTable).values({ address_id: address.id, message_id: messageId, page_id: target.id, row_id: null, received_at: now });
+  await markReceived(address.id, now);
   await audit(address.created_by, "inbound.received", address.id, `${from} → workflow ${target.id} (${verdict})`);
   return { status: "stored", pageId: target.id, files: files.length, skipped };
 }

@@ -1111,6 +1111,110 @@
         "modules/calendar/calendar-sync.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). calendar_connections and calendar_oauth_flows are calendar's (modules/calendar/db-schema); calendar_sync_mappings and calendar_sync_items stay in platform (admin, database-model, feature-modules, mobile and scheduling read them). Raw: SELECT * FROM users, pages and rows (read as an Identity, a Page and Rows) in identityOf, contextOf and rowsOf. New helpers: databaseOf, dropMapping, itemOf. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/capture/capture.ts",
+      "names": [
+        "captureTargets",
+        "setCaptureTarget",
+        "captureRecord"
+      ],
+      "to": [
+        "modules/capture/capture.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the fork's targetWhere() and targetOf() are the capture_targets condition and read; the upsert keeps excluded.page_id as a sql`` fragment. Raw: captureTargets' SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/capture/capture-fields.ts",
+      "names": [
+        "relationTarget",
+        "readableRecords"
+      ],
+      "to": [
+        "modules/capture/capture-fields.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); COALESCE(encrypted,0) stays a sql`` fragment. Raw: relationTarget's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/capture/clipper.ts",
+      "names": [
+        "clipperTargets",
+        "isBookmarks",
+        "tagRecord",
+        "saveClip",
+        "highlightedInRecords"
+      ],
+      "to": [
+        "modules/capture/clipper.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the fork's storedFields(), storedCells(), setFields(), setCells() and setDocument() are the repeated reads and writes of databases.fields, rows.cells and documents.html; lower(w.name) and LIKE … ESCAPE are sql`` fragments. Raw: SELECT * FROM spaces and pages (clipperTargets, writableSpace; read as Space and Page) and sourcePage's SELECT p.*,… FROM pages JOIN documents (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/capture/desktop-capture.ts",
+      "names": [
+        "members",
+        "encryptedCount",
+        "ownTaskPage",
+        "desktopCaptureSave",
+        "captureUndo"
+      ],
+      "to": [
+        "modules/capture/desktop-capture.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); COALESCE(…)=0/1 stay sql`` fragments. Raw: desktopCaptureTargets' SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/capture/inbound-mail.ts",
+      "names": [
+        "requireOwner",
+        "saveInboundAddress",
+        "ownedAddress",
+        "rotateInboundToken",
+        "deleteInboundAddress",
+        "listInboundAddresses",
+        "inboundAddressByToken",
+        "creatorIdentity",
+        "noteError",
+        "takeRate",
+        "receiveInboundMail",
+        "storeMail",
+        "workflowMail"
+      ],
+      "to": [
+        "modules/capture/inbound-mail.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over inbound_deliveries in modules/capture/db-schema and the others in modules/platform/db-schema (inbound_addresses and inbound_messages stay there: auth, workflows and workspaces use them); the fork's addressOf() is the SELECT * FROM inbound_addresses of an address and markReceived() the UPDATE after a stored mail (received=received+1 a sql`` fragment). Raw: SELECT * FROM pages (checkTarget, storeMail, workflowMail; read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/capture/inbox-sort.ts",
+      "names": [
+        "fieldsOf",
+        "captureInbox",
+        "visibleRowCount",
+        "sortDestinations",
+        "sortRules",
+        "saveSortRules",
+        "sortHistory",
+        "rememberSort",
+        "itemOf",
+        "sortQueue",
+        "applySort"
+      ],
+      "to": [
+        "modules/capture/inbox-sort.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over inbox_sort_rules and inbox_sort_history in modules/capture/db-schema; access<>'inherit' (partial index rows_restricted) is the literal restrictedRows() of record-access-indexes.ts, the fork's historyOf() is the history condition, and the selects keep the old row types by assertion. Raw: SELECT * FROM pages and spaces (captureInbox, sortDestinations, allowedTargets, checkTarget; read as Page and Space). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/capture/web-clip.ts",
+      "names": [
+        "bookmarksDatabase",
+        "addBookmarks"
+      ],
+      "to": [
+        "modules/capture/web-clip.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: addBookmarks' SELECT of the bookmark addresses (sql.jsonText() writes the JSON access of the database in use). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

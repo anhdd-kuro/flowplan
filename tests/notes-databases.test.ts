@@ -377,3 +377,16 @@ test("a record turns into a page with its content, links, comments and versions"
   assert.doesNotMatch((await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", bare))!.html, /PARA/);
   assert.equal((await one<{ parent_id: string | null }>("SELECT parent_id FROM pages WHERE id=?", bare))!.parent_id, null);
 });
+
+test("the capture target changes and is cleared again (one row per person and workspace)", async () => {
+  const first = await newDatabase("Eingang A");
+  const second = await newDatabase("Eingang B");
+  await act(anna, { action: "capture.target", pageId: first });
+  await act(anna, { action: "capture.target", pageId: second });
+  assert.equal((await captureTargets(anna, wid)).default, second);
+  const stored = async () => (await one<{ n: number }>("SELECT COUNT(*) n FROM capture_targets WHERE user_id=? AND workspace_id=?", anna.id, wid))!.n;
+  assert.equal(Number(await stored()), 1);
+  await act(anna, { action: "capture.target", pageId: null });
+  assert.equal((await captureTargets(anna, wid)).default, null);
+  assert.equal(Number(await stored()), 0);
+});

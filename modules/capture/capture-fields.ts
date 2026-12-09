@@ -16,7 +16,11 @@
 // same record lookup gives the shorthand ">Title" its candidates
 // (relationProperties: only titles that can match the text).
 import { z } from "zod";
-import { all, one } from "@/modules/platform/db";
+import { desc, eq, sql } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { HttpError } from "@/modules/platform/http-error";
 import { database } from "@/modules/api/api";
 import { ct } from "@/modules/platform/content-locale";
@@ -65,9 +69,15 @@ type RelationTarget = { page: Page; titleId: string };
 // titles; never one of an end-to-end encrypted space (no titles on the server).
 async function relationTarget(user: Identity, f: Field): Promise<RelationTarget | null> {
   if (!f.relationPage) return null;
+  // Raw: the whole row, read as a Page.
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL AND kind='database'", f.relationPage);
   if (!page || !(await pageRole(user, page))) return null;
-  if ((await one<{ encrypted: number }>("SELECT COALESCE(encrypted,0) encrypted FROM spaces WHERE id=?", page.space_id))?.encrypted) return null;
+  const [space] = await orm
+    .select({ encrypted: sql<number>`coalesce(${spacesTable.encrypted},0)` })
+    .from(spacesTable)
+    .where(eq(spacesTable.id, page.space_id))
+    .limit(1);
+  if (space?.encrypted) return null;
   const fields = (await database(page.id)).fields;
   const title = fields[0];
   if (!title || !(await visibleFields(user, page, fields)).some((v) => v.id === title.id)) return null;
@@ -77,11 +87,12 @@ async function relationTarget(user: Identity, f: Field): Promise<RelationTarget 
 // Records of the relation's database the person may read, with their
 // titles, most recently changed first; `keep` decides by the normalised title.
 async function readableRecords(user: Identity, target: RelationTarget, keep: (key: string) => boolean, limit: number): Promise<(CaptureRecord & { key: string })[]> {
-  const rows = await all<{ id: string; access: string; created_by: string | null; cells: string }>(
-    "SELECT id,access,created_by,cells FROM rows WHERE page_id=? ORDER BY updated_at DESC LIMIT ?",
-    target.page.id,
-    MAX_SCANNED,
-  );
+  const rows = await orm
+    .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by, cells: rowsTable.cells })
+    .from(rowsTable)
+    .where(eq(rowsTable.page_id, target.page.id))
+    .orderBy(desc(rowsTable.updated_at))
+    .limit(MAX_SCANNED);
   const readable = await rowRoleResolver(user, target.page);
   const out: (CaptureRecord & { key: string })[] = [];
   for (const row of rows) {

@@ -17,7 +17,18 @@
 // text; at most HISTORY_MAX entries).
 import { z } from "zod";
 import { parseDocument, DomUtils } from "htmlparser2";
-import { all, id, one, run } from "@/modules/platform/db";
+import { and, asc, count, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
+import { all, id, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { captureTargetsTable } from "@/modules/platform/db-schema/capture-targets";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { restrictedRows } from "@/modules/record-access/record-access-indexes";
+import { inboxSortHistoryTable } from "./db-schema/inbox-sort-history";
+import { inboxSortRulesTable } from "./db-schema/inbox-sort-rules";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
@@ -52,13 +63,19 @@ export const SORT_LIMITS = { items: 100, preview: 1500, aiText: 4000, title: 300
 const FILE_URL = /\/api\/files\/([0-9a-f-]{36})/gi;
 const writes = (role: string | null) => role === "editor" || role === "owner";
 const fieldsOf = async (pageId: string) =>
-  JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))?.fields || "[]") as Field[];
+  JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]?.fields || "[]") as Field[];
 
 // The person's capture inbox in the workspace (null: none, or not a
 // database they may still edit).
 export async function captureInbox(user: Identity, workspaceId: string): Promise<Page | null> {
-  const chosen = (await one<{ page_id: string }>("SELECT page_id FROM capture_targets WHERE user_id=? AND workspace_id=?", user.id, workspaceId))?.page_id;
+  const [target] = await orm
+    .select({ page_id: captureTargetsTable.page_id })
+    .from(captureTargetsTable)
+    .where(and(eq(captureTargetsTable.user_id, user.id), eq(captureTargetsTable.workspace_id, workspaceId)))
+    .limit(1);
+  const chosen = target?.page_id;
   if (!chosen) return null;
+  // Raw: the whole row, read as a Page.
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND workspace_id=?", chosen, workspaceId);
   if (!page || !(await writable(user, page))) return null;
   return page;
@@ -67,8 +84,8 @@ export async function captureInbox(user: Identity, workspaceId: string): Promise
 // Records the person sees in the inbox: everything but records private to
 // someone else.
 async function visibleRowCount(user: Identity, page: Page) {
-  const total = (await one<{ n: number }>("SELECT COUNT(*) n FROM rows WHERE page_id=?", page.id))!.n;
-  const restricted = (await one<{ n: number }>("SELECT COUNT(*) n FROM rows WHERE page_id=? AND access<>'inherit'", page.id))!.n;
+  const total = (await orm.select({ n: sql<number>`count(*)` }).from(rowsTable).where(eq(rowsTable.page_id, page.id)))[0]!.n;
+  const restricted = (await orm.select({ n: sql<number>`count(*)` }).from(rowsTable).where(and(eq(rowsTable.page_id, page.id), restrictedRows())))[0]!.n;
   return restricted ? total - (await hiddenRowIds(user, page)).size : Number(total);
 }
 
@@ -93,13 +110,26 @@ export async function requireInbox(user: Identity, pageId: string): Promise<Page
 // without the inbox, encrypted spaces and records; destinations the person
 // may not write to (or that are locked) are shown greyed out.
 export async function sortDestinations(user: Identity, inbox: Page): Promise<MoveTarget[]> {
+  // Raw: whole rows, read as a Space.
   const spaces = (await all<Space>("SELECT * FROM spaces WHERE workspace_id=? AND deleted_at IS NULL", inbox.workspace_id)).filter((s) => !s.encrypted);
   const open = new Set(spaces.map((s) => s.id));
   const pages = (
-    await all<Page>(
-      "SELECT id,space_id,parent_id,parent_row_id,title,kind,position,deleted_at,journal_date,locked,synced FROM pages WHERE workspace_id=? AND deleted_at IS NULL AND synced=0",
-      inbox.workspace_id,
-    )
+    (await orm
+      .select({
+        id: pagesTable.id,
+        space_id: pagesTable.space_id,
+        parent_id: pagesTable.parent_id,
+        parent_row_id: pagesTable.parent_row_id,
+        title: pagesTable.title,
+        kind: pagesTable.kind,
+        position: pagesTable.position,
+        deleted_at: pagesTable.deleted_at,
+        journal_date: pagesTable.journal_date,
+        locked: pagesTable.locked,
+        synced: pagesTable.synced,
+      })
+      .from(pagesTable)
+      .where(and(eq(pagesTable.workspace_id, inbox.workspace_id), isNull(pagesTable.deleted_at), eq(pagesTable.synced, 0)))) as Page[]
   ).filter((p) => open.has(p.space_id));
   const allowed = await allowedTargets(user, inbox, open);
   return moveTargets({ spaces, pages, exclude: new Set([inbox.id]), untitled: ct("Ohne Titel", "Untitled") }).map((o) =>
@@ -113,6 +143,7 @@ async function allowedTargets(user: Identity, inbox: Page, open: Set<string>): P
   for (const target of await pageTargets(user, inbox.workspace_id))
     if (open.has(target.spaceId)) out.add(target.parentId ? `page:${target.parentId}` : `space:${target.spaceId}`);
   const locked = await lockedPageIds(user, inbox.workspace_id);
+  // Raw: whole rows, read as a Page.
   for (const db of await all<Page>("SELECT * FROM pages WHERE workspace_id=? AND kind='database' AND deleted_at IS NULL AND synced=0 AND id<>?", inbox.workspace_id, inbox.id))
     if (open.has(db.space_id) && !locked.has(db.id) && (await writable(user, db))) out.add(`page:${db.id}`);
   return out;
@@ -124,6 +155,7 @@ async function checkTarget(user: Identity, inbox: Page, target: string): Promise
   if (!TARGET_VALUE.test(target)) throw refused();
   const [kind, targetId] = target.split(":");
   if (kind === "space") {
+    // Raw: whole rows, read as Space and Page.
     const space = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=? AND deleted_at IS NULL", targetId, inbox.workspace_id);
     if (!space || space.encrypted || !writes(await spaceRole(user, space))) throw refused();
     return { kind: "space", space };
@@ -153,7 +185,12 @@ const ruleSchema = z.object({
 export const rulesInput = z.object({ workspaceId: z.uuid(), rules: z.array(ruleSchema).max(RULES_MAX) });
 
 export async function sortRules(userId: string, workspaceId: string): Promise<SortRule[]> {
-  const stored = (await one<{ rules: string }>("SELECT rules FROM inbox_sort_rules WHERE user_id=? AND workspace_id=?", userId, workspaceId))?.rules;
+  const [row] = await orm
+    .select({ rules: inboxSortRulesTable.rules })
+    .from(inboxSortRulesTable)
+    .where(and(eq(inboxSortRulesTable.user_id, userId), eq(inboxSortRulesTable.workspace_id, workspaceId)))
+    .limit(1);
+  const stored = row?.rules;
   try {
     const parsed = z.array(ruleSchema).safeParse(JSON.parse(stored || "[]"));
     return parsed.success ? parsed.data.slice(0, RULES_MAX) : [];
@@ -166,45 +203,53 @@ export async function sortRules(userId: string, workspaceId: string): Promise<So
 export async function saveSortRules(user: Identity, raw: unknown) {
   const input = rulesInput.parse(raw);
   await requireMember(user, input.workspaceId);
-  await run(
-    "INSERT INTO inbox_sort_rules(user_id,workspace_id,rules) VALUES(?,?,?) ON CONFLICT(user_id,workspace_id) DO UPDATE SET rules=excluded.rules",
-    user.id,
-    input.workspaceId,
-    JSON.stringify(input.rules),
-  );
+  await orm
+    .insert(inboxSortRulesTable)
+    .values({ user_id: user.id, workspace_id: input.workspaceId, rules: JSON.stringify(input.rules) })
+    .onConflictDoUpdate({ target: [inboxSortRulesTable.user_id, inboxSortRulesTable.workspace_id], set: { rules: sql`excluded.rules` } });
   return { rules: input.rules };
 }
 
 export async function sortHistory(userId: string, workspaceId: string): Promise<SortHistoryEntry[]> {
   return (
-    await all<{ target: string; words: string; at: number }>(
-      "SELECT target,words,at FROM inbox_sort_history WHERE user_id=? AND workspace_id=? ORDER BY at DESC LIMIT ?",
-      userId,
-      workspaceId,
-      HISTORY_MAX,
-    )
+    await orm
+      .select({ target: inboxSortHistoryTable.target, words: inboxSortHistoryTable.words, at: inboxSortHistoryTable.at })
+      .from(inboxSortHistoryTable)
+      .where(historyOf(userId, workspaceId))
+      .orderBy(desc(inboxSortHistoryTable.at))
+      .limit(HISTORY_MAX)
   ).map((h) => ({ target: h.target, words: h.words.split(" ").filter(Boolean), at: Number(h.at) }));
 }
 
 // After a move: the destination and the item's keywords; the oldest
 // entries beyond HISTORY_MAX go.
+// The history of a person in a workspace.
+const historyOf = (userId: string, workspaceId: string) =>
+  and(eq(inboxSortHistoryTable.user_id, userId), eq(inboxSortHistoryTable.workspace_id, workspaceId));
+
 export async function rememberSort(userId: string, workspaceId: string, target: string, words: string[], at = Date.now()) {
-  await run("INSERT INTO inbox_sort_history(id,user_id,workspace_id,target,words,at) VALUES(?,?,?,?,?,?)", id(), userId, workspaceId, target, words.join(" "), at);
-  const cut = await one<{ at: number }>(
-    "SELECT at FROM inbox_sort_history WHERE user_id=? AND workspace_id=? ORDER BY at DESC,id DESC LIMIT 1 OFFSET ?",
-    userId,
-    workspaceId,
-    HISTORY_MAX - 1,
-  );
-  if (cut) await run("DELETE FROM inbox_sort_history WHERE user_id=? AND workspace_id=? AND at<?", userId, workspaceId, cut.at);
+  await orm.insert(inboxSortHistoryTable).values({ id: id(), user_id: userId, workspace_id: workspaceId, target, words: words.join(" "), at });
+  const [cut] = await orm
+    .select({ at: inboxSortHistoryTable.at })
+    .from(inboxSortHistoryTable)
+    .where(historyOf(userId, workspaceId))
+    .orderBy(desc(inboxSortHistoryTable.at), desc(inboxSortHistoryTable.id))
+    .limit(1)
+    .offset(HISTORY_MAX - 1);
+  if (cut) await orm.delete(inboxSortHistoryTable).where(and(historyOf(userId, workspaceId), lt(inboxSortHistoryTable.at, cut.at)));
   // Several moves in the same millisecond: still no more than HISTORY_MAX.
-  const extra = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM inbox_sort_history WHERE user_id=? AND workspace_id=?", userId, workspaceId))!.n) - HISTORY_MAX;
+  const extra = Number((await orm.select({ n: count() }).from(inboxSortHistoryTable).where(historyOf(userId, workspaceId)))[0]!.n) - HISTORY_MAX;
   if (extra > 0)
-    await run(
-      "DELETE FROM inbox_sort_history WHERE id IN (SELECT id FROM inbox_sort_history WHERE user_id=? AND workspace_id=? ORDER BY at ASC,id ASC LIMIT ?)",
-      userId,
-      workspaceId,
-      extra,
+    await orm.delete(inboxSortHistoryTable).where(
+      inArray(
+        inboxSortHistoryTable.id,
+        orm
+          .select({ id: inboxSortHistoryTable.id })
+          .from(inboxSortHistoryTable)
+          .where(historyOf(userId, workspaceId))
+          .orderBy(asc(inboxSortHistoryTable.at), asc(inboxSortHistoryTable.id))
+          .limit(extra),
+      ),
     );
 }
 
@@ -227,12 +272,16 @@ type StoredRow = { id: string; cells: string; version: number; created_at: strin
 export async function itemOf(inbox: Page, fields: Field[], row: StoredRow) {
   const cells = JSON.parse(row.cells || "{}") as Record<string, unknown>;
   const title = cellText(cells[fields[0]?.id || "title"]).trim();
-  const html = (await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", row.id))?.html ?? row.content ?? "";
+  const html = (await orm.select({ html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, row.id)).limit(1))[0]?.html ?? row.content ?? "";
   const text = htmlText(html);
   const fileIds = [...new Set([...JSON.stringify(cells).matchAll(FILE_URL), ...html.matchAll(FILE_URL)].map((m) => m[1].toLowerCase()))].slice(0, 20);
   const files: SortFile[] = [];
   for (const fid of fileIds) {
-    const file = await one<{ id: string; name: string; mime: string }>("SELECT id,name,mime FROM files WHERE id=? AND page_id=? AND deleted_at IS NULL", fid, inbox.id);
+    const [file] = (await orm
+      .select({ id: filesTable.id, name: filesTable.name, mime: filesTable.mime })
+      .from(filesTable)
+      .where(and(eq(filesTable.id, fid), eq(filesTable.page_id, inbox.id), isNull(filesTable.deleted_at)))
+      .limit(1)) as { id: string; name: string; mime: string }[];
     if (file) files.push({ id: file.id, name: file.name, kind: file.mime.startsWith("audio/") ? "audio" : file.mime.startsWith("image/") ? "image" : "file" });
   }
   return { title, text, html, files };
@@ -245,7 +294,12 @@ export async function sortQueue(user: Identity, pageId: string) {
   const fields = await fieldsOf(inbox.id);
   const hidden = await hiddenRowIds(user, inbox);
   const rows = (
-    await all<StoredRow>("SELECT id,cells,version,created_at,content FROM rows WHERE page_id=? ORDER BY created_at,position,id LIMIT ?", inbox.id, SORT_LIMITS.items + hidden.size)
+    (await orm
+      .select({ id: rowsTable.id, cells: rowsTable.cells, version: rowsTable.version, created_at: rowsTable.created_at, content: rowsTable.content })
+      .from(rowsTable)
+      .where(eq(rowsTable.page_id, inbox.id))
+      .orderBy(asc(rowsTable.created_at), asc(rowsTable.position), asc(rowsTable.id))
+      .limit(SORT_LIMITS.items + hidden.size)) as StoredRow[]
   ).filter((r) => !hidden.has(r.id)).slice(0, SORT_LIMITS.items);
   const destinations = await sortDestinations(user, inbox);
   const valid = new Set(destinations.filter((d) => !d.disabled).map((d) => d.value));
@@ -314,7 +368,11 @@ type Command = (user: Identity, input: unknown, withinTransaction?: boolean) => 
 export async function applySort(user: Identity, raw: unknown, command: Command) {
   const input = applyInput.parse(raw);
   const inbox = await requireInbox(user, input.pageId);
-  const row = await one<StoredRow & { access: string }>("SELECT * FROM rows WHERE id=? AND page_id=?", input.rowId, inbox.id);
+  const [row] = (await orm
+    .select()
+    .from(rowsTable)
+    .where(and(eq(rowsTable.id, input.rowId), eq(rowsTable.page_id, inbox.id)))
+    .limit(1)) as (StoredRow & { access: string })[];
   if (!row || (await hiddenRowIds(user, inbox)).has(row.id)) throw new HttpError(404, ct("Eintrag nicht gefunden.", "Record not found."));
   if (input.version !== undefined && input.version !== Number(row.version))
     throw new HttpError(409, ct("Der Eintrag wurde inzwischen geändert. Bitte neu laden.", "The record was changed in the meantime. Please reload."));

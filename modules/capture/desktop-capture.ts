@@ -25,7 +25,16 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { Fragment, type Node as PMNode } from "@tiptap/pm/model";
-import { all, one, transaction } from "@/modules/platform/db";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { one, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { personalTaskPagesTable } from "@/modules/platform/db-schema/personal-task-pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { command, database } from "@/modules/api/api";
 import { ct } from "@/modules/platform/content-locale";
@@ -108,22 +117,36 @@ export function startFieldOf(views: View[], endId: string, writable: { id: strin
     .find((id) => writable.some((f) => f.id === id && f.type === "date"));
 }
 async function members(workspaceId: string): Promise<CaptureMember[]> {
-  return await all<CaptureMember>(
-    "SELECT u.id,u.name,u.email FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND COALESCE(u.disabled,0)=0 ORDER BY u.name LIMIT 500",
-    workspaceId,
-  );
+  return await orm
+    .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email })
+    .from(membersTable)
+    .innerJoin(usersTable, eq(usersTable.id, membersTable.user_id))
+    .where(and(eq(membersTable.workspace_id, workspaceId), sql`coalesce(${usersTable.disabled},0) = 0`))
+    .orderBy(asc(usersTable.name))
+    .limit(500);
 }
 const encryptedCount = async (user: Identity) =>
-  (await one<{ n: number }>(
-    `SELECT COUNT(*) n FROM pages p JOIN spaces s ON s.id=p.space_id JOIN members m ON m.workspace_id=p.workspace_id AND m.user_id=?
-     WHERE p.deleted_at IS NULL AND s.deleted_at IS NULL AND COALESCE(s.encrypted,0)=1 AND p.kind IN ('database','document','journal')`,
-    user.id,
-  ))?.n || 0;
+  (
+    await orm
+      .select({ n: sql<number>`count(*)` })
+      .from(pagesTable)
+      .innerJoin(spacesTable, eq(spacesTable.id, pagesTable.space_id))
+      .innerJoin(membersTable, and(eq(membersTable.workspace_id, pagesTable.workspace_id), eq(membersTable.user_id, user.id)))
+      .where(
+        and(
+          isNull(pagesTable.deleted_at),
+          isNull(spacesTable.deleted_at),
+          sql`coalesce(${spacesTable.encrypted},0) = 1`,
+          inArray(pagesTable.kind, ["database", "document", "journal"]),
+        ),
+      )
+  )[0]?.n || 0;
 
 export async function desktopCaptureTargets(user: Identity) {
   const inbox = await inboxTarget(user);
   const targets = await mapAsync(await captureTargetList(user), async (t) => {
     if (t.kind !== "database") return t;
+    // Raw: the whole row, read as a Page.
     const page = (await one<Page>("SELECT * FROM pages WHERE id=?", t.id))!;
     const properties = await captureProperties(user, page);
     const named = (type: string) => properties.find((p) => p.type === type)?.name || null;
@@ -174,7 +197,14 @@ async function resolveTarget(user: Identity, targetId: string, today: string, cr
 // personal_task_pages): a capture into it is always a task, with "As a
 // task" ticked or not – a plain paragraph there never shows under My tasks.
 async function ownTaskPage(user: Identity, page: Page) {
-  return page.kind === "document" && !!(await one("SELECT 1 FROM personal_task_pages WHERE user_id=? AND page_id=?", user.id, page.id));
+  return (
+    page.kind === "document" &&
+    (await orm
+      .select({ one: sql`1` })
+      .from(personalTaskPagesTable)
+      .where(and(eq(personalTaskPagesTable.user_id, user.id), eq(personalTaskPagesTable.page_id, page.id)))
+      .limit(1)).length > 0
+  );
 }
 
 // ---- "+ Eigenschaft" (#821) ----
@@ -418,12 +448,13 @@ export async function desktopCaptureSave(user: Identity, raw: unknown, files: Up
         },
         true,
       )) as { rowId: string };
-      const filesField = (await visibleFields(user, page, JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))!.fields) as Field[])).find(
+      const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1);
+      const filesField = (await visibleFields(user, page, JSON.parse(db!.fields) as Field[])).find(
         (f) => f.type === "files" && !f.access?.write,
       );
       const patch = { ...cells, ...(filesField && prepared.length ? { [filesField.id]: prepared.map((f) => f.url) } : {}) };
       if (Object.keys(patch).length) {
-        const version = (await one<{ version: number }>("SELECT version FROM rows WHERE id=?", created.rowId))!.version;
+        const version = (await orm.select({ version: rowsTable.version }).from(rowsTable).where(eq(rowsTable.id, created.rowId)).limit(1))[0]!.version;
         await command(writer, { action: "row.update", pageId: page.id, rowId: created.rowId, version, cells: patch }, true);
       }
       return { kind: "record" as const, pageId: page.id, rowId: created.rowId, url: url(page.id, created.rowId), title, target: page.title, skipped: set.skipped };
@@ -483,7 +514,11 @@ export async function captureUndo(user: Identity, raw: unknown) {
   const writer = writerOf(user);
   if (input.kind === "record") {
     const { page } = await captureTarget(user, input.pageId);
-    const row = await one<{ created_by: string; created_at: string }>("SELECT created_by,created_at FROM rows WHERE id=? AND page_id=?", input.rowId, page.id);
+    const [row] = await orm
+      .select({ created_by: rowsTable.created_by, created_at: rowsTable.created_at })
+      .from(rowsTable)
+      .where(and(eq(rowsTable.id, input.rowId), eq(rowsTable.page_id, page.id)))
+      .limit(1);
     if (!row) return { undone: false, reason: "gone" as const };
     if (row.created_by !== user.id) throw new HttpError(403, ct("Nur eigene Einträge.", "Only your own records."));
     await command(writer, { action: "row.delete", pageId: page.id, rowId: input.rowId });
