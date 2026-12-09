@@ -20,7 +20,10 @@
 // not a visible sub-space of it answer the same 404. Reordering never moves
 // a sub-space into another space (that is "space.move").
 import { z } from "zod";
-import { all, one, run } from "@/modules/platform/db";
+import { asc, eq, type SQL } from "drizzle-orm";
+import { all, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requireMember, spaceRole, workspaceRoles } from "./permissions";
 import type { Identity, Page, Space } from "@/modules/shared/types";
@@ -31,6 +34,13 @@ import { treeChanged } from "@/modules/workspaces/workspace-live";
 export const SPACE_ORDER = "position,seq";
 
 type Slot = { id: string; position: number | null };
+
+// SPACE_ORDER for the query builder.
+const spaceOrder = () => [asc(spacesTable.position), asc(spacesTable.seq)];
+// The ids and positions of the spaces matching `where`, in their order.
+const slotRows = async (where: SQL): Promise<Slot[]> =>
+  await orm.select({ id: spacesTable.id, position: spacesTable.position }).from(spacesTable).where(where).orderBy(...spaceOrder());
+const setPosition = async (id: string, position: number) => await orm.update(spacesTable).set({ position }).where(eq(spacesTable.id, id));
 
 // The spaces of a workspace someone sees in the sidebar: those they may
 // read, and those holding a page shared with them. `pageSpaces` are the
@@ -106,19 +116,19 @@ export function reorderPositions(slots: Slot[], order: string[]): Map<string, nu
 // All spaces of a workspace in their order, with distinct positions: ties
 // and missing values (data from before, imports) are spread out to 1…n first.
 async function slots(workspaceId: string, spread = false): Promise<Slot[]> {
-  return await spreadSlots(await all<Slot>(`SELECT id,position FROM spaces WHERE workspace_id=? ORDER BY ${SPACE_ORDER}`, workspaceId), spread);
+  return await spreadSlots(await slotRows(eq(spacesTable.workspace_id, workspaceId)), spread);
 }
 // The same for the sub-spaces directly in one space (trash included): only
 // their order among each other counts.
 async function childSlots(parentId: string, spread = false): Promise<Slot[]> {
-  return await spreadSlots(await all<Slot>(`SELECT id,position FROM spaces WHERE parent_id=? ORDER BY ${SPACE_ORDER}`, parentId), spread);
+  return await spreadSlots(await slotRows(eq(spacesTable.parent_id, parentId)), spread);
 }
 async function spreadSlots(list: Slot[], spread: boolean): Promise<Slot[]> {
   const distinct = list.every((s, i) => s.position !== null && (i === 0 || s.position > list[i - 1].position!));
   if (distinct && !spread) return list;
   await forEachAsync(list, async (s, i) => {
     s.position = i + 1;
-    await run("UPDATE spaces SET position=? WHERE id=?", i + 1, s.id);
+    await setPosition(s.id, i + 1);
   });
   return list;
 }
@@ -139,10 +149,10 @@ export async function reorderSpaces(user: Identity, input: unknown) {
   let changes = reorderPositions(await slots(workspaceId), order);
   if (!changes) changes = reorderPositions(await slots(workspaceId, true), order);
   if (!changes) throw new HttpError(409, "Die Reihenfolge ließ sich nicht speichern. Bitte neu laden.");
-  for (const [id, position] of changes) await run("UPDATE spaces SET position=? WHERE id=?", position, id);
+  for (const [id, position] of changes) await setPosition(id, position);
   return {
     ok: true as const,
-    order: (await all<{ id: string }>(`SELECT id FROM spaces WHERE workspace_id=? ORDER BY ${SPACE_ORDER}`, workspaceId))
+    order: (await slotRows(eq(spacesTable.workspace_id, workspaceId)))
       .map((s) => s.id)
       .filter((id) => ids.has(id)),
   };
@@ -168,19 +178,19 @@ export async function reorderChildSpaces(user: Identity, input: unknown) {
   let changes = reorderPositions(await childSlots(parent.id), order);
   if (!changes) changes = reorderPositions(await childSlots(parent.id, true), order);
   if (!changes) throw new HttpError(409, "Die Reihenfolge ließ sich nicht speichern. Bitte neu laden.");
-  for (const [id, position] of changes) await run("UPDATE spaces SET position=? WHERE id=?", position, id);
+  for (const [id, position] of changes) await setPosition(id, position);
   // Other members' sidebars ask for the new order.
   if (changes.size) treeChanged(parent.workspace_id);
   return {
     ok: true as const,
-    order: (await all<{ id: string }>(`SELECT id FROM spaces WHERE parent_id=? ORDER BY ${SPACE_ORDER}`, parent.id)).map((s) => s.id).filter((id) => ids.has(id)),
+    order: (await slotRows(eq(spacesTable.parent_id, parent.id))).map((s) => s.id).filter((id) => ids.has(id)),
   };
 }
 
 // A duplicate goes right after its original (before the next space, seen or
 // not). Called right after the copy's row exists.
 export async function placeAfter(spaceId: string, originalId: string) {
-  const original = await one<Space & { position: number | null }>("SELECT workspace_id FROM spaces WHERE id=?", originalId);
+  const [original] = (await orm.select({ workspace_id: spacesTable.workspace_id }).from(spacesTable).where(eq(spacesTable.id, originalId)).limit(1)) as { workspace_id: string }[];
   if (!original) return;
   let list = (await slots(original.workspace_id)).filter((s) => s.id !== spaceId);
   let at = list.findIndex((s) => s.id === originalId);
@@ -195,5 +205,5 @@ export async function placeAfter(spaceId: string, originalId: string) {
     at = list.findIndex((s) => s.id === originalId);
     position = between();
   }
-  await run("UPDATE spaces SET position=? WHERE id=?", position, spaceId);
+  await setPosition(spaceId, position);
 }

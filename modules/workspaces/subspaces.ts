@@ -22,7 +22,13 @@
 //   parent is in the trash comes back with the parent.
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, one, run, sql } from "@/modules/platform/db";
+import { and, eq, inArray, isNotNull, isNull, max, or, sql as q } from "drizzle-orm";
+import { all, one, sql } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { pagePropertyDefsTable } from "@/modules/platform/db-schema/page-property-defs";
+import { pagePropertyValuesTable } from "@/modules/platform/db-schema/page-property-values";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { pageRole, requireMember, spaceRole } from "./permissions";
 import { applyMovePlan, moveForeignMeta, parseMetaPlan } from "@/modules/documents/meta-scope-server";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
@@ -35,6 +41,13 @@ import type { Identity, Page, Space } from "@/modules/shared/types";
 const uuid = z.string().uuid();
 const json = (list: string[]) => JSON.stringify(list);
 const writes = (role: string | null) => role === "editor" || role === "owner";
+// A page property the pages of `space` can have: of its workspace or of this space.
+const spaceProperty = async (propertyId: string, space: Pick<Space, "id" | "workspace_id">) => {
+  const d = pagePropertyDefsTable;
+  return (await orm.select({ type: d.type }).from(d).where(and(eq(d.id, propertyId), eq(d.workspace_id, space.workspace_id), or(isNull(d.space_id), eq(d.space_id, space.id)))).limit(1))[0];
+};
+// A space's parent set, its version counted up.
+const setParent = (parentId: string | null) => ({ parent_id: parentId, version: q`${spacesTable.version} + 1` });
 
 // The spaces above `space`, nearest first (at most a few).
 export async function storedAncestors(space: Pick<Space, "id" | "parent_id">): Promise<Space[]> {
@@ -67,7 +80,7 @@ export async function storedDescendants(spaceId: string): Promise<Space[]> {
 // the AI for a space (ai_blocks) is closed in its sub-spaces too.
 export async function withSubspaces(ids: Set<string>): Promise<Set<string>> {
   const out = new Set(ids);
-  const children = await all<{ id: string; parent_id: string }>("SELECT id,parent_id FROM spaces WHERE parent_id IS NOT NULL");
+  const children = (await orm.select({ id: spacesTable.id, parent_id: spacesTable.parent_id }).from(spacesTable).where(isNotNull(spacesTable.parent_id))) as { id: string; parent_id: string }[];
   for (let grew = true, round = 0; grew && round <= SUBSPACE_DEPTH + 1; round++) {
     grew = false;
     for (const c of children)
@@ -117,7 +130,7 @@ export async function moveSubspace(user: Identity, space: Space, parentId: unkno
     if (!space.parent_id) return { ok: true };
     // At the top level it keeps who sees it: its own access stays private,
     // an inherited one becomes the team's – only for who manages the workspace.
-    await run("UPDATE spaces SET parent_id=NULL,version=version+1 WHERE id=?", space.id);
+    await orm.update(spacesTable).set(setParent(null)).where(eq(spacesTable.id, space.id));
     return { ok: true };
   }
   const parent = await subspaceParent(user, space.workspace_id, parentId);
@@ -125,7 +138,7 @@ export async function moveSubspace(user: Identity, space: Space, parentId: unkno
     throw new HttpError(400, "Ein Bereich kann nicht in sich selbst liegen.");
   const depth = (await storedAncestors(parent)).length + 1;
   if (depth + (await storedHeight(space.id)) > SUBSPACE_DEPTH) throw new HttpError(409, "Unterbereiche gehen höchstens drei Ebenen tief.");
-  await run("UPDATE spaces SET parent_id=?,version=version+1 WHERE id=?", parent.id, space.id);
+  await orm.update(spacesTable).set(setParent(parent.id)).where(eq(spacesTable.id, space.id));
   return { ok: true };
 }
 
@@ -139,7 +152,7 @@ export async function saveSpaceOverview(user: Identity, b: Record<string, unknow
   if (!space || space.deleted_at) throw new HttpError(404, "Bereich nicht gefunden.");
   if (!writes(await spaceRole(user, space))) throw new HttpError(403, "Keine Schreibrechte in diesem Bereich.");
   const own = async (pageId: string) =>
-    !!(await one("SELECT 1 FROM pages WHERE id=? AND space_id=? AND deleted_at IS NULL", pageId, space.id));
+    (await orm.select({ one: q`1` }).from(pagesTable).where(and(eq(pagesTable.id, pageId), eq(pagesTable.space_id, space.id), isNull(pagesTable.deleted_at))).limit(1)).length > 0;
   const description = b.description === undefined ? (space.description ?? "") : z.string().max(2000).parse(b.description).trim();
   const overview = b.overview === undefined ? (space.overview ?? "wiki") : z.enum(OVERVIEWS).parse(b.overview);
   let overviewPage = b.overviewPage === undefined ? (space.overview_page ?? null) : b.overviewPage === null ? null : uuid.parse(b.overviewPage);
@@ -160,25 +173,21 @@ export async function saveSpaceOverview(user: Identity, b: Record<string, unknow
       .parse(b.cards);
     const properties: string[] = [];
     for (const propertyId of new Set(wanted.properties)) {
-      const def = await one<{ type: string }>(
-        "SELECT type FROM page_property_defs WHERE id=? AND workspace_id=? AND (space_id IS NULL OR space_id=?)",
-        propertyId,
-        space.workspace_id,
-        space.id,
-      );
+      const def = await spaceProperty(propertyId, space);
       if (def && !isComputedProperty(def.type)) properties.push(propertyId);
     }
     cards = { tags: wanted.tags, date: wanted.date, properties };
   }
-  await run(
-    "UPDATE spaces SET description=?,overview=?,overview_page=?,pinned=?,card_fields=? WHERE id=?",
-    description,
-    overview,
-    overviewPage,
-    JSON.stringify(pinned),
-    b.cards === undefined ? (space.card_fields ?? null) : JSON.stringify(cards),
-    space.id,
-  );
+  await orm
+    .update(spacesTable)
+    .set({
+      description,
+      overview,
+      overview_page: overviewPage,
+      pinned: JSON.stringify(pinned),
+      card_fields: b.cards === undefined ? (space.card_fields ?? null) : JSON.stringify(cards),
+    })
+    .where(eq(spacesTable.id, space.id));
   return { ok: true, description, overview, overviewPage, pinned, cards };
 }
 
@@ -197,7 +206,7 @@ export async function spaceCardValues(user: Identity, spaceId: string, named?: s
   await requireMember(user, space.workspace_id);
   const properties: string[] = [];
   for (const propertyId of named ? new Set(z.array(uuid).max(MAX_CARD_PROPERTIES).parse(named)) : cardFieldsOf(space.card_fields).properties)
-    if (await one("SELECT 1 FROM page_property_defs WHERE id=? AND workspace_id=? AND (space_id IS NULL OR space_id=?)", propertyId, space.workspace_id, space.id))
+    if (await spaceProperty(propertyId, space))
       properties.push(propertyId);
   const values: Record<string, Record<string, unknown>> = {};
   if (!properties.length || (await isEncryptedPage({ space_id: space.id }))) return { values };
@@ -209,11 +218,12 @@ export async function spaceCardValues(user: Identity, spaceId: string, named?: s
   const readable = new Set<string>();
   for (const p of pages) if (!locked.has(p.id) && (await pageRole(user, p))) readable.add(p.id);
   if (!readable.size) return { values };
-  for (const v of await all<{ page_id: string; property_id: string; value: string }>(
-    `SELECT v.page_id,v.property_id,v.value FROM page_property_values v JOIN pages p ON p.id=v.page_id WHERE p.space_id=? AND v.property_id IN (${properties.map(() => "?").join(",")})`,
-    space.id,
-    ...properties,
-  )) {
+  const pv = pagePropertyValuesTable;
+  for (const v of await orm
+    .select({ page_id: pv.page_id, property_id: pv.property_id, value: pv.value })
+    .from(pv)
+    .innerJoin(pagesTable, eq(pagesTable.id, pv.page_id))
+    .where(and(eq(pagesTable.space_id, space.id), inArray(pv.property_id, properties)))) {
     if (!readable.has(v.page_id)) continue;
     try {
       (values[v.page_id] ||= {})[v.property_id] = JSON.parse(v.value);
@@ -242,12 +252,12 @@ export async function emptyIntoParent(user: Identity, space: Space) {
   const foreign = await moveForeignMeta(ids, target);
   await applyMovePlan(user, ids, foreign, parseMetaPlan("auto"), target);
   // Its top-level pages after the parent's.
-  const end = Number((await one<{ n: number | null }>("SELECT MAX(position) n FROM pages WHERE space_id=? AND parent_id IS NULL", parent.id))?.n ?? 0);
+  const end = Number((await orm.select({ n: max(pagesTable.position) }).from(pagesTable).where(and(eq(pagesTable.space_id, parent.id), isNull(pagesTable.parent_id))))[0]?.n ?? 0);
   let at = end;
   for (const p of pages.filter((p) => !p.parent_id).sort((a, b) => (a.position ?? 0) - (b.position ?? 0)))
-    await run("UPDATE pages SET position=? WHERE id=?", ++at, p.id);
-  await run("UPDATE pages SET space_id=? WHERE space_id=?", parent.id, space.id);
-  await run("UPDATE spaces SET parent_id=?,version=version+1 WHERE parent_id=?", parent.id, space.id);
+    await orm.update(pagesTable).set({ position: ++at }).where(eq(pagesTable.id, p.id));
+  await orm.update(pagesTable).set({ space_id: parent.id }).where(eq(pagesTable.space_id, space.id));
+  await orm.update(spacesTable).set(setParent(parent.id)).where(eq(spacesTable.parent_id, space.id));
   // Pinned pages and the overview page that moved stay readable there.
   return { moved: ids.length };
 }

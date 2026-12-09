@@ -4,7 +4,10 @@
 // owners with workspace.update (`library`, `hidden`); in the workspace's
 // export and taken over on import into a workspace that has none yet.
 import { z } from "zod";
-import { one, run } from "@/modules/platform/db";
+import { and, eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { requireMember } from "./permissions";
 import { memoized } from "@/modules/platform/read-memo";
 import { treeChanged } from "@/modules/workspaces/workspace-live";
@@ -22,14 +25,18 @@ export const navigationInputSchema = z.object({
     .optional(),
 });
 
+// The stored value of workspaces.navigation.
+const storedNavigation = async (workspaceId: string) =>
+  (await orm.select({ navigation: workspacesTable.navigation }).from(workspacesTable).where(eq(workspacesTable.id, workspaceId)).limit(1))[0]?.navigation;
+
 export async function workspaceNavigation(workspaceId: string): Promise<WorkspaceNavigation> {
   return await memoized(`workspace-navigation:${workspaceId}`, async () =>
-    navigationOf((await one<{ navigation: string | null }>("SELECT navigation FROM workspaces WHERE id=?", workspaceId))?.navigation),
+    navigationOf(await storedNavigation(workspaceId)),
   );
 }
 
 async function store(workspaceId: string, nav: WorkspaceNavigation) {
-  await run("UPDATE workspaces SET navigation=? WHERE id=?", isDefaultNavigation(nav) ? null : JSON.stringify(nav), workspaceId);
+  await orm.update(workspacesTable).set({ navigation: isDefaultNavigation(nav) ? null : JSON.stringify(nav) }).where(eq(workspacesTable.id, workspaceId));
   // Every open tab of the workspace asks for its sidebar again.
   treeChanged(workspaceId);
 }
@@ -38,7 +45,7 @@ async function store(workspaceId: string, nav: WorkspaceNavigation) {
 export async function saveWorkspaceNavigation(user: Identity, workspaceId: string, input: { library?: unknown; hidden?: unknown }) {
   await requireMember(user, workspaceId, "owner");
   const parsed = navigationInputSchema.parse(input);
-  const current = navigationOf((await one<{ navigation: string | null }>("SELECT navigation FROM workspaces WHERE id=?", workspaceId))?.navigation);
+  const current = navigationOf(await storedNavigation(workspaceId));
   const next = navigationOf({ library: parsed.library ?? current.library, hidden: parsed.hidden ?? current.hidden });
   await store(workspaceId, next);
   return next;
@@ -53,10 +60,10 @@ export async function exportNavigation(workspaceId: string) {
 // yet takes it over; an unreadable value counts as left out.
 export async function importNavigation(user: Identity, workspaceId: string, input: unknown) {
   if (input === undefined || input === null) return { dropped: 0 };
-  if ((await one<{ role: string }>("SELECT role FROM members WHERE workspace_id=? AND user_id=?", workspaceId, user.id))?.role !== "owner") return { dropped: 0 };
+  if ((await orm.select({ role: membersTable.role }).from(membersTable).where(and(eq(membersTable.workspace_id, workspaceId), eq(membersTable.user_id, user.id))).limit(1))[0]?.role !== "owner") return { dropped: 0 };
   const parsed = navigationInputSchema.safeParse(input);
   if (!parsed.success) return { dropped: 1 };
-  if ((await one<{ navigation: string | null }>("SELECT navigation FROM workspaces WHERE id=?", workspaceId))?.navigation) return { dropped: 0 };
+  if (await storedNavigation(workspaceId)) return { dropped: 0 };
   await store(workspaceId, navigationOf(parsed.data));
   return { dropped: 0 };
 }
