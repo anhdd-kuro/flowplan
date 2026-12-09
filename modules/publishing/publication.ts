@@ -6,7 +6,23 @@ import { whiteboardSnapshotItems } from "@/modules/whiteboards/whiteboard";
 import { mapLinkPictures, mapPreviewPictures, previewPictures, type WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import { createHash } from "node:crypto";
 import { imageFileId } from "@/modules/ui/page-appearance";
-import { all, one, run, id, nowText } from "@/modules/platform/db";
+import { and, asc, count, eq, isNull, like, ne, or, sql } from "drizzle-orm";
+import { all, one, id, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
+import { notebookSheetsTable } from "@/modules/platform/db-schema/notebook-sheets";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { publicationPagesTable } from "@/modules/platform/db-schema/publication-pages";
+import { publicationsTable } from "@/modules/platform/db-schema/publications";
+import { recordSharesTable } from "@/modules/platform/db-schema/record-shares";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { shareLinkPagesTable } from "@/modules/platform/db-schema/share-link-pages";
+import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
+import { fileLinksTable } from "@/modules/files/db-schema/file-links";
+import { shareUploadsTable } from "./db-schema/share-uploads";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { inPinJournal, lockedPageIds, pinJournalPageIds, PIN_JOURNAL_NOT_SHARED, shieldsCover } from "@/modules/page-locks/page-locks";
@@ -22,20 +38,22 @@ import { DEFAULT_PUBLIC_APPEARANCE, publicAppearanceJson, type PublicAppearance,
 import { storedPublicAppearance, userPublicAppearance } from "./user-public-appearance";
 
 export async function publicationSettings(pageId: string) {
-  const row = await one<{
-    include_children: number;
-    auto_children: number;
-    allow_copy: number;
-    external_link_icon: number;
-    appearance: string | null;
-    published_by: string | null;
-    published_at: string | null;
-    password: number;
-    expires_at: number | null;
-  }>(
-    "SELECT include_children,auto_children,allow_copy,external_link_icon,appearance,published_by,published_at,password_hash IS NOT NULL password,expires_at FROM publications WHERE page_id=?",
-    pageId,
-  );
+  const p = publicationsTable;
+  const [row] = await orm
+    .select({
+      include_children: p.include_children,
+      auto_children: p.auto_children,
+      allow_copy: p.allow_copy,
+      external_link_icon: p.external_link_icon,
+      appearance: p.appearance,
+      published_by: p.published_by,
+      published_at: p.published_at,
+      password: sql<number>`${p.password_hash} is not null`,
+      expires_at: p.expires_at,
+    })
+    .from(p)
+    .where(eq(p.page_id, pageId))
+    .limit(1);
   const autoChildren = !!row?.include_children && !!row.auto_children;
   return {
     includeChildren: !!row?.include_children,
@@ -52,14 +70,11 @@ export async function publicationSettings(pageId: string) {
     // right now (the stored list alone would miss them).
     count: autoChildren
       ? await publishedCount(pageId)
-      : (await one<{ count: number }>(
-          "SELECT count(*) count FROM publication_pages WHERE root_id=?",
-          pageId,
-        ))?.count || 0,
+      : (await orm.select({ count: count() }).from(publicationPagesTable).where(eq(publicationPagesTable.root_id, pageId)))[0]?.count || 0,
   };
 }
 async function publishedCount(pageId: string) {
-  const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", pageId);
+  const [page] = await orm.select({ public_token: pagesTable.public_token }).from(pagesTable).where(and(eq(pagesTable.id, pageId), isNull(pagesTable.deleted_at))).limit(1);
   if (!page?.public_token) return 0;
   try {
     return (await resolveTree(page.public_token, false)).pages.length;
@@ -73,10 +88,17 @@ async function publishedCount(pageId: string) {
 // integers as booleans). Also whether its links to the web show the arrow
 // (#217, the publisher's choice).
 export async function publicationNotice(pageId: string) {
-  const row = await one<{ published_at: string | null; allow_copy: number; password: number; external_link_icon: number }>(
-    "SELECT published_at,allow_copy,password_hash IS NOT NULL password,external_link_icon FROM publications WHERE page_id=?",
-    pageId,
-  );
+  const p = publicationsTable;
+  const [row] = await orm
+    .select({
+      published_at: p.published_at,
+      allow_copy: p.allow_copy,
+      password: sql<number>`${p.password_hash} is not null`,
+      external_link_icon: p.external_link_icon,
+    })
+    .from(p)
+    .where(eq(p.page_id, pageId))
+    .limit(1);
   return row
     ? { published_at: row.published_at, allow_copy: row.allow_copy && !row.password ? 1 : 0, external_link_icon: row.external_link_icon ? 1 : 0 }
     : undefined;
@@ -86,12 +108,28 @@ export async function publicationNotice(pageId: string) {
 // record's link or publication, by its token. Unknown: the defaults.
 export async function shareAppearance(token: string): Promise<PublicAppearance> {
   const row =
-    (await one<{ appearance: string | null; creator: string | null }>(
-      "SELECT p.appearance,p.published_by creator FROM publications p JOIN pages g ON g.id=p.page_id WHERE g.public_token=?",
-      token,
-    )) ||
-    (await one<{ appearance: string | null; creator: string | null }>("SELECT appearance,created_by creator FROM share_links WHERE token=?", token)) ||
-    (await one<{ appearance: string | null; creator: string | null }>("SELECT appearance,created_by creator FROM record_shares WHERE token=?", token));
+    (
+      await orm
+        .select({ appearance: publicationsTable.appearance, creator: publicationsTable.published_by })
+        .from(publicationsTable)
+        .innerJoin(pagesTable, eq(pagesTable.id, publicationsTable.page_id))
+        .where(eq(pagesTable.public_token, token))
+        .limit(1)
+    )[0] ||
+    (
+      await orm
+        .select({ appearance: shareLinksTable.appearance, creator: shareLinksTable.created_by })
+        .from(shareLinksTable)
+        .where(eq(shareLinksTable.token, token))
+        .limit(1)
+    )[0] ||
+    (
+      await orm
+        .select({ appearance: recordSharesTable.appearance, creator: recordSharesTable.created_by })
+        .from(recordSharesTable)
+        .where(eq(recordSharesTable.token, token))
+        .limit(1)
+    )[0];
   return row ? await storedPublicAppearance(row.appearance, row.creator) : { ...DEFAULT_PUBLIC_APPEARANCE };
 }
 export async function publishPage(
@@ -118,7 +156,8 @@ export async function publishPage(
   if (enabled && page.kind === "workflow") throw new HttpError(409, "Workflow-Seiten lassen sich nicht veröffentlichen oder per Link teilen.");
   const pinned = enabled && includeChildren ? (await pinJournalPageIds(page.workspace_id)) : new Set<string>();
   const pages = includeChildren
-    ? (await all<Page>(
+    ? // Raw: WITH RECURSIVE, whole pages.
+      (await all<Page>(
         `WITH RECURSIVE tree AS (SELECT * FROM pages WHERE id=? AND deleted_at IS NULL UNION ALL SELECT p.* FROM pages p JOIN tree t ON p.parent_id=t.id WHERE p.deleted_at IS NULL) SELECT * FROM tree`,
         page.id,
       )).filter((p) => !neverPublished(p, pinned))
@@ -139,10 +178,17 @@ export async function publishPage(
   }
   // Password and end date stay while the page remains published.
   // So does the arrow choice when none is given.
-  const kept = await one<{ password_hash: string | null; expires_at: number | null; external_link_icon: number; appearance: string | null; published_by: string | null }>(
-    "SELECT password_hash,expires_at,external_link_icon,appearance,published_by FROM publications WHERE page_id=?",
-    page.id,
-  );
+  const [kept] = await orm
+    .select({
+      password_hash: publicationsTable.password_hash,
+      expires_at: publicationsTable.expires_at,
+      external_link_icon: publicationsTable.external_link_icon,
+      appearance: publicationsTable.appearance,
+      published_by: publicationsTable.published_by,
+    })
+    .from(publicationsTable)
+    .where(eq(publicationsTable.page_id, page.id))
+    .limit(1);
   const linkIcon = enabled
     ? externalLinkIcon ?? (kept ? !!kept.external_link_icon : await userExternalLinkIcon(user.id))
     : true;
@@ -152,31 +198,26 @@ export async function publishPage(
     for (const [key, value] of Object.entries(appearance || {}))
       if (value !== undefined) (look as Record<string, unknown>)[key] = value;
   }
-  await run("DELETE FROM publication_pages WHERE root_id=?", page.id);
-  await run("DELETE FROM publications WHERE page_id=?", page.id);
-  await run(
-    "UPDATE pages SET public_token=? WHERE id=?",
-    enabled ? page.public_token || id() : null,
-    page.id,
-  );
+  await orm.delete(publicationPagesTable).where(eq(publicationPagesTable.root_id, page.id));
+  await orm.delete(publicationsTable).where(eq(publicationsTable.page_id, page.id));
+  await orm
+    .update(pagesTable)
+    .set({ public_token: enabled ? page.public_token || id() : null })
+    .where(eq(pagesTable.id, page.id));
   if (enabled) {
-    await run(
-      "INSERT INTO publications(page_id,include_children,auto_children,published_at,published_by,allow_copy,external_link_icon,appearance,password_hash,expires_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
-      page.id,
-      includeChildren ? 1 : 0, includeChildren && autoChildren ? 1 : 0, nowText(),
-      user.id,
-      allowCopy ? 1 : 0,
-      linkIcon ? 1 : 0,
-      publicAppearanceJson(look!),
-      kept?.password_hash ?? null,
-      kept?.expires_at ?? null,
-    );
-    for (const p of pages)
-      await run(
-        "INSERT INTO publication_pages(root_id,page_id) VALUES(?,?)",
-        page.id,
-        p.id,
-      );
+    await orm.insert(publicationsTable).values({
+      page_id: page.id,
+      include_children: includeChildren ? 1 : 0,
+      auto_children: includeChildren && autoChildren ? 1 : 0,
+      published_at: nowText(),
+      published_by: user.id,
+      allow_copy: allowCopy ? 1 : 0,
+      external_link_icon: linkIcon ? 1 : 0,
+      appearance: publicAppearanceJson(look!),
+      password_hash: kept?.password_hash ?? null,
+      expires_at: kept?.expires_at ?? null,
+    });
+    for (const p of pages) await orm.insert(publicationPagesTable).values({ root_id: page.id, page_id: p.id });
   }
 }
 // Never part of a publication, also not as a sub-page: workflow pages
@@ -198,11 +239,12 @@ function neverPublished(p: Page, pinned: Set<string>) {
 async function joinedSubPages(root: Page, publishedBy: string | null, descendants: Page[], selected: Set<string>, pinned: Set<string>) {
   const candidates = descendants.filter((p) => !selected.has(p.id) && !neverPublished(p, pinned));
   if (!candidates.length || !publishedBy) return [];
+  // Raw: the whole account (SELECT *), read as an Identity.
   const account = await one<Identity>("SELECT * FROM users WHERE id=? AND disabled=0", publishedBy);
   if (!account) return [];
   const publisher: Identity = {
     ...account,
-    groups: (await all<{ group_id: string }>("SELECT group_id FROM group_members WHERE user_id=?", publishedBy)).map((g) => g.group_id),
+    groups: (await orm.select({ group_id: groupMembersTable.group_id }).from(groupMembersTable).where(eq(groupMembersTable.user_id, publishedBy))).map((g) => g.group_id),
     isAdmin: false,
   };
   const locked = await lockedPageIds(publisher, root.workspace_id);
@@ -223,12 +265,17 @@ export async function publicTree(token: string) {
 }
 // protect=false only for the owner's count in the share dialog.
 async function resolveTree(token: string, protect: boolean) {
-  const link = await one<{
-    root_id: string;
-    role: "viewer" | "commenter" | "editor";
-    password_hash: string | null;
-    expires_at: number | null;
-  }>("SELECT root_id,role,password_hash,expires_at FROM share_links WHERE token=?", token);
+  const [link] = await orm
+    .select({
+      root_id: shareLinksTable.root_id,
+      role: sql<"viewer" | "commenter" | "editor">`${shareLinksTable.role}`,
+      password_hash: shareLinksTable.password_hash,
+      expires_at: shareLinksTable.expires_at,
+    })
+    .from(shareLinksTable)
+    .where(eq(shareLinksTable.token, token))
+    .limit(1);
+  // Raw: the whole root page (SELECT *), read as a Page.
   const root = link
     ? (await one<Page>(
         "SELECT * FROM pages WHERE id=? AND deleted_at IS NULL",
@@ -249,23 +296,31 @@ async function resolveTree(token: string, protect: boolean) {
   // through the link: pages, records, files, live updates and guest edits.
   const publication = link
     ? undefined
-    : await one<{ password_hash: string | null; expires_at: number | null; include_children: number; auto_children: number; published_by: string | null }>(
-        "SELECT password_hash,expires_at,include_children,auto_children,published_by FROM publications WHERE page_id=?",
-        root.id,
-      );
+    : (
+        await orm
+          .select({
+            password_hash: publicationsTable.password_hash,
+            expires_at: publicationsTable.expires_at,
+            include_children: publicationsTable.include_children,
+            auto_children: publicationsTable.auto_children,
+            published_by: publicationsTable.published_by,
+          })
+          .from(publicationsTable)
+          .where(eq(publicationsTable.page_id, root.id))
+          .limit(1)
+      )[0];
   if (protect) checkShareProtection(token, link || publication || { password_hash: null, expires_at: null });
   // The explicit publication set is intersected with the current tree. Moving a page out revokes inherited publication.
+  // Raw: WITH RECURSIVE, whole pages.
   const descendants = await all<Page>(
     `WITH RECURSIVE tree AS (SELECT * FROM pages WHERE id=? AND deleted_at IS NULL UNION ALL SELECT p.* FROM pages p JOIN tree t ON p.parent_id=t.id WHERE p.deleted_at IS NULL) SELECT * FROM tree ORDER BY position`,
     root.id,
   );
   const selected = new Set(
-    (await all<{ page_id: string }>(
-      link
-        ? "SELECT page_id FROM share_link_pages WHERE token=?"
-        : "SELECT page_id FROM publication_pages WHERE root_id=?",
-      link ? token : root.id,
-    )).map((p) => p.page_id),
+    (link
+      ? await orm.select({ page_id: shareLinkPagesTable.page_id }).from(shareLinkPagesTable).where(eq(shareLinkPagesTable.token, token))
+      : await orm.select({ page_id: publicationPagesTable.page_id }).from(publicationPagesTable).where(eq(publicationPagesTable.root_id, root.id))
+    ).map((p) => p.page_id),
   );
   selected.add(root.id); // Existing single-page links remain valid after migration.
   const pinned = await pinJournalPageIds(root.workspace_id);
@@ -325,6 +380,7 @@ export async function publicFile(token: string, fileId: string) {
       if (!pages.length) throw error;
     }
   } else pages = (await publicTree(token)).pages;
+  // Raw: the whole file (SELECT *), handed to the callers.
   const file = await one<{ id: string; page_id: string; name: string; mime: string }>(
     "SELECT * FROM files WHERE id=? AND deleted_at IS NULL",
     fileId,
@@ -334,17 +390,13 @@ export async function publicFile(token: string, fileId: string) {
   // Fresh guest uploads are readable through the link that uploaded them.
   if (
     pages.some((p) => p.id === file.page_id) &&
-    (await one(
-      "SELECT 1 FROM share_uploads WHERE file_id=? AND token=?",
-      fileId,
-      token,
-    ))
+    (await orm.select({ one: sql`1` }).from(shareUploadsTable).where(and(eq(shareUploadsTable.file_id, fileId), eq(shareUploadsTable.token, token))).limit(1)).length
   )
     return { ...file, shown_on: file.page_id };
   // Through its own page, or through a page of the link that uses it from
   // the media library or by an upload that reused it (#947,
   // modules/files/file-links.ts) – the same rule for both: that page shows it.
-  const linked = await all<{ page_id: string }>("SELECT page_id FROM file_links WHERE file_id=? ORDER BY page_id LIMIT 200", fileId);
+  const linked = await orm.select({ page_id: fileLinksTable.page_id }).from(fileLinksTable).where(eq(fileLinksTable.file_id, fileId)).orderBy(asc(fileLinksTable.page_id)).limit(200);
   for (const pageId of [file.page_id, ...linked.map((l) => l.page_id)]) {
     const page = pages.find((p) => p.id === pageId);
     // Never a file of a protected page or a PIN journal (#950).
@@ -359,13 +411,15 @@ export async function publicFile(token: string, fileId: string) {
 async function pageShowsFile(page: Page, fileId: string) {
   const html =
     String(
-      (await one("SELECT html FROM documents WHERE page_id=?", page.id))?.html ||
-        "",
+      (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, page.id)).limit(1))[0]?.html || "",
     ) +
-    (await all<{ html: string }>(
-      "SELECT d.html FROM row_documents d JOIN rows r ON r.id=d.row_id WHERE r.page_id=? AND r.access!='private'",
-      page.id,
-    ))
+    (
+      await orm
+        .select({ html: rowDocumentsTable.html })
+        .from(rowDocumentsTable)
+        .innerJoin(rowsTable, eq(rowsTable.id, rowDocumentsTable.row_id))
+        .where(and(eq(rowsTable.page_id, page.id), ne(rowsTable.access, "private")))
+    )
       .map((d) => d.html)
       .join("");
   // An old, unused upload is not published simply because its parent page is public.
@@ -378,13 +432,20 @@ async function pageShowsFile(page: Page, fileId: string) {
   // PDFs imported as the pages of a notebook (modules/notebooks/notebook.ts).
   if (
     page.kind === "notebook" &&
-    await one("SELECT 1 FROM notebook_sheets WHERE page_id=? AND background LIKE ?", page.id, `%"file":"${fileId}"%`)
+    (
+      await orm
+        .select({ one: sql`1` })
+        .from(notebookSheetsTable)
+        .where(and(eq(notebookSheetsTable.page_id, page.id), like(notebookSheetsTable.background, `%"file":"${fileId}"%`)))
+        .limit(1)
+    ).length
   )
     referenced.add(fileId);
   // Pictures in a notebook's handwriting and its own paper templates (#280:
   // shown on the shared notebook, read and edited by guests).
   if (
     page.kind === "notebook" &&
+    // Raw: a UNION ALL of three LIKE searches.
     (await one(
       `SELECT 1 FROM page_ink WHERE page_id=? AND data LIKE ?
        UNION ALL SELECT 1 FROM notebook_sheets WHERE page_id=? AND paper LIKE ?
@@ -407,19 +468,19 @@ async function pageShowsFile(page: Page, fileId: string) {
   // it, except in properties with a read rule (modules/record-access/field-access.ts).
   const restricted = publicHiddenFieldIds(
     JSON.parse(
-      String((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))?.fields || "[]"),
+      String((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1))[0]?.fields || "[]"),
     ),
   );
-  for (const row of await all<{ cells: string }>(
-    "SELECT cells FROM rows WHERE page_id=? AND access!='private' AND cells LIKE ?",
-    page.id,
-    `%/api/files/${fileId}%`,
-  ))
+  const publicRows = and(eq(rowsTable.page_id, page.id), ne(rowsTable.access, "private"));
+  for (const row of await orm
+    .select({ cells: rowsTable.cells })
+    .from(rowsTable)
+    .where(and(publicRows, like(rowsTable.cells, `%/api/files/${fileId}%`))))
     if (stripCells(row.cells, restricted).includes(`"/api/files/${fileId}"`)) referenced.add(fileId);
-  for (const row of await all<{ icon: string; cover: string }>(
-    "SELECT icon,cover FROM rows WHERE page_id=? AND access!='private' AND (icon LIKE '/api/files/%' OR cover LIKE '/api/files/%')",
-    page.id,
-  ))
+  for (const row of await orm
+    .select({ icon: rowsTable.icon, cover: rowsTable.cover })
+    .from(rowsTable)
+    .where(and(publicRows, or(like(rowsTable.icon, sql`'/api/files/%'`), like(rowsTable.cover, sql`'/api/files/%'`)))))
     for (const value of [row.icon, row.cover]) {
       const fid = imageFileId(value);
       if (fid) referenced.add(fid);
@@ -542,10 +603,9 @@ export function publishedHtml(
 
 // Password and end date of a publication (owners with write access).
 export async function protectPublication(page: Page, changes: { password_hash?: string | null; expires_at?: number | null }) {
-  if (!page.public_token || !(await one("SELECT 1 FROM publications WHERE page_id=?", page.id)))
+  const thePublication = eq(publicationsTable.page_id, page.id);
+  if (!page.public_token || !(await orm.select({ one: sql`1` }).from(publicationsTable).where(thePublication).limit(1)).length)
     throw new HttpError(400, "Diese Seite ist nicht veröffentlicht.");
-  if (changes.password_hash !== undefined)
-    await run("UPDATE publications SET password_hash=? WHERE page_id=?", changes.password_hash, page.id);
-  if (changes.expires_at !== undefined)
-    await run("UPDATE publications SET expires_at=? WHERE page_id=?", changes.expires_at, page.id);
+  if (changes.password_hash !== undefined) await orm.update(publicationsTable).set({ password_hash: changes.password_hash }).where(thePublication);
+  if (changes.expires_at !== undefined) await orm.update(publicationsTable).set({ expires_at: changes.expires_at }).where(thePublication);
 }
