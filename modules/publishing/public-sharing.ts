@@ -15,7 +15,10 @@
 // Every way to make something public on the server passes assertMayPublish
 // – the app, the API and MCP all reach the same commands. The share dialog
 // asks publicSharingStatus first and explains when it is allowed.
-import { all, id, lockFor, one, run } from "@/modules/platform/db";
+import { and, eq, gt, lte } from "drizzle-orm";
+import { id, lockFor, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { publicShareEventsTable } from "./db-schema/public-share-events";
 import { db } from "@/modules/platform/db-driver";
 import { HttpError } from "@/modules/platform/http-error";
 import { effectiveUserLimits } from "@/modules/admin/user-limits";
@@ -76,6 +79,7 @@ async function inputFor(user: Pick<Identity, "id" | "isAdmin">, now: number): Pr
   const minAgeDays = limits.publicMinAgeDays || 0,
     daily = limits.publicDaily || 0;
   if (!minAgeDays && !daily) return null;
+  // Raw: the dialect's textMs() (a text date as ms) has no builder form.
   const account = minAgeDays
     ? await one<{ created: number | string | null; verified: number }>(
         `SELECT COALESCE(a.created_at,${db.dialect.textMs("u.created_at")}) created,u.email_verified verified
@@ -84,7 +88,12 @@ async function inputFor(user: Pick<Identity, "id" | "isAdmin">, now: number): Pr
       )
     : null;
   const recent = daily
-    ? (await all<{ at: number | string }>("SELECT at FROM public_share_events WHERE user_id=? AND at>?", user.id, now - DAY_MS)).map((r) => Number(r.at))
+    ? (
+        await orm
+          .select({ at: publicShareEventsTable.at })
+          .from(publicShareEventsTable)
+          .where(and(eq(publicShareEventsTable.user_id, user.id), gt(publicShareEventsTable.at, now - DAY_MS)))
+      ).map((r) => Number(r.at))
     : [];
   return {
     admin: false,
@@ -120,6 +129,6 @@ export async function assertMayPublish(user: Pick<Identity, "id" | "isAdmin">, w
     if (!status.allowed) throw new HttpError(status.reason === "daily" ? 429 : 403, publicSharingMessage(status));
   }
   // Older than a day no longer counts for anything.
-  await run("DELETE FROM public_share_events WHERE user_id=? AND at<=?", user.id, now - DAY_MS);
-  await run("INSERT INTO public_share_events(id,user_id,at) VALUES(?,?,?)", id(), user.id, now);
+  await orm.delete(publicShareEventsTable).where(and(eq(publicShareEventsTable.user_id, user.id), lte(publicShareEventsTable.at, now - DAY_MS)));
+  await orm.insert(publicShareEventsTable).values({ id: id(), user_id: user.id, at: now });
 }

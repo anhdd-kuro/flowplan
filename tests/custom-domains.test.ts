@@ -101,6 +101,12 @@ test("verification: only the TXT record (also chunked)", async () => {
   const verified = await domains.verifyDomain(owner, { pageId: root });
   assert.equal(verified.method, "dns");
   assert.equal(verified.domain?.verified, true);
+  assert.equal(verified.domain?.lastError, null);
+  // A later check keeps the first verification time.
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const again = await domains.verifyDomain(owner, { pageId: root });
+  assert.equal(again.domain?.verifiedAt, verified.domain?.verifiedAt);
+  assert.ok(again.domain!.checkedAt! > verified.domain!.verifiedAt!);
   assert.equal(await domains.domainAllowed("docs.example.org"), true);
   assert.equal(await domains.domainAllowed("DOCS.example.org"), true);
   assert.equal(await domains.domainAllowed("unknown.example.org"), false);
@@ -262,6 +268,9 @@ test("the look of a publication: validated, files only when published", async ()
   assert.equal(theme.favicon, "https://example.org/icon.png");
   assert.equal(theme.footer, "© Beispiel");
   assert.equal(theme.hideBranding, true);
+  // Saving again replaces the look.
+  await command(owner, { action: "publication.theme", pageId: root, theme: { footer: "Neu" } });
+  assert.deepEqual(await domains.publicationTheme(root), { footer: "Neu" });
 });
 
 test("ending the publication or switching the feature off ends the domain", async () => {

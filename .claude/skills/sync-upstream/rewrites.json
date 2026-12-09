@@ -3503,6 +3503,49 @@
         "modules/publishing/share-links.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the link count is a correlated sql`` subquery with the outer token qualified by hand. Raw: manageShareLink's WITH RECURSIVE page tree. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/publishing/custom-domains.ts",
+      "names": [
+        "DomainRow",
+        "requirePublished",
+        "publicationTheme",
+        "savePublicationTheme",
+        "sweepPendingDomains",
+        "domainSettings",
+        "addDomain",
+        "removeDomain",
+        "verifyDomain",
+        "hostState",
+        "publicationHost"
+      ],
+      "to": [
+        "modules/publishing/custom-domains.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); DomainRow is gone (DOMAIN_ROW columns and domainOf() instead of SELECT *), the theme upsert uses excluded.*, verify keeps verified_at through coalesce(). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/publishing/public-sharing.ts",
+      "names": [
+        "inputFor",
+        "assertMayPublish"
+      ],
+      "to": [
+        "modules/publishing/public-sharing.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: inputFor's account read (the dialect's textMs()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/publishing/shared-uploads.ts",
+      "names": [
+        "limitGuestUploads",
+        "guestUpload",
+        "purgeUnusedGuestUploads"
+      ],
+      "to": [
+        "modules/publishing/shared-uploads.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: purgeUnusedGuestUploads' UNION ALL of LIKE searches. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

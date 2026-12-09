@@ -1,7 +1,11 @@
 import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { sanitizeFileName, stripLocation } from "@/modules/files/upload-safety";
 import { resolve } from "node:path";
-import { all, id, one, onTransactionRollback, run, transaction, audit } from "@/modules/platform/db";
+import { and, count, eq, gt, lt } from "drizzle-orm";
+import { all, id, onTransactionRollback, transaction, audit } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { shareUploadsTable } from "./db-schema/share-uploads";
 import { HttpError } from "@/modules/platform/http-error";
 import { publicPage } from "./publication";
 import { recordScope } from "./record-share";
@@ -41,7 +45,12 @@ const DAY = 86400000;
 export const GUEST_UPLOADS_PER_10_MIN = 20;
 async function limitGuestUploads(token: string, now = Date.now()) {
   const recent = Number(
-    (await one<{ n: number }>("SELECT COUNT(*) n FROM share_uploads WHERE token=? AND created_at>?", token, now - 10 * 60_000))?.n || 0,
+    (
+      await orm
+        .select({ n: count() })
+        .from(shareUploadsTable)
+        .where(and(eq(shareUploadsTable.token, token), gt(shareUploadsTable.created_at, now - 10 * 60_000)))
+    )[0]?.n || 0,
   );
   if (recent >= GUEST_UPLOADS_PER_10_MIN)
     throw new HttpError(429, "Zu viele Uploads in kurzer Zeit. Bitte in ein paar Minuten erneut versuchen.");
@@ -99,20 +108,8 @@ export async function guestUpload(token: string, pageId: string, file: File) {
     writeFileSync(path, data, { flag: "wx" });
     await publishUpload(fid);
     const name = sanitizeFileName(file.name, `datei.${allowed[file.type]}`);
-    await run(
-      "INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,NULL)",
-      fid,
-      page.id,
-      name,
-      file.type,
-      data.length,
-    );
-    await run(
-      "INSERT INTO share_uploads(file_id,token,created_at) VALUES(?,?,?)",
-      fid,
-      token,
-      Date.now(),
-    );
+    await orm.insert(filesTable).values({ id: fid, page_id: page.id, name, mime: file.type, size: data.length, created_by: null });
+    await orm.insert(shareUploadsTable).values({ file_id: fid, token, created_at: Date.now() });
     await audit("guest", "share.upload", page.id, name);
     return {
       url: `/api/share/${token}/files/${fid}`,
@@ -124,14 +121,16 @@ export async function guestUpload(token: string, pageId: string, file: File) {
 // Guest uploads not referenced by any document or record after a day are
 // deleted.
 export async function purgeUnusedGuestUploads(now = Date.now()) {
-  const stale = await all<{ id: string; page_id: string }>(
-    `SELECT f.id,f.page_id FROM share_uploads s JOIN files f ON f.id=s.file_id
-     WHERE s.created_at<? LIMIT 50`,
-    now - DAY,
-  );
+  const stale = await orm
+    .select({ id: filesTable.id, page_id: filesTable.page_id })
+    .from(shareUploadsTable)
+    .innerJoin(filesTable, eq(filesTable.id, shareUploadsTable.file_id))
+    .where(lt(shareUploadsTable.created_at, now - DAY))
+    .limit(50);
   const dir = resolve(process.env.FLOWPLAN_DATA_DIR || "./data", "uploads");
   for (const f of stale) {
     const needle = `%/api/files/${f.id}%`;
+    // Raw: a UNION ALL of three LIKE searches.
     const used = (await all(
       `SELECT 1 FROM documents WHERE page_id=? AND html LIKE ?
        UNION ALL SELECT 1 FROM row_documents d JOIN rows r ON r.id=d.row_id WHERE r.page_id=? AND d.html LIKE ?
@@ -145,9 +144,9 @@ export async function purgeUnusedGuestUploads(now = Date.now()) {
       f.page_id,
       needle,
     )).length;
-    if (used) await run("DELETE FROM share_uploads WHERE file_id=?", f.id);
+    if (used) await orm.delete(shareUploadsTable).where(eq(shareUploadsTable.file_id, f.id));
     else {
-      await run("DELETE FROM files WHERE id=?", f.id);
+      await orm.delete(filesTable).where(eq(filesTable.id, f.id));
       try {
         unlinkSync(resolve(dir, f.id));
       } catch {}

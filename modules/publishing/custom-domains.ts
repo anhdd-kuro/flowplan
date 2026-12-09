@@ -8,7 +8,13 @@
 // GET /api/domains/allowed?domain= before it requests a certificate.
 import { z } from "zod";
 import { randomBytes } from "node:crypto";
-import { audit, one, run } from "@/modules/platform/db";
+import { and, eq, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { audit } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { customDomainsTable } from "@/modules/platform/db-schema/custom-domains";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { publicationsTable } from "@/modules/platform/db-schema/publications";
+import { publicationThemesTable } from "./db-schema/publication-themes";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
@@ -55,24 +61,25 @@ export function normalizeHost(raw: unknown) {
   return text;
 }
 
-type DomainRow = {
-  host: string;
-  page_id: string;
-  token: string;
-  verified_at: number | null;
-  checked_at: number | null;
-  last_error: string | null;
-};
+const d = customDomainsTable;
+const DOMAIN_ROW = { host: d.host, page_id: d.page_id, token: d.token, verified_at: d.verified_at, checked_at: d.checked_at, last_error: d.last_error };
+const domainOf = async (pageId: string) => (await orm.select(DOMAIN_ROW).from(d).where(eq(d.page_id, pageId)).limit(1))[0];
 async function requireEnabled() {
   if (!(await instanceSettings()).customDomains)
     throw new HttpError(403, "Eigene Domains sind auf dieser Instanz nicht freigeschaltet.");
 }
 // A publication that can be shown under a domain: published, no password.
 async function requirePublished(pageId: string) {
-  const row = await one<{ public_token: string | null; published: number; password: number }>(
-    "SELECT p.public_token,pub.page_id IS NOT NULL published,pub.password_hash IS NOT NULL password FROM pages p LEFT JOIN publications pub ON pub.page_id=p.id WHERE p.id=? AND p.deleted_at IS NULL",
-    pageId,
-  );
+  const [row] = await orm
+    .select({
+      public_token: pagesTable.public_token,
+      published: sql<number>`${isNotNull(publicationsTable.page_id)}`,
+      password: sql<number>`${isNotNull(publicationsTable.password_hash)}`,
+    })
+    .from(pagesTable)
+    .leftJoin(publicationsTable, eq(publicationsTable.page_id, pagesTable.id))
+    .where(and(eq(pagesTable.id, pageId), isNull(pagesTable.deleted_at)))
+    .limit(1);
   if (!row?.public_token || !row.published) throw new HttpError(400, "Diese Seite ist nicht veröffentlicht.");
   if (row.password)
     throw new HttpError(400, "Veröffentlichungen mit Passwort lassen sich nicht unter einer eigenen Domain zeigen.");
@@ -95,7 +102,7 @@ export const publicationThemeSchema = z.object({
 });
 export type PublicationTheme = z.infer<typeof publicationThemeSchema>;
 export async function publicationTheme(pageId: string): Promise<PublicationTheme> {
-  const row = await one<{ theme: string }>("SELECT theme FROM publication_themes WHERE page_id=?", pageId);
+  const [row] = await orm.select({ theme: publicationThemesTable.theme }).from(publicationThemesTable).where(eq(publicationThemesTable.page_id, pageId)).limit(1);
   if (!row) return {};
   try {
     const parsed = publicationThemeSchema.safeParse(JSON.parse(row.theme));
@@ -108,12 +115,13 @@ export async function savePublicationTheme(user: Identity, input: Record<string,
   const page = await requirePage(user, uuid.parse(input.pageId), true);
   await requirePublished(page.id);
   const theme = publicationThemeSchema.parse(input.theme ?? {});
-  await run(
-    "INSERT INTO publication_themes(page_id,theme,updated_at) VALUES(?,?,?) ON CONFLICT(page_id) DO UPDATE SET theme=excluded.theme,updated_at=excluded.updated_at",
-    page.id,
-    JSON.stringify(theme),
-    Date.now(),
-  );
+  await orm
+    .insert(publicationThemesTable)
+    .values({ page_id: page.id, theme: JSON.stringify(theme), updated_at: Date.now() })
+    .onConflictDoUpdate({
+      target: publicationThemesTable.page_id,
+      set: { theme: sql`excluded.theme`, updated_at: sql`excluded.updated_at` },
+    });
   await audit(user.id, "publication.theme", page.id);
   return await domainSettings(user, page.id);
 }
@@ -151,12 +159,12 @@ export const PENDING_DOMAIN_TTL = 7 * 24 * 60 * 60_000;
 // Removes the unverified claims older than that (the leader's operations
 // sweep, modules/admin/admin-ops.ts). Verified domains stay until they are removed.
 export async function sweepPendingDomains(now = Date.now()) {
-  return (await run("DELETE FROM custom_domains WHERE verified_at IS NULL AND created_at<?", now - PENDING_DOMAIN_TTL)).changes;
+  return await changes(orm.delete(d).where(and(isNull(d.verified_at), lt(d.created_at, now - PENDING_DOMAIN_TTL))));
 }
 
 export async function domainSettings(user: Identity, pageId: string) {
   const page = await requirePage(user, uuid.parse(pageId));
-  const row = await one<DomainRow>("SELECT * FROM custom_domains WHERE page_id=?", page.id);
+  const row = await domainOf(page.id);
   return {
     enabled: (await instanceSettings()).customDomains,
     appHost: appHost(),
@@ -181,29 +189,28 @@ export async function addDomain(user: Identity, input: Record<string, unknown>) 
   const host = normalizeHost(input.host);
   // An unverified claim does not hold a host forever (sweepPendingDomains);
   // here also before the leader's next sweep.
-  await run("DELETE FROM custom_domains WHERE host=? AND verified_at IS NULL AND created_at<?", host, Date.now() - PENDING_DOMAIN_TTL);
-  const taken = await one<{ page_id: string }>("SELECT page_id FROM custom_domains WHERE host=?", host);
+  await orm.delete(d).where(and(eq(d.host, host), isNull(d.verified_at), lt(d.created_at, Date.now() - PENDING_DOMAIN_TTL)));
+  const [taken] = await orm.select({ page_id: d.page_id }).from(d).where(eq(d.host, host)).limit(1);
   if (taken && taken.page_id !== page.id) throw new HttpError(409, "Diese Domain wird bereits verwendet.");
-  const current = await one<DomainRow>("SELECT * FROM custom_domains WHERE page_id=?", page.id);
+  const current = await domainOf(page.id);
   if (current?.host !== host) {
-    await run("DELETE FROM custom_domains WHERE page_id=?", page.id);
-    await run(
-      "INSERT INTO custom_domains(host,page_id,token,created_by,created_at) VALUES(?,?,?,?,?)",
+    await orm.delete(d).where(eq(d.page_id, page.id));
+    await orm.insert(d).values({
       host,
-      page.id,
-      `flowplan-verify-${randomBytes(16).toString("hex")}`,
-      user.id,
-      Date.now(),
-    );
+      page_id: page.id,
+      token: `flowplan-verify-${randomBytes(16).toString("hex")}`,
+      created_by: user.id,
+      created_at: Date.now(),
+    });
     await audit(user.id, "domain.add", page.id, host);
   }
   return await domainSettings(user, page.id);
 }
 export async function removeDomain(user: Identity, input: Record<string, unknown>) {
   const page = await requirePage(user, uuid.parse(input.pageId), true);
-  const row = await one<DomainRow>("SELECT * FROM custom_domains WHERE page_id=?", page.id);
+  const row = await domainOf(page.id);
   if (row) {
-    await run("DELETE FROM custom_domains WHERE page_id=?", page.id);
+    await orm.delete(d).where(eq(d.page_id, page.id));
     await audit(user.id, "domain.remove", page.id, row.host);
   }
   return await domainSettings(user, page.id);
@@ -215,7 +222,7 @@ export async function verifyDomain(user: Identity, input: Record<string, unknown
   await requireEnabled();
   const pageId = uuid.parse(input.pageId);
   await requirePage(user, pageId, true);
-  const row = await one<DomainRow>("SELECT * FROM custom_domains WHERE page_id=?", pageId);
+  const row = await domainOf(pageId);
   if (!row) throw new HttpError(404, "Für diese Veröffentlichung ist keine Domain eingetragen.");
   let method: "dns" | null = null;
   let reason = "";
@@ -226,19 +233,20 @@ export async function verifyDomain(user: Identity, input: Record<string, unknown
   }
   // Rights and the row may have changed while the checks ran.
   await requirePage(user, pageId, true);
-  const still = await one<DomainRow>("SELECT * FROM custom_domains WHERE page_id=? AND host=?", pageId, row.host);
+  const [still] = await orm.select(DOMAIN_ROW).from(d).where(and(eq(d.page_id, pageId), eq(d.host, row.host))).limit(1);
   if (!still) throw new HttpError(404, "Für diese Veröffentlichung ist keine Domain eingetragen.");
   const now = Date.now();
   if (method) {
-    await run("UPDATE custom_domains SET verified_at=COALESCE(verified_at,?),checked_at=?,last_error=NULL WHERE host=?", now, now, row.host);
+    await orm
+      .update(d)
+      .set({ verified_at: sql`coalesce(${d.verified_at}, ${now})`, checked_at: now, last_error: null })
+      .where(eq(d.host, row.host));
     await audit(user.id, "domain.verify", pageId, `${row.host} ${method}`);
   } else
-    await run(
-      "UPDATE custom_domains SET checked_at=?,last_error=? WHERE host=?",
-      now,
-      (reason || "Kein passender TXT-Eintrag gefunden.").slice(0, 300),
-      row.host,
-    );
+    await orm
+      .update(d)
+      .set({ checked_at: now, last_error: (reason || "Kein passender TXT-Eintrag gefunden.").slice(0, 300) })
+      .where(eq(d.host, row.host));
   return { ...(await domainSettings(user, pageId)), method };
 }
 
@@ -248,10 +256,19 @@ export async function verifyDomain(user: Identity, input: Record<string, unknown
 export async function hostState(rawHost: string): Promise<HostState> {
   const host = rawHost.toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
   if (!host || host === appHost() || !(await instanceSettings()).customDomains) return { status: "none" };
-  const row = await one<DomainRow & { public_token: string | null; deleted_at: string | null; published: number | null; password: number | null }>(
-    "SELECT d.*,p.public_token,p.deleted_at,pub.page_id IS NOT NULL published,pub.password_hash IS NOT NULL password FROM custom_domains d JOIN pages p ON p.id=d.page_id LEFT JOIN publications pub ON pub.page_id=d.page_id WHERE d.host=?",
-    host,
-  );
+  const [row] = await orm
+    .select({
+      verified_at: d.verified_at,
+      public_token: pagesTable.public_token,
+      deleted_at: pagesTable.deleted_at,
+      published: sql<number>`${isNotNull(publicationsTable.page_id)}`,
+      password: sql<number>`${isNotNull(publicationsTable.password_hash)}`,
+    })
+    .from(d)
+    .innerJoin(pagesTable, eq(pagesTable.id, d.page_id))
+    .leftJoin(publicationsTable, eq(publicationsTable.page_id, d.page_id))
+    .where(eq(d.host, host))
+    .limit(1);
   if (!row) return { status: "none" };
   if (!row.verified_at) return { status: "pending" };
   if (!row.public_token || row.deleted_at || !row.published || row.password) return { status: "gone" };
@@ -268,7 +285,7 @@ export async function domainAllowed(rawHost: unknown) {
 // The verified domain of a publication (canonical addresses).
 export async function publicationHost(pageId: string) {
   if (!(await instanceSettings()).customDomains) return null;
-  return (await one<{ host: string }>("SELECT host FROM custom_domains WHERE page_id=? AND verified_at IS NOT NULL", pageId))?.host || null;
+  return (await orm.select({ host: d.host }).from(d).where(and(eq(d.page_id, pageId), isNotNull(d.verified_at))).limit(1))[0]?.host || null;
 }
 // The host a request came in on, when it is the verified domain of the
 // publication behind `token`.
