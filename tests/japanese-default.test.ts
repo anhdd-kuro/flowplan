@@ -35,9 +35,23 @@ test("only Japanese and English are offered; every catalogue stays for code and 
       assert.ok(CATALOG_LOCALES.includes(hidden as never), `${hidden} keeps its catalogue`);
     }
     assert.equal(docsLanguage("en"), "en");
+    for (const hidden of ["de", "fr", "zh"]) assert.equal(docsLanguage(hidden), "en", hidden);
     // German stays the source language of the code.
     assert.equal(translate("de")("Anmelden", "Sign in"), "Anmelden");
   }));
+
+test("a language of the test switch keeps its docs (German browser specs)", () => {
+  const saved = process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES;
+  process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES = "de";
+  try {
+    assert.equal(docsLanguage("de"), "de");
+    assert.equal(docsLanguage("fr"), "en");
+    assert.equal(docsLanguage("ja"), "en");
+  } finally {
+    if (saved === undefined) delete process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES;
+    else process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES = saved;
+  }
+});
 
 test("no offered language from the reader: Japanese; an offered one is kept", () =>
   offeredLocalesOnly(() => {

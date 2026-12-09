@@ -3055,7 +3055,7 @@
       "to": [
         "modules/i18n/i18n.ts"
       ],
-      "note": "Japanese (ja) UI language, the fork default: ja joined LANGUAGES and DEFAULT_LOCALE (\"ja\") is new; pickLocale falls back to DEFAULT_LOCALE instead of \"en\" when neither cookie nor browser names a supported language. Only ja/en offered (owner, 2026-12-09): LOCALES lists ja, en, en-US; offeredOr (new) maps any other to DEFAULT_LOCALE; isLocale accepts only those (plus NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES in test builds), so browser, cookie, profile and stored values in de/fr/… count as none; docsLanguage is always en; CATALOG_LOCALES (new) keeps every catalogue language for content code."
+      "note": "Japanese (ja) UI language, the fork default: ja joined LANGUAGES and DEFAULT_LOCALE (\"ja\") is new; pickLocale falls back to DEFAULT_LOCALE instead of \"en\" when neither cookie nor browser names a supported language. Only ja/en offered (owner, 2026-12-09): LOCALES lists ja, en, en-US; offeredOr (new) maps any other to DEFAULT_LOCALE; isLocale accepts only those (plus NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES in test builds), so browser, cookie, profile and stored values in de/fr/… count as none; docsLanguage is en, except de/fr/zh recognised through the test switch (they keep their docs, for the German browser specs); CATALOG_LOCALES (new) keeps every catalogue language for content code."
     },
     {
       "from": "modules/journal/journal-title.ts",

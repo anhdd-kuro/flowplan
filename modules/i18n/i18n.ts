@@ -37,8 +37,11 @@ export const IN_TRANSLATION: readonly string[] = [];
 // The language of the texts: "en-US" → "en".
 export type TextLocale = Exclude<Locale, `${string}-${string}`>;
 // The language path of docs.flowplan.org for a UI language (#367). The fork
-// offers English and Japanese only, and Japanese reads the English docs.
-export const docsLanguage = (_locale: string): "de" | "en" | "fr" | "zh" => "en";
+// offers English and Japanese only, and Japanese reads the English docs. A
+// language recognised only in test builds (NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES:
+// German, French) keeps its docs, so the German browser specs see /de/.
+export const docsLanguage = (locale: string): "de" | "en" | "fr" | "zh" =>
+  (locale === "de" || locale === "fr" || locale === "zh") && isLocale(locale) ? locale : "en";
 export const textLocale = (locale: Locale) => locale.split("-")[0] as TextLocale;
 // Every language with a catalogue (locales/*.json stay for upstream syncs
 // and `pnpm run i18n`), for code that reads content written in any of them.

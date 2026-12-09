@@ -91,11 +91,16 @@ test.describe("Japanese by default", () => {
   });
 
   test("English in the settings switches the interface; automatic goes back to Japanese", async ({ page }, info) => {
+    // Room for the reset below after a step that waits its full time: the
+    // demo account is shared, and left in English it turns the following
+    // German specs English.
+    test.setTimeout(150_000);
     const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
     await page.request.post("/api/auth/demo", { headers: { origin, "Accept-Language": "es-ES,es;q=0.9" } });
     // The demo account is shared: its profile language is reset whatever happens.
     const boot = await (await page.request.get("/api/bootstrap")).json();
     const reset = () => page.request.post("/api/command", { headers: { origin }, data: { workspaceId: boot.workspace.id, action: "profile.language", language: null } });
+    await reset();
     try {
       await page.goto("/#settings/appearance");
       const select = page.getByRole("combobox", { name: "言語" });
@@ -113,6 +118,9 @@ test.describe("Japanese by default", () => {
       await expect(page.locator("html")).toHaveAttribute("lang", "en", { timeout: 30_000 });
       await expect(page.getByRole("button", { name: "Search" }).first()).toBeVisible({ timeout: 30_000 });
       // Back to automatic: the Spanish browser gets Japanese.
+      // A new document: a hash change right after "/" can lose to the
+      // workspace opening its start page.
+      await page.goto("about:blank");
       await page.goto("/#settings/appearance");
       await expect(english).toBeAttached({ timeout: 60_000 });
       await page.locator(".language-select").click();
