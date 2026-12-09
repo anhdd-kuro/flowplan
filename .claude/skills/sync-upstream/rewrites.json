@@ -2955,6 +2955,37 @@
         "modules/notifications/mail.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the digest's email preference is notificationOn() of platform/notification-kinds.ts as sql.raw() over the qualified columns. Raw: SELECT 1 WHERE notificationOn(…) of queueShareMail (a SELECT without a table). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/webhooks.ts",
+      "names": [
+        "HookRow",
+        "requireOwner",
+        "hookReader",
+        "readerMaySee",
+        "createWebhook",
+        "updateWebhook",
+        "listWebhooks",
+        "deleteWebhook",
+        "queueDelivery",
+        "emitWebhook",
+        "mentionWebhook",
+        "deliver",
+        "deliverAndRecord",
+        "deliveryColumns",
+        "flushWebhooks",
+        "testWebhook",
+        "processDigests",
+        "workflowChatHooks",
+        "queueWorkflowMessage",
+        "HOOK_ROW",
+        "hookOf",
+        "deliveries"
+      ],
+      "to": [
+        "modules/notifications/webhooks.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); HOOK_ROW, hookOf and deliveries (new) are HookRow's columns (SELECT * FROM webhooks before), a workspace's webhook by id and the delivery join of deliveryColumns; the Slack thread record is insert().select() from pages (one row when the page exists, instead of SELECT … WHERE EXISTS); the digest claim keeps IS DISTINCT FROM in sql``. Raw: SELECT * FROM users of hookReader (the whole row becomes an Identity) and SELECT * FROM pages of readerMaySee (the whole row goes to pageRole and journalLocked). Port an upstream SQL change into the query."
     }
   ]
 }
