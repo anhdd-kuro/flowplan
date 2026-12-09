@@ -72,6 +72,8 @@
     "whiteboard_mention_notices": "whiteboards",
     "whiteboard_private_clients": "whiteboards",
     "whiteboard_templates": "whiteboards",
+    "widget_counter_days": "mobile",
+    "widget_focus": "mobile",
     "workflow_ai_usage": "workflows",
     "workflow_credentials": "workflows",
     "workflow_drafts": "workflows",
