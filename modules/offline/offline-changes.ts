@@ -5,7 +5,12 @@
 // record documents, files, comments, properties). Only ids leave the
 // server; the content itself comes from /api/pages/… with its usual checks
 // (hidden records, field permissions in modules/record-access/field-access.ts).
-import { all, one } from "@/modules/platform/db";
+import { and, eq, gte } from "drizzle-orm";
+import { all } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { offlineChangesTable } from "@/modules/platform/db-schema/offline-changes";
+import { offlineLogTable } from "./db-schema/offline-log";
 import { requireMember, pageRole } from "@/modules/workspaces/permissions";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { protectedTreeIds } from "@/modules/page-locks/protected-pages";
@@ -33,6 +38,8 @@ export type OfflineChanges = {
 };
 export const OFFLINE_STUDY_DAYS = 14;
 async function recentDecks(user: Identity, workspaceId: string, readable: Map<string, Page>, now: number) {
+  // Raw: review_log's schema belongs to study (modules/study/db-schema);
+  // importing it would add an import edge offline → study.
   const ids = await all<{ page_id: string }>(
     "SELECT DISTINCT page_id FROM review_log WHERE user_id=? AND workspace_id=? AND undone_at IS NULL AND reviewed_at>=?",
     user.id,
@@ -53,6 +60,7 @@ export async function readableOfflinePages(user: Identity, workspaceId: string) 
   // Protected pages (#950) and all below them are never kept offline, not
   // even while unlocked: the copy on the device has no lock.
   const locked = new Set([...(await lockedPageIds(user, workspaceId)), ...(await protectedTreeIds(workspaceId))]);
+  // Raw: SELECT * read as a Page.
   return await filterAsync(await all<Page>(
     "SELECT * FROM pages WHERE workspace_id=? AND deleted_at IS NULL ORDER BY position",
     workspaceId,
@@ -70,15 +78,14 @@ export async function offlineChanges(
   const pages = await readableOfflinePages(user, workspaceId);
   const readable = new Map(pages.map((p) => [p.id, p]));
   const ids = [...readable.keys()];
-  const started = (await one<{ started: number }>("SELECT started FROM offline_log WHERE id=1"))?.started ?? 0;
+  const started = (await orm.select({ started: offlineLogTable.started }).from(offlineLogTable).where(eq(offlineLogTable.id, 1)).limit(1))[0]?.started ?? 0;
   if (since === null || since < started || since > now + 60_000)
     return { now: new Date(now).toISOString(), full: true, pages: ids, changed: ids, rows: {}, study: await recentDecks(user, workspaceId, readable, now) };
-  const entries = await all<{ page_id: string; row_id: string }>(
-    `SELECT c.page_id,c.row_id FROM offline_changes c JOIN pages p ON p.id=c.page_id
-     WHERE p.workspace_id=? AND c.at>=?`,
-    workspaceId,
-    since - overlap,
-  );
+  const entries = await orm
+    .select({ page_id: offlineChangesTable.page_id, row_id: offlineChangesTable.row_id })
+    .from(offlineChangesTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, offlineChangesTable.page_id))
+    .where(and(eq(pagesTable.workspace_id, workspaceId), gte(offlineChangesTable.at, since - overlap)));
   const changed = new Set<string>();
   const rowIds = new Map<string, string[]>();
   for (const entry of entries) {

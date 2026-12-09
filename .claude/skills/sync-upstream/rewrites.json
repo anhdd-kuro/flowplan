@@ -870,6 +870,29 @@
         "modules/editor-kit/auto-link-rules.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/offline/offline-changes.ts",
+      "names": [
+        "offlineChanges"
+      ],
+      "to": [
+        "modules/offline/offline-changes.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: recentDecks (review_log's schema is study's; importing it would add an edge offline → study) and readableOfflinePages' SELECT * FROM pages (read as a Page). offline_log's schema is in modules/offline/db-schema. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/offline/client-ids.ts",
+      "names": [
+        "claimPageId",
+        "claimRowIds",
+        "claimSheetId",
+        "claimFileId"
+      ],
+      "to": [
+        "modules/offline/client-ids.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). The SELECT 1 checks of claimRowIds and claimSheetId go through the helper taken(). Port an upstream SQL change into the query."
     }
   ]
 }

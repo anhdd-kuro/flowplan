@@ -12,6 +12,7 @@
     "journal_day_meta": "journal",
     "journal_drafts": "journal",
     "journal_templates": "journal",
+    "offline_log": "offline",
     "study_cards": "study",
     "study_dirty": "study",
     "study_prefs": "study",
