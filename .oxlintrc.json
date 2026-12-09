@@ -20,6 +20,14 @@
 //                              set the separate translate/rotate properties, another computed style
 //   [scrollbar-width:*]        no utility for it
 //   [font-family:inherit]      the inherited font where the browser sets one (kbd)
+// no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
+// (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
+// settings.shadcn.componentImports) takes only layout classes from outside;
+// Button also mt-* and w-full; the facade's Dropdown parts their own class
+// (`dropdown`, `dropdown-item`, `dropdown-separator`), which the call site
+// writes. Not in upstream code: its old classes on these components would all
+// be "unclassified". The component folder itself (modules/ui/ui/shadcn/**)
+// has no-restyle off, as @shadcn/lint's setup says; the other rules are on.
 // Values in px are refused by scripts/modules/tailwind-converted.mjs (`pxValues`), also inside
 // calc() or a var() fallback, as the globs cannot tell `[1rem+2px]` apart.
 // Plugins, ignorePatterns and --type-aware follow the Next.js with-oxlint example
@@ -30,6 +38,11 @@
   "plugins": ["eslint", "react", "unicorn", "oxc", "typescript", "nextjs"],
   "jsPlugins": ["@shadcn/lint"],
   "ignorePatterns": ["node_modules/**", ".next/**", "dist/**", "build/**", "integrations/n8n/**"],
+  "settings": {
+    "shadcn": {
+      "componentImports": ["^@/modules/ui/ui/(dropdown-menu|ui)$"]
+    }
+  },
   "categories": {
     "correctness": "off"
   },
@@ -116,7 +129,30 @@
             "allow": ["*-[*rem]", "*-[*rem*]", "[--viewcube-size:*rem]", "*:[--viewcube-size:*rem]", "*-[*em]", "*-[*%]", "*-[calc(var(--*]", "[transform:*]", "[scrollbar-width:*]", "[font-family:inherit]"]
           }
         ],
-        "shadcn/require-static-classes": "error"
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/ui/ui/shadcn/**"],
+      "rules": {
+        "shadcn/no-unknown-classes": "error",
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": "error",
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": "off"
       }
     }
   ]

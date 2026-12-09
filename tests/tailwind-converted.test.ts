@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { checkRepo, folderOf, ignoredConverted, keyViolations, lintFolders, parseJsonc, prefixViolations, pxValues, REQUIRED_RULES, sourceFolders, sourceProblems, strayTargets } from "../scripts/modules/tailwind-converted.mjs";
+import { checkRepo, COMPONENT_FOLDER, folderOf, ignoredConverted, keyViolations, lintFolders, restyleProblems, parseJsonc, prefixViolations, pxValues, REQUIRED_RULES, sourceFolders, sourceProblems, strayTargets } from "../scripts/modules/tailwind-converted.mjs";
 
 // The rules of REQUIRED_RULES at "error": what a converted path needs.
 const ALL_ON = Object.fromEntries(REQUIRED_RULES.map((name) => [name, "error"]));
@@ -182,6 +182,17 @@ test("a rule using a converted class prefix is reported, except in the entry's o
   assert.deepEqual(prefixViolations(sheets, [{ ...VIEWERS, prefixes: [] }]), []);
 });
 
+test("no-restyle is an error in converted code and off in the components' folder", () => {
+  const on = { files: ["modules/viewers/ui/a.tsx"], rules: { ...ALL_ON, "shadcn/no-restyle": ["error", { allow: ["layout"] }] } };
+  const components = { files: [`${COMPONENT_FOLDER}/**`], rules: { ...ALL_ON, "shadcn/no-restyle": "off" } };
+  const folders = ["modules/viewers/ui/a.tsx", COMPONENT_FOLDER];
+  assert.deepEqual(restyleProblems({ overrides: [on, components] }, folders), []);
+  assert.deepEqual(restyleProblems({ overrides: [{ ...on, rules: ALL_ON }, components] }, folders), ['.oxlintrc.json: "modules/viewers/ui/a.tsx" is converted, but shadcn/no-restyle is not "error" there']);
+  assert.deepEqual(restyleProblems({ overrides: [on, { ...components, rules: ALL_ON }], rules: { "shadcn/no-restyle": "error" } }, folders), [
+    `.oxlintrc.json: shadcn/no-restyle is on in "${COMPONENT_FOLDER}", the components' own folder; turn it off there`,
+  ]);
+});
+
 test("a rule moved out of a sheet by key is reported when that sheet has it again", () => {
   const entry = { from: "app/globals.css", names: [".dropdown", "@media (max-width: 600px) › .modal"], to: ["modules/ui/ui/facade.css"], note: "Tailwind: facade." };
   const sheets = [
@@ -212,7 +223,7 @@ test("a fixture checkout: agreement, then each kind of drift", () => {
     mkdirSync(dirname(join(root, file)), { recursive: true });
     writeFileSync(join(root, file), text);
   };
-  const oxlint = (files: string[]) => JSON.stringify({ jsPlugins: ["@shadcn/lint"], overrides: files.map((f) => ({ files: [f], rules: ALL_ON })) });
+  const oxlint = (files: string[]) => JSON.stringify({ jsPlugins: ["@shadcn/lint"], overrides: files.map((f) => ({ files: [f], rules: { ...ALL_ON, "shadcn/no-restyle": "error" } })) });
   try {
     execFileSync("git", ["init", "-q"], { cwd: root });
     write("modules/ui/ui/tailwind.css", '@source "../../viewers/ui";\n');

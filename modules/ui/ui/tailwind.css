@@ -247,7 +247,8 @@
 }
 
 /* The code converted to Tailwind (units U1 and U2: the viewers of
- * modules/viewers/ui; the file cards there still use the old CSS). */
+ * modules/viewers/ui; the file cards there still use the old CSS), and the
+ * shadcn/ui components (U3). */
 @source "../../viewers/ui/viewer-state.tsx";
 @source "../../viewers/ui/viewer-parts.tsx";
 @source "../../viewers/ui/html-viewer.tsx";
@@ -256,6 +257,8 @@
 @source "../../viewers/ui/office-viewer-dialog.tsx";
 @source "../../viewers/ui/viewer3d/dialog.tsx";
 @source "../../viewers/ui/viewer2d/dialog.tsx";
+/* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
+@source "shadcn";
 
 /* Class names of the old CSS that are also utility names: never generated,
  * so a converted file cannot put `.inline { display: inline }` next to the

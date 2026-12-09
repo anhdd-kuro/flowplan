@@ -25,7 +25,7 @@ async function build(candidates: string[], entry = readFileSync(ENTRY, "utf8")) 
 // (modules/ui/ui/facade.css, imported into @layer legacy) keep the old class
 // names and declare their own custom properties on their elements, as
 // app/globals.css did; what these tests look at is what Tailwind generates.
-function withoutLegacy(css: string) {
+function withoutLegacy(css: string): string {
   const at = css.indexOf("@layer legacy {");
   if (at < 0) return css;
   let depth = 0;

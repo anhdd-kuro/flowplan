@@ -142,6 +142,26 @@ export function lintFolders(config, required = REQUIRED_RULES) {
   return { folders: [...new Set(folders)].sort(), problems };
 }
 
+// shadcn/no-restyle (unit U3): on at "error" wherever converted code uses components, off in the
+// folder of the components themselves (they style their own parts), as @shadcn/lint's setup says.
+export const RESTYLE_RULE = "shadcn/no-restyle";
+export const COMPONENT_FOLDER = "modules/ui/ui/shadcn";
+export function restyleProblems(config, folders) {
+  const out = [];
+  const levelFor = (file) => {
+    let level;
+    for (const o of config.overrides ?? []) if (RESTYLE_RULE in (o.rules ?? {}) && [o.files].flat().some((f) => inside(file, folderOf(f)) || f === file)) level = o.rules[RESTYLE_RULE];
+    return level ?? config.rules?.[RESTYLE_RULE];
+  };
+  for (const folder of folders) {
+    const level = levelFor(folder);
+    if (folder === COMPONENT_FOLDER) {
+      if (!isOff(level ?? "off")) out.push(`${OXLINTRC}: ${RESTYLE_RULE} is on in "${folder}", the components' own folder; turn it off there`);
+    } else if (!isError(level ?? "off")) out.push(`${OXLINTRC}: "${folder}" is converted, but ${RESTYLE_RULE} is not "error" there`);
+  }
+  return out;
+}
+
 // Arbitrary values in px in converted code (`p-[13px]`, `max-[600px]:`, `[width:3px]`, `grid-cols-[1rem_2px_1fr]`, `2PX`),
 // also in a custom property's fallback (`top-(--y,0px)`, `w-(--w,calc(1rem+2px))`):
 // [{ file, text }] → problems, one per value.
@@ -234,7 +254,7 @@ export function checkRepo(root = process.cwd()) {
   const oxlint = parseJsonc(read(OXLINTRC));
   const lint = lintFolders(oxlint);
   const rewrites = JSON.parse(read(REWRITES)).rewrites;
-  const problems = [...lint.problems];
+  const problems = [...lint.problems, ...restyleProblems(oxlint, lint.folders)];
   const converted = [...new Set([...lint.folders, ...sources])];
   const tracked = converted.length ? execFileSync("git", ["ls-files", "-z", "--", ...converted], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean) : [];
   problems.push(...ignoredConverted(oxlint.ignorePatterns, lint.folders, tracked));
