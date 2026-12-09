@@ -331,6 +331,15 @@ test("guests with edit links add records with public properties only", async () 
   ))!;
   assert.deepEqual(JSON.parse(row.cells), { title: "Gastidee", done: true });
   assert.equal(row.created_by, null);
+  // Each guest record goes last; the page's creator hears of it.
+  const second = (await create(editor, { title: "Zweite" })).createdRowId!;
+  const positions = await all<{ id: string; position: number }>("SELECT id,position FROM rows WHERE page_id=? ORDER BY position", pid);
+  assert.equal(positions.at(-1)?.id, second);
+  assert.equal(positions.at(-1)!.position, positions.at(-2)!.position + 1);
+  assert.equal(
+    Number((await one<{ n: number }>("SELECT COUNT(*) n FROM notifications WHERE page_id=? AND kind='guest' AND user_id=?", pid, owner.id))?.n),
+    2,
+  );
   // The new record can be edited through the same link.
   assert.equal((await sharedContent(editor, pid, rid)).cells.title, "Gastidee");
   await run("UPDATE pages SET locked=1 WHERE id=?", pid);

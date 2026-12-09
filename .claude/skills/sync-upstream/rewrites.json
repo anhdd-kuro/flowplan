@@ -3631,6 +3631,23 @@
         "modules/publishing/share-canvas.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); realBoard's sql.forUpdate() is .for(\"update\"). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/publishing/shared-content.ts",
+      "names": [
+        "source",
+        "sharedContentOf",
+        "sharedRecordContent",
+        "validatedCells",
+        "limitShareRequests",
+        "limitLiveChanges",
+        "mutateSharedContent",
+        "liveSync"
+      ],
+      "to": [
+        "modules/publishing/shared-content.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the guest comment lists, page touch, guest notifications and property updates are the helpers comments(), touchPage(), guestNotice() and guestCells(), a guest record's position a sql`` subquery. Raw: source()'s whole rows (SELECT * of rows and documents) and limitShareRequests' share_requests/record_share_requests table chosen at run time. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

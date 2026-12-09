@@ -12,7 +12,22 @@ import { numberCell } from "@/modules/database-model/field-format";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import * as Y from "yjs";
-import { all, one, run, id, transaction, audit, nowText } from "@/modules/platform/db";
+import { and, asc, count, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
+import { one, run, id, transaction, audit, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { recordSharesTable } from "@/modules/platform/db-schema/record-shares";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowSnapshotsTable } from "@/modules/platform/db-schema/row-snapshots";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { sharedCommentsTable } from "@/modules/platform/db-schema/shared-comments";
+import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
+import { fileLinksTable } from "@/modules/files/db-schema/file-links";
+import { shareLiveRequestsTable } from "./db-schema/share-live-requests";
 import { noteDangerousHtml } from "@/modules/auth/security-events";
 import { HttpError } from "@/modules/platform/http-error";
 import { moduleOff, moduleOffError } from "@/modules/feature-modules/instance-modules";
@@ -136,6 +151,7 @@ async function shareContext(token: string, pageId?: string, rowId?: string) {
 async function source(token: string, pageId?: string, rowId?: string) {
   const context = await shareContext(token, pageId, rowId);
   const { page } = context;
+  // Raw: the whole record and document (SELECT *), handed on as a Row and a document.
   const row = rowId
     ? (await one<Row>(
         "SELECT * FROM rows WHERE id=? AND page_id=? AND access!='private'",
@@ -154,8 +170,7 @@ async function source(token: string, pageId?: string, rowId?: string) {
     page.kind === "database"
       ? JSON.parse(
           String(
-            (await one("SELECT fields FROM databases WHERE page_id=?", page.id))
-              ?.fields || "[]",
+            (await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1))[0]?.fields || "[]",
           ),
         )
       : [];
@@ -218,14 +233,17 @@ async function sharedContentOf(token: string, pageId?: string, rowId?: string) {
       if (f.type === "relation" && f.relationPage && !related[f.relationPage]) {
         const target = JSON.parse(
           String(
-            (await one("SELECT fields FROM databases WHERE page_id=?", f.relationPage))
-              ?.fields || "[]",
+            (await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, f.relationPage)).limit(1))[0]?.fields || "[]",
           ),
         ) as Field[];
-        related[f.relationPage] = (await all<{ id: string; cells: string }>(
-          "SELECT id,cells FROM rows WHERE page_id=? AND access!='private' ORDER BY position LIMIT 500",
-          f.relationPage,
-        )).map((r) => ({
+        related[f.relationPage] = (
+          await orm
+            .select({ id: rowsTable.id, cells: rowsTable.cells })
+            .from(rowsTable)
+            .where(and(eq(rowsTable.page_id, f.relationPage), ne(rowsTable.access, "private")))
+            .orderBy(asc(rowsTable.position))
+            .limit(500)
+        ).map((r) => ({
           id: r.id,
           cells: {
             title:
@@ -234,10 +252,12 @@ async function sharedContentOf(token: string, pageId?: string, rowId?: string) {
           },
         }));
       }
-  const files = await flatMapAsync(await all<{ id: string; name: string; mime: string }>(
-    "SELECT id,name,mime FROM files WHERE page_id=? AND deleted_at IS NULL",
-    s.page.id,
-  ), async (f) => {
+  const files = await flatMapAsync(
+    await orm
+      .select({ id: filesTable.id, name: filesTable.name, mime: filesTable.mime })
+      .from(filesTable)
+      .where(and(eq(filesTable.page_id, s.page.id), isNull(filesTable.deleted_at))) as { id: string; name: string; mime: string }[],
+    async (f) => {
     const url = await shareFileUrl(token, `/api/files/${f.id}`);
     return url ? [{ url, name: f.name, mime: f.mime }] : [];
   });
@@ -295,22 +315,18 @@ async function sharedContentOf(token: string, pageId?: string, rowId?: string) {
     comments:
       s.root.public_token === token
         ? []
-        : await all<SharedComment>(
-            "SELECT id,name,body,resolved,created_at FROM shared_comments WHERE page_id=? AND row_id IS NOT DISTINCT FROM ? ORDER BY created_at,id LIMIT 500",
-            s.page.id,
-            rowId || null,
-          ),
+        : await comments(and(eq(sharedCommentsTable.page_id, s.page.id), sql`${sharedCommentsTable.row_id} is not distinct from ${rowId || null}`)),
   };
 }
 async function sharedRecordContent(token: string, s: Awaited<ReturnType<typeof source>>, scope: RecordScope) {
   const fields = recordWritableFields(scope);
   // Only the files this record uses (modules/publishing/record-share.ts recordFile).
   const files = await flatMapAsync([...(await recordFileIds(scope))].slice(0, 500), async (fid) => {
-    const f = await one<{ id: string; name: string; mime: string }>(
-      "SELECT id,name,mime FROM files WHERE id=? AND page_id=? AND deleted_at IS NULL",
-      fid,
-      scope.page.id,
-    );
+    const [f] = await orm
+      .select({ id: filesTable.id, name: filesTable.name, mime: filesTable.mime })
+      .from(filesTable)
+      .where(and(eq(filesTable.id, fid), eq(filesTable.page_id, scope.page.id), isNull(filesTable.deleted_at)))
+      .limit(1) as { id: string; name: string; mime: string }[];
     const url = f ? await shareFileUrl(token, `/api/files/${f.id}`) : "";
     return f && url ? [{ url, name: f.name, mime: f.mime }] : [];
   });
@@ -338,11 +354,7 @@ async function sharedRecordContent(token: string, s: Awaited<ReturnType<typeof s
     // A publication is read by anyone: guest comments stay with the links.
     comments: scope.publication
       ? []
-      : await all<SharedComment>(
-          "SELECT id,name,body,resolved,created_at FROM shared_comments WHERE page_id=? AND row_id=? ORDER BY created_at,id LIMIT 500",
-          scope.page.id,
-          scope.row.id,
-        ),
+      : await comments(and(eq(sharedCommentsTable.page_id, scope.page.id), eq(sharedCommentsTable.row_id, scope.row.id))),
   };
 }
 async function validatedCells(
@@ -367,11 +379,13 @@ async function validatedCells(
       ];
       for (const rid of ids)
         if (
-          !(await one(
-            "SELECT id FROM rows WHERE id=? AND page_id=? AND access!='private'",
-            rid,
-            f.relationPage!,
-          ))
+          !(
+            await orm
+              .select({ id: rowsTable.id })
+              .from(rowsTable)
+              .where(and(eq(rowsTable.id, rid), eq(rowsTable.page_id, f.relationPage!), ne(rowsTable.access, "private")))
+              .limit(1)
+          ).length
         )
           throw new HttpError(400, "Verknüpfter Eintrag fehlt.");
       cells[key] = ids;
@@ -392,7 +406,7 @@ async function validatedCells(
           // modules/files/file-links.ts), e.g. a reused upload.
           if (
             file.page_id !== share.pageId &&
-            !(await one("SELECT 1 FROM file_links WHERE file_id=? AND page_id=?", file.id, share.pageId))
+            !(await orm.select({ one: sql`1` }).from(fileLinksTable).where(and(eq(fileLinksTable.file_id, file.id), eq(fileLinksTable.page_id, share.pageId))).limit(1)).length
           )
             throw new HttpError(400, "Datei gehört nicht zu dieser Datenbank.");
           list.push(`/api/files/${shared[1]}`);
@@ -533,7 +547,9 @@ async function writableHtml(
 // At most 30 guest writes per link and minute.
 // Links of single records count in their own table (modules/publishing/record-share.ts).
 export async function limitShareRequests(token: string) {
-  const table = (await one("SELECT 1 FROM record_shares WHERE token=?", token)) ? "record_share_requests" : "share_requests";
+  const isRecord = (await orm.select({ one: sql`1` }).from(recordSharesTable).where(eq(recordSharesTable.token, token)).limit(1)).length > 0;
+  // Raw: the table is one of two (a record's link or a page's).
+  const table = isRecord ? "record_share_requests" : "share_requests";
   await run(`DELETE FROM ${table} WHERE created_at<?`, Date.now() - 60000);
   if (
     ((await one<{ n: number }>(
@@ -550,17 +566,37 @@ export const MAX_GUEST_DOCUMENT = 3_000_000;
 const MAX_LIVE_STATE = 8_000_000;
 // Live edits have their own, larger budget (a change every half second).
 export async function limitLiveChanges(token: string) {
-  await run("DELETE FROM share_live_requests WHERE created_at<?", Date.now() - 60000);
-  if (
-    ((await one<{ n: number }>(
-      "SELECT count(*) n FROM share_live_requests WHERE token=?",
-      token,
-    ))?.n || 0) >= 120
-  )
+  const t = shareLiveRequestsTable;
+  await orm.delete(t).where(lt(t.created_at, Date.now() - 60000));
+  if (((await orm.select({ n: count() }).from(t).where(eq(t.token, token)))[0]?.n || 0) >= 120)
     throw new HttpError(429, "Zu viele Änderungen. Bitte warte kurz.");
-  await run("INSERT INTO share_live_requests VALUES(?,?)", token, Date.now());
+  await orm.insert(t).values({ token, created_at: Date.now() });
 }
 type Source = Awaited<ReturnType<typeof source>>;
+// A link's guest comments on a page or record, oldest first.
+const comments = async (where: ReturnType<typeof and>) =>
+  (await orm
+    .select({
+      id: sharedCommentsTable.id,
+      name: sharedCommentsTable.name,
+      body: sharedCommentsTable.body,
+      resolved: sharedCommentsTable.resolved,
+      created_at: sharedCommentsTable.created_at,
+    })
+    .from(sharedCommentsTable)
+    .where(where)
+    .orderBy(asc(sharedCommentsTable.created_at), asc(sharedCommentsTable.id))
+    .limit(500)) as SharedComment[];
+const touchPage = async (pageId: string) => await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, pageId));
+// The page's creator hears of a guest's record or comment.
+const guestNotice = async (userId: string | null, body: string, pageId: string) =>
+  await orm.insert(notificationsTable).values({ id: id(), user_id: userId, body, page_id: pageId, kind: "guest" });
+// A guest's change of a record's properties (and its document's text).
+const guestCells = async (rowId: string, cells: Record<string, unknown>, content?: string) =>
+  await orm
+    .update(rowsTable)
+    .set({ cells: JSON.stringify(cells), ...(content === undefined ? {} : { content }), version: sql`${rowsTable.version} + 1`, updated_at: nowText(), updated_by: null })
+    .where(eq(rowsTable.id, rowId));
 const cellShare = (token: string, s: Source) => ({
   token,
   pages: s.pages,
@@ -600,25 +636,17 @@ export async function mutateSharedContent(token: string, input: unknown) {
         cellShare(token, s),
       );
       const rid = id();
-      await run(
-        "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by) VALUES(?,?,?,(SELECT COALESCE(MAX(position),0)+1 FROM rows WHERE page_id=?),NULL,NULL)",
-        rid,
-        s.page.id,
+      await orm.insert(rowsTable).values({
+        id: rid,
+        page_id: s.page.id,
         // Properties without a value get their default (#411); a guest is nobody's "Ersteller".
-        JSON.stringify(withDefaults(s.fields, cells, { creator: null })),
-        s.page.id,
-      );
-      await run(
-        "UPDATE pages SET updated_at=? WHERE id=?", nowText(),
-        s.page.id,
-      );
-      await run(
-        "INSERT INTO notifications(id,user_id,body,page_id,kind) VALUES(?,?,?,?,'guest')",
-        id(),
-        s.page.created_by,
-        `Neuer Gasteintrag in „${s.page.title}“`,
-        s.page.id,
-      );
+        cells: JSON.stringify(withDefaults(s.fields, cells, { creator: null })),
+        position: sql`(select coalesce(max(${rowsTable.position}), 0) + 1 from ${rowsTable} where ${rowsTable.page_id} = ${s.page.id})`,
+        created_by: null,
+        updated_by: null,
+      });
+      await touchPage(s.page.id);
+      await guestNotice(s.page.created_by, `Neuer Gasteintrag in „${s.page.title}“`, s.page.id);
       await rowCreated(null, s.page, rid);
       await audit("guest", "share.create", s.page.id, rid);
       return { ...(await sharedContent(token, b.pageId)), createdRowId: rid };
@@ -632,11 +660,7 @@ export async function mutateSharedContent(token: string, input: unknown) {
           "Der Eintrag wurde inzwischen geändert. Bitte neu laden.",
         );
       const cells = await validatedCells(b.cells ?? {}, s.fields, s.stored, cellShare(token, s));
-      await run(
-        "UPDATE rows SET cells=?,version=version+1,updated_at=?,updated_by=NULL WHERE id=?",
-        JSON.stringify(cells), nowText(),
-        s.row.id,
-      );
+      await guestCells(s.row.id, cells);
       await rowChanged(null, s.page, s.row.id, s.stored, cells, s.fields);
       await audit("guest", "share.cells", s.page.id, s.row.id);
       return await sharedContent(token, b.pageId, b.rowId);
@@ -644,21 +668,8 @@ export async function mutateSharedContent(token: string, input: unknown) {
     if (b.action === "comment") {
       const name = z.string().trim().min(1).max(80).parse(b.name);
       const body = z.string().trim().min(1).max(5000).parse(b.body);
-      await run(
-        "INSERT INTO shared_comments(id,page_id,row_id,name,body) VALUES(?,?,?,?,?)",
-        id(),
-        s.page.id,
-        b.rowId || null,
-        name,
-        body,
-      );
-      await run(
-        "INSERT INTO notifications(id,user_id,body,page_id,kind) VALUES(?,?,?,?,'guest')",
-        id(),
-        s.page.created_by,
-        `Neuer Gastkommentar auf „${s.page.title}“`,
-        s.page.id,
-      );
+      await orm.insert(sharedCommentsTable).values({ id: id(), page_id: s.page.id, row_id: b.rowId || null, name, body });
+      await guestNotice(s.page.created_by, `Neuer Gastkommentar auf „${s.page.title}“`, s.page.id);
       await audit("guest", "share.comment", s.page.id);
     } else {
       if (b.version !== s.version)
@@ -671,11 +682,7 @@ export async function mutateSharedContent(token: string, input: unknown) {
       // changes the title or the properties.
       if (b.html === undefined && s.row) {
         const cells = await validatedCells(b.cells ?? {}, s.fields, s.stored, cellShare(token, s));
-        await run(
-          "UPDATE rows SET cells=?,version=version+1,updated_at=?,updated_by=NULL WHERE id=?",
-          JSON.stringify(cells), nowText(),
-          s.row.id,
-        );
+        await guestCells(s.row.id, cells);
         await rowChanged(null, s.page, s.row.id, s.stored, cells, s.fields);
       } else if (
         b.html !== undefined &&
@@ -698,54 +705,34 @@ export async function mutateSharedContent(token: string, input: unknown) {
         }
         if (s.row) {
           const cells = await validatedCells(b.cells ?? {}, s.fields, s.stored, cellShare(token, s));
-          await run(
-            "INSERT INTO row_snapshots(id,row_id,state,html,created_by) VALUES(?,?,?,?,?)",
-            id(),
-            s.row.id,
-            s.doc!.state!,
-            s.doc!.html,
-            "guest",
-          );
-          await run(
-            "UPDATE row_documents SET state=?,html=?,generation=?,updated_at=? WHERE row_id=?",
-            state,
-            canonical,
-            id(), nowText(),
-            s.row.id,
-          );
+          await orm.insert(rowSnapshotsTable).values({ id: id(), row_id: s.row.id, state: s.doc!.state!, html: s.doc!.html, created_by: "guest" });
+          await orm
+            .update(rowDocumentsTable)
+            .set({ state, html: canonical, generation: id(), updated_at: nowText() })
+            .where(eq(rowDocumentsTable.row_id, s.row.id));
           documentChanged(s.page.id, s.row.id);
-          await run(
-            "UPDATE rows SET cells=?,content=?,version=version+1,updated_at=?,updated_by=NULL WHERE id=?",
-            JSON.stringify(cells),
-            canonical, nowText(),
-            s.row.id,
-          );
+          await guestCells(s.row.id, cells, canonical);
           await rowChanged(null, s.page, s.row.id, s.stored, cells, s.fields);
         } else {
-          await run(
-            "INSERT INTO snapshots(id,page_id,state,html,title,created_by) VALUES(?,?,?,?,?,?)",
-            id(),
-            s.page.id,
-            s.doc?.state || htmlState(s.doc?.html || ""),
-            s.doc?.html || "",
-            s.page.title,
-            "guest",
-          );
-          await run(
-            "UPDATE documents SET state=?,html=?,generation=?,updated_at=? WHERE page_id=?",
-            state,
-            canonical,
-            id(), nowText(),
-            s.page.id,
-          );
+          await orm.insert(snapshotsTable).values({
+            id: id(),
+            page_id: s.page.id,
+            state: s.doc?.state || htmlState(s.doc?.html || ""),
+            html: s.doc?.html || "",
+            title: s.page.title,
+            created_by: "guest",
+          });
+          await orm
+            .update(documentsTable)
+            .set({ state, html: canonical, generation: id(), updated_at: nowText() })
+            .where(eq(documentsTable.page_id, s.page.id));
           documentChanged(s.page.id);
         }
       }
-      await run(
-        "UPDATE pages SET title=?,updated_at=? WHERE id=?",
-        s.row ? s.page.title : title, nowText(),
-        s.page.id,
-      );
+      await orm
+        .update(pagesTable)
+        .set({ title: s.row ? s.page.title : title, updated_at: nowText() })
+        .where(eq(pagesTable.id, s.page.id));
       await audit("guest", "share.edit", s.page.id);
     }
     return await sharedContent(token, b.pageId, b.rowId);
@@ -830,58 +817,28 @@ async function liveSync(
             state = Y.encodeStateAsUpdate(real);
           if (html !== member.html) {
             if (s.row) {
-              if (
-                !(await one(
-                  "SELECT id FROM row_snapshots WHERE row_id=? AND created_at>?",
-                  s.row.id, nowText(Date.now() - 300_000),
-                ))
-              )
-                await run(
-                  "INSERT INTO row_snapshots(id,row_id,state,html,created_by) VALUES(?,?,?,?,?)",
-                  id(),
-                  s.row.id,
-                  member.state,
-                  member.html,
-                  "guest",
-                );
-              await run(
-                "UPDATE row_documents SET state=?,html=?,updated_at=? WHERE row_id=?",
-                state,
-                html, nowText(),
-                s.row.id,
-              );
-              await run(
-                "UPDATE rows SET content=?,updated_at=?,updated_by=NULL WHERE id=?",
-                html, nowText(),
-                s.row.id,
-              );
+              const recent = await orm
+                .select({ id: rowSnapshotsTable.id })
+                .from(rowSnapshotsTable)
+                .where(and(eq(rowSnapshotsTable.row_id, s.row.id), gt(rowSnapshotsTable.created_at, nowText(Date.now() - 300_000))))
+                .limit(1);
+              if (!recent.length)
+                await orm.insert(rowSnapshotsTable).values({ id: id(), row_id: s.row.id, state: member.state, html: member.html, created_by: "guest" });
+              await orm.update(rowDocumentsTable).set({ state, html, updated_at: nowText() }).where(eq(rowDocumentsTable.row_id, s.row.id));
+              await orm.update(rowsTable).set({ content: html, updated_at: nowText(), updated_by: null }).where(eq(rowsTable.id, s.row.id));
             } else {
-              if (
-                !(await one(
-                  "SELECT id FROM snapshots WHERE page_id=? AND created_at>?",
-                  s.page.id, nowText(Date.now() - 300_000),
-                ))
-              )
-                await run(
-                  "INSERT INTO snapshots(id,page_id,state,html,title,created_by) VALUES(?,?,?,?,?,?)",
-                  id(),
-                  s.page.id,
-                  member.state,
-                  member.html,
-                  s.page.title,
-                  "guest",
-                );
-              await run(
-                "UPDATE documents SET state=?,html=?,updated_at=? WHERE page_id=?",
-                state,
-                html, nowText(),
-                s.page.id,
-              );
+              const recent = await orm
+                .select({ id: snapshotsTable.id })
+                .from(snapshotsTable)
+                .where(and(eq(snapshotsTable.page_id, s.page.id), gt(snapshotsTable.created_at, nowText(Date.now() - 300_000))))
+                .limit(1);
+              if (!recent.length)
+                await orm
+                  .insert(snapshotsTable)
+                  .values({ id: id(), page_id: s.page.id, state: member.state, html: member.html, title: s.page.title, created_by: "guest" });
+              await orm.update(documentsTable).set({ state, html, updated_at: nowText() }).where(eq(documentsTable.page_id, s.page.id));
             }
-            await run(
-              "UPDATE pages SET updated_at=? WHERE id=?", nowText(),
-              s.page.id,
-            );
+            await touchPage(s.page.id);
             // Members with the page open see the guest's change at once.
             documentChanged(s.page.id, s.row?.id);
             sourceHtml = html;
