@@ -133,14 +133,19 @@ const activeSession = async (pageId: string): Promise<Session | undefined> =>
       .orderBy(desc(whiteboardPrivateTable.started_at))
       .limit(1)
   )[0];
-const sessionOf = async (sessionId: string, pageId: string): Promise<Session | undefined> =>
-  (
-    await orm
-      .select()
-      .from(whiteboardPrivateTable)
-      .where(and(eq(whiteboardPrivateTable.id, sessionId), eq(whiteboardPrivateTable.page_id, pageId)))
-      .limit(1)
-  )[0];
+// Locks (PostgreSQL), always in this order: the session, a person's
+// private part, the board – the normal sync (whiteboard.ts) locks only the
+// board. A reveal locks the session for update, a private sync for share:
+// syncs run side by side, a reveal waits for them and they for the reveal.
+const sessionOf = async (sessionId: string, pageId: string, lock?: "update" | "share"): Promise<Session | undefined> => {
+  const query = orm
+    .select()
+    .from(whiteboardPrivateTable)
+    .where(and(eq(whiteboardPrivateTable.id, sessionId), eq(whiteboardPrivateTable.page_id, pageId)))
+    .limit(1)
+    .$dynamic();
+  return (await (lock ? query.for(lock) : query))[0];
+};
 // The private writers (Yjs client ids) of a person in a session.
 const clientsOf = async (sessionId: string, userId: string) =>
   (
@@ -229,12 +234,16 @@ async function saveEstimation(pageId: string, session: Estimation) {
 }
 
 // ---- the shared board ----
-const sharedState = async (pageId: string) =>
-  (await orm.select({ state: whiteboardsTable.state }).from(whiteboardsTable).where(eq(whiteboardsTable.page_id, pageId)).limit(1))[0]?.state;
+// `forUpdate`: locked until the commit (PostgreSQL), for a merge – the lock
+// the normal sync takes, so a merge here and a save there take turns.
+const sharedState = async (pageId: string, forUpdate = false) => {
+  const query = orm.select({ state: whiteboardsTable.state }).from(whiteboardsTable).where(eq(whiteboardsTable.page_id, pageId)).limit(1).$dynamic();
+  return (await (forUpdate ? query.for("update") : query))[0]?.state;
+};
 // Merges changes into the board like the normal sync does (a snapshot of the
 // state before at most every five minutes, the search summary).
 async function applyToBoard(page: Page, user: Identity, updates: Uint8Array[]) {
-  const state = await sharedState(page.id);
+  const state = await sharedState(page.id, true);
   if (!state) throw new HttpError(404, "Seite nicht gefunden.");
   const doc = new Y.Doc();
   try {
@@ -310,7 +319,7 @@ export async function facilitate(user: Identity, pageId: string, raw: unknown): 
       return await privateSync(user, page, body);
     case "private.reveal": {
       const count = await transaction(async () => {
-        const session = await sessionOf(body.session, page.id);
+        const session = await sessionOf(body.session, page.id, "update");
         if (!session) throw new HttpError(404, "Der private Modus ist beendet.");
         if (session.revealed_at) return session.revealed_count || 0;
         unlocked(page);
@@ -451,7 +460,7 @@ export async function facilitate(user: Identity, pageId: string, raw: unknown): 
 async function privateSync(user: Identity, page: Page, body: Extract<FacilitationAction, { action: "private.sync" }>) {
   let changed = false;
   const result = await transaction(async () => {
-    const session = await sessionOf(body.session, page.id);
+    const session = await sessionOf(body.session, page.id, "share");
     if (!session) throw new HttpError(404, "Der private Modus ist beendet.");
     const [registered] = await orm
       .select({ session_id: whiteboardPrivateClientsTable.session_id, user_id: whiteboardPrivateClientsTable.user_id })
@@ -482,22 +491,26 @@ async function privateSync(user: Identity, page: Page, body: Extract<Facilitatio
         await applyToBoard(page, user, [bytes]);
         changed = true;
       } else {
+        // The person's other tabs merge into the same part: it exists and is
+        // locked before it is read, so they take turns.
+        await orm
+          .insert(whiteboardPrivatePartsTable)
+          .values({ session_id: session.id, user_id: user.id, state: null, items: 0, rev: 0 })
+          .onConflictDoNothing();
         const [part] = await orm
           .select({ state: whiteboardPrivatePartsTable.state, items: whiteboardPrivatePartsTable.items })
           .from(whiteboardPrivatePartsTable)
           .where(and(eq(whiteboardPrivatePartsTable.session_id, session.id), eq(whiteboardPrivatePartsTable.user_id, user.id)))
-          .limit(1);
+          .limit(1)
+          .for("update");
         const merged = part?.state ? Y.mergeUpdates([part.state, bytes]) : bytes;
         if (merged.length > PRIVATE_LIMITS.bytes) throw new HttpError(413, "Zu viele private Inhalte.");
         const items = privateItemCount(merged);
         if (items > PRIVATE_LIMITS.items) throw new HttpError(413, "Zu viele private Inhalte.");
         await orm
-          .insert(whiteboardPrivatePartsTable)
-          .values({ session_id: session.id, user_id: user.id, state: merged, items, rev: 1 })
-          .onConflictDoUpdate({
-            target: [whiteboardPrivatePartsTable.session_id, whiteboardPrivatePartsTable.user_id],
-            set: { state: sql`excluded.state`, items: sql`excluded.items`, rev: sql`${whiteboardPrivatePartsTable.rev} + 1` },
-          });
+          .update(whiteboardPrivatePartsTable)
+          .set({ state: merged, items, rev: sql`${whiteboardPrivatePartsTable.rev} + 1` })
+          .where(and(eq(whiteboardPrivatePartsTable.session_id, session.id), eq(whiteboardPrivatePartsTable.user_id, user.id)));
         changed = items !== (part?.items || 0);
       }
     }

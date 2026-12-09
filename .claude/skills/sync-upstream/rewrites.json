@@ -1254,7 +1254,7 @@
       "to": [
         "modules/whiteboards/whiteboard-facilitation.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (whiteboard_private_clients, whiteboard_estimation, whiteboard_estimate_votes in modules/whiteboards/db-schema, the others in modules/platform/db-schema). sessionOf() and clientsOf() are new. Nothing stays raw. Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (whiteboard_private_clients, whiteboard_estimation, whiteboard_estimate_votes in modules/whiteboards/db-schema, the others in modules/platform/db-schema). sessionOf() and clientsOf() are new. Nothing stays raw. Port an upstream SQL change into the query. The fork added row locks against lost writes, keep them when porting: applyToBoard() reads the board FOR UPDATE (sharedState(pageId, true), the lock of the normal sync), the reveal reads its session FOR UPDATE and privateSync() FOR SHARE (sessionOf(…, lock)), and privateSync() creates the person's part empty, locks it FOR UPDATE, merges and updates it instead of an upsert; lock order session, part, board."
     },
     {
       "from": "modules/whiteboards/whiteboard-private-guard.ts",
