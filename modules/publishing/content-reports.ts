@@ -18,7 +18,19 @@
 // are set to NULL as soon as the report is closed. Closed reports are
 // deleted after REPORT_KEEP_DAYS; open ones stay until decided.
 import { z } from "zod";
+import { and, count, eq, gt, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { all, audit, id, one, run } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { contentReportsTable } from "@/modules/platform/db-schema/content-reports";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { formsTable } from "@/modules/platform/db-schema/forms";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { publicationsTable } from "@/modules/platform/db-schema/publications";
+import { recordSharesTable } from "@/modules/platform/db-schema/record-shares";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { hash } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { publicBase } from "./public-pages";
@@ -86,9 +98,21 @@ export function reportHref(input: ReportTargetInput, absolute = false) {
   return `${absolute ? base() : ""}/report?${params}`;
 }
 
-type PageRow = { id: string; title: string; workspace_id: string; parent_id: string | null; parent_row_id: string | null; owner_id: string | null; created_by: string | null; deleted_at: string | null };
-const pageOf = (pageId: string) =>
-  one<PageRow>("SELECT id,title,workspace_id,parent_id,parent_row_id,owner_id,created_by,deleted_at FROM pages WHERE id=? AND deleted_at IS NULL", pageId);
+const PAGE_ROW = {
+  id: pagesTable.id,
+  title: pagesTable.title,
+  workspace_id: pagesTable.workspace_id,
+  parent_id: pagesTable.parent_id,
+  parent_row_id: pagesTable.parent_row_id,
+  owner_id: pagesTable.owner_id,
+  created_by: pagesTable.created_by,
+  deleted_at: pagesTable.deleted_at,
+};
+const pageOf = async (pageId: string) =>
+  (await orm.select(PAGE_ROW).from(pagesTable).where(and(eq(pagesTable.id, pageId), isNull(pagesTable.deleted_at))).limit(1))[0];
+type PageRow = NonNullable<Awaited<ReturnType<typeof pageOf>>>;
+// Whether the address of a public form, a link or a record share exists.
+const exists = async (query: Promise<unknown[]>) => (await query).length > 0;
 // Whether `pageId` lies below `rootId` (or below the record `rowId`).
 async function below(pageId: string, rootId: string, rowId: string | null) {
   let page = await pageOf(pageId);
@@ -101,7 +125,12 @@ async function below(pageId: string, rootId: string, rowId: string | null) {
   return false;
 }
 async function recordTitle(rowId: string) {
-  const row = await one<{ cells: string; fields: string }>("SELECT r.cells,d.fields FROM rows r JOIN databases d ON d.page_id=r.page_id WHERE r.id=?", rowId);
+  const [row] = await orm
+    .select({ cells: rowsTable.cells, fields: databasesTable.fields })
+    .from(rowsTable)
+    .innerJoin(databasesTable, eq(databasesTable.page_id, rowsTable.page_id))
+    .where(eq(rowsTable.id, rowId))
+    .limit(1);
   if (!row) return "";
   try {
     const fields = JSON.parse(row.fields) as { id: string }[];
@@ -116,10 +145,12 @@ const gone = () => new HttpError(404, "Diese Seite ist nicht (mehr) öffentlich.
 export async function resolveReportTarget(raw: unknown): Promise<ResolvedTarget> {
   const input = reportTargetSchema.parse(raw);
   if (input.form) {
-    const form = await one<{ page_id: string; title: string; owner_id: string | null; created_by: string | null }>(
-      "SELECT f.page_id,p.title,p.owner_id,p.created_by FROM forms f JOIN pages p ON p.id=f.page_id WHERE f.token=? AND f.enabled=1 AND p.deleted_at IS NULL",
-      input.form,
-    );
+    const [form] = await orm
+      .select({ page_id: pagesTable.id, title: pagesTable.title, owner_id: pagesTable.owner_id, created_by: pagesTable.created_by })
+      .from(formsTable)
+      .innerJoin(pagesTable, eq(pagesTable.id, formsTable.page_id))
+      .where(and(eq(formsTable.token, input.form), eq(formsTable.enabled, 1), isNull(pagesTable.deleted_at)))
+      .limit(1);
     if (!form) throw gone();
     return { target: "form", token: input.form, rootId: form.page_id, pageId: form.page_id, rowId: null, responsibleId: form.owner_id || form.created_by, title: form.title, url: `${base()}/forms/${input.form}` };
   }
@@ -129,22 +160,32 @@ export async function resolveReportTarget(raw: unknown): Promise<ResolvedTarget>
   let root: PageRow | undefined;
   let responsibleId: string | null = null;
   let shareRow: string | null = null;
-  const published = await one<PageRow & { published_by: string | null }>(
-    "SELECT g.id,g.title,g.workspace_id,g.parent_id,g.parent_row_id,g.owner_id,g.created_by,g.deleted_at,p.published_by FROM pages g LEFT JOIN publications p ON p.page_id=g.id WHERE g.public_token=? AND g.deleted_at IS NULL",
-    token,
-  );
+  const [published] = await orm
+    .select({ ...PAGE_ROW, published_by: publicationsTable.published_by })
+    .from(pagesTable)
+    .leftJoin(publicationsTable, eq(publicationsTable.page_id, pagesTable.id))
+    .where(and(eq(pagesTable.public_token, token), isNull(pagesTable.deleted_at)))
+    .limit(1);
   if (published) {
     target = "publication";
     root = published;
     responsibleId = published.published_by || published.owner_id || published.created_by;
   } else {
-    const link = await one<{ root_id: string; created_by: string | null }>("SELECT root_id,created_by FROM share_links WHERE token=?", token);
+    const [link] = await orm
+      .select({ root_id: shareLinksTable.root_id, created_by: shareLinksTable.created_by })
+      .from(shareLinksTable)
+      .where(eq(shareLinksTable.token, token))
+      .limit(1);
     if (link) {
       target = "share_link";
       root = await pageOf(link.root_id);
       responsibleId = link.created_by;
     } else {
-      const record = await one<{ page_id: string; row_id: string; created_by: string | null }>("SELECT page_id,row_id,created_by FROM record_shares WHERE token=?", token);
+      const [record] = await orm
+        .select({ page_id: recordSharesTable.page_id, row_id: recordSharesTable.row_id, created_by: recordSharesTable.created_by })
+        .from(recordSharesTable)
+        .where(eq(recordSharesTable.token, token))
+        .limit(1);
       if (!record) throw gone();
       target = "record_share";
       root = await pageOf(record.page_id);
@@ -164,7 +205,8 @@ export async function resolveReportTarget(raw: unknown): Promise<ResolvedTarget>
   // A record: the shared one, or one shown on a published database.
   let rowId = shareRow;
   if (input.row && !shareRow) {
-    if (!(await one("SELECT 1 FROM rows WHERE id=? AND page_id=?", input.row, page.id))) throw gone();
+    if (!(await exists(orm.select({ one: sql`1` }).from(rowsTable).where(and(eq(rowsTable.id, input.row), eq(rowsTable.page_id, page.id))).limit(1))))
+      throw gone();
     rowId = input.row;
   }
   const title = rowId && (target === "record_share" || input.row) ? (await recordTitle(rowId)) || page.title : page.title;
@@ -217,33 +259,34 @@ export async function submitReport(raw: unknown, headers: Headers, now = Date.no
     if (!allow(`report-hour:${key}`, REPORT_RATE.perAddressHour, HOUR) || !allow(`report-day:${key}`, REPORT_RATE.perAddressDay, DAY)) throw tooMany();
   }
   if (input.email && !allow(`report-mail:${hash(input.email.toLowerCase()).slice(0, 32)}`, REPORT_RATE.perEmailDay, DAY)) throw tooMany();
-  const count = async (sql: string, ...args: (string | number)[]) => Number((await one<{ n: number }>(sql, ...args))?.n || 0);
-  if ((await count("SELECT COUNT(*) n FROM content_reports WHERE page_id=? AND created_at>?", target.pageId, now - DAY)) >= REPORT_RATE.perPageDay)
+  const reports = contentReportsTable;
+  const counted = async (where: ReturnType<typeof and>) => Number((await orm.select({ n: count() }).from(reports).where(where))[0]?.n || 0);
+  if ((await counted(and(eq(reports.page_id, target.pageId), gt(reports.created_at, now - DAY)))) >= REPORT_RATE.perPageDay)
     throw new HttpError(429, "Diese Seite wurde heute schon sehr oft gemeldet. Die Administration ist informiert – bitte versuche es morgen noch einmal.");
-  if ((await count("SELECT COUNT(*) n FROM content_reports WHERE created_at>?", now - HOUR)) >= REPORT_RATE.perInstanceHour) throw tooMany();
+  if ((await counted(gt(reports.created_at, now - HOUR))) >= REPORT_RATE.perInstanceHour) throw tooMany();
   const locale = contentLocale();
   const reportId = id();
   let reference = newReference();
-  while (await one("SELECT 1 FROM content_reports WHERE reference=?", reference)) reference = newReference();
-  await run(
-    "INSERT INTO content_reports(id,reference,target,token,page_id,root_id,row_id,published_by,url,title,reason,explanation,notifier_name,notifier_email,locale,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'open',?)",
-    reportId,
+  while (await exists(orm.select({ one: sql`1` }).from(reports).where(eq(reports.reference, reference)).limit(1))) reference = newReference();
+  await orm.insert(reports).values({
+    id: reportId,
     reference,
-    target.target,
-    target.token,
-    target.pageId,
-    target.rootId,
-    target.rowId,
-    target.responsibleId,
-    target.url,
-    target.title.slice(0, 300),
-    input.reason,
-    input.explanation,
-    input.name ?? null,
-    input.email ?? null,
+    target: target.target,
+    token: target.token,
+    page_id: target.pageId,
+    root_id: target.rootId,
+    row_id: target.rowId,
+    published_by: target.responsibleId,
+    url: target.url,
+    title: target.title.slice(0, 300),
+    reason: input.reason,
+    explanation: input.explanation,
+    notifier_name: input.name ?? null,
+    notifier_email: input.email ?? null,
     locale,
-    now,
-  );
+    status: "open",
+    created_at: now,
+  });
   await notifyAdmins(reportId, reference, input.reason, target.title);
   let mailed = false;
   if (input.email) mailed = await receiptMail(input.email, locale, reference, input.reason, target.url);
@@ -374,7 +417,8 @@ function restrictionText(r: ReportRow, say: (de: string, en: string) => string) 
 // followed a report (the notifier is not named), that a person decided,
 // the optional note, and where to turn to.
 export async function restrictionNotice(r: ReportRow, recipient: { id: string; email: string; suspended: boolean }) {
-  const { locale, say } = await sayIn((await one<{ locale: string | null }>("SELECT locale FROM users WHERE id=?", recipient.id))?.locale || DEFAULT_LOCALE);
+  const [user] = await orm.select({ locale: usersTable.locale }).from(usersTable).where(eq(usersTable.id, recipient.id)).limit(1);
+  const { locale, say } = await sayIn(user?.locale || DEFAULT_LOCALE);
   const title = r.title || say("Ohne Titel", "Untitled");
   const subject = say(`Dein Inhalt „${title}“ wurde eingeschränkt`, `Your content “${title}” was restricted`);
   const lines = [
@@ -452,19 +496,19 @@ export async function outcomeMail(r: ReportRow) {
 async function stillPublic(r: Pick<ReportRow, "target" | "token">) {
   switch (r.target) {
     case "publication":
-      return !!(await one("SELECT 1 FROM pages WHERE public_token=? AND deleted_at IS NULL", r.token));
+      return await exists(orm.select({ one: sql`1` }).from(pagesTable).where(and(eq(pagesTable.public_token, r.token), isNull(pagesTable.deleted_at))).limit(1));
     case "share_link":
-      return !!(await one("SELECT 1 FROM share_links WHERE token=?", r.token));
+      return await exists(orm.select({ one: sql`1` }).from(shareLinksTable).where(eq(shareLinksTable.token, r.token)).limit(1));
     case "record_share":
-      return !!(await one("SELECT 1 FROM record_shares WHERE token=?", r.token));
+      return await exists(orm.select({ one: sql`1` }).from(recordSharesTable).where(eq(recordSharesTable.token, r.token)).limit(1));
     case "form":
-      return !!(await one("SELECT 1 FROM forms WHERE token=? AND enabled=1", r.token));
+      return await exists(orm.select({ one: sql`1` }).from(formsTable).where(and(eq(formsTable.token, r.token), eq(formsTable.enabled, 1))).limit(1));
   }
   return false;
 }
 
 export async function openReportCount() {
-  return Number((await one<{ n: number }>("SELECT COUNT(*) n FROM content_reports WHERE status='open'"))?.n || 0);
+  return Number((await orm.select({ n: count() }).from(contentReportsTable).where(eq(contentReportsTable.status, "open")))[0]?.n || 0);
 }
 
 export const reportListSchema = z.object({
@@ -477,7 +521,11 @@ export const reportListSchema = z.object({
 type Person = { id: string; name: string; email: string; disabled: boolean } | null;
 const person = async (userId: string | null): Promise<Person> => {
   if (!userId) return null;
-  const u = await one<{ id: string; name: string; email: string; disabled: number }>("SELECT id,name,email,disabled FROM users WHERE id=?", userId);
+  const [u] = await orm
+    .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email, disabled: usersTable.disabled })
+    .from(usersTable)
+    .where(eq(usersTable.id, userId))
+    .limit(1);
   return u ? { id: u.id, name: u.name, email: u.email, disabled: !!u.disabled } : null;
 };
 const listItem = async (r: ReportRow) => ({
@@ -501,6 +549,7 @@ export async function reportList(user: Identity, raw: unknown = {}) {
   requireReportAdmin(user);
   await sweepReports();
   const f = reportListSchema.parse(raw);
+  // Raw: whole rows (SELECT *) behind a filter built from the request.
   const where: string[] = [];
   const args: (string | number)[] = [];
   if (f.status === "open") where.push("status='open'");
@@ -526,13 +575,28 @@ export async function reportList(user: Identity, raw: unknown = {}) {
 
 export async function reportDetail(user: Identity, reportId: string) {
   requireReportAdmin(user);
+  // Raw: the whole row (SELECT *).
   const r = await one<ReportRow>("SELECT * FROM content_reports WHERE id=?", z.string().uuid().parse(reportId));
   if (!r) throw new HttpError(404, "Diese Meldung gibt es nicht (mehr).");
-  const page = r.page_id ? await one<{ id: string; title: string; workspace: string; deleted: number; owner: string | null }>(
-    "SELECT p.id,p.title,w.name workspace,CASE WHEN p.deleted_at IS NULL THEN 0 ELSE 1 END deleted,COALESCE(p.owner_id,p.created_by) owner FROM pages p JOIN workspaces w ON w.id=p.workspace_id WHERE p.id=?",
-    r.page_id,
-  ) : undefined;
-  const others = r.page_id ? Number((await one<{ n: number }>("SELECT COUNT(*) n FROM content_reports WHERE page_id=? AND id<>?", r.page_id, r.id))?.n || 0) : 0;
+  const page = r.page_id
+    ? (
+        await orm
+          .select({
+            id: pagesTable.id,
+            title: pagesTable.title,
+            workspace: workspacesTable.name,
+            deleted: sql<number>`case when ${pagesTable.deleted_at} is null then 0 else 1 end`,
+            owner: sql<string | null>`coalesce(${pagesTable.owner_id}, ${pagesTable.created_by})`,
+          })
+          .from(pagesTable)
+          .innerJoin(workspacesTable, eq(workspacesTable.id, pagesTable.workspace_id))
+          .where(eq(pagesTable.id, r.page_id))
+          .limit(1)
+      )[0]
+    : undefined;
+  const others = r.page_id
+    ? Number((await orm.select({ n: count() }).from(contentReportsTable).where(and(eq(contentReportsTable.page_id, r.page_id), ne(contentReportsTable.id, r.id))))[0]?.n || 0)
+    : 0;
   return {
     ...(await listItem(r)),
     explanation: r.explanation,
@@ -568,6 +632,7 @@ async function restrict(admin: Identity, r: ReportRow) {
   const { dropLiveProjections } = await import("@/modules/document-model/shared-live");
   switch (r.target) {
     case "publication": {
+      // Raw: the whole page (SELECT *), read as a Page.
       const page = await one<import("@/modules/shared/types").Page>("SELECT * FROM pages WHERE public_token=?", r.token);
       if (page) {
         const { publishPage } = await import("./publication");
@@ -576,13 +641,13 @@ async function restrict(admin: Identity, r: ReportRow) {
       return;
     }
     case "share_link":
-      if ((await run("DELETE FROM share_links WHERE token=?", r.token)).changes) await dropLiveProjections([r.token]);
+      if (await changes(orm.delete(shareLinksTable).where(eq(shareLinksTable.token, r.token)))) await dropLiveProjections([r.token]);
       return;
     case "record_share":
-      if ((await run("DELETE FROM record_shares WHERE token=?", r.token)).changes) await dropLiveProjections([r.token]);
+      if (await changes(orm.delete(recordSharesTable).where(eq(recordSharesTable.token, r.token)))) await dropLiveProjections([r.token]);
       return;
     case "form":
-      await run("UPDATE forms SET enabled=0 WHERE token=?", r.token);
+      await orm.update(formsTable).set({ enabled: 0 }).where(eq(formsTable.token, r.token));
       return;
   }
 }
@@ -590,16 +655,21 @@ async function restrict(admin: Identity, r: ReportRow) {
 export async function decideReport(admin: Identity, raw: unknown, headers?: Headers, now = Date.now()) {
   requireReportAdmin(admin);
   const input = decisionSchema.parse(raw);
+  // Raw: the whole row (SELECT *).
   const r = await one<ReportRow>("SELECT * FROM content_reports WHERE id=?", input.id);
   if (!r) throw new HttpError(404, "Diese Meldung gibt es nicht (mehr).");
   if (r.status !== "open") throw new HttpError(409, "Über diese Meldung ist schon entschieden.");
   if (input.decision === "suspended") {
-    if (!r.published_by || !(await one("SELECT 1 FROM users WHERE id=?", r.published_by))) throw new HttpError(409, "Zu diesem Inhalt gibt es kein Konto, das gesperrt werden kann.");
+    if (!r.published_by || !(await exists(orm.select({ one: sql`1` }).from(usersTable).where(eq(usersTable.id, r.published_by)).limit(1)))) throw new HttpError(409, "Zu diesem Inhalt gibt es kein Konto, das gesperrt werden kann.");
     if (r.published_by === admin.id) throw new HttpError(409, "Das eigene Konto kann nicht gesperrt werden.");
   }
   // Claimed first: two administrators deciding at once – one wins.
   const status = input.decision === "dismissed" ? "dismissed" : "actioned";
-  if (!(await run("UPDATE content_reports SET status=?,decision=?,note=?,decided_by=?,decided_at=? WHERE id=? AND status='open'", status, input.decision, input.note || null, admin.id, now, r.id)).changes)
+  const claimed = orm
+    .update(contentReportsTable)
+    .set({ status, decision: input.decision, note: input.note || null, decided_by: admin.id, decided_at: now })
+    .where(and(eq(contentReportsTable.id, r.id), eq(contentReportsTable.status, "open")));
+  if (!(await changes(claimed)))
     throw new HttpError(409, "Über diese Meldung ist schon entschieden.");
   const decided: ReportRow = { ...r, status, decision: input.decision, note: input.note || null, decided_by: admin.id, decided_at: now };
   if (input.decision !== "dismissed") await restrict(admin, decided);
@@ -614,9 +684,15 @@ export async function decideReport(admin: Identity, raw: unknown, headers?: Head
   // page's owner; the outcome for the notifier.
   const notified: string[] = [];
   if (input.decision !== "dismissed") {
-    const ownerId = r.page_id ? (await one<{ owner: string | null }>("SELECT COALESCE(owner_id,created_by) owner FROM pages WHERE id=?", r.page_id))?.owner : null;
+    const ownerId = r.page_id
+      ? (await orm.select({ owner: sql<string | null>`coalesce(${pagesTable.owner_id}, ${pagesTable.created_by})` }).from(pagesTable).where(eq(pagesTable.id, r.page_id)).limit(1))[0]?.owner
+      : null;
     for (const userId of [...new Set([r.published_by, ownerId].filter((v): v is string => !!v))]) {
-      const u = await one<{ id: string; email: string; demo_until: number | null }>("SELECT id,email,demo_until FROM users WHERE id=?", userId);
+      const [u] = await orm
+        .select({ id: usersTable.id, email: usersTable.email, demo_until: usersTable.demo_until })
+        .from(usersTable)
+        .where(eq(usersTable.id, userId))
+        .limit(1);
       if (!u || u.demo_until) continue;
       await restrictionNotice(decided, { id: u.id, email: u.email, suspended: input.decision === "suspended" && u.id === r.published_by });
       notified.push(u.id);
@@ -624,7 +700,7 @@ export async function decideReport(admin: Identity, raw: unknown, headers?: Head
   }
   const notifierMailed = await outcomeMail(decided);
   // Closed: the notifier's data goes.
-  await run("UPDATE content_reports SET notifier_name=NULL,notifier_email=NULL WHERE id=?", r.id);
+  await orm.update(contentReportsTable).set({ notifier_name: null, notifier_email: null }).where(eq(contentReportsTable.id, r.id));
   await dispatch();
   return { ...(await reportDetail(admin, r.id)), notified: notified.length, notifierMailed };
 }
@@ -632,6 +708,10 @@ export async function decideReport(admin: Identity, raw: unknown, headers?: Head
 // Retention: closed reports never keep the notifier's data, and go after
 // REPORT_KEEP_DAYS.
 export async function sweepReports(now = Date.now()) {
-  await run("UPDATE content_reports SET notifier_name=NULL,notifier_email=NULL WHERE status<>'open' AND (notifier_name IS NOT NULL OR notifier_email IS NOT NULL)");
-  await run("DELETE FROM content_reports WHERE status<>'open' AND COALESCE(decided_at,created_at)<?", now - REPORT_KEEP_DAYS * DAY);
+  const r = contentReportsTable;
+  await orm
+    .update(r)
+    .set({ notifier_name: null, notifier_email: null })
+    .where(and(ne(r.status, "open"), or(isNotNull(r.notifier_name), isNotNull(r.notifier_email))));
+  await orm.delete(r).where(and(ne(r.status, "open"), lt(sql`coalesce(${r.decided_at}, ${r.created_at})`, now - REPORT_KEEP_DAYS * DAY)));
 }

@@ -3546,6 +3546,28 @@
         "modules/publishing/shared-uploads.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: purgeUnusedGuestUploads' UNION ALL of LIKE searches. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/publishing/content-reports.ts",
+      "names": [
+        "PageRow",
+        "pageOf",
+        "recordTitle",
+        "resolveReportTarget",
+        "submitReport",
+        "restrictionNotice",
+        "stillPublic",
+        "openReportCount",
+        "person",
+        "reportDetail",
+        "restrict",
+        "decideReport",
+        "sweepReports"
+      ],
+      "to": [
+        "modules/publishing/content-reports.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); PageRow is inferred from PAGE_ROW. Raw: the whole-row reads of content_reports (SELECT * in reportDetail, decideReport and reportList with its filter and CASE order), restrict()'s SELECT * FROM pages, and the notification inserts (NOTIFICATION_FIELDS). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

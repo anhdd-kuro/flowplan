@@ -248,6 +248,10 @@ test("only instance administrators see and decide reports – never members or A
   assert.equal(detail.notifier?.email, "nina@example.test");
   assert.equal(detail.responsible?.id, owner.id);
   assert.equal(detail.active, true);
+  assert.equal(detail.page?.workspace, "Team");
+  assert.equal(detail.page?.deleted, false);
+  assert.equal(detail.owner, null, "the owner who also published is named once");
+  assert.equal(typeof detail.others, "number");
 });
 
 test("ending a publication: the page is no longer public, the owner gets the statement of reasons, the notifier the outcome, the notifier's data is deleted", async () => {
