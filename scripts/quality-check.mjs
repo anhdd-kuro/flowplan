@@ -4,7 +4,8 @@
 // are opened at 1280 and 390 px wide in Chromium; the script fails when one
 // of them breaks a rule or a budget.
 //
-//   pnpm run build && pnpm run quality
+//   NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES=de pnpm run build
+//   NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES=de pnpm run quality
 //
 // It starts the standalone server with an empty data directory and signs up
 // an account with example content through the API
@@ -162,6 +163,12 @@ import { hasBuild, seedAccount, startProductionServer } from "./production-serve
 // 3 KB above.
 const PAGES = [
   { path: "/login", measuredKb: 282.0 },
+  // The sign-in page in Japanese, the default language: the shell, its
+  // catalogue (/i18n/ja, about 524 KB) and the English server messages
+  // (modules/i18n/server-message.ts, loaded while idle): 2026-12-09 878.1 KB
+  // (shell 285.3, catalogue 524.2, server messages 65.4, a few small chunks), the same with
+  // and without the test switch. A German page measures the shell alone.
+  { path: "/login", name: "login (ja)", locale: "ja-JP", measuredKb: 878.1 },
   { path: "/register", measuredKb: 282.0 },
   { path: (ids) => `/#page=${ids.documentId}`, name: "document", signedIn: true, measuredKb: 1439.8 },
   // The signed-in pages were raised on 2026-11-19 by 7-15 KB (under 1.5 %):
@@ -220,6 +227,11 @@ const BUDGET = { jsKb: 255, lcpMs: 2500 };
 const JS_HEADROOM = 0.02;
 const JS_WARN_KB = 1;
 const jsBudgetOf = (entry) => (entry.measuredKb ? Math.ceil(entry.measuredKb * (1 + JS_HEADROOM)) : undefined);
+// German, the source language: no catalogue, no server messages to load –
+// the shell alone. The fork offers only Japanese and English, so the build
+// that is measured recognises German through the test switch
+// (NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES=de, .github/workflows/ci.yml, job
+// "build"); without it every page here is a Japanese one.
 const LOCALE = "de-DE";
 // --------------------------------------------------------------------------
 
@@ -322,21 +334,23 @@ async function checkPage(browser, base, path, vp, options = {}) {
       }));
   }, AXE_TAGS);
 
+  const lang = await page.evaluate(() => document.documentElement.lang);
   await context.close();
-  return { status: response?.status() ?? 0, jsKb: jsBytes / 1024, lcp, overflow, hiddenFocus, violations };
+  return { status: response?.status() ?? 0, lang, jsKb: jsBytes / 1024, lcp, overflow, hiddenFocus, violations };
 }
 
 function report(rows, budget) {
   const failures = [];
   const warnings = [];
   console.log(`\n${"page".padEnd(34)} ${"width".padStart(5)} ${"JS KB".padStart(7)} ${"LCP ms".padStart(7)}  axe  aria-hidden  overflow`);
-  for (const { path, vp, r, jsBudget } of rows) {
+  for (const { path, vp, r, jsBudget, lang } of rows) {
     const limit = jsBudget ?? budget.jsKb;
     console.log(
       `${path.padEnd(34)} ${vp.name.padStart(5)} ${r.jsKb.toFixed(1).padStart(7)} ${Math.round(r.lcp).toString().padStart(7)}  ${String(r.violations.length).padStart(3)}  ${String(r.hiddenFocus.length).padStart(11)}  ${r.overflow ? r.overflow.scrollWidth + "px" : "–"}`,
     );
     const where = `${path} @ ${vp.name}px`;
     if (r.status >= 400) failures.push(`${where}: HTTP ${r.status}`);
+    if (r.lang !== lang) failures.push(`${where}: the page is in "${r.lang}", not "${lang}" – a build without NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES=de measures German pages as Japanese ones`);
     if (r.jsKb > limit) failures.push(`${where}: ${r.jsKb.toFixed(1)} KB JavaScript (gzip), budget ${limit} KB`);
     else if (r.jsKb > limit - JS_WARN_KB) warnings.push(`${where}: ${r.jsKb.toFixed(1)} KB JavaScript (gzip), within ${JS_WARN_KB} KB of the budget ${limit} KB – trim, or move its measuredKb in scripts/quality-check.mjs`);
     if (!(r.lcp > 0)) failures.push(`${where}: no largest-contentful-paint entry`);
@@ -371,6 +385,7 @@ async function main() {
       const path = typeof entry.path === "function" ? entry.path(ids) : entry.path;
       const options = {
         storageState: entry.signedIn ? storageState : undefined,
+        locale: entry.locale,
         // The workspace renders on the client: wait for the page tree.
         ready: entry.signedIn
           ? async (page) => {
@@ -383,7 +398,7 @@ async function main() {
         // A first visit warms the server (rendering, file cache); the
         // numbers come from the second.
         if (vp === VIEWPORTS[0]) await checkPage(browser, server.origin, path, vp, options).catch(() => {});
-        rows.push({ path: entry.name ? `${entry.name} (${path.slice(0, 18)}…)` : path, vp, jsBudget: jsBudgetOf(entry), r: await checkPage(browser, server.origin, path, vp, options) });
+        rows.push({ path: entry.name ? `${entry.name} (${path.slice(0, 18)}…)` : path, vp, jsBudget: jsBudgetOf(entry), lang: (entry.locale || LOCALE).slice(0, 2), r: await checkPage(browser, server.origin, path, vp, options) });
       }
     }
   } finally {

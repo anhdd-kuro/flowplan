@@ -58,6 +58,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # German recognised in this test build (modules/i18n/i18n.ts, test switch;
+    # images are built by the Dockerfile without it): the quality budgets
+    # measure the German shell, and a Japanese page on its own entry.
+    env:
+      NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES: de
     steps:
       - uses: actions/checkout@v7
         with:

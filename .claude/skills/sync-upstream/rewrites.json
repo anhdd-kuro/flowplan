@@ -3437,6 +3437,20 @@
         "instrumentation.ts"
       ],
       "note": "Japanese (ja) UI language, the fork default: the DEFAULT_LOCALE catalogue is loaded at start, so texts outside of a request find it."
+    },
+    {
+      "from": "scripts/quality-check.mjs",
+      "names": [
+        "PAGES",
+        "LOCALE",
+        "checkPage",
+        "report",
+        "main"
+      ],
+      "to": [
+        "scripts/quality-check.mjs"
+      ],
+      "note": "The fork offers only ja/en: the budgets measure German pages through NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES=de (set in ci.yml, job build), a page not in its expected language fails (checkPage returns lang), and a Japanese sign-in page (login (ja), entry.locale) has its own budget."
     }
   ]
 }
