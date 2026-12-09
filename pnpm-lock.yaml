@@ -274,6 +274,9 @@ importers:
       aws4fetch:
         specifier: ^1.0.20
         version: 1.0.20
+      cn:
+        specifier: 0.5.2
+        version: 0.5.2
       dompurify:
         specifier: ^3.5.1
         version: 3.5.1
@@ -1820,6 +1823,11 @@ packages:
 
   client-only@0.0.1:
     resolution: {integrity: sha512-IV3Ou0jSMzZrd3pZ48nLkT9DA7Ag1pnPzaiQhpW7c3RbcqqzvzzVu+L8gfqMp/8IM2MQtSiqaCxrrcfu8I8rMA==}
+
+  cn@0.5.2:
+    resolution: {integrity: sha512-wm10E6iuJ37rALOw3D+3cfaXXZSLNMh2uxpQn3dNICqfJM59yXqgbA9/9Iiz155j5kYNLdK6WreNdW3NQtx3OQ==}
+    engines: {node: '>=22'}
+    hasBin: true
 
   comma-separated-tokens@2.0.3:
     resolution: {integrity: sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg==}
@@ -4314,6 +4322,8 @@ snapshots:
   clean-git-ref@2.0.1: {}
 
   client-only@0.0.1: {}
+
+  cn@0.5.2: {}
 
   comma-separated-tokens@2.0.3: {}
 
