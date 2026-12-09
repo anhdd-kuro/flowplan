@@ -925,3 +925,36 @@ test("Forgejo/Gitea: many changed issues – window by `before`, all pages, olde
     assert.deepEqual((await rowsOf(oldDb)).map((r) => JSON.parse(r.cells).title).sort(), ["Old 1", "Old 3", "Old 4", "Old 5"]);
     setIssueSyncTransport(github.handle);
   }));
+
+test("saving a mapping again keeps its state, start and links; another repository starts over", async () => {
+  const dbId = await makeDatabase("Remap");
+  await act({ action: "issueSync.map", pageId: dbId, connectionId, repo: "acme/remap", config: config() });
+  const rid = id();
+  await run("INSERT INTO rows(id,page_id,cells) VALUES(?,?,?)", rid, dbId, "{}");
+  await run("UPDATE issue_sync_maps SET state=?,created_at=? WHERE page_id=?", '{"cursor":5}', 123, dbId);
+  await run(
+    "INSERT INTO issue_links(id,page_id,row_id,provider,repo,issue_id,number,url,synced_at) VALUES(?,?,?,?,?,?,?,?,?)",
+    id(), dbId, rid, "github", "acme/remap", "77", 7, "https://github.com/acme/remap/issues/7", 1,
+  );
+  await run("INSERT INTO issue_comment_links(comment_id,page_id,provider,repo,remote_id) VALUES(?,?,?,?,?)", id(), dbId, "github", "acme/remap", "9");
+  await run("INSERT INTO issue_sync_queue(row_id,page_id,at) VALUES(?,?,?)", rid, dbId, 1);
+  const map = async () => (await one<{ repo: string; config: string; state: string; created_at: number }>("SELECT repo,config,state,created_at FROM issue_sync_maps WHERE page_id=?", dbId))!;
+  const count = async (table: string) => Number((await one<{ n: number }>(`SELECT COUNT(*) n FROM ${table} WHERE page_id=?`, dbId))!.n);
+
+  await act({ action: "issueSync.map", pageId: dbId, connectionId, repo: "acme/remap", config: config({ direction: "pull" }) });
+  const kept = await map();
+  assert.equal(kept.state, '{"cursor":5}');
+  assert.equal(Number(kept.created_at), 123);
+  assert.equal(JSON.parse(kept.config).direction, "pull");
+  assert.deepEqual([await count("issue_links"), await count("issue_comment_links"), await count("issue_sync_queue")], [1, 1, 1]);
+  assert.equal((await issueSyncDatabase(owner, dbId)).map?.links, 1);
+
+  await act({ action: "issueSync.map", pageId: dbId, connectionId, repo: "acme/other", config: config() });
+  const fresh = await map();
+  assert.equal(fresh.repo, "acme/other");
+  assert.equal(fresh.state, "{}");
+  assert.ok(Number(fresh.created_at) > 123);
+  assert.deepEqual([await count("issue_links"), await count("issue_comment_links"), await count("issue_sync_queue")], [0, 0, 0]);
+  await act({ action: "issueSync.unmap", pageId: dbId });
+  assert.equal(await one("SELECT 1 FROM issue_sync_maps WHERE page_id=?", dbId), undefined);
+});
