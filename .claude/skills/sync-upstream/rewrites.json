@@ -3739,6 +3739,21 @@
         "modules/chat/chat-files.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); ChatFileRow is gone (inferred rows), the attachment check is the new helper attached(). Raw: SELECT * FROM chat_channels (a ChatChannel), chatMediaItems (the caller's kindSql fragment and sql.instr) and chatArchiveFiles (every message of a channel as one JSON list parameter). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/chat/chat-slack-import.ts",
+      "names": [
+        "fullMembers",
+        "importSlack",
+        "conversationFor",
+        "importConversation",
+        "importMessage",
+        "markImportedRead"
+      ],
+      "to": [
+        "modules/chat/chat-slack-import.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the chat_members insert and the last_seq read are the new helpers addMember and lastSeq, the name check sql.ieq is lower()=lower(). Raw: SELECT * FROM spaces (a Space) and FROM chat_channels (a ChatChannel), and the three statements with sql.greatest (dialect SQL: MAX on SQLite). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

@@ -37,7 +37,19 @@ import { z } from "zod";
 import { closeSync, mkdirSync, openSync, readSync, rmSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
-import { all, audit, id, one, run, sql, transaction } from "@/modules/platform/db";
+import { and, eq, isNotNull, isNull, notExists, sql as q } from "drizzle-orm";
+import { audit, id, one, run, sql, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { chatAttachmentsTable } from "@/modules/platform/db-schema/chat-attachments";
+import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
+import { chatMembersTable } from "@/modules/platform/db-schema/chat-members";
+import { chatMessagesTable } from "@/modules/platform/db-schema/chat-messages";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
+import { chatReactionsTable } from "./db-schema/chat-reactions";
+import { chatReadsTable } from "./db-schema/chat-reads";
 import { HttpError } from "@/modules/platform/http-error";
 import { spaceRole } from "@/modules/workspaces/permissions";
 import { encryptedSpace } from "@/modules/auth/e2ee-server";
@@ -97,6 +109,7 @@ export async function requireSlackImport(user: Identity, workspaceId: string, sp
   if ((await chatRole(user, workspaceId)) !== "owner") fail(403, SLACK_TEXTS.owners);
   await requireModuleIn("chat", workspaceId);
   if (spaceId === undefined) return null;
+  // raw: the whole spaces row is the Space spaceRole reads
   const space = await one<Space>("SELECT * FROM spaces WHERE id=?", spaceId);
   if (!space || space.deleted_at || space.workspace_id !== workspaceId) return fail(404, SLACK_TEXTS.space);
   const role = await spaceRole(user, space);
@@ -164,10 +177,20 @@ export async function openSlackExport(path: string): Promise<OpenedExport> {
 
 // The full members of the workspace (no guests, not disabled).
 async function fullMembers(workspaceId: string) {
-  return await all<{ id: string; name: string; email: string }>(
-    "SELECT u.id,u.name,u.email FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND u.disabled=0 AND NOT EXISTS(SELECT 1 FROM workspace_guests g WHERE g.workspace_id=m.workspace_id AND g.user_id=m.user_id)",
-    workspaceId,
-  );
+  const m = membersTable;
+  const g = workspaceGuestsTable;
+  const u = usersTable;
+  return await orm
+    .select({ id: u.id, name: u.name, email: u.email })
+    .from(m)
+    .innerJoin(u, eq(u.id, m.user_id))
+    .where(
+      and(
+        eq(m.workspace_id, workspaceId),
+        eq(u.disabled, 0),
+        notExists(orm.select({ x: q`1` }).from(g).where(and(eq(g.workspace_id, m.workspace_id), eq(g.user_id, m.user_id)))),
+      ),
+    );
 }
 // Slack's people matched by e-mail address to members.
 export function matchByEmail(users: readonly SlackUser[], members: readonly { id: string; email: string }[]) {
@@ -241,7 +264,9 @@ export async function importSlack(user: Identity, input: unknown, path: string):
     else if (!memberIds.has(account)) fail(400, SLACK_TEXTS.member);
     else accounts.set(slack, account);
   }
-  const retention = (await one<{ chat_retention_days: number | null }>("SELECT chat_retention_days FROM workspaces WHERE id=?", b.workspaceId))?.chat_retention_days;
+  const retention = (
+    await orm.select({ chat_retention_days: workspacesTable.chat_retention_days }).from(workspacesTable).where(eq(workspacesTable.id, b.workspaceId)).limit(1)
+  )[0]?.chat_retention_days;
   const scratch = resolve(process.env.FLOWPLAN_DATA_DIR || "./data", "tmp", "slack-import", randomUUID());
   const ctx: Context = {
     user,
@@ -277,7 +302,8 @@ export async function importSlack(user: Identity, input: unknown, path: string):
 // it cannot be brought in (a direct message with someone unmatched).
 async function conversationFor(ctx: Context, c: SlackConversation): Promise<{ id: string; created: boolean } | null> {
   const key = `slack:${c.id}`;
-  const known = await one<{ id: string }>("SELECT id FROM chat_channels WHERE workspace_id=? AND import_key=?", ctx.workspaceId, key);
+  const c_ = chatChannelsTable;
+  const [known] = await orm.select({ id: c_.id }).from(c_).where(and(eq(c_.workspace_id, ctx.workspaceId), eq(c_.import_key, key))).limit(1);
   if (known) return { id: known.id, created: false };
   const now = Date.now();
   const created = Math.min(c.created ?? now, now);
@@ -288,40 +314,34 @@ async function conversationFor(ctx: Context, c: SlackConversation): Promise<{ id
     if (unique.length < 2 || unique.length > 9) return null;
     const dmKey = unique.join(",");
     // The same people's conversation here takes the messages.
-    const existing = await one<{ id: string }>("SELECT id FROM chat_channels WHERE workspace_id=? AND dm_key=?", ctx.workspaceId, dmKey);
+    const [existing] = await orm.select({ id: c_.id }).from(c_).where(and(eq(c_.workspace_id, ctx.workspaceId), eq(c_.dm_key, dmKey))).limit(1);
     if (existing) return { id: existing.id, created: false };
     const channelId = id();
-    await run(
-      "INSERT INTO chat_channels(id,workspace_id,kind,dm_key,created_by,created_at,import_key) VALUES(?,?,'direct',?,?,?,?)",
-      channelId,
-      ctx.workspaceId,
-      dmKey,
-      ctx.user.id,
-      created,
-      key,
-    );
-    for (const person of unique) await run("INSERT INTO chat_members(channel_id,user_id,added_by,joined_at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING", channelId, person, ctx.user.id, now);
+    await orm.insert(c_).values({ id: channelId, workspace_id: ctx.workspaceId, kind: "direct", dm_key: dmKey, created_by: ctx.user.id, created_at: created, import_key: key });
+    for (const person of unique) await addMember(channelId, person, ctx.user.id, now);
     return { id: channelId, created: true };
   }
   // A channel: its name, unless the space has one of that name already.
   const base = cleanName(c.name) || "slack";
   let name = base;
-  for (let n = 1; await one(`SELECT 1 FROM chat_channels WHERE space_id=? AND ${sql.ieq("name")} AND archived_at IS NULL`, ctx.space.id, name); n++)
+  const taken = async (candidate: string) =>
+    (await orm.select({ x: q`1` }).from(c_).where(and(eq(c_.space_id, ctx.space.id), q`lower(${c_.name}) = lower(${candidate})`, isNull(c_.archived_at))).limit(1)).length > 0;
+  for (let n = 1; await taken(name); n++)
     name = cleanName(`${base.slice(0, 66)} (Slack${n > 1 ? ` ${n}` : ""})`);
   const channelId = id();
-  await run(
-    "INSERT INTO chat_channels(id,workspace_id,space_id,kind,name,topic,private,created_by,created_at,archived_at,import_key) VALUES(?,?,?,'channel',?,?,?,?,?,?,?)",
-    channelId,
-    ctx.workspaceId,
-    ctx.space.id,
+  await orm.insert(c_).values({
+    id: channelId,
+    workspace_id: ctx.workspaceId,
+    space_id: ctx.space.id,
+    kind: "channel",
     name,
-    c.topic ? cleanName(c.topic, 250) : null,
-    c.kind === "private" ? 1 : 0,
-    ctx.user.id,
-    created,
-    c.archived ? now : null,
-    key,
-  );
+    topic: c.topic ? cleanName(c.topic, 250) : null,
+    private: c.kind === "private" ? 1 : 0,
+    created_by: ctx.user.id,
+    created_at: created,
+    archived_at: c.archived ? now : null,
+    import_key: key,
+  });
   if (c.kind === "private") {
     // Its matched members who may read the space; the importer when none is.
     const { chatRole } = await import("./chat");
@@ -331,10 +351,14 @@ async function conversationFor(ctx: Context, c: SlackConversation): Promise<{ id
       if (account && (await chatRole({ id: account }, ctx.workspaceId)) && (await spaceRole({ id: account } as Identity, ctx.space))) people.add(account);
     }
     if (!people.size) people.add(ctx.user.id);
-    for (const person of people) await run("INSERT INTO chat_members(channel_id,user_id,added_by,joined_at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING", channelId, person, ctx.user.id, now);
+    for (const person of people) await addMember(channelId, person, ctx.user.id, now);
   }
   return { id: channelId, created: true };
 }
+const addMember = async (channelId: string, userId: string, by: string, at: number) =>
+  await orm.insert(chatMembersTable).values({ channel_id: channelId, user_id: userId, added_by: by, joined_at: at }).onConflictDoNothing();
+const lastSeq = async (channelId: string) =>
+  (await orm.select({ last_seq: chatChannelsTable.last_seq }).from(chatChannelsTable).where(eq(chatChannelsTable.id, channelId)).limit(1))[0]?.last_seq;
 
 const CHUNK = 200;
 async function importConversation(ctx: Context, c: SlackConversation): Promise<string | null> {
@@ -347,13 +371,15 @@ async function importConversation(ctx: Context, c: SlackConversation): Promise<s
   if (target.created) s.conversations.created++;
   else s.conversations.existing++;
   const channelId = target.id;
-  const before = Number((await one<{ last_seq: number }>("SELECT last_seq FROM chat_channels WHERE id=?", channelId))?.last_seq ?? 0);
+  const before = Number((await lastSeq(channelId)) ?? 0);
   // What an earlier import brought in: Slack time → message here.
   const known = new Map(
-    (await all<{ id: string; import_key: string; thread_id: string | null }>("SELECT id,import_key,thread_id FROM chat_messages WHERE channel_id=? AND import_key IS NOT NULL", channelId)).map((r) => [
-      r.import_key,
-      r.id,
-    ]),
+    (
+      await orm
+        .select({ id: chatMessagesTable.id, import_key: chatMessagesTable.import_key, thread_id: chatMessagesTable.thread_id })
+        .from(chatMessagesTable)
+        .where(and(eq(chatMessagesTable.channel_id, channelId), isNotNull(chatMessagesTable.import_key)))
+    ).map((r) => [r.import_key!, r.id]),
   );
   // All messages of the conversation, in Slack's order.
   const messages: SlackMessage[] = [];
@@ -457,30 +483,33 @@ async function importMessage(ctx: Context, channelId: string, m: SlackMessage, k
   }
   // A reply: its thread's first message (imported now or before).
   const parentId = m.threadTs && m.threadTs !== m.ts ? known.get(`slack:${m.threadTs}`) ?? null : null;
-  const parent = parentId ? await one<{ id: string; thread_id: string | null }>("SELECT id,thread_id FROM chat_messages WHERE id=?", parentId) : undefined;
+  const parent = parentId
+    ? (await orm.select({ id: chatMessagesTable.id, thread_id: chatMessagesTable.thread_id }).from(chatMessagesTable).where(eq(chatMessagesTable.id, parentId)).limit(1))[0]
+    : undefined;
   const threadId = parent && !parent.thread_id ? parent.id : null;
   const { textMentions } = await import("./chat");
   const mentions = textMentions(text);
+  // raw: sql.greatest is dialect SQL (MAX on SQLite, greatest on PostgreSQL)
   await run("UPDATE chat_channels SET last_seq=last_seq+1,last_message_at=" + sql.greatest("COALESCE(last_message_at,0)", "?") + " WHERE id=?", createdAt, channelId);
-  const seq = Number((await one<{ last_seq: number }>("SELECT last_seq FROM chat_channels WHERE id=?", channelId))!.last_seq);
+  const seq = Number((await lastSeq(channelId))!);
   const messageId = id();
-  await run(
-    "INSERT INTO chat_messages(id,channel_id,seq,author_id,thread_id,also_channel,text,mentions,created_at,edited_at,import_key,import_author) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-    messageId,
-    channelId,
+  await orm.insert(chatMessagesTable).values({
+    id: messageId,
+    channel_id: channelId,
     seq,
-    author,
-    threadId,
-    threadId && m.subtype === "thread_broadcast" ? 1 : 0,
+    author_id: author,
+    thread_id: threadId,
+    also_channel: threadId && m.subtype === "thread_broadcast" ? 1 : 0,
     text,
-    mentions.people.length || mentions.channel ? JSON.stringify([...mentions.people, ...(mentions.channel ? ["channel"] : [])]) : null,
-    createdAt,
-    m.edited ? Math.max(createdAt, tsMillis(m.edited)) : null,
-    key,
-    authorName,
-  );
+    mentions: mentions.people.length || mentions.channel ? JSON.stringify([...mentions.people, ...(mentions.channel ? ["channel"] : [])]) : null,
+    created_at: createdAt,
+    edited_at: m.edited ? Math.max(createdAt, tsMillis(m.edited)) : null,
+    import_key: key,
+    import_author: authorName,
+  });
   known.set(key, messageId);
   if (threadId) {
+    // raw: sql.greatest is dialect SQL
     await run(`UPDATE chat_messages SET reply_count=reply_count+1,last_reply_at=${sql.greatest("COALESCE(last_reply_at,0)", "?")} WHERE id=?`, createdAt, threadId);
     s.replies++;
   } else s.messages++;
@@ -493,13 +522,13 @@ async function importMessage(ctx: Context, channelId: string, m: SlackMessage, k
         s.skipped.reactions++;
         continue;
       }
-      await run("INSERT INTO chat_reactions(message_id,user_id,emoji,created_at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING", messageId, account, emoji, createdAt);
+      await orm.insert(chatReactionsTable).values({ message_id: messageId, user_id: account, emoji, created_at: createdAt }).onConflictDoNothing();
       s.reactions++;
     }
   }
   // Files the ZIP carries: files of the conversation, shown by this message.
   for (const [position, f] of carried.entries()) {
-    await run("INSERT INTO chat_attachments(message_id,file_id,position) VALUES(?,?,?) ON CONFLICT DO NOTHING", messageId, stored.get(f.id)!, position);
+    await orm.insert(chatAttachmentsTable).values({ message_id: messageId, file_id: stored.get(f.id)!, position }).onConflictDoNothing();
     stored.delete(f.id);
     s.files++;
   }
@@ -508,19 +537,28 @@ async function importMessage(ctx: Context, channelId: string, m: SlackMessage, k
 // Whoever had read the conversation up to `before` has read what came in.
 async function markImportedRead(channelId: string, before: number) {
   const { mayReadChannel } = await import("./chat");
+  // raw: the whole chat_channels row is the ChatChannel mayReadChannel reads
   const channel = await one<import("./chat").ChatChannel>("SELECT * FROM chat_channels WHERE id=?", channelId);
   if (!channel || Number(channel.last_seq) <= before) return;
   const candidates =
     channel.kind === "direct" || channel.private
-      ? await all<{ user_id: string }>("SELECT user_id FROM chat_members WHERE channel_id=?", channelId)
-      : await all<{ user_id: string }>("SELECT m.user_id FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND u.disabled=0", channel.workspace_id);
+      ? await orm.select({ user_id: chatMembersTable.user_id }).from(chatMembersTable).where(eq(chatMembersTable.channel_id, channelId))
+      : await orm
+          .select({ user_id: membersTable.user_id })
+          .from(membersTable)
+          .innerJoin(usersTable, eq(usersTable.id, membersTable.user_id))
+          .where(and(eq(membersTable.workspace_id, channel.workspace_id), eq(usersTable.disabled, 0)));
   const reads = new Map(
-    (await all<{ user_id: string; read_seq: number }>("SELECT user_id,read_seq FROM chat_reads WHERE channel_id=?", channelId)).map((r) => [r.user_id, Number(r.read_seq)]),
+    (await orm.select({ user_id: chatReadsTable.user_id, read_seq: chatReadsTable.read_seq }).from(chatReadsTable).where(eq(chatReadsTable.channel_id, channelId))).map((r) => [
+      r.user_id,
+      Number(r.read_seq),
+    ]),
   );
   const now = Date.now();
   for (const { user_id } of candidates) {
     if ((reads.get(user_id) ?? 0) < before) continue;
     if (!(await mayReadChannel({ id: user_id } as Identity, channel))) continue;
+    // raw: sql.greatest is dialect SQL
     await run(
       `INSERT INTO chat_reads(channel_id,user_id,read_seq,updated_at) VALUES(?,?,?,?) ON CONFLICT(channel_id,user_id) DO UPDATE SET read_seq=${sql.greatest("chat_reads.read_seq", "excluded.read_seq")},updated_at=excluded.updated_at`,
       channelId,
