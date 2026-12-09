@@ -11,6 +11,18 @@ A fork of `yannicschuller/flowplan` whose sources moved from `lib/` and `compone
 - Bringing in upstream changes: the `sync-upstream` skill (`.claude/skills/sync-upstream/SKILL.md`).
 - Package manager: pnpm. `package-lock.json` stays deleted.
 
+## Code review
+
+- OCR lists the files and rules, codegraph impact finds callers outside the diff. Name it in every review brief.
+- Fix every edge case that can lose or corrupt data, expose data, leave work permanently stuck, or show a wrong result as correct, however rare. If likelihood or impact is unclear, fix it.
+- Add a gotcha line instead of code only when the case is hard to reproduce, almost never seen, and small in impact.
+- Gotcha line: `- YYYY-MM-DD <feature>: <trigger> → <what the user or operator sees> (`<path>`, `<symbol>`).` Place it per [Living Notes](#living-notes).
+- Review the diff and the callers and tests it touches. A finding must come from this change; an existing issue is listed once as pre-existing, not fixed.
+- Report only the four consequences above. No style, naming or refactor ideas.
+- Each finding gives a concrete trigger sequence and consequence, marked `REPRODUCED` or `INFERRED`. No "could" or "might" without a trigger.
+- Give the smallest fix: no redesign, new abstraction, dependency or feature. A risk outside the change becomes a gotcha line or follow-up note.
+- Skip what the brief or an existing gotcha line already accepts. Stop after three rounds later rounds only re-check earlier fixes.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
