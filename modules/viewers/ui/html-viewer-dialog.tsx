@@ -145,9 +145,10 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
           <X size={18} />
         </button>
       </ViewerBar>
-      <ViewerNote div className={cn("max-sm:flex-wrap", scripts && "[&_svg]:text-primary")}>
+      {/* On a short phone the note scrolls and the page keeps 8rem; the status text has a row of its own there, the controls below it. */}
+      <ViewerNote div className={cn("overflow-y-auto max-sm:flex-wrap", scripts && "[&_svg]:text-primary")}>
         <Info size={16} aria-hidden />
-        <span className="flex-1 min-w-0" role="status">
+        <span className="flex-1 min-w-0 max-sm:basis-[calc(100%-2rem)]" role="status">
           {scripts
             ? t("Skripte laufen abgeschottet, ohne Netzwerk.", "Scripts run isolated, without network.")
             : t("Skripte und externe Inhalte sind abgeschaltet.", "Scripts and external content are switched off.")}
@@ -183,7 +184,7 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
         )}
         {always !== null && scriptsAllowed && state === "ready" && (
           // "Bei dieser Datei immer zulassen" (#425): next to the button.
-          <label className="inline-flex shrink-0 items-center gap-1.5 text-foreground cursor-pointer select-none" title={t("Nur für dich; ändert sich die Datei, fragt Flowplan erneut.", "Only for you; if the file changes, Flowplan asks again.")}>
+          <label className="inline-flex shrink-0 flex-row items-center gap-1.5 text-foreground cursor-pointer select-none" title={t("Nur für dich; ändert sich die Datei, fragt Flowplan erneut.", "Only for you; if the file changes, Flowplan asks again.")}>
             <input className="m-0" type="checkbox" checked={always} disabled={saving} onChange={(event) => void remember(event.target.checked)} />
             {t("Bei dieser Datei immer zulassen", "Always allow for this file")}
           </label>
@@ -195,7 +196,7 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
           </button>
         )}
       </ViewerNote>
-      <ViewerStage className="flex p-4 max-sm:p-0">
+      <ViewerStage className="flex min-h-32 p-4 max-sm:p-0">
         {state === "ready" &&
           (scripts ? (
             // Scripts only (see above); keyed, so the page starts afresh.
