@@ -4775,7 +4775,6 @@
     {
       "from": "modules/workspaces/page-share.ts",
       "names": [
-        "canSharePage",
         "pageShares",
         "sharePage",
         "updatePageShare"
