@@ -127,7 +127,8 @@ export function lintFolders(config, required = REQUIRED_RULES) {
         for (const g of [later.files].flat()) {
           const gf = folderOf(g);
           if (!inside(folder, gf) && !inside(gf, folder)) continue;
-          for (const name of on) if (name in (later.rules ?? {}) && isOff(later.rules[name])) problems.push(`${OXLINTRC}: override ${i + k + 2} turns ${name} off for "${g}", after override ${i + 1} turned it on for "${f}"`);
+          // A later override wins: below "error" (off or warn) lets a converted file through.
+          for (const name of on) if (name in (later.rules ?? {}) && !isError(later.rules[name])) problems.push(`${OXLINTRC}: override ${i + k + 2} sets ${name} to ${JSON.stringify([later.rules[name]].flat()[0])} for "${g}", after override ${i + 1} turned it on for "${f}"`);
         }
       });
     }
@@ -139,12 +140,12 @@ export function lintFolders(config, required = REQUIRED_RULES) {
   return { folders: [...new Set(folders)].sort(), problems };
 }
 
-// Arbitrary values in px in converted code (`p-[13px]`, `max-[600px]:`, `[width:3px]`):
+// Arbitrary values in px in converted code (`p-[13px]`, `max-[600px]:`, `[width:3px]`, `grid-cols-[1rem_2px_1fr]`, `2PX`):
 // [{ file, text }] → problems, one per value.
 export function pxValues(sources) {
   const out = [];
   for (const { file, text } of sources)
-    for (const m of text.matchAll(/[\w:&.-]*\[[^\]\s"'`]*?\d(?:\.\d+)?px\b[^\]\s"'`]*\]/g)) {
+    for (const m of text.matchAll(/[\w:&.-]*\[[^\]\s"'`]*?\d(?:\.\d+)?px(?![a-z])[^\]\s"'`]*\]/gi)) {
       const line = text.slice(0, m.index).split("\n").length;
       out.push(`${file}:${line}: "${m[0]}" is an arbitrary value in px; use the scale, else rem`);
     }

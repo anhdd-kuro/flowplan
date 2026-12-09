@@ -77,8 +77,11 @@ test("a later override that turns a shadcn rule off again is a problem (later ov
   const later = (files: string[], level: string) => ({ files, rules: { "shadcn/no-unknown-classes": level } });
   const lintFoldersOf = (config: { overrides: object[] }) => lintFolders(config, []);
   assert.deepEqual(lintFoldersOf({ overrides: [on, later(["modules/viewers/ui/legacy/**"], "off")] }).problems, [
-    '.oxlintrc.json: override 2 turns shadcn/no-unknown-classes off for "modules/viewers/ui/legacy/**", after override 1 turned it on for "modules/viewers/ui/**"',
+    '.oxlintrc.json: override 2 sets shadcn/no-unknown-classes to "off" for "modules/viewers/ui/legacy/**", after override 1 turned it on for "modules/viewers/ui/**"',
   ]);
+  // warn lets the file through as well (Oxlint exits 0 on warnings); error again is fine.
+  assert.equal(lintFoldersOf({ overrides: [on, later(["modules/viewers/ui/viewer-state.tsx"], "warn")] }).problems.length, 1);
+  assert.deepEqual(lintFoldersOf({ overrides: [on, later(["modules/viewers/ui/viewer-state.tsx"], "error")] }).problems, []);
   assert.equal(lintFoldersOf({ overrides: [on, later(["**/*.tsx"], "off")] }).problems.length, 1);
   // Off first, then on: the later one wins, no problem; another folder: no problem.
   assert.deepEqual(lintFoldersOf({ overrides: [later(["modules/viewers/ui/**"], "off"), on, later(["modules/forms/ui/**"], "off")] }).problems, []);
@@ -134,6 +137,8 @@ test("an arbitrary value in px is refused; rem, var() and selectors pass", () =>
     'modules/viewers/ui/x.tsx:2: "[width:3px]" is an arbitrary value in px; use the scale, else rem',
     'modules/viewers/ui/x.tsx:2: "mt-[calc(1rem+2px)]" is an arbitrary value in px; use the scale, else rem',
   ]);
+  // Tailwind's underscore is a space, and units are case-insensitive in CSS.
+  assert.equal(pxValues([{ file: "x.tsx", text: '<div className="grid-cols-[1rem_2px_1fr] p-[calc(1rem+2PX)]" />' }]).length, 2);
 });
 
 test("an ignore pattern that matches a converted file is a problem", () => {

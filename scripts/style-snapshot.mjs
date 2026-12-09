@@ -208,11 +208,13 @@ async function record(browser, state, ctx) {
 
 // The error messages ({ text, dialog }, shownErrors) a state must not show: all of them, or for a
 // state that is an error message (`alert: { dialog, text }`) all but that one – the whole text,
-// inside the dialog of that name – and, when that one is missing, a note saying so.
+// inside the dialog of that name, exactly once – and a note when it is missing or repeated.
 export function unexpectedErrors(errors, alert) {
   const own = (e) => Boolean(alert) && e.dialog === alert.dialog && e.text === alert.text;
   const out = errors.filter((e) => !own(e)).map((e) => `${e.text.slice(0, 120)}${e.dialog ? ` (in "${e.dialog}")` : ""}`);
-  if (alert && !errors.some(own)) out.push(`not shown: "${alert.text}" in "${alert.dialog}"`);
+  const shown = alert ? errors.filter(own).length : 0;
+  if (alert && !shown) out.push(`not shown: "${alert.text}" in "${alert.dialog}"`);
+  if (shown > 1) out.push(`shown ${shown} times: "${alert.text}" in "${alert.dialog}"`);
   return out;
 }
 

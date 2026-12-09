@@ -32,6 +32,8 @@ test("a state that is an error message accepts only that message, whole, inside 
   const own = { text: alert.text, dialog: "bericht.html" };
   const crash = { text: "Etwas ist schiefgelaufen.", dialog: null };
   assert.deepEqual(unexpectedErrors([own], alert), []);
+  // Twice is not the state either.
+  assert.deepEqual(unexpectedErrors([own, own], alert), ['shown 2 times: "Die Datei ist zu groß für die Vorschau." in "bericht.html"']);
   // The root error boundary instead of, or next to, the state's message.
   assert.deepEqual(unexpectedErrors([crash], alert), ["Etwas ist schiefgelaufen.", 'not shown: "Die Datei ist zu groß für die Vorschau." in "bericht.html"']);
   assert.deepEqual(unexpectedErrors([own, crash], alert), ["Etwas ist schiefgelaufen."]);
