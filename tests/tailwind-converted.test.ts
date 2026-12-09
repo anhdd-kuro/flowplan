@@ -139,10 +139,10 @@ test("an arbitrary value in px is refused; rem, var() and selectors pass", () =>
   ]);
   // Tailwind's underscore is a space, and units are case-insensitive in CSS.
   assert.equal(pxValues([{ file: "x.tsx", text: '<div className="grid-cols-[1rem_2px_1fr] p-[calc(1rem+2PX)]" />' }]).length, 2);
-  // Inside calc() over a custom property, and in a custom property's fallback: still px.
+  // Inside calc() over a custom property, and in a custom property's fallback (with or without a type hint): still px.
   assert.deepEqual(
-    pxValues([{ file: "x.tsx", text: '<div className="w-[calc(var(--cube)*1.75+12px)] top-(--y,0px) max-sm:w-(--w,calc(1rem+2px))" />' }]).map((p) => p.split('"')[1]),
-    ["w-[calc(var(--cube)*1.75+12px)]", "top-(--y,0px)", "max-sm:w-(--w,calc(1rem+2px))"],
+    pxValues([{ file: "x.tsx", text: '<div className="w-[calc(var(--cube)*1.75+12px)] top-(--y,0px) max-sm:w-(--w,calc(1rem+2px)) text-(length:--size,2px)" />' }]).map((p) => p.split('"')[1]),
+    ["w-[calc(var(--cube)*1.75+12px)]", "top-(--y,0px)", "max-sm:w-(--w,calc(1rem+2px))", "text-(length:--size,2px)"],
   );
   // rem, em, % and a fallback without px are not.
   assert.deepEqual(pxValues([{ file: "x.tsx", text: '<div className="top-(--y,0rem) w-[calc(var(--cube)*1.75)] text-[1.75em] min-h-[56%] [--cube:4.75rem]" />' }]), []);

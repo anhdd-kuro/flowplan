@@ -146,7 +146,7 @@ export function lintFolders(config, required = REQUIRED_RULES) {
 export function pxValues(sources) {
   const out = [];
   for (const { file, text } of sources)
-    for (const m of text.matchAll(/[\w:&.-]*(?:\[[^\]\s"'`]*?\d(?:\.\d+)?px(?![a-z])[^\]\s"'`]*\]|\(--[^\s"'`]*?\d(?:\.\d+)?px(?![a-z])[^\s"'`]*\))/gi)) {
+    for (const m of text.matchAll(/[\w:&.-]*(?:\[[^\]\s"'`]*?\d(?:\.\d+)?px(?![a-z])[^\]\s"'`]*\]|\((?:[a-z-]+:)?--[^\s"'`]*?\d(?:\.\d+)?px(?![a-z])[^\s"'`]*\))/gi)) {
       const line = text.slice(0, m.index).split("\n").length;
       out.push(`${file}:${line}: "${m[0]}" is an arbitrary value in px; use the scale, else rem`);
     }
