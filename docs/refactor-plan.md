@@ -311,8 +311,9 @@ Làm theo từng module, mỗi module một commit.
 - [ ] **Drizzle**: viết schema cho toàn bộ bảng trước; pilot trên `study`; sau đó từng module. Chỉ PostgreSQL (quyết định 2026-12-08, xem "Quyết định còn mở").
   - [x] Schema toàn bộ bảng, cầu nối SQLite (`modules/platform/orm.ts`), pilot `study`.
   - [x] Đã đổi (2026-12-09): app-shell, appearance, calendar, capture, comments, contacts, database-model, databases, editor-kit, feature-modules, files, forms, home, instance, issues, journal, marketplace, mcp, meetings, notebooks, notifications, offline, onboarding, page-locks, pdf, record-access, scheduling, search, settings, study, tasks, templates, timetracking, transcription, viewers, whiteboards, workflows. Query còn raw có lý do ghi trong `rewrites.json`.
-  - [ ] Đợt tiếp: `chat`, `publishing`, `mobile`.
-  - [ ] Sau đó: `workspaces`, `import-export`, `document-model`, `calls`, `ai`, `admin`, `documents`, `api`, `auth`, `platform` (module lớn tách nhiều unit).
+  - [x] `chat`, `publishing`, `mobile` (2026-12-09).
+  - [ ] Đợt tiếp: `workspaces`, `import-export`, `document-model`.
+  - [ ] Sau đó: `calls`, `ai`, `admin`, `documents`, `api`, `auth`, `platform` (module lớn tách nhiều unit).
   - [ ] Bỏ cầu nối SQLite khi mọi module đã đổi (owner quyết chỉ PostgreSQL).
 - [ ] **Tailwind v4**: `app/globals.css` 46k dòng. Cài Tailwind song song với CSS cũ, đổi theo từng `modules/<m>/ui/`, xoá rule cũ khi module xong. Thiết kế: `docs/research/tailwind-v4.md` (plan theo unit ở §8). Quyết định của owner (2026-12-09):
   - CSS cũ được bọc vào `@layer legacy` bằng một plugin PostCSS của fork lúc build; file CSS của upstream không sửa. Chứng minh bằng computed-style diff toàn app.
