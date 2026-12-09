@@ -339,7 +339,7 @@
       "to": [
         "modules/timetracking/time-tracking.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (time tables in modules/timetracking/db-schema, the others in modules/platform/db-schema); `\"end\" IS NULL` is runningEntries() of timetracking-indexes.ts (partial index time_entries_running). Raw: runningTimer's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (time_billing in modules/timetracking/db-schema, the others in modules/platform/db-schema); `\"end\" IS NULL` is runningEntries() of timetracking-indexes.ts (partial index time_entries_running). Raw: runningTimer's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/timetracking/time-reports.ts",

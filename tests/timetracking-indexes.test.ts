@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-timetracking-indexes-"));
 const { orm } = await import("../modules/platform/orm");
-const { timeEntriesTable } = await import("../modules/timetracking/db-schema/time-entries");
+const { timeEntriesTable } = await import("../modules/platform/db-schema/time-entries");
 const { runningEntries } = await import("../modules/timetracking/timetracking-indexes");
 
 test("the predicate of the partial index is literal", () => {

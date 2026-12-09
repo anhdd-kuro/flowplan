@@ -9,7 +9,7 @@ import { orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { usersTable } from "@/modules/platform/db-schema/users";
-import { timeEntriesTable } from "./db-schema/time-entries";
+import { timeEntriesTable } from "@/modules/platform/db-schema/time-entries";
 import { runningEntries } from "./timetracking-indexes";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
