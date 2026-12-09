@@ -9,7 +9,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ids-"));
 const { id, run, one } = await import("../modules/platform/db");
 const { command, database, bootstrap, rows } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { resolveTicket, prefixes, readablePrefixes } = await import("../modules/database-model/ticket-refs");
+const { resolveTicket, prefixes, readablePrefixes, claimTicketPrefix } = await import("../modules/database-model/ticket-refs");
 const { computedCells, queryRows } = await import("../modules/database-model/database");
 const { suggestedPrefix } = await import("../modules/database-model/ticket-ids");
 
@@ -175,4 +175,37 @@ test("the title cannot become an ID or another computed property (#463)", async 
   await update([{ ...legacy[0], name: "Nummer" }]);
   await update([{ ...legacy[0], type: "text" }]);
   assert.equal((await database(pageId)).fields[0].type, "text");
+});
+
+test("a database whose prefix another live one uses claims a free one; a reference resolves without a reader", async () => {
+  const first = await db("Claim A"),
+    second = await db("Claim B"),
+    gone = await db("Claim C");
+  await withId(first, "CLM");
+  // Prefixes stay unique through the API: a copy or a restore stores a taken one.
+  const taken = async (pageId: string, prefix: string) => {
+    const fields = [...(await database(pageId)).fields, { id: "key", name: "ID", type: "id", prefix }];
+    await run("UPDATE databases SET fields=? WHERE page_id=?", JSON.stringify(fields), pageId);
+  };
+  await taken(second, "CLM");
+  await taken(gone, "CLM2");
+  // A deleted database's prefix is free; a database in the trash claims nothing.
+  await run("UPDATE pages SET deleted_at=? WHERE id=?", "2026-01-01 00:00:00", gone);
+  const version = (await one<{ version: number }>("SELECT version FROM databases WHERE page_id=?", second))!.version;
+  await claimTicketPrefix(second);
+  const after = await one<{ fields: string; version: number }>("SELECT fields,version FROM databases WHERE page_id=?", second);
+  assert.equal((JSON.parse(after!.fields) as Field[]).find((f) => f.type === "id")?.prefix, "CLM2");
+  assert.equal(after!.version, version + 1);
+  await claimTicketPrefix(gone);
+  assert.equal((JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", gone))!.fields) as Field[]).find((f) => f.type === "id")?.prefix, "CLM2");
+  // Unchanged when free.
+  await claimTicketPrefix(first);
+  assert.equal((await database(first)).fields.find((f) => f.type === "id")?.prefix, "CLM");
+  assert.deepEqual((await prefixes(wid)).filter((p) => p.prefix.startsWith("CLM")).map((p) => p.prefix).sort(), ["CLM", "CLM2"]);
+  // Without a reader (Git commits): the record with the page's own title.
+  const rid = (await act({ action: "row.create", pageId: first, cells: { title: "Ohne Leser" } })).id;
+  const found = (await resolveTicket(null, wid, "CLM-1"))!;
+  assert.equal(found.rowId, rid);
+  assert.equal(found.database, "Claim A");
+  assert.equal(found.title, "Ohne Leser");
 });

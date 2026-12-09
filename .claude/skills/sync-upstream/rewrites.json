@@ -2268,6 +2268,31 @@
         "modules/database-model/synced-attendees.ts"
       ],
       "note": "Drizzle: the SELECT attendees FROM calendar_sync_items of syncedAttendees is the query builder (modules/platform/orm.ts). Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/database-model/ticket-refs.ts",
+      "names": [
+        "validateTicketPrefix",
+        "claimTicketPrefix",
+        "prefixes",
+        "resolveTicket",
+        "storedFields"
+      ],
+      "to": [
+        "modules/database-model/ticket-refs.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); storedFields (new) is the SELECT fields FROM databases of validateTicketPrefix and resolveTicket; the LIKE '%\"type\":\"id\"%' of prefixes is like() with a bound pattern. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/database-model/repeat-records.ts",
+      "names": [
+        "setRowRepeat",
+        "spawnNextRecord"
+      ],
+      "to": [
+        "modules/database-model/repeat-records.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the copy of the record grants is insert().select() with the new row id as a bound value. Nothing stays raw. Port an upstream SQL change into the query."
     }
   ]
 }

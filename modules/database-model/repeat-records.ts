@@ -4,7 +4,13 @@
 // and the other dates moved by as many days. The rule moves on to the
 // successor, so marking the old record done again creates nothing.
 import { z } from "zod";
-import { id, one, run, nowText } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { id, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowGrantsTable } from "@/modules/platform/db-schema/row-grants";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
@@ -30,7 +36,7 @@ export async function setRowRepeat(user: Identity, input: unknown) {
   if (row.version !== b.version) throw new HttpError(409, "Der Eintrag wurde inzwischen geändert. Bitte erneut versuchen.");
   let stored = "";
   if (b.repeat) {
-    const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", b.pageId))!.fields) as Field[];
+    const fields = JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, b.pageId)).limit(1))[0]!.fields) as Field[];
     if (fields.find((f) => f.id === b.repeat!.field)?.type !== "date")
       throw new HttpError(400, "Die Wiederholung braucht eine Datumseigenschaft.");
     const rule = { ...b.repeat };
@@ -42,12 +48,10 @@ export async function setRowRepeat(user: Identity, input: unknown) {
     if (rule.freq !== "weekly") delete rule.weekdays;
     stored = JSON.stringify(rule);
   }
-  await run(
-    "UPDATE rows SET repeat=?,version=version+1,updated_by=?,updated_at=? WHERE id=?",
-    stored,
-    user.id, nowText(),
-    row.id,
-  );
+  await orm
+    .update(rowsTable)
+    .set({ repeat: stored, version: sql`${rowsTable.version} + 1`, updated_by: user.id, updated_at: nowText() })
+    .where(eq(rowsTable.id, row.id));
   return { ok: true };
 }
 
@@ -64,11 +68,11 @@ export async function spawnNextRecord(
 ): Promise<string | null> {
   const done = doneRule(fields, settings);
   if (!done || isDone(done, before) || !isDone(done, after)) return null;
-  const row = await one<{ repeat: string; created_by: string; icon: string; cover: string; access: string }>(
-    "SELECT repeat,created_by,icon,cover,access FROM rows WHERE id=? AND page_id=?",
-    rowId,
-    pageId,
-  );
+  const [row] = (await orm
+    .select({ repeat: rowsTable.repeat, created_by: rowsTable.created_by, icon: rowsTable.icon, cover: rowsTable.cover, access: rowsTable.access })
+    .from(rowsTable)
+    .where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, pageId)))
+    .limit(1)) as { repeat: string; created_by: string; icon: string; cover: string; access: string }[];
   const rule = parseRepeat(row?.repeat);
   if (!row || !rule) return null;
   // Rules set before the zone was kept count in UTC, as they did.
@@ -89,28 +93,27 @@ export async function spawnNextRecord(
   cells[done.field.id] = done.field.type === "checkbox" ? false : before[done.field.id] ?? "";
   const rid = id(),
     author = actor?.id || row.created_by;
-  await run(
-    "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,icon,cover,access,repeat) VALUES(?,?,?,?,?,?,?,?,?,?)",
-    rid,
-    pageId,
-    JSON.stringify(cells),
-    Date.now(),
+  await orm.insert(rowsTable).values({
+    id: rid,
+    page_id: pageId,
+    cells: JSON.stringify(cells),
+    position: Date.now(),
     // The successor keeps the original's creator (its manager) and record
     // grants; whoever completed it is only the last editor (#487).
-    row.created_by ?? null,
-    author,
-    row.icon,
-    row.cover,
-    row.access,
-    row.repeat,
-  );
-  await run(
-    "INSERT INTO row_grants(row_id,user_id,group_id,role) SELECT ?,user_id,group_id,role FROM row_grants WHERE row_id=?",
-    rid,
-    rowId,
-  );
-  await run("UPDATE rows SET repeat='' WHERE id=?", rowId);
-  const html = (await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", rowId))?.html;
+    created_by: row.created_by ?? null,
+    updated_by: author,
+    icon: row.icon,
+    cover: row.cover,
+    access: row.access,
+    repeat: row.repeat,
+  });
+  const g = rowGrantsTable;
+  await orm
+    .insert(g)
+    .select(orm.select({ row_id: sql<string>`${rid}`.as("row_id"), user_id: g.user_id, group_id: g.group_id, role: g.role }).from(g).where(eq(g.row_id, rowId)));
+  await orm.update(rowsTable).set({ repeat: "" }).where(eq(rowsTable.id, rowId));
+  const [doc] = await orm.select({ html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, rowId)).limit(1);
+  const html = doc?.html;
   if (html) await replaceRowDocument(rid, html, author);
   return rid;
 }
