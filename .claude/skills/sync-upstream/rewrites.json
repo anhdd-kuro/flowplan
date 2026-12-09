@@ -1,5 +1,5 @@
 {
-  "$comment": "Upstream declarations the fork re-implemented instead of moving. Read by port-list.mjs: an upstream change to one of them is reported as `rewritten` with its diff, to be ported by hand. `from` is the fork path of the upstream file (after move.mjs), `names` the top-level declarations (exported or not), `to` the fork file or files that hold the fork's version, `note` what the fork did, in one sentence. Moved code (same text, other file) goes to redirects.json instead. Styles the fork re-implemented (a module converted to Tailwind) are CSS entries: `from` the fork path of the style sheet, and `names: [\"*\"]` (every rule), `selectors` (rules with one of these selectors) and/or `prefixes` (rules using a class with one of these prefixes, in any style sheet), `to` what holds the styles now; see css-rules.mjs.",
+  "$comment": "Upstream declarations the fork re-implemented instead of moving. Read by port-list.mjs: an upstream change to one of them is reported as `rewritten` with its diff, to be ported by hand. `from` is the fork path of the upstream file (after move.mjs), `names` the top-level declarations (exported or not; \"(module scope)\" for top-level statements such as a loop), `to` the fork file or files that hold the fork's version, `note` what the fork did, in one sentence. Moved code (same text, other file) goes to redirects.json instead. Styles the fork re-implemented (a module converted to Tailwind) are CSS entries: `from` the fork path of the style sheet, and `names: [\"*\"]` (every rule), `selectors` (rules with one of these selectors) and/or `prefixes` (rules using a class with one of these prefixes, in any style sheet), `to` what holds the styles now; see css-rules.mjs.",
   "rewrites": [
     {
       "from": "modules/workspaces/workspace-live.ts",
@@ -4338,7 +4338,8 @@
         "CURRIED",
         "TABLE_FILES",
         "keys",
-        "german"
+        "german",
+        "(module scope)"
       ],
       "to": [
         "scripts/i18n-extract.mjs",

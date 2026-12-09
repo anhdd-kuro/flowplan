@@ -152,6 +152,15 @@ test("what still lives in the fork file, or upstream removed, or is new and unre
   for (const name of ["(module scope)", "journalTitle", "oldHelper", "standalone"]) assert.equal(items[name].category, "auto", name);
 });
 
+test("top-level statements listed in rewrites.json as (module scope) are rewritten", () => {
+  const rewrites = [{ from: FROM, names: ["(module scope)"], to: ["modules/journal/scan.ts"], note: "the loop moved into scan()." }];
+  const items = byName(analyze({ rewrites }));
+  assert.equal(items["(module scope)"].category, "rewritten");
+  assert.equal(items["(module scope)"].to, "modules/journal/scan.ts");
+  assert.equal(items["(module scope)"].note, "the loop moved into scan().");
+  assert.equal(items.journalTitle.category, "auto");
+});
+
 test("a name listed in rewrites.json is rewritten, with the note and its own diff", () => {
   const rewrites = [{ from: FROM, names: ["journalTitle"], to: ["modules/journal/title.ts"], note: "the fork builds titles itself." }];
   const items = byName(analyze({ rewrites }));

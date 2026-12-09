@@ -233,7 +233,9 @@ export function analyzeFile({ file, status, forkFile, baseDecls = [], tipDecls =
   for (const c of attribute(hunks, baseDecls, tipDecls)) {
     const decl = { declaration: c.key, kind: c.kind, diff: c.diff };
     if (c.key === MODULE_SCOPE) {
-      items.push(item(own ? "auto" : "gone", decl));
+      // Top-level statements the fork re-implemented: rewrites.json names them "(module scope)".
+      const rw = rewritten.find((r) => r.names.includes(MODULE_SCOPE));
+      items.push(rw ? item("rewritten", { ...decl, to: [rw.to].flat().join(", "), note: rw.note }) : item(own ? "auto" : "gone", decl));
       continue;
     }
     const w = c.names.map(whereIs).find(Boolean);
