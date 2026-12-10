@@ -36,6 +36,7 @@ import { showToast } from "@/modules/ui/ui/toast";
 import { canInstallProfile } from "@/modules/calendar/ui/caldav-profile";
 import type { ContactsData } from "@/modules/database-model/database-data";
 import { ContactAvatar } from "@/modules/ui/ui/contact-avatar";
+import { cn } from "@/modules/ui/cn";
 
 type Status = {
   available: boolean;
@@ -57,6 +58,26 @@ type SyncResult = NonNullable<Status["lastSync"]>;
 export function contactLocked(contacts: ContactsData | undefined, rowId: string, fieldId: string) {
   return !!contacts?.synced[rowId] && contacts.ldapFields.includes(fieldId);
 }
+
+// Styles (Tailwind, unit U4+). The card stacks at 600px and below (at-sheet:);
+// there a 56px avatar (over the inline size of ContactAvatar, so important).
+// The import dialog stacks its panes at 700px and below (ldap-narrow:).
+const CARD =
+  "relative display-grid grid-cols-[auto_minmax(0,1fr)_auto] [align-items:start] gap-4 mx-0 mt-1 mb-4.5 px-4.5 py-4 border border-border rounded-[calc(var(--radius)+0.125rem)] bg-surface at-sheet:grid-cols-[auto_minmax(0,1fr)] at-sheet:gap-3 at-sheet:p-3.5 at-sheet:[&>.contact-avatar]:size-14!";
+// An e-mail address or phone number: a pill, filled under the pointer (also after a tap) and with the focus.
+const ACTION =
+  "inline-flex items-center gap-1.5 max-w-full min-h-8 px-2.75 py-1 border border-border rounded-full bg-background text-foreground text-md no-underline hover:border-primary hover:bg-blue-light touch-hover:border-primary touch-hover:bg-blue-light focus-visible:border-primary focus-visible:bg-blue-light";
+// The address (a link to the map, its lines underlined under the pointer, also after a tap) and the birthday.
+const DETAIL = "flex items-start gap-1.5 m-0 text-inherit no-underline";
+const ADDRESS = "[&>span]:display-grid [&:hover_span]:text-primary [&:hover_span]:underline";
+const DETAIL_ICON = "flex-none mt-px";
+// "LDAP" beside a property, a unit and a person (on the shared .ldap-marker):
+// a fixed 10px on every screen, as the shared marker's fixed 11px.
+const SMALL_MARKER = "ml-1.5 px-1.25 py-0 text-[0.625rem] align-[0.0625rem]";
+// The unit tree and the people of the import dialog.
+const PANE = "min-w-0 max-h-[min(52vh,28.75rem)] overflow-auto p-2 border border-border rounded-md bg-surface";
+// A line under a menu item (the directory's rule, the last sync).
+const HINT = "dropdown-hint block max-w-65 text-xs text-muted-foreground whitespace-normal";
 
 const text = (value: unknown) => (value === null || value === undefined ? "" : Array.isArray(value) ? value.join(", ") : String(value)).trim();
 const telHref = (value: string) => `tel:${value.replace(/[^\d+]/g, "")}`;
@@ -105,43 +126,43 @@ export function ContactCard({
     birthdayLabel = `${date.toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "long", year: "numeric" })}${age >= 0 && age < 130 ? t(` (${age} Jahre)`, ` (${age} years)`) : ""}`;
   }
   return (
-    <section className="contact-card" aria-label={t("Kontaktkarte", "Contact card")}>
+    <section className={CARD} aria-label={t("Kontaktkarte", "Contact card")}>
       <ContactAvatar name={name} photo={row.icon} size={72} />
-      <div className="contact-card-body">
-        {role && <p className="contact-role">{role}</p>}
+      <div className="display-grid min-w-0 gap-2.5 at-sheet:col-span-full">
+        {role && <p className="m-0 text-lg font-medium text-secondary-text at-sheet:pr-9">{role}</p>}
         {(linked || false) && (
-          <p className="contact-badges">
+          <p className="no-select m-0 flex flex-wrap gap-1.5">
             <span className="ldap-marker" title={t("Name, Firma, Adresse und Telefon kommen aus dem LDAP-Verzeichnis und werden dort gepflegt.", "Name, company, address and phone come from the LDAP directory and are kept there.")}>
               {t("aus LDAP", "from LDAP")}
             </span>
             {linked?.missing && <span className="ldap-marker missing">{t("Nicht mehr im Verzeichnis", "No longer in directory")}</span>}
           </p>
         )}
-        <div className="contact-actions">
+        <div className="no-select flex flex-wrap gap-2 at-sheet:display-grid">
           {get("email") && (
-            <a className="contact-action" href={`mailto:${get("email")}`}>
-              <Envelope size={16} aria-hidden />
-              <span>{get("email")}</span>
+            <a className={ACTION} href={`mailto:${get("email")}`}>
+              <Envelope className="flex-none text-primary" size={16} aria-hidden />
+              <span className="truncate">{get("email")}</span>
             </a>
           )}
           {get("phone") && (
-            <a className="contact-action" href={telHref(get("phone"))}>
-              <Phone size={16} aria-hidden />
-              <span>{get("phone")}</span>
+            <a className={ACTION} href={telHref(get("phone"))}>
+              <Phone className="flex-none text-primary" size={16} aria-hidden />
+              <span className="truncate">{get("phone")}</span>
             </a>
           )}
           {get("mobile") && (
-            <a className="contact-action" href={telHref(get("mobile"))}>
-              <DeviceMobile size={16} aria-hidden />
-              <span>{get("mobile")}</span>
+            <a className={ACTION} href={telHref(get("mobile"))}>
+              <DeviceMobile className="flex-none text-primary" size={16} aria-hidden />
+              <span className="truncate">{get("mobile")}</span>
             </a>
           )}
         </div>
         {(address.length > 0 || birthdayLabel) && (
-          <div className="contact-details">
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-md text-secondary-text">
             {address.length > 0 && (
-              <a className="contact-address" href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(address.join(", "))}`} target="_blank" rel="noopener noreferrer" title={t("Auf der Karte zeigen", "Show on the map")}>
-                <MapPin size={16} aria-hidden />
+              <a className={cn(DETAIL, ADDRESS)} href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(address.join(", "))}`} target="_blank" rel="noopener noreferrer" title={t("Auf der Karte zeigen", "Show on the map")}>
+                <MapPin className={DETAIL_ICON} size={16} aria-hidden />
                 <span>
                   {address.map((line) => (
                     <span key={line}>{line}</span>
@@ -150,8 +171,8 @@ export function ContactCard({
               </a>
             )}
             {birthdayLabel && (
-              <p className="contact-birthday">
-                <Cake size={16} aria-hidden />
+              <p className={DETAIL}>
+                <Cake className={DETAIL_ICON} size={16} aria-hidden />
                 <span>{birthdayLabel}</span>
               </p>
             )}
@@ -160,7 +181,7 @@ export function ContactCard({
       </div>
       <button
         type="button"
-        className="icon-button contact-vcard"
+        className="icon-button -mt-1.5 -mr-2 mb-0 ml-0 at-sheet:absolute at-sheet:top-2.5 at-sheet:right-2.5 at-sheet:m-0"
         title={t("Als vCard herunterladen", "Download as vCard")}
         aria-label={t("Als vCard herunterladen", "Download as vCard")}
         onClick={() => void downloadVCards(pageId, name || "Kontakt", [row.id]).catch((e) => onError((e as Error).message))}
@@ -175,7 +196,7 @@ export function ContactCard({
 export function LdapMarker() {
   const t = useT();
   return (
-    <span className="ldap-marker small" title={t("Kommt aus dem LDAP-Verzeichnis und wird dort gepflegt.", "Comes from the LDAP directory and is kept there.")}>
+    <span className={cn("ldap-marker", SMALL_MARKER)} title={t("Kommt aus dem LDAP-Verzeichnis und wird dort gepflegt.", "Comes from the LDAP directory and is kept there.")}>
       LDAP
     </span>
   );
@@ -267,13 +288,13 @@ export function ContactsMenu({
           </button>
         </Dropdown.Trigger>
         <Dropdown.Portal>
-          <Dropdown.Content collisionPadding={safeCollisionPadding()} className="dropdown contacts-menu" align="end" sideOffset={4}>
+          <Dropdown.Content collisionPadding={safeCollisionPadding()} className="dropdown" align="end" sideOffset={4}>
             {editable && status?.available && (
               <Dropdown.Item className="dropdown-item" disabled={!directory} onSelect={() => setDialog("ldap")}>
                 <TreeStructure />
                 <span>
                   {t("Aus LDAP importieren …", "Import from LDAP …")}
-                  {!directory && <small className="dropdown-hint">{directoryHint}</small>}
+                  {!directory && <small className={HINT}>{directoryHint}</small>}
                 </span>
               </Dropdown.Item>
             )}
@@ -282,7 +303,7 @@ export function ContactsMenu({
                 <ArrowsClockwise />
                 <span>
                   {t("Jetzt abgleichen", "Sync now")}
-                  {status.lastSync && <small className="dropdown-hint">{syncSummary(status.lastSync, t)}</small>}
+                  {status.lastSync && <small className={HINT}>{syncSummary(status.lastSync, t)}</small>}
                 </span>
               </Dropdown.Item>
             )}
@@ -372,18 +393,18 @@ function UnitNode({
   const following = subscribed.some((s) => s.toLowerCase() === unit.dn.toLowerCase());
   return (
     <li role="treeitem" aria-expanded={open} aria-selected={chosen === unit.dn}>
-      <div className="ou-row" data-active={chosen === unit.dn || undefined}>
-        <button type="button" className="icon-button ou-toggle" aria-label={open ? t("Zuklappen", "Collapse") : t("Aufklappen", "Expand")} onClick={() => setOpen((v) => !v)}>
+      <div className="group flex items-center gap-0.5 rounded-[0.375rem] data-active:bg-blue-light" data-active={chosen === unit.dn || undefined}>
+        <button type="button" className="icon-button size-6 min-w-6" aria-label={open ? t("Zuklappen", "Collapse") : t("Aufklappen", "Expand")} onClick={() => setOpen((v) => !v)}>
           {open ? <CaretDown size={13} /> : <CaretRight size={13} />}
         </button>
-        <button type="button" className="ou-name" onClick={() => onChoose(unit)} title={unit.dn}>
+        <button type="button" className="flex min-w-0 flex-1 items-center justify-start gap-1.5 px-1.5 py-1.25 text-left text-md text-foreground cursor-pointer group-data-active:font-semibold group-data-active:text-accent-strong" onClick={() => onChoose(unit)} title={unit.dn}>
           <FolderSimple size={16} aria-hidden />
-          <span>{unit.name}</span>
-          {following && <span className="ldap-marker small">{t("folgt", "following")}</span>}
+          <span className="truncate">{unit.name}</span>
+          {following && <span className={cn("ldap-marker", SMALL_MARKER)}>{t("folgt", "following")}</span>}
         </button>
       </div>
       {open && (
-        <ul role="group">
+        <ul role="group" className="m-0 list-none py-0 pr-0 pl-4">
           {error && <li className="error small">{error}</li>}
           {!children && !error && <li className="muted small">{t("Lädt …", "Loading …")}</li>}
           {children?.map((child) => (
@@ -514,7 +535,7 @@ function LdapImportDialog({
     }
   };
   return (
-    <Modal sheet open wide className="ldap-import" title={t("Kontakte aus LDAP importieren", "Import contacts from LDAP")} onClose={onClose}>
+    <Modal sheet open wide title={t("Kontakte aus LDAP importieren", "Import contacts from LDAP")} onClose={onClose}>
       <p className="muted small">
         {t(
           "Wähle eine Organisationseinheit (OU) und die Personen, die übernommen werden. Name, Firma, Adresse und Telefon bleiben mit dem Verzeichnis abgeglichen und sind hier schreibgeschützt; Notizen und eigene Eigenschaften bleiben frei.",
@@ -522,12 +543,12 @@ function LdapImportDialog({
         )}
       </p>
       {units.length > 0 && (
-        <div className="ldap-subscribed">
+        <div className="mx-0 mt-2.5 mb-0 text-md">
           <strong>{t("Ganze OUs, denen diese Datenbank folgt:", "Whole OUs this database follows:")}</strong>
-          <ul>
+          <ul className="mx-0 mt-1 mb-0 pl-4.5">
             {units.map((dn) => (
-              <li key={dn}>
-                <code>{dn}</code>
+              <li key={dn} className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <code className="wrap-anywhere">{dn}</code>
                 <button type="button" className="text-button" onClick={() => void unsubscribe(dn)}>
                   {t("Nicht mehr folgen", "Stop following")}
                 </button>
@@ -536,20 +557,21 @@ function LdapImportDialog({
           </ul>
         </div>
       )}
-      <div className="ldap-browser">
-        <nav className="ldap-tree" aria-label={t("Organisationseinheiten", "Organizational units")}>
+      <div className="display-grid mx-0 my-3 min-h-75 grid-cols-[minmax(12.5rem,2fr)_minmax(0,3fr)] gap-3.5 ldap-narrow:grid-cols-[minmax(0,1fr)]">
+        <nav className={cn(PANE, "ldap-narrow:max-h-[30vh]")} aria-label={t("Organisationseinheiten", "Organizational units")}>
           {root ? (
-            <ul role="tree">
+            <ul role="tree" className="m-0 list-none p-0">
               <UnitNode unit={root} pageId={pageId} depth={0} chosen={unit?.dn || ""} subscribed={units} onChoose={setUnit} initial={rootUnits} />
             </ul>
           ) : (
             !error && <p className="muted small">{t("Verzeichnis wird gelesen …", "Reading the directory …")}</p>
           )}
         </nav>
-        <section className="ldap-people" aria-label={t("Personen", "People")}>
-          <label className="ldap-search">
+        <section className={PANE} aria-label={t("Personen", "People")}>
+          <label className="mb-2 flex flex-row items-center gap-1.5 rounded-[0.5rem] border border-border bg-background px-2 py-0 focus-within:border-primary">
             <MagnifyingGlass size={15} aria-hidden />
             <input
+              className="min-h-0 w-auto min-w-0 flex-1 [border:0] [background:none] px-0 py-1.75 shadow-off outline-none"
               type="search"
               value={query}
               placeholder={t("In dieser OU und darunter suchen", "Search this OU and below")}
@@ -558,16 +580,16 @@ function LdapImportDialog({
             />
           </label>
           {unit && (
-            <label className="checkbox-label ldap-whole">
+            <label className="checkbox-label mx-0 mt-1 mb-2 px-1 py-0">
               <input type="checkbox" checked={whole} onChange={(e) => setWhole(e.target.checked)} />
               <span>
                 {t(`Ganze OU „${unit.name}“ übernehmen (auch künftige)`, `Import the whole OU “${unit.name}” (also future members)`)}
-                <small className="muted">{t("Alle Personen darin und in Unter-OUs, neue kommen beim Abgleich dazu.", "Everyone in it and in sub-OUs; new people are added by the sync.")}</small>
+                <small className="muted block">{t("Alle Personen darin und in Unter-OUs, neue kommen beim Abgleich dazu.", "Everyone in it and in sub-OUs; new people are added by the sync.")}</small>
               </span>
             </label>
           )}
           {!whole && people && people.length > 0 && (
-            <label className="checkbox-label ldap-all">
+            <label className="checkbox-label mx-0 mt-1 mb-2 px-1 py-0">
               <input
                 type="checkbox"
                 checked={allPicked}
@@ -579,11 +601,12 @@ function LdapImportDialog({
           )}
           {!people && !error && <p className="muted small">{t("Lädt …", "Loading …")}</p>}
           {people && !people.length && <p className="muted small">{t("Keine Personen in dieser OU.", "No people in this OU.")}</p>}
-          <ul className="ldap-person-list">
+          <ul className="display-grid m-0 list-none gap-0.5 p-0">
             {people?.map((p) => (
               <li key={p.dn}>
-                <label className="checkbox-label">
+                <label className="checkbox-label m-0 flex flex-row gap-2 rounded-[0.375rem] px-1 py-1.5 hover:bg-hover touch-hover:bg-hover">
                   <input
+                    className="flex-none"
                     type="checkbox"
                     disabled={p.imported || whole}
                     checked={p.imported || whole || picked.has(p.dn)}
@@ -594,11 +617,11 @@ function LdapImportDialog({
                       setPicked(next);
                     }}
                   />
-                  <span className="ldap-person">
+                  <span className="display-grid min-w-0 flex-1">
                     <strong>{p.name}</strong>
-                    <small className="muted">{[p.position, p.company, p.email].filter(Boolean).join(" · ") || p.dn}</small>
+                    <small className="muted truncate">{[p.position, p.company, p.email].filter(Boolean).join(" · ") || p.dn}</small>
                   </span>
-                  {p.imported && <span className="ldap-marker small">{t("übernommen", "imported")}</span>}
+                  {p.imported && <span className={cn("ldap-marker", SMALL_MARKER)}>{t("übernommen", "imported")}</span>}
                 </label>
               </li>
             ))}
@@ -606,17 +629,17 @@ function LdapImportDialog({
           {truncated && <p className="muted small">{t("Nur die ersten 500 Einträge – bitte die Suche nutzen.", "Only the first 500 entries – please use the search.")}</p>}
         </section>
       </div>
-      <details className="ldap-mapping">
-        <summary>{t("Zuordnung der Attribute", "Attribute mapping")}</summary>
+      <details>
+        <summary className="cursor-pointer text-md font-semibold">{t("Zuordnung der Attribute", "Attribute mapping")}</summary>
         <p className="muted small">{t("Je Eigenschaft die LDAP-Attribute, das erste mit Wert gilt.", "Per property the LDAP attributes; the first one with a value wins.")}</p>
-        <p className="muted small ldap-allowed">
-          {t("Freigegebene Attribute (weitere geben Administratoren frei):", "Allowed attributes (administrators can allow more):")} <code>{status.allowedAttributes.join(", ")}</code>
+        <p className="muted small">
+          {t("Freigegebene Attribute (weitere geben Administratoren frei):", "Allowed attributes (administrators can allow more):")} <code className="wrap-anywhere">{status.allowedAttributes.join(", ")}</code>
         </p>
-        <div className="ldap-mapping-grid">
+        <div className="display-grid grid-cols-[repeat(auto-fill,minmax(10.625rem,1fr))] gap-x-3 gap-y-2">
           {MAPPING_KEYS.map(([key, de, en]) => (
-            <label key={key}>
+            <label key={key} className="display-grid m-0 gap-0.75 text-sm text-secondary-text">
               {t(de, en)}
-              <input value={mapping[key] || ""} onChange={(e) => setMapping({ ...mapping, [key]: e.target.value })} spellCheck={false} />
+              <input className="[font-family:var(--font-mono)] text-sm" value={mapping[key] || ""} onChange={(e) => setMapping({ ...mapping, [key]: e.target.value })} spellCheck={false} />
             </label>
           ))}
         </div>
@@ -736,12 +759,12 @@ function CardDavDialog({ pageId, active, onClose, onChange }: { pageId: string; 
           </div>
         )}
         {link && (
-          <div className="contacts-profile-link">
+          <div className="display-grid justify-items-center gap-2">
             <p className="muted small">{t("Mit der Kamera des iPhones oder iPads scannen – der Link gilt einmal und zehn Minuten.", "Scan with the camera of the iPhone or iPad – the link works once and for ten minutes.")}</p>
             {qr && (
               <svg className="totp-qr" viewBox={`-4 -4 ${qr.size + 8} ${qr.size + 8}`} shapeRendering="crispEdges" role="img" aria-label={t("QR-Code für das Profil", "QR code for the profile")}>
-                <rect x={-4} y={-4} width={qr.size + 8} height={qr.size + 8} fill="#fff" />
-                <path d={qr.path} fill="#000" />
+                <rect className="fill-white" x={-4} y={-4} width={qr.size + 8} height={qr.size + 8} />
+                <path className="fill-black" d={qr.path} />
               </svg>
             )}
           </div>

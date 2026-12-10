@@ -37,6 +37,11 @@
 /* Wider than the bottom sheet of app/mobile-ux.css (600px and below), which
  * then takes a dialog's width and max-width. */
 @custom-variant above-sheet (@media (width > 37.5rem));
+/* Contacts (unit U4+): at-sheet is the opposite of above-sheet, 600px and
+ * below (the contact card stacks); ldap-narrow, 700px and below (the LDAP
+ * import dialog stacks its panes). Inclusive, as max-width of app/contacts.css. */
+@custom-variant at-sheet (@media (width <= 37.5rem));
+@custom-variant ldap-narrow (@media (width <= 43.75rem));
 
 /* Tailwind's own palette, type scale, fonts, radii, shadows and easings are
  * gone: only the app's tokens exist (`bg-red-500` generates nothing).
@@ -140,10 +145,12 @@
   --ease-plain: ease;
 }
 
-/* Tailwind's own white, which the reset above removed: the page in the
- * html viewer's frame is a white sheet, as a browser shows a page. */
+/* Tailwind's own white and black, which the reset above removed: the page in
+ * the html viewer's frame is a white sheet, as a browser shows a page; a QR
+ * code is black on white in either theme (the CardDAV profile link, unit U4+). */
 @theme inline reference {
   --color-white: #fff;
+  --color-black: #000;
 }
 
 /* Colours of the viewers (Tailwind unit U2) that are not one of the app's
@@ -666,6 +673,8 @@
 @source "../../offline/ui/offline-queue.tsx";
 @source "../../offline/ui/offline-settings.tsx";
 @source "../../offline/ui/offline-status.tsx";
+/* Contacts (unit U4+). */
+@source "../../contacts/ui";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

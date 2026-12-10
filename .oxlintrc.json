@@ -56,6 +56,17 @@
 // offline-mark and its -pending/-failed, offline-page-note, failed); no-raw-colors
 // allows text-button, an old class Tailwind reads as a colour.
 // no-restyle: the inbox's menu Trigger takes icon-button (the facade's button look) and its hook inbox-more.
+// and in modules/contacts/ui (unit U4+) also:
+//   grid-cols-[auto_minmax(0,1fr)*], *:grid-cols-[auto_minmax(0,1fr)], *:grid-cols-[minmax(0,1fr)]
+//                              the contact card's and the import dialog's columns, as the old CSS
+//   *:max-h-[*vh]              the unit tree's height on a narrow screen, a share of the screen as the old CSS
+//   [background:none], [border:0]  the search field's background and border, as the old CSS's
+//                              shorthands (border-none leaves the border colour: another computed style)
+//   [font-family:var(--font-mono)], [align-items:start]  as in modules/notifications/ui
+// Its no-unknown-classes list: the shared classes of unconverted modules, and
+// ldap-marker, missing (app/contacts.css, shared with the contact hover card of
+// modules/documents/ui/link-preview.tsx), dropdown-hint (the facade's hint);
+// no-raw-colors allows text-button, as in modules/forms/ui.
 // and in modules/issues/ui (unit U4+) also:
 //   grid-cols-[repeat(auto-fit,minmax(*rem,1fr))]  the issue sync's fields, as the old CSS's columns
 //   [justify-self:start], [justify-self:end]  CSS's start/end (justify-self-* write flex-start/flex-end)
@@ -376,6 +387,42 @@
               { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
               { "pattern": "^Modal$", "allow": ["layout"] },
               { "pattern": "^Trigger$", "allow": ["layout", "icon-button", "inbox-more"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/contacts/ui/**"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "muted", "small", "error", "button", "primary", "compact", "icon-button", "checkbox-label", "text-button", "no-select",
+              "dropdown", "dropdown-item", "dropdown-separator", "dropdown-hint", "modal-actions", "copy-field", "caldav-sync",
+              "calendar-subscribe-actions", "totp-qr", "ldap-marker", "missing"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": ["error", { "allow": ["text-button"] }],
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": ["*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "grid-cols-[auto_minmax(0,1fr)*]", "*:grid-cols-[auto_minmax(0,1fr)]", "*:grid-cols-[minmax(0,1fr)]", "*:max-h-[*vh]", "[background:none]", "[border:0]", "[font-family:var(--font-mono)]", "[align-items:start]"]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] },
               { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
               { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
               { "pattern": "^Separator$", "allow": ["dropdown-separator"] }

@@ -95,7 +95,7 @@ export function AdminContactsLdap({
                 : t("Leere Felder nehmen den Wert aus der Umgebung.", "Empty fields take the value from the environment.")
             }
           >
-            <span className="admin-actions">
+            <span className="no-select inline-flex flex-wrap gap-2">
               <button
                 type="button"
                 className="button primary"
