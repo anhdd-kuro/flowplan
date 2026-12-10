@@ -6542,6 +6542,32 @@
         "modules/auth/dead-man-switch.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (deadman_switches in modules/auth/db-schema, the others in modules/platform/db-schema); switch rows are orm.select() of every schema column (switches(), switchRow), the NOT EXISTS on workspace_guests is a Drizzle notExists (noGuest), the conditional updates read changes(). Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/demo.ts",
+      "names": [
+        "startDemo",
+        "endDemo",
+        "demoCounts",
+        "cleanupDemos"
+      ],
+      "to": [
+        "modules/auth/demo.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (counters and demo_starts in modules/auth/db-schema, the others in modules/platform/db-schema); the counter upsert is onConflictDoUpdate with value + 1, the session EXISTS/NOT EXISTS are Drizzle subqueries (liveSession, a new local helper with countOf). Raw: endDemo's DELETE over a list of table names. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/demo-content.ts",
+      "names": [
+        "setDocument",
+        "setDatabase",
+        "addRow",
+        "seedDemoShowcase"
+      ],
+      "to": [
+        "modules/auth/demo-content.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema in modules/platform/db-schema; the page updates go through setPage, a new local helper. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

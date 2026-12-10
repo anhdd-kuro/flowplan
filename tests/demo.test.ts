@@ -105,3 +105,21 @@ test("operations count running demos and every demo ever started", async () => {
   assert.equal(after.demosStarted, before.demosStarted + 1, "the total survives deleted demos");
   assert.match(await prometheusMetrics(), /flowplan_demos_started_total \d+/);
 });
+
+test("ending one demo leaves another demo's account, workspace and activity", async () => {
+  // A session at once: starting a demo cleans up demos without one.
+  const gone = await startDemo("10.0.0.7");
+  await session(gone);
+  const kept = await startDemo("10.0.0.8");
+  await session(kept);
+  const keptWs = (await workspaceOf(kept))!.id;
+  await run("INSERT INTO audit(id,actor_id,action,resource_id,detail) VALUES(?,?,?,?,?)", randomBytes(8).toString("hex"), kept, "test.kept", keptWs, "");
+  assert.equal(await endDemo(gone), true);
+  assert.equal(await endDemo(gone), false);
+  assert.ok(await one("SELECT 1 FROM users WHERE id=? AND demo_until IS NOT NULL", kept));
+  assert.ok(await one("SELECT 1 FROM workspaces WHERE id=?", keptWs));
+  assert.equal((await all("SELECT 1 FROM members WHERE user_id=?", kept)).length, 1);
+  assert.equal((await all("SELECT 1 FROM sessions WHERE user_id=?", kept)).length, 1);
+  assert.equal((await all("SELECT 1 FROM audit WHERE actor_id=? AND action='test.kept'", kept)).length, 1);
+  assert.ok(Number((await one<{ n: number }>("SELECT COUNT(*) n FROM pages WHERE workspace_id=?", keptWs))!.n) > 0);
+});

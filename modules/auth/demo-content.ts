@@ -3,7 +3,15 @@
 // relation, rollup and formula, a whiteboard, a journal and templates.
 import { randomUUID } from "node:crypto";
 import * as Y from "yjs";
-import { id, run } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { journalEntriesTable } from "@/modules/platform/db-schema/journal-entries";
+import { journalSettingsTable } from "@/modules/platform/db-schema/journal-settings";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { htmlState } from "@/modules/document-model/document-server";
 import { createPage } from "@/modules/workspaces/seed";
 import { writeWhiteboard } from "@/modules/whiteboards/whiteboard";
@@ -36,28 +44,21 @@ const task = (text: string, done = false) =>
 const view = (vid: string, name: string, type: View["type"], extra: Record<string, unknown> = {}) =>
   ({ id: vid, name, type, filters: [], sorts: [], ...extra }) as View;
 
+const setPage = async (pageId: string, values: Partial<typeof pagesTable.$inferInsert>) =>
+  await orm.update(pagesTable).set(values).where(eq(pagesTable.id, pageId));
 async function setDocument(pageId: string, html: string, icon?: string) {
-  await run("UPDATE documents SET html=?,state=? WHERE page_id=?", html, htmlState(html), pageId);
-  if (icon) await run("UPDATE pages SET icon=? WHERE id=?", icon, pageId);
+  await orm.update(documentsTable).set({ html, state: htmlState(html) }).where(eq(documentsTable.page_id, pageId));
+  if (icon) await setPage(pageId, { icon });
 }
 async function setDatabase(pageId: string, fields: Field[], views: View[], icon: string) {
   // Options with their colours, in place: later writes of `fields` keep them (#868).
   colorOptions(fields);
-  await run("UPDATE databases SET fields=?,views=? WHERE page_id=?", JSON.stringify(fields), JSON.stringify(views), pageId);
-  await run("UPDATE pages SET icon=? WHERE id=?", icon, pageId);
+  await orm.update(databasesTable).set({ fields: JSON.stringify(fields), views: JSON.stringify(views) }).where(eq(databasesTable.page_id, pageId));
+  await setPage(pageId, { icon });
 }
 async function addRow(pageId: string, user: string, position: number, cells: Record<string, unknown>, content = "") {
   const rid = id();
-  await run(
-    "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,content) VALUES(?,?,?,?,?,?,?)",
-    rid,
-    pageId,
-    JSON.stringify(cells),
-    position,
-    user,
-    user,
-    content,
-  );
+  await orm.insert(rowsTable).values({ id: rid, page_id: pageId, cells: JSON.stringify(cells), position, created_by: user, updated_by: user, content });
   return rid;
 }
 
@@ -173,17 +174,13 @@ export async function seedDemoShowcase(workspace: string, space: string, user: s
   );
   // A repeating entry shows series in calendar and timeline.
   const weekly = await addRow(projects, user, projectRows.length, { title: ct("Wochenplanung", "Weekly planning"), status: doing, priority: medium, start: day(0), due: day(0), tags: [], hours: 1 });
-  await run("UPDATE rows SET recurrence=? WHERE id=?", JSON.stringify({ freq: "weekly", interval: 1, count: 8 }), weekly);
-  await run(
-    "UPDATE databases SET fields=? WHERE page_id=?",
-    JSON.stringify(fields),
-    projects,
-  );
+  await orm.update(rowsTable).set({ recurrence: JSON.stringify({ freq: "weekly", interval: 1, count: 8 }) }).where(eq(rowsTable.id, weekly));
+  await orm.update(databasesTable).set({ fields: JSON.stringify(fields) }).where(eq(databasesTable.page_id, projects));
   void projectIds;
 
   // ---- Whiteboard ----------------------------------------------------------
   const board = await createPage(workspace, space, user, ct("Whiteboard: Ideen sammeln", "Whiteboard: collect ideas"), "whiteboard");
-  await run("UPDATE pages SET icon=? WHERE id=?", "🧠", board);
+  await setPage(board, { icon: "🧠" });
   await setBoard(board, [
     { id: "f1", type: "frame", x: 0, y: 0, w: 520, h: 420, text: ct("Was wünschen sich Nutzer?", "What do users want?"), fill: "#e7f5ff" },
     { id: "f2", type: "frame", x: 580, y: 0, w: 520, h: 420, text: ct("Was bauen wir zuerst?", "What do we build first?"), fill: "#ebfbee" },
@@ -214,7 +211,7 @@ export async function seedDemoShowcase(workspace: string, space: string, user: s
   // ---- Journal with yesterday's open tasks --------------------------------
   const journal = await createPage(workspace, space, user, "Journal", "journal");
   const yesterday = await createPage(workspace, space, user, dayTitle(day(-1)), "document", journal);
-  await run("UPDATE pages SET journal_date=?,icon='day',position=? WHERE id=?", day(-1), -Number(day(-1).replaceAll("-", "")), yesterday);
+  await setPage(yesterday, { journal_date: day(-1), icon: "day", position: -Number(day(-1).replaceAll("-", "")) });
   await setDocument(
     yesterday,
     ct("<p>Gestern: Onboarding-Entwürfe besprochen, Feedback eingearbeitet.</p>", "<p>Yesterday: discussed the onboarding drafts, worked in the feedback.</p>") +
@@ -226,21 +223,20 @@ export async function seedDemoShowcase(workspace: string, space: string, user: s
   );
   // Template, trackers and a few earlier days: streak, heatmap, trends and
   // "An diesem Tag" have something to show.
-  await run(
-    "INSERT INTO journal_settings(page_id,template,trackers) VALUES(?,?,?)",
-    journal,
-    ct(
+  await orm.insert(journalSettingsTable).values({
+    page_id: journal,
+    template: ct(
       "<h3>Dankbar für</h3><p></p><h3>Fokus heute</h3><p></p><h3>Rückblick am Abend</h3><p></p>",
       "<h3>Grateful for</h3><p></p><h3>Focus today</h3><p></p><h3>Evening review</h3><p></p>",
     ),
-    JSON.stringify([
+    trackers: JSON.stringify([
       { id: "mood", name: ct("Stimmung", "Mood"), kind: "mood" },
       { id: "sleep", name: ct("Schlaf", "Sleep"), kind: "number", unit: "h" },
       { id: "sport", name: ct("Sport", "Exercise"), kind: "check" },
     ]),
-  );
+  });
   const entry = async (pageId: string, values: Record<string, unknown>, place = "") =>
-    await run("INSERT INTO journal_entries(page_id,data,place,updated_at) VALUES(?,?,?,?)", pageId, JSON.stringify(values), place, Date.now());
+    await orm.insert(journalEntriesTable).values({ page_id: pageId, data: JSON.stringify(values), place, updated_at: Date.now() });
   await entry(yesterday, { mood: 4, sleep: 7, sport: true }, ct("Büro", "Office"));
   const earlier: [number, string, Record<string, unknown>, string][] = [
     [-2, ct("<h3>Dankbar für</h3><p>Den Kaffee mit Jana und die ruhige Zugfahrt.</p><h3>Rückblick am Abend</h3><p>Die Roadmap steht, das Team ist zufrieden.</p>", "<h3>Grateful for</h3><p>Coffee with Jana and the quiet train ride.</p><h3>Evening review</h3><p>The roadmap is done, the team is happy.</p>"), { mood: 5, sleep: 8, sport: false }, "Hamburg"],
@@ -252,7 +248,7 @@ export async function seedDemoShowcase(workspace: string, space: string, user: s
   ];
   for (const [offset, html, values, place] of earlier) {
     const past = await createPage(workspace, space, user, dayTitle(day(offset)), "document", journal);
-    await run("UPDATE pages SET journal_date=?,icon='day',position=? WHERE id=?", day(offset), -Number(day(offset).replaceAll("-", "")), past);
+    await setPage(past, { journal_date: day(offset), icon: "day", position: -Number(day(offset).replaceAll("-", "")) });
     await setDocument(past, html);
     await entry(past, values, place);
   }
@@ -276,7 +272,7 @@ export async function seedDemoShowcase(workspace: string, space: string, user: s
   const tour = await createPage(workspace, space, user, ct("Editor-Rundgang", "Editor tour"), "document");
   // A synced block: the same content here and on the welcome page.
   const synced = await createPage(workspace, space, user, ct("Synchronisierter Block", "Synced block"), "document", tour);
-  await run("UPDATE pages SET synced=1 WHERE id=?", synced);
+  await setPage(synced, { synced: 1 });
   await setDocument(
     synced,
     ct(
@@ -368,7 +364,7 @@ export async function seedDemoShowcase(workspace: string, space: string, user: s
 
   // ---- Welcome page, first in the tree --------------------------------------
   const welcome = await createPage(workspace, space, user, ct("Willkommen in der Demo", "Welcome to the demo"), "document");
-  await run("UPDATE pages SET position=-1 WHERE id=?", welcome);
+  await setPage(welcome, { position: -1 });
   const [tourName, projectsName, journalName, knowledgeName] = [
     ct("Editor-Rundgang", "Editor tour"),
     ct("Projekte", "Projects"),
