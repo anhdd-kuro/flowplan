@@ -257,6 +257,59 @@ async function seedModeration(api, command, where) {
   return board.id;
 }
 
+// Diagram panels (Tailwind unit U4+, whiteboards part 2: shape library, Mermaid
+// import, timeline editor, the style bar's "On click"): a board of its own with
+// a frame and a note in it (the note links to a frame: "On click"), a timeline
+// with its own bars and one bound to a database with a date property. Made by
+// the first diagram state's prepare and purged by workspace-look's, like
+// "Moderation".
+async function seedDiagramBoard(api, command, where) {
+  const db = await command({ action: "page.create", ...where, title: "Roadmap-Daten", kind: "database" });
+  const current = await (await api.get(`/api/pages/${db.id}`)).json();
+  await command({
+    action: "database.update",
+    pageId: db.id,
+    version: current.database.version,
+    fields: [
+      { id: "title", name: "Name", type: "text" },
+      { id: "start", name: "Beginn", type: "date" },
+    ],
+    views: [{ id: "table", name: "Tabelle", type: "table", filters: [], sorts: [] }],
+  });
+  await command({ action: "row.create", pageId: db.id, cells: { title: "Pilot", start: "2026-10-20" } });
+  const board = await command({ action: "page.create", ...where, title: "Diagramme", kind: "whiteboard" });
+  const data = await (await api.get(`/api/pages/${board.id}`)).json();
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, Buffer.from(data.whiteboard.state, "base64"));
+  const before = Y.encodeStateVector(doc);
+  const own = {
+    scale: "month",
+    start: "2026-10-01",
+    end: "2026-12-31",
+    lanes: [
+      { id: "l1", name: "Team A" },
+      { id: "l2", name: "Team B" },
+    ],
+    bars: [
+      { id: "b1", lane: "l1", title: "Konzept", start: "2026-10-04", end: "2026-10-31", color: "#4c6ef5" },
+      { id: "b2", lane: "l2", title: "Umsetzung", start: "2026-10-25", end: "2026-12-02", color: "#12b886" },
+    ],
+  };
+  const items = {
+    "dia-frame": { type: "frame", x: 0, y: 0, w: 300, h: 160, z: 0, text: "Start" },
+    "dia-note": { type: "sticky", x: 40, y: 30, w: 120, h: 100, z: 1, fill: "#fff6b6", text: "Anmelden", proto: "frame:dia-frame" },
+    "dia-timeline": { type: "timeline", x: 360, y: 0, w: 520, h: 200, z: 2, text: "Roadmap", timeline: own },
+    "dia-timeline-db": { type: "timeline", x: 0, y: 240, w: 520, h: 200, z: 3, text: "Datenbank", timeline: { ...own, lanes: [], bars: [], source: { pageId: db.id, startField: "start" } } },
+  };
+  for (const [key, props] of Object.entries(items)) {
+    const map = new Y.Map();
+    for (const [k, v] of Object.entries(props)) map.set(k, v);
+    doc.getMap("items").set(key, map);
+  }
+  await command({ action: "whiteboard.sync", pageId: board.id, generation: data.whiteboard.generation, update: Buffer.from(Y.encodeStateAsUpdate(doc, before)).toString("base64") });
+  return { diagramBoardId: board.id, diagramDataId: db.id };
+}
+
 // PDF (Tailwind unit U4+, modules/pdf/ui): a document with a PDF that has
 // links and an outline (tests/helpers/pdf-links.ts), and one saved version
 // of its annotations (empty), so the viewer's versions list has an entry.
@@ -1330,6 +1383,21 @@ const inDatabase = ({ data }, run) => {
     db.close();
   }
 };
+// The pages a state group made for itself, found by title (in the trash too)
+// and purged: what a failed prepare left before its id was recorded goes as
+// well, so a retry or the cleanup leaves no second copy in the page tree.
+const purgeFixtures = async (command, admin, titles) => {
+  let pages = [];
+  inDatabase(admin, (db) => {
+    pages = db.prepare(`SELECT id, deleted_at FROM pages WHERE title IN (${titles.map(() => "?").join(",")})`).all(...titles);
+  });
+  for (const { id, deleted_at } of pages) {
+    if (!deleted_at) await command({ action: "page.delete", pageId: id });
+    await command({ action: "page.purge", pageId: id });
+  }
+};
+const MODERATION_PAGES = ["Moderation"];
+const DIAGRAM_PAGES = ["Diagramme", "Roadmap-Daten"];
 // Fixed times (not "now"), so the banner's text is the same on every run.
 const MAINTENANCE = { message: "Das Update auf die neue Version.", start: Date.parse("2027-03-04T08:00:00Z"), end: Date.parse("2027-03-04T10:00:00Z") };
 const BANNERS = [
@@ -1347,6 +1415,7 @@ const facilitation = async ({ api, origin }, ids, data) => {
 };
 const moderationPrepare = (revealed) => async (command, ids, admin) => {
   if (!ids.moderationId) {
+    await purgeFixtures(command, admin, MODERATION_PAGES);
     ids.moderationId = await seedModeration(admin.api, command, { workspaceId: ids.workspaceId, spaceId: ids.spaceId });
     const at = new Date(FIXED_TIME.getTime() - 5000).toISOString().slice(0, 19).replace("T", " ");
     inDatabase(admin, (db) => db.prepare("UPDATE pages SET updated_at=? WHERE id=?").run(at, ids.moderationId));
@@ -1391,6 +1460,53 @@ const moderationBoard = async (page, ctx, revealed) => {
   await visible(page.locator(revealed ? ".wb-poker-votes" : ".wb-poker-card[aria-pressed='true']"));
   await visible(page.locator(".wb-timer .wb-music button"));
   await settle(page);
+};
+// The diagram panels on the "Diagramme" board (seedDiagramBoard).
+const diagramPrepare = async (command, ids, admin) => {
+  if (ids.diagramBoardId) return;
+  await purgeFixtures(command, admin, DIAGRAM_PAGES);
+  Object.assign(ids, await seedDiagramBoard(admin.api, command, { workspaceId: ids.workspaceId, spaceId: ids.spaceId }));
+  const at = new Date(FIXED_TIME.getTime() - 5000).toISOString().slice(0, 19).replace("T", " ");
+  for (const id of [ids.diagramBoardId, ids.diagramDataId]) inDatabase(admin, (db) => db.prepare("UPDATE pages SET updated_at=? WHERE id=?").run(at, id));
+};
+const diagramBoard = async (page, ctx) => {
+  await go(page, ctx, `#page=${ctx.ids.diagramBoardId}`);
+  const wb = page.locator(".whiteboard");
+  await visible(wb.locator(".wb-item.wb-timeline"));
+  return wb;
+};
+// "Insert and more" (desktop) or "More tools" (phones), then the entry.
+const diagramInsert = async (page, ctx, name) => {
+  const wb = await diagramBoard(page, ctx);
+  await wb.getByRole("button", { name: ja("Insert and more"), exact: true }).or(wb.getByRole("button", { name: ja("More tools"), exact: true })).click();
+  await wb.locator(".wb-plus, .wb-sheet").getByRole("button", { name: ja(name), exact: true }).click();
+  return wb;
+};
+const shapeLibrary = async (page, ctx) => {
+  await diagramInsert(page, ctx, "Shape library");
+  const library = page.getByRole("dialog", { name: ja("Shape library") });
+  await visible(library.locator("button[data-shape]"));
+  await settle(page);
+  return library;
+};
+const DIAGRAM_TEXT = "flowchart TD\n  A([Los]) --> B{Angemeldet?}\n  B -->|Ja| C[Start]\n  click A callback";
+const diagramImport = async (page, ctx) => {
+  await diagramInsert(page, ctx, "Import Mermaid/PlantUML …");
+  const dialog = page.getByRole("dialog", { name: ja("Import diagram") });
+  await dialog.getByLabel(ja("Diagram text")).fill(DIAGRAM_TEXT);
+  // Detected, three elements, one line skipped.
+  await visible(dialog.getByRole("status").locator("span").nth(1));
+  await settle(page);
+};
+// The timeline element selected, then "Edit timeline" in the style bar.
+const timelineEditor = async (page, ctx, which = 0) => {
+  const wb = await diagramBoard(page, ctx);
+  await wb.locator(".wb-item.wb-timeline").nth(which).click({ position: { x: 12, y: 8 } });
+  await wb.getByRole("button", { name: ja("Edit timeline") }).click();
+  const editor = page.getByRole("dialog", { name: ja("Edit timeline") });
+  await visible(editor.getByLabel(ja("Mark today")));
+  await settle(page);
+  return editor;
 };
 // The settings' sidebar (modules/settings/ui/nav.tsx): its search, a group
 // folded by its heading (the first one that may fold).
@@ -6540,16 +6656,82 @@ export const STATES = [
     prepare: moderationPrepare(false),
     open: moderationReveal,
   },
+  // Diagram panels (Tailwind unit U4+, whiteboards part 2: shape-library.tsx,
+  // diagram-panels.tsx, the timeline editor of timeline-item.tsx): the shape
+  // library (a set chosen, hovered, a shape focused and hovered), the Mermaid
+  // import with a preview and a skipped line, the timeline editor with its own
+  // bars or bound to a database, the style bar's "On click"; dark, and on
+  // phones (sheets; the editor's narrow rows).
+  { name: "wb-shape-library", prepare: diagramPrepare, open: shapeLibrary },
+  { name: "wb-shape-library-dark", dark: true, prepare: diagramPrepare, open: shapeLibrary },
+  { name: "phone-wb-shape-library", phone: true, prepare: diagramPrepare, open: shapeLibrary },
+  {
+    name: "wb-shape-library-set",
+    prepare: diagramPrepare,
+    open: async (p, c) => {
+      const library = await shapeLibrary(p, c);
+      await library.getByRole("radio", { name: "UML", exact: true }).click();
+      await visible(library.getByRole("radio", { name: "UML", exact: true }).and(library.locator("[aria-checked='true']")));
+      // The next set hovered, the first shape focused by keyboard.
+      await library.getByRole("searchbox").press("ArrowDown");
+      await library.getByRole("radio").nth(4).hover();
+      await settle(p);
+    },
+  },
+  {
+    name: "wb-shape-library-shape-hover",
+    prepare: diagramPrepare,
+    open: async (p, c) => {
+      const library = await shapeLibrary(p, c);
+      await library.locator("button[data-shape]").nth(2).hover();
+      await settle(p);
+    },
+  },
+  { name: "wb-diagram-import", prepare: diagramPrepare, open: diagramImport },
+  { name: "wb-diagram-import-dark", dark: true, prepare: diagramPrepare, open: diagramImport },
+  { name: "phone-wb-diagram-import", phone: true, prepare: diagramPrepare, open: diagramImport },
+  {
+    name: "wb-timeline-editor",
+    prepare: diagramPrepare,
+    open: async (p, c) => {
+      const editor = await timelineEditor(p, c);
+      await editor.getByRole("button", { name: ja("Delete lane") }).first().hover();
+      await settle(p);
+    },
+  },
+  { name: "wb-timeline-editor-dark", dark: true, prepare: diagramPrepare, open: (p, c) => timelineEditor(p, c) },
+  { name: "phone-wb-timeline-editor", phone: true, prepare: diagramPrepare, open: (p, c) => timelineEditor(p, c) },
+  {
+    name: "wb-timeline-editor-database",
+    prepare: diagramPrepare,
+    open: async (p, c) => {
+      const editor = await timelineEditor(p, c, 1);
+      await visible(editor.locator(".wb-timeline-note"));
+      await settle(p);
+    },
+  },
+  {
+    name: "wb-diagram-link-select",
+    prepare: diagramPrepare,
+    open: async (p, c) => {
+      const wb = await diagramBoard(p, c);
+      await wb.locator(".wb-item.wb-sticky").click();
+      const link = wb.getByRole("combobox", { name: ja("On click") });
+      await visible(link);
+      // The note's own link to the frame "Start", not "nothing".
+      const value = await link.inputValue();
+      if (value !== "frame:dia-frame") throw new Error(`On click: ${JSON.stringify(value)}`);
+      await settle(p);
+    },
+  },
   // The account's look last: they change what every later state sees.
   {
     name: "workspace-look",
     async prepare(command, ids, admin) {
-      // The facilitation states' board gone, from the trash too.
-      if (ids.moderationId) {
-        await command({ action: "page.delete", pageId: ids.moderationId });
-        await command({ action: "page.purge", pageId: ids.moderationId });
-        delete ids.moderationId;
-      }
+      // The facilitation and diagram states' pages gone, from the trash
+      // too: every page of those titles, also one a failed prepare left.
+      await purgeFixtures(command, admin, [...MODERATION_PAGES, ...DIAGRAM_PAGES]);
+      for (const key of ["moderationId", "diagramBoardId", "diagramDataId"]) delete ids[key];
       // The administration's states above undone: the account back, banners and maintenance gone.
       inDatabase(admin, (db) => db.prepare("UPDATE users SET demo_until=NULL").run());
       for (const banner of (await adminOps(admin, { action: "banners.list" })).banners) await adminOps(admin, { action: "banners.delete", id: banner.id });
