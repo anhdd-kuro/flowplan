@@ -80,6 +80,12 @@
 //   and its no-unknown-classes list: the hooks of tests/browser/math-keys.spec.ts (math-popover,
 //   math-preview), math-validation (a shared rule: editor-kit, drawio, import-export, home)
 //   and the shared classes of unconverted modules (muted, button, primary, modal-actions).
+// and in modules/templates/ui (unit U4+) no arbitrary value beyond rem, em and %;
+//   its no-unknown-classes list: the shared classes of unconverted modules
+//   (utility-row, trash-toolbar of the trash view, page-review-banner, callout, …)
+//   and the hooks of browser specs (saved-templates, saved-template-row,
+//   template-draft-bar, placeholder-menu-button, which no-raw-colors would read as a
+//   placeholder colour); the menu's Label keeps menu-label.
 // Its no-unknown-classes list: the shared classes of unconverted modules
 // (muted, button, icon-button, checkbox-label, fp-select-*, …) and the
 // forms' hooks for tests and code (form-preview, form-heading,
@@ -589,6 +595,38 @@
             "contracts": [
               { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
               { "pattern": "^Modal$", "allow": ["layout"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/templates/ui/**"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "muted", "button", "primary", "compact", "danger", "icon-button", "callout", "checkbox-label", "modal-actions",
+              "utility-row", "trash-toolbar", "page-review-banner", "menu-label", "dropdown", "dropdown-item", "dropdown-separator", "no-select",
+              "saved-templates", "saved-template-row", "template-draft-bar", "placeholder-menu-button"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": ["error", { "allow": ["placeholder-menu-button"] }],
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] },
+              { "pattern": "^Label$", "allow": ["menu-label"] },
               { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
               { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
               { "pattern": "^Separator$", "allow": ["dropdown-separator"] }

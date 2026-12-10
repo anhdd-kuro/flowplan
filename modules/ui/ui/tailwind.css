@@ -618,6 +618,8 @@
 @source "../../admin/ui";
 /* Formulas (unit U4+). */
 @source "../../math/ui";
+/* Templates (unit U4+). */
+@source "../../templates/ui";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

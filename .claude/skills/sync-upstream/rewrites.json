@@ -7998,6 +7998,32 @@
         "tests/browser/instance-move.spec.ts"
       ],
       "note": "Tailwind (U4+): the home page's banner is matched as class=\"move-banner …\" (its hook, then utilities), not the exact class=\"move-banner\". Port an upstream edit of that assertion keeping the pattern."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".template-filters",
+        ".template-filters input[type=\"search\"]",
+        ".template-filters :is(select, .fp-select)",
+        ".saved-template-row",
+        ".saved-template-name",
+        ".saved-template-name small",
+        ".saved-template-actions",
+        "@media (max-width: 600px) › .saved-template-actions",
+        ".template-content-edit",
+        ".template-content-edit h4",
+        ".template-content-edit p",
+        ".template-draft-refs",
+        ".template-draft-refs p",
+        ".placeholder-menu .dropdown-item code",
+        ".placeholder-menu .dropdown-item .muted"
+      ],
+      "to": [
+        "modules/templates/ui/placeholder-menu.tsx",
+        "modules/templates/ui/saved-templates.tsx",
+        "modules/templates/ui/template-draft-bar.tsx"
+      ],
+      "note": "Tailwind (U4+): the styles of the saved templates (the gallery's list, its filters, the edit dialog's content section), the draft's bar and the placeholder menu are utilities in modules/templates/ui; @media (max-width: 600px) → phone-sheet:. The actions' rows add no-select (the old class matched the chrome rule's [class*=\"-actions\"]). Hooks kept as class names: saved-templates, saved-template-row, template-draft-bar, placeholder-menu-button (browser specs, the gallery scenes). Not converted: .trash-toolbar (shared with the trash view), .utility-row, .page-review-banner, .callout. Scale: 14px → text-base, 12px → text-sm, 11px → text-xs."
     }
   ]
 }

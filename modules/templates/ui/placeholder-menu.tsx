@@ -66,7 +66,7 @@ export function PlaceholderMenu({
       <Dropdown.Portal>
         <Dropdown.Content
           collisionPadding={safeCollisionPadding()}
-          className="dropdown placeholder-menu"
+          className="dropdown"
           align="end"
           sideOffset={4}
           onCloseAutoFocus={(e) => e.preventDefault()}
@@ -76,7 +76,7 @@ export function PlaceholderMenu({
               <Dropdown.Label className="menu-label">{t("Eigenschaften", "Properties")}</Dropdown.Label>
               {shown.map((f) => (
                 <Dropdown.Item key={f.id} className="dropdown-item" onSelect={insert(f.name)}>
-                  <code>{`{{${f.name}}}`}</code>
+                  <code className="text-sm text-foreground">{`{{${f.name}}}`}</code>
                 </Dropdown.Item>
               ))}
               <Dropdown.Separator className="dropdown-separator" />
@@ -87,8 +87,8 @@ export function PlaceholderMenu({
             const token = b.token[locale as keyof typeof b.token] || b.token.en;
             return (
               <Dropdown.Item key={b.key} className="dropdown-item" onSelect={insert(token)}>
-                <code>{`{{${token}}}`}</code>
-                <span className="muted">{labels[b.key]}</span>
+                <code className="text-sm text-foreground">{`{{${token}}}`}</code>
+                <span className="muted ml-auto pl-3 text-xs">{labels[b.key]}</span>
               </Dropdown.Item>
             );
           })}

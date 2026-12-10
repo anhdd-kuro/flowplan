@@ -104,8 +104,8 @@ export function TemplateDraftBar({
         </button>
       </div>
       {spaceRefs && (
-        <div className="callout template-draft-refs" role="alert">
-          <p>
+        <div className="callout mx-0 -mt-2 mb-4" role="alert">
+          <p className="mx-0 mt-0 mb-2">
             {spaceRefs} {t("Beim Speichern werden sie aus der Vorlage genommen.", "Saving takes them out of the template.")}
           </p>
           <div className="modal-actions">

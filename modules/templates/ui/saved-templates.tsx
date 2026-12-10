@@ -270,9 +270,10 @@ export default function SavedTemplates({
           {t("Öffentliche Vorlagengalerie öffnen", "Open the public template gallery")}
         </a>
       </p>
-      <div className="template-filters">
+      <div className="flex flex-wrap gap-2 mx-0 mt-2 mb-3 [&_:is(select,.fp-select)]:w-auto">
         <input
           type="search"
+          className="flex-1 min-w-40"
           aria-label={t("Vorlagen durchsuchen", "Search templates")}
           placeholder={t("Vorlagen suchen …", "Search templates …")}
           value={search}
@@ -365,11 +366,11 @@ export default function SavedTemplates({
         </p>
       ) : (
         shown.map((template) => (
-          <div className="utility-row saved-template-row" key={template.id}>
+          <div className="utility-row saved-template-row flex-wrap gap-2.5" key={template.id}>
             <PageIcon name={template.icon || (template.kind === "database" ? "table" : "file")} />
-            <div className="saved-template-name">
+            <div className="flex-1 min-w-30 wrap-anywhere">
               <strong>{template.name}</strong>
-              <small>
+              <small className="block mt-1 text-muted-foreground">
                 {template.shared
                   ? t("Instanzvorlage", "Instance template")
                   : visibilityLabels[template.visibility] ||
@@ -378,7 +379,7 @@ export default function SavedTemplates({
               </small>
               {!template.shared && <ScopeBadge spaceId={template.space_id} spaces={spaces} />}
             </div>
-            <div className="saved-template-actions">
+            <div className="no-select flex flex-wrap gap-1.5 phone-sheet:w-full phone-sheet:pl-7">
               {!deleted && (
                 <button
                   className="button compact"
@@ -575,15 +576,15 @@ export default function SavedTemplates({
           </form>
         )}
         {editing && contentEditable(editing) && (
-          <section className="template-content-edit" aria-labelledby="template-content-heading">
-            <h4 id="template-content-heading">{t("Inhalt", "Content")}</h4>
-            <p className="muted">
+          <section className="display-grid gap-2 mt-4.5 pt-3.5 border-t border-t-border" aria-labelledby="template-content-heading">
+            <h4 id="template-content-heading" className="m-0 text-base">{t("Inhalt", "Content")}</h4>
+            <p className="muted m-0">
               {t(
                 "Bearbeite den Inhalt in einem Entwurf, den nur du siehst, und speichere ihn mit „Vorlage speichern“ – oder nimm den Inhalt einer Seite. Bereits erstellte Seiten werden nicht verändert.",
                 "Edit the content in a draft only you see and save it with “Save template” – or take a page's content. Pages already created are not changed.",
               )}
             </p>
-            <div className="saved-template-actions">
+            <div className="no-select flex flex-wrap gap-1.5 phone-sheet:w-full phone-sheet:pl-7">
               <button type="button" className="button compact" disabled={busy || !onOpenDraft} onClick={() => void editContent(editing)}>
                 {t("Inhalt bearbeiten", "Edit content")}
               </button>
