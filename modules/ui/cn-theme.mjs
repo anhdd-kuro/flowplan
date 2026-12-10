@@ -38,6 +38,8 @@ export const UTILITY_GROUPS = {
   "font-admin": ["font-tab", "font-setup-field", "font-setup-code"],
   // Flashcards (unit U4+): a deck's name and the reminder's time field (each a `font` shorthand).
   "font-study": ["font-deck-name", "font-time"],
+  // A PDF page, sheet, the contents list and a link's ring (pdf, unit U4+): one shadow each.
+  "shadow-pdf": ["shadow-pdf-page", "shadow-pdf-sheet", "shadow-pdf-contents", "shadow-pdf-link"],
 };
 
 export default {

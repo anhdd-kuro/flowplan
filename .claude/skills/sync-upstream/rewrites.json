@@ -6404,12 +6404,12 @@
         ".study-reminder-row",
         ".study-reminder-row input[type=\"time\"]",
         ".study-reminder .muted",
-        "@media (max-width: 600px) \u203a .study-stats-tiles",
-        "@media (max-width: 600px) \u203a .study-stats-columns",
-        "@media (max-width: 600px) \u203a .study-deck-list li",
-        "@media (max-width: 600px) \u203a .study-deck-counts",
-        "@media (max-width: 600px) \u203a .study-screen-head h1",
-        "@media (max-width: 600px) \u203a .study-heatmap > :nth-child(-n + 182)",
+        "@media (max-width: 600px) › .study-stats-tiles",
+        "@media (max-width: 600px) › .study-stats-columns",
+        "@media (max-width: 600px) › .study-deck-list li",
+        "@media (max-width: 600px) › .study-deck-counts",
+        "@media (max-width: 600px) › .study-screen-head h1",
+        "@media (max-width: 600px) › .study-heatmap > :nth-child(-n + 182)",
         ".study-stats-model"
       ],
       "to": [
@@ -8213,6 +8213,88 @@
         "modules/contacts/ui/admin-contacts-ldap.tsx"
       ],
       "note": "Tailwind (U4+): the contact card, the Contacts menu's hint, the LDAP import dialog (unit tree, people, search, attribute mapping), the CardDAV QR block and the administration's buttons are utilities in contacts.tsx (class constants CARD, ACTION, DETAIL, ADDRESS, SMALL_MARKER, PANE, HINT) and admin-contacts-ldap.tsx. Kept in app/contacts.css for other modules: .contact-avatar, .contact-initials (modules/ui/ui/contact-avatar.tsx), .ldap-marker, .ldap-marker.missing and the hover card .contact-preview* (modules/documents/ui/link-preview.tsx); contacts.tsx keeps the class ldap-marker (and missing) and puts the small marker's utilities on it. @media (max-width: 600px) → at-sheet:, (max-width: 700px) → ldap-narrow: (custom variants of tailwind.css, inclusive); the old unguarded :hover (still on after a tap) → hover: plus touch-hover:, the address's lines [&:hover_span]:. The chrome rule's [class*=\"-actions\"]/[class*=\"badge\"] (user-select, cursor) → no-select on the badges, the actions and the administration's buttons. Scale: 15px → text-lg, 13px → text-md, 12px → text-sm, 11px → text-xs; the small marker's 10px stays fixed (text-[0.625rem]); radius 999px → rounded-full, 10px → rounded-md, others rem."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".pdf-viewer",
+        ".pdf-viewer-bar",
+        ".pdf-viewer-bar > svg",
+        ".pdf-viewer-bar strong",
+        ".pdf-viewer-pages",
+        ".pdf-viewer-actions",
+        ".pdf-viewer-actions .icon-button",
+        ".pdf-viewer-actions .icon-button:hover",
+        ".pdf-viewer-zoom",
+        ".pdf-viewer-pages-area",
+        ".pdf-viewer-sheets",
+        ".pdf-page",
+        ".pdf-viewer-message",
+        "@media (max-width: 600px) › .pdf-viewer-zoom, .pdf-viewer-pages",
+        "@media print › .pdf-viewer",
+        ".pdf-page-wrap",
+        ".pdf-page-wrap .pdf-page",
+        ".pdf-viewer.is-annotating .pdf-viewer-pages-area",
+        ".pdf-viewer-annotate",
+        ".pdf-viewer-annotate:hover",
+        ".pdf-viewer-notice",
+        ".pdf-viewer-notice.is-error",
+        ".pdf-viewer-notice button",
+        "@media (max-width: 600px) › .pdf-viewer-annotate span, .pdf-viewer-fit",
+        "@media (max-width: 600px) › .pdf-viewer-annotate",
+        ".pdf-viewer, .presentation",
+        ".pdf-viewer:focus"
+      ],
+      "to": [
+        "modules/pdf/ui/pdf-viewer-dialog.tsx",
+        "modules/pdf/ui/pdf-annotations.tsx"
+      ],
+      "note": "Tailwind (U4+): the PDF viewer's styles (frame, bar, buttons, pages area, pages, notice) are utilities in pdf-viewer-dialog.tsx (BAR_ICON, BAR_BUTTON) and pdf-annotations.tsx (ViewerPage, PdfNotice); its always-dark colours are the --color-pdf-* tokens of modules/ui/ui/tailwind.css, the shadows @utility shadow-pdf-page/-sheet. `.pdf-viewer, .presentation` (safe areas) is `.presentation` alone now; the viewer's padding and the bar's safe-top are utilities. The unguarded :hover of the bar's buttons → hover: plus touch-hover:; the actions keep no-select (the chrome rule's [class*=\"-actions\"]); .is-annotating → select-none on the pages area. Kept (styling other modules' elements or runtime HTML): .pdf-viewer .ink-toolbar, .media-thumb .pdf-thumb, the .pdf-block/.pdf-card rules. Hooks kept as class names: pdf-viewer, pdf-page, pdf-page-wrap, pdf-viewer-pages-area, pdf-viewer-sheets, pdf-viewer-zoom, pdf-viewer-notice. Scale: 14px → text-base, 13px → text-md, 12.5px → text-sm-plus, 12px → text-sm; radius 10px → rounded-md, 8px and 3px → rem; @media (max-width: 600px) → phone-sheet: (≤ 37.5rem, inclusive)."
+    },
+    {
+      "from": "app/side-panel.css",
+      "names": [
+        ".pdf-panel",
+        ".pdf-panel-modes",
+        ".pdf-panel-modes .chip",
+        ".pdf-panel-modes .chip[aria-pressed=\"true\"]",
+        ".pdf-panel-page",
+        ".pdf-panel-zoom",
+        ".pdf-panel-zoom > span",
+        ".pdf-panel-zoom .icon-button",
+        ".pdf-panel-hint",
+        ".pdf-panel .pdf-viewer-notice",
+        ".pdf-panel-pages",
+        ".pdf-panel-pages .pdf-viewer-sheets",
+        ".pdf-panel-pages .pdf-page",
+        ".pdf-panel-pages .pdf-viewer-message",
+        ".pdf-panel.is-annotating .pdf-panel-pages, .pdf-panel.is-clipping .pdf-panel-pages",
+        ".pdf-lasso-layer",
+        ".pdf-lasso-layer svg",
+        ".pdf-lasso-layer polyline",
+        ".pdf-region",
+        ".pdf-region.is-ready",
+        ".pdf-region.is-ready:active",
+        ".pdf-region-bar",
+        ".pdf-region-bar .button"
+      ],
+      "to": [
+        "modules/pdf/ui/pdf-panel.tsx",
+        "modules/pdf/ui/pdf-annotations.tsx"
+      ],
+      "note": "Tailwind (U4+): the PDF side panel's styles (modes, zoom, hint, pages, lasso, region and its bar) are utilities in pdf-panel.tsx (MODE); a page and a notice inside the panel → [.pdf-panel_&]: variants in pdf-annotations.tsx; .is-annotating/.is-clipping → select-none on the pages. The --accent-strong mixes are tokens (accent-strong-line, -soft, -faint). Kept: .side-panel-pdf .side-panel-body, .pdf-panel .ink-toolbar (the app shell's and the notebooks' elements), .pdf-card, .media-thumb[data-pdf], .notebook-attachment. Hooks kept: pdf-panel, pdf-region, is-ready, chip, active. Scale: 14px → text-base, 13px → text-md, 12.5px → text-sm-plus, 12px → text-sm; radius 10px → rounded-md, 8px and 3px → rem; @media (max-width: 600px) → phone-sheet: (≤ 37.5rem, inclusive)."
+    },
+    {
+      "from": "modules/pdf/ui/pdf-links.css",
+      "names": [
+        "*"
+      ],
+      "to": [
+        "modules/pdf/ui/pdf-links.tsx",
+        "modules/pdf/ui/pdf-viewer-dialog.tsx",
+        "modules/pdf/ui/pdf-panel.tsx"
+      ],
+      "note": "Tailwind (U4+): the links and the outline of a PDF are utilities in pdf-links.tsx (the contents beside the pages as PDF_CONTENTS, also used by the viewer and the panel; an outline item's indent by level as OUTLINE_INDENT; the current item without the hover); the file and its import are gone. A link area takes taps and its hover only while active (classes by `active`, not `.pdf-links.is-active .pdf-link`); the unguarded :hover → hover: plus touch-hover:. Hooks kept: pdf-links, pdf-link, is-active, is-external, ink-ui. Scale: 14px → text-base, 12px → text-sm; 3px radius → rem, 320px/48px → rem."
     }
   ]
 }

@@ -635,6 +635,61 @@
         ]
       }
     },
+    // modules/pdf/ui (unit U4+): the PDF viewer, side panel, links and contents.
+    // no-unknown-classes: the shared classes of unconverted code (icon-button, button, chip, active,
+    // no-select, the ink toolbar's ink-* of modules/notebooks), the hooks other code finds
+    // (pdf-viewer, pdf-panel: `.pdf-viewer .ink-toolbar`, `.pdf-panel .ink-toolbar` and the
+    // [.pdf-panel_&] variants; pdf-page, pdf-page-wrap, pdf-link, pdf-links, is-active,
+    // pdf-viewer-pages-area, pdf-viewer-sheets, pdf-viewer-zoom, pdf-viewer-notice, pdf-region,
+    // is-ready: tests/browser and scripts) and is-external.
+    // no-arbitrary-values, beyond the rem/% ones:
+    //   leading-[0]                a line height of 0, unitless as the old CSS (leading-0 is 0px)
+    //   [background:transparent]  a link area's background, the whole shorthand as the old CSS
+    //   *:[outline:none]           the viewer focused when it opens: no ring, the whole outline
+    //   [-webkit-touch-callout:none]  no utility for it (pages while writing or taking a region)
+    //   [stroke-dasharray:6_4]     the lasso's dashes (no utility)
+    //   leading-[normal]           the region bar's line height (Tailwind's leading-normal is 1.5)
+    //   (*:)bg-position-[initial]  the background position (0% 0%) the old CSS's `background` shorthand
+    //                              set on a button or link with a background (Lightning CSS writes 0%_0% as 0 0)
+    //   [.pdf-panel_&]:*           a page and a notice in the side panel (the old
+    //                              `.pdf-panel-pages .pdf-page`, `.pdf-panel .pdf-viewer-notice`)
+    {
+      "files": ["modules/pdf/ui/**"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "icon-button", "button", "primary", "compact", "chip", "active", "no-select",
+              "ink-status", "ink-menu-anchor", "ink-menu", "ink-versions", "ink-menu-hint", "ink-done", "ink-ui", "side-panel-icon",
+              "pdf-viewer", "pdf-panel", "pdf-page", "pdf-page-wrap", "pdf-link", "pdf-links", "is-active", "is-external",
+              "pdf-viewer-pages-area", "pdf-viewer-sheets", "pdf-viewer-zoom", "pdf-viewer-notice", "pdf-region", "is-ready"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": ["*-[*rem]", "*-[*rem*]", "*-[*%]", "w-[min(*rem,calc(100%-*rem))]", "leading-[0]", "leading-[normal]", "bg-position-[initial]", "*:bg-position-[initial]", "leading-[1.*]", "[background:transparent]", "*:[outline:none]", "[-webkit-touch-callout:none]", "[stroke-dasharray:6_4]", "[.pdf-panel_&]:*"]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
     {
       "files": ["modules/study/ui/screen.tsx", "modules/study/ui/stats.tsx"],
       "rules": {

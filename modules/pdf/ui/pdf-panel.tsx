@@ -24,12 +24,13 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { cn } from "@/modules/ui/cn";
 import { SidePanel } from "@/modules/app-shell/ui/side-panel";
 import { useInkShortcuts, setPanelInkFocus } from "@/modules/notebooks/ui/ink/use-ink-editor";
 import { loadPdf, openPdf, type PdfDocument } from "@/modules/ui/ui/pdf-loader";
 import { AnnotateBar, currentPageOf, PdfNotice, scrollToPage, useFirstPageSize, usePdfAnnotations, ViewerPage } from "./pdf-annotations";
 import { usePinchZoom } from "@/modules/notebooks/ui/use-pinch-zoom";
-import { PdfOutlineList, PdfPageLinks, scrollToPlace, usePdfOutline } from "./pdf-links";
+import { PDF_CONTENTS, PdfOutlineList, PdfPageLinks, scrollToPlace, usePdfOutline } from "./pdf-links";
 import type { PdfPlace } from "@/modules/shared/pdf-links";
 import { clientToPage, type PageSize } from "@/modules/shared/ink/coords";
 import { stepZoom } from "@/modules/shared/pinch-zoom";
@@ -78,7 +79,7 @@ function LassoLayer({ page, size, onRegion }: { page: number; size: PageSize; on
   const at = (event: React.PointerEvent) => clientToPage(event.clientX, event.clientY, event.currentTarget.getBoundingClientRect(), size);
   return (
     <div
-      className="pdf-lasso-layer"
+      className="absolute inset-0 z-3 cursor-crosshair touch-none"
       aria-label={t(`Bereich auf Seite ${page} auswählen`, `Select a region on page ${page}`)}
       onPointerDown={(event) => {
         if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -107,8 +108,12 @@ function LassoLayer({ page, size, onRegion }: { page: number; size: PageSize; on
       }}
     >
       {points && (
-        <svg viewBox={`0 0 ${size.width} ${size.height}`} preserveAspectRatio="none" aria-hidden="true">
-          <polyline points={points.map((p) => `${p.x},${p.y}`).join(" ")} vectorEffect="non-scaling-stroke" />
+        <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox={`0 0 ${size.width} ${size.height}`} preserveAspectRatio="none" aria-hidden="true">
+          <polyline
+            className="fill-accent-strong-soft stroke-accent-strong stroke-2 [stroke-dasharray:6_4]"
+            points={points.map((p) => `${p.x},${p.y}`).join(" ")}
+            vectorEffect="non-scaling-stroke"
+          />
         </svg>
       )}
     </div>
@@ -136,7 +141,10 @@ function RegionFrame({
   return (
     <>
       <div
-        className={`pdf-region${clip ? " is-ready" : ""}`}
+        className={cn(
+          "pdf-region absolute z-4 rounded-[0.1875rem] border-2 border-dashed border-accent-strong bg-accent-strong-faint",
+          clip ? "is-ready cursor-grab active:cursor-grabbing" : "cursor-progress",
+        )}
         style={{ left: pct(box.x, size.width), top: pct(box.y, size.height), width: pct(box.w, size.width), height: pct(box.h, size.height) }}
         draggable={!!clip}
         role="img"
@@ -148,8 +156,10 @@ function RegionFrame({
           event.dataTransfer.effectAllowed = "copy";
         }}
       />
-      <div className="pdf-region-bar" style={{ left: pct(box.x, size.width), top: pct(Math.min(size.height, box.y + box.h), size.height) }}>
-        <button type="button" className="button compact primary" disabled={!clip || !canInsert} onClick={onInsert} title={canInsert ? undefined : t("Öffne daneben eine Seite oder ein Notizbuch, das du bearbeiten darfst.", "Open a page or notebook beside it that you can edit.")}>
+      <div
+        className="absolute z-5 mt-1.5 flex items-center gap-1 rounded-md border border-border bg-background p-1 leading-[normal] shadow-raised"
+        style={{ left: pct(box.x, size.width), top: pct(Math.min(size.height, box.y + box.h), size.height) }}>
+        <button type="button" className="button compact primary inline-flex items-center gap-1.25 whitespace-nowrap" disabled={!clip || !canInsert} onClick={onInsert} title={canInsert ? undefined : t("Öffne daneben eine Seite oder ein Notizbuch, das du bearbeiten darfst.", "Open a page or notebook beside it that you can edit.")}>
           <Plus size={15} />
           {clip ? t("Einfügen", "Insert") : t("Wird vorbereitet …", "Preparing …")}
         </button>
@@ -160,6 +170,11 @@ function RegionFrame({
     </>
   );
 }
+
+// A mode of the panel ("Anmerken", "Bereich", "Inhalt"); pressed in the accent.
+const MODE = cn(
+  "chip inline-flex items-center gap-1.25 aria-pressed:border-accent-strong-line aria-pressed:bg-accent-strong-soft aria-pressed:bg-position-[initial] aria-pressed:text-accent-strong",
+);
 
 function useClipTargetPresent() {
   return useSyncExternalStore(onClipTargets, () => !!clipTarget(), () => false);
@@ -312,65 +327,70 @@ function PdfPanelDocument({ src, title, page, request }: { src: string; title: s
   }, [region]);
 
   const modes = (
-    <div className="pdf-panel-modes" role="group" aria-label={t("Modus des Seitenfensters", "Side panel mode")}>
+    <div className="flex flex-none flex-wrap items-center gap-1.5 border-b border-b-border pt-2 pr-2.5 pb-2 pl-3.5" role="group" aria-label={t("Modus des Seitenfensters", "Side panel mode")}>
       {ink?.canEdit && (
-        <button type="button" className={`chip${mode === "pen" ? " active" : ""}`} aria-pressed={mode === "pen"} onClick={() => setMode(mode === "pen" ? "read" : "pen")} title={t("Mit Stift, Textmarker und Text anmerken – alle mit Zugriff sehen es", "Mark up with pen, highlighter and text – everyone with access sees it")}>
+        <button type="button" className={cn(MODE, mode === "pen" && "active")} aria-pressed={mode === "pen"} onClick={() => setMode(mode === "pen" ? "read" : "pen")} title={t("Mit Stift, Textmarker und Text anmerken – alle mit Zugriff sehen es", "Mark up with pen, highlighter and text – everyone with access sees it")}>
           <PencilSimpleLine size={15} />
           {t("Anmerken", "Annotate")}
         </button>
       )}
-      <button type="button" className={`chip${mode === "clip" ? " active" : ""}`} aria-pressed={mode === "clip"} onClick={() => setMode(mode === "clip" ? (ink?.canEdit ? "pen" : "read") : "clip")} title={t("Einen Bereich umfahren und in die Seite daneben übernehmen", "Draw around a region and take it into the page beside")}>
+      <button type="button" className={cn(MODE, mode === "clip" && "active")} aria-pressed={mode === "clip"} onClick={() => setMode(mode === "clip" ? (ink?.canEdit ? "pen" : "read") : "clip")} title={t("Einen Bereich umfahren und in die Seite daneben übernehmen", "Draw around a region and take it into the page beside")}>
         <Lasso size={15} />
         {t("Bereich", "Region")}
       </button>
       {outline.length > 0 && (
-        <button type="button" className={`chip${contents ? " active" : ""}`} aria-pressed={contents} onClick={() => setContents((on) => !on)} title={t("Inhaltsverzeichnis des PDFs", "The PDF's table of contents")}>
+        <button type="button" className={cn(MODE, contents && "active")} aria-pressed={contents} onClick={() => setContents((on) => !on)} title={t("Inhaltsverzeichnis des PDFs", "The PDF's table of contents")}>
           <ListBullets size={15} />
           {t("Inhalt", "Contents")}
         </button>
       )}
-      {doc && <span className="pdf-panel-page">{t(`S. ${current}/${doc.numPages}`, `p. ${current}/${doc.numPages}`)}</span>}
-      <span className="pdf-panel-zoom">
-        <button type="button" className="icon-button" aria-label={t("Verkleinern", "Zoom out")} title={t("Verkleinern", "Zoom out")} onClick={() => setZoom((z) => stepZoom(z, -1, ZOOMS.step, ZOOMS))}>
+      {doc && <span className="ml-auto text-sm-plus whitespace-nowrap text-muted-foreground tabular-nums">{t(`S. ${current}/${doc.numPages}`, `p. ${current}/${doc.numPages}`)}</span>}
+      <span className="inline-flex items-center gap-0">
+        <button type="button" className="icon-button size-7.5" aria-label={t("Verkleinern", "Zoom out")} title={t("Verkleinern", "Zoom out")} onClick={() => setZoom((z) => stepZoom(z, -1, ZOOMS.step, ZOOMS))}>
           <MagnifyingGlassMinus size={17} />
         </button>
-        <span>{Math.round(zoom * 100)} %</span>
-        <button type="button" className="icon-button" aria-label={t("Vergrößern", "Zoom in")} title={t("Vergrößern", "Zoom in")} onClick={() => setZoom((z) => stepZoom(z, 1, ZOOMS.step, ZOOMS))}>
+        <span className="min-w-10.5 text-center text-sm text-muted-foreground tabular-nums">{Math.round(zoom * 100)} %</span>
+        <button type="button" className="icon-button size-7.5" aria-label={t("Vergrößern", "Zoom in")} title={t("Vergrößern", "Zoom in")} onClick={() => setZoom((z) => stepZoom(z, 1, ZOOMS.step, ZOOMS))}>
           <MagnifyingGlassPlus size={17} />
         </button>
-        <button type="button" className="icon-button" aria-label={t("An Breite anpassen", "Fit to width")} title={t("An Breite anpassen", "Fit to width")} onClick={() => setZoom(1)}>
+        <button type="button" className="icon-button size-7.5" aria-label={t("An Breite anpassen", "Fit to width")} title={t("An Breite anpassen", "Fit to width")} onClick={() => setZoom(1)}>
           <ArrowsOut size={17} />
         </button>
       </span>
     </div>
   );
   return (
-    <div className={`pdf-panel${annotating ? " is-annotating" : ""}${mode === "clip" ? " is-clipping" : ""}`} data-pdf-panel={src}>
+    <div className="pdf-panel flex min-h-0 flex-1 flex-col" data-pdf-panel={src}>
       {modes}
       {annotating && <AnnotateBar ann={ann} />}
       {mode === "clip" && !region && (
-        <p className="pdf-panel-hint" role="status">
+        <p className="m-0 flex-none border-b border-b-border px-3.5 py-1.75 text-sm-plus text-muted-foreground" role="status">
           {t("Umfahre einen Bereich einer Seite – oder ziehe schräg darüber für ein Rechteck.", "Draw around a region of a page – or drag across it for a rectangle.")}
         </p>
       )}
       <PdfNotice notice={notice} onDismiss={() => setNotice(null)} />
-      <div className="pdf-panel-main">
+      <div className="relative flex min-h-0 flex-1">
       {contents && outline.length > 0 && (
-        <div className="pdf-viewer-contents">
+        <div className={PDF_CONTENTS}>
           <PdfOutlineList items={outline} current={current} label={t("Inhalt", "Contents")} onPick={(item) => (go(item), setContents(false))} />
         </div>
       )}
-      <div className="pdf-panel-pages" ref={scroller} onScroll={onScroll} aria-busy={inserting || undefined}>
+      <div
+        className={cn(
+          "relative flex min-h-0 min-w-0 flex-1 touch-pan-x touch-pan-y flex-col items-center overflow-auto overscroll-contain bg-sidebar px-3 pt-3 pb-10",
+          (annotating || mode === "clip") && "select-none [-webkit-touch-callout:none]",
+        )}
+        ref={scroller} onScroll={onScroll} aria-busy={inserting || undefined}>
         {error ? (
-          <p className="pdf-viewer-message" role="alert">
+          <p className="m-auto text-muted-foreground" role="alert">
             {t("Das PDF ließ sich nicht anzeigen. Du kannst es herunterladen.", "The PDF could not be shown. You can download it.")}
           </p>
         ) : !doc ? (
-          <p className="pdf-viewer-message" role="status">
+          <p className="m-auto text-muted-foreground" role="status">
             {t("PDF wird geladen …", "Loading PDF …")}
           </p>
         ) : (
-          <div className="pdf-viewer-sheets" ref={pagesBox}>
+          <div className="pdf-viewer-sheets mx-auto my-0 flex shrink-0 flex-col items-center gap-3" ref={pagesBox}>
             {Array.from({ length: doc.numPages }, (_, i) => (
               <ViewerPage
                 placeholder={placeholder}

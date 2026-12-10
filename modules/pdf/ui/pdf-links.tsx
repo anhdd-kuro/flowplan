@@ -8,13 +8,21 @@
 // example.com?") and opens in a new tab without the opener or referrer.
 // Loaded with the viewer, the side panel and the notebook view.
 import { useCallback, useEffect, useRef, useState } from "react";
-import "@/modules/pdf/ui/pdf-links.css";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { cn } from "@/modules/ui/cn";
 import { loadPdf, type PdfDocument } from "@/modules/ui/ui/pdf-loader";
 import { LinkQuestion } from "@/modules/publishing/ui/link-question";
 import { isPlace, linkLabel, pageLinks, pdfOutline, type PdfDocLike, type PdfLink, type PdfOutlineItem, type PdfPlace } from "@/modules/shared/pdf-links";
 
 const asDoc = (doc: PdfDocument) => doc as unknown as PdfDocLike;
+
+// The contents beside the pages (the viewer, the side panel): a list over
+// them on narrow screens.
+export const PDF_CONTENTS = cn(
+  "absolute top-0 bottom-0 left-0 z-5 w-[min(20rem,calc(100%-3rem))] overflow-auto overscroll-contain border-r border-r-border bg-background text-foreground shadow-pdf-contents",
+);
+// The padding of an outline item by its level (0–5), past the first.
+const OUTLINE_INDENT = ["", "pl-7", "pl-10.5", "pl-14", "pl-17.5", "pl-17.5"];
 
 // One reading per document and page, shared by the viewer, the panel and
 // the notebook's sheets.
@@ -97,7 +105,7 @@ export function PdfPageLinks({
   const shown = links.filter((link) => !isPlace(link.target) || !reachable || reachable(link.target.page));
   if (!shown.length) return null;
   return (
-    <div className={`pdf-links ink-ui${active ? " is-active" : ""}${className ? ` ${className}` : ""}`} data-pdf-links={page}>
+    <div className={cn("pdf-links ink-ui pointer-events-none absolute inset-0", active && "is-active", className)} data-pdf-links={page}>
       {shown.map((link, i) => {
         const target = link.target;
         const label = isPlace(target) ? t(`Zu Seite ${target.page}`, `To page ${target.page}`) : t(`Link öffnen: ${linkLabel(target.url)}`, `Open link: ${linkLabel(target.url)}`);
@@ -106,7 +114,13 @@ export function PdfPageLinks({
             key={i}
             type="button"
             ref={(el) => placeLink(el, link)}
-            className={`pdf-link${isPlace(target) ? "" : " is-external"}`}
+            className={cn(
+              "pdf-link absolute top-(--pdf-link-y) left-(--pdf-link-x) m-0 h-(--pdf-link-h) w-(--pdf-link-w) cursor-pointer rounded-[0.1875rem] border-none p-0 [background:transparent] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
+              active
+                ? "pointer-events-auto hover:bg-pdf-link-hover hover:bg-position-[initial] hover:shadow-pdf-link touch-hover:bg-pdf-link-hover touch-hover:bg-position-[initial] touch-hover:shadow-pdf-link"
+                : "pointer-events-none",
+              !isPlace(target) && "is-external",
+            )}
             aria-label={label}
             title={isPlace(target) ? label : target.url}
             tabIndex={active ? 0 : -1}
@@ -151,7 +165,7 @@ export function SheetPdfLinks({ src, ...props }: { src: string } & Omit<Paramete
   }, [near, src]);
   return (
     <>
-      <div ref={anchor} className="pdf-links-anchor" aria-hidden="true" />
+      <div ref={anchor} className="pointer-events-none absolute inset-0" aria-hidden="true" />
       {doc && <PdfPageLinks doc={doc} {...props} />}
     </>
   );
@@ -164,13 +178,23 @@ export function PdfOutlineList({ items, current, onPick, label }: { items: PdfOu
   let marked = -1;
   if (current) items.forEach((item, i) => item.page <= current && (marked === -1 || item.page >= items[marked].page) && (marked = i));
   return (
-    <nav className="pdf-outline" aria-label={label}>
-      <ul>
+    <nav aria-label={label}>
+      <ul className="m-0 list-none px-0 py-2">
         {items.map((item, i) => (
-          <li key={i} className={`pdf-outline-item level-${Math.min(item.level, 5)}`}>
-            <button type="button" aria-current={i === marked ? "location" : undefined} onClick={() => onPick(item)}>
-              <span className="pdf-outline-title">{item.title}</span>
-              <span className="pdf-outline-page" aria-hidden="true">
+          <li key={i}>
+            <button
+              type="button"
+              className={cn(
+                "flex w-full cursor-pointer items-baseline gap-2.5 px-3.5 py-1.75 text-left text-base leading-[1.35]",
+                OUTLINE_INDENT[Math.min(item.level, 5)],
+                i === marked ? "bg-surface bg-position-[initial] font-semibold" : "hover:bg-hover hover:bg-position-[initial] touch-hover:bg-hover touch-hover:bg-position-[initial]",
+                item.level === 0 && "font-semibold",
+              )}
+              aria-current={i === marked ? "location" : undefined}
+              onClick={() => onPick(item)}
+            >
+              <span className="min-w-0 flex-1 wrap-anywhere">{item.title}</span>
+              <span className="text-sm text-muted-foreground tabular-nums" aria-hidden="true">
                 {item.page}
               </span>
             </button>

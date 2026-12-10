@@ -24354,107 +24354,6 @@ h3 .block-reactions {
   border-radius: 0;
   box-shadow: none;
 }
-.pdf-viewer {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-viewer);
-  display: flex;
-  flex-direction: column;
-  background: color-mix(in srgb, #16151b 92%, transparent);
-  animation: fade-in 0.15s ease both;
-}
-.pdf-viewer-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 6px 12px 6px 16px;
-  background: #1d1c23;
-  color: #ecebf1;
-  border-bottom: 1px solid #2e2c35;
-}
-.pdf-viewer-bar > svg {
-  flex-shrink: 0;
-  color: #ff8a7a;
-}
-.pdf-viewer-bar strong {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 14px;
-}
-.pdf-viewer-pages {
-  flex-shrink: 0;
-  font-size: 13px;
-  color: #b3afbd;
-  font-variant-numeric: tabular-nums;
-}
-.pdf-viewer-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: auto;
-}
-.pdf-viewer-actions .icon-button {
-  color: #ecebf1;
-}
-.pdf-viewer-actions .icon-button:hover {
-  background: #ffffff1a;
-}
-.pdf-viewer-zoom {
-  min-width: 46px;
-  text-align: center;
-  font-size: 12px;
-  color: #b3afbd;
-  font-variant-numeric: tabular-nums;
-}
-.pdf-viewer-pages-area {
-  flex: 1;
-  overflow: auto;
-  overscroll-behavior: contain;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 20px 16px 40px;
-  /* Fingers scroll; pinching zooms the pages (use-pinch-zoom.ts), not the
-     whole page – also over the ink layer, whose touch-action is narrowed by
-     this one. */
-  touch-action: pan-x pan-y;
-}
-/* The pages, scaled as one while a pinch runs. Auto margins centre them
-   and, wider than the window, keep their left edge reachable. */
-.pdf-viewer-sheets {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 16px;
-  margin: 0 auto;
-}
-.pdf-page {
-  display: block;
-  flex-shrink: 0;
-  max-width: none;
-  height: auto;
-  background: #fff;
-  box-shadow: 0 4px 24px #0006;
-}
-.pdf-viewer-message {
-  margin: auto;
-  color: #ecebf1;
-}
-@media (max-width: 600px) {
-  .pdf-viewer-zoom,
-  .pdf-viewer-pages {
-    display: none;
-  }
-}
-@media print {
-  .pdf-viewer {
-    display: none;
-  }
-}
 /* Home screen apps on iPhone and iPad hand printing to the browser
    (printInBrowser in workspace-app.tsx, app/api/print). */
 .print-handoff {
@@ -25337,63 +25236,7 @@ h3 .block-reactions {
   --ink-bar-active: #91a7ff;
   --ink-bar-line: #2e2c35;
 }
-.pdf-page-wrap {
-  position: relative;
-  flex-shrink: 0;
-  max-width: none;
-  line-height: 0;
-}
-.pdf-page-wrap .pdf-page {
-  width: 100%;
-}
-.pdf-viewer.is-annotating .pdf-viewer-pages-area {
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-.pdf-viewer-annotate {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  margin-right: 6px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: #ffffff14;
-  color: #ecebf1;
-  font-size: 13px;
-  font-weight: 600;
-}
-.pdf-viewer-annotate:hover {
-  background: #ffffff26;
-}
-.pdf-viewer-notice {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 8px 16px;
-  background: #2b3a67;
-  color: #e7ecff;
-  font-size: 13px;
-}
-.pdf-viewer-notice.is-error {
-  background: #6b2730;
-  color: #ffe3e3;
-}
-.pdf-viewer-notice button {
-  margin-left: auto;
-  padding: 4px;
-  color: inherit;
-}
 @media (max-width: 600px) {
-  .pdf-viewer-annotate span,
-  .pdf-viewer-fit {
-    display: none;
-  }
-  .pdf-viewer-annotate {
-    padding: 0 9px;
-  }
   .ink-toolbar {
     flex-wrap: nowrap;
     gap: 4px 6px;
@@ -27357,16 +27200,8 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
     display: none;
   }
 }
-.pdf-viewer,
 .presentation {
   padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
-}
-.pdf-viewer-bar {
-  padding-top: calc(6px + var(--safe-top));
-}
-/* Focused when it opens (modules/viewers/ui/use-viewer-dialog.ts, #727). */
-.pdf-viewer:focus {
-  outline: none;
 }
 .presentation {
   padding-top: var(--safe-top);

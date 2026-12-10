@@ -10,6 +10,7 @@ import { formatDateTime } from "@/modules/ui/clock";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ClockCounterClockwise, FloppyDisk, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { cn } from "@/modules/ui/cn";
 import { api, downloadBlob } from "@/modules/ui/ui/ui";
 import { InkLayer } from "@/modules/notebooks/ui/ink/ink-layer";
 import { InkToolbar } from "@/modules/notebooks/ui/ink/ink-toolbar";
@@ -132,8 +133,13 @@ export function ViewerPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, number, visible]);
   return (
-    <div className="pdf-page-wrap" data-page={number} style={{ width }}>
-      <canvas ref={canvas} className="pdf-page" data-page={number} style={{ width, aspectRatio: aspectOf(size ?? placeholder) }} />
+    <div className="pdf-page-wrap relative max-w-none shrink-0 leading-[0]" data-page={number} style={{ width }}>
+      <canvas
+        ref={canvas}
+        className="pdf-page block h-auto w-full max-w-none shrink-0 bg-white shadow-pdf-page [.pdf-panel_&]:shadow-pdf-sheet"
+        data-page={number}
+        style={{ width, aspectRatio: aspectOf(size ?? placeholder) }}
+      />
       {size && ink.show && (
         <InkLayer
           page={String(number)}
@@ -372,9 +378,15 @@ export function PdfNotice({ notice, onDismiss }: { notice: PdfNoticeText | null;
   const t = useT();
   if (!notice) return null;
   return (
-    <p className={`pdf-viewer-notice${notice.error ? " is-error" : ""}`} role={notice.error ? "alert" : "status"}>
+    <p
+      className={cn(
+        "pdf-viewer-notice m-0 flex items-center gap-2 px-4 py-2 text-md [.pdf-panel_&]:mx-3 [.pdf-panel_&]:mt-2 [.pdf-panel_&]:flex-none",
+        notice.error ? "bg-pdf-notice-error text-pdf-notice-error-text" : "bg-pdf-notice text-pdf-notice-text",
+      )}
+      role={notice.error ? "alert" : "status"}
+    >
       {notice.text}
-      <button type="button" aria-label={t("Hinweis schließen", "Dismiss")} onClick={onDismiss}>
+      <button type="button" className="ml-auto p-1 text-inherit" aria-label={t("Hinweis schließen", "Dismiss")} onClick={onDismiss}>
         <X size={14} />
       </button>
     </p>
