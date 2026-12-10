@@ -48,7 +48,9 @@
 // The person's own choice beats the default. Workflows always run with the
 // most capable allowed model, whatever the default (modelPolicyFor's
 // `workflow`) – as before the default was configurable.
-import { all, one } from "@/modules/platform/db";
+import { asc, eq, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { aiModelRulesTable } from "@/modules/platform/db-schema/ai-model-rules";
 import { costOf } from "./ai-statistics";
 import { instanceAiSettings, userAiSettings, type AiPrice } from "./settings";
 import { hasLimit, instanceModelOptions, personalLimits, quotaPerson, quotaRules, quotaSettings, type QuotaPerson } from "./quota";
@@ -61,7 +63,13 @@ export const MODEL_NAME = /^[\w.\-:/@]+$/;
 
 export async function modelRules(): Promise<ModelRule[]> {
   try {
-    return (await all<Omit<ModelRule, "choice" | "defaultModel"> & { choice: number | null; default_model: string | null }>("SELECT scope,target,model,kind,choice,default_model FROM ai_model_rules ORDER BY scope,target"))
+    const m = aiModelRulesTable;
+    return (
+      (await orm
+        .select({ scope: m.scope, target: m.target, model: m.model, kind: m.kind, choice: m.choice, default_model: m.default_model })
+        .from(m)
+        .orderBy(asc(m.scope), asc(m.target))) as (Omit<ModelRule, "choice" | "defaultModel"> & { choice: number | null; default_model: string | null })[]
+    )
       .filter((r) => (MODEL_RULE_SCOPES as readonly string[]).includes(r.scope))
       .map(({ choice, default_model, ...r }): ModelRule => (choice && r.scope !== "user" ? { ...r, choice: true, ...(default_model === "smallest" ? { defaultModel: "smallest" as const } : {}) } : r));
   } catch {
@@ -184,7 +192,7 @@ export async function modelPolicyFor(user: Pick<Identity, "id" | "isAdmin">, opt
   const base: ModelPolicy = { model: provider?.model || "", source: "instance", target: null, default: provider?.model || "" };
   if (!provider?.model.trim()) return base;
   try {
-    if (!(await one("SELECT 1 FROM ai_model_rules WHERE kind=? LIMIT 1", provider.kind))) return base;
+    if (!(await orm.select({ one: sql`1` }).from(aiModelRulesTable).where(eq(aiModelRulesTable.kind, provider.kind)).limit(1)).length) return base;
   } catch {
     return base;
   }

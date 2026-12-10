@@ -46,7 +46,18 @@
 // and roles that go on (a period one of them leaves open is open), else
 // the default.
 import { z } from "zod";
-import { all, one, run } from "@/modules/platform/db";
+import { and, asc, eq, gte, inArray, isNull, like, lt, not, notExists, sql } from "drizzle-orm";
+import { changes, orm } from "@/modules/platform/orm";
+import { aiQuotaAfterUsageTable } from "./db-schema/ai-quota-after-usage";
+import { aiQuotaAlertsTable } from "./db-schema/ai-quota-alerts";
+import { aiQuotaUsageTable } from "./db-schema/ai-quota-usage";
+import { aiModelRulesTable } from "@/modules/platform/db-schema/ai-model-rules";
+import { aiQuotaRulesTable } from "@/modules/platform/db-schema/ai-quota-rules";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
@@ -75,6 +86,10 @@ import {
 const DAY = 86_400_000;
 export const QUOTA_KEEP_DAYS = 400;
 const SETTING_KEY = "aiQuota";
+const usage = aiQuotaUsageTable;
+const afterUsage = aiQuotaAfterUsageTable;
+const quotaRulesT = aiQuotaRulesTable;
+const excluded = (column: string) => sql.raw(`excluded."${column}"`);
 
 /* ---------- Calendar periods ---------- */
 
@@ -128,7 +143,7 @@ const defaultSettings = (): QuotaSettings => ({ unit: "tokens", timeZone: server
 export async function quotaSettings(): Promise<QuotaSettings> {
   const defaults = defaultSettings();
   try {
-    const row = await one<{ value: string }>("SELECT value FROM instance_settings WHERE key=?", SETTING_KEY);
+    const [row] = await orm.select({ value: instanceSettingsTable.value }).from(instanceSettingsTable).where(eq(instanceSettingsTable.key, SETTING_KEY)).limit(1);
     if (!row) return defaults;
     const parsed = quotaSettingsSchema.partial().safeParse(JSON.parse(row.value));
     return parsed.success ? { ...defaults, ...Object.fromEntries(Object.entries(parsed.data).filter(([, v]) => v !== undefined)) } : defaults;
@@ -151,7 +166,13 @@ export function cleanLimits(raw: unknown, unit: QuotaUnit): QuotaLimits {
 export async function quotaRules(unit?: QuotaUnit): Promise<QuotaRule[]> {
   const u = unit ?? (await quotaSettings()).unit;
   try {
-    return (await all<{ scope: string; target: string; exempt: number; limits: string; after_model: string | null; after_kind: string | null; after_limits: string | null }>("SELECT scope,target,exempt,limits,after_model,after_kind,after_limits FROM ai_quota_rules ORDER BY scope,target")).flatMap((r) => {
+    const q = quotaRulesT;
+    return (
+      await orm
+        .select({ scope: q.scope, target: q.target, exempt: q.exempt, limits: q.limits, after_model: q.after_model, after_kind: q.after_kind, after_limits: q.after_limits })
+        .from(q)
+        .orderBy(asc(q.scope), asc(q.target))
+    ).flatMap((r) => {
       if (!(QUOTA_SCOPES as readonly string[]).includes(r.scope)) return [];
       let limits: unknown = {};
       let afterLimits: unknown = {};
@@ -228,8 +249,16 @@ export async function quotaPerson(user: Pick<Identity, "id" | "isAdmin">): Promi
   if (!(await fullMember(user.id))) roles.push("guest");
   return { userId: user.id, roles, groups };
 }
+// A membership in a workspace that is not a guest's.
+const notGuest = () => {
+  const m = membersTable,
+    g = workspaceGuestsTable;
+  return notExists(orm.select({ one: sql`1` }).from(g).where(and(eq(g.workspace_id, m.workspace_id), eq(g.user_id, m.user_id))));
+};
 const fullMember = async (userId: string) =>
-  !!(await one("SELECT 1 FROM members m WHERE m.user_id=? AND NOT EXISTS (SELECT 1 FROM workspace_guests g WHERE g.workspace_id=m.workspace_id AND g.user_id=m.user_id) LIMIT 1", userId));
+  (await orm.select({ one: sql`1` }).from(membersTable).where(and(eq(membersTable.user_id, userId), notGuest())).limit(1)).length > 0;
+
+const userExists = async (id: string) => (await orm.select({ one: sql`1` }).from(usersTable).where(eq(usersTable.id, id)).limit(1)).length > 0;
 
 /* ---------- Usage ---------- */
 
@@ -252,28 +281,33 @@ export async function recordQuotaUsage(input: { userId?: string | null; kind: Us
   if (!tokensIn && !tokensOut) return;
   try {
     const settings = await quotaSettings();
-    await run(
-      "INSERT INTO ai_quota_usage(day,user_id,model,kind,requests,tokens_in,tokens_out) VALUES(?,?,?,?,1,?,?) ON CONFLICT(day,user_id,model,kind) DO UPDATE SET requests=ai_quota_usage.requests+1,tokens_in=ai_quota_usage.tokens_in+excluded.tokens_in,tokens_out=ai_quota_usage.tokens_out+excluded.tokens_out",
-      quotaDay(now, settings.timeZone),
-      input.kind === "system" ? "" : input.userId || "",
-      String(input.model || "").slice(0, 200),
-      input.kind,
-      tokensIn,
-      tokensOut,
-    );
+    await orm
+      .insert(usage)
+      .values({
+        day: quotaDay(now, settings.timeZone),
+        user_id: input.kind === "system" ? "" : input.userId || "",
+        model: String(input.model || "").slice(0, 200),
+        kind: input.kind,
+        requests: 1,
+        tokens_in: tokensIn,
+        tokens_out: tokensOut,
+      })
+      .onConflictDoUpdate({
+        target: [usage.day, usage.user_id, usage.model, usage.kind],
+        set: { requests: sql`${usage.requests} + 1`, tokens_in: sql`${usage.tokens_in} + ${excluded("tokens_in")}`, tokens_out: sql`${usage.tokens_out} + ${excluded("tokens_out")}` },
+      });
     if (input.after && input.userId && input.kind === "person")
-      await run(
-        "INSERT INTO ai_quota_after_usage(day,user_id,model,requests,tokens_in,tokens_out) VALUES(?,?,?,1,?,?) ON CONFLICT(day,user_id,model) DO UPDATE SET requests=ai_quota_after_usage.requests+1,tokens_in=ai_quota_after_usage.tokens_in+excluded.tokens_in,tokens_out=ai_quota_after_usage.tokens_out+excluded.tokens_out",
-        quotaDay(now, settings.timeZone),
-        input.userId,
-        String(input.model || "").slice(0, 200),
-        tokensIn,
-        tokensOut,
-      );
+      await orm
+        .insert(afterUsage)
+        .values({ day: quotaDay(now, settings.timeZone), user_id: input.userId, model: String(input.model || "").slice(0, 200), requests: 1, tokens_in: tokensIn, tokens_out: tokensOut })
+        .onConflictDoUpdate({
+          target: [afterUsage.day, afterUsage.user_id, afterUsage.model],
+          set: { requests: sql`${afterUsage.requests} + 1`, tokens_in: sql`${afterUsage.tokens_in} + ${excluded("tokens_in")}`, tokens_out: sql`${afterUsage.tokens_out} + ${excluded("tokens_out")}` },
+        });
     if (now - (swept.flowplanQuotaSwept ?? 0) > DAY) {
       swept.flowplanQuotaSwept = now;
-      await run("DELETE FROM ai_quota_usage WHERE day<?", quotaDay(now - QUOTA_KEEP_DAYS * DAY, settings.timeZone));
-      await run("DELETE FROM ai_quota_after_usage WHERE day<?", quotaDay(now - QUOTA_KEEP_DAYS * DAY, settings.timeZone));
+      await orm.delete(usage).where(lt(usage.day, quotaDay(now - QUOTA_KEEP_DAYS * DAY, settings.timeZone)));
+      await orm.delete(afterUsage).where(lt(afterUsage.day, quotaDay(now - QUOTA_KEEP_DAYS * DAY, settings.timeZone)));
     }
     await alertInstance(settings, now);
   } catch (error) {
@@ -284,22 +318,25 @@ export async function recordQuotaUsage(input: { userId?: string | null; kind: Us
 // What a person (kind 'person') or the instance (all counted kinds) used
 // since a day, by period start.
 async function usageSince(since: string, scope: { userId: string } | { instance: true; workflows: boolean } | { afterOf: string }) {
-  if ("afterOf" in scope)
-    return await all<UsageRow>(
-      "SELECT day,model,'person' kind,user_id,SUM(tokens_in) tokens_in,SUM(tokens_out) tokens_out FROM ai_quota_after_usage WHERE day>=? AND user_id=? GROUP BY day,model,user_id",
-      since,
-      scope.afterOf,
-    );
+  if ("afterOf" in scope) {
+    const a = afterUsage;
+    return await orm
+      .select({ day: a.day, model: a.model, kind: sql<string>`'person'`, user_id: a.user_id, tokens_in: sql<number>`sum(${a.tokens_in})`, tokens_out: sql<number>`sum(${a.tokens_out})` })
+      .from(a)
+      .where(and(gte(a.day, since), eq(a.user_id, scope.afterOf)))
+      .groupBy(a.day, a.model, a.user_id);
+  }
   if ("userId" in scope)
-    return await all<UsageRow>(
-      "SELECT day,model,kind,user_id,SUM(tokens_in) tokens_in,SUM(tokens_out) tokens_out FROM ai_quota_usage WHERE day>=? AND user_id=? AND kind='person' GROUP BY day,model,kind,user_id",
-      since,
-      scope.userId,
-    );
-  return await all<UsageRow>(
-    `SELECT day,model,kind,'' user_id,SUM(tokens_in) tokens_in,SUM(tokens_out) tokens_out FROM ai_quota_usage WHERE day>=? AND kind IN (${scope.workflows ? "'person','workflow','system'" : "'person','system'"}) GROUP BY day,model,kind`,
-    since,
-  );
+    return await orm
+      .select({ day: usage.day, model: usage.model, kind: usage.kind, user_id: usage.user_id, tokens_in: sql<number>`sum(${usage.tokens_in})`, tokens_out: sql<number>`sum(${usage.tokens_out})` })
+      .from(usage)
+      .where(and(gte(usage.day, since), eq(usage.user_id, scope.userId), eq(usage.kind, "person")))
+      .groupBy(usage.day, usage.model, usage.kind, usage.user_id);
+  return await orm
+    .select({ day: usage.day, model: usage.model, kind: usage.kind, user_id: sql<string>`''`, tokens_in: sql<number>`sum(${usage.tokens_in})`, tokens_out: sql<number>`sum(${usage.tokens_out})` })
+    .from(usage)
+    .where(and(gte(usage.day, since), inArray(usage.kind, scope.workflows ? ["person", "workflow", "system"] : ["person", "system"])))
+    .groupBy(usage.day, usage.model, usage.kind);
 }
 async function periodStates(level: "person" | "instance", limits: QuotaLimits, settings: QuotaSettings, prices: AiPrice[], scope: Parameters<typeof usageSince>[1], now: number): Promise<QuotaPeriodState[]> {
   const active = QUOTA_PERIODS.filter((p) => typeof limits[p] === "number");
@@ -541,19 +578,25 @@ async function alertInstance(settings: QuotaSettings, now: number) {
     if (!level) continue;
     const { start, end } = periodBounds(state.period, now, settings.timeZone, settings.weekStart);
     const key = `${state.period}:${start}`;
-    const moved = await run("INSERT INTO ai_quota_alerts(period_key,level,at) VALUES(?,?,?) ON CONFLICT(period_key) DO UPDATE SET level=excluded.level,at=excluded.at WHERE ai_quota_alerts.level<excluded.level", key, level, now);
-    if (!moved.changes) continue;
+    const al = aiQuotaAlertsTable;
+    const moved = await changes(
+      orm
+        .insert(al)
+        .values({ period_key: key, level, at: now })
+        .onConflictDoUpdate({ target: al.period_key, set: { level: excluded("level"), at: excluded("at") }, setWhere: sql`${al.level} < ${excluded("level")}` }),
+    );
+    if (!moved) continue;
     const { adminUserIds } = await import("@/modules/auth/auth");
     const { id } = await import("@/modules/platform/db");
     for (const admin of await adminUserIds())
-      await run("INSERT INTO notifications(id,user_id,body,kind,link) VALUES(?,?,?,'ai_quota',?)", id(), admin, instanceAlertText(state.period, level, end), "#settings/instance/ai/quotas");
+      await orm.insert(notificationsTable).values({ id: id(), user_id: admin, body: instanceAlertText(state.period, level, end), kind: "ai_quota", link: "#settings/instance/ai/quotas" });
     try {
       const { dispatchPush } = await import("@/modules/notifications/push");
       await dispatchPush();
     } catch {}
   }
   // Old periods' rows go.
-  await run("DELETE FROM ai_quota_alerts WHERE at<?", now - QUOTA_KEEP_DAYS * DAY);
+  await orm.delete(aiQuotaAlertsTable).where(lt(aiQuotaAlertsTable.at, now - QUOTA_KEEP_DAYS * DAY));
 }
 
 /* ---------- Accounts that go ---------- */
@@ -561,14 +604,26 @@ async function alertInstance(settings: QuotaSettings, now: number) {
 // A deleted or merged account (modules/admin/metrics.ts forgetAiPerson): its usage
 // stays in the instance's totals without a person; its own rule goes.
 export async function forgetQuotaPerson(userId: string) {
-  await run(
-    "INSERT INTO ai_quota_usage(day,user_id,model,kind,requests,tokens_in,tokens_out) SELECT day,'',model,kind,requests,tokens_in,tokens_out FROM ai_quota_usage WHERE user_id=? ON CONFLICT(day,user_id,model,kind) DO UPDATE SET requests=ai_quota_usage.requests+excluded.requests,tokens_in=ai_quota_usage.tokens_in+excluded.tokens_in,tokens_out=ai_quota_usage.tokens_out+excluded.tokens_out",
-    userId,
-  );
-  await run("DELETE FROM ai_quota_usage WHERE user_id=?", userId);
-  await run("DELETE FROM ai_quota_after_usage WHERE user_id=?", userId);
-  await run("DELETE FROM ai_quota_rules WHERE scope='user' AND target=?", userId);
-  await run("DELETE FROM ai_model_rules WHERE scope='user' AND target=?", userId);
+  await orm
+    .insert(usage)
+    .select(
+      orm
+        .select({ day: usage.day, user_id: sql<string>`''`.as("user_id"), model: usage.model, kind: usage.kind, requests: usage.requests, tokens_in: usage.tokens_in, tokens_out: usage.tokens_out })
+        .from(usage)
+        .where(eq(usage.user_id, userId)),
+    )
+    .onConflictDoUpdate({
+      target: [usage.day, usage.user_id, usage.model, usage.kind],
+      set: {
+        requests: sql`${usage.requests} + ${excluded("requests")}`,
+        tokens_in: sql`${usage.tokens_in} + ${excluded("tokens_in")}`,
+        tokens_out: sql`${usage.tokens_out} + ${excluded("tokens_out")}`,
+      },
+    });
+  await orm.delete(usage).where(eq(usage.user_id, userId));
+  await orm.delete(afterUsage).where(eq(afterUsage.user_id, userId));
+  await orm.delete(quotaRulesT).where(and(eq(quotaRulesT.scope, "user"), eq(quotaRulesT.target, userId)));
+  await orm.delete(aiModelRulesTable).where(and(eq(aiModelRulesTable.scope, "user"), eq(aiModelRulesTable.target, userId)));
 }
 
 /* ---------- Administration ---------- */
@@ -579,7 +634,7 @@ export const afterSchema = z.string().trim().max(200).regex(/^[\w.\-:/@]+$/, "Un
 // price list and the models of the model rules for this provider kind.
 export async function instanceModelOptions(kind: string | null, ruleModels?: { kind: string; model: string }[]) {
   const ai = await instanceAiSettings();
-  const rules = ruleModels ?? (await all<{ kind: string; model: string }>("SELECT kind,model FROM ai_model_rules"));
+  const rules = ruleModels ?? (await orm.select({ kind: aiModelRulesTable.kind, model: aiModelRulesTable.model }).from(aiModelRulesTable));
   const list = [ai.provider?.model || "", ...ai.prices.map((p) => p.model), ...rules.filter((r) => r.kind === kind).map((r) => r.model)];
   return [...new Set(list.map((m) => m.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }
@@ -620,16 +675,19 @@ export async function saveQuotaConfig(user: Identity, raw: unknown) {
       if (r.scope === "instance" || r.exempt) r.after = null;
       if (r.scope === "role" && !(QUOTA_ROLES as readonly string[]).includes(r.target)) throw new HttpError(400, "Unbekannte Rolle.");
       if (r.scope === "group" && !(await validGroupKey(r.target))) throw new HttpError(404, "Gruppe nicht gefunden.");
-      if (r.scope === "user" && !(await one("SELECT 1 FROM users WHERE id=?", r.target))) throw new HttpError(404, "Benutzer nicht gefunden.");
+      if (r.scope === "user" && !(await userExists(r.target))) throw new HttpError(404, "Benutzer nicht gefunden.");
       const key = `${r.scope}|${r.target}`;
       if (seen.has(key)) throw new HttpError(400, "Eine Grenze ist doppelt eingetragen.");
       seen.add(key);
       afters.set(key, await checkedAfter(r.after));
     }
   }
-  await run("INSERT INTO instance_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", SETTING_KEY, JSON.stringify(next));
+  await orm
+    .insert(instanceSettingsTable)
+    .values({ key: SETTING_KEY, value: JSON.stringify(next) })
+    .onConflictDoUpdate({ target: instanceSettingsTable.key, set: { value: excluded("value") } });
   if (rules) {
-    await run("DELETE FROM ai_quota_rules");
+    await orm.delete(quotaRulesT);
     for (const r of rules) {
       const limits = cleanLimits(r.limits, next.unit);
       // Nothing to say: no row (instance and default without numbers).
@@ -638,17 +696,16 @@ export async function saveQuotaConfig(user: Identity, raw: unknown) {
       // Only with a model to go on with; after a unit change it starts
       // empty (unless the rules came along in the new unit).
       const afterLimits = after && (next.unit === current.unit || b.rules) ? cleanLimits(r.afterLimits ?? {}, next.unit) : {};
-      await run(
-        "INSERT INTO ai_quota_rules(scope,target,exempt,limits,after_model,after_kind,after_limits,updated_at) VALUES(?,?,?,?,?,?,?,?)",
-        r.scope,
-        r.target,
-        r.exempt ? 1 : 0,
-        JSON.stringify(limits),
-        after?.model ?? null,
-        after?.kind ?? null,
-        hasLimit(afterLimits) ? JSON.stringify(afterLimits) : null,
-        Date.now(),
-      );
+      await orm.insert(quotaRulesT).values({
+        scope: r.scope,
+        target: r.target,
+        exempt: r.exempt ? 1 : 0,
+        limits: JSON.stringify(limits),
+        after_model: after?.model ?? null,
+        after_kind: after?.kind ?? null,
+        after_limits: hasLimit(afterLimits) ? JSON.stringify(afterLimits) : null,
+        updated_at: Date.now(),
+      });
     }
   }
   const { audit } = await import("@/modules/platform/db");
@@ -664,16 +721,22 @@ export async function adminQuotaView(period: QuotaPeriod = "month", now = Date.n
   const ai = await instanceAiSettings();
   const rules = await quotaRules(settings.unit);
   const { start, end, resetAt } = periodBounds(period, now, settings.timeZone, settings.weekStart);
-  const rows = await all<UsageRow>(
-    "SELECT day,model,kind,user_id,SUM(tokens_in) tokens_in,SUM(tokens_out) tokens_out FROM ai_quota_usage WHERE day>=? AND day<? GROUP BY day,model,kind,user_id",
-    start,
-    end,
-  );
-  const people = await all<PersonRow>("SELECT id,name,email FROM users WHERE disabled=0 AND demo_until IS NULL AND subject NOT LIKE 'deleted:%' ORDER BY name LIMIT 5000");
+  const rows: UsageRow[] = await orm
+    .select({ day: usage.day, model: usage.model, kind: usage.kind, user_id: usage.user_id, tokens_in: sql<number>`sum(${usage.tokens_in})`, tokens_out: sql<number>`sum(${usage.tokens_out})` })
+    .from(usage)
+    .where(and(gte(usage.day, start), lt(usage.day, end)))
+    .groupBy(usage.day, usage.model, usage.kind, usage.user_id);
+  const u = usersTable;
+  const people: PersonRow[] = await orm
+    .select({ id: u.id, name: u.name, email: u.email })
+    .from(u)
+    .where(and(eq(u.disabled, 0), isNull(u.demo_until), not(like(u.subject, "deleted:%"))))
+    .orderBy(asc(u.name))
+    .limit(5000);
   const { adminUserIds } = await import("@/modules/auth/auth");
   const admins = new Set(await adminUserIds());
   const groupsOf = await allGroupKeys();
-  const full = new Set((await all<{ user_id: string }>("SELECT DISTINCT m.user_id FROM members m WHERE NOT EXISTS (SELECT 1 FROM workspace_guests g WHERE g.workspace_id=m.workspace_id AND g.user_id=m.user_id)")).map((r) => r.user_id));
+  const full = new Set((await orm.selectDistinct({ user_id: membersTable.user_id }).from(membersTable).where(notGuest())).map((r) => r.user_id));
   const groups = await groupChoices(rules.filter((r) => r.scope === "group").map((r) => r.target));
   const membersOf = new Map<string, string[]>();
   for (const [userId, keys] of groupsOf) for (const key of keys) membersOf.set(key, [...(membersOf.get(key) || []), userId]);

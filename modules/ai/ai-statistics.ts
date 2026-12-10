@@ -5,7 +5,10 @@
 // cost. Reads metrics_ai_usage (modules/admin/metrics.ts). Counts only, never a
 // prompt or an answer; the per-person numbers are for administrators only
 // (the route checks it, app/api/admin/monitoring).
-import { all, one } from "@/modules/platform/db";
+import { and, countDistinct, gte, inArray, ne } from "drizzle-orm";
+import { all } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { metricsAiUsageTable } from "@/modules/platform/db-schema/metrics-ai-usage";
 import { decodeHist, flushAi, localDay, percentile } from "@/modules/admin/metrics";
 import { instanceAiSettings, type AiPrice } from "./settings";
 import { workflowLimits } from "@/modules/platform/limits";
@@ -65,7 +68,11 @@ export async function aiStatistics(now = Date.now(), days = 30, people = true) {
   const settings = await instanceAiSettings();
   const prices = settings.prices;
   const keys = lastDays(now, days);
-  const rows = await all<Row>("SELECT day,model,source,workspace_id,user_id,feature,requests,tokens_in,tokens_out,errors,timeouts,ms_total,hist FROM metrics_ai_usage WHERE day>=?", keys[0]);
+  const m = metricsAiUsageTable;
+  const rows: Row[] = await orm
+    .select({ day: m.day, model: m.model, source: m.source, workspace_id: m.workspace_id, user_id: m.user_id, feature: m.feature, requests: m.requests, tokens_in: m.tokens_in, tokens_out: m.tokens_out, errors: m.errors, timeouts: m.timeouts, ms_total: m.ms_total, hist: m.hist })
+    .from(m)
+    .where(gte(m.day, keys[0]));
   const perDay = new Map(keys.map((k) => [k, empty()]));
   const models = new Map<string, Sum & { model: string; source: string }>();
   const workspaces = new Map<string, Sum>();
@@ -95,6 +102,7 @@ export async function aiStatistics(now = Date.now(), days = 30, people = true) {
     const out = new Map<string, string>();
     for (let i = 0; i < wanted.length; i += 200) {
       const part = wanted.slice(i, i + 200);
+      // Raw: the table is chosen at run time.
       for (const r of await all<{ id: string; name: string }>(`SELECT id,name FROM ${table} WHERE id IN (${part.map(() => "?").join(",")})`, ...part)) out.set(r.id, r.name);
     }
     return out;
@@ -139,7 +147,11 @@ export async function aiLatency(now = Date.now(), days = 7, features: readonly s
   await flushAi();
   if (!features.length) return { requests: 0, p95: null };
   const keys = lastDays(now, days);
-  const rows = await all<{ day: string; hist: string }>(`SELECT day,hist FROM metrics_ai_usage WHERE day>=? AND feature IN (${features.map(() => "?").join(",")})`, keys[0], ...features);
+  const m = metricsAiUsageTable;
+  const rows = await orm
+    .select({ day: m.day, hist: m.hist })
+    .from(m)
+    .where(and(gte(m.day, keys[0]), inArray(m.feature, [...features])));
   const wanted = new Set(keys);
   let hist: number[] = [];
   for (const r of rows) {
@@ -156,7 +168,8 @@ export async function aiLatency(now = Date.now(), days = 7, features: readonly s
 export async function aiDaily(now = Date.now(), days = 14) {
   const s = await aiStatistics(now, days, false);
   const keys = lastDays(now, days);
-  const people = Number((await one<{ n: number }>("SELECT COUNT(DISTINCT user_id) n FROM metrics_ai_usage WHERE day>=? AND user_id<>''", keys[0]))?.n || 0);
+  const m = metricsAiUsageTable;
+  const people = Number((await orm.select({ n: countDistinct(m.user_id) }).from(m).where(and(gte(m.day, keys[0]), ne(m.user_id, ""))))[0]?.n || 0);
   return {
     currency: s.currency,
     priced: s.pricedModels.length > 0,

@@ -5237,6 +5237,60 @@
         "modules/calls/store.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: every SELECT * FROM calls (callRow, runningCall, callState, joinCall: the whole row reaches the view, hooks and other modules) and deviceCount's FROM-less sum of two counts stay raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/quota.ts",
+      "names": [
+        "quotaSettings",
+        "quotaRules",
+        "fullMember",
+        "recordQuotaUsage",
+        "usageSince",
+        "alertInstance",
+        "forgetQuotaPerson",
+        "instanceModelOptions",
+        "saveQuotaConfig",
+        "adminQuotaView"
+      ],
+      "to": [
+        "modules/ai/quota.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ai_quota_usage, ai_quota_after_usage and ai_quota_alerts in modules/ai/db-schema, the others in modules/platform/db-schema); notGuest() (new) is the NOT EXISTS of fullMember and adminQuotaView, userExists() (new) the user check of saveQuotaConfig, the alert upsert counts its change with changes(). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/admin-rule.ts",
+      "names": [
+        "requireTarget",
+        "aiRuleView",
+        "saveAiRule"
+      ],
+      "to": [
+        "modules/ai/admin-rule.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); groupNames() (new) is the groups LEFT JOIN workspaces of aiRuleView, the optional after_limits of the ai_quota_rules upsert is a spread in its set. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/model-policy.ts",
+      "names": [
+        "modelRules",
+        "modelPolicyFor"
+      ],
+      "to": [
+        "modules/ai/model-policy.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/ai-statistics.ts",
+      "names": [
+        "aiStatistics",
+        "aiLatency",
+        "aiDaily"
+      ],
+      "to": [
+        "modules/ai/ai-statistics.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: the name lookup inside aiStatistics (names(), its table chosen at run time). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

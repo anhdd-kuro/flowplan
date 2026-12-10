@@ -8,7 +8,16 @@
 // GET /api/ai/admin/rule?scope=user&target=… (aiRuleView) and the command
 // admin.aiRule (saveAiRule); administrators only, every change audited.
 import { z } from "zod";
-import { all, audit, one, run } from "@/modules/platform/db";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
+import { audit } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { aiQuotaUsageTable } from "./db-schema/ai-quota-usage";
+import { aiModelRulesTable } from "@/modules/platform/db-schema/ai-model-rules";
+import { aiQuotaRulesTable } from "@/modules/platform/db-schema/ai-quota-rules";
+import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
+import { groupsTable } from "@/modules/platform/db-schema/groups";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
@@ -21,12 +30,16 @@ import { MODEL_DEFAULTS, MODEL_RULE_SCOPES, QUOTA_PERIODS, QUOTA_ROLES, type Mod
 
 const target = z.string().trim().min(1).max(210);
 const scopeInput = z.object({ scope: z.enum(MODEL_RULE_SCOPES), target });
+const excluded = (column: string) => sql.raw(`excluded."${column}"`);
+// A group's name with its workspace's (null: a group of no workspace).
+const groupNames = () =>
+  orm.select({ id: groupsTable.id, name: groupsTable.name, workspace: workspacesTable.name }).from(groupsTable).leftJoin(workspacesTable, eq(workspacesTable.id, groupsTable.workspace_id));
 
 // The target exists: a role of QUOTA_ROLES, a group, an account.
 async function requireTarget(scope: ModelRuleScope, id: string) {
   if (scope === "role" && !(QUOTA_ROLES as readonly string[]).includes(id)) throw new HttpError(400, "Unbekannte Rolle.");
   if (scope === "group" && !(await validGroupKey(id))) throw new HttpError(404, "Gruppe nicht gefunden.");
-  if (scope === "user" && !(await one("SELECT 1 FROM users WHERE id=?", id))) throw new HttpError(404, "Benutzer nicht gefunden.");
+  if (scope === "user" && !(await orm.select({ one: sql`1` }).from(usersTable).where(eq(usersTable.id, id)).limit(1)).length) throw new HttpError(404, "Benutzer nicht gefunden.");
 }
 
 // Models to offer: the instance's default, the models of the price list and
@@ -91,13 +104,13 @@ export async function aiRuleView(user: Identity, raw: unknown, now = Date.now())
       );
       effectiveModel = chooseModel(models, who, provider, ai.prices, options);
     }
-    for (const g of await all<{ id: string; name: string; workspace: string | null }>("SELECT g.id,g.name,w.name workspace FROM groups g LEFT JOIN workspaces w ON w.id=g.workspace_id WHERE g.id IN (SELECT group_id FROM group_members WHERE user_id=?)", id))
+    for (const g of await groupNames().where(inArray(groupsTable.id, orm.select({ group_id: groupMembersTable.group_id }).from(groupMembersTable).where(eq(groupMembersTable.user_id, id)))))
       names.set(g.id, `${g.workspace ?? "–"} · ${g.name}`);
     for (const key of who.groups) if (isDirectoryKey(key)) names.set(key, directoryName(key));
   } else if (scope === "group") {
     people = isDirectoryKey(id)
       ? [...(await allGroupKeys())].filter(([, keys]) => keys.includes(id)).map(([userId]) => userId)
-      : (await all<{ user_id: string }>("SELECT user_id FROM group_members WHERE group_id=?", id)).map((m) => m.user_id);
+      : (await orm.select({ user_id: groupMembersTable.user_id }).from(groupMembersTable).where(eq(groupMembersTable.group_id, id))).map((m) => m.user_id);
     members = people.length;
     if (provider) effectiveModel = rulePolicy(ownModel, "group", id, provider, options, ai.prices);
   } else if (provider) effectiveModel = rulePolicy(ownModel, "role", id, provider, options, ai.prices);
@@ -107,12 +120,13 @@ export async function aiRuleView(user: Identity, raw: unknown, now = Date.now())
   const rows: UsageRow[] = [];
   for (let i = 0; i < people.length; i += 500) {
     const slice = people.slice(i, i + 500);
+    const u = aiQuotaUsageTable;
     rows.push(
-      ...(await all<UsageRow>(
-        `SELECT day,model,SUM(tokens_in) tokens_in,SUM(tokens_out) tokens_out FROM ai_quota_usage WHERE day>=? AND kind='person' AND user_id IN (${slice.map(() => "?").join(",")}) GROUP BY day,model`,
-        since,
-        ...slice,
-      )),
+      ...(await orm
+        .select({ day: u.day, model: u.model, tokens_in: sql<number>`sum(${u.tokens_in})`, tokens_out: sql<number>`sum(${u.tokens_out})` })
+        .from(u)
+        .where(and(gte(u.day, since), eq(u.kind, "person"), inArray(u.user_id, slice)))
+        .groupBy(u.day, u.model)),
     );
   }
   const limitsNow = scope === "user" ? (effectiveQuota?.exempt ? null : effectiveQuota?.limits) : ownQuota && !ownQuota.exempt ? ownQuota.limits : null;
@@ -130,7 +144,7 @@ export async function aiRuleView(user: Identity, raw: unknown, now = Date.now())
     if (source?.source === "group" && source.target && !names.has(source.target)) {
       if (isDirectoryKey(source.target)) names.set(source.target, directoryName(source.target));
       else {
-        const g = await one<{ name: string; workspace: string | null }>("SELECT g.name,w.name workspace FROM groups g LEFT JOIN workspaces w ON w.id=g.workspace_id WHERE g.id=?", source.target);
+        const [g] = await groupNames().where(eq(groupsTable.id, source.target)).limit(1);
         if (g) names.set(source.target, `${g.workspace ?? "–"} · ${g.name}`);
       }
     }
@@ -183,7 +197,8 @@ export async function saveAiRule(user: Identity, raw: unknown) {
   await requireTarget(b.scope, b.target);
   const detail: Record<string, unknown> = { scope: b.scope };
   if (b.model !== undefined) {
-    if (b.model === null) await run("DELETE FROM ai_model_rules WHERE scope=? AND target=?", b.scope, b.target);
+    const m = aiModelRulesTable;
+    if (b.model === null) await orm.delete(m).where(and(eq(m.scope, b.scope), eq(m.target, b.target)));
     else {
       if (b.model === "" && b.scope !== "user") throw new HttpError(400, "Für Gruppen und Rollen gibt es kein eigenes „Standard der Instanz“ – entferne das Modell stattdessen.");
       const provider = (await instanceAiSettings()).provider;
@@ -191,25 +206,23 @@ export async function saveAiRule(user: Identity, raw: unknown) {
       const choice = !!b.choice && b.scope !== "user" && !!b.model;
       // The default of the choice: given, else as the rule had it. Stored
       // as 'smallest' or NULL (the most capable, as every older rule).
-      const before = choice && !b.defaultModel ? await one<{ choice: number; default_model: string | null }>("SELECT choice,default_model FROM ai_model_rules WHERE scope=? AND target=?", b.scope, b.target) : null;
+      const before = choice && !b.defaultModel ? (await orm.select({ choice: m.choice, default_model: m.default_model }).from(m).where(and(eq(m.scope, b.scope), eq(m.target, b.target))).limit(1))[0] : null;
       const defaultModel = choice && (b.defaultModel ? b.defaultModel === "smallest" : !!before?.choice && before.default_model === "smallest") ? "smallest" : null;
-      await run(
-        "INSERT INTO ai_model_rules(scope,target,model,kind,choice,default_model,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(scope,target) DO UPDATE SET model=excluded.model,kind=excluded.kind,choice=excluded.choice,default_model=excluded.default_model,updated_at=excluded.updated_at",
-        b.scope,
-        b.target,
-        b.model,
-        provider.kind,
-        choice ? 1 : 0,
-        defaultModel,
-        Date.now(),
-      );
+      await orm
+        .insert(m)
+        .values({ scope: b.scope, target: b.target, model: b.model, kind: provider.kind, choice: choice ? 1 : 0, default_model: defaultModel, updated_at: Date.now() })
+        .onConflictDoUpdate({
+          target: [m.scope, m.target],
+          set: { model: excluded("model"), kind: excluded("kind"), choice: excluded("choice"), default_model: excluded("default_model"), updated_at: excluded("updated_at") },
+        });
       if (choice) detail.choice = true;
       if (defaultModel) detail.defaultModel = defaultModel;
     }
     detail.model = b.model === null ? "inherited" : b.model || "instance-default";
   }
   if (b.quota !== undefined) {
-    if (b.quota === null) await run("DELETE FROM ai_quota_rules WHERE scope=? AND target=?", b.scope, b.target);
+    const q = aiQuotaRulesTable;
+    if (b.quota === null) await orm.delete(q).where(and(eq(q.scope, b.scope), eq(q.target, b.target)));
     else {
       const { unit } = await quotaSettings();
       const limits = cleanLimits(b.quota.exempt ? {} : b.quota.limits, unit);
@@ -217,17 +230,29 @@ export async function saveAiRule(user: Identity, raw: unknown) {
       // The continuation's limit: given, or kept – gone without a model.
       const given = b.quota.afterLimits === undefined ? undefined : cleanLimits(b.quota.afterLimits ?? {}, unit);
       const afterLimits = after ? (given === undefined ? undefined : Object.keys(given).length ? JSON.stringify(given) : null) : null;
-      await run(
-        `INSERT INTO ai_quota_rules(scope,target,exempt,limits,after_model,after_kind,after_limits,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(scope,target) DO UPDATE SET exempt=excluded.exempt,limits=excluded.limits,after_model=excluded.after_model,after_kind=excluded.after_kind,${afterLimits === undefined ? "" : "after_limits=excluded.after_limits,"}updated_at=excluded.updated_at`,
-        b.scope,
-        b.target,
-        b.quota.exempt ? 1 : 0,
-        JSON.stringify(limits),
-        after?.model ?? null,
-        after?.kind ?? null,
-        afterLimits ?? null,
-        Date.now(),
-      );
+      await orm
+        .insert(q)
+        .values({
+          scope: b.scope,
+          target: b.target,
+          exempt: b.quota.exempt ? 1 : 0,
+          limits: JSON.stringify(limits),
+          after_model: after?.model ?? null,
+          after_kind: after?.kind ?? null,
+          after_limits: afterLimits ?? null,
+          updated_at: Date.now(),
+        })
+        .onConflictDoUpdate({
+          target: [q.scope, q.target],
+          set: {
+            exempt: excluded("exempt"),
+            limits: excluded("limits"),
+            after_model: excluded("after_model"),
+            after_kind: excluded("after_kind"),
+            ...(afterLimits === undefined ? {} : { after_limits: excluded("after_limits") }),
+            updated_at: excluded("updated_at"),
+          },
+        });
       if (after) detail.after = after.model;
     }
     detail.quota = b.quota === null ? "inherited" : b.quota.exempt ? "exempt" : cleanLimits(b.quota.limits, (await quotaSettings()).unit);
