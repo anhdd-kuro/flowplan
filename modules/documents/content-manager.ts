@@ -13,7 +13,10 @@
 // person may read (journal PINs and guests as in the search), and says per
 // page whether they may change it.
 import { z } from "zod";
+import { eq } from "drizzle-orm";
 import { all, daysAgoText, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, memberRole, pageRole, workspaceRoles } from "@/modules/workspaces/permissions";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
@@ -66,6 +69,7 @@ async function requireAccess(user: Identity, q: ContentQuery) {
   const role = await memberRole(user, q.workspaceId);
   if (!role) throw new HttpError(403, "Keine Berechtigung für diesen Arbeitsbereich.");
   if (q.spaceId) {
+    // Raw: a whole space, it goes to canManageSpace.
     const space = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=? AND deleted_at IS NULL", q.spaceId, q.workspaceId);
     if (!space) throw new HttpError(404, "Bereich nicht gefunden.");
     if (q.filter === "archived") return;
@@ -114,6 +118,8 @@ export async function listContent(user: Identity, input: unknown, now = Date.now
       } else where.push("(p.owner_id IS NULL OR NOT EXISTS(SELECT 1 FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=p.workspace_id AND m.user_id=p.owner_id AND u.disabled=0))");
     }
   }
+  // Raw: whole pages (they go to pageRole and the list), with filters put
+  // together at run time.
   const rows = await all<Row>(
     `SELECT p.*,o.name owner_name,
        (SELECT 1 FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=p.workspace_id AND m.user_id=p.owner_id AND u.disabled=0) owner_active,
@@ -139,10 +145,21 @@ export async function listContent(user: Identity, input: unknown, now = Date.now
   const slice = readable.slice(q.offset, q.offset + q.limit);
   // Paths: the readable pages above, from one list of the workspace.
   const tree = new Map(
-    (await all<Pick<Page, "id" | "parent_id" | "title" | "workspace_id" | "space_id" | "parent_row_id" | "deleted_at" | "kind" | "created_by" | "template_draft">>(
-      "SELECT id,parent_id,title,workspace_id,space_id,parent_row_id,deleted_at,kind,created_by,template_draft FROM pages WHERE workspace_id=?",
-      q.workspaceId,
-    )).map((p) => [p.id, p]),
+    (await orm
+      .select({
+        id: pagesTable.id,
+        parent_id: pagesTable.parent_id,
+        title: pagesTable.title,
+        workspace_id: pagesTable.workspace_id,
+        space_id: pagesTable.space_id,
+        parent_row_id: pagesTable.parent_row_id,
+        deleted_at: pagesTable.deleted_at,
+        kind: pagesTable.kind,
+        created_by: pagesTable.created_by,
+        template_draft: pagesTable.template_draft,
+      })
+      .from(pagesTable)
+      .where(eq(pagesTable.workspace_id, q.workspaceId))).map((p) => [p.id, p]),
   );
   const items: ContentItem[] = [];
   for (const row of slice) {
@@ -156,6 +173,7 @@ export async function listContent(user: Identity, input: unknown, now = Date.now
     const subPages =
       q.filter === "archived" && row.archived_at
         ? Number(
+            // Raw: WITH RECURSIVE has no builder form.
             (await one<{ n: number }>(
               `WITH RECURSIVE tree(id) AS (SELECT id FROM pages WHERE id=? UNION ALL SELECT p.id FROM pages p JOIN tree t ON p.parent_id=t.id WHERE p.archived_at=? AND p.deleted_at IS NULL)
                SELECT COUNT(*) n FROM tree`,

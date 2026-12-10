@@ -7093,6 +7093,53 @@
         "modules/documents/version-history.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: pruneSnapshots (the same statements on snapshots and row_snapshots, named at run time). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/page-review.ts",
+      "names": [
+        "setPageOwner",
+        "setPageReview",
+        "processPageReviews"
+      ],
+      "to": [
+        "modules/documents/page-review.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: u.* in checkOwner and SELECT * of users and pages in processPageReviews (whole rows go to pageRole). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/content-manager.ts",
+      "names": [
+        "listContent"
+      ],
+      "to": [
+        "modules/documents/content-manager.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: SELECT * FROM spaces in requireAccess (goes to canManageSpace), the p.* list of listContent (filters put together at run time, rows go to pageRole) and its WITH RECURSIVE count of archived sub-pages. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/citations-server.ts",
+      "names": [
+        "bibliography",
+        "addToBibliography",
+        "removeFromBibliography",
+        "resolveDoi",
+        "bibliographyForDoi"
+      ],
+      "to": [
+        "modules/documents/citations-server.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema and modules/documents/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/document-rescue.ts",
+      "names": [
+        "rescuePageDocument",
+        "rescueRowDocument"
+      ],
+      "to": [
+        "modules/documents/document-rescue.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

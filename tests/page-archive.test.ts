@@ -250,3 +250,28 @@ test("archived pages leave the graph; the browser marks a page with its sub-page
   const back = commandOverlay({ action: "page.unarchive", pageId: handbook }, { userId: owner.id, userName: "owner" })!.boot!(archived);
   assert.deepEqual(back.pages.filter((p) => p.archived_at), []);
 });
+
+test("verified pages: the same owner or the same review date keeps the badge, a cleared owner removes it", async () => {
+  const page = await create("Bestätigt");
+  const verifiedBy = async () => (await row(page)).verified_by;
+  await act({ action: "page.owner", pageId: page, ownerId: editor.id });
+  await act({ action: "page.review", pageId: page, reviewAt: day(-1) });
+  // A one-off date: reviewed, it is cleared (review_at NULL).
+  await act({ action: "page.review", pageId: page, done: true }, editor);
+  assert.equal(await verifiedBy(), editor.id);
+  // The same owner again, and no date again (NULL is not distinct from NULL).
+  await act({ action: "page.owner", pageId: page, ownerId: editor.id });
+  await act({ action: "page.review", pageId: page, reviewAt: null });
+  assert.equal((await row(page)).verified_at, day(0));
+  assert.equal(await verifiedBy(), editor.id);
+  // Another date: no longer confirmed.
+  await act({ action: "page.review", pageId: page, reviewAt: day(5) });
+  assert.equal(await verifiedBy(), null);
+  // The same date again keeps it.
+  await run("UPDATE pages SET verified_at=?,verified_by=? WHERE id=?", day(0), editor.id, page);
+  await act({ action: "page.review", pageId: page, reviewAt: day(5) });
+  assert.equal(await verifiedBy(), editor.id);
+  // The owner cleared: gone.
+  await act({ action: "page.owner", pageId: page, ownerId: null });
+  assert.equal(await verifiedBy(), null);
+});

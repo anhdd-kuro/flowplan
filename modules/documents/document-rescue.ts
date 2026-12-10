@@ -8,7 +8,15 @@
 // person is told. Nothing of it is lost silently, nothing is overwritten.
 import * as Y from "yjs";
 import { z } from "zod";
-import { all, id, nowText, one, run, sql } from "@/modules/platform/db";
+import { desc, eq } from "drizzle-orm";
+import { id, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowSnapshotsTable } from "@/modules/platform/db-schema/row-snapshots";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { htmlState } from "../document-model/document-server";
@@ -39,36 +47,33 @@ const unsentTitle = (device: string | undefined) => {
 export async function rescuePageDocument(user: Identity, page: Page, body: Record<string, unknown>): Promise<Rescued> {
   if (page.kind !== "document") throw new HttpError(400, "Kein Dokument.");
   const b = input.parse(body);
-  const existing = await one<{ state: Uint8Array | null; html: string; generation: string }>(
-    `SELECT state,html,generation FROM documents WHERE page_id=?${sql.forUpdate()}`,
-    page.id,
-  );
+  const [existing] = (await orm
+    .select({ state: documentsTable.state, html: documentsTable.html, generation: documentsTable.generation })
+    .from(documentsTable)
+    .where(eq(documentsTable.page_id, page.id))
+    .limit(1)
+    .for("update")) as { state: Uint8Array | null; html: string; generation: string }[];
   if (!existing) throw new HttpError(404, "Seite nicht gefunden.");
   const current = existing.state || htmlState(existing.html);
   const found = merge(current, b.update);
   if (found.outcome === "none") return { outcome: "none", generation: existing.generation };
   if (found.outcome === "merged") {
     requireDocumentSize(found.state, current.byteLength);
-    await run("UPDATE documents SET state=?,html=?,updated_at=? WHERE page_id=?", found.state, found.html, nowText(), page.id);
-    await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), page.id);
+    await orm.update(documentsTable).set({ state: found.state, html: found.html, updated_at: nowText() }).where(eq(documentsTable.page_id, page.id));
+    await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, page.id));
     await withDoc(found.state, (doc) => syncDocTasks(user, page, null, doc));
     return { outcome: "merged", generation: existing.generation, update: Buffer.from(found.update).toString("base64") };
   }
-  const versions = await all<{ html: string }>(
-    "SELECT html FROM snapshots WHERE page_id=? ORDER BY created_at DESC,seq DESC LIMIT ?",
-    page.id,
-    RECENT_VERSIONS,
-  );
+  const versions = await orm
+    .select({ html: snapshotsTable.html })
+    .from(snapshotsTable)
+    .where(eq(snapshotsTable.page_id, page.id))
+    .orderBy(desc(snapshotsTable.created_at), desc(snapshotsTable.seq))
+    .limit(RECENT_VERSIONS);
   if (versions.some((v) => v.html === found.html)) return { outcome: "none", generation: existing.generation };
-  await run(
-    "INSERT INTO snapshots(id,page_id,state,html,title,created_by,kind) VALUES(?,?,?,?,?,?,'unsent')",
-    id(),
-    page.id,
-    found.state,
-    found.html,
-    unsentTitle(b.device),
-    user.id,
-  );
+  await orm
+    .insert(snapshotsTable)
+    .values({ id: id(), page_id: page.id, state: found.state, html: found.html, title: unsentTitle(b.device), created_by: user.id, kind: "unsent" });
   return { outcome: "kept", generation: existing.generation };
 }
 
@@ -81,26 +86,20 @@ export async function rescueRowDocument(user: Identity, pageId: string, rowId: s
   if (found.outcome === "none") return { outcome: "none", generation: previous.generation };
   if (found.outcome === "merged") {
     requireDocumentSize(found.state, previous.state.byteLength);
-    await run("UPDATE row_documents SET state=?,html=?,updated_at=? WHERE row_id=?", found.state, found.html, nowText(), row.id);
-    await run("UPDATE rows SET content=?,updated_at=?,updated_by=? WHERE id=?", found.html, nowText(), user.id, row.id);
-    await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), pageId);
+    await orm.update(rowDocumentsTable).set({ state: found.state, html: found.html, updated_at: nowText() }).where(eq(rowDocumentsTable.row_id, row.id));
+    await orm.update(rowsTable).set({ content: found.html, updated_at: nowText(), updated_by: user.id }).where(eq(rowsTable.id, row.id));
+    await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, pageId));
     await withDoc(found.state, (doc) => syncDocTasks(user, page, row.id, doc));
     return { outcome: "merged", generation: previous.generation, update: Buffer.from(found.update).toString("base64") };
   }
-  const versions = await all<{ html: string }>(
-    "SELECT html FROM row_snapshots WHERE row_id=? ORDER BY created_at DESC,seq DESC LIMIT ?",
-    row.id,
-    RECENT_VERSIONS,
-  );
+  const versions = await orm
+    .select({ html: rowSnapshotsTable.html })
+    .from(rowSnapshotsTable)
+    .where(eq(rowSnapshotsTable.row_id, row.id))
+    .orderBy(desc(rowSnapshotsTable.created_at), desc(rowSnapshotsTable.seq))
+    .limit(RECENT_VERSIONS);
   if (versions.some((v) => v.html === found.html)) return { outcome: "none", generation: previous.generation };
-  await run(
-    "INSERT INTO row_snapshots(id,row_id,state,html,created_by,kind) VALUES(?,?,?,?,?,'unsent')",
-    id(),
-    row.id,
-    found.state,
-    found.html,
-    user.id,
-  );
+  await orm.insert(rowSnapshotsTable).values({ id: id(), row_id: row.id, state: found.state, html: found.html, created_by: user.id, kind: "unsent" });
   return { outcome: "kept", generation: previous.generation };
 }
 

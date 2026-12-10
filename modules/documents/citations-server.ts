@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { all, id, one, run } from "@/modules/platform/db";
+import { and, asc, count as countOf, eq, sql } from "drizzle-orm";
+import { id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { bibliographyTable } from "./db-schema/bibliography";
+import { doiCacheTable } from "./db-schema/doi-cache";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, requireMember } from "@/modules/workspaces/permissions";
 import { safeFetch } from "@/modules/platform/safe-fetch";
@@ -25,16 +29,15 @@ export async function bibliography(user: Identity, workspaceId: string) {
   await requireMember(user, workspaceId);
   // Guests see only the pages shared with them, not the whole library.
   if (await isGuest(user, workspaceId)) return [];
-  return (await all<{ item: string }>(
-    "SELECT item FROM bibliography WHERE workspace_id=? ORDER BY key",
-    workspaceId,
-  )).map((row) => JSON.parse(row.item) as CslItem);
+  return (await orm.select({ item: bibliographyTable.item }).from(bibliographyTable).where(eq(bibliographyTable.workspace_id, workspaceId)).orderBy(asc(bibliographyTable.key))).map(
+    (row) => JSON.parse(row.item) as CslItem,
+  );
 }
 // Adds or updates items (same key: replaced). Inside a transaction.
 export async function addToBibliography(user: Identity, workspaceId: string, items: CslItem[]) {
   await requireMember(user, workspaceId, "editor");
   if (items.length > CITATION_LIMITS.items) throw new HttpError(413, "Zu viele Einträge auf einmal (höchstens 5000).");
-  const count = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM bibliography WHERE workspace_id=?", workspaceId))?.n || 0);
+  const count = Number((await orm.select({ n: countOf() }).from(bibliographyTable).where(eq(bibliographyTable.workspace_id, workspaceId)))[0]?.n || 0);
   let added = 0,
     updated = 0;
   const stored: CslItem[] = [];
@@ -43,22 +46,18 @@ export async function addToBibliography(user: Identity, workspaceId: string, ite
     if (!item) continue;
     const json = JSON.stringify(item);
     if (json.length > 50000) continue;
-    const existing = await one<{ id: string }>("SELECT id FROM bibliography WHERE workspace_id=? AND key=?", workspaceId, item.id);
+    const [existing] = await orm
+      .select({ id: bibliographyTable.id })
+      .from(bibliographyTable)
+      .where(and(eq(bibliographyTable.workspace_id, workspaceId), eq(bibliographyTable.key, item.id)))
+      .limit(1);
     if (existing) {
-      await run("UPDATE bibliography SET item=? WHERE id=?", json, existing.id);
+      await orm.update(bibliographyTable).set({ item: json }).where(eq(bibliographyTable.id, existing.id));
       updated++;
     } else {
       if (count + added >= MAX_LIBRARY)
         throw new HttpError(413, "Die Literaturliste ist voll (höchstens 5000 Einträge).");
-      await run(
-        "INSERT INTO bibliography(id,workspace_id,key,item,created_by,created_at) VALUES(?,?,?,?,?,?)",
-        id(),
-        workspaceId,
-        item.id,
-        json,
-        user.id,
-        Date.now(),
-      );
+      await orm.insert(bibliographyTable).values({ id: id(), workspace_id: workspaceId, key: item.id, item: json, created_by: user.id, created_at: Date.now() });
       added++;
     }
     stored.push(item);
@@ -82,7 +81,7 @@ export async function importBibliography(user: Identity, input: Record<string, u
 export async function removeFromBibliography(user: Identity, input: Record<string, unknown>) {
   const { workspaceId, key } = z.object({ workspaceId: z.uuid(), key: z.string().min(1).max(200) }).parse(input);
   await requireMember(user, workspaceId, "editor");
-  await run("DELETE FROM bibliography WHERE workspace_id=? AND key=?", workspaceId, key);
+  await orm.delete(bibliographyTable).where(and(eq(bibliographyTable.workspace_id, workspaceId), eq(bibliographyTable.key, key)));
   return { ok: true };
 }
 
@@ -92,7 +91,7 @@ export async function resolveDoi(raw: unknown, fetcher = safeFetch): Promise<Omi
   const doi = normalizeDoi(raw);
   if (!doi) throw new HttpError(400, "Keine gültige DOI (z. B. 10.1000/xyz123).");
   const key = doi.toLowerCase();
-  const cached = await one<{ item: string; fetched_at: number }>("SELECT item,fetched_at FROM doi_cache WHERE doi=?", key);
+  const [cached] = await orm.select({ item: doiCacheTable.item, fetched_at: doiCacheTable.fetched_at }).from(doiCacheTable).where(eq(doiCacheTable.doi, key)).limit(1);
   if (cached && cached.fetched_at > Date.now() - DOI_CACHE_DAYS * 86400000) return JSON.parse(cached.item);
   const response = await fetcher(`https://doi.org/${doi.split("/").map(encodeURIComponent).join("/")}`, {
     accept: "application/vnd.citationstyles.csl+json",
@@ -110,22 +109,22 @@ export async function resolveDoi(raw: unknown, fetcher = safeFetch): Promise<Omi
   }
   if (!item) throw new HttpError(502, "Die DOI-Daten sind unvollständig.", { service: "doi", host: "doi.org" });
   const { id: _, ...data } = { ...item, DOI: item.DOI || doi };
-  await run(
-    "INSERT INTO doi_cache(doi,item,fetched_at) VALUES(?,?,?) ON CONFLICT(doi) DO UPDATE SET item=excluded.item,fetched_at=excluded.fetched_at",
-    key,
-    JSON.stringify(data),
-    Date.now(),
-  );
+  await orm
+    .insert(doiCacheTable)
+    .values({ doi: key, item: JSON.stringify(data), fetched_at: Date.now() })
+    .onConflictDoUpdate({ target: doiCacheTable.doi, set: { item: sql`excluded.item`, fetched_at: sql`excluded.fetched_at` } });
   return data;
 }
 // A resolved DOI in the bibliography: an existing entry with that DOI is
 // reused, otherwise it gets a key like "mueller2021deep".
 export async function bibliographyForDoi(user: Identity, workspaceId: string, data: Omit<CslItem, "id">) {
   await requireMember(user, workspaceId, "editor");
-  const known = (await all<{ item: string }>("SELECT item FROM bibliography WHERE workspace_id=?", workspaceId))
+  const known = (await orm.select({ item: bibliographyTable.item }).from(bibliographyTable).where(eq(bibliographyTable.workspace_id, workspaceId)))
     .map((r) => JSON.parse(r.item) as CslItem)
     .find((item) => item.DOI && data.DOI && item.DOI.toLowerCase() === data.DOI.toLowerCase());
   if (known) return known;
-  const key = await uniqueKey(suggestKey(data), async (k) => !!(await one("SELECT 1 FROM bibliography WHERE workspace_id=? AND key=?", workspaceId, k)));
+  const key = await uniqueKey(suggestKey(data), async (k) =>
+    (await orm.select({ x: sql`1` }).from(bibliographyTable).where(and(eq(bibliographyTable.workspace_id, workspaceId), eq(bibliographyTable.key, k))).limit(1)).length > 0,
+  );
   return (await addToBibliography(user, workspaceId, [{ ...data, id: key }])).items[0];
 }

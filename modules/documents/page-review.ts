@@ -7,7 +7,11 @@
 // modules/documents/page-verification.ts). Archived pages (modules/document-model/page-archive.ts) are out
 // of the upkeep: no hint in "waiting for review", no reminders.
 import { z } from "zod";
-import { all, id, one, run, transaction } from "@/modules/platform/db";
+import { and, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { id, one, transaction } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { Temporal } from "@/modules/shared/date-values";
@@ -28,6 +32,7 @@ const addDays = (date: string, days: number) => Temporal.PlainDate.from(date).ad
 
 // Who may own a page: a member (not a guest) of its workspace who can read it.
 async function checkOwner(page: Page, ownerId: string) {
+  // Raw: a whole user, it goes to pageRole as an Identity.
   const member = await one<Identity>(
     `SELECT u.* FROM users u JOIN members m ON m.user_id=u.id AND m.workspace_id=?
      WHERE u.id=? AND u.disabled=0 AND NOT EXISTS(SELECT 1 FROM workspace_guests g WHERE g.workspace_id=m.workspace_id AND g.user_id=u.id)`,
@@ -45,13 +50,16 @@ export async function setPageOwner(user: Identity, input: unknown) {
   const page = await requirePage(user, b.pageId, true);
   if (b.ownerId) await checkOwner(page, b.ownerId);
   // Another owner has not confirmed anything yet: the badge goes.
-  await run(
-    "UPDATE pages SET owner_id=?,review_notified=NULL,verified_at=CASE WHEN owner_id IS NOT DISTINCT FROM ? THEN verified_at ELSE NULL END,verified_by=CASE WHEN owner_id IS NOT DISTINCT FROM ? THEN verified_by ELSE NULL END WHERE id=?",
-    b.ownerId,
-    b.ownerId,
-    b.ownerId,
-    page.id,
-  );
+  const p = pagesTable;
+  await orm
+    .update(p)
+    .set({
+      owner_id: b.ownerId,
+      review_notified: null,
+      verified_at: sql`case when ${p.owner_id} is not distinct from ${b.ownerId} then ${p.verified_at} else null end`,
+      verified_by: sql`case when ${p.owner_id} is not distinct from ${b.ownerId} then ${p.verified_by} else null end`,
+    })
+    .where(eq(p.id, page.id));
   return { ok: true };
 }
 
@@ -82,16 +90,18 @@ export async function setPageReview(user: Identity, input: unknown) {
   // next date. Marked by someone else, or a date changed by hand, it is
   // no longer confirmed by the owner.
   const verified = !!b.done && !!page.owner_id && page.owner_id === user.id;
-  await run(
-    `UPDATE pages SET review_at=?,review_every_days=?,review_notified=CASE WHEN review_at IS NOT DISTINCT FROM ? THEN review_notified ELSE NULL END,
-       verified_at=${verified ? "?" : b.done ? "NULL" : "CASE WHEN review_at IS NOT DISTINCT FROM ? THEN verified_at ELSE NULL END"},
-       verified_by=${verified ? "?" : b.done ? "NULL" : "CASE WHEN review_at IS NOT DISTINCT FROM ? THEN verified_by ELSE NULL END"} WHERE id=?`,
-    at,
-    every,
-    at,
-    ...(verified ? [today(), user.id] : b.done ? [] : [at, at]),
-    page.id,
-  );
+  const p = pagesTable;
+  const sameDate = sql`${p.review_at} is not distinct from ${at}`;
+  await orm
+    .update(p)
+    .set({
+      review_at: at,
+      review_every_days: every,
+      review_notified: sql`case when ${sameDate} then ${p.review_notified} else null end`,
+      verified_at: verified ? today() : b.done ? null : sql`case when ${sameDate} then ${p.verified_at} else null end`,
+      verified_by: verified ? user.id : b.done ? null : sql`case when ${sameDate} then ${p.verified_by} else null end`,
+    })
+    .where(eq(p.id, page.id));
   return { ok: true, reviewAt: at, everyDays: every, verified: verified ? today() : null };
 }
 
@@ -111,25 +121,34 @@ export function reviewsDue(user: Identity, pages: (Page & { owner_id?: string | 
 // page and due date for its owner, while the owner can still read the page.
 export async function processPageReviews(now = Date.now()) {
   let sent = 0;
-  const due = await all<Due>(
-    `SELECT id,title,review_at,owner_id,review_notified FROM pages
-     WHERE review_at IS NOT NULL AND review_at<=? AND owner_id IS NOT NULL AND deleted_at IS NULL AND archived_at IS NULL
-       AND review_notified IS DISTINCT FROM review_at`,
-    today(now),
-  );
-  for (const p of due) {
-    const owner = await one<Identity>("SELECT * FROM users WHERE id=? AND disabled=0", p.owner_id);
-    const page = await one<Page>("SELECT * FROM pages WHERE id=?", p.id);
+  const p = pagesTable;
+  const due = (await orm
+    .select({ id: p.id, title: p.title, review_at: p.review_at, owner_id: p.owner_id, review_notified: p.review_notified })
+    .from(p)
+    .where(
+      and(
+        isNotNull(p.review_at),
+        lte(p.review_at, today(now)),
+        isNotNull(p.owner_id),
+        isNull(p.deleted_at),
+        isNull(p.archived_at),
+        sql`${p.review_notified} is distinct from ${p.review_at}`,
+      ),
+    )) as Due[];
+  for (const d of due) {
+    // Raw: a whole user and page, they go to pageRole.
+    const owner = await one<Identity>("SELECT * FROM users WHERE id=? AND disabled=0", d.owner_id);
+    const page = await one<Page>("SELECT * FROM pages WHERE id=?", d.id);
     if (!owner || !page || !(await pageRole({ ...owner, groups: [], isAdmin: false }, page))) continue;
     await transaction(async () => {
-      if (!(await run("UPDATE pages SET review_notified=? WHERE id=? AND review_notified IS DISTINCT FROM ?", p.review_at, p.id, p.review_at)).changes) return;
-      await run(
-        "INSERT INTO notifications(id,user_id,body,page_id,kind) VALUES(?,?,?,?,'reminder')",
-        id(),
-        p.owner_id,
-        `„${(p.title || "Ohne Titel").slice(0, 200)}“ wartet auf deine Prüfung`,
-        p.id,
-      );
+      if (!(await changes(orm.update(p).set({ review_notified: d.review_at }).where(and(eq(p.id, d.id), sql`${p.review_notified} is distinct from ${d.review_at}`))))) return;
+      await orm.insert(notificationsTable).values({
+        id: id(),
+        user_id: d.owner_id,
+        body: `„${(d.title || "Ohne Titel").slice(0, 200)}“ wartet auf deine Prüfung`,
+        page_id: d.id,
+        kind: "reminder",
+      });
       sent++;
     });
   }
