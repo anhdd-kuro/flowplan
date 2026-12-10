@@ -27,7 +27,7 @@ CI của fork chạy từ 2026-12-08 (Actions bật tay; `browser.yml` cần `gh
 - [x] `docker build .` chạy hết, kể cả các dòng COPY vào `/app/modules/platform/db-driver/`.
 - [x] Chạy thử image trên SQLite: `/api/health` và `/login` trả 200.
 - [ ] Chạy thử image trên PostgreSQL.
-- [ ] Browser specs `calls*`, `meetings` đỏ từ upstream `a81666e6` (panel cuộc gọi mới, spec chưa sửa; upstream cũng đỏ): lấy fix của upstream ở lần sync sau.
+- [x] Browser specs `calls*`, `meetings` đỏ từ upstream `a81666e6`: xanh sau sync `cca7948e` (2026-12-10, fix `a93c5d3c` của upstream).
 
 Xong khi: CI xanh và image khởi động được.
 
@@ -313,7 +313,8 @@ Làm theo từng module, mỗi module một commit.
   - [x] Đã đổi (2026-12-09): app-shell, appearance, calendar, capture, comments, contacts, database-model, databases, editor-kit, feature-modules, files, forms, home, instance, issues, journal, marketplace, mcp, meetings, notebooks, notifications, offline, onboarding, page-locks, pdf, record-access, scheduling, search, settings, study, tasks, templates, timetracking, transcription, viewers, whiteboards, workflows. Query còn raw có lý do ghi trong `rewrites.json`.
   - [x] `chat`, `publishing`, `mobile` (2026-12-09).
   - [x] `workspaces`, `import-export`, `document-model` (2026-12-10).
-  - [ ] Sau đó: `calls`, `ai`, `admin`, `documents`, `api`, `auth`, `platform` (module lớn tách nhiều unit).
+  - [x] `calls`, `ai`, `admin` (2026-12-10).
+  - [ ] Còn: `documents`, `api`, `auth`, `platform` (module lớn tách nhiều unit).
   - [ ] Bỏ cầu nối SQLite: tạm giữ (owner, 2026-12-10); tests vẫn chạy SQLite qua cầu nối.
 - [ ] **Tailwind v4**: `app/globals.css` 46k dòng. Cài Tailwind song song với CSS cũ, đổi theo từng `modules/<m>/ui/`, xoá rule cũ khi module xong. Thiết kế: `docs/research/tailwind-v4.md` (plan theo unit ở §8). Quyết định của owner (2026-12-09):
   - CSS cũ được bọc vào `@layer legacy` bằng một plugin PostCSS của fork lúc build; file CSS của upstream không sửa. Chứng minh bằng computed-style diff toàn app.
