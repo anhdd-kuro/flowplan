@@ -14,7 +14,14 @@
 import { assertFieldsWritable, hiddenFieldsFor, stripCells } from "@/modules/record-access/field-access";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, audit, one, run } from "@/modules/platform/db";
+import { and, asc, count, eq, inArray, lte, sql } from "drizzle-orm";
+import { all, audit, one } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { aiAutoDirtyTable } from "./db-schema/ai-auto-dirty";
+import { aiCellMetaTable } from "./db-schema/ai-cell-meta";
+import { aiCellJobsTable } from "@/modules/platform/db-schema/ai-cell-jobs";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { command, database } from "@/modules/api/api";
 import { isGuest, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds, rowRoleResolver, assertRowAccess } from "@/modules/record-access/row-access";
@@ -67,8 +74,16 @@ export class AiCellError extends HttpError {
   }
 }
 const INSTANCE_REASONS: AiReason[] = ["off", "feature-off", "no-provider", "key-unreadable"];
+const jobs = aiCellJobsTable;
+const cellMeta = aiCellMetaTable;
+const excluded = (column: string) => sql.raw(`excluded."${column}"`);
+// The input hash a record's value was last computed from.
+const storedHash = async (rowId: string, fieldId: string) =>
+  (await orm.select({ input_hash: cellMeta.input_hash }).from(cellMeta).where(and(eq(cellMeta.row_id, rowId), eq(cellMeta.field_id, fieldId))).limit(1))[0];
+const storedFields = async (pageId: string) => (await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0];
 
 async function activeUser(userId: string): Promise<Identity | null> {
+  // Raw: the whole user row, read as a User for the Identity.
   const user = await one<User>("SELECT * FROM users WHERE id=? AND disabled=0", userId);
   return user ? { ...user, groups: [], isAdmin: false } : null;
 }
@@ -98,6 +113,7 @@ async function checkCell(user: Identity, pageId: string, fieldId: string, rowId:
   if (mode === "fill" && !(AI_FILL_TYPES as readonly string[]).includes(field.type))
     throw new AiCellError(400, "Diese Eigenschaft lässt sich nicht mit KI ausfüllen.", "access");
   const row = await one<{ id: string; cells: string; version: number; access: string; created_by: string | null; number: number | null; created_at: string; updated_at: string; updated_by: string | null }>(
+    // Raw: the whole record row, which assertRowAccess() reads.
     "SELECT * FROM rows WHERE id=? AND page_id=?",
     rowId,
     pageId,
@@ -131,19 +147,20 @@ function promptContext(user: Identity, page: Page, rowId: string): PromptContext
 }
 
 async function saveMeta(rowId: string, fieldId: string, pageId: string, values: { model: string; provider: string; by: string; hash: string; status: string }) {
-  await run(
-    `INSERT INTO ai_cell_meta(row_id,field_id,page_id,model,provider,computed_at,computed_by,input_hash,status) VALUES(?,?,?,?,?,?,?,?,?)
-     ON CONFLICT(row_id,field_id) DO UPDATE SET model=excluded.model,provider=excluded.provider,computed_at=excluded.computed_at,computed_by=excluded.computed_by,input_hash=excluded.input_hash,status=excluded.status`,
-    rowId,
-    fieldId,
-    pageId,
-    values.model,
-    values.provider,
-    Date.now(),
-    values.by,
-    values.hash,
-    values.status,
-  );
+  await orm
+    .insert(cellMeta)
+    .values({ row_id: rowId, field_id: fieldId, page_id: pageId, model: values.model, provider: values.provider, computed_at: Date.now(), computed_by: values.by, input_hash: values.hash, status: values.status })
+    .onConflictDoUpdate({
+      target: [cellMeta.row_id, cellMeta.field_id],
+      set: {
+        model: excluded("model"),
+        provider: excluded("provider"),
+        computed_at: excluded("computed_at"),
+        computed_by: excluded("computed_by"),
+        input_hash: excluded("input_hash"),
+        status: excluded("status"),
+      },
+    });
 }
 
 export type AiCellResult = { status: "ok" | "unchanged" | "skipped" | "cleared"; value?: unknown };
@@ -167,7 +184,7 @@ export async function runAiCell(user: Identity, pageId: string, fieldId: string,
   } else {
     const rendered = await renderAiPrompt(field.ai!.prompt, fields, cells, row, context);
     hash = aiInputHash(field, rendered.input);
-    if (mode === "auto" && (await one<{ input_hash: string }>("SELECT input_hash FROM ai_cell_meta WHERE row_id=? AND field_id=?", rowId, fieldId))?.input_hash === hash)
+    if (mode === "auto" && (await storedHash(rowId, fieldId))?.input_hash === hash)
       return { status: "unchanged" };
     if (rendered.empty) {
       // Nothing to work with: an empty value instead of an invented one.
@@ -194,7 +211,10 @@ export async function runAiCell(user: Identity, pageId: string, fieldId: string,
     return { status: "skipped" };
   }
   // The record as it is now (the answer may have taken a while).
-  const fresh = await one<{ cells: string; version: number }>("SELECT cells,version FROM rows WHERE id=? AND page_id=?", rowId, pageId);
+  const [fresh] = (await orm.select({ cells: rowsTable.cells, version: rowsTable.version }).from(rowsTable).where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, pageId))).limit(1)) as {
+    cells: string;
+    version: number;
+  }[];
   if (!fresh) throw new AiCellError(404, "Datensatz fehlt.", "row");
   const current = (JSON.parse(fresh.cells) as Record<string, unknown>)[field.id];
   if (mode === "fill" && !isEmptyCell(current)) return { status: "skipped" };
@@ -226,35 +246,29 @@ export async function queueAiCells(user: Identity, raw: unknown) {
   await assertFieldsWritable(user, page, allFields, [field.id]);
   if (b.mode === "compute" && !field.ai) throw new HttpError(400, "Das ist keine KI-Eigenschaft.");
   if (b.mode === "fill" && !(AI_FILL_TYPES as readonly string[]).includes(field.type)) throw new HttpError(400, "Diese Eigenschaft lässt sich nicht mit KI ausfüllen.");
+  const r = rowsTable;
+  const columns = { id: r.id, cells: r.cells, access: r.access, created_by: r.created_by };
   const rows = b.rowIds
     ? b.rowIds.length
-      ? (await all<{ id: string; cells: string; access: string; created_by: string | null }>(
-          `SELECT id,cells,access,created_by FROM rows WHERE page_id=? AND id IN (${b.rowIds.map(() => "?").join(",")})`,
-          page.id,
-          ...b.rowIds,
-        ))
+      ? await orm.select(columns).from(r).where(and(eq(r.page_id, page.id), inArray(r.id, b.rowIds)))
       : []
-    : (await all<{ id: string; cells: string; access: string; created_by: string | null }>("SELECT id,cells,access,created_by FROM rows WHERE page_id=? ORDER BY position LIMIT ?", page.id, AI_QUEUE_LIMITS.perRequest + 1));
+    : await orm.select(columns).from(r).where(eq(r.page_id, page.id)).orderBy(asc(r.position)).limit(AI_QUEUE_LIMITS.perRequest + 1);
   if (rows.length > AI_QUEUE_LIMITS.perRequest) throw new HttpError(400, "Höchstens 1000 Einträge auf einmal.");
   const role = await rowRoleResolver(user, page);
   const writable = rows.filter((r) => ["editor", "owner"].includes(role(r) || ""));
   const readable = new Set((await aiFilter(user, writable.map((r) => ({ pageId: page.id, rowId: r.id })))).map((r) => r.rowId));
   const chosen = writable.filter((r) => readable.has(r.id) && (b.mode !== "fill" || isEmptyCell((JSON.parse(r.cells) as Record<string, unknown>)[field.id])));
-  const waiting = Number((await one<{ n: number }>("SELECT count(*) n FROM ai_cell_jobs WHERE user_id=?", user.id))?.n || 0);
+  const waiting = Number((await orm.select({ n: count() }).from(jobs).where(eq(jobs.user_id, user.id)))[0]?.n || 0);
   if (waiting + chosen.length > AI_QUEUE_LIMITS.perPerson) throw new HttpError(429, "Zu viele KI-Werte in der Warteschlange. Bitte warten, bis sie berechnet sind.");
   const now = Date.now();
   for (const r of chosen)
-    await run(
-      `INSERT INTO ai_cell_jobs(row_id,field_id,page_id,user_id,mode,queued_at,next_at,attempts) VALUES(?,?,?,?,?,?,?,0)
-       ON CONFLICT(row_id,field_id) DO UPDATE SET user_id=excluded.user_id,mode=excluded.mode,queued_at=excluded.queued_at,next_at=excluded.next_at,attempts=0`,
-      r.id,
-      field.id,
-      page.id,
-      user.id,
-      b.mode,
-      now,
-      now,
-    );
+    await orm
+      .insert(jobs)
+      .values({ row_id: r.id, field_id: field.id, page_id: page.id, user_id: user.id, mode: b.mode, queued_at: now, next_at: now, attempts: 0 })
+      .onConflictDoUpdate({
+        target: [jobs.row_id, jobs.field_id],
+        set: { user_id: excluded("user_id"), mode: excluded("mode"), queued_at: excluded("queued_at"), next_at: excluded("next_at"), attempts: sql`0` },
+      });
   await audit(user.id, b.mode === "fill" ? "ai.fill" : "ai.compute", page.id, `${field.id}:${chosen.length}`);
   // Skipped: of the records this person sees – private ones of others do not count.
   return { queued: chosen.length, skipped: rows.filter((r) => role(r)).length - chosen.length };
@@ -265,15 +279,15 @@ export async function aiDatabaseStatus(user: Identity, pageId: string) {
   const page = await requirePage(user, pageId);
   const hidden = page.kind === "database" ? (await hiddenRowIds(user, page)) : new Set<string>();
   return {
-    pending: Number((await one<{ n: number }>("SELECT count(*) n FROM ai_cell_jobs WHERE page_id=?", pageId))?.n || 0),
-    mine: Number((await one<{ n: number }>("SELECT count(*) n FROM ai_cell_jobs WHERE page_id=? AND user_id=?", pageId, user.id))?.n || 0),
+    pending: Number((await orm.select({ n: count() }).from(jobs).where(eq(jobs.page_id, pageId)))[0]?.n || 0),
+    mine: Number((await orm.select({ n: count() }).from(jobs).where(and(eq(jobs.page_id, pageId), eq(jobs.user_id, user.id))))[0]?.n || 0),
     meta: await aiCellMeta(pageId, (rowId) => !hidden.has(rowId)),
   };
 }
 
 // Automatic updates off (the person lost access or left).
 export async function disableAutoAi(pageId: string, fieldId: string, reason: string) {
-  const stored = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId);
+  const stored = await storedFields(pageId);
   if (!stored) return;
   const fields = JSON.parse(stored.fields) as Field[];
   const field = fields.find((f) => f.id === fieldId);
@@ -281,8 +295,11 @@ export async function disableAutoAi(pageId: string, fieldId: string, reason: str
   const by = field.ai.autoBy || "";
   delete field.ai.auto;
   delete field.ai.autoBy;
-  await run("UPDATE databases SET fields=?,version=version+1 WHERE page_id=?", JSON.stringify(fields), pageId);
-  await run("DELETE FROM ai_cell_jobs WHERE page_id=? AND field_id=? AND mode='auto'", pageId, fieldId);
+  await orm
+    .update(databasesTable)
+    .set({ fields: JSON.stringify(fields), version: sql`${databasesTable.version} + 1` })
+    .where(eq(databasesTable.page_id, pageId));
+  await orm.delete(jobs).where(and(eq(jobs.page_id, pageId), eq(jobs.field_id, fieldId), eq(jobs.mode, "auto")));
   await audit(by, "ai.auto.off", pageId, `${fieldId}: ${reason}`.slice(0, 300));
 }
 
@@ -291,16 +308,18 @@ export async function disableAutoAi(pageId: string, fieldId: string, reason: str
 // differs from the one the value was computed from.
 export async function processAutoDirty(debounceMs = 8000, now = Date.now()) {
   if (!(await instanceAiSettings()).enabled) {
-    await run("DELETE FROM ai_auto_dirty");
+    await orm.delete(aiAutoDirtyTable);
     return 0;
   }
   const cutoff = now - debounceMs;
-  const entries = await all<{ row_id: string; page_id: string; changed_at: number }>("SELECT row_id,page_id,changed_at FROM ai_auto_dirty WHERE changed_at<=? LIMIT 500", cutoff);
+  const d = aiAutoDirtyTable;
+  const entries = await orm.select({ row_id: d.row_id, page_id: d.page_id, changed_at: d.changed_at }).from(d).where(lte(d.changed_at, cutoff)).limit(500);
   let queued = 0;
   const byPage = new Map<string, typeof entries>();
   for (const e of entries) byPage.set(e.page_id, [...(byPage.get(e.page_id) || []), e]);
   for (const [pageId, list] of byPage) {
-    const stored = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId);
+    const stored = await storedFields(pageId);
+    // Raw: the whole page row, read as a Page for fillRelationTitlesFor().
     const dbPage = await one<Page>("SELECT * FROM pages WHERE id=?", pageId);
     const fields = stored && dbPage ? (JSON.parse(stored.fields) as Field[]) : [];
     for (const field of fields.filter((f) => f.ai?.auto && f.ai.autoBy)) {
@@ -311,47 +330,44 @@ export async function processAutoDirty(debounceMs = 8000, now = Date.now()) {
       }
       const context: PromptContext = { names: nameLookup(), relationTitles: fillRelationTitlesFor(user, dbPage!), content: () => "" };
       for (const e of list) {
-        const row = await one<{ id: string; cells: string; number: number | null; created_at: string; updated_at: string; created_by: string | null; updated_by: string | null }>(
-          "SELECT id,cells,number,created_at,updated_at,created_by,updated_by FROM rows WHERE id=? AND page_id=?",
-          e.row_id,
-          pageId,
-        );
+        const [row] = (await orm
+          .select({ id: rowsTable.id, cells: rowsTable.cells, number: rowsTable.number, created_at: rowsTable.created_at, updated_at: rowsTable.updated_at, created_by: rowsTable.created_by, updated_by: rowsTable.updated_by })
+          .from(rowsTable)
+          .where(and(eq(rowsTable.id, e.row_id), eq(rowsTable.page_id, pageId)))
+          .limit(1)) as { id: string; cells: string; number: number | null; created_at: string; updated_at: string; created_by: string | null; updated_by: string | null }[];
         if (!row) continue;
         const cells = JSON.parse(row.cells) as Record<string, unknown>;
         const rendered = await renderAiPrompt(field.ai!.prompt, fields, cells, row, { ...context, content: contentOf(row.id) });
         const hash = aiInputHash(field, rendered.input);
-        const meta = await one<{ input_hash: string }>("SELECT input_hash FROM ai_cell_meta WHERE row_id=? AND field_id=?", row.id, field.id);
+        const meta = await storedHash(row.id, field.id);
         if (meta?.input_hash === hash) continue;
         if (!meta && rendered.empty && isEmptyCell(cells[field.id])) continue;
-        const inserted = await run(
-          "INSERT INTO ai_cell_jobs(row_id,field_id,page_id,user_id,mode,queued_at,next_at,attempts) VALUES(?,?,?,?,'auto',?,?,0) ON CONFLICT(row_id,field_id) DO NOTHING",
-          row.id,
-          field.id,
-          pageId,
-          user.id,
-          now,
-          now,
+        queued += await changes(
+          orm
+            .insert(jobs)
+            .values({ row_id: row.id, field_id: field.id, page_id: pageId, user_id: user.id, mode: "auto", queued_at: now, next_at: now, attempts: 0 })
+            .onConflictDoNothing({ target: [jobs.row_id, jobs.field_id] }),
         );
-        queued += Number(inserted.changes);
       }
     }
-    for (const e of list) await run("DELETE FROM ai_auto_dirty WHERE row_id=? AND changed_at<=?", e.row_id, e.changed_at);
+    for (const e of list) await orm.delete(d).where(and(eq(d.row_id, e.row_id), lte(d.changed_at, e.changed_at)));
   }
   return queued;
 }
 
 // Works through the queue; a person over their AI rate limit waits a minute.
 export async function processAiCellJobs(limit = 12, now = Date.now()) {
-  const jobs = await all<{ row_id: string; field_id: string; page_id: string; user_id: string; mode: AiCellMode; attempts: number }>(
+  // Raw: the LIMIT is the caller's number, bound as it is.
+  const due = await all<{ row_id: string; field_id: string; page_id: string; user_id: string; mode: AiCellMode; attempts: number }>(
     "SELECT row_id,field_id,page_id,user_id,mode,attempts FROM ai_cell_jobs WHERE next_at<=? ORDER BY queued_at LIMIT ?",
     now,
     limit,
   );
   const waiting = new Set<string>();
   let done = 0;
-  for (const job of jobs) {
+  for (const job of due) {
     if (waiting.has(job.user_id)) continue;
-    const remove = async () => await run("DELETE FROM ai_cell_jobs WHERE row_id=? AND field_id=?", job.row_id, job.field_id);
+    const remove = async () => await orm.delete(jobs).where(and(eq(jobs.row_id, job.row_id), eq(jobs.field_id, job.field_id)));
     const user = await activeUser(job.user_id);
     if (!user) {
       await remove();
@@ -369,7 +385,7 @@ export async function processAiCellJobs(limit = 12, now = Date.now()) {
         waiting.add(job.user_id);
         // A used-up AI quota (#382): the values wait until it resets.
         const until = error instanceof AiQuotaError ? Math.max(error.quota.resetAt, Date.now() + 60_000) : Date.now() + 60_000;
-        await run("UPDATE ai_cell_jobs SET next_at=? WHERE user_id=? AND next_at<=?", until, job.user_id, until);
+        await orm.update(jobs).set({ next_at: until }).where(and(eq(jobs.user_id, job.user_id), lte(jobs.next_at, until)));
         continue;
       }
       const scope = error instanceof AiCellError ? error.scope : status >= 500 ? null : "row";
@@ -380,33 +396,26 @@ export async function processAiCellJobs(limit = 12, now = Date.now()) {
       }
       if (scope === "row" || scope === "instance") {
         await remove();
-        if (await one("SELECT 1 FROM rows WHERE id=?", job.row_id))
-          await run(
-            `INSERT INTO ai_cell_meta(row_id,field_id,page_id,computed_at,computed_by,status) VALUES(?,?,?,?,?,?)
-             ON CONFLICT(row_id,field_id) DO UPDATE SET status=excluded.status,computed_at=excluded.computed_at`,
-            job.row_id,
-            job.field_id,
-            job.page_id,
-            Date.now(),
-            job.user_id,
-            message === AI_BLOCKED_MESSAGE ? "blocked" : "error",
-          );
+        if ((await orm.select({ one: sql`1` }).from(rowsTable).where(eq(rowsTable.id, job.row_id)).limit(1)).length)
+          await orm
+            .insert(cellMeta)
+            .values({ row_id: job.row_id, field_id: job.field_id, page_id: job.page_id, computed_at: Date.now(), computed_by: job.user_id, status: message === AI_BLOCKED_MESSAGE ? "blocked" : "error" })
+            .onConflictDoUpdate({ target: [cellMeta.row_id, cellMeta.field_id], set: { status: excluded("status"), computed_at: excluded("computed_at") } });
         continue;
       }
       // The provider failed: a few more tries, then the value is left as it is.
       if (job.attempts + 1 >= AI_QUEUE_LIMITS.attempts) {
         await remove();
-        await run(
-          `INSERT INTO ai_cell_meta(row_id,field_id,page_id,computed_at,computed_by,status) VALUES(?,?,?,?,?,'error')
-           ON CONFLICT(row_id,field_id) DO UPDATE SET status='error',computed_at=excluded.computed_at`,
-          job.row_id,
-          job.field_id,
-          job.page_id,
-          Date.now(),
-          job.user_id,
-        );
+        await orm
+          .insert(cellMeta)
+          .values({ row_id: job.row_id, field_id: job.field_id, page_id: job.page_id, computed_at: Date.now(), computed_by: job.user_id, status: "error" })
+          .onConflictDoUpdate({ target: [cellMeta.row_id, cellMeta.field_id], set: { status: sql`'error'`, computed_at: excluded("computed_at") } });
         console.error("KI-Eigenschaft fehlgeschlagen:", redactSecrets(message));
-      } else await run("UPDATE ai_cell_jobs SET attempts=attempts+1,next_at=? WHERE row_id=? AND field_id=?", Date.now() + 30_000 * (job.attempts + 1), job.row_id, job.field_id);
+      } else
+        await orm
+          .update(jobs)
+          .set({ attempts: sql`${jobs.attempts} + 1`, next_at: Date.now() + 30_000 * (job.attempts + 1) })
+          .where(and(eq(jobs.row_id, job.row_id), eq(jobs.field_id, job.field_id)));
     }
   }
   return done;

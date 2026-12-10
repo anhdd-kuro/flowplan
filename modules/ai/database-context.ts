@@ -21,7 +21,10 @@
 // without links, computed values and files (recordLines), in database order.
 // At most DATABASE_CONTEXT_LIMITS.records records and `maxChars` characters
 // per request; the block says how many records were left out.
-import { all, one } from "@/modules/platform/db";
+import { and, desc, eq, isNull } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { database, rows as databaseRows } from "@/modules/api/api";
 import { visibleFields } from "@/modules/record-access/field-access";
 import { visibleRows } from "@/modules/record-access/row-access";
@@ -112,10 +115,13 @@ export function namedDatabases<T extends { id: string; title: string }>(text: st
 // The databases a request refers to (ids, at most `limit`), each readable
 // for the AI.
 export async function referencedDatabases(user: Identity, input: DatabaseRefInput, limit: number = DATABASE_CONTEXT_LIMITS.databases): Promise<string[]> {
-  const candidates = await all<{ id: string; title: string }>(
-    "SELECT id,title FROM pages WHERE workspace_id=? AND kind='database' AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 5000",
-    input.workspaceId,
-  );
+  const p = pagesTable;
+  const candidates = (await orm
+    .select({ id: p.id, title: p.title })
+    .from(p)
+    .where(and(eq(p.workspace_id, input.workspaceId), eq(p.kind, "database"), isNull(p.deleted_at)))
+    .orderBy(desc(p.updated_at))
+    .limit(5000)) as { id: string; title: string }[];
   const known = new Set(candidates.map((c) => c.id));
   const ordered: string[] = [];
   const add = (ids: (string | null | undefined)[]) => {
@@ -146,6 +152,7 @@ const oneLine = (text: string) => {
 
 // One database's records as data, within `maxChars` and `maxRecords`.
 export async function databaseRecords(user: Identity, pageId: string, limits: { maxChars: number; maxRecords: number }): Promise<DatabaseData | null> {
+  // Raw: the whole page row, read as a Page.
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", pageId);
   if (!page || page.kind !== "database") return null;
   // Checked again here: callers may pass ids from anywhere.

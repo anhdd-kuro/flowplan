@@ -5339,6 +5339,46 @@
         "modules/ai/semantic.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ai_meta in modules/ai/db-schema, the others in modules/platform/db-schema); any(), markDirty(), pagePlace(), pinnedJournals(), protectedPages() and deletedSpaces() are new helpers of the repeated reads and the dirty insert, the deletes count with changes(). Raw: markEverything (bulk INSERT … SELECT, SQLite needs the WHERE before ON CONFLICT) and the keyset scan of nearestChunks (a row-value comparison). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/database.ts",
+      "names": [
+        "saveMeta",
+        "runAiCell",
+        "queueAiCells",
+        "aiDatabaseStatus",
+        "disableAutoAi",
+        "processAutoDirty",
+        "processAiCellJobs"
+      ],
+      "to": [
+        "modules/ai/database.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ai_auto_dirty and ai_cell_meta in modules/ai/db-schema, the others in modules/platform/db-schema); storedHash() and storedFields() (new) are the repeated reads of ai_cell_meta and databases, processAutoDirty counts its inserts with changes(), the local jobs list of processAiCellJobs is now `due` (jobs is the table). Raw: activeUser (SELECT * FROM users, read as a User), checkCell's SELECT * FROM rows (read by assertRowAccess), processAutoDirty's SELECT * FROM pages (read as a Page) and processAiCellJobs' due jobs (the caller's LIMIT, bound as it is). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/database-fields.ts",
+      "names": [
+        "forgetAiFields",
+        "relationTitlesFor",
+        "fillRelationTitlesFor",
+        "applyDatabaseProposal",
+        "aiCellMeta"
+      ],
+      "to": [
+        "modules/ai/database-fields.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ai_cell_meta in modules/ai/db-schema, the others in modules/platform/db-schema). Raw: relatedPageCovers (SELECT * FROM pages and u.* of the members, read as a Page and Users for pageRole()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/database-context.ts",
+      "names": [
+        "referencedDatabases"
+      ],
+      "to": [
+        "modules/ai/database-context.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Raw: databaseRecords' SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

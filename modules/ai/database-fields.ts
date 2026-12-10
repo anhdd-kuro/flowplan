@@ -11,7 +11,13 @@ import { colorOptions } from "@/modules/database-model/option-colors";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, id as uuid, one, run } from "@/modules/platform/db";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { all, id as uuid, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { aiCellMetaTable } from "./db-schema/ai-cell-meta";
+import { aiCellJobsTable } from "@/modules/platform/db-schema/ai-cell-jobs";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { isGuest, pageRole } from "@/modules/workspaces/permissions";
 import { readableFieldIds, type FieldViewer } from "@/modules/record-access/field-access";
 import { validDateValue } from "@/modules/shared/date-values";
@@ -124,8 +130,8 @@ export async function prepareAiFields(user: Identity, page: Pick<Page, "workspac
 }
 export async function forgetAiFields(pageId: string, fieldIds: string[]) {
   for (const fid of fieldIds) {
-    await run("DELETE FROM ai_cell_jobs WHERE page_id=? AND field_id=?", pageId, fid);
-    await run("DELETE FROM ai_cell_meta WHERE page_id=? AND field_id=?", pageId, fid);
+    await orm.delete(aiCellJobsTable).where(and(eq(aiCellJobsTable.page_id, pageId), eq(aiCellJobsTable.field_id, fid)));
+    await orm.delete(aiCellMetaTable).where(and(eq(aiCellMetaTable.page_id, pageId), eq(aiCellMetaTable.field_id, fid)));
   }
 }
 
@@ -146,12 +152,12 @@ export function relationTitlesFor(user: Identity) {
       ids.slice(0, 100).map((rowId) => ({ pageId: field.relationPage!, rowId })),
     );
     if (!schemas.has(field.relationPage)) {
-      const stored = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", field.relationPage);
+      const [stored] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, field.relationPage)).limit(1);
       schemas.set(field.relationPage, stored ? JSON.parse(stored.fields) : []);
     }
     const fields = schemas.get(field.relationPage)!;
     return await mapAsync(readable, async (r) => {
-      const row = await one<{ cells: string }>("SELECT cells FROM rows WHERE id=?", r.rowId!);
+      const [row] = await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.id, r.rowId!)).limit(1);
       return row ? recordTitle(fields, JSON.parse(row.cells)) : "";
     });
   };
@@ -200,6 +206,7 @@ async function relatedPageCovers(page: Page, relatedPageId: string) {
   const key = `${page.id}|${relatedPageId}`;
   const cached = coverage.get(key);
   if (cached && cached.at > Date.now() - 30_000) return cached.covered;
+  // Raw: whole page and user rows, read as a Page and a User for pageRole().
   const related = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", relatedPageId);
   let covered = !!related;
   if (related)
@@ -223,11 +230,10 @@ export function fillRelationTitlesFor(user: Identity, page: Page) {
   return async (field: Field, ids: string[]) => {
     if (!field.relationPage || !ids.length || !(await relatedPageCovers(page, field.relationPage))) return [];
     const open = new Set(
-      (await all<{ id: string }>(
-        `SELECT id FROM rows WHERE page_id=? AND access!='private' AND id IN (${ids.slice(0, 100).map(() => "?").join(",")})`,
-        field.relationPage,
-        ...ids.slice(0, 100),
-      )).map((r) => r.id),
+      (await orm
+        .select({ id: rowsTable.id })
+        .from(rowsTable)
+        .where(and(eq(rowsTable.page_id, field.relationPage), ne(rowsTable.access, "private"), inArray(rowsTable.id, ids.slice(0, 100))))).map((r) => r.id),
     );
     return await titles(field, ids.filter((id) => open.has(id)));
   };
@@ -512,11 +518,14 @@ export async function applyDatabaseProposal(pageId: string, userId: string, raw:
     { id: "table", name: labels.all, type: "table", filters: [], sorts: [] },
     ...(select ? [{ id: "board", name: labels.board, type: "board" as const, filters: [], sorts: [], groupBy: select.id }] : []),
   ];
-  await run("UPDATE databases SET fields=?,views=?,version=version+1 WHERE page_id=?", JSON.stringify(fields), JSON.stringify(views), pageId);
+  await orm
+    .update(databasesTable)
+    .set({ fields: JSON.stringify(fields), views: JSON.stringify(views), version: sql`${databasesTable.version} + 1` })
+    .where(eq(databasesTable.page_id, pageId));
   const now = Date.now();
   await forEachAsync(proposal.rows, async (row, i) => {
     const cells = Object.fromEntries(Object.entries(row).map(([name, value]) => [fields.find((f) => f.name === name)!.id, value]));
-    await run("INSERT INTO rows(id,page_id,cells,position,created_by,updated_by) VALUES(?,?,?,?,?,?)", uuid(), pageId, JSON.stringify(cells), now + i, userId, userId);
+    await orm.insert(rowsTable).values({ id: uuid(), page_id: pageId, cells: JSON.stringify(cells), position: now + i, created_by: userId, updated_by: userId });
   });
   return { fields: fields.length, rows: proposal.rows.length };
 }
@@ -524,10 +533,8 @@ export async function applyDatabaseProposal(pageId: string, userId: string, raw:
 // For the browser: metadata of AI values and the queue of a database.
 export async function aiCellMeta(pageId: string, visible: (rowId: string) => boolean) {
   const meta: Record<string, Record<string, { at: number; model: string; status: string }>> = {};
-  for (const m of await all<{ row_id: string; field_id: string; model: string; computed_at: number; status: string }>(
-    "SELECT row_id,field_id,model,computed_at,status FROM ai_cell_meta WHERE page_id=?",
-    pageId,
-  )) {
+  const c = aiCellMetaTable;
+  for (const m of await orm.select({ row_id: c.row_id, field_id: c.field_id, model: c.model, computed_at: c.computed_at, status: c.status }).from(c).where(eq(c.page_id, pageId))) {
     if (!visible(m.row_id)) continue;
     (meta[m.row_id] ||= {})[m.field_id] = { at: Number(m.computed_at), model: m.model, status: m.status };
   }
