@@ -318,6 +318,7 @@ import { relationPairs, restoreRelationPairs } from "@/modules/database-model/re
 import { duplicatePageTree, withDeferredCopyPlacement } from "@/modules/documents/page-tree";
 import { PAGES_BULK_MAX } from "@/modules/shared/bulk-limits";
 import { applyStarterTemplate, starterTemplates } from "./starter-templates";
+import { restrictedRows } from "./api-indexes";
 import { catalogFor } from "@/modules/templates/template-catalogs";
 import { templateKeys } from "@/modules/templates/template-catalog";
 import { catalogRows } from "@/modules/templates/template-rows";
@@ -341,21 +342,25 @@ import * as Y from "yjs";
 import { todayFavoriteIds, setTodayFavorite } from "@/modules/journal/today-favorites";
 import { all, one, run, id, transaction, transactionKeepingRefusals, audit, db, nowText, sql, lockMembership } from "@/modules/platform/db";
 // ---- Drizzle query builder (modules/platform/orm.ts) ----
-import { and, desc, eq, isNull, ne, sql as dsql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, ne, sql as dsql } from "drizzle-orm";
 import { orm, changes } from "@/modules/platform/orm";
+import { commentsTable } from "@/modules/platform/db-schema/comments";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { favoritesTable } from "@/modules/platform/db-schema/favorites";
 import { filesTable } from "@/modules/platform/db-schema/files";
+import { formsTable } from "@/modules/platform/db-schema/forms";
 import { groupsTable } from "@/modules/platform/db-schema/groups";
 import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
 import { notebookSheetsTable } from "@/modules/platform/db-schema/notebook-sheets";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowTemplatesTable } from "@/modules/platform/db-schema/row-templates";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
 import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { userIdentitiesTable } from "@/modules/platform/db-schema/user-identities";
 import { usersTable } from "@/modules/platform/db-schema/users";
+import { workflowDraftsTable } from "@/modules/workflows/db-schema/workflow-drafts";
 import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 // ---- end Drizzle ----
 import { convertFormattedValues } from "@/modules/platform/formatted-text";
@@ -2426,7 +2431,7 @@ async function runCommand(
       case "page.move": {
         const p = await write(),
           subtree = await descendants(p.id);
-        afterMove.push(async () => await pageMovedEvent(p.id, user.id, p.parent_id, (await one<Page>("SELECT parent_id FROM pages WHERE id=?", p.id))?.parent_id ?? null));
+        afterMove.push(async () => await pageMovedEvent(p.id, user.id, p.parent_id, (await orm.select({ parent_id: pagesTable.parent_id }).from(pagesTable).where(eq(pagesTable.id, p.id)).limit(1))[0]?.parent_id ?? null));
         const { placement, target, parent, parentRow, destinationParent, sid, destination } = await moveDestination(user, p, b);
         if (
           !destination ||
@@ -2465,20 +2470,22 @@ async function runCommand(
         const wasShielded = await underProtection(p.id);
         afterMove.push(async () => await reindexIfShielded(p.id, wasShielded));
         for (const child of subtree)
-          await run("UPDATE pages SET space_id=? WHERE id=?", sid, child);
+          await orm.update(pagesTable).set({ space_id: sid }).where(eq(pagesTable.id, child));
         await applyMovePlan(user, subtree, foreignMeta, metaPlan, { workspaceId: destination.workspace_id, spaceId: sid });
-        await run(
-          "UPDATE pages SET parent_id=?,parent_row_id=?,updated_at=? WHERE id=?",
-          parent, parentRow, nowText(),
-          p.id,
-        );
-        const siblingRows = await all<{ id: string; position: number }>(
-          "SELECT id,position FROM pages WHERE space_id=? AND parent_id IS NOT DISTINCT FROM ? AND parent_row_id IS NOT DISTINCT FROM ? AND deleted_at IS NULL AND id!=? ORDER BY position,id",
-          sid,
-          parent,
-          parentRow,
-          p.id,
-        );
+        await orm.update(pagesTable).set({ parent_id: parent, parent_row_id: parentRow, updated_at: nowText() }).where(eq(pagesTable.id, p.id));
+        const siblingRows = await orm
+          .select({ id: pagesTable.id, position: pagesTable.position })
+          .from(pagesTable)
+          .where(
+            and(
+              eq(pagesTable.space_id, sid),
+              dsql`${pagesTable.parent_id} IS NOT DISTINCT FROM ${parent}`,
+              dsql`${pagesTable.parent_row_id} IS NOT DISTINCT FROM ${parentRow}`,
+              isNull(pagesTable.deleted_at),
+              ne(pagesTable.id, p.id),
+            ),
+          )
+          .orderBy(pagesTable.position, pagesTable.id);
         const siblings = siblingRows.map((x) => x.id);
         const positionOf = new Map(siblingRows.map((x) => [x.id, x.position]));
         const index =
@@ -2490,7 +2497,7 @@ async function runCommand(
         // one after the other to the end of a list (pages.bulk, #675)
         // stays linear instead of renumbering every sibling each time.
         await forEachAsync(siblings, async (sibling, i) => {
-          if (positionOf.get(sibling) !== i) await run("UPDATE pages SET position=? WHERE id=?", i, sibling);
+          if (positionOf.get(sibling) !== i) await orm.update(pagesTable).set({ position: i }).where(eq(pagesTable.id, sibling));
         });
         for (const task of afterMove.splice(0)) await task();
         break;
@@ -2569,14 +2576,8 @@ async function runCommand(
           "document",
           host.journal_date ? host.parent_id : host.id,
         );
-        await run("UPDATE pages SET synced=1 WHERE id=?", sid);
-        if (html)
-          await run(
-            "UPDATE documents SET html=?,state=? WHERE page_id=?",
-            cleanHtml(html),
-            htmlState(html),
-            sid,
-          );
+        await orm.update(pagesTable).set({ synced: 1 }).where(eq(pagesTable.id, sid));
+        if (html) await orm.update(documentsTable).set({ html: cleanHtml(html), state: htmlState(html) }).where(eq(documentsTable.page_id, sid));
         result = { id: sid };
         break;
       }
@@ -2623,23 +2624,13 @@ async function runCommand(
         ).id;
         const converted = tableToDatabase(table, (n) => ct(`Spalte ${n}`, `Column ${n}`));
         const view: View = { id: id(), name: ct("Tabelle", "Table"), type: "table", filters: [], sorts: [] };
-        await run(
-          "UPDATE databases SET fields=?,views=?,version=version+1 WHERE page_id=?",
-          JSON.stringify(converted.fields),
-          JSON.stringify([view]),
-          created,
-        );
+        await orm
+          .update(databasesTable)
+          .set({ fields: JSON.stringify(converted.fields), views: JSON.stringify([view]), version: dsql`${databasesTable.version} + 1` })
+          .where(eq(databasesTable.page_id, created));
         const now = Date.now();
         await forEachAsync(converted.rows, async (cells, i) =>
-          await run(
-            "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by) VALUES(?,?,?,?,?,?)",
-            id(),
-            created,
-            JSON.stringify(cells),
-            now + i,
-            user.id,
-            user.id,
-          ),
+          await orm.insert(rowsTable).values({ id: id(), page_id: created, cells: JSON.stringify(cells), position: now + i, created_by: user.id, updated_by: user.id }),
         );
         result = { id: created, view, fields: converted.fields.length, rows: converted.rows.length };
         break;
@@ -2917,13 +2908,9 @@ async function runCommand(
       case "favorite":
         await requirePage(user, pid());
         if (b.value)
-          await run("INSERT INTO favorites(user_id,page_id) VALUES(?,?) ON CONFLICT DO NOTHING", user.id, pid());
+          await orm.insert(favoritesTable).values({ user_id: user.id, page_id: pid() }).onConflictDoNothing();
         else
-          await run(
-            "DELETE FROM favorites WHERE user_id=? AND page_id=?",
-            user.id,
-            pid(),
-          );
+          await orm.delete(favoritesTable).where(and(eq(favoritesTable.user_id, user.id), eq(favoritesTable.page_id, pid())));
         break;
       case "favorite.today":
         await setTodayFavorite(user, pid(), z.boolean().parse(b.value));
@@ -2939,6 +2926,7 @@ async function runCommand(
         // Locked until the commit (PostgreSQL): a second save of the same
         // document – another tab, another instance – waits and then merges
         // into this result instead of overwriting it from an older base.
+        // The whole row goes to documentRevision(): raw.
         const existing = await one<{
           state: Uint8Array | null;
           html: string;
@@ -2959,20 +2947,16 @@ async function runCommand(
         if (
           (existing?.state || (b.keepVersion === true && existing?.html)) &&
           (b.keepVersion === true ||
-            !(await one(
-              "SELECT id FROM snapshots WHERE page_id=? AND created_at>?",
-              p.id, nowText(Date.now() - 300_000),
-            )))
+            !(await orm.select({ id: snapshotsTable.id }).from(snapshotsTable).where(and(eq(snapshotsTable.page_id, p.id), gt(snapshotsTable.created_at, nowText(Date.now() - 300_000)))).limit(1)).length)
         ) {
-          await run(
-            "INSERT INTO snapshots(id,page_id,state,html,title,created_by) VALUES(?,?,?,?,?,?)",
-            id(),
-            p.id,
-            existing.state || htmlState(existing.html),
-            existing.html,
-            p.title,
-            user.id,
-          );
+          await orm.insert(snapshotsTable).values({
+            id: id(),
+            page_id: p.id,
+            state: existing.state || htmlState(existing.html),
+            html: existing.html,
+            title: p.title,
+            created_by: user.id,
+          });
         }
         try {
           if (existing?.state) Y.applyUpdate(d, existing.state);
@@ -3006,13 +2990,8 @@ async function runCommand(
               await mentionWebhook(p.workspace_id, p.id, null, uid, user.name, user.id);
             }
           }
-          await run(
-            "UPDATE documents SET state=?,html=?,updated_at=? WHERE page_id=?",
-            merged,
-            canonical, nowText(),
-            p.id,
-          );
-          await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), p.id);
+          await orm.update(documentsTable).set({ state: merged, html: canonical, updated_at: nowText() }).where(eq(documentsTable.page_id, p.id));
+          await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, p.id));
           result = { state: liveState(d, merged, b.vector) };
           const key = documentKey(p.id, null, existing!.generation);
           afterCommit.push(() => publishDocumentUpdate(key, update, liveClient(b.client)));
@@ -3062,48 +3041,41 @@ async function runCommand(
           },
         });
         if (b.check !== true) {
-          const current = await one<{ state: Uint8Array | null; html: string }>(
-            "SELECT state,html FROM documents WHERE page_id=?",
-            p.id,
-          );
+          const [current] = await orm.select({ state: documentsTable.state, html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, p.id)).limit(1);
           if (current)
-            await run(
-              "INSERT INTO snapshots(id,page_id,state,html,title,created_by) VALUES(?,?,?,?,?,?)",
-              id(),
-              p.id,
-              current.state || htmlState(current.html),
-              current.html,
-              p.title,
-              user.id,
-            );
+            await orm.insert(snapshotsTable).values({
+              id: id(),
+              page_id: p.id,
+              state: current.state || htmlState(current.html as string),
+              html: current.html,
+              title: p.title,
+              created_by: user.id,
+            });
         }
         result = { html, missing: blocks.map((_, index) => index).filter((index) => !used.has(index)) };
         break;
       }
       case "page.snapshot": {
         const p = await write(),
-          d = await one<{ state: Uint8Array | null; html: string }>(
-            "SELECT * FROM documents WHERE page_id=?",
-            p.id,
-          );
+          [d] = await orm.select({ state: documentsTable.state, html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, p.id)).limit(1);
         if (p.kind === "database") {
           const sid = await databaseSnapshot(user, p);
-          await run("UPDATE snapshots SET kind='manual' WHERE id=?", sid);
+          await orm.update(snapshotsTable).set({ kind: "manual" }).where(eq(snapshotsTable.id, sid));
           result = { id: sid };
           break;
         }
         const sid = id();
         // Workflow pages: the draft's Yjs state (modules/workflows/store.ts).
-        const draft = p.kind === "workflow" ? await one<{ state: Uint8Array }>("SELECT state FROM workflow_drafts WHERE page_id=?", p.id) : undefined;
-        await run(
-          "INSERT INTO snapshots(id,page_id,state,html,title,created_by,kind) VALUES(?,?,?,?,?,?,'manual')",
-          sid,
-          p.id,
-          draft?.state || d?.state || null,
-          d?.html || "",
-          p.title,
-          user.id,
-        );
+        const draft = p.kind === "workflow" ? (await orm.select({ state: workflowDraftsTable.state }).from(workflowDraftsTable).where(eq(workflowDraftsTable.page_id, p.id)).limit(1))[0] : undefined;
+        await orm.insert(snapshotsTable).values({
+          id: sid,
+          page_id: p.id,
+          state: draft?.state || d?.state || null,
+          html: d?.html || "",
+          title: p.title,
+          created_by: user.id,
+          kind: "manual",
+        });
         result = { id: sid };
         break;
       }
@@ -3112,6 +3084,7 @@ async function runCommand(
         afterCommit.push(await restoreBlock(user, b));
         break;
       case "snapshot.restore": {
+        // The whole version row goes to versionHtml(): raw.
         const p = await write(),
           s = await one<{
             state: Uint8Array | null;
@@ -3140,34 +3113,26 @@ async function runCommand(
         } else if (p.kind === "document") {
           // The current state is kept as a version first (#943), as record
           // documents do – unless the latest version holds it already.
-          const current = await one<{ state: Uint8Array | null; html: string }>(
-            `SELECT state,html FROM documents WHERE page_id=?${sql.forUpdate()}`,
-            p.id,
-          );
-          const latest = await one<{ html: string }>(
-            "SELECT html FROM snapshots WHERE page_id=? ORDER BY created_at DESC,seq DESC LIMIT 1",
-            p.id,
-          );
+          const [current] = await orm.select({ state: documentsTable.state, html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, p.id)).limit(1).for("update");
+          const [latest] = await orm
+            .select({ html: snapshotsTable.html })
+            .from(snapshotsTable)
+            .where(eq(snapshotsTable.page_id, p.id))
+            .orderBy(desc(snapshotsTable.created_at), desc(snapshotsTable.seq))
+            .limit(1);
           if (current && (current.state || current.html) && latest?.html !== current.html)
-            await run(
-              "INSERT INTO snapshots(id,page_id,state,html,title,created_by) VALUES(?,?,?,?,?,?)",
-              id(),
-              p.id,
-              current.state || htmlState(current.html),
-              current.html,
-              p.title,
-              user.id,
-            );
+            await orm.insert(snapshotsTable).values({
+              id: id(),
+              page_id: p.id,
+              state: current.state || htmlState(current.html as string),
+              html: current.html,
+              title: p.title,
+              created_by: user.id,
+            });
           // A new generation that keeps the document's lineage: what another
           // device has not sent yet still merges (modules/document-model/document-lineage.ts).
           const restored = replacedState(current?.state, s.html);
-          await run(
-            "UPDATE documents SET state=?,html=?,generation=? WHERE page_id=?",
-            restored.state,
-            restored.html,
-            id(),
-            p.id,
-          );
+          await orm.update(documentsTable).set({ state: restored.state, html: restored.html, generation: id() }).where(eq(documentsTable.page_id, p.id));
           documentChanged(p.id);
         } else {
           // Compressed or not (schema 195, modules/document-model/version-payload.ts).
@@ -3175,10 +3140,7 @@ async function runCommand(
           // Versions with restricted records are restored by owners only.
           if (
             (await pageRole(user, p)) !== "owner" &&
-            (await one(
-              "SELECT 1 FROM rows WHERE page_id=? AND access!='inherit'",
-              p.id,
-            ) ||
+            ((await orm.select({ id: rowsTable.id }).from(rowsTable).where(and(eq(rowsTable.page_id, p.id), restrictedRows())).limit(1)).length > 0 ||
               data.rows.some(
                 (r: { access?: string }) => r.access && r.access !== "inherit",
               ))
@@ -3197,39 +3159,38 @@ async function runCommand(
               403,
               "Diese Version enthält Eigenschaften mit eigener Sichtbarkeit. Nur Besitzer stellen sie wieder her.",
             );
-          await run(
-            "UPDATE databases SET fields=?,views=?,version=version+1 WHERE page_id=?",
-            // A version from before #868: its options get their colours.
-            JSON.stringify(withOptionColors(data.database.fields)),
-            JSON.stringify(data.database.views),
-            p.id,
-          );
+          await orm
+            .update(databasesTable)
+            .set({
+              // A version from before #868: its options get their colours.
+              fields: JSON.stringify(withOptionColors(data.database.fields)),
+              views: JSON.stringify(data.database.views),
+              version: dsql`${databasesTable.version} + 1`,
+            })
+            .where(eq(databasesTable.page_id, p.id));
           if (data.database.recordLayout)
-            await run(
-              "UPDATE databases SET record_layout=? WHERE page_id=?",
-              JSON.stringify(parseRecordLayout(data.database.recordLayout)),
-              p.id,
-            );
+            await orm.update(databasesTable).set({ record_layout: JSON.stringify(parseRecordLayout(data.database.recordLayout)) }).where(eq(databasesTable.page_id, p.id));
           if (Array.isArray(data.comments))
-            await run("DELETE FROM comments WHERE page_id=?", p.id);
-          await run("DELETE FROM rows WHERE page_id=?", p.id);
+            await orm.delete(commentsTable).where(eq(commentsTable.page_id, p.id));
+          await orm.delete(rowsTable).where(eq(rowsTable.page_id, p.id));
+          // `?? null`: a value the version lacks is NULL, as with the raw
+          // statement (Drizzle would write the column's DEFAULT).
           for (const r of data.rows)
-            await run(
-              "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,content,icon,cover,recurrence,access,repeat) VALUES(?,?,?,?,COALESCE((SELECT id FROM users WHERE id=?),?),?,?,?,?,?,?,?)",
-              r.id,
-              p.id,
-              JSON.stringify(r.cells),
-              r.position,
-              typeof r.created_by === "string" ? r.created_by : "",
-              user.id,
-              user.id,
-              r.content || "",
-              await restorableImage(p.id, r.icon, validateIcon),
-              await restorableImage(p.id, r.cover, validateCover),
-              typeof r.recurrence === "string" ? r.recurrence : "",
-              ["readonly", "private"].includes(r.access) ? r.access : "inherit",
-              typeof r.repeat === "string" && parseRepeat(r.repeat) ? r.repeat : "",
-            );
+            await orm.insert(rowsTable).values({
+              id: r.id ?? null,
+              page_id: p.id,
+              cells: JSON.stringify(r.cells),
+              position: r.position ?? null,
+              created_by: dsql`COALESCE((SELECT ${usersTable.id} FROM ${usersTable} WHERE ${usersTable.id}=${typeof r.created_by === "string" ? r.created_by : ""}),${user.id})`,
+              updated_by: user.id,
+              content: r.content || "",
+              icon: await restorableImage(p.id, r.icon, validateIcon),
+              cover: await restorableImage(p.id, r.cover, validateCover),
+              recurrence: typeof r.recurrence === "string" ? r.recurrence : "",
+              access: ["readonly", "private"].includes(r.access) ? r.access : "inherit",
+              repeat: typeof r.repeat === "string" && parseRepeat(r.repeat) ? r.repeat : "",
+            });
+          // INSERT … SELECT … WHERE: raw.
           for (const r of data.rows)
             for (const g of Array.isArray(r.grants) ? r.grants : [])
               await run(
@@ -3243,18 +3204,17 @@ async function runCommand(
           // The restored records' tasks (removed with the old rows).
           await reindexRowTasks(user, p, data.rows.map((r: { id: string }) => r.id));
           if (Array.isArray(data.rowTemplates)) {
-            await run("DELETE FROM row_templates WHERE page_id=?", p.id);
+            await orm.delete(rowTemplatesTable).where(eq(rowTemplatesTable.page_id, p.id));
             for (const t of data.rowTemplates)
-              await run(
-                "INSERT INTO row_templates(id,page_id,name,cells,html,is_default,created_by) VALUES(?,?,?,?,?,?,?)",
-                id(),
-                p.id,
-                t.name,
-                JSON.stringify(t.cells),
-                t.html,
-                t.is_default,
-                user.id,
-              );
+              await orm.insert(rowTemplatesTable).values({
+                id: id(),
+                page_id: p.id,
+                name: t.name ?? null,
+                cells: JSON.stringify(t.cells) ?? null,
+                html: t.html ?? null,
+                is_default: t.is_default ?? null,
+                created_by: user.id,
+              });
           }
           if (Array.isArray(data.inlineThreads)) {
             const restoredThreads = archivedThreadsSchema.parse(
@@ -3274,40 +3234,31 @@ async function runCommand(
             await importInlineComments(p.id, restoredThreads, restoredRows, user.id);
           }
           if (data.formConfig)
-            await run(
-              "UPDATE forms SET config=? WHERE page_id=?",
-              JSON.stringify(cleanFormConfigTexts(formConfigSchema.parse(data.formConfig))),
-              p.id,
-            );
+            await orm.update(formsTable).set({ config: JSON.stringify(cleanFormConfigTexts(formConfigSchema.parse(data.formConfig))) }).where(eq(formsTable.page_id, p.id));
           // Done rule, workflow, automations and the issue sync's status
           // mapping as they were with these options (#173).
           await restoreVersionSettings(user, p.id, data);
           if (Array.isArray(data.comments))
             for (const c of data.comments)
-              await run(
-                "INSERT INTO comments(id,page_id,row_id,author_id,body,resolved,created_at,rich_body,version,edited_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
-                c.id,
-                p.id,
-                c.row_id,
-                c.author_id,
-                c.body,
-                c.resolved,
-                c.created_at,
+              await orm.insert(commentsTable).values({
+                id: c.id ?? null,
+                page_id: p.id,
+                row_id: c.row_id ?? null,
+                author_id: c.author_id ?? null,
+                body: c.body ?? null,
+                resolved: c.resolved ?? null,
+                created_at: c.created_at ?? null,
                 // Formatted comments (#450); versions before schema 125 have none.
-                typeof c.rich_body === "string" ? c.rich_body : null,
+                rich_body: typeof c.rich_body === "string" ? c.rich_body : null,
                 // Edits (#450); versions before schema 126 have none.
-                Number(c.version) > 0 ? Number(c.version) : 1,
-                typeof c.edited_at === "string" ? c.edited_at : null,
-              );
+                version: Number(c.version) > 0 ? Number(c.version) : 1,
+                edited_at: typeof c.edited_at === "string" ? c.edited_at : null,
+              });
           await restoreRelationPairs(user, p.id, data.relationPairs);
           // Tag-backed properties: values become tags again where allowed (#79).
           await reconcileTagFields(user, p.id);
         }
-        await run(
-          "UPDATE pages SET title=?,updated_at=? WHERE id=?",
-          s.title, nowText(),
-          p.id,
-        );
+        await orm.update(pagesTable).set({ title: s.title ?? null, updated_at: nowText() }).where(eq(pagesTable.id, p.id));
         break;
       }
       case "database.update": {
