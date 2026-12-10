@@ -17,7 +17,7 @@ import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { contextProperties, pageMeta, setPageValue } from "@/modules/documents/page-properties-server";
 import { MAX_TEXT_VALUE, type PageInfo, type PagePropertyDef } from "@/modules/document-model/page-properties";
 import { mapHtmlPlaceholders, mapPlaceholders, placeholderTarget, placeholderValue, type PlaceholderFormat } from "@/modules/database-model/record-placeholders";
-import { builtinValue, formatFor, placeholderZone, spaceName, type BuiltinValues } from "./record-template-apply";
+import { builtinValue, formatFor, placeholderZone, spaceName, type BuiltinValues } from "@/modules/databases/record-template-apply";
 import { Temporal } from "@/modules/shared/date-values";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
@@ -32,7 +32,7 @@ const INFO: Partial<Record<PagePropertyDef["type"], keyof PageInfo>> = {
 // The page's properties as the fields placeholders name, with their
 // values. Every definition of the page's context counts: one without a
 // value on this page becomes empty text.
-export function pagePlaceholderFields(defs: PagePropertyDef[], values: Record<string, unknown>, info: PageInfo) {
+function pagePlaceholderFields(defs: PagePropertyDef[], values: Record<string, unknown>, info: PageInfo) {
   const fields: Field[] = defs.map((def) => ({ id: def.id, name: def.name, type: def.type, options: def.options }));
   const cells: Record<string, unknown> = {};
   for (const def of defs) {
@@ -44,7 +44,7 @@ export function pagePlaceholderFields(defs: PagePropertyDef[], values: Record<st
 
 // The text each placeholder becomes on one page. `title` undefined keeps
 // {{Titel}} as written (in the title itself).
-export function pagePlaceholderResolver(
+function pagePlaceholderResolver(
   fields: Field[],
   cells: Record<string, unknown>,
   builtins: BuiltinValues,
@@ -55,8 +55,7 @@ export function pagePlaceholderResolver(
     if (!target) return undefined;
     if ("gone" in target) return "";
     if ("field" in target) return placeholderValue(target.field, cells[target.field.id], fmt);
-    // Only records have a database.
-    return builtinValue(target.builtin, { ...builtins, database: undefined }, fmt);
+    return builtinValue(target.builtin, builtins, fmt);
   };
 }
 

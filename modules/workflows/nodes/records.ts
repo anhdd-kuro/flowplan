@@ -19,8 +19,9 @@ import { matches } from "@/modules/database-model/database-filters";
 import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { cellText } from "@/modules/shared/cell-text";
 import type { RowTemplate } from "@/modules/databases/row-documents";
+import type { ApplyMode } from "@/modules/database-model/record-placeholders";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
-import { applyTemplate, auditApply, fillNewRecord } from "@/modules/templates/record-template-apply";
+import { applyTemplate, auditApply, fillNewRecord } from "@/modules/databases/record-template-apply";
 import { recordStatusChange } from "../automations";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import type { Field, Filter, Identity, Page, Row } from "@/modules/shared/types";
@@ -242,7 +243,7 @@ async function legacyCreate(ctx: NodeRun): Promise<{ port: string; output: unkno
 }
 
 export const recordTemplate: NodeImpl = async (ctx) => {
-  const c = ctx.config as { record?: string; template: string; mode: "empty" | "append" };
+  const c = ctx.config as { record?: string; template: string; mode: ApplyMode };
   if (isTriggerRecord(ctx, c.record)) {
     const batch = ctx.inline!;
     if (!ctx.legacy && ctx.runner) await requireRecordWrite(ctx, batch.databasePage, batch.rowId, batch.fields, []);
@@ -272,7 +273,7 @@ export const recordTemplate: NodeImpl = async (ctx) => {
 
 // A template on the triggering record, once per rule (or node) and record:
 // the rules' applyTemplateOnce, unchanged.
-export async function applyTemplateOnce(page: Page, rowId: string, key: string, label: string, templateId: string, mode: "empty" | "append", actor: Identity | null, fields: Field[], by: string | null = null) {
+export async function applyTemplateOnce(page: Page, rowId: string, key: string, label: string, templateId: string, mode: ApplyMode, actor: Identity | null, fields: Field[], by: string | null = null) {
   const settings = await databaseSettings(page.id);
   // raw: whole-row reads (RowTemplate, Row), as other modules read them
   const template = await one<RowTemplate>("SELECT * FROM row_templates WHERE id=? AND page_id=?", templateId, page.id);

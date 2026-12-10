@@ -180,14 +180,15 @@ test("a refused value creates nothing", async () => {
     assert.equal(await pageCount(), before, JSON.stringify(properties));
   }
   // Not an object of values.
-  await assert.rejects(act({ action: "page.create", workspaceId: wid, spaceId: space.id, templateId: template.id, properties: ["Globex"] }));
+  await assert.rejects(act({ action: "page.create", workspaceId: wid, spaceId: space.id, templateId: template.id, properties: ["Globex"] }), { name: "ZodError" });
   await assert.rejects(
     act({ action: "page.create", workspaceId: wid, spaceId: space.id, templateId: template.id, properties: Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`p${i}`, "x"])) }),
+    /Zu viele Eigenschaften/,
   );
 });
 
 test("the same rights as page.properties: viewers create nothing, a property of another space is not the page's", async () => {
-  await assert.rejects(act({ action: "page.create", workspaceId: wid, spaceId: space.id, templateId: template.id, properties: { [customer]: "X" } }, viewer));
+  await assert.rejects(act({ action: "page.create", workspaceId: wid, spaceId: space.id, templateId: template.id, properties: { [customer]: "X" } }, viewer), { status: 403 });
   const other = (await act({ action: "space.create", workspaceId: wid, name: "Elsewhere" })).id as string;
   const foreign = await property("Region", "text", undefined, other);
   const before = await pageCount();

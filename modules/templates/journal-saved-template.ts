@@ -1,12 +1,11 @@
 // A saved page template as a journal's daily template (#316): its content
 // is copied once on choosing it; later edits of the saved template do not
 // reach the journal until it is chosen again.
-import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { requireTemplate } from "@/modules/templates/page-templates";
-import { instantiateTemplateFiles } from "@/modules/templates/template-files";
+import { requireTemplate, savedDocumentTemplateSchema } from "./page-templates";
+import { instantiateTemplateFiles } from "./template-files";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
-import { setJournalTemplate } from "./journal-extras";
+import { setJournalTemplate } from "@/modules/journal/journal-extras";
 import type { Identity, Page } from "@/modules/shared/types";
 
 export async function templateFromSaved(user: Identity, journal: Page, templateId: string) {
@@ -24,7 +23,7 @@ export async function templateFromSaved(user: Identity, journal: Page, templateI
   const quota = await quotaCheckpoint(journal.workspace_id);
   const payload = await instantiateTemplateFiles(user, journal.id, template.id, template.payload);
   await quota();
-  const { html } = z.object({ html: z.string().max(2_000_000) }).parse(JSON.parse(payload));
+  const { html } = savedDocumentTemplateSchema.parse(JSON.parse(payload));
   // Through the document schema like every journal template.
   await setJournalTemplate(journal, html);
 }

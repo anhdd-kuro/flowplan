@@ -4,7 +4,9 @@ import { tr } from "@/modules/i18n/locale-tag";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { useEffect, useState, useCallback } from "react";
-import { api, ApiError, Modal, PageIcon } from "@/modules/ui/ui/ui";
+import { api, Modal, PageIcon } from "@/modules/ui/ui/ui";
+import { forAllWorkspaces, isSpaceRefsRefusal } from "@/modules/shared/template-rules";
+import type { ListedTemplate } from "@/modules/templates/page-templates";
 import { MetaResolveDialog, ScopeBadge } from "@/modules/documents/ui/meta-scope";
 import type { ForeignMeta, MetaPlan } from "@/modules/document-model/meta-scope";
 import { PublishButton, openTemplateFile } from "@/modules/editor-kit/ui/marketplace";
@@ -14,22 +16,8 @@ import {
   templateCategories,
   type TemplateCategory,
 } from "@/modules/platform/template-categories";
-type Template = {
-  id: string;
-  name: string;
-  kind: string;
-  visibility: "private" | "workspace" | "instance" | "public";
-  category: TemplateCategory;
-  version: number;
-  deleted_at: string | null;
-  can_manage: boolean;
-  shared?: boolean;
-  // An emoji (imported templates).
-  icon?: string;
-  // The space it belongs to (#136); null: the whole workspace.
-  space_id?: string | null;
-  space_name?: string;
-};
+// A template as the server lists it (listPageTemplates).
+type Template = ListedTemplate;
 const visibilityLabels = {
   private: tr("Nur für mich", "Only me"),
   workspace: tr("Arbeitsbereich", "Workspace"),
@@ -93,12 +81,14 @@ export default function SavedTemplates({
     [spaceRefs, setSpaceRefs] = useState("");
   const spaceName = (id: string | null | undefined) => spaces.find((sp) => sp.id === id)?.name ?? "";
   // What a template of another space brings into `target`; `run` gets the
-  // choices (none needed: at once).
+  // choices (none needed: at once). Unknown (the lookup failed): reported, not run.
   async function withDependencies(template: Template, target: string | null | undefined, run: (meta?: MetaPlan) => Promise<unknown>) {
     if (!target || !template.space_id || template.space_id === target || template.shared) return run();
-    const deps = await api<{ items: ForeignMeta[] }>("/api/command", { action: "template.dependencies", workspaceId, templateId: template.id, spaceId: target }).catch(() => ({
-      items: [] as ForeignMeta[],
-    }));
+    const deps = await api<{ items: ForeignMeta[] }>("/api/command", { action: "template.dependencies", workspaceId, templateId: template.id, spaceId: target }).catch((e: Error) => {
+      onError(e.message);
+      return null;
+    });
+    if (!deps) return;
     if (!deps.items.length) return run();
     setResolving({ items: deps.items, target: spaceName(target), run });
   }
@@ -137,7 +127,7 @@ export default function SavedTemplates({
       setSpaceRefs("");
     } catch (e) {
       // For the whole workspace without the space's tags: confirm first.
-      if (e instanceof ApiError && e.status === 409 && /spaceMeta/.test(e.message) && !extra.spaceMeta) setSpaceRefs(e.message);
+      if (isSpaceRefsRefusal(e) && !extra.spaceMeta) setSpaceRefs(e.message);
       else onError((e as Error).message);
       await refresh().catch(() => {});
     } finally {
@@ -203,7 +193,7 @@ export default function SavedTemplates({
       setReplacing(null);
       setReplaceRefs("");
     } catch (e) {
-      if (!withoutSpaceMeta && e instanceof ApiError && e.status === 409 && /spaceMeta/.test(e.message)) setReplaceRefs(e.message);
+      if (!withoutSpaceMeta && isSpaceRefsRefusal(e)) setReplaceRefs(e.message);
       else onError((e as Error).message);
       await refresh().catch(() => {});
     } finally {
@@ -538,7 +528,7 @@ export default function SavedTemplates({
                 )}
               </Select>
             </label>
-            {!["instance", "public"].includes(editing.visibility) && (
+            {!forAllWorkspaces(editing.visibility) && (
               <label>
                 {t("Gilt", "Applies")}
                 <Select

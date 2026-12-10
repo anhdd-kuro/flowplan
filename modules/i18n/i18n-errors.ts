@@ -1285,7 +1285,7 @@ const exact: Record<string, string> = {
   "Bereich fehlt.": "Space missing.",
   "Entwurf nicht gefunden.": "Draft not found.",
   "Diese Seite ist der Entwurf einer anderen Vorlage.": "This page is the draft of another template.",
-  // A saved template as a journal's daily template (#316, modules/journal/journal-saved-template.ts).
+  // A saved template as a journal's daily template (#316, modules/templates/journal-saved-template.ts).
   "Nur Dokumentvorlagen lassen sich als Tagesvorlage verwenden.": "Only document templates can be used as the daily template.",
   "Doppelte Eigenschaft, Ansicht oder Datensatz-ID in Vorlage.": "Duplicate property, view or record ID in the template.",
   "Datensatz in Vorlage zu groß.": "Record in template too large.",

@@ -1198,8 +1198,9 @@
 @source "../../admin/ui";
 /* Formulas (unit U4+). */
 @source "../../math/ui";
-/* Templates (unit U4+). */
+/* Templates (unit U4+), with their placeholder menu. */
 @source "../../templates/ui";
+@source "../../database-model/ui/placeholder-menu.tsx";
 /* Offline (unit U4+): all but offline-refresh.tsx, whose two notes share
  * rules of app/globals.css with the app shell and the mobile app. */
 @source "../../offline/ui/offline-mark.tsx";

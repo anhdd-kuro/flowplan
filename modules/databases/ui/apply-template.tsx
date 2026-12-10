@@ -2,13 +2,13 @@
 // "Vorlage anwenden" on an existing record (record menu, table row menu):
 // which record template, and what happens to text that is already there.
 // The server fills empty properties and the placeholders
-// (modules/templates/record-template-apply.ts); existing text is never overwritten.
+// (modules/databases/record-template-apply.ts); existing text is never overwritten.
 import { useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 
-export type ApplyMode = "empty" | "append";
+import type { ApplyMode } from "@/modules/database-model/record-placeholders";
 
 export function ApplyTemplateDialog({
   templates,

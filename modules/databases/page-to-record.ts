@@ -32,7 +32,7 @@ import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { rewriteDocument } from "@/modules/document-model/document-rewrite";
 import { htmlState } from "@/modules/document-model/document-server";
 import { selectedRowTemplate } from "./row-documents";
-import { fillTemplateCells } from "@/modules/templates/record-template-apply";
+import { fillTemplateCells } from "./record-template-apply";
 import { rowCreated } from "@/modules/workflows/automations";
 import { autoDatabaseSnapshot } from "./database-operations";
 import { captureTargets } from "@/modules/capture/capture";

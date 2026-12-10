@@ -1,6 +1,7 @@
 // What a node's execution gets and gives (modules/workflows/engine.ts and
 // modules/workflows/inline.ts call the implementations in this folder).
 import type { Field, Identity, Page } from "@/modules/shared/types";
+import type { ApplyMode } from "@/modules/database-model/record-placeholders";
 import type { WorkflowGraph, WorkflowNode } from "../graph";
 import type { RenderScope } from "../placeholders";
 
@@ -33,7 +34,7 @@ export type InlineBatch = {
   // Who set each patched field, for the status log (schema 96): a rule's
   // creator, a workflow's runner; null for nobody.
   setBy: Record<string, string | null>;
-  templates: { key: string; template: string; mode: "empty" | "append"; label: string; by: string | null }[];
+  templates: { key: string; template: string; mode: ApplyMode; label: string; by: string | null }[];
 };
 
 export type NodeRun = {

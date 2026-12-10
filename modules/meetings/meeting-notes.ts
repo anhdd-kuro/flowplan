@@ -37,7 +37,7 @@ import { visibleFields } from "@/modules/record-access/field-access";
 import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
 import { validZone } from "@/modules/shared/date-values";
-import { task, tasks } from "@/modules/templates/template-catalog";
+import { task, tasks } from "@/modules/shared/catalog-html";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
 

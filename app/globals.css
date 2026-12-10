@@ -38420,7 +38420,7 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
 }
 
 /* Record templates: "Vorlage anwenden" and the placeholder menu
-   (modules/databases/ui/apply-template.tsx, modules/templates/ui/placeholder-menu.tsx). */
+   (modules/databases/ui/apply-template.tsx, modules/database-model/ui/placeholder-menu.tsx). */
 .apply-template {
   display: grid;
   gap: 14px;

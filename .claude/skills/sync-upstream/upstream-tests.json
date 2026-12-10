@@ -2518,7 +2518,7 @@
     },
     "tests/page-template-values.test.ts": {
       "upstream": "b7265b38046b46954a603a8761347de463255f13",
-      "fork": "854433593c7d31bfbcf6d521a3d47bb5f85e86f1"
+      "fork": "f1d86a690a62fd4ac48d6f671829046e408adeb3"
     },
     "tests/page-transfer.test.ts": {
       "upstream": "43070348110bc25aaa9cbf5851fece2bca7225ec",
@@ -2571,6 +2571,10 @@
     "tests/query-block.test.ts": {
       "upstream": "b866b2672544c20d5a53ba3140d9e72af2fd079c",
       "fork": "3a8f78852e5d89d9e2369a400c534bd4ad75acf5"
+    },
+    "tests/record-placeholders.test.ts": {
+      "upstream": "429b9d5313d7b7a4a827864b31417b6ea28ababd",
+      "fork": "915c311e23b44c81382f0cec86c3744b754c88c5"
     },
     "tests/row-patch.test.ts": {
       "upstream": "c0a192257967fe69a1e7159a6cd9560f68c618c4",
@@ -2699,6 +2703,14 @@
     "tests/template-catalog.test.ts": {
       "upstream": "66ce8721181e7fd8e8f3c9a52de49529d2ccad7c",
       "fork": "aed278b42466112df3eac321d814427adcf8d2ff"
+    },
+    "tests/template-drafts.test.ts": {
+      "upstream": "9748e9b0885db8cac206d627670c566499f49484",
+      "fork": "00be55eb5ed558a06e7fe9f99972ea11778bc4fe"
+    },
+    "tests/template-gallery.test.ts": {
+      "upstream": "f82404f86f7452715d75385efe50f454131c3515",
+      "fork": "e646548b8baae2329b447358b0cf36979ae828d1"
     },
     "tests/ticket-ids.test.ts": {
       "upstream": "0844b9edda3366a08ab75ff9d0113db0bb7e326c",

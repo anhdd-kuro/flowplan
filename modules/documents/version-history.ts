@@ -14,8 +14,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { ensureRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
-import { expireTrash } from "./trash";
-import { expireTemplateDrafts } from "@/modules/templates/template-drafts";
+import { expireTemplateDrafts, expireTrash } from "./trash";
 import { pruneNotifications } from "@/modules/notifications/notification-retention";
 import { pruneSearchVisits } from "@/modules/document-model/search-visits";
 import {
@@ -246,7 +245,7 @@ export async function startRetentionWorker() {
       await pruneSnapshots();
       // Pages, spaces, records and templates after the trash period (#123).
       await expireTrash();
-      // Drafts of template contents left alone (#461, modules/templates/template-drafts.ts).
+      // Drafts of template contents left alone (#461, modules/documents/trash.ts).
       await expireTemplateDrafts();
       // Old notifications (modules/notifications/notification-retention.ts).
       await pruneNotifications();

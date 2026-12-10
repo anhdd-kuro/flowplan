@@ -3369,24 +3369,6 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); version=version+1 and the upserts' excluded.x are sql`` fragments (dsql), requireTemplate and databaseTemplateExtras keep the old row types by assertion. Raw: the SELECT * FROM spaces of requireTemplateSpace and listPageTemplates (read as a Space), listPageTemplates' templates query (dialect helper sql.jsonText), applyPageTemplate's INSERT INTO snapshots … SELECT (bound values; insert().select() needs every column). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
-      "from": "modules/templates/record-template-apply.ts",
-      "names": [
-        "fieldsOf",
-        "storeTemplateNames",
-        "names",
-        "formatFor",
-        "spaceName",
-        "fillNewRecord",
-        "applyTemplate",
-        "templateForApply",
-        "prepareManualApply"
-      ],
-      "to": [
-        "modules/templates/record-template-apply.ts"
-      ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); IN (?…) is inArray(), templateForApply keeps the old row type by assertion. Raw: formatFor's SELECT * FROM pages (read as a Page), fillNewRecord's SELECT * FROM rows (read as a Row). Port an upstream SQL change into the query; the column names are the SQL's."
-    },
-    {
       "from": "modules/templates/template-drafts.ts",
       "names": [
         "openTemplateDraft",
@@ -10048,32 +10030,6 @@
     {
       "from": "app/globals.css",
       "names": [
-        ".template-filters",
-        ".template-filters input[type=\"search\"]",
-        ".template-filters :is(select, .fp-select)",
-        ".saved-template-row",
-        ".saved-template-name",
-        ".saved-template-name small",
-        ".saved-template-actions",
-        "@media (max-width: 600px) › .saved-template-actions",
-        ".template-content-edit",
-        ".template-content-edit h4",
-        ".template-content-edit p",
-        ".template-draft-refs",
-        ".template-draft-refs p",
-        ".placeholder-menu .dropdown-item code",
-        ".placeholder-menu .dropdown-item .muted"
-      ],
-      "to": [
-        "modules/templates/ui/placeholder-menu.tsx",
-        "modules/templates/ui/saved-templates.tsx",
-        "modules/templates/ui/template-draft-bar.tsx"
-      ],
-      "note": "Tailwind (U4+): the styles of the saved templates (the gallery's list, its filters, the edit dialog's content section), the draft's bar and the placeholder menu are utilities in modules/templates/ui; @media (max-width: 600px) → phone-sheet:. The actions' rows add no-select (the old class matched the chrome rule's [class*=\"-actions\"]). Hooks kept as class names: saved-templates, saved-template-row, template-draft-bar, placeholder-menu-button (browser specs, the gallery scenes). Not converted: .trash-toolbar (shared with the trash view), .utility-row, .page-review-banner, .callout. Scale: 14px → text-base, 12px → text-sm, 11px → text-xs."
-    },
-    {
-      "from": "app/globals.css",
-      "names": [
         ".offline-status",
         ".offline-status-button",
         ".offline-status-button:hover, .offline-status-button[aria-expanded=\"true\"]",
@@ -12515,6 +12471,270 @@
         "modules/calls/ui/call-host.tsx"
       ],
       "note": "Tailwind (U4+): the incoming ring and the running button's label and join word are utilities. Kept: .call-running, its dot and .mine, also drawn by modules/chat/ui/chat-call.tsx."
+    },
+    {
+      "from": "modules/databases/record-template-apply.ts",
+      "names": [
+        "fieldsOf",
+        "storeTemplateNames",
+        "names",
+        "formatFor",
+        "spaceName",
+        "fillNewRecord",
+        "applyTemplate",
+        "templateForApply",
+        "prepareManualApply"
+      ],
+      "to": [
+        "modules/databases/record-template-apply.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); IN (?…) is inArray(), templateForApply keeps the old row type by assertion. Raw: formatFor's SELECT * FROM pages (read as a Page), fillNewRecord's SELECT * FROM rows (read as a Row). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".template-filters",
+        ".template-filters input[type=\"search\"]",
+        ".template-filters :is(select, .fp-select)",
+        ".saved-template-row",
+        ".saved-template-name",
+        ".saved-template-name small",
+        ".saved-template-actions",
+        "@media (max-width: 600px) › .saved-template-actions",
+        ".template-content-edit",
+        ".template-content-edit h4",
+        ".template-content-edit p",
+        ".template-draft-refs",
+        ".template-draft-refs p",
+        ".placeholder-menu .dropdown-item code",
+        ".placeholder-menu .dropdown-item .muted"
+      ],
+      "to": [
+        "modules/database-model/ui/placeholder-menu.tsx",
+        "modules/templates/ui/saved-templates.tsx",
+        "modules/templates/ui/template-draft-bar.tsx"
+      ],
+      "note": "Tailwind (U4+): the styles of the saved templates (the gallery's list, its filters, the edit dialog's content section), the draft's bar and the placeholder menu are utilities in modules/templates/ui; @media (max-width: 600px) → phone-sheet:. The actions' rows add no-select (the old class matched the chrome rule's [class*=\"-actions\"]). Hooks kept as class names: saved-templates, saved-template-row, template-draft-bar, placeholder-menu-button (browser specs, the gallery scenes). Not converted: .trash-toolbar (shared with the trash view), .utility-row, .page-review-banner, .callout. Scale: 14px → text-base, 12px → text-sm, 11px → text-xs."
+    },
+    {
+      "from": "modules/templates/page-templates.ts",
+      "names": [
+        "PageTemplate",
+        "requireTemplate",
+        "applyPageTemplate",
+        "listPageTemplates",
+        "managePageTemplate"
+      ],
+      "to": [
+        "modules/templates/page-templates.ts",
+        "modules/shared/template-rules.ts"
+      ],
+      "note": "Untangle (templates): who manages a template is templateManageRefusal/mayManageTemplate of shared/template-rules.ts (also the trash and template drafts): the template must belong to the workspace (fix: an owner of another workspace could delete or rename an instance or public template), and templates for all workspaces need an administrator for delete and restore too, as in the trash and the gallery's can_manage. [\"instance\",\"public\"] is forAllWorkspaces, the visibility enum TEMPLATE_VISIBILITIES. applyPageTemplate: the properties a template does not carry are TEMPLATE_UNCARRIED_TYPES of databases/record-template-apply.ts; requirePage of a related database only swallows HttpError. listPageTemplates' icon only as a string; ListedTemplate is its row type for the browser. The document template schema is savedDocumentTemplateSchema (also template-exchange and journal-saved-template); the SQL of listPageTemplates builds its IN list from FOR_ALL_WORKSPACES."
+    },
+    {
+      "from": "modules/templates/template-drafts.ts",
+      "names": [
+        "requireEditableTemplate",
+        "templateDraftInfo",
+        "draftTree",
+        "purgeDraft",
+        "pageExists",
+        "replaceTemplateContent"
+      ],
+      "to": [
+        "modules/templates/template-drafts.ts",
+        "modules/documents/trash.ts",
+        "modules/shared/template-rules.ts"
+      ],
+      "note": "Untangle (templates): requireEditableTemplate asks templateManageRefusal (shared/template-rules.ts). The purge and expiry of drafts (draftTree, purgeDraft → purgeTemplateDraft, pageExists) are in documents/trash.ts, so the trash and the retention worker no longer import templates. TemplateDraftInfo is the return type of templateDraftInfo (the bar imports it). The payload cap is MAX_TEMPLATE_PAYLOAD."
+    },
+    {
+      "from": "modules/documents/trash.ts",
+      "names": [
+        "mayManageTemplate",
+        "purgeTemplate",
+        "trashedTemplates"
+      ],
+      "to": [
+        "modules/shared/template-rules.ts"
+      ],
+      "note": "Untangle (templates): the trash asks the shared rule (mayManageTemplate with the workspace) instead of its own copy. purgeTemplate's 403 names the reason (TEMPLATE_REFUSALS[templateManageRefusal(...)]). trashedTemplates passes the workspace to mayManageTemplate."
+    },
+    {
+      "from": "modules/templates/template-files.ts",
+      "names": [
+        "fileId",
+        "instantiateTemplateFiles",
+        "captureTemplateFiles"
+      ],
+      "to": [
+        "modules/templates/template-files.ts"
+      ],
+      "note": "Untangle (templates): fileId is the exported templateFileId, the one grammar of a template's file links (also public-templates and template-exchange). instantiateTemplateFiles writes to uploadPath()/uploadsDir() of platform/storage; the rollback unlink logs everything but ENOENT. The 200 attachments are MAX_TEMPLATE_FILES (also the exchange manifest)."
+    },
+    {
+      "from": "modules/templates/public-templates.ts",
+      "names": [
+        "PublicTemplate",
+        "publicTemplate"
+      ],
+      "to": [
+        "modules/templates/public-templates.ts"
+      ],
+      "note": "Untangle (templates): file links are read with templateFileId (fix: a link with ?query or #anchor pointed visitors at /api/files). galleryPaths (new) holds the gallery's sitemap paths that publishing/seo.ts publicPaths built."
+    },
+    {
+      "from": "modules/templates/template-exchange.ts",
+      "names": [
+        "importTemplate",
+        "manifestSchema"
+      ],
+      "to": [
+        "modules/templates/template-exchange.ts",
+        "modules/shared/template-rules.ts"
+      ],
+      "note": "Untangle (templates): referenced attachments are read with templateFileId, the grammar export captures by (fix: a link to /api/files/<id>/sheet was required as an attachment it never was, so such a template did not import again). The manifest's limits are MAX_TEMPLATE_PAYLOAD (shared/template-rules.ts) and MAX_TEMPLATE_FILES; the document content is savedDocumentTemplateSchema of page-templates.ts."
+    },
+    {
+      "from": "modules/templates/page-placeholders.ts",
+      "names": [
+        "pagePlaceholderFields",
+        "pagePlaceholderResolver"
+      ],
+      "to": [
+        "modules/templates/page-placeholders.ts"
+      ],
+      "note": "Untangle (templates): not exported (used only here); the resolver no longer sets database: undefined, which a page's built-ins never had."
+    },
+    {
+      "from": "modules/databases/record-template-apply.ts",
+      "names": [
+        "applyModeSchema",
+        "showTemplatePlaceholders",
+        "PlaceholderRecord",
+        "applyCommandSchema",
+        "templateForApply",
+        "COMPUTED"
+      ],
+      "to": [
+        "modules/databases/record-template-apply.ts",
+        "modules/database-model/record-placeholders.ts"
+      ],
+      "note": "Untangle (templates): the file moved to databases (modules.json). applyModeSchema is z.enum(APPLY_MODES) of record-placeholders.ts; COMPUTED is the exported TEMPLATE_UNCARRIED_TYPES (page-templates uses it); the rest is not exported (used only here). TEMPLATE_UNCARRIED_TYPES itself lives in record-placeholders.ts (redirects.json), a constant without the ORM."
+    },
+    {
+      "from": "modules/publishing/seo.ts",
+      "names": [
+        "publicPaths"
+      ],
+      "to": [
+        "modules/publishing/seo.ts",
+        "modules/templates/public-templates.ts",
+        "app/sitemap.ts"
+      ],
+      "note": "Untangle (templates): publicPaths returns the doors only; the gallery's paths are galleryPaths of templates/public-templates.ts and app/sitemap.ts joins both, so publishing no longer imports templates."
+    },
+    {
+      "from": "modules/templates/ui/saved-templates.tsx",
+      "names": [
+        "Template",
+        "withDependencies"
+      ],
+      "to": [
+        "modules/templates/page-templates.ts",
+        "modules/shared/template-rules.ts"
+      ],
+      "note": "Untangle (templates): the list's type is ListedTemplate of page-templates.ts (type import); the refusal for a space's tags is isSpaceRefsRefusal (also template-draft-bar.tsx and app-shell workspace-app.tsx), next to spaceRefsMessage whose text it matches; [\"instance\",\"public\"] is forAllWorkspaces. withDependencies: a failed template.dependencies lookup is reported (onError) and the template not applied, instead of applying it without the dialog for its space's tags and properties."
+    },
+    {
+      "from": "tests/template-gallery.test.ts",
+      "names": [],
+      "to": [
+        "tests/template-gallery.test.ts"
+      ],
+      "note": "Untangle (templates): the refused delete by another workspace used a stale version and passed by the version check; it now sends the current version and expects 403 for delete and update (the fix of templateManageRefusal). The refused page.create with a template no longer shared names the refusal it expects."
+    },
+    {
+      "from": "tests/template-drafts.test.ts",
+      "names": [],
+      "to": [
+        "tests/template-drafts.test.ts"
+      ],
+      "note": "Untangle (templates): expireTemplateDrafts is imported from modules/documents/trash.ts (redirects.json). The refused requirePage calls name the 403 they expect."
+    },
+    {
+      "from": "tests/record-placeholders.test.ts",
+      "names": [],
+      "to": [
+        "tests/record-placeholders.test.ts"
+      ],
+      "note": "Untangle (templates): emptyDocument is imported from modules/databases/record-template-apply.ts, where the file moved (modules.json)."
+    },
+    {
+      "from": "modules/api/api.ts",
+      "names": [
+        "command"
+      ],
+      "to": [
+        "modules/shared/template-rules.ts"
+      ],
+      "note": "Untangle (templates): template.save's payload cap is MAX_TEMPLATE_PAYLOAD."
+    },
+    {
+      "from": "modules/import-export/importers/write.ts",
+      "names": [],
+      "to": [
+        "modules/shared/template-rules.ts"
+      ],
+      "note": "Untangle (templates): the imported template's payload cap is MAX_TEMPLATE_PAYLOAD."
+    },
+    {
+      "from": "modules/import-export/archive.ts",
+      "names": [],
+      "to": [
+        "modules/shared/template-rules.ts"
+      ],
+      "note": "Untangle (templates): the archive's template payload cap is MAX_TEMPLATE_PAYLOAD."
+    },
+    {
+      "from": "modules/templates/journal-saved-template.ts",
+      "names": [
+        "templateFromSaved"
+      ],
+      "to": [
+        "modules/templates/page-templates.ts"
+      ],
+      "note": "Untangle (templates): the document content is parsed with savedDocumentTemplateSchema of page-templates.ts."
+    },
+    {
+      "from": "tests/page-template-values.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-template-values.test.ts"
+      ],
+      "note": "Untangle (templates): the refused page.create calls name the error they expect (ZodError, too many properties, 403), so they cannot pass for another reason."
+    },
+    {
+      "from": "modules/templates/template-drafts.ts",
+      "names": [
+        "purgeTemplateDrafts",
+        "expireTemplateDrafts",
+        "TEMPLATE_DRAFT_DAYS"
+      ],
+      "to": [
+        "modules/documents/trash.ts"
+      ],
+      "note": "Untangle (templates): moved to documents/trash.ts (redirects.json); both call purgeTemplateDraft, the exported purgeDraft; purgeTemplateDrafts and TEMPLATE_DRAFT_DAYS are no longer exported (used only in trash.ts), expireTemplateDrafts is (version-history.ts, the tests)."
+    },
+    {
+      "from": "modules/workspaces/workspace-lifecycle.ts",
+      "names": [
+        "keepSpaceTemplates"
+      ],
+      "to": [
+        "modules/workspaces/workspace-lifecycle.ts"
+      ],
+      "note": "Untangle (templates): the visibilities that survive a deleted space are FOR_ALL_WORKSPACES of shared/template-rules.ts (inArray), not an own ('instance', 'public') literal."
     }
   ]
 }

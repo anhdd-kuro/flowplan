@@ -44,7 +44,8 @@ import { ct } from "@/modules/platform/content-locale";
 import { requirePlaintextSpace } from "@/modules/auth/e2ee-server";
 import { esc, isImage, pageRef } from "./html";
 import { MAX_IMPORT_ROWS, importFileData, importFileHead, importFileSize, maxImportPages, tooManyPages, tooManyRecords, type ImportPage, type ImportTemplate, type ImportTree } from "./types";
-import { savedDatabaseTemplateSchema } from "@/modules/templates/page-templates";
+import { savedDatabaseTemplateSchema } from "@/modules/databases/saved-database-template";
+import { MAX_TEMPLATE_PAYLOAD } from "@/modules/shared/template-rules";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
 import { pageIconSchema } from "@/modules/ui/page-appearance";
 import { documentAnchors, findAnchor, type DocumentAnchors } from "../import-anchors";
@@ -926,7 +927,7 @@ async function writeTemplates(
       }
       payload = JSON.stringify({ ...parsed.data, ...(icon ? { icon } : {}), ...meta });
     } else payload = JSON.stringify({ html: files.resolve(template.html), ...(icon ? { icon } : {}), ...meta });
-    if (payload.length > 20_000_000) {
+    if (payload.length > MAX_TEMPLATE_PAYLOAD) {
       warnings.push(`Vorlage „${template.name}“ konnte nicht übernommen werden.`);
       continue;
     }

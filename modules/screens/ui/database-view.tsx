@@ -356,6 +356,7 @@ import type { DatabaseData } from "@/modules/database-model/database-data";
 import { cellsFromFilters } from "@/modules/database-model/filter-cells";
 import { useRowWindow, type RowsUpdate } from "@/modules/databases/ui/row-window";
 import type { RowWindowInfo } from "@/modules/database-model/ui/page-rows";
+import type { ApplyMode } from "@/modules/database-model/record-placeholders";
 import { downloadExport } from "@/modules/import-export/ui/export-download";
 // Loads when the dialog opens (#788): neither the shell nor the database
 // view carries the icon tabs.
@@ -3005,7 +3006,7 @@ function DatabaseViewBody({
   }
   // A record template on an existing record; the previous text becomes a
   // version that "Undo" restores (modules/app-shell/undo.ts).
-  async function applyTemplate(rowId: string, templateId: string, mode: "empty" | "append") {
+  async function applyTemplate(rowId: string, templateId: string, mode: ApplyMode) {
     await flushOpenDocuments();
     const result = (await act({
       action: "row.template.apply",

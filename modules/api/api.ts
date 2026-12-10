@@ -167,7 +167,7 @@ import {
 } from "@/modules/page-locks/page-locks";
 import { lockSpaceNow, openProtection, PROTECTED_NO_TEMPLATE, protectedLockInfo, renewWhileEditing, protectionAttemptKey, protectionStatus, reindexIfShielded, requireProtectionIn, setPageProtected, setSpaceProtection, underProtection, unlockSpace } from "@/modules/page-locks/protected-pages";
 import { setCompletedMine } from "@/modules/journal/journal-completed";
-import { templateFromSaved } from "@/modules/journal/journal-saved-template";
+import { templateFromSaved } from "@/modules/templates/journal-saved-template";
 import { transferPages } from "@/modules/documents/page-transfer";
 import { demoAllows } from "@/modules/auth/demo";
 import { adminResetLink, isLocalAccount, setLocalAdmin } from "@/modules/auth/local-auth";
@@ -280,10 +280,10 @@ import {
   pageTemplateDependencies,
   pageTemplateProperties,
   requireTemplateScope,
-  spaceRefsMessage,
   stripSpaceRefs,
   templateSpaceRefs,
 } from "@/modules/templates/page-templates";
+import { MAX_TEMPLATE_PAYLOAD, spaceRefsMessage } from "@/modules/shared/template-rules";
 import { formSettings, saveFormSubmission } from "@/modules/forms/forms";
 import { withBlockedAnswers } from "@/modules/forms/form-protection";
 import { formConfigSchema } from "@/modules/database-model/form-settings";
@@ -336,7 +336,7 @@ import {
 } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
 import { snapshotRow } from "@/modules/document-model/row-document";
-import { applyTemplate, fillNewRecord, prepareManualApply, rawTemplate, storeTemplateNames } from "@/modules/templates/record-template-apply";
+import { applyTemplate, fillNewRecord, prepareManualApply, rawTemplate, storeTemplateNames } from "@/modules/databases/record-template-apply";
 import { z } from "zod";
 import * as Y from "yjs";
 import { todayFavoriteIds, setTodayFavorite } from "@/modules/journal/today-favorites";
@@ -3528,7 +3528,7 @@ async function runCommand(
         await autoDatabaseSnapshot(user, await write());
         const selectedTemplate = await selectedRowTemplate(pid(), b.templateId);
         // A template opened for editing keeps its placeholders, with the
-        // properties' current names (modules/templates/record-template-apply.ts).
+        // properties' current names (modules/databases/record-template-apply.ts).
         const template =
           selectedTemplate && b.rawTemplate === true
             ? { ...selectedTemplate, ...rawTemplate(selectedTemplate, (await database(pid())).fields) }
@@ -4749,7 +4749,7 @@ async function runCommand(
         if (await underProtection(p.id)) throw new HttpError(409, PROTECTED_NO_TEMPLATE);
         const payload = await pageTemplatePayload(user, p);
         const templateId = id();
-        if (payload.length > 20_000_000)
+        if (payload.length > MAX_TEMPLATE_PAYLOAD)
           throw new HttpError(413, "Vorlage zu groß.");
         // The scope (#136): the page's space by default, `spaceId: null` the
         // whole workspace – then only with the workspace's tags and

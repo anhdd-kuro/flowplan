@@ -1,6 +1,5 @@
 import { mapFileCell } from "@/modules/database-model/file-cells";
 import { mkdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
-import { resolve } from "node:path";
 import { and, eq, isNull } from "drizzle-orm";
 import { id, onTransactionRollback } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
@@ -12,8 +11,10 @@ import { hiddenFileIds } from "@/modules/databases/row-files";
 import { cleanHtml } from "@/modules/document-model/document-server";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Identity, Field } from "@/modules/shared/types";
-import { publishUpload, uploadSource } from "@/modules/platform/storage";
+import { publishUpload, uploadPath, uploadSource, uploadsDir } from "@/modules/platform/storage";
 
+// The most stored files one template carries (saving, exchange).
+export const MAX_TEMPLATE_FILES = 200;
 type Payload = {
   appearance?: { cover: string; coverPosition: number };
   html?: string;
@@ -21,8 +22,9 @@ type Payload = {
   rows?: { cells: Record<string, unknown>; content?: string }[];
   rowTemplates?: { cells: Record<string, unknown>; html: string }[];
 };
-const fileId = (url: string) =>
-  /^\/api\/files\/([0-9a-f-]{36})(?:[?#].*)?$/i.exec(url)?.[1];
+// The stored file a template refers to: /api/files/<id>, with or without a
+// query or anchor. Captured, exported, imported and served by this grammar.
+export const templateFileId = (url: string) => /^\/api\/files\/([0-9a-f-]{36})(?:[?#].*)?$/i.exec(url)?.[1];
 // Visit only rendered HTML attributes and file properties, never arbitrary text.
 export function mapTemplateFiles(
   payload: string,
@@ -64,11 +66,11 @@ export async function captureTemplateFiles(
 ) {
   const references = new Set<string>();
   mapTemplateFiles(payload, (url) => {
-    const fid = fileId(url);
+    const fid = templateFileId(url);
     if (fid) references.add(fid);
     return url;
   });
-  if (references.size > 200)
+  if (references.size > MAX_TEMPLATE_FILES)
     throw new HttpError(413, "Höchstens 200 Anhänge je Vorlage.");
   let total = 0;
   const hiddenOf = new Map<string, Set<string>>();
@@ -116,16 +118,18 @@ export async function instantiateTemplateFiles(
     .from(templateFilesTable)
     .where(eq(templateFilesTable.template_id, templateId));
   const mapping = new Map<string, string>();
-  const dir = resolve(process.env.FLOWPLAN_DATA_DIR || "./data", "uploads");
-  if (files.length) mkdirSync(dir, { recursive: true });
+  if (files.length) mkdirSync(uploadsDir(), { recursive: true });
   for (const file of files) {
     const fid = id(),
-      path = resolve(dir, fid);
+      path = uploadPath(fid);
     // Register before writing so a partial filesystem write is cleaned as well.
     onTransactionRollback(() => {
       try {
         unlinkSync(path);
-      } catch {}
+      } catch (error) {
+        // Not written at all: nothing to clean.
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") console.warn(`Vorlagendatei ${fid} nach dem Abbruch nicht entfernt:`, (error as Error).message);
+      }
     });
     writeFileSync(path, file.data, { flag: "wx" });
     await publishUpload(fid);
@@ -133,7 +137,7 @@ export async function instantiateTemplateFiles(
     mapping.set(file.original_id, fid);
   }
   return mapTemplateFiles(payload, (url) => {
-    const original = fileId(url);
+    const original = templateFileId(url);
     return original && mapping.has(original)
       ? url.replace(original, mapping.get(original)!)
       : url;

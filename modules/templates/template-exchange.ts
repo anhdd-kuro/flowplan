@@ -10,8 +10,10 @@ import { templatesTable } from "@/modules/platform/db-schema/templates";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember } from "@/modules/workspaces/permissions";
 import { readZip, writeZip } from "@/modules/import-export/archive";
-import { requireTemplate, requireTemplateSpace, savedDatabaseTemplateSchema } from "./page-templates";
-import { mapTemplateFiles } from "./template-files";
+import { savedDatabaseTemplateSchema } from "@/modules/databases/saved-database-template";
+import { requireTemplate, requireTemplateSpace, savedDocumentTemplateSchema } from "./page-templates";
+import { mapTemplateFiles, MAX_TEMPLATE_FILES, templateFileId } from "./template-files";
+import { MAX_TEMPLATE_PAYLOAD } from "@/modules/shared/template-rules";
 import { appearanceSchema } from "@/modules/ui/page-appearance";
 import type { Identity } from "@/modules/shared/types";
 
@@ -23,7 +25,7 @@ const manifestSchema = z.object({
   name: z.string().trim().min(1).max(200),
   kind: z.enum(["document", "database"]),
   category: z.enum(templateCategoryIds).or(z.literal("")).catch("").optional(),
-  payload: z.string().max(20_000_000),
+  payload: z.string().max(MAX_TEMPLATE_PAYLOAD),
   files: z
     .array(
       z.object({
@@ -33,7 +35,7 @@ const manifestSchema = z.object({
         sha256: z.string().regex(/^[a-f0-9]{64}$/),
       }),
     )
-    .max(200),
+    .max(MAX_TEMPLATE_FILES),
 });
 const sha = (data: Uint8Array) =>
   createHash("sha256").update(data).digest("hex");
@@ -100,17 +102,12 @@ export async function importTemplate(
   const valid =
     manifest.kind === "database"
       ? savedDatabaseTemplateSchema.safeParse(content).success
-      : z
-          .object({
-            html: z.string().max(2_000_000),
-            appearance: appearanceSchema.optional(),
-          })
-          .safeParse(content).success;
+      : savedDocumentTemplateSchema.extend({ appearance: appearanceSchema.optional() }).safeParse(content).success;
   if (!valid) throw new HttpError(400, "Vorlageninhalt ist ungültig.");
   const listed = new Map(manifest.files.map((f) => [f.id, f]));
   const referenced = new Set<string>();
   mapTemplateFiles(manifest.payload, (url) => {
-    const fid = /^\/api\/files\/([0-9a-f-]{36})/i.exec(url)?.[1];
+    const fid = templateFileId(url);
     if (fid) referenced.add(fid);
     return url;
   });

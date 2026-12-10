@@ -1,6 +1,6 @@
 // Document templates of the marketplace (see ./types.ts). HTML in the
 // editor's schema, written with the catalog's helpers.
-import { callout, table, task, tasks, toggle } from "@/modules/templates/template-catalog";
+import { callout, table, task, tasks, toggle } from "@/modules/shared/catalog-html";
 import type { ExtraDocument } from "./types";
 
 // Key/value rows: the key as a header cell on the left.

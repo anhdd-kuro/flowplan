@@ -47,7 +47,7 @@ import { remapLinkedAttributes } from "@/modules/databases/linked-view-reference
 import {
   savedRowTemplateSchema,
   savedDatabaseTemplateSchema,
-} from "@/modules/templates/page-templates";
+} from "@/modules/databases/saved-database-template";
 import {
   relationPairSchema,
   relationPairs,
@@ -94,6 +94,7 @@ import {
 } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
+import { MAX_TEMPLATE_PAYLOAD } from "@/modules/shared/template-rules";
 import { and, asc, eq, inArray, or } from "drizzle-orm";
 import { all, one, id, transaction, audit, sql } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
@@ -310,7 +311,7 @@ export const archiveSchema = z.object({
       z.object({
         name: str,
         kind: z.enum(["document", "database", "notebook"]),
-        payload: z.string().max(20_000_000),
+        payload: z.string().max(MAX_TEMPLATE_PAYLOAD),
         deleted_at: str.nullable().optional(),
         files: z
           .array(

@@ -17,7 +17,7 @@ import { canManageSpace, purgePages, purgeSpace } from "@/modules/workspaces/wor
 import type { Identity, Page, Space } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
 import { claimTicketPrefix } from "@/modules/database-model/ticket-refs";
-import { purgeTemplateDrafts } from "@/modules/templates/template-drafts";
+import { mayManageTemplate, templateManageRefusal, TEMPLATE_REFUSALS } from "@/modules/shared/template-rules";
 
 // The trash (#123): pages, spaces, records (modules/databases/row-trash.ts), files
 // (modules/files/file-trash.ts, #164) and saved templates stay there for `trashDays()`
@@ -183,7 +183,7 @@ export async function trashCounts(user: Identity, workspaceId: string) {
 }
 
 // Templates: the same rights as moving one to the template trash
-// (modules/templates/page-templates.ts managePageTemplate).
+// (modules/shared/template-rules.ts, mayManageTemplate).
 type TemplateRow = { id: string; workspace_id: string; visibility: string; created_by: string; deleted_at: string | null; version: number };
 const TEMPLATE_ROW = {
   id: templatesTable.id,
@@ -193,18 +193,12 @@ const TEMPLATE_ROW = {
   deleted_at: templatesTable.deleted_at,
   version: templatesTable.version,
 };
-function mayManageTemplate(user: Identity, role: string | null, t: TemplateRow) {
-  if (!role || role === "viewer") return false;
-  if (t.created_by !== user.id && role !== "owner") return false;
-  if (t.visibility === "private" && t.created_by !== user.id) return false;
-  return !["instance", "public"].includes(t.visibility) || !!user.isAdmin;
-}
 async function trashedTemplates(user: Identity, workspaceId: string) {
   const role = await requireMember(user, workspaceId, "editor");
   return ((await orm
     .select(TEMPLATE_ROW)
     .from(templatesTable)
-    .where(and(eq(templatesTable.workspace_id, workspaceId), isNotNull(templatesTable.deleted_at)))) as TemplateRow[]).filter((t) => mayManageTemplate(user, role, t));
+    .where(and(eq(templatesTable.workspace_id, workspaceId), isNotNull(templatesTable.deleted_at)))) as TemplateRow[]).filter((t) => mayManageTemplate(user, role, t, workspaceId));
 }
 // template.purge: one template from the template trash, with its stored files.
 export async function purgeTemplate(user: Identity, input: Record<string, unknown>) {
@@ -217,8 +211,8 @@ export async function purgeTemplate(user: Identity, input: Record<string, unknow
     .limit(1)) as TemplateRow[];
   if (!template || (template.visibility === "private" && template.created_by !== user.id))
     throw new HttpError(404, "Vorlage fehlt.");
-  if (!mayManageTemplate(user, role, template))
-    throw new HttpError(403, "Nur der Ersteller oder ein Besitzer darf die Vorlage verwalten.");
+  const refusal = templateManageRefusal(user, role, template, workspaceId);
+  if (refusal) throw new HttpError(403, TEMPLATE_REFUSALS[refusal]);
   if (!template.deleted_at)
     throw new HttpError(409, "Die Vorlage zuerst in den Papierkorb verschieben.");
   if (input.version !== undefined && input.version !== template.version)
@@ -270,4 +264,51 @@ export async function expireTrash(days?: number) {
     result.templates = await changes(orm.delete(templatesTable).where(and(isNotNull(templatesTable.deleted_at), lt(templatesTable.deleted_at, cutoff))));
   });
   return result;
+}
+
+// Drafts of template contents (#461, modules/templates/template-drafts.ts):
+// pages marked with pages.template_draft, private to whoever opened them.
+const TEMPLATE_DRAFT_DAYS = 7;
+
+// The draft with every page below it (sub-pages made inside it, in the trash
+// or not): they are as private as the draft and go with it. Raw: WITH RECURSIVE.
+async function draftTree(page: Page) {
+  return await all<Page>(
+    "WITH RECURSIVE tree(id) AS (SELECT id FROM pages WHERE id=? UNION ALL SELECT p.id FROM pages p JOIN tree t ON p.parent_id=t.id) SELECT p.* FROM pages p JOIN tree t ON t.id=p.id",
+    page.id,
+  );
+}
+export async function purgeTemplateDraft(page: Page) {
+  await purgePages(page.workspace_id, await draftTree(page));
+}
+
+// The drafts of a template deleted for good (template.purge, trash.empty).
+async function purgeTemplateDrafts(templateId: string) {
+  // Raw: read as a Page.
+  for (const page of await all<Page>("SELECT * FROM pages WHERE template_draft=?", templateId))
+    if (await pageExists(page.id)) await purgeTemplateDraft(page);
+}
+
+// Whether the page is still there (an earlier draft's purge may have taken it).
+async function pageExists(pageId: string) {
+  return (await orm.select({ one: sql`1` }).from(pagesTable).where(eq(pagesTable.id, pageId)).limit(1)).length > 0;
+}
+
+// Retention (modules/documents/version-history.ts): drafts nobody touched for `days`, and
+// those of templates deleted for good. Each in a transaction of its own.
+export async function expireTemplateDrafts(days = TEMPLATE_DRAFT_DAYS) {
+  // Raw: read as a Page.
+  const stale = await all<Page>(
+    "SELECT * FROM pages WHERE template_draft IS NOT NULL AND (updated_at<? OR NOT EXISTS(SELECT 1 FROM templates t WHERE t.id=pages.template_draft))",
+    daysAgoText(days),
+  );
+  let removed = 0;
+  for (const page of stale)
+    await transaction(async () => {
+      if (!(await pageExists(page.id))) return;
+      await purgeTemplateDraft(page);
+      await audit("", "template.draft.expired", page.id, page.template_draft || "");
+      removed++;
+    });
+  return removed;
 }

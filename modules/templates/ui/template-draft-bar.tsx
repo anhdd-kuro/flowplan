@@ -7,11 +7,12 @@ import { useState } from "react";
 import { SquaresFour } from "@phosphor-icons/react";
 import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { api, ApiError, Modal } from "@/modules/ui/ui/ui";
-import { PlaceholderMenu, editorIn } from "./placeholder-menu";
+import { api, Modal } from "@/modules/ui/ui/ui";
+import { isSpaceRefsRefusal } from "@/modules/shared/template-rules";
+import { PlaceholderMenu, editorIn } from "@/modules/database-model/ui/placeholder-menu";
 import type { Field } from "@/modules/shared/types";
 
-export type TemplateDraftInfo = { id: string; name: string; version: number; deleted: boolean; workspaceWide: boolean };
+import type { TemplateDraftInfo } from "@/modules/templates/template-drafts";
 
 export function TemplateDraftBar({
   draft,
@@ -50,7 +51,7 @@ export function TemplateDraftBar({
       setSpaceRefs("");
       onDone("saved");
     } catch (error) {
-      if (!withoutSpaceMeta && error instanceof ApiError && error.status === 409 && /spaceMeta/.test(error.message)) setSpaceRefs(error.message);
+      if (!withoutSpaceMeta && isSpaceRefsRefusal(error)) setSpaceRefs(error.message);
       else onError(error);
     } finally {
       setBusy(false);

@@ -19,7 +19,7 @@ import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
 import { cleanHtml } from "@/modules/document-model/document-server";
 import { selectedRowTemplate } from "@/modules/databases/row-documents";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
-import { fillNewRecord } from "@/modules/templates/record-template-apply";
+import { fillNewRecord } from "@/modules/databases/record-template-apply";
 import { rowCreated } from "@/modules/workflows/automations";
 import { indexRowTasks } from "@/modules/tasks/doc-tasks";
 import { autoDatabaseSnapshot } from "@/modules/databases/database-operations";
@@ -161,7 +161,7 @@ export async function captureRecord(user: Identity, raw: unknown) {
     created_by: user.id,
     updated_by: user.id,
   });
-  // The template's placeholders get this record's values (modules/templates/record-template-apply.ts).
+  // The template's placeholders get this record's values (modules/databases/record-template-apply.ts).
   const html = [template ? (await fillNewRecord({ page, rowId: rid, template, actor: user })) : "", parts].filter(Boolean).join("");
   if (html) {
     await replaceRowDocument(rid, html, user.id);

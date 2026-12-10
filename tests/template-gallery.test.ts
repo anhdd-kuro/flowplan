@@ -102,14 +102,14 @@ test("templates carry categories and admins share them with every workspace", as
     ),
     /Was lief gut/,
   );
-  await assert.rejects(async () =>
-    await command(other, {
-      action: "template.delete",
-      workspaceId: elsewhere,
-      templateId: template,
-      version: 1,
-    }),
-  );
+  // Not even as the owner of their own workspace, with the current version.
+  const version = async () => (await one<{ version: number }>("SELECT version FROM templates WHERE id=?", template))!.version;
+  for (const action of ["template.delete", "template.update"])
+    await assert.rejects(
+      async () => await command(other, { action, workspaceId: elsewhere, templateId: template, version: await version(), name: "Weg", visibility: "instance" }),
+      (e: { status?: number }) => e.status === 403,
+    );
+  assert.equal((await one<{ deleted_at: string | null }>("SELECT deleted_at FROM templates WHERE id=?", template))?.deleted_at, null);
   // Deleted or unshared templates disappear elsewhere again.
   await update(admin, "workspace", "");
   assert.equal(await find(other, elsewhere), undefined);
@@ -122,6 +122,8 @@ test("templates carry categories and admins share them with every workspace", as
       title: "Nicht mehr",
       templateId: template,
     }),
+    // No longer shared: only members of its own workspace reach it.
+    { status: 403, message: "Keine Berechtigung für diesen Arbeitsbereich." },
   );
   void own;
 });

@@ -1,5 +1,6 @@
 import { revokeRecordSharesOfPage } from "@/modules/publishing/record-share";
 import { spacePageModeOf } from "@/modules/shared/page-mode";
+import { FOR_ALL_WORKSPACES } from "@/modules/shared/template-rules";
 import { forgetPagePresence } from "@/modules/document-model/page-presence";
 import { duplicatePages } from "@/modules/documents/page-tree";
 import { placeAfter } from "./space-order";
@@ -200,7 +201,7 @@ export async function keepSpaceTemplates(spaceId: string) {
   const t = templatesTable;
   await orm
     .update(t)
-    .set({ space_id: null, visibility: sql`case when ${t.visibility} in ('instance', 'public') then ${t.visibility} else 'private' end`, version: sql`${t.version} + 1` })
+    .set({ space_id: null, visibility: sql`case when ${inArray(t.visibility, [...FOR_ALL_WORKSPACES])} then ${t.visibility} else 'private' end`, version: sql`${t.version} + 1` })
     .where(eq(t.space_id, spaceId));
 }
 // Removes a workspace with everything in it. Inside a transaction.

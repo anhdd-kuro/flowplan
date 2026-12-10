@@ -4,6 +4,7 @@
 // entries. Dates in examples are relative ("@+3" = in three days) so they
 // always look current. Client-safe: plain data only.
 import type { Field, View } from "@/modules/shared/types";
+import { callout, drawio, table, task, tasks, toggle, view } from "@/modules/shared/catalog-html";
 import type { TemplateCategory } from "@/modules/platform/template-categories";
 
 export type CatalogRow = { cells: Record<string, unknown>; content?: string };
@@ -57,20 +58,6 @@ export const planetMasks = (names: [string, string, string, string]) => ({
 // An image with masks in a record's document (modules/document-model/study-occlusion.ts).
 export const occludedImage = (src: string, alt: string, occlusion: object) =>
   `<img src="${src}" alt="${alt}" data-occlusion="${JSON.stringify(occlusion).replace(/&/g, "&amp;").replace(/"/g, "&quot;")}">`;
-
-export const task = (text: string, done = false) =>
-  `<li data-type="taskItem" data-checked="${done}"><label><input type="checkbox"${done ? " checked" : ""}></label><div><p>${text}</p></div></li>`;
-// An empty draw.io diagram (modules/document-model/drawio-node.ts).
-export const drawio = '<div data-drawio="" data-drawio-svg="" class="drawio-block">draw.io</div>';
-export const tasks = (...items: string[]) => `<ul data-type="taskList">${items.join("")}</ul>`;
-export const callout = (html: string) => `<aside data-callout="true">${html}</aside>`;
-export const toggle = (title: string, html: string) => `<details><summary>${title}</summary><div>${html}</div></details>`;
-export const table = (rows: string[][]) =>
-  `<table><tbody>${rows
-    .map((r, i) => `<tr>${r.map((c) => (i === 0 ? `<th><p>${c}</p></th>` : `<td><p>${c}</p></td>`)).join("")}</tr>`)
-    .join("")}</tbody></table>`;
-export const view = (id: string, name: string, type: View["type"], extra: Partial<View> = {}): View =>
-  ({ id, name, type, filters: [], sorts: [], ...extra }) as View;
 
 export const templateCatalog: Record<string, CatalogTemplate> = {
   // ---------------------------------------------------------------- Projekte

@@ -3,6 +3,7 @@
 // tracking and the Git connection. Client-safe (schemas and helpers only).
 import { z } from "zod";
 import { filterSchema } from "./database-filters";
+import { APPLY_MODES } from "./record-placeholders";
 import type { Field } from "@/modules/shared/types";
 import { cleanNotifyMessage } from "@/modules/notifications/notify-text";
 import { studySettingsSchema } from "@/modules/shared/study-schema";
@@ -63,11 +64,11 @@ export const automationAction = z.discriminatedUnion("type", [
   // A record template on the triggering record, once per record and rule:
   // empty properties get its values, an empty document its text ("empty")
   // or the text goes below the existing one ("append"); placeholders are
-  // filled (modules/templates/record-template-apply.ts).
+  // filled (modules/databases/record-template-apply.ts).
   z.object({
     type: z.literal("template"),
     template: z.string().min(1).max(60),
-    mode: z.enum(["empty", "append"]).default("empty"),
+    mode: z.enum(APPLY_MODES).default("empty"),
   }),
   // "Aufgabe erstellen" (#380), as the person who set the rule up
   // (modules/workflows/automation-task.ts): a task item in the triggering record's

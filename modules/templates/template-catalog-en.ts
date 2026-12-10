@@ -1,19 +1,13 @@
 // The templates that come with Flowplan, in English (same keys, ids and
 // structure as modules/templates/template-catalog.ts). Client-safe: plain data only.
 import type { View } from "@/modules/shared/types";
+import { callout, drawio, table, task, tasks, toggle, view } from "@/modules/shared/catalog-html";
 import {
-  callout,
-  drawio,
   flashcardSettings,
   occludedImage,
   PLANETS_IMAGE,
   planetMasks,
   shortcutSettings,
-  table,
-  task,
-  tasks,
-  toggle,
-  view,
   vocabularySettings,
   type CatalogTemplate,
   type TemplateKey,

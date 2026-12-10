@@ -11,6 +11,7 @@
 // http.request, notify.email and notify.chat. A graph naming a type that
 // is not here is refused by the check.
 import { z } from "zod";
+import { APPLY_MODES } from "@/modules/database-model/record-placeholders";
 import { filterOperators } from "@/modules/database-model/database-filters";
 import { TITLE_LIMITS } from "@/modules/shared/title-shared";
 
@@ -820,7 +821,7 @@ export const NODE_TYPES: NodeSpec[] = [
     category: "records",
     icon: "Stamp",
     inline: true,
-    config: z.object({ record: shortTmpl.default(""), database: id.optional(), template: z.string().min(1).max(60), mode: z.enum(["empty", "append"]).default("empty") }),
+    config: z.object({ record: shortTmpl.default(""), database: id.optional(), template: z.string().min(1).max(60), mode: z.enum(APPLY_MODES).default("empty") }),
     ports: out,
     outputs: [recordOut()],
   }),

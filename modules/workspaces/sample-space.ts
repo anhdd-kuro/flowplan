@@ -17,7 +17,7 @@ import { requireMember } from "./permissions";
 import { createPage } from "./seed";
 import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { applyStarterTemplate } from "@/modules/api/starter-templates";
-import { callout, table, task, tasks, toggle } from "@/modules/templates/template-catalog";
+import { callout, table, task, tasks, toggle } from "@/modules/shared/catalog-html";
 import { purgePages, purgeSpace } from "./workspace-lifecycle";
 import { htmlState } from "@/modules/document-model/document-server";
 import type { Identity, Page, Space } from "@/modules/shared/types";

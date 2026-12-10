@@ -2,7 +2,7 @@ import { reconcileTagFields } from "@/modules/databases/tag-fields";
 import { reindexRowTasks } from "@/modules/tasks/doc-tasks";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { appearanceSchema, pageIconSchema } from "@/modules/ui/page-appearance";
-import { templateCategoryIds } from "@/modules/platform/template-categories";
+import { templateCategoryIds, type TemplateCategory } from "@/modules/platform/template-categories";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
 import { applyAppearance } from "@/modules/document-model/page-covers";
 import { remapViewReferences } from "@/modules/database-model/view-references";
@@ -29,10 +29,9 @@ import {
   type TemplatePropertyField,
 } from "@/modules/document-model/page-properties";
 import { isTagField } from "@/modules/shared/tag-field";
-import {
-  foldName,
-} from "@/modules/shared/fold-name";
+import { foldName } from "@/modules/shared/fold-name";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
+import { FOR_ALL_WORKSPACES, forAllWorkspaces, mayManageTemplate, spaceRefsMessage, templateManageRefusal, TEMPLATE_REFUSALS, TEMPLATE_VISIBILITIES, type TemplateVisibility } from "@/modules/shared/template-rules";
 import { z } from "zod";
 import { and, eq, isNotNull, or, sql as dsql } from "drizzle-orm";
 import { all, one, run, id, nowText, sql } from "@/modules/platform/db";
@@ -51,12 +50,12 @@ import { twoWayRelationsTable } from "@/modules/platform/db-schema/two-way-relat
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { cleanHtml, htmlState } from "@/modules/document-model/document-server";
-import { field, view } from "@/modules/databases/database-schema";
+import { savedDatabaseTemplateSchema } from "@/modules/databases/saved-database-template";
+import { TEMPLATE_UNCARRIED_TYPES } from "@/modules/database-model/record-placeholders";
 import { databaseSnapshot } from "@/modules/databases/database-operations";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { readableTemplateCells } from "@/modules/record-access/template-cells";
 import {
-  relationPairSchema,
   relationPairs,
   insertRelationPair,
   initializeRelationPair,
@@ -74,53 +73,19 @@ import { fittingStudySettings } from "@/modules/shared/study-schema";
 import { cleanRecordLayout, parseRecordLayout } from "@/modules/database-model/record-layout";
 import { withOptionColors } from "@/modules/database-model/option-colors";
 
-export const savedRowTemplateSchema = z.object({
-  name: z.string().min(1).max(500),
-  cells: z.record(z.string(), z.unknown()),
-  html: z.string().max(2_000_000),
-  is_default: z.number().int().min(0).max(1),
-});
-export const savedDatabaseTemplateSchema = z.object({
-  appearance: appearanceSchema.optional(),
-  database: z.object({
-    page_id: z.string().uuid().optional(),
-    fields: z.array(field).min(1).max(80),
-    views: z.array(view).min(1).max(30),
-    // Of the database settings only the card mapping of a flashcard deck
-    // travels (docs/specs/flashcards.md §8.4) – checked against the
-    // properties when applied; learning states never do.
-    settings: z.object({ study: z.unknown().optional() }).optional(),
-    // The record layout (how records open, properties, sub-pages #449):
-    // read leniently when applied (modules/database-model/record-layout.ts), so an older or
-    // newer template never fails over it.
-    recordLayout: z.unknown().optional(),
-  }),
-  rows: z
-    .array(
-      z.object({
-        id: z.string().uuid(),
-        cells: z.record(z.string(), z.unknown()),
-        content: z.string().max(2_000_000).default(""),
-        position: z.number().finite().default(0),
-      }),
-    )
-    .max(5000)
-    .default([]),
-  relationPairs: z.array(relationPairSchema).max(40).default([]),
-  rowTemplates: z.array(savedRowTemplateSchema).max(500).optional(),
-  formConfig: formConfigSchema.optional(),
-});
 // The icon a template may bring (imported templates, #116): an emoji or a
 // symbol, never an image of another page.
 const templateIconSchema = pageIconSchema.refine((value) => !!value && !value.startsWith("/"));
+// The content of a saved document template (applying, exchange, journals).
+export const savedDocumentTemplateSchema = z.object({ html: z.string().max(2_000_000) });
 export type PageTemplate = {
   id: string;
   workspace_id: string;
   name: string;
   kind: "document" | "database" | "notebook";
   payload: string;
-  visibility: string;
-  category?: string;
+  visibility: TemplateVisibility;
+  category?: TemplateCategory;
   created_by: string;
   version: number;
   deleted_at: string | null;
@@ -166,11 +131,6 @@ export async function stripSpaceRefs(payload: string, refs: { kind: MetaKind; na
   const items: ForeignMeta[] = refs.map((r) => ({ kind: r.kind, id: metaKey(r.kind, r.name), name: r.name, spaceId: null, pages: 0, records: 0, sameName: null, candidates: [] }));
   return (await resolveTemplatePayload(payload, items, { default: "remove" })).payload;
 }
-export function spaceRefsMessage(refs: { kind: MetaKind; name: string }[]) {
-  return `Eine Vorlage für den ganzen Arbeitsbereich verwendet nur Tags und Eigenschaften des ganzen Arbeitsbereichs. Diese gehören zu einem Bereich: ${refs
-    .map((r) => (r.kind === "tag" ? `#${r.name}` : r.name))
-    .join(", ")}. Nimm sie heraus („spaceMeta: remove“) oder mache sie zuerst arbeitsbereichsweit.`;
-}
 export async function requireTemplate(
   user: Identity,
   templateId: unknown,
@@ -185,9 +145,8 @@ export async function requireTemplate(
     .limit(1)) as PageTemplate[];
   if (!template || (template.deleted_at && !includeDeleted))
     throw new HttpError(404, "Vorlage fehlt.");
-  // Instance templates are published by admins for every workspace.
   if (
-    ["instance", "public"].includes(template.visibility) &&
+    forAllWorkspaces(template.visibility) &&
     !template.deleted_at &&
     template.workspace_id !== workspaceId
   ) {
@@ -234,9 +193,7 @@ export async function applyPageTemplate(
   const payload = resolved.payload;
   let snapshotId: string | undefined;
   if (page.kind === "document") {
-    const source = z
-      .object({ html: z.string().max(2_000_000) })
-      .parse(JSON.parse(payload));
+    const source = savedDocumentTemplateSchema.parse(JSON.parse(payload));
     const html = cleanHtml(source.html);
     if (backup) {
       snapshotId = id();
@@ -288,8 +245,9 @@ export async function applyPageTemplate(
           related.kind === "database"
         )
           return f;
-      } catch {
-        /* inaccessible external relations are not copied */
+      } catch (error) {
+        // Inaccessible external relations are not copied.
+        if (!(error instanceof HttpError)) throw error;
       }
       return { ...f, relationPage: undefined };
     });
@@ -308,17 +266,7 @@ export async function applyPageTemplate(
         await mapAsync(fields
           .filter(
             (f) =>
-              ![
-                "formula",
-                "rollup",
-                "created_at",
-                "updated_at",
-                "created_by",
-                "updated_by",
-                "id",
-                "progress",
-                "time",
-              ].includes(f.type) && Object.hasOwn(values, f.id),
+              !TEMPLATE_UNCARRIED_TYPES.has(f.type) && Object.hasOwn(values, f.id),
           ), async (f) => {
             let value = values[f.id];
             if (f.type === "relation") {
@@ -480,6 +428,7 @@ export async function databaseTemplateExtras(user: Identity, page: Page) {
   };
 }
 
+const ALL_WORKSPACES_SQL = FOR_ALL_WORKSPACES.map((v) => `'${v}'`).join(",");
 export async function listPageTemplates(user: Identity, workspaceId: string) {
   const role = await requireMember(user, workspaceId);
   const guest = await isGuest(user, workspaceId);
@@ -487,8 +436,8 @@ export async function listPageTemplates(user: Identity, workspaceId: string) {
   const spaces = new Map((await all<Space>("SELECT * FROM spaces WHERE workspace_id=?", workspaceId)).map((sp) => [sp.id, sp]));
   return (await filterAsync(await all<PageTemplate & { icon?: unknown }>(
     `SELECT id,workspace_id,space_id,name,kind,visibility,category,created_by,version,deleted_at,${sql.jsonText("payload", "$.icon")} icon FROM templates
-     WHERE (workspace_id=? AND (visibility IN (${guest ? "'instance','public'" : "'workspace','instance','public'"}) OR created_by=?))
-        OR (workspace_id<>? AND visibility IN ('instance','public') AND deleted_at IS NULL)
+     WHERE (workspace_id=? AND (visibility IN (${guest ? ALL_WORKSPACES_SQL : `'workspace',${ALL_WORKSPACES_SQL}`}) OR created_by=?))
+        OR (workspace_id<>? AND visibility IN (${ALL_WORKSPACES_SQL}) AND deleted_at IS NULL)
      ORDER BY name`,
     workspaceId,
     user.id,
@@ -498,16 +447,16 @@ export async function listPageTemplates(user: Identity, workspaceId: string) {
     ...t,
     space_id: workspace_id === workspaceId ? (t.space_id ?? null) : null,
     ...(t.space_id && workspace_id === workspaceId ? { space_name: spaces.get(t.space_id)?.name ?? "" } : {}),
-    ...(templateIconSchema.safeParse(icon).success ? { icon } : {}),
+    ...(typeof icon === "string" && templateIconSchema.safeParse(icon).success ? { icon } : {}),
     // Instance templates from other workspaces are only used, not managed.
     shared: workspace_id !== workspaceId,
-    can_manage:
-      workspace_id === workspaceId &&
-      role !== "viewer" &&
-      (t.created_by === user.id || role === "owner") &&
-      (!["instance", "public"].includes(t.visibility) || user.isAdmin),
+    can_manage: mayManageTemplate(user, role, { ...t, workspace_id }, workspaceId),
   }));
 }
+// A template as the gallery lists it (modules/templates/ui/saved-templates.tsx).
+export type ListedTemplate = Awaited<ReturnType<typeof listPageTemplates>>[number];
+// template.update, template.delete, template.restore: by whoever may manage
+// the template (modules/shared/template-rules.ts, templateManageRefusal).
 export async function managePageTemplate(
   user: Identity,
   input: Record<string, unknown>,
@@ -515,16 +464,14 @@ export async function managePageTemplate(
   const workspaceId = z.string().uuid().parse(input.workspaceId);
   const template = await requireTemplate(user, input.templateId, workspaceId, true);
   const role = await requireMember(user, workspaceId, "editor");
-  if (template.created_by !== user.id && role !== "owner")
-    throw new HttpError(
-      403,
-      "Nur der Ersteller oder ein Besitzer darf die Vorlage verwalten.",
-    );
+  const refusal = templateManageRefusal(user, role, template, workspaceId);
+  if (refusal === "manager") throw new HttpError(403, TEMPLATE_REFUSALS.manager);
   if (input.version !== template.version)
     throw new HttpError(
       409,
       "Vorlage wurde zwischenzeitlich geändert. Bitte neu laden.",
     );
+  if (refusal === "admin") throw new HttpError(403, TEMPLATE_REFUSALS.admin);
   if (input.action === "template.delete")
     await orm.update(templatesTable).set({ deleted_at: nowText(), version: dsql`${templatesTable.version} + 1` }).where(eq(templatesTable.id, template.id));
   else if (input.action === "template.restore")
@@ -532,24 +479,14 @@ export async function managePageTemplate(
   else {
     if (template.deleted_at)
       throw new HttpError(409, "Vorlage zuerst wiederherstellen.");
-    const visibility = z
-      .enum(["private", "workspace", "instance", "public"])
-      .parse(input.visibility);
-    if (
-      (["instance", "public"].includes(visibility) ||
-        ["instance", "public"].includes(template.visibility)) &&
-      !user.isAdmin
-    )
-      throw new HttpError(
-        403,
-        "Nur Admins veröffentlichen Vorlagen für alle Arbeitsbereiche.",
-      );
+    const visibility = z.enum(TEMPLATE_VISIBILITIES).parse(input.visibility);
+    if (forAllWorkspaces(visibility) && !user.isAdmin) throw new HttpError(403, TEMPLATE_REFUSALS.admin);
     // The scope (#136): `spaceId` null for the whole workspace, a space's
     // id, or left out to keep it. Instance and public templates belong to
     // the whole workspace.
     const before = template.space_id ?? null;
     let spaceId = input.spaceId === undefined ? before : input.spaceId === null ? null : z.string().uuid().parse(input.spaceId);
-    if (["instance", "public"].includes(visibility)) spaceId = null;
+    if (forAllWorkspaces(visibility)) spaceId = null;
     let payload = template.payload;
     if (spaceId !== before || (visibility === "workspace" && template.visibility !== "workspace")) {
       await requireTemplateScope(user, workspaceId, spaceId, visibility);

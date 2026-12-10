@@ -10,7 +10,7 @@
 // Only text changes: in HTML just the text between tags, with the value
 // escaped – a value never becomes markup. Pure and client-safe; the server
 // side (values of a record, applying a template) is in
-// modules/templates/record-template-apply.ts.
+// modules/databases/record-template-apply.ts.
 import { cellText } from "@/modules/shared/cell-text";
 import { isTimed, localValue, validDateValue, Temporal } from "@/modules/shared/date-values";
 import { formatFieldNumber, formatNumber } from "./field-format";
@@ -19,6 +19,15 @@ import type { Field } from "@/modules/shared/types";
 // "{{ Name }}": up to 120 characters, no braces, angle brackets or breaks.
 const PATTERN = /\{\{\s*([^{}<>\n]{1,120}?)\s*\}\}/g;
 export const FIELD_PREFIX = "field:";
+
+// How a record template goes onto an existing record: into an empty
+// document only, or below its text (modules/databases/record-template-apply.ts).
+export const APPLY_MODES = ["empty", "append"] as const;
+export type ApplyMode = (typeof APPLY_MODES)[number];
+// Properties a template cannot carry: computed or kept by the system (record
+// templates, modules/databases/record-template-apply.ts; database templates,
+// modules/templates/page-templates.ts).
+export const TEMPLATE_UNCARRIED_TYPES = new Set(["formula", "rollup", "created_at", "updated_at", "created_by", "updated_by", "id", "progress", "time"]);
 
 export type Builtin = "title" | "today" | "now" | "creator" | "me" | "database" | "space";
 // Every name a built-in answers to (German, English, French, Russian).

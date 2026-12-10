@@ -99,7 +99,7 @@
 //   and its no-unknown-classes list: the hooks of tests/browser/math-keys.spec.ts (math-popover,
 //   math-preview), math-validation (a shared rule: editor-kit, drawio, import-export, home)
 //   and the shared classes of unconverted modules (muted, button, primary, modal-actions).
-// and in modules/templates/ui (unit U4+) no arbitrary value beyond rem, em and %;
+// and in modules/templates/ui with modules/database-model/ui/placeholder-menu.tsx (unit U4+) no arbitrary value beyond rem, em and %;
 //   its no-unknown-classes list: the shared classes of unconverted modules
 //   (utility-row, trash-toolbar of the trash view, page-review-banner, callout, …)
 //   and the hooks of browser specs (saved-templates, saved-template-row,
@@ -1094,7 +1094,7 @@
       }
     },
     {
-      "files": ["modules/templates/ui/**"],
+      "files": ["modules/templates/ui/**", "modules/database-model/ui/placeholder-menu.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": [
           "error",

@@ -1,7 +1,7 @@
 // Database templates of the marketplace (see ./types.ts): fields, views
 // and a few neutral example records. Dates as "@+n" relative to the
 // generator's reference day, only where a view needs them.
-import { view } from "@/modules/templates/template-catalog";
+import { view } from "@/modules/shared/catalog-html";
 import type { View } from "@/modules/shared/types";
 import type { ExtraDatabase } from "./types";
 

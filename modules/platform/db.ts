@@ -2767,7 +2767,7 @@ function migrateStagedUploads(d: DatabaseSync) {
 // someone edits it ("Inhalt bearbeiten"); NULL for every other page. Such a
 // page is readable only by the person who opened it (its created_by,
 // modules/workspaces/permissions.ts) and is deleted when the template is saved, the draft
-// discarded or left alone for TEMPLATE_DRAFT_DAYS. A change of either
+// discarded or left alone for TEMPLATE_DRAFT_DAYS (modules/documents/trash.ts). A change of either
 // column moves the "roles" version (modules/platform/cache-versions.ts). An older
 // version would show drafts to everyone in the space, hence the number.
 function migrateTemplateDrafts(d: DatabaseSync) {

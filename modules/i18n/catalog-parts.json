@@ -574,6 +574,10 @@
   "modules/database-model/ui/database-picker.tsx": [
    "shared"
   ],
+  "modules/database-model/ui/placeholder-menu.tsx": [
+   "database-model",
+   "shared"
+  ],
   "modules/databases/database-groups.ts": [
    "databases",
    "shared"
@@ -2128,10 +2132,6 @@
   "modules/tasks/ui/tasks-to-database.tsx": [
    "shared",
    "tasks"
-  ],
-  "modules/templates/ui/placeholder-menu.tsx": [
-   "shared",
-   "templates"
   ],
   "modules/templates/ui/saved-templates.tsx": [
    "shared",
@@ -18785,6 +18785,8 @@
    "Date, e.g. {0}",
    "Engineering",
    "First name",
+   "Insert placeholder",
+   "Insert placeholder – for record templates",
    "Last name",
    "Mobile",
    "No one in the workspace has that name.",
@@ -18804,6 +18806,7 @@
    "That's not a number – e.g. {0}",
    "This property has no time – only a date, e.g. {0}",
    "This title can't be typed.",
+   "Who applies the template",
    "complete",
    "has all of",
    "incomplete",
@@ -31250,9 +31253,7 @@
    "Export {0}",
    "Import template",
    "Import template file",
-   "Insert placeholder",
    "Insert placeholder – filled in when a page is created from the template",
-   "Insert placeholder – for record templates",
    "Instance template",
    "Move “{0}” to the template trash? The template can be restored. Pages already created are kept.",
    "No category",
@@ -31282,7 +31283,6 @@
    "The template's tags and properties",
    "Title of the new page",
    "Visible to",
-   "Who applies the template",
    "Who creates the page",
    "– also without signing in (admin)",
    "“{0}” and workspace"

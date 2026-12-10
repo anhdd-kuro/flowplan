@@ -12,7 +12,7 @@ import {
   placeholderValue,
   type PlaceholderFormat,
 } from "../modules/database-model/record-placeholders";
-import { emptyDocument } from "../modules/templates/record-template-apply";
+import { emptyDocument } from "../modules/databases/record-template-apply";
 import { undoFor } from "../modules/app-shell/undo";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-placeholders-"));

@@ -467,6 +467,57 @@
         "useFormDraft",
         "DraftControls"
       ]
+    },
+    {
+      "from": "modules/templates/page-templates.ts",
+      "to": "modules/databases/saved-database-template.ts",
+      "names": [
+        "savedRowTemplateSchema",
+        "savedDatabaseTemplateSchema"
+      ]
+    },
+    {
+      "from": "modules/templates/page-templates.ts",
+      "to": "modules/shared/template-rules.ts",
+      "names": [
+        "spaceRefsMessage"
+      ]
+    },
+    {
+      "from": "modules/templates/template-drafts.ts",
+      "to": "modules/documents/trash.ts",
+      "names": [
+        "TEMPLATE_DRAFT_DAYS",
+        "purgeTemplateDrafts",
+        "expireTemplateDrafts"
+      ]
+    },
+    {
+      "from": "modules/templates/template-catalog.ts",
+      "to": "modules/shared/catalog-html.ts",
+      "names": [
+        "task",
+        "drawio",
+        "tasks",
+        "callout",
+        "toggle",
+        "table",
+        "view"
+      ]
+    },
+    {
+      "from": "modules/databases/record-template-apply.ts",
+      "to": "modules/database-model/record-placeholders.ts",
+      "names": [
+        "ApplyMode"
+      ]
+    },
+    {
+      "from": "modules/databases/record-template-apply.ts",
+      "to": "modules/database-model/record-placeholders.ts",
+      "names": [
+        "TEMPLATE_UNCARRIED_TYPES"
+      ]
     }
   ],
   "packages": [

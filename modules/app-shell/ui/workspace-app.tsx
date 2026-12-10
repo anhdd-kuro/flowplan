@@ -14,6 +14,7 @@ import { addBackCloser, installAppBack, locationKey } from "@/modules/settings-k
 import { firstRun, installAppShortcuts } from "@/modules/mobile/app-shortcuts";
 import { desktopApp, desktopPageLink, inDesktopApp, nativeApp, offerDesktopApp, openInWindow, openProfileSwitcher, useProfileSwitcherWay } from "@/modules/ui/native-app";
 import { currentOS } from "@/modules/shared/device-os";
+import { isSpaceRefsRefusal } from "@/modules/shared/template-rules";
 import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
 import { useLocale, useT, writeLocaleCookie } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
@@ -134,7 +135,8 @@ import {
 } from "@/modules/journal/journal-offline";
 import { dayTitle as journalDayTitle } from "@/modules/journal/journal-title";
 import SavedTemplates from "@/modules/templates/ui/saved-templates";
-import { TemplateDraftBar, type TemplateDraftInfo } from "@/modules/templates/ui/template-draft-bar";
+import { TemplateDraftBar } from "@/modules/templates/ui/template-draft-bar";
+import type { TemplateDraftInfo } from "@/modules/templates/template-drafts";
 import { MarketplaceLink, MarketplaceReceiver } from "@/modules/editor-kit/ui/marketplace";
 import { useState, useEffect, useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { Toaster, currentToast, dismissToast, showToast, showUndo, toastSerial, undoShownSince } from "@/modules/ui/ui/toast";
@@ -9027,7 +9029,7 @@ export default function WorkspaceApp({
               // A workspace template with tags of this space: say which, and
               // offer to save it without them.
               const message = (error as Error).message;
-              if (templateScope === "workspace" && !templateSpaceRefs && (error as { status?: number }).status === 409 && /spaceMeta/.test(message)) {
+              if (templateScope === "workspace" && !templateSpaceRefs && isSpaceRefsRefusal(error)) {
                 setTemplateSpaceRefs(message);
                 return;
               }

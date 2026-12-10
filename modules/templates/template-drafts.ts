@@ -17,16 +17,14 @@
 //   draft goes with it.
 // - "template.draft.discard" throws a draft away.
 // - Drafts left alone for TEMPLATE_DRAFT_DAYS go by themselves
-//   (expireTemplateDrafts(), the retention worker), as do the drafts of a
+//   (expireTemplateDrafts() in modules/documents/trash.ts, the retention worker), as do the drafts of a
 //   template deleted for good.
 //
-// Who may: whoever may change the template's name and visibility
-// (managePageTemplate()): its creator or an owner of the workspace, an
-// administrator for templates of all workspaces. Pages made from the
-// template earlier are never changed.
+// Who may: whoever manages the template (modules/shared/template-rules.ts).
+// Pages made from the template earlier are never changed.
 import { z } from "zod";
 import { eq, sql } from "drizzle-orm";
-import { all, audit, daysAgoText, one, transaction } from "@/modules/platform/db";
+import { one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { templateFilesTable } from "@/modules/platform/db-schema/template-files";
@@ -35,34 +33,31 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { createPage } from "@/modules/workspaces/seed";
 import { requirePlaintextSpace } from "@/modules/auth/e2ee-server";
-import { purgePages } from "@/modules/workspaces/workspace-lifecycle";
+import { purgeTemplateDraft } from "@/modules/documents/trash";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
 import { captureTemplateFiles } from "./template-files";
 import {
   applyPageTemplate,
   requireTemplate,
   requireTemplateSpace,
-  spaceRefsMessage,
   stripSpaceRefs,
   templateSpaceRefs,
   type PageTemplate,
 } from "./page-templates";
+import { MAX_TEMPLATE_PAYLOAD, spaceRefsMessage, templateManageRefusal, TEMPLATE_REFUSALS } from "@/modules/shared/template-rules";
 import type { Identity, Page } from "@/modules/shared/types";
 
-export const TEMPLATE_DRAFT_DAYS = 7;
 const uuid = z.string().uuid();
 // The kinds a template's content can be edited of: those template.save makes.
 const EDITABLE_KINDS = new Set(["document", "database", "notebook"]);
 
-// The template whose content this person may change, as managePageTemplate()
-// decides for its name and visibility; not one in the trash.
+// The template whose content this person may change: one they manage, not
+// one in the trash.
 export async function requireEditableTemplate(user: Identity, workspaceId: string, templateId: unknown, version?: unknown) {
   const template = await requireTemplate(user, templateId, workspaceId, true);
   const role = await requireMember(user, workspaceId, "editor");
-  if (template.workspace_id !== workspaceId || (template.created_by !== user.id && role !== "owner"))
-    throw new HttpError(403, "Nur der Ersteller oder ein Besitzer darf die Vorlage verwalten.");
-  if (["instance", "public"].includes(template.visibility) && !user.isAdmin)
-    throw new HttpError(403, "Nur Admins veröffentlichen Vorlagen für alle Arbeitsbereiche.");
+  const refusal = templateManageRefusal(user, role, template, workspaceId);
+  if (refusal) throw new HttpError(403, TEMPLATE_REFUSALS[refusal]);
   if (template.deleted_at) throw new HttpError(409, "Vorlage zuerst wiederherstellen.");
   if (version !== undefined && version !== template.version)
     throw new HttpError(409, "Vorlage wurde zwischenzeitlich geändert. Bitte neu laden.");
@@ -109,22 +104,11 @@ async function ownDraft(user: Identity, pageId: string) {
   return page;
 }
 
-// The draft with every page below it (sub-pages made inside it, in the trash
-// or not): they are as private as the draft and go with it. Raw: WITH RECURSIVE.
-async function draftTree(page: Page) {
-  return await all<Page>(
-    "WITH RECURSIVE tree(id) AS (SELECT id FROM pages WHERE id=? UNION ALL SELECT p.id FROM pages p JOIN tree t ON p.parent_id=t.id) SELECT p.* FROM pages p JOIN tree t ON t.id=p.id",
-    page.id,
-  );
-}
-async function purgeDraft(page: Page) {
-  await purgePages(page.workspace_id, await draftTree(page));
-}
 
 // "template.draft.discard": { pageId } – the draft and its files, for good.
 export async function discardTemplateDraft(user: Identity, input: Record<string, unknown>) {
   const page = await ownDraft(user, uuid.parse(input.pageId));
-  await purgeDraft(page);
+  await purgeTemplateDraft(page);
   return { ok: true };
 }
 
@@ -149,7 +133,7 @@ export async function replaceTemplateContent(
     throw new HttpError(409, "Diese Seite ist der Entwurf einer anderen Vorlage.");
   if (template.space_id && page.space_id !== template.space_id)
     throw new HttpError(400, "Eine Vorlage gehört zum Bereich ihrer Seite oder zum ganzen Arbeitsbereich.");
-  if (payload.length > 20_000_000) throw new HttpError(413, "Vorlage zu groß.");
+  if (payload.length > MAX_TEMPLATE_PAYLOAD) throw new HttpError(413, "Vorlage zu groß.");
   let stored = payload;
   if (!template.space_id) {
     const refs = await templateSpaceRefs(payload, template.workspace_id, page.space_id);
@@ -163,25 +147,15 @@ export async function replaceTemplateContent(
   await captureTemplateFiles(user, template.id, stored);
   await quota();
   const draft = page.template_draft === template.id && page.created_by === user.id;
-  if (draft) await purgeDraft(page);
+  if (draft) await purgeTemplateDraft(page);
   return { ok: true, version: template.version + 1, draftDeleted: draft };
 }
 
-// The drafts of a template deleted for good (template.purge, trash.empty).
-export async function purgeTemplateDrafts(templateId: string) {
-  // Raw: read as a Page.
-  for (const page of await all<Page>("SELECT * FROM pages WHERE template_draft=?", templateId))
-    if (await pageExists(page.id)) await purgeDraft(page);
-}
-
-// Whether the page is still there (an earlier draft's purge may have taken it).
-async function pageExists(pageId: string) {
-  return (await orm.select({ one: sql`1` }).from(pagesTable).where(eq(pagesTable.id, pageId)).limit(1)).length > 0;
-}
 
 // What the page view shows on a draft: the template it belongs to (null:
 // not a draft of this person's, or the template is gone).
-export async function templateDraftInfo(user: Identity, page: Page) {
+export type TemplateDraftInfo = { id: string; name: string; version: number; deleted: boolean; workspaceWide: boolean };
+export async function templateDraftInfo(user: Identity, page: Page): Promise<TemplateDraftInfo | null> {
   if (!page.template_draft || page.created_by !== user.id) return null;
   // The old row type: a template always has a name.
   const [template] = (await orm
@@ -192,21 +166,3 @@ export async function templateDraftInfo(user: Identity, page: Page) {
   return template ? { id: template.id, name: template.name, version: template.version, deleted: !!template.deleted_at, workspaceWide: !template.space_id } : null;
 }
 
-// Retention (modules/documents/version-history.ts): drafts nobody touched for `days`, and
-// those of templates deleted for good. Each in a transaction of its own.
-export async function expireTemplateDrafts(days = TEMPLATE_DRAFT_DAYS) {
-  // Raw: read as a Page.
-  const stale = await all<Page>(
-    "SELECT * FROM pages WHERE template_draft IS NOT NULL AND (updated_at<? OR NOT EXISTS(SELECT 1 FROM templates t WHERE t.id=pages.template_draft))",
-    daysAgoText(days),
-  );
-  let removed = 0;
-  for (const page of stale)
-    await transaction(async () => {
-      if (!(await pageExists(page.id))) return;
-      await purgeDraft(page);
-      await audit("", "template.draft.expired", page.id, page.template_draft || "");
-      removed++;
-    });
-  return removed;
-}

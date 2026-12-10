@@ -13,7 +13,7 @@ const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { requirePage, pageRole, workspaceRoles } = await import("../modules/workspaces/permissions");
 const { searchWorkspace } = await import("../modules/search/search-index");
-const { expireTemplateDrafts } = await import("../modules/templates/template-drafts");
+const { expireTemplateDrafts } = await import("../modules/documents/trash");
 
 async function user(name: string, isAdmin = false): Promise<Identity> {
   const uid = id();
@@ -74,7 +74,7 @@ test("a draft opens from the template, only its creator sees it, and saving writ
   assert.ok(!(await bootstrap(editor, wid)).pages.some((p) => p.id === draft));
   // Sub-pages made inside the draft are as private.
   const child = await act({ action: "page.create", workspaceId: wid, spaceId: sid, parentId: draft, title: "Child" });
-  await assert.rejects(requirePage(editor, child.id));
+  await assert.rejects(requirePage(editor, child.id), { status: 403, message: "Keine Berechtigung für diese Seite." });
   // The creator reads it, but the search finds it for nobody.
   assert.equal(await pageRole(owner, stored), "owner");
   await run("UPDATE documents SET html=? WHERE page_id=?", "<p>Zebracrossing agenda</p>", draft);
@@ -140,8 +140,8 @@ test("rights: whoever may manage the template; others and viewers are refused", 
   const ownerDraft = (await act({ action: "template.draft", workspaceId: wid, templateId: own })).id;
   // Each their own draft, invisible to the other.
   assert.notEqual(editorDraft, ownerDraft);
-  await assert.rejects(requirePage(owner, editorDraft));
-  await assert.rejects(requirePage(editor, ownerDraft));
+  await assert.rejects(requirePage(owner, editorDraft), { status: 403, message: "Keine Berechtigung für diese Seite." });
+  await assert.rejects(requirePage(editor, ownerDraft), { status: 403, message: "Keine Berechtigung für diese Seite." });
   // A stale version and a template in the trash are refused.
   const version = (await templateRow(own)).version;
   await assert.rejects(act({ action: "template.content", workspaceId: wid, templateId: own, pageId: editorDraft, version: version - 1 }, editor), /zwischenzeitlich geändert/);

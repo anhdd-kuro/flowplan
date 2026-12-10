@@ -26,9 +26,8 @@ import { browserZone, Temporal, validZone } from "@/modules/shared/date-values";
 import { cellText } from "@/modules/shared/cell-text";
 import { isEmptyValue } from "@/modules/database-model/empty-value";
 import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
-import type { RowTemplate } from "@/modules/databases/row-documents";
-import { replaceRowDocument } from "@/modules/document-model/row-document";
-import { ensureRowDocument } from "@/modules/document-model/row-document";
+import type { RowTemplate } from "./row-documents";
+import { ensureRowDocument, replaceRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
 import {
   mapHtmlPlaceholders,
@@ -39,25 +38,24 @@ import {
   placeholderValue,
   showKey,
   storeKey,
+  APPLY_MODES,
+  TEMPLATE_UNCARRIED_TYPES,
+  type ApplyMode,
   type Builtin,
   type PlaceholderFormat,
 } from "@/modules/database-model/record-placeholders";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 
 type Cells = Record<string, unknown>;
-export type ApplyMode = "empty" | "append";
-export const applyModeSchema = z.enum(["empty", "append"]).default("empty");
+const applyModeSchema = z.enum(APPLY_MODES).default("empty");
 
 const fieldsOf = async (pageId: string) =>
   JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]?.fields || "[]") as Field[];
 
-// Properties a template cannot carry: computed or kept by the system.
-const COMPUTED = new Set(["formula", "rollup", "created_at", "updated_at", "created_by", "updated_by", "id", "progress", "time"]);
-
 /* ---------- Storing and editing templates ---------- */
 
 // Editing: the stored ids as the current names again.
-export function showTemplatePlaceholders(html: string, cells: Cells, fields: Field[]) {
+function showTemplatePlaceholders(html: string, cells: Cells, fields: Field[]) {
   return {
     html: mapHtmlPlaceholders(html, (key) => showKey(key, fields)),
     cells: mapTextCells(cells, fields, (text) => mapPlaceholders(text, (key) => showKey(key, fields))),
@@ -127,7 +125,7 @@ export function formatFor(actor: Identity | null, zone: string): Awaitable<Place
   };
 }
 
-export type PlaceholderRecord = Pick<Row, "id" | "page_id" | "created_by" | "created_at" | "updated_at" | "updated_by"> & {
+type PlaceholderRecord = Pick<Row, "id" | "page_id" | "created_by" | "created_at" | "updated_at" | "updated_by"> & {
   number?: number | null;
   cells: Cells;
 };
@@ -308,7 +306,7 @@ export async function applyTemplate(input: {
   let patch: Cells = {};
   for (const [key, value] of Object.entries(fromTemplate)) {
     const field = fields.find((f) => f.id === key);
-    if (!field || COMPUTED.has(field.type) || isEmptyValue(value, field.type) || !isEmptyValue(current[key], field.type)) continue;
+    if (!field || TEMPLATE_UNCARRIED_TYPES.has(field.type) || isEmptyValue(value, field.type) || !isEmptyValue(current[key], field.type)) continue;
     const kept = input.keep ? await input.keep(field, value) : value;
     if (kept !== undefined) patch[key] = kept;
   }
@@ -339,7 +337,7 @@ export async function applyTemplate(input: {
 }
 
 // row.template.apply: by hand, for people who may edit the record.
-export const applyCommandSchema = z.object({
+const applyCommandSchema = z.object({
   rowId: z.uuid(),
   templateId: z.uuid(),
   mode: applyModeSchema,
@@ -347,7 +345,7 @@ export const applyCommandSchema = z.object({
   // The version of the previous text, so "Undo" can bring it back.
   snapshotId: z.uuid().optional(),
 });
-export async function templateForApply(pageId: string, templateId: string) {
+async function templateForApply(pageId: string, templateId: string) {
   // The old row type: a stored record template has its page and is_default (DEFAULT 0).
   const [template] = (await orm
     .select()
