@@ -14,7 +14,9 @@ import {
   pickMeetingLanguage,
   type MeetingLanguage,
 } from "../modules/meetings/meeting-core";
-import { MEETING_LANGUAGES } from "../modules/shared/meeting-languages";
+import {
+  MEETING_LANGUAGES,
+} from "../modules/shared/meeting-languages";
 
 // A few sentences of a meeting in each language, as a recogniser writes them.
 const SAMPLES: Record<MeetingLanguage, string[]> = {

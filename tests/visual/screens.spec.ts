@@ -9,7 +9,7 @@ import { FIXED_TIME, STORAGE_FILE, openApp, settle, visualState } from "./shared
 // edited pages, so those screens come first, before any page is opened
 // (Playwright runs the tests of a file in order, one worker).
 //
-// Update the baselines after an intended change: pnpm run test:visual:update
+// Update the baselines after an intended change: npm run test:visual:update
 
 test.use({ storageState: STORAGE_FILE });
 

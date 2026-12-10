@@ -81,7 +81,7 @@ test("every card in Settings shows its level's mark", () => {
   const files = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(join(dir, d.name)) : d.name.endsWith(".tsx") ? [join(dir, d.name)] : []));
   for (const file of files("modules")) {
-    if (file === join("modules", "settings", "ui", "settings-ui.tsx") || file.startsWith(join("modules", "settings", "ui", "admin"))) continue;
+    if (file === join("modules", "settings-kit", "ui", "settings-ui.tsx") || file.startsWith(join("modules", "settings", "ui", "admin"))) continue;
     assert.doesNotMatch(readFileSync(file, "utf8"), /className=["{`][^"}`]*(?<![\w-])setting-group(?![\w-])/, `${file} builds a card without SettingGroup`);
   }
 });

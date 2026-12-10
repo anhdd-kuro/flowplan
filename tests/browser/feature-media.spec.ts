@@ -7,7 +7,7 @@ import { MEDIA_PENDING, featureMedia } from "../../modules/feature-modules/featu
 
 // #837: the pictures on the cards of Settings → Funktionen
 // (modules/feature-modules/ui/feature-cards.tsx, FeatureMediaSlot; files from
-// `pnpm run feature-media` in public/features/). The cards are a compact
+// `npm run feature-media` in public/features/). The cards are a compact
 // list: a row shows its picture only once opened (the arrow or a click on
 // the row) – nothing of it loads before.
 //

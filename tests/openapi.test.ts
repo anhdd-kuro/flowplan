@@ -120,7 +120,7 @@ const generated = generateSdks(doc);
 
 test("the committed SDKs are what the generator produces from the document", () => {
   for (const [language, file] of Object.entries(outputs))
-    assert.equal(readFileSync(file, "utf8"), generated[language as keyof typeof generated], `${file} differs: run pnpm run sdk`);
+    assert.equal(readFileSync(file, "utf8"), generated[language as keyof typeof generated], `${file} differs: run npm run sdk`);
 });
 
 test("the TypeScript SDK compiles under strict settings and types the command results", () => {

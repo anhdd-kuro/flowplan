@@ -8,7 +8,7 @@ import { test, expect, type Page } from "@playwright/test";
 //
 // Loading while offline needs the production build (the development server
 // hydrates only with its live-reload connection) and its real chunks: run it
-// against the standalone server of `pnpm run build` (TEST_BASE_URL, with
+// against the standalone server of `npm run build` (TEST_BASE_URL, with
 // APP_URL set to the same address).
 test("the offline copy holds every part of the app (#47)", async ({ page, context }, testInfo) => {
   test.setTimeout(300_000);

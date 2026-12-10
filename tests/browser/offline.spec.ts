@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 // Loading while offline needs the production build (the dev server hydrates
-// only with its live-reload connection); `pnpm run check:offline` covers it.
+// only with its live-reload connection); `npm run check:offline` covers it.
 test("offline use is opt-in per device and its copies are removable", async ({
   page,
 }, testInfo) => {

@@ -1,5 +1,5 @@
 // API fuzzing, locally only (tests/fuzz-api.test.ts runs a short, seeded
-// round in CI; `pnpm run fuzz` – scripts/fuzz-api.ts – a long one on demand).
+// round in CI; `npm run fuzz` – scripts/fuzz-api.ts – a long one on demand).
 //
 // A world of two workspaces is seeded: A (owner, an editor, a viewer and a
 // guest with one shared page) and B (an outsider's own). Then every

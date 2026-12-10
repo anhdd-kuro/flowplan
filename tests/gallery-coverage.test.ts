@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { SCENES } from "../scripts/gallery/scenes";
 
-// The UI gallery (pnpm run gallery, scripts/gallery) shows every dialog, menu
+// The UI gallery (npm run gallery, scripts/gallery) shows every dialog, menu
 // and popover. A component file that renders one – the shared Modal of
 // modules/ui/ui/ui.tsx, or its own role="dialog" / "alertdialog" / "menu" –
 // needs a scene that `covers` it, or an entry in scripts/gallery/uncovered.json.

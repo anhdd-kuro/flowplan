@@ -81,7 +81,7 @@ test("Vokabeln: typed in both directions, accents count, the example as the hint
 });
 
 test("Flowplan-Tastenkürzel: the records are the keymap's, written by the script", async () => {
-  // Run `pnpm run shortcut-cards` when this fails after a shortcut changed.
+  // Run `npm run shortcut-cards` when this fails after a shortcut changed.
   assert.equal(readFileSync(join(process.cwd(), "modules/templates/template-shortcut-cards.ts"), "utf8"), shortcutCardsModule());
   for (const [catalog, locale, t] of [
     [templateCatalog, "de", (d: string) => d],
