@@ -1,6 +1,8 @@
-/* Calls (#952): the page header's "Anruf starten" / "Anruf läuft – Beitreten"
-   (modules/calls/ui/call-button.tsx) and an incoming ring
-   (modules/calls/ui/call-host.tsx). The call screen: modules/calls/ui/calls.css. */
+/* Calls (#952): "Anruf läuft – Beitreten" (modules/calls/ui/call-button.tsx),
+   the rest in Tailwind since unit U4+ (the rules it replaces:
+   .claude/skills/sync-upstream/rewrites.json). What stays here: the running
+   call's button and its dot, also drawn by a conversation's call
+   (modules/chat/ui/chat-call.tsx). */
 .call-running {
   display: inline-flex;
   align-items: center;
@@ -34,32 +36,4 @@
 }
 .call-running.mine .call-running-dot {
   background: var(--blue);
-}
-.call-running-join {
-  font-weight: 600;
-}
-.call-ring {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: var(--z-toast);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: min(420px, calc(100vw - 32px));
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--raised);
-  box-shadow: var(--shadow);
-  color: var(--text);
-}
-.call-ring-text {
-  flex: 1;
-  min-width: 0;
-}
-@media (max-width: 767.98px) {
-  .call-running-label {
-    display: none;
-  }
 }

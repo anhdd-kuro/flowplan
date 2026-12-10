@@ -17,6 +17,7 @@ import { Avatar } from "@/modules/ui/ui/ui";
 import { closeCall } from "./call-store";
 import { screenShares, type CallSession, type SessionView } from "./call-session";
 import { Video } from "./call-stage";
+import { control } from "./call-parts";
 import { useCallViewState } from "./call-view-state";
 
 type DocumentPip = {
@@ -78,7 +79,7 @@ function copyStyles(target: Window) {
     if (nonce) copy.nonce = nonce;
     doc.head.appendChild(copy);
   }
-  doc.body.classList.add("call-pip-body");
+  doc.body.classList.add("m-0", "bg-black");
 }
 
 // The header's button reaches the one picture-in-picture of the call
@@ -184,17 +185,17 @@ function PipContent({ view, session, lastSpeaker }: { view: SessionView; session
   const subject = pipSubject(view, lastSpeaker);
   const video = videoAllowed(view.mode) && !view.audioOnly;
   return (
-    <div className="call-pip">
-      <div className="call-pip-picture">
+    <div className="position-fixed inset-0 flex flex-col bg-black text-white">
+      <div className="call-pip-picture relative flex min-h-0 flex-1 items-center justify-center">
         {subject?.stream ? <Video stream={subject.stream} mirrored={subject.mirrored} /> : subject ? <Avatar name={subject.name} userId={subject.id} /> : null}
-        {subject && <span className="call-pip-name">{subject.name}</span>}
+        {subject && <span className="absolute bottom-1.5 left-2 text-xs text-shadow-call">{subject.name}</span>}
       </div>
-      <div className="call-controls call-pip-controls" role="toolbar" aria-label={t("Anruf steuern", "Call controls")}>
+      <div className="flex flex-wrap justify-center gap-1.5 bg-call-pip-bar p-1.5" role="toolbar" aria-label={t("Anruf steuern", "Call controls")}>
         {view.speaker && (
           <>
             <button
               type="button"
-              className={`call-control small${view.mic ? " on" : ""}`}
+              className={control({ on: view.mic, small: true })}
               aria-pressed={view.mic}
               title={view.mic ? t("Stummschalten", "Mute") : t("Mikrofon an", "Unmute")}
               aria-label={view.mic ? t("Stummschalten", "Mute") : t("Mikrofon an", "Unmute")}
@@ -204,7 +205,7 @@ function PipContent({ view, session, lastSpeaker }: { view: SessionView; session
             </button>
             <button
               type="button"
-              className={`call-control small${view.cam ? " on" : ""}`}
+              className={control({ on: view.cam, small: true })}
               aria-pressed={view.cam}
               disabled={!video && !view.audioOnly}
               title={view.cam ? t("Kamera aus", "Camera off") : t("Kamera an", "Camera on")}
@@ -215,7 +216,7 @@ function PipContent({ view, session, lastSpeaker }: { view: SessionView; session
             </button>
           </>
         )}
-        <button type="button" className="call-control small leave" title={t("Auflegen", "Leave")} aria-label={t("Auflegen", "Leave")} onClick={() => void closeCall()}>
+        <button type="button" className={control({ leave: true, small: true })} title={t("Auflegen", "Leave")} aria-label={t("Auflegen", "Leave")} onClick={() => void closeCall()}>
           <PhoneDisconnect size={18} />
         </button>
       </div>

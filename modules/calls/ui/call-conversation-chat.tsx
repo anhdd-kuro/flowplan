@@ -10,6 +10,7 @@ import { PaperPlaneRight } from "@phosphor-icons/react";
 import type { ChannelSummary } from "@/modules/chat/chat";
 import type { ChatMessage } from "@/modules/chat/chat-client";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { CHAT, CHAT_FIELD, CHAT_FORM, CHAT_LINE, CHAT_LIST, CHAT_TEXT, chatName, hint } from "./call-parts";
 import { api, reportError } from "@/modules/ui/ui/ui";
 import { CHAT_CHANGED_EVENT } from "@/modules/ui/ui/use-workspace-signals";
 import { ChatText, NO_REFS, type ChatRefs } from "@/modules/chat/ui/chat-text";
@@ -66,13 +67,13 @@ export function ConversationCallChat({ channelId, self, mayWrite }: { channelId:
     }
   };
   return (
-    <section className="call-chat" aria-label={t("Chat im Anruf", "Chat in the call")}>
-      <p className="call-hint subtle">{t("Geht in die Unterhaltung – alle, die sie lesen dürfen, sehen es.", "Goes into the conversation – everyone who may read it sees it.")}</p>
-      <ol ref={list} className="call-chat-list">
+    <section className={CHAT} aria-label={t("Chat im Anruf", "Chat in the call")}>
+      <p className={hint("subtle")}>{t("Geht in die Unterhaltung – alle, die sie lesen dürfen, sehen es.", "Goes into the conversation – everyone who may read it sees it.")}</p>
+      <ol ref={list} className={CHAT_LIST}>
         {shown.map((m) => (
-          <li key={m.id} className={m.author?.id === self.id ? "mine" : undefined}>
-            <span className="call-chat-name">{m.author?.id === self.id ? t("Du", "You") : (m.author?.name ?? t("Gelöschtes Konto", "Deleted account"))}</span>
-            <span className="call-chat-text">
+          <li key={m.id} className={CHAT_LINE}>
+            <span className={chatName(m.author?.id === self.id)}>{m.author?.id === self.id ? t("Du", "You") : (m.author?.name ?? t("Gelöschtes Konto", "Deleted account"))}</span>
+            <span className={CHAT_TEXT}>
               {m.text ? <ChatText text={m.text} refs={page?.refs ?? NO_REFS} me={self.id} people={NO_PEOPLE} pages={NO_PAGES} /> : t(`${m.attachments.length} Datei(en)`, `${m.attachments.length} file(s)`)}
             </span>
           </li>
@@ -80,19 +81,19 @@ export function ConversationCallChat({ channelId, self, mayWrite }: { channelId:
       </ol>
       {mayWrite && page?.channel.mayPost ? (
         <form
-          className="call-chat-form"
+          className={CHAT_FORM}
           onSubmit={(e) => {
             e.preventDefault();
             void submit();
           }}
         >
-          <textarea value={text} rows={1} maxLength={8000} placeholder={t("Nachricht an die Unterhaltung", "Message to the conversation")} aria-label={t("Nachricht an die Unterhaltung", "Message to the conversation")} onChange={(e) => setText(e.target.value)} onKeyDown={key} />
+          <textarea className={CHAT_FIELD} value={text} rows={1} maxLength={8000} placeholder={t("Nachricht an die Unterhaltung", "Message to the conversation")} aria-label={t("Nachricht an die Unterhaltung", "Message to the conversation")} onChange={(e) => setText(e.target.value)} onKeyDown={key} />
           <button type="submit" className="icon-button" aria-label={t("Senden", "Send")} title={t("Senden", "Send")} disabled={!text.trim() || busy}>
             <PaperPlaneRight size={18} />
           </button>
         </form>
       ) : (
-        <p className="call-hint subtle">{t("Du kannst hier nur lesen.", "You can only read here.")}</p>
+        <p className={hint("subtle")}>{t("Du kannst hier nur lesen.", "You can only read here.")}</p>
       )}
     </section>
   );

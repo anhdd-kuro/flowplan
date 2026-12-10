@@ -14,6 +14,7 @@ import { useHiddenModules } from "@/modules/feature-modules/feature-modules-clie
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { showToast } from "@/modules/ui/ui/toast";
+import { FIELD, hint, ONE_LINE, ROW, TOOL } from "./call-parts";
 import type { SessionView } from "./call-session";
 import { WaitingBanner, useMeetingWaiting, useWaitingNotice, type WaitingGuest } from "./waiting-room";
 
@@ -111,21 +112,21 @@ export function CallGuestLinkTool({ view }: { view: SessionView }) {
   const inCall = link.guests.filter((g) => g.state === "incall" || g.state === "admitted");
   const copy = () => void navigator.clipboard?.writeText(url ?? "").then(() => showToast({ text: t("Link kopiert.", "Link copied.") }));
   return (
-    <fieldset className="call-tool call-guest-link">
+    <fieldset className={TOOL}>
       <legend>
         <UserCirclePlus size={14} aria-hidden /> {t("Gastlink für diesen Anruf", "Guest link for this call")}
       </legend>
       {!url ? (
         <>
-          <p className="call-hint subtle">{t("Menschen ohne Konto kommen über den Link in den Warteraum; du lässt sie herein. Gäste hören, sehen und teilen nur den Anruf. Der Link endet mit dem Anruf.", "People without an account get into the waiting room through the link; you let them in. Guests only hear, see and share in the call. The link ends with the call.")}</p>
+          <p className={hint("subtle")}>{t("Menschen ohne Konto kommen über den Link in den Warteraum; du lässt sie herein. Gäste hören, sehen und teilen nur den Anruf. Der Link endet mit dem Anruf.", "People without an account get into the waiting room through the link; you let them in. Guests only hear, see and share in the call. The link ends with the call.")}</p>
           <button type="button" className="button compact" onClick={() => void act(callId, "guest-link", { mode: "on" })}>
             {t("Gastlink erstellen", "Create a guest link")}
           </button>
         </>
       ) : (
         <>
-          <p className="call-guest-url">{url}</p>
-          <div className="call-tool-row">
+          <p className="m-0 rounded-md bg-hover px-2 py-1.5 font-code text-xs wrap-anywhere select-all">{url}</p>
+          <div className={ROW}>
             <button type="button" className="button compact" onClick={copy}>
               <Copy size={14} aria-hidden /> {t("Kopieren", "Copy")}
             </button>
@@ -139,7 +140,7 @@ export function CallGuestLinkTool({ view }: { view: SessionView }) {
             </button>
           </div>
           <form
-            className="call-tool-row"
+            className={ROW}
             onSubmit={(e) => {
               e.preventDefault();
               const token = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i.exec(share)?.[1] ?? null;
@@ -150,6 +151,7 @@ export function CallGuestLinkTool({ view }: { view: SessionView }) {
           >
             <input
               type="text"
+              className={FIELD}
               value={share}
               onChange={(e) => setShare(e.target.value)}
               placeholder={link.share ? t("Eine geteilte Seite ist gewählt", "A shared page is chosen") : t("Freigabelink einer Seite (optional)", "Share link of a page (optional)")}
@@ -160,10 +162,10 @@ export function CallGuestLinkTool({ view }: { view: SessionView }) {
             </button>
           </form>
           {inCall.length > 0 && (
-            <ul className="call-people">
+            <ul className="m-0 flex max-h-60 list-none flex-col gap-1 overflow-auto p-0">
               {inCall.map((g) => (
-                <li key={g.id}>
-                  <span className="call-hands-name">{g.name}</span>
+                <li key={g.id} className="flex items-center gap-1.5 text-sm">
+                  <span className={ONE_LINE}>{g.name}</span>
                   <button type="button" className="button compact" onClick={() => void act(callId, "guest-admit", { guest: g.id, allow: false })}>
                     {t("Entfernen", "Remove")}
                   </button>
@@ -174,7 +176,7 @@ export function CallGuestLinkTool({ view }: { view: SessionView }) {
         </>
       )}
       {error && (
-        <p className="call-hint warn" role="alert">
+        <p className={hint("warn")} role="alert">
           {error}
         </p>
       )}
@@ -208,7 +210,7 @@ const NO_GUESTS: WaitingGuest[] = [];
 // The banner at the top of the call.
 export function CallWaitingGuests({ room }: { room: ReturnType<typeof useCallWaitingRoom> }) {
   if (!room.on) return null;
-  return <WaitingBanner guests={room.guests} onDecide={room.decide} onAll={room.all} className="call-waiting-banner" />;
+  return <WaitingBanner guests={room.guests} onDecide={room.decide} onAll={room.all} />;
 }
 // The notice when someone starts waiting (mounted with the call screen,
 // docked or as the small bar).

@@ -18,7 +18,7 @@
 //
 // While captions are on, the browser sends short chunks of its own
 // microphone (only when something was said) to the own server; nothing is
-// kept here either. No inline styles (modules/calls/ui/call-features.css).
+// kept here either. No inline styles (Tailwind utilities, ./call-parts.ts).
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Check, ClosedCaptioning, Microphone, ShareFat, Stop, VideoCamera, X } from "@phosphor-icons/react";
 import { POLL_OPTION_MAX, POLL_OPTIONS_MAX, POLL_QUESTION_MAX, type PageShareRole } from "@/modules/calls/feature-rules";
@@ -26,9 +26,15 @@ import { pageLocationHash } from "@/modules/ui/page-location";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { activeCall, serverActiveCall, subscribeActiveCall } from "./call-store";
 import type { CallSession, SessionView } from "./call-session";
-import "@/modules/calls/ui/call-features.css";
+import { cn } from "@/modules/ui/cn";
+import { ACTIONS, BOX, CHECK, DEVICE, DEVICE_SELECT, FIELD, hint, SUBTLE, TOOL, TOOLS } from "./call-parts";
 
 type T = ReturnType<typeof useT>;
+// A bar of captions or of a shared page: its lines wrap, the buttons beside.
+const BANNER = cn(
+  "flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5 rounded-md border border-border px-2.5 py-1.5 text-sm",
+  "[&_p]:m-0 [&_p]:flex [&_p]:min-w-0 [&_p]:flex-wrap [&_p]:items-center [&_p]:gap-1 [&_p]:wrap-anywhere",
+);
 type Caption = { id: string; from: string; name: string; text: string; at: number };
 type Ask = { what: "mic" | "cam"; by: string; at: number };
 
@@ -86,10 +92,10 @@ export function CallFeatures({ view, session }: { view: SessionView; session: Ca
   return (
     <>
       {on && (
-        <section className="call-captions-bar" role="status" aria-label={t("Untertitel", "Captions")}>
+        <section className={BANNER} role="status" aria-label={t("Untertitel", "Captions")}>
           <p>
             <ClosedCaptioning size={16} aria-hidden /> <strong>{t("Untertitel an", "Captions on")}</strong>
-            <span className="subtle">{t(` · eingeschaltet von ${call!.captions!.by}`, ` · switched on by ${call!.captions!.by}`)}</span>
+            <span className={SUBTLE}>{t(` · eingeschaltet von ${call!.captions!.by}`, ` · switched on by ${call!.captions!.by}`)}</span>
           </p>
           <button
             type="button"
@@ -105,21 +111,21 @@ export function CallFeatures({ view, session }: { view: SessionView; session: Ca
         </section>
       )}
       {on && !hidden && captions.length > 0 && (
-        <ol className="call-captions" aria-live="polite" aria-label={t("Untertitel", "Captions")}>
+        <ol className="m-0 flex list-none flex-col gap-1 rounded-md bg-foreground px-2.5 py-2 text-base leading-[1.4] text-background" aria-live="polite" aria-label={t("Untertitel", "Captions")}>
           {captions.map((c) => (
-            <li key={c.id}>
+            <li key={c.id} className="wrap-anywhere">
               <strong>{c.name}:</strong> <span>{c.text}</span>
             </li>
           ))}
         </ol>
       )}
       {ask && !answered && (
-        <section className="call-consent call-ask" role="alert" aria-label={ask.what === "mic" ? t("Bitte Mikrofon einschalten", "Please switch on your microphone") : t("Bitte Kamera einschalten", "Please switch on your camera")}>
+        <section className={cn(BOX, "border-ring")} role="alert" aria-label={ask.what === "mic" ? t("Bitte Mikrofon einschalten", "Please switch on your microphone") : t("Bitte Kamera einschalten", "Please switch on your camera")}>
           <p>
             {ask.what === "mic" ? <Microphone size={16} aria-hidden /> : <VideoCamera size={16} aria-hidden />}{" "}
             {ask.what === "mic" ? t(`${ask.by} bittet dich, dein Mikrofon einzuschalten.`, `${ask.by} asks you to switch on your microphone.`) : t(`${ask.by} bittet dich, deine Kamera einzuschalten.`, `${ask.by} asks you to switch on your camera.`)}
           </p>
-          <div className="call-consent-actions">
+          <div className={ACTIONS}>
             <button
               type="button"
               className="button compact primary"
@@ -234,7 +240,7 @@ function Polls({ view, session }: { view: SessionView; session: CallSession }) {
   const polls = (view.call?.polls ?? []).filter((p) => !gone.includes(p.id));
   if (!polls.length) return null;
   return (
-    <section className="call-polls" aria-label={t("Umfragen", "Polls")}>
+    <section className="flex flex-col gap-2" aria-label={t("Umfragen", "Polls")}>
       {polls.map((p) => {
         const voted = mine[p.id];
         const choice = picked[p.id] ?? voted ?? [];
@@ -242,7 +248,7 @@ function Polls({ view, session }: { view: SessionView; session: CallSession }) {
         return (
           <form
             key={p.id}
-            className="call-poll"
+            className="call-poll flex flex-col gap-1.5 rounded-md border border-border px-2.5 py-2 text-sm"
             aria-label={p.question}
             onSubmit={(e) => {
               e.preventDefault();
@@ -254,19 +260,19 @@ function Polls({ view, session }: { view: SessionView; session: CallSession }) {
                 .catch((err) => setError((err as Error).message));
             }}
           >
-            <p className="call-poll-question">
+            <p className="m-0 flex flex-col gap-0.5 wrap-anywhere">
               <strong>{p.question}</strong>
-              <span className="subtle">
+              <span className={SUBTLE}>
                 {[p.closed ? t("beendet", "ended") : null, p.anonymous ? t("anonym", "anonymous") : null, p.multiple ? t("Mehrfachauswahl", "multiple choice") : null, t(`${p.voters} Stimme(n)`, `${p.voters} vote(s)`)].filter(Boolean).join(" · ")}
               </span>
             </p>
-            <ul>
+            <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
               {p.options.map((o, i) => {
                 const share = p.voters ? Math.round((o.votes / p.voters) * 100) : 0;
                 return (
-                  <li key={i}>
+                  <li key={i} className="flex min-w-0 flex-col gap-0.5 wrap-anywhere">
                     {!p.closed && (
-                      <label className="call-check">
+                      <label className={CHECK}>
                         <input
                           type={p.multiple ? "checkbox" : "radio"}
                           name={`poll-${p.id}`}
@@ -278,9 +284,9 @@ function Polls({ view, session }: { view: SessionView; session: CallSession }) {
                     )}
                     {p.closed && <span>{o.text}</span>}
                     {showResult && (
-                      <span className="call-poll-result">
-                        <progress max={100} value={share} aria-label={t(`${o.text}: ${share} %`, `${o.text}: ${share} %`)} />
-                        <small>
+                      <span className="flex items-center gap-2">
+                        <progress className="h-2 min-w-0 flex-1 accent-primary" max={100} value={share} aria-label={t(`${o.text}: ${share} %`, `${o.text}: ${share} %`)} />
+                        <small className="max-w-[60%] flex-none wrap-anywhere text-muted-foreground">
                           {o.votes} · {share} %{o.voters?.length ? ` · ${o.voters.join(", ")}` : ""}
                         </small>
                       </span>
@@ -289,7 +295,7 @@ function Polls({ view, session }: { view: SessionView; session: CallSession }) {
                 );
               })}
             </ul>
-            <div className="call-consent-actions">
+            <div className={ACTIONS}>
               {!p.closed && (
                 <button type="submit" className="button compact primary" disabled={!choice.length}>
                   {voted ? t("Stimme ändern", "Change vote") : t("Abstimmen", "Vote")}
@@ -310,7 +316,7 @@ function Polls({ view, session }: { view: SessionView; session: CallSession }) {
         );
       })}
       {error && (
-        <p className="call-hint warn" role="alert">
+        <p className={hint("warn")} role="alert">
           {error}
         </p>
       )}
@@ -338,19 +344,19 @@ function SharedPage({ view, session }: { view: SessionView; session: CallSession
   const mayStop = !session.guest && (share.byId === view.self.id || view.moderator);
   const title = share.title || t("Ohne Titel", "Untitled");
   return (
-    <section className="call-share-banner" role="status" aria-label={t("Freigegebene Seite", "Shared page")}>
+    <section className={cn(BANNER, "call-share-banner [&>p:first-child]:flex-[1_1_100%]")} role="status" aria-label={t("Freigegebene Seite", "Shared page")}>
       <p>
         <ShareFat size={16} aria-hidden /> {t(`${share.by ?? "Jemand"} teilt „${title}“`, `${share.by ?? "Someone"} shares “${title}”`)}
-        <span className="subtle"> · {roleText(t, share.role)}</span>
+        <span className={SUBTLE}> · {roleText(t, share.role)}</span>
       </p>
       {session.guest ? (
-        <p className="call-hint subtle">{share.token ? t("Die Seite ist neben dem Anruf geöffnet.", "The page is open beside the call.") : t("Diese Seite ist für Gäste nicht freigegeben.", "This page isn't shared with guests.")}</p>
+        <p className={hint("subtle")}>{share.token ? t("Die Seite ist neben dem Anruf geöffnet.", "The page is open beside the call.") : t("Diese Seite ist für Gäste nicht freigegeben.", "This page isn't shared with guests.")}</p>
       ) : (
-        <div className="call-consent-actions">
+        <div className={ACTIONS}>
           <button type="button" className="button compact primary" onClick={open}>
             {t("Öffnen", "Open")}
           </button>
-          <label className="call-check">
+          <label className={CHECK}>
             <input
               type="checkbox"
               checked={follow}
@@ -386,15 +392,15 @@ export function CallFeatureTools({ view, session }: { view: SessionView; session
       .then(() => setError(null))
       .catch((e) => setError((e as Error).message));
   return (
-    <section className="call-tools call-feature-tools" aria-label={t("Untertitel, Umfragen und Freigaben", "Captions, polls and sharing")}>
-      <fieldset className="call-tool" disabled={!call.captionsAvailable && !call.captions}>
+    <section className={cn(TOOLS, "call-feature-tools")} aria-label={t("Untertitel, Umfragen und Freigaben", "Captions, polls and sharing")}>
+      <fieldset className={TOOL} disabled={!call.captionsAvailable && !call.captions}>
         <legend>
           <ClosedCaptioning size={14} aria-hidden /> {t("Untertitel", "Captions")}
         </legend>
-        <label className="call-check">
+        <label className={CHECK}>
           <input type="checkbox" checked={!!call.captions} onChange={(e) => void run("captions", { on: e.target.checked })} /> {t("Live-Untertitel für alle", "Live captions for everyone")}
         </label>
-        <p className="call-hint subtle">
+        <p className={hint("subtle")}>
           {call.captionsAvailable
             ? t("Erkannt wird auf dem eigenen Server – nichts wird gespeichert. Alle sehen „Untertitel an“; ausblenden kann jede Person für sich.", "Speech is recognised on the own server – nothing is stored. Everyone sees “Captions on”; each person can hide them for themselves.")
             : t("Hier nicht möglich: Untertitel brauchen die eigene Spracherkennung des Servers und eingeschaltete KI – und keinen verschlüsselten Bereich.", "Not possible here: captions need the server's own speech recognition and AI switched on – and no encrypted space.")}
@@ -403,7 +409,7 @@ export function CallFeatureTools({ view, session }: { view: SessionView; session
       {view.moderator && !session.guest && <PollForm run={run} />}
       {!session.guest && view.speaker && <ShareForm session={session} run={run} />}
       {error && (
-        <p className="call-hint warn" role="alert">
+        <p className={hint("warn")} role="alert">
           {error}
         </p>
       )}
@@ -419,10 +425,10 @@ function PollForm({ run }: { run: (path: string, body: Record<string, unknown>) 
   const [anonymous, setAnonymous] = useState(false);
   const filled = options.map((o) => o.trim()).filter(Boolean);
   return (
-    <fieldset className="call-tool">
+    <fieldset className={TOOL}>
       <legend>{t("Umfrage", "Poll")}</legend>
       <form
-        className="call-poll-form"
+        className="call-poll-form flex flex-col gap-1.5"
         onSubmit={(e) => {
           e.preventDefault();
           if (!question.trim() || filled.length < 2) return;
@@ -432,11 +438,12 @@ function PollForm({ run }: { run: (path: string, body: Record<string, unknown>) 
           });
         }}
       >
-        <input type="text" value={question} maxLength={POLL_QUESTION_MAX} placeholder={t("Frage", "Question")} aria-label={t("Frage", "Question")} onChange={(e) => setQuestion(e.target.value)} />
+        <input type="text" className={FIELD} value={question} maxLength={POLL_QUESTION_MAX} placeholder={t("Frage", "Question")} aria-label={t("Frage", "Question")} onChange={(e) => setQuestion(e.target.value)} />
         {options.map((o, i) => (
           <input
             key={i}
             type="text"
+            className={FIELD}
             value={o}
             maxLength={POLL_OPTION_MAX}
             placeholder={t(`Antwort ${i + 1}`, `Answer ${i + 1}`)}
@@ -449,16 +456,16 @@ function PollForm({ run }: { run: (path: string, body: Record<string, unknown>) 
             }}
           />
         ))}
-        <label className="call-check">
+        <label className={CHECK}>
           <input type="checkbox" checked={multiple} onChange={(e) => setMultiple(e.target.checked)} /> {t("Mehrfachauswahl", "Multiple choice")}
         </label>
-        <label className="call-check">
+        <label className={CHECK}>
           <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} /> {t("Anonym (keine Namen gespeichert)", "Anonymous (no names stored)")}
         </label>
         <button type="submit" className="button compact" disabled={!question.trim() || filled.length < 2}>
           {t("Umfrage starten", "Start poll")}
         </button>
-        <p className="call-hint subtle">{t("Alle im Anruf stimmen ab, auch Gäste. Das Ergebnis kommt am Ende ins Protokoll des Meetings oder als Nachricht in die Unterhaltung.", "Everyone in the call votes, guests too. At the end the result goes into the meeting's minutes or as a message into the conversation.")}</p>
+        <p className={hint("subtle")}>{t("Alle im Anruf stimmen ab, auch Gäste. Das Ergebnis kommt am Ende ins Protokoll des Meetings oder als Nachricht in die Unterhaltung.", "Everyone in the call votes, guests too. At the end the result goes into the meeting's minutes or as a message into the conversation.")}</p>
       </form>
     </fieldset>
   );
@@ -492,14 +499,14 @@ function ShareForm({ session, run }: { session: CallSession; run: (path: string,
     };
   }, [q, session]);
   return (
-    <fieldset className="call-tool">
+    <fieldset className={TOOL}>
       <legend>
         <ShareFat size={14} aria-hidden /> {t("Seite freigeben", "Share a page")}
       </legend>
-      <input type="text" value={q} maxLength={100} placeholder={t("Seite suchen", "Search a page")} aria-label={t("Seite suchen", "Search a page")} onChange={(e) => setQ(e.target.value)} />
-      <label className="call-device">
+      <input type="text" className={FIELD} value={q} maxLength={100} placeholder={t("Seite suchen", "Search a page")} aria-label={t("Seite suchen", "Search a page")} onChange={(e) => setQ(e.target.value)} />
+      <label className={DEVICE}>
         <span>{t("Seite", "Page")}</span>
-        <select value={page} onChange={(e) => setPage(e.target.value)} disabled={!pages?.length}>
+        <select className={DEVICE_SELECT} value={page} onChange={(e) => setPage(e.target.value)} disabled={!pages?.length}>
           {!pages?.length && <option value="">{pages ? t("Keine Seite gefunden", "No page found") : t("Lädt …", "Loading …")}</option>}
           {pages?.map((p) => (
             <option key={p.id} value={p.id}>
@@ -508,9 +515,9 @@ function ShareForm({ session, run }: { session: CallSession; run: (path: string,
           ))}
         </select>
       </label>
-      <label className="call-device">
+      <label className={DEVICE}>
         <span>{t("Recht für alle im Anruf", "Right for everyone in the call")}</span>
-        <select value={role} onChange={(e) => setRole(e.target.value as PageShareRole)}>
+        <select className={DEVICE_SELECT} value={role} onChange={(e) => setRole(e.target.value as PageShareRole)}>
           <option value="viewer">{roleText(t, "viewer")}</option>
           <option value="commenter">{roleText(t, "commenter")}</option>
           <option value="editor">{roleText(t, "editor")}</option>
@@ -519,7 +526,7 @@ function ShareForm({ session, run }: { session: CallSession; run: (path: string,
       <button type="button" className="button compact" disabled={!page} onClick={() => void run("page-share", { page, role })}>
         <ShareFat size={14} aria-hidden /> {t("Freigeben", "Share")}
       </button>
-      <p className="call-hint subtle">{t("Alle im Anruf – auch Gäste – bekommen dieses Recht, solange sie im Anruf sind und die Freigabe läuft. Die Seite öffnet sich bei allen neben dem Anruf.", "Everyone in the call – guests too – gets this right while they are in the call and the share runs. The page opens beside the call for everyone.")}</p>
+      <p className={hint("subtle")}>{t("Alle im Anruf – auch Gäste – bekommen dieses Recht, solange sie im Anruf sind und die Freigabe läuft. Die Seite öffnet sich bei allen neben dem Anruf.", "Everyone in the call – guests too – gets this right while they are in the call and the share runs. The page opens beside the call for everyone.")}</p>
     </fieldset>
   );
 }

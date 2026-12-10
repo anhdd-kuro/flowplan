@@ -12,6 +12,8 @@ import { ArrowUp, Check, Megaphone, Presentation, Question, Record, SquaresFour,
 import { BREAKOUT_MAX_ROOMS, QUESTION_MAX } from "@/modules/calls/media-rules";
 import { mediaNoticeText } from "@/modules/calls/media-errors";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { cn } from "@/modules/ui/cn";
+import { ACTIONS, BOX, CHECK, DEVICE, DEVICE_SELECT, FIELD, hint, ROW, TOOL, TOOLS } from "./call-parts";
 import type { CallSession, SessionView } from "./call-session";
 import { closeCall } from "./call-store";
 
@@ -42,11 +44,11 @@ export function MediaPlanHint({ url }: { url: string | null }) {
 export function ConsentGate({ session }: { session: CallSession }) {
   const t = useT();
   return (
-    <section className="call-consent" aria-label={t("Aufzeichnung", "Recording")}>
+    <section className={BOX} aria-label={t("Aufzeichnung", "Recording")}>
       <p>
-        <Record size={16} weight="fill" className="call-rec-dot" aria-hidden /> {t("Dieser Anruf wird aufgezeichnet. Beitreten kannst du, wenn du der Aufzeichnung zustimmst.", "This call is being recorded. You can join if you agree to the recording.")}
+        <Record size={16} weight="fill" className="flex-none text-danger" aria-hidden /> {t("Dieser Anruf wird aufgezeichnet. Beitreten kannst du, wenn du der Aufzeichnung zustimmst.", "This call is being recorded. You can join if you agree to the recording.")}
       </p>
-      <div className="call-consent-actions">
+      <div className={ACTIONS}>
         <button type="button" className="button compact primary" onClick={() => session.joinAgreeing()}>
           {t("Zustimmen und beitreten", "Agree and join")}
         </button>
@@ -82,7 +84,7 @@ export function RecordingNotice({ view, session }: { view: SessionView; session:
     const agreed = r.agreed.includes(view.self.id);
     const people = view.call?.people.length ?? 0;
     return (
-      <section className="call-recording asking" role="status" aria-label={t("Aufzeichnung", "Recording")}>
+      <section className={BOX} role="status" aria-label={t("Aufzeichnung", "Recording")}>
         <p>
           <Record size={16} aria-hidden />{" "}
           {r.transcript
@@ -90,9 +92,9 @@ export function RecordingNotice({ view, session }: { view: SessionView; session:
             : t(`${r.by ?? "Jemand"} möchte den Anruf aufzeichnen (${what}). Aufgezeichnet wird erst, wenn alle zustimmen.`, `${r.by ?? "Someone"} would like to record the call (${what}). Recording starts only when everyone agrees.`)}
         </p>
         {agreed ? (
-          <p className="call-hint subtle">{t(`${r.agreed.length} von ${people} haben zugestimmt.`, `${r.agreed.length} of ${people} have agreed.`)}</p>
+          <p className={hint("subtle")}>{t(`${r.agreed.length} von ${people} haben zugestimmt.`, `${r.agreed.length} of ${people} have agreed.`)}</p>
         ) : (
-          <div className="call-consent-actions">
+          <div className={ACTIONS}>
             <button type="button" className="button compact primary" onClick={() => void session.consent(true)}>
               <Check size={14} aria-hidden /> {t("Zustimmen", "Agree")}
             </button>
@@ -105,9 +107,9 @@ export function RecordingNotice({ view, session }: { view: SessionView; session:
     );
   }
   return (
-    <section className="call-recording live" role="status" aria-label={t("Aufzeichnung", "Recording")}>
+    <section className={cn(BOX, "flex-row items-center justify-between border-danger-border bg-danger-soft")} role="status" aria-label={t("Aufzeichnung", "Recording")}>
       <p>
-        <Record size={16} weight="fill" className="call-rec-dot" aria-hidden /> {r.status === "stopping" ? t("Aufzeichnung wird beendet …", "Stopping the recording …") : t(`Wird aufgezeichnet (${what})`, `Recording (${what})`)}
+        <Record size={16} weight="fill" className="flex-none text-danger" aria-hidden /> {r.status === "stopping" ? t("Aufzeichnung wird beendet …", "Stopping the recording …") : t(`Wird aufgezeichnet (${what})`, `Recording (${what})`)}
       </p>
       {r.status === "recording" && (
         <button type="button" className="button compact" onClick={() => void session.stopRecording()}>
@@ -123,10 +125,10 @@ export function Broadcasts({ view, session }: { view: SessionView; session: Call
   const t = useT();
   if (!view.broadcasts.length) return null;
   return (
-    <ul className="call-broadcasts" aria-label={t("Nachrichten an alle", "Messages to everyone")}>
+    <ul className="m-0 flex list-none flex-col gap-1.5 p-0" aria-label={t("Nachrichten an alle", "Messages to everyone")}>
       {view.broadcasts.map((b) => (
-        <li key={b.id}>
-          <Megaphone size={14} aria-hidden /> <strong>{b.name}:</strong> <span>{b.text}</span>
+        <li key={b.id} className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-sm">
+          <Megaphone size={14} aria-hidden /> <strong>{b.name}:</strong> <span className="min-w-0 flex-1 wrap-anywhere">{b.text}</span>
           <button type="button" className="icon-button" aria-label={t("Ausblenden", "Dismiss")} title={t("Ausblenden", "Dismiss")} onClick={() => session.dismissBroadcast(b.id)}>
             <X size={14} />
           </button>
@@ -152,10 +154,10 @@ export function BreakoutBar({ view }: { view: SessionView }) {
   // The rooms work on a whiteboard: a way there when it is not the call's own page.
   const board = b.board && view.call?.context !== `page:${b.board.pageId}` ? b.board : null;
   return (
-    <p className="call-hint call-breakout-bar" role="status">
+    <p className={cn(hint(), "items-center")} role="status">
       <SquaresFour size={16} aria-hidden /> {view.room > 0 ? t(`Du bist in Raum ${view.room}${clock}`, `You are in room ${view.room}${clock}`) : t(`Breakout-Räume sind offen${clock}`, `Breakout rooms are open${clock}`)}
       {board && (
-        <a className="call-breakout-board" href={`/#page=${board.pageId}`}>
+        <a className="ml-auto whitespace-nowrap" href={`/#page=${board.pageId}`}>
           {view.room > 0 ? t("Zum Rahmen deines Raums", "To your room's frame") : t("Zum Whiteboard der Räume", "To the rooms' whiteboard")}
         </a>
       )}
@@ -211,50 +213,50 @@ export function CallTools({ view, session, admin }: { view: SessionView; session
   const others = call.people.filter((p) => p.id !== view.self.id);
   const onlyModerators = t("Aufzeichnen kann, wer diesen Anruf moderiert.", "Only the call's moderators can record.");
   return (
-    <section className="call-tools" aria-label={t("Weitere Werkzeuge", "More tools")}>
-      <fieldset className="call-tool" disabled={!features.recording || !view.moderator || !!call.recording} title={features.recording && !view.moderator ? onlyModerators : undefined}>
+    <section className={TOOLS} aria-label={t("Weitere Werkzeuge", "More tools")}>
+      <fieldset className={TOOL} disabled={!features.recording || !view.moderator || !!call.recording} title={features.recording && !view.moderator ? onlyModerators : undefined}>
         <legend>
           <Record size={14} aria-hidden /> {t("Aufzeichnen", "Record")}
         </legend>
         {!features.recording ? (
-          <p className="call-hint subtle">{admin && !plan ? t("Aufzeichnungen brauchen einen Medienserver mit LiveKit Egress – siehe die Seite „Medienserver“ der Dokumentation.", "Recordings need a media server with LiveKit Egress – see the “Media server” page of the documentation.") : serverHint}</p>
+          <p className={hint("subtle")}>{admin && !plan ? t("Aufzeichnungen brauchen einen Medienserver mit LiveKit Egress – siehe die Seite „Medienserver“ der Dokumentation.", "Recordings need a media server with LiveKit Egress – see the “Media server” page of the documentation.") : serverHint}</p>
         ) : !view.moderator ? (
-          <p className="call-hint subtle">{onlyModerators}</p>
+          <p className={hint("subtle")}>{onlyModerators}</p>
         ) : (
           <>
-            <label className="call-device">
+            <label className={DEVICE}>
               <span>{t("Was", "What")}</span>
-              <select value={kind} onChange={(e) => setKind(e.target.value as "av" | "audio")}>
+              <select className={DEVICE_SELECT} value={kind} onChange={(e) => setKind(e.target.value as "av" | "audio")}>
                 <option value="av">{t("Bild und Ton (MP4)", "Video and audio (MP4)")}</option>
                 <option value="audio">{t("Nur Ton", "Audio only")}</option>
               </select>
             </label>
-            <label className="call-check">
+            <label className={CHECK}>
               <input type="checkbox" checked={transcript} onChange={(e) => setTranscript(e.target.checked)} /> {t("Mit Transkript und Zusammenfassung", "With transcript and summary")}
             </label>
             <button type="button" className="button compact" onClick={() => void session.record(kind, transcript)}>
               {t("Alle um Zustimmung bitten", "Ask everyone to agree")}
             </button>
-            <p className="call-hint subtle">{t("Aufgezeichnet wird erst, wenn alle im Anruf zustimmen – auch Gäste. Die Aufnahme wird eine Datei der Seite oder Unterhaltung des Anrufs.", "Recording starts only when everyone in the call agrees – guests too. The recording becomes a file of the call's page or conversation.")}</p>
+            <p className={hint("subtle")}>{t("Aufgezeichnet wird erst, wenn alle im Anruf zustimmen – auch Gäste. Die Aufnahme wird eine Datei der Seite oder Unterhaltung des Anrufs.", "Recording starts only when everyone in the call agrees – guests too. The recording becomes a file of the call's page or conversation.")}</p>
           </>
         )}
       </fieldset>
       {view.moderator && (
         <>
-          <fieldset className="call-tool">
+          <fieldset className={TOOL}>
             <legend>
               <SquaresFour size={14} aria-hidden /> {t("Breakout-Räume", "Breakout rooms")}
             </legend>
             {call.breakout ? (
               <>
                 <form
-                  className="call-tool-row"
+                  className={ROW}
                   onSubmit={(e) => {
                     e.preventDefault();
                     if (say.trim()) void session.broadcast(say.trim()).then(() => setSay(""));
                   }}
                 >
-                  <input type="text" value={say} maxLength={500} placeholder={t("Nachricht an alle Räume", "Message to all rooms")} aria-label={t("Nachricht an alle Räume", "Message to all rooms")} onChange={(e) => setSay(e.target.value)} />
+                  <input type="text" className={FIELD} value={say} maxLength={500} placeholder={t("Nachricht an alle Räume", "Message to all rooms")} aria-label={t("Nachricht an alle Räume", "Message to all rooms")} onChange={(e) => setSay(e.target.value)} />
                   <button type="submit" className="button compact" disabled={!say.trim()}>
                     <Megaphone size={14} aria-hidden /> {t("Senden", "Send")}
                   </button>
@@ -265,49 +267,49 @@ export function CallTools({ view, session, admin }: { view: SessionView; session
               </>
             ) : (
               <>
-                <div className="call-tool-row">
-                  <label className="call-device">
+                <div className={ROW}>
+                  <label className={DEVICE}>
                     <span>{t("Räume", "Rooms")}</span>
-                    <input type="number" min={1} max={BREAKOUT_MAX_ROOMS} value={rooms} onChange={(e) => setRooms(Math.max(1, Math.min(BREAKOUT_MAX_ROOMS, Number(e.target.value) || 1)))} />
+                    <input type="number" className={FIELD} min={1} max={BREAKOUT_MAX_ROOMS} value={rooms} onChange={(e) => setRooms(Math.max(1, Math.min(BREAKOUT_MAX_ROOMS, Number(e.target.value) || 1)))} />
                   </label>
-                  <label className="call-device">
+                  <label className={DEVICE}>
                     <span>{t("Minuten (0: ohne Uhr)", "Minutes (0: no timer)")}</span>
-                    <input type="number" min={0} max={240} value={minutes} onChange={(e) => setMinutes(Math.max(0, Math.min(240, Number(e.target.value) || 0)))} />
+                    <input type="number" className={FIELD} min={0} max={240} value={minutes} onChange={(e) => setMinutes(Math.max(0, Math.min(240, Number(e.target.value) || 0)))} />
                   </label>
                 </div>
-                <input type="text" value={message} maxLength={500} placeholder={t("Aufgabe für die Räume (optional)", "Task for the rooms (optional)")} aria-label={t("Aufgabe für die Räume (optional)", "Task for the rooms (optional)")} onChange={(e) => setMessage(e.target.value)} />
+                <input type="text" className={FIELD} value={message} maxLength={500} placeholder={t("Aufgabe für die Räume (optional)", "Task for the rooms (optional)")} aria-label={t("Aufgabe für die Räume (optional)", "Task for the rooms (optional)")} onChange={(e) => setMessage(e.target.value)} />
                 {boards.context ? (
-                  <label className="call-check">
+                  <label className={CHECK}>
                     <input type="checkbox" checked={onBoard} onChange={(e) => setOnBoard(e.target.checked)} /> {t("Jeder Raum bekommt einen Rahmen auf diesem Whiteboard", "Each room gets a frame on this whiteboard")}
                   </label>
                 ) : (
                   boards.create && (
-                    <label className="call-check">
+                    <label className={CHECK}>
                       <input type="checkbox" checked={newBoard} onChange={(e) => setNewBoard(e.target.checked)} /> {t("Whiteboard für die Räume anlegen", "Create a whiteboard for the rooms")}
                     </label>
                   )
                 )}
-                {boardChoice && <p className="call-hint subtle">{t("Alle springen zum Rahmen ihres Raums; zeichnen kann, wer das Whiteboard bearbeiten darf. Die Rahmen bleiben, wenn alle zurückkommen.", "Everyone jumps to their room's frame; whoever may edit the whiteboard can draw. The frames stay when everyone comes back.")}</p>}
+                {boardChoice && <p className={hint("subtle")}>{t("Alle springen zum Rahmen ihres Raums; zeichnen kann, wer das Whiteboard bearbeiten darf. Die Rahmen bleiben, wenn alle zurückkommen.", "Everyone jumps to their room's frame; whoever may edit the whiteboard can draw. The frames stay when everyone comes back.")}</p>}
                 <button type="button" className="button compact" disabled={others.length < 1} onClick={() => void session.openBreakouts({ rooms, mode: "auto", minutes: minutes || null, message: message.trim() || undefined, ...(boardChoice ? { board: boardChoice } : {}) })}>
                   {t("Gleichmäßig aufteilen", "Split evenly")}
                 </button>
-                <p className="call-hint subtle">{t("Wer moderiert, bleibt im Hauptraum und kann danach jede Person in einen anderen Raum schieben.", "Moderators stay in the main room and can then move anyone into another room.")}</p>
+                <p className={hint("subtle")}>{t("Wer moderiert, bleibt im Hauptraum und kann danach jede Person in einen anderen Raum schieben.", "Moderators stay in the main room and can then move anyone into another room.")}</p>
               </>
             )}
           </fieldset>
-          <fieldset className="call-tool" disabled={!features.webinar && !call.webinar}>
+          <fieldset className={TOOL} disabled={!features.webinar && !call.webinar}>
             <legend>
               <Presentation size={14} aria-hidden /> {t("Webinar", "Webinar")}
             </legend>
-            <label className="call-check">
+            <label className={CHECK}>
               <input type="checkbox" checked={call.webinar} onChange={(e) => void session.setWebinar(e.target.checked)} /> {t("Nur wer auf der Bühne ist, sendet Bild und Ton", "Only people on stage send video and audio")}
             </label>
-            {!features.webinar && <p className="call-hint subtle">{serverHint}</p>}
+            {!features.webinar && <p className={hint("subtle")}>{serverHint}</p>}
           </fieldset>
         </>
       )}
       {!features.mediaServer && (
-        <p className="call-hint subtle">
+        <p className={hint("subtle")}>
           {plan
             ? t(`Dieser Anruf läuft ohne Medienserver: bis zu ${features.maxPeople} Personen, ohne Aufzeichnung und Webinar.`, `This call runs without the media server: up to ${features.maxPeople} people, no recording or webinar.`)
             : t(`Ohne Medienserver haben Anrufe bis zu ${features.maxPeople} Personen.`, `Without a media server, calls take up to ${features.maxPeople} people.`)}{" "}
@@ -325,22 +327,22 @@ export function QuestionList({ view, session }: { view: SessionView; session: Ca
   if (!view.call?.webinar) return null;
   const questions = view.call.questions;
   return (
-    <section className="call-questions" aria-label={t("Fragen", "Questions")}>
-      <h3>
+    <section className="flex flex-col gap-1.5" aria-label={t("Fragen", "Questions")}>
+      <h3 className="m-0 flex items-center gap-1.5 text-sm">
         <Question size={16} aria-hidden /> {t("Fragen", "Questions")}
       </h3>
-      {questions.length === 0 && <p className="call-hint subtle">{t("Noch keine Fragen.", "No questions yet.")}</p>}
-      <ol>
+      {questions.length === 0 && <p className={hint("subtle")}>{t("Noch keine Fragen.", "No questions yet.")}</p>}
+      <ol className="m-0 flex list-none flex-col gap-1 p-0">
         {questions.map((q) => {
           const voted = view.votes.includes(q.id);
           return (
-            <li key={q.id} className={q.answered ? "answered" : undefined}>
-              <button type="button" className={`call-vote${voted ? " on" : ""}`} aria-pressed={voted} title={t("Diese Frage unterstützen", "Upvote this question")} aria-label={t(`Unterstützen (${q.votes})`, `Upvote (${q.votes})`)} onClick={() => void session.vote(q.id, !voted)}>
+            <li key={q.id} className={cn("flex items-start gap-1.5 text-sm", q.answered && "text-muted-foreground")}>
+              <button type="button" className={cn("inline-flex flex-none cursor-pointer items-center gap-0.5 rounded-md border border-border [background:var(--surface)] px-1.5 py-0.5 font-call-xs text-foreground hover:[background:var(--hover)]", voted && "border-ok text-ok")} aria-pressed={voted} title={t("Diese Frage unterstützen", "Upvote this question")} aria-label={t(`Unterstützen (${q.votes})`, `Upvote (${q.votes})`)} onClick={() => void session.vote(q.id, !voted)}>
                 <ArrowUp size={14} aria-hidden /> {q.votes}
               </button>
-              <span className="call-question-text">
+              <span className="flex min-w-0 flex-1 flex-col wrap-anywhere">
                 <span>{q.text}</span>
-                <small>{q.by}</small>
+                <small className="text-xs text-muted-foreground">{q.by}</small>
               </span>
               {view.moderator && (
                 <button type="button" className="icon-button" title={q.answered ? t("Wieder offen", "Open again") : t("Beantwortet", "Answered")} aria-label={q.answered ? t("Wieder offen", "Open again") : t("Beantwortet", "Answered")} aria-pressed={q.answered} onClick={() => void session.answer(q.id, !q.answered)}>
@@ -357,13 +359,13 @@ export function QuestionList({ view, session }: { view: SessionView; session: Ca
         })}
       </ol>
       <form
-        className="call-tool-row"
+        className={ROW}
         onSubmit={(e) => {
           e.preventDefault();
           if (text.trim()) void session.ask(text.trim()).then(() => setText(""));
         }}
       >
-        <input type="text" value={text} maxLength={QUESTION_MAX} placeholder={t("Deine Frage", "Your question")} aria-label={t("Deine Frage", "Your question")} onChange={(e) => setText(e.target.value)} />
+        <input type="text" className={FIELD} value={text} maxLength={QUESTION_MAX} placeholder={t("Deine Frage", "Your question")} aria-label={t("Deine Frage", "Your question")} onChange={(e) => setText(e.target.value)} />
         <button type="submit" className="button compact" disabled={!text.trim()}>
           {t("Fragen", "Ask")}
         </button>

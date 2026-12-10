@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ChatText, HandPalm, Question, SidebarSimple, UserCirclePlus, Users, Wrench } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { cn } from "@/modules/ui/cn";
 import type { CallSession, SessionView } from "./call-session";
 import type { useCallWaitingRoom } from "./call-guests";
 import { CallGuestLinkTool } from "./call-guests";
@@ -20,6 +21,20 @@ import { CallPeople, raisedHands } from "./call-people";
 export type CallTab = "people" | "chat" | "tools" | "questions";
 const KEY = "flowplan-call-tab";
 const TABS: CallTab[] = ["people", "chat", "tools", "questions"];
+
+// The tabs below the stage (no-select: the chrome rule of [class*="-tabs"]);
+// their strip stays at the top while the panel scrolls. In the full view a
+// column beside the stage, below it at 900px and narrower.
+const TABS_BOX = cn(
+  "no-select @container flex min-w-0 flex-col gap-3",
+  "[.call-full_&]:min-h-0 call-wide:[.call-full_&]:flex-[0_0_min(22.5rem,34%)] call-wide:[.call-full_&]:overflow-auto call-wide:[.call-full_&]:border-l call-wide:[.call-full_&]:border-l-border call-wide:[.call-full_&]:pl-4 call-narrow:[.call-full_&]:flex-none",
+);
+const TAB = cn(
+  "-mb-px inline-flex min-w-0 flex-[1_1_0] cursor-pointer items-center justify-center gap-1.5 border-none [border-bottom:0.125rem_solid_transparent] [background:none] px-1.5 pt-2.25 pb-2 font-call-sm whitespace-nowrap text-muted-foreground [&>svg]:flex-none call-tabs-narrow:[&>svg]:hidden",
+  "hover-any:text-foreground hover:[background:var(--hover)] aria-selected:border-b-accent-strong aria-selected:font-semibold aria-selected:text-foreground",
+  "focus-visible:rounded-[0.375rem_0.375rem_0_0] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+);
+const TAB_BADGE = cn("inline-flex min-w-4.5 flex-none items-center justify-center gap-0.5 rounded-[0.5625rem] bg-primary px-1.25 text-2xs leading-4.5 font-semibold text-primary-foreground");
 
 function readTab(): CallTab {
   try {
@@ -104,9 +119,9 @@ export function CallTabs({
   };
   const text: Record<CallTab, string> = { people: t("Personen", "People"), chat: t("Chat", "Chat"), tools: t("Werkzeuge", "Tools"), questions: t("Fragen", "Questions") };
   return (
-    <section className="call-tabs" aria-label={t("Personen, Chat und Werkzeuge", "People, chat and tools")}>
-      <div className="call-tab-strip">
-        <div className="call-tab-list" role="tablist" aria-label={t("Personen, Chat und Werkzeuge", "People, chat and tools")} onKeyDown={key}>
+    <section className={TABS_BOX} aria-label={t("Personen, Chat und Werkzeuge", "People, chat and tools")}>
+      <div className="position-sticky -top-3 z-2 flex items-center gap-1 border-b border-b-border bg-background call-wide:[.call-full_&]:top-0">
+        <div className="flex min-w-0 flex-auto gap-0.5" role="tablist" aria-label={t("Personen, Chat und Werkzeuge", "People, chat and tools")} onKeyDown={key}>
           {shown.map((x) => (
             <button
               key={x}
@@ -117,7 +132,7 @@ export function CallTabs({
               type="button"
               role="tab"
               id={`call-tab-${x}`}
-              className="call-tab"
+              className={TAB}
               aria-selected={tab === x}
               aria-controls={`call-tabpanel-${x}`}
               aria-label={label[x]}
@@ -125,19 +140,19 @@ export function CallTabs({
               onClick={() => onTab(x)}
             >
               {icon[x]}
-              <span className="call-tab-text">{text[x]}</span>
+              <span className="min-w-0 overflow-hidden text-ellipsis">{text[x]}</span>
               {x === "people" && waiting > 0 && (
-                <span className="call-tab-badge warn" aria-hidden>
+                <span className={TAB_BADGE} aria-hidden>
                   <UserCirclePlus size={12} weight="fill" /> {waiting}
                 </span>
               )}
               {x === "people" && hands > 0 && (
-                <span className="call-tab-badge hand" aria-hidden>
+                <span className={cn(TAB_BADGE, "bg-call-warn-tint text-warn")} aria-hidden>
                   <HandPalm size={12} weight="fill" /> {hands}
                 </span>
               )}
               {x === "chat" && unread > 0 && (
-                <span className="call-tab-badge" aria-hidden>
+                <span className={TAB_BADGE} aria-hidden>
                   {unread}
                 </span>
               )}
@@ -145,7 +160,7 @@ export function CallTabs({
           ))}
         </div>
         {onCollapse && (
-          <button type="button" className="icon-button call-tab-collapse" title={t("Seitenleiste ausblenden", "Hide the side column")} aria-label={t("Seitenleiste ausblenden", "Hide the side column")} onClick={onCollapse}>
+          <button type="button" className="icon-button flex-none" title={t("Seitenleiste ausblenden", "Hide the side column")} aria-label={t("Seitenleiste ausblenden", "Hide the side column")} onClick={onCollapse}>
             <SidebarSimple size={16} />
           </button>
         )}
@@ -156,7 +171,7 @@ export function CallTabs({
             {x === "people" && <CallPeople view={view} session={session} room={room} />}
             {x === "chat" && chat(tab === "chat")}
             {x === "tools" && (
-              <div className="call-tools-tab">
+              <div className="flex flex-col gap-2.5">
                 <CallFeatureTools view={view} session={session} />
                 <CallGuestLinkTool view={view} />
                 <CallTools view={view} session={session} admin={admin} />

@@ -260,6 +260,34 @@
 // (meetings-screen, meetings-list, meetings-empty, meetings-item-open, meeting-detail, meeting-dialog,
 // meeting-wizard, mv, mv-top, mv-footer, mv-link-field, mv-guest, meet-join, meet-name, meet-pulse,
 // meet-share-frame, meet-error).
+// and in modules/calls/ui (unit U4+) also:
+//   [.call-full_&]:*, [.side-panel-call.call-full_&]:*, [.call-frame*]:*, [.call-tile.has-video_&]:*,
+//   [.call-pip-picture_&]:*, [.call-log_&]:*  a part's rule in the full view, in a tile's frame (its size,
+//                              pinned, spotlit, the browser's full screen), on a camera's picture, in
+//                              picture-in-picture or in the call log: the frame and the side panel set
+//                              these classes, their parts follow, as the old CSS's descendant rules
+//   [&:fullscreen]:*           a tile in the browser's full screen (Tailwind has no fullscreen: variant)
+//   col-[2/-1]                 a roster row's second line, across the columns as the old CSS
+//   [:hover>&]:*, [:focus-within>&]:*, [@media(hover:none)]:*  a tile's actions while its frame is
+//                              hovered or focused, and always on a device without hover
+//   [background:var(--*)], [background:none], *:[background:var(--*)], [border:0], [border-bottom:*]  the
+//                              background and border shorthands of the old CSS (bg-* leaves background-position,
+//                              border-0 and border-b-* leave a solid style on the other sides)
+//   [transform:*], [translate:*], [stroke-linecap:round], [vector-effect:non-scaling-stroke]
+//                              as the old CSS writes them (a mirror, the shared screen's zoom, a stroke)
+//   grid-cols-[*], *:grid-cols-[*], auto-rows-[*], *:auto-rows-[*], flex-[*], *:flex-[*], aspect-[*],
+//   *:aspect-[*], rounded-[50%], max-w-[60%], leading-[1.4], top-[var(--*)], left-[var(--*)],
+//   max-h-[*], *:max-h-[*], *:content-['']  the columns, rows, flex sizes, shapes, pointer positions
+//                              and heights of the old CSS
+// Its no-unknown-classes list: the shared classes of unconverted modules (button, compact,
+// primary, icon-button, link-button, muted, input, sr-only, no-select, side-panel-icon) and
+// the hooks of specs, scripts, code and the kept rules (call-panel, call-full, call-frame and its
+// stage/small/grid/screen/pinned/spotlit, call-tile with has-video and me (built in call-stage.tsx, OWN_TILE: the lint reads an allowed "me" as the margin group), call-stage, call-screen
+// with can-mark, call-view*, call-badge with hand, call-connecting, call-toolbar, call-popover,
+// call-react-menu, call-settings, call-effects, call-chat*, call-poll*, call-feature-tools,
+// call-share-banner, call-network, call-talking, call-strokes, call-audio, call-promoted,
+// call-log*, call-running*, call-start, call-pip-picture, dc-video, dc-toggle, dc-meter,
+// dc-devices, dc-row, pre-join, waiting-banner, topbar-phone-hidden).
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
@@ -676,6 +704,54 @@
               "[border:0]", "[font-family:var(--font-mono)]", "[transform:*]", "[align-items:start]", "[align-self:start]", "leading-[1.*]", "font-[550]", "font-[650]", "*:font-[650]",
               "tracking-[0.04em]", "*:tracking-[0.04em]", "grid-cols-[*]", "*:grid-cols-[*]", "flex-[*]", "*:flex-[*]",
               "max-w-[40%]", "*:max-w-[40%]", "rounded-[50%]", "*:rounded-[50%]", "*:content-['']"
+            ]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/calls/ui/**"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "button", "compact", "primary", "icon-button", "link-button", "muted", "input", "sr-only", "no-select", "side-panel-icon", "topbar-phone-hidden",
+              "call-panel", "call-full", "call-frame", "stage", "small", "grid", "screen", "pinned", "spotlit", "call-tile", "has-video",
+              "call-stage", "call-screen", "can-mark", "call-view", "call-view-stage", "call-view-strip", "call-view-grid", "call-view-why",
+              "call-badge", "hand", "call-connecting", "call-toolbar", "call-popover", "call-react-menu", "call-settings", "call-effects",
+              "call-chat", "call-chat-list", "call-chat-form", "call-poll", "call-poll-form", "call-feature-tools", "call-share-banner",
+              "call-network", "call-talking", "call-strokes", "call-audio", "call-promoted", "call-log", "call-log-button",
+              "call-running", "mine", "call-running-dot", "call-start", "call-pip-picture", "call-bar", "call-tabpanel",
+              "dc-video", "dc-toggle", "dc-meter", "dc-devices", "dc-row", "pre-join", "waiting-banner"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": [
+              "*-[*rem]", "*-[*rem*]", "*-[*%]", "[.call-full_&]:*", "[.side-panel-call.call-full_&]:*", "[.call-frame*]:*", "[.call-tile.has-video_&]:*",
+              "[.call-pip-picture_&]:*", "[.call-log_&]:*", "[&:fullscreen]:*", "col-[2/-1]", "[:hover>&]:*", "[:focus-within>&]:*", "[@media(hover:none)]:*",
+              "[background:var(--*)]", "[background:none]", "*:[background:var(--*)]", "[border:0]", "[border-bottom:*]", "[transform:*]", "[translate:*]",
+              "[stroke-linecap:round]", "[vector-effect:non-scaling-stroke]", "grid-cols-[*]", "*:grid-cols-[*]", "auto-rows-[*]", "*:auto-rows-[*]",
+              "flex-[*]", "*:flex-[*]", "aspect-[*]", "*:aspect-[*]", "rounded-[50%]", "max-w-[60%]", "leading-[1.4]",
+              "top-[var(--*)]", "left-[var(--*)]", "max-h-[*]", "*:max-h-[*]", "*:content-['']"
             ]
           }
         ],

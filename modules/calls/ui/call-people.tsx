@@ -11,7 +11,9 @@ import { useState } from "react";
 import { CircleNotch, Crown, Devices, Ear, HandPalm, Microphone, MicrophoneSlash, SpeakerSlash, UserMinus, VideoCamera } from "@phosphor-icons/react";
 import type { Participant } from "@/modules/calls/store";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { cn } from "@/modules/ui/cn";
 import { Avatar } from "@/modules/ui/ui/ui";
+import { badge, hint, ROW } from "./call-parts";
 import type { CallSession, SessionView } from "./call-session";
 import { CallWaitingGuests, type useCallWaitingRoom } from "./call-guests";
 import { RoomOf } from "./call-extras";
@@ -43,10 +45,10 @@ export function CallPeople({ view, session, room }: { view: SessionView; session
   const people = [...call.people].sort((a, b) => order(a) - order(b) || (a.hand ?? 0) - (b.hand ?? 0));
   const moderate = view.moderator && !session.guest;
   return (
-    <div className="call-people-tab">
+    <div className="flex flex-col gap-2.5">
       <CallWaitingGuests room={room} />
       {view.moderator && (
-        <div className="call-tool-row">
+        <div className={ROW}>
           <button type="button" className="button compact" onClick={() => void session.muteAll()}>
             <SpeakerSlash size={14} aria-hidden /> {t("Alle stummschalten", "Mute everyone")}
           </button>
@@ -55,7 +57,7 @@ export function CallPeople({ view, session, room }: { view: SessionView; session
           </button>
         </div>
       )}
-      <ul className="call-roster" aria-label={t("Im Anruf", "In the call")}>
+      <ul className="m-0 flex list-none flex-col gap-0.5 p-0" aria-label={t("Im Anruf", "In the call")}>
         {people.map((p) => {
           const me = p.id === self;
           const devices = 1 + (p.devices?.length ?? 0);
@@ -67,42 +69,42 @@ export function CallPeople({ view, session, room }: { view: SessionView; session
           const role = p.moderator ? (co ? t("Co-Moderation", "Co-moderator") : t("moderiert", "moderator")) : p.guest ? t("Gast", "Guest") : null;
           const let_ = mayLet && !me && (hand || p.admitted) ? (!p.speaker ? "let" : p.admitted ? "back" : null) : null;
           return (
-            <li key={p.id} className={`call-roster-row${hand ? " hand" : ""}`} data-person={p.id}>
+            <li key={p.id} className={cn("display-grid min-h-10 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1 rounded-md px-1.5 py-1.25 text-sm", hand ? "bg-call-warn-faint" : "hover-any:bg-hover")} data-person={p.id}>
               <Avatar name={p.name} userId={p.guest ? null : p.id} small />
-              <span className="call-roster-who">
-                <span className="call-roster-name">{me ? t(`${p.name} (du)`, `${p.name} (you)`) : p.name}</span>
+              <span className="flex min-w-0 flex-col">
+                <span className="overflow-hidden text-ellipsis whitespace-nowrap">{me ? t(`${p.name} (du)`, `${p.name} (you)`) : p.name}</span>
                 {(role || (call.breakout && p.room > 0 && !moderate)) && (
-                  <small className="call-roster-role">
+                  <small className="overflow-hidden text-xs text-ellipsis whitespace-nowrap text-muted-foreground">
                     {[role, call.breakout && p.room > 0 && !moderate ? t(`Raum ${p.room}`, `Room ${p.room}`) : null].filter(Boolean).join(" · ")}
                   </small>
                 )}
               </span>
-              <span className="call-roster-state">
+              <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                 {hand && (
-                  <span className="call-badge hand" title={t("Hand gehoben", "Hand raised")}>
+                  <span className={badge("hand")} title={t("Hand gehoben", "Hand raised")}>
                     <HandPalm size={14} weight="fill" aria-label={t("Hand gehoben", "Hand raised")} />
                   </span>
                 )}
                 {!p.speaker ? (
-                  <span className="call-badge subtle" title={t("Hört zu", "Listening")}>
+                  <span className={badge("subtle")} title={t("Hört zu", "Listening")}>
                     <Ear size={14} aria-label={t("Hört zu", "Listening")} />
                   </span>
                 ) : !mic ? (
-                  <span className="call-badge muted" title={t("Stummgeschaltet", "Muted")}>
+                  <span className={badge("muted")} title={t("Stummgeschaltet", "Muted")}>
                     <MicrophoneSlash size={14} aria-label={t("Stummgeschaltet", "Muted")} />
                   </span>
                 ) : (
-                  <span className="call-badge subtle" title={t("Mikrofon ist an", "Microphone is on")}>
+                  <span className={badge("subtle")} title={t("Mikrofon ist an", "Microphone is on")}>
                     <Microphone size={14} aria-label={t("Mikrofon ist an", "Microphone is on")} />
                   </span>
                 )}
                 {devices > 1 && (
-                  <span className="call-badge" title={t(`Auf ${devices} Geräten im Anruf`, `In the call on ${devices} devices`)}>
+                  <span className={badge()} title={t(`Auf ${devices} Geräten im Anruf`, `In the call on ${devices} devices`)}>
                     <Devices size={14} aria-label={t(`Auf ${devices} Geräten im Anruf`, `In the call on ${devices} devices`)} />
                   </span>
                 )}
                 {connecting ? (
-                  <span className="call-badge subtle call-connecting" title={t("verbindet …", "connecting …")}>
+                  <span className={cn(badge("subtle"), "call-connecting [&_svg]:animate-call-spin")} title={t("verbindet …", "connecting …")}>
                     <CircleNotch size={14} aria-label={t("verbindet …", "connecting …")} />
                   </span>
                 ) : (
@@ -110,7 +112,7 @@ export function CallPeople({ view, session, room }: { view: SessionView; session
                 )}
               </span>
               {!me && view.moderator && (
-                <span className="call-roster-actions">
+                <span className="no-select inline-flex items-center [&_.icon-button]:h-7 [&_.icon-button]:w-7">
                   {moderate && p.speaker && !p.media.mic && (
                     <button type="button" className="icon-button" title={t(`${p.name} bitten, das Mikrofon einzuschalten`, `Ask ${p.name} to switch on the microphone`)} aria-label={t(`${p.name} bitten, das Mikrofon einzuschalten`, `Ask ${p.name} to switch on the microphone`)} onClick={() => void run("ask", { user: p.id, what: "mic" })}>
                       <Microphone size={16} />
@@ -134,7 +136,7 @@ export function CallPeople({ view, session, room }: { view: SessionView; session
                 </span>
               )}
               {(let_ || (view.moderator && call.breakout)) && (
-                <span className="call-roster-more">
+                <span className="col-[2/-1] flex flex-wrap items-center gap-1.5">
                   {let_ === "let" && (
                     <button type="button" className="button compact" onClick={() => void session.allow(p.id, true)}>
                       {call.webinar ? t("Auf die Bühne holen", "Bring on stage") : t("Sprechen lassen", "Let speak")}
@@ -152,9 +154,9 @@ export function CallPeople({ view, session, room }: { view: SessionView; session
           );
         })}
       </ul>
-      {moderate && call.people.length > 1 && <p className="call-hint subtle">{t("Eine Bitte schaltet nichts ein – nur die Person selbst.", "A request switches nothing on – only the person themselves can.")}</p>}
+      {moderate && call.people.length > 1 && <p className={hint("subtle")}>{t("Eine Bitte schaltet nichts ein – nur die Person selbst.", "A request switches nothing on – only the person themselves can.")}</p>}
       {error && (
-        <p className="call-hint warn" role="alert">
+        <p className={hint("warn")} role="alert">
           {error}
         </p>
       )}

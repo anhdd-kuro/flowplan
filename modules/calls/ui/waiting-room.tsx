@@ -18,6 +18,7 @@ import { notificationSound, playNotificationSound } from "@/modules/notification
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { showToast } from "@/modules/ui/ui/toast";
+import { cn } from "@/modules/ui/cn";
 import "@/modules/calls/ui/waiting-room.css";
 
 export type { WaitingGuest };
@@ -30,20 +31,20 @@ export function WaitingBanner({ guests, onDecide, onAll, className = "" }: { gue
   if (!waiting.length) return null;
   const n = waiting.length;
   return (
-    <section className={`waiting-banner ${className}`.trim()} role="region" aria-label={t("Warteraum", "Waiting room")}>
-      <div className="waiting-banner-head">
+    <section className={cn("waiting-banner display-grid min-w-0 animate-waiting-banner-in gap-2 rounded-[0.75rem] border border-waiting-edge bg-waiting px-3.5 py-3 text-foreground", className)} role="region" aria-label={t("Warteraum", "Waiting room")}>
+      <div className="flex flex-wrap items-center gap-2 [&>svg]:flex-none [&>svg]:text-warn">
         <UserCirclePlus size={18} weight="fill" aria-hidden />
-        <strong className="waiting-banner-title">{n === 1 ? t("1 wartet im Warteraum", "1 waiting in the waiting room") : t(`${n} warten im Warteraum`, `${n} waiting in the waiting room`)}</strong>
+        <strong className="min-w-0 flex-auto text-md-plus font-semibold">{n === 1 ? t("1 wartet im Warteraum", "1 waiting in the waiting room") : t(`${n} warten im Warteraum`, `${n} waiting in the waiting room`)}</strong>
         {n > 1 && (
           <button type="button" className="button compact primary" onClick={() => void onAll()}>
             {t("Alle hereinlassen", "Admit everyone")}
           </button>
         )}
       </div>
-      <ul className="waiting-banner-list">
+      <ul className="m-0 display-grid list-none gap-1.5 p-0">
         {waiting.map((g) => (
-          <li key={g.id}>
-            <span className="waiting-banner-name">{g.name}</span>
+          <li key={g.id} className="flex min-w-0 items-center gap-2 [&_.button]:flex-none">
+            <span className="min-w-0 flex-auto overflow-hidden text-md text-ellipsis whitespace-nowrap">{g.name}</span>
             <button type="button" className="button compact" onClick={() => void onDecide(g.id, false)}>
               {t("Ablehnen", "Refuse")}
             </button>

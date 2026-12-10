@@ -30,10 +30,10 @@ export function PreJoinPanel({ self }: { self: { id: string; name: string } }) {
       icon={<PhoneCall size={18} className="side-panel-icon" aria-hidden />}
       onClose={cancelJoin}
     >
-      <div className="pre-join" aria-label={t("Gerätetest", "Device check")} role="region">
-        <p className="pre-join-intro">{t("Prüf kurz Kamera, Mikrofon und Lautsprecher – und wie du beitrittst.", "A quick check of camera, microphone and speaker – and how you join.")}</p>
+      <div className="pre-join flex min-h-full flex-col gap-4 px-4 pt-3 pb-0" aria-label={t("Gerätetest", "Device check")} role="region">
+        <p className="m-0 text-md leading-normal text-secondary-text">{t("Prüf kurz Kamera, Mikrofon und Lautsprecher – und wie du beitrittst.", "A quick check of camera, microphone and speaker – and how you join.")}</p>
         <DeviceCheck value={value} onChange={setValue} remember name={self.name} />
-        <div className="pre-join-actions">
+        <div className="no-select position-sticky bottom-0 z-1 -mx-4 mt-auto mb-0 flex flex-wrap justify-end gap-2 border-t border-t-border bg-background px-4 pt-3 pb-[calc(0.75rem+var(--safe-bottom,0rem))] [&_.button.primary]:flex-auto">
           <button type="button" className="button" disabled={busy} onClick={() => join(null)}>
             {t("Direkt beitreten", "Join right away")}
           </button>

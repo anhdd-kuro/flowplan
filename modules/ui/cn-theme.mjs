@@ -18,8 +18,8 @@ export const TEXT_SIZES = ["2xs", "xs", "xs-plus", "sm", "sm-plus", "md", "md-pl
 export const UTILITY_GROUPS = {
   position: ["position-fixed", "position-sticky"],
   display: ["display-grid"],
-  shadow: ["shadow-sheet", "shadow-off", "shadow-raised", "shadow-hint", "shadow-panel", "shadow-page", "shadow-swatch", "shadow-swatch-on", "shadow-inset-muted", "shadow-chip", "shadow-bar-up", "shadow-menu-pop", "shadow-inset-border", "shadow-offline-note", "shadow-sync-float", "shadow-focus-ring", "shadow-ai-panel", "shadow-ask-box", "shadow-ask-box-focus", "shadow-wf-card", "shadow-wf-ring", "shadow-wf-ring-inset", "shadow-wf-ring-ok", "shadow-wf-ok", "shadow-wf-fail", "shadow-wf-run", "shadow-wf-idle"],
-  animate: ["animate-fade-in", "animate-fade-in-late", "animate-fade-in-quick", "animate-spinner", "animate-spinner-slow", "animate-save-pulse", "animate-menu-in", "animate-ask-menu-in", "animate-ai-panel-in", "animate-ai-pop-in", "animate-ai-shimmer", "animate-ai-caret", "animate-ask-pill-in", "animate-ask-pill-pulse"],
+  shadow: ["shadow-sheet", "shadow-off", "shadow-raised", "shadow-hint", "shadow-panel", "shadow-page", "shadow-swatch", "shadow-swatch-on", "shadow-inset-muted", "shadow-chip", "shadow-bar-up", "shadow-menu-pop", "shadow-inset-border", "shadow-offline-note", "shadow-sync-float", "shadow-focus-ring", "shadow-ai-panel", "shadow-ask-box", "shadow-ask-box-focus", "shadow-wf-card", "shadow-wf-ring", "shadow-wf-ring-inset", "shadow-wf-ring-ok", "shadow-wf-ok", "shadow-wf-fail", "shadow-wf-run", "shadow-wf-idle", "shadow-call-pointer", "shadow-call-speaking", "shadow-call-chosen"],
+  animate: ["animate-fade-in", "animate-fade-in-late", "animate-fade-in-quick", "animate-spinner", "animate-spinner-slow", "animate-save-pulse", "animate-menu-in", "animate-ask-menu-in", "animate-ai-panel-in", "animate-ai-pop-in", "animate-ai-shimmer", "animate-ai-caret", "animate-ask-pill-in", "animate-ask-pill-pulse", "animate-call-fade", "animate-call-rise", "animate-call-spin", "animate-call-stroke-fade", "animate-waiting-banner-in"],
   // A survey's colour: --survey and --survey-soft (forms, unit U4).
   "survey-accent": ["survey-accent-blue", "survey-accent-violet", "survey-accent-green", "survey-accent-orange", "survey-accent-rose", "survey-accent-slate"],
   // The inbox's tints (notifications, unit U4+); a field's font, as a `font` shorthand.
@@ -53,6 +53,16 @@ export const UTILITY_GROUPS = {
   "shadow-meeting": ["shadow-meeting-current"],
   "font-meeting": ["font-inherit"],
   "animate-meet": ["animate-meet-breathe", "animate-meet-breathe-2", "animate-meet-breathe-3"],
+  // Calls (unit U4+): a pointer's tint, the backgrounds of the old CSS's `background` shorthand,
+  // a control's font (a `font` shorthand), the transitions, text shadow and filters of the old CSS
+  // (the shadows and animations join their groups).
+  "call-tints": ["call-tints"],
+  "bg-call": ["bg-call-action", "bg-call-action-hover", "bg-dc-toggle", "bg-dc-toggle-off", "bg-call-waiting", "bg-call-notice", "bg-call-sample", "bg-call-sample-light", "bg-call-sample-strong"],
+  "font-call": ["font-call", "font-call-xs", "font-call-sm", "font-call-bold"],
+  "transition-call": ["transition-call-tile", "transition-call-actions", "transition-dc-bar"],
+  "text-shadow-call": ["text-shadow-call"],
+  "filter-call": ["drop-shadow-call", "brightness-call"],
+  "backdrop-call": ["backdrop-call"],
 };
 
 export default {

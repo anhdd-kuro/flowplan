@@ -15,7 +15,15 @@ import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal } from "@/modules/ui/ui/ui";
 import { SettingsGroup } from "@/modules/settings-kit/ui/settings-dialog";
-import "@/modules/calls/ui/call-features.css";
+import { hint, SUBTLE } from "./call-parts";
+
+// A meeting's attendance: one line per person and stay.
+const ATTENDANCE = [
+  "w-full border-collapse text-sm",
+  "[&_td]:border-b [&_td]:border-b-border [&_td]:pt-1 [&_td]:pr-2 [&_td]:pb-1 [&_td]:pl-0 [&_td]:text-left [&_td]:whitespace-nowrap",
+  "[&_th]:border-b [&_th]:border-b-border [&_th]:pt-1 [&_th]:pr-2 [&_th]:pb-1 [&_th]:pl-0 [&_th]:text-left [&_th]:font-medium [&_th]:whitespace-nowrap [&_th]:text-muted-foreground",
+  "[&_td:first-child]:wrap-anywhere [&_td:first-child]:whitespace-normal",
+].join(" ");
 
 type T = ReturnType<typeof useT>;
 const SEEN_KEY = "flowplan.calls.logSeen";
@@ -46,12 +54,12 @@ export function MeetingAttendance({ meetingId }: { meetingId: string }) {
   return (
     <SettingsGroup title={t("Anwesenheit", "Attendance")}>
       {calls.map((c) => (
-        <section key={c.callId} className="call-attendance" aria-label={t(`Anruf am ${day(c.startedAt)}`, `Call on ${day(c.startedAt)}`)}>
-          <p className="call-attendance-head">
+        <section key={c.callId} className="flex min-w-0 flex-col gap-1 overflow-x-auto" aria-label={t(`Anruf am ${day(c.startedAt)}`, `Call on ${day(c.startedAt)}`)}>
+          <p className="m-0 text-sm">
             <strong>{day(c.startedAt)}</strong>
-            <span className="subtle">{c.endedAt ? ` · ${durationText(t, (c.endedAt - c.startedAt) / 1000)}` : t(" · läuft", " · running")}</span>
+            <span className={SUBTLE}>{c.endedAt ? ` · ${durationText(t, (c.endedAt - c.startedAt) / 1000)}` : t(" · läuft", " · running")}</span>
           </p>
-          <table className="call-attendance-table">
+          <table className={ATTENDANCE}>
             <thead>
               <tr>
                 <th scope="col">{t("Name", "Name")}</th>
@@ -65,7 +73,7 @@ export function MeetingAttendance({ meetingId }: { meetingId: string }) {
                 <tr key={i}>
                   <td>
                     {p.name}
-                    {p.guest && <small className="subtle"> · {t("Gast", "Guest")}</small>}
+                    {p.guest && <small className={SUBTLE}> · {t("Gast", "Guest")}</small>}
                   </td>
                   <td>{time(p.joinedAt)}</td>
                   <td>{p.leftAt ? time(p.leftAt) : "–"}</td>
@@ -76,7 +84,7 @@ export function MeetingAttendance({ meetingId }: { meetingId: string }) {
           </table>
         </section>
       ))}
-      <p className="call-hint subtle">{t("Nur du und wer das Meeting bearbeiten darf, sehen diese Liste.", "Only you and whoever may edit the meeting see this list.")}</p>
+      <p className={hint("subtle")}>{t("Nur du und wer das Meeting bearbeiten darf, sehen diese Liste.", "Only you and whoever may edit the meeting see this list.")}</p>
     </SettingsGroup>
   );
 }
@@ -98,7 +106,7 @@ function MineIcon({ e }: { e: CallLogEntry }) {
   if (e.mine === "outgoing") return <ArrowUpRight size={16} aria-hidden />;
   if (e.mine === "joined") return <ArrowDownLeft size={16} aria-hidden />;
   if (e.mine === "declined") return <PhoneDisconnect size={16} aria-hidden />;
-  return <PhoneSlash size={16} aria-hidden className="call-log-missed" />;
+  return <PhoneSlash size={16} aria-hidden className="[.call-log_&]:text-danger" />;
 }
 
 // The call log of the workspace's conversations, or of one (`channelId`).
@@ -121,22 +129,22 @@ export function CallLog({ workspaceId, channelId, onOpen }: { workspaceId: strin
       live = false;
     };
   }, [workspaceId, channelId]);
-  if (error) return <p className="call-hint warn">{error}</p>;
-  if (!entries) return <p className="call-hint subtle">{t("Lädt …", "Loading …")}</p>;
-  if (!entries.length) return <p className="call-hint subtle">{t("Noch keine Anrufe.", "No calls yet.")}</p>;
+  if (error) return <p className={hint("warn")}>{error}</p>;
+  if (!entries) return <p className={hint("subtle")}>{t("Lädt …", "Loading …")}</p>;
+  if (!entries.length) return <p className={hint("subtle")}>{t("Noch keine Anrufe.", "No calls yet.")}</p>;
   return (
-    <ul className="call-log" aria-label={t("Anrufliste", "Call log")}>
+    <ul className="call-log m-0 flex list-none flex-col gap-0.5 p-0" aria-label={t("Anrufliste", "Call log")}>
       {entries.map((e) => (
-        <li key={e.callId} data-mine={e.mine}>
+        <li key={e.callId} className="flex items-start gap-2.5 border-b border-b-border px-1 py-2 [&>svg]:mt-0.5 [&>svg]:flex-none [&>svg]:text-muted-foreground" data-mine={e.mine}>
           <MineIcon e={e} />
-          <div className="call-log-text">
-            <button type="button" className="link-button" onClick={(event) => onOpen?.(e.channelId, event)} disabled={!onOpen}>
+          <div className="flex min-w-0 flex-col gap-0.5 [&_small]:wrap-anywhere">
+            <button type="button" className="link-button cursor-pointer [border:0] [background:none] p-0 text-left font-call-bold wrap-anywhere text-foreground" onClick={(event) => onOpen?.(e.channelId, event)} disabled={!onOpen}>
               {e.title || (e.kind === "direct" ? t("Direktnachricht", "Direct message") : t("Kanal", "Channel"))}
             </button>
-            <small className="subtle">
+            <small className={SUBTLE}>
               {[mineText(t, e), day(e.startedAt), e.endedAt ? durationText(t, (e.endedAt - e.startedAt) / 1000) : t("läuft", "running"), e.by ? t(`von ${e.by}`, `by ${e.by}`) : null].filter(Boolean).join(" · ")}
             </small>
-            {e.people.length > 0 && <small className="subtle">{e.people.map((p) => p.name).join(", ")}</small>}
+            {e.people.length > 0 && <small className={SUBTLE}>{e.people.map((p) => p.name).join(", ")}</small>}
           </div>
         </li>
       ))}
@@ -169,7 +177,7 @@ export function CallLogButton({ workspaceId, onOpen }: { workspaceId: string; on
     <>
       <button
         type="button"
-        className="icon-button call-log-button"
+        className="icon-button call-log-button relative"
         aria-haspopup="dialog"
         title={label}
         aria-label={label}
@@ -179,7 +187,7 @@ export function CallLogButton({ workspaceId, onOpen }: { workspaceId: string; on
         }}
       >
         {missed ? <PhoneCall size={14} /> : <Phone size={14} />}
-        {missed > 0 && <small className="call-log-badge">{missed > 9 ? "9+" : missed}</small>}
+        {missed > 0 && <small className="absolute -top-1 -right-1 min-w-3.5 rounded-[0.4375rem] bg-destructive px-0.75 text-center text-[0.625rem] leading-3.5 text-destructive-foreground">{missed > 9 ? "9+" : missed}</small>}
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={t("Anrufliste", "Call log")} sheet>
         <CallLog

@@ -17,11 +17,18 @@ import { useEffect, useRef, useState } from "react";
 import { Microphone, MicrophoneSlash, SpeakerHigh, VideoCamera, VideoCameraSlash } from "@phosphor-icons/react";
 import { JOIN_DEFAULT, JOIN_KEY, audioLevel, litBars, parseJoinMedia } from "@/modules/calls/prejoin";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { cn } from "@/modules/ui/cn";
 import { SettingsDisclosure, SettingsGroup, SettingsRow } from "@/modules/settings-kit/ui/settings-dialog";
 import type { JoinStart } from "./call-session";
 import { listDevices, outputSelectable, readDeviceChoice, writeDeviceChoice, type Device, type DeviceChoice } from "./media";
 import "@/modules/calls/ui/device-check.css";
 
+// A join switch on the camera's picture (dark in both themes; dc-toggle: the
+// hook of specs), red while it is off.
+const TOGGLE = cn(
+  "dc-toggle inline-flex min-h-9 items-center gap-1.5 rounded-full border border-dc-toggle-edge bg-dc-toggle px-3.5 py-1.5 text-md font-medium whitespace-nowrap text-white backdrop-call",
+  "data-[on=false]:border-transparent data-[on=false]:bg-dc-toggle-off hover:brightness-call focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+);
 const BARS = 12;
 const METER_MS = 80;
 
@@ -171,7 +178,7 @@ export function DeviceCheck({ value, onChange, remember, name }: { value: JoinSt
 
   const of = (kind: Device["kind"]) => devices.filter((d) => d.kind === kind);
   const select = (kind: Device["kind"], label: string) => (
-    <select className="input dc-select" aria-label={label} value={choice[kind] ?? ""} onChange={(e) => pick(kind, e.target.value)}>
+    <select className="input min-w-0 max-w-full flex-[1_1_12.5rem]" aria-label={label} value={choice[kind] ?? ""} onChange={(e) => pick(kind, e.target.value)}>
       <option value="">{t("Standard", "Default")}</option>
       {of(kind).map((d) => (
         <option key={d.id} value={d.id}>
@@ -188,34 +195,34 @@ export function DeviceCheck({ value, onChange, remember, name }: { value: JoinSt
     .join("")
     .toUpperCase();
   return (
-    <div className="dc">
-      <div className="dc-stage" data-video={preview ? "true" : "false"}>
+    <div className="display-grid min-w-0 gap-4">
+      <div className="relative display-grid aspect-video place-items-center overflow-hidden rounded-[0.75rem] bg-dc-stage text-dc-stage-text" data-video={preview ? "true" : "false"}>
         {preview ? (
-          <video ref={video} className="dc-video" autoPlay playsInline muted aria-label={t("Vorschau deiner Kamera", "Preview of your camera")} />
+          <video ref={video} className="dc-video h-full w-full object-cover [transform:scaleX(-1)]" autoPlay playsInline muted aria-label={t("Vorschau deiner Kamera", "Preview of your camera")} />
         ) : (
-          <div className="dc-placeholder">
-            <span className="dc-initials" aria-hidden>
+          <div className="display-grid justify-items-center gap-2 pb-10 text-md opacity-90">
+            <span className="display-grid h-16 w-16 place-items-center rounded-[50%] bg-dc-initials text-[1.375rem] font-semibold text-white" aria-hidden>
               {initials || "?"}
             </span>
             <span>{camError && value.cam ? t("Kein Zugriff auf die Kamera", "No access to the camera") : t("Kamera aus", "Camera off")}</span>
           </div>
         )}
-        <div className="dc-toggles" role="group" aria-label={t("So trittst du bei", "How you join")}>
-          <button type="button" className="dc-toggle" aria-pressed={value.mic} data-on={value.mic} onClick={() => update({ ...value, mic: !value.mic })}>
+        <div className="absolute bottom-3 left-1/2 flex max-w-[calc(100%-1.5rem)] gap-2 [translate:-50%_0]" role="group" aria-label={t("So trittst du bei", "How you join")}>
+          <button type="button" className={TOGGLE} aria-pressed={value.mic} data-on={value.mic} onClick={() => update({ ...value, mic: !value.mic })}>
             {value.mic ? <Microphone size={18} aria-hidden /> : <MicrophoneSlash size={18} aria-hidden />}
             <span>{value.mic ? t("Mit Mikrofon", "With microphone") : t("Stumm", "Muted")}</span>
           </button>
-          <button type="button" className="dc-toggle" aria-pressed={value.cam} data-on={value.cam} onClick={() => update({ ...value, cam: !value.cam })}>
+          <button type="button" className={TOGGLE} aria-pressed={value.cam} data-on={value.cam} onClick={() => update({ ...value, cam: !value.cam })}>
             {value.cam ? <VideoCamera size={18} aria-hidden /> : <VideoCameraSlash size={18} aria-hidden />}
             <span>{value.cam ? t("Mit Kamera", "With camera") : t("Ohne Kamera", "Without camera")}</span>
           </button>
         </div>
       </div>
-      <div className="dc-level">
+      <div className="flex min-w-0 items-center gap-2.5 [&_.button]:flex-none [&>svg]:flex-none [&>svg]:text-muted-foreground">
         <Microphone size={16} aria-hidden />
-        <span className="dc-meter" role="meter" aria-label={t("Pegel des Mikrofons", "Microphone level")} aria-valuemin={0} aria-valuemax={BARS} aria-valuenow={lit} data-active={lit > 0}>
+        <span className="dc-meter inline-flex h-2.5 min-w-0 flex-auto items-center gap-0.75" role="meter" aria-label={t("Pegel des Mikrofons", "Microphone level")} aria-valuemin={0} aria-valuemax={BARS} aria-valuenow={lit} data-active={lit > 0}>
           {Array.from({ length: BARS }, (_, i) => (
-            <span key={i} className="dc-bar" data-lit={i < lit} />
+            <span key={i} className="h-full flex-1 rounded-[0.125rem] bg-hover transition-dc-bar data-[lit=true]:bg-ok" data-lit={i < lit} />
           ))}
         </span>
         <button
@@ -230,7 +237,7 @@ export function DeviceCheck({ value, onChange, remember, name }: { value: JoinSt
           <SpeakerHigh size={14} aria-hidden /> {t("Testton", "Test sound")}
         </button>
       </div>
-      {micError && <p className="dc-note">{t("Kein Zugriff aufs Mikrofon – erlaube es im Browser.", "No access to the microphone – allow it in the browser.")}</p>}
+      {micError && <p className="m-0 rounded-[0.5rem] bg-hover px-3 py-2 text-sm-plus text-secondary-text">{t("Kein Zugriff aufs Mikrofon – erlaube es im Browser.", "No access to the microphone – allow it in the browser.")}</p>}
       <SettingsDisclosure label={t("Kamera, Mikrofon und Lautsprecher wählen", "Choose camera, microphone and speaker")}>
         <SettingsGroup className="dc-devices">
           <SettingsRow label={t("Mikrofon", "Microphone")} className="dc-row" wide>

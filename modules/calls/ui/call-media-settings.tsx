@@ -10,11 +10,19 @@ import { Trash, UploadSimple } from "@phosphor-icons/react";
 import { videoAllowed } from "@/modules/shared/limits";
 import { BACKGROUNDS, sameEffect, type Background, type VideoEffect } from "@/modules/calls/video-effects";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { cn } from "@/modules/ui/cn";
+import { CHECK, hint, MEDIA_SETTINGS, SETTINGS_TITLE } from "./call-parts";
 import type { CallSession, SessionView } from "./call-session";
 import { BACKGROUND_URL } from "./effects";
 import { readOwnBackground, screenSupported } from "./media";
 
 type T = ReturnType<typeof useT>;
+// A background to choose: its picture (or a sample of the blur) and its name.
+const EFFECT = cn(
+  "flex min-w-0 cursor-pointer flex-col items-stretch gap-0.75 rounded-md border border-border [background:var(--surface)] p-0.75 font-call-xs text-foreground",
+  "enabled:hover-any:[background:var(--hover)] hover:[background:var(--hover)] disabled:cursor-default disabled:opacity-50",
+);
+const SAMPLE = cn("block aspect-video h-auto w-full rounded-[calc(var(--radius)-0.125rem)] object-cover");
 const backgroundName = (t: T, id: Background) =>
   id === "dawn" ? t("Morgenrot", "Dawn") : id === "forest" ? t("Wald", "Forest") : id === "sea" ? t("Meer", "Sea") : id === "studio" ? t("Studio", "Studio") : id === "night" ? t("Nacht", "Night") : t("Eigenes Bild", "Own picture");
 
@@ -45,26 +53,26 @@ export function CallMediaSettings({ view, session }: { view: SessionView; sessio
   const option = (effect: VideoEffect, label: string, picture?: string | null) => {
     const on = sameEffect(view.effect, effect);
     return (
-      <button key={label} type="button" className={`call-effect${on ? " on" : ""}${picture ? " picture" : ""}`} aria-pressed={on} title={label} disabled={!video} onClick={() => void session.setEffect(effect)}>
-        {picture ? <img src={picture} alt="" width={64} height={36} /> : <span className={`call-effect-sample ${effect.kind === "blur" ? `blur-${effect.strength}` : "none"}`} aria-hidden />}
-        <span className="call-effect-name">{label}</span>
+      <button key={label} type="button" className={cn(EFFECT, on && "border-primary shadow-call-chosen")} aria-pressed={on} title={label} disabled={!video} onClick={() => void session.setEffect(effect)}>
+        {picture ? <img className={SAMPLE} src={picture} alt="" width={64} height={36} /> : <span className={cn(SAMPLE, effect.kind === "blur" ? (effect.strength === "light" ? "bg-call-sample-light" : "bg-call-sample-strong") : "bg-call-sample")} aria-hidden />}
+        <span className="overflow-hidden text-center text-ellipsis whitespace-nowrap">{label}</span>
       </button>
     );
   };
   const notice = view.effectNotice;
   return (
     <>
-      <section className="call-media-settings" aria-label={t("Hintergrund", "Background")} data-effect-pipeline={view.effectPipeline ?? "off"}>
-        <h3 className="call-settings-title">{t("Hintergrund", "Background")}</h3>
-        <div className="call-effects" role="group" aria-label={t("Hintergrund", "Background")}>
+      <section className={MEDIA_SETTINGS} aria-label={t("Hintergrund", "Background")} data-effect-pipeline={view.effectPipeline ?? "off"}>
+        <h3 className={SETTINGS_TITLE}>{t("Hintergrund", "Background")}</h3>
+        <div className="call-effects display-grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-1.5" role="group" aria-label={t("Hintergrund", "Background")}>
           {option({ kind: "none" }, t("Aus", "Off"))}
           {option({ kind: "blur", strength: "light" }, t("Leicht weichzeichnen", "Blur slightly"))}
           {option({ kind: "blur", strength: "strong" }, t("Stark weichzeichnen", "Blur strongly"))}
           {BACKGROUNDS.map((id) => option({ kind: "image", image: id }, backgroundName(t, id), BACKGROUND_URL(id)))}
           {own && option({ kind: "image", image: "own" }, backgroundName(t, "own"), own)}
         </div>
-        <div className="call-effect-own">
-          <label className={`button compact${video ? "" : " disabled"}`}>
+        <div className="flex items-center gap-1.5">
+          <label className={cn("button compact m-0 cursor-pointer flex-row focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-ring", !video && "cursor-default opacity-50")}>
             <UploadSimple size={14} aria-hidden /> {view.ownBackground ? t("Anderes eigenes Bild …", "Another own picture …") : t("Eigenes Bild …", "Own picture …")}
             <input
               type="file"
@@ -84,33 +92,33 @@ export function CallMediaSettings({ view, session }: { view: SessionView; sessio
             </button>
           )}
         </div>
-        <p className="call-hint subtle">{t("Dein eigenes Bild bleibt auf diesem Gerät – es wird nicht hochgeladen.", "Your own picture stays on this device – it is not uploaded.")}</p>
-        {view.cam && view.effectPipeline === "native" && <p className="call-hint subtle">{t("Deine Kamera zeichnet den Hintergrund selbst weich.", "Your camera blurs the background itself.")}</p>}
+        <p className={hint("subtle")}>{t("Dein eigenes Bild bleibt auf diesem Gerät – es wird nicht hochgeladen.", "Your own picture stays on this device – it is not uploaded.")}</p>
+        {view.cam && view.effectPipeline === "native" && <p className={hint("subtle")}>{t("Deine Kamera zeichnet den Hintergrund selbst weich.", "Your camera blurs the background itself.")}</p>}
         {notice === "unavailable" && (
-          <p className="call-hint warn" role="status">
+          <p className={hint("warn")} role="status">
             {t("In diesem Browser lässt sich der Hintergrund nicht ändern – die anderen sehen ihn so, wie er ist.", "The background can't be changed in this browser – the others see it as it is.")}
           </p>
         )}
         {notice === "simple" && (
-          <p className="call-hint warn" role="status">
+          <p className={hint("warn")} role="status">
             {t("Die Personenerkennung ließ sich nicht laden – der Hintergrund wird nur rund um die Bildmitte weichgezeichnet.", "Person detection could not be loaded – the background is only blurred around the middle of the picture.")}
           </p>
         )}
       </section>
-      <section className="call-media-settings" aria-label={t("Ton", "Sound")} data-noise={view.noiseActive ? "on" : "off"}>
-        <label className="call-check">
+      <section className={MEDIA_SETTINGS} aria-label={t("Ton", "Sound")} data-noise={view.noiseActive ? "on" : "off"}>
+        <label className={CHECK}>
           <input type="checkbox" checked={view.noise} onChange={() => void session.toggleNoise()} /> {t("Rauschunterdrückung (verstärkt)", "Noise suppression (enhanced)")}
         </label>
-        <p className="call-hint subtle">
+        <p className={hint("subtle")}>
           {t("Zusätzlich zu der des Browsers: filtert Tippen, Lüfter und Straßenlärm stärker heraus. Läuft auf deinem Gerät.", "On top of the browser's own: filters out typing, fans and street noise more strongly. Runs on your device.")}
         </p>
-        {view.noise && view.mic && !view.noiseActive && <p className="call-hint warn">{t("Läuft gerade nicht – es bleibt die Rauschunterdrückung des Browsers.", "Not running right now – the browser's own noise suppression stays on.")}</p>}
+        {view.noise && view.mic && !view.noiseActive && <p className={hint("warn")}>{t("Läuft gerade nicht – es bleibt die Rauschunterdrückung des Browsers.", "Not running right now – the browser's own noise suppression stays on.")}</p>}
         {screenSupported() && (
           <>
-            <label className="call-check">
+            <label className={CHECK}>
               <input type="checkbox" checked={view.shareAudio} onChange={() => void session.toggleShareAudio()} /> {t("Ton teilen", "Share sound")}
             </label>
-            <p className="call-hint subtle">
+            <p className={hint("subtle")}>
               {t("Beim Teilen eines Tabs oder Bildschirms auch dessen Ton senden – wo der Browser es kann (Chrome, Edge; den ganzen Bildschirm mit Ton unter Windows und ChromeOS).", "Send the sound of a shared tab or screen too – where the browser can (Chrome, Edge; the whole screen with sound on Windows and ChromeOS).")}
             </p>
           </>

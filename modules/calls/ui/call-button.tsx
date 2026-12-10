@@ -63,8 +63,8 @@ export function CallButton({ pageId, self }: { pageId: string; self: { id: strin
         aria-label={t("Anruf läuft – beitreten", "Call running – join")}
       >
         <span className="call-running-dot" aria-hidden />
-        <span className="call-running-label">{t(`Anruf läuft · ${people}`, `Call running · ${people}`)}</span>
-        <span className="call-running-join">{t("Beitreten", "Join")}</span>
+        <span className="max-phone:hidden">{t(`Anruf läuft · ${people}`, `Call running · ${people}`)}</span>
+        <span className="font-semibold">{t("Beitreten", "Join")}</span>
       </button>
     );
   if (state.right !== "speak") return null;

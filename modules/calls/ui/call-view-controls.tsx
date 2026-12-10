@@ -17,6 +17,8 @@ import { formatCombo, isMacPlatform, matchAction } from "@/modules/ui/keymap";
 import { desktopApp } from "@/modules/ui/native-app";
 import { callKeyAction, CALL_SHORTCUTS, focusContext } from "@/modules/calls/shortcuts";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { cn } from "@/modules/ui/cn";
+import { CHECK, hint, MEDIA_SETTINGS, SETTINGS_TITLE } from "./call-parts";
 import type { CallSession, SessionView } from "./call-session";
 import { callViewState, fullscreenSupported, resetCallView, setAutoPip, setCallFull, setCallLayout, toggleFullscreen, useCallViewState } from "./call-view-state";
 import { pipSupported, usePipControls } from "./call-pip";
@@ -25,6 +27,8 @@ const panelElement = () => document.querySelector<HTMLElement>(".side-panel-call
 // Dialogs, menus and lists that take Escape themselves (as modules/app-shell/ui/side-panel.tsx).
 const OWN_ESCAPE = "[aria-modal=true], [role=menu], [role=listbox], [role=dialog], [data-radix-popper-content-wrapper], .dropdown";
 const LANDSCAPE_PHONE = "(orientation: landscape) and (max-height: 500px)";
+// The network's notice over the controls (call-network: the hook of specs).
+const NETWORK = cn("call-network mb-2 flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5 rounded-md border border-border bg-surface px-2.5 py-2 text-sm [&_p]:m-0 [&_p]:flex [&_p]:items-start [&_p]:gap-1.5");
 
 export function CallViewActions() {
   const t = useT();
@@ -203,13 +207,13 @@ export function CallNetworkNotice({ view, session }: { view: SessionView; sessio
   const t = useT();
   if (view.talking)
     return (
-      <p className="call-hint call-talking" role="status">
+      <p className={cn(hint(), "call-talking mb-2 font-semibold text-ok")} role="status">
         {t("Du sprichst – lass die Leertaste los, um wieder stumm zu sein.", "You're talking – let go of Space to be muted again.")}
       </p>
     );
   if (view.audioOnly)
     return (
-      <div className="call-network" role="status">
+      <div className={NETWORK} role="status">
         <p>
           <WifiLow size={16} aria-hidden /> {t("Nur Ton: Video wird weder gesendet noch empfangen.", "Audio only: no video is sent or received.")}
         </p>
@@ -220,7 +224,7 @@ export function CallNetworkNotice({ view, session }: { view: SessionView; sessio
     );
   if (view.suggestAudioOnly)
     return (
-      <div className="call-network warn" role="alert">
+      <div className={cn(NETWORK, "border-warn")} role="alert">
         <p>
           <WifiLow size={16} aria-hidden />{" "}
           {t(
@@ -228,7 +232,7 @@ export function CallNetworkNotice({ view, session }: { view: SessionView; sessio
             "Your connection is weak. Audio only spares it – you can switch video back on with one click.",
           )}
         </p>
-        <span className="call-network-actions">
+        <span className="no-select flex items-center gap-1">
           <button type="button" className="button compact primary" onClick={() => void session.setAudioOnly(true)}>
             {t("Nur Ton", "Audio only")}
           </button>
@@ -240,7 +244,7 @@ export function CallNetworkNotice({ view, session }: { view: SessionView; sessio
     );
   if (view.lowered && (view.cam || view.screen))
     return (
-      <p className="call-hint subtle" role="status">
+      <p className={hint("subtle")} role="status">
         <WifiLow size={14} aria-hidden /> {t("Schwache Verbindung – dein Video wird kleiner gesendet.", "Weak connection – your video is sent smaller.")}
       </p>
     );
@@ -253,18 +257,18 @@ export function CallViewSettings({ view, session }: { view: SessionView; session
   const prefs = useCallViewState();
   const mac = typeof navigator !== "undefined" && isMacPlatform();
   return (
-    <section className="call-media-settings" aria-label={t("Ansicht und Verbindung", "View and connection")}>
-      <p className="call-settings-title">{t("Ansicht und Verbindung", "View and connection")}</p>
-      <label className="call-check">
+    <section className={MEDIA_SETTINGS} aria-label={t("Ansicht und Verbindung", "View and connection")}>
+      <p className={SETTINGS_TITLE}>{t("Ansicht und Verbindung", "View and connection")}</p>
+      <label className={CHECK}>
         <input type="checkbox" checked={view.audioOnly} onChange={(e) => void session.setAudioOnly(e.target.checked)} /> {t("Nur Ton", "Audio only")}
       </label>
-      <p className="call-hint subtle">{t("Kein Video senden oder empfangen – für eine schwache Verbindung.", "Send and receive no video – for a weak connection.")}</p>
+      <p className={hint("subtle")}>{t("Kein Video senden oder empfangen – für eine schwache Verbindung.", "Send and receive no video – for a weak connection.")}</p>
       {pipSupported() && (
-        <label className="call-check">
+        <label className={CHECK}>
           <input type="checkbox" checked={prefs.autoPip} onChange={(e) => setAutoPip(e.target.checked)} /> {t("Bild im Bild, wenn du den Tab wechselst", "Picture-in-picture when you switch tabs")}
         </label>
       )}
-      <p className="call-hint subtle">
+      <p className={hint("subtle")}>
         {t(
           `${formatCombo(CALL_SHORTCUTS.mic, mac)} Mikrofon, ${formatCombo(CALL_SHORTCUTS.cam, mac)} Kamera, Leertaste halten: sprechen, solange du stumm bist.`,
           `${formatCombo(CALL_SHORTCUTS.mic, mac)} microphone, ${formatCombo(CALL_SHORTCUTS.cam, mac)} camera, hold Space: talk while muted.`,
