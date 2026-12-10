@@ -2139,6 +2139,124 @@ const publicPractice = async (page, ctx) => {
   await visible(page.locator(".study-card"));
   await settle(page);
 };
+// Flashcards: the view "Lernen", the card list and the card and deck dialogs
+// (unit U4+, part 3: modules/study/ui/database-study.tsx, card-list.tsx,
+// card-dialogs.tsx, deck-options.tsx, custom-study.tsx, search-help.tsx,
+// optimize.tsx). studyViewSeed (the first state's prepare) makes three decks:
+// "Vokabeln" with 210 cards, a year and a half of ratings on 150 of them
+// (tests/helpers/fsrs-synthetic.ts, enough to optimise), a select property
+// whose options map to card types, one card suspended and one flagged;
+// "Wenige" with three cards and no ratings (too few to optimise); "Ohne
+// Karten", a study view without a mapping (its setup opens). The ratings
+// count from the start of the day (UTC), so two runs on one day see the same
+// log. studyViewPurge (the last state's prepare) deletes all three for good,
+// with their ratings, learning state and card events.
+const STUDY_VIEW = { decks: [] };
+const studyViewSeed = async (command, ids, { api }) => {
+  const where = { workspaceId: ids.workspaceId, spaceId: ids.spaceId };
+  const deck = async (title, configured, fields) => {
+    const { id } = await command({ action: "page.create", ...where, title, kind: "database", databaseKind: "empty" });
+    STUDY_VIEW.decks.push(id);
+    const { database } = await (await api.get(`/api/pages/${id}`)).json();
+    await command({
+      action: "database.update",
+      pageId: id,
+      version: database.version,
+      fields: [{ id: "title", name: "Wort", type: "text" }, { id: "answer", name: "Antwort", type: "text" }, ...fields],
+      views: [{ id: "study", name: "Lernen", type: "study", filters: [], sorts: [], default: true }],
+    });
+    if (configured) await command({ action: "study.settings", pageId: id, settings: { version: 1, front: { field: "title" }, back: { field: "answer" }, ...configured } });
+    return id;
+  };
+  const words = await deck("Vokabeln", { type: { field: "typ", map: { Basis: "basic", Bild: "occlusion" } } }, [{ id: "typ", name: "Typ", type: "select", options: ["Basis", "Bild"] }]);
+  await command({ action: "rows.import", pageId: words, rows: Array.from({ length: 210 }, (_, i) => ({ title: `Wort ${i + 1}`, answer: `Antwort ${i + 1}`, typ: "Basis" })) });
+  const rows = (await (await api.get(`/api/pages/${words}`)).json()).rows;
+  const byNumber = [...rows].sort((a, b) => Number(a.cells.title.split(" ")[1]) - Number(b.cells.title.split(" ")[1])).map((r) => r.id);
+  const { syntheticReviews } = await import("../tests/helpers/fsrs-synthetic.ts");
+  const day = 86_400_000;
+  const reviews = syntheticReviews(words, byNumber.slice(0, 150), Math.floor(Date.now() / day) * day);
+  for (let i = 0; i < reviews.length; i += 500) await command({ action: "study.reviews", reviews: reviews.slice(i, i + 500) });
+  const card = (n) => [{ rowId: byNumber[n - 1], sub: "" }];
+  await command({ action: "study.card", pageId: words, op: "suspend", cards: card(1), zone: "Europe/Berlin" });
+  await command({ action: "study.card", pageId: words, op: "flag", flag: 1, cards: card(2), zone: "Europe/Berlin" });
+  const few = await deck("Wenige", {}, []);
+  for (const [title, answer] of [["eins", "one"], ["zwei", "two"], ["drei", "three"]]) await command({ action: "row.create", pageId: few, cells: { title, answer } });
+  await deck("Ohne Karten", null, []);
+};
+const studyViewPurge = async (command, ids, admin) => {
+  const errors = [];
+  for (const pageId of [...STUDY_VIEW.decks]) {
+    try {
+      await command({ action: "page.delete", pageId });
+      await command({ action: "page.purge", pageId });
+      inDatabase(admin, (db) => {
+        for (const table of ["review_log", "card_events", "card_states", "study_cards", "study_dirty", "study_prefs"]) db.prepare(`DELETE FROM ${table} WHERE page_id=?`).run(pageId);
+      });
+      STUDY_VIEW.decks.splice(STUDY_VIEW.decks.indexOf(pageId), 1);
+    } catch (e) {
+      errors.push(`${pageId}: ${e?.message || e}`);
+    }
+  }
+  if (errors.length) throw new Error(`study decks not purged: ${errors.join(" | ")}`);
+};
+const studyView = async (page, ctx, deck = 0) => {
+  await go(page, ctx, `#page=${STUDY_VIEW.decks[deck]}`);
+  await visible(page.getByRole("button", { name: ja("Start studying") }));
+  await visible(page.locator(".study-deck"));
+  await settle(page);
+};
+const studySetup = (tab) => async (page, ctx) => {
+  await studyView(page, ctx);
+  await page.locator(".study-deck").getByRole("button", { name: ja("Set up cards") }).click();
+  const dialog = page.getByRole("dialog", { name: ja("Set up cards") });
+  await visible(dialog);
+  if (tab) await dialog.getByRole("tab", { name: ja(tab), exact: true }).click();
+  await settle(page);
+};
+const studyPrefs = async (page, ctx, deck = 0) => {
+  await studyView(page, ctx, deck);
+  await page.getByRole("button", { name: ja("My settings") }).click();
+  await visible(page.getByRole("dialog", { name: ja("My settings") }).locator(".study-model"));
+  await settle(page);
+};
+const studyOptimize = async (page, ctx, deck = 0) => {
+  await studyPrefs(page, ctx, deck);
+  await page.getByRole("button", { name: ja("Optimise parameters …") }).click();
+  const dialog = page.getByRole("dialog", { name: ja("Optimise parameters") });
+  await visible(dialog.locator(".study-optimize-status"));
+  await settle(page);
+  return dialog;
+};
+const studyOptimized = async (page, ctx) => {
+  const dialog = await studyOptimize(page, ctx);
+  await dialog.getByRole("button", { name: ja("Optimise"), exact: true }).click();
+  const result = dialog.getByRole("region", { name: ja("Result") });
+  await visible(result.locator(".study-optimize-workload svg"), 120_000);
+  await result.getByText(ja("Calculation details")).click();
+  await visible(result.getByRole("rowheader", { name: ja("Log loss") }));
+  await settle(page);
+};
+const studyCardList = async (page, ctx) => {
+  await studyView(page, ctx);
+  await page.getByRole("button", { name: ja("Card list") }).click();
+  const list = page.getByRole("dialog", { name: ja("Card list") });
+  await visible(list.locator(".study-list-table tbody tr"));
+  await settle(page);
+  return list;
+};
+const studyCardChosen = async (page, ctx) => {
+  const list = await studyCardList(page, ctx);
+  await list.locator(".study-list-table tbody tr").nth(2).locator("input[type=checkbox]").check();
+  await visible(list.getByRole("toolbar", { name: ja("Selected cards") }));
+  await settle(page);
+  return list;
+};
+const studyCustom = async (page, ctx) => {
+  await studyView(page, ctx);
+  await page.getByRole("button", { name: ja("Custom study") }).click();
+  await visible(page.getByRole("dialog", { name: ja("Custom study") }).locator("input[type=radio]"));
+  await settle(page);
+};
 export const STATES = [
   // The visual tests' screens.
   { name: "home", open: (p, c) => go(p, c, "#home") },
@@ -3803,6 +3921,109 @@ export const STATES = [
   {
     name: "study-focus-purged",
     prepare: studyFocusPurge,
+    open: async (p, c) => {
+      await go(p, c, "#study");
+      await visible(p.getByRole("heading", { name: ja("No flashcards yet") }));
+    },
+  },
+  // Flashcards: the view "Lernen", the card list, the card and deck dialogs (unit U4+, part 3);
+  // the decks only for these states.
+  { name: "study-view", prepare: studyViewSeed, open: (p, c) => studyView(p, c) },
+  { name: "study-view-dark", dark: true, open: (p, c) => studyView(p, c) },
+  { name: "phone-study-view", phone: true, open: (p, c) => studyView(p, c) },
+  { name: "phone-study-view-dark", phone: true, dark: true, open: (p, c) => studyView(p, c) },
+  {
+    name: "study-view-unset",
+    open: async (p, c) => {
+      await go(p, c, `#page=${STUDY_VIEW.decks[2]}`);
+      await visible(p.getByRole("dialog", { name: ja("Set up cards") }));
+      await settle(p);
+    },
+  },
+  {
+    name: "phone-study-view-unset",
+    phone: true,
+    open: async (p, c) => {
+      await go(p, c, `#page=${STUDY_VIEW.decks[2]}`);
+      await visible(p.getByRole("dialog", { name: ja("Set up cards") }));
+      await settle(p);
+    },
+  },
+  { name: "study-setup-type", open: studySetup("Card type") },
+  { name: "study-setup-limits", open: studySetup("Daily limits") },
+  { name: "study-setup-options", open: studySetup("Learning steps") },
+  { name: "phone-study-setup-options", phone: true, open: studySetup("Learning steps") },
+  { name: "study-prefs", open: (p, c) => studyPrefs(p, c) },
+  { name: "study-prefs-dark", dark: true, open: (p, c) => studyPrefs(p, c) },
+  { name: "phone-study-prefs", phone: true, open: (p, c) => studyPrefs(p, c) },
+  { name: "study-optimize-few", open: (p, c) => studyOptimize(p, c, 1) },
+  { name: "study-optimize", open: (p, c) => studyOptimize(p, c) },
+  { name: "study-optimize-result", open: studyOptimized },
+  { name: "study-optimize-result-dark", dark: true, open: studyOptimized },
+  { name: "phone-study-optimize-result", phone: true, open: studyOptimized },
+  { name: "study-card-list", open: studyCardChosen },
+  { name: "study-card-list-dark", dark: true, open: studyCardChosen },
+  { name: "phone-study-card-list", phone: true, open: studyCardChosen },
+  {
+    name: "study-card-list-sort-hover",
+    open: async (p, c) => {
+      const list = await studyCardList(p, c);
+      await list.locator(".study-list-table thead button").first().click();
+      await list.locator(".study-list-table thead button").nth(1).hover();
+    },
+  },
+  {
+    name: "study-card-list-help",
+    open: async (p, c) => {
+      const list = await studyCardList(p, c);
+      await list.getByText(ja("Search by learning state")).click();
+      await settle(p);
+    },
+  },
+  {
+    name: "study-card-info",
+    open: async (p, c) => {
+      const list = await studyCardList(p, c);
+      await list.getByRole("button", { name: ja("Actions for “{0}”", "Wort 1") }).click();
+      await p.getByRole("menuitem", { name: ja("Card info") }).click();
+      await visible(p.getByRole("dialog", { name: ja("Card info") }).locator(".study-info-table"));
+      await settle(p);
+    },
+  },
+  {
+    name: "phone-study-card-info",
+    phone: true,
+    open: async (p, c) => {
+      const list = await studyCardList(p, c);
+      await list.getByRole("button", { name: ja("Actions for “{0}”", "Wort 1") }).click();
+      await p.getByRole("menuitem", { name: ja("Card info") }).click();
+      await visible(p.getByRole("dialog", { name: ja("Card info") }).locator(".study-info-table"));
+      await settle(p);
+    },
+  },
+  {
+    name: "study-due-dialog",
+    open: async (p, c) => {
+      const list = await studyCardChosen(p, c);
+      await list.getByRole("button", { name: ja("Due date …") }).click();
+      await visible(p.getByRole("dialog", { name: ja("Set due date") }));
+      await settle(p);
+    },
+  },
+  { name: "study-custom", open: studyCustom },
+  {
+    name: "study-custom-cram",
+    open: async (p, c) => {
+      await studyCustom(p, c);
+      await p.getByRole("dialog", { name: ja("Custom study") }).locator("input[type=radio]").nth(3).check();
+      await p.getByText(ja("Search by learning state")).click();
+      await settle(p);
+    },
+  },
+  { name: "phone-study-custom", phone: true, open: studyCustom },
+  {
+    name: "study-view-gone",
+    prepare: studyViewPurge,
     open: async (p, c) => {
       await go(p, c, "#study");
       await visible(p.getByRole("heading", { name: ja("No flashcards yet") }));
