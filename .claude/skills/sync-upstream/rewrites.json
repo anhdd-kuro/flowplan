@@ -6269,6 +6269,17 @@
         "modules/api/my-tasks-batch.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/api/data-steps.ts",
+      "names": [
+        "runDataSteps",
+        "stepDone"
+      ],
+      "to": [
+        "modules/api/data-steps.ts"
+      ],
+      "note": "Drizzle: runDataSteps' bookkeeping (whether a step is done, recording it in data_migrations) is the query builder (modules/platform/orm.ts) over the generated schema; stepDone is new. Raw: every data step itself (bulk data steps, dynamic table names, DDL, catalog queries). Port an upstream SQL change of the bookkeeping into the query; the column names are the SQL's."
     }
   ]
 }

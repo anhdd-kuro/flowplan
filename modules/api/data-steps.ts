@@ -11,6 +11,9 @@
 import { randomUUID } from "node:crypto";
 import { all, lockFor, one, run, sql, tableColumns, transaction, untimed, updateIgnoringConflicts } from "@/modules/platform/db";
 import { database } from "@/modules/platform/db-driver";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { dataMigrationsTable } from "@/modules/platform/db-schema/data-migrations";
 import { emojiPresentation } from "@/modules/document-model/emoji-presentation";
 import { escapeFormattedCells, FORMATTED_TEXT_MIGRATION } from "@/modules/platform/formatted-text";
 import { isFormattedText } from "@/modules/shared/inline-markdown";
@@ -199,19 +202,23 @@ async function aiDetailFromTotals() {
 // instance with one is not ready and tries it again now and then).
 const failedSteps = globalThis as unknown as { flowplanFailedDataSteps?: Map<string, string> };
 export const failedDataSteps = () => (failedSteps.flowplanFailedDataSteps ??= new Map());
+// Whether a step is recorded as done. The steps themselves stay raw SQL
+// (bulk data steps); only this bookkeeping uses the query builder.
+const stepDone = async (name: string) =>
+  (await orm.select({ name: dataMigrationsTable.name }).from(dataMigrationsTable).where(eq(dataMigrationsTable.name, name)).limit(1)).length > 0;
 export async function runDataSteps(only?: string[]) {
   for (const step of dataSteps()) {
     if (only && !only.includes(step.name)) continue;
     failedDataSteps().delete(step.name);
-    if (await one("SELECT 1 FROM data_migrations WHERE name=?", step.name)) continue;
+    if (await stepDone(step.name)) continue;
     try {
       await transaction(async () => {
         // A long step on another instance is waited for, not timed out.
         await untimed();
         await lockFor(`data-step:${step.name}`);
-        if (await one("SELECT 1 FROM data_migrations WHERE name=?", step.name)) return;
+        if (await stepDone(step.name)) return;
         await step.run();
-        await run("INSERT INTO data_migrations(name,at) VALUES(?,?) ON CONFLICT DO NOTHING", step.name, Date.now());
+        await orm.insert(dataMigrationsTable).values({ name: step.name, at: Date.now() }).onConflictDoNothing();
       });
     } catch (error) {
       console.error(`Datenschritt ${step.name} fehlgeschlagen`, error);
