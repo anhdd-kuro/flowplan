@@ -28,6 +28,15 @@
 /* The office viewer hides its outline at 900px and below: inclusive, as
  * max-width: 900px of office-viewer.css was (Tailwind's max-[…] is width < …). */
 @custom-variant office-narrow (@media (width <= 56.25rem));
+/* Forms (unit U4): a survey's matrix becomes a list at 640px and below, the
+ * survey builder stacks its panes at 820px and below (max-width of the old
+ * CSS, inclusive); hover-none: a screen without hover (touch); above-sheet below. */
+@custom-variant survey-narrow (@media (width <= 40rem));
+@custom-variant builder-narrow (@media (width <= 51.25rem));
+@custom-variant hover-none (@media (hover: none));
+/* Wider than the bottom sheet of app/mobile-ux.css (600px and below), which
+ * then takes a dialog's width and max-width. */
+@custom-variant above-sheet (@media (width > 37.5rem));
 
 /* Tailwind's own palette, type scale, fonts, radii, shadows and easings are
  * gone: only the app's tokens exist (`bg-red-500` generates nothing).
@@ -164,6 +173,23 @@
   --color-paper-ink-dark: #c5cad3;
 }
 
+/* Colours of forms and surveys (unit U4). A survey's own colour and its
+ * light tint come from a survey-accent-* class (below) on the survey; the
+ * button's hover mixes in the text colour (#715). */
+@theme inline reference {
+  --color-survey: var(--survey);
+  --color-survey-soft: var(--survey-soft);
+  --color-survey-deep: color-mix(in srgb, var(--survey) 85%, var(--text));
+  /* A star of a rating that is on. */
+  --color-star: #d99a00;
+  /* The promoters' band of an NPS result. */
+  --color-nps-high: #15803d;
+  /* A form's thank-you text. */
+  --color-success: #508268;
+  /* A cell of a matrix result: the share of answers (--heat, 0 to 1) as blue. */
+  --color-heat: color-mix(in srgb, var(--blue) calc(var(--heat, 0) * 45%), transparent);
+}
+
 /* What Tailwind's utilities cannot write as the old CSS does.
  * - `fixed`, `sticky` and `grid` are classes of the old CSS (below), so
  *   position: fixed, position: sticky and display: grid have names of their own.
@@ -246,6 +272,103 @@
     var(--bg);
 }
 
+/* A survey's colour (Survey["accent"], modules/forms/ui/survey-accents.ts):
+ * --survey and --survey-soft for bg-survey, border-survey, accent-survey…;
+ * lighter on a dark theme, by the system's or the app's choice. */
+@utility survey-accent-blue {
+  --survey: var(--blue);
+  --survey-soft: var(--blue-light);
+}
+@utility survey-accent-violet {
+  --survey: #7c3aed;
+  --survey-soft: #ede9fe;
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) & {
+      --survey: #a78bfa;
+      --survey-soft: #2e2459;
+    }
+  }
+  :root[data-theme="dark"] & {
+    --survey: #a78bfa;
+    --survey-soft: #2e2459;
+  }
+}
+@utility survey-accent-green {
+  --survey: #15803d;
+  --survey-soft: #dcfce7;
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) & {
+      --survey: #4ade80;
+      --survey-soft: #14321f;
+    }
+  }
+  :root[data-theme="dark"] & {
+    --survey: #4ade80;
+    --survey-soft: #14321f;
+  }
+}
+@utility survey-accent-orange {
+  --survey: #c2410c;
+  --survey-soft: #ffedd5;
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) & {
+      --survey: #fb923c;
+      --survey-soft: #3a2414;
+    }
+  }
+  :root[data-theme="dark"] & {
+    --survey: #fb923c;
+    --survey-soft: #3a2414;
+  }
+}
+@utility survey-accent-rose {
+  --survey: #be123c;
+  --survey-soft: #ffe4e6;
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) & {
+      --survey: #fb7185;
+      --survey-soft: #3b1621;
+    }
+  }
+  :root[data-theme="dark"] & {
+    --survey: #fb7185;
+    --survey-soft: #3b1621;
+  }
+}
+@utility survey-accent-slate {
+  --survey: #334155;
+  --survey-soft: #e2e8f0;
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) & {
+      --survey: #cbd5e1;
+      --survey-soft: #263041;
+    }
+  }
+  :root[data-theme="dark"] & {
+    --survey: #cbd5e1;
+    --survey-soft: #263041;
+  }
+}
+/* A colour swatch of the survey settings: a ring, two wide when chosen. */
+@utility shadow-swatch {
+  box-shadow: 0 0 0 0.0625rem var(--border);
+}
+@utility shadow-swatch-on {
+  box-shadow: 0 0 0 0.125rem var(--text);
+}
+/* The survey builder's save dot while a change waits: a ring. */
+@utility shadow-inset-muted {
+  box-shadow: inset 0 0 0 0.09375rem var(--muted);
+}
+/* The survey builder's save dot while saving (keyframes survey-save-pulse of app/globals.css). */
+@utility animate-save-pulse {
+  animation-name: survey-save-pulse;
+  animation-duration: 1s;
+  animation-timing-function: var(--ease-out);
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
  * shadcn/ui components (U3). */
@@ -257,6 +380,8 @@
 @source "../../viewers/ui/office-viewer-dialog.tsx";
 @source "../../viewers/ui/viewer3d/dialog.tsx";
 @source "../../viewers/ui/viewer2d/dialog.tsx";
+/* Forms and surveys (unit U4). */
+@source "../../forms/ui";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

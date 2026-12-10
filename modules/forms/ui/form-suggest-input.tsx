@@ -1,4 +1,5 @@
 "use client";
+import { cn } from "@/modules/ui/cn";
 // A form's one-line text question (#374). With `options` (the author's
 // fixed list, #385, any form) or `suggest` (members-only forms where the
 // author switched earlier answers on) it is a combobox: from the first
@@ -148,7 +149,7 @@ export function FormSuggestInput({
       />
     );
   return (
-    <div className="form-suggest">
+    <div className="relative">
       <input
         aria-label={field.name}
         type="text"
@@ -185,7 +186,7 @@ export function FormSuggestInput({
         id={listId}
         role="listbox"
         aria-label={t(`Vorschläge für ${field.name}`, `Suggestions for ${field.name}`)}
-        className="fp-select-list form-suggest-list"
+        className="fp-select-list top-[calc(100%+0.25rem)] right-0 left-0 max-w-none [&[hidden]]:hidden"
         hidden={!expanded}
         // The focus stays in the field; a press or tap only picks.
         onPointerDown={(e) => e.preventDefault()}
@@ -198,11 +199,11 @@ export function FormSuggestInput({
               id={`${listId}-${i}`}
               role="option"
               aria-selected={i === current}
-              className={`fp-select-option${i === current ? " active" : ""}`}
+              className={cn("fp-select-option whitespace-normal text-base wrap-anywhere pointer-coarse:min-h-11", i === current && "active")}
               onPointerEnter={(e) => e.pointerType === "mouse" && setActive(i)}
               onClick={() => pick(item)}
             >
-              <span className="form-suggest-text">
+              <span className="[&_strong]:font-[650]">
                 <Highlight text={item} query={query} />
               </span>
             </div>

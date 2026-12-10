@@ -1,4 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
+import { FORM_CHOICE, FORM_CHOICE_INPUT, FORM_QUESTION, PRIMARY } from "../../modules/forms/ui/survey-parts";
+import { SURVEY_ACCENTS } from "../../modules/forms/ui/survey-accents";
 
 // Rendered colours and fonts after the token sweep (#702 #703 #704 #707
 // #709 #713 #714 #715 #724 #736 #739): the samples are added to the running
@@ -12,7 +14,7 @@ async function openApp(page: Page) {
   await page.goto("/#home");
   await expect(page.locator(".workspace-switch").first()).toBeAttached({ timeout: 20_000 });
   await page.waitForTimeout(1500);
-  await page.evaluate(() => {
+  await page.evaluate((c) => {
     const box = document.createElement("div");
     box.id = "token-samples";
     box.innerHTML = `
@@ -29,8 +31,8 @@ async function openApp(page: Page) {
       <div class="storage-breakdown"><div class="storage-bar"><span data-part="0" id="s-part0"></span><span data-part="8" id="s-part8"></span></div></div>
       <button type="button" class="calendar-event" id="s-cal">Termin</button>
       <div class="dialog-actions" id="s-dialog-actions"><button type="button" class="button">Abbrechen</button><button type="button" class="button primary">Speichern</button></div>
-      <div class="survey survey-accent-green"><button type="button" class="button primary survey-primary" id="s-survey">Weiter</button></div>
-      <fieldset class="form-question"><label class="form-choice" id="s-choice"><input type="radio" name="s" id="s-radio">Ja</label><input type="text" id="s-text" aria-label="Text"></fieldset>
+      <div class="${c.GREEN}"><button type="button" class="button primary ${c.PRIMARY}" id="s-survey">Weiter</button></div>
+      <fieldset class="${c.FORM_QUESTION}"><label class="${c.FORM_CHOICE}" id="s-choice"><input type="radio" name="s" id="s-radio" class="${c.FORM_CHOICE_INPUT}">Ja</label><input type="text" id="s-text" aria-label="Text"></fieldset>
       <div class="notebook-notice is-error" id="s-notice">Nicht gespeichert</div>
       <p class="save-state error" id="s-save-error">Fehler</p>
       <p class="save-state saved" id="s-save-ok">Gespeichert</p>
@@ -41,7 +43,7 @@ async function openApp(page: Page) {
     for (const [property, value] of Object.entries({ position: "fixed", inset: "0 auto auto 0", "z-index": "100000", width: "420px", padding: "16px", background: "var(--bg)", color: "var(--text)" }))
       box.style.setProperty(property, value);
     document.body.append(box);
-  });
+  }, { FORM_CHOICE, FORM_CHOICE_INPUT, FORM_QUESTION, PRIMARY, GREEN: SURVEY_ACCENTS.green });
   await expect(page.locator("#token-samples")).toBeAttached();
 }
 

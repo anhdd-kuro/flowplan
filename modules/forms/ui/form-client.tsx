@@ -10,6 +10,8 @@ import { FormFlow, FormThanks, useFormDraft } from "./form-flow";
 import { FormHoneypot, useFormProof } from "./form-proof";
 import { formRedirect, formSuggestionsAllowed, localizedFormTexts, type FormConfig } from "@/modules/database-model/form-settings";
 import type { Field } from "@/modules/shared/types";
+import { cn } from "@/modules/ui/cn";
+import { FORM_CARD, FORM_HEADING, FORM_HEADING_TEXT, FORM_TITLE, WELCOME } from "./survey-parts";
 export default function FormClient({
   token,
   title,
@@ -82,7 +84,7 @@ export default function FormClient({
     setDone(answers);
   };
   const ticketLink = ticket && (
-    <div className="ticket-link">
+    <div className="display-grid justify-items-center gap-2.5 text-center text-foreground">
       <p>
         {ticket.mailed
           ? t(
@@ -102,22 +104,22 @@ export default function FormClient({
   // Surveys: their own flow (pages, conditions, welcome and thank-you).
   if (config.survey?.enabled)
     return (
-      <main className="public-page survey-page">
+      <main className="public-page">
         <a href="/" className="public-brand">
           flowplan
         </a>
-        <div className="form-preview">
+        <div className={cn(FORM_CARD, "mt-5 max-w-180")}>
           {closed ? (
-            <div className="survey-done">
+            <div className={WELCOME}>
               <h1>{title}</h1>
               <p>{closed}</p>
             </div>
           ) : (
             <>
               {!config.survey.welcome.enabled && (
-                <div className="form-heading">
-                  <h1>{title}</h1>
-                  {config.description && <p className="form-description"><FormText value={config.description} /></p>}
+                <div className={FORM_HEADING}>
+                  <h1 className={FORM_TITLE}>{title}</h1>
+                  {config.description && <p className={cn("form-description", FORM_HEADING_TEXT)}><FormText value={config.description} /></p>}
                 </div>
               )}
               {guarded && <FormHoneypot inputRef={honeypot} />}
@@ -139,7 +141,7 @@ export default function FormClient({
               ) : (
                 <p className="muted">{t("Wird geladen …", "Loading …")}</p>
               )}
-              <p className="muted small survey-privacy">
+              <p className="muted small mt-4.5">
                 {anonymous
                   ? t("Diese Umfrage erfasst keine Benutzeridentität.", "This survey does not record who you are.")
                   : t("Deine Antwort wird deinem angemeldeten Konto zugeordnet.", "Your answer is linked to your signed-in account.")}
@@ -154,11 +156,11 @@ export default function FormClient({
       <a href="/" className="public-brand">
         flowplan
       </a>
-      <div className="form-preview">
-        <div className="form-heading">
-          <h1>{title}</h1>
-          {config.description && <p className="form-description"><FormText value={config.description} /></p>}
-          <p className="muted">
+      <div className={cn(FORM_CARD, "mt-5")}>
+        <div className={FORM_HEADING}>
+          <h1 className={FORM_TITLE}>{title}</h1>
+          {config.description && <p className={cn("form-description", FORM_HEADING_TEXT)}><FormText value={config.description} /></p>}
+          <p className={cn("muted", FORM_HEADING_TEXT)}>
             {anonymous
               ? t("Dieses Formular erfasst keine Benutzeridentität.", "This form does not record who you are.")
               : t("Deine Antwort wird deinem angemeldeten Konto zugeordnet.", "Your answer is linked to your signed-in account.")}

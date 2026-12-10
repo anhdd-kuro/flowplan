@@ -18,6 +18,8 @@ import {
   suggestionScope,
 } from "@/modules/database-model/form-settings";
 import type { Field, Row, User } from "@/modules/shared/types";
+import { cn } from "@/modules/ui/cn";
+import { FORM_CHOICE, FORM_CHOICE_INPUT, FORM_QUESTION, FORM_QUESTION_LEGEND, FORM_REQUIRED, QUESTION_DESCRIPTION } from "./survey-parts";
 export default function FormQuestions({
   fields,
   config,
@@ -55,22 +57,22 @@ export default function FormQuestions({
         // The error is tied to the question like in surveys (#716): the
         // group is marked invalid and described by its message.
         <fieldset
-          className="form-question"
+          className={FORM_QUESTION}
           key={f.id}
           aria-invalid={!!errors[f.id]}
           aria-describedby={errors[f.id] ? `question-${f.id}-error` : undefined}
         >
-          <legend>
+          <legend className={FORM_QUESTION_LEGEND}>
             {f.name}
             {config.requiredFields.includes(f.id) && (
               <>
-                <span className="survey-required" aria-hidden> *</span>
-                <span className="sr-only"> ({t("Pflichtfeld", "Required")})</span>
+                <span className={FORM_REQUIRED} aria-hidden> *</span>
+                <span className="sr-only text-danger"> ({t("Pflichtfeld", "Required")})</span>
               </>
             )}
           </legend>
           {config.descriptions[f.id] && (
-            <p className="question-description"><FormText value={config.descriptions[f.id]} /></p>
+            <p className={QUESTION_DESCRIPTION}><FormText value={config.descriptions[f.id]} /></p>
           )}
           {questionStyle(f, config) === "long" ? (
             <textarea
@@ -84,10 +86,11 @@ export default function FormQuestions({
               onChange={(e) => onChange(f.id, e.target.value)}
             />
           ) : questionStyle(f, config) === "buttons" ? (
-            <div className="form-choices" role="radiogroup" aria-label={f.name}>
+            <div className="display-grid gap-1.5" role="radiogroup" aria-label={f.name}>
               {(f.options || []).map((option) => (
-                <label key={option} className="form-choice">
+                <label key={option} className={FORM_CHOICE}>
                   <input
+                    className={FORM_CHOICE_INPUT}
                     type="radio"
                     name={`question-${f.id}`}
                     disabled={disabled}
@@ -99,7 +102,7 @@ export default function FormQuestions({
               ))}
             </div>
           ) : questionStyle(f, config) === "scale" ? (
-            <div className="form-scale" role="radiogroup" aria-label={f.name}>
+            <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={f.name}>
               {Array.from(
                 { length: SCALE_MAX - SCALE_MIN + 1 },
                 (_, i) => SCALE_MIN + i,
@@ -110,7 +113,7 @@ export default function FormQuestions({
                   role="radio"
                   aria-checked={values[f.id] === n}
                   aria-label={`${f.name}: ${n}`}
-                  className={values[f.id] === n ? "active" : ""}
+                  className={cn("h-9 min-w-9 rounded-[0.375rem] border border-border [background:var(--bg)]", values[f.id] === n && "border-primary [background:var(--blue)] text-primary-foreground")}
                   disabled={disabled}
                   onClick={() => onChange(f.id, values[f.id] === n ? null : n)}
                 >

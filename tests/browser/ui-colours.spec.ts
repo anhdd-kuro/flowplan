@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { FORM_QUESTION, FORM_QUESTION_LEGEND, FORM_REQUIRED } from "../../modules/forms/ui/survey-parts";
 
 // Colours of the design tokens as the browser renders them (#678, #679,
 // #692, #700): destructive buttons and error texts in the danger red with
@@ -16,7 +17,7 @@ async function openApp(page: Page) {
   await expect(page.locator(".workspace-switch").first()).toBeAttached({ timeout: 20_000 });
   await page.waitForTimeout(1500);
   // The samples, after the app's first render (it owns the body's children).
-  await page.evaluate(() => {
+  await page.evaluate((c) => {
     const box = document.createElement("div");
     box.id = "colour-samples";
     box.innerHTML = `
@@ -25,7 +26,7 @@ async function openApp(page: Page) {
       <button type="button" class="button primary" id="s-primary">Speichern</button>
       <p class="lifecycle-error" id="s-error">Fehler</p>
       <p class="chip-panel-alert" id="s-alert">Ungültiger Filter</p>
-      <fieldset class="form-question"><legend>Name <span id="s-required">*</span></legend></fieldset>
+      <fieldset class="${c.FORM_QUESTION}"><legend class="${c.FORM_QUESTION_LEGEND}">Name <span class="${c.FORM_REQUIRED}" id="s-required">*</span></legend></fieldset>
       <input id="s-input" aria-label="Feld">
       <span class="tag tag-blue" id="t-blue">a</span><span class="page-tag page-tag-blue" id="p-blue">a</span>
       <span class="tag tag-green" id="t-green">a</span><span class="page-tag page-tag-green" id="p-green">a</span>
@@ -36,7 +37,7 @@ async function openApp(page: Page) {
     for (const [property, value] of Object.entries({ position: "fixed", inset: "0 auto auto 0", "z-index": "100000", padding: "16px", background: "var(--bg)" }))
       box.style.setProperty(property, value);
     document.body.append(box);
-  });
+  }, { FORM_QUESTION, FORM_QUESTION_LEGEND, FORM_REQUIRED });
   await page.waitForTimeout(500);
   await expect(page.locator("#colour-samples")).toBeAttached();
 }

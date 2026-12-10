@@ -38,6 +38,17 @@ import { SurveyRunner } from "./survey-runner";
 import { FormText } from "@/modules/ui/ui/inline-text";
 import { FormTextInput } from "./form-text-input";
 import { FormSpamSettings, type BlockedAnswers } from "./form-spam-settings";
+import { cn } from "@/modules/ui/cn";
+import { FORM_CARD, FORM_HEADING, FORM_HEADING_TEXT, TEXT_LABEL } from "./survey-parts";
+
+// The two design actions under the form's title, side by side, the same size.
+const HEADING_ACTION = "button m-0 inline-flex items-center gap-2";
+// A field with the small formatted-text editor (a description, a hint).
+// A question or block in the designer (`.form-field-design`, a hook of the
+// browser specs): its labels small.
+const FIELD_DESIGN = "form-field-design border-b border-b-border px-0 py-3.5 [&_label]:text-sm";
+// A label beside its selection ("Fragetyp", "Vorschläge aus"), on the line of the switches.
+const INLINE_LABEL = "m-0 flex flex-row items-center gap-2 [&_:is(select,.fp-select)]:w-auto";
 type Form = {
   token: string;
   enabled: number;
@@ -175,14 +186,14 @@ export default function DatabaseForm({
     [form?.enabled, form?.token, suggestionsAllowed, config.suggestions],
   );
   const builderModal = (
-    <Modal sheet open={builder} onClose={() => setBuilder(false)} title={t("Umfrage bauen", "Build survey")} wide className="survey-builder-modal">
+    <Modal sheet open={builder} onClose={() => setBuilder(false)} title={t("Umfrage bauen", "Build survey")} wide className="above-sheet:w-[min(70rem,calc(100vw-2rem))] above-sheet:max-w-[calc(100vw-var(--safe-left)-var(--safe-right)-2*var(--modal-margin))]">
       {builder && <SurveyBuilder pageTitle={page.title} fields={fields} version={version} form={form} rows={rows} editable={editable} act={act} members={members} />}
     </Modal>
   );
   if (survey)
     return (
-      <div className="form-preview survey-in-app">
-        <div className="survey-form-cta">
+      <div className={cn(FORM_CARD, "display-grid gap-4")}>
+        <div className="flex flex-wrap items-center gap-2">
           <button className="button primary" onClick={() => setBuilder(true)}>
             <SlidersHorizontal /> {editable ? t("Umfrage bearbeiten", "Edit survey") : t("Umfrage ansehen", "View survey")}
           </button>
@@ -212,17 +223,17 @@ export default function DatabaseForm({
       </div>
     );
   return (
-    <div className="form-preview">
+    <div className={FORM_CARD}>
       {builderModal}
-      <div className="form-heading">
+      <div className={FORM_HEADING}>
         <h2>{config.title || page.title}</h2>
-        <p className="form-description">
+        <p className={cn("form-description", FORM_HEADING_TEXT)}>
           {config.description ? <FormText value={config.description} /> : t("Deine Antworten werden als neuer Eintrag gespeichert.", "Your answers are saved as a new record.")}
         </p>
         {editable && (
-          <div className="form-heading-actions">
+          <div className="no-select mt-3.5 flex flex-wrap items-stretch gap-2">
             <button
-              className="button"
+              className={HEADING_ACTION}
               onClick={() => {
                 setDraft(config);
                 setDesign(true);
@@ -231,7 +242,7 @@ export default function DatabaseForm({
               <SlidersHorizontal />
               {t("Formular gestalten", "Design form")}
             </button>
-            <button className="button" onClick={() => setBuilder(true)}>
+            <button className={HEADING_ACTION} onClick={() => setBuilder(true)}>
               <ChartBar />
               {t("Als Umfrage gestalten", "Turn into a survey")}
             </button>
@@ -264,7 +275,7 @@ export default function DatabaseForm({
         />
       )}
       {editable && (
-        <div className="form-sharing">
+        <div className="mt-7.5 border-t border-t-border pt-5">
           <h3>{t("Formular teilen", "Share form")}</h3>
           <label className="checkbox-label">
             <input
@@ -313,9 +324,9 @@ export default function DatabaseForm({
             {t("Kundenportal: Einsendende sehen den Stand ihrer Anfrage", "Customer portal: senders see the status of their request")}
           </label>
           {config.portal && (
-            <fieldset className="portal-fields">
-              <legend>{t("Im Kundenportal sichtbar", "Visible in the customer portal")}</legend>
-              <p className="muted">
+            <fieldset className="mx-0 mt-1 mb-2 display-grid gap-1.5 rounded-md border border-border px-3 py-2.5">
+              <legend className="px-1 py-0 text-md font-semibold">{t("Im Kundenportal sichtbar", "Visible in the customer portal")}</legend>
+              <p className="muted mx-0 mt-0 mb-1 text-sm-plus">
                 {t(
                   "Wer das Formular absendet, bekommt einen privaten Link (per E-Mail, wenn eine E-Mail-Frage beantwortet wurde) und kann dort dem Team antworten. Antworten gebt ihr im Eintrag.",
                   "Whoever sends the form gets a private link (by e-mail if an e-mail question was answered) and can reply to the team there. You answer in the record.",
@@ -341,7 +352,7 @@ export default function DatabaseForm({
             </fieldset>
           )}
           {!!form?.enabled && (
-            <div className="form-link-actions">
+            <div className="no-select flex flex-wrap gap-2">
               <button
                 className="button"
                 onClick={() =>
@@ -401,7 +412,7 @@ export default function DatabaseForm({
               onChange={(e) => setDraft({ ...draft, title: e.target.value })}
             />
           </label>
-          <div className="field-group form-text-label">
+          <div className={cn("field-group", TEXT_LABEL)}>
             <span>{t("Beschreibung", "Description")}</span>
             <FormTextInput
               label={t("Beschreibung", "Description")}
@@ -412,9 +423,9 @@ export default function DatabaseForm({
           </div>
           <h3>{t("Fragen", "Questions")}</h3>
           {!suggestionsAllowed && designFields.some((f) => suggestible(f, draft) && !draft.hiddenFields.includes(f.id)) && (
-            <div className="form-suggest-locked">
-              <Info aria-hidden />
-              <p id={lockedNoticeId}>
+            <div className="mx-0 mt-1 mb-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-[0.5rem] border border-border bg-hover px-3 py-2.5 text-md leading-[1.45] text-secondary-text">
+              <Info aria-hidden className="h-4.5 w-4.5 flex-none text-secondary-text" />
+              <p id={lockedNoticeId} className="m-0 flex-[1_1_15rem]">
                 {t(
                   "Frühere Antworten vorschlagen geht nur in Formularen „Nur für Mitglieder“ ohne anonyme Antworten – sonst könnte jede Person mit dem Link fremde Antworten lesen. Feste Vorschlagslisten gehen in jedem Formular.",
                   "Suggesting earlier answers only works in “Members only” forms without anonymous answers – otherwise anyone with the link could read other people's answers. Fixed suggestion lists work in every form.",
@@ -440,9 +451,9 @@ export default function DatabaseForm({
             {draft.blocks.filter((b) => b.before === f.id).map((b) => (
               <BlockDesign key={b.id} block={b} targets={targetsBefore(index)} onChange={(patch) => updateBlock(b.id, patch)} onRemove={() => removeBlock(b.id)} />
             ))}
-            <section className="form-field-design">
+            <section className={FIELD_DESIGN}>
               <div className="property-order">
-                <strong>{f.name}</strong>
+                <strong className="flex-1">{f.name}</strong>
                 <button
                   type="button"
                   className="icon-button"
@@ -462,7 +473,7 @@ export default function DatabaseForm({
                   ↓
                 </button>
               </div>
-              <div className="form-field-options">
+              <div className="mb-2.5 flex flex-wrap items-center gap-x-6 gap-y-2">
                 <label className="checkbox-label">
                   <input
                     type="checkbox"
@@ -499,7 +510,7 @@ export default function DatabaseForm({
                   {t("Pflichtfeld", "Required")}
                 </label>
                 {questionStyles(f).length > 0 && (
-                  <label>
+                  <label className={INLINE_LABEL}>
                     {t("Fragetyp", "Question type")}
                     <Select
                       aria-label={t(`Fragetyp für ${f.name}`, `Question type for ${f.name}`)}
@@ -546,7 +557,7 @@ export default function DatabaseForm({
                   }}
                 />
               )}
-              <div className="field-group form-text-label">
+              <div className={cn("field-group", TEXT_LABEL)}>
                 <span>
                   {t("Hinweis zu", "Hint for")}{" "}{f.name}
                 </span>
@@ -569,7 +580,7 @@ export default function DatabaseForm({
                   }}
                 />
               )}
-              <div className="form-block-add">
+              <div className="mt-1.5 flex flex-wrap gap-3">
                 <button type="button" className="text-button" onClick={() => addBlock("text", f.id)}>
                   <Article aria-hidden /> {t("Textblock davor", "Text block before")}
                 </button>
@@ -585,7 +596,7 @@ export default function DatabaseForm({
           {draft.blocks.filter((b) => !designFields.some((f) => f.id === b.before)).map((b) => (
             <BlockDesign key={b.id} block={b} targets={targetsBefore(designFields.length)} onChange={(patch) => updateBlock(b.id, patch)} onRemove={() => removeBlock(b.id)} />
           ))}
-          <div className="form-block-add">
+          <div className="mt-1.5 flex flex-wrap gap-3">
             <button type="button" className="text-button" onClick={() => addBlock("text", "")}>
               <Article aria-hidden /> {t("Textblock am Ende", "Text block at the end")}
             </button>
@@ -675,8 +686,8 @@ function SuggestionDesign({
   const problem = suggestionListProblem(list);
   const [listOpen, setListOpen] = useState(list.length > 0);
   return (
-    <div className="form-suggest-design">
-      <label className="checkbox-label">
+    <div className="form-suggest-design mx-0 my-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+      <label className="checkbox-label m-0">
         <input
           type="checkbox"
           aria-label={t(`Frühere Antworten für ${field.name} vorschlagen`, `Suggest earlier answers for ${field.name}`)}
@@ -688,7 +699,7 @@ function SuggestionDesign({
         {t("Frühere Antworten vorschlagen", "Suggest earlier answers")}
       </label>
       {on && (
-        <label>
+        <label className={INLINE_LABEL}>
           {t("Vorschläge aus", "Suggestions from")}
           <Select
             aria-label={t(`Vorschläge für ${field.name} aus`, `Suggestions for ${field.name} from`)}
@@ -702,7 +713,7 @@ function SuggestionDesign({
       )}
       {allowed
         ? on && (
-            <p className="muted small" id={`${id}-earlier`}>
+            <p className="muted small m-0 basis-full" id={`${id}-earlier`}>
               {t(
                 "Ab zwei Buchstaben erscheinen bis zu acht frühere Antworten – nur aus Einträgen, die die antwortende Person sehen darf.",
                 "From two letters on, up to eight earlier answers appear – only from records the person answering may see.",
@@ -711,9 +722,10 @@ function SuggestionDesign({
           )
         : null}
       {listOpen ? (
-        <div className="form-suggest-list-design">
-          <label htmlFor={`${id}-list`}>{t("Feste Vorschläge, einer pro Zeile", "Fixed suggestions, one per line")}</label>
+        <div className="flex basis-full flex-col gap-1">
+          <label className="m-0" htmlFor={`${id}-list`}>{t("Feste Vorschläge, einer pro Zeile", "Fixed suggestions, one per line")}</label>
           <textarea
+            className="min-h-21 w-full resize-y"
             id={`${id}-list`}
             rows={4}
             aria-label={t(`Feste Vorschläge für ${field.name}`, `Fixed suggestions for ${field.name}`)}
@@ -722,7 +734,7 @@ function SuggestionDesign({
             value={lines.join("\n")}
             onChange={(e) => onLines(e.target.value.split(/\r?\n/))}
           />
-          <p className={problem ? "error small" : "muted small"} id={`${id}-list-hint`}>
+          <p className={cn(problem ? "error small" : "muted small", "m-0")} id={`${id}-list-hint`}>
             {problem === "count"
               ? t(`Höchstens ${SUGGESTION_LIST_MAX} Vorschläge – es sind ${list.length}.`, `At most ${SUGGESTION_LIST_MAX} suggestions – there are ${list.length}.`)
               : problem === "length"
@@ -758,9 +770,9 @@ function BlockDesign({
   const page = block.kind === "page";
   const name = page ? t("Seitenumbruch", "Page break") : t("Textblock", "Text block");
   return (
-    <section className={`form-field-design form-block-design kind-${block.kind}`}>
+    <section className={cn(FIELD_DESIGN, "border-l-3 border-l-border pl-3")}>
       <div className="property-order">
-        <strong>
+        <strong className="flex-1">
           {page ? <Rows aria-hidden /> : <Article aria-hidden />} {name}
         </strong>
         <button type="button" className="icon-button" aria-label={t(`${name} entfernen`, `Remove ${name}`)} onClick={onRemove}>

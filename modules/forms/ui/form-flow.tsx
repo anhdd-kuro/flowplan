@@ -12,6 +12,8 @@ import type { SuggestSource } from "./form-suggest-input";
 import { formItems, formLogicItems, validateFormValues, type FormConfig, type FormItem } from "@/modules/database-model/form-settings";
 import { answersByName, evaluateLogic, fillPlaceholders, logicPages, redirectTarget } from "@/modules/database-model/form-logic";
 import type { Field } from "@/modules/shared/types";
+import { cn } from "@/modules/ui/cn";
+import { DONE_CHECK, NAV, PROGRESS, PROGRESS_BAR, STEP, SURVEY_TEXT, SURVEY_TEXT_BODY, WELCOME, WELCOME_TITLE } from "./survey-parts";
 
 // After a failed check (#716): the first invalid question is scrolled into
 // view and its first control takes the focus (the group itself when it has
@@ -80,7 +82,7 @@ export function useFormDraft(token: string, enabled: boolean) {
 export function DraftControls({ status, disabled, onSave }: { status: string; disabled: boolean; onSave: () => void }) {
   const t = useT();
   return (
-    <span className="form-draft">
+    <span className="inline-flex flex-wrap items-center gap-2">
       <button type="button" className="button" disabled={disabled || status === "saving"} onClick={onSave}>
         {t("Speichern und später weitermachen", "Save and continue later")}
       </button>
@@ -124,19 +126,19 @@ export function FormThanks({
   }, [target, delay, preview]);
   const Heading = heading;
   return (
-    <div className={survey ? "survey-done" : "success"} role="status">
+    <div className={survey ? WELCOME : "flex flex-col items-center gap-3.75 px-1.25 py-7.5 text-success"} role="status">
       {survey ? (
-        <span className="survey-done-check">
+        <span className={DONE_CHECK}>
           <Check weight="bold" />
         </span>
       ) : (
-        <Check />
+        <Check className="h-10 w-10" />
       )}
-      <Heading>{fillPlaceholders(title, answer)}</Heading>
-      {message && <p className="form-thanks-text">{fillPlaceholders(message, answer)}</p>}
+      <Heading className={survey && heading === "h2" ? WELCOME_TITLE : undefined}>{fillPlaceholders(title, answer)}</Heading>
+      {message && <p className="whitespace-pre-wrap">{fillPlaceholders(message, answer)}</p>}
       {children}
       {target && (
-        <p className="muted small">
+        <p className={cn("muted small", !survey && "whitespace-pre-wrap")}>
           {preview
             ? t(`Nach dem Absenden geht es in ${delay} s weiter zu:`, `After sending, people go on in ${delay} s to:`)
             : t("Du wirst gleich weitergeleitet:", "You will be redirected shortly:")}{" "}
@@ -232,9 +234,9 @@ export function FormFlow({
           }}
         />
       ) : item.kind === "text" ? (
-        <div key={item.id} className="survey-text form-text-block">
-          {item.title && <h3>{item.title}</h3>}
-          {item.body && <p>{item.body}</p>}
+        <div key={item.id} className="mx-0 mt-0 mb-5">
+          {item.title && <h3 className={SURVEY_TEXT}>{item.title}</h3>}
+          {item.body && <p className={SURVEY_TEXT_BODY}>{item.body}</p>}
         </div>
       ) : null,
     );
@@ -244,7 +246,7 @@ export function FormFlow({
     <form
       ref={invalid.root}
       noValidate
-      className="form-flow"
+      className="survey-accent-blue display-grid gap-1"
       onSubmit={async (e) => {
         e.preventDefault();
         setError("");
@@ -274,18 +276,18 @@ export function FormFlow({
       }}
     >
       {config.progress && pages.length > 1 && (
-        <div className="survey-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-label={t("Fortschritt", "Progress")}>
-          <span style={{ width: `${progress}%` }} />
+        <div className={cn(PROGRESS, "mb-4")} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-label={t("Fortschritt", "Progress")}>
+          <span className={PROGRESS_BAR} style={{ width: `${progress}%` }} />
         </div>
       )}
-      {page?.title && <h2 className="survey-page-title">{page.title}</h2>}
+      {page?.title && <h2 className="mx-0 mt-0 mb-3 text-[1.1875rem]">{page.title}</h2>}
       {questions(page?.items || [])}
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      <div className="survey-nav">
+      <div className={NAV}>
         {at > 0 && (
           <button type="button" className="button" disabled={busy} onClick={() => go(at - 1)}>
             <ArrowLeft /> {t("Zurück", "Back")}
@@ -296,7 +298,7 @@ export function FormFlow({
           {!last && <ArrowRight />}
         </button>
         {draft && <DraftControls status={draft.status} disabled={disabled || busy} onSave={() => void draft.save(values, at).catch(() => {})} />}
-        {pages.length > 1 && <span className="muted survey-step">{t(`Seite ${at + 1} von ${pages.length}`, `Page ${at + 1} of ${pages.length}`)}</span>}
+        {pages.length > 1 && <span className={cn("muted", STEP)}>{t(`Seite ${at + 1} von ${pages.length}`, `Page ${at + 1} of ${pages.length}`)}</span>}
       </div>
     </form>
   );

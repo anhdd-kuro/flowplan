@@ -38,9 +38,29 @@ import { formRedirect, type FormConfig } from "@/modules/database-model/form-set
 import { validRedirect } from "@/modules/database-model/form-logic";
 import { FormConditionEditor, FormFollowUpSettings, type ConditionTarget } from "./form-logic-editor";
 import type { Field, Row } from "@/modules/shared/types";
+import { cn } from "@/modules/ui/cn";
+import { SURVEY_ACCENTS } from "./survey-accents";
+import { BOX, BOX_LEGEND, REQUIRED, ROW, TEXT_LABEL } from "./survey-parts";
 import { FormTextInput } from "./form-text-input";
 import { clientPublicBase } from "@/modules/publishing/public-pages";
 import { PublicSharingNote, usePublicSharing } from "@/modules/publishing/ui/public-sharing-note";
+
+// Labels in the editor and the settings stack their text over the field.
+const LABELS = "[&_label]:display-grid [&_label]:gap-1 [&_label.checkbox-label]:flex";
+// The editor pane next to the outline: scrolls on its own, not when narrow.
+const EDITOR = cn("display-grid min-h-0 min-w-0 gap-3 overflow-y-auto overscroll-contain pt-0.5 pr-1.5 pb-0.5 pl-0.5 builder-narrow:overflow-visible", LABELS);
+// The settings tab: every group boxed, also those of FormFollowUpSettings.
+const SETTINGS = cn(
+  "display-grid gap-3 [&_fieldset]:m-0 [&_fieldset]:display-grid [&_fieldset]:gap-1.5 [&_fieldset]:rounded-md [&_fieldset]:border [&_fieldset]:border-solid [&_fieldset]:border-border [&_fieldset]:px-3 [&_fieldset]:py-2.5 [&_legend]:px-1 [&_legend]:py-0 [&_legend]:font-semibold",
+  LABELS,
+);
+// A button under the outline: add a question, a text block, a page break.
+const ADD = "flex items-center justify-start gap-2 rounded-[0.5rem] px-2.5 py-2 text-md font-semibold text-secondary-text";
+const ADD_HOVER = "[&:hover]:bg-surface [&:hover]:text-foreground";
+// The line over a page break, a text block or a question in the editor.
+const EYEBROW = "m-0 flex items-center gap-1.5 text-sm font-semibold text-muted-foreground";
+// An answer, row or column in the editor: its field takes the room.
+const OPTION = "flex gap-1.5 [&_input]:min-w-0 [&_input]:flex-1";
 
 type Texts = Record<string, { title: string; options?: string[] }>;
 type Form = { token: string; enabled: number; internal: number; anonymous: number; config: FormConfig } | null;
@@ -308,9 +328,9 @@ export function SurveyBuilder({
   const link = form?.token ? `${typeof location === "undefined" ? "" : share.public ? clientPublicBase() : location.origin}/forms/${form.token}` : "";
   const questionsBefore = (id: string) => items.slice(0, items.findIndex((x) => x.id === id)).filter(isQuestion);
   return (
-    <div className="survey-builder">
-      <div className="survey-builder-bar">
-        <div className="survey-tabs" role="tablist" aria-label={t("Umfrage", "Survey")}>
+    <div className="display-grid min-w-0 grid-cols-1 gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-b-border">
+        <div className="no-select -mb-px flex self-end overflow-x-auto overflow-y-hidden overscroll-x-contain" role="tablist" aria-label={t("Umfrage", "Survey")}>
           {(
             [
               ["questions", t("Fragen", "Questions")],
@@ -320,7 +340,7 @@ export function SurveyBuilder({
               ["results", t(`Ergebnisse (${rows.length})`, `Results (${rows.length})`)],
             ] as const
           ).map(([key, label]) => (
-            <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>
+            <button key={key} role="tab" aria-selected={tab === key} className={cn("border-b-2 px-3 py-2.25 font-semibold whitespace-nowrap", tab === key ? "border-primary text-foreground" : "border-b-transparent text-secondary-text")} onClick={() => setTab(key)}>
               {label}
             </button>
           ))}
@@ -337,36 +357,51 @@ export function SurveyBuilder({
         )}
       </div>
       {tab === "questions" && (
-        <div className="survey-builder-body">
-          <nav className="survey-outline" aria-label={t("Ablauf der Umfrage", "Survey outline")}>
-            <ol>
+        <div className="display-grid h-[min(62vh,38.75rem)] grid-cols-[minmax(14.375rem,18.75rem)_minmax(0,1fr)] items-stretch gap-5 builder-narrow:h-auto builder-narrow:grid-cols-1">
+          <nav className="survey-outline flex min-h-0 min-w-0 flex-col gap-2.5 overflow-y-auto overscroll-contain pr-1 builder-narrow:overflow-visible" aria-label={t("Ablauf der Umfrage", "Survey outline")}>
+            <ol className="m-0 display-grid list-none gap-0.5 p-0">
               {items.map((i, index) => {
                 const Icon = i.kind === "question" ? typeInfo[i.type].icon : i.kind === "text" ? Article : Rows;
                 const label = i.kind === "question" ? texts[i.id]?.title : i.kind === "text" ? i.title || t("Textblock", "Text block") : i.title || t("Neue Seite", "New page");
                 const number = i.kind === "question" ? items.slice(0, index + 1).filter(isQuestion).length : null;
                 const page = i.kind === "page" ? items.slice(0, index + 1).filter((x) => x.kind === "page").length + 1 : null;
+                const chosen = selected === i.id && !picker;
+                const pageBreak = i.kind === "page";
                 return (
-                  <li key={i.id} className={`${selected === i.id && !picker ? "selected" : ""} kind-${i.kind}`}>
+                  <li
+                    key={i.id}
+                    className={cn(
+                      "flex min-w-0 items-center rounded-[0.5rem]",
+                      // The shared `.selected` of globals.css (blue-light, blue text) as before.
+                      chosen && "selected",
+                      pageBreak && "mx-0 mt-1.5 mb-0.5 rounded-none border-t border-t-border [--tw-border-style:dashed] [&:hover]:rounded-[0.5rem]",
+                      chosen ? "rounded-[0.5rem] bg-blue-light" : "[&:hover]:bg-surface",
+                    )}
+                  >
                     <button
                       type="button"
-                      className="survey-outline-item"
+                      className={cn(
+                        "flex min-w-0 flex-1 items-center justify-start gap-2.5 p-2 text-left text-md-plus",
+                        pageBreak && "text-xs-plus font-semibold tracking-[0.04em] text-muted-foreground uppercase",
+                        chosen && "text-accent-strong",
+                      )}
                       aria-current={selected === i.id && !picker}
                       onClick={() => {
                         setSelected(i.id);
                         setPicker(false);
                       }}
                     >
-                      {number !== null ? <span className="survey-outline-number">{number}</span> : <Icon aria-hidden />}
-                      <span className="survey-outline-title">{page !== null ? `${t(`Seite ${page}`, `Page ${page}`)}${i.title ? ` · ${i.title}` : ""}` : label || <em>{t("Ohne Text", "No text")}</em>}</span>
+                      {number !== null ? <span className={cn("display-grid h-5.5 w-5.5 flex-none place-items-center rounded-[0.375rem] text-xs-plus font-semibold tabular-nums", chosen ? "bg-primary text-primary-foreground" : "bg-surface text-secondary-text")}>{number}</span> : <Icon aria-hidden className="w-5.5 flex-none text-muted-foreground" />}
+                      <span className="line-clamp-2 min-w-0 flex-1 wrap-anywhere">{page !== null ? `${t(`Seite ${page}`, `Page ${page}`)}${i.title ? ` · ${i.title}` : ""}` : label || <em className="text-muted-foreground">{t("Ohne Text", "No text")}</em>}</span>
                       {i.kind === "question" && i.required && (
-                        <span className="survey-required" title={t("Pflichtfrage", "Required")}>
+                        <span className={cn(REQUIRED, "text-signal")} title={t("Pflichtfrage", "Required")}>
                           *
                         </span>
                       )}
-                      {i.showIf && <span className="survey-if">{t("wenn", "if")}</span>}
+                      {i.showIf && <span className="flex-none rounded-[0.25rem] bg-hover px-1.25 py-0 text-2xs font-semibold text-secondary-text">{t("wenn", "if")}</span>}
                     </button>
                     {editable && (
-                      <span className="survey-outline-actions">
+                      <span className={cn("no-select flex flex-none opacity-0 [transition:opacity_0.15s] focus-within:opacity-100 hover-none:opacity-100 [li:hover_&]:opacity-100 [&_.icon-button]:h-6.5 [&_.icon-button]:w-6.5", chosen && "opacity-100")}>
                         <button type="button" className="icon-button" aria-label={t(`${label} nach oben`, `${label} up`)} disabled={index === 0} onClick={() => move(i.id, -1)}>
                           <ArrowUp />
                         </button>
@@ -383,26 +418,31 @@ export function SurveyBuilder({
               })}
             </ol>
             {editable && (
-              <div className="survey-add">
-                <button type="button" className="survey-add-question" onClick={() => setPicker(true)} aria-pressed={picker}>
+              <div className="position-sticky bottom-0 mt-auto display-grid gap-1.5 border-t border-t-border bg-background pt-2.5">
+                <button
+                  type="button"
+                  className={cn(ADD, "border border-dashed border-border text-primary", picker ? "border-solid border-primary bg-blue-light [&:hover]:text-foreground" : "[&:hover]:bg-surface [&:hover]:text-foreground")}
+                  onClick={() => setPicker(true)}
+                  aria-pressed={picker}
+                >
                   <Plus aria-hidden /> {t("Frage hinzufügen", "Add question")}
                 </button>
-                <div className="survey-add-more">
-                  <button type="button" onClick={() => add("text")}>
+                <div className="display-grid grid-cols-2 gap-1">
+                  <button type="button" className={cn(ADD, ADD_HOVER)} onClick={() => add("text")}>
                     <Article aria-hidden /> {t("Text", "Text")}
                   </button>
-                  <button type="button" onClick={() => add("page")}>
+                  <button type="button" className={cn(ADD, ADD_HOVER)} onClick={() => add("page")}>
                     <Rows aria-hidden /> {t("Seitenumbruch", "Page break")}
                   </button>
                 </div>
               </div>
             )}
           </nav>
-          <div className="survey-editor">
+          <div className={EDITOR}>
             {picker && editable ? (
-              <div className="survey-type-picker">
-                <div className="survey-pane-head">
-                  <h3>{t("Welche Art von Frage?", "What kind of question?")}</h3>
+              <div className="display-grid gap-4.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 className="m-0 font-display text-[1.5rem] font-normal">{t("Welche Art von Frage?", "What kind of question?")}</h3>
                   {items.length > 0 && (
                     <button type="button" className="text-button" onClick={() => setPicker(false)}>
                       {t("Abbrechen", "Cancel")}
@@ -411,13 +451,18 @@ export function SurveyBuilder({
                 </div>
                 {typeGroups.map((group) => (
                   <section key={group.en} aria-label={translate(de)(group.de, group.en)}>
-                    <h4>{translate(de)(group.de, group.en)}</h4>
-                    <div className="survey-type-grid" role="group">
+                    <h4 className="mx-0 mt-0 mb-1.5 text-xs-plus font-semibold tracking-[0.04em] text-muted-foreground uppercase">{translate(de)(group.de, group.en)}</h4>
+                    <div className="display-grid grid-cols-[repeat(auto-fill,minmax(10.625rem,1fr))] gap-1.5" role="group">
                       {group.types.map((type) => {
                         const Icon = typeInfo[type].icon;
                         return (
-                          <button key={type} type="button" onClick={() => add(type)}>
-                            <Icon aria-hidden />
+                          <button
+                            key={type}
+                            type="button"
+                            className="flex items-center justify-start gap-2.5 rounded-md border border-border [background:var(--bg)] px-3 py-2.5 text-left text-md-plus [transition:border-color_0.15s,background_0.15s] focus-visible:border-primary focus-visible:bg-blue-light [&:hover]:border-primary [&:hover]:bg-blue-light"
+                            onClick={() => add(type)}
+                          >
+                            <Icon aria-hidden className="h-4.5 w-4.5 flex-none text-primary" />
                             {translate(de)(typeInfo[type].de, typeInfo[type].en)}
                           </button>
                         );
@@ -427,13 +472,13 @@ export function SurveyBuilder({
                 ))}
               </div>
             ) : !item ? (
-              <div className="survey-editor-empty">
+              <div className="display-grid h-full min-h-50 place-items-center rounded-[0.75rem] border border-dashed border-border text-muted-foreground">
                 <p>{items.length ? t("Wähle links eine Frage, um sie zu bearbeiten.", "Choose a question on the left to edit it.") : t("Füge die erste Frage hinzu.", "Add the first question.")}</p>
               </div>
             ) : item.kind === "page" ? (
-              <div className="survey-card">
-                <p className="survey-eyebrow">
-                  <Rows aria-hidden /> {t("Seitenumbruch", "Page break")}
+              <div className="display-grid max-w-180 gap-3.5">
+                <p className={EYEBROW}>
+                  <Rows aria-hidden className="text-primary" /> {t("Seitenumbruch", "Page break")}
                 </p>
                 <label>
                   {t("Titel der neuen Seite (optional)", "Title of the new page (optional)")}
@@ -442,9 +487,9 @@ export function SurveyBuilder({
                 <ConditionEditor page condition={item.showIf} before={questionsBefore(item.id)} texts={texts} fields={previewFields} disabled={!editable} onChange={(c) => update(item.id, { showIf: c })} />
               </div>
             ) : item.kind === "text" ? (
-              <div className="survey-card">
-                <p className="survey-eyebrow">
-                  <Article aria-hidden /> {t("Textblock", "Text block")}
+              <div className="display-grid max-w-180 gap-3.5">
+                <p className={EYEBROW}>
+                  <Article aria-hidden className="text-primary" /> {t("Textblock", "Text block")}
                 </p>
                 <label>
                   {t("Überschrift", "Heading")}
@@ -457,11 +502,11 @@ export function SurveyBuilder({
                 <ConditionEditor condition={item.showIf} before={questionsBefore(item.id)} texts={texts} fields={previewFields} disabled={!editable} onChange={(c) => update(item.id, { showIf: c })} />
               </div>
             ) : (
-              <div className="survey-card">
-                <p className="survey-eyebrow">
+              <div className="display-grid max-w-180 gap-3.5">
+                <p className={EYEBROW}>
                   {(() => {
                     const Icon = typeInfo[item.type].icon;
-                    return <Icon aria-hidden />;
+                    return <Icon aria-hidden className="text-primary" />;
                   })()}
                   {t(`Frage ${items.filter(isQuestion).indexOf(item) + 1}`, `Question ${items.filter(isQuestion).indexOf(item) + 1}`)} · {translate(de)(typeInfo[item.type].de, typeInfo[item.type].en)}
                 </p>
@@ -481,7 +526,7 @@ export function SurveyBuilder({
         </div>
       )}
       {tab === "preview" && (
-        <div className="survey-preview">
+        <div className="max-w-170">
           <p className="muted">{t("So sieht die Umfrage für Teilnehmende aus. Antworten aus der Vorschau werden nicht gespeichert.", "This is how people see the survey. Answers in the preview are not saved.")}</p>
           <SurveyRunner
             key={JSON.stringify(previewSurvey).length}
@@ -495,14 +540,14 @@ export function SurveyBuilder({
         </div>
       )}
       {tab === "settings" && (
-        <div className="survey-settings">
+        <div className={SETTINGS}>
           <fieldset disabled={!editable}>
             <legend>{t("Titel und Abschluss", "Title and ending")}</legend>
             <label>
               {t("Titel", "Title")}
               <input value={formTexts.title} placeholder={pageTitle} maxLength={200} onChange={(e) => (setFormTexts({ ...formTexts, title: e.target.value }), setDirty(true))} />
             </label>
-            <div className="field-group form-text-label">
+            <div className={cn("field-group", TEXT_LABEL)}>
               <span>{t("Einleitung", "Introduction")}</span>
               <FormTextInput
                 label={t("Einleitung", "Introduction")}
@@ -564,16 +609,23 @@ export function SurveyBuilder({
               {t("Höchstens so viele Antworten (optional)", "At most this many answers (optional)")}
               <input type="number" min={1} value={survey.limit ?? ""} onChange={(e) => (setSurvey({ ...survey, limit: e.target.value ? Math.max(1, Math.round(Number(e.target.value))) : undefined }), setDirty(true))} />
             </label>
-            <div role="radiogroup" aria-label={t("Farbe", "Colour")} className="survey-accents">
+            <div role="radiogroup" aria-label={t("Farbe", "Colour")} className="flex gap-2">
               {(["blue", "violet", "green", "orange", "rose", "slate"] as const).map((a) => (
-                <button key={a} type="button" role="radio" aria-checked={survey.accent === a} aria-label={a} className={`survey-accent-${a}`} onClick={() => (setSurvey({ ...survey, accent: a }), setDirty(true))} />
+                <button
+                  key={a}
+                  type="button"
+                  role="radio"
+                  aria-checked={survey.accent === a}
+                  aria-label={a}
+                  className={cn("h-7.5 w-7.5 rounded-[50%] border-2 border-background [background:var(--survey)] p-0", survey.accent === a ? "shadow-swatch-on" : "shadow-swatch", SURVEY_ACCENTS[a])}
+                  onClick={() => (setSurvey({ ...survey, accent: a }), setDirty(true))} />
               ))}
             </div>
           </fieldset>
         </div>
       )}
       {tab === "share" && (
-        <div className="survey-share">
+        <div className="display-grid gap-3 [&_label.checkbox-label]:flex">
           {dirty && problem && <p className="callout-inline">{t(`Noch nicht gespeichert – ${problem}`, `Not saved yet – ${problem}`)}</p>}
           <label className="checkbox-label">
             <input type="checkbox" disabled={!editable} checked={share.enabled} onChange={(e) => void toggle("enabled", e.target.checked)} />
@@ -635,11 +687,28 @@ function SaveStatus({ state, problem, onRetry }: { state: "saved" | "pending" | 
   const t = useT();
   const calm = state === "saved" || state === "pending" || state === "saving";
   return (
-    <div className={`survey-save-status is-${state}`} title={state === "paused" ? problem : calm ? t("Änderungen werden automatisch gespeichert", "Changes are saved automatically") : undefined}>
-      <span className="survey-save-dot" aria-hidden />
-      <span role="status">{calm ? t("Automatisch gespeichert", "Saved automatically") : state === "paused" ? t(`Entwurf – ${problem}`, `Draft – ${problem}`) : t("Nicht gespeichert", "Not saved")}</span>
+    <div
+      className={cn(
+        "survey-save-status mb-1 flex max-w-[min(26.25rem,100%)] min-w-0 items-center gap-2 text-sm-plus text-muted-foreground",
+        state === "saved" && "is-saved",
+        state === "pending" && "is-pending",
+        state === "saving" && "is-saving",
+        state === "paused" && "is-paused text-secondary-text",
+        state === "failed" && "is-failed text-foreground",
+      )}
+      title={state === "paused" ? problem : calm ? t("Änderungen werden automatisch gespeichert", "Changes are saved automatically") : undefined}>
+      <span
+        className={cn(
+          "h-1.75 w-1.75 flex-none rounded-[50%] bg-muted-foreground opacity-55 [transition:background_0.2s,opacity_0.2s,box-shadow_0.2s]",
+          state === "pending" && "bg-transparent shadow-inset-muted",
+          state === "saving" && "animate-save-pulse bg-primary opacity-100 motion-reduce:animate-none",
+          (state === "paused" || state === "failed") && "bg-signal opacity-100",
+        )}
+        aria-hidden
+      />
+      <span role="status" className="truncate">{calm ? t("Automatisch gespeichert", "Saved automatically") : state === "paused" ? t(`Entwurf – ${problem}`, `Draft – ${problem}`) : t("Nicht gespeichert", "Not saved")}</span>
       {state === "failed" && (
-        <button type="button" className="text-button" onClick={onRetry}>
+        <button type="button" className="text-button text-sm-plus" onClick={onRetry}>
           {t("Erneut versuchen", "Try again")}
         </button>
       )}
@@ -676,10 +745,11 @@ function QuestionEditor({
   const options = text.options || [];
   const num = (v: string) => (v === "" ? undefined : Number(v));
   return (
-    <div className="question-editor">
+    <div className="display-grid gap-3 [&_label.question-title]:gap-0 [&_label.question-title]:text-[0rem]">
       <label className="question-title">
         {t("Frage", "Question")}
         <textarea
+          className="min-h-0 resize-none rounded-none border-0 border-b border-current border-b-border [border-style:none_none_solid] bg-transparent bg-position-[0_0] px-0 pt-1 pb-2 font-display text-[1.625rem] leading-[1.2] shadow-off field-sizing-content focus:border-b-primary focus:[outline:none]"
           rows={1}
           aria-label={t("Frage", "Question")}
           placeholder={t("Wie lautet die Frage?", "What is the question?")}
@@ -690,7 +760,7 @@ function QuestionEditor({
           onChange={(e) => onText({ title: e.target.value.replace(/\s*\n\s*/g, " ") })}
         />
       </label>
-      <div className="field-group form-text-label">
+      <div className={cn("field-group", TEXT_LABEL)}>
         <span>{t("Hinweis (optional)", "Hint (optional)")}</span>
         <FormTextInput
           key={q.id}
@@ -702,7 +772,7 @@ function QuestionEditor({
           onChange={(description) => onChange({ description })}
         />
       </div>
-      <div className="question-editor-row">
+      <div className={ROW}>
         <label>
           {t("Fragetyp", "Question type")}
           <Select
@@ -729,10 +799,10 @@ function QuestionEditor({
         </label>
       </div>
       {["single", "dropdown", "multiple", "ranking"].includes(q.type) && (
-        <fieldset className="question-options">
-          <legend>{t("Antworten", "Answers")}</legend>
+        <fieldset className={BOX}>
+          <legend className={BOX_LEGEND}>{t("Antworten", "Answers")}</legend>
           {options.map((o, i) => (
-            <div key={i} className="question-option">
+            <div key={i} className={OPTION}>
               <input
                 aria-label={t(`Antwort ${i + 1}`, `Answer ${i + 1}`)}
                 value={o}
@@ -756,7 +826,7 @@ function QuestionEditor({
             <Plus /> {t("Antwort hinzufügen", "Add answer")}
           </button>
           <small className="muted">{t("Tipp: mehrere Zeilen einfügen legt mehrere Antworten an.", "Tip: pasting several lines adds several answers.")}</small>
-          <div className="question-editor-row">
+          <div className={ROW}>
             {q.type !== "ranking" && (
               <label className="checkbox-label">
                 <input type="checkbox" disabled={disabled} checked={q.other} onChange={(e) => onChange({ other: e.target.checked })} />
@@ -769,7 +839,7 @@ function QuestionEditor({
             </label>
           </div>
           {q.type === "multiple" && (
-            <div className="question-editor-row">
+            <div className={ROW}>
               <label>
                 {t("Mindestens", "At least")}
                 <input type="number" min={0} disabled={disabled} value={q.minChoices ?? ""} onChange={(e) => onChange({ minChoices: num(e.target.value) })} />
@@ -783,7 +853,7 @@ function QuestionEditor({
         </fieldset>
       )}
       {q.type === "yesno" && (
-        <div className="question-editor-row">
+        <div className={ROW}>
           {options.map((o, i) => (
             <label key={i}>
               {i === 0 ? t("Ja-Antwort", "Yes answer") : t("Nein-Antwort", "No answer")}
@@ -805,7 +875,7 @@ function QuestionEditor({
         </label>
       )}
       {(q.type === "scale" || q.type === "slider" || q.type === "number") && (
-        <div className="question-editor-row">
+        <div className={ROW}>
           <label>
             {t("Von", "From")}
             <input type="number" disabled={disabled} value={q.min ?? ""} onChange={(e) => onChange({ min: num(e.target.value) })} />
@@ -824,7 +894,7 @@ function QuestionEditor({
       )}
       {q.type === "scale" && (q.min ?? 1) >= (q.max ?? 5) && <p className="error">{t("„Bis“ muss größer sein als „Von“.", "“To” must be larger than “From”.")}</p>}
       {["scale", "slider", "nps"].includes(q.type) && (
-        <div className="question-editor-row">
+        <div className={ROW}>
           <label>
             {t("Beschriftung links", "Left label")}
             <input value={q.minLabel} disabled={disabled} maxLength={80} onChange={(e) => onChange({ minLabel: e.target.value })} />
@@ -842,11 +912,11 @@ function QuestionEditor({
         </label>
       )}
       {q.type === "matrix" && (
-        <div className="question-matrix">
-          <fieldset>
-            <legend>{t("Zeilen (Aussagen)", "Rows (statements)")}</legend>
+        <div className="display-grid grid-cols-[repeat(auto-fit,minmax(13.75rem,1fr))] gap-2.5">
+          <fieldset className={BOX}>
+            <legend className={BOX_LEGEND}>{t("Zeilen (Aussagen)", "Rows (statements)")}</legend>
             {q.rows.map((r, i) => (
-              <div key={r.field} className="question-option">
+              <div key={r.field} className={OPTION}>
                 <input aria-label={t(`Zeile ${i + 1}`, `Row ${i + 1}`)} value={r.label} disabled={disabled} maxLength={300} onChange={(e) => onChange({ rows: q.rows.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} />
                 <button type="button" className="icon-button" aria-label={t(`Zeile ${i + 1} entfernen`, `Remove row ${i + 1}`)} disabled={disabled || q.rows.length <= 1} onClick={() => onChange({ rows: q.rows.filter((_, j) => j !== i) })}>
                   <Trash />
@@ -857,10 +927,10 @@ function QuestionEditor({
               <Plus /> {t("Zeile", "Row")}
             </button>
           </fieldset>
-          <fieldset>
-            <legend>{t("Spalten (Antworten)", "Columns (answers)")}</legend>
+          <fieldset className={BOX}>
+            <legend className={BOX_LEGEND}>{t("Spalten (Antworten)", "Columns (answers)")}</legend>
             {q.columns.map((c, i) => (
-              <div key={i} className="question-option">
+              <div key={i} className={OPTION}>
                 <input aria-label={t(`Spalte ${i + 1}`, `Column ${i + 1}`)} value={c} disabled={disabled} maxLength={100} onChange={(e) => onChange({ columns: q.columns.map((x, j) => (j === i ? e.target.value : x)) })} />
                 <button type="button" className="icon-button" aria-label={t(`Spalte ${i + 1} entfernen`, `Remove column ${i + 1}`)} disabled={disabled || q.columns.length <= 2} onClick={() => onChange({ columns: q.columns.filter((_, j) => j !== i) })}>
                   <Trash />

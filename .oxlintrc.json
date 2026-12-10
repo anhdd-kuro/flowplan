@@ -20,6 +20,25 @@
 //                              set the separate translate/rotate properties, another computed style
 //   [scrollbar-width:*]        no utility for it
 //   [font-family:inherit]      the inherited font where the browser sets one (kbd)
+// and in modules/forms/ui (unit U4) also:
+//   *-[calc(100vw*]            a dialog as wide as the screen less its margins (the survey builder)
+//   [transition:*]             a transition of several properties as the old CSS writes it
+//   leading-[1.*]              a unitless line height (Tailwind's leading-<n> is a length)
+//   *:[outline:none]           no focus ring, the whole outline as the old CSS (outline-none keeps its colour)
+//   *:content-[attr(*)]        a label from a data attribute (a survey matrix on a phone)
+//   *:font-[650]               the weight of the old CSS between semibold and bold (a matched suggestion)
+//   [align-items:end], [justify-self:start]  CSS's start/end, as the old CSS (items-end and
+//                              justify-self-start write flex-end, flex-start: another computed style)
+//   [font-feature-settings:normal] what the old CSS's `font` shorthand reset (a display title)
+//   [border-style:*], [--tw-border-style:*]  one side's border style, as a `border-bottom`/`border-top`
+//                              shorthand of the old CSS left the other sides (border-dashed sets all four)
+//   bg-position-[0_0], [background:var(--*)]  the background position a `background` shorthand of the
+//                              old CSS left (a minified left-top or 0% 0% computes as 0px 0px)
+// Its no-unknown-classes list: the shared classes of unconverted modules
+// (muted, button, icon-button, checkbox-label, fp-select-*, …) and the
+// forms' hooks for tests and code (form-preview, form-heading,
+// form-question, survey-save-status and its is-*, …); no-raw-colors
+// allows text-button, an old class Tailwind reads as a colour.
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
@@ -127,6 +146,88 @@
           "error",
           {
             "allow": ["*-[*rem]", "*-[*rem*]", "[--viewcube-size:*rem]", "*:[--viewcube-size:*rem]", "*-[*em]", "*-[*%]", "*-[calc(var(--*]", "[transform:*]", "[scrollbar-width:*]", "[font-family:inherit]"]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/forms/ui/**"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "muted",
+              "small",
+              "error",
+              "field-error",
+              "button",
+              "primary",
+              "compact",
+              "icon-button",
+              "text-button",
+              "checkbox-label",
+              "field-group",
+              "sr-only",
+              "rich-text-input",
+              "multiline",
+              "loading",
+              "fp-select-list",
+              "fp-select-option",
+              "active",
+              "fill-input",
+              "files-input",
+              "files-input-choose",
+              "empty-state",
+              "copy-field",
+              "callout-inline",
+              "public-page",
+              "public-brand",
+              "property-order",
+              "no-select",
+              "selected",
+              "form-preview",
+              "form-heading",
+              "form-description",
+              "form-question",
+              "form-field-design",
+              "form-suggest-design",
+              "form-hp",
+              "question-title",
+              "question-description",
+              "survey-question",
+              "survey-rank",
+              "survey-outline",
+              "survey-results",
+              "result-summary",
+              "survey-save-status",
+              "is-saved",
+              "is-pending",
+              "is-saving",
+              "is-paused",
+              "is-failed"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": ["error", { "allow": ["text-button"] }],
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": ["*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*-[calc(var(--*]", "*-[calc(100vw*]", "[transition:*]", "*:[transition:*]", "leading-[1.*]", "*:[outline:none]", "*:content-[attr(*)]", "*:font-[650]", "[align-items:end]", "[justify-self:start]", "[font-feature-settings:normal]", "[border-style:*]", "[--tw-border-style:*]", "bg-position-[0_0]", "[background:var(--*)]"]
           }
         ],
         "shadcn/require-static-classes": "error",

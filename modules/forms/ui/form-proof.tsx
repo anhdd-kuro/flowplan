@@ -135,7 +135,7 @@ export function useFormProof(token: string, enabled: boolean) {
 export function FormHoneypot({ inputRef }: { inputRef: React.RefObject<HTMLInputElement | null> }) {
   const t = useT();
   return (
-    <div className="form-hp" aria-hidden="true">
+    <div className="form-hp absolute top-auto -left-2500 h-px w-px overflow-hidden" aria-hidden="true">
       <label>
         {t("Website (bitte leer lassen)", "Website (please leave empty)")}
         <input ref={inputRef} type="text" name="website" tabIndex={-1} autoComplete="off" defaultValue="" />

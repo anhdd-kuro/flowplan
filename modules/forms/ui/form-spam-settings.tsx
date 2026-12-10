@@ -63,20 +63,20 @@ export function FormSpamSettings({
     ["rate", t("Limit erreicht", "Limit reached")],
   ];
   return (
-    <fieldset className="form-spam">
-      <legend>{t("Schutz vor Spam", "Spam protection")}</legend>
-      <p className="muted">
+    <fieldset className="mx-0 mt-1 mb-2 display-grid gap-2 rounded-md border border-border px-3 py-2.5">
+      <legend className="px-1 py-0 text-md font-semibold">{t("Schutz vor Spam", "Spam protection")}</legend>
+      <p className="muted m-0 text-sm-plus">
         {t(
           "Bei anonymen Antworten löst der Browser unbemerkt eine kleine Rechenaufgabe; zu schnelle Antworten und ausgefüllte versteckte Felder werden abgewiesen.",
           "For anonymous answers, the browser quietly solves a small computing task; answers sent too fast and filled-in hidden fields are refused.",
         )}
       </p>
-      <div className="form-spam-limits">
+      <div className="flex flex-wrap gap-x-4 gap-y-2 [&_input]:w-[8em] [&_label]:display-grid [&_label]:gap-1 [&_label]:text-md">
         {field("perSender", t("Antworten pro Person in 10 Minuten", "Answers per person in 10 minutes"))}
         {field("perHour", t("Antworten pro Stunde insgesamt", "Answers per hour in total"))}
       </div>
       {blocked && (
-        <p className="form-spam-blocked" aria-live="polite">
+        <p className="m-0 flex flex-wrap gap-x-2.5 gap-y-1 text-sm-plus" aria-live="polite">
           <strong>{t(`Blockierte Antworten (7 Tage): ${blocked.total}`, `Blocked answers (7 days): ${blocked.total}`)}</strong>
           {blocked.total > 0 && (
             <span className="muted">

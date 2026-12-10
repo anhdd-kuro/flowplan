@@ -8,6 +8,10 @@ import { Select } from "@/modules/ui/ui/select";
 import { validRedirect, type Condition, type ConditionOp } from "@/modules/database-model/form-logic";
 import type { FormConfig } from "@/modules/database-model/form-settings";
 import type { Field } from "@/modules/shared/types";
+import { BOX, BOX_LEGEND, ROW } from "./survey-parts";
+
+// A group of the after-sending settings; boxed in the survey builder's settings.
+const FOLLOW_UP = "mx-0 my-3 display-grid min-w-0 gap-2 border-0 border-none border-current p-0";
 
 // What a condition can look at: an earlier question and how its answer
 // compares.
@@ -60,14 +64,14 @@ export function FormConditionEditor({
   };
   const ops = target ? opsFor[target.kind] : [];
   return (
-    <fieldset className="question-condition">
-      <legend>{t("Bedingung", "Condition")}</legend>
+    <fieldset className={BOX}>
+      <legend className={BOX_LEGEND}>{t("Bedingung", "Condition")}</legend>
       <label className="checkbox-label">
         <input type="checkbox" disabled={disabled || !targets.length} checked={!!condition} onChange={(e) => onChange(e.target.checked ? first(targets[0]) : undefined)} />
         {label || t("Nur zeigen, wenn …", "Only show if …")}
       </label>
       {condition && (
-        <div className="question-editor-row">
+        <div className={ROW}>
           <Select
             aria-label={t("Frage der Bedingung", "Condition question")}
             disabled={disabled}
@@ -140,8 +144,8 @@ export function FormFollowUpSettings({
   );
   return (
     <>
-      <fieldset className="form-followup" disabled={disabled}>
-        <legend>{t("Nach dem Absenden", "After sending")}</legend>
+      <fieldset className={FOLLOW_UP} disabled={disabled}>
+        <legend className="mb-1 font-semibold">{t("Nach dem Absenden", "After sending")}</legend>
         <label>
           {t("Danach weiterleiten zu (optional)", "Then redirect to (optional)")}
           <input
@@ -176,8 +180,8 @@ export function FormFollowUpSettings({
         )}
         <p className="muted small">{placeholderHint}</p>
       </fieldset>
-      <fieldset className="form-followup" disabled={disabled}>
-        <legend>{t("Bestätigung per E-Mail", "Confirmation by e-mail")}</legend>
+      <fieldset className={FOLLOW_UP} disabled={disabled}>
+        <legend className="mb-1 font-semibold">{t("Bestätigung per E-Mail", "Confirmation by e-mail")}</legend>
         <label className="checkbox-label">
           <input type="checkbox" checked={value.confirmation.enabled} onChange={(e) => onChange({ confirmation: { ...value.confirmation, enabled: e.target.checked } })} />
           {t("Bestätigung per E-Mail an die Antwortenden", "Confirmation by e-mail to the people answering")}
@@ -219,15 +223,15 @@ export function FormFollowUpSettings({
         )}
       </fieldset>
       {members.length > 0 && (
-        <fieldset className="form-followup" disabled={disabled}>
-          <legend>{t("Team benachrichtigen", "Notify the team")}</legend>
+        <fieldset className={FOLLOW_UP} disabled={disabled}>
+          <legend className="mb-1 font-semibold">{t("Team benachrichtigen", "Notify the team")}</legend>
           <p className="muted small">
             {t(
               "Diese Mitglieder bekommen bei jeder neuen Antwort eine Benachrichtigung (Art „Gastkommentare und Gasteinträge“).",
               "These members get a notification for each new answer (kind “Guest comments and guest records”).",
             )}
           </p>
-          <div className="form-followup-members">
+          <div className="display-grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-3 gap-y-1">
             {members.map((m) => (
               <label key={m.id} className="checkbox-label">
                 <input
