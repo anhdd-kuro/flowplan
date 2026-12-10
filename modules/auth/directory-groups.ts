@@ -34,7 +34,16 @@
 // Afterwards the SSO group mappings are applied again for the person (as
 // after a SCIM change). Limits, AI quotas and models read the groups per
 // request (modules/auth/person-groups.ts, no memo), so they apply at once.
-import { all, audit, id, lockFor, one, run, transaction } from "@/modules/platform/db";
+import { and, desc, eq, gt, isNull, ne, notLike, sql } from "drizzle-orm";
+import { audit, id, lockFor, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { groupLimitsTable } from "@/modules/platform/db-schema/group-limits";
+import { ldapAccountsTable } from "@/modules/platform/db-schema/ldap-accounts";
+import { scimGroupsTable } from "@/modules/platform/db-schema/scim-groups";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { directoryGroupMembersTable } from "./db-schema/directory-group-members";
+import { scimGroupMembersTable } from "./db-schema/scim-group-members";
 import { HttpError } from "@/modules/platform/http-error";
 import { reapplySsoUser } from "./sso-mappings";
 import { allGroupKeys, groupChoices } from "./person-groups";
@@ -76,10 +85,26 @@ const groupList = (json: string | null | undefined) => {
     return [];
   }
 };
-const ldapGroups = async (userId: string) => groupList((await one<{ groups_json: string }>("SELECT groups_json FROM ldap_accounts WHERE user_id=?", userId))?.groups_json);
+const sg = scimGroupsTable,
+  sm = scimGroupMembersTable,
+  dm = directoryGroupMembersTable,
+  la = ldapAccountsTable,
+  se = sessionsTable;
+const exists = async (query: { limit(n: number): Promise<unknown[]> }) => (await query.limit(1)).length > 0;
+const ldapGroups = async (userId: string) =>
+  groupList((await orm.select({ groups_json: la.groups_json }).from(la).where(eq(la.user_id, userId)).limit(1))[0]?.groups_json);
 // As modules/auth/person-groups.ts: the groups of the latest live SSO session.
 const ssoGroups = async (userId: string) =>
-  groupList((await one<{ groups_json: string }>("SELECT groups_json FROM sessions WHERE user_id=? AND sso=1 AND expires>? ORDER BY created_at DESC LIMIT 1", userId, Date.now()))?.groups_json);
+  groupList(
+    (
+      await orm
+        .select({ groups_json: se.groups_json })
+        .from(se)
+        .where(and(eq(se.user_id, userId), eq(se.sso, 1), gt(se.expires, Date.now())))
+        .orderBy(desc(se.created_at))
+        .limit(1)
+    )[0]?.groups_json,
+  );
 
 // The directory groups of one person, by name (A–Z).
 export async function personDirectoryGroups(userId: string): Promise<DirectoryMembership[]> {
@@ -89,16 +114,13 @@ export async function personDirectoryGroups(userId: string): Promise<DirectoryMe
     if (!m) out.set(name, (m = { name, sources: [], byHand: false, removable: false, fixed: [] }));
     return m;
   };
-  for (const g of await all<{ name: string; added_by: string | null }>(
-    "SELECT g.display_name name,m.added_by FROM scim_group_members m JOIN scim_groups g ON g.id=m.group_id WHERE m.user_id=?",
-    userId,
-  )) {
+  for (const g of await orm.select({ name: sg.display_name, added_by: sm.added_by }).from(sm).innerJoin(sg, eq(sg.id, sm.group_id)).where(eq(sm.user_id, userId))) {
     const m = entry(g.name);
     if (!m.sources.includes("scim")) m.sources.push("scim");
     if (g.added_by !== null && g.added_by !== undefined) m.byHand = true;
     m.removable = true;
   }
-  for (const g of await all<{ name: string }>("SELECT name FROM directory_group_members WHERE user_id=?", userId)) {
+  for (const g of await orm.select({ name: dm.name }).from(dm).where(eq(dm.user_id, userId))) {
     const m = entry(g.name);
     m.byHand = true;
     m.removable = true;
@@ -123,9 +145,9 @@ export async function personDirectoryGroups(userId: string): Promise<DirectoryMe
 export async function directoryGroupNames(): Promise<{ names: string[]; existing: string[] }> {
   const names = new Set<string>(),
     existing = new Set<string>();
-  const targets = (await all<{ target: string }>("SELECT target FROM group_limits")).map((r) => r.target);
+  const targets = (await orm.select({ target: groupLimitsTable.target }).from(groupLimitsTable)).map((r) => r.target);
   for (const g of await groupChoices(targets)) if (g.directory) names.add(g.name);
-  for (const g of await all<{ name: string }>("SELECT display_name name FROM scim_groups")) existing.add(g.name);
+  for (const g of await orm.select({ name: sg.display_name }).from(sg)) existing.add(g.name);
   for (const keys of (await allGroupKeys()).values()) for (const key of keys) if (isDirectoryKey(key)) existing.add(directoryName(key));
   for (const n of existing) names.add(n);
   const list = (set: Set<string>) => [...set].filter((n) => n.length > 0 && n.length <= MAX_DIRECTORY_NAME).sort((a, b) => a.localeCompare(b));
@@ -140,10 +162,10 @@ export async function directoryGroupMembers(rawName: unknown): Promise<Directory
   const ids = new Set<string>();
   for (const [userId, keys] of await allGroupKeys()) if (keys.includes(key)) ids.add(userId);
   // A SCIM group's own name may differ in case from the one asked for.
-  if (scim) for (const m of await all<{ user_id: string }>("SELECT user_id FROM scim_group_members WHERE group_id=?", scim.id)) ids.add(m.user_id);
+  if (scim) for (const m of await orm.select({ user_id: sm.user_id }).from(sm).where(eq(sm.group_id, scim.id))) ids.add(m.user_id);
   const members: DirectoryMember[] = [];
   for (const userId of ids) {
-    const user = await one<{ name: string; email: string }>("SELECT name,email FROM users WHERE id=?", userId);
+    const [user] = await orm.select({ name: usersTable.name, email: usersTable.email }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
     if (!user) continue;
     const own = (await personDirectoryGroups(userId)).find((g) => g.name === name || (scim && g.name === scim.display_name));
     if (own) members.push({ ...own, name: scim?.display_name ?? name, userId, userName: user.name, email: user.email || "" });
@@ -152,22 +174,32 @@ export async function directoryGroupMembers(rawName: unknown): Promise<Directory
   return { name: scim?.display_name ?? name, scim: !!scim, members };
 }
 
-const scimGroup = async (name: string) => await one<{ id: string; display_name: string }>("SELECT id,display_name FROM scim_groups WHERE lower(display_name)=lower(?)", name);
+const scimGroup = async (name: string) =>
+  (await orm.select({ id: sg.id, display_name: sg.display_name }).from(sg).where(sql`lower(${sg.display_name}) = lower(${name})`).limit(1))[0] as { id: string; display_name: string } | undefined;
 // A name some LDAP account or live SSO session carries.
 async function fromLdapOrSso(name: string) {
-  for (const l of await all<{ groups_json: string }>("SELECT groups_json FROM ldap_accounts WHERE groups_json<>'[]'")) if (groupList(l.groups_json).includes(name)) return true;
-  for (const s of await all<{ groups_json: string }>("SELECT groups_json FROM sessions WHERE sso=1 AND expires>? AND groups_json<>'[]'", Date.now()))
+  for (const l of await orm.select({ groups_json: la.groups_json }).from(la).where(ne(la.groups_json, "[]"))) if (groupList(l.groups_json).includes(name)) return true;
+  for (const s of await orm.select({ groups_json: se.groups_json }).from(se).where(and(eq(se.sso, 1), gt(se.expires, Date.now()), ne(se.groups_json, "[]"))))
     if (groupList(s.groups_json).includes(name)) return true;
   // Already given by hand to someone else: the same kind of group.
-  return !!(await one("SELECT 1 FROM directory_group_members WHERE name=? LIMIT 1", name));
+  return await exists(orm.select({ one: sql`1` }).from(dm).where(eq(dm.name, name)));
 }
 async function person(userId: unknown) {
   if (typeof userId !== "string") throw new HttpError(400, "Person fehlt.");
-  const user = await one<{ id: string; name: string }>("SELECT id,name FROM users WHERE id=? AND demo_until IS NULL AND subject NOT LIKE 'deleted:%'", userId);
+  const u = usersTable;
+  const [user] = await orm
+    .select({ id: u.id, name: u.name })
+    .from(u)
+    .where(and(eq(u.id, userId), isNull(u.demo_until), notLike(u.subject, "deleted:%")))
+    .limit(1);
   if (!user) throw new HttpError(404, "Diese Person gibt es nicht.");
   return user;
 }
-const bumpScimGroup = async (groupId: string) => await run("UPDATE scim_groups SET version=version+1,updated_at=? WHERE id=?", Date.now(), groupId);
+const bumpScimGroup = async (groupId: string) =>
+  await orm
+    .update(sg)
+    .set({ version: sql`${sg.version} + 1`, updated_at: Date.now() })
+    .where(eq(sg.id, groupId));
 
 export type AddResult = { name: string; stored: "scim" | "manual"; created: boolean; already: boolean };
 
@@ -185,20 +217,20 @@ export async function addToDirectoryGroup(actorId: string, userId: unknown, rawN
       let created = false;
       if (!scim) {
         const groupId = id();
-        await run("INSERT INTO scim_groups(id,display_name,external_id,version,created_at,updated_at) VALUES(?,?,NULL,1,?,?)", groupId, name, now, now);
+        await orm.insert(sg).values({ id: groupId, display_name: name, external_id: null, version: 1, created_at: now, updated_at: now });
         await audit(actorId, "admin.directoryGroup.create", groupId, name);
         scim = { id: groupId, display_name: name };
         created = true;
       }
-      const already = !!(await one("SELECT 1 FROM scim_group_members WHERE group_id=? AND user_id=?", scim.id, user.id));
+      const already = await exists(orm.select({ one: sql`1` }).from(sm).where(and(eq(sm.group_id, scim.id), eq(sm.user_id, user.id))));
       if (!already) {
-        await run("INSERT INTO scim_group_members(group_id,user_id,added_by,added_at) VALUES(?,?,?,?)", scim.id, user.id, actorId, now);
+        await orm.insert(sm).values({ group_id: scim.id, user_id: user.id, added_by: actorId, added_at: now });
         if (!created) await bumpScimGroup(scim.id);
       }
       result = { name: scim.display_name, stored: "scim", created, already };
     } else {
-      const already = !!(await one("SELECT 1 FROM directory_group_members WHERE name=? AND user_id=?", name, user.id));
-      if (!already) await run("INSERT INTO directory_group_members(name,user_id,added_by,added_at) VALUES(?,?,?,?)", name, user.id, actorId, now);
+      const already = await exists(orm.select({ one: sql`1` }).from(dm).where(and(eq(dm.name, name), eq(dm.user_id, user.id))));
+      if (!already) await orm.insert(dm).values({ name, user_id: user.id, added_by: actorId, added_at: now });
       result = { name, stored: "manual", created: false, already };
     }
     if (!result.already) {
@@ -220,13 +252,15 @@ export async function removeFromDirectoryGroup(actorId: string, userId: unknown,
     await lockFor(`directory-group:${name.toLowerCase()}`);
     const removed: RemoveResult["removed"] = [];
     const scim = await scimGroup(name);
-    if (scim && (await one("SELECT 1 FROM scim_group_members WHERE group_id=? AND user_id=?", scim.id, user.id))) {
-      await run("DELETE FROM scim_group_members WHERE group_id=? AND user_id=?", scim.id, user.id);
+    const scimRow = scim && and(eq(sm.group_id, scim.id), eq(sm.user_id, user.id));
+    if (scim && (await exists(orm.select({ one: sql`1` }).from(sm).where(scimRow)))) {
+      await orm.delete(sm).where(scimRow);
       await bumpScimGroup(scim.id);
       removed.push("scim");
     }
-    if (await one("SELECT 1 FROM directory_group_members WHERE name=? AND user_id=?", name, user.id)) {
-      await run("DELETE FROM directory_group_members WHERE name=? AND user_id=?", name, user.id);
+    const manualRow = and(eq(dm.name, name), eq(dm.user_id, user.id));
+    if (await exists(orm.select({ one: sql`1` }).from(dm).where(manualRow))) {
+      await orm.delete(dm).where(manualRow);
       removed.push("manual");
     }
     const remains: RemoveResult["remains"] = [];

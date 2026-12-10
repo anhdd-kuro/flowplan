@@ -6,7 +6,9 @@
 // whether the admin group (OIDC_ADMIN_GROUP) was among them. Groups are
 // compared exactly, as everywhere else: "/AdminGroup" (Keycloak's "Full
 // group path") is not "AdminGroup". Admin-only data.
-import { all, run } from "@/modules/platform/db";
+import { desc, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { ssoGroupReportsTable } from "./db-schema/sso-group-reports";
 import { adminGroup } from "./auth";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
@@ -44,17 +46,31 @@ export async function recordSsoGroups(userId: string, groups: string[], seen?: S
   const admin = adminGroup();
   const kept = groups.slice(0, MAX_REPORTED_GROUPS).map((g) => g.slice(0, MAX_GROUP_LENGTH));
   const missing = seen ? seen.missing : groups.length ? false : null;
-  await run(
-    "INSERT INTO sso_group_reports(user_id,at,claim,claim_missing,groups_json,group_count,admin_group,has_admin) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET at=excluded.at,claim=excluded.claim,claim_missing=excluded.claim_missing,groups_json=excluded.groups_json,group_count=excluded.group_count,admin_group=excluded.admin_group,has_admin=excluded.has_admin",
-    userId,
-    now,
-    (seen?.claim || groupsClaimName()).slice(0, MAX_GROUP_LENGTH),
-    missing === null ? null : missing ? 1 : 0,
-    JSON.stringify(kept),
-    groups.length,
-    admin.slice(0, MAX_GROUP_LENGTH),
-    groups.includes(admin) ? 1 : 0,
-  );
+  const r = ssoGroupReportsTable;
+  await orm
+    .insert(r)
+    .values({
+      user_id: userId,
+      at: now,
+      claim: (seen?.claim || groupsClaimName()).slice(0, MAX_GROUP_LENGTH),
+      claim_missing: missing === null ? null : missing ? 1 : 0,
+      groups_json: JSON.stringify(kept),
+      group_count: groups.length,
+      admin_group: admin.slice(0, MAX_GROUP_LENGTH),
+      has_admin: groups.includes(admin) ? 1 : 0,
+    })
+    .onConflictDoUpdate({
+      target: r.user_id,
+      set: {
+        at: sql`excluded.at`,
+        claim: sql`excluded.claim`,
+        claim_missing: sql`excluded.claim_missing`,
+        groups_json: sql`excluded.groups_json`,
+        group_count: sql`excluded.group_count`,
+        admin_group: sql`excluded.admin_group`,
+        has_admin: sql`excluded.has_admin`,
+      },
+    });
 }
 
 type Row = { user_id: string; at: number; claim: string; claim_missing: number | null; groups_json: string; group_count: number; admin_group: string; has_admin: number };
@@ -79,5 +95,10 @@ const reportOf = (r: Row): SsoGroupReport => {
 // Every account's latest report, for the administration only.
 export async function ssoGroupReports(user: Identity): Promise<SsoGroupReport[]> {
   requireAdmin(user);
-  return (await all<Row>("SELECT user_id,at,claim,claim_missing,groups_json,group_count,admin_group,has_admin FROM sso_group_reports ORDER BY at DESC")).map(reportOf);
+  const r = ssoGroupReportsTable;
+  const rows = await orm
+    .select({ user_id: r.user_id, at: r.at, claim: r.claim, claim_missing: r.claim_missing, groups_json: r.groups_json, group_count: r.group_count, admin_group: r.admin_group, has_admin: r.has_admin })
+    .from(r)
+    .orderBy(desc(r.at));
+  return rows.map(reportOf);
 }

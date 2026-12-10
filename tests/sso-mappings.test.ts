@@ -51,6 +51,17 @@ test("only owners map SSO groups; a mapping needs a role or a group", async () =
   await assert.rejects(async () => await command(ed, { action: "admin.ssoMapping.add", workspaceId: wid, ssoGroup: "x", role: "viewer" }), /Administrator/);
 });
 
+test("a mapping with the same group, role and workspace group is refused; an empty role or group counts as its own value", async () => {
+  await assert.rejects(async () => await command(owner, { action: "sso.mapping.add", workspaceId: wid, ssoGroup: "mkt", groupId: marketing }), /gibt es schon/);
+  await assert.rejects(async () => await command(owner, { action: "sso.mapping.add", workspaceId: wid, ssoGroup: "leads", role: "owner", groupId: marketing }), /gibt es schon/);
+  const before = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM sso_mappings WHERE workspace_id=?", wid))!.n);
+  const added = (await command(owner, { action: "sso.mapping.add", workspaceId: wid, ssoGroup: "mkt", role: "viewer", groupId: marketing })) as { id: string };
+  assert.equal(Number((await one<{ n: number }>("SELECT COUNT(*) n FROM sso_mappings WHERE workspace_id=?", wid))!.n), before + 1);
+  assert.deepEqual(await one("SELECT sso_group,role,group_id FROM sso_mappings WHERE id=?", added.id), { sso_group: "mkt", role: "viewer", group_id: marketing });
+  await command(owner, { action: "sso.mapping.delete", workspaceId: wid, id: added.id });
+  assert.equal(await one("SELECT 1 FROM sso_mappings WHERE id=?", added.id), undefined);
+});
+
 test("a matching SSO group adds the membership and the group membership", async () => {
   const ana = await account("ana");
   await syncSsoMemberships(ana.id, ["staff", "mkt", "unrelated"]);

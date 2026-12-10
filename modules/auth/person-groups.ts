@@ -10,7 +10,18 @@
 // quotas and models (modules/ai/quota.ts, modules/ai/model-policy.ts) and the
 // limits per group (modules/admin/user-limits.ts). Plain queries only: no imports that lead back to
 // the AI or the workspaces.
-import { all, one } from "@/modules/platform/db";
+import { and, asc, desc, eq, gt, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { orm } from "@/modules/platform/orm";
+import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
+import { groupsTable } from "@/modules/platform/db-schema/groups";
+import { ldapAccountsTable } from "@/modules/platform/db-schema/ldap-accounts";
+import { scimGroupsTable } from "@/modules/platform/db-schema/scim-groups";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { ssoMappingsTable } from "@/modules/platform/db-schema/sso-mappings";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
+import { directoryGroupMembersTable } from "./db-schema/directory-group-members";
+import { scimGroupMembersTable } from "./db-schema/scim-group-members";
 import { directoryKey, isDirectoryKey, directoryName, MAX_DIRECTORY_NAME, type GroupChoice } from "@/modules/instance/group-keys";
 
 const names = (json: string | null | undefined) => {
@@ -22,12 +33,25 @@ const names = (json: string | null | undefined) => {
   }
 };
 
+const gm = groupMembersTable,
+  sg = scimGroupsTable,
+  sm = scimGroupMembersTable,
+  dm = directoryGroupMembersTable,
+  la = ldapAccountsTable,
+  se = sessionsTable;
+
 export async function personGroupKeys(userId: string): Promise<string[]> {
-  const keys = new Set((await all<{ group_id: string }>("SELECT group_id FROM group_members WHERE user_id=?", userId)).map((g) => g.group_id));
-  for (const g of await all<{ name: string }>("SELECT g.display_name name FROM scim_group_members m JOIN scim_groups g ON g.id=m.group_id WHERE m.user_id=?", userId)) keys.add(directoryKey(g.name));
-  for (const name of names((await one<{ groups_json: string }>("SELECT groups_json FROM ldap_accounts WHERE user_id=?", userId))?.groups_json)) keys.add(directoryKey(name));
-  for (const g of await all<{ name: string }>("SELECT name FROM directory_group_members WHERE user_id=?", userId)) keys.add(directoryKey(g.name));
-  const sso = await one<{ groups_json: string }>("SELECT groups_json FROM sessions WHERE user_id=? AND sso=1 AND expires>? ORDER BY created_at DESC LIMIT 1", userId, Date.now());
+  const keys = new Set((await orm.select({ group_id: gm.group_id }).from(gm).where(eq(gm.user_id, userId))).map((g) => g.group_id));
+  for (const g of await orm.select({ name: sg.display_name }).from(sm).innerJoin(sg, eq(sg.id, sm.group_id)).where(eq(sm.user_id, userId))) keys.add(directoryKey(g.name));
+  const [ldap] = await orm.select({ groups_json: la.groups_json }).from(la).where(eq(la.user_id, userId)).limit(1);
+  for (const name of names(ldap?.groups_json)) keys.add(directoryKey(name));
+  for (const g of await orm.select({ name: dm.name }).from(dm).where(eq(dm.user_id, userId))) keys.add(directoryKey(g.name));
+  const [sso] = await orm
+    .select({ groups_json: se.groups_json })
+    .from(se)
+    .where(and(eq(se.user_id, userId), eq(se.sso, 1), gt(se.expires, Date.now())))
+    .orderBy(desc(se.created_at))
+    .limit(1);
   for (const name of names(sso?.groups_json)) keys.add(directoryKey(name));
   return [...keys];
 }
@@ -40,18 +64,26 @@ export async function allGroupKeys(): Promise<Map<string, string[]>> {
     if (set) set.add(key);
     else out.set(userId, new Set([key]));
   };
-  for (const m of await all<{ user_id: string; group_id: string }>("SELECT user_id,group_id FROM group_members")) add(m.user_id, m.group_id);
-  for (const m of await all<{ user_id: string; name: string }>("SELECT m.user_id,g.display_name name FROM scim_group_members m JOIN scim_groups g ON g.id=m.group_id")) add(m.user_id, directoryKey(m.name));
-  for (const l of await all<{ user_id: string; groups_json: string }>("SELECT user_id,groups_json FROM ldap_accounts WHERE groups_json<>'[]'")) for (const name of names(l.groups_json)) add(l.user_id, directoryKey(name));
-  for (const m of await all<{ user_id: string; name: string }>("SELECT user_id,name FROM directory_group_members")) add(m.user_id, directoryKey(m.name));
-  const now = Date.now();
-  for (const s of await all<{ user_id: string; groups_json: string }>(
-    "SELECT s.user_id,s.groups_json FROM sessions s WHERE s.sso=1 AND s.expires>? AND s.created_at=(SELECT MAX(created_at) FROM sessions x WHERE x.user_id=s.user_id AND x.sso=1 AND x.expires>?)",
-    now,
-    now,
-  ))
-    for (const name of names(s.groups_json)) add(s.user_id, directoryKey(name));
+  for (const m of await orm.select({ user_id: gm.user_id, group_id: gm.group_id }).from(gm)) add(m.user_id, m.group_id);
+  for (const m of await orm.select({ user_id: sm.user_id, name: sg.display_name }).from(sm).innerJoin(sg, eq(sg.id, sm.group_id))) add(m.user_id, directoryKey(m.name));
+  for (const l of await orm.select({ user_id: la.user_id, groups_json: la.groups_json }).from(la).where(ne(la.groups_json, "[]")))
+    for (const name of names(l.groups_json)) add(l.user_id, directoryKey(name));
+  for (const m of await orm.select({ user_id: dm.user_id, name: dm.name }).from(dm)) add(m.user_id, directoryKey(m.name));
+  for (const s of await latestSsoSessions(Date.now())) for (const name of names(s.groups_json)) add(s.user_id as string, directoryKey(name));
   return new Map([...out].map(([userId, set]) => [userId, [...set]]));
+}
+
+// Each person's latest live SSO sessions (several at the same created_at).
+async function latestSsoSessions(now: number) {
+  const x = alias(sessionsTable, "x");
+  const latest = orm
+    .select({ at: sql`max(${x.created_at})` })
+    .from(x)
+    .where(and(eq(x.user_id, se.user_id), eq(x.sso, 1), gt(x.expires, now)));
+  return await orm
+    .select({ user_id: se.user_id, groups_json: se.groups_json })
+    .from(se)
+    .where(and(eq(se.sso, 1), gt(se.expires, now), eq(se.created_at, sql`(${latest})`)));
 }
 
 // A key the administration may set a limit for: an existing workspace
@@ -62,7 +94,7 @@ export async function validGroupKey(key: string) {
     const name = directoryName(key);
     return name.trim().length > 0 && name.length <= MAX_DIRECTORY_NAME && name === name.trim();
   }
-  return !!(await one("SELECT 1 FROM groups WHERE id=?", key));
+  return !!(await orm.select({ one: sql`1` }).from(groupsTable).where(eq(groupsTable.id, key)).limit(1)).length;
 }
 
 // The groups to choose from: every workspace group, and the directory groups
@@ -70,17 +102,25 @@ export async function validGroupKey(key: string) {
 // memberships, the names the SSO group mappings use) plus `extra` keys
 // (targets of existing limits).
 export async function groupChoices(extra: string[] = []): Promise<GroupChoice[]> {
-  const workspace = await all<{ id: string; name: string; workspace: string | null; members: number }>(
-    "SELECT g.id,g.name,w.name workspace,(SELECT COUNT(*) FROM group_members m WHERE m.group_id=g.id) members FROM groups g LEFT JOIN workspaces w ON w.id=g.workspace_id ORDER BY w.name,g.name LIMIT 2000",
-  );
+  const g = groupsTable,
+    w = workspacesTable;
+  const workspace = await orm
+    .select({ id: g.id, name: g.name, workspace: w.name, members: sql<number>`(${orm.select({ n: sql`count(*)` }).from(gm).where(eq(gm.group_id, g.id))})` })
+    .from(g)
+    .leftJoin(w, eq(w.id, g.workspace_id))
+    .orderBy(asc(w.name), asc(g.name))
+    .limit(2000);
   const directory = new Map<string, number>();
-  for (const g of await all<{ name: string; members: number }>("SELECT g.display_name name,(SELECT COUNT(*) FROM scim_group_members m WHERE m.group_id=g.id) members FROM scim_groups g LIMIT 2000"))
-    directory.set(g.name, Number(g.members));
-  for (const l of await all<{ groups_json: string }>("SELECT groups_json FROM ldap_accounts WHERE groups_json<>'[]' LIMIT 5000"))
+  for (const s of await orm
+    .select({ name: sg.display_name, members: sql<number>`(${orm.select({ n: sql`count(*)` }).from(sm).where(eq(sm.group_id, sg.id))})` })
+    .from(sg)
+    .limit(2000))
+    directory.set(s.name, Number(s.members));
+  for (const l of await orm.select({ groups_json: la.groups_json }).from(la).where(ne(la.groups_json, "[]")).limit(5000))
     for (const name of names(l.groups_json)) directory.set(name, (directory.get(name) ?? 0) + 1);
-  for (const m of await all<{ name: string; members: number }>("SELECT name,COUNT(*) members FROM directory_group_members GROUP BY name LIMIT 2000"))
+  for (const m of await orm.select({ name: dm.name, members: sql<number>`count(*)` }).from(dm).groupBy(dm.name).limit(2000))
     directory.set(m.name, (directory.get(m.name) ?? 0) + Number(m.members));
-  for (const m of await all<{ sso_group: string }>("SELECT DISTINCT sso_group FROM sso_mappings LIMIT 2000")) if (!directory.has(m.sso_group)) directory.set(m.sso_group, 0);
+  for (const m of await orm.selectDistinct({ sso_group: ssoMappingsTable.sso_group }).from(ssoMappingsTable).limit(2000)) if (!directory.has(m.sso_group)) directory.set(m.sso_group, 0);
   for (const key of extra) if (isDirectoryKey(key) && !directory.has(directoryName(key))) directory.set(directoryName(key), 0);
   return [
     ...workspace.map((g) => ({ id: g.id, name: g.name, workspace: g.workspace, directory: false, members: Number(g.members) })),

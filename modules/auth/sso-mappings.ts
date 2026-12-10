@@ -19,7 +19,24 @@
 // (modules/auth/ldap-auth.ts) are added to the groups of every sign-in and of every
 // re-application, so one set of mappings serves OIDC, SCIM and LDAP.
 import { z } from "zod";
-import { all, id, one, run, transaction, lockFor, lockMembership } from "@/modules/platform/db";
+import { and, asc, desc, eq, gt, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { all, id, transaction, lockFor, lockMembership } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
+import { groupsTable } from "@/modules/platform/db-schema/groups";
+import { ldapAccountsTable } from "@/modules/platform/db-schema/ldap-accounts";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { scimGroupsTable } from "@/modules/platform/db-schema/scim-groups";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { ssoMappingsTable } from "@/modules/platform/db-schema/sso-mappings";
+import { ssoSourcesTable } from "@/modules/platform/db-schema/sso-sources";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
+import { directoryGroupMembersTable } from "./db-schema/directory-group-members";
+import { scimGroupMembersTable } from "./db-schema/scim-group-members";
 import { HttpError } from "@/modules/platform/http-error";
 import { removeFromWorkspace } from "@/modules/workspaces/workspace-lifecycle";
 import { securityEvent } from "./security-events";
@@ -36,23 +53,29 @@ export type SsoMapping = {
 const rank: Record<Role, number> = { viewer: 1, editor: 2, owner: 3 };
 const MAX_MAPPINGS = 100;
 
-const isLocal = async (userId: string) => !!(await one("SELECT 1 FROM local_accounts WHERE user_id=?", userId));
+const ss = ssoSourcesTable,
+  mb = membersTable,
+  gm = groupMembersTable,
+  mp = ssoMappingsTable,
+  se = sessionsTable;
+// The columns of SsoMapping (all of sso_mappings').
+const MAPPING = { id: mp.id, workspace_id: mp.workspace_id, sso_group: mp.sso_group, role: sql<Role | null>`${mp.role}`, group_id: mp.group_id, created_at: mp.created_at };
+const exists = async (query: { limit(n: number): Promise<unknown[]> }) => (await query.limit(1)).length > 0;
+
+const isLocal = async (userId: string) => await exists(orm.select({ one: sql`1` }).from(localAccountsTable).where(eq(localAccountsTable.user_id, userId)));
 const owners = async (workspaceId: string) =>
-  Number((await one<{ n: number }>("SELECT COUNT(*) n FROM members WHERE workspace_id=? AND role='owner'", workspaceId))?.n || 0);
+  Number((await orm.select({ n: sql<number>`count(*)` }).from(mb).where(and(eq(mb.workspace_id, workspaceId), eq(mb.role, "owner"))))[0]?.n || 0);
+
+const groupIn = async (groupId: string, workspaceId: string) =>
+  await exists(orm.select({ one: sql`1` }).from(groupsTable).where(and(eq(groupsTable.id, groupId), eq(groupsTable.workspace_id, workspaceId))));
 
 // Records exactly these SSO groups as the source of one target.
 async function setSources(workspaceId: string, userId: string, target: string, groups: string[]) {
   const keep = [...new Set(groups)];
-  for (const s of await all<{ sso_group: string }>(
-    "SELECT sso_group FROM sso_sources WHERE workspace_id=? AND user_id=? AND target=?",
-    workspaceId,
-    userId,
-    target,
-  ))
-    if (!keep.includes(s.sso_group))
-      await run("DELETE FROM sso_sources WHERE workspace_id=? AND user_id=? AND target=? AND sso_group=?", workspaceId, userId, target, s.sso_group);
-  for (const group of keep)
-    await run("INSERT INTO sso_sources(workspace_id,user_id,target,sso_group) VALUES(?,?,?,?) ON CONFLICT DO NOTHING", workspaceId, userId, target, group);
+  const of = and(eq(ss.workspace_id, workspaceId), eq(ss.user_id, userId), eq(ss.target, target));
+  for (const s of await orm.select({ sso_group: ss.sso_group }).from(ss).where(of))
+    if (!keep.includes(s.sso_group)) await orm.delete(ss).where(and(of, eq(ss.sso_group, s.sso_group)));
+  for (const group of keep) await orm.insert(ss).values({ workspace_id: workspaceId, user_id: userId, target, sso_group: group }).onConflictDoNothing();
 }
 
 async function applyWorkspace(userId: string, workspaceId: string, matched: SsoMapping[]) {
@@ -60,20 +83,22 @@ async function applyWorkspace(userId: string, workspaceId: string, matched: SsoM
   await lockMembership(workspaceId);
   // Workspace membership with the highest mapped role.
   const roleMappings = matched.filter((m): m is SsoMapping & { role: Role } => !!m.role);
-  const member = await one<{ role: Role }>("SELECT role FROM members WHERE workspace_id=? AND user_id=?", workspaceId, userId);
-  const managed = !!(await one("SELECT 1 FROM sso_sources WHERE workspace_id=? AND user_id=? AND target=''", workspaceId, userId));
+  const memberOf = and(eq(mb.workspace_id, workspaceId), eq(mb.user_id, userId));
+  const [member] = await orm.select({ role: sql<Role>`${mb.role}` }).from(mb).where(memberOf).limit(1);
+  const managed = await exists(orm.select({ one: sql`1` }).from(ss).where(and(eq(ss.workspace_id, workspaceId), eq(ss.user_id, userId), eq(ss.target, ""))));
   if (roleMappings.length) {
     let desired = roleMappings.map((m) => m.role).sort((a, b) => rank[b] - rank[a])[0];
-    const guest = !!(await one("SELECT 1 FROM workspace_guests WHERE workspace_id=? AND user_id=?", workspaceId, userId));
+    const wg = workspaceGuestsTable;
+    const guest = await exists(orm.select({ one: sql`1` }).from(wg).where(and(eq(wg.workspace_id, workspaceId), eq(wg.user_id, userId))));
     if (guest && desired === "owner") desired = "editor";
     if (!member) {
-      await run("INSERT INTO members(workspace_id,user_id,role) VALUES(?,?,?)", workspaceId, userId, desired);
+      await orm.insert(mb).values({ workspace_id: workspaceId, user_id: userId, role: desired });
       await setSources(workspaceId, userId, "", roleMappings.map((m) => m.sso_group));
     } else {
       // Also a membership added or changed by hand: the mapping wins.
       const lastOwner = member.role === "owner" && (await owners(workspaceId)) <= 1;
       if (member.role !== desired && !lastOwner)
-        await run("UPDATE members SET role=? WHERE workspace_id=? AND user_id=?", desired, workspaceId, userId);
+        await orm.update(mb).set({ role: desired }).where(memberOf);
       await setSources(workspaceId, userId, "", roleMappings.map((m) => m.sso_group));
     }
   } else if (managed) {
@@ -82,40 +107,41 @@ async function applyWorkspace(userId: string, workspaceId: string, matched: SsoM
       // once another owner exists.
     } else {
       if (member) {
-        const heir = (await one<{ user_id: string }>(
-          "SELECT user_id FROM members WHERE workspace_id=? AND role='owner' AND user_id<>? ORDER BY user_id LIMIT 1",
-          workspaceId,
-          userId,
-        ))?.user_id;
+        const [next] = await orm
+          .select({ user_id: mb.user_id })
+          .from(mb)
+          .where(and(eq(mb.workspace_id, workspaceId), eq(mb.role, "owner"), ne(mb.user_id, userId)))
+          .orderBy(asc(mb.user_id))
+          .limit(1);
+        const heir = next?.user_id;
         await removeFromWorkspace(userId, workspaceId, heir);
       }
-      await run("DELETE FROM sso_sources WHERE workspace_id=? AND user_id=?", workspaceId, userId);
+      await orm.delete(ss).where(and(eq(ss.workspace_id, workspaceId), eq(ss.user_id, userId)));
     }
   }
   // Workspace groups (permissions on spaces and pages), for members only.
-  const isMember = !!(await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=?", workspaceId, userId));
+  const isMember = await exists(orm.select({ one: sql`1` }).from(mb).where(memberOf));
   const wanted = new Map<string, string[]>();
   if (isMember)
     for (const m of matched)
-      if (m.group_id && await one("SELECT 1 FROM groups WHERE id=? AND workspace_id=?", m.group_id, workspaceId))
+      if (m.group_id && (await groupIn(m.group_id, workspaceId)))
         wanted.set(m.group_id, [...(wanted.get(m.group_id) || []), m.sso_group]);
   const sourced = new Set(
-    (await all<{ target: string }>(
-      "SELECT DISTINCT target FROM sso_sources WHERE workspace_id=? AND user_id=? AND target<>''",
-      workspaceId,
-      userId,
-    )).map((s) => s.target),
+    (await orm
+      .selectDistinct({ target: ss.target })
+      .from(ss)
+      .where(and(eq(ss.workspace_id, workspaceId), eq(ss.user_id, userId), ne(ss.target, "")))).map((s) => s.target),
   );
   for (const [groupId, ssoGroups] of wanted) {
-    const has = !!(await one("SELECT 1 FROM group_members WHERE group_id=? AND user_id=?", groupId, userId));
-    if (!has) await run("INSERT INTO group_members(group_id,user_id) VALUES(?,?)", groupId, userId);
+    const has = await exists(orm.select({ one: sql`1` }).from(gm).where(and(eq(gm.group_id, groupId), eq(gm.user_id, userId))));
+    if (!has) await orm.insert(gm).values({ group_id: groupId, user_id: userId });
     // Added by hand or not: from now on it comes from SSO.
     await setSources(workspaceId, userId, groupId, ssoGroups);
   }
   for (const groupId of sourced)
     if (!wanted.has(groupId)) {
-      await run("DELETE FROM sso_sources WHERE workspace_id=? AND user_id=? AND target=?", workspaceId, userId, groupId);
-      await run("DELETE FROM group_members WHERE group_id=? AND user_id=?", groupId, userId);
+      await orm.delete(ss).where(and(eq(ss.workspace_id, workspaceId), eq(ss.user_id, userId), eq(ss.target, groupId)));
+      await orm.delete(gm).where(and(eq(gm.group_id, groupId), eq(gm.user_id, userId)));
     }
 }
 
@@ -123,13 +149,13 @@ async function applyWorkspace(userId: string, workspaceId: string, matched: SsoM
 // of (also by hand), the groups of their LDAP account and the LDAP/SSO
 // groups an administrator gave them by hand (modules/auth/directory-groups.ts).
 export async function directoryGroups(userId: string) {
-  const groups = (await all<{ name: string }>(
-    "SELECT g.display_name name FROM scim_group_members m JOIN scim_groups g ON g.id=m.group_id WHERE m.user_id=?",
-    userId,
-  )).map((g) => g.name);
-  const ldap = await one<{ groups_json: string }>("SELECT groups_json FROM ldap_accounts WHERE user_id=?", userId);
+  const sm = scimGroupMembersTable,
+    sg = scimGroupsTable,
+    dm = directoryGroupMembersTable;
+  const groups = (await orm.select({ name: sg.display_name }).from(sm).innerJoin(sg, eq(sg.id, sm.group_id)).where(eq(sm.user_id, userId))).map((g) => g.name);
+  const [ldap] = await orm.select({ groups_json: ldapAccountsTable.groups_json }).from(ldapAccountsTable).where(eq(ldapAccountsTable.user_id, userId)).limit(1);
   if (ldap) groups.push(...sessionGroups(ldap.groups_json));
-  for (const g of await all<{ name: string }>("SELECT name FROM directory_group_members WHERE user_id=?", userId)) groups.push(g.name);
+  for (const g of await orm.select({ name: dm.name }).from(dm).where(eq(dm.user_id, userId))) groups.push(g.name);
   return groups;
 }
 
@@ -139,14 +165,15 @@ export async function directoryGroups(userId: string) {
 // only that one.
 export async function applySsoGroups(userId: string, ssoGroups: string[], workspaceId?: string) {
   if (await isLocal(userId)) return;
-  const user = await one<{ demo_until: number | null; disabled: number }>("SELECT demo_until,disabled FROM users WHERE id=?", userId);
+  const [user] = await orm.select({ demo_until: usersTable.demo_until, disabled: usersTable.disabled }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
   if (!user || user.demo_until) return;
   const groups = new Set([...ssoGroups, ...await directoryGroups(userId)]);
-  const mappings = workspaceId
-    ? (await all<SsoMapping>("SELECT * FROM sso_mappings WHERE workspace_id=?", workspaceId))
-    : (await all<SsoMapping>("SELECT * FROM sso_mappings"));
+  const mappings: SsoMapping[] = await orm
+    .select(MAPPING)
+    .from(mp)
+    .where(workspaceId ? eq(mp.workspace_id, workspaceId) : undefined);
   const workspaces = new Set(mappings.map((m) => m.workspace_id));
-  for (const s of await all<{ workspace_id: string }>("SELECT DISTINCT workspace_id FROM sso_sources WHERE user_id=?", userId))
+  for (const s of await orm.selectDistinct({ workspace_id: ss.workspace_id }).from(ss).where(eq(ss.user_id, userId)))
     if (!workspaceId || s.workspace_id === workspaceId) workspaces.add(s.workspace_id);
   // In a fixed order: each workspace's membership lock (applyWorkspace) is
   // taken the same way by parallel sign-ins.
@@ -174,11 +201,12 @@ function sessionGroups(json: string) {
 }
 // The SSO groups of a person's latest live SSO session (none without one).
 export async function latestSsoGroups(userId: string) {
-  const s = await one<{ groups_json: string }>(
-    "SELECT groups_json FROM sessions WHERE user_id=? AND sso=1 AND expires>? ORDER BY created_at DESC LIMIT 1",
-    userId,
-    Date.now(),
-  );
+  const [s] = await orm
+    .select({ groups_json: se.groups_json })
+    .from(se)
+    .where(and(eq(se.user_id, userId), eq(se.sso, 1), gt(se.expires, Date.now())))
+    .orderBy(desc(se.created_at))
+    .limit(1);
   return s ? sessionGroups(s.groups_json) : [];
 }
 // After the directory groups of one person changed (SCIM, LDAP sync): the
@@ -191,18 +219,22 @@ export async function reapplySsoUser(userId: string) {
 // SSO, with the groups of their latest session, and to everyone with
 // directory groups. Others follow at sign-in.
 export async function reapplySsoMappings(workspaceId: string) {
-  const sessions = await all<{ user_id: string; groups_json: string }>(
-    `SELECT s.user_id,s.groups_json FROM sessions s
-     WHERE s.sso=1 AND s.expires>? AND s.created_at=(SELECT MAX(created_at) FROM sessions x WHERE x.user_id=s.user_id AND x.sso=1 AND x.expires>?)`,
-    Date.now(),
-    Date.now(),
-  );
+  const x = alias(se, "x");
+  const latest = orm
+    .select({ at: sql`max(${x.created_at})` })
+    .from(x)
+    .where(and(eq(x.user_id, se.user_id), eq(x.sso, 1), gt(x.expires, Date.now())));
+  const sessions = (await orm
+    .select({ user_id: se.user_id, groups_json: se.groups_json })
+    .from(se)
+    .where(and(eq(se.sso, 1), gt(se.expires, Date.now()), eq(se.created_at, sql`(${latest})`)))) as { user_id: string; groups_json: string }[];
   const seen = new Set<string>();
   for (const s of sessions) {
     if (seen.has(s.user_id)) continue;
     seen.add(s.user_id);
     await applySsoGroups(s.user_id, sessionGroups(s.groups_json), workspaceId);
   }
+  // Raw: SQLite takes no parenthesized UNION members (Drizzle's union()).
   for (const u of await all<{ user_id: string }>(
     "SELECT DISTINCT user_id FROM scim_group_members UNION SELECT user_id FROM ldap_accounts WHERE groups_json<>'[]' UNION SELECT user_id FROM directory_group_members",
   ))
@@ -212,6 +244,7 @@ export async function reapplySsoMappings(workspaceId: string) {
     }
 }
 
+// Raw: whole rows (SELECT *) for the API.
 export async function listSsoMappings(workspaceId?: string) {
   return workspaceId
     ? (await all<SsoMapping>("SELECT * FROM sso_mappings WHERE workspace_id=? ORDER BY sso_group,created_at", workspaceId))
@@ -220,10 +253,7 @@ export async function listSsoMappings(workspaceId?: string) {
 
 // Where memberships and group memberships of a workspace come from.
 export async function ssoSources(workspaceId: string) {
-  return await all<{ user_id: string; target: string; sso_group: string }>(
-    "SELECT user_id,target,sso_group FROM sso_sources WHERE workspace_id=? ORDER BY sso_group",
-    workspaceId,
-  );
+  return await orm.select({ user_id: ss.user_id, target: ss.target, sso_group: ss.sso_group }).from(ss).where(eq(ss.workspace_id, workspaceId)).orderBy(asc(ss.sso_group));
 }
 
 const mappingInput = z
@@ -246,32 +276,30 @@ const mappingEvent = (actorId: string, change: string, m: { sso_group: string; r
 // Permission checks are the caller's (workspace owner or administrator).
 export async function addSsoMapping(workspaceId: string, input: unknown, actorId: string) {
   const b = mappingInput.parse(input);
-  if (!(await one("SELECT 1 FROM workspaces WHERE id=?", workspaceId))) throw new HttpError(404, "Arbeitsbereich nicht gefunden.");
-  if (b.groupId && !(await one("SELECT 1 FROM groups WHERE id=? AND workspace_id=?", b.groupId, workspaceId)))
+  if (!(await exists(orm.select({ one: sql`1` }).from(workspacesTable).where(eq(workspacesTable.id, workspaceId))))) throw new HttpError(404, "Arbeitsbereich nicht gefunden.");
+  if (b.groupId && !(await groupIn(b.groupId, workspaceId)))
     throw new HttpError(400, "Gruppe fehlt.");
   await lockFor(`sso-mappings:${workspaceId}`);
-  if (Number((await one<{ n: number }>("SELECT COUNT(*) n FROM sso_mappings WHERE workspace_id=?", workspaceId))?.n) >= MAX_MAPPINGS)
+  if (Number((await orm.select({ n: sql<number>`count(*)` }).from(mp).where(eq(mp.workspace_id, workspaceId)))[0]?.n) >= MAX_MAPPINGS)
     throw new HttpError(409, "Höchstens 100 SSO-Zuordnungen pro Arbeitsbereich.");
   if (
-    await one(
-      "SELECT 1 FROM sso_mappings WHERE workspace_id=? AND sso_group=? AND COALESCE(role,'')=? AND COALESCE(group_id,'')=?",
-      workspaceId,
-      b.ssoGroup,
-      b.role || "",
-      b.groupId || "",
+    await exists(
+      orm
+        .select({ one: sql`1` })
+        .from(mp)
+        .where(
+          and(
+            eq(mp.workspace_id, workspaceId),
+            eq(mp.sso_group, b.ssoGroup),
+            sql`coalesce(${mp.role}, '') = ${b.role || ""}`,
+            sql`coalesce(${mp.group_id}, '') = ${b.groupId || ""}`,
+          ),
+        ),
     )
   )
     throw new HttpError(409, "Diese SSO-Zuordnung gibt es schon.");
   const mappingId = id();
-  await run(
-    "INSERT INTO sso_mappings(id,workspace_id,sso_group,role,group_id,created_at) VALUES(?,?,?,?,?,?)",
-    mappingId,
-    workspaceId,
-    b.ssoGroup,
-    b.role || null,
-    b.groupId || null,
-    Date.now(),
-  );
+  await orm.insert(mp).values({ id: mappingId, workspace_id: workspaceId, sso_group: b.ssoGroup, role: b.role || null, group_id: b.groupId || null, created_at: Date.now() });
   await reapplySsoMappings(workspaceId);
   mappingEvent(actorId, "added", { sso_group: b.ssoGroup, role: b.role || null, group_id: b.groupId || null }, workspaceId);
   return { id: mappingId };
@@ -279,8 +307,9 @@ export async function addSsoMapping(workspaceId: string, input: unknown, actorId
 
 export async function deleteSsoMapping(workspaceId: string, mappingId: unknown, actorId: string) {
   const key = z.string().max(100).parse(mappingId);
-  const gone = await one<SsoMapping>("SELECT * FROM sso_mappings WHERE id=? AND workspace_id=?", key, workspaceId);
-  await run("DELETE FROM sso_mappings WHERE id=? AND workspace_id=?", key, workspaceId);
+  const which = and(eq(mp.id, key), eq(mp.workspace_id, workspaceId));
+  const [gone] = await orm.select(MAPPING).from(mp).where(which).limit(1);
+  await orm.delete(mp).where(which);
   await reapplySsoMappings(workspaceId);
   if (gone) mappingEvent(actorId, "removed", gone, workspaceId);
 }

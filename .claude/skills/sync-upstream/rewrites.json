@@ -6297,6 +6297,70 @@
         "modules/api/api.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema), each query in the order of the SQL it replaced; version=version+1 and SUMs stay in sql``. Raw: whole-row reads (SELECT * / p.* / w.*) whose rows reach a response, another module or a permission check; UNION ALL reads; INSERT … SELECT (Drizzle's needs every column); updates whose column is a variable; inserts with NOTIFICATION_FIELDS; WITH RECURSIVE (descendants, pageAncestors); the document.sync read with sql.forUpdate(). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/sso-group-report.ts",
+      "names": [
+        "recordSsoGroups",
+        "ssoGroupReports"
+      ],
+      "to": [
+        "modules/auth/sso-group-report.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (sso_group_reports in modules/auth/db-schema); the upsert keeps excluded.* in sql. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/person-groups.ts",
+      "names": [
+        "personGroupKeys",
+        "allGroupKeys",
+        "validGroupKey",
+        "groupChoices"
+      ],
+      "to": [
+        "modules/auth/person-groups.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (scim_group_members, directory_group_members in modules/auth/db-schema, the others in modules/platform/db-schema); the latest SSO session per person is latestSsoSessions() (correlated max() subquery in sql), member counts are count(*) subqueries in sql. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/directory-groups.ts",
+      "names": [
+        "ldapGroups",
+        "ssoGroups",
+        "personDirectoryGroups",
+        "directoryGroupNames",
+        "directoryGroupMembers",
+        "scimGroup",
+        "fromLdapOrSso",
+        "person",
+        "bumpScimGroup",
+        "addToDirectoryGroup",
+        "removeFromDirectoryGroup"
+      ],
+      "to": [
+        "modules/auth/directory-groups.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (scim_group_members, directory_group_members in modules/auth/db-schema, the others in modules/platform/db-schema); lower(display_name)=lower(?) and version+1 stay sql. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/sso-mappings.ts",
+      "names": [
+        "isLocal",
+        "owners",
+        "setSources",
+        "applyWorkspace",
+        "directoryGroups",
+        "applySsoGroups",
+        "latestSsoGroups",
+        "reapplySsoMappings",
+        "ssoSources",
+        "addSsoMapping",
+        "deleteSsoMapping"
+      ],
+      "to": [
+        "modules/auth/sso-mappings.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (scim_group_members, directory_group_members in modules/auth/db-schema, the others in modules/platform/db-schema); applySsoGroups and deleteSsoMapping read the SsoMapping columns (MAPPING), COALESCE(role,'') stays sql, the latest SSO session per person is a correlated max() subquery in sql. Raw: listSsoMappings (whole rows for the API) and reapplySsoMappings' UNION of directory users (SQLite takes no parenthesized UNION members). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
