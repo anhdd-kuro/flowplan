@@ -40,6 +40,10 @@ export const UTILITY_GROUPS = {
   "font-study": ["font-deck-name", "font-time"],
   // A PDF page, sheet, the contents list and a link's ring (pdf, unit U4+): one shadow each.
   "shadow-pdf": ["shadow-pdf-page", "shadow-pdf-sheet", "shadow-pdf-contents", "shadow-pdf-link"],
+  // The meeting block (meetings, unit U4+): its recording dot and processing spinner, the colours
+  // of a recording and of a level, as the background shorthand of the old CSS.
+  "animate-meeting": ["animate-meeting-pulse", "animate-meeting-spin"],
+  "meeting-fill": ["meeting-rec", "meeting-level-fill"],
 };
 
 export default {

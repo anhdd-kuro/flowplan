@@ -96,6 +96,8 @@ import { AnchoredPopover } from "@/modules/ui/ui/meeting-popover";
 import { layerHost } from "@/modules/ui/ui/layer-host";
 import { Avatar, Modal } from "@/modules/ui/ui/ui";
 import { AiMarkdown } from "@/modules/ai/ui/ai-markdown";
+import { cn } from "@/modules/ui/cn";
+import { CAPTURE_HINT } from "@/modules/meetings/ui/meeting-parts";
 import type { User } from "@/modules/shared/types";
 
 export type MeetingContext = {
@@ -706,7 +708,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
     main: {
       title: t("Besprechung", "Meeting"),
       items: tidy([
-        canEdit && transcription && recorded && !live && !busy && { icon: <span className="meeting-menu-dot" aria-hidden />, label: t("Weiter aufnehmen", "Continue recording"), run: () => void begin() },
+        canEdit && transcription && recorded && !live && !busy && { icon: <span className="mx-0.75 my-0 h-2.5 w-2.5 flex-none rounded-[50%] meeting-rec" aria-hidden />, label: t("Weiter aufnehmen", "Continue recording"), run: () => void begin() },
         canEdit && recorded && !transcriptEmpty && { icon: <ArrowClockwise />, label: t("Zusammenfassung neu erstellen", "Re-generate summary"), run: () => void regenerate(), disabled: busy || live },
         canEdit && transcription && canRetranscribe(status) && { icon: <ArrowsClockwise />, label: t("Erneut transkribieren", "Transcribe again"), run: () => void retranscribe(), disabled: busy || live },
         "separator",
@@ -746,7 +748,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
       title: t("Sprache", "Language"),
       items: [
         { icon: <Globe />, label: t("Automatisch (Sprache der Oberfläche)", "Automatic (interface language)"), checked: !language, run: () => updateAttributes({ language: "" }) },
-        ...offeredLanguages.map((l) => ({ icon: <span className="meeting-menu-code">{l.toUpperCase()}</span>, label: MEETING_LANGUAGE_NAMES[l], checked: language === l, run: () => updateAttributes({ language: l }) })),
+        ...offeredLanguages.map((l) => ({ icon: <span className="w-4 flex-none text-center font-ui text-[0.59375rem] font-semibold [line-height:normal] text-muted-foreground [font-feature-settings:normal] [font-variant-ligatures:normal]">{l.toUpperCase()}</span>, label: MEETING_LANGUAGE_NAMES[l], checked: language === l, run: () => updateAttributes({ language: l }) })),
       ],
       note: t("Für Transkription und Zusammenfassung.", "For the transcription and the summary."),
     },
@@ -764,7 +766,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
       items: tidy([canEdit && recorded && !transcriptEmpty && { icon: <ArrowClockwise />, label: t("Zusammenfassung damit neu erstellen", "Re-generate the summary with it"), run: () => void regenerate("custom"), disabled: busy || live }]),
       content: (
         <textarea
-          className="meeting-menu-field"
+          className="box-border w-full min-w-0 resize-y rounded-[0.5rem] border border-border focus:border-ring [background:var(--bg)] px-2 py-1.5 font-ui text-md max-phone:[.modal_&]:text-[1rem] leading-[1.45] font-normal text-foreground [font-feature-settings:normal] [font-variant-ligatures:normal]"
           autoFocus
           value={String(node.attrs.prompt || "")}
           maxLength={4000}
@@ -796,7 +798,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
           onSave={(text) => void saveSettings({ consentText: text })}
         />
       ) : (
-        <p className="meeting-menu-text">{consentText}</p>
+        <p className="m-0 text-sm-plus leading-[1.45] text-secondary-text">{consentText}</p>
       ),
       note: t("Gilt für alle Besprechungen dieses Arbeitsbereichs.", "Applies to every meeting in this workspace."),
     },
@@ -828,17 +830,22 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
 
   return (
     <NodeViewWrapper
-      className={`meeting-block${expanded ? " meeting-expanded" : ""}${showHidden ? " meeting-show-hidden" : ""}${unlocked ? " meeting-transcript-open" : ""}`}
+      className={cn(
+        "meeting-block",
+        expanded && "position-fixed inset-3 z-60 m-0 overflow-auto shadow-raised",
+        showHidden && "meeting-show-hidden",
+        unlocked && "meeting-transcript-open",
+      )}
       data-tab={tab}
       ref={root}
       data-drag-handle=""
     >
-      <div className="meeting-head" contentEditable={false}>
-        <div className="meeting-head-row">
+      <div className="meeting-head display-grid gap-2" contentEditable={false}>
+        <div className="meeting-head-row flex min-w-0 items-center gap-2">
           <button
             ref={calendar}
             type="button"
-            className="meeting-event"
+            className="inline-flex cursor-pointer items-center gap-0.5 rounded-[0.5rem] border border-border [background:var(--surface)] px-1.5 py-1 text-secondary-text hover:[background:var(--hover)] disabled:cursor-not-allowed"
             onClick={() => void openEvents()}
             disabled={!canEdit}
             title={t("Termin aus dem Kalender wählen", "Choose an event from the calendar")}
@@ -850,14 +857,14 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
             <CaretDown size={11} />
           </button>
           <input
-            className="meeting-title-input"
+            className="min-w-0 flex-1 [border:0] [background:transparent] px-0 py-0.5 font-ui text-[1.2em] leading-[1.3] font-semibold text-foreground [font-feature-settings:normal] [font-variant-ligatures:normal] focus:[outline:none]"
             value={String(node.attrs.title || "")}
             placeholder={t("Neue Besprechung", "New meeting")}
             aria-label={t("Titel der Besprechung", "Meeting title")}
             readOnly={!canEdit}
             onChange={(e) => updateAttributes({ title: e.target.value.slice(0, 300) })}
           />
-          <div className="meeting-head-actions">
+          <div className="no-select flex gap-0.5">
             <button type="button" className="icon-button" onClick={() => setExpanded(!expanded)} aria-label={expanded ? t("Verkleinern", "Collapse") : t("Als ganze Seite", "Expand to full page")}>
               {expanded ? <ArrowsIn size={16} /> : <ArrowsOut size={16} />}
             </button>
@@ -876,17 +883,17 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
             )}
           </div>
         </div>
-        <div className="meeting-meta">
-          <label className="meeting-chip meeting-date mention" title={t("Datum", "Date")}>
+        <div className="meeting-meta flex flex-wrap items-center gap-1.5 text-md">
+          <label className="no-select m-0 box-border inline-flex h-6 flex-row items-center justify-start gap-0.75 rounded-[0.375rem] px-1.5 py-0 align-middle text-md leading-none font-[450] mention relative cursor-pointer" title={t("Datum", "Date")}>
             @{dateLabel}
-            {canEdit && <input type="date" value={date} onChange={(e) => updateAttributes({ date: e.target.value })} aria-label={t("Datum", "Date")} />}
+            {canEdit && <input type="date" className="absolute inset-0 cursor-pointer opacity-0" value={date} onChange={(e) => updateAttributes({ date: e.target.value })} aria-label={t("Datum", "Date")} />}
           </label>
           {attendees.map((a, i) => (
-            <span key={`${a.id || a.name}-${i}`} className={a.id ? "meeting-chip mention meeting-person" : "meeting-chip meeting-person meeting-guest"}>
+            <span key={`${a.id || a.name}-${i}`} className={a.id ? "no-select m-0 box-border inline-flex h-6 flex-row items-center justify-start gap-0.75 rounded-[0.375rem] px-1.5 py-0 align-middle text-md leading-none font-[450] mention" : "no-select m-0 box-border inline-flex h-6 flex-row items-center justify-start gap-0.75 rounded-[0.375rem] px-1.5 py-0 align-middle text-md leading-none font-[450] meeting-guest [background:var(--surface)] text-secondary-text"}>
               {a.id ? "@" : ""}
               {a.name}
               {canEdit && (
-                <button type="button" aria-label={t(`${a.name} entfernen`, `Remove ${a.name}`)} onClick={() => removeAttendee(i)}>
+                <button type="button" className="inline-flex cursor-pointer [background:none] p-px text-inherit opacity-60" aria-label={t(`${a.name} entfernen`, `Remove ${a.name}`)} onClick={() => removeAttendee(i)}>
                   <X size={10} />
                 </button>
               )}
@@ -896,7 +903,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
             <button
               ref={plus}
               type="button"
-              className="meeting-chip meeting-add-person"
+              className="no-select m-0 box-border inline-flex h-6 flex-row items-center justify-center gap-0.75 rounded-[0.375rem] p-0 align-middle text-md leading-none font-[450] w-6 cursor-pointer rounded-[50%] border border-dashed border-border [background:none] text-secondary-text hover:border-solid hover:text-foreground touch-hover:border-solid touch-hover:text-foreground aria-expanded:border-solid aria-expanded:text-foreground"
               onClick={() => setPicker(picker === "attendees" ? "" : "attendees")}
               aria-label={t("Teilnehmende hinzufügen", "Add attendees")}
               aria-haspopup="dialog"
@@ -906,12 +913,12 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
             </button>
           )}
         </div>
-        <div className="meeting-record" aria-live="polite">
+        <div className="flex min-h-8.5 flex-wrap items-center gap-2 [&_.button]:inline-flex [&_.button]:items-center [&_.button]:gap-1.25" aria-live="polite">
           {live && recording ? (
             <>
-              <span className={`meeting-dot${recording.phase === "recording" ? " on" : ""}`} aria-hidden />
-              <span className="meeting-timer">{formatTimestamp(recording.elapsedMs / 1000)}</span>
-              <span className="muted meeting-record-state">
+              <span className={cn("h-2.5 w-2.5 rounded-[50%]", recording.phase === "recording" ? "meeting-rec animate-meeting-pulse" : "[background:var(--muted)]")} aria-hidden />
+              <span className="[font-family:var(--font-mono)] text-base [line-height:normal] font-semibold tabular-nums [font-feature-settings:normal] [font-variant-ligatures:normal]">{formatTimestamp(recording.elapsedMs / 1000)}</span>
+              <span className="muted meeting-record-state inline-flex items-center gap-1.5 text-md">
                 {recording.phase === "paused"
                   ? t("Pausiert", "Paused")
                   : recording.phase === "uploading" || recording.phase === "stopping"
@@ -925,25 +932,25 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
                   : ""}
               </span>
               {levelTracks.length > 0 && recording.phase === "recording" && (
-                <span className="meeting-levels">
+                <span className="inline-flex flex-wrap gap-2.5">
                   {levelTracks.map((track) => (
-                    <span key={track} className={`meeting-level${quiet === track ? " silent" : ""}`}>
-                      <span className="meeting-level-label">{trackLabel(track)}</span>
+                    <span key={track} className="inline-flex items-center gap-1.25 text-sm text-muted-foreground">
+                      <span>{trackLabel(track)}</span>
                       <span
-                        className="meeting-level-bar"
+                        className="relative h-1.5 w-12 overflow-hidden rounded-[0.1875rem] [background:var(--surface)] [box-shadow:inset_0_0_0_0.0625rem_var(--border)]"
                         role="meter"
                         aria-label={t(`Pegel ${trackLabel(track)}`, `Level ${trackLabel(track)}`)}
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={Math.round((levels[track] || 0) * 100)}
                       >
-                        <span style={{ transform: `scaleX(${Math.max(0.02, levels[track] || 0)})` }} />
+                        <span className={cn("absolute inset-0 origin-left rounded-[0.1875rem] [transition:transform_0.1s_linear]", quiet === track ? "[background:var(--signal)]" : "meeting-level-fill")} style={{ transform: `scaleX(${Math.max(0.02, levels[track] || 0)})` }} />
                       </span>
                     </span>
                   ))}
                 </span>
               )}
-              <span className="meeting-record-actions">
+              <span className="no-select ms-auto inline-flex gap-2">
                 {recording.phase === "recording" && (
                   <button type="button" className="button" onClick={() => recorder?.pause()}>
                     <Pause size={14} /> {t("Pause", "Pause")}
@@ -955,21 +962,21 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
                   </button>
                 )}
                 {(recording.phase === "recording" || recording.phase === "paused") && (
-                  <button type="button" className="button danger meeting-stop" onClick={() => void stop()}>
+                  <button type="button" className="button danger" onClick={() => void stop()}>
                     <Stop size={14} /> {t("Beenden", "Stop")}
                   </button>
                 )}
               </span>
             </>
           ) : upload !== null ? (
-            <span className="muted meeting-record-state">{t(`Wird hochgeladen … ${Math.round(upload * 100)} %`, `Uploading … ${Math.round(upload * 100)} %`)}</span>
+            <span className="muted meeting-record-state inline-flex items-center gap-1.5 text-md">{t(`Wird hochgeladen … ${Math.round(upload * 100)} %`, `Uploading … ${Math.round(upload * 100)} %`)}</span>
           ) : calm.kind === "busy" ? (
-            <span className="muted meeting-record-state">
-              <span className="meeting-spinner" aria-hidden />
+            <span className="muted meeting-record-state inline-flex items-center gap-1.5 text-md">
+              <span className="h-3 w-3 animate-meeting-spin rounded-[50%] border-2 border-border border-t-primary" aria-hidden />
               {status!.status === "transcribing" ? t("Wird transkribiert …", "Transcribing …") : t("Zusammenfassung wird erstellt …", "Writing the summary …")}
             </span>
           ) : calm.kind === "failed" ? (
-            <span className="meeting-status meeting-status-failed" role="alert">
+            <span className="meeting-status inline-flex flex-wrap items-center gap-2 text-md text-signal [&>span]:text-foreground" role="alert">
               <Warning size={15} aria-hidden />
               <span>{serverMessage(calm.error) || t("Die Verarbeitung ist fehlgeschlagen.", "Processing failed.")}</span>
               {canEdit && (
@@ -979,12 +986,12 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
               )}
             </span>
           ) : calm.kind === "elsewhere" ? (
-            <span className="muted meeting-record-state">
-              <span className="meeting-dot on" aria-hidden />
+            <span className="muted meeting-record-state inline-flex items-center gap-1.5 text-md">
+              <span className="h-2.5 w-2.5 rounded-[50%] meeting-rec animate-meeting-pulse" aria-hidden />
               {calm.name ? t(`${calm.name} nimmt gerade auf …`, `${calm.name} is recording …`) : t("Wird gerade aufgenommen …", "Recording …")}
             </span>
           ) : calm.kind === "interrupted" ? (
-            <span className="meeting-status">
+            <span className="meeting-status inline-flex flex-wrap items-center gap-2 text-md">
               <span className="muted">{t("Aufnahme vorzeitig beendet – fortsetzen?", "Recording stopped early – continue?")}</span>
               {canEdit && transcription && (
                 <button type="button" className="button" onClick={() => void begin()}>
@@ -993,7 +1000,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
               )}
             </span>
           ) : calm.kind === "done" ? (
-            <span className="muted meeting-status meeting-status-done">
+            <span className="muted meeting-status inline-flex flex-wrap items-center gap-2 text-md meeting-status-done">
               {[
                 calm.durationMs ? t(`${formatTimestamp(calm.durationMs / 1000)} aufgenommen`, `${formatTimestamp(calm.durationMs / 1000)} recorded`) : "",
                 calm.transcribed ? t("transkribiert", "transcribed") : "",
@@ -1004,45 +1011,45 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
             </span>
           ) : canEdit && transcription ? (
             <>
-              <button type="button" className="button primary meeting-start" onClick={() => void begin(false)} disabled={quotaUsedUp}>
+              <button type="button" className="button primary" onClick={() => void begin(false)} disabled={quotaUsedUp}>
                 <Microphone size={14} /> {t("Aufnahme starten", "Start recording")}
               </button>
               {quotaText && (
-                <span className={`meeting-capture-hint meeting-quota${quotaUsedUp ? " warn" : " muted"}`}>
+                <span className={cn(CAPTURE_HINT, "meeting-quota", quotaUsedUp ? "warn" : "muted")}>
                   {quotaUsedUp ? t("Deine Transkriptionsminuten für diesen Monat sind aufgebraucht.", "Your transcription minutes for this month are used up.") : quotaText}
                 </span>
               )}
               {browserAll ? (
                 <>
-                  <button type="button" className="button meeting-start-all" onClick={() => void begin(true)} title={t("Chrome oder Edge fragen nach einem Tab oder dem Bildschirm – dort „Tab-Audio teilen“ ankreuzen.", "Chrome or Edge ask for a tab or the screen – tick “Share tab audio” there.")}>
+                  <button type="button" className="button" onClick={() => void begin(true)} title={t("Chrome oder Edge fragen nach einem Tab oder dem Bildschirm – dort „Tab-Audio teilen“ ankreuzen.", "Chrome or Edge ask for a tab or the screen – tick “Share tab audio” there.")}>
                     <UsersThree size={14} /> {t("Alle Teilnehmenden aufnehmen", "Record all participants")}
                   </button>
                   {/* "Start recording" hears only this microphone: the others
                       in the call are missing unless the tab's sound is shared (#199). */}
-                  <span className="muted meeting-capture-hint meeting-mic-only-hint">
+                  <span className={cn("muted meeting-mic-only-hint", CAPTURE_HINT)}>
                     {t("Nur dein Mikrofon – wähle „Alle Teilnehmenden aufnehmen“, um die anderen mit aufzunehmen.", "Only your microphone – choose “Record all participants” to include the others.")}
                   </span>
                 </>
               ) : system.reason === "browser" ? (
-                <span className="muted meeting-capture-hint">{t(BROWSER_CAPTURE_HINT[0], BROWSER_CAPTURE_HINT[1])}</span>
+                <span className={cn("muted", CAPTURE_HINT)}>{t(BROWSER_CAPTURE_HINT[0], BROWSER_CAPTURE_HINT[1])}</span>
               ) : null}
             </>
           ) : canEdit ? (
             <span className="muted">{t("Transkription ist auf diesem Server nicht eingerichtet.", "Transcription is not set up on this server.")}</span>
           ) : null}
         </div>
-        {detail && calm.kind === "failed" && <p className="meeting-error-detail">{t(`Details für Admins: ${detail}`, `Details for admins: ${detail}`)}</p>}
-        {calm.kind === "done" && calm.note && !live && <p className="meeting-notice">{serverMessage(calm.note)}</p>}
+        {detail && calm.kind === "failed" && <p className="meeting-error-detail rounded-[0.5rem] [background:var(--surface)] px-2.5 py-1.5 [font-family:var(--font-mono)] text-sm leading-[1.45] font-normal text-secondary-text wrap-anywhere [font-feature-settings:normal] [font-variant-ligatures:normal]">{t(`Details für Admins: ${detail}`, `Details for admins: ${detail}`)}</p>}
+        {calm.kind === "done" && calm.note && !live && <p className="meeting-notice rounded-[0.5rem] [background:color-mix(in_srgb,var(--signal)_10%,var(--bg))] px-2.5 py-1.5 text-md text-foreground">{serverMessage(calm.note)}</p>}
         {quiet && live && (
-          <p className="meeting-notice meeting-warning" role="alert">
+          <p className="meeting-notice rounded-[0.5rem] [background:color-mix(in_srgb,var(--signal)_10%,var(--bg))] px-2.5 py-1.5 text-md text-foreground flex items-center gap-1.5" role="alert">
             <Warning size={15} aria-hidden />
             {quiet === "others"
               ? t("Vom Systemton kommt seit über 30 Sekunden nichts an – Freigabe des Tons oder die Lautsprecher prüfen.", "No system sound for more than 30 seconds – check the sound sharing or the speakers.")
               : t("Das Mikrofon ist seit über 30 Sekunden still – ist es stummgeschaltet oder ein anderes gewählt?", "The microphone has been silent for more than 30 seconds – is it muted or is another one selected?")}
           </p>
         )}
-        {notice && <p className="meeting-notice">{notice}</p>}
-        <div className="meeting-tabs" role="tablist">
+        {notice && <p className="meeting-notice rounded-[0.5rem] [background:color-mix(in_srgb,var(--signal)_10%,var(--bg))] px-2.5 py-1.5 text-md text-foreground">{notice}</p>}
+        <div className="meeting-tabs flex flex-wrap items-center gap-0.5 border-b border-b-border" role="tablist">
           {(
             [
               ["summary", t("Zusammenfassung", "Summary")],
@@ -1050,25 +1057,26 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
               ["transcript", t("Transkript", "Transcript")],
             ] as [Tab, string][]
           ).map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}>
+            <button key={id} type="button" role="tab" aria-selected={tab === id} className={cn("inline-flex cursor-pointer items-center gap-1.25 border-b-2 [background:none] px-2.5 py-1.5 font-ui text-md [line-height:normal] font-medium [font-feature-settings:normal] [font-variant-ligatures:normal]", tab === id ? "border-b-primary text-foreground" : "border-b-transparent text-secondary-text")} onClick={() => setTab(id)}>
               {label}
             </button>
           ))}
           {!transcriptEmpty && (
-            <button type="button" className={`meeting-ask-toggle${askOpen ? " active" : ""}`} aria-expanded={askOpen} onClick={() => setAskOpen(!askOpen)}>
+            <button type="button" className={cn("inline-flex cursor-pointer items-center gap-1.25 border-b-2 [background:none] px-2.5 py-1.5 font-ui text-md [line-height:normal] font-medium [font-feature-settings:normal] [font-variant-ligatures:normal] ms-auto meeting-narrow:ms-0", askOpen ? "border-b-primary text-foreground" : "border-b-transparent text-secondary-text")} aria-expanded={askOpen} onClick={() => setAskOpen(!askOpen)}>
               <ChatCircleText size={14} /> {t("Frag diese Besprechung", "Ask this meeting")}
             </button>
           )}
         </div>
         {askOpen && (
-          <div className="meeting-panel meeting-ask">
+          <div className="meeting-panel display-grid gap-1.5 rounded-md border border-border [background:var(--surface)] p-2.5 text-md">
             <form
+              className="flex gap-1.5"
               onSubmit={(e) => {
                 e.preventDefault();
                 void ask();
               }}
             >
-              <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={t("z. B. „Was wurde zum Budget entschieden?“", "e.g. “What was decided about the budget?”")} />
+              <input className="w-full min-w-0 rounded-[0.5rem] border border-border [background:var(--bg)] px-2 py-1.5 text-foreground" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={t("z. B. „Was wurde zum Budget entschieden?“", "e.g. “What was decided about the budget?”")} />
               <button className="button primary" disabled={asking || !question.trim()}>
                 {t("Fragen", "Ask")}
               </button>
@@ -1076,52 +1084,52 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
             {answer && (
               // The answer is Markdown like the other AI answers: bold, lists and
               // paragraphs render, its [S1] citations stay the transcript chips.
-              <div className="meeting-answer">
+              <div className="meeting-answer leading-[1.5]">
                 <AiMarkdown text={answer.text} renderText={(text, key) => <Fragment key={key}>{answerParts(text, answer.sids)}</Fragment>} />
               </div>
             )}
           </div>
         )}
         {tab === "summary" && summaryEmpty && (
-          <p className="muted meeting-empty">
+          <p className="muted text-md">
             {recorded ? t("Noch keine Zusammenfassung.", "No summary yet.") : t("Die Zusammenfassung erscheint nach der Aufnahme: zuerst die Aufgaben, dann die Themen und offenen Punkte.", "The summary appears after the recording: action items first, then topics and open points.")}
           </p>
         )}
         {tab === "summary" && canEdit && !summaryEmpty && !busy && !!status?.pendingAssignees?.length && (
-          <div className="meeting-notice meeting-assignees" role="status">
-            <span>
+          <div className="meeting-notice m-0 rounded-[0.5rem] [background:color-mix(in_srgb,var(--signal)_10%,var(--bg))] px-2.5 py-1.5 text-md text-foreground meeting-assignees flex flex-wrap items-center gap-x-2.5 gap-y-1.5" role="status">
+            <span className="min-w-0 flex-[1_1_16.25rem]">
               {t(
                 `Die KI-Zusammenfassung hat Aufgaben an ${names(status.pendingAssignees)} vergeben. Benachrichtigt wird erst, wenn du es bestätigst.`,
                 `The AI summary gave tasks to ${names(status.pendingAssignees)}. Nobody is notified until you confirm.`,
               )}
             </span>
-            <span className="meeting-assignees-actions">
+            <span className="no-select inline-flex flex-wrap items-center gap-1">
               <button type="button" className="button" disabled={telling} onClick={() => void confirmAssignees(true)}>
                 <BellRinging size={14} aria-hidden /> {t("Zuständige benachrichtigen", "Notify assignees")}
               </button>
-              <button type="button" className="meeting-bar-button" disabled={telling} onClick={() => void confirmAssignees(false)}>
+              <button type="button" className="inline-flex h-6.5 cursor-pointer items-center gap-1.25 rounded-[0.4375rem] border px-2 py-0 font-ui text-sm-plus [line-height:normal] font-medium [font-feature-settings:normal] [font-variant-ligatures:normal] disabled:cursor-not-allowed border-transparent [background:none] text-secondary-text hover:[background:var(--hover)] hover:text-foreground touch-hover:[background:var(--hover)] touch-hover:text-foreground" disabled={telling} onClick={() => void confirmAssignees(false)}>
                 {t("Nicht benachrichtigen", "Don’t notify")}
               </button>
             </span>
           </div>
         )}
-        {tab === "transcript" && transcriptEmpty && <p className="muted meeting-empty">{t("Noch kein Transkript.", "No transcript yet.")}</p>}
+        {tab === "transcript" && transcriptEmpty && <p className="muted text-md">{t("Noch kein Transkript.", "No transcript yet.")}</p>}
         {tab === "transcript" && !transcriptEmpty && (canEdit || counts.hidden > 0) && (
-          <div className="meeting-transcript-bar">
+          <div className="flex flex-wrap items-center gap-1">
             {canEdit && (
-              <button type="button" className={`meeting-bar-button${unlocked ? " active" : ""}`} aria-pressed={unlocked} onClick={() => setTranscriptUnlocked(meetingId, !unlocked)}>
+              <button type="button" className={cn("inline-flex h-6.5 cursor-pointer items-center gap-1.25 rounded-[0.4375rem] border px-2 py-0 font-ui text-sm-plus [line-height:normal] font-medium [font-feature-settings:normal] [font-variant-ligatures:normal] disabled:cursor-not-allowed", unlocked ? "border-border [background:var(--surface)] text-foreground" : "border-transparent [background:none] text-secondary-text hover:[background:var(--hover)] hover:text-foreground touch-hover:[background:var(--hover)] touch-hover:text-foreground")} aria-pressed={unlocked} onClick={() => setTranscriptUnlocked(meetingId, !unlocked)}>
                 {unlocked ? <LockSimpleOpen size={14} aria-hidden /> : <LockSimple size={14} aria-hidden />}
                 {t("Transkript bearbeiten", "Edit transcript")}
               </button>
             )}
             {canEdit && unlocked && (
-              <button type="button" className={`meeting-bar-button${findOpen ? " active" : ""}`} aria-expanded={findOpen} onClick={() => setFindOpen(!findOpen)}>
+              <button type="button" className={cn("inline-flex h-6.5 cursor-pointer items-center gap-1.25 rounded-[0.4375rem] border px-2 py-0 font-ui text-sm-plus [line-height:normal] font-medium [font-feature-settings:normal] [font-variant-ligatures:normal] disabled:cursor-not-allowed", findOpen ? "border-border [background:var(--surface)] text-foreground" : "border-transparent [background:none] text-secondary-text hover:[background:var(--hover)] hover:text-foreground touch-hover:[background:var(--hover)] touch-hover:text-foreground")} aria-expanded={findOpen} onClick={() => setFindOpen(!findOpen)}>
                 <MagnifyingGlass size={14} aria-hidden />
                 {t("Suchen und ersetzen", "Find and replace")}
               </button>
             )}
             {counts.hidden > 0 && (
-              <button type="button" className="meeting-bar-button meeting-hidden-toggle" aria-pressed={showHidden} onClick={() => setShowHidden(!showHidden)}>
+              <button type="button" className="inline-flex h-6.5 cursor-pointer items-center gap-1.25 rounded-[0.4375rem] border px-2 py-0 font-ui text-sm-plus [line-height:normal] font-medium [font-feature-settings:normal] [font-variant-ligatures:normal] disabled:cursor-not-allowed border-transparent [background:none] text-secondary-text hover:[background:var(--hover)] hover:text-foreground touch-hover:[background:var(--hover)] touch-hover:text-foreground ms-auto" aria-pressed={showHidden} onClick={() => setShowHidden(!showHidden)}>
                 {showHidden ? <EyeSlash size={14} aria-hidden /> : <Eye size={14} aria-hidden />}
                 {showHidden
                   ? t("Ausgeblendete Zeilen verbergen", "Hide hidden lines")
@@ -1134,17 +1142,17 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
         )}
         {tab === "transcript" && canEdit && unlocked && findOpen && (
           <form
-            className="meeting-find"
+            className="flex flex-wrap items-center gap-1.5 text-md"
             onSubmit={(e) => {
               e.preventDefault();
               void replaceAll();
             }}
           >
-            <input value={find} onChange={(e) => setFind(e.target.value)} placeholder={t("Suchen", "Find")} aria-label={t("Suchen", "Find")} autoFocus />
-            <input value={replace} onChange={(e) => setReplace(e.target.value)} placeholder={t("Ersetzen durch", "Replace with")} aria-label={t("Ersetzen durch", "Replace with")} />
-            <span className="muted meeting-find-count">{find.trim() ? (matchCount === 1 ? t("1 Treffer", "1 match") : t(`${matchCount} Treffer`, `${matchCount} matches`)) : ""}</span>
+            <input className="h-7.5 min-w-0 flex-[1_1_8.75rem] rounded-[0.5rem] border border-border [background:var(--bg)] px-2 py-0 text-foreground" value={find} onChange={(e) => setFind(e.target.value)} placeholder={t("Suchen", "Find")} aria-label={t("Suchen", "Find")} autoFocus />
+            <input className="h-7.5 min-w-0 flex-[1_1_8.75rem] rounded-[0.5rem] border border-border [background:var(--bg)] px-2 py-0 text-foreground" value={replace} onChange={(e) => setReplace(e.target.value)} placeholder={t("Ersetzen durch", "Replace with")} aria-label={t("Ersetzen durch", "Replace with")} />
+            <span className="muted meeting-find-count min-w-16">{find.trim() ? (matchCount === 1 ? t("1 Treffer", "1 match") : t(`${matchCount} Treffer`, `${matchCount} matches`)) : ""}</span>
             {glossary && mayChangeWorkspace && (
-              <label className="meeting-find-glossary">
+              <label className="m-0 inline-flex items-center gap-1.25 text-secondary-text">
                 <input type="checkbox" checked={toGlossary} onChange={(e) => setToGlossary(e.target.checked)} />
                 {t("Ins Glossar aufnehmen", "Add to the glossary")}
               </label>
@@ -1155,7 +1163,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
           </form>
         )}
         {tab === "agenda" && (
-          <p className="muted meeting-agenda-hint">
+          <p className="muted text-md">
             {notesEmpty
               ? t("Eigene Notizen – vor, während und nach der Besprechung. Die Zusammenfassung bezieht sie ein.", "Your own notes – before, during and after the meeting. The summary takes them into account.")
               : t("Die Zusammenfassung bezieht diese Notizen ein.", "The summary takes these notes into account.")}
@@ -1163,16 +1171,16 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
         )}
       </div>
       {focus && <style>{`.meeting-block [data-segment="${CSS.escape(focus)}"]{background:color-mix(in srgb,var(--blue) 14%,var(--bg))}`}</style>}
-      <NodeViewContent className="meeting-content" />
+      <NodeViewContent className="mt-1" />
       {hover && (
-        <div className="meeting-cite-popover" contentEditable={false} style={{ left: hover.x, top: hover.y }} role="tooltip">
-          <span className="meeting-cite-popover-head">
+        <div className="meeting-cite-popover pointer-events-none absolute z-20 max-w-[min(22.5rem,calc(100vw-3rem))] [transform:translateX(-50%)] rounded-md border border-border [background:var(--bg)] px-2.5 py-2 text-md leading-[1.45] shadow-raised meeting-narrow:left-[50%]!" contentEditable={false} style={{ left: hover.x, top: hover.y }} role="tooltip">
+          <span className="mb-0.5 block text-xs-plus text-muted-foreground">
             {hover.label}
           </span>
           {hover.text}
         </div>
       )}
-      <audio ref={audio} className="meeting-audio" controls hidden={!status?.audio.length} preload="none" />
+      <audio ref={audio} className="meeting-audio mt-2 h-8.5 w-full [&[hidden]]:hidden" controls hidden={!status?.audio.length} preload="none" />
       <input ref={files} type="file" hidden multiple accept="audio/*,.m4a,.mp3,.wav,.aac,.webm,.ogg" onChange={(e) => void uploadFiles(e.target.files)} />
       {menu &&
         createPortal(
@@ -1181,12 +1189,12 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
           layerHost(gear.current),
         )}
       {picker === "attendees" && (
-        <AnchoredPopover anchor={plus.current} label={t("Teilnehmende hinzufügen", "Add attendees")} className="meeting-picker" onClose={() => setPicker("")}>
+        <AnchoredPopover anchor={plus.current} label={t("Teilnehmende hinzufügen", "Add attendees")} onClose={() => setPicker("")}>
           <AttendeePicker members={context.members} taken={attendees} onPick={addAttendee} />
         </AnchoredPopover>
       )}
       {picker === "events" && (
-        <AnchoredPopover anchor={calendar.current} label={t("Termin wählen", "Choose an event")} className="meeting-picker meeting-event-picker" onClose={() => setPicker("")}>
+        <AnchoredPopover anchor={calendar.current} label={t("Termin wählen", "Choose an event")} onClose={() => setPicker("")}>
           <EventPicker events={events} dateLabel={dateLabel} onPick={chooseEvent} />
         </AnchoredPopover>
       )}
@@ -1194,7 +1202,6 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
         open={corrected > 0}
         onClose={() => setCorrected(0)}
         title={t("Erneut transkribieren", "Transcribe again")}
-        className="meeting-retranscribe"
         actions={
           <>
             <button type="button" className="button danger" onClick={() => void retranscribe(true)}>
@@ -1222,7 +1229,6 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
         open={consentOpen}
         onClose={() => setConsentOpen(false)}
         title={t("Einwilligung", "Consent")}
-        className="meeting-consent"
         actions={
           <>
             <button type="button" className="button" onClick={playConsent}>
@@ -1235,7 +1241,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
         }
       >
         <p>{consentText}</p>
-        <label className="meeting-consent-check">
+        <label className="m-0 flex flex-row items-center justify-start gap-2 text-start font-[550] [&_input]:m-0 [&_input]:w-auto">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           {t("Alle, die transkribiert werden, haben zugestimmt", "Everyone being transcribed has agreed")}
         </label>
@@ -1250,7 +1256,7 @@ function ConsentText({ value, placeholder, label, onSave }: { value: string; pla
   useEffect(() => setText(value), [value]);
   return (
     <textarea
-      className="meeting-menu-field"
+      className="box-border w-full min-w-0 resize-y rounded-[0.5rem] border border-border focus:border-ring [background:var(--bg)] px-2 py-1.5 font-ui text-md max-phone:[.modal_&]:text-[1rem] leading-[1.45] font-normal text-foreground [font-feature-settings:normal] [font-variant-ligatures:normal]"
       value={text}
       rows={4}
       maxLength={2000}
@@ -1279,9 +1285,9 @@ function AttendeePicker({ members, taken, onPick }: { members: User[]; taken: At
       label: (
         <>
           <Avatar name={m.name} userId={m.id} small />
-          <span className="meeting-option-text">
+          <span className="display-grid min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
             <span>{m.name}</span>
-            {m.email && <span className="muted meeting-option-sub">{m.email}</span>}
+            {m.email && <span className="muted overflow-hidden text-xs-plus font-normal text-ellipsis">{m.email}</span>}
           </span>
         </>
       ),
@@ -1293,10 +1299,10 @@ function AttendeePicker({ members, taken, onPick }: { members: User[]; taken: At
             attendee: { name: guest },
             label: (
               <>
-                <span className="meeting-option-icon" aria-hidden>
+                <span className="inline-flex h-6 w-6 flex-none items-center justify-center rounded-[50%] border border-dashed border-border text-secondary-text" aria-hidden>
                   <UserPlus size={15} />
                 </span>
-                <span className="meeting-option-text">{t(`Gast „${guest}“ hinzufügen`, `Add guest “${guest}”`)}</span>
+                <span className="display-grid min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">{t(`Gast „${guest}“ hinzufügen`, `Add guest “${guest}”`)}</span>
               </>
             ),
           },
@@ -1312,9 +1318,9 @@ function AttendeePicker({ members, taken, onPick }: { members: User[]; taken: At
     setActive(0);
   };
   return (
-    <div className="meeting-combobox">
+    <div className="display-grid gap-0.5">
       <input
-        className="meeting-picker-search"
+        className="mx-0 mt-0 mb-1 box-border h-8 w-full rounded-[0.4375rem] border border-border focus:border-ring [background:var(--bg)] px-2.25 py-0 font-ui text-md [line-height:normal] font-normal text-foreground [font-feature-settings:normal] [font-variant-ligatures:normal] [.meeting-popover-sheet_&]:h-10 [.meeting-popover-sheet_&]:text-[1rem]"
         role="combobox"
         aria-expanded
         aria-controls={`${id}-list`}
@@ -1341,14 +1347,14 @@ function AttendeePicker({ members, taken, onPick }: { members: User[]; taken: At
           }
         }}
       />
-      <div className="meeting-options" role="listbox" id={`${id}-list`} aria-label={t("Personen", "People")}>
+      <div className="display-grid gap-px" role="listbox" id={`${id}-list`} aria-label={t("Personen", "People")}>
         {options.map((option, index) => (
           <div
             key={option.key}
             id={`${id}-${index}`}
             role="option"
             aria-selected={index === current}
-            className={`meeting-option${index === current ? " active" : ""}${option.key === "guest" ? " meeting-option-guest" : ""}`}
+            className={cn("box-border flex min-h-8.5 w-full cursor-pointer items-center justify-start gap-2.25 rounded-[0.375rem] px-2 py-1 text-start font-ui text-md [line-height:normal] font-normal [font-feature-settings:normal] [font-variant-ligatures:normal] focus-visible:[background:var(--hover)] focus-visible:[outline:none] [.meeting-popover-sheet_&]:min-h-11.5 [.meeting-popover-sheet_&]:text-lg", index === current ? "[background:var(--hover)] [outline:none]" : "[background:none] hover:[background:var(--hover)] hover:[outline:none] touch-hover:[background:var(--hover)] touch-hover:[outline:none]", option.key === "guest" ? "text-secondary-text" : "text-foreground")}
             onMouseDown={(e) => e.preventDefault()}
             onMouseMove={() => index !== current && setActive(index)}
             onClick={() => pick(index)}
@@ -1356,11 +1362,14 @@ function AttendeePicker({ members, taken, onPick }: { members: User[]; taken: At
             {option.label}
           </div>
         ))}
-        {!options.length && <p className="muted meeting-picker-empty">{t("Alle Mitglieder sind schon dabei – tippe einen Namen für einen Gast.", "Every member is already in – type a name for a guest.")}</p>}
+        {!options.length && <p className="muted mx-2 my-1.5 text-sm-plus [.modal_&]:text-md">{t("Alle Mitglieder sind schon dabei – tippe einen Namen für einen Gast.", "Every member is already in – type a name for a guest.")}</p>}
       </div>
     </div>
   );
 }
+
+// A row of the event picker (#229 C), as an attendee option.
+const EVENT_OPTION = cn("box-border flex min-h-8.5 w-full cursor-pointer items-center justify-start gap-2.25 rounded-[0.375rem] px-2 py-1 text-start font-ui text-md [line-height:normal] font-normal [font-feature-settings:normal] [font-variant-ligatures:normal] focus-visible:[background:var(--hover)] focus-visible:[outline:none] [.meeting-popover-sheet_&]:min-h-11.5 [.meeting-popover-sheet_&]:text-lg text-foreground", "[background:none] hover:[background:var(--hover)] hover:[outline:none] touch-hover:[background:var(--hover)] touch-hover:[outline:none]");
 
 // #229 C: the day's appointments – of calendars only, grouped by calendar,
 // the time on the left; dated records of other databases under a closed
@@ -1373,19 +1382,19 @@ function EventPicker({ events, dateLabel, onPick }: { events: DayEvent[] | null;
   useEffect(() => {
     if (events) list.current?.querySelector<HTMLElement>("[role=option], .meeting-more")?.focus({ preventScroll: true });
   }, [events]);
-  if (!events) return <p className="muted meeting-picker-empty">{t("Wird geladen …", "Loading …")}</p>;
+  if (!events) return <p className="muted mx-2 my-1.5 text-sm-plus [.modal_&]:text-md">{t("Wird geladen …", "Loading …")}</p>;
   const { calendars, others: rest } = groupEvents(events);
   const time = (e: DayEvent) => (e.timed ? new Date(e.start).toLocaleTimeString(locale, clockOptions({ hour: "2-digit", minute: "2-digit" })) : t("Ganztägig", "All day"));
   const row = (e: DayEvent, i: number) => (
-    <button key={`${e.start}-${e.title}-${i}`} type="button" role="option" aria-selected={false} className="meeting-option meeting-event-option" onClick={() => onPick(e)}>
-      <span className="meeting-event-time">{time(e)}</span>
-      <strong className="meeting-option-text">{e.title || t("Ohne Titel", "Untitled")}</strong>
+    <button key={`${e.start}-${e.title}-${i}`} type="button" role="option" aria-selected={false} className={EVENT_OPTION} onClick={() => onPick(e)}>
+      <span className="w-14.5 flex-none text-sm text-secondary-text tabular-nums">{time(e)}</span>
+      <strong className="display-grid min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">{e.title || t("Ohne Titel", "Untitled")}</strong>
     </button>
   );
   return (
     <div
       ref={list}
-      className="meeting-events"
+      className="display-grid gap-0.5"
       onKeyDown={(e) => {
         if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
         const all = [...(list.current?.querySelectorAll<HTMLElement>("[role=option], .meeting-more") || [])];
@@ -1394,28 +1403,28 @@ function EventPicker({ events, dateLabel, onPick }: { events: DayEvent[] | null;
         all[(i + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length]?.focus();
       }}
     >
-      <p className="meeting-picker-head">{t(`Termine am ${dateLabel}`, `Events on ${dateLabel}`)}</p>
-      {!calendars.length && <p className="muted meeting-picker-empty">{t("An diesem Tag gibt es keine Termine.", "There are no events on this day.")}</p>}
+      <p className="mx-2 mt-1 mb-0.5 text-xs-plus font-semibold text-secondary-text">{t(`Termine am ${dateLabel}`, `Events on ${dateLabel}`)}</p>
+      {!calendars.length && <p className="muted mx-2 my-1.5 text-sm-plus [.modal_&]:text-md">{t("An diesem Tag gibt es keine Termine.", "There are no events on this day.")}</p>}
       {calendars.map((group) => (
-        <div key={group.source} role="listbox" aria-label={group.source || t("Kalender", "Calendar")} className="meeting-event-group">
-          {calendars.length > 1 || group.source ? <p className="meeting-group-label">{group.source || t("Kalender", "Calendar")}</p> : null}
+        <div key={group.source} role="listbox" aria-label={group.source || t("Kalender", "Calendar")} className="display-grid gap-px">
+          {calendars.length > 1 || group.source ? <p className="mx-2 mt-1 mb-0.5 text-xs-plus font-semibold text-muted-foreground">{group.source || t("Kalender", "Calendar")}</p> : null}
           {group.events.map(row)}
         </div>
       ))}
       {rest.length > 0 && (
         <>
-          <button type="button" className="meeting-more" aria-expanded={others} onClick={() => setOthers(!others)}>
+          <button type="button" className="meeting-more mt-1 box-border flex min-h-7.5 w-full cursor-pointer items-center justify-start gap-1.5 rounded-none border-t border-t-border [background:none] px-2 py-1 text-start font-ui text-sm-plus [line-height:normal] font-normal text-secondary-text [font-feature-settings:normal] [font-variant-ligatures:normal] hover:[background:var(--hover)] hover:text-foreground hover:[outline:none] touch-hover:[background:var(--hover)] touch-hover:text-foreground touch-hover:[outline:none] focus-visible:[background:var(--hover)] focus-visible:text-foreground focus-visible:[outline:none]" aria-expanded={others} onClick={() => setOthers(!others)}>
             {others ? <CaretDown size={12} aria-hidden /> : <CaretRight size={12} aria-hidden />}
             {t(`Weitere Einträge dieses Tages (${rest.length})`, `Other entries of this day (${rest.length})`)}
           </button>
           {others && (
-            <div role="listbox" aria-label={t("Weitere Einträge dieses Tages", "Other entries of this day")} className="meeting-event-group meeting-event-others">
+            <div role="listbox" aria-label={t("Weitere Einträge dieses Tages", "Other entries of this day")} className="display-grid gap-px">
               {rest.map((e, i) => (
-                <button key={`${e.start}-${e.title}-${i}`} type="button" role="option" aria-selected={false} className="meeting-option meeting-event-option" onClick={() => onPick(e)}>
-                  <span className="meeting-event-time">{time(e)}</span>
-                  <span className="meeting-option-text">
+                <button key={`${e.start}-${e.title}-${i}`} type="button" role="option" aria-selected={false} className={EVENT_OPTION} onClick={() => onPick(e)}>
+                  <span className="w-14.5 flex-none text-sm text-secondary-text tabular-nums">{time(e)}</span>
+                  <span className="display-grid min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
                     <strong>{e.title || t("Ohne Titel", "Untitled")}</strong>
-                    {e.source && <span className="muted meeting-option-sub">{e.source}</span>}
+                    {e.source && <span className="muted overflow-hidden text-xs-plus font-normal text-ellipsis">{e.source}</span>}
                   </span>
                 </button>
               ))}

@@ -39717,7 +39717,12 @@ html.native-app body {
   margin: 0;
 }
 
-/* ---- Meeting block (#199, modules/meetings/ui/meeting-block.tsx) ---- */
+/* ---- Meeting block (#199, modules/meetings/ui/meeting-block.tsx) ----
+   The block's own parts are Tailwind utilities there (unit U4+); what stays
+   styles the document content inside it, the parts other modules draw
+   (an AI answer, the block menu) and shared rules. The box stays here too:
+   a published or shared page draws the block without its node view, as a
+   plain div.meeting-block (meeting-schema.ts, renderHTML). */
 .meeting-block {
   position: relative;
   margin: 12px 0;
@@ -39726,129 +39731,10 @@ html.native-app body {
   border-radius: 12px;
   background: var(--bg);
 }
-.meeting-block.meeting-expanded {
-  position: fixed;
-  inset: 12px;
-  z-index: 60;
-  margin: 0;
-  overflow: auto;
-  box-shadow: var(--shadow);
-}
-.meeting-head {
-  display: grid;
-  gap: 8px;
-}
-.meeting-head-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.meeting-event {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px 6px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--secondary);
-  cursor: pointer;
-}
-.meeting-title-input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: 600 1.2em/1.3 var(--font-ui);
-  padding: 2px 0;
-}
-.meeting-title-input:focus {
-  outline: none;
-}
-.meeting-head-actions {
-  display: flex;
-  gap: 2px;
-}
-.meeting-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-}
-/* Date, attendees and "+" share one height and one centre line (#228: the
-   date is a label, which forms give a bottom margin). */
-.meeting-block .meeting-chip {
-  display: inline-flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 3px;
-  box-sizing: border-box;
-  height: 24px;
-  margin: 0;
-  padding: 0 6px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 450;
-  line-height: 1;
-  vertical-align: middle;
-}
-.meeting-date {
-  position: relative;
-  cursor: pointer;
-}
-.meeting-date input[type="date"] {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.meeting-person {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-.meeting-person button {
-  display: inline-flex;
-  padding: 1px;
-  border: 0;
-  background: none;
-  color: inherit;
-  opacity: 0.6;
-  cursor: pointer;
-}
-.meeting-guest {
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--secondary);
-}
-.meeting-block .meeting-add-person {
-  justify-content: center;
-  width: 24px;
-  padding: 0;
-  border: 1px dashed var(--border);
-  border-radius: 50%;
-  background: none;
-  color: var(--secondary);
-  cursor: pointer;
-}
-.meeting-add-person:hover,
-.meeting-add-person[aria-expanded="true"] {
-  border-style: solid;
-  color: var(--text);
-}
-.meeting-panel {
-  display: grid;
-  gap: 6px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  font-size: 13px;
+@media (max-width: 640px) {
+  .meeting-block {
+    padding: 8px 10px 10px;
+  }
 }
 .meeting-panel p {
   margin: 0;
@@ -39864,18 +39750,6 @@ html.native-app body {
 }
 .meeting-choice:hover {
   background: var(--hover);
-}
-.meeting-panel input:not([type]),
-.meeting-panel textarea,
-.meeting-panel select {
-  width: 100%;
-  min-width: 0;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
 }
 /* Settings → Besprechungen: transcription not set up, above the cards. */
 .meetings-note {
@@ -39953,267 +39827,18 @@ html.native-app body {
   flex-wrap: wrap;
   gap: 6px;
 }
-.meeting-consent .meeting-consent-check {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  margin: 0;
-  font-weight: 550;
-  text-align: start;
-}
-.meeting-consent .meeting-consent-check input {
-  width: auto;
-  margin: 0;
-}
-.meeting-record {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-}
-.meeting-record .button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-/* The capture hint under the start buttons (#766): a line of its own, not
-   squeezed between them on a narrow block; .muted colours it. */
-.meeting-capture-hint {
-  flex-basis: 100%;
-  font-size: 13px;
-}
-.meeting-record-actions {
-  display: inline-flex;
-  gap: 8px;
-  margin-inline-start: auto;
-}
-/* After the recording: one quiet line, the error with its one action. */
-.meeting-status {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-}
-.meeting-status-failed {
-  color: var(--signal);
-}
-.meeting-status-failed > span {
-  color: var(--text);
-}
-.meeting-error-detail {
-  margin: 0;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--secondary);
-  font: 12px/1.45 var(--font-mono);
-  overflow-wrap: anywhere;
-}
-/* A level per source while recording (#199 comment point 9). */
-.meeting-levels {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.meeting-level {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.meeting-level-bar {
-  position: relative;
-  width: 48px;
-  height: 6px;
-  overflow: hidden;
-  border-radius: 3px;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-.meeting-level-bar > span {
-  position: absolute;
-  inset: 0;
-  transform-origin: left center;
-  border-radius: 3px;
-  background: #12b76a;
-  transition: transform 0.1s linear;
-}
-.meeting-level.silent .meeting-level-bar > span {
-  background: var(--signal);
-}
-.meeting-warning {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.meeting-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--muted);
-}
-.meeting-dot.on {
-  background: #d92d20;
-  animation: meeting-pulse 1.4s ease-in-out infinite;
-}
 @keyframes meeting-pulse {
   50% {
     opacity: 0.35;
   }
-}
-.meeting-timer {
-  font: 600 14px var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-.meeting-record-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-}
-.meeting-spinner {
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--border);
-  border-top-color: var(--blue);
-  border-radius: 50%;
-  animation: meeting-spin 0.9s linear infinite;
 }
 @keyframes meeting-spin {
   to {
     transform: rotate(360deg);
   }
 }
-.meeting-notice {
-  margin: 0;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--signal) 10%, var(--bg));
-  color: var(--text);
-  font-size: 13px;
-}
-.meeting-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
-  border-bottom: 1px solid var(--border);
-}
-.meeting-tabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 10px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--secondary);
-  font: 500 13px var(--font-ui);
-  cursor: pointer;
-}
-.meeting-tabs button.active {
-  border-bottom-color: var(--blue);
-  color: var(--text);
-}
-.meeting-tabs .meeting-ask-toggle {
-  margin-inline-start: auto;
-}
-.meeting-ask form {
-  display: flex;
-  gap: 6px;
-}
-.meeting-answer {
-  line-height: 1.5;
-}
 .meeting-answer > :first-child {
   margin-top: 0;
-}
-.meeting-empty,
-.meeting-agenda-hint {
-  margin: 4px 0 0;
-  font-size: 13px;
-}
-/* The AI summary's tasks: their people are told only once someone confirms. */
-.meeting-assignees {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-}
-.meeting-assignees > span:first-child {
-  flex: 1 1 260px;
-  min-width: 0;
-}
-.meeting-assignees-actions {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-/* The transcript's switches: edit (locked by default), find, hidden lines. */
-.meeting-transcript-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-.meeting-bar-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 26px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: none;
-  color: var(--secondary);
-  font: 500 12.5px var(--font-ui);
-  cursor: pointer;
-}
-.meeting-bar-button:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-.meeting-bar-button.active {
-  border-color: var(--border);
-  background: var(--surface);
-  color: var(--text);
-}
-.meeting-hidden-toggle {
-  margin-inline-start: auto;
-}
-.meeting-find {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-}
-.meeting-find input:not([type]) {
-  flex: 1 1 140px;
-  min-width: 0;
-  height: 30px;
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-}
-.meeting-find-count {
-  min-width: 64px;
-}
-.meeting-find-glossary {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin: 0;
-  color: var(--secondary);
 }
 .meeting-block:not(.meeting-show-hidden) p[data-segment][data-hallucination] {
   display: none;
@@ -40238,51 +39863,13 @@ p[data-segment][data-edited]::before {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Icons of the rows (not labels: .block-menu-item > span stretches). */
-.meeting-menu .block-menu-item > .meeting-menu-dot,
-.meeting-menu .block-menu-item > .meeting-menu-code {
-  flex: none;
-}
 .meeting-menu .block-menu-back {
   justify-content: flex-start;
-}
-.meeting-menu-dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  margin: 0 3px;
-  border-radius: 50%;
-  background: #d92d20;
-}
-.meeting-menu-code {
-  flex: none;
-  width: 16px;
-  color: var(--muted);
-  font: 600 9.5px var(--font-ui);
-  text-align: center;
 }
 .block-menu-content {
   display: grid;
   gap: 6px;
   padding: 4px 6px 6px;
-}
-.meeting-menu-field {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
-  font: 13px/1.45 var(--font-ui);
-  resize: vertical;
-}
-.meeting-menu-text {
-  margin: 0;
-  color: var(--secondary);
-  font-size: 12.5px;
-  line-height: 1.45;
 }
 .meeting-popover {
   z-index: 80;
@@ -40290,135 +39877,6 @@ p[data-segment][data-edited]::before {
   max-width: calc(100vw - 16px);
   max-height: min(60dvh, 420px);
   padding: 6px;
-}
-.meeting-combobox,
-.meeting-events {
-  display: grid;
-  gap: 2px;
-}
-.meeting-picker-search {
-  box-sizing: border-box;
-  width: 100%;
-  height: 32px;
-  margin: 0 0 4px;
-  padding: 0 9px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--bg);
-  color: var(--text);
-  font: 13px var(--font-ui);
-}
-.meeting-options,
-.meeting-event-group {
-  display: grid;
-  gap: 1px;
-}
-.meeting-option {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 9px;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 34px;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--text);
-  font: 13px var(--font-ui);
-  text-align: start;
-  cursor: pointer;
-}
-.meeting-option.active,
-.meeting-option:hover,
-.meeting-option:focus-visible {
-  background: var(--hover);
-  outline: none;
-}
-.meeting-option-text {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.meeting-option-sub {
-  overflow: hidden;
-  font-size: 11.5px;
-  font-weight: 400;
-  text-overflow: ellipsis;
-}
-.meeting-option-icon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border: 1px dashed var(--border);
-  border-radius: 50%;
-  color: var(--secondary);
-}
-.meeting-option-guest {
-  color: var(--secondary);
-}
-.meeting-picker-head,
-.meeting-group-label {
-  margin: 4px 8px 2px;
-  color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 600;
-}
-.meeting-picker-head {
-  color: var(--secondary);
-}
-.meeting-picker-empty {
-  margin: 6px 8px;
-  font-size: 12.5px;
-}
-.meeting-event-time {
-  flex: none;
-  width: 58px;
-  color: var(--secondary);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.meeting-more {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 6px;
-  width: 100%;
-  min-height: 30px;
-  margin-top: 4px;
-  padding: 4px 8px;
-  border: 0;
-  border-top: 1px solid var(--border);
-  border-radius: 0;
-  background: none;
-  color: var(--secondary);
-  font: 12.5px var(--font-ui);
-  text-align: start;
-  cursor: pointer;
-}
-.meeting-more:hover,
-.meeting-more:focus-visible {
-  color: var(--text);
-  outline: none;
-  background: var(--hover);
-}
-.meeting-popover-sheet .meeting-option {
-  min-height: 46px;
-  font-size: 15px;
-}
-.meeting-popover-sheet .meeting-picker-search {
-  height: 40px;
-  font-size: 16px;
-}
-.meeting-content {
-  margin-top: 4px;
 }
 .meeting-block[data-tab="summary"] [data-meeting-part="agenda"],
 .meeting-block[data-tab="summary"] [data-meeting-part="transcript"],
@@ -40473,45 +39931,6 @@ sup.meeting-cite:hover,
 .meeting-cite-button:hover {
   background: color-mix(in srgb, var(--blue) 18%, transparent);
   color: var(--accent-strong);
-}
-.meeting-cite-popover {
-  position: absolute;
-  z-index: 20;
-  max-width: min(360px, calc(100vw - 48px));
-  padding: 8px 10px;
-  transform: translateX(-50%);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg);
-  box-shadow: var(--shadow);
-  font-size: 13px;
-  line-height: 1.45;
-  pointer-events: none;
-}
-.meeting-cite-popover-head {
-  display: block;
-  margin-bottom: 2px;
-  color: var(--muted);
-  font-size: 11.5px;
-}
-.meeting-audio {
-  width: 100%;
-  height: 34px;
-  margin-top: 8px;
-}
-.meeting-audio[hidden] {
-  display: none;
-}
-@media (max-width: 640px) {
-  .meeting-block {
-    padding: 8px 10px 10px;
-  }
-  .meeting-tabs .meeting-ask-toggle {
-    margin-inline-start: 0;
-  }
-  .meeting-cite-popover {
-    left: 50% !important;
-  }
 }
 
 /* The path of the open page in the top bar (#231, modules/documents/ui/page-breadcrumb.tsx):

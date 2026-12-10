@@ -1906,7 +1906,7 @@
     },
     "tests/browser/hints-errors-focus.spec.ts": {
       "upstream": "298a2ed9ed51b2ae6fa0ea1a7befe9253cdca354",
-      "fork": "3b2f81ff013ad0572c051fa1bb1bd80be287aa86"
+      "fork": "fafd32d1921cb3dff2a14218f1b5e8c4c7608075"
     },
     "tests/browser/instance-move.spec.ts": {
       "upstream": "f23596b7d24adafa3e43f63c88f6c380cfb3f3bb",

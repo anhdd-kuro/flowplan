@@ -985,6 +985,44 @@
       }
     },
     {
+      "files": ["modules/meetings/ui/**"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "muted", "button", "primary", "danger", "icon-button", "active", "mention", "no-select", "warn",
+              "meeting-block", "meeting-show-hidden", "meeting-transcript-open", "meeting-head", "meeting-head-row", "meeting-meta", "meeting-guest",
+              "meeting-record-state", "meeting-status", "meeting-status-done", "meeting-error-detail", "meeting-notice", "meeting-mic-only-hint", "meeting-quota",
+              "meeting-tabs", "meeting-panel", "meeting-answer", "meeting-assignees", "meeting-find-count", "meeting-cite-button", "meeting-cite-popover",
+              "meeting-audio", "meeting-menu", "meeting-more"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": ["error"],
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": ["*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*-[*%]!", "leading-[1.*]", "font-[450]", "font-[550]", "flex-[1_1_*]", "[transform:*]", "[transition:*]", "[box-shadow:*]", "[background:*]", "*:[background:*]", "[font-family:var(--font-mono)]", "[font-feature-settings:normal]", "[font-variant-ligatures:normal]", "[border:0]", "[.modal_&]:*", "[line-height:normal]", "*:[outline:none]", "[outline:none]", "[&_.button]:*", "[&_input]:*", "[&>span]:*", "[.meeting-popover-sheet_&]:*", "[&[hidden]]:hidden"]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout", "meeting-menu"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["modules/ui/ui/shadcn/**"],
       "rules": {
         "shadcn/no-unknown-classes": "error",

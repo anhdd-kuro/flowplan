@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { ACTION_RESULTS } from "../../modules/ai/ui/ai-action-parts";
 import { WRITER_ASK } from "../../modules/ai/ui/ai-writer-parts";
+import { CAPTURE_HINT } from "../../modules/meetings/ui/meeting-parts";
 
 // Text sizes, error colours, focus rings and the "almost full" colour in
 // light and dark (#748 #753 #754 #757 #758 #763 #766 #772, #739): the
@@ -40,6 +41,7 @@ const setTheme = (page: Page, theme: "light" | "dark") =>
 // style sheets loaded), measured and removed again. The AI actions' results
 // are utilities (Tailwind): their classes come from ai-action-parts.ts.
 async function probe(page: Page) {
+  // The capture hint's classes (Tailwind unit U4+): its rule is a utility list now.
   return page.evaluate((c) => {
     const host = document.createElement("div");
     host.className = "s4b-probe";
@@ -53,7 +55,7 @@ async function probe(page: Page) {
       <div class="usage-meter high"><div class="usage-meter-bar"><span id="p-meter"></span></div></div>
       <svg class="sv-ring high"><circle class="sv-ring-value" id="p-ring" r="4" cx="5" cy="5"></circle></svg>
       <div class="${c.ACTION_RESULTS}" id="p-results"><p>2 Aktionen ausgeführt.</p></div>
-      <div class="meeting-record"><button class="button">A</button><span class="muted meeting-capture-hint" id="p-hint">Nur dein Mikrofon</span></div>
+      <div class="meeting-record"><button class="button">A</button><span class="muted ${c.CAPTURE_HINT}" id="p-hint">Nur dein Mikrofon</span></div>
       <p class="shared-live-status" id="p-live">Live</p>`;
     document.body.append(host);
     const rgb = (c: string) => {
@@ -124,7 +126,7 @@ async function probe(page: Page) {
     };
     host.remove();
     return result;
-  }, { ACTION_RESULTS });
+  }, { ACTION_RESULTS, CAPTURE_HINT });
 }
 
 test("hint size, error colours, the almost-full colour and quiet status lines, light and dark", async ({ page }, info) => {

@@ -814,6 +814,30 @@
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
 }
+/* Meetings (unit U4+, modules/meetings/ui): the block's narrow layout at
+ * 640px and below (inclusive, as max-width of the old CSS); the red of a
+ * recording (its dot) and the green of a level; the old CSS's keyframes
+ * meeting-pulse (the recording dot) and meeting-spin (processing), in
+ * longhands. */
+@custom-variant meeting-narrow (@media (width <= 40rem));
+@utility meeting-rec {
+  background: #d92d20;
+}
+@utility meeting-level-fill {
+  background: #12b76a;
+}
+@utility animate-meeting-pulse {
+  animation-name: meeting-pulse;
+  animation-duration: 1.4s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+@utility animate-meeting-spin {
+  animation-name: meeting-spin;
+  animation-duration: 0.9s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
 
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
@@ -866,6 +890,8 @@
 @source "../../study/ui/stats.tsx";
 /* PDF: viewer, side panel, links and contents (unit U4+). */
 @source "../../pdf/ui";
+/* Meetings: the meeting block (unit U4+). */
+@source "../../meetings/ui";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 
