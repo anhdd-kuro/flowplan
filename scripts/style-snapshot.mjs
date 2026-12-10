@@ -36,10 +36,13 @@
 //   node scripts/style-snapshot.mjs diff /tmp/a.json.gz /tmp/b.json.gz
 import { request } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { createReadStream, createWriteStream, readFileSync, writeFileSync } from "node:fs";
+import { once } from "node:events";
+import { createInterface } from "node:readline";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { gunzipSync, gzipSync } from "node:zlib";
+import { createGunzip, createGzip } from "node:zlib";
+import { finished } from "node:stream/promises";
 import { launchChromium } from "./chromium.mjs";
 import { startProductionServer } from "./production-server.mjs";
 
@@ -308,7 +311,38 @@ export function staleBuild(build, head) {
 
 // ---- diff ----
 
-const load = (file) => JSON.parse(gunzipSync(readFileSync(file)).toString("utf8"));
+// A snapshot file: gzipped lines, the first { meta }, then one [name, state]
+// per state – the whole snapshot as one JSON string is longer than a
+// string may be (all states: over 512 MB). A file of one JSON object
+// (before) still loads.
+export async function save(file, result) {
+  const gzip = createGzip();
+  const done = finished(gzip.pipe(createWriteStream(file)));
+  const write = async (line) => {
+    if (!gzip.write(`${line}\n`)) await once(gzip, "drain");
+  };
+  await write(JSON.stringify({ meta: result.meta }));
+  for (const [name, state] of Object.entries(result.states)) await write(JSON.stringify([name, state]));
+  gzip.end();
+  await done;
+}
+export async function load(file) {
+  const out = { meta: {}, states: {} };
+  let first = true;
+  for await (const line of createInterface({ input: createReadStream(file).pipe(createGunzip()), crlfDelay: Infinity })) {
+    if (!line) continue;
+    if (first) {
+      first = false;
+      const value = JSON.parse(line);
+      if (!Array.isArray(value) && value.states) return value;
+      out.meta = value.meta ?? {};
+      continue;
+    }
+    const [name, state] = JSON.parse(line);
+    out.states[name] = state;
+  }
+  return out;
+}
 const parseStyle = (text) => new Map(text.split("\n").map((line) => [line.slice(0, line.indexOf(":")), line.slice(line.indexOf(":") + 1)]));
 
 // { states: { name: { onlyA, onlyB, changes: [{ prop, a, b, paths }] , error } }, total }
@@ -394,13 +428,13 @@ const [command, ...files] = opts._;
 if (command === "snap") {
   if (typeof opts.out !== "string") throw new Error("snap needs --out <file.json.gz>");
   const result = await snap(opts);
-  writeFileSync(opts.out, gzipSync(JSON.stringify(result)));
+  await save(opts.out, result);
   const failed = Object.entries(result.states).filter(([, s]) => s.error);
   console.log(`${Object.keys(result.states).length} states → ${opts.out}${failed.length ? `; ${failed.length} failed: ${failed.map(([n]) => n).join(", ")}` : ""}`);
   process.exit(failed.length || !Object.keys(result.states).length ? 1 : 0);
 } else if (command === "diff" && files.length === 2) {
   const max = Number(opts.max) || 20;
-  process.exit(printDiff(load(files[0]), load(files[1]), max) ? 1 : 0);
+  process.exit(printDiff(await load(files[0]), await load(files[1]), max) ? 1 : 0);
 } else if (command) {
   console.error("Usage: snap --out <file> [--dist .next] [--only a,b] [--any-build] | diff <a> <b> [--max n]");
   process.exit(2);
