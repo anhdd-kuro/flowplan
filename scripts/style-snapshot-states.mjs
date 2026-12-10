@@ -152,6 +152,7 @@ export async function seedSnapshot(api, origin, dataDir) {
 
   const forms = await seedForms(api, command, where);
   const comments = await seedComments(command, where, dataDir, writeDocument, side);
+  const editorKit = await seedEditorKit(command, where, writeDocument, ids);
 
   const issues = await seedIssues(api, command, where, dataDir);
   fixEditTimes(dataDir, forms.surveyId);
@@ -159,7 +160,7 @@ export async function seedSnapshot(api, origin, dataDir) {
   const notifications = await seedNotifications(api, origin, command, { ...ids, side }, dataDir);
   const db = await (await api.get(`/api/pages/${ids.databaseId}`)).json();
   const row = (db.rows ?? db.database?.rows ?? []).find((r) => JSON.stringify(r).includes("Release vorbereiten"));
-  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications, comments, ...issues };
+  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications, comments, ...issues, ...editorKit };
 }
 
 // Issues (Tailwind unit U4+, modules/issues/ui): a service desk database
@@ -370,6 +371,31 @@ function fixCommentTimes(dataDir) {
   }
 }
 
+// The editor's own blocks (Tailwind unit U4+, modules/editor-kit/ui): a flow
+// diagram with a line it cannot read, a metric still to be set up and one
+// counting the seeded database, a workflow button still to be set up and one
+// starting the seeded workflow, a block extension that is installed (its
+// list answered in the state, editorKitPlugins) and one that is not.
+export const KNOWN_PLUGIN = "00000000-0000-4000-8000-00000000c0de";
+const UNKNOWN_PLUGIN = "00000000-0000-4000-8000-00000000dead";
+async function seedEditorKit(command, where, writeDocument, ids) {
+  const blocks = await command({ action: "page.create", ...where, title: "Bausteine", kind: "document" });
+  const flow = "Lohn -> Budget: 2750\nBudget -> Miete: 1100\nBudget -> Essen: 450\nBudget -> Sparen\nMiete #f5c542";
+  await writeDocument(
+    blocks.id,
+    `<p>Bausteine</p>` +
+      `<div data-flow-diagram="${escapeAttr(flow)}" data-flow-unit="€" class="flow-diagram"></div>` +
+      `<div data-metric="{}" class="metric-block"></div>` +
+      `<div data-metric="${escapeAttr(JSON.stringify({ source: ids.databaseId, label: "Aufgaben" }))}" class="metric-block"></div>` +
+      `<div data-workflow-button="" data-label="" class="workflow-button-block"></div>` +
+      `<div data-workflow-button="${ids.workflowId}" data-label="Bericht erstellen" class="workflow-button-block"></div>` +
+      `<div data-plugin="${KNOWN_PLUGIN}" data-plugin-type="karte" data-plugin-label="Karte" class="plugin-block">Karte</div>` +
+      `<div data-plugin="${UNKNOWN_PLUGIN}" data-plugin-type="uhr" data-plugin-label="Uhr" class="plugin-block">Uhr</div>` +
+      `<p>Ende</p>`,
+  );
+  return { blocksId: blocks.id };
+}
+
 // Forms and surveys (Tailwind unit U4): a form with every question style, a
 // text block, a page break, a condition, a fixed suggestion list and a
 // customer portal, public and anonymous (spam protection); a survey with
@@ -530,7 +556,7 @@ async function fillBoard(api, command, pageId) {
 // As tests/visual/global-setup.ts: fixed edit times, so the start page's
 // "Zuletzt bearbeitet" comes in the same order on every run – here for
 // every page, the snapshot's own pages too.
-const EDIT_ORDER = ["Projektbriefing", "Projekte", "Willkommen bei Flowplan", "Team-Handbuch", "Diagramme und Formeln", "Dateien", "Planung", "Projektseiten verlinken", "Viewer", "Menüs", "Seitenpanel", "Formular", "Umfrage", "Kommentare"];
+const EDIT_ORDER = ["Projektbriefing", "Projekte", "Willkommen bei Flowplan", "Team-Handbuch", "Diagramme und Formeln", "Dateien", "Planung", "Projektseiten verlinken", "Viewer", "Menüs", "Seitenpanel", "Formular", "Umfrage", "Kommentare", "Bausteine"];
 // And the survey's answers on three days before that moment, for its results' timeline.
 function fixEditTimes(dataDir, surveyId) {
   const db = new DatabaseSync(join(dataDir, "flowplan.sqlite"));
@@ -922,6 +948,146 @@ const commentHub = async (page, ctx) => {
   await visible(page.locator(".comment-hub .comment-text"));
   await settle(page);
 };
+// ---- the editor's own parts (Tailwind unit U4+, modules/editor-kit/ui) ----
+
+// The block extension list of the blocks page, answered here: one plugin
+// whose block shows a small page of its own (KNOWN_PLUGIN of seedEditorKit).
+const editorKitPlugins = async (page, ctx) => {
+  await page.route("**/api/plugins?*", (route) =>
+    route.fulfill({
+      json: {
+        plugins: [
+          {
+            id: KNOWN_PLUGIN,
+            name: "Karten",
+            version: "1.0.0",
+            blocks: [{ type: "karte", label: "Karte", icon: "🗺", description: "", entry: `${ctx.origin}/snapshot-plugin/karte.html` }],
+            permissions: [],
+            size: { height: 120, maxHeight: 400 },
+            settings: {},
+          },
+        ],
+      },
+    }),
+  );
+  await page.route("**/snapshot-plugin/**", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Karte</title><p>Karte</p>" }));
+};
+// The blocks page once every block has drawn itself: the diagram, both
+// metrics (the second one's number), both workflow buttons, both extensions.
+const openBlocks = async (page, ctx) => {
+  await editorKitPlugins(page, ctx);
+  await openDocument(page, ctx, ctx.ids.blocksId);
+  const doc = docText(page);
+  await visible(doc.locator(".flow-diagram svg"));
+  await visible(doc.getByRole("combobox", { name: ja("Database") }));
+  await page.waitForFunction(
+    () => {
+      const states = [...document.querySelectorAll(".ProseMirror .workflow-button-block")].map((e) => e.getAttribute("data-state"));
+      const numbers = [...document.querySelectorAll(".ProseMirror .metric-value")].map((e) => e.textContent || "");
+      return states.length === 2 && states.every((s) => s === "config" || s === "ready") && numbers.length === 2 && numbers.every((t) => t !== "…");
+    },
+    null,
+    { timeout: 30_000 },
+  );
+  await visible(doc.locator('iframe[title="Karten: Karte"]'));
+  return doc;
+};
+// The diagram's text open below it.
+const openFlowText = async (page, ctx) => {
+  const doc = await openBlocks(page, ctx);
+  await doc.getByRole("button", { name: ja("Edit flows") }).click();
+  await visible(doc.getByRole("textbox", { name: ja("Flows – one line per flow") }));
+  return doc;
+};
+// The second metric's settings, opened with its gear.
+const openMetricSettings = async (page, ctx) => {
+  const doc = await openBlocks(page, ctx);
+  await doc.getByRole("button", { name: ja("Configure metric") }).nth(1).click();
+  await visible(doc.getByRole("combobox", { name: ja("Calculation") }));
+  return doc;
+};
+// The "/" menu from the toolbar button, its second level and an empty search.
+const openSlashMenu = async (page, ctx) => {
+  await openDocument(page, ctx);
+  await page.getByRole("button", { name: ja("Add block"), exact: true }).first().click();
+  const menu = page.getByRole("dialog", { name: ja("Add block") });
+  await visible(menu.getByRole("option").first());
+  return menu;
+};
+const openSlashKinds = async (page, ctx) => {
+  const menu = await openSlashMenu(page, ctx);
+  await menu.locator('[role="option"][aria-haspopup="listbox"]').first().click();
+  await visible(menu.getByRole("button", { name: ja("Back to all blocks") }));
+  return menu;
+};
+// The marketplace's publish dialog for the seeded workflow.
+const openPublish = async (page, ctx) => {
+  await go(page, ctx, `#page=${ctx.ids.workflowId}`);
+  await page.getByRole("button", { name: ja("Publish to the marketplace …") }).first().click();
+  const dialog = page.getByRole("dialog", { name: ja("Publish to the marketplace") });
+  await visible(dialog.getByRole("textbox", { name: ja("Title (English)") }));
+  return dialog;
+};
+const PIXEL_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64");
+const publishWithPictures = async (page, ctx) => {
+  const dialog = await openPublish(page, ctx);
+  const input = dialog.locator('input[type="file"]');
+  await input.setInputFiles({ name: "eins.png", mimeType: "image/png", buffer: PIXEL_PNG });
+  await visible(dialog.getByRole("img", { name: ja("Preview picture {0}", 1) }));
+  await input.setInputFiles({ name: "zwei.png", mimeType: "image/png", buffer: PIXEL_PNG });
+  await visible(dialog.getByRole("img", { name: ja("Preview picture {0}", 2) }));
+};
+// The import dialog for a template file, its check answered here (as
+// tests/browser/marketplace-import-workspaces.spec.ts).
+const IMPORT_BASE = { tags: [], language: "de", minVersion: "0.9.4", license: "CC-BY-4.0", author: "Kim", url: null, size: 100 };
+const IMPORTS = {
+  workflow: {
+    ...IMPORT_BASE,
+    kind: "workflow",
+    title: "Wochenbericht",
+    summary: { de: "Sammelt jeden Freitag die erledigten Aufgaben.", en: "Collects the finished tasks every Friday." },
+    previews: [`data:image/png;base64,${PIXEL_PNG.toString("base64")}`, `data:image/png;base64,${PIXEL_PNG.toString("base64")}`],
+    creates: {
+      name: "Wochenbericht",
+      workflow: {
+        nodes: [
+          { type: "trigger.schedule", label: "Freitags", name: ["Zeitplan", "Schedule"] },
+          { type: "ai.summarize", label: "Zusammenfassen", name: ["KI-Zusammenfassung", "AI summary"] },
+          { type: "email.send", label: "Verschicken", name: null },
+        ],
+        hosts: ["api.example.com"],
+        ai: true,
+        email: true,
+        chat: true,
+        webhook: true,
+        references: 2,
+        gaps: ["Empfänger"],
+      },
+    },
+  },
+  appearance: { ...IMPORT_BASE, kind: "appearance", title: "Sepia", summary: { de: "", en: "" }, previews: [], creates: { name: "Sepia", accent: "#be123c", fonts: ["Lora", "Fira Code"] } },
+  "link-rules": {
+    ...IMPORT_BASE,
+    kind: "link-rules",
+    title: "Tickets",
+    summary: { de: "", en: "" },
+    previews: [],
+    creates: { name: "Tickets", rules: [{ name: "Jira", pattern: "PROJ-(\\d+)", template: "https://jira.example.com/browse/PROJ-$1" }, { name: "", pattern: "#(\\d+)", template: "https://github.com/acme/web/issues/$1" }] },
+  },
+  document: { ...IMPORT_BASE, kind: "document", title: "Besprechungsnotiz", summary: { de: "", en: "" }, previews: [], creates: { name: "Besprechungsnotiz", files: 2 } },
+};
+const openImport = async (page, ctx, preview) => {
+  await page.route("**/api/marketplace/import", (route) =>
+    preview ? route.fulfill({ json: preview }) : route.fulfill({ status: 400, json: { error: "Snapshot: Vorlage ungültig." } }),
+  );
+  await go(page, ctx, "#settings/data");
+  await page.getByLabel(ja("Import template from file …")).setInputFiles({ name: "vorlage.flowplan-template", mimeType: "application/zip", buffer: Buffer.from("PK") });
+  const dialog = page.getByRole("dialog", { name: ja("Take over template") });
+  if (preview) await visible(dialog.getByRole("heading", { name: preview.title }));
+  else await visible(dialog.getByRole("alert"));
+  return dialog;
+};
+
 export const STATES = [
   // The visual tests' screens.
   { name: "home", open: (p, c) => go(p, c, "#home") },
@@ -984,7 +1150,7 @@ export const STATES = [
     name: "slash-menu",
     open: async (p, c) => {
       await openDocument(p, c);
-      await p.getByRole("button", { name: "Block hinzufügen", exact: true }).first().click();
+      await p.getByRole("button", { name: ja("Add block"), exact: true }).first().click();
       await visible(p.locator(".slash-menu"));
     },
   },
@@ -1806,6 +1972,83 @@ export const STATES = [
     open: async (p, c) => {
       await go(p, c, `#page=${c.ids.workflowId}`);
       await visible(p.locator(".react-flow__node"));
+    },
+  },
+  // The editor's own parts (Tailwind unit U4+, modules/editor-kit/ui): the
+  // blocks' controls, the "/" menu, the marketplace dialogs.
+  { name: "editor-blocks", open: openBlocks },
+  { name: "editor-blocks-dark", dark: true, open: openBlocks },
+  { name: "phone-editor-blocks", phone: true, open: openBlocks },
+  { name: "editor-blocks-flow-text", open: openFlowText },
+  { name: "editor-blocks-flow-text-dark", dark: true, open: openFlowText },
+  { name: "phone-editor-blocks-flow-text", phone: true, open: openFlowText },
+  {
+    name: "editor-blocks-hover",
+    open: async (p, c) => {
+      const doc = await openBlocks(p, c);
+      await doc.getByRole("button", { name: ja("Configure metric") }).nth(1).hover();
+    },
+  },
+  {
+    name: "editor-blocks-flow-hover",
+    open: async (p, c) => {
+      const doc = await openBlocks(p, c);
+      await doc.getByRole("button", { name: ja("Edit flows") }).hover();
+    },
+  },
+  { name: "editor-blocks-metric-settings", open: openMetricSettings },
+  { name: "editor-blocks-metric-settings-dark", dark: true, open: openMetricSettings },
+  { name: "slash-menu-dark", dark: true, open: openSlashMenu },
+  { name: "phone-slash-menu", phone: true, open: openSlashMenu },
+  { name: "slash-menu-kinds", open: openSlashKinds },
+  { name: "slash-menu-kinds-dark", dark: true, open: openSlashKinds },
+  {
+    name: "slash-menu-kinds-hover",
+    open: async (p, c) => {
+      const menu = await openSlashKinds(p, c);
+      await menu.getByRole("button", { name: ja("Back to all blocks") }).hover();
+    },
+  },
+  {
+    name: "slash-menu-empty",
+    open: async (p, c) => {
+      const menu = await openSlashMenu(p, c);
+      await menu.getByRole("combobox", { name: ja("Search block") }).fill("zzzz");
+      await visible(menu.getByText(ja("No matching block")));
+    },
+  },
+  { name: "marketplace-publish", open: openPublish },
+  { name: "marketplace-publish-dark", dark: true, open: openPublish },
+  { name: "phone-marketplace-publish", phone: true, open: openPublish },
+  { name: "marketplace-publish-pictures", open: publishWithPictures },
+  { name: "phone-marketplace-publish-pictures", phone: true, open: publishWithPictures },
+  { name: "marketplace-import-workflow", open: (p, c) => openImport(p, c, IMPORTS.workflow) },
+  { name: "marketplace-import-workflow-dark", dark: true, open: (p, c) => openImport(p, c, IMPORTS.workflow) },
+  { name: "phone-marketplace-import-workflow", phone: true, open: (p, c) => openImport(p, c, IMPORTS.workflow) },
+  { name: "marketplace-import-appearance", open: (p, c) => openImport(p, c, IMPORTS.appearance) },
+  { name: "marketplace-import-link-rules", open: (p, c) => openImport(p, c, IMPORTS["link-rules"]) },
+  { name: "marketplace-import-document", open: (p, c) => openImport(p, c, IMPORTS.document) },
+  {
+    name: "marketplace-import-error",
+    alert: { dialog: ja("Take over template"), text: "Snapshot: Vorlage ungültig." },
+    open: (p, c) => openImport(p, c, null),
+  },
+  {
+    name: "marketplace-import-error-dark",
+    dark: true,
+    alert: { dialog: ja("Take over template"), text: "Snapshot: Vorlage ungültig." },
+    open: (p, c) => openImport(p, c, null),
+  },
+  // Typed into the blocks page: last of the editor's states.
+  {
+    name: "slash-menu-caret",
+    open: async (p, c) => {
+      await openBlocks(p, c);
+      const last = docText(p).locator("p").filter({ hasText: "Ende" });
+      await last.click();
+      await p.keyboard.press("End");
+      await p.keyboard.type("/");
+      await visible(p.getByRole("listbox", { name: ja("Add block") }));
     },
   },
   // The account's look last: they change what every later state sees.
