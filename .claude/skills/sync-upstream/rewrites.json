@@ -6397,7 +6397,7 @@
       "from": "modules/auth/security-events.ts",
       "names": [
         "pepper",
-        "securityEvent",
+        "write",
         "blocks",
         "sweepSecurityEvents"
       ],
