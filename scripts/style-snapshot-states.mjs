@@ -16,6 +16,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createServer } from "node:http";
 import * as Y from "yjs";
 import { seedAccount } from "./production-server.mjs";
 
@@ -212,6 +213,7 @@ export async function seedSnapshot(api, origin, dataDir, services) {
   const comments = await seedComments(command, where, dataDir, writeDocument, side);
   const editorKit = await seedEditorKit(command, where, writeDocument, ids);
   const templates = await seedTemplates(api, command, where, writeDocument);
+  const ai = await seedAi(api, command, where, dataDir);
 
   const issues = await seedIssues(api, command, where, dataDir);
   const pdfs = await seedPdf(api, origin, command, where, writeDocument, upload);
@@ -221,7 +223,7 @@ export async function seedSnapshot(api, origin, dataDir, services) {
   const contacts = await seedContacts(api, origin, where, services);
   const db = await (await api.get(`/api/pages/${ids.databaseId}`)).json();
   const row = (db.rows ?? db.database?.rows ?? []).find((r) => JSON.stringify(r).includes("Release vorbereiten"));
-  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications, comments, ...issues, ...editorKit, templates, ...contacts, ...pdfs };
+  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications, comments, ...issues, ...editorKit, templates, ...contacts, ...pdfs, ...ai, dataDir };
 }
 
 // PDF (Tailwind unit U4+, modules/pdf/ui): a document with a PDF that has
@@ -645,6 +647,111 @@ const escapeAttr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").repla
 
 // A frame, a note, a shape, a pen stroke and a text, with fixed ids (the
 // items' order in the DOM must not depend on random keys).
+// The AI (Tailwind unit U4+, modules/ai/ui): an OpenAI-compatible mock
+// provider in this process, which answers at once and the same every time
+// (what it answers depends on the system prompt: a plan, titles, actions,
+// an answer of Ask with a list, a table, code and a citation, else a short
+// text). Pages the answer cites (search index written directly, as the
+// specs do), the plan's pages (ask-ai-plan.spec.ts), a page for the writing
+// assistant and the title, and a database with an AI property. AI itself
+// is switched on by the first AI state (aiOn) and off again before the look
+// changes (aiOff), so the states before and after are as without AI.
+const AI_ANSWER = [
+  "**Projektplan in Kürze:** Der Relaunch startet am 3. März [1].\n\n",
+  "- Konzept und Inhalte bis Ende Januar\n- Design und Umsetzung im Februar\n- Test und Freigabe Ende Februar [2]\n\n",
+  "| Phase | Monat |\n| --- | --- |\n| Konzept | Januar |\n| Design | Februar |\n\n",
+  "```\nnpm run relaunch\n```\n\n",
+  "Verantwortlich ist das Web-Team.",
+].join("");
+const AI_TEXT = "## Werkstoff\n\nDer Werkstoff 42CrMo4 ist ein Vergütungsstahl.\n\n- zäh\n- fest\n\nBis Freitag prüfen wir die Lieferung.";
+function startAiMock(spaceId) {
+  const server = createServer((req, res) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => {
+      if (!req.url?.endsWith("/chat/completions")) return void res.writeHead(404).end();
+      const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+      const messages = body.messages || [];
+      const system = messages.find((m) => m.role === "system")?.content || "";
+      const prompt = messages.filter((m) => m.role !== "system").map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content))).join("\n");
+      const handle = (title) => new RegExp(`(p\\d+) \\w+ „${title}[^“]*“`).exec(prompt)?.[1] || "";
+      let answer = AI_TEXT;
+      if (system.startsWith("You plan changes in Flowplan"))
+        answer = prompt.includes('<daten tool="read_page"')
+          ? JSON.stringify({
+              kind: "plan",
+              summary: "Gamma anlegen, verlinken und das Meeting ins Archiv verschieben.",
+              steps: [
+                { tool: "create_page", ref: "$gamma", space: "s1", parent: null, title: "Gamma Plan", markdown: "Neues Projekt Gamma." },
+                { tool: "insert_link", page: handle("Projektübersicht"), to: "$gamma", heading: null },
+                { tool: "move_page", page: handle("Meeting Oktober"), parent: handle("Archiv") },
+                { tool: "rename_page", page: handle("Notizblock"), title: "Notizblock (alt)" },
+              ],
+            })
+          : JSON.stringify({ kind: "read", calls: [{ tool: "read_page", page: handle("Projektübersicht") }] });
+      else if (system.includes('{"titles"')) answer = '{"titles":["Rechnung Stadtwerke Musterstadt Dezember 2026","Stromrechnung November 2026","Stadtwerke Musterstadt Rechnung 4711"]}';
+      else if (prompt.includes('{"tool":"create_page"') || system.includes('{"tool":"create_page"'))
+        answer = JSON.stringify({ actions: [{ tool: "create_page", spaceId, parentId: null, title: "42CrMo4", markdown: "Vergütungsstahl." }] });
+      else if (system.startsWith("Du beantwortest Fragen")) answer = AI_ANSWER;
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: answer } }] })}\n\n`);
+      res.end("data: [DONE]\n\n");
+    });
+  });
+  server.unref();
+  return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(`http://127.0.0.1:${server.address().port}/v1`)));
+}
+async function seedAi(api, command, where, dataDir) {
+  const aiBase = await startAiMock(where.spaceId);
+  const { htmlState } = await import("../modules/document-model/document-server.ts");
+  const create = async (title, html, index = false) => {
+    const created = await command({ action: "page.create", ...where, title, kind: "document" });
+    const { generation } = await (await api.get(`/api/pages/${created.id}`)).json();
+    await command({ action: "document.sync", workspaceId: where.workspaceId, pageId: created.id, generation, update: Buffer.from(htmlState(html)).toString("base64") });
+    if (index) {
+      const d = new DatabaseSync(join(dataDir, "flowplan.sqlite"));
+      d.exec("PRAGMA busy_timeout=5000;");
+      d.prepare("DELETE FROM search_index WHERE page_id=? AND row_id=''").run(created.id);
+      d.prepare("INSERT INTO search_index(page_id,row_id,title,body) VALUES(?,?,?,?)").run(created.id, "", title, html.replace(/<[^>]+>/g, " "));
+      d.close();
+    }
+    return created.id;
+  };
+  // Ask: the page it is opened on, and more pages on the relaunch (sources beyond the cited ones).
+  const aiPlanDocId = await create("Projektplan", "<p>Der Relaunch startet am 3. März.</p><p>Konzept bis Januar, Design im Februar, Test Ende Februar.</p>", true);
+  for (const [title, text] of [
+    ["Relaunch Budget", "Das Budget für den Relaunch steht."],
+    ["Relaunch Team", "Das Web-Team macht den Relaunch."],
+    ["Relaunch Termine", "Termine des Relaunch: März."],
+    ["Relaunch Risiken", "Risiken beim Relaunch: wenige."],
+  ])
+    await create(title, `<p>${text}</p>`, true);
+  // The plan (ask-ai-plan.spec.ts).
+  const aiOverviewId = await create("Projektübersicht", "<h2>Projekte</h2><p>Alpha und Beta.</p>");
+  await create("Meeting Oktober", "<p>Protokoll.</p>");
+  await create("Archiv", "<p>Altes.</p>");
+  await create("Notizblock", "<p>Lose Gedanken.</p>");
+  // The writing assistant and the title.
+  const aiWriterId = await create("Werkstoffe", "<p>Notizen zum Werkstoff.</p>");
+  const aiTitleId = await create("Strom", "<p>Rechnung Nr. 4711 der Stadtwerke Musterstadt vom 2. Dezember 2026 für Strom im November.</p>");
+  // A database with an AI property.
+  const db = await command({ action: "page.create", ...where, title: "KI-Datenbank", kind: "database" });
+  const current = await (await api.get(`/api/pages/${db.id}`)).json();
+  await command({
+    action: "database.update",
+    pageId: db.id,
+    version: current.database.version,
+    fields: [
+      { id: "title", name: "Name", type: "text" },
+      { id: "note", name: "Notiz", type: "text" },
+      { id: "gist", name: "Kurzfassung", type: "text", ai: { prompt: "Fasse {Notiz} in einem Satz zusammen." } },
+    ],
+    views: [{ id: "table", name: "Tabelle", type: "table", filters: [], sorts: [] }],
+  });
+  const aiRow = await command({ action: "row.create", pageId: db.id, cells: { title: "Lieferung", note: "Die Lieferung kommt am Freitag." } });
+  return { aiBase, aiPlanDocId, aiOverviewId, aiWriterId, aiTitleId, aiDatabaseId: db.id, aiRowId: aiRow.id };
+}
+
 async function fillBoard(api, command, pageId) {
   const data = await (await api.get(`/api/pages/${pageId}`)).json();
   const doc = new Y.Doc();
@@ -1323,6 +1430,109 @@ const planerPanelClip = async (page, ctx) => {
   await panelMode(page, "Region").click();
   await visible(page.getByText(ja("Draw around a region of a page – or drag across it for a rectangle.")));
   await page.mouse.move(0, 0);
+};
+
+// The AI (Tailwind unit U4+; seedAi).
+const aiOn = async (command, ids) => {
+  await command({ action: "admin.ai", settings: { enabled: true, provider: { kind: "openai", baseUrl: ids.aiBase, model: "gpt-4.1-mini", embeddingModel: "" }, features: { actions: true } } });
+  await command({ action: "ai.settings", enabled: true });
+};
+const aiOff = async (command) => {
+  await command({ action: "admin.aiQuotas", rules: [] });
+  await command({ action: "admin.ai", settings: { enabled: false } });
+};
+// "Ask AI" opened from the navigation (on a phone the drawer first) over the relaunch plan.
+const openAsk = async (page, ctx, phone = false, id = ctx.ids.aiPlanDocId) => {
+  await openDocument(page, ctx, id);
+  if (phone) await page.locator(".mobile-tab-bar").getByRole("button", { name: ja("Open navigation"), exact: true }).click();
+  await page.locator(".main-nav").getByRole("button", { name: ja("Ask AI") }).click();
+  const panel = page.getByRole("complementary", { name: ja("Ask AI") });
+  await visible(panel);
+  return panel;
+};
+const askEmpty = async (page, ctx, phone = false) => {
+  const panel = await openAsk(page, ctx, phone);
+  await visible(panel.getByRole("list", { name: ja("Suggestions") }));
+  if (phone) await panel.getByLabel(ja("Your question")).blur();
+  return panel;
+};
+// A question and its finished answer (sources, citations, Markdown).
+const askAnswer = async (page, ctx, phone = false) => {
+  const panel = await openAsk(page, ctx, phone);
+  const field = panel.getByLabel(ja("Your question"));
+  await field.fill("Wann startet der Relaunch?");
+  await field.press("Enter");
+  const answer = panel.locator(".ai-ask-answer").last();
+  await visible(answer.locator(".ai-ask-sources"));
+  await page.waitForFunction(() => {
+    const a = [...document.querySelectorAll(".ai-ask-answer")].pop();
+    return a && !a.classList.contains("streaming") && a.textContent.includes("Web-Team");
+  }, null, { timeout: 30_000 });
+  if (phone) await field.blur();
+  await settle(page);
+  return panel;
+};
+const askPlan = async (page, ctx, phone = false) => {
+  const panel = await openAsk(page, ctx, phone, ctx.ids.aiOverviewId);
+  const field = panel.getByLabel(ja("Your question"));
+  await field.fill("Lege eine Seite Gamma an, verlinke sie in der Projektübersicht und verschiebe Meeting Oktober ins Archiv.");
+  await field.press("Enter");
+  const card = panel.getByRole("region", { name: ja("The AI’s plan") });
+  await visible(card.locator(".ai-plan-step").nth(3), 30_000);
+  if (phone) await field.blur();
+  await settle(page);
+  return card;
+};
+// The writing assistant (⌃J in the document) – with an answer in its preview.
+const openWriter = async (page, ctx) => {
+  await openDocument(page, ctx, ctx.ids.aiWriterId);
+  await docText(page).click();
+  await page.keyboard.press("Control+j");
+  const writer = page.getByRole("dialog", { name: ja("AI writing assistant") });
+  await visible(writer);
+  return writer;
+};
+const writerPreview = async (page, ctx) => {
+  const writer = await openWriter(page, ctx);
+  await writer.getByRole("textbox").first().fill("Schreibe eine Dokumentation von 42CrMo4");
+  await page.keyboard.press("Enter");
+  await visible(writer.locator(".ai-preview").getByText("Bis Freitag", { exact: false }));
+  await page.waitForFunction(() => !document.querySelector(".ai-preview.streaming"), null, { timeout: 30_000 });
+  await settle(page);
+  return writer;
+};
+const aiPageMenu = async (page, ctx, id, item) => {
+  await openDocument(page, ctx, id);
+  await page.getByRole("button", { name: ja("Page actions") }).first().click();
+  await page.getByRole("menuitem", { name: item }).click();
+};
+const titleSuggest = async (page, ctx) => {
+  await aiPageMenu(page, ctx, ctx.ids.aiTitleId, ja("Suggest a title with AI"));
+  const popover = page.getByRole("dialog", { name: ja("Suggest a title with AI") });
+  await visible(popover.getByRole("group", { name: ja("Suggestions") }).getByRole("button").nth(2));
+};
+const pageSummary = async (page, ctx) => {
+  await aiPageMenu(page, ctx, ctx.ids.aiWriterId, ja("Summarise with AI"));
+  const panel = page.getByRole("complementary", { name: ja("AI summary") });
+  await visible(panel.locator(".ai-preview").getByText("Bis Freitag", { exact: false }));
+  await page.waitForFunction(() => !document.querySelector(".ai-preview.streaming"), null, { timeout: 30_000 });
+};
+const databaseSummary = async (page, ctx) => {
+  await go(page, ctx, `#page=${ctx.ids.aiDatabaseId}`);
+  await visible(page.locator(".data-table"));
+  await page.getByRole("button", { name: ja("Summarise with AI") }).first().click();
+  await visible(page.getByRole("dialog").locator(".ai-preview").getByText("Bis Freitag", { exact: false }));
+  await page.waitForFunction(() => !document.querySelector(".ai-preview.streaming"), null, { timeout: 30_000 });
+};
+const aiFieldEditor = async (page, ctx) => {
+  await go(page, ctx, `#page=${ctx.ids.aiDatabaseId}`);
+  await visible(page.locator(".data-table"));
+  await page.locator(".data-table th").getByRole("button", { name: "Kurzfassung" }).first().click();
+  await visible(page.getByRole("dialog", { name: ja("Edit property") }).locator(".ai-field-editor"));
+};
+const aiRecord = async (page, ctx) => {
+  await go(page, ctx, `#page=${ctx.ids.aiDatabaseId}&row=${ctx.ids.aiRowId}`);
+  await visible(page.locator(".ai-cell-control"));
 };
 
 // ---- the states ----
@@ -3085,6 +3295,100 @@ export const STATES = [
   { name: "setup-restore-sftp", signedOut: true, open: setupRestoreSftp },
   { name: "setup-restore-dark", signedOut: true, dark: true, open: setupRestoreSftp },
   { name: "phone-setup-restore", signedOut: true, phone: true, open: (p, c) => setupRestore(p, c, "S3") },
+  // The AI (Tailwind unit U4+): Ask (empty, the model's details, the
+  // privacy note, an answer with sources, a plan, phone sheet and pill),
+  // the writing assistant and its actions, titles, summaries, AI
+  // properties, the settings and, last, a used-up quota.
+  { name: "ai-ask-empty", prepare: aiOn, open: (p, c) => askEmpty(p, c) },
+  { name: "ai-ask-empty-dark", dark: true, open: (p, c) => askEmpty(p, c) },
+  { name: "phone-ai-ask-empty", phone: true, open: (p, c) => askEmpty(p, c, true) },
+  {
+    name: "phone-ai-ask-pill",
+    phone: true,
+    open: async (p, c) => {
+      const panel = await askEmpty(p, c, true);
+      await panel.getByRole("button", { name: ja("Minimise") }).click();
+      await visible(p.locator(".ask-panel-pill"));
+    },
+  },
+  {
+    name: "ai-ask-model",
+    open: async (p, c) => {
+      const panel = await askEmpty(p, c);
+      const model = panel.locator(".ai-ask-box").getByRole("button", { name: /GPT-4\.1 mini/ });
+      await model.click();
+      await visible(panel.locator(`[id="${await model.getAttribute("aria-controls")}"]`));
+    },
+  },
+  {
+    name: "ai-ask-privacy",
+    open: async (p, c) => {
+      const panel = await askEmpty(p, c);
+      const note = panel.locator(".ai-ask-note").getByRole("button").first();
+      await note.click();
+      await visible(panel.locator(".ai-ask-note .ask-disclosure-body"));
+    },
+  },
+  { name: "ai-ask-answer", open: (p, c) => askAnswer(p, c) },
+  { name: "ai-ask-answer-dark", dark: true, open: (p, c) => askAnswer(p, c) },
+  { name: "phone-ai-ask-answer", phone: true, open: (p, c) => askAnswer(p, c, true) },
+  {
+    name: "ai-ask-sources",
+    open: async (p, c) => {
+      const panel = await askAnswer(p, c);
+      await panel.locator(".ai-ask-sources-toggle").last().click();
+      await settle(p);
+    },
+  },
+  { name: "ai-ask-plan", open: (p, c) => askPlan(p, c) },
+  { name: "ai-ask-plan-dark", dark: true, open: (p, c) => askPlan(p, c) },
+  { name: "phone-ai-ask-plan", phone: true, open: (p, c) => askPlan(p, c, true) },
+  { name: "ai-writer", open: openWriter },
+  { name: "ai-writer-preview", open: writerPreview },
+  { name: "ai-writer-preview-dark", dark: true, open: writerPreview },
+  { name: "phone-ai-writer", phone: true, open: openWriter },
+  { name: "phone-ai-writer-preview", phone: true, open: writerPreview },
+  {
+    name: "ai-actions",
+    open: async (p, c) => {
+      const writer = await writerPreview(p, c);
+      await writer.getByRole("button", { name: ja("Propose actions") }).click();
+      const dialog = p.getByRole("dialog", { name: ja("AI actions") });
+      await visible(dialog.locator(".ai-action-list"));
+      await settle(p);
+    },
+  },
+  { name: "ai-title-suggest", open: titleSuggest },
+  { name: "phone-ai-title-suggest", phone: true, open: titleSuggest },
+  { name: "ai-summary-page", open: pageSummary },
+  { name: "ai-summary-database", open: databaseSummary },
+  { name: "ai-field-editor", open: aiFieldEditor },
+  { name: "ai-record", open: aiRecord },
+  { name: "ai-settings-admin", open: (p, c) => go(p, c, "#settings/instance/ai") },
+  { name: "ai-settings-admin-dark", dark: true, open: (p, c) => go(p, c, "#settings/instance/ai") },
+  { name: "phone-ai-settings-admin", phone: true, open: (p, c) => go(p, c, "#settings/instance/ai") },
+  { name: "ai-settings-quotas", open: (p, c) => go(p, c, "#settings/instance/ai/quota-limits") },
+  { name: "ai-settings-personal", open: (p, c) => go(p, c, "#settings/ai") },
+  { name: "ai-settings-personal-dark", dark: true, open: (p, c) => go(p, c, "#settings/ai") },
+  { name: "phone-ai-settings-personal", phone: true, open: (p, c) => go(p, c, "#settings/ai") },
+  // A used-up quota (ai-quota.spec.ts): the note in Ask, the bars in the usage.
+  {
+    name: "ai-quota-note",
+    async prepare(command, ids) {
+      await command({ action: "admin.aiQuotas", settings: { unit: "tokens", timeZone: "UTC", weekStart: "monday", warnAt: 80, workflowsCountInstance: true }, rules: [{ scope: "default", target: "", exempt: false, limits: { month: 1000 } }] });
+      const d = new DatabaseSync(join(ids.dataDir, "flowplan.sqlite"));
+      d.exec("PRAGMA busy_timeout=5000;");
+      const user = d.prepare("SELECT id FROM users ORDER BY rowid LIMIT 1").get();
+      // Whatever the states before used: replaced by a fixed amount, far over the limit.
+      d.prepare("INSERT OR REPLACE INTO ai_quota_usage(day,user_id,model,kind,requests,tokens_in,tokens_out) VALUES(?,?,?,?,?,?,?)").run(new Date().toISOString().slice(0, 10), user.id, "gpt-4.1-mini", "person", 3, 600000, 250000);
+      d.close();
+    },
+    open: async (p, c) => {
+      const panel = await openAsk(p, c);
+      await visible(panel.locator(".ai-quota-note"));
+    },
+  },
+  { name: "ai-quota-usage", open: (p, c) => go(p, c, "#settings/usage") },
   // The account's look last: they change what every later state sees.
   {
     name: "workspace-look",
@@ -3093,6 +3397,7 @@ export const STATES = [
       inDatabase(admin, (db) => db.prepare("UPDATE users SET demo_until=NULL").run());
       for (const banner of (await adminOps(admin, { action: "banners.list" })).banners) await adminOps(admin, { action: "banners.delete", id: banner.id });
       await adminOps(admin, { action: "maintenance.save", notice: null });
+      await aiOff(command);
       await command({ action: "workspace.theme", workspaceId: ids.workspaceId, theme: { accent: "#be123c", background: "sepia", fonts: { ui: "ibm-plex-sans", display: "lora", mono: "fira-code" } } });
     },
     open: (p, c) => openDocument(p, c),
