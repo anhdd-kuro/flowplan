@@ -13596,6 +13596,17 @@
         "modules/mcp/mcp.ts"
       ],
       "note": "Untangle (meetings): audioMime is imported (dynamically) from modules/meetings/meeting-core.ts, createMeetingFromUpload still from meetings.ts."
+    },
+    {
+      "from": "modules/i18n/i18n-catalogs.ts",
+      "names": [
+        "Pattern",
+        "prepare"
+      ],
+      "to": [
+        "modules/i18n/i18n-catalogs.ts"
+      ],
+      "note": "Patterns are tried by the length of their fixed text, not of their regex source (which counts the placeholder groups), so \"{0} {1} of {2}\" no longer wins over \"Open preview of “{0}”\" and garbles it."
     }
   ]
 }

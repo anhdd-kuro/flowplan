@@ -25,7 +25,7 @@ export function setCatalogMissingHandler(handler: (locale: string) => void) {
   store.flowplanCatalogMissing = handler;
 }
 
-type Pattern = { regex: RegExp; translation: string; strict: boolean };
+type Pattern = { regex: RegExp; translation: string; strict: boolean; fixed: number };
 const compiled = new Map<string, { patterns: Pattern[]; cache: Map<string, string> }>();
 const PLACEHOLDER = /\{(\d+)\}/g;
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -45,10 +45,13 @@ function prepare(locale: string) {
     // Little fixed text ("{0} of {1}") could match any sentence: such patterns
     // only take short values without spaces (numbers, names, dates).
     const strict = (key.replace(PLACEHOLDER, "").match(/\p{L}/gu) || []).length < 6;
-    patterns.push({ regex: new RegExp(`^${source}$`), translation, strict });
+    const fixed = key.replace(PLACEHOLDER, "").length;
+    patterns.push({ regex: new RegExp(`^${source}$`), translation, strict, fixed });
   }
-  // Longer keys first: they are the more specific patterns.
-  patterns.sort((a, b) => b.regex.source.length - a.regex.source.length);
+  // More fixed text first: it is the more specific pattern. Counting the
+  // placeholders too would put "{0} {1} of {2}" before "Open preview of “{0}”"
+  // and garble the text.
+  patterns.sort((a, b) => b.fixed - a.fixed);
   entry = { patterns, cache: new Map() };
   compiled.set(locale, entry);
   return entry;
