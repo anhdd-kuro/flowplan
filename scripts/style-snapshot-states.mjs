@@ -218,13 +218,14 @@ export async function seedSnapshot(api, origin, dataDir, services) {
   const issues = await seedIssues(api, command, where, dataDir);
   const pdfs = await seedPdf(api, origin, command, where, writeDocument, upload);
   const meetings = await seedMeetings(api, command, where, writeDocument);
+  const workflows = await seedWorkflows(api, command, where, dataDir);
   fixEditTimes(dataDir, forms.surveyId);
   fixCommentTimes(dataDir);
   const notifications = await seedNotifications(api, origin, command, { ...ids, side }, dataDir);
   const contacts = await seedContacts(api, origin, where, services);
   const db = await (await api.get(`/api/pages/${ids.databaseId}`)).json();
   const row = (db.rows ?? db.database?.rows ?? []).find((r) => JSON.stringify(r).includes("Release vorbereiten"));
-  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications, comments, ...issues, ...editorKit, templates, ...contacts, ...pdfs, ...ai, dataDir, ...meetings };
+  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications, comments, ...issues, ...editorKit, templates, ...contacts, ...pdfs, ...ai, dataDir, ...meetings, ...workflows };
 }
 
 // PDF (Tailwind unit U4+, modules/pdf/ui): a document with a PDF that has
@@ -325,6 +326,133 @@ async function seedContacts(api, origin, where, services) {
   const alice = (page.rows ?? page.database?.rows ?? []).find((r) => r.cells?.lastName === "Adler");
   if (!alice) throw new Error("contacts: no record of Alice");
   return { contactsId: book.id, aliceId: alice.id };
+}
+
+// Workflows (Tailwind unit U4+, modules/workflows/ui): an empty workflow (its
+// start screen); "Urlaubsantrag" – started by hand, an approval, then a line
+// on a list – activated as version 1, its draft changed since; two live runs
+// waiting for an approval, one approved with a comment (it fails: the list
+// is in the trash by then). A database "Regeln" with two rules.
+// Times of runs, steps, approvals, versions and draft states are fixed
+// (FIXED_TIME): the states show the same dates and durations on every run.
+async function seedWorkflows(api, command, where, dataDir) {
+  const boot = await (await api.get("/api/bootstrap")).json();
+  const userId = boot.user.id;
+  const read = async (path) => (await api.get(path)).json();
+  let last = "";
+  const until = async (what, check) => {
+    for (let i = 0; i < 150; i++) {
+      const value = await check();
+      if (value) return value;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    throw new Error(`Workflows: ${what} did not happen ${last}`);
+  };
+  const empty = await command({ action: "page.create", ...where, title: "Neuer Ablauf", kind: "workflow" });
+  const list = await command({ action: "page.create", ...where, title: "Urlaubsliste", kind: "document" });
+  const flow = await command({ action: "page.create", ...where, title: "Urlaubsantrag", kind: "workflow" });
+  const node = (id, type, label, x, config) => ({ id, type, typeVersion: 1, label, note: "", position: { x, y: 0 }, disabled: false, config });
+  const graph = (appendLabel) => ({
+    nodes: [
+      node("n_leave1", "trigger.manual", "Antrag stellen", 0, { inputs: [], who: "editors" }),
+      node("n_leave2", "logic.approval", "Urlaub freigeben", 300, { approvers: [userId], message: "Anna möchte vom 2. bis 6. November frei.", onTimeout: "timeout" }),
+      node("n_leave3", "action.page.append", appendLabel, 600, { page: list.id, blocks: [{ type: "bullet", text: "Urlaub genehmigt" }], noDuplicate: false }),
+    ],
+    edges: [
+      { id: "e_leave1", from: { node: "n_leave1", port: "out" }, to: { node: "n_leave2", port: "in" } },
+      { id: "e_leave2", from: { node: "n_leave2", port: "approved" }, to: { node: "n_leave3", port: "in" } },
+    ],
+  });
+  await command({ action: "workflow.draft", pageId: flow.id, graph: graph("Auf die Liste") });
+  const activated = await command({ action: "workflow.activate", pageId: flow.id, note: "Erste Version" });
+  if (!activated.ok) throw new Error(`workflow.activate: ${JSON.stringify(activated.issues)}`);
+  await command({ action: "workflow.draft", pageId: flow.id, graph: graph("Auf die Urlaubsliste") });
+  const runs = async () => (await read(`/api/workflows/${flow.id}/runs?limit=100`)).runs;
+  const approvals = async () => (await read(`/api/workflows/${flow.id}/approvals`)).approvals;
+  await command({ action: "workflow.run", pageId: flow.id });
+  await until("the first approval", async () => (await approvals()).length === 1);
+  await command({ action: "workflow.run", pageId: flow.id });
+  const [second] = await until("the second approval", async () => {
+    const all = await approvals();
+    return all.length === 2 && all.filter((a) => a.runId !== all.at(-1).runId).length && all;
+  });
+  await command({ action: "page.delete", pageId: list.id });
+  await command({ action: "workflow.approve", approvalId: second.id, decision: "approved", comment: "Passt, gute Erholung!" });
+  await until("the runs to settle", async () => {
+    const all = await runs();
+    last = all.map((r) => `${r.mode}:${r.status}`).join(", ");
+    return all.length === 2 && all.filter((r) => r.status === "waiting").length === 1 && all.some((r) => r.status === "failed");
+  });
+
+  const rules = await command({ action: "page.create", ...where, title: "Regeln", kind: "database" });
+  await command({
+    action: "database.update",
+    pageId: rules.id,
+    version: (await read(`/api/pages/${rules.id}`)).database.version,
+    fields: [
+      { id: "title", name: "Name", type: "text" },
+      { id: "status", name: "Status", type: "select", options: ["Offen", "In Arbeit", "Erledigt"] },
+      { id: "closed", name: "Erledigt am", type: "date" },
+      { id: "due", name: "Fällig", type: "date" },
+      { id: "owner", name: "Zuständig", type: "person" },
+    ],
+    views: [{ id: "table", name: "Tabelle", type: "table", filters: [], sorts: [] }],
+  });
+  await command({
+    action: "database.settings",
+    pageId: rules.id,
+    settings: {
+      automations: [
+        {
+          id: "rule_done",
+          name: "Abschlussdatum setzen",
+          enabled: true,
+          trigger: { type: "changed", field: "status", to: "Erledigt" },
+          conditions: [{ field: "title", op: "contains", value: "Projekt" }],
+          actions: [
+            { type: "set", field: "closed", value: "@today" },
+            { type: "notify", to: "@creator", message: "Erledigt" },
+          ],
+        },
+        { id: "rule_new", name: "Neue Einträge melden", enabled: false, trigger: { type: "created" }, conditions: [], actions: [{ type: "notify", to: "field:owner", message: "Neu" }] },
+      ],
+    },
+  });
+
+  const db = new DatabaseSync(join(dataDir, "flowplan.sqlite"));
+  try {
+    db.exec("PRAGMA busy_timeout = 15000");
+    // The runs date from FIXED_TIME: the daily retention (30 days by default,
+    // modules/workflows/retention.ts) would delete the failed one.
+    db.prepare("INSERT OR REPLACE INTO instance_settings(key, value) VALUES ('workflowLimits', ?)").run(JSON.stringify({ runDays: 365 }));
+    const ms = (minutes) => FIXED_TIME.getTime() - minutes * 60_000;
+    const text = (minutes) => new Date(ms(minutes)).toISOString().slice(0, 19).replace("T", " ");
+    db.prepare("UPDATE workflow_versions SET activated_at=? WHERE page_id=?").run(ms(240), flow.id);
+    const shots = db.prepare("SELECT id FROM snapshots WHERE page_id=? ORDER BY seq").all(flow.id);
+    shots.forEach((s, i) => db.prepare("UPDATE snapshots SET created_at=? WHERE id=?").run(text(250 - i * 5), s.id));
+    const all = db.prepare("SELECT id FROM workflow_runs WHERE page_id=? ORDER BY seq").all(flow.id);
+    all.forEach((r, i) => {
+      const at = ms(180 - i * 60);
+      db.prepare("UPDATE workflow_runs SET created_at=?, started_at=CASE WHEN started_at IS NULL THEN NULL ELSE ? END, finished_at=CASE WHEN finished_at IS NULL THEN NULL ELSE ? END WHERE id=?").run(
+        at,
+        at + 1_000,
+        at + 2_400,
+        r.id,
+      );
+      const steps = db.prepare("SELECT id FROM workflow_steps WHERE run_id=? ORDER BY seq").all(r.id);
+      steps.forEach((s, j) =>
+        db
+          .prepare("UPDATE workflow_steps SET created_at=?, started_at=CASE WHEN started_at IS NULL THEN NULL ELSE ? END, finished_at=CASE WHEN finished_at IS NULL THEN NULL ELSE ? END WHERE id=?")
+          .run(at + j * 400, at + j * 400 + 100, at + j * 400 + 300, s.id),
+      );
+      db.prepare("UPDATE workflow_approvals SET created_at=?, decided_at=CASE WHEN decided_at IS NULL THEN NULL ELSE ? END WHERE run_id=?").run(at + 500, at + 1_800, r.id);
+    });
+    db.prepare("UPDATE notifications SET created_at=? WHERE kind LIKE 'workflow%' AND page_id=?").run(text(170), flow.id);
+  } finally {
+    db.close();
+  }
+  return { emptyWorkflowId: empty.id, leaveWorkflowId: flow.id, rulesId: rules.id };
+
 }
 
 // Notifications (Tailwind unit U4+, modules/notifications/ui): the inbox on
@@ -2257,6 +2385,112 @@ const studyCustom = async (page, ctx) => {
   await visible(page.getByRole("dialog", { name: ja("Custom study") }).locator("input[type=radio]"));
   await settle(page);
 };
+// Workflows (Tailwind unit U4+, modules/workflows/ui).
+const PLACEHOLDER_BUTTON = new RegExp(`${ja("Insert a placeholder into “{0}”", ".+")}$`);
+const openWorkflow = async (page, ctx, id = ctx.ids.workflowId) => {
+  await go(page, ctx, `#page=${id}`);
+  await visible(page.locator(".workflow-page"));
+  await settle(page);
+};
+const workflowCanvas = async (page, ctx) => {
+  await openWorkflow(page, ctx);
+  await visible(page.locator(".react-flow__node"));
+  await settle(page);
+};
+// The side panel of the n-th node (0: the trigger, 1: "Auf Briefing eintragen").
+const workflowPanel = async (page, ctx, n) => {
+  await workflowCanvas(page, ctx);
+  await page.locator(".react-flow__node").nth(n).click();
+  const panel = page.locator(".wf-panel");
+  await visible(panel.getByRole("heading"));
+  await page.mouse.move(1, 1);
+  await settle(page);
+  return panel;
+};
+const workflowDraftButton = async (page, ctx, name, n = 0) => {
+  await workflowCanvas(page, ctx);
+  await page.getByRole("button", { name, exact: true }).nth(n).click();
+  const dialog = page.getByRole("dialog").last();
+  await visible(dialog);
+  await settle(page);
+  return dialog;
+};
+const workflowActivate = async (page, ctx) => {
+  const dialog = await workflowDraftButton(page, ctx, ja("Activate"));
+  await dialog.getByRole("status").waitFor({ state: "detached", timeout: 30_000 });
+  await settle(page);
+};
+const workflowStart = async (page, ctx) => {
+  await openWorkflow(page, ctx, ctx.ids.emptyWorkflowId);
+  await visible(page.getByRole("heading", { name: ja("How should the workflow start?") }));
+  await settle(page);
+};
+const workflowStartDialog = async (page, ctx, open) => {
+  await workflowStart(page, ctx);
+  await open();
+  const dialog = page.getByRole("dialog").last();
+  await visible(dialog);
+  await settle(page);
+  return dialog;
+};
+// "Urlaubsantrag": the approvals first (one waits for the person).
+const leaveWorkflow = async (page, ctx, tab) => {
+  await openWorkflow(page, ctx, ctx.ids.leaveWorkflowId);
+  await visible(page.locator(".wf-approval"));
+  if (tab) await page.getByRole("tab", { name: tab, exact: true }).click();
+  await settle(page);
+};
+const leaveRuns = async (page, ctx) => {
+  await leaveWorkflow(page, ctx, ja("Runs"));
+  await visible(page.locator(".wf-run-list"));
+  await settle(page);
+};
+// The n-th run of the list (0: the failed one, 1: waiting), its last step opened.
+const leaveRun = async (page, ctx, n) => {
+  await leaveRuns(page, ctx);
+  await page.locator(".wf-run-list li").nth(n).getByRole("button").click();
+  await visible(page.locator(".wf-timeline li"));
+  await visible(page.locator(".wf-run-graph .react-flow__node, .wf-run-graph .wf-list-node"));
+  // A waiting run's last step has no details to open.
+  const details = page.locator(".wf-timeline summary");
+  if (await details.count()) await details.last().click();
+  await settle(page);
+};
+const leaveVersions = async (page, ctx) => {
+  await leaveWorkflow(page, ctx, ja("Versions"));
+  await page.getByRole("button", { name: new RegExp(ja("Version {0} · active", 1)) }).click();
+  await visible(page.locator(".wf-diff"));
+  await visible(page.locator(".react-flow__node"));
+  await settle(page);
+};
+const leaveEditor = async (page, ctx) => {
+  await leaveWorkflow(page, ctx, ja("Editor"));
+  await visible(page.locator(".react-flow__node"));
+  await settle(page);
+};
+const automations = async (page, ctx) => {
+  await go(page, ctx, `#page=${ctx.ids.rulesId}`);
+  await page.getByRole("button", { name: ja("More tools") }).click();
+  await page.getByRole("menuitem", { name: new RegExp(ja("Automations")) }).click();
+  const dialog = page.getByRole("dialog", { name: ja("Automations · {0}", "Regeln") });
+  await visible(dialog.locator(".automation-list li"));
+  await settle(page);
+  return dialog;
+};
+const automationEdit = async (page, ctx, n = 0) => {
+  const dialog = await automations(page, ctx);
+  await dialog.getByRole("button", { name: ja("Edit"), exact: true }).nth(n).click();
+  await visible(dialog.locator(".automation-editor"));
+  await settle(page);
+  return dialog;
+};
+const automationTask = async (page, ctx) => {
+  const dialog = await automationEdit(page, ctx);
+  await dialog.getByRole("combobox", { name: ja("Action"), exact: true }).first().selectOption({ label: ja("Create task") }, { force: true });
+  await visible(dialog.locator(".automation-task"));
+  await settle(page);
+  return dialog;
+};
 export const STATES = [
   // The visual tests' screens.
   { name: "home", open: (p, c) => go(p, c, "#home") },
@@ -3541,6 +3775,142 @@ export const STATES = [
     open: async (p, c) => {
       await go(p, c, `#page=${c.ids.workflowId}`);
       await visible(p.locator(".react-flow__node"));
+    },
+  },
+  // Workflows (unit U4+): the editor with the panel of a node, the list, a
+  // narrow window, the placeholder picker and a chip's filters; the dialogs;
+  // the start screen of an empty workflow; approvals, runs, versions and the
+  // changes since the active version; phones; the database rules.
+  { name: "workflow-panel-trigger", open: (p, c) => workflowPanel(p, c, 0) },
+  { name: "workflow-panel-trigger-dark", dark: true, open: (p, c) => workflowPanel(p, c, 0) },
+  { name: "workflow-panel-action", open: (p, c) => workflowPanel(p, c, 1) },
+  { name: "workflow-panel-action-dark", dark: true, open: (p, c) => workflowPanel(p, c, 1) },
+  {
+    name: "workflow-placeholder-picker",
+    open: async (p, c) => {
+      const panel = await workflowPanel(p, c, 1);
+      await panel.getByRole("button", { name: PLACEHOLDER_BUTTON }).first().click();
+      await visible(panel.getByRole("dialog", { name: ja("Choose a placeholder") }).getByRole("option"));
+      await settle(p);
+    },
+  },
+  {
+    name: "workflow-chip-filters",
+    open: async (p, c) => {
+      const panel = await workflowPanel(p, c, 1);
+      await panel.locator(".wf-chip").first().click();
+      await visible(panel.locator(".wf-filter-pop"));
+      await settle(p);
+    },
+  },
+  {
+    name: "workflow-palette-hover",
+    open: async (p, c) => {
+      await workflowCanvas(p, c);
+      await p.locator(".wf-side").getByRole("option").nth(2).hover();
+    },
+  },
+  {
+    name: "workflow-list",
+    open: async (p, c) => {
+      await workflowCanvas(p, c);
+      await p.getByRole("button", { name: ja("List"), exact: true }).click();
+      await p.locator(".wf-list-node").first().click();
+      await visible(p.locator(".wf-panel"));
+      await p.locator(".wf-list-node").nth(1).hover();
+    },
+  },
+  { name: "workflow-narrow", width: 1000, open: (p, c) => workflowPanel(p, c, 0) },
+  { name: "workflow-dry-run", open: (p, c) => workflowDraftButton(p, c, ja("Dry run"), 0) },
+  { name: "workflow-test-run", open: (p, c) => workflowDraftButton(p, c, ja("Test run"), 1) },
+  { name: "workflow-activate", open: workflowActivate },
+  { name: "workflow-activate-dark", dark: true, open: workflowActivate },
+  { name: "workflow-settings", open: (p, c) => workflowDraftButton(p, c, ja("Workflow settings")) },
+  {
+    name: "workflow-connect",
+    open: async (p, c) => {
+      await workflowCanvas(p, c);
+      await p.locator(".react-flow__node").first().focus();
+      await p.keyboard.press("c");
+      await visible(p.getByRole("dialog", { name: new RegExp(ja("Connect “{0}”", ".+")) }));
+      await settle(p);
+    },
+  },
+  { name: "workflow-start", open: workflowStart },
+  { name: "workflow-start-dark", dark: true, open: workflowStart },
+  {
+    name: "workflow-start-append",
+    open: async (p, c) => {
+      const dialog = await workflowStartDialog(p, c, () => p.getByRole("button", { name: ja("Start blank") }).click());
+      await dialog.getByRole("option").nth(1).hover();
+    },
+  },
+  { name: "workflow-start-template", open: (p, c) => workflowStartDialog(p, c, () => p.locator("[data-template]").first().click()) },
+  { name: "workflow-start-ai", open: (p, c) => workflowStartDialog(p, c, () => p.getByRole("button", { name: ja("Draft with AI") }).click()) },
+  { name: "workflow-approvals", open: (p, c) => leaveWorkflow(p, c) },
+  { name: "workflow-approvals-dark", dark: true, open: (p, c) => leaveWorkflow(p, c) },
+  {
+    name: "workflow-runs",
+    open: async (p, c) => {
+      await leaveRuns(p, c);
+      await p.locator(".wf-run-list li").first().hover();
+    },
+  },
+  { name: "workflow-runs-dark", dark: true, open: leaveRuns },
+  { name: "workflow-run-failed", open: (p, c) => leaveRun(p, c, 0) },
+  { name: "workflow-run-failed-dark", dark: true, open: (p, c) => leaveRun(p, c, 0) },
+  { name: "workflow-run-waiting", open: (p, c) => leaveRun(p, c, 1) },
+  { name: "workflow-versions", open: leaveVersions },
+  {
+    name: "workflow-changes",
+    open: async (p, c) => {
+      await leaveEditor(p, c);
+      await p.getByRole("button", { name: ja("Draft · 1 change since version {0}", 1) }).click();
+      await visible(p.locator(".wf-changesbar"));
+      await settle(p);
+    },
+  },
+  {
+    name: "workflow-pause",
+    open: async (p, c) => {
+      await leaveEditor(p, c);
+      await p.getByRole("button", { name: ja("Pause"), exact: true }).click();
+      await visible(p.getByRole("dialog", { name: ja("Pause the workflow") }).getByRole("checkbox"));
+      await settle(p);
+    },
+  },
+  { name: "phone-workflow", phone: true, open: async (p, c) => {
+    await openWorkflow(p, c);
+    await visible(p.locator(".wf-list-node"));
+  } },
+  { name: "phone-workflow-approvals", phone: true, open: (p, c) => leaveWorkflow(p, c) },
+  { name: "phone-workflow-runs", phone: true, open: leaveRuns },
+  { name: "phone-workflow-run-failed", phone: true, open: (p, c) => leaveRun(p, c, 0) },
+  { name: "automations", open: automations },
+  { name: "automations-dark", dark: true, open: automations },
+  { name: "phone-automations", phone: true, open: automations },
+  { name: "automations-edit", open: (p, c) => automationEdit(p, c) },
+  { name: "automations-edit-notify", open: (p, c) => automationEdit(p, c, 1) },
+  { name: "phone-automations-edit", phone: true, open: (p, c) => automationEdit(p, c) },
+  {
+    name: "automations-schedule",
+    open: async (p, c) => {
+      const dialog = await automations(p, c);
+      await dialog.getByRole("button", { name: ja("Create a record every Monday at 09:00") }).click();
+      await visible(dialog.locator(".automation-editor"));
+      await settle(p);
+    },
+  },
+  { name: "automations-task", open: automationTask },
+  { name: "automations-task-dark", dark: true, open: automationTask },
+  { name: "phone-automations-task", phone: true, open: automationTask },
+  {
+    name: "automations-task-picker",
+    open: async (p, c) => {
+      const dialog = await automationTask(p, c);
+      await dialog.getByRole("button", { name: PLACEHOLDER_BUTTON }).first().click();
+      await visible(dialog.getByRole("dialog", { name: ja("Choose a placeholder") }).getByRole("option"));
+      await settle(p);
     },
   },
   // The editor's own parts (Tailwind unit U4+, modules/editor-kit/ui): the
