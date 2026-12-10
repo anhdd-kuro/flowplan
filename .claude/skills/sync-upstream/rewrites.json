@@ -15327,6 +15327,61 @@
         "tests/my-task-title-strike.test.ts"
       ],
       "note": "Tailwind (U4+ tasks): the title field's rule (min-height: 0, field-sizing: content) is utilities in modules/tasks/ui/task-title-edit.tsx (min-h-0, field-sizing-content), so the test reads the class list of the textarea there instead of the .my-task-title-edit rule of app/globals.css."
+    },
+    {
+      "from": "app/whiteboard-diagrams.css",
+      "names": [
+        ".wb-lib-sets",
+        ".wb-lib-sets button",
+        ".wb-lib-sets button:hover",
+        ".wb-lib-sets button.active",
+        ".wb-lib-grid",
+        ".wb-lib-shape",
+        ".wb-lib-shape:hover, .wb-lib-shape:focus-visible",
+        ".wb-lib-shape:focus-visible",
+        ".wb-lib-shape span",
+        ".wb-lib-sheet .wb-lib-grid",
+        ".wb-lib-sheet .wb-lib-sets",
+        ".wb-lib-sheet .wb-lib-sets button",
+        ".wb-import-diagram",
+        ".wb-import-diagram > p",
+        ".wb-import-row",
+        ".wb-import-row label",
+        ".wb-import-row label > span",
+        ".wb-import-row > .wb-import-file",
+        ".wb-import-text",
+        ".wb-import-text:focus",
+        ".wb-import-status",
+        ".wb-import-skipped",
+        ".wb-link-select",
+        ".wb-link-select .fp-select",
+        ".wb-timeline-editor",
+        ".wb-timeline-editor label",
+        ".wb-timeline-editor input:not([type=\"checkbox\"])",
+        ".wb-timeline-editor fieldset",
+        ".wb-timeline-editor legend",
+        ".wb-timeline-grid",
+        ".wb-timeline-editor label.wb-check",
+        ".wb-timeline-note",
+        ".wb-timeline-rows",
+        ".wb-timeline-row",
+        ".wb-timeline-row > input:first-child",
+        ".wb-timeline-row.bar",
+        ".wb-timeline-row button",
+        ".wb-timeline-row button:hover:not(:disabled)",
+        ".wb-timeline-rows > .text-button",
+        ".wb-timeline-colors",
+        ".wb-timeline-colors .wb-swatch",
+        ".wb-timeline-colors .wb-swatch.active",
+        "@media (max-width: 700px) › .wb-timeline-row.bar",
+        "@media (max-width: 700px) › .wb-timeline-row.bar > input:first-child"
+      ],
+      "to": [
+        "modules/whiteboards/ui/shape-library.tsx",
+        "modules/whiteboards/ui/diagram-panels.tsx",
+        "modules/whiteboards/ui/timeline-item.tsx"
+      ],
+      "note": "Tailwind (U4+, whiteboards part 2: the diagram panels): the shape library's sets and shapes (shape-library.tsx: SET_BUTTON, SET_IDLE, SET_ACTIVE, shapeGrid; the phone sheet's .wb-lib-sheet … rules → conditions on board.dock), the Mermaid/PlantUML import dialog (diagram-panels.tsx: IMPORT_LABEL; .wb-import-row label > span → [&>span]:, which also matches the Select's own span as the old rule did, and max-phone:[&>.fp-select]:text-[1rem] where .modal .fp-select's 16px beat it; text (max-phone:text-[1rem]: .modal textarea's 16px beat .wb-import-text's size), status, skipped lines), the style bar's \"On click\" (.wb-link-select) and the timeline editor (timeline-item.tsx: EDITOR_LABEL, EDITOR_INPUT, EDITOR_GRID, ROW_BUTTON, SWATCH, ADD_BUTTON) are utilities. Kept in app/whiteboard-diagrams.css, as the rack panels (rack-panels.tsx) and connect-handles.tsx/library-shape.tsx use them too: .wb-library (and its @media (max-width: 700px)), .wb-lib-head*, .wb-lib-search*, .wb-lib-results (and h3), .wb-lib-preview, .wb-lib-note, .wb-lib-sheet .wb-lib-results/.wb-lib-note, .wb-import-error (and dark), .wb-import-actions; the style bar's .wb-arrange* (item-tools.tsx, table-tools.tsx, board-color-picker.tsx); the prototype player, link badges and the timeline element on the board. Hooks kept as class names: wb-library, wb-lib-head, wb-lib-search, wb-lib-results, wb-lib-note, wb-lib-sheet (the kept rules, tests/browser/whiteboard-docks.spec.ts), wb-timeline-note (style-snapshot state). The shared classes of app/globals.css stay on the converted elements: wb-check, wb-swatch (and active), text-button, button, primary. The old descendant rules become classes on each element: .wb-timeline-editor label → EDITOR_LABEL, .wb-timeline-editor input:not([type=\"checkbox\"]) → EDITOR_INPUT (its border kept var(--border) on focus over input:focus, as the utility does), .wb-timeline-row button → ROW_BUTTON and SWATCH (the colours are buttons of the row too), .wb-timeline-row > input:first-child → flex-1; .wb-import-text's border on focus is input:focus's (focus:border-ring). The p.muted of the dialogs → text-muted-foreground text-pretty (.modal p.muted of app/mobile-ux.css). Contexts: @media (max-width: 700px) → wb-narrow:; :hover without (hover: hover) → hover-any:. Scale: radius 8px/6px → rem, 10px → rounded-md, 999px → rounded-full; font 11px/12px/12.5px/13px → text-xs/text-sm/text-sm-plus/text-md; px sizes → spacing (78px → 19.5, 220px → 55, 190px → 47.5) or rem; the timeline field's font → font-wb-field (a `font` shorthand, tailwind.css). Dead declarations dropped: .wb-timeline-colors .wb-swatch's padding and border-radius (globals.css's .wb-swatch sets both !important). Dead rules deleted without a replacement: none."
     }
   ]
 }

@@ -68,6 +68,11 @@ function storeScroll(top: number) {
   } catch {}
 }
 
+// A set of the library: a pill, the chosen one blue.
+const SET_BUTTON = "py-0.75 px-2.25 rounded-full border text-sm";
+const SET_IDLE = "border-border text-secondary-text bg-transparent hover-any:bg-hover";
+const SET_ACTIVE = "bg-blue-light bg-position-[initial] border-primary text-primary";
+
 export function ShapeLibrary({ board, onClose }: { board: BoardApi; onClose: () => void }) {
   const t = useT();
   const [query, setQuery] = useState("");
@@ -106,7 +111,7 @@ export function ShapeLibrary({ board, onClose }: { board: BoardApi; onClose: () 
       key={id}
       type="button"
       data-shape={id}
-      className="wb-lib-shape"
+      className="flex flex-col items-center gap-1 min-h-19.5 py-1.5 px-1 rounded-[0.5rem] border border-transparent bg-transparent text-foreground cursor-grab hover-any:bg-hover hover-any:border-border focus-visible:bg-hover focus-visible:bg-position-[initial] focus-visible:border-border focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-1"
       title={t(...name)}
       aria-label={t(...name)}
       draggable
@@ -117,9 +122,10 @@ export function ShapeLibrary({ board, onClose }: { board: BoardApi; onClose: () 
       onClick={() => add(id)}
     >
       {id === "timeline" ? <ChartBarHorizontal size={30} /> : <LibraryPreview id={id} w={w} h={h} />}
-      <span>{t(...name)}</span>
+      <span className="text-xs text-center text-secondary-text line-clamp-2 leading-[1.2]">{t(...name)}</span>
     </button>
   );
+  const shapeGrid = `display-grid gap-1 ${board.dock ? "grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))]"}`;
   const body = (
     <>
       <div className="wb-lib-search">
@@ -143,12 +149,12 @@ export function ShapeLibrary({ board, onClose }: { board: BoardApi; onClose: () 
           }}
         />
       </div>
-      <div className="wb-lib-sets" role="radiogroup" aria-label={t("Bibliothek", "Library")}>
-        <button type="button" role="radio" aria-checked={!set} className={!set ? "active" : undefined} onClick={() => setSet(null)}>
+      <div className={`flex gap-1 ${board.dock ? "mt-2 mb-1 flex-nowrap overflow-x-auto overflow-y-hidden overscroll-x-contain pb-0.5" : "flex-wrap"}`} role="radiogroup" aria-label={t("Bibliothek", "Library")}>
+        <button type="button" role="radio" aria-checked={!set} className={`${SET_BUTTON} ${board.dock ? "flex-none" : ""} ${!set ? SET_ACTIVE : SET_IDLE}`} onClick={() => setSet(null)}>
           {t("Alle", "All")}
         </button>
         {librarySetOrder.map((id) => (
-          <button key={id} type="button" role="radio" aria-checked={set === id} className={set === id ? "active" : undefined} onClick={() => setSet(set === id ? null : id)}>
+          <button key={id} type="button" role="radio" aria-checked={set === id} className={`${SET_BUTTON} ${board.dock ? "flex-none" : ""} ${set === id ? SET_ACTIVE : SET_IDLE}`} onClick={() => setSet(set === id ? null : id)}>
             {t(...librarySetNames[id])}
           </button>
         ))}
@@ -157,13 +163,13 @@ export function ShapeLibrary({ board, onClose }: { board: BoardApi; onClose: () 
         {timelineMatches && (
           <section aria-label={t("Planung", "Planning")}>
             <h3>{t("Planung", "Planning")}</h3>
-            <div className="wb-lib-grid">{shapeButton("timeline", ["Zeitleiste", "Timeline"], 1, 1)}</div>
+            <div className={shapeGrid}>{shapeButton("timeline", ["Zeitleiste", "Timeline"], 1, 1)}</div>
           </section>
         )}
         {groups.map((g) => (
           <section key={g.id} aria-label={t(...librarySetNames[g.id])}>
             <h3>{t(...librarySetNames[g.id])}</h3>
-            <div className="wb-lib-grid">{g.shapes.map((s) => shapeButton(s.id, s.name, s.w, s.h))}</div>
+            <div className={shapeGrid}>{g.shapes.map((s) => shapeButton(s.id, s.name, s.w, s.h))}</div>
           </section>
         ))}
         {!groups.length && !timelineMatches && <p className="muted">{t("Keine passenden Formen.", "No matching shapes.")}</p>}

@@ -1433,6 +1433,16 @@
 @utility font-wb-label {
   font-family: system-ui, sans-serif;
 }
+/* Whiteboards, part 2 (unit U4+, the diagram panels: shape-library.tsx,
+ * diagram-panels.tsx, the timeline editor of timeline-item.tsx). wb-narrow:
+ * 700px and below (a bar's fields in two columns; inclusive, as max-width
+ * of the old CSS); a field of the timeline editor: the inherited font at
+ * the scale's size (a `font` shorthand). */
+@custom-variant wb-narrow (@media (width <= 43.75rem));
+@utility font-wb-field {
+  font: inherit;
+  font-size: var(--text-md);
+}
 
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
@@ -1506,8 +1516,11 @@
 @source "../../settings/ui/nav.tsx";
 @source "../../settings/ui/start.tsx";
 @source "../../settings/ui/previews.tsx";
-/* Whiteboards (unit U4+): facilitation so far. */
+/* Whiteboards (unit U4+): facilitation (part 1), the diagram panels (part 2). */
 @source "../../whiteboards/ui/facilitation.tsx";
+@source "../../whiteboards/ui/shape-library.tsx";
+@source "../../whiteboards/ui/diagram-panels.tsx";
+@source "../../whiteboards/ui/timeline-item.tsx";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

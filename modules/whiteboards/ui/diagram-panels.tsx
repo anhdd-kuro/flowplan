@@ -117,6 +117,13 @@ export async function copyMermaid(board: BoardApi, t: T) {
   }
 }
 
+// A field of the import dialog. Its spans are small: the name and the
+// Select's own span too, as in the old CSS (.wb-import-row label > span),
+// whose size lost to the 16px of fields in dialogs on narrow screens
+// (.modal .fp-select, app/globals.css); the diagram text likewise
+// (.modal textarea).
+const IMPORT_LABEL = "flex flex-col gap-1 m-0 [&>span]:text-secondary-text [&>span]:text-sm [&>span]:font-medium max-phone:[&>.fp-select]:text-[1rem]";
+
 function ImportDialog({ board, panel, onClose }: { board: BoardApi; panel: Extract<DiagramPanel, { kind: "import" }>; onClose: () => void }) {
   const t = useT();
   const language = textLocale(useLocale());
@@ -157,15 +164,15 @@ function ImportDialog({ board, panel, onClose }: { board: BoardApi; panel: Extra
   };
   return (
     <Modal open onClose={onClose} title={t("Diagramm importieren", "Import diagram")} wide sheet>
-      <div className="wb-import-diagram">
-        <p className="muted">
+      <div className="flex flex-col gap-2.5">
+        <p className="m-0 text-md text-muted-foreground text-pretty">
           {t(
             "Mermaid- oder PlantUML-Text einfügen – er wird zu bearbeitbaren Formen und Verbindungslinien, automatisch angeordnet. Alles bleibt auf diesem Gerät und Server; es wird kein PlantUML-Server benutzt.",
             "Paste Mermaid or PlantUML text – it becomes editable shapes and connectors, laid out automatically. Everything stays on this device and server; no PlantUML server is used.",
           )}
         </p>
-        <div className="wb-import-row">
-          <label>
+        <div className="flex flex-wrap items-end gap-2.5">
+          <label className={IMPORT_LABEL}>
             <span>{t("Format", "Format")}</span>
             <Select value={source} onChange={(e) => setSource(e.target.value as DiagramSource | "")}>
               <option value="">{t("Automatisch erkennen", "Detect automatically")}</option>
@@ -173,7 +180,7 @@ function ImportDialog({ board, panel, onClose }: { board: BoardApi; panel: Extra
               <option value="plantuml">PlantUML</option>
             </Select>
           </label>
-          <label>
+          <label className={IMPORT_LABEL}>
             <span>{t("Beispiel", "Example")}</span>
             <Select
               value=""
@@ -193,7 +200,7 @@ function ImportDialog({ board, panel, onClose }: { board: BoardApi; panel: Extra
               <option value="activity">{kinds.activity} (PlantUML)</option>
             </Select>
           </label>
-          <button type="button" className="button wb-import-file" onClick={() => file.current?.click()}>
+          <button type="button" className="button ml-auto" onClick={() => file.current?.click()}>
             {t("Datei öffnen …", "Open file …")}
           </button>
           <input
@@ -215,7 +222,7 @@ function ImportDialog({ board, panel, onClose }: { board: BoardApi; panel: Extra
           />
         </div>
         <textarea
-          className="wb-import-text"
+          className="w-full min-h-55 resize-y p-2.5 rounded-[0.5rem] border border-border bg-surface text-foreground [font-family:var(--font-mono)] text-sm-plus max-phone:text-[1rem] [tab-size:2] box-border focus:border-ring focus:outline-2 focus:outline-primary focus:-outline-offset-1 leading-normal"
           aria-label={t("Diagrammtext", "Diagram text")}
           spellCheck={false}
           placeholder={"flowchart TD\n  A[Start] --> B{?}\n  B -->|Ja| C[OK]"}
@@ -225,7 +232,7 @@ function ImportDialog({ board, panel, onClose }: { board: BoardApi; panel: Extra
             setError("");
           }}
         />
-        <div className="wb-import-status" role="status" aria-live="polite">
+        <div className="flex flex-col gap-0.5 min-h-5 text-sm-plus text-secondary-text" role="status" aria-live="polite">
           {error ? (
             <span className="wb-import-error">{error}</span>
           ) : preview?.ok ? (
@@ -234,7 +241,7 @@ function ImportDialog({ board, panel, onClose }: { board: BoardApi; panel: Extra
                 {t("Erkannt", "Detected")}: {preview.source === "mermaid" ? "Mermaid" : "PlantUML"} · {kinds[preview.kind]} · {t(`${preview.count} Elemente`, `${preview.count} elements`)}
               </span>
               {!!preview.skipped.length && (
-                <span className="wb-import-skipped">
+                <span className="text-muted-foreground [word-break:break-word]">
                   {preview.skipped.length === 1 ? t("1 Zeile wird übersprungen", "1 line will be skipped") : t(`${preview.skipped.length} Zeilen werden übersprungen`, `${preview.skipped.length} lines will be skipped`)}: {skippedText(preview.skipped, t)}
                 </span>
               )}
@@ -366,7 +373,7 @@ export function DiagramStyleControls({ board, selected }: { board: BoardApi; sel
       {linkable.length > 0 && linkable.length === selected.length && board.items.some((i) => i.type === "frame") && (
         <>
           <span className="wb-sep" />
-          <span className="wb-link-select">
+          <span className="inline-flex items-center gap-1 text-secondary-text [&_.fp-select]:max-w-47.5">
             <FlowArrow size={16} aria-hidden="true" />
             <PrototypeLinkSelect items={board.items} selected={linkable} onChange={(proto) => set({ proto }, linkable)} />
           </span>

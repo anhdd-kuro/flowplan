@@ -181,6 +181,8 @@ export function TimelineItemView({ item, transform }: { item: WhiteboardItem; tr
         </g>
       ))}
       {source && bound.error && (
+        // The drawing keeps its own colours, like every board item.
+        // oxlint-disable-next-line shadcn/no-raw-colors
         <text x={shown.labelW + 8} y={item.h - 10} fontSize={12} fill="#e03131">
           {fitText(t("Datenbank nicht erreichbar", "Database not available"), item.w - shown.labelW, 12)}
         </text>
@@ -204,6 +206,15 @@ export function timelineDraft(t: (de: string, en: string) => string) {
 }
 
 // ---- editor ----
+
+// Its labels (a field under its name), fields and the grid of them.
+const EDITOR_LABEL = "flex flex-col gap-1 text-sm text-secondary-text";
+const EDITOR_INPUT = "py-1.5 px-2 rounded-[0.375rem] border border-border bg-surface text-foreground font-wb-field min-w-0";
+const EDITOR_GRID = "display-grid grid-cols-[repeat(auto-fill,minmax(9.375rem,1fr))] gap-2.5 [align-items:end]";
+// A lane's or bar's icon buttons; a bar's colours, smaller than the style bar's.
+const ROW_BUTTON = "inline-flex p-1.5 rounded-[0.375rem] text-muted-foreground hover-any:not-disabled:bg-hover hover-any:not-disabled:text-foreground";
+const SWATCH = "inline-flex size-4 text-muted-foreground hover-any:not-disabled:text-foreground";
+const ADD_BUTTON = "self-start inline-flex items-center gap-1";
 
 export function TimelineEditor({ id, onClose }: { id: string; onClose: () => void }) {
   const t = useT();
@@ -251,13 +262,13 @@ export function TimelineEditor({ id, onClose }: { id: string; onClose: () => voi
   const selectFields = (fields || []).filter((f) => f.type === "select");
   return (
     <Modal open onClose={onClose} title={t("Zeitleiste bearbeiten", "Edit timeline")} wide sheet>
-      <div className="wb-timeline-editor">
-        <div className="wb-timeline-grid">
-          <label>
+      <div className="flex flex-col gap-3.5">
+        <div className={EDITOR_GRID}>
+          <label className={EDITOR_LABEL}>
             {t("Titel", "Title")}
-            <DraftInput value={item.text || ""} onValue={(text) => board.transact(() => board.setProps(id, { text: text.slice(0, 200) }))} />
+            <DraftInput className={EDITOR_INPUT} value={item.text || ""} onValue={(text) => board.transact(() => board.setProps(id, { text: text.slice(0, 200) }))} />
           </label>
-          <label>
+          <label className={EDITOR_LABEL}>
             {t("Zeitskala", "Time scale")}
             <Select value={data.scale} onChange={(e) => save({ scale: e.target.value as TimelineData["scale"] })}>
               {timelineScales.map((s) => (
@@ -267,22 +278,22 @@ export function TimelineEditor({ id, onClose }: { id: string; onClose: () => voi
               ))}
             </Select>
           </label>
-          <label>
+          <label className={EDITOR_LABEL}>
             {t("Von", "From")}
-            <input type="date" value={data.start} onChange={(e) => e.target.value && save({ start: e.target.value, end: e.target.value > data.end ? e.target.value : data.end })} />
+            <input className={EDITOR_INPUT} type="date" value={data.start} onChange={(e) => e.target.value && save({ start: e.target.value, end: e.target.value > data.end ? e.target.value : data.end })} />
           </label>
-          <label>
+          <label className={EDITOR_LABEL}>
             {t("Bis", "Until")}
-            <input type="date" value={data.end} min={data.start} onChange={(e) => e.target.value && save({ end: e.target.value < data.start ? data.start : e.target.value })} />
+            <input className={EDITOR_INPUT} type="date" value={data.end} min={data.start} onChange={(e) => e.target.value && save({ end: e.target.value < data.start ? data.start : e.target.value })} />
           </label>
-          <label className="wb-check">
+          <label className="wb-check flex-row items-center gap-1.5 text-foreground text-md">
             <input type="checkbox" checked={data.today !== false} onChange={(e) => save({ today: e.target.checked ? undefined : false })} />
             {t("Heute markieren", "Mark today")}
           </label>
         </div>
-        <fieldset>
-          <legend>{t("Balken", "Bars")}</legend>
-          <label>
+        <fieldset className="flex flex-col gap-2.5 m-0 pt-2.5 px-3 pb-3 border border-border rounded-md">
+          <legend className="px-1 text-sm font-semibold text-secondary-text">{t("Balken", "Bars")}</legend>
+          <label className={EDITOR_LABEL}>
             {t("Quelle", "Source")}
             <Select
               value={source?.pageId || ""}
@@ -301,14 +312,14 @@ export function TimelineEditor({ id, onClose }: { id: string; onClose: () => voi
             </Select>
           </label>
           {source ? (
-            <div className="wb-timeline-grid">
+            <div className={EDITOR_GRID}>
               {fields === null ? (
                 <p className="muted">{t("Eigenschaften werden geladen …", "Loading properties …")}</p>
               ) : !dateFields.length ? (
                 <p className="muted">{t("Diese Datenbank hat keine Datumseigenschaft.", "This database has no date property.")}</p>
               ) : (
                 <>
-                  <label>
+                  <label className={EDITOR_LABEL}>
                     {t("Beginn", "Start||date")}
                     <Select value={source.startField} onChange={(e) => save({ source: { ...source, startField: e.target.value } })}>
                       <option value="">{t("Auswählen …", "Choose …")}</option>
@@ -319,7 +330,7 @@ export function TimelineEditor({ id, onClose }: { id: string; onClose: () => voi
                       ))}
                     </Select>
                   </label>
-                  <label>
+                  <label className={EDITOR_LABEL}>
                     {t("Ende", "End||date")}
                     <Select value={source.endField || ""} onChange={(e) => save({ source: { ...source, endField: e.target.value || undefined } })}>
                       <option value="">{t("Kein Enddatum", "No end date")}</option>
@@ -332,7 +343,7 @@ export function TimelineEditor({ id, onClose }: { id: string; onClose: () => voi
                         ))}
                     </Select>
                   </label>
-                  <label>
+                  <label className={EDITOR_LABEL}>
                     {t("Spuren nach", "Lanes by")}
                     <Select value={source.laneField || ""} onChange={(e) => save({ source: { ...source, laneField: e.target.value || undefined } })}>
                       <option value="">{t("Eine Spur", "One lane")}</option>
@@ -343,7 +354,7 @@ export function TimelineEditor({ id, onClose }: { id: string; onClose: () => voi
                       ))}
                     </Select>
                   </label>
-                  <p className="muted wb-timeline-note">
+                  <p className="wb-timeline-note col-span-full m-0 text-md text-muted-foreground text-pretty">
                     {t(
                       "Die Balken sind die Einträge der Datenbank. Verschieben und Ziehen an den Enden ändert ihre Daten – sofern du die Einträge bearbeiten darfst.",
                       "The bars are the database's records. Moving them or dragging their ends changes their dates – if you may edit the records.",
@@ -354,16 +365,18 @@ export function TimelineEditor({ id, onClose }: { id: string; onClose: () => voi
             </div>
           ) : (
             <>
-              <div className="wb-timeline-rows" role="list" aria-label={t("Spuren", "Lanes")}>
+              <div className="flex flex-col gap-1.5" role="list" aria-label={t("Spuren", "Lanes")}>
                 {data.lanes.map((lane) => (
-                  <div key={lane.id} role="listitem" className="wb-timeline-row">
+                  <div key={lane.id} role="listitem" className="flex items-center gap-1.5">
                     <DraftInput
+                      className={`${EDITOR_INPUT} flex-1`}
                       aria-label={t("Name der Spur", "Lane name")}
                       value={lane.name}
                       onValue={(name) => save((now) => ({ lanes: now.lanes.map((l) => (l.id === lane.id ? { ...l, name: name.slice(0, 120) } : l)) }))}
                     />
                     <button
                       type="button"
+                      className={ROW_BUTTON}
                       aria-label={t("Spur löschen", "Delete lane")}
                       disabled={data.lanes.length <= 1}
                       onClick={() => save((now) => ({ lanes: now.lanes.filter((l) => l.id !== lane.id), bars: now.bars.filter((b) => b.lane !== lane.id) }))}
@@ -374,17 +387,17 @@ export function TimelineEditor({ id, onClose }: { id: string; onClose: () => voi
                 ))}
                 <button
                   type="button"
-                  className="text-button"
+                  className={`text-button ${ADD_BUTTON}`}
                   disabled={data.lanes.length >= 40}
                   onClick={() => save((now) => ({ lanes: [...now.lanes, { id: newId("l", now.lanes), name: t(`Spur ${now.lanes.length + 1}`, `Lane ${now.lanes.length + 1}`) }] }))}
                 >
                   <Plus size={14} /> {t("Spur hinzufügen", "Add lane")}
                 </button>
               </div>
-              <div className="wb-timeline-rows" role="list" aria-label={t("Balken", "Bars")}>
+              <div className="flex flex-col gap-1.5" role="list" aria-label={t("Balken", "Bars")}>
                 {data.bars.map((bar) => (
-                  <div key={bar.id} role="listitem" className="wb-timeline-row bar">
-                    <DraftInput aria-label={t("Titel des Balkens", "Bar title")} value={bar.title} onValue={(title) => setBar(bar, { title: title.slice(0, 200) })} />
+                  <div key={bar.id} role="listitem" className="display-grid grid-cols-[minmax(6.875rem,1fr)_minmax(5.625rem,0.7fr)_8.125rem_8.125rem_auto_auto] items-center gap-1.5 wb-narrow:grid-cols-[1fr_1fr] wb-narrow:pb-2 wb-narrow:border-b wb-narrow:border-b-border">
+                    <DraftInput className={`${EDITOR_INPUT} flex-1 wb-narrow:col-span-full`} aria-label={t("Titel des Balkens", "Bar title")} value={bar.title} onValue={(title) => setBar(bar, { title: title.slice(0, 200) })} />
                     <Select aria-label={t("Spur", "Lane")} value={bar.lane} onChange={(e) => setBar(bar, { lane: e.target.value })}>
                       {data.lanes.map((l) => (
                         <option key={l.id} value={l.id}>
@@ -392,9 +405,9 @@ export function TimelineEditor({ id, onClose }: { id: string; onClose: () => voi
                         </option>
                       ))}
                     </Select>
-                    <input type="date" aria-label={t("Beginn", "Start||date")} value={bar.start} onChange={(e) => e.target.value && setBar(bar, { start: e.target.value })} />
-                    <input type="date" aria-label={t("Ende", "End||date")} value={bar.end} min={bar.start} onChange={(e) => e.target.value && setBar(bar, { end: e.target.value })} />
-                    <span className="wb-timeline-colors" role="radiogroup" aria-label={t("Farbe", "Colour")}>
+                    <input className={EDITOR_INPUT} type="date" aria-label={t("Beginn", "Start||date")} value={bar.start} onChange={(e) => e.target.value && setBar(bar, { start: e.target.value })} />
+                    <input className={EDITOR_INPUT} type="date" aria-label={t("Ende", "End||date")} value={bar.end} min={bar.start} onChange={(e) => e.target.value && setBar(bar, { end: e.target.value })} />
+                    <span className="inline-flex gap-0.5" role="radiogroup" aria-label={t("Farbe", "Colour")}>
                       {barColors.map((c) => (
                         <button
                           key={c}
@@ -402,20 +415,20 @@ export function TimelineEditor({ id, onClose }: { id: string; onClose: () => voi
                           role="radio"
                           aria-checked={(bar.color || barColors[0]) === c}
                           aria-label={t(`Farbe ${c}`, `Colour ${c}`)}
-                          className={`wb-swatch${(bar.color || barColors[0]) === c ? " active" : ""}`}
+                          className={`wb-swatch ${SWATCH} ${(bar.color || barColors[0]) === c ? "active outline-foreground" : ""}`}
                           style={{ background: c }}
                           onClick={() => setBar(bar, { color: c })}
                         />
                       ))}
                     </span>
-                    <button type="button" aria-label={t("Balken löschen", "Delete bar")} onClick={() => save((now) => ({ bars: now.bars.filter((b) => b.id !== bar.id) }))}>
+                    <button type="button" className={ROW_BUTTON} aria-label={t("Balken löschen", "Delete bar")} onClick={() => save((now) => ({ bars: now.bars.filter((b) => b.id !== bar.id) }))}>
                       <Trash size={14} />
                     </button>
                   </div>
                 ))}
                 <button
                   type="button"
-                  className="text-button"
+                  className={`text-button ${ADD_BUTTON}`}
                   disabled={data.bars.length >= 400}
                   onClick={() =>
                     save((now) => ({

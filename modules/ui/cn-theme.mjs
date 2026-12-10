@@ -48,7 +48,7 @@ export const UTILITY_GROUPS = {
   // Workflows (unit U4+): the status tints, a field's font (the rings join the shadow group).
   "wf-tints": ["wf-tints"],
   "font-wf": ["font-wf-field"],
-  "font-wb": ["font-wb-label"],
+  "font-wb": ["font-wb-label", "font-wb-field"],
   // Meetings (unit U4+): the current meeting's edge, a button with its row's font
   // (a `font` shorthand) and the guest page's waiting dots.
   "shadow-meeting": ["shadow-meeting-current"],

@@ -368,6 +368,26 @@
 // wb-private-placeholders, wb-private-mine, wb-fac-notice, wb-poker, wb-poker-card,
 // wb-poker-votes, wb-music, wb-music-unlock, wb-music-pop) and the classes of the board's
 // unconverted rules (wb-fac-world, wb-panel, wb-sep, button, primary, muted, sr-only).
+// and in the diagram panels (unit U4+, whiteboards part 2: shape-library.tsx, diagram-panels.tsx,
+// timeline-item.tsx) also:
+//   grid-cols-[repeat(*, grid-cols-[minmax(*   the old grid tracks, in rem
+//   leading-[1.2]                              a shape's name (a number, as the old CSS)
+//   [align-items:end]                          the grids' align-items: end (items-end is flex-end)
+//   [font-family:var(--font-mono)]             the import text (font-mono is an old class name)
+//   [tab-size:*], [word-break:*]               no utility writes them as the old CSS
+//   [&_.fp-select]:*                           the "On click" select (a facade component)
+//   [&>span]:*                                 an import field's spans: its name and the Select's own
+//                                              span (.wb-import-row label > span matched both)
+//   bg-position-[initial]                      the 0% 0% of the old background shorthands (set chosen,
+//                                              shape focused)
+// Their no-unknown-classes lists: the classes of the kept rules of app/whiteboard-diagrams.css
+// (wb-library, wb-lib-head, wb-lib-search, wb-lib-results, wb-lib-note, wb-lib-sheet: the rack
+// panels use them too; wb-arrange, wb-arrange-menu: the style bar; wb-timeline, editable,
+// wb-timeline-bar, wb-timeline-grip: the timeline on the board), of app/globals.css (wb-sep,
+// wb-check, wb-swatch, active, text-button, button, primary, muted) and the style-snapshot hook
+// wb-timeline-note. no-restyle: Modal keeps wb-lib-sheet (the kept sheet rules). no-raw-colors:
+// the timeline's "Database not available" on the board keeps fill="#e03131" (the drawing keeps its
+// own colours; an oxlint-disable line in timeline-item.tsx).
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
@@ -1102,6 +1122,45 @@
               { "pattern": "^ItemIndicator$", "allow": ["task-status-check"] },
               { "pattern": "^PageIcon$", "allow": ["layout", "relation-icon", "mr-*", "align-[*]"] },
               { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/whiteboards/ui/shape-library.tsx", "modules/whiteboards/ui/diagram-panels.tsx", "modules/whiteboards/ui/timeline-item.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "wb-library", "wb-lib-head", "wb-lib-search", "wb-lib-results", "wb-lib-note", "wb-lib-sheet",
+              "wb-arrange", "wb-arrange-menu", "wb-timeline", "editable", "wb-timeline-bar", "wb-timeline-grip",
+              "wb-sep", "wb-check", "wb-swatch", "active", "text-button", "button", "primary", "muted", "wb-timeline-note",
+              "wb-import-error", "wb-import-actions"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": ["error", { "allow": ["text-button"] }],
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": [
+              "*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*:*-[*rem]", "*:*-[*rem*]", "*:*-[*%]", "*-[calc(*", "*:*-[calc(*",
+              "grid-cols-[repeat(*", "grid-cols-[minmax(*", "*:grid-cols-[1fr_1fr]", "leading-[1.2]", "[align-items:end]",
+              "[font-family:var(--font-mono)]", "[tab-size:*", "[word-break:*", "[&_.fp-select]:*", "[&>span]:*",
+              "bg-position-[initial]", "*:bg-position-[initial]"
+            ]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Select$", "allow": ["layout"] },
+              { "pattern": "^Modal$", "allow": ["layout", "wb-lib-sheet"] }
             ]
           }
         ]
