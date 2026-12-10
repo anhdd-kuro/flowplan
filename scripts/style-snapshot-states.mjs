@@ -3097,6 +3097,239 @@ const CALL_STATES = [
   }),
 ];
 
+// Chat (Tailwind unit U4+, modules/chat/ui): the sidebar's section, the
+// overview, a channel with its messages (a run of one person's, a mention,
+// @channel, a page link, pictures, a file, a call note, what was made of a
+// message, a reaction, a thread, a pin, an edit, the "Neu" line, a message
+// sent later), a direct and a group conversation, a voice room, an archived
+// channel, a call running and its announcement, the dialogs (new channel,
+// new direct message, status, remind, channel settings and its icon). chatSeed
+// (the first chat state's prepare) switches chat and calls on and adds two
+// colleagues of fixed ids (their avatars' colours) as members; every message
+// gets a fixed time in SQLite (the browser's clock is FIXED_TIME). Presence is
+// answered in the page (who is online, away, in a call), the read marks and
+// the typing signal never reach the server, so every state sees the same
+// unread messages. chatOff (the last chat state's prepare) deletes the
+// conversations, files, colleagues, audit rows and notices and switches the
+// features back off: the states after them see the seed as before.
+const CHAT = { off: [], audit: null, notices: null, me: "", alpha: "", archive: "", voice: "", direct: "", group: "", reply: "", workspace: "" };
+const CHAT_BEN = "00000000-0000-4000-8000-0000000000b1";
+const CHAT_CLARA = "00000000-0000-4000-8000-0000000000c1";
+const chatSeed = async (command, ids, admin) => {
+  const { api, origin } = admin;
+  inDatabase(admin, (db) => {
+    CHAT.audit = db.prepare("SELECT id FROM audit").all().map((r) => r.id);
+    CHAT.notices = db.prepare("SELECT id FROM notifications").all().map((r) => r.id);
+  });
+  const boot = await (await api.get("/api/bootstrap")).json();
+  CHAT.me = boot.user.id;
+  CHAT.workspace = ids.workspaceId;
+  const wanted = ["chat", "calls"];
+  CHAT.off = wanted.filter((m) => (boot.modules?.workspaceOff ?? []).includes(m));
+  await command({ action: "workspace.modules", workspaceId: ids.workspaceId, turnOn: wanted });
+  inDatabase(admin, (db) => {
+    const user = db.prepare("INSERT INTO users(id,subject,name,email,onboarded_at) VALUES(?,?,?,?,?)");
+    const member = db.prepare("INSERT INTO members VALUES(?,?,?)");
+    for (const [id, name] of [
+      [CHAT_BEN, "Ben Bauer"],
+      [CHAT_CLARA, "Clara Conrad"],
+    ]) {
+      user.run(id, `snapshot:${id}`, name, `${name.split(" ")[0].toLowerCase()}@example.test`, Date.now());
+      member.run(ids.workspaceId, id, "editor");
+    }
+  });
+  const channel = async (data) => (await command({ action: "chat.channel.create", spaceId: ids.spaceId, ...data })).id;
+  const send = async (data) => (await command({ action: "chat.send", ...data })).message;
+  const upload = async (channelId, name, mimeType, buffer) => {
+    const response = await api.post("/api/upload", { headers: { origin }, multipart: { purpose: "chat", channelId, file: { name, mimeType, buffer } } });
+    if (!response.ok()) throw new Error(`chat upload ${name}: ${response.status()} ${await response.text()}`);
+    return (await response.json()).id;
+  };
+  const alpha = await channel({ name: "projekt-alpha", topic: "Alles rund um den Start von Projekt Alpha" });
+  await command({ action: "chat.channel.update", channelId: alpha, icon: "🚀", linkedPageId: ids.documentId });
+  await channel({ name: "intern", private: true, members: [CHAT_BEN] });
+  const voice = await channel({ name: "lounge", voice: true });
+  const archive = await channel({ name: "archiv", topic: "Alte Absprachen" });
+  const { diagramPng } = await import("../tests/helpers/png.ts");
+  const picture = await upload(alpha, "skizze.png", "image/png", diagramPng(320, 200));
+  const sheet = await upload(alpha, "zahlen.csv", "text/csv", Buffer.from(CSV));
+  const m1 = await send({ channelId: alpha, text: `Hallo <@${CHAT_BEN}>, schau mal **hier**: <#page:${ids.documentId}>` });
+  const m2 = await send({ channelId: alpha, text: `Danke <@${CHAT.me}>, mache ich gleich.` });
+  const m3 = await send({ channelId: alpha, text: "Die Skizze vom Treffen:", attachments: [picture] });
+  const m3b = await send({ channelId: alpha, text: "Und die Zahlen dazu." });
+  const m4 = await send({ channelId: alpha, text: "<!channel> Kickoff am Montag um 10 Uhr – wer ist dabei?" });
+  const m5 = await send({ channelId: alpha, text: "Kurz besprochen, Notizen folgen." });
+  const m6 = await send({ channelId: alpha, text: "Die Zahlen als Tabelle.", attachments: [sheet] });
+  const r1 = await send({ channelId: alpha, threadId: m4.id, text: "Bin dabei!" });
+  const r2 = await send({ channelId: alpha, threadId: m4.id, alsoChannel: true, text: "Ich auch, mit zwei Gästen." });
+  await command({ action: "chat.react", messageId: m1.id, emoji: "👍", on: true });
+  await command({ action: "chat.pin", messageId: m4.id, on: true });
+  await command({ action: "chat.edit", messageId: m3b.id, text: "Und die Zahlen dazu (Stand Oktober)." });
+  await command({ action: "chat.schedule", channelId: alpha, text: "Erinnerung: Review am Freitag", sendAt: Date.now() + 86_400_000 });
+  const old = await send({ channelId: archive, text: "Diese Absprachen gelten nicht mehr." });
+  await command({ action: "chat.channel.update", channelId: archive, archived: true });
+  const direct = (await command({ action: "chat.dm.open", workspaceId: ids.workspaceId, userIds: [CHAT_BEN] })).id;
+  const d1 = await send({ channelId: direct, text: "Hast du kurz Zeit?" });
+  const d2 = await send({ channelId: direct, text: "Ja, gleich nach dem Termin." });
+  const group = (await command({ action: "chat.dm.open", workspaceId: ids.workspaceId, userIds: [CHAT_BEN, CHAT_CLARA] })).id;
+  const g1 = await send({ channelId: group, text: "Mittag um zwölf?" });
+  await command({ action: "chat.status", emoji: "🌴", text: "Im Urlaub" });
+  inDatabase(admin, (db) => {
+    const at = (m, local, author = null) => m && db.prepare("UPDATE chat_messages SET created_at=?, author_id=COALESCE(?, author_id) WHERE id=?").run(BERLIN(local), author, m.id);
+    at(m1, "2026-10-14T16:05");
+    at(m2, "2026-10-14T16:07", CHAT_BEN);
+    at(m3, "2026-10-14T16:20");
+    at(m3b, "2026-10-14T16:21");
+    at(m4, "2026-10-15T09:02", CHAT_BEN);
+    at(m5, "2026-10-15T09:05", CHAT_BEN);
+    at(m6, "2026-10-15T09:12", CHAT_BEN);
+    at(r1, "2026-10-15T09:10");
+    at(r2, "2026-10-15T09:15", CHAT_BEN);
+    at(old, "2026-09-30T14:00");
+    at(d1, "2026-10-15T08:40", CHAT_BEN);
+    at(d2, "2026-10-15T08:45");
+    at(g1, "2026-10-14T11:30", CHAT_CLARA);
+    db.prepare("UPDATE chat_messages SET call_id=? WHERE id=?").run("00000000-0000-4000-8000-00000000ca11", m5.id);
+    db.prepare("UPDATE chat_messages SET edited_at=? WHERE id=?").run(BERLIN("2026-10-14T16:30"), m3b.id);
+    db.prepare("UPDATE chat_messages SET last_reply_at=? WHERE id=?").run(BERLIN("2026-10-15T09:15"), m4.id);
+    db.prepare("INSERT INTO chat_reactions(message_id,user_id,emoji,created_at) VALUES(?,?,?,?)").run(m1.id, CHAT_BEN, "👍", Date.now());
+    db.prepare("INSERT INTO chat_reactions(message_id,user_id,emoji,created_at) VALUES(?,?,?,?)").run(m1.id, CHAT_CLARA, "🎉", Date.now());
+    db.prepare("INSERT INTO chat_links(message_id,page_id,row_id,created_by,created_at) VALUES(?,?,?,?,?)").run(m6.id, ids.documentId, null, CHAT.me, Date.now());
+    // Far ahead of the server's real clock: its worker sends what is due, the page shows the date.
+    db.prepare("UPDATE chat_scheduled SET send_at=? WHERE channel_id=?").run(BERLIN("2099-10-16T09:00"), alpha);
+    // Unread for oneself: Ben's messages from Thursday on; Ben read one's last direct message.
+    const read = db.prepare("INSERT INTO chat_reads(channel_id,user_id,read_seq,updated_at) VALUES(?,?,?,?) ON CONFLICT(channel_id,user_id) DO UPDATE SET read_seq=excluded.read_seq");
+    read.run(alpha, CHAT.me, m3b.seq, Date.now());
+    read.run(direct, CHAT.me, d2.seq, Date.now());
+    read.run(direct, CHAT_BEN, d2.seq, Date.now());
+    read.run(group, CHAT.me, 0, Date.now());
+    for (const [id, local] of [
+      [alpha, "2026-10-15T09:15"],
+      [archive, "2026-09-30T14:00"],
+      [direct, "2026-10-15T08:45"],
+      [group, "2026-10-14T11:30"],
+    ])
+      db.prepare("UPDATE chat_channels SET last_message_at=? WHERE id=?").run(BERLIN(local), id);
+  });
+  Object.assign(CHAT, { alpha, archive, voice, direct, group, reply: r1.id });
+};
+// The features off again; the conversations with all that hangs on them, the
+// files sent in them, the colleagues and one's status; then the audit rows and
+// notices made since chatSeed.
+const chatOff = (command, ids, admin) =>
+  meetingsSteps([
+    // The notices first: they point at Ben and Clara, removed with the conversations.
+    [
+      "audit and notices",
+      async () =>
+        inDatabase(admin, (db) => {
+          for (const [table, before] of [["audit", CHAT.audit], ["notifications", CHAT.notices]]) {
+            if (!before) continue;
+            const old = new Set(before);
+            for (const { id } of db.prepare(`SELECT id FROM ${table}`).all()) if (!old.has(id)) db.prepare(`DELETE FROM ${table} WHERE id=?`).run(id);
+          }
+        }),
+    ],
+    [
+      "conversations",
+      async () =>
+        inDatabase(admin, (db) => {
+          const channels = db.prepare("SELECT id FROM chat_channels WHERE workspace_id=?").all(CHAT.workspace).map((r) => r.id);
+          for (const channel of channels) {
+            const messages = db.prepare("SELECT id FROM chat_messages WHERE channel_id=?").all(channel).map((r) => r.id);
+            for (const message of messages)
+              for (const table of ["chat_attachments", "chat_reactions", "chat_links", "chat_reminders"]) db.prepare(`DELETE FROM ${table} WHERE message_id=?`).run(message);
+            for (const table of ["chat_messages", "chat_reads", "chat_members", "chat_admins", "chat_scheduled"]) db.prepare(`DELETE FROM ${table} WHERE channel_id=?`).run(channel);
+            db.prepare("DELETE FROM files WHERE chat_channel_id=?").run(channel);
+            db.prepare("DELETE FROM chat_channels WHERE id=?").run(channel);
+          }
+          db.prepare("DELETE FROM user_status WHERE user_id IN (?,?,?)").run(CHAT.me, CHAT_BEN, CHAT_CLARA);
+          for (const id of [CHAT_BEN, CHAT_CLARA]) {
+            db.prepare("DELETE FROM members WHERE user_id=?").run(id);
+            db.prepare("DELETE FROM users WHERE id=?").run(id);
+          }
+        }),
+    ],
+    ["features off", async () => CHAT.off.length && (await command({ action: "workspace.modules", workspaceId: ids.workspaceId, turnOff: CHAT.off }))],
+  ]);
+// In the page: who is online (Ben, with a status), in a call and not to be
+// disturbed (Clara); no read marks or typing signals to the server; a call of
+// the conversation (`call`: the running call's people, [] for none, null: no
+// answer of the server's own); the voice room with people in it (`voice`).
+const chatRoutes = async (page, { call = null, voice = false, noDirect = false } = {}) => {
+  await page.route(/\/api\/chat\/presence\b/, (route) =>
+    route.fulfill({
+      json: {
+        people: {
+          [CHAT_BEN]: { state: "online", status: { emoji: "🎧", text: "Konzentriert" } },
+          [CHAT_CLARA]: { state: "away", call: true, dnd: true },
+        },
+      },
+    }),
+  );
+  await page.route("**/api/command", (route) => {
+    const action = route.request().postDataJSON()?.action;
+    return action === "chat.read" || action === "chat.typing" ? route.fulfill({ json: { ok: true } }) : route.fallback();
+  });
+  if (call)
+    await page.route(/\/api\/calls\/state\b/, (route) =>
+      route.fulfill({ json: { right: "speak", call: call.length ? { id: "00000000-0000-4000-8000-00000000ca11", people: call.map((name, i) => ({ id: `p${i}`, name })) } : null } }),
+    );
+  if (voice || noDirect)
+    await page.route(/\/api\/chat\/channels\b/, async (route) => {
+      const response = await route.fetch();
+      const list = await response.json();
+      if (voice) for (const c of list.channels ?? []) if (c.id === CHAT.voice) c.voicePeople = [{ id: CHAT_BEN, name: "Ben Bauer" }, { id: CHAT_CLARA, name: "Clara Conrad" }];
+      if (noDirect) list.direct = [];
+      await route.fulfill({ response, json: list });
+    });
+};
+const chatOpen = async (page, ctx, hash, ready, routes) => {
+  await chatRoutes(page, routes);
+  await go(page, ctx, hash);
+  await visible(ready(page));
+  await settle(page);
+};
+const chatMessages = (page) => page.locator("[data-chat-channel] [role=log]").first();
+const chatMessage = (page, text) => page.locator("[data-chat-message]").filter({ hasText: text }).first();
+const chatOverview = (page, ctx, routes) => chatOpen(page, ctx, "#chat", (p) => p.getByRole("heading", { level: 1, name: ja("Chat") }), routes);
+const chatChannel = async (page, ctx, id = CHAT.alpha, routes) => {
+  await chatOpen(page, ctx, `#chat/${id}`, (p) => p.locator(`[data-chat-channel="${id}"] [data-chat-message]`), routes);
+  // The scheduled message's bar comes after the list scrolled to its end, which kept or
+  // lost that bar's height (24px) by timing: wait for it, then scroll to the end again.
+  if (id === CHAT.alpha) await visible(page.locator("[data-chat-channel] details"));
+  await chatMessages(page).evaluate((list) => list.scrollTo(0, list.scrollHeight));
+  await stillFor(page, 700);
+};
+// The read mark's timer (600 ms after opening) clears the badge in the tab.
+const stillFor = (page, ms) => page.waitForTimeout(ms);
+const chatTools = async (page, ctx, text = "Kickoff am Montag") => {
+  await chatChannel(page, ctx);
+  await chatMessage(page, text).hover();
+  await visible(chatMessage(page, text).getByRole("toolbar"));
+};
+const chatMenu = async (page, ctx, text) => {
+  await chatTools(page, ctx, text);
+  await chatMessage(page, text).getByRole("button", { name: ja("More actions") }).click();
+  await visible(page.getByRole("menu"));
+};
+const chatComposer = (page) => page.locator("[data-chat-channel] > section textarea").last();
+const chatThread = (page, ctx) => chatOpen(page, ctx, `#chat/${CHAT.alpha}/${CHAT.reply}`, (p) => p.locator("[data-chat-channel] aside [data-chat-message]"));
+const chatSettings = async (page, ctx, section) => {
+  await chatChannel(page, ctx);
+  await page.getByRole("button", { name: ja("Conversation settings") }).click();
+  const dialog = page.getByRole("dialog");
+  await visible(dialog);
+  if (section) await dialog.getByRole("tab", { name: ja(section) }).click();
+  await settle(page);
+  return dialog;
+};
+const chatDialog = async (page, ctx, name) => {
+  await chatOverview(page, ctx);
+  await page.getByRole("button", { name: ja(name), exact: true }).click();
+  await visible(page.getByRole("dialog"));
+  await settle(page);
+};
 export const STATES = [
   // The visual tests' screens.
   { name: "home", open: (p, c) => go(p, c, "#home") },
@@ -5152,6 +5385,258 @@ export const STATES = [
       await visible(p.getByRole("heading", { name: ja("No flashcards yet") }));
     },
   },
+  // Chat (unit U4+): the sidebar's section, the overview, a channel, a thread, the
+  // composer, direct messages, a voice room, a call, the dialogs; chat only for these states.
+  { name: "chat-overview", prepare: chatSeed, open: chatOverview },
+  { name: "chat-overview-dark", dark: true, open: chatOverview },
+  { name: "phone-chat-overview", phone: true, open: chatOverview },
+  { name: "chat-overview-no-direct", open: (p, c) => chatOverview(p, c, { noDirect: true }) },
+  {
+    name: "chat-nav-hover",
+    open: async (p, c) => {
+      await chatOverview(p, c);
+      await p.locator("[data-chat-nav] [data-chat-conversation]").first().hover();
+    },
+  },
+  { name: "chat-channel", open: (p, c) => chatChannel(p, c) },
+  { name: "chat-channel-dark", dark: true, open: (p, c) => chatChannel(p, c) },
+  { name: "phone-chat-channel", phone: true, open: (p, c) => chatChannel(p, c) },
+  { name: "phone-chat-channel-dark", phone: true, dark: true, open: (p, c) => chatChannel(p, c) },
+  { name: "chat-channel-narrow", width: 700, open: (p, c) => chatChannel(p, c) },
+  { name: "chat-message-tools", open: (p, c) => chatTools(p, c) },
+  { name: "chat-message-tools-dark", dark: true, open: (p, c) => chatTools(p, c) },
+  { name: "chat-message-menu", open: (p, c) => chatMenu(p, c, "Hallo") },
+  {
+    name: "chat-message-react",
+    open: async (p, c) => {
+      await chatTools(p, c);
+      await chatMessage(p, "Kickoff am Montag").getByRole("button", { name: ja("React") }).click();
+      await settle(p);
+    },
+  },
+  {
+    name: "chat-message-edit",
+    open: async (p, c) => {
+      await chatMenu(p, c, "Stand Oktober");
+      await p.getByRole("menuitem", { name: ja("Edit") }).click();
+      await visible(p.locator("[data-chat-message] textarea"));
+      await settle(p);
+    },
+  },
+  {
+    name: "chat-thread-link-hover",
+    open: async (p, c) => {
+      await chatChannel(p, c);
+      await chatMessage(p, "Kickoff am Montag").getByRole("button", { name: /2/ }).hover();
+    },
+  },
+  {
+    name: "chat-pins",
+    open: async (p, c) => {
+      await chatChannel(p, c);
+      // Named by its count ("1 angeheftet"), titled "Angeheftete Nachrichten".
+      await p.locator(`[data-chat-channel] header button[title="${ja("Pinned messages")}"]`).click();
+      await settle(p);
+    },
+  },
+  {
+    name: "chat-scheduled-open",
+    open: async (p, c) => {
+      await chatChannel(p, c);
+      await p.locator("[data-chat-channel] details > summary").click();
+      await settle(p);
+    },
+  },
+  { name: "chat-thread", open: chatThread },
+  { name: "chat-thread-dark", dark: true, open: chatThread },
+  { name: "phone-chat-thread", phone: true, open: chatThread },
+  {
+    name: "chat-composer-focus",
+    open: async (p, c) => {
+      await chatChannel(p, c);
+      await chatComposer(p).focus();
+      await settle(p);
+    },
+  },
+  {
+    name: "chat-composer-mention",
+    open: async (p, c) => {
+      await chatChannel(p, c);
+      await chatComposer(p).pressSequentially("Hallo @");
+      await visible(p.getByRole("listbox"));
+      await settle(p);
+    },
+  },
+  {
+    name: "phone-chat-composer-mention",
+    phone: true,
+    open: async (p, c) => {
+      await chatChannel(p, c);
+      await chatComposer(p).pressSequentially("Hallo @");
+      await visible(p.getByRole("listbox"));
+      await settle(p);
+    },
+  },
+  {
+    name: "chat-composer-pages",
+    open: async (p, c) => {
+      await chatChannel(p, c);
+      await chatComposer(p).pressSequentially("Siehe #");
+      await visible(p.getByRole("listbox"));
+      await settle(p);
+    },
+  },
+  {
+    name: "chat-composer-later",
+    open: async (p, c) => {
+      await chatChannel(p, c);
+      await chatComposer(p).fill("Später schicken");
+      await p.getByRole("button", { name: ja("Send later") }).click();
+      await visible(p.locator('[data-chat-channel] input[type="datetime-local"]'));
+      await p.locator('[data-chat-channel] input[type="datetime-local"]').fill("2026-10-16T08:00");
+      await settle(p);
+    },
+  },
+  {
+    name: "chat-composer-file",
+    open: async (p, c) => {
+      await chatChannel(p, c);
+      await p.locator('[data-chat-channel] > section input[type="file"]').setInputFiles({ name: "notiz.txt", mimeType: "text/plain", buffer: Buffer.from("Notiz") });
+      await visible(p.locator("[data-chat-channel] > section ul li").filter({ hasText: "notiz.txt" }));
+      await settle(p);
+    },
+  },
+  { name: "chat-direct", open: (p, c) => chatChannel(p, c, CHAT.direct) },
+  { name: "chat-direct-dark", dark: true, open: (p, c) => chatChannel(p, c, CHAT.direct) },
+  { name: "phone-chat-direct", phone: true, open: (p, c) => chatChannel(p, c, CHAT.direct) },
+  { name: "chat-group", open: (p, c) => chatChannel(p, c, CHAT.group) },
+  { name: "chat-archived", open: (p, c) => chatChannel(p, c, CHAT.archive) },
+  {
+    name: "chat-missing",
+    open: (p, c) => chatOpen(p, c, "#chat/00000000-0000-4000-8000-0000000000ff", (q) => q.locator("[data-chat-channel]").or(q.getByRole("button", { name: ja("To all conversations") }))),
+  },
+  { name: "chat-voice-room", open: (p, c) => chatOpen(p, c, `#chat/${CHAT.voice}`, (q) => q.locator("[data-voice-room]").nth(1), { call: ["Ben Bauer", "Clara Conrad"], voice: true }) },
+  { name: "chat-voice-room-dark", dark: true, open: (p, c) => chatOpen(p, c, `#chat/${CHAT.voice}`, (q) => q.locator("[data-voice-room]").nth(1), { call: ["Ben Bauer", "Clara Conrad"], voice: true }) },
+  {
+    name: "chat-voice-nav-hover",
+    open: async (p, c) => {
+      await chatOverview(p, c, { call: [], voice: true });
+      await p.locator(`[data-chat-nav] [data-voice-room="${CHAT.voice}"]`).hover();
+    },
+  },
+  { name: "chat-call-banner", open: (p, c) => chatChannel(p, c, CHAT.alpha, { call: ["Ben Bauer", "Clara Conrad"] }) },
+  { name: "phone-chat-call-banner", phone: true, open: (p, c) => chatChannel(p, c, CHAT.alpha, { call: ["Ben Bauer"] }) },
+  {
+    name: "chat-call-announce",
+    open: async (p, c) => {
+      await chatChannel(p, c, CHAT.alpha, { call: [] });
+      await p.getByRole("button", { name: ja("Start a call") }).click();
+      await visible(p.locator("[data-chat-channel] header [role=dialog] textarea"));
+      await settle(p);
+    },
+  },
+  {
+    name: "chat-call-announce-mention",
+    open: async (p, c) => {
+      await chatChannel(p, c, CHAT.alpha, { call: [] });
+      await p.getByRole("button", { name: ja("Start a call") }).click();
+      await p.locator("[data-chat-channel] header [role=dialog] textarea").pressSequentially("@");
+      await visible(p.getByRole("listbox"));
+      await settle(p);
+    },
+  },
+  {
+    name: "phone-chat-call-announce",
+    phone: true,
+    open: async (p, c) => {
+      await chatChannel(p, c, CHAT.alpha, { call: [] });
+      await p.getByRole("button", { name: ja("Start a call") }).click();
+      await visible(p.locator("[data-chat-channel] header [role=dialog] textarea"));
+      await settle(p);
+    },
+  },
+  {
+    name: "chat-notify-menu",
+    open: async (p, c) => {
+      await chatChannel(p, c);
+      await p.locator("[data-chat-channel] header button[aria-haspopup]").last().click();
+      await visible(p.getByRole("menu"));
+      await settle(p);
+    },
+  },
+  {
+    name: "chat-remind",
+    open: async (p, c) => {
+      await chatMenu(p, c, "Hallo");
+      await p.getByRole("menuitem", { name: ja("Remind me later") }).click();
+      await visible(p.getByRole("dialog"));
+      await settle(p);
+    },
+  },
+  { name: "chat-new-channel", open: (p, c) => chatDialog(p, c, "New channel") },
+  {
+    name: "chat-new-channel-private",
+    open: async (p, c) => {
+      await chatDialog(p, c, "New channel");
+      await p.getByRole("dialog").locator('input[type="checkbox"]').first().check();
+      await settle(p);
+    },
+  },
+  { name: "phone-chat-new-channel", phone: true, open: (p, c) => chatDialog(p, c, "New channel") },
+  { name: "chat-new-direct", open: (p, c) => chatDialog(p, c, "New direct message") },
+  {
+    name: "chat-new-direct-picked",
+    open: async (p, c) => {
+      await chatDialog(p, c, "New direct message");
+      const dialog = p.getByRole("dialog");
+      await dialog.getByRole("option").first().click();
+      await dialog.getByRole("combobox").fill("cl");
+      await settle(p);
+    },
+  },
+  { name: "chat-new-direct-dark", dark: true, open: (p, c) => chatDialog(p, c, "New direct message") },
+  { name: "phone-chat-new-direct", phone: true, open: (p, c) => chatDialog(p, c, "New direct message") },
+  { name: "chat-status", open: (p, c) => chatDialog(p, c, "Status") },
+  { name: "chat-status-dark", dark: true, open: (p, c) => chatDialog(p, c, "Status") },
+  { name: "phone-chat-status", phone: true, open: (p, c) => chatDialog(p, c, "Status") },
+  { name: "chat-settings", open: (p, c) => chatSettings(p, c) },
+  { name: "chat-settings-dark", dark: true, open: (p, c) => chatSettings(p, c) },
+  { name: "phone-chat-settings", phone: true, open: (p, c) => chatSettings(p, c) },
+  {
+    name: "chat-settings-page-search",
+    open: async (p, c) => {
+      const dialog = await chatSettings(p, c);
+      await dialog.getByRole("button", { name: ja("Remove link") }).click();
+      await visible(dialog.getByRole("combobox"));
+      await dialog.getByRole("combobox").fill("e");
+      await settle(p);
+    },
+  },
+  {
+    name: "chat-settings-icon",
+    open: async (p, c) => {
+      await chatSettings(p, c);
+      // Named by its emoji ("Symbol: 🚀. Ändern"), titled "Symbol".
+      await p.getByRole("dialog").locator(`button[title="${ja("Icon")}"]`).click();
+      await visible(p.getByRole("dialog", { name: ja("Channel icon") }));
+      await settle(p);
+    },
+  },
+  { name: "chat-settings-members", open: (p, c) => chatSettings(p, c, "Members") },
+  { name: "phone-chat-settings-members", phone: true, open: (p, c) => chatSettings(p, c, "Members") },
+  { name: "chat-settings-rights", open: (p, c) => chatSettings(p, c, "Permissions") },
+  { name: "chat-settings-notify", open: (p, c) => chatSettings(p, c, "Notifications") },
+  { name: "chat-settings-history", open: (p, c) => chatSettings(p, c, "History") },
+  { name: "chat-direct-settings", open: async (p, c) => {
+      await chatChannel(p, c, CHAT.direct);
+      await p.getByRole("button", { name: ja("Conversation settings") }).click();
+      await visible(p.getByRole("dialog"));
+      await settle(p);
+    },
+  },
+  // After chatOff: what the overview shows once the conversations and colleagues are gone.
+  // The chat switched off again (chatOff): its place says so.
+  { name: "chat-off", prepare: chatOff, open: (p, c) => chatOpen(p, c, "#chat", (page) => page.getByText(ja("Chat is switched off in this workspace."))) },
   // What changes every later state, undone by workspace-look's prepare: banners to click away and
   // an announced maintenance (above the page), the instance moving (read-only),
   // no account yet (the setup screen and its restore).
