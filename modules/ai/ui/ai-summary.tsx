@@ -137,7 +137,7 @@ function AiSummaryBody({ target }: { target: AiSummaryTarget }) {
     <div className="ai-summary">
       <AiQuotaNote />
       {ranOn === "device" && (
-        <p className="ai-summary-source">
+        <p className="mx-0 mt-0 mb-1.5">
           <DeviceAiChip />
         </p>
       )}
@@ -224,10 +224,10 @@ function AiSummaryBody({ target }: { target: AiSummaryTarget }) {
 export function AiSummaryPanel({ target, onClose }: { target: AiSummaryTarget; onClose: () => void }) {
   const t = useT();
   return (
-    <aside className="comments-panel ai-summary-panel" aria-label={t("KI-Zusammenfassung", "AI summary")}>
+    <aside className="comments-panel w-85 ai-narrow:w-auto [&_.ai-preview]:max-h-none" aria-label={t("KI-Zusammenfassung", "AI summary")}>
       <header>
-        <h3>
-          <Sparkle size={16} weight="fill" aria-hidden /> {t("Zusammenfassung", "Summary")}
+        <h3 className="flex items-center gap-1.5">
+          <Sparkle size={16} weight="fill" aria-hidden className="text-primary" /> {t("Zusammenfassung", "Summary")}
         </h3>
         <button className="icon-button" aria-label={t("Zusammenfassung schließen", "Close summary")} onClick={onClose}>
           <X />

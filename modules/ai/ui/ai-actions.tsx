@@ -14,6 +14,15 @@ import { serverMessage } from "@/modules/i18n/server-message";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import type { DatabaseNote } from "@/modules/ai/database-note";
 import { DatabaseNotes } from "./ai-database-notes";
+import { cn } from "@/modules/ui/cn";
+import { THINKING } from "./ai-parts";
+import { ACTION_RESULTS } from "./ai-action-parts";
+
+// The list of actions (proposed, then run) and one action in it.
+const LIST = "display-grid list-none gap-2 p-0";
+const ITEM = "display-grid min-w-0 gap-1.5 rounded-md border border-border bg-background px-3 py-2.5";
+// A chip after a task (who, when).
+const TASK_CHIP = "chip ml-1.5";
 
 export type AiActionsRequest = {
   instruction: string;
@@ -134,7 +143,7 @@ export function AiActionsPanel({
   return (
     <Modal sheet open={!!request} onClose={close} title={t("KI-Aktionen", "AI actions")} wide className="ai-actions">
       {phase === "proposing" && (
-        <p className="ai-ask-thinking" aria-live="polite">
+        <p className={THINKING} aria-live="polite">
           <Sparkle size={14} /> {t("Die KI schlägt Aktionen vor …", "The AI is proposing actions …")}
         </p>
       )}
@@ -151,12 +160,12 @@ export function AiActionsPanel({
               : t("Die KI hat keine Aktion vorgeschlagen.", "The AI proposed no action.")}
           </p>
           <DatabaseNotes notes={databases} />
-          <ul className="ai-action-list">
+          <ul className={cn("ai-action-list", LIST, "mx-0 my-2.5")}>
             {previews.map((p) => {
               const Icon = ICONS[p.tool as keyof typeof ICONS] || CheckSquare;
               return (
-                <li key={p.index} className={p.ok ? "" : "blocked"}>
-                  <label>
+                <li key={p.index} className={cn(ITEM, !p.ok && "opacity-75")}>
+                  <label className="flex flex-wrap items-center gap-2">
                     <input
                       type="checkbox"
                       disabled={!p.ok || phase === "running"}
@@ -175,32 +184,32 @@ export function AiActionsPanel({
                     {p.view.target && <span className="muted"> · {p.view.target}</span>}
                   </label>
                   {p.problem && <p className="error small">{serverMessage(p.problem)}</p>}
-                  {p.view.title && <p className="ai-action-title">{p.view.title}</p>}
+                  {p.view.title && <p className="m-0 font-semibold">{p.view.title}</p>}
                   {p.view.tasks && (
-                    <ul className="ai-action-tasks">
+                    <ul className="m-0 list-none pl-1">
                       {p.view.tasks.map((task, i) => (
                         <li key={i}>
                           ☐ {task.text}
-                          {task.assignee && <span className="chip">@{task.assignee}</span>}
-                          {task.due && <span className="chip">{task.due}</span>}
+                          {task.assignee && <span className={TASK_CHIP}>@{task.assignee}</span>}
+                          {task.due && <span className={TASK_CHIP}>{task.due}</span>}
                         </li>
                       ))}
                     </ul>
                   )}
                   {p.view.cells && (
-                    <dl className="ai-action-cells">
+                    <dl className="m-0 display-grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5">
                       {p.view.cells.map((cell, i) => (
-                        <div key={i}>
-                          <dt>{cell.name}</dt>
-                          <dd>{cell.value || "–"}</dd>
+                        <div key={i} className="contents">
+                          <dt className="text-muted-foreground">{cell.name}</dt>
+                          <dd className="m-0 wrap-anywhere">{cell.value || "–"}</dd>
                         </div>
                       ))}
                     </dl>
                   )}
                   {/* The whole text (scrolls), and the addresses its links lead to – images are never kept (modules/ai/actions.ts). */}
-                  {p.view.markdown && <pre className="ai-action-text">{p.view.markdown}</pre>}
+                  {p.view.markdown && <pre className="m-0 max-h-45 overflow-auto rounded-[0.5rem] bg-surface p-2 font-ui text-md whitespace-pre-wrap">{p.view.markdown}</pre>}
                   {p.view.markdown && linkHosts(p.view.markdown).length > 0 && (
-                    <p className="ai-action-links">
+                    <p className="mx-0 mt-1 mb-0 text-sm wrap-anywhere text-muted-foreground">
                       {t("Enthält Links zu:", "Contains links to:")} {linkHosts(p.view.markdown).join(", ")}
                     </p>
                   )}
@@ -216,7 +225,7 @@ export function AiActionsPanel({
         </>
       )}
       {phase === "done" && (
-        <div className="ai-action-results" role="status">
+        <div className={ACTION_RESULTS} role="status">
           <p>
             <strong>
               {okCount === 1 ? t("1 Aktion ausgeführt.", "1 action run.") : t(`${okCount} Aktionen ausgeführt.`, `${okCount} actions run.`)}
@@ -226,15 +235,15 @@ export function AiActionsPanel({
               "Created pages and records can be undone here or in the trash; appended text and changed records are in the version history.",
             )}
           </p>
-          <ul className="ai-action-list">
+          <ul className={cn("ai-action-list", LIST, "m-0")}>
             {results.map((r) => (
-              <li key={r.index} className={r.ok ? "" : "blocked"}>
+              <li key={r.index} className={cn(ITEM, !r.ok && "opacity-75")}>
                 <span>
                   <strong>{toolLabel(r.tool)}</strong>
                   {r.title && <span className="muted"> · {r.title}</span>}
                 </span>
                 {r.ok ? (
-                  <span className="ai-action-buttons">
+                  <span className="flex flex-wrap items-center gap-1.5">
                     {r.pageId && !undone.has(r.index) && (
                       <button type="button" className="button compact" onClick={() => open(r.pageId!, r.rowId)}>
                         <ArrowSquareOut size={14} /> {t("Öffnen", "Open")}

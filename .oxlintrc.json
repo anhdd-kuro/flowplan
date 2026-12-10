@@ -32,7 +32,7 @@
 //   [font-feature-settings:normal] what the old CSS's `font` shorthand reset (a display title)
 //   [border-style:*], [--tw-border-style:*]  one side's border style, as a `border-bottom`/`border-top`
 //                              shorthand of the old CSS left the other sides (border-dashed sets all four)
-//   bg-position-[0_0], [background:var(--*)]  the background position a `background` shorthand of the
+//   bg-position-[0_0], (*:)[background:var(--*)]  the background position a `background` shorthand of the
 //                              old CSS left (a minified left-top or 0% 0% computes as 0px 0px)
 // and in modules/notifications/ui (unit U4+) also:
 //   [font-size:inherit]        the row button's text size from its row, as the old CSS
@@ -160,6 +160,41 @@
 // journal's heatmap (journal-heatmap, future) and hooks of tests, the gallery and the
 // style-snapshot states (study-screen, study-deck-list, study-deck-count with new/learning/review,
 // study-reminder, study-stats, study-heatmap, study-stats-model).
+// and in modules/ai/ui (unit U4+) also:
+//   grid-cols-[max-content_1fr] the label column as wide as its longest name (an AI action's values)
+//   (*:)grid-cols-[minmax(0,*] columns that shrink below their content (the price rows of AI settings)
+//   *:[justify-self:start]     a variant's justify-self as the old CSS (justify-self-start writes flex-start)
+//   before:content-['*']      a separator in front of a text (a plan step's target, "· ")
+// Its no-unknown-classes list adds old shared classes (chip, form-error, spin, no-select), the
+// AI's hooks for tests and other style sheets (ai-plan, ai-plan-step, ai-plan-flag, ai-plan-result,
+// ai-plan-done; ai-cell-control, which app/database-phone.css styles), and classes whose rules
+// stay with another module's (ai-database-creator-actions with .ai-field-run); the Modal of the
+// AI actions keeps its class ai-actions (the chrome rule's [class*="-actions"]).
+// AI settings and the provider line keep the old classes of settings (setting-row, wide,
+// setting-value, settings-loading, callout, danger), hooks of specs (ai-footer, device,
+// ai-device-chip), rules that stay with other modules (ai-admin > .admin-status, .sh-root
+// .ai-block, the quota bars of app/ai-quota.css with full/high, also rendered by settings),
+// and ai-model-choice-error last in its class list (the selection rule's [class$="-error"]).
+// The Ask panel (ai-ask.tsx) keeps the hooks of specs, scripts and other modules' code
+// (ai-ask, ask-panel, ai-ask-log, ai-ask-question, ai-ask-answer with streaming/failed, ai-ask-error,
+// ai-ask-box, ai-ask-suggest-result, ai-ask-sources(-toggle), ai-source-chip with help, ai-cite(-number)),
+// ai-ask-text, whose `.ai-ask-text p` stays beside the legacy .ai-md rules it loses to,
+// ask-panel-pill for the reduced-motion and print rules that stay with .ask-panel; also:
+//   [line-clamp:*]             the standard property next to line-clamp-2, as the old CSS (a suggestion)
+//   grid-cols-[auto_minmax(0,1fr)]  the model's facts, the value column shrinking below its content
+//   [font-family:var(--font-mono*  the mono stack with the old CSS's fallbacks (font-mono is an old class name)
+//   *:[transform:*]            a rotation as the old CSS writes it (an open toggle's caret)
+// The writer, summary and title suggestion (also arbitrary values):
+//   grid-cols-[auto_1fr], *:grid-cols-[1fr]  the tracks as the old CSS (grid-cols-1 is minmax(0,1fr),
+//                              which lets a long hint shrink where 1fr widens the column)
+//   [justify-content:start], [align-content:start]  CSS's start (justify-start, content-start write flex-start)
+//   [outline:none]             no outline, the whole shorthand as the old CSS (the writer's field)
+//   (*:)font-[550]             the weight of the old CSS between medium and semibold
+// They keep hooks (ai-writer for its reduced-motion rule and the specs, ai-writer-actions for
+// scripts/site-media, ai-writer-linked, ai-title-popover for .record-title-suggest), the classes
+// other modules render with rules of their own (ai-preview and streaming, ai-writer-buttons,
+// ai-writer-job, ai-summary*, comments-panel), and the Markdown of answers (ai-md*: chat and
+// meetings render AiMarkdown, chat.css adjusts it, tests/ai-markdown.test.ts pins its markup).
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
@@ -830,6 +865,117 @@
             "contracts": [
               { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
               { "pattern": "^Modal$", "allow": ["layout"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/ai/ui/**"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "ai-ask-note",
+              "ask-disclosure-body",
+              "ai-action-list",
+              "ai-quota-note",
+              "ai-field-editor",
+              "muted",
+              "small",
+              "error",
+              "button",
+              "primary",
+              "compact",
+              "icon-button",
+              "text-button",
+              "checkbox-label",
+              "sr-only",
+              "active",
+              "chip",
+              "form-error",
+              "spin",
+              "no-select",
+              "ai-actions",
+              "ai-cell-control",
+              "ai-database-creator-actions",
+              "ai-writer-linked",
+              "ai-plan",
+              "ai-plan-step",
+              "ai-plan-flag",
+              "ai-plan-result",
+              "ai-plan-done",
+              "setting-value",
+              "setting-row",
+              "wide",
+              "settings-loading",
+              "callout",
+              "danger",
+              "ai-admin",
+              "ai-block",
+              "ai-footer",
+              "device",
+              "ai-device-chip",
+              "ai-model-choice-error",
+              "ai-quota-bars",
+              "ai-quota-bar",
+              "ai-quota-bar-text",
+              "full",
+              "high",
+              "ai-writer",
+              "ai-writer-actions",
+              "ai-writer-buttons",
+              "ai-writer-job",
+              "ai-preview",
+              "streaming",
+              "ai-summary",
+              "ai-summary-note",
+              "ai-summary-status",
+              "comments-panel",
+              "ai-title-popover",
+              "ai-md",
+              "ai-md-code",
+              "ai-md-code-copy",
+              "ai-md-table",
+              "ai-ask",
+              "ask-panel",
+              "ai-ask-log",
+              "ai-ask-question",
+              "ai-ask-answer",
+              "failed",
+              "ai-ask-error",
+              "ai-ask-suggest-result",
+              "ai-ask-box",
+              "ask-panel-pill",
+              "ai-ask-sources",
+              "ai-ask-sources-toggle",
+              "ai-source-chip",
+              "help",
+              "ai-cite",
+              "ai-cite-number",
+              "ai-ask-text"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": ["error", { "allow": ["text-button"] }],
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": ["*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*-[calc(var(--*]", "*-[calc(100vw*]", "[transition:*]", "*:[transition:*]", "leading-[1.*]", "*:[outline:none]", "*:content-[attr(*)]", "*:font-[650]", "[align-items:end]", "[justify-self:start]", "[font-feature-settings:normal]", "[border-style:*]", "[--tw-border-style:*]", "bg-position-[0_0]", "[background:var(--*)]", "*:[background:var(--*)]", "grid-cols-[max-content_1fr]", "before:content-['*']", "grid-cols-[minmax(0,*]", "*:grid-cols-[minmax(0,*]", "*:[justify-self:start]", "grid-cols-[auto_1fr]", "*:grid-cols-[1fr]", "[justify-content:start]", "[align-content:start]", "[outline:none]", "font-[550]", "*:font-[550]", "[line-clamp:*]", "grid-cols-[auto_minmax(0,1fr)]", "[font-family:var(--font-mono*", "*:[transform:*]"]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout", "ai-actions"] },
               { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
               { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
               { "pattern": "^Separator$", "allow": ["dropdown-separator"] }

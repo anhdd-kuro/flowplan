@@ -32,6 +32,7 @@ import type { DeviceAiMode } from "@/modules/shared/features";
 import { useDeviceAi } from "./ai-context";
 import { AiModelSelect } from "./ai-model-choice";
 import type { Bootstrap } from "@/modules/shared/types";
+import { cn } from "@/modules/ui/cn";
 
 type Provider = { kind: AiProviderKind; baseUrl: string; model: string; embeddingModel: string };
 type KeyInfo = { stored: boolean; hint: string; fromEnv?: boolean; unreadable?: boolean };
@@ -54,6 +55,20 @@ type InstanceAi = {
 type AiPriceRow = { model: string; input: number; output: number };
 type AiCurrency = "EUR" | "USD" | "CHF" | "GBP";
 const CURRENCIES: AiCurrency[] = ["EUR", "USD", "CHF", "GBP"];
+
+// A price per model (Administration → KI → Preise): model, input and output
+// in a row, the model on a line of its own when the main area is narrow.
+const PRICE_ROW =
+  "display-grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] [align-items:end] gap-x-3 gap-y-2 border-t border-t-border px-5.5 py-3 main-narrow:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]";
+const PRICE_LABEL = "display-grid min-w-0 gap-1 text-sm-plus text-secondary-text";
+const PRICE_INPUT = "w-full min-w-0";
+// A line of buttons and fields that wraps (Ollama's models, a download, a new rule).
+const ROW = "flex w-full flex-wrap items-center gap-2";
+// The result of a test or a fetch, a download's progress.
+const TEST_RESULT = "text-sm-plus text-secondary-text";
+// A model of the provider's list.
+const MODEL_OPTION =
+  "cursor-pointer rounded-[0.375rem] px-2 py-1.25 wrap-anywhere aria-selected:font-semibold [&:hover]:bg-hover [&:hover]:[outline:none] focus-visible:bg-hover focus-visible:[outline:none]";
 
 // Administration → KI → Preise: per model the price per million input and
 // output tokens, as the provider bills them – only for the estimated costs
@@ -78,25 +93,25 @@ function PriceRows({ prices, currency, model, onChange }: { prices: AiPriceRow[]
         </Select>
       </SettingRow>
       {prices.map((p, i) => (
-        <div className="ai-price-row" key={i} role="group" aria-label={t(`Preis ${i + 1}`, `Price ${i + 1}`)}>
-          <label>
+        <div className={PRICE_ROW} key={i} role="group" aria-label={t(`Preis ${i + 1}`, `Price ${i + 1}`)}>
+          <label className={cn(PRICE_LABEL, "main-narrow:col-span-full")}>
             <span>{t("Modell", "Model")}</span>
-            <input type="text" value={p.model} maxLength={120} onChange={(e) => set(i, { model: e.target.value })} />
+            <input className={PRICE_INPUT} type="text" value={p.model} maxLength={120} onChange={(e) => set(i, { model: e.target.value })} />
           </label>
-          <label>
+          <label className={PRICE_LABEL}>
             <span>{t(`Eingabe je 1 Mio. Tokens (${currency})`, `Input per 1M tokens (${currency})`)}</span>
-            <input type="text" inputMode="decimal" defaultValue={p.input ? String(p.input) : ""} onChange={(e) => set(i, { input: price(e.target.value) })} />
+            <input className={PRICE_INPUT} type="text" inputMode="decimal" defaultValue={p.input ? String(p.input) : ""} onChange={(e) => set(i, { input: price(e.target.value) })} />
           </label>
-          <label>
+          <label className={PRICE_LABEL}>
             <span>{t(`Ausgabe je 1 Mio. Tokens (${currency})`, `Output per 1M tokens (${currency})`)}</span>
-            <input type="text" inputMode="decimal" defaultValue={p.output ? String(p.output) : ""} onChange={(e) => set(i, { output: price(e.target.value) })} />
+            <input className={PRICE_INPUT} type="text" inputMode="decimal" defaultValue={p.output ? String(p.output) : ""} onChange={(e) => set(i, { output: price(e.target.value) })} />
           </label>
-          <button type="button" className="button compact" onClick={() => onChange(prices.filter((_, k) => k !== i), currency)}>
+          <button type="button" className="button compact main-narrow:col-span-full main-narrow:[justify-self:start]" onClick={() => onChange(prices.filter((_, k) => k !== i), currency)}>
             {t("Entfernen", "Remove")}
           </button>
         </div>
       ))}
-      <div className="ai-price-add">
+      <div className="border-t border-t-border px-5.5 pt-3 pb-4">
         <button type="button" className="button compact" disabled={prices.length >= 50} onClick={() => onChange([...prices, { model: prices.some((p) => p.model === model) ? "" : model || "", input: 0, output: 0 }], currency)}>
           {t("Preis für ein Modell hinzufügen", "Add a price for a model")}
         </button>
@@ -243,7 +258,7 @@ function ProviderFields({
         )}
       </SettingRow>
       {moved && !typing && (
-        <p className="callout ai-key-note" role="note">
+        <p className="callout mx-5.5 mt-0 mb-3.5" role="note">
           {t("Anbieter oder Adresse geändert: Der gespeicherte Schlüssel wird beim Speichern gelöscht. Bitte gib ihn neu ein.", "Provider or address changed: the stored key is deleted when saving. Please enter it again.")}
         </p>
       )}
@@ -308,10 +323,10 @@ function FetchModels({
     if (all.length) all[Math.max(0, Math.min(all.length - 1, from + by))].focus();
   };
   return (
-    <div className="ai-model-field">
-      <div className="ai-model-row">
-        <input ref={field} id={`${idPrefix}-model`} list={`${idPrefix}-models`} maxLength={200} value={provider.model} onChange={(e) => onPick(e.target.value)} />
-        <button type="button" className="button compact" disabled={busy} aria-expanded={open} aria-controls={open ? listId : undefined} onClick={() => void load()}>
+    <div className="display-grid w-[min(26.25rem,100%)] justify-items-end gap-2">
+      <div className="flex w-full gap-2">
+        <input className="min-w-0 flex-auto" ref={field} id={`${idPrefix}-model`} list={`${idPrefix}-models`} maxLength={200} value={provider.model} onChange={(e) => onPick(e.target.value)} />
+        <button type="button" className="button compact flex-none" disabled={busy} aria-expanded={open} aria-controls={open ? listId : undefined} onClick={() => void load()}>
           {busy ? t("Wird abgerufen …", "Fetching …") : t("Modelle abrufen", "Fetch models")}
         </button>
       </div>
@@ -321,12 +336,12 @@ function FetchModels({
         ))}
       </datalist>
       {error && (
-        <p role="alert" className="error">
+        <p role="alert" className="error m-0 w-full px-2.5 py-2 text-sm-plus">
           {error}
         </p>
       )}
       {open && models && (
-        <div className="ai-model-picker">
+        <div className="display-grid w-full gap-1.5">
           <input
             type="search"
             aria-label={t("Modelle durchsuchen", "Search models")}
@@ -350,7 +365,7 @@ function FetchModels({
               }
             }}
           />
-          <span role="status" className="ai-test-result">
+          <span role="status" className={TEST_RESULT}>
             {models.length === 0
               ? t("Der Anbieter nennt keine Modelle.", "The provider lists no models.")
               : shown.length === models.length
@@ -358,11 +373,12 @@ function FetchModels({
                 : t(`${shown.length} von ${models.length} Modellen`, `${shown.length} of ${models.length} models`)}
           </span>
           {shown.length > 0 && (
-            <ul ref={list} id={listId} role="listbox" aria-label={t("Modelle des Anbieters", "The provider's models")} className="ai-model-list">
+            <ul ref={list} id={listId} role="listbox" aria-label={t("Modelle des Anbieters", "The provider's models")} className="m-0 max-h-60 list-none overflow-y-auto rounded-[0.5rem] border border-border p-1">
               {shown.map((m, i) => (
                 <li
                   key={m}
                   role="option"
+                  className={MODEL_OPTION}
                   aria-selected={m === provider.model}
                   tabIndex={i === 0 ? 0 : -1}
                   onClick={() => pick(m)}
@@ -398,7 +414,7 @@ function TestButton({ url, disabled, onError }: { url: string; disabled: boolean
   const [busy, setBusy] = useState(false),
     [result, setResult] = useState<TestResult | null>(null);
   return (
-    <div className="ai-test">
+    <div className="flex flex-wrap items-center justify-end gap-2">
       <button
         type="button"
         className="button compact"
@@ -419,7 +435,7 @@ function TestButton({ url, disabled, onError }: { url: string; disabled: boolean
         {busy ? t("Wird getestet …", "Testing …") : t("Verbindung testen", "Test connection")}
       </button>
       {result && (
-        <span role="status" className="ai-test-result">
+        <span role="status" className={TEST_RESULT}>
           {t("Verbindung steht", "Connected")} · {result.ms} ms
           {result.models.length > 0 && <> · {t(`${result.models.length} Modelle`, `${result.models.length} models`)}</>}
           {result.reply && <> · {t("Antwort", "Reply||noun")} „{result.reply}“</>}
@@ -480,8 +496,8 @@ function OllamaModels({ onPick, onError }: { onPick: (model: string) => void; on
   const share = progress?.total ? Math.round(((progress.completed || 0) / progress.total) * 100) : null;
   return (
     <SettingRow wide label={t("Modelle in Ollama", "Models in Ollama")} description={t("Installierte Modelle anzeigen und neue herunterladen (z. B. llama3.1, qwen2.5, nomic-embed-text). Große Modelle brauchen viel Speicher und Zeit.", "Show installed models and download new ones (e.g. llama3.1, qwen2.5, nomic-embed-text). Large models need a lot of storage and time.")}>
-      <div className="ai-ollama">
-        <div className="ai-ollama-list">
+      <div className="display-grid gap-2.5">
+        <div className={ROW}>
           <button type="button" className="button compact" onClick={() => void load()}>
             {t("Installierte Modelle laden", "Load installed models")}
           </button>
@@ -493,25 +509,25 @@ function OllamaModels({ onPick, onError }: { onPick: (model: string) => void; on
           ))}
         </div>
         <form
-          className="ai-ollama-pull"
+          className={ROW}
           onSubmit={(e) => {
             e.preventDefault();
             e.stopPropagation();
             if (name.trim()) void pull();
           }}
         >
-          <input aria-label={t("Modellname", "Model name")} placeholder="llama3.1:8b" value={name} maxLength={200} disabled={busy} onChange={(e) => setName(e.target.value)} />
+          <input className="w-[min(16.25rem,100%)]" aria-label={t("Modellname", "Model name")} placeholder="llama3.1:8b" value={name} maxLength={200} disabled={busy} onChange={(e) => setName(e.target.value)} />
           <button className="button compact" disabled={busy || !name.trim()}>
             {busy ? t("Lädt herunter …", "Downloading …") : t("Modell herunterladen", "Download model")}
           </button>
         </form>
         {progress && (
-          <div className="ai-progress" role="status">
+          <div className={cn(TEST_RESULT, "display-grid gap-1")} role="status">
             <span>
               {progress.status}
               {share !== null && ` · ${share} %`}
             </span>
-            {share !== null && <progress max={100} value={share} />}
+            {share !== null && <progress className="w-[min(26.25rem,100%)]" max={100} value={share} />}
           </div>
         )}
       </div>
@@ -766,7 +782,7 @@ export function AdminAi({ onError, onChange, part = "provider" }: { onError: (me
               </SettingRow>
             )}
           </SettingGroup>
-          <p className="muted ai-secrets-note">
+          <p className="muted mx-0 mt-0 mb-5.5 text-sm-plus">
             {view.secretsKey === "file"
               ? t(
                   "Schlüssel werden mit AES-256-GCM verschlüsselt gespeichert, mit einem Schlüssel in secrets.key im Datenordner. Diese Datei ist nicht Teil der Instanzsicherung: Nach einer Wiederherstellung auf einem anderen Server müssen die API-Schlüssel neu eingegeben werden.",
@@ -812,7 +828,7 @@ export function AiUserSwitch({ userId, name, allowed, onChange }: { userId: stri
   const t = useT();
   const [busy, setBusy] = useState(false);
   return (
-    <span className="ai-user-switch" title={t("Darf KI-Funktionen nutzen", "May use AI features")}>
+    <span className="inline-flex items-center gap-1.5 text-secondary-text" title={t("Darf KI-Funktionen nutzen", "May use AI features")}>
       <small>{t("KI", "AI")}</small>
       <Switch
         checked={allowed}
@@ -1170,8 +1186,8 @@ function AiAccessRules({ boot, view, command, saving }: { boot: Bootstrap; view:
         </SettingRow>
       ))}
       <SettingRow wide label={t("Regel hinzufügen", "Add rule")}>
-        <div className="ai-rule-add">
-          <Select aria-label={t("Arbeitsbereich, Bereich oder Seite", "Workspace, space or page")} value={target} onChange={(e) => setTarget(e.target.value)}>
+        <div className={ROW}>
+          <Select className="min-w-0 flex-[1_1_15rem] [&_button]:w-full [&_select]:w-full" aria-label={t("Arbeitsbereich, Bereich oder Seite", "Workspace, space or page")} value={target} onChange={(e) => setTarget(e.target.value)}>
             <option value="">{t("Auswählen …", "Choose …")}</option>
             {options.map((o) => (
               <option key={o.id} value={o.id}>
@@ -1179,13 +1195,13 @@ function AiAccessRules({ boot, view, command, saving }: { boot: Bootstrap; view:
               </option>
             ))}
           </Select>
-          <Select aria-label={t("Erlauben oder ausschließen", "Allow or exclude")} value={mode} onChange={(e) => setMode(e.target.value as "include" | "exclude")}>
+          <Select className="flex-none" aria-label={t("Erlauben oder ausschließen", "Allow or exclude")} value={mode} onChange={(e) => setMode(e.target.value as "include" | "exclude")}>
             <option value="exclude">{t("Ausschließen", "Exclude")}</option>
             <option value="include">{t("Erlauben", "Allow")}</option>
           </Select>
           <button
             type="button"
-            className="button compact"
+            className="button compact flex-none"
             disabled={!target}
             onClick={async () => {
               if (await command({ action: "ai.rule", targetId: target, mode })) setTarget("");

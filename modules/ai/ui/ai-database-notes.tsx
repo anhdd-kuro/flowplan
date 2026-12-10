@@ -5,6 +5,7 @@
 import { Table } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import type { DatabaseNote } from "@/modules/ai/database-note";
+import { WRITER_LINKED } from "./ai-writer-parts";
 
 export function DatabaseNotes({ notes }: { notes: DatabaseNote[] }) {
   const t = useT();
@@ -16,7 +17,7 @@ export function DatabaseNotes({ notes }: { notes: DatabaseNote[] }) {
         ? t("1 Eintrag", "1 record")
         : t(`${n.total} Einträge`, `${n.total} records`);
   return (
-    <p className="ai-writer-linked ai-database-notes">
+    <p className={WRITER_LINKED}>
       <Table size={13} aria-hidden /> <span>{t("Daten aus:", "Data from:")}</span>{" "}
       {notes.map((n, i) => (
         <span key={n.pageId}>

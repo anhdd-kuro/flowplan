@@ -1,4 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
+import { ACTION_RESULTS } from "../../modules/ai/ui/ai-action-parts";
+import { WRITER_ASK } from "../../modules/ai/ui/ai-writer-parts";
 
 // Text sizes, error colours, focus rings and the "almost full" colour in
 // light and dark (#748 #753 #754 #757 #758 #763 #766 #772, #739): the
@@ -35,9 +37,10 @@ const setTheme = (page: Page, theme: "light" | "dark") =>
   }, theme);
 
 // Elements with the classes under test, appended to the running app (its
-// style sheets loaded), measured and removed again.
+// style sheets loaded), measured and removed again. The AI actions' results
+// are utilities (Tailwind): their classes come from ai-action-parts.ts.
 async function probe(page: Page) {
-  return page.evaluate(() => {
+  return page.evaluate((c) => {
     const host = document.createElement("div");
     host.className = "s4b-probe";
     host.innerHTML = `
@@ -49,7 +52,7 @@ async function probe(page: Page) {
       <p class="field-error" id="p-field-error">Fehler</p>
       <div class="usage-meter high"><div class="usage-meter-bar"><span id="p-meter"></span></div></div>
       <svg class="sv-ring high"><circle class="sv-ring-value" id="p-ring" r="4" cx="5" cy="5"></circle></svg>
-      <div class="ai-action-results" id="p-results"><p>2 Aktionen ausgeführt.</p></div>
+      <div class="${c.ACTION_RESULTS}" id="p-results"><p>2 Aktionen ausgeführt.</p></div>
       <div class="meeting-record"><button class="button">A</button><span class="muted meeting-capture-hint" id="p-hint">Nur dein Mikrofon</span></div>
       <p class="shared-live-status" id="p-live">Live</p>`;
     document.body.append(host);
@@ -121,7 +124,7 @@ async function probe(page: Page) {
     };
     host.remove();
     return result;
-  });
+  }, { ACTION_RESULTS });
 }
 
 test("hint size, error colours, the almost-full colour and quiet status lines, light and dark", async ({ page }, info) => {
@@ -202,14 +205,15 @@ test("visible keyboard focus: record title, flashcard answer, AI writer question
 
   // The AI writer's question box (an AI provider is not needed for the
   // style): the box shows the focus of its borderless field.
-  await page.evaluate(() => {
+  await page.evaluate((classes) => {
     const box = document.createElement("div");
-    box.className = "ai-writer-ask s4b-probe";
+    box.className = `${classes} s4b-probe`;
+    box.id = "p-writer-ask";
     box.innerHTML = "<textarea aria-label='Frage'></textarea>";
     document.body.append(box);
-  });
+  }, WRITER_ASK);
   await page.locator(".s4b-probe textarea").focus();
-  expect(await ring(page, ".ai-writer-ask.s4b-probe")).toEqual({ style: "solid", width: 2, color: await accent(page) });
+  expect(await ring(page, "#p-writer-ask")).toEqual({ style: "solid", width: 2, color: await accent(page) });
   await page.evaluate(() => document.querySelector(".s4b-probe")?.remove());
 
   // The flashcard's answer takes the focus when Space reveals it.

@@ -38,6 +38,22 @@ import { DEVICE_LIMITS, deviceWriteFits, deviceWritePrompt } from "@/modules/ai/
 import type { WriteRequest } from "@/modules/ai/prompts";
 import { Select } from "@/modules/ui/ui/select";
 import { LIST_TURNS, listTurnTransaction, type ListKind } from "@/modules/ai/list-turn";
+import { cn } from "@/modules/ui/cn";
+import { WRITER_ASK, WRITER_LINKED } from "./ai-writer-parts";
+
+// The writer's panel, an option under its question (page as context, link
+// existing pages), an action of its menu (name and hint), and the chips or
+// language under an action.
+const WRITER =
+  "ai-writer position-fixed z-410 flex w-[min(31.25rem,calc(100vw-1rem))] flex-col gap-2 overflow-y-auto rounded-[0.75rem] bg-background p-2.5 shadow-ai-panel animate-ai-panel-in";
+const CONTEXT = "display-grid grid-cols-[auto_1fr] items-center gap-x-2 px-1 py-0 text-md";
+const CONTEXT_NOTE = "col-start-2 text-sm text-muted-foreground";
+const ACTION =
+  "display-grid w-full [justify-content:start] justify-items-start rounded-[0.5rem] px-2.25 py-1.5 text-left [transition:background-color_0.15s_var(--ease-out,ease)] [&:hover]:bg-hover focus-visible:bg-hover motion-reduce:[transition:none]";
+const ACTION_NAME = "text-md font-[550]";
+const ACTION_HINT = "truncate text-xs-plus text-muted-foreground";
+const SUB = "display-grid [align-content:start] gap-1";
+const CHIPS = "no-select flex flex-wrap gap-1 px-2.25 pt-0 pb-1";
 
 export type AiWriterRequest =
   // Actions on selected text (or the current line).
@@ -332,7 +348,7 @@ export function AiWriter({
   const preview = useMemo(() => aiMarkdownToHtml(answer, targets.length ? targets : null), [answer, targets]);
   const linked = useMemo(() => linkedTargets(answer, targets), [answer, targets]);
   const linkToggle = linksUsable && (
-    <label className="ai-writer-context ai-writer-links-toggle">
+    <label className={cn(CONTEXT, "mb-1")}>
       <input
         type="checkbox"
         checked={linkPages}
@@ -342,7 +358,7 @@ export function AiWriter({
         }}
       />
       {t("Mit bestehenden Seiten verlinken", "Link existing pages")}
-      {writeRoute.primary === "device" && <small>{t("Nicht mit der KI auf diesem Gerät.", "Not with the on-device AI.")}</small>}
+      {writeRoute.primary === "device" && <small className={CONTEXT_NOTE}>{t("Nicht mit der KI auf diesem Gerät.", "Not with the on-device AI.")}</small>}
     </label>
   );
   const style = place
@@ -356,7 +372,7 @@ export function AiWriter({
       // (a portal to the body) sat below it and the writer covered its
       // buttons (#400). It comes back with its answer when the dialog is
       // cancelled; once the actions ran, it closes as well.
-      className={`ai-writer${actions ? " ai-writer-aside" : ""}`}
+      className={cn(WRITER, actions && "invisible")}
       aria-hidden={actions ? true : undefined}
       style={style}
       role="dialog"
@@ -370,14 +386,15 @@ export function AiWriter({
       {phase === "choose" && request.kind !== "transcript" && (
         <>
           <form
-            className="ai-writer-ask"
+            className={WRITER_ASK}
             onSubmit={(event) => {
               event.preventDefault();
               submit();
             }}
           >
-            <Sparkle size={17} weight="fill" aria-hidden />
+            <Sparkle size={17} weight="fill" aria-hidden className="mt-1.75 shrink-0 text-primary" />
             <textarea
+              className="min-w-0 flex-1 resize-none border-0 border-none border-current bg-transparent bg-position-[0_0] px-0 py-1.25 text-md-plus leading-[1.45] text-foreground [outline:none]"
               ref={input}
               rows={request.kind === "prompt" ? 2 : 1}
               value={instruction}
@@ -395,16 +412,16 @@ export function AiWriter({
                 }
               }}
             />
-            <button type="submit" className="icon-button" disabled={!instruction.trim()} aria-label={t("Senden", "Send")} title={t("Senden (Enter)", "Send (Enter)")}>
+            <button type="submit" className="icon-button disabled:opacity-40" disabled={!instruction.trim()} aria-label={t("Senden", "Send")} title={t("Senden (Enter)", "Send (Enter)")}>
               <PaperPlaneRight size={17} />
             </button>
           </form>
           {request.kind === "prompt" ? (
             <>
-            <label className="ai-writer-context">
+            <label className={cn(CONTEXT, linksUsable && "mb-0.5")}>
               <input type="checkbox" checked={context} onChange={(event) => setContext(event.target.checked)} />
               {t("Seite als Kontext", "Page as context")}
-              <small>
+              <small className={CONTEXT_NOTE}>
                 {writeRoute.primary === "device"
                   ? t("Der Inhalt dieser Seite bleibt auf diesem Gerät.", "The content of this page stays on this device.")
                   : t("Der Inhalt dieser Seite geht mit an die KI.", "The content of this page is sent to the AI as well.")}
@@ -414,16 +431,16 @@ export function AiWriter({
             </>
           ) : (
             <>
-            <div className="ai-writer-actions" role="menu" aria-label={t("KI-Aktionen", "AI actions")}>
+            <div className="ai-writer-actions display-grid grid-cols-2 gap-0.5 ai-narrow:grid-cols-[1fr]" role="menu" aria-label={t("KI-Aktionen", "AI actions")}>
               {WRITE_ACTIONS.map(([id, de, en, hintDe, hintEn]) =>
                 id === "tone" ? (
-                  <div key={id} className="ai-writer-sub">
-                    <button type="button" role="menuitem" aria-expanded={toneOpen} onClick={() => setToneOpen((v) => !v)}>
-                      <strong>{t(de, en)}</strong>
-                      <small>{t(hintDe, hintEn)}</small>
+                  <div key={id} className={SUB}>
+                    <button type="button" className={ACTION} role="menuitem" aria-expanded={toneOpen} onClick={() => setToneOpen((v) => !v)}>
+                      <strong className={ACTION_NAME}>{t(de, en)}</strong>
+                      <small className={ACTION_HINT}>{t(hintDe, hintEn)}</small>
                     </button>
                     {toneOpen && (
-                      <div className="ai-writer-chips" role="group" aria-label={t("Ton", "Tone")}>
+                      <div className={CHIPS} role="group" aria-label={t("Ton", "Tone")}>
                         {WRITE_TONES.map(([tone, toneDe, toneEn]) => (
                           <button key={tone} type="button" className="chip" onClick={() => write("tone", { tone: tone as WriteTone }, `${t(de, en)}: ${t(toneDe, toneEn)}`)}>
                             {t(toneDe, toneEn)}
@@ -433,10 +450,10 @@ export function AiWriter({
                     )}
                   </div>
                 ) : id === "translate" ? (
-                  <div key={id} className="ai-writer-sub ai-writer-translate">
-                    <button type="button" role="menuitem" onClick={() => write("translate", { language }, `${t(de, en)}`)}>
-                      <strong>{t(de, en)}</strong>
-                      <small>{t(hintDe, hintEn)}</small>
+                  <div key={id} className={cn(SUB, "[&_:is(.fp-select,select)]:mx-2.25 [&_:is(.fp-select,select)]:mt-0 [&_:is(.fp-select,select)]:mb-1 [&_:is(.fp-select,select)]:text-sm")}>
+                    <button type="button" className={ACTION} role="menuitem" onClick={() => write("translate", { language }, `${t(de, en)}`)}>
+                      <strong className={ACTION_NAME}>{t(de, en)}</strong>
+                      <small className={ACTION_HINT}>{t(hintDe, hintEn)}</small>
                     </button>
                     <Select aria-label={t("Zielsprache", "Target language")} value={language} onChange={(event) => setLanguage(event.target.value as WriteLanguage)}>
                       {WRITE_LANGUAGES.map(([code, nameDe, nameEn]) => (
@@ -447,19 +464,19 @@ export function AiWriter({
                     </Select>
                   </div>
                 ) : (
-                  <button key={id} type="button" role="menuitem" onClick={() => write(id, {}, t(de, en))}>
-                    <strong>{t(de, en)}</strong>
-                    <small>{t(hintDe, hintEn)}</small>
+                  <button key={id} type="button" className={ACTION} role="menuitem" onClick={() => write(id, {}, t(de, en))}>
+                    <strong className={ACTION_NAME}>{t(de, en)}</strong>
+                    <small className={ACTION_HINT}>{t(hintDe, hintEn)}</small>
                   </button>
                 ),
               )}
-              <div className="ai-writer-sub">
-                <button type="button" role="menuitem" aria-expanded={turnOpen} onClick={() => setTurnOpen((v) => !v)}>
-                  <strong>{t("Umwandeln in", "Turn into")}</strong>
-                  <small>{t("Aufgaben oder Liste – ohne KI", "Tasks or a list – without AI")}</small>
+              <div className={SUB}>
+                <button type="button" className={ACTION} role="menuitem" aria-expanded={turnOpen} onClick={() => setTurnOpen((v) => !v)}>
+                  <strong className={ACTION_NAME}>{t("Umwandeln in", "Turn into")}</strong>
+                  <small className={ACTION_HINT}>{t("Aufgaben oder Liste – ohne KI", "Tasks or a list – without AI")}</small>
                 </button>
                 {turnOpen && (
-                  <div className="ai-writer-chips" role="group" aria-label={t("Umwandeln in", "Turn into")}>
+                  <div className={CHIPS} role="group" aria-label={t("Umwandeln in", "Turn into")}>
                     {LIST_TURNS.map(([kind, de, en]) => (
                       <button key={kind} type="button" className="chip" onClick={() => turn(kind)}>
                         {t(de, en)}
@@ -496,7 +513,7 @@ export function AiWriter({
           </div>
           <DatabaseNotes notes={databases} />
           {linked.length > 0 && (
-            <p className="ai-writer-linked">
+            <p className={WRITER_LINKED}>
               <LinkIcon size={13} aria-hidden /> <span>{t("Verlinkt:", "Linked:")}</span>{" "}
               {linked.map((target, i) => (
                 <span key={target.handle}>

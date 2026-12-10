@@ -15,6 +15,16 @@ import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { textLocale } from "@/modules/i18n/i18n";
 import { AiProviderFooter, DeviceAiChip } from "./ai-context";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
+import { cn } from "@/modules/ui/cn";
+
+// The popover (`ai-title-popover`: in a record, app/globals.css
+// .record-title-suggest .ai-title-popover moved it up; the variant keeps that),
+// a suggestion, the status line.
+const POPOVER =
+  "ai-title-popover absolute top-full left-0 z-30 mt-1 display-grid w-[min(27.5rem,100%)] gap-2.5 rounded-md border border-border bg-surface p-3 text-base shadow-raised focus:[outline:none] ai-title-narrow:w-full [.record-title-suggest_&]:top-0 [.record-title-suggest_&]:-mt-2";
+const OPTION =
+  "cursor-pointer rounded-[0.5rem] border border-border px-2.5 py-1.75 text-left text-foreground wrap-anywhere ai-title-narrow:min-h-10";
+const STATUS = "m-0 display-grid justify-items-start gap-2 text-muted-foreground";
 
 type Phase = { step: "working" } | { step: "done"; titles: string[] } | { step: "failed"; message: string };
 
@@ -110,23 +120,23 @@ export function AiTitleSuggest({
   };
   const label = t("Titel mit KI vorschlagen", "Suggest a title with AI");
   return (
-    <div ref={box} className="ai-title-popover" role="dialog" aria-label={label} tabIndex={-1}>
-      <div className="ai-title-head">
-        <Sparkle size={15} weight="fill" aria-hidden />
+    <div ref={box} className={POPOVER} role="dialog" aria-label={label} tabIndex={-1}>
+      <div className="flex items-center gap-1.5">
+        <Sparkle size={15} weight="fill" aria-hidden className="text-primary" />
         <strong>{label}</strong>
         {ranOn === "device" && phase.step === "done" && <DeviceAiChip />}
-        <button type="button" className="icon-button" aria-label={t("Verwerfen", "Dismiss")} title={t("Verwerfen", "Dismiss")} onClick={onClose}>
+        <button type="button" className="icon-button ml-auto" aria-label={t("Verwerfen", "Dismiss")} title={t("Verwerfen", "Dismiss")} onClick={onClose}>
           <X size={15} />
         </button>
       </div>
       {phase.step === "working" && (
-        <p className="ai-title-status" role="status">
+        <p className={STATUS} role="status">
           {t("Titel werden vorgeschlagen …", "Suggesting titles …")}
         </p>
       )}
       {phase.step === "failed" && (
-        <div className="ai-title-status">
-          <p role="alert">{phase.message}</p>
+        <div className={STATUS}>
+          <p role="alert" className="m-0 text-foreground">{phase.message}</p>
           <button type="button" className="button compact" onClick={() => void run()}>
             <ArrowClockwise size={14} />
             {t("Erneut versuchen", "Try again")}
@@ -135,29 +145,30 @@ export function AiTitleSuggest({
       )}
       {phase.step === "done" && (
         <form
+          className="display-grid gap-2.5"
           onSubmit={(e) => {
             e.preventDefault();
             void apply();
           }}
         >
-          <div className="ai-title-options" role="group" aria-label={t("Vorschläge", "Suggestions")}>
+          <div className="display-grid gap-1" role="group" aria-label={t("Vorschläge", "Suggestions")}>
             {phase.titles.map((option) => (
               <button
                 key={option}
                 type="button"
                 aria-pressed={value === option}
-                className={`ai-title-option${value === option ? " active" : ""}`}
+                className={cn(OPTION, value === option ? "border-primary [background:var(--blue-light)]" : "[&:hover]:bg-hover")}
                 onClick={() => setValue(option)}
               >
                 {option}
               </button>
             ))}
           </div>
-          <label className="ai-title-field">
+          <label className="display-grid gap-1 text-sm text-muted-foreground">
             <span>{t("Titel", "Title")}</span>
-            <input ref={field} value={value} maxLength={TITLE_LIMITS.title + 40} onChange={(e) => setValue(e.target.value)} />
+            <input ref={field} className="min-h-8.5 w-full text-base ai-title-narrow:min-h-10" value={value} maxLength={TITLE_LIMITS.title + 40} onChange={(e) => setValue(e.target.value)} />
           </label>
-          <div className="ai-title-actions">
+          <div className="no-select flex flex-wrap justify-end gap-1.5">
             <button type="button" className="button compact" onClick={() => void run()}>
               <ArrowClockwise size={14} />
               {t("Neue Vorschläge", "New suggestions")}

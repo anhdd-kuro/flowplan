@@ -692,6 +692,129 @@
   box-shadow: inset 0 0 0 0.0625rem color-mix(in srgb, var(--blue) 45%, transparent);
 }
 
+ 
+/* AI (unit U4+): ai-plan.tsx, ai-actions.tsx, ai-database.tsx. A plan's step
+ * that changes a page the person did not name: its border; text a step adds. */
+@theme inline reference {
+  --color-signal-edge: color-mix(in srgb, var(--signal) 45%, var(--border));
+  --color-inserted: color-mix(in srgb, var(--blue) 10%, transparent);
+}
+
+/* AI (unit U4+): ai-settings.tsx, ai-model-choice.tsx, ai-quota.tsx,
+ * ai-context.tsx. main-narrow: the main area's container (`main`) at
+ * 767.98px and below, inclusive as the old CSS's @container query (the
+ * price rows of Administration → KI). shadow-focus-ring: the focus ring of a
+ * chosen model's row, one shadow as the old CSS writes it. */
+@custom-variant main-narrow (@container main (width <= 47.99875rem));
+@utility shadow-focus-ring {
+  box-shadow: 0 0 0 0.125rem var(--focus-border);
+}
+
+/* AI (unit U4+): ai-writer.tsx, ai-summary.tsx, ai-title-suggest.tsx.
+ * ai-narrow: 760px and below (the writer's actions in one column, the
+ * summary panel's own width), ai-title-narrow: 640px and below (the title
+ * popover), inclusive as the old CSS's max-width. The writer's panel: its
+ * ring and drop shadow, and its opening (keyframes ai-panel-in of
+ * app/globals.css, which the quick capture shares). */
+@custom-variant ai-narrow (@media (width <= 47.5rem));
+@custom-variant ai-title-narrow (@media (width <= 40rem));
+@utility shadow-ai-panel {
+  box-shadow:
+    0 0 0 0.0625rem var(--border),
+    0 1.125rem 2.5rem -0.75rem #1d1a1440;
+}
+@utility animate-ai-panel-in {
+  animation-name: ai-panel-in;
+  animation-duration: var(--motion-fast);
+  animation-timing-function: var(--ease-standard);
+  animation-fill-mode: both;
+}
+
+/* AI (unit U4+): ai-ask.tsx, ai-parts.ts – the Ask panel. Its tints (blue
+ * or signal mixed into the background, a border or nothing, in srgb as the
+ * old CSS), the composer box's shadows (another pair on a dark theme, as
+ * :root[data-theme="dark"] of the old CSS), the "Only answer" label hidden at
+ * 480px and below (ask-narrow, inclusive), and animations on the old CSS's
+ * keyframes (app/globals.css menu-in, ai-chip-in, ai-ask-shimmer,
+ * ai-ask-caret, ask-pill-in, ask-pill-pulse). */
+@custom-variant ask-narrow (@media (width <= 30rem));
+@theme inline reference {
+  --color-blue-tint-4: color-mix(in srgb, var(--blue) 4%, var(--bg));
+  --color-blue-tint-8: color-mix(in srgb, var(--blue) 8%, var(--bg));
+  --color-blue-tint-9: color-mix(in srgb, var(--blue) 9%, var(--bg));
+  --color-blue-tint-10: color-mix(in srgb, var(--blue) 10%, var(--bg));
+  --color-blue-tint-13: color-mix(in srgb, var(--blue) 13%, var(--bg));
+  --color-blue-tint-16: color-mix(in srgb, var(--blue) 16%, var(--bg));
+  --color-blue-edge-30: color-mix(in srgb, var(--blue) 30%, var(--border));
+  --color-blue-edge-50: color-mix(in srgb, var(--blue) 50%, var(--border));
+  --color-blue-clear-20: color-mix(in srgb, var(--blue) 20%, transparent);
+  --color-signal-tint-6: color-mix(in srgb, var(--signal) 6%, var(--bg));
+  --color-signal-edge-30: color-mix(in srgb, var(--signal) 30%, var(--border));
+}
+@utility shadow-ask-box {
+  box-shadow:
+    0 0.0625rem 0.125rem #1d1a140a,
+    0 0.625rem 1.75rem -0.875rem #1d1a1430;
+  :root[data-theme="dark"] & {
+    box-shadow:
+      0 0.0625rem 0.125rem #0006,
+      0 0.75rem 2rem -0.875rem #000c;
+  }
+}
+@utility shadow-ask-box-focus {
+  box-shadow:
+    0 0 0 0.1875rem var(--focus-ring),
+    0 0.625rem 1.75rem -0.875rem #1d1a1430;
+  :root[data-theme="dark"] & {
+    box-shadow:
+      0 0 0 0.1875rem color-mix(in srgb, var(--blue) 22%, transparent),
+      0 0.75rem 2rem -0.875rem #000c;
+  }
+}
+@utility animate-ask-menu-in {
+  animation-name: menu-in;
+  animation-duration: var(--motion-fast);
+  animation-timing-function: var(--ease-standard);
+  animation-fill-mode: both;
+}
+/* "This page" while it goes along: the old CSS's `background` shorthand of a
+ * mix (bg-blue-tint-8 would set only the colour; the shorthand leaves the
+ * position at 0% 0%, where the legacy button reset's minified `0 0` is 0px). */
+@utility bg-ask-chip-on {
+  background: color-mix(in srgb, var(--blue) 8%, var(--bg));
+}
+/* Not named after the chip: [class*="-chip"] of globals.css would take it for chrome. */
+@utility animate-ai-pop-in {
+  animation-name: ai-chip-in;
+  animation-duration: 180ms;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+@utility animate-ai-shimmer {
+  animation-name: ai-ask-shimmer;
+  animation-duration: 1.6s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@utility animate-ai-caret {
+  animation-name: ai-ask-caret;
+  animation-duration: 1s;
+  animation-timing-function: steps(2, start);
+  animation-iteration-count: infinite;
+}
+@utility animate-ask-pill-in {
+  animation-name: ask-pill-in;
+  animation-duration: var(--motion-fast);
+  animation-timing-function: var(--ease-standard);
+  animation-fill-mode: backwards;
+}
+@utility animate-ask-pill-pulse {
+  animation-name: ask-pill-pulse;
+  animation-duration: 1.4s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
  * shadcn/ui components (U3). */
@@ -705,6 +828,8 @@
 @source "../../viewers/ui/viewer2d/dialog.tsx";
 /* Forms and surveys (unit U4). */
 @source "../../forms/ui";
+/* AI: the Ask panel, the writing assistant, AI settings, plans and AI fields (unit U4+). */
+@source "../../ai/ui";
 /* Notifications (unit U4+). */
 @source "../../notifications/ui";
 /* Comments (unit U4+). */

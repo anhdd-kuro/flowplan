@@ -16,6 +16,7 @@ import { aiPageReadable, aiUsable } from "@/modules/ai/client";
 import { aiRoute, checkDeviceAi, deviceAiState, subscribeDeviceAi, type AiRoute, type DeviceAiState } from "@/modules/ai/device";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { AiModelSelect } from "./ai-model-choice";
+import { cn } from "@/modules/ui/cn";
 
 type AiContextValue = { status: AiStatus | null; workspaceId: string | null };
 const AiContext = createContext<AiContextValue>({ status: null, workspaceId: null });
@@ -82,11 +83,22 @@ export function aiProviderFooter(provider: AiStatus["provider"], t: (de: string,
   const parts = [name, provider.model].filter(Boolean);
   return `${parts.join(" · ")} · ${provider.local ? t("lokal", "local") : t(`Daten gehen an ${provider.host || name}`, `Data goes to ${provider.host || name}`)}`;
 }
+// "Auf diesem Gerät": a blue pill. ai-device-chip is the hook of the specs and
+// of the writer's job line (app/globals.css .ai-writer-job .ai-device-chip).
+const DEVICE_CHIP =
+  "ai-device-chip inline-flex flex-none items-center gap-1 rounded-[62.4375rem] bg-blue-light px-1.75 py-px text-xs leading-[1.125rem] font-semibold whitespace-nowrap text-primary";
+// The provider line under an AI result: icon, text cut with an ellipsis, a
+// line above. ai-footer (and device) are hooks of the specs. External: the
+// data leaves the server, the icon in the signal colour.
+const FOOTER =
+  "ai-footer m-0 flex items-center gap-1.5 border-t border-t-border pt-1.5 text-xs-plus text-muted-foreground [&_span]:overflow-hidden [&_span]:text-ellipsis [&_span]:whitespace-nowrap";
+const EXTERNAL = "[&_svg]:text-signal";
+
 // Where a result came from: Apple's model on this device.
 export function DeviceAiChip() {
   const t = useT();
   return (
-    <span className="ai-device-chip" title={t("Mit Apple Intelligence auf diesem Gerät erstellt – der Text hat das Gerät nicht verlassen.", "Made with Apple Intelligence on this device – the text did not leave the device.")}>
+    <span className={DEVICE_CHIP} title={t("Mit Apple Intelligence auf diesem Gerät erstellt – der Text hat das Gerät nicht verlassen.", "Made with Apple Intelligence on this device – the text did not leave the device.")}>
       <DeviceMobile size={12} weight="bold" aria-hidden />
       {t("Auf diesem Gerät", "On this device")}
     </span>
@@ -98,7 +110,7 @@ export function AiProviderFooter({ device = false }: { device?: boolean }) {
   const { status } = useAi();
   if (device)
     return (
-      <p className="ai-footer device" title={t("Der Text verlässt das Gerät nicht.", "The text does not leave the device.")}>
+      <p className={cn(FOOTER, "device [&_svg]:text-primary")} title={t("Der Text verlässt das Gerät nicht.", "The text does not leave the device.")}>
         <DeviceMobile size={13} aria-hidden />
         <span>{t("Apple Intelligence · nur auf diesem Gerät", "Apple Intelligence · only on this device")}</span>
       </p>
@@ -108,14 +120,14 @@ export function AiProviderFooter({ device = false }: { device?: boolean }) {
   // Several models allowed (#538): the model can be picked right here.
   if (provider?.choice)
     return (
-      <div className={`ai-footer with-choice${!provider.local ? " external" : ""}`}>
+      <div className={cn(FOOTER, "flex-wrap [&>span]:min-w-0", !provider.local && EXTERNAL)}>
         <Icon size={13} aria-hidden />
         <span>{aiProviderFooter({ ...provider, model: "" }, t)}</span>
-        <AiModelSelect className="ai-footer-model" current={provider.model} choice={provider.choice} label={t("Modell", "Model")} />
+        <AiModelSelect className="ml-auto h-6 max-w-full px-1.5 py-0 text-xs-plus" current={provider.model} choice={provider.choice} label={t("Modell", "Model")} />
       </div>
     );
   return (
-    <p className={`ai-footer${provider && !provider.local ? " external" : ""}`}>
+    <p className={cn(FOOTER, provider && !provider.local && EXTERNAL)}>
       <Icon size={13} aria-hidden />
       <span>{aiProviderFooter(provider, t)}</span>
     </p>

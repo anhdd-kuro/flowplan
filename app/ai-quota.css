@@ -64,23 +64,6 @@
 .ai-quota-free {
   font-size: var(--text-sm);
 }
-.ai-quota-note {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 6px 12px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--hover);
-  color: var(--secondary);
-  font-size: var(--text-sm-plus);
-}
-.ai-quota-note.full {
-  color: var(--danger);
-}
-.ai-quota-note svg {
-  flex: none;
-}
 .ai-quota-limit {
   width: 100%;
   min-width: 84px;

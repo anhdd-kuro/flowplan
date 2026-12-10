@@ -12,6 +12,7 @@ import { api } from "@/modules/ui/ui/ui";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { quotaAmount } from "@/modules/admin/limits-summary";
 import { tightest, type QuotaPeriod, type QuotaPeriodState, type QuotaStatus } from "@/modules/shared/quota-shared";
+import { cn } from "@/modules/ui/cn";
 
 export type T = (de: string, en: string) => string;
 const TTL = 60_000;
@@ -65,6 +66,11 @@ export const periodLabel = (p: QuotaPeriodState, t: T) => {
   return p.level === "instance" ? t(`${name} · ganze Instanz`, `${name} · whole instance`) : name;
 };
 
+// The note's look: a tinted line with the gauge; across the Ask panel under
+// its header (a direct child of .ask-panel).
+const QUOTA_NOTE =
+  "mx-3 my-1.5 flex items-center gap-1.5 rounded-[0.5rem] bg-hover px-2.5 py-1.5 text-sm-plus text-secondary-text [&_svg]:flex-none [.ask-panel>&]:mx-0 [.ask-panel>&]:mt-3 [.ask-panel>&]:mb-0 [.ask-panel>&]:flex-none";
+
 // The note in the AI panels: only once little or nothing is left.
 export function AiQuotaNote() {
   const t = useT();
@@ -78,7 +84,7 @@ export function AiQuotaNote() {
   const name = t(PERIOD_NAMES[p.period][0], PERIOD_NAMES[p.period][1]);
   const left = p.limit > 0 ? Math.max(0, Math.round((p.left / p.limit) * 100)) : 0;
   return (
-    <p className={`ai-quota-note${p.used >= p.limit ? " full" : ""}`} role="status">
+    <p className={cn("ai-quota-note", QUOTA_NOTE, p.used >= p.limit && "text-danger")} role="status">
       <Gauge size={14} aria-hidden="true" />
       <span>
         {p.used >= p.limit

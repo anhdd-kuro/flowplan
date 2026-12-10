@@ -13,6 +13,7 @@ import { aiProviderLabel, type AiStatus } from "@/modules/ai/client";
 import { contentReferenceFor, isContentReferenceName } from "@/modules/ai/content-references";
 import { localeTag } from "@/modules/i18n/i18n";
 import type { Field, FieldType } from "@/modules/shared/types";
+import { PROPOSAL_LOADING } from "./ai-parts";
 
 export const AI_OUTPUT_TYPES: FieldType[] = ["text", "select", "multiselect", "number"];
 const FILL_TYPES: FieldType[] = ["text", "number", "select", "multiselect", "checkbox", "date", "url", "email", "phone"];
@@ -58,7 +59,7 @@ export function AiFieldEditor({
     });
   };
   return (
-    <div className="ai-field-editor">
+    <div className="ai-field-editor flex flex-col gap-2 rounded-md border border-border bg-surface px-3 py-2.5">
       <label>
         {t("Ausgabe", "Output")}
         <Select
@@ -77,6 +78,7 @@ export function AiFieldEditor({
         {t("Auftrag an die KI", "Instruction for the AI")}
         <textarea
           ref={area}
+          className="w-full resize-y"
           rows={4}
           maxLength={2000}
           required
@@ -86,16 +88,16 @@ export function AiFieldEditor({
           onChange={(e) => onChange({ ai: { ...draft.ai, prompt: e.target.value } })}
         />
       </label>
-      <div className="ai-field-references" role="group" aria-label={t("Eigenschaft einfügen", "Insert property")}>
+      <div className="flex flex-wrap gap-1.25" role="group" aria-label={t("Eigenschaft einfügen", "Insert property")}>
         {fields
           .filter((f) => f.id !== draft.id && REFERENCE_TYPES.includes(f.type))
           .map((f) => (
-            <button key={f.id} type="button" className="chip" disabled={disabled} onClick={() => insert(f.name)}>
+            <button key={f.id} type="button" className="chip text-sm" disabled={disabled} onClick={() => insert(f.name)}>
               {`{${f.name}}`}
             </button>
           ))}
         {!fields.some((f) => isContentReferenceName(f.name)) && (
-          <button type="button" className="chip" disabled={disabled} onClick={() => insert(contentReferenceFor(t("Inhalt", "Content")))} title={t("Der Seiteninhalt des Eintrags", "The record's page content")}>
+          <button type="button" className="chip text-sm" disabled={disabled} onClick={() => insert(contentReferenceFor(t("Inhalt", "Content")))} title={t("Der Seiteninhalt des Eintrags", "The record's page content")}>
             {t("{Inhalt}", "{Content}")}
           </button>
         )}
@@ -250,7 +252,7 @@ export function AiCellControl({
   const [busy, setBusy] = useState(false);
   const when = meta?.at ? new Date(meta.at).toLocaleString(localeTag(locale), clockOptions({ dateStyle: "short", timeStyle: "short" })) : "";
   return (
-    <div className="ai-cell-control">
+    <div className="ai-cell-control -mt-1 mx-0 mb-1.5 flex flex-wrap items-center gap-1.5 pl-0.5 text-muted-foreground">
       <Sparkle size={13} aria-hidden />
       <small className="muted">
         {meta?.status === "blocked"
@@ -266,7 +268,7 @@ export function AiCellControl({
       {editable && (
         <button
           type="button"
-          className="text-button"
+          className="text-button inline-flex gap-1 text-sm"
           disabled={busy}
           onClick={async () => {
             setBusy(true);
@@ -426,10 +428,11 @@ export function AiDatabaseCreator({
   };
   const update = (next: DatabaseProposal) => onProposal(next);
   return (
-    <div className="ai-database-creator">
+    <div className="flex flex-col gap-2">
       <label>
         {t("Beschreibe die Datenbank", "Describe the database")}
         <textarea
+          className="w-full resize-y"
           rows={2}
           maxLength={2000}
           value={description}
@@ -443,14 +446,15 @@ export function AiDatabaseCreator({
         </button>
         <small className="muted">{aiProviderLabel(ai?.provider ?? null, t)}</small>
       </div>
-      {busy && <div className="ai-proposal-loading" aria-hidden />}
+      {busy && <div className={PROPOSAL_LOADING} aria-hidden />}
       {proposal && !busy && (
-        <div className="ai-proposal" role="group" aria-label={t("Vorschlag prüfen", "Review proposal")}>
-          <p className="muted">{t("Prüfe den Vorschlag. Erst „Seite erstellen“ legt die Datenbank an.", "Review the proposal. Only “Create page” creates the database.")}</p>
-          <ul>
+        <div className="rounded-md border border-border px-3 py-2.5" role="group" aria-label={t("Vorschlag prüfen", "Review proposal")}>
+          <p className="muted mx-0 mt-0 mb-2">{t("Prüfe den Vorschlag. Erst „Seite erstellen“ legt die Datenbank an.", "Review the proposal. Only “Create page” creates the database.")}</p>
+          <ul className="mx-0 mt-0 mb-2 flex list-none flex-col gap-1.5 p-0">
             {proposal.fields.map((f, i) => (
-              <li key={i}>
+              <li key={i} className="flex flex-wrap items-center gap-1.5">
                 <input
+                  className="min-w-0 grow shrink basis-35"
                   aria-label={t("Name der Eigenschaft", "Property name")}
                   value={f.name}
                   maxLength={60}
@@ -465,7 +469,7 @@ export function AiDatabaseCreator({
                   }}
                 />
                 <span className="chip">{t(...(TYPE_NAMES[f.type] || [f.type, f.type]))}</span>
-                {f.options && <small className="muted">{f.options.join(", ")}</small>}
+                {f.options && <small className="muted basis-full">{f.options.join(", ")}</small>}
                 {i > 0 && (
                   <button
                     type="button"
@@ -492,7 +496,7 @@ export function AiDatabaseCreator({
                 {t(`${proposal.rows.length} Beispieleinträge anlegen`, `Create ${proposal.rows.length} example records`)}
               </label>
               {proposal.useRows !== false && (
-                <div className="ai-proposal-rows">
+                <div className="flex flex-col gap-0.5">
                   {proposal.rows.map((r, i) => (
                     <small key={i} className="muted">
                       {proposal.fields
