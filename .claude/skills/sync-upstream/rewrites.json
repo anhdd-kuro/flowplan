@@ -6839,6 +6839,49 @@
         "modules/auth/oidc-link.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: pendingRow's SELECT * (the PendingRow handed on to the routes). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/local-auth.ts",
+      "names": [
+        "accountOf",
+        "firstAccount",
+        "invited",
+        "invitedEmail",
+        "register",
+        "failuresOf",
+        "failed",
+        "attemptsSince",
+        "reserveAttempt",
+        "clearFailures",
+        "failuresSince",
+        "changePassword",
+        "setNewPassword",
+        "updateLocalProfile",
+        "issueToken",
+        "takeToken",
+        "recentlySent",
+        "confirmAddress",
+        "verifyEmail",
+        "resetPassword",
+        "setLocalAdmin",
+        "localAccountInfo",
+        "storeChallenge",
+        "takeChallenge",
+        "listPasskeys",
+        "finishPasskeyRegistration",
+        "deletePasskey",
+        "appPasskeyTokenAccount",
+        "takeAppPasskeyToken",
+        "appPasskeyLinkStatus",
+        "finishAppPasskeyRegistration",
+        "verifyAssertion",
+        "passkeyLogin",
+        "pruneLoginFailures"
+      ],
+      "to": [
+        "modules/auth/local-auth.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: accountByEmail (the dialect's case-insensitive comparison, db.dialect.ieq), verifyEmail's DELETE over a list of table names, the SELECT * reads of users (the User handed on); accountOf, verifyAssertion and passkeyLogin read their columns by name. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

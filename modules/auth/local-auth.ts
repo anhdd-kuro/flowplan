@@ -20,8 +20,20 @@ import {
   type AuthenticationResponseJSON,
   type RegistrationResponseJSON,
 } from "@simplewebauthn/server";
-import { all, id, inTransaction, lockFor, one, run } from "@/modules/platform/db";
+import { and, asc, count as countRows, eq, gte, inArray, isNull, like, lt, ne, notLike, or, sql, type AnyColumn } from "drizzle-orm";
+import { id, inTransaction, lockFor, one, run } from "@/modules/platform/db";
 import { db } from "@/modules/platform/db-driver";
+import { changes, orm } from "@/modules/platform/orm";
+import { authChallengesTable } from "@/modules/platform/db-schema/auth-challenges";
+import { authTokensTable } from "@/modules/platform/db-schema/auth-tokens";
+import { invitesTable } from "@/modules/platform/db-schema/invites";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { loginFailuresTable } from "@/modules/platform/db-schema/login-failures";
+import { passkeysTable } from "@/modules/platform/db-schema/passkeys";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { userIdentitiesTable } from "@/modules/platform/db-schema/user-identities";
+import { userTotpTable } from "@/modules/platform/db-schema/user-totp";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { acceptInvites, currentUser, acceptPendingInvites, adminGroup, hash, inviteTokenShape, rememberPolicy } from "./auth";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
@@ -90,7 +102,18 @@ const tr = (locale: Locale): Tr => translate(locale);
 // ---- Accounts ----
 
 type Account = { user_id: string; email: string; password_hash: string; is_admin: number; email_verified: number; verify_required: number };
-const accountOf = async (userId: string) => await one<Account>("SELECT * FROM local_accounts WHERE user_id=?", userId);
+const la = localAccountsTable, lf = loginFailuresTable;
+const accountOf = async (userId: string): Promise<Account | undefined> =>
+  (
+    await orm
+      .select({ user_id: la.user_id, email: la.email, password_hash: la.password_hash, is_admin: la.is_admin, email_verified: la.email_verified, verify_required: la.verify_required })
+      .from(la)
+      .where(eq(la.user_id, userId))
+      .limit(1)
+  )[0];
+// lower(column) = lower(value): addresses in any case.
+const same = (column: AnyColumn, value: string) => sql`lower(${column}) = lower(${value})`;
+// Raw: the comparison is the dialect's (db.dialect.ieq).
 // The address ignoring case (SQLite: COLLATE NOCASE as the column's
 // unique key; Postgres: lower() on both sides, a unique index on lower(email)).
 const accountByEmail = (email: string) =>
@@ -101,10 +124,11 @@ const accountByEmail = (email: string) =>
 
 // No real account yet: the next one sets the instance up.
 export async function firstAccount() {
-  return !(await db.one("SELECT 1 FROM users WHERE demo_until IS NULL AND subject<>'local-development' LIMIT 1"));
+  const u = usersTable;
+  return !(await orm.select({ one: sql`1` }).from(u).where(and(isNull(u.demo_until), ne(u.subject, "local-development"))).limit(1)).length;
 }
 async function invited(email: string) {
-  return !!(await db.one("SELECT 1 FROM invites WHERE lower(email)=lower(?)", email));
+  return !!(await orm.select({ one: sql`1` }).from(invitesTable).where(same(invitesTable.email, email)).limit(1)).length;
 }
 // FLOWPLAN_SETUP_TOKEN: on an instance reachable from the internet the
 // first account is created only with /register?setup=<token>, so no stranger
@@ -160,7 +184,7 @@ export function setupAllowed(given: unknown) {
 // set up (the setup link decides there).
 export async function invitedEmail(token?: string) {
   if (!token || !inviteTokenShape.test(token) || !localLoginEnabled() || await firstAccount()) return null;
-  return (await db.one<{ email: string }>("SELECT email FROM invites WHERE token=?", token))?.email ?? null;
+  return (await orm.select({ email: invitesTable.email }).from(invitesTable).where(eq(invitesTable.token, token)).limit(1))[0]?.email ?? null;
 }
 // An invitation link for several people (?join=…, modules/workspaces/invite-links.ts)
 // opens sign-up for any address while it is valid – not before the
@@ -219,7 +243,9 @@ export async function register(input: unknown, locale: Locale, address = "") {
   if (!first && !(await instanceSettings()).allowSignup && !byAddress && !linked && !joining)
     throw new HttpError(403, t("Neue Konten legen hier nur Admins an – oder du wirst eingeladen.", "Only administrators create new accounts here – or you get invited."));
   const passwordHash = await hashPassword(password.data);
-  if (await accountByEmail(email) || await db.one("SELECT 1 FROM users WHERE lower(email)=lower(?) AND subject LIKE 'local:%'", email)) {
+  const localUser = async () =>
+    !!(await orm.select({ one: sql`1` }).from(usersTable).where(and(same(usersTable.email, email), like(usersTable.subject, "local:%"))).limit(1)).length;
+  if (await accountByEmail(email) || await localUser()) {
     // With e-mail set up, the answer does not tell whether the address has an
     // account: its owner gets a note instead of a confirmation link.
     if (mailConfig()) await noteExistingAccount(email, locale);
@@ -243,20 +269,20 @@ export async function register(input: unknown, locale: Locale, address = "") {
       // two instances): the lock serialises them, the second sees the first.
       if (await accountByEmail(email))
         throw new AccountExists(t("Für diese E-Mail-Adresse gibt es schon ein Konto.", "There already is an account for this e-mail address."), email, !!mailConfig());
-      await db.run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, `local:${uid}`, name, email);
-      await db.run(
-        "INSERT INTO local_accounts(user_id,email,password_hash,is_admin,email_verified,verify_required,created_at) VALUES(?,?,?,?,?,?,?)",
-      uid,
-      email,
-      passwordHash,
-      first ? 1 : 0,
-      confirm ? 0 : 1,
-        confirm ? 1 : 0,
-        Date.now(),
-      );
+      await orm.insert(usersTable).values({ id: uid, subject: `local:${uid}`, name, email });
+      await orm.insert(la).values({
+        user_id: uid,
+        email,
+        password_hash: passwordHash,
+        is_admin: first ? 1 : 0,
+        email_verified: confirm ? 0 : 1,
+        verify_required: confirm ? 1 : 0,
+        created_at: Date.now(),
+      });
     },
     { lock: "flowplan:first-account" },
   );
+  // Raw: a whole-row read of users (the User handed on).
   const user = (await db.one<User>("SELECT * FROM users WHERE id=?", uid))!;
   // Joined through the link right away: the link is the proof, as with an
   // invitation's own link (app/page.tsx). With e-mail set up the person
@@ -321,7 +347,10 @@ function counters(keys: string[]): { key: string; limit: number }[] {
     ];
   });
 }
-const failuresOf = async (key: string, since: number) => Number((await one<{ n: number }>("SELECT COUNT(*) n FROM login_failures WHERE key=? AND at>=?", key, since))?.n || 0);
+const failuresOf = async (key: string, since: number) =>
+  Number((await orm.select({ n: countRows() }).from(lf).where(and(eq(lf.key, key), gte(lf.at, since))))[0]?.n || 0);
+// The key itself, or one starting with `prefix` (compared as text, see clearFailures).
+const keyOrPrefix = (key: string, prefix: string) => or(eq(lf.key, key), sql`substr(${lf.key}, 1, ${[...prefix].length}) = ${prefix}`);
 // An address or network the administrators blocked (Administration →
 // Sicherheit) does not get to try at all.
 async function blockedAttempt(keys: string[]) {
@@ -345,7 +374,7 @@ export async function failed(keys: string[]) {
   recordOpsEvent("login_failure");
   securityEvent("login.failure", failureOf(keys));
   const now = Date.now();
-  for (const { key } of counters(keys)) await run("INSERT INTO login_failures(key,at) VALUES(?,?)", key, now);
+  for (const { key } of counters(keys)) await orm.insert(lf).values({ key, at: now });
 }
 
 // ---- Attempts: reserved before the secret is checked ----
@@ -374,9 +403,7 @@ const RESERVED = "#";
 // Failures and running attempts under a key since `since`.
 async function attemptsSince(key: string, since: number) {
   const prefix = `${key}${RESERVED}`;
-  return Number(
-    (await one<{ n: number }>("SELECT COUNT(*) n FROM login_failures WHERE (key=? OR substr(key,1,?)=?) AND at>=?", key, [...prefix].length, prefix, since))?.n || 0,
-  );
+  return Number((await orm.select({ n: countRows() }).from(lf).where(and(keyOrPrefix(key, prefix), gte(lf.at, since))))[0]?.n || 0);
 }
 // Reserves one attempt under every counter's key; null when one of them
 // already had `limit` failures (or running attempts) within its window.
@@ -384,12 +411,12 @@ export async function reserveAttempt(list: AttemptCounter[], now = Date.now()): 
   if (inTransaction()) throw new Error("reserveAttempt runs outside transactions: its rows must count for parallel requests at once.");
   const nonce = id();
   const reserved = new Map([...new Set(list.map((c) => c.key))].map((key) => [key, `${key}${RESERVED}${nonce}`]));
-  for (const row of reserved.values()) await run("INSERT INTO login_failures(key,at) VALUES(?,?)", row, now);
+  for (const row of reserved.values()) await orm.insert(lf).values({ key: row, at: now });
   let open = true;
   const end = async () => {
     if (!open) return;
     open = false;
-    await run(`DELETE FROM login_failures WHERE key IN (${[...reserved.values()].map(() => "?").join(",")})`, ...reserved.values());
+    await orm.delete(lf).where(inArray(lf.key, [...reserved.values()]));
   };
   for (const { key, limit, windowMs } of list)
     if ((await attemptsSince(key, now - windowMs)) > limit) {
@@ -400,7 +427,7 @@ export async function reserveAttempt(list: AttemptCounter[], now = Date.now()): 
     async failed() {
       if (!open) return;
       open = false;
-      for (const [key, row] of reserved) await run("UPDATE login_failures SET key=? WHERE key=?", key, row);
+      for (const [key, row] of reserved) await orm.update(lf).set({ key }).where(eq(lf.key, row));
     },
     end,
   };
@@ -445,7 +472,7 @@ export async function checkAttempt(keys: string[], check: () => Promise<boolean>
 // in Postgres' linguistic ones (en_US.utf8, ICU ignore "|" and "}" at first).
 export async function clearFailures(key: string) {
   const prefix = `${key}|`;
-  await run("DELETE FROM login_failures WHERE key=? OR substr(key,1,?)=?", key, [...prefix].length, prefix);
+  await orm.delete(lf).where(keyOrPrefix(key, prefix));
 }
 // The wait before checking a password for a name that collected many
 // failures in the last 15 minutes (from any address): 250 ms more for each
@@ -471,7 +498,7 @@ function failureOf(keys: string[]) {
 }
 // Failures within `windowMs` under `key` (for limits with their own windows).
 export async function failuresSince(key: string, windowMs: number, now = Date.now()) {
-  return Number((await one<{ n: number }>("SELECT COUNT(*) n FROM login_failures WHERE key=? AND at>=?", key, now - windowMs))?.n || 0);
+  return await failuresOf(key, now - windowMs);
 }
 
 export async function passwordLogin(input: unknown, address: string, locale: Locale) {
@@ -500,6 +527,7 @@ export async function passwordLogin(input: unknown, address: string, locale: Loc
   // instead of a session (modules/auth/dormant-accounts.ts). A locked one stops here.
   if (lockedOut(account)) throw new HttpError(403, t("Dieses Konto ist deaktiviert.", "This account is disabled."));
   if (awaitsConfirmation(account)) {
+    // Raw: a whole-row read of users (the User handed on).
     const user = await db.one<User>("SELECT * FROM users WHERE id=?", account.user_id);
     if (user && !(await recentlySent(account.user_id))) await sendVerification(user, locale);
     throw new HttpError(
@@ -533,7 +561,7 @@ export async function changePassword(userId: string, input: unknown, locale: Loc
   }
   const password = passwordSchema(t).safeParse(next);
   if (!password.success) throw new HttpError(400, password.error.issues[0].message);
-  await run("UPDATE local_accounts SET password_hash=? WHERE user_id=?", await hashPassword(password.data), userId);
+  await orm.update(la).set({ password_hash: await hashPassword(password.data) }).where(eq(la.user_id, userId));
   securityEvent("account.password", { actorId: userId });
 }
 
@@ -546,7 +574,7 @@ export async function setNewPassword(userId: string, next: unknown, locale: Loca
   if (account.password_hash) throw new HttpError(409, t("Dieses Konto hat schon ein Passwort.", "This account already has a password."));
   const password = passwordSchema(t).safeParse(next);
   if (!password.success) throw new HttpError(400, password.error.issues[0].message);
-  await run("UPDATE local_accounts SET password_hash=? WHERE user_id=?", await hashPassword(password.data), userId);
+  await orm.update(la).set({ password_hash: await hashPassword(password.data) }).where(eq(la.user_id, userId));
   securityEvent("account.password", { actorId: userId });
 }
 
@@ -556,7 +584,7 @@ export async function updateLocalProfile(userId: string, input: unknown, locale:
   if (!(await accountOf(userId))) throw new HttpError(400, t("Dein Name kommt von deinem Anmeldeanbieter.", "Your name comes from your sign-in provider."));
   // The same rules as when an administrator or owner changes it (#975).
   const name = parseDisplayName(input && typeof input === "object" ? (input as { name?: unknown }).name : undefined, locale);
-  await run("UPDATE users SET name=? WHERE id=?", name, userId);
+  await orm.update(usersTable).set({ name }).where(eq(usersTable.id, userId));
 }
 
 // ---- Links by e-mail: confirm the address, reset the password ----
@@ -568,15 +596,21 @@ const TOKEN_HOURS = { verify: 72, reset: 2, "passkey-app": 1 / 12 } as const;
 type TokenKind = keyof typeof TOKEN_HOURS;
 async function issueToken(userId: string, kind: TokenKind) {
   const token = randomBytes(32).toString("base64url");
-  await run("DELETE FROM auth_tokens WHERE (user_id=? AND kind=?) OR expires<?", userId, kind, Date.now());
-  await run("INSERT INTO auth_tokens(id,user_id,kind,expires) VALUES(?,?,?,?)", hash(token), userId, kind, Date.now() + TOKEN_HOURS[kind] * 3600_000);
+  const at = authTokensTable;
+  await orm.delete(at).where(or(and(eq(at.user_id, userId), eq(at.kind, kind)), lt(at.expires, Date.now())));
+  await orm.insert(at).values({ id: hash(token), user_id: userId, kind, expires: Date.now() + TOKEN_HOURS[kind] * 3600_000 });
   return token;
 }
 async function takeToken(token: string, kind: TokenKind) {
-  const row = await one<{ user_id: string; expires: number }>("SELECT user_id,expires FROM auth_tokens WHERE id=? AND kind=?", hash(token), kind);
+  const at = authTokensTable;
+  const [row] = await orm
+    .select({ user_id: at.user_id, expires: at.expires })
+    .from(at)
+    .where(and(eq(at.id, hash(token)), eq(at.kind, kind)))
+    .limit(1);
   if (!row || row.expires < Date.now()) return null;
   // Once: of two requests at the same moment, only the one that deletes it.
-  if (!(await run("DELETE FROM auth_tokens WHERE id=? AND kind=?", hash(token), kind)).changes) return null;
+  if (!(await changes(orm.delete(at).where(and(eq(at.id, hash(token)), eq(at.kind, kind)))))) return null;
   return row.user_id;
 }
 async function sendVerification(user: User, locale: Locale) {
@@ -602,14 +636,16 @@ function awaitsConfirmation(account: Account) {
 }
 // A confirmation link went out in the last five minutes.
 async function recentlySent(userId: string) {
-  const expires = (await one<{ expires: number }>("SELECT expires FROM auth_tokens WHERE user_id=? AND kind='verify'", userId))?.expires;
+  const at = authTokensTable;
+  const expires = (await orm.select({ expires: at.expires }).from(at).where(and(eq(at.user_id, userId), eq(at.kind, "verify"))).limit(1))[0]?.expires;
   return !!expires && expires - TOKEN_HOURS.verify * 3600_000 > Date.now() - 5 * 60_000;
 }
 export async function confirmAddress(userId: string) {
-  await run("UPDATE local_accounts SET email_verified=1 WHERE user_id=?", userId);
-  await run("UPDATE users SET email_verified=1 WHERE id=?", userId);
+  await orm.update(la).set({ email_verified: 1 }).where(eq(la.user_id, userId));
+  await orm.update(usersTable).set({ email_verified: 1 }).where(eq(usersTable.id, userId));
   // A pending deletion for the unconfirmed address ends (#436).
   await (await import("./unconfirmed-deletion")).keepConfirmed(userId);
+  // Raw: a whole-row read of users (the User handed on).
   const user = await one<User>("SELECT * FROM users WHERE id=?", userId);
   if (user) await acceptInvites(user, true);
 }
@@ -639,8 +675,9 @@ export async function verifyEmail(token: string, registrant?: string | null, sig
   const account = await accountOf(userId);
   if (account && !account.email_verified && registrant !== userId) {
     await db.tx(async () => {
-      await run("UPDATE local_accounts SET password_hash='',email_verified=1 WHERE user_id=?", userId);
-      await run("UPDATE users SET email_verified=1 WHERE id=?", userId);
+      await orm.update(la).set({ password_hash: "", email_verified: 1 }).where(eq(la.user_id, userId));
+      await orm.update(usersTable).set({ email_verified: 1 }).where(eq(usersTable.id, userId));
+      // Raw: table names from a list.
       for (const table of ["sessions", "passkeys", "api_tokens", "mobile_devices", "app_devices", "user_totp", "user_identities"])
         await run(`DELETE FROM ${table} WHERE user_id=?`, userId);
     });
@@ -655,6 +692,7 @@ export async function resendVerification(input: unknown, locale: Locale) {
   const parsed = z.object({ email: z.string().trim().max(200) }).safeParse(input);
   const account = parsed.success ? await accountByEmail(parsed.data.email) : undefined;
   if (account && awaitsConfirmation(account) && !(await recentlySent(account.user_id))) {
+    // Raw: a whole-row read of users (the User handed on).
     const user = await db.one<User>("SELECT * FROM users WHERE id=?", account.user_id);
     if (user) await sendVerification(user, locale);
   }
@@ -696,14 +734,14 @@ export async function resetPassword(input: unknown, locale: Locale) {
   if (!valid.success) throw new HttpError(400, valid.error.issues[0].message);
   const userId = await takeToken(token, "reset");
   if (!userId) throw new HttpError(400, t("Der Link ist abgelaufen. Bitte fordere einen neuen an.", "The link has expired. Please ask for a new one."));
-  await run("UPDATE local_accounts SET password_hash=? WHERE user_id=?", await hashPassword(valid.data), userId);
+  await orm.update(la).set({ password_hash: await hashPassword(valid.data) }).where(eq(la.user_id, userId));
   // The link came by e-mail (or from an admin): the address counts as confirmed.
-  if (await one("SELECT 1 FROM local_accounts WHERE user_id=? AND email_verified=0", userId)) await confirmAddress(userId);
+  if ((await orm.select({ one: sql`1` }).from(la).where(and(eq(la.user_id, userId), eq(la.email_verified, 0))).limit(1)).length) await confirmAddress(userId);
   // Confirmed before, but its owner sets the password only now (the
   // confirmation link was opened in another browser): invitations follow.
   else await acceptPendingInvites(userId);
   // Whoever knew the old password is signed out everywhere.
-  await run("DELETE FROM sessions WHERE user_id=?", userId);
+  await orm.delete(sessionsTable).where(eq(sessionsTable.user_id, userId));
   securityEvent("account.password_reset", { actorId: userId });
   return userId;
 }
@@ -719,20 +757,35 @@ export async function setLocalAdmin(userId: string, admin: boolean) {
   // "One always remains" is read, then written: two admins taking each
   // other's right at once would both pass on PostgreSQL (READ COMMITTED).
   await lockFor(ADMINS_LOCK);
-  if (!admin && Number((await one<{ n: number }>("SELECT COUNT(*) n FROM local_accounts WHERE is_admin=1 AND user_id<>?", userId))?.n || 0) === 0 && !process.env.OIDC_ISSUER)
+  const others = async () => Number((await orm.select({ n: countRows() }).from(la).where(and(eq(la.is_admin, 1), ne(la.user_id, userId))))[0]?.n || 0);
+  if (!admin && (await others()) === 0 && !process.env.OIDC_ISSUER)
     throw new HttpError(409, "Es muss mindestens eine Person die Instanz verwalten.");
-  await run("UPDATE local_accounts SET is_admin=? WHERE user_id=?", admin ? 1 : 0, userId);
+  await orm.update(la).set({ is_admin: admin ? 1 : 0 }).where(eq(la.user_id, userId));
   // The admin right lives in the session: sign in again.
-  await run("DELETE FROM sessions WHERE user_id=?", userId);
+  await orm.delete(sessionsTable).where(eq(sessionsTable.user_id, userId));
 }
 export async function localAccountInfo() {
   return Object.fromEntries(
-    (await all<{ user_id: string; is_admin: number; email_verified: number; passkeys: number; totp: number; password: number; invited: number }>(
+    (await localAccountRows()).map((a) => [a.user_id, { admin: !!a.is_admin, verified: !!a.email_verified, passkeys: Number(a.passkeys), totp: !!a.totp, password: !!a.password, invited: !!a.invited && !Number(a.passkeys) }]),
+  );
+}
+
+async function localAccountRows() {
+  const u = usersTable, p = passkeysTable, t = userTotpTable, i = userIdentitiesTable;
+  return await orm
+    .select({
+      user_id: la.user_id,
+      is_admin: la.is_admin,
+      email_verified: la.email_verified,
+      passkeys: sql<number>`(${orm.select({ n: countRows() }).from(p).where(eq(p.user_id, la.user_id))})`,
+      totp: sql<number>`exists ${orm.select({ one: sql`1` }).from(t).where(and(eq(t.user_id, la.user_id), eq(t.enabled, 1)))}`,
+      password: sql<number>`${ne(la.password_hash, "")}`,
       // invited: created by an administrator (modules/auth/account-create.ts), no
       // password and no sign-in yet – waiting for its link.
-      "SELECT a.user_id,a.is_admin,a.email_verified,(SELECT COUNT(*) FROM passkeys p WHERE p.user_id=a.user_id) passkeys,EXISTS(SELECT 1 FROM user_totp t WHERE t.user_id=a.user_id AND t.enabled=1) totp,a.password_hash<>'' password,(a.password_hash='' AND u.last_login_at IS NULL AND NOT EXISTS(SELECT 1 FROM user_identities i WHERE i.user_id=a.user_id)) invited FROM local_accounts a JOIN users u ON u.id=a.user_id",
-    )).map((a) => [a.user_id, { admin: !!a.is_admin, verified: !!a.email_verified, passkeys: Number(a.passkeys), totp: !!a.totp, password: !!a.password, invited: !!a.invited && !Number(a.passkeys) }]),
-  );
+      invited: sql<number>`(${and(eq(la.password_hash, ""), isNull(u.last_login_at), sql`not exists ${orm.select({ one: sql`1` }).from(i).where(eq(i.user_id, la.user_id))}`)})`,
+    })
+    .from(la)
+    .innerJoin(u, eq(u.id, la.user_id));
 }
 
 // ---- Passkeys ----
@@ -744,25 +797,29 @@ const rp = () => {
 type ChallengeKind = "register" | "login" | "confirm";
 async function storeChallenge(challenge: string, kind: ChallengeKind, userId: string | null) {
   const token = randomBytes(32).toString("base64url");
-  await run("DELETE FROM auth_challenges WHERE expires<?", Date.now());
-  await run("INSERT INTO auth_challenges(id,challenge,user_id,kind,expires) VALUES(?,?,?,?,?)", hash(token), challenge, userId, kind, Date.now() + 5 * 60_000);
+  const c = authChallengesTable;
+  await orm.delete(c).where(lt(c.expires, Date.now()));
+  await orm.insert(c).values({ id: hash(token), challenge, user_id: userId, kind, expires: Date.now() + 5 * 60_000 });
   return token;
 }
 async function takeChallenge(token: string | undefined, kind: ChallengeKind) {
   if (!token) return null;
   // Taken in one statement: parallel requests with the same challenge get
   // it once (a passkey answer is not accepted twice).
-  const row = await one<{ challenge: string; user_id: string | null; expires: number; kind: string }>(
-    "DELETE FROM auth_challenges WHERE id=? RETURNING challenge,user_id,expires,kind",
-    hash(token),
-  );
+  const c = authChallengesTable;
+  const [row] = await orm
+    .delete(c)
+    .where(eq(c.id, hash(token)))
+    .returning({ challenge: c.challenge, user_id: c.user_id, expires: c.expires, kind: c.kind });
   return row && row.kind === kind && Number(row.expires) >= Date.now() ? row : null;
 }
 export async function listPasskeys(userId: string) {
-  return await all<{ id: string; name: string; created_at: number; last_used_at: number | null }>(
-    "SELECT id,name,created_at,last_used_at FROM passkeys WHERE user_id=? ORDER BY created_at",
-    userId,
-  );
+  const p = passkeysTable;
+  return await orm
+    .select({ id: p.id, name: p.name, created_at: p.created_at, last_used_at: p.last_used_at })
+    .from(p)
+    .where(eq(p.user_id, userId))
+    .orderBy(asc(p.created_at));
 }
 export async function passkeyRegistrationOptions(user: User, locale: Locale) {
   const t = tr(locale);
@@ -793,22 +850,36 @@ export async function finishPasskeyRegistration(user: Pick<User, "id">, token: s
   }).catch(() => ({ verified: false, registrationInfo: undefined }));
   if (!verified || !registrationInfo) throw new HttpError(400, t("Der Passkey konnte nicht geprüft werden.", "The passkey could not be verified."));
   const credential = registrationInfo.credential;
-  await run(
-    "INSERT INTO passkeys(id,user_id,public_key,counter,transports,name,created_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET user_id=excluded.user_id,public_key=excluded.public_key,counter=excluded.counter,transports=excluded.transports,name=excluded.name,created_at=excluded.created_at,last_used_at=excluded.last_used_at",
-    credential.id,
-    user.id,
-    Buffer.from(credential.publicKey),
-    credential.counter,
-    JSON.stringify(credential.transports || []),
-    name || t("Passkey", "Passkey"),
-    Date.now(),
-  );
+  const p = passkeysTable;
+  await orm
+    .insert(p)
+    .values({
+      id: credential.id,
+      user_id: user.id,
+      public_key: Buffer.from(credential.publicKey),
+      counter: credential.counter,
+      transports: JSON.stringify(credential.transports || []),
+      name: name || t("Passkey", "Passkey"),
+      created_at: Date.now(),
+    })
+    .onConflictDoUpdate({
+      target: p.id,
+      set: {
+        user_id: sql`excluded.user_id`,
+        public_key: sql`excluded.public_key`,
+        counter: sql`excluded.counter`,
+        transports: sql`excluded.transports`,
+        name: sql`excluded.name`,
+        created_at: sql`excluded.created_at`,
+        last_used_at: sql`excluded.last_used_at`,
+      },
+    });
   securityEvent("account.passkey_added", { actorId: user.id, detail: name || "" });
   return credential.id;
 }
 // Whether a passkey was removed (the route then ends the other sessions).
 export async function deletePasskey(userId: string, passkeyId: string) {
-  if (!(await run("DELETE FROM passkeys WHERE id=? AND user_id=?", passkeyId, userId)).changes) return false;
+  if (!(await changes(orm.delete(passkeysTable).where(and(eq(passkeysTable.id, passkeyId), eq(passkeysTable.user_id, userId)))))) return false;
   securityEvent("account.passkey_removed", { actorId: userId });
   return true;
 }
@@ -841,34 +912,44 @@ const appLinkExpired = (t: Tr) =>
 // expired or used).
 export async function appPasskeyTokenAccount(token: unknown) {
   if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
-  return (
-    (await one<{ name: string; email: string }>(
-      "SELECT u.name,u.email FROM auth_tokens t JOIN users u ON u.id=t.user_id JOIN local_accounts a ON a.user_id=u.id WHERE t.id=? AND t.kind='passkey-app' AND t.expires>=? AND u.disabled=0",
-      hash(token),
-      Date.now(),
-    )) ?? null
-  );
+  const at = authTokensTable, u = usersTable;
+  const [row] = await orm
+    .select({ name: u.name, email: u.email })
+    .from(at)
+    .innerJoin(u, eq(u.id, at.user_id))
+    .innerJoin(la, eq(la.user_id, u.id))
+    .where(and(eq(at.id, hash(token)), eq(at.kind, "passkey-app"), gte(at.expires, Date.now()), eq(u.disabled, 0)))
+    .limit(1);
+  return row ?? null;
 }
 // The token for the ceremony of its account (the same as
 // passkeyRegistrationOptions for a session).
 async function takeAppPasskeyToken(token: string, now = Date.now()) {
-  const row = await one<{ user_id: string }>("SELECT user_id FROM auth_tokens WHERE id=? AND kind='passkey-app' AND expires>=?", hash(token), now);
+  const at = authTokensTable;
+  const waiting = and(eq(at.id, hash(token)), eq(at.kind, "passkey-app"), gte(at.expires, now));
+  const [row] = await orm.select({ user_id: at.user_id }).from(at).where(waiting).limit(1);
   if (!row) return null;
   // Once: of two requests at the same moment, only the one that changes it.
-  const used = await run("UPDATE auth_tokens SET kind='passkey-app-used',expires=? WHERE id=? AND kind='passkey-app' AND expires>=?", now + APP_PASSKEY_LINK_MS, hash(token), now);
-  return used.changes ? row.user_id : null;
+  const used = await changes(orm.update(at).set({ kind: "passkey-app-used", expires: now + APP_PASSKEY_LINK_MS }).where(waiting));
+  return used ? row.user_id : null;
 }
 // Whether the link of this account was used (its ceremony started),
 // is still waiting, or is gone (expired, replaced, another account's).
 export async function appPasskeyLinkStatus(userId: string, token: unknown, now = Date.now()): Promise<"waiting" | "used" | "gone"> {
   if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) return "gone";
-  const row = await one<{ kind: string; expires: number }>("SELECT kind,expires FROM auth_tokens WHERE id=? AND user_id=? AND kind IN ('passkey-app','passkey-app-used')", hash(token), userId);
+  const at = authTokensTable;
+  const [row] = await orm
+    .select({ kind: at.kind, expires: at.expires })
+    .from(at)
+    .where(and(eq(at.id, hash(token)), eq(at.user_id, userId), inArray(at.kind, ["passkey-app", "passkey-app-used"])))
+    .limit(1);
   if (!row || row.expires < now) return "gone";
   return row.kind === "passkey-app" ? "waiting" : "used";
 }
 export async function appPasskeyRegistrationOptions(token: unknown, locale: Locale) {
   const t = tr(locale);
   const userId = typeof token === "string" && /^[A-Za-z0-9_-]{43}$/.test(token) ? await takeAppPasskeyToken(token) : null;
+  // Raw: a whole-row read of users (the User handed on).
   const user = userId ? await one<User & { disabled: number }>("SELECT * FROM users WHERE id=?", userId) : undefined;
   if (!user || user.disabled) throw appLinkExpired(t);
   securityEvent("account.passkey_app_link_used", { actorId: user.id });
@@ -877,7 +958,10 @@ export async function appPasskeyRegistrationOptions(token: unknown, locale: Loca
 // Finishes the ceremony for the account it was made for.
 export async function finishAppPasskeyRegistration(token: string | undefined, input: unknown, locale: Locale) {
   const t = tr(locale);
-  const row = token ? await one<{ user_id: string | null }>("SELECT user_id FROM auth_challenges WHERE id=? AND kind='register'", hash(token)) : undefined;
+  const c = authChallengesTable;
+  const row = token
+    ? (await orm.select({ user_id: c.user_id }).from(c).where(and(eq(c.id, hash(token)), eq(c.kind, "register"))).limit(1))[0]
+    : undefined;
   if (!row?.user_id) throw new HttpError(400, t("Die Anfrage ist abgelaufen. Bitte erneut versuchen.", "The request has expired. Please try again."));
   return await finishPasskeyRegistration({ id: row.user_id }, token, input, locale);
 }
@@ -890,7 +974,12 @@ type StoredPasskey = { id: string; user_id: string; public_key: Uint8Array; coun
 // Checks a passkey's answer to a challenge; the passkey on success (its
 // counter and last use are updated), else null.
 async function verifyAssertion(challenge: string, response: AuthenticationResponseJSON, requireUserVerification = false) {
-  const passkey = await one<StoredPasskey>("SELECT * FROM passkeys WHERE id=?", response.id);
+  const p = passkeysTable;
+  const [passkey]: (StoredPasskey | undefined)[] = await orm
+    .select({ id: p.id, user_id: p.user_id, public_key: p.public_key, counter: p.counter, transports: p.transports })
+    .from(p)
+    .where(eq(p.id, response.id))
+    .limit(1);
   if (!passkey) return null;
   const result = await verifyAuthenticationResponse({
     response,
@@ -906,7 +995,7 @@ async function verifyAssertion(challenge: string, response: AuthenticationRespon
     requireUserVerification,
   }).catch(() => null);
   if (!result?.verified) return null;
-  await run("UPDATE passkeys SET counter=?,last_used_at=? WHERE id=?", result.authenticationInfo.newCounter, Date.now(), passkey.id);
+  await orm.update(p).set({ counter: result.authenticationInfo.newCounter, last_used_at: Date.now() }).where(eq(p.id, passkey.id));
   return passkey;
 }
 export async function passkeyLogin(token: string | undefined, input: unknown, address: string, locale: Locale) {
@@ -927,7 +1016,11 @@ export async function passkeyLogin(token: string | undefined, input: unknown, ad
   } finally {
     await attempt.end();
   }
-  const account = await one<{ disabled: number; disabled_reason: string | null }>("SELECT disabled,disabled_reason FROM users WHERE id=?", passkey.user_id);
+  const u = usersTable;
+  const [account] = (await orm.select({ disabled: u.disabled, disabled_reason: u.disabled_reason }).from(u).where(eq(u.id, passkey.user_id)).limit(1)) as {
+    disabled: number;
+    disabled_reason: string | null;
+  }[];
   if (lockedOut(account)) throw new HttpError(403, t("Dieses Konto ist deaktiviert.", "This account is disabled."));
   return { userId: passkey.user_id, groups: await localGroups(passkey.user_id) };
 }
@@ -1008,5 +1101,5 @@ export type LoginOptions = Awaited<ReturnType<typeof loginOptions>>;
 // Old failures go – but journal PIN counters (pin:…, modules/journal/journal-extras.ts)
 // count over a whole day, so they keep a day.
 export async function pruneLoginFailures(before: number, now = Date.now()) {
-  await run("DELETE FROM login_failures WHERE (key NOT LIKE 'pin:%' AND at<?) OR at<?", before, now - 24 * 60 * 60 * 1000);
+  await orm.delete(lf).where(or(and(notLike(lf.key, "pin:%"), lt(lf.at, before)), lt(lf.at, now - 24 * 60 * 60 * 1000)));
 }

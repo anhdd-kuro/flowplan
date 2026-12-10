@@ -202,6 +202,19 @@ test("password reset by e-mail and by an administrator's link", async () => {
   await assert.rejects(auth.changePassword(dana, { current: "falsch", next: "fuenftes-passwort" }, "de"), /stimmt nicht/);
 });
 
+test("a reset link: a newer one replaces it, and it ends when it expires", async () => {
+  const dana = (await one<{ user_id: string }>("SELECT user_id FROM local_accounts WHERE email='dana@example.test'"))!.user_id;
+  const tokenOf = async () => new URL(await auth.adminResetLink(dana)).searchParams.get("token")!;
+  const older = await tokenOf();
+  const newer = await tokenOf();
+  await assert.rejects(auth.resetPassword({ token: older, password: "ersetzter-link-1" }, "de"), /abgelaufen/, "the older link is gone");
+  await run("UPDATE auth_tokens SET expires=? WHERE user_id=? AND kind='reset'", Date.now() - 1, dana);
+  await assert.rejects(auth.resetPassword({ token: newer, password: "abgelaufener-link-1" }, "de"), /abgelaufen/, "an expired link does nothing");
+  const fresh = await tokenOf();
+  await auth.resetPassword({ token: fresh, password: "fuenftes-passwort-1" }, "de");
+  await auth.passwordLogin({ email: "dana@example.test", password: "fuenftes-passwort-1" }, "10.0.4.2", "de");
+});
+
 test("administrators give and take the admin right; one always remains", async () => {
   const ana = (await one<{ user_id: string }>("SELECT user_id FROM local_accounts WHERE email='ana@example.test'"))!.user_id;
   const cem = (await one<{ user_id: string }>("SELECT user_id FROM local_accounts WHERE email='cem@example.test'"))!.user_id;
