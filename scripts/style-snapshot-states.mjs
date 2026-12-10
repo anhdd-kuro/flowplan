@@ -3173,12 +3173,121 @@ export const STATES = [
       await visible(p.getByRole("heading", { name: ja("No flashcards yet") }));
     },
   },
+  // The AI (Tailwind unit U4+): Ask (empty, the model's details, the
+  // privacy note, an answer with sources, a plan, phone sheet and pill),
+  // the writing assistant and its actions, titles, summaries, AI
+  // properties, the settings and, last, a used-up quota.
+  { name: "ai-ask-empty", prepare: aiOn, open: (p, c) => askEmpty(p, c) },
+  { name: "ai-ask-empty-dark", dark: true, open: (p, c) => askEmpty(p, c) },
+  { name: "phone-ai-ask-empty", phone: true, open: (p, c) => askEmpty(p, c, true) },
+  {
+    name: "phone-ai-ask-pill",
+    phone: true,
+    open: async (p, c) => {
+      const panel = await askEmpty(p, c, true);
+      await panel.getByRole("button", { name: ja("Minimise") }).click();
+      await visible(p.locator(".ask-panel-pill"));
+    },
+  },
+  {
+    name: "ai-ask-model",
+    open: async (p, c) => {
+      const panel = await askEmpty(p, c);
+      const model = panel.locator(".ai-ask-box").getByRole("button", { name: /GPT-4\.1 mini/ });
+      await model.click();
+      await visible(panel.locator(`[id="${await model.getAttribute("aria-controls")}"]`));
+    },
+  },
+  {
+    name: "ai-ask-privacy",
+    open: async (p, c) => {
+      const panel = await askEmpty(p, c);
+      const note = panel.locator(".ai-ask-note").getByRole("button").first();
+      await note.click();
+      await visible(panel.locator(".ai-ask-note .ask-disclosure-body"));
+    },
+  },
+  { name: "ai-ask-answer", open: (p, c) => askAnswer(p, c) },
+  { name: "ai-ask-answer-dark", dark: true, open: (p, c) => askAnswer(p, c) },
+  { name: "phone-ai-ask-answer", phone: true, open: (p, c) => askAnswer(p, c, true) },
+  {
+    name: "ai-ask-sources",
+    open: async (p, c) => {
+      const panel = await askAnswer(p, c);
+      await panel.locator(".ai-ask-sources-toggle").last().click();
+      await settle(p);
+    },
+  },
+  { name: "ai-ask-plan", open: (p, c) => askPlan(p, c) },
+  { name: "ai-ask-plan-dark", dark: true, open: (p, c) => askPlan(p, c) },
+  { name: "phone-ai-ask-plan", phone: true, open: (p, c) => askPlan(p, c, true) },
+  { name: "ai-writer", open: openWriter },
+  { name: "ai-writer-preview", open: writerPreview },
+  { name: "ai-writer-preview-dark", dark: true, open: writerPreview },
+  { name: "phone-ai-writer", phone: true, open: openWriter },
+  { name: "phone-ai-writer-preview", phone: true, open: writerPreview },
+  {
+    name: "ai-actions",
+    open: async (p, c) => {
+      const writer = await writerPreview(p, c);
+      await writer.getByRole("button", { name: ja("Propose actions") }).click();
+      const dialog = p.getByRole("dialog", { name: ja("AI actions") });
+      await visible(dialog.locator(".ai-action-list"));
+      await settle(p);
+    },
+  },
+  { name: "ai-title-suggest", open: titleSuggest },
+  { name: "phone-ai-title-suggest", phone: true, open: titleSuggest },
+  { name: "ai-summary-page", open: pageSummary },
+  { name: "ai-summary-database", open: databaseSummary },
+  { name: "ai-field-editor", open: aiFieldEditor },
+  { name: "ai-record", open: aiRecord },
+  {
+    name: "ai-settings-admin",
+    // The AI states before counted their (estimated) tokens: the AI tile's
+    // sparkline and the statistics would depend on which of them ran. Flushed
+    // (the statistics read writes the counts kept in memory), then cleared.
+    async prepare(command, ids, admin) {
+      const flushed = await admin.api.get("/api/admin/monitoring?view=ai&days=30");
+      if (!flushed.ok()) throw new Error(`AI statistics: ${flushed.status()}`);
+      inDatabase(admin, (db) => {
+        for (const table of ["metrics_ai", "metrics_ai_usage", "ai_quota_usage"]) db.exec(`DELETE FROM ${table}`);
+      });
+    },
+    open: (p, c) => go(p, c, "#settings/instance/ai"),
+  },
+  { name: "ai-settings-admin-dark", dark: true, open: (p, c) => go(p, c, "#settings/instance/ai") },
+  { name: "phone-ai-settings-admin", phone: true, open: (p, c) => go(p, c, "#settings/instance/ai") },
+  { name: "ai-settings-quotas", open: (p, c) => go(p, c, "#settings/instance/ai/quota-limits") },
+  { name: "ai-settings-personal", open: (p, c) => go(p, c, "#settings/ai") },
+  { name: "ai-settings-personal-dark", dark: true, open: (p, c) => go(p, c, "#settings/ai") },
+  { name: "phone-ai-settings-personal", phone: true, open: (p, c) => go(p, c, "#settings/ai") },
+  // A used-up quota (ai-quota.spec.ts): the note in Ask, the bars in the usage.
+  {
+    name: "ai-quota-note",
+    async prepare(command, ids) {
+      await command({ action: "admin.aiQuotas", settings: { unit: "tokens", timeZone: "UTC", weekStart: "monday", warnAt: 80, workflowsCountInstance: true }, rules: [{ scope: "default", target: "", exempt: false, limits: { month: 1000 } }] });
+      const d = new DatabaseSync(join(ids.dataDir, "flowplan.sqlite"));
+      d.exec("PRAGMA busy_timeout=5000;");
+      const user = d.prepare("SELECT id FROM users ORDER BY rowid LIMIT 1").get();
+      // Whatever the states before used: replaced by a fixed amount, far over the limit.
+      d.prepare("INSERT OR REPLACE INTO ai_quota_usage(day,user_id,model,kind,requests,tokens_in,tokens_out) VALUES(?,?,?,?,?,?,?)").run(new Date().toISOString().slice(0, 10), user.id, "gpt-4.1-mini", "person", 3, 600000, 250000);
+      d.close();
+    },
+    open: async (p, c) => {
+      const panel = await openAsk(p, c);
+      await visible(panel.locator(".ai-quota-note"));
+    },
+  },
+  { name: "ai-quota-usage", open: (p, c) => go(p, c, "#settings/usage") },
   // What changes every later state, undone by workspace-look's prepare: banners to click away and
   // an announced maintenance (above the page), the instance moving (read-only),
   // no account yet (the setup screen and its restore).
   {
     name: "instance-banners",
     async prepare(command, ids, admin) {
+      // The AI's states above undone: AI off, no quota rules (as before them).
+      await aiOff(command);
       for (const banner of BANNERS) await adminOps(admin, { action: "banners.save", banner });
       await adminOps(admin, { action: "maintenance.save", notice: MAINTENANCE });
     },
@@ -3295,100 +3404,6 @@ export const STATES = [
   { name: "setup-restore-sftp", signedOut: true, open: setupRestoreSftp },
   { name: "setup-restore-dark", signedOut: true, dark: true, open: setupRestoreSftp },
   { name: "phone-setup-restore", signedOut: true, phone: true, open: (p, c) => setupRestore(p, c, "S3") },
-  // The AI (Tailwind unit U4+): Ask (empty, the model's details, the
-  // privacy note, an answer with sources, a plan, phone sheet and pill),
-  // the writing assistant and its actions, titles, summaries, AI
-  // properties, the settings and, last, a used-up quota.
-  { name: "ai-ask-empty", prepare: aiOn, open: (p, c) => askEmpty(p, c) },
-  { name: "ai-ask-empty-dark", dark: true, open: (p, c) => askEmpty(p, c) },
-  { name: "phone-ai-ask-empty", phone: true, open: (p, c) => askEmpty(p, c, true) },
-  {
-    name: "phone-ai-ask-pill",
-    phone: true,
-    open: async (p, c) => {
-      const panel = await askEmpty(p, c, true);
-      await panel.getByRole("button", { name: ja("Minimise") }).click();
-      await visible(p.locator(".ask-panel-pill"));
-    },
-  },
-  {
-    name: "ai-ask-model",
-    open: async (p, c) => {
-      const panel = await askEmpty(p, c);
-      const model = panel.locator(".ai-ask-box").getByRole("button", { name: /GPT-4\.1 mini/ });
-      await model.click();
-      await visible(panel.locator(`[id="${await model.getAttribute("aria-controls")}"]`));
-    },
-  },
-  {
-    name: "ai-ask-privacy",
-    open: async (p, c) => {
-      const panel = await askEmpty(p, c);
-      const note = panel.locator(".ai-ask-note").getByRole("button").first();
-      await note.click();
-      await visible(panel.locator(".ai-ask-note .ask-disclosure-body"));
-    },
-  },
-  { name: "ai-ask-answer", open: (p, c) => askAnswer(p, c) },
-  { name: "ai-ask-answer-dark", dark: true, open: (p, c) => askAnswer(p, c) },
-  { name: "phone-ai-ask-answer", phone: true, open: (p, c) => askAnswer(p, c, true) },
-  {
-    name: "ai-ask-sources",
-    open: async (p, c) => {
-      const panel = await askAnswer(p, c);
-      await panel.locator(".ai-ask-sources-toggle").last().click();
-      await settle(p);
-    },
-  },
-  { name: "ai-ask-plan", open: (p, c) => askPlan(p, c) },
-  { name: "ai-ask-plan-dark", dark: true, open: (p, c) => askPlan(p, c) },
-  { name: "phone-ai-ask-plan", phone: true, open: (p, c) => askPlan(p, c, true) },
-  { name: "ai-writer", open: openWriter },
-  { name: "ai-writer-preview", open: writerPreview },
-  { name: "ai-writer-preview-dark", dark: true, open: writerPreview },
-  { name: "phone-ai-writer", phone: true, open: openWriter },
-  { name: "phone-ai-writer-preview", phone: true, open: writerPreview },
-  {
-    name: "ai-actions",
-    open: async (p, c) => {
-      const writer = await writerPreview(p, c);
-      await writer.getByRole("button", { name: ja("Propose actions") }).click();
-      const dialog = p.getByRole("dialog", { name: ja("AI actions") });
-      await visible(dialog.locator(".ai-action-list"));
-      await settle(p);
-    },
-  },
-  { name: "ai-title-suggest", open: titleSuggest },
-  { name: "phone-ai-title-suggest", phone: true, open: titleSuggest },
-  { name: "ai-summary-page", open: pageSummary },
-  { name: "ai-summary-database", open: databaseSummary },
-  { name: "ai-field-editor", open: aiFieldEditor },
-  { name: "ai-record", open: aiRecord },
-  { name: "ai-settings-admin", open: (p, c) => go(p, c, "#settings/instance/ai") },
-  { name: "ai-settings-admin-dark", dark: true, open: (p, c) => go(p, c, "#settings/instance/ai") },
-  { name: "phone-ai-settings-admin", phone: true, open: (p, c) => go(p, c, "#settings/instance/ai") },
-  { name: "ai-settings-quotas", open: (p, c) => go(p, c, "#settings/instance/ai/quota-limits") },
-  { name: "ai-settings-personal", open: (p, c) => go(p, c, "#settings/ai") },
-  { name: "ai-settings-personal-dark", dark: true, open: (p, c) => go(p, c, "#settings/ai") },
-  { name: "phone-ai-settings-personal", phone: true, open: (p, c) => go(p, c, "#settings/ai") },
-  // A used-up quota (ai-quota.spec.ts): the note in Ask, the bars in the usage.
-  {
-    name: "ai-quota-note",
-    async prepare(command, ids) {
-      await command({ action: "admin.aiQuotas", settings: { unit: "tokens", timeZone: "UTC", weekStart: "monday", warnAt: 80, workflowsCountInstance: true }, rules: [{ scope: "default", target: "", exempt: false, limits: { month: 1000 } }] });
-      const d = new DatabaseSync(join(ids.dataDir, "flowplan.sqlite"));
-      d.exec("PRAGMA busy_timeout=5000;");
-      const user = d.prepare("SELECT id FROM users ORDER BY rowid LIMIT 1").get();
-      // Whatever the states before used: replaced by a fixed amount, far over the limit.
-      d.prepare("INSERT OR REPLACE INTO ai_quota_usage(day,user_id,model,kind,requests,tokens_in,tokens_out) VALUES(?,?,?,?,?,?,?)").run(new Date().toISOString().slice(0, 10), user.id, "gpt-4.1-mini", "person", 3, 600000, 250000);
-      d.close();
-    },
-    open: async (p, c) => {
-      const panel = await openAsk(p, c);
-      await visible(panel.locator(".ai-quota-note"));
-    },
-  },
-  { name: "ai-quota-usage", open: (p, c) => go(p, c, "#settings/usage") },
   // The account's look last: they change what every later state sees.
   {
     name: "workspace-look",
@@ -3397,7 +3412,6 @@ export const STATES = [
       inDatabase(admin, (db) => db.prepare("UPDATE users SET demo_until=NULL").run());
       for (const banner of (await adminOps(admin, { action: "banners.list" })).banners) await adminOps(admin, { action: "banners.delete", id: banner.id });
       await adminOps(admin, { action: "maintenance.save", notice: null });
-      await aiOff(command);
       await command({ action: "workspace.theme", workspaceId: ids.workspaceId, theme: { accent: "#be123c", background: "sepia", fonts: { ui: "ibm-plex-sans", display: "lora", mono: "fira-code" } } });
     },
     open: (p, c) => openDocument(p, c),
