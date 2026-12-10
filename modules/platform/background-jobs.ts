@@ -21,7 +21,9 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { all, one, run } from "./db";
+import { and, desc, eq, gte, isNotNull, lt, or, sql } from "drizzle-orm";
+import { orm } from "./orm";
+import { backgroundJobsTable } from "./db-schema/background-jobs";
 import { currentTx, dbContext } from "./db-driver/context";
 import { HttpError, type UpstreamMark } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
@@ -49,25 +51,35 @@ const aliveTimers = () => (alive.flowplanJobsAlive ??= new Map());
 const isInterrupted = (job: { status: string; boot: string; updated_at: number | string }, now: number) =>
   job.status === "running" && job.boot !== BOOT && (!hasPeers() || now - Number(job.updated_at) > JOB_ALIVE_LIMIT);
 
+const jobs = backgroundJobsTable;
 const current = new AsyncLocalStorage<{ id: string; reported: number; phase?: string }>();
 
 export async function startJob(user: Pick<Identity, "id">, kind: JobKind, label: string, options: { launched?: boolean } = {}) {
   const jobId = randomUUID(),
     now = Date.now();
-  await run(
-    "INSERT INTO background_jobs(id,user_id,kind,label,progress,status,boot,started_at,updated_at,launched,instance) VALUES(?,?,?,?,NULL,'running',?,?,?,?,?)",
-    jobId,
-    user.id,
+  await orm.insert(jobs).values({
+    id: jobId,
+    user_id: user.id,
     kind,
-    label.slice(0, 200),
-    BOOT,
-    now,
-    now,
-    options.launched ? 1 : 0,
-    instanceId(),
-  );
+    label: label.slice(0, 200),
+    progress: null,
+    status: "running",
+    boot: BOOT,
+    started_at: now,
+    updated_at: now,
+    launched: options.launched ? 1 : 0,
+    instance: instanceId(),
+  });
   await sweepBackgroundJobs(now);
-  const timer = setInterval(() => void run("UPDATE background_jobs SET updated_at=? WHERE id=? AND status='running'", Date.now(), jobId).catch(() => {}), JOB_ALIVE_EVERY);
+  const timer = setInterval(
+    () =>
+      void orm
+        .update(jobs)
+        .set({ updated_at: Date.now() })
+        .where(and(eq(jobs.id, jobId), eq(jobs.status, "running")))
+        .catch(() => {}),
+    JOB_ALIVE_EVERY,
+  );
   timer.unref?.();
   aliveTimers().set(jobId, timer);
   return jobId;
@@ -77,8 +89,11 @@ export async function startJob(user: Pick<Identity, "id">, kind: JobKind, label:
 // be large: an import's preview). On every start and in the leader's
 // sweep (modules/admin/admin-ops.ts).
 export async function sweepBackgroundJobs(now = Date.now()) {
-  await run("DELETE FROM background_jobs WHERE updated_at<?", now - KEEP_MS);
-  await run("UPDATE background_jobs SET outcome=NULL WHERE outcome IS NOT NULL AND expires_at<?", now);
+  await orm.delete(jobs).where(lt(jobs.updated_at, now - KEEP_MS));
+  await orm
+    .update(jobs)
+    .set({ outcome: null })
+    .where(and(isNotNull(jobs.outcome), lt(jobs.expires_at, now)));
 }
 
 // `outcome`: what the poll of a launched job answers (see launchJob), as JSON.
@@ -86,17 +101,19 @@ export async function finishJob(jobId: string, error?: unknown, outcome?: string
   clearInterval(aliveTimers().get(jobId));
   aliveTimers().delete(jobId);
   const now = Date.now();
-  await run(
-    "UPDATE background_jobs SET status=?,progress=CASE WHEN ?='done' THEN 1 ELSE progress END,error=?,updated_at=?,finished_at=?,outcome=?,expires_at=? WHERE id=? AND status='running'",
-    error === undefined ? "done" : "failed",
-    error === undefined ? "done" : "failed",
-    error === undefined ? null : String((error as Error)?.message || error).slice(0, 300),
-    now,
-    now,
-    outcome ?? null,
-    outcome === undefined ? null : now + OUTCOME_MS,
-    jobId,
-  );
+  await orm
+    .update(jobs)
+    .set({
+      status: error === undefined ? "done" : "failed",
+      // A failed job keeps the progress it had.
+      ...(error === undefined ? { progress: 1 } : {}),
+      error: error === undefined ? null : String((error as Error)?.message || error).slice(0, 300),
+      updated_at: now,
+      finished_at: now,
+      outcome: outcome ?? null,
+      expires_at: outcome === undefined ? null : now + OUTCOME_MS,
+    })
+    .where(and(eq(jobs.id, jobId), eq(jobs.status, "running")));
 }
 
 // What a job is at (an import: "Page 812 of 2000", #594), for the page that
@@ -120,14 +137,12 @@ export async function jobProgress(share: number, step?: JobStep) {
   if (tx?.backend === "sqlite") return;
   job.reported = now;
   job.phase = step?.phase;
-  const write = () =>
-    run(
-      "UPDATE background_jobs SET progress=?,outcome=?,updated_at=? WHERE id=? AND status='running'",
-      Math.max(0, Math.min(1, share)),
-      step ? JSON.stringify({ step }) : null,
-      now,
-      job.id,
-    );
+  const write = async () => {
+    await orm
+      .update(jobs)
+      .set({ progress: Math.max(0, Math.min(1, share)), outcome: step ? JSON.stringify({ step }) : null, updated_at: now })
+      .where(and(eq(jobs.id, job.id), eq(jobs.status, "running")));
+  };
   if (tx) {
     void dbContext.als.exit(write).catch(() => {});
     return;
@@ -220,11 +235,10 @@ export function restoredError(stored: StoredError | undefined): Error {
 // on any instance of the installation (a job of a stopped instance does
 // not count, see isInterrupted).
 export async function runningJob(user: Pick<Identity, "id">, kind: JobKind, now = Date.now()) {
-  const rows = await all<{ status: string; boot: string; updated_at: number }>(
-    "SELECT status,boot,updated_at FROM background_jobs WHERE user_id=? AND kind=? AND status='running' AND launched=1",
-    user.id,
-    kind,
-  );
+  const rows = await orm
+    .select({ status: jobs.status, boot: jobs.boot, updated_at: jobs.updated_at })
+    .from(jobs)
+    .where(and(eq(jobs.user_id, user.id), eq(jobs.kind, kind), eq(jobs.status, "running"), eq(jobs.launched, 1)));
   return rows.some((job) => !isInterrupted(job, now));
 }
 // The state of a launched job of the person: running (with its progress),
@@ -236,11 +250,18 @@ export async function jobOutcome(
   jobId: string,
   now = Date.now(),
 ): Promise<{ status: "running"; progress: number | null; step?: JobStep } | { status: "done"; value: unknown } | { status: "failed"; error: unknown } | null> {
-  const row = await one<{ status: "running" | "done" | "failed"; progress: number | null; boot: string; updated_at: number; outcome: string | null; expires_at: number | null }>(
-    "SELECT status,progress,boot,updated_at,outcome,expires_at FROM background_jobs WHERE id=? AND user_id=? AND launched=1",
-    jobId,
-    user.id,
-  );
+  const [row] = await orm
+    .select({
+      status: sql<"running" | "done" | "failed">`${jobs.status}`,
+      progress: jobs.progress,
+      boot: jobs.boot,
+      updated_at: jobs.updated_at,
+      outcome: jobs.outcome,
+      expires_at: jobs.expires_at,
+    })
+    .from(jobs)
+    .where(and(eq(jobs.id, jobId), eq(jobs.user_id, user.id), eq(jobs.launched, 1)))
+    .limit(1);
   if (!row) return null;
   if (row.status === "running") {
     if (isInterrupted(row, now)) return null;
@@ -301,22 +322,24 @@ export type JobView = {
 
 // The person's running jobs and those that ended in the last `recentMs`.
 export async function personJobs(user: Pick<Identity, "id">, recentMs = 10 * 60_000, now = Date.now()): Promise<JobView[]> {
-  return (await all<{
-    id: string;
-    kind: JobKind;
-    label: string;
-    progress: number | null;
-    status: "running" | "done" | "failed";
-    error: string | null;
-    boot: string;
-    updated_at: number;
-    started_at: number;
-    finished_at: number | null;
-  }>(
-    "SELECT * FROM background_jobs WHERE user_id=? AND (status='running' OR finished_at>=?) ORDER BY started_at DESC LIMIT 20",
-    user.id,
-    now - recentMs,
-  )).map((job) => {
+  const rows = await orm
+    .select({
+      id: jobs.id,
+      kind: sql<JobKind>`${jobs.kind}`,
+      label: jobs.label,
+      progress: jobs.progress,
+      status: sql<"running" | "done" | "failed">`${jobs.status}`,
+      error: jobs.error,
+      boot: jobs.boot,
+      updated_at: jobs.updated_at,
+      started_at: jobs.started_at,
+      finished_at: jobs.finished_at,
+    })
+    .from(jobs)
+    .where(and(eq(jobs.user_id, user.id), or(eq(jobs.status, "running"), gte(jobs.finished_at, now - recentMs))))
+    .orderBy(desc(jobs.started_at))
+    .limit(20);
+  return rows.map((job) => {
     const interrupted = isInterrupted(job, now);
     return {
       id: job.id,

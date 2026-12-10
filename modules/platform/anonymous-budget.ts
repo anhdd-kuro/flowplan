@@ -5,7 +5,9 @@
 // instance. Counted in SQLite, so a restart does not reset them; counting
 // happens inside the caller's transaction, so a refused write counts nothing.
 import { HttpError } from "@/modules/platform/http-error";
-import { one, run } from "./db";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { orm } from "./orm";
+import { anonymousUploadsTable } from "./db-schema/anonymous-uploads";
 import { recordOpsEvent } from "@/modules/platform/ops-events";
 
 const DAY = 86_400_000;
@@ -25,15 +27,18 @@ export function anonymousInstanceMb() {
 const INSTANCE_SCOPE = "*";
 
 export async function anonymousBytesToday(scope: string, now = Date.now()) {
-  return Number(
-    (await one<{ n: number | null }>("SELECT SUM(bytes) n FROM anonymous_uploads WHERE scope=? AND at>?", scope, now - DAY))?.n || 0,
-  );
+  const t = anonymousUploadsTable;
+  const [row] = await orm
+    .select({ n: sql<number | null>`sum(${t.bytes})` })
+    .from(t)
+    .where(and(eq(t.scope, scope), gt(t.at, now - DAY)));
+  return Number(row?.n || 0);
 }
 // Refuses the write when `bytes` more would exceed the day's budget of the
 // scope (`limitMb`) or of the instance; otherwise counts them.
 export async function takeAnonymousBudget(scope: string, bytes: number, limitMb = ANONYMOUS_UPLOAD_MB, now = Date.now()) {
   if (bytes <= 0) return;
-  await run("DELETE FROM anonymous_uploads WHERE at<?", now - DAY);
+  await orm.delete(anonymousUploadsTable).where(lt(anonymousUploadsTable.at, now - DAY));
   if ((await anonymousBytesToday(scope, now)) + bytes > limitMb * MB) {
     recordOpsEvent("anonymous_refused");
     throw new HttpError(413, "Das Tageslimit für diesen Link ist erreicht. Bitte morgen erneut versuchen.");
@@ -43,6 +48,6 @@ export async function takeAnonymousBudget(scope: string, bytes: number, limitMb 
     recordOpsEvent("anonymous_refused");
     throw new HttpError(413, "Diese Instanz nimmt heute keine weiteren anonymen Uploads an.");
   }
-  await run("INSERT INTO anonymous_uploads(scope,bytes,at) VALUES(?,?,?)", scope, bytes, now);
-  await run("INSERT INTO anonymous_uploads(scope,bytes,at) VALUES(?,?,?)", INSTANCE_SCOPE, bytes, now);
+  await orm.insert(anonymousUploadsTable).values({ scope, bytes, at: now });
+  await orm.insert(anonymousUploadsTable).values({ scope: INSTANCE_SCOPE, bytes, at: now });
 }

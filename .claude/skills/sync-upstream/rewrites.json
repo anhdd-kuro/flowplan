@@ -7409,6 +7409,99 @@
         "modules/notifications/ui/webhook-settings.tsx"
       ],
       "note": "Tailwind (U4+): the styles of the notification settings (the matrix, sound, push and its test, chat apps, webhooks) and of \"Remind me …\" are utilities in modules/notifications/ui. @media and @container main (max-width: 700px) → settings-narrow: (both, @custom-variant), @media (max-width: 860px) → webhook-touch:; the push test's warning colour light and dark → text-push-problem dark:text-push-problem-dark. `.settings-shell .settings-body .button` (44px at 860px and below) beat the push buttons' 36px by specificity → settings-touch:[&>.button]:min-h-11. Kept: notification-text (its mention rule is shared with the small editor), notif-matrix (the shared 44px switch rule), webhook-actions, webhook-editor-head, webhook-editor-actions (the shared a.button rule), the messenger-form/-actions/-note rules (not converted), notif-kind and push-test-summary/-results/-diagnostics (browser specs). Scale: 15px → text-lg (also 16px, the webhook page's title), 14px → text-base, 13.5px → text-md-plus, 13px → text-md, 12.5px → text-sm-plus, 12px → text-sm, 11px → text-xs; radius 10px → rounded-md, others rem; the badge and avatar sizes of the inbox (#639, fixed on every screen) stay rem."
+    },
+    {
+      "from": "modules/platform/anonymous-budget.ts",
+      "names": [
+        "anonymousBytesToday",
+        "takeAnonymousBudget"
+      ],
+      "to": [
+        "modules/platform/anonymous-budget.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); SUM stays a sql fragment read through Number(). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/platform/audit.ts",
+      "names": [
+        "auditAsync"
+      ],
+      "to": [
+        "modules/platform/audit.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts); audit() in modules/platform/db.ts stays raw (db.ts is the driver's own layer). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/platform/cache-versions.ts",
+      "names": [
+        "cacheVersion"
+      ],
+      "to": [
+        "modules/platform/cache-versions.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/platform/replay-guard.ts",
+      "names": [
+        "claimOnce"
+      ],
+      "to": [
+        "modules/platform/replay-guard.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/platform/ops-events.ts",
+      "names": [
+        "noteWorkerRun",
+        "writeOpsEvents"
+      ],
+      "to": [
+        "modules/platform/ops-events.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the upserts set excluded.* through sql fragments. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/platform/limits.ts",
+      "names": [
+        "storedWorkflowLimits",
+        "saveWorkflowLimits"
+      ],
+      "to": [
+        "modules/platform/limits.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/platform/background-jobs.ts",
+      "names": [
+        "startJob",
+        "sweepBackgroundJobs",
+        "finishJob",
+        "jobProgress",
+        "runningJob",
+        "jobOutcome",
+        "personJobs"
+      ],
+      "to": [
+        "modules/platform/background-jobs.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); finishJob's CASE on progress is a conditional field of .set(), personJobs' SELECT * names the columns it maps. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/platform/idempotency.ts",
+      "names": [
+        "idempotencyPrincipal",
+        "lookup",
+        "idempotencyHook",
+        "withIdempotency",
+        "sweepIdempotencyKeys"
+      ],
+      "to": [
+        "modules/platform/idempotency.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the three reserving inserts share reserve(), the key condition keyOf(). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

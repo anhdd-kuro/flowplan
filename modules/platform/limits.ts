@@ -3,7 +3,10 @@
 // administrator (instance setting `workflowLimits`) take precedence; a
 // workflow may set lower values for itself, never higher ones.
 import { z } from "zod";
-import { all, audit, run, writeGeneration } from "@/modules/platform/db";
+import { eq, sql } from "drizzle-orm";
+import { audit, writeGeneration } from "@/modules/platform/db";
+import { orm } from "./orm";
+import { instanceSettingsTable } from "./db-schema/instance-settings";
 
 const LIMITS = {
   runsPerMinute: { env: "FLOWPLAN_WORKFLOW_RUNS_PER_MINUTE", fallback: 60, min: 1, max: 1000 },
@@ -65,7 +68,7 @@ export type StoredWorkflowLimits = z.infer<typeof workflowLimitsSchema>;
 
 export async function storedWorkflowLimits(): Promise<StoredWorkflowLimits> {
   try {
-    const row = (await all<{ value: string }>("SELECT value FROM instance_settings WHERE key='workflowLimits'"))[0];
+    const [row] = await orm.select({ value: instanceSettingsTable.value }).from(instanceSettingsTable).where(eq(instanceSettingsTable.key, "workflowLimits"));
     const parsed = workflowLimitsSchema.safeParse(row ? JSON.parse(row.value) : {});
     return parsed.success ? parsed.data : {};
   } catch {
@@ -78,10 +81,13 @@ export async function storedWorkflowLimits(): Promise<StoredWorkflowLimits> {
 export async function saveWorkflowLimits(actorId: string, raw: unknown) {
   const next = workflowLimitsSchema.parse(raw);
   const merged = { ...(await storedWorkflowLimits()), ...next };
-  await run("INSERT INTO instance_settings(key,value) VALUES('workflowLimits',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", JSON.stringify(merged));
+  await orm
+    .insert(instanceSettingsTable)
+    .values({ key: "workflowLimits", value: JSON.stringify(merged) })
+    .onConflictDoUpdate({ target: instanceSettingsTable.key, set: { value: sql`excluded.value` } });
   await audit(actorId, "admin.workflowLimits", "", JSON.stringify(next).slice(0, 500));
   // Decided by an administrator: the update's notice has done its job.
-  if ("externalMailDynamic" in next) await run("DELETE FROM instance_settings WHERE key='workflowMailMigration'");
+  if ("externalMailDynamic" in next) await orm.delete(instanceSettingsTable).where(eq(instanceSettingsTable.key, "workflowMailMigration"));
 }
 
 // The limits in force: stored values over the environment's. `cached`: the

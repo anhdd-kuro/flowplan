@@ -24,7 +24,12 @@
 //   worker). Requests without a key behave as before.
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
-import { one, run } from "./db";
+import { and, eq, gt, isNull, lte, or, sql } from "drizzle-orm";
+import { changes, orm } from "./orm";
+import { apiTokensTable } from "./db-schema/api-tokens";
+import { idempotencyKeysTable } from "./db-schema/idempotency-keys";
+import { mobileDevicesTable } from "./db-schema/mobile-devices";
+import { sessionsTable } from "./db-schema/sessions";
 import { cookieName } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { localeOfRequest } from "@/modules/platform/content-locale";
@@ -81,14 +86,18 @@ export async function idempotencyPrincipal(req: Request): Promise<Principal | nu
     if (!match) return null;
     const tokenHash = sha256(match[1]);
     if (match[1].startsWith("fpd_")) {
-      const device = await one<{ id: string; user_id: string }>("SELECT id,user_id FROM mobile_devices WHERE token_hash=?", tokenHash);
+      const [device] = await orm
+        .select({ id: mobileDevicesTable.id, user_id: mobileDevicesTable.user_id })
+        .from(mobileDevicesTable)
+        .where(eq(mobileDevicesTable.token_hash, tokenHash))
+        .limit(1);
       return device ? { scope: `d:${device.id}`, userId: device.user_id } : null;
     }
-    const token = await one<{ id: string; user_id: string }>(
-      "SELECT id,user_id FROM api_tokens WHERE token_hash=? AND (expires_at IS NULL OR expires_at>?)",
-      tokenHash,
-      Date.now(),
-    );
+    const [token] = await orm
+      .select({ id: apiTokensTable.id, user_id: apiTokensTable.user_id })
+      .from(apiTokensTable)
+      .where(and(eq(apiTokensTable.token_hash, tokenHash), or(isNull(apiTokensTable.expires_at), gt(apiTokensTable.expires_at, Date.now()))))
+      .limit(1);
     return token ? { scope: `t:${token.id}`, userId: token.user_id } : null;
   }
   for (const part of (req.headers.get("cookie") || "").split(";")) {
@@ -100,8 +109,13 @@ export async function idempotencyPrincipal(req: Request): Promise<Principal | nu
     } catch {
       return null;
     }
-    const session = await one<{ user_id: string }>("SELECT user_id FROM sessions WHERE token=? AND expires>?", sha256(token), Date.now());
-    return session ? { scope: `u:${session.user_id}`, userId: session.user_id } : null;
+    const [session] = await orm
+      .select({ user_id: sessionsTable.user_id })
+      .from(sessionsTable)
+      .where(and(eq(sessionsTable.token, sha256(token)), gt(sessionsTable.expires, Date.now())))
+      .limit(1);
+    // (A session row always names its person; the column allows NULL.)
+    return session ? { scope: `u:${session.user_id}`, userId: session.user_id as string } : null;
   }
   return null;
 }
@@ -213,10 +227,32 @@ type Row = {
   stored: string;
   created_at: number;
 };
+// Reserves the key ('processing'); 0 when it is taken already.
+const reserve = async (scope: string, key: string, userId: string, hash: string, now: number) =>
+  await changes(
+    orm
+      .insert(idempotencyKeysTable)
+      .values({ scope, key, user_id: userId, request_hash: hash, status: "processing", stored: "body", created_at: now })
+      .onConflictDoNothing({ target: [idempotencyKeysTable.scope, idempotencyKeysTable.key] }),
+  );
+// The key of `scope` and `key`.
+const keyOf = (scope: string, key: string) => and(eq(idempotencyKeysTable.scope, scope), eq(idempotencyKeysTable.key, key));
 async function lookup(scope: string, key: string, now: number): Promise<Row | undefined> {
-  const row = await one<Row>("SELECT request_hash,status,http_status,response,stored,created_at FROM idempotency_keys WHERE scope=? AND key=?", scope, key);
+  const t = idempotencyKeysTable;
+  const [row]: (Row | undefined)[] = await orm
+    .select({
+      request_hash: t.request_hash,
+      status: sql<Row["status"]>`${t.status}`,
+      http_status: t.http_status,
+      response: t.response,
+      stored: t.stored,
+      created_at: t.created_at,
+    })
+    .from(t)
+    .where(and(eq(t.scope, scope), eq(t.key, key)))
+    .limit(1);
   if (row && row.created_at <= now - IDEMPOTENCY_TTL) {
-    await run("DELETE FROM idempotency_keys WHERE scope=? AND key=? AND created_at=?", scope, key, row.created_at);
+    await orm.delete(t).where(and(eq(t.scope, scope), eq(t.key, key), eq(t.created_at, row.created_at)));
     return undefined;
   }
   return row;
@@ -305,14 +341,7 @@ export function idempotencyHook(): TransactionHook | undefined {
         ctx.skipped = true;
         return;
       }
-      const inserted = (await run(
-        "INSERT INTO idempotency_keys(scope,key,user_id,request_hash,status,stored,created_at) VALUES(?,?,?,?,'processing','body',?) ON CONFLICT(scope,key) DO NOTHING",
-        ctx.principal.scope,
-        ctx.key,
-        ctx.principal.userId,
-        ctx.hash,
-        ctx.now,
-      )).changes;
+      const inserted = (await reserve(ctx.principal.scope, ctx.key, ctx.principal.userId, ctx.hash, ctx.now));
       if (!inserted) {
         ctx.raced = true;
         throw new IdempotencyRace();
@@ -322,13 +351,7 @@ export function idempotencyHook(): TransactionHook | undefined {
       if (ctx.skipped) return;
       const body = result === undefined ? null : JSON.stringify(result);
       const { stored, response } = storedForm(200, body, secretActions.has(action) || containsSecret(result));
-      await run(
-        "UPDATE idempotency_keys SET status='done',http_status=200,response=?,stored=? WHERE scope=? AND key=?",
-        response,
-        stored,
-        ctx.principal.scope,
-        ctx.key,
-      );
+      await orm.update(idempotencyKeysTable).set({ status: "done", http_status: 200, response, stored }).where(keyOf(ctx.principal.scope, ctx.key));
       ctx.done = true;
     },
   };
@@ -366,14 +389,7 @@ export function withIdempotency<A extends unknown[]>(
     const existing = await lookup(principal.scope, key, now);
     if (existing) return answerFor(req, existing, existing.status === "processing" ? existing.request_hash : await drainedHash(req), extra);
     const pending = `pending:${randomUUID()}`;
-    const reserved = (await run(
-      "INSERT INTO idempotency_keys(scope,key,user_id,request_hash,status,stored,created_at) VALUES(?,?,?,?,'processing','body',?) ON CONFLICT(scope,key) DO NOTHING",
-      principal.scope,
-      key,
-      principal.userId,
-      pending,
-      now,
-    )).changes;
+    const reserved = (await reserve(principal.scope, key, principal.userId, pending, now));
     if (!reserved) {
       const row = await lookup(principal.scope, key, now);
       if (row) return answerFor(req, row, row.request_hash, extra);
@@ -381,7 +397,7 @@ export function withIdempotency<A extends unknown[]>(
     const hashing = streamedHash(req);
     const hashed = new Request(req, { body: req.body!.pipeThrough(hashing.through), duplex: "half" } as RequestInit);
     const ctx: Context = { principal, key, hash: pending, now, atomic: false };
-    const release = async () => await run("DELETE FROM idempotency_keys WHERE scope=? AND key=? AND status='processing'", principal.scope, key);
+    const release = async () => await orm.delete(idempotencyKeysTable).where(and(keyOf(principal.scope, key), eq(idempotencyKeysTable.status, "processing")));
     // A refusal before the body was read (an upload above the person's
     // limit by its Content-Length): the rest is still taken in and dropped,
     // in the background. The pipe above has started reading the body, so
@@ -428,15 +444,10 @@ export function withIdempotency<A extends unknown[]>(
     // One that answered after reading part of it: the hash of what it
     // read, marked, so a retry never matches by accident.
     const hash = hashing.complete() ? hashing.digest() : `partial:${hashing.digest()}`;
-    await run(
-      "UPDATE idempotency_keys SET status='done',request_hash=?,http_status=?,response=?,stored=? WHERE scope=? AND key=?",
-      hash,
-      response.status,
-      body,
-      stored,
-      principal.scope,
-      key,
-    );
+    await orm
+      .update(idempotencyKeysTable)
+      .set({ status: "done", request_hash: hash, http_status: response.status, response: body, stored })
+      .where(keyOf(principal.scope, key));
     return response;
   };
   return async (req: Request, ...rest: A): Promise<Response> => {
@@ -462,20 +473,13 @@ export function withIdempotency<A extends unknown[]>(
     if (existing) return answerFor(req, existing, hash, extra);
     const ctx: Context = { principal, key, hash, now, atomic };
     if (!ctx.atomic) {
-      const reserved = (await run(
-        "INSERT INTO idempotency_keys(scope,key,user_id,request_hash,status,stored,created_at) VALUES(?,?,?,?,'processing','body',?) ON CONFLICT(scope,key) DO NOTHING",
-        principal.scope,
-        key,
-        principal.userId,
-        hash,
-        now,
-      )).changes;
+      const reserved = (await reserve(principal.scope, key, principal.userId, hash, now));
       if (!reserved) {
         const row = await lookup(principal.scope, key, now);
         if (row) return answerFor(req, row, hash, extra);
       }
     }
-    const release = async () => await run("DELETE FROM idempotency_keys WHERE scope=? AND key=? AND status='processing'", principal.scope, key);
+    const release = async () => await orm.delete(idempotencyKeysTable).where(and(keyOf(principal.scope, key), eq(idempotencyKeysTable.status, "processing")));
     let response: Response;
     try {
       response = await context.run(ctx, () => handler(req, ...rest));
@@ -503,31 +507,17 @@ export function withIdempotency<A extends unknown[]>(
     const { stored, response: body } = storedForm(response.status, text, secret);
     if (ctx.atomic)
       // The handler answered without the hook (an action outside command()).
-      await run(
-        "INSERT INTO idempotency_keys(scope,key,user_id,request_hash,status,http_status,response,stored,created_at) VALUES(?,?,?,?,'done',?,?,?,?) ON CONFLICT(scope,key) DO NOTHING",
-        principal.scope,
-        key,
-        principal.userId,
-        hash,
-        response.status,
-        body,
-        stored,
-        now,
-      );
+      await orm
+        .insert(idempotencyKeysTable)
+        .values({ scope: principal.scope, key, user_id: principal.userId, request_hash: hash, status: "done", http_status: response.status, response: body, stored, created_at: now })
+        .onConflictDoNothing({ target: [idempotencyKeysTable.scope, idempotencyKeysTable.key] });
     else
-      await run(
-        "UPDATE idempotency_keys SET status='done',http_status=?,response=?,stored=? WHERE scope=? AND key=?",
-        response.status,
-        body,
-        stored,
-        principal.scope,
-        key,
-      );
+      await orm.update(idempotencyKeysTable).set({ status: "done", http_status: response.status, response: body, stored }).where(keyOf(principal.scope, key));
     return response;
   };
 }
 
 // Keys older than 24 hours (the operations worker, every ten minutes).
 export async function sweepIdempotencyKeys(now = Date.now()) {
-  return Number((await run("DELETE FROM idempotency_keys WHERE created_at<=?", now - IDEMPOTENCY_TTL)).changes);
+  return await changes(orm.delete(idempotencyKeysTable).where(lte(idempotencyKeysTable.created_at, now - IDEMPOTENCY_TTL)));
 }

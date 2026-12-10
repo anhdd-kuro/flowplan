@@ -4,7 +4,10 @@
 // session, modules/auth/auth.ts issueSession), for the sign-in chart. Limits usually refuse inside a
 // transaction that is rolled back, so the events are written right after
 // the current synchronous work (transactions here never span an await).
-import { run } from "@/modules/platform/db";
+import { sql } from "drizzle-orm";
+import { orm } from "./orm";
+import { opsEventsTable } from "./db-schema/ops-events";
+import { opsWorkersTable } from "./db-schema/ops-workers";
 import { afterTransaction } from "@/modules/platform/db-driver/context";
 import { captureWorkerError } from "./error-details";
 
@@ -37,19 +40,18 @@ export async function noteWorkerRun(name: string, error?: unknown, at = Date.now
   if (error !== undefined) captureWorkerError(name, error);
   try {
     if (error === undefined)
-      await run(
-        "INSERT INTO ops_workers(name,last_run) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET last_run=excluded.last_run,last_error=NULL,error_at=NULL",
-        name,
-        at,
-      );
+      await orm
+        .insert(opsWorkersTable)
+        .values({ name, last_run: at })
+        .onConflictDoUpdate({ target: opsWorkersTable.name, set: { last_run: sql`excluded.last_run`, last_error: null, error_at: null } });
     else
-      await run(
-        "INSERT INTO ops_workers(name,last_run,last_error,error_at) VALUES(?,?,?,?) ON CONFLICT(name) DO UPDATE SET last_run=excluded.last_run,last_error=excluded.last_error,error_at=excluded.error_at",
-        name,
-        at,
-        String((error as Error)?.message || error).slice(0, 300),
-        at,
-      );
+      await orm
+        .insert(opsWorkersTable)
+        .values({ name, last_run: at, last_error: String((error as Error)?.message || error).slice(0, 300), error_at: at })
+        .onConflictDoUpdate({
+          target: opsWorkersTable.name,
+          set: { last_run: sql`excluded.last_run`, last_error: sql`excluded.last_error`, error_at: sql`excluded.error_at` },
+        });
   } catch {
     // The status is informative only.
   }
@@ -69,7 +71,7 @@ async function writeOpsEvents() {
   const pending = state.flowplanOpsPending?.splice(0) || [];
   for (const event of pending)
     try {
-      await run("INSERT INTO ops_events(kind,at) VALUES(?,?)", event.kind, event.at);
+      await orm.insert(opsEventsTable).values({ kind: event.kind, at: event.at });
     } catch {
       // Counting must never break the request that was refused.
     }

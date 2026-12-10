@@ -10,7 +10,10 @@
 // The version is read before the value is computed: a write in between
 // changes the version, and the value is never used again. Nothing is kept
 // from inside a transaction (it could still roll back).
-import { inTransaction, one } from "./db";
+import { eq } from "drizzle-orm";
+import { inTransaction } from "./db";
+import { orm } from "./orm";
+import { cacheVersionsTable } from "./db-schema/cache-versions";
 import { databaseEpoch } from "./db-driver";
 import { memoized } from "./read-memo";
 
@@ -20,7 +23,8 @@ import { memoized } from "./read-memo";
 export async function cacheVersion(name: string): Promise<string> {
   return await memoized(`cache-version:${name}`, async () => {
     const epoch = databaseEpoch();
-    return `${epoch}:${(await one<{ version: number }>("SELECT version FROM cache_versions WHERE name=?", name))?.version ?? 0}`;
+    const [row] = await orm.select({ version: cacheVersionsTable.version }).from(cacheVersionsTable).where(eq(cacheVersionsTable.name, name)).limit(1);
+    return `${epoch}:${row?.version ?? 0}`;
   });
 }
 
