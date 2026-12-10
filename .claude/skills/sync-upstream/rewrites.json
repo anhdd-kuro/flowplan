@@ -15312,6 +15312,14 @@
         "modules/whiteboards/ui/facilitation.tsx"
       ],
       "note": "Tailwind (U4+, whiteboards part 1: facilitation): the private mode banner and the notice (BANNER, BANNER_BUTTON), the drawing layer (private area, placeholders, own notes, the element being estimated), planning poker (panel, header, deck and cards, distribution, summary, votes, apply and step rows) and the timer music (button, unlock, volume pop-up) are utilities in facilitation.tsx. Kept in app/whiteboard-facilitation.css: @keyframes wb-estimate-pulse (animate-wb-estimate-pulse). Hooks kept as class names (tests/browser, style-snapshot states): wb-private-banner, wb-private-placeholders, wb-private-mine, wb-fac-notice, wb-poker, wb-poker-card, wb-poker-votes, wb-music, wb-music-unlock, wb-music-pop. .whiteboard.wb-layout-dock … → wb-dock:; :hover without (hover: hover) → hover-any:; the reset button:hover (hover: hover) that beat .wb-poker-card → hover:not-aria-pressed:bg-hover; @media (prefers-reduced-motion: no-preference) → motion-safe:. Scale: radius 12px/8px/14px → rem, 10px → rounded-md, 999px → rounded-full; font 13px/12.5px/14px → text-md/text-sm-plus/text-base, 17px → rem; px sizes → rem; #f08c00/#2f9e44 and the colour mixes → wb-estimate, wb-consensus(-bg), wb-private-edge, wb-placeholder(-edge), blue-tint-20 (tailwind.css). Dead rules deleted without a replacement: none."
+    },
+    {
+      "from": "tests/docker-data-lock.test.ts",
+      "names": [],
+      "to": [
+        "tests/docker-data-lock.test.ts"
+      ],
+      "note": "Flake fix: the fake node sets its TERM trap before it prints FAKE_NODE_SAY. The test sends SIGTERM as soon as it sees that line; with the trap set after the echo, a signal landing between the two killed the shell by the signal (exit -1 instead of FAKE_NODE_TERM_CODE 7)."
     }
   ]
 }

@@ -24,8 +24,8 @@ const stubs: Record<string, string> = {
   // exits with FAKE_DELETE_CODE (default 0).
   node: `echo "node $* pid=$$" >> "$LOG"
 case "$1" in */litestream-replica-reset.mjs) exit "\${FAKE_DELETE_CODE:-0}" ;; esac
-if [ -n "\${FAKE_NODE_SAY:-}" ]; then echo "$FAKE_NODE_SAY"; echo "$FAKE_NODE_SAY (stderr)" >&2; fi
 trap 'echo "node got TERM" >> "$LOG"; exit "\${FAKE_NODE_TERM_CODE:-0}"' TERM
+if [ -n "\${FAKE_NODE_SAY:-}" ]; then echo "$FAKE_NODE_SAY"; echo "$FAKE_NODE_SAY (stderr)" >&2; fi
 if [ -n "\${FAKE_NODE_EXIT:-}" ]; then sleep 1; echo "node exits $FAKE_NODE_EXIT" >> "$LOG"; exit "$FAKE_NODE_EXIT"; fi
 while :; do sleep 0.1; done`,
   // Litestream: restore and reset log and return; replicate -exec runs the
