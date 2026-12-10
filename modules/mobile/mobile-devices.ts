@@ -591,9 +591,9 @@ export async function listMobileDevices(user: Identity) {
       created_at: devices.created_at,
       last_seen_at: devices.last_seen_at,
       push: sql<number>`(${devices.push_subscription_id} is not null)`,
-      relay: sql<number>`exists(select 1 from ${r} where ${r.device_id} = ${devices.id})`,
+      relay: sql<number>`exists(select 1 from ${r} where ${r.device_id} = "mobile_devices"."id")`,
       push_enabled: devices.push_enabled,
-      widget_push: sql<number>`exists(select 1 from ${widgets} where ${widgets.device_id} = ${devices.id})`,
+      widget_push: sql<number>`exists(select 1 from ${widgets} where ${widgets.device_id} = "mobile_devices"."id")`,
     })
     .from(devices)
     .where(eq(devices.user_id, user.id))
