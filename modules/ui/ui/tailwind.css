@@ -1335,6 +1335,47 @@
   font-weight: 500;
 }
 
+/* Whiteboards, part 1 (unit U4+, modules/whiteboards/ui/facilitation.tsx:
+ * private mode, planning poker, timer music). wb-dock: the board's docked
+ * layout for phones and narrow panes (.whiteboard.wb-layout-dock, whiteboard.tsx). */
+@custom-variant wb-dock (&:where(.whiteboard.wb-layout-dock *));
+@theme inline reference {
+  --color-wb-private-edge: color-mix(in srgb, var(--blue) 45%, var(--border));
+  --color-blue-tint-20: color-mix(in srgb, var(--blue) 20%, var(--bg));
+  --color-wb-placeholder: color-mix(in srgb, var(--text) 14%, transparent);
+  --color-wb-placeholder-edge: color-mix(in srgb, var(--text) 25%, transparent);
+  --color-wb-estimate: #f08c00;
+  --color-wb-consensus: color-mix(in srgb, #2f9e44 75%, var(--text));
+  --color-wb-consensus-bg: color-mix(in srgb, #2f9e44 18%, var(--bg));
+}
+/* A banner and the poker panel appearing (keyframes menu-in of app/globals.css). */
+@utility animate-wb-banner-in {
+  animation-name: menu-in;
+  animation-duration: 0.18s;
+  animation-timing-function: var(--ease-out);
+  animation-fill-mode: both;
+}
+@utility animate-wb-poker-in {
+  animation-name: menu-in;
+  animation-duration: 0.14s;
+  animation-timing-function: var(--ease-out);
+  animation-fill-mode: both;
+}
+/* The element being estimated, pulsing (keyframes wb-estimate-pulse of
+ * app/whiteboard-facilitation.css); still with reduced motion. */
+@utility animate-wb-estimate-pulse {
+  @media (prefers-reduced-motion: no-preference) {
+    animation-name: wb-estimate-pulse;
+    animation-duration: 1.6s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+}
+/* The "only you" label in the drawing. */
+@utility font-wb-label {
+  font-family: system-ui, sans-serif;
+}
+
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
  * shadcn/ui components (U3). */
@@ -1407,6 +1448,8 @@
 @source "../../settings/ui/nav.tsx";
 @source "../../settings/ui/start.tsx";
 @source "../../settings/ui/previews.tsx";
+/* Whiteboards (unit U4+): facilitation so far. */
+@source "../../whiteboards/ui/facilitation.tsx";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

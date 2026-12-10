@@ -35,6 +35,14 @@ export function boardSignal(pageId: string, data: { type?: string } & Record<str
 const PRIVATE_REMOTE = "remote";
 // How soon own private changes go out (see the private-mode effect).
 const PRIVATE_SOON_MS = 100;
+// The banners below the timer (in .wb-running, whiteboard.tsx), their buttons
+// and the panels' common frame (Tailwind unit U4+; docked layout: wb-dock).
+const BANNER =
+  "flex flex-wrap items-center justify-center gap-2 py-1.5 pr-2 pl-3 rounded-full bg-background text-foreground border shadow-raised text-md animate-wb-banner-in [&>span]:whitespace-nowrap wb-dock:rounded-[0.875rem]";
+const BANNER_BUTTON = "inline-flex items-center gap-1 py-0.75 px-2.5 rounded-full bg-blue-light bg-position-[initial] text-primary text-sm-plus font-semibold hover-any:bg-blue-tint-20";
+const POKER_HEADER_BUTTON = "inline-flex p-1.25 rounded-[0.5rem] text-muted-foreground hover-any:bg-hover hover-any:text-foreground";
+const POKER_LIST = "m-0 p-0 list-none display-grid gap-1";
+const POKER_ROW = "flex flex-wrap gap-1.5";
 const to64 = (bytes: Uint8Array) => {
   let text = "";
   for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -413,14 +421,14 @@ export function useFacilitation(o: FacilitationOptions) {
   const world = (
     <g data-ui className="wb-fac-world" pointerEvents="none" aria-hidden="true">
       {session && frameItem && (
-        <rect className="wb-private-area" x={frameItem.x - 6 / z} y={frameItem.y - 6 / z} width={frameItem.w + 12 / z} height={frameItem.h + 12 / z} rx={8 / z} strokeWidth={2 / z} strokeDasharray={`${8 / z} ${6 / z}`} />
+        <rect className="fill-none stroke-primary opacity-70" x={frameItem.x - 6 / z} y={frameItem.y - 6 / z} width={frameItem.w + 12 / z} height={frameItem.h + 12 / z} rx={8 / z} strokeWidth={2 / z} strokeDasharray={`${8 / z} ${6 / z}`} />
       )}
       {session && frameItem && session.others > 0 && (() => {
         const shown = Math.min(session.others, 24);
         const size = Math.max(18, Math.min(48, frameItem.w / 16));
         const perRow = Math.max(1, Math.floor((frameItem.w - 24) / (size + 6)));
         return (
-          <g className="wb-private-placeholders">
+          <g className="wb-private-placeholders *:fill-wb-placeholder *:stroke-wb-placeholder-edge *:stroke-1">
             {Array.from({ length: shown }, (_, i) => (
               <rect key={i} x={frameItem.x + 12 + (i % perRow) * (size + 6)} y={frameItem.y + frameItem.h - 12 - size - Math.floor(i / perRow) * (size + 6)} width={size} height={size} rx={4} />
             ))}
@@ -432,15 +440,15 @@ export function useFacilitation(o: FacilitationOptions) {
         if (!item) return null;
         return (
           <g key={key} className="wb-private-mine">
-            <rect x={item.x - 4 / z} y={item.y - 4 / z} width={item.w + 8 / z} height={item.h + 8 / z} rx={6 / z} strokeWidth={1.5 / z} strokeDasharray={`${5 / z} ${4 / z}`} />
-            <text x={item.x + 4 / z} y={item.y - 8 / z} fontSize={12 / z}>
+            <rect className="fill-none stroke-primary" x={item.x - 4 / z} y={item.y - 4 / z} width={item.w + 8 / z} height={item.h + 8 / z} rx={6 / z} strokeWidth={1.5 / z} strokeDasharray={`${5 / z} ${4 / z}`} />
+            <text className="fill-primary font-wb-label font-semibold" x={item.x + 4 / z} y={item.y - 8 / z} fontSize={12 / z}>
               {t("🔒 nur für dich", "🔒 only you")}
             </text>
           </g>
         );
       })}
       {estimation && current && (
-        <rect className="wb-estimate-current" x={current.x - 8 / z} y={current.y - 8 / z} width={current.w + 16 / z} height={current.h + 16 / z} rx={10 / z} strokeWidth={3 / z} />
+        <rect className="fill-none stroke-wb-estimate animate-wb-estimate-pulse" x={current.x - 8 / z} y={current.y - 8 / z} width={current.w + 16 / z} height={current.h + 16 / z} rx={10 / z} strokeWidth={3 / z} />
       )}
     </g>
   );
@@ -460,30 +468,31 @@ export function useFacilitation(o: FacilitationOptions) {
   const banners = (
     <>
       {session && (
-        <div className="wb-private-banner" role="status">
+        <div className={`wb-private-banner ${BANNER} border-wb-private-edge [&_svg]:text-primary`} role="status">
           <EyeSlash size={16} weight="bold" aria-hidden="true" />
           <span>
             <strong>{t("Privater Modus", "Private mode")}</strong>
             {frameItem ? ` · ${t("im Rahmen", "in frame")} „${frameItem.text || t("Rahmen", "Frame")}“` : ""}
           </span>
-          <span className="wb-private-count">
+          <span className="text-secondary-text">
             {session.others > 0
               ? t(`${session.others} verdeckte Beiträge von anderen`, `${session.others} hidden contributions from others`)
               : t("Neue Zettel siehst nur du", "Only you see your new notes")}
           </span>
           {editable && (
-            <button type="button" onClick={reveal}>
+            <button type="button" className={BANNER_BUTTON} onClick={reveal}>
               <Eye size={14} aria-hidden="true" /> {t("Aufdecken", "Reveal")}
             </button>
           )}
         </div>
       )}
       {notice && (
-        <div className="wb-fac-notice" role="status">
+        <div className={`wb-fac-notice ${BANNER} border-border`} role="status">
           <span>{notice.text}</span>
           {notice.back && (
             <button
               type="button"
+              className={BANNER_BUTTON}
               onClick={() => {
                 jumpTo(notice.back!);
                 setNotice(null);
@@ -492,7 +501,7 @@ export function useFacilitation(o: FacilitationOptions) {
               <ArrowUUpLeft size={14} aria-hidden="true" /> {t("Zurück", "Back")}
             </button>
           )}
-          <button type="button" aria-label={t("Hinweis schließen", "Close notice")} onClick={() => setNotice(null)}>
+          <button type="button" className="inline-flex items-center gap-1 p-1 rounded-full bg-transparent text-muted-foreground text-sm-plus font-semibold" aria-label={t("Hinweis schließen", "Close notice")} onClick={() => setNotice(null)}>
             <X size={12} />
           </button>
         </div>
@@ -583,40 +592,42 @@ export function useFacilitation(o: FacilitationOptions) {
         </div>
       )}
       {estimation && !o.pokerHidden && (
-        <section className="wb-poker" aria-label={t("Schätzen", "Estimate||action")} onPointerDown={(e) => e.stopPropagation()}>
-          <header>
+        <section
+          className="wb-poker absolute right-3 bottom-3 z-6 w-75 max-h-[calc(100%-5rem)] overflow-y-auto display-grid gap-2.5 p-3 rounded-[0.75rem] bg-background text-foreground border border-border shadow-raised text-md animate-wb-poker-in wb-dock:left-[calc(0.5rem+var(--wb-inset-left))] wb-dock:right-[calc(0.5rem+var(--wb-inset-right))] wb-dock:bottom-[calc(4.25rem+var(--wb-inset-bottom))] wb-dock:w-auto wb-dock:max-h-[55%]"
+          aria-label={t("Schätzen", "Estimate||action")} onPointerDown={(e) => e.stopPropagation()}>
+          <header className="flex items-center gap-1.5">
             <Cards size={16} aria-hidden="true" />
             <strong>{t("Schätzen", "Estimate||action")}</strong>
-            <span className="muted">
+            <span className="muted mr-auto">
               {estimation.index + 1} {t("von", "of")} {estimation.items.length}
             </span>
             {current && (
-              <button type="button" aria-label={t("Element zeigen", "Show element")} title={t("Element zeigen", "Show element")} onClick={() => jumpTo({ x: current.x - 120, y: current.y - 120, w: current.w + 240, h: current.h + 240 })}>
+              <button type="button" className={POKER_HEADER_BUTTON} aria-label={t("Element zeigen", "Show element")} title={t("Element zeigen", "Show element")} onClick={() => jumpTo({ x: current.x - 120, y: current.y - 120, w: current.w + 240, h: current.h + 240 })}>
                 <Crosshair size={14} />
               </button>
             )}
             {editable && (
-              <button type="button" aria-label={t("Schätzen beenden", "End estimation")} title={t("Schätzen beenden", "End estimation")} onClick={() => void post({ action: "estimate.end" })}>
+              <button type="button" className={POKER_HEADER_BUTTON} aria-label={t("Schätzen beenden", "End estimation")} title={t("Schätzen beenden", "End estimation")} onClick={() => void post({ action: "estimate.end" })}>
                 <X size={14} />
               </button>
             )}
           </header>
-          <p className="wb-poker-item">{itemLabel(current)}</p>
+          <p className="m-0 font-semibold text-base wrap-anywhere max-h-[4.5em] overflow-hidden">{itemLabel(current)}</p>
           {estimation.results[currentKey || ""] && (
-            <p className="wb-poker-taken">
+            <p className="m-0 text-secondary-text">
               {t("Übernommen:", "Applied:")} <strong>{estimation.results[currentKey || ""]}</strong>
             </p>
           )}
           {!estimation.revealed ? (
             <>
-              <div className="wb-poker-deck" role="group" aria-label={t("Deine Karte", "Your card")}>
+              <div className="display-grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1.5" role="group" aria-label={t("Deine Karte", "Your card")}>
                 {estimation.deck.values.map((value) => (
-                  <button key={value} type="button" className="wb-poker-card" aria-pressed={estimation.mine === value} disabled={!editable} onClick={() => vote(value)}>
+                  <button key={value} type="button" className="wb-poker-card min-h-14 rounded-[0.5rem] border border-border bg-background bg-position-[initial] text-foreground text-[1.0625rem] font-bold tabular-nums hover:not-aria-pressed:bg-hover hover-any:not-disabled:border-primary aria-pressed:bg-primary aria-pressed:border-primary aria-pressed:text-primary-foreground motion-safe:[transition:translate_0.12s_var(--ease-out),background_0.12s] motion-safe:aria-pressed:-translate-y-0.75" aria-pressed={estimation.mine === value} disabled={!editable} onClick={() => vote(value)}>
                     {value}
                   </button>
                 ))}
               </div>
-              <p className="wb-poker-voters" aria-live="polite">
+              <p className="m-0 text-secondary-text" aria-live="polite">
                 {estimation.votes.length
                   ? t(`${estimation.votes.length} haben geschätzt: `, `${estimation.votes.length} have estimated: `) + estimation.votes.map((v) => v.name).join(", ")
                   : t("Noch niemand hat geschätzt.", "Nobody has estimated yet.")}
@@ -631,16 +642,16 @@ export function useFacilitation(o: FacilitationOptions) {
             <>
               {estimation.stats && (
                 <>
-                  <ul className="wb-poker-bars" aria-label={t("Verteilung", "Distribution")}>
+                  <ul className={POKER_LIST} aria-label={t("Verteilung", "Distribution")}>
                     {estimation.stats.distribution.map((d) => (
-                      <li key={d.value}>
-                        <span className="wb-poker-value">{d.value}</span>
-                        <span className="wb-poker-bar" style={{ width: `${(d.count / Math.max(1, estimation.stats!.votes)) * 100}%` }} />
+                      <li key={d.value} className="display-grid grid-cols-[2.125rem_1fr_1.25rem] items-center gap-1.5">
+                        <span className="font-bold text-right">{d.value}</span>
+                        <span className="h-2.5 min-w-1 rounded-full bg-primary" style={{ width: `${(d.count / Math.max(1, estimation.stats!.votes)) * 100}%` }} />
                         <span>{d.count}</span>
                       </li>
                     ))}
                   </ul>
-                  <p className="wb-poker-summary">
+                  <p className="m-0 flex flex-wrap gap-x-3 gap-y-1.5 font-semibold">
                     {estimation.stats.average !== null && (
                       <span>
                         Ø {estimation.stats.average.toLocaleString(LOCALE_TAG)}
@@ -653,15 +664,15 @@ export function useFacilitation(o: FacilitationOptions) {
                       </span>
                     )}
                     {estimation.stats.consensus ? (
-                      <span className="wb-poker-consensus">{t("Konsens", "Consensus")}</span>
+                      <span className="px-2 rounded-full bg-wb-consensus-bg text-wb-consensus">{t("Konsens", "Consensus")}</span>
                     ) : (
                       estimation.stats.counted > 1 && <span>{t("Kein Konsens", "No consensus")}</span>
                     )}
                   </p>
-                  <ul className="wb-poker-votes">
+                  <ul className={`wb-poker-votes ${POKER_LIST} grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] text-secondary-text`}>
                     {estimation.votes.map((v) => (
                       <li key={v.userId}>
-                        {v.name} <strong>{v.value}</strong>
+                        {v.name} <strong className="text-foreground">{v.value}</strong>
                       </li>
                     ))}
                   </ul>
@@ -669,7 +680,7 @@ export function useFacilitation(o: FacilitationOptions) {
               )}
               {editable && current && (
                 <form
-                  className="wb-poker-apply"
+                  className={POKER_ROW}
                   onSubmit={(e) => {
                     e.preventDefault();
                     applyResult();
@@ -698,7 +709,7 @@ export function useFacilitation(o: FacilitationOptions) {
                 </form>
               )}
               {editable && (
-                <div className="wb-poker-steps">
+                <div className={POKER_ROW}>
                   <button className="button" type="button" onClick={() => step("estimate.revote")}>
                     {t("Neu schätzen", "Estimate again")}
                   </button>
@@ -779,9 +790,9 @@ export function useFacilitation(o: FacilitationOptions) {
   ) : null;
   const playing: MusicTrack | null = track && o.timerRunning ? track : null;
   const timerControls = playing ? (
-    <span className="wb-music">
+    <span className="wb-music relative inline-flex items-center">
       {music.blocked ? (
-        <button type="button" className="wb-music-unlock" onClick={() => music.unlock()}>
+        <button type="button" className="wb-music-unlock inline-flex items-center gap-1 font-semibold" onClick={() => music.unlock()}>
           <SpeakerHigh size={14} aria-hidden="true" /> {t("Ton an", "Sound on")}
         </button>
       ) : (
@@ -796,11 +807,12 @@ export function useFacilitation(o: FacilitationOptions) {
         </button>
       )}
       {musicOpen && !music.blocked && (
-        <span className="wb-music-pop" role="group" aria-label={t("Musik", "Music")}>
-          <button type="button" aria-pressed={settings.muted} onClick={() => music.setSettings({ ...settings, muted: !settings.muted })}>
+        <span className="wb-music-pop absolute top-[calc(100%+0.625rem)] left-1/2 -translate-x-1/2 flex items-center gap-2 py-2 px-2.5 rounded-md bg-background text-foreground border border-border shadow-raised" role="group" aria-label={t("Musik", "Music")}>
+          <button type="button" className="text-foreground whitespace-nowrap" aria-pressed={settings.muted} onClick={() => music.setSettings({ ...settings, muted: !settings.muted })}>
             {settings.muted ? t("Ton an", "Sound on") : t("Stumm", "Mute")}
           </button>
           <input
+            className="w-27.5 accent-primary"
             type="range"
             min={0}
             max={100}

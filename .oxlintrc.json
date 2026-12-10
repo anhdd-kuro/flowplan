@@ -358,6 +358,16 @@
 // rules (sv-start, -instance, -you, -usage, -ring, -setup, -own, -account,
 // -tiles, -tile, -icon, -caret, sv-side-text, sv-preview-window, sv-ring*, sv-stack*, sv-legend,
 // sv-hbar) and the ring's state classes of the kept rules (tone-*, high, full, unlimited).
+// and in modules/whiteboards/ui/facilitation.tsx (unit U4+, whiteboards part 1: private mode,
+// planning poker, timer music) also:
+//   *-[calc(*], [&>span]:*, [&_svg]:*  the old shorthands and descendant rules, as above;
+//   motion-safe:[transition:*]          the poker card's transition
+//   bg-position-[initial]               the 0% 0% of the old background shorthand (the reset's
+//                                       background: none builds as 0 0)
+// Its no-unknown-classes list: the hooks of specs and style-snapshot states (wb-private-banner,
+// wb-private-placeholders, wb-private-mine, wb-fac-notice, wb-poker, wb-poker-card,
+// wb-poker-votes, wb-music, wb-music-unlock, wb-music-pop) and the classes of the board's
+// unconverted rules (wb-fac-world, wb-panel, wb-sep, button, primary, muted, sr-only).
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
@@ -1089,6 +1099,41 @@
               { "pattern": "^ItemIndicator$", "allow": ["task-status-check"] },
               { "pattern": "^PageIcon$", "allow": ["layout", "relation-icon", "mr-*", "align-[*]"] },
               { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/whiteboards/ui/facilitation.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "wb-fac-world", "wb-panel", "wb-sep", "button", "primary", "muted", "sr-only",
+              "wb-private-banner", "wb-private-placeholders", "wb-private-mine", "wb-fac-notice", "wb-poker", "wb-poker-card", "wb-poker-votes",
+              "wb-music", "wb-music-unlock", "wb-music-pop"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": [
+              "*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*:*-[*rem]", "*:*-[*rem*]", "*:*-[*%]", "*-[calc(*", "*:*-[calc(*",
+              "[&>span]:*", "[&_svg]:*", "motion-safe:[transition:*", "bg-position-[initial]"
+            ]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Select$", "allow": ["layout"] }
             ]
           }
         ]

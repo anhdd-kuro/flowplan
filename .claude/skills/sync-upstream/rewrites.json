@@ -15257,6 +15257,61 @@
         "modules/settings/ui/previews.tsx"
       ],
       "note": "Tailwind (U4+, settings part 2): the start page (start.tsx: START, BLOCK, CARD, TILES, LINK, RING; the cards of rows and rings, the workspace's and the instance's tiles, the instance's state card, \"Alle Bereiche\") and the previews (previews.tsx: PREVIEW, PILL, NOTE; the page preview and its thumbnail, the facts, the usage rings' layout, the notification preview's channels and examples, the stacked bar's box and legend, the bars' box) are utilities. Kept in app/settings-screen.css: .sv-ring* and .sv-stack-a/-b (the colours tests/chart-accent.test.ts reads and the probe of tests/browser/hints-errors-focus.spec.ts draws), .sv-hbar* (admin/live-panels.tsx too), .sv-start-icon and .sv-start-caret (live-panels.tsx too; of the phone list \".sv-start-caret, .sv-start-tile-head .sv-start-icon\" only .sv-start-caret stays), .sv-side-text. Hooks kept as class names (tests/browser, the kept rules): sv-start, sv-start-instance, sv-start-you, sv-start-usage, sv-start-ring, sv-start-setup, sv-start-own, sv-start-account, sv-start-tiles, sv-start-tile, sv-preview-window (and its small), sv-stack, sv-legend. Structure in JSX: .sv-preview-window.small …, [data-icon=\"inline\"], [data-full=\"true\"], [data-strike=\"true\"] → PagePreview's small, pageIcon, fullWidth and strike; .sv-notify-stage.push/.muted → channel and on; .sv-start-workspace … → StartTiles' area \"settings\"; .sv-start-tile.alert → tone \"error\" (the alert's border wins over the hover's, as before); .sv-start-you > .sv-start-usage → col-span-full on UsageCard; .sv-start > .settings-level → a variant on the page. Contexts: @container main (max-width: 767.98px) → main-narrow:, @container main (min-width: 1300px) → settings-wide:, @media (hover: hover) → hover:, :hover without it → hover-any:. .sv-start-visual .sv-stack/.sv-legend/.sparkline and .sv-start-thumb .sv-preview-window → [&_…] variants on the tile's visual and the thumbnail; .sv-start-tile .status-badge → [&>[class^=status-]] (a variant naming \"badge\" would match the chrome rule [class*=\"badge\"]). Scale: radius 14px/12px/9px/8px/6px/3px/1px → rem, 10px → rounded-md, 999px → rounded-full; fixed font sizes 20/32/22/18/6/5/3px → rem; px sizes → rem; #3f8a5e → text-dot-ok (#c99a2e/#c2474a → dot-warn/dot-alarm); the mixes of --chart-3, --blue and --bg → live-soft, live-text, live-on-text, tile-edge-hover, notify-glass; shadows → shadow-settings-card(-hover), shadow-scope-on; the push stage's gradient → bg-notify-push; the channel's font → font-scope (tailwind.css). Dead rules deleted without a replacement: .sv-usage-item.trend, .sv-usage-item.trend .sparkline (no code renders a trend item)."
+    },
+    {
+      "from": "app/whiteboard-facilitation.css",
+      "names": [
+        ".wb-private-banner, .wb-fac-notice",
+        ".wb-private-banner",
+        ".wb-private-banner svg",
+        ".wb-private-count",
+        ".wb-private-banner > span, .wb-fac-notice > span",
+        ".wb-private-banner button, .wb-fac-notice button",
+        ".wb-private-banner button:hover, .wb-fac-notice button:hover",
+        ".wb-fac-notice button[aria-label]",
+        ".wb-private-area",
+        ".wb-private-placeholders rect",
+        ".wb-private-mine rect",
+        ".wb-private-mine text",
+        ".wb-estimate-current",
+        "@media (prefers-reduced-motion: no-preference) › .wb-estimate-current",
+        ".wb-poker",
+        ".wb-poker header",
+        ".wb-poker header .muted",
+        ".wb-poker header button",
+        ".wb-poker header button:hover",
+        ".wb-poker p",
+        ".wb-poker-item",
+        ".wb-poker-taken",
+        ".wb-poker-deck",
+        ".wb-poker-card",
+        ".wb-poker-card:hover:not(:disabled)",
+        ".wb-poker-card[aria-pressed=\"true\"]",
+        "@media (prefers-reduced-motion: no-preference) › .wb-poker-card",
+        "@media (prefers-reduced-motion: no-preference) › .wb-poker-card[aria-pressed=\"true\"]",
+        ".wb-poker-voters",
+        ".wb-poker-bars, .wb-poker-votes",
+        ".wb-poker-bars li",
+        ".wb-poker-value",
+        ".wb-poker-bar",
+        ".wb-poker-summary",
+        ".wb-poker-consensus",
+        ".wb-poker-votes",
+        ".wb-poker-votes strong",
+        ".wb-poker-apply",
+        ".wb-poker-steps",
+        ".wb-music",
+        ".wb-music-unlock",
+        ".wb-music-pop",
+        ".wb-timer .wb-music-pop button",
+        ".wb-music-pop input[type=\"range\"]",
+        ".whiteboard.wb-layout-dock .wb-private-banner, .whiteboard.wb-layout-dock .wb-fac-notice",
+        ".whiteboard.wb-layout-dock .wb-poker"
+      ],
+      "to": [
+        "modules/whiteboards/ui/facilitation.tsx"
+      ],
+      "note": "Tailwind (U4+, whiteboards part 1: facilitation): the private mode banner and the notice (BANNER, BANNER_BUTTON), the drawing layer (private area, placeholders, own notes, the element being estimated), planning poker (panel, header, deck and cards, distribution, summary, votes, apply and step rows) and the timer music (button, unlock, volume pop-up) are utilities in facilitation.tsx. Kept in app/whiteboard-facilitation.css: @keyframes wb-estimate-pulse (animate-wb-estimate-pulse). Hooks kept as class names (tests/browser, style-snapshot states): wb-private-banner, wb-private-placeholders, wb-private-mine, wb-fac-notice, wb-poker, wb-poker-card, wb-poker-votes, wb-music, wb-music-unlock, wb-music-pop. .whiteboard.wb-layout-dock … → wb-dock:; :hover without (hover: hover) → hover-any:; the reset button:hover (hover: hover) that beat .wb-poker-card → hover:not-aria-pressed:bg-hover; @media (prefers-reduced-motion: no-preference) → motion-safe:. Scale: radius 12px/8px/14px → rem, 10px → rounded-md, 999px → rounded-full; font 13px/12.5px/14px → text-md/text-sm-plus/text-base, 17px → rem; px sizes → rem; #f08c00/#2f9e44 and the colour mixes → wb-estimate, wb-consensus(-bg), wb-private-edge, wb-placeholder(-edge), blue-tint-20 (tailwind.css). Dead rules deleted without a replacement: none."
     }
   ]
 }
