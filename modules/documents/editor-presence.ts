@@ -1,4 +1,12 @@
-import { all, one, run, id } from "@/modules/platform/db";
+import { and, count, desc, eq, gt, isNotNull, lt, not, sql } from "drizzle-orm";
+import { id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { editorPresenceTable } from "./db-schema/editor-presence";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage, pageRole } from "@/modules/workspaces/permissions";
 import {
@@ -14,6 +22,9 @@ import { presencePrefix, setTextPresence, textPeers } from "@/modules/document-m
 import { filterAsync } from "@/modules/shared/each-async";
 import { foreignKeyViolation } from "@/modules/platform/db-driver";
 
+const ep = editorPresenceTable;
+const presenceOf = (sessionToken: string, clientId: string) => and(eq(ep.session_token, sessionToken), eq(ep.client_id, clientId));
+
 // Tombstones outlive a lease so a delayed request cannot resurrect a departed tab.
 const RETENTION_MS = 300_000;
 
@@ -27,16 +38,16 @@ const RETENTION_MS = 300_000;
 // the document's key and the cursor's id when a cursor went, for the
 // others to hear about it.
 export async function editorLeft(sessionToken: string, clientId: string) {
-  const row = await one<{ id: string; page_id: string; row_id: string | null; generation: string; cursor: string | null }>(
-    "SELECT id,page_id,row_id,generation,cursor FROM editor_presence WHERE session_token=? AND client_id=?",
-    sessionToken,
-    clientId,
-  );
+  const [row] = await orm
+    .select({ id: ep.id, page_id: ep.page_id, row_id: ep.row_id, generation: ep.generation, cursor: ep.cursor })
+    .from(ep)
+    .where(presenceOf(sessionToken, clientId))
+    .limit(1);
   if (!row) return null;
   const textGone = setTextPresence(presencePrefix(row.page_id, row.row_id), { id: clientId, text: null });
   if (row.cursor === null && !textGone) return null;
   if (row.cursor !== null)
-    await run("UPDATE editor_presence SET cursor=NULL WHERE session_token=? AND client_id=?", sessionToken, clientId);
+    await orm.update(ep).set({ cursor: null }).where(presenceOf(sessionToken, clientId));
   return { key: documentKey(row.page_id, row.row_id, row.generation), id: row.id };
 }
 export async function editorPresence(
@@ -46,43 +57,36 @@ export async function editorPresence(
   now = Date.now(),
 ) {
   const data = cursorRequestSchema.parse(input);
-  const session = await one<{ user_id: string }>(
-    "SELECT s.user_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>? AND u.disabled=0",
-    sessionToken,
-    now,
-  );
+  const [session] = await orm
+    .select({ user_id: sessionsTable.user_id })
+    .from(sessionsTable)
+    .innerJoin(usersTable, eq(usersTable.id, sessionsTable.user_id))
+    .where(and(eq(sessionsTable.token, sessionToken), gt(sessionsTable.expires, now), eq(usersTable.disabled, 0)))
+    .limit(1);
   if (session?.user_id !== user.id)
     throw new HttpError(401, "Bitte melde dich an.");
   const page = await requirePage(user, data.pageId);
   const document = data.rowId
-    ? (await one<{ generation: string }>(
-        "SELECT d.generation FROM row_documents d JOIN rows r ON r.id=d.row_id WHERE r.id=? AND r.page_id=?",
-        data.rowId,
-        page.id,
-      ))
+    ? (
+        await orm
+          .select({ generation: rowDocumentsTable.generation })
+          .from(rowDocumentsTable)
+          .innerJoin(rowsTable, eq(rowsTable.id, rowDocumentsTable.row_id))
+          .where(and(eq(rowsTable.id, data.rowId), eq(rowsTable.page_id, page.id)))
+          .limit(1)
+      )[0]
     : page.kind === "document"
-      ? (await one<{ generation: string }>(
-          "SELECT generation FROM documents WHERE page_id=?",
-          page.id,
-        ))
+      ? (await orm.select({ generation: documentsTable.generation }).from(documentsTable).where(eq(documentsTable.page_id, page.id)).limit(1))[0]
       : undefined;
   if (!document) throw new HttpError(404, "Dokument nicht gefunden.");
   if (document.generation !== data.generation)
     throw new HttpError(409, "Neue Dokumentversion verfügbar.");
-  await run("DELETE FROM editor_presence WHERE seen<?", now - RETENTION_MS);
-  const previous = await one<{
-    id: string;
-    page_id: string;
-    row_id: string | null;
-    generation: string;
-    seen: number;
-    cursor: string | null;
-    sequence: number;
-  }>(
-    "SELECT id,page_id,row_id,generation,seen,cursor,sequence FROM editor_presence WHERE session_token=? AND client_id=?",
-    sessionToken,
-    data.clientId,
-  );
+  await orm.delete(ep).where(lt(ep.seen, now - RETENTION_MS));
+  const [previous] = await orm
+    .select({ id: ep.id, page_id: ep.page_id, row_id: ep.row_id, generation: ep.generation, seen: ep.seen, cursor: ep.cursor, sequence: ep.sequence })
+    .from(ep)
+    .where(presenceOf(sessionToken, data.clientId))
+    .limit(1);
   if (
     previous &&
     (previous.page_id !== page.id ||
@@ -96,58 +100,58 @@ export async function editorPresence(
   if (
     !previous &&
     Number(
-      (await one<{ n: number }>(
-        "SELECT count(*) n FROM editor_presence WHERE session_token=?",
-        sessionToken,
-      ))?.n,
+      (await orm.select({ n: count() }).from(ep).where(eq(ep.session_token, sessionToken)))[0]?.n,
     ) >= 128
   )
     throw new HttpError(429, "Zu viele aktive Dokumentinstanzen.");
   const presenceId = previous?.id ?? id();
   try {
-    await run(
-      `INSERT INTO editor_presence(id,session_token,client_id,page_id,row_id,generation,sequence,cursor,seen) VALUES(?,?,?,?,?,?,?,?,?)
-      ON CONFLICT(session_token,client_id) DO UPDATE SET sequence=excluded.sequence,cursor=excluded.cursor,seen=excluded.seen
-      WHERE excluded.sequence>editor_presence.sequence`,
-      presenceId,
-      sessionToken,
-      data.clientId,
-      page.id,
-      data.rowId || null,
-      data.generation,
-      data.sequence,
-      data.cursor ? JSON.stringify(data.cursor) : null,
-      now,
-    );
+    await orm
+      .insert(ep)
+      .values({
+        id: presenceId,
+        session_token: sessionToken,
+        client_id: data.clientId,
+        page_id: page.id,
+        row_id: data.rowId || null,
+        generation: data.generation,
+        sequence: data.sequence,
+        cursor: data.cursor ? JSON.stringify(data.cursor) : null,
+        seen: now,
+      })
+      .onConflictDoUpdate({
+        target: [ep.session_token, ep.client_id],
+        set: { sequence: sql`excluded.sequence`, cursor: sql`excluded.cursor`, seen: sql`excluded.seen` },
+        setWhere: sql`excluded.sequence > ${ep.sequence}`,
+      });
   } catch (error) {
     // The session, the page or the record went after the checks above (the
     // record deleted while its editor closes, the person signed out or
     // deleted, the page purged): nothing to note – the editor hears why and
     // stops (modules/editor-kit/collaboration-cursors.ts), instead of a 500.
     if (!foreignKeyViolation(error)) throw error;
-    const signedIn = await one("SELECT 1 FROM sessions WHERE token=?", sessionToken);
+    const signedIn = (await orm.select({ x: sql`1` }).from(sessionsTable).where(eq(sessionsTable.token, sessionToken)).limit(1)).length > 0;
     throw signedIn ? new HttpError(404, "Dokument nicht gefunden.") : new HttpError(401, "Bitte melde dich an.");
   }
-  const peers = await all<{
-    id: string;
-    user_id: string;
-    name: string;
-    cursor: string;
-    seen: number;
-  }>(
-    `SELECT p.id,s.user_id,u.name,p.cursor,p.seen FROM editor_presence p
-     JOIN sessions s ON s.token=p.session_token JOIN users u ON u.id=s.user_id
-     WHERE p.page_id=? AND p.row_id IS NOT DISTINCT FROM ? AND p.generation=? AND p.cursor IS NOT NULL AND p.seen>?
-       AND s.expires>? AND u.disabled=0 AND NOT(p.session_token=? AND p.client_id=?)
-     ORDER BY p.seen DESC LIMIT 200`,
-    page.id,
-    data.rowId || null,
-    data.generation,
-    now - CURSOR_LEASE_MS,
-    now,
-    sessionToken,
-    data.clientId,
-  );
+  const peers = (await orm
+    .select({ id: ep.id, user_id: sessionsTable.user_id, name: usersTable.name, cursor: ep.cursor, seen: ep.seen })
+    .from(ep)
+    .innerJoin(sessionsTable, eq(sessionsTable.token, ep.session_token))
+    .innerJoin(usersTable, eq(usersTable.id, sessionsTable.user_id))
+    .where(
+      and(
+        eq(ep.page_id, page.id),
+        sql`${ep.row_id} is not distinct from ${data.rowId || null}`,
+        eq(ep.generation, data.generation),
+        isNotNull(ep.cursor),
+        gt(ep.seen, now - CURSOR_LEASE_MS),
+        gt(sessionsTable.expires, now),
+        eq(usersTable.disabled, 0),
+        not(and(eq(ep.session_token, sessionToken), eq(ep.client_id, data.clientId))!),
+      ),
+    )
+    .orderBy(desc(ep.seen))
+    .limit(200)) as { id: string; user_id: string; name: string; cursor: string; seen: number }[];
   // Guests on share links see members by text address, members see guests.
   const prefix = presencePrefix(page.id, data.rowId);
   const textChanged =

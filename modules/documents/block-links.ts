@@ -8,7 +8,13 @@ import * as Y from "yjs";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { Transform } from "@tiptap/pm/transform";
 import { updateYFragment, yDocToProsemirrorJSON } from "y-prosemirror";
-import { all, one, run, sql } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { all, sql } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
@@ -28,13 +34,18 @@ const htmlDoc = (html: string) => PMNode.fromJSON(rewriteSchema(), htmlJson(clea
 async function readableDocument(user: Identity, pageId: string, rowId?: string | null) {
   if (rowId) {
     const { page, row } = await requireRow(user, pageId, rowId);
-    const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))?.fields || "[]") as Field[];
+    const fields = JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1))[0]?.fields || "[]") as Field[];
     const cells = typeof row.cells === "string" ? JSON.parse(row.cells) : row.cells;
-    const html = (await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", row.id))?.html ?? (String(row.content || "").startsWith("<") ? String(row.content) : "");
+    const html =
+      (await orm.select({ html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, row.id)).limit(1))[0]?.html ??
+      (String(row.content || "").startsWith("<") ? String(row.content) : "");
     return { page, title: cellText(cells?.[fields[0]?.id || "title"]) || "", html };
   }
   const page = await requirePage(user, pageId);
-  const html = page.kind === "document" && !(await journalLocked(user, page)) ? (await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", page.id))?.html || "" : "";
+  const html =
+    page.kind === "document" && !(await journalLocked(user, page))
+      ? (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, page.id)).limit(1))[0]?.html || ""
+      : "";
   return { page, title: page.title, html };
 }
 
@@ -65,9 +76,17 @@ export async function ensureBlockIds(user: Identity, pageId: string, rowId: stri
   if (await isEncryptedPage(page)) throw new HttpError(400, PLAINTEXT_REFUSED);
   if (!rowId && page.kind !== "document") throw new HttpError(400, "Kein Dokument.");
   if (!rowId && await journalLocked(user, page)) throw new HttpError(423, "Dieses Journal ist gesperrt.");
-  const stored = rowId
-    ? (await one<{ state: Uint8Array | null; html: string; generation: string }>("SELECT state,html,generation FROM row_documents WHERE row_id=?", rowId))
-    : (await one<{ state: Uint8Array | null; html: string; generation: string }>("SELECT state,html,generation FROM documents WHERE page_id=?", page.id));
+  const [stored] = (rowId
+    ? await orm
+        .select({ state: rowDocumentsTable.state, html: rowDocumentsTable.html, generation: rowDocumentsTable.generation })
+        .from(rowDocumentsTable)
+        .where(eq(rowDocumentsTable.row_id, rowId))
+        .limit(1)
+    : await orm
+        .select({ state: documentsTable.state, html: documentsTable.html, generation: documentsTable.generation })
+        .from(documentsTable)
+        .where(eq(documentsTable.page_id, page.id))
+        .limit(1)) as { state: Uint8Array | null; html: string; generation: string }[];
   if (!stored) throw new HttpError(404, "Dokument nicht gefunden.");
   const ydoc = new Y.Doc();
   try {
@@ -101,9 +120,9 @@ export async function ensureBlockIds(user: Identity, pageId: string, rowId: stri
     const state = Y.encodeStateAsUpdate(ydoc);
     const html = stateHtml(ydoc);
     if (rowId) {
-      await run("UPDATE row_documents SET state=?,html=? WHERE row_id=?", state, html, rowId);
-      await run("UPDATE rows SET content=? WHERE id=?", html, rowId);
-    } else await run("UPDATE documents SET state=?,html=? WHERE page_id=?", state, html, page.id);
+      await orm.update(rowDocumentsTable).set({ state, html }).where(eq(rowDocumentsTable.row_id, rowId));
+      await orm.update(rowsTable).set({ content: html }).where(eq(rowsTable.id, rowId));
+    } else await orm.update(documentsTable).set({ state, html }).where(eq(documentsTable.page_id, page.id));
     const update = Buffer.from(Y.encodeStateAsUpdate(ydoc, before)).toString("base64");
     const key = documentKey(page.id, rowId, stored.generation);
     return {
@@ -146,7 +165,7 @@ export async function searchBlocks(user: Identity, workspaceId: string, raw: str
       continue;
     }
     if (page.kind !== "document" || await journalLocked(user, page) || await isEncryptedPage(page)) continue;
-    const html = (await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", page.id))?.html || "";
+    const html = (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, page.id)).limit(1))[0]?.html || "";
     if (!html) continue;
     const titleHit = page.title.toLowerCase().includes((pagePart || query).toLowerCase());
     linkableBlocks(htmlDoc(html)).forEach((block, index) => {
@@ -182,6 +201,7 @@ export async function searchBlocks(user: Identity, workspaceId: string, raw: str
 const LINKED = /#page=([0-9a-f-]{36})(?:&(?:amp;)?row=([0-9a-f-]{36}))?&(?:amp;)?block=([\w-]{1,64})/gi;
 export async function linkedBlockIds(workspaceId: string) {
   const found = new Map<string, Set<string>>();
+  // Raw: sql.instr() is the dialect's substring search.
   const sources = await all<{ html: string }>(
     `SELECT d.html FROM documents d JOIN pages p ON p.id=d.page_id
      WHERE p.workspace_id=? AND p.deleted_at IS NULL AND ${sql.instr("d.html", `'block='`)}>0

@@ -7140,6 +7140,56 @@
         "modules/documents/document-rescue.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/editor-presence.ts",
+      "names": [
+        "editorLeft",
+        "editorPresence"
+      ],
+      "to": [
+        "modules/documents/editor-presence.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema and modules/documents/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/block-links.ts",
+      "names": [
+        "readableDocument",
+        "ensureBlockIds",
+        "searchBlocks"
+      ],
+      "to": [
+        "modules/documents/block-links.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: the instr() search of linkedBlockIds (dialect SQL). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/related-pages.ts",
+      "names": [
+        "visibility",
+        "fieldsOf",
+        "cellsOf",
+        "storedHtml",
+        "linkingTo",
+        "relatedPages"
+      ],
+      "to": [
+        "modules/documents/related-pages.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: SELECT * FROM pages in visibility (a whole page goes to pageRole) and the search_index read of similarTitles (full-text, search-store's textMatch). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/page-graph.ts",
+      "names": [
+        "readableRecords",
+        "recordInfo",
+        "linkMention"
+      ],
+      "to": [
+        "modules/documents/page-graph.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: SELECT * FROM pages in readableRecords and unlinkedMentions, p.* in pageGraph and unlinkedMentions (whole pages go to pageRole and rowRoleResolver) and the instr() searches of unlinkedMentions (dialect SQL). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

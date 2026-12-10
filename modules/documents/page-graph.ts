@@ -4,7 +4,13 @@
 // into a link with one click.
 import { Transform } from "@tiptap/pm/transform";
 import type { Node as PMNode } from "@tiptap/pm/model";
+import { and, eq, isNull, sql as q } from "drizzle-orm";
 import { all, one, sql } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
 import { htmlParagraphs } from "./version-history";
@@ -29,15 +35,18 @@ type RecordSource = { id: string; page_id: string; html: string; cells: string; 
 async function readableRecords(user: Identity, workspaceId: string, readable: (page: Page) => (boolean) | Promise<boolean>) {
   const databases = new Map<string, { page: Page; fields: Field[]; visible: Awaited<ReturnType<typeof rowRoleResolver>> } | null>();
   const records = new Map<string, RecordSource & { title: string; database: Page }>();
-  for (const row of await all<RecordSource>(
-    `SELECT r.id,r.page_id,r.cells,r.access,r.created_by,COALESCE(d.html,r.content,'') html
-     FROM rows r JOIN pages p ON p.id=r.page_id LEFT JOIN row_documents d ON d.row_id=r.id
-     WHERE p.workspace_id=? AND p.deleted_at IS NULL AND p.archived_at IS NULL`,
-    workspaceId,
-  )) {
+  const r = rowsTable;
+  const sources = (await orm
+    .select({ id: r.id, page_id: r.page_id, cells: r.cells, access: r.access, created_by: r.created_by, html: q<string>`coalesce(${rowDocumentsTable.html},${r.content},'')` })
+    .from(r)
+    .innerJoin(pagesTable, eq(pagesTable.id, r.page_id))
+    .leftJoin(rowDocumentsTable, eq(rowDocumentsTable.row_id, r.id))
+    .where(and(eq(pagesTable.workspace_id, workspaceId), isNull(pagesTable.deleted_at), isNull(pagesTable.archived_at)))) as RecordSource[];
+  for (const row of sources) {
     if (!databases.has(row.page_id)) {
+      // Raw: a whole page, it goes to pageRole and rowRoleResolver.
       const page = (await one<Page>("SELECT * FROM pages WHERE id=?", row.page_id))!;
-      const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))?.fields || "[]") as Field[];
+      const fields = JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1))[0]?.fields || "[]") as Field[];
       databases.set(page.id, (await readable(page)) ? { page, fields, visible: await rowRoleResolver(user, page) } : null);
     }
     const database = databases.get(row.page_id);
@@ -75,6 +84,7 @@ export async function pageGraph(user: Identity, workspaceId: string, options: { 
   const mode = options.days || "hide";
   const locked = await lockedPageIds(user, workspaceId);
   const readable = async (page: Page) => !locked.has(page.id) && !!(await pageRole(user, page));
+  // Raw: whole pages, they go to pageRole.
   const pages = await filterAsync(await all<Page & { html: string | null }>(
     `SELECT p.*,d.html FROM pages p LEFT JOIN documents d ON d.page_id=p.id
      WHERE p.workspace_id=? AND p.deleted_at IS NULL AND p.archived_at IS NULL`,
@@ -180,9 +190,9 @@ type Target = { page: Page; rowId?: string };
 // The matched alias is set when the text names the item by an alias.
 type Mention = { id: string; rowId?: string; pageTitle?: string; title: string; icon: string; snippet: string; alias?: string };
 async function recordInfo(page: Page, rowId: string) {
-  const row = await one<{ cells: string }>("SELECT cells FROM rows WHERE id=? AND page_id=?", rowId, page.id);
+  const [row] = await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, page.id))).limit(1);
   if (!row) return { title: "", aliases: [] as string[] };
-  const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))?.fields || "[]") as Field[];
+  const fields = JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1))[0]?.fields || "[]") as Field[];
   const cells = JSON.parse(row.cells) as Record<string, unknown>;
   return { title: cellText(cells[fields[0]?.id || "title"]), aliases: recordAliases(fields, cells) };
 }
@@ -219,6 +229,8 @@ export async function unlinkedMentions(user: Identity, page: Page, rowId?: strin
   const resolvers = new Map<string, Awaited<ReturnType<typeof rowRoleResolver>> | null>();
   for (const name of names) {
     const alias = name.alias ? { alias: name.text } : {};
+    // Raw: sql.instr() is the dialect's substring search; whole pages go to
+    // pageRole (here and below).
     for (const doc of await all<Page & { html: string }>(
       `SELECT p.*,d.html FROM pages p JOIN documents d ON d.page_id=p.id
        WHERE p.workspace_id=? AND p.deleted_at IS NULL AND p.id!=? AND p.kind='document'
@@ -283,11 +295,11 @@ export async function linkMention(
   if (target.rowId) await requireRow(user, targetPage.id, target.rowId);
   if (sourcePage.locked) throw new HttpError(409, "Diese Seite ist gesperrt.");
   if (source.rowId) {
-    const row = await one<{ id: string; access: string; created_by: string }>(
-      "SELECT id,access,created_by FROM rows WHERE id=? AND page_id=?",
-      source.rowId,
-      sourcePage.id,
-    );
+    const [row] = await orm
+      .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by })
+      .from(rowsTable)
+      .where(and(eq(rowsTable.id, source.rowId), eq(rowsTable.page_id, sourcePage.id)))
+      .limit(1);
     if (!row) throw new HttpError(404, "Datensatz fehlt.");
     await assertRowAccess(user, sourcePage, row, true);
   } else if (sourcePage.kind !== "document") throw new HttpError(400, "Kein Dokument.");

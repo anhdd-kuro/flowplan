@@ -17,7 +17,14 @@
 //
 // Duplicate detection is a cheap title comparison: candidates from the
 // full-text index (title column), scored by character bigram similarity.
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { all, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";
@@ -58,6 +65,7 @@ function visibility(user: Identity) {
   const hidden = new Map<string, Set<string>>();
   const page = async (id: string) => {
     if (!pages.has(id)) {
+      // Raw: a whole page, it goes to pageRole.
       const p = await one<Page>("SELECT * FROM pages WHERE id=?", id) || null;
       pages.set(id, p && !p.deleted_at && !p.archived_at && !p.synced && await pageRole(user, p) && !(await journalLocked(user, p)) ? p : null);
     }
@@ -69,7 +77,11 @@ function visibility(user: Identity) {
       const p = await page(pageId);
       if (!p) return false;
       if (!rowId) return true;
-      if (p.kind !== "database" || !(await one("SELECT 1 FROM rows WHERE id=? AND page_id=?", rowId, pageId))) return false;
+      if (
+        p.kind !== "database" ||
+        !(await orm.select({ x: sql`1` }).from(rowsTable).where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, pageId))).limit(1)).length
+      )
+        return false;
       if (!hidden.has(pageId)) hidden.set(pageId, await hiddenRowIds(user, p));
       return !hidden.get(pageId)!.has(rowId);
     },
@@ -78,14 +90,14 @@ function visibility(user: Identity) {
 
 async function fieldsOf(pageId: string): Promise<Field[]> {
   try {
-    return JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))?.fields || "[]");
+    return JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]?.fields || "[]");
   } catch {
     return [];
   }
 }
 async function cellsOf(rowId: string): Promise<Record<string, unknown>> {
   try {
-    return JSON.parse((await one<{ cells: string }>("SELECT cells FROM rows WHERE id=?", rowId))?.cells || "{}");
+    return JSON.parse((await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.id, rowId)).limit(1))[0]?.cells || "{}");
   } catch {
     return {};
   }
@@ -96,27 +108,34 @@ const indexReady = async () => {
 
 // The text of a page or record as stored HTML (for its links).
 async function storedHtml(pageId: string, rowId: string | null) {
-  if (!rowId) return (await one<{ html: string | null }>("SELECT html FROM documents WHERE page_id=?", pageId))?.html || "";
-  const row = await one<{ html: string | null; content: string | null }>("SELECT d.html,r.content FROM rows r LEFT JOIN row_documents d ON d.row_id=r.id WHERE r.id=?", rowId);
+  if (!rowId) return (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, pageId)).limit(1))[0]?.html || "";
+  const [row] = await orm
+    .select({ html: rowDocumentsTable.html, content: rowsTable.content })
+    .from(rowsTable)
+    .leftJoin(rowDocumentsTable, eq(rowDocumentsTable.row_id, rowsTable.id))
+    .where(eq(rowsTable.id, rowId))
+    .limit(1);
   return row?.html ?? row?.content ?? "";
 }
 // Documents and record texts of the workspace that contain a link.
 async function linkingTo(workspaceId: string, needle: string, limit = 40) {
   const like = `%${needle.replace(/[%_\\]/g, "\\$&")}%`;
+  const p = pagesTable;
   return [
-    ...await all<{ page_id: string; row_id: string }>(
-      "SELECT d.page_id,'' row_id FROM documents d JOIN pages p ON p.id=d.page_id WHERE p.workspace_id=? AND p.deleted_at IS NULL AND d.html LIKE ? ESCAPE '\\' LIMIT ?",
-      workspaceId,
-      like,
-      limit,
-    ),
-    ...await all<{ page_id: string; row_id: string }>(
-      "SELECT r.page_id,r.id row_id FROM row_documents d JOIN rows r ON r.id=d.row_id JOIN pages p ON p.id=r.page_id WHERE p.workspace_id=? AND p.deleted_at IS NULL AND d.html LIKE ? ESCAPE '\\' LIMIT ?",
-      workspaceId,
-      like,
-      limit,
-    ),
-  ];
+    ...(await orm
+      .select({ page_id: documentsTable.page_id, row_id: sql<string>`''` })
+      .from(documentsTable)
+      .innerJoin(p, eq(p.id, documentsTable.page_id))
+      .where(and(eq(p.workspace_id, workspaceId), isNull(p.deleted_at), sql`${documentsTable.html} like ${like} escape '\\'`))
+      .limit(limit)),
+    ...(await orm
+      .select({ page_id: rowsTable.page_id, row_id: rowsTable.id })
+      .from(rowDocumentsTable)
+      .innerJoin(rowsTable, eq(rowsTable.id, rowDocumentsTable.row_id))
+      .innerJoin(p, eq(p.id, rowsTable.page_id))
+      .where(and(eq(p.workspace_id, workspaceId), isNull(p.deleted_at), sql`${rowDocumentsTable.html} like ${like} escape '\\'`))
+      .limit(limit)),
+  ] as { page_id: string; row_id: string }[];
 }
 const linkNeedle = (pageId: string, rowId?: string | null) => (rowId ? `row=${rowId}` : `#page=${pageId}`);
 
@@ -172,7 +191,7 @@ export async function relatedPages(user: Identity, pageId: string, rowId: string
   const hiddenFields = rowId ? await hiddenFieldsFor(user, page, fields) : new Set<string>();
   const tagFields = fields.filter((f) => f.type === "multiselect" && !hiddenFields.has(f.id) && Array.isArray(own[f.id]) && (own[f.id] as unknown[]).length);
   if (tagFields.length)
-    for (const row of await all<{ id: string; cells: string }>("SELECT id,cells FROM rows WHERE page_id=? AND id<>? LIMIT 3000", pageId, rowId!)) {
+    for (const row of await orm.select({ id: rowsTable.id, cells: rowsTable.cells }).from(rowsTable).where(and(eq(rowsTable.page_id, pageId), ne(rowsTable.id, rowId!))).limit(3000)) {
       let cells: Record<string, unknown> = {};
       try {
         cells = JSON.parse(row.cells);
@@ -207,7 +226,7 @@ export async function relatedPages(user: Identity, pageId: string, rowId: string
       ...(entry.rowId ? { rowId: entry.rowId, pageTitle: target.title } : {}),
       title: entry.rowId ? recordTitle(await fieldsOf(entry.pageId), await cellsOf(entry.rowId)) : target.title,
       // Records their own icon (#96); empty: the client's record symbol.
-      icon: entry.rowId ? (await one<{ icon: string | null }>("SELECT icon FROM rows WHERE id=?", entry.rowId))?.icon || "" : target.icon || "file",
+      icon: entry.rowId ? (await orm.select({ icon: rowsTable.icon }).from(rowsTable).where(eq(rowsTable.id, entry.rowId)).limit(1))[0]?.icon || "" : target.icon || "file",
       kind: entry.rowId ? "row" : target.kind,
       reasons: [...entry.reasons],
       score: Math.round(entry.score * 100) / 100,
@@ -272,6 +291,7 @@ export async function similarTitles(
   }
   await indexReady();
   const match = textMatch(terms, { titleOnly: true });
+  // Raw: the full-text index (search-store's textMatch).
   const rows = (await all<{ page_id: string; row_id: string; title: string }>(
     `SELECT s.page_id,s.row_id,s.title FROM search_index s JOIN pages p ON p.id=s.page_id
      WHERE ${match.where} AND p.workspace_id=? AND p.deleted_at IS NULL AND COALESCE(p.synced,0)=0
