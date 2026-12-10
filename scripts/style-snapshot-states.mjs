@@ -151,12 +151,14 @@ export async function seedSnapshot(api, origin, dataDir) {
   const side = await recordsIn("Seitenpanel", "side");
 
   const forms = await seedForms(api, command, where);
+  const comments = await seedComments(command, where, dataDir, writeDocument, side);
 
   fixEditTimes(dataDir, forms.surveyId);
+  fixCommentTimes(dataDir);
   const notifications = await seedNotifications(api, origin, command, { ...ids, side }, dataDir);
   const db = await (await api.get(`/api/pages/${ids.databaseId}`)).json();
   const row = (db.rows ?? db.database?.rows ?? []).find((r) => JSON.stringify(r).includes("Release vorbereiten"));
-  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications };
+  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications, comments };
 }
 
 // Notifications (Tailwind unit U4+, modules/notifications/ui): the inbox on
@@ -230,6 +232,75 @@ async function seedNotifications(api, origin, command, ids, dataDir) {
   // A reminder of the document, for the list in its "Remind me …" dialog.
   await command({ action: "pageReminder.set", pageId: ids.documentId, at: "2027-03-01T08:00:00.000Z", timeZone: "Europe/Berlin", note: "Zahlen prüfen" });
   return { webhookId: hooks[0].id, webhookJsonId: hooks[1].id };
+}
+
+// Comments (Tailwind unit U4+, modules/comments/ui): a document with three
+// text comments – yellow with a reply and a reaction, blue, and a resolved
+// one – and two page comments, one resolved; a comment on the side panel's
+// record. The anchors are computed on the stored document, as the server
+// checks them (modules/document-model/comment-document.ts).
+async function seedComments(command, where, dataDir, writeDocument, side) {
+  const doc = await command({ action: "page.create", ...where, title: "Kommentare", kind: "document" });
+  await writeDocument(doc.id, "<h2>Prüfung</h2><p>Alpha Bravo Charlie Delta</p><p>Echo Foxtrot Golf Hotel</p><p>India Juliett Kilo Lima</p>");
+  const { initProseMirrorDoc } = await import("@tiptap/y-tiptap");
+  const { documentSchema } = await import("../modules/document-model/document-schema.ts");
+  const { commentAnchor } = await import("../modules/document-model/comment-positions.ts");
+  const anchorOf = (word) => {
+    const db = new DatabaseSync(join(dataDir, "flowplan.sqlite"));
+    let stored;
+    try {
+      db.exec("PRAGMA busy_timeout = 15000");
+      stored = db.prepare("SELECT state, generation FROM documents WHERE page_id=?").get(doc.id);
+    } finally {
+      db.close();
+    }
+    const ydoc = new Y.Doc();
+    try {
+      Y.applyUpdate(ydoc, stored.state);
+      const type = ydoc.getXmlFragment("default");
+      const { doc: content, mapping } = initProseMirrorDoc(type, documentSchema());
+      let from = -1;
+      content.descendants((node, pos) => {
+        if (from >= 0 || !node.isText) return;
+        const i = node.text.indexOf(word);
+        if (i >= 0) from = pos + i;
+      });
+      return commentAnchor({ doc: ydoc, type, mapping, content }, from, from + word.length, stored.generation);
+    } finally {
+      ydoc.destroy();
+    }
+  };
+  const thread = async (word, body, color) => {
+    const threadId = crypto.randomUUID(), messageId = crypto.randomUUID();
+    await command({ action: "thread.create", pageId: doc.id, threadId, messageId, anchor: anchorOf(word), body, ...(color ? { color } : {}) });
+    return { threadId, messageId };
+  };
+  const first = await thread("Bravo", "Bitte die Zahl prüfen", null);
+  await command({ action: "thread.reply", pageId: doc.id, threadId: first.threadId, messageId: crypto.randomUUID(), body: "Ist geprüft" });
+  await command({ action: "thread.react", pageId: doc.id, threadId: first.threadId, messageId: first.messageId, emoji: "👍", active: true });
+  const second = await thread("Foxtrot", "Klingt gut", "blue");
+  const third = await thread("Juliett", "Alter Hinweis", "green");
+  await command({ action: "thread.resolve", pageId: doc.id, threadId: third.threadId, version: 1, resolved: true });
+  await command({ action: "comment.create", pageId: doc.id, body: "Allgemeine Rückmeldung zur Seite" });
+  const done = await command({ action: "comment.create", pageId: doc.id, body: "Schon erledigt" });
+  await command({ action: "comment.resolve", pageId: doc.id, commentId: done.id, resolved: true });
+  await command({ action: "comment.create", pageId: side.databaseId, rowId: side.rowId, body: "Notiz zum Eintrag" });
+  return { documentId: doc.id, first: first.threadId, second: second.threadId, resolved: third.threadId };
+}
+// The comments' times, so dates and relative times read the same in every run.
+function fixCommentTimes(dataDir) {
+  const db = new DatabaseSync(join(dataDir, "flowplan.sqlite"));
+  try {
+    db.exec("PRAGMA busy_timeout = 15000");
+    const at = (minutes) => new Date(FIXED_TIME.getTime() - minutes * 60_000).toISOString().slice(0, 19).replace("T", " ");
+    for (const table of ["inline_threads", "inline_messages", "comments"]) {
+      const rows = db.prepare(`SELECT id FROM ${table} ORDER BY rowid`).all();
+      const set = db.prepare(`UPDATE ${table} SET created_at=? WHERE id=?`);
+      rows.forEach((r, i) => set.run(at(90 - i * 10), r.id));
+    }
+  } finally {
+    db.close();
+  }
 }
 
 // Forms and surveys (Tailwind unit U4): a form with every question style, a
@@ -392,7 +463,7 @@ async function fillBoard(api, command, pageId) {
 // As tests/visual/global-setup.ts: fixed edit times, so the start page's
 // "Zuletzt bearbeitet" comes in the same order on every run – here for
 // every page, the snapshot's own pages too.
-const EDIT_ORDER = ["Projektbriefing", "Projekte", "Willkommen bei Flowplan", "Team-Handbuch", "Diagramme und Formeln", "Dateien", "Planung", "Projektseiten verlinken", "Viewer", "Menüs", "Seitenpanel", "Formular", "Umfrage"];
+const EDIT_ORDER = ["Projektbriefing", "Projekte", "Willkommen bei Flowplan", "Team-Handbuch", "Diagramme und Formeln", "Dateien", "Planung", "Projektseiten verlinken", "Viewer", "Menüs", "Seitenpanel", "Formular", "Umfrage", "Kommentare"];
 // And the survey's answers on three days before that moment, for its results' timeline.
 function fixEditTimes(dataDir, surveyId) {
   const db = new DatabaseSync(join(dataDir, "flowplan.sqlite"));
@@ -690,6 +761,64 @@ const webhookEditor = async (page, ctx) => {
 
 // ---- the states ----
 
+// Comments (unit U4+): the document with text comments, its margin, panel,
+// popover and the page comments beside it. Found by the comments' classes,
+// which the browser specs use too.
+const openComments = async (page, ctx, hash = "") => {
+  await go(page, ctx, `#page=${ctx.ids.comments.documentId}${hash}`);
+  await visible(docText(page));
+  await visible(page.locator(`[data-comment-thread="${ctx.ids.comments.first}"]`));
+};
+const marginCards = async (page, ctx) => {
+  await openComments(page, ctx);
+  await visible(page.locator(".comment-margin-card[data-placed]"));
+  await settle(page);
+};
+const marginOpen = async (page, ctx) => {
+  await marginCards(page, ctx);
+  await page.locator(`.comment-margin-card[data-margin-card="${ctx.ids.comments.first}"] button`).first().click();
+  await visible(page.locator(".comment-margin-card.active .inline-comment-message"));
+  await settle(page);
+};
+// Selects a word of the document, as a person does before commenting.
+const selectWord = async (page, word) => {
+  await page.locator(".page-content .ProseMirror").first().evaluate((el, word) => {
+    const editor = el.editor;
+    let at = -1;
+    editor.state.doc.descendants((node, pos) => {
+      if (at >= 0 || !node.isText) return;
+      const i = node.text.indexOf(word);
+      if (i >= 0) at = pos + i;
+    });
+    editor.commands.focus();
+    editor.commands.setTextSelection({ from: at, to: at + word.length });
+  }, word);
+};
+const newComment = async (page, ctx, form) => {
+  await openComments(page, ctx);
+  await selectWord(page, "Delta");
+  await page.locator(".page-content .ProseMirror").first().evaluate((el) => el.dispatchEvent(new CustomEvent("comment-create")));
+  await visible(page.locator(form));
+  await settle(page);
+};
+const commentsPanel = async (page, ctx) => {
+  await openComments(page, ctx);
+  await page.locator(".inline-comment-tools > .button").click();
+  await visible(page.locator(".inline-comment-panel .inline-thread-link"));
+  await settle(page);
+};
+const commentPopover = async (page, ctx) => {
+  await openComments(page, ctx);
+  await page.locator(`[data-comment-thread="${ctx.ids.comments.first}"]`).first().click();
+  await visible(page.locator(".comment-popover .inline-comment-message"));
+  await settle(page);
+};
+const commentHub = async (page, ctx) => {
+  await openComments(page, ctx);
+  await page.locator(".comments-button").first().click();
+  await visible(page.locator(".comment-hub .comment-text"));
+  await settle(page);
+};
 export const STATES = [
   // The visual tests' screens.
   { name: "home", open: (p, c) => go(p, c, "#home") },
@@ -1377,6 +1506,117 @@ export const STATES = [
   },
   { name: "phone-page-reminder", phone: true, open: pageReminder },
   { name: "page-reminder-dark", dark: true, open: pageReminder },
+  // Comments (unit U4+).
+  { name: "comments-margin", open: marginCards },
+  {
+    name: "comments-margin-hover",
+    open: async (p, c) => {
+      await marginCards(p, c);
+      await p.locator(`.comment-margin-card[data-margin-card="${c.ids.comments.second}"]`).hover();
+    },
+  },
+  { name: "comments-margin-open", open: marginOpen },
+  { name: "comments-margin-open-dark", dark: true, open: marginOpen },
+  {
+    name: "comments-margin-colours",
+    open: async (p, c) => {
+      await marginOpen(p, c);
+      await p.locator(".comment-margin-card.active .comment-color-toggle").click();
+      await visible(p.locator(".comment-margin-card.active .comment-color-choices"));
+    },
+  },
+  { name: "comments-margin-new", open: (p, c) => newComment(p, c, ".comment-margin .inline-comment-new") },
+  { name: "comments-panel", open: commentsPanel },
+  { name: "comments-panel-dark", dark: true, open: commentsPanel },
+  { name: "phone-comments-panel", phone: true, open: commentsPanel },
+  {
+    name: "comments-panel-thread",
+    open: async (p, c) => {
+      await openComments(p, c, `&thread=${c.ids.comments.resolved}`);
+      await visible(p.locator(".inline-comment-panel .inline-comment-message"));
+      await settle(p);
+    },
+  },
+  {
+    name: "comments-panel-hint",
+    open: async (p, c) => {
+      await commentsPanel(p, c);
+      await p.locator(".inline-comment-panel header .button").click();
+      await visible(p.locator(".inline-comment-hint"));
+    },
+  },
+  {
+    name: "comments-panel-new",
+    // Without the margin's room: "New" in the panel keeps the form there.
+    width: 1000,
+    open: async (p, c) => {
+      await commentsPanel(p, c);
+      await selectWord(p, "Delta");
+      await p.locator(".inline-comment-panel header .button").click();
+      await visible(p.locator(".inline-comment-panel .inline-comment-new"));
+      await settle(p);
+    },
+  },
+  { name: "comments-popover", width: 1000, open: commentPopover },
+  { name: "comments-popover-dark", width: 1000, dark: true, open: commentPopover },
+  { name: "comments-popover-new", width: 1000, open: (p, c) => newComment(p, c, ".comment-popover .inline-comment-new") },
+  { name: "phone-comments-popover", phone: true, open: commentPopover },
+  { name: "phone-comments-popover-new", phone: true, open: (p, c) => newComment(p, c, ".comment-popover .inline-comment-new") },
+  { name: "comments-hub", open: commentHub },
+  { name: "comments-hub-dark", dark: true, open: commentHub },
+  { name: "phone-comments-hub", phone: true, open: commentHub },
+  {
+    name: "comments-hub-replies",
+    open: async (p, c) => {
+      await commentHub(p, c);
+      await p.locator(".comment-hub .comment-text .text-button[aria-expanded]").first().click();
+      await visible(p.locator(".comment-hub li"));
+      await settle(p);
+    },
+  },
+  {
+    name: "comments-hub-filter",
+    open: async (p, c) => {
+      await commentHub(p, c);
+      await p.locator(".comment-hub [role=group] > button").nth(1).click();
+      await settle(p);
+    },
+  },
+  {
+    name: "comments-hub-form",
+    open: async (p, c) => {
+      await commentHub(p, c);
+      await p.locator(".comments-panel textarea").click();
+      await visible(p.locator(".comments-panel .page-comment-form .comment-composer"));
+      await settle(p);
+    },
+  },
+  {
+    name: "comments-hub-edit",
+    open: async (p, c) => {
+      await commentHub(p, c);
+      await p.locator(".comment-hub .page-comment-actions > .icon-button").first().click();
+      await visible(p.locator(".comment-hub .page-comment-form .comment-composer"));
+      await settle(p);
+    },
+  },
+  {
+    name: "record-comments",
+    open: async (p, c) => {
+      await go(p, c, `#page=${c.ids.side.databaseId}&row=${c.ids.side.rowId}`);
+      await visible(p.locator(".modal.modal-side .settings-section textarea"));
+      await settle(p);
+    },
+  },
+  {
+    name: "record-comments-form",
+    open: async (p, c) => {
+      await go(p, c, `#page=${c.ids.side.databaseId}&row=${c.ids.side.rowId}`);
+      await p.locator(".modal.modal-side .settings-section textarea").click();
+      await visible(p.locator(".modal.modal-side .page-comment-form .comment-composer"));
+      await settle(p);
+    },
+  },
   // Whiteboard, diagrams, formulas, workflow canvas.
   {
     name: "whiteboard",
