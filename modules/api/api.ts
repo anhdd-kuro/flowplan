@@ -340,6 +340,24 @@ import { z } from "zod";
 import * as Y from "yjs";
 import { todayFavoriteIds, setTodayFavorite } from "@/modules/journal/today-favorites";
 import { all, one, run, id, transaction, transactionKeepingRefusals, audit, db, nowText, sql, lockMembership } from "@/modules/platform/db";
+// ---- Drizzle query builder (modules/platform/orm.ts) ----
+import { and, desc, eq, isNull, ne, sql as dsql } from "drizzle-orm";
+import { orm, changes } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { favoritesTable } from "@/modules/platform/db-schema/favorites";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { groupsTable } from "@/modules/platform/db-schema/groups";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { notebookSheetsTable } from "@/modules/platform/db-schema/notebook-sheets";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { userIdentitiesTable } from "@/modules/platform/db-schema/user-identities";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
+// ---- end Drizzle ----
 import { convertFormattedValues } from "@/modules/platform/formatted-text";
 import { applyOptionRenames } from "@/modules/databases/option-renames-server";
 import { optionRenamesSchema } from "@/modules/databases/option-renames";
@@ -391,6 +409,8 @@ import type {
 } from "@/modules/shared/types";
 const str = z.string().min(1).max(500),
   uuid = z.string().uuid();
+// Whole rows go into API responses (database, rows): raw, so no column is
+// left out.
 export async function database(pid: string): Promise<Database> {
   const raw = await one<{
     page_id: string;
@@ -454,10 +474,12 @@ async function myLimits(user: Identity, memberOf: { id: string; name: string }[]
 // anyway); everything else – other workspaces, stickers, fonts – is not
 // listed. Only when files lie in more than one workspace.
 async function bytesPerWorkspace(userId: string, memberOf: { id: string; name: string }[]) {
-  const rows = await all<{ workspace_id: string | null; n: number | null }>(
-    "SELECT p.workspace_id, SUM(f.size) n FROM files f JOIN pages p ON p.id=f.page_id WHERE f.created_by=? GROUP BY p.workspace_id",
-    userId,
-  );
+  const rows = await orm
+    .select({ workspace_id: pagesTable.workspace_id, n: dsql<number | null>`sum(${filesTable.size})` })
+    .from(filesTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, filesTable.page_id))
+    .where(eq(filesTable.created_by, userId))
+    .groupBy(pagesTable.workspace_id);
   const names = new Map(memberOf.map((w) => [w.id, w.name]));
   const list = rows.filter((r) => r.workspace_id && names.has(r.workspace_id) && Number(r.n) > 0).map((r) => ({ id: r.workspace_id!, name: names.get(r.workspace_id!)!, bytes: Number(r.n) }));
   return list.length > 1 ? list.sort((a, b) => b.bytes - a.bytes) : [];
@@ -466,6 +488,7 @@ export async function bootstrap(user: Identity, wid?: string) {
   if (!user.demo && !user.apiScope) await acceptPendingInvites(user.id);
   // In the person's own order (#991, modules/workspaces/user-workspace-order.ts): the
   // workspace menu, its shortcuts and the apps list them so.
+  // w.* goes into the response: raw, so no column is left out.
   const workspaces = await inWorkspaceOrder(user.id, (await all<{
     id: string;
     name: string;
@@ -503,8 +526,8 @@ export async function bootstrap(user: Identity, wid?: string) {
     localAccount: await isLocalAccount(user.id),
     // Sign-in methods (#101): a local account may have removed its
     // password; whether an SSO identity is connected.
-    hasPassword: !!(await one("SELECT 1 FROM local_accounts WHERE user_id=? AND password_hash<>''", user.id)),
-    ssoLinked: !!(await one("SELECT 1 FROM user_identities WHERE user_id=?", user.id)),
+    hasPassword: (await orm.select({ user_id: localAccountsTable.user_id }).from(localAccountsTable).where(and(eq(localAccountsTable.user_id, user.id), ne(localAccountsTable.password_hash, ""))).limit(1)).length > 0,
+    ssoLinked: (await orm.select({ user_id: userIdentitiesTable.user_id }).from(userIdentitiesTable).where(eq(userIdentitiesTable.user_id, user.id)).limit(1)).length > 0,
     ldapAccount: await isLdapAccount(user.id),
     workspaces,
     workspace,
@@ -613,10 +636,7 @@ export async function bootstrap(user: Identity, wid?: string) {
       "SELECT * FROM spaces WHERE workspace_id=? AND deleted_at IS NULL",
       workspace.id,
     )),
-    favorites: (await all<{ page_id: string }>(
-      "SELECT page_id FROM favorites WHERE user_id=?",
-      user.id,
-    )).map((f) => f.page_id),
+    favorites: (await orm.select({ page_id: favoritesTable.page_id }).from(favoritesTable).where(eq(favoritesTable.user_id, user.id))).map((f) => f.page_id),
     // Journals with a "Heute" favourite (#537, modules/journal/today-favorites.ts).
     todayFavorites: await todayFavoriteIds(user.id, pages),
     // Own and shared collections, in the person's order (modules/search/collections.ts).
@@ -668,7 +688,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     // notice after signing in, with the day.
     pendingDeletion: user.demo || user.apiScope ? null : await pendingDeletionOf(user.id),
     // New accounts see the introduction once (modules/onboarding/ui/onboarding.tsx).
-    onboarding: !user.demo && !(await one<{ onboarded_at: number | null }>("SELECT onboarded_at FROM users WHERE id=?", user.id))?.onboarded_at,
+    onboarding: !user.demo && !(await orm.select({ onboarded_at: usersTable.onboarded_at }).from(usersTable).where(eq(usersTable.id, user.id)).limit(1))[0]?.onboarded_at,
     // The checklist "Erste Schritte" after the introduction (null: none)
     // and the person's "Beispielbereich" (modules/onboarding/getting-started.ts,
     // modules/workspaces/sample-space.ts).
@@ -733,10 +753,7 @@ async function pageTemplatePayload(user: Identity, p: Page): Promise<string> {
       : JSON.stringify({
           appearance: pageAppearance(p),
           html:
-            (await one<{ html: string }>(
-              "SELECT html FROM documents WHERE page_id=?",
-              p.id,
-            ))?.html || "",
+            (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, p.id)).limit(1))[0]?.html || "",
           // Notebooks: their sheets' paper and handwriting.
           ...(p.kind === "notebook" ? { notebook: await notebookArchive(p.id) } : {}),
           meta: await portableMeta(p.id),
@@ -816,6 +833,7 @@ async function pageContent(user: Identity, pid: string, options: { presence?: bo
   // Formatted comments (#450) as this person sees them: page mentions with
   // the titles they may read, missing files marked (modules/document-model/comment-extras.ts).
   const presentComment = commentPresenter(user, p.workspace_id);
+  // UNION ALL of two tables with literal columns: raw.
   const comments = await mapAsync((await all<{ id: string; row_id: string | null; body: string; rich_body: string | null }>(
     `SELECT c.id,c.page_id,c.row_id,c.author_id,c.body,c.rich_body,c.resolved,c.created_at,u.name,c.version,c.edited_at FROM comments c JOIN users u ON u.id=c.author_id WHERE page_id=?
      UNION ALL SELECT id,page_id,row_id,NULL author_id,body,NULL rich_body,resolved,created_at,name || ' (Gast)' name,1 version,NULL edited_at FROM shared_comments WHERE page_id=? ORDER BY created_at`,
@@ -827,10 +845,12 @@ async function pageContent(user: Identity, pid: string, options: { presence?: bo
       ...(await presentComment(rich_body ? richCommentSchema.parse(JSON.parse(rich_body)) : null, c.body)),
       reactions: await commentReactions(user, c.id),
     }));
-  const snapshots = await all(
-    "SELECT id,title,created_at,kind FROM snapshots WHERE page_id=? ORDER BY created_at DESC,seq DESC LIMIT 50",
-    pid,
-  );
+  const snapshots = await orm
+    .select({ id: snapshotsTable.id, title: snapshotsTable.title, created_at: snapshotsTable.created_at, kind: snapshotsTable.kind })
+    .from(snapshotsTable)
+    .where(eq(snapshotsTable.page_id, pid))
+    .orderBy(desc(snapshotsTable.created_at), desc(snapshotsTable.seq))
+    .limit(50);
   // Who else has the page open (modules/document-model/page-presence.ts: in memory, #383).
   const present = await pagePresence(pid, Date.now(), user.id);
   if (options.presence !== false) await notePresence(pid, user.id);
@@ -869,10 +889,7 @@ async function pageContent(user: Identity, pid: string, options: { presence?: bo
       groups:
         role === "viewer"
           ? []
-          : (await all<{ id: string; name: string }>(
-              "SELECT id,name FROM groups WHERE workspace_id=? ORDER BY name",
-              p.workspace_id,
-            )),
+          : (await orm.select({ id: groupsTable.id, name: groupsTable.name }).from(groupsTable).where(eq(groupsTable.workspace_id, p.workspace_id)).orderBy(groupsTable.name)),
       reminders: await listDateReminders(user, pid),
       ...relations,
       form: await withBlockedAnswers(await formSettings(pid), role),
@@ -938,27 +955,19 @@ async function pageContent(user: Identity, pid: string, options: { presence?: bo
       whiteboard: await whiteboardData(p),
       // Texts on the board, for search and previews.
       html: String(
-        (await one("SELECT html FROM documents WHERE page_id=?", pid))?.html || "",
+        (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, pid)).limit(1))[0]?.html || "",
       ),
     };
-  let doc = await one<{ state: Uint8Array | null; html: string; generation: string }>(
-    "SELECT * FROM documents WHERE page_id=?",
-    pid,
-  );
+  const storedDoc = async () =>
+    (await orm.select({ state: documentsTable.state, html: documentsTable.html, generation: documentsTable.generation }).from(documentsTable).where(eq(documentsTable.page_id, pid)).limit(1))[0];
+  let doc = await storedDoc();
   // Page links stored as link marks become chips (#466, modules/document-model/page-chip-upgrade.ts).
-  if (doc?.state && await upgradePageChips(pid, null, doc.html))
-    doc = await one<{ state: Uint8Array | null; html: string; generation: string }>("SELECT * FROM documents WHERE page_id=?", pid);
+  if (doc?.state && await upgradePageChips(pid, null, doc.html as string))
+    doc = await storedDoc();
   if (doc && !doc.state) {
-    const state = htmlState(doc.html);
-    await run(
-      "UPDATE documents SET state=? WHERE page_id=? AND state IS NULL",
-      state,
-      pid,
-    );
-    doc = await one<{ state: Uint8Array | null; html: string; generation: string }>(
-      "SELECT * FROM documents WHERE page_id=?",
-      pid,
-    );
+    const state = htmlState(doc.html as string);
+    await orm.update(documentsTable).set({ state }).where(and(eq(documentsTable.page_id, pid), isNull(documentsTable.state)));
+    doc = await storedDoc();
   }
   return {
     page: p,
@@ -1275,7 +1284,7 @@ async function runCommand(
           const made = await applyWorkspaceSetup(
             {
               create: () => createWorkspaceInner(user.id, name),
-              firstSpace: async (workspaceId) => (await one<{ id: string }>("SELECT id FROM spaces WHERE workspace_id=?", workspaceId))!.id,
+              firstSpace: async (workspaceId) => (await orm.select({ id: spacesTable.id }).from(spacesTable).where(eq(spacesTable.workspace_id, workspaceId)).limit(1))[0]!.id,
               run: (body) => command(user, body, true, undefined, afterCommit),
             },
             setup,
@@ -1340,7 +1349,7 @@ async function runCommand(
         result = await setAiBlock(user, b);
         break;
       case "profile.onboarded":
-        await run("UPDATE users SET onboarded_at=? WHERE id=?", Date.now(), user.id);
+        await orm.update(usersTable).set({ onboarded_at: Date.now() }).where(eq(usersTable.id, user.id));
         result = { ok: true };
         break;
       // The checklist "Erste Schritte" (modules/onboarding/getting-started.ts).
@@ -1667,10 +1676,13 @@ async function runCommand(
         requireAdmin(user);
         const { hiddenModulesOf } = await import("@/modules/instance/feature-modules");
         let changed = 0;
-        for (const w of await all<{ id: string; modules_on: string | null; modules_off: string | null }>("SELECT id,modules_on,modules_off FROM workspaces")) {
+        for (const w of await orm.select({ id: workspacesTable.id, modules_on: workspacesTable.modules_on, modules_off: workspacesTable.modules_off }).from(workspacesTable)) {
           const on = hiddenModulesOf(w.modules_on);
           if (on.includes("chat")) continue;
-          await run("UPDATE workspaces SET modules_on=?,modules_off=? WHERE id=?", JSON.stringify([...on, "chat"]), JSON.stringify(hiddenModulesOf(w.modules_off).filter((m) => m !== "chat")), w.id);
+          await orm
+            .update(workspacesTable)
+            .set({ modules_on: JSON.stringify([...on, "chat"]), modules_off: JSON.stringify(hiddenModulesOf(w.modules_off).filter((m) => m !== "chat")) })
+            .where(eq(workspacesTable.id, w.id));
           changed++;
         }
         await audit(user.id, "admin.chatOnAll", "instance", String(changed));
@@ -1686,11 +1698,7 @@ async function runCommand(
       case "workspace.update": {
         await requireMember(user, wid(), "owner");
         if (b.name !== undefined)
-          await run(
-            "UPDATE workspaces SET name=? WHERE id=?",
-            str.parse(b.name),
-            wid(),
-          );
+          await orm.update(workspacesTable).set({ name: str.parse(b.name) }).where(eq(workspacesTable.id, wid()));
         if (b.icon !== undefined) {
           const icon = validWorkspaceIcon(b.icon);
           if (icon === null)
@@ -1698,7 +1706,7 @@ async function runCommand(
               400,
               "Als Symbol sind ein Emoji, ein Bibliothekssymbol oder ein Bild (PNG, JPEG, WebP bis 100 KB) möglich.",
             );
-          await run("UPDATE workspaces SET icon=? WHERE id=?", icon, wid());
+          await orm.update(workspacesTable).set({ icon }).where(eq(workspacesTable.id, wid()));
         }
         // "Arbeitsbereich als Bibliothek" and the hidden places (#564).
         if (b.library !== undefined || b.hidden !== undefined)
@@ -1749,14 +1757,9 @@ async function runCommand(
         if (front && frontMeta) {
           await applyPortableMeta(user, { id: np, workspace_id: wid(), space_id: sid }, frontMeta.meta, { createDefinitions: await canManageScope(user, wid(), sid) });
           const aliases = frontmatterAliases(front.data);
-          if (aliases.length) await run("UPDATE pages SET aliases=? WHERE id=?", storedAliases(aliases), np);
+          if (aliases.length) await orm.update(pagesTable).set({ aliases: storedAliases(aliases) }).where(eq(pagesTable.id, np));
         }
-        await run(
-          "UPDATE documents SET html=?,state=? WHERE page_id=?",
-          converted.html,
-          converted.state,
-          np,
-        );
+        await orm.update(documentsTable).set({ html: converted.html, state: converted.state }).where(eq(documentsTable.page_id, np));
         // Tasks in the imported text appear under "Meine Aufgaben".
         await indexPageTasks(np);
         result = { id: np };
@@ -1860,11 +1863,7 @@ async function runCommand(
               parent =
                 backup.pages.find((x) => x.id === parent)?.parent_id || "";
             }
-            await run(
-              "UPDATE pages SET parent_id=? WHERE id=?",
-              mapped.get(p.parent_id)!,
-              np,
-            );
+            await orm.update(pagesTable).set({ parent_id: mapped.get(p.parent_id)! }).where(eq(pagesTable.id, np));
           }
           if (p.kind === "document") {
             const doc = z
@@ -1872,12 +1871,7 @@ async function runCommand(
               .parse(p.data);
             assertDocumentFits(doc.html);
             const html = rewriteHtml(doc.html);
-            await run(
-              "UPDATE documents SET html=?,state=? WHERE page_id=?",
-              html,
-              htmlState(html),
-              np,
-            );
+            await orm.update(documentsTable).set({ html, state: htmlState(html) }).where(eq(documentsTable.page_id, np));
           } else {
             const d = z
               .object({
@@ -1907,31 +1901,30 @@ async function runCommand(
             }));
             // Exports from before #868: their options get their colours.
             fillOptionColors(fields);
-            await run(
-              "UPDATE databases SET fields=?,views=? WHERE page_id=?",
-              JSON.stringify(fields),
-              JSON.stringify(
-                remapViewReferences(
-                  d.database.views,
-                  d.database.fields,
-                  rowIds,
-                  d.rows.flatMap((r) => (r.id ? [{ id: r.id }] : [])),
+            await orm
+              .update(databasesTable)
+              .set({
+                fields: JSON.stringify(fields),
+                views: JSON.stringify(
+                  remapViewReferences(
+                    d.database.views,
+                    d.database.fields,
+                    rowIds,
+                    d.rows.flatMap((r) => (r.id ? [{ id: r.id }] : [])),
+                  ),
                 ),
-              ),
-              np,
-            );
+              })
+              .where(eq(databasesTable.page_id, np));
             if (d.database.recordLayout !== undefined)
-              await run(
-                "UPDATE databases SET record_layout=? WHERE page_id=?",
-                JSON.stringify(cleanRecordLayout(parseRecordLayout(d.database.recordLayout), fields)),
-                np,
-              );
+              await orm
+                .update(databasesTable)
+                .set({ record_layout: JSON.stringify(cleanRecordLayout(parseRecordLayout(d.database.recordLayout), fields)) })
+                .where(eq(databasesTable.page_id, np));
             for (const [i, r] of d.rows.entries())
-              await run(
-                "INSERT INTO rows(id,page_id,cells,content,position,created_by,updated_by) VALUES(?,?,?,?,?,?,?)",
-                rowIds.get(r.id || `${p.id}:row:${i}`)!,
-                np,
-                JSON.stringify(
+              await orm.insert(rowsTable).values({
+                id: rowIds.get(r.id || `${p.id}:row:${i}`)!,
+                page_id: np,
+                cells: JSON.stringify(
                   Object.fromEntries(
                     Object.entries(r.cells).map(([key, value]) => [
                       key,
@@ -1949,11 +1942,11 @@ async function runCommand(
                     ]),
                   ),
                 ),
-                rewriteHtml(r.content || ""),
-                i,
-                user.id,
-                user.id,
-              );
+                content: rewriteHtml(r.content || ""),
+                position: i,
+                created_by: user.id,
+                updated_by: user.id,
+              });
             // Tag-backed properties use this workspace's tags (#79).
             await reconcileTagFields(user, np);
           }
@@ -2013,25 +2006,25 @@ async function runCommand(
         const sid = b.encrypted && b.id !== undefined ? uuid.parse(b.id) : id();
         // Pages and spaces share one id space (grants, links, trash): a
         // chosen id must be new to both.
+        // UNION ALL across two tables: raw.
         if (await one("SELECT 1 FROM spaces WHERE id=? UNION ALL SELECT 1 FROM pages WHERE id=?", sid, sid))
           throw new HttpError(409, "Ungültige Eingabe.");
         // A sub-space (#818, modules/workspaces/subspaces.ts): in a space the person may
         // write in; it inherits the parent's access unless `private`.
         const parent = b.parentId ? await subspaceParent(user, wid(), b.parentId) : null;
         if (parent && b.encrypted) throw new HttpError(409, "Verschlüsselte Bereiche haben keine Unterbereiche.");
-        await run(
-          "INSERT INTO spaces(id,workspace_id,name,visibility,owner_id,icon,icon_color,parent_id,page_mode) VALUES(?,?,?,?,?,?,?,?,?)",
-          sid,
-          wid(),
-          str.parse(b.name),
-          b.private ? "private" : "team",
-          user.id,
-          spaceIconSchema.parse(b.icon ?? "folder"),
-          spaceColorSchema.parse(b.iconColor ?? "none"),
-          parent?.id ?? null,
+        await orm.insert(spacesTable).values({
+          id: sid,
+          workspace_id: wid(),
+          name: str.parse(b.name),
+          visibility: b.private ? "private" : "team",
+          owner_id: user.id,
+          icon: spaceIconSchema.parse(b.icon ?? "folder"),
+          icon_color: spaceColorSchema.parse(b.iconColor ?? "none"),
+          parent_id: parent?.id ?? null,
           // A sub-space opens its pages as its parent does (#938) until changed.
-          spacePageModeOf(parent?.page_mode),
-        );
+          page_mode: spacePageModeOf(parent?.page_mode),
+        });
         // "Verschlüsselter Bereich": the creator's sealed space key comes along.
         if (b.encrypted) await makeSpaceEncrypted(user, sid, b.encrypted);
         result = { id: sid };
@@ -2055,16 +2048,18 @@ async function runCommand(
         const library = b.library === undefined ? (s.library ? 1 : 0) : z.boolean().parse(b.library) ? 1 : 0;
         // "Seiten in diesem Bereich öffnen zum" (#938, modules/shared/page-mode.ts): left as it is when not sent.
         const pageMode = b.pageMode === undefined ? spacePageModeOf(s.page_mode) : spacePageModeColumn(spacePageModeSchema.parse(b.pageMode));
-        await run(
-          "UPDATE spaces SET name=?,visibility=?,icon=?,icon_color=?,library=?,page_mode=?,version=version+1 WHERE id=?",
-          str.parse(b.name),
-          b.private ? "private" : "team",
-          spaceIconSchema.parse(b.icon ?? s.icon),
-          spaceColorSchema.parse(b.iconColor ?? s.icon_color ?? "none"),
-          library,
-          pageMode,
-          sid,
-        );
+        await orm
+          .update(spacesTable)
+          .set({
+            name: str.parse(b.name),
+            visibility: b.private ? "private" : "team",
+            icon: spaceIconSchema.parse(b.icon ?? s.icon),
+            icon_color: spaceColorSchema.parse(b.iconColor ?? s.icon_color ?? "none"),
+            library,
+            page_mode: pageMode,
+            version: dsql`${spacesTable.version} + 1`,
+          })
+          .where(eq(spacesTable.id, sid));
         break;
       }
       case "page.create": {
@@ -2145,8 +2140,8 @@ async function runCommand(
           b.aiDatabase !== undefined ? "empty" : z.enum(databaseKinds).default("tasks").parse(b.databaseKind ?? undefined),
           claimed?.id,
         );
-        if (firstSheet) await run("UPDATE notebook_sheets SET id=? WHERE page_id=?", firstSheet, created);
-        if (parentRow) await run("UPDATE pages SET parent_row_id=? WHERE id=?", parentRow, created);
+        if (firstSheet) await orm.update(notebookSheetsTable).set({ id: firstSheet }).where(eq(notebookSheetsTable.page_id, created));
+        if (parentRow) await orm.update(pagesTable).set({ parent_row_id: parentRow }).where(eq(pagesTable.id, created));
         // A new workflow runs in the creator's time zone (their browser's):
         // "täglich · 23:55" and "today" mean their 23:55 and their day, not UTC's.
         if (kind === "workflow" && !savedTemplate && typeof b.timeZone === "string" && b.timeZone.length <= 100 && validZone(b.timeZone))
@@ -2222,6 +2217,7 @@ async function runCommand(
             );
           await validateCover(p.id, data.cover ?? p.cover);
           if (p.kind === "database") await databaseSnapshot(user, p);
+          // INSERT … SELECT: Drizzle's needs every column of the table; raw.
           else
             await run(
               "INSERT INTO snapshots(id,page_id,state,html,title,created_by) SELECT ?,page_id,state,html,?,? FROM documents WHERE page_id=?",
@@ -2234,6 +2230,7 @@ async function runCommand(
         if (data.icon !== undefined) await validateIcon(p.id, data.icon);
         if (data.title !== undefined && data.title !== p.title)
           afterCommit.push(...await followRename(user, p.workspace_id, { pageId: p.id }, p.title, data.title));
+        // The column is the key: raw.
         for (const [key, val] of Object.entries(data))
           await run(
             `UPDATE pages SET ${key}=?,updated_at=? WHERE id=?`,
