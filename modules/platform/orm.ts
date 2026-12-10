@@ -45,9 +45,9 @@ function statement(sql: string, params: unknown[]): [string, Param[]] {
 // Drizzle wraps a failing statement in DrizzleQueryError, whose message
 // lists the bound values (tokens, emails); route handlers log it. The raw
 // layer threw the database's own error: rethrow that (its `cause`).
-const prepared = PgPreparedQuery.prototype as unknown as { queryWithCache(...args: unknown[]): Promise<unknown> };
-const queryWithCache = prepared.queryWithCache;
-prepared.queryWithCache = async function (this: unknown, ...args: unknown[]) {
+const preparedQuery = PgPreparedQuery.prototype as unknown as { queryWithCache(...args: unknown[]): Promise<unknown> };
+const queryWithCache = preparedQuery.queryWithCache;
+preparedQuery.queryWithCache = async function (this: unknown, ...args: unknown[]) {
   try {
     return await queryWithCache.apply(this, args);
   } catch (e) {
@@ -62,6 +62,17 @@ export const orm = drizzle(async (sql, params, method) => {
   if (method === "all") return { rows: await database().values(text, ...values) };
   return { rows: await database().all(text, ...values) };
 });
+
+// A statement prepared once, on its first use, for hot paths where building
+// the SQL each time costs more than running it: `const q = prepared(() =>
+// orm.select(…).where(eq(t.id, sql.placeholder("id"))).prepare("name"))`,
+// then `await q().execute({ id })`. Never at module load: modules that
+// orm.ts itself reaches (db.ts imports half the app) would read `orm`
+// before it is initialised.
+export function prepared<T>(build: () => T): () => T {
+  let query: T | undefined;
+  return () => (query ??= build());
+}
 
 // Runs a write and returns the number of rows it touched (Drizzle's proxy
 // gives no row count).

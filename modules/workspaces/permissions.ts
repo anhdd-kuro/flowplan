@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { all, inTransaction, one } from "@/modules/platform/db";
-import { orm } from "@/modules/platform/orm";
+import { orm, prepared } from "@/modules/platform/orm";
 import { callMembersTable } from "@/modules/platform/db-schema/call-members";
 import { callPageSharesTable } from "@/modules/platform/db-schema/call-page-shares";
 import { grantsTable } from "@/modules/platform/db-schema/grants";
@@ -61,14 +61,14 @@ export async function requireMember(
 // encrypted space chooses its own), so the id alone does not say which.
 async function grantRole(user: Identity, kind: "page" | "space", resource: string, workspace: string): Promise<Role | null> {
   return await memoized(`grant:${kind}:${workspace}:${resource}:${user.id}`, async () => {
-    const grants = (await grantRoles.execute({ resource, kind, workspace, userId: user.id })) as { role: Role }[];
+    const grants = (await grantRoles().execute({ resource, kind, workspace, userId: user.id })) as { role: Role }[];
     return grants.sort((a, b) => rank[b.role] - rank[a.role])[0]?.role || null;
   });
 }
 // Prepared once: asked for every page a command checks (a duplicated
 // selection, #675, checks thousands), where building the SQL each time
 // cost more than running it.
-const grantRoles = (() => {
+const grantRoles = prepared(() => {
   const g = grantsTable,
     userId = sql.placeholder("userId");
   return orm
@@ -83,7 +83,7 @@ const grantRoles = (() => {
       ),
     )
     .prepare("grant_roles");
-})();
+});
 export async function spaceRole(user: Identity, space: Space, depth = 0): Promise<Role | null> {
   if (space.deleted_at) return null;
   const membership = await memberRole(user, space.workspace_id);

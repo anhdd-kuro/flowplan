@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { sql } from "drizzle-orm";
-import { orm } from "@/modules/platform/orm";
+import { orm, prepared } from "@/modules/platform/orm";
 import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
 import { HttpError } from "@/modules/platform/http-error";
 import { updateNotesLevelSchema } from "@/modules/shared/update-notes-pref";
@@ -223,12 +223,12 @@ const defaults: InstanceSettings = {
 // Read on every use: route handlers and pages run as separate module
 // instances, so an in-memory cache would go stale.
 // Prepared once: read several times by every command (limits, quotas).
-const storedSettings = orm.select({ key: instanceSettingsTable.key, value: instanceSettingsTable.value }).from(instanceSettingsTable).prepare("instance_settings");
+const storedSettings = prepared(() => orm.select({ key: instanceSettingsTable.key, value: instanceSettingsTable.value }).from(instanceSettingsTable).prepare("instance_settings"));
 export async function instanceSettings(): Promise<InstanceSettings> {
   let stored: Record<string, unknown> = {};
   try {
     stored = Object.fromEntries(
-      (await storedSettings.execute()).map((row) => [row.key, JSON.parse(row.value)]),
+      (await storedSettings().execute()).map((row) => [row.key, JSON.parse(row.value)]),
     );
   } catch {}
   const parsed = instanceSettingsSchema.safeParse({ ...defaults, ...stored });

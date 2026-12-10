@@ -46,7 +46,7 @@
 import { z } from "zod";
 import { and, asc, count, eq, isNotNull, isNull, notLike, sql } from "drizzle-orm";
 import { audit, lockFor } from "@/modules/platform/db";
-import { changes, orm } from "@/modules/platform/orm";
+import { changes, orm, prepared } from "@/modules/platform/orm";
 import { filesTable } from "@/modules/platform/db-schema/files";
 import { groupLimitsTable } from "@/modules/platform/db-schema/group-limits";
 import { groupsTable } from "@/modules/platform/db-schema/groups";
@@ -87,9 +87,9 @@ export const groupLimitsSchema = userLimitsSchema.extend({ storageMode: z.enum(S
 export type GroupLimits = z.infer<typeof groupLimitsSchema>;
 
 // Prepared once, like userFigures below: read by every command of a limited person.
-const ownLimits = orm.select({ limits: usersTable.limits }).from(usersTable).where(eq(usersTable.id, sql.placeholder("userId"))).limit(1).prepare("user_limits");
+const ownLimits = prepared(() => orm.select({ limits: usersTable.limits }).from(usersTable).where(eq(usersTable.id, sql.placeholder("userId"))).limit(1).prepare("user_limits"));
 export async function storedUserLimits(userId: string): Promise<UserLimits> {
-  const raw = (await ownLimits.execute({ userId }))[0]?.limits;
+  const raw = (await ownLimits().execute({ userId }))[0]?.limits;
   try {
     const parsed = userLimitsSchema.safeParse(JSON.parse(raw || "{}"));
     return parsed.success ? parsed.data : {};
@@ -148,10 +148,10 @@ const parseGroupLimits = (raw: string | null | undefined): GroupLimits => {
 };
 const isAddon = (l: GroupLimits) => l.storageMode === "add" && typeof l.storageMb === "number" && l.storageMb > 0;
 // Prepared once, like ownLimits.
-const groupLimitRows = orm.select({ target: groupLimitsTable.target, limits: groupLimitsTable.limits }).from(groupLimitsTable).orderBy(asc(groupLimitsTable.target)).prepare("group_limits");
+const groupLimitRows = prepared(() => orm.select({ target: groupLimitsTable.target, limits: groupLimitsTable.limits }).from(groupLimitsTable).orderBy(asc(groupLimitsTable.target)).prepare("group_limits"));
 export async function groupLimitRules(): Promise<GroupLimitRule[]> {
   try {
-    return (await groupLimitRows.execute()).map((r) => ({ target: r.target, limits: parseGroupLimits(r.limits) }));
+    return (await groupLimitRows().execute()).map((r) => ({ target: r.target, limits: parseGroupLimits(r.limits) }));
   } catch {
     return [];
   }
@@ -234,7 +234,7 @@ const total = async (query: Promise<{ n: number | null }[]>) => Number((await qu
 // Prepared once: every command of a limited person measures these before
 // and after (userStorageCheckpoint), and building their SQL each time cost
 // more than running it (#675, a duplicated selection runs one per page).
-const userFigures = (() => {
+const userFigures = prepared(() => {
   const userId = sql.placeholder("userId");
   return [
     orm.select({ n: sql<number | null>`sum(${filesTable.size})` }).from(filesTable).where(eq(filesTable.created_by, userId)),
@@ -244,10 +244,10 @@ const userFigures = (() => {
     // Faces uploaded for a workspace's look (modules/appearance/workspace-fonts.ts).
     orm.select({ n: sql<number | null>`sum(length(${workspaceFontsTable.data}))` }).from(workspaceFontsTable).where(eq(workspaceFontsTable.created_by, userId)),
   ].map((query, i) => query.prepare(`user_bytes_${i}`));
-})();
+});
 export const userBytes = async (userId: string) => {
   let bytes = 0;
-  for (const query of userFigures) bytes += await total(query.execute({ userId }));
+  for (const query of userFigures()) bytes += await total(query.execute({ userId }));
   return bytes;
 };
 export const ownedWorkspaces = async (userId: string) =>

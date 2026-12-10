@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { and, count as countRows, eq, gt, gte, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { databaseBytes, lockFor } from "@/modules/platform/db";
-import { changes, orm } from "@/modules/platform/orm";
+import { changes, orm, prepared } from "@/modules/platform/orm";
 import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
 import { dateRemindersTable } from "@/modules/platform/db-schema/date-reminders";
 import { filesTable } from "@/modules/platform/db-schema/files";
@@ -51,7 +51,7 @@ const figure = async (query: PromiseLike<{ n: unknown }[]>) => Number((await que
 // Prepared once: every copy (each page of a duplicated selection, #675)
 // reads the quota and these sums before and after, and building their SQL
 // each time cost more than running it.
-const workspaceFigures = (() => {
+const workspaceFigures = prepared(() => {
   const f = filesTable,
     p = pagesTable,
     tf = templateFilesTable,
@@ -76,20 +76,22 @@ const workspaceFigures = (() => {
       .innerJoin(c, eq(c.id, f.chat_channel_id))
       .where(and(isNull(f.page_id), eq(c.workspace_id, workspaceId))),
   ].map((query, i) => query.prepare(`workspace_bytes_${i}`));
-})();
+});
 export async function workspaceBytes(workspaceId: string) {
   let bytes = 0;
-  for (const query of workspaceFigures) bytes += await figure(query.execute({ workspaceId }));
+  for (const query of workspaceFigures()) bytes += await figure(query.execute({ workspaceId }));
   return bytes;
 }
-const ownQuota = orm
-  .select({ quota_mb: workspacesTable.quota_mb })
-  .from(workspacesTable)
-  .where(eq(workspacesTable.id, sql.placeholder("workspaceId")))
-  .limit(1)
-  .prepare("workspace_quota");
+const ownQuota = prepared(() =>
+  orm
+    .select({ quota_mb: workspacesTable.quota_mb })
+    .from(workspacesTable)
+    .where(eq(workspacesTable.id, sql.placeholder("workspaceId")))
+    .limit(1)
+    .prepare("workspace_quota"),
+);
 export async function workspaceQuotaMb(workspaceId: string) {
-  const own = (await ownQuota.execute({ workspaceId }))[0]?.quota_mb;
+  const own = (await ownQuota().execute({ workspaceId }))[0]?.quota_mb;
   return own ?? await defaultQuotaMb();
 }
 // Throws before a write that would exceed the workspace quota.
