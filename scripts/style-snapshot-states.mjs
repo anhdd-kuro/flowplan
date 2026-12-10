@@ -794,6 +794,15 @@ const AI_ANSWER = [
   "Verantwortlich ist das Web-Team.",
 ].join("");
 const AI_TEXT = "## Werkstoff\n\nDer Werkstoff 42CrMo4 ist ein Vergütungsstahl.\n\n- zäh\n- fest\n\nBis Freitag prüfen wir die Lieferung.";
+// The cards "Mit KI erstellen" proposes (flashcards, unit U4+ part 4): one of
+// each kind, a cloze with its gap, a yes/no question (unticked, marked).
+const AI_CARDS = [
+  { type: "basic", front: "Was erzeugen die Mitochondrien?", back: "ATP", source: "Organellen" },
+  { type: "cloze", front: "Der {{c1::Zellkern}} enthält die DNA.", back: "", source: "Organellen" },
+  { type: "choice", front: "Wo wird ATP erzeugt?", back: "in den Mitochondrien", choices: ["im Zellkern", "in den Ribosomen", "in der Membran"] },
+  { type: "typed", front: "Baustoff der Proteine?", back: "Aminosäuren" },
+  { type: "basic", front: "Ist die Zelle klein?", back: "Ja." },
+];
 function startAiMock(spaceId) {
   const server = createServer((req, res) => {
     const chunks = [];
@@ -823,6 +832,7 @@ function startAiMock(spaceId) {
       else if (prompt.includes('{"tool":"create_page"') || system.includes('{"tool":"create_page"'))
         answer = JSON.stringify({ actions: [{ tool: "create_page", spaceId, parentId: null, title: "42CrMo4", markdown: "Vergütungsstahl." }] });
       else if (system.startsWith("Du beantwortest Fragen")) answer = AI_ANSWER;
+      else if (system.startsWith("You write flashcards")) answer = JSON.stringify({ cards: AI_CARDS });
       res.writeHead(200, { "content-type": "text/event-stream" });
       res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: answer } }] })}\n\n`);
       res.end("data: [DONE]\n\n");
@@ -2706,6 +2716,179 @@ const guestDecided = async (page, ctx, allow) => {
 const invitation = async (page, ctx, token) => {
   await page.goto(`${ctx.origin}/meet/r/${token}`);
   await visible(page.locator("main h1").filter({ hasNotText: ja("Invitation") }));
+  await settle(page);
+};
+// Flashcards: the import wizards, the AI cards and image occlusion (unit
+// U4+, part 4: modules/study/ui/import.tsx, anki-import.tsx, ai-cards.tsx,
+// occlusion-editor.tsx, occlusion-image.tsx). studyToolsSeed (the first
+// state's prepare) makes two decks: "Biologie" (front and back from
+// properties, for the import and the AI) and "Atlas", an image occlusion deck
+// whose one record has a picture with five masks (two grouped, three
+// labelled) and a text on it. AI is on here (the AI states above; switched
+// off by instance-banners), without their quota rules; the mock proposes AI_CARDS. studyToolsPurge (the
+// last state's prepare) deletes both decks for good.
+const TOOLS = { decks: [], ids: {} };
+const studyToolsSeed = async (command, ids, { api, origin }) => {
+  const where = { workspaceId: ids.workspaceId, spaceId: ids.spaceId };
+  const deck = async (key, title, settings) => {
+    const { id } = await command({ action: "page.create", ...where, title, kind: "database", databaseKind: "empty" });
+    TOOLS.decks.push(id);
+    TOOLS.ids[key] = id;
+    const { database } = await (await api.get(`/api/pages/${id}`)).json();
+    await command({
+      action: "database.update",
+      pageId: id,
+      version: database.version,
+      fields: [
+        { id: "title", name: "Wort", type: "text" },
+        { id: "answer", name: "Antwort", type: "text" },
+      ],
+      views: [{ id: "study", name: "Lernen", type: "study", filters: [], sorts: [], default: true }],
+    });
+    await command({ action: "study.settings", pageId: id, settings: { version: 1, front: { field: "title" }, back: { field: "answer" }, ...settings } });
+    return id;
+  };
+  // No AI quota rules (the AI states above leave a monthly limit of 1000 tokens).
+  await command({ action: "admin.aiQuotas", rules: [] });
+  await deck("biology", "Biologie", {});
+  const atlas = await deck("atlas", "Atlas", { type: { fixed: "occlusion" } });
+  const row = await command({ action: "row.create", pageId: atlas, cells: { title: "Welche Region ist markiert?", answer: "Aus dem Atlas, Seite 12" } });
+  TOOLS.ids.atlasRow = row.id;
+  const { diagramPng } = await import("../tests/helpers/png.ts");
+  const upload = await api.post("/api/upload", { headers: { origin }, multipart: { pageId: atlas, file: { name: "atlas.png", mimeType: "image/png", buffer: diagramPng() } } });
+  if (!upload.ok()) throw new Error(`upload: ${upload.status()} ${await upload.text()}`);
+  const { url } = await upload.json();
+  const masks = {
+    v: 1,
+    mode: "hide-all",
+    masks: [
+      { id: "0a000000-0000-4000-8000-000000000001", shape: "ellipse", x: 0.07, y: 0.17, w: 0.28, h: 0.44, label: "Norden" },
+      { id: "0a000000-0000-4000-8000-000000000002", shape: "rect", x: 0.39, y: 0.11, w: 0.24, h: 0.32, label: "Hochland" },
+      { id: "0a000000-0000-4000-8000-000000000003", shape: "rect", x: 0.69, y: 0.19, w: 0.24, h: 0.24, group: "0b000000-0000-4000-8000-000000000001", label: "Küste" },
+      { id: "0a000000-0000-4000-8000-000000000004", shape: "polygon", x: 0, y: 0, w: 0, h: 0, points: [[0.07, 0.69], [0.33, 0.69], [0.33, 0.89], [0.07, 0.89]], group: "0b000000-0000-4000-8000-000000000001" },
+      { id: "0a000000-0000-4000-8000-000000000005", shape: "ellipse", x: 0.41, y: 0.55, w: 0.32, h: 0.34 },
+    ],
+    texts: [{ id: "0c000000-0000-4000-8000-000000000001", x: 0.76, y: 0.62, text: "Meer", size: 0.06 }],
+  };
+  const attr = JSON.stringify(masks).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  const { htmlState } = await import("../modules/document-model/document-server.ts");
+  const { generation } = await (await api.get(`/api/pages/${atlas}/rows/${row.id}`)).json();
+  await command({
+    action: "row.document.sync",
+    pageId: atlas,
+    rowId: row.id,
+    generation,
+    update: Buffer.from(htmlState(`<p>Karte der Regionen</p><img src="${url}" alt="" data-occlusion="${attr}">`)).toString("base64"),
+  });
+};
+const studyToolsPurge = async (command, ids, admin) => {
+  const errors = [];
+  for (const pageId of [...TOOLS.decks]) {
+    try {
+      await command({ action: "page.delete", pageId });
+      await command({ action: "page.purge", pageId });
+      inDatabase(admin, (db) => {
+        for (const table of ["review_log", "card_events", "card_states", "study_cards", "study_dirty", "study_prefs"]) db.prepare(`DELETE FROM ${table} WHERE page_id=?`).run(pageId);
+      });
+      TOOLS.decks.splice(TOOLS.decks.indexOf(pageId), 1);
+    } catch (e) {
+      errors.push(`${pageId}: ${e?.message || e}`);
+    }
+  }
+  if (errors.length) throw new Error(`study tool decks not purged: ${errors.join(" | ")}`);
+};
+const toolsDeck = async (page, ctx, key) => {
+  await go(page, ctx, `#page=${TOOLS.ids[key]}`);
+  await visible(page.getByRole("button", { name: ja("Start studying") }));
+  await settle(page);
+};
+// The CSV import with pasted text: columns mapped, the preview, a line not imported.
+const studyImport = async (page, ctx) => {
+  await toolsDeck(page, ctx, "biology");
+  await page.getByRole("button", { name: ja("Import cards") }).click();
+  const wizard = page.getByRole("dialog", { name: ja("Import cards") });
+  await wizard.locator("textarea").fill("Wort\tAntwort\nhola\thallo\nperro\tHund\ngato\t\nla casa\tdas Haus\nel libro con un título muy largo que no cabe en una sola línea\tdas Buch");
+  await visible(wizard.locator(".study-import-preview"));
+  await visible(wizard.locator(".study-import-errors"));
+  await settle(page);
+  return wizard;
+};
+// The Anki wizard with a package read: contents, sub-decks, note types and their fields.
+const studyAnki = async (page, ctx) => {
+  const { ankiPackage, sampleFixture } = await import("../tests/helpers/anki-fixture.ts");
+  await go(page, ctx, "#study");
+  await page.getByRole("button", { name: ja("Import from Anki") }).click();
+  const wizard = page.getByRole("dialog", { name: ja("Import from Anki") });
+  await wizard.getByLabel(ja("Anki file")).setInputFiles({ name: "Sprachen.apkg", mimeType: "application/octet-stream", buffer: await ankiPackage(sampleFixture()) });
+  await visible(wizard.locator(".study-anki-notetype"), 60_000);
+  await visible(wizard.locator(".study-anki-sample"));
+  await settle(page);
+  return wizard;
+};
+const studyAiDialog = async (page, ctx) => {
+  await toolsDeck(page, ctx, "biology");
+  await page.getByRole("button", { name: ja("Create with AI") }).click();
+  const dialog = page.getByRole("dialog", { name: ja("Create flashcards with AI") });
+  await visible(dialog.locator(".study-ai-estimate, .study-ai-field"));
+  return dialog;
+};
+// "Mit KI erstellen" with pasted text, before proposing.
+const studyAiText = async (page, ctx) => {
+  const dialog = await studyAiDialog(page, ctx);
+  await dialog.getByRole("radio", { name: ja("Paste text") }).check();
+  await dialog.locator("textarea").fill("Die Mitochondrien erzeugen ATP. Der Zellkern enthält die DNA.");
+  await visible(dialog.locator(".study-ai-estimate"));
+  await settle(page);
+  return dialog;
+};
+// The source a PDF: the file and its page range.
+const studyAiFile = async (page, ctx) => {
+  const dialog = await studyAiDialog(page, ctx);
+  await dialog.getByRole("radio", { name: ja("PDF or file") }).check();
+  await visible(dialog.locator(".study-ai-pages"));
+  await dialog.locator(".study-ai-pages input[type=radio]").nth(1).check();
+  await visible(dialog.locator(".study-ai-pages input[type=number]"));
+  await settle(page);
+};
+// The proposed cards (the yes/no question unticked), the second one being edited.
+const studyAiReview = async (page, ctx, edit = false) => {
+  const dialog = await studyAiText(page, ctx);
+  await dialog.locator(".modal-actions .primary").click();
+  await visible(dialog.locator(".study-ai-head"), 30_000);
+  await visible(dialog.locator(".study-ai-gap"));
+  if (edit) await dialog.locator(".study-ai-list li").nth(2).getByRole("button", { name: ja("Edit") }).click();
+  await settle(page);
+};
+// The image occlusion card in a session: asked, or revealed.
+const studyOcclusion = async (page, ctx, reveal = false) => {
+  await toolsDeck(page, ctx, "atlas");
+  await page.getByRole("button", { name: ja("Start studying") }).click();
+  const focus = page.locator(".study-focus");
+  await visible(focus.locator(".occlusion-card .occlusion-mask.asked"));
+  await visible(focus.locator(".occlusion-texts text"));
+  if (reveal) {
+    await focus.locator(".study-reveal").click();
+    await visible(focus.locator(".occlusion-mask.open"));
+  }
+  await settle(page);
+};
+// The mask editor from the record's image, the grouped card chosen.
+const studyOcclusionEditor = async (page, ctx, preview = false) => {
+  await go(page, ctx, `#page=${TOOLS.ids.atlas}&row=${TOOLS.ids.atlasRow}`);
+  const image = page.locator(".ProseMirror img").first();
+  await visible(image);
+  await image.click();
+  await page.getByRole("button", { name: ja("More image actions") }).first().click();
+  await page.getByRole("menuitem", { name: ja("Edit image occlusion (flashcards)") }).click();
+  const editor = page.getByRole("dialog", { name: ja("Edit image occlusion") });
+  await visible(editor.locator(".occlusion-edit-layer"));
+  await editor.locator(".occlusion-pick").nth(2).click();
+  await visible(editor.locator(".occlusion-handle"));
+  if (preview) {
+    await editor.getByRole("button", { name: ja("Preview of the card") }).click();
+    await visible(editor.locator(".occlusion-preview .occlusion-card"));
+  }
+  await page.mouse.move(0, 0);
   await settle(page);
 };
 // Calls (Tailwind unit U4+, modules/calls/ui): a call of one person on a page
@@ -4915,6 +5098,47 @@ export const STATES = [
       await p.goto(`${c.origin}${MEETINGS.guest}`);
       await visible(p.locator('[data-tone="stop"]'));
       await settle(p);
+    },
+  },
+  // Flashcards: the import wizards, the AI cards and image occlusion (unit U4+, part 4); the
+  // decks only for these states.
+  { name: "study-import", prepare: studyToolsSeed, open: studyImport },
+  { name: "study-import-dark", dark: true, open: studyImport },
+  { name: "phone-study-import", phone: true, open: studyImport },
+  {
+    name: "study-import-done",
+    open: async (p, c) => {
+      const wizard = await studyImport(p, c);
+      await wizard.locator(".modal-actions .primary").click();
+      await visible(p.locator(".study-notice"), 30_000);
+      await settle(p);
+    },
+  },
+  { name: "study-anki", open: studyAnki },
+  { name: "study-anki-dark", dark: true, open: studyAnki },
+  { name: "phone-study-anki", phone: true, open: studyAnki },
+  { name: "study-ai-text", open: studyAiText },
+  { name: "study-ai-file", open: studyAiFile },
+  { name: "phone-study-ai-text", phone: true, open: studyAiText },
+  { name: "study-ai-review", open: (p, c) => studyAiReview(p, c) },
+  { name: "study-ai-review-dark", dark: true, open: (p, c) => studyAiReview(p, c) },
+  { name: "study-ai-review-edit", open: (p, c) => studyAiReview(p, c, true) },
+  { name: "phone-study-ai-review", phone: true, open: (p, c) => studyAiReview(p, c) },
+  { name: "study-occlusion", open: (p, c) => studyOcclusion(p, c) },
+  { name: "study-occlusion-revealed", open: (p, c) => studyOcclusion(p, c, true) },
+  { name: "study-occlusion-dark", dark: true, open: (p, c) => studyOcclusion(p, c) },
+  { name: "phone-study-occlusion", phone: true, open: (p, c) => studyOcclusion(p, c) },
+  { name: "study-occlusion-editor", open: (p, c) => studyOcclusionEditor(p, c) },
+  { name: "study-occlusion-editor-dark", dark: true, open: (p, c) => studyOcclusionEditor(p, c) },
+  { name: "study-occlusion-editor-preview", open: (p, c) => studyOcclusionEditor(p, c, true) },
+  { name: "study-occlusion-editor-760", width: 760, open: (p, c) => studyOcclusionEditor(p, c) },
+  { name: "phone-study-occlusion-editor", phone: true, open: (p, c) => studyOcclusionEditor(p, c) },
+  {
+    name: "study-tools-gone",
+    prepare: studyToolsPurge,
+    open: async (p, c) => {
+      await go(p, c, "#study");
+      await visible(p.getByRole("heading", { name: ja("No flashcards yet") }));
     },
   },
   // What changes every later state, undone by workspace-look's prepare: banners to click away and
