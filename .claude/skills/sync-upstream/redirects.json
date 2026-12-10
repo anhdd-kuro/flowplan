@@ -591,6 +591,57 @@
       "names": [
         "AiCardsStart"
       ]
+    },
+    {
+      "from": "modules/contacts/contacts-ldap.ts",
+      "to": "modules/contacts/contacts-ldap-settings.ts",
+      "names": [
+        "DEFAULT_PERSON_FILTER",
+        "DEFAULT_MAPPING",
+        "DEFAULT_ATTRIBUTES",
+        "attributeName",
+        "settingsSchema",
+        "ContactsLdapSettings",
+        "SETTINGS_KEY",
+        "storedSettings",
+        "contactsLdapSettings",
+        "attributeList",
+        "uniqueAttributes",
+        "contactsLdapConfig",
+        "saveContactsLdapSettings",
+        "contactsLdapStatus",
+        "ContactsLdapStatus",
+        "SyncResult",
+        "Mapping"
+      ]
+    },
+    {
+      "from": "modules/contacts/contacts-ldap.ts",
+      "to": "modules/contacts/contact-photo.ts",
+      "names": [
+        "storeContactPhoto"
+      ]
+    },
+    {
+      "from": "modules/contacts/contacts-io.ts",
+      "to": "modules/contacts/contact-photo.ts",
+      "names": [
+        "rowPhoto"
+      ]
+    },
+    {
+      "from": "modules/contacts/contacts-io.ts",
+      "to": "modules/database-model/database-data.ts",
+      "names": [
+        "ContactCardData"
+      ]
+    },
+    {
+      "from": "modules/contacts/contacts.ts",
+      "to": "modules/database-model/database-setup.ts",
+      "names": [
+        "CONTACT_FIELDS"
+      ]
     }
   ],
   "packages": [

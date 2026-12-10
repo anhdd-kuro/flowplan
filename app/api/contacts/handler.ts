@@ -6,16 +6,15 @@ import { checkOrigin, requireUser } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/platform/content-locale";
 import { browseUnits, contactsSourceStatus, importContacts, listPeople, syncContactsNow, unsubscribeUnit } from "@/modules/contacts/contacts-ldap";
-import { contactCard, exportVCards, importVCards } from "@/modules/contacts/contacts-io";
+import { MAX_EXPORT_ROWS, contactCard, exportVCards, importVCards } from "@/modules/contacts/contacts-io";
 import { createCardDavAccess, createCardDavProfileLink, hasCardDavAccess, redeemCardDavProfileLink, revokeCardDavAccess } from "@/modules/contacts/carddav";
-import { requireContactsDatabase } from "@/modules/contacts/contacts";
-import { requirePage } from "@/modules/workspaces/permissions";
+import { requireContactsPage } from "@/modules/contacts/contacts";
 import { exportName } from "@/modules/shared/export-name";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Contacts databases of the browser app (issue #64, modules/contacts/contacts*.ts):
+// Contacts databases of the browser app (issue #64, modules/contacts/):
 // GET  ?page=…&view=status                 LDAP source, CardDAV access
 // GET  ?page=…&view=units&parent=DN        organizational units below a DN
 // GET  ?page=…&view=people&unit=DN&q=…     people of a unit (search: below it)
@@ -62,8 +61,7 @@ async function handleGET(req: Request) {
     const pageId = uuid.parse(params.get("page"));
     switch (params.get("view")) {
       case "status": {
-        const page = await requirePage(user, pageId);
-        await requireContactsDatabase(page.id);
+        const page = await requireContactsPage(user, pageId);
         return NextResponse.json({ ...(await contactsSourceStatus(page.id, user)), carddav: await hasCardDavAccess(user, page.id) }, { headers });
       }
       case "units":
@@ -98,7 +96,7 @@ async function handlePOST(req: Request) {
       case "vcard.import":
         return NextResponse.json(await importVCards(user, pageId, z.string().parse(b.text)), { headers });
       case "vcard.export": {
-        const rowIds = b.rowIds === undefined ? undefined : z.array(uuid).max(5000).parse(b.rowIds);
+        const rowIds = b.rowIds === undefined ? undefined : z.array(uuid).max(MAX_EXPORT_ROWS).parse(b.rowIds);
         const version = b.version === "4.0" ? "4.0" : "3.0";
         const file = await exportVCards(user, pageId, rowIds, version);
         const name = `${exportName(file.title || "Kontakte")}.vcf`;

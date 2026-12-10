@@ -2050,7 +2050,11 @@
     },
     "tests/contacts-ldap.test.ts": {
       "upstream": "5a29f455bec77e2a15699b9e0175b4247fbb45c5",
-      "fork": "4dcca3b94e8cc68c68b71db4d320e4b120b40167"
+      "fork": "39ee728eea1a6589aade7392ca99733d9c9ddf26"
+    },
+    "tests/contacts.test.ts": {
+      "upstream": "e3398695440715e09c33905bb9e4cf67a442334d",
+      "fork": "7bded95cf7a9c450161d7fcf2aaa301a435f0b59"
     },
     "tests/content-locale.test.ts": {
       "upstream": "ebc49fef0e06ca9b7fca7209ca96200eb0bfdf05",
@@ -2308,6 +2312,10 @@
       "upstream": "1c5f238d277df493cc23735095601048b0f660d2",
       "fork": "43abd3a19d07f6edf12833af9b460b926d1a4cdc"
     },
+    "tests/journal-pin-readers.test.ts": {
+      "upstream": "47b036ea77c81f2a8c025b7a36972cc9c042898e",
+      "fork": "e5833b98af5914c071896a398ce329ece18b4521"
+    },
     "tests/journal-summary.test.ts": {
       "upstream": "2309e367201b2d016f1a40b6be35e2266c05acf7",
       "fork": "b69a34e0aa8d0c9e983757cda77924487655d6c8"
@@ -2502,7 +2510,7 @@
     },
     "tests/option-colors.test.ts": {
       "upstream": "6ffcc141633994b0d6760da02954095f525c1a59",
-      "fork": "d81acd93e9f5f66cda17b8dfdc17580c29a28afd"
+      "fork": "155272db87f3c34747252c042ae775f423eefdc0"
     },
     "tests/page-archive.test.ts": {
       "upstream": "866a1d10eb38a92f0d92bee0a641eb8b171e05d4",

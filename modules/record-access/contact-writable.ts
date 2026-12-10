@@ -8,24 +8,33 @@ import { contactLdapLinksTable } from "@/modules/platform/db-schema/contact-ldap
 import { contactLdapSourcesTable } from "@/modules/platform/db-schema/contact-ldap-sources";
 import { HttpError } from "@/modules/platform/http-error";
 
-// Also declared in modules/contacts/contacts.ts: change both.
-type Cells = Record<string, unknown>;
+// A record's cells (property id → value).
+export type ContactCells = Record<string, unknown>;
+
+// The properties the directory keeps in a contacts database (its LDAP
+// source's field list; none without a source).
+export async function keptFields(pageId: string): Promise<string[]> {
+  const [source] = await orm.select({ fields: contactLdapSourcesTable.fields }).from(contactLdapSourcesTable).where(eq(contactLdapSourcesTable.page_id, pageId)).limit(1);
+  if (!source) return [];
+  try {
+    const fields: unknown = JSON.parse(source.fields);
+    return Array.isArray(fields) ? fields.filter((f): f is string => typeof f === "string") : [];
+  } catch (e) {
+    console.error("LDAP contacts: the kept fields of", pageId, "do not parse", e instanceof Error ? e.message : e);
+    return [];
+  }
+}
 
 // Refuses changes to properties the directory keeps (records linked to an
 // LDAP entry). The sync itself writes without this check.
-export async function assertContactWritable(pageId: string, rowId: string, before: Cells, after: Cells) {
+export async function assertContactWritable(pageId: string, rowId: string, before: ContactCells, after: ContactCells) {
   const [link] = await orm
     .select({ row_id: contactLdapLinksTable.row_id })
     .from(contactLdapLinksTable)
     .where(and(eq(contactLdapLinksTable.row_id, rowId), eq(contactLdapLinksTable.page_id, pageId)))
     .limit(1);
   if (!link) return;
-  const [source] = await orm.select({ fields: contactLdapSourcesTable.fields }).from(contactLdapSourcesTable).where(eq(contactLdapSourcesTable.page_id, pageId)).limit(1);
-  let fields: string[] = [];
-  try {
-    fields = source ? (JSON.parse(source.fields) as string[]) : [];
-  } catch {}
-  for (const key of fields)
+  for (const key of await keptFields(pageId))
     if (JSON.stringify(before[key] ?? null) !== JSON.stringify(after[key] ?? null))
       throw new HttpError(409, "Diese Eigenschaft kommt aus dem LDAP-Verzeichnis und kann nur dort geändert werden.");
 }

@@ -57,7 +57,7 @@ import { Switch } from "@/modules/ui/ui/form-primitives";
 import { showToast } from "@/modules/ui/ui/toast";
 import { StepDialog, type StepDialogStep } from "@/modules/ui/ui/step-dialog";
 import { useAdminData } from "./admin-context";
-import type { DirectoryOverview } from "@/modules/auth/ui/admin-directory";
+import type { DirectoryOverview } from "@/modules/settings/ui/admin-directory";
 import { CopyBlock, CopyValue, SetupNote, SetupSummary, SetupTiles, type SummaryRow } from "@/modules/settings-kit/ui/setup-wizard-parts";
 
 type T = (de: string, en: string) => string;

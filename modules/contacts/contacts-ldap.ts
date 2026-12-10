@@ -8,7 +8,8 @@
 //   filter: LDAP_CONTACTS_BASE_DN / LDAP_CONTACTS_FILTER, or the values an
 //   administrator sets in Administration → Anmeldung & SSO (stored values
 //   win; the bind password is never stored, it stays in the environment).
-//   LDAP_CONTACTS=off or the switch there turns the feature off.
+//   LDAP_CONTACTS=off or the switch there turns the feature off. Those
+//   settings: modules/contacts/contacts-ldap-settings.ts.
 // - Editors of a contacts database browse the OUs below the base (one level
 //   at a time), see the people of an OU and import some of them, or the
 //   whole OU including later arrivals ("ganze OU übernehmen"). Only people
@@ -21,7 +22,7 @@
 //   administrator adds in Administration → Anmeldung & SSO.
 // - The sync (every LDAP_CONTACTS_SYNC_MINUTES, default 60, and "Jetzt
 //   abgleichen") writes the mapped properties: they are read-only in
-//   Flowplan (modules/contacts/contacts.ts). The free text and every other property stay
+//   Flowplan (modules/record-access/contact-writable.ts). The free text and every other property stay
 //   editable. Entries that left the directory are tagged "Nicht mehr im
 //   Verzeichnis" and kept; a run that would mark more than half of the
 //   records (at least five) stops instead – more likely a wrong
@@ -32,16 +33,12 @@
 //   the client) and runs outside the database transaction.
 import { escapeFormattedCells } from "@/modules/platform/formatted-text";
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync, unlinkSync } from "node:fs";
-import { resolve } from "node:path";
 import { z } from "zod";
-import { and, asc, count, desc, eq, isNotNull, isNull, ne, sql as dsql } from "drizzle-orm";
-import { audit, id, one, transaction, onTransactionRollback, nowText, sql } from "@/modules/platform/db";
+import { and, asc, count, eq, isNotNull, isNull, ne, sql as dsql } from "drizzle-orm";
+import { audit, id, one, transaction, nowText, sql } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { contactLdapLinksTable } from "@/modules/platform/db-schema/contact-ldap-links";
 import { contactLdapSourcesTable } from "@/modules/platform/db-schema/contact-ldap-sources";
-import { databasesTable } from "@/modules/platform/db-schema/databases";
-import { directoryStatusTable } from "@/modules/platform/db-schema/directory-status";
 import { filesTable } from "@/modules/platform/db-schema/files";
 import { ldapAccountsTable } from "@/modules/platform/db-schema/ldap-accounts";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
@@ -52,15 +49,14 @@ import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-gue
 import { adminUserIds } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { ct } from "@/modules/platform/content-locale";
-import { enforceQuota } from "@/modules/admin/instance-ops";
 import {
   LdapError,
   attr,
   escapeFilterValue,
   first,
   firstRdnValue,
-  ldapServerConfig,
   parseLdapFilter,
   serviceBind,
   withConnection,
@@ -69,162 +65,51 @@ import {
   type LdapEntry,
   type LdapFilter,
 } from "@/modules/auth/ldap";
-import { CONTACT_FIELDS, MISSING_TAGS, ensureOptions, requireContactsDatabase, syncBirthdaySeries, type ContactKey } from "./contacts";
+import { CONTACT_FIELDS, type ContactKey } from "@/modules/database-model/database-setup";
+import { contactFields, ensureOptions, missingTags, requireContactsDatabase, syncBirthdaySeries } from "./contacts";
+import { photoFileId, photoMime, storeContactPhoto } from "./contact-photo";
+import {
+  DEFAULT_MAPPING,
+  DEFAULT_PERSON_FILTER,
+  attributeName,
+  contactsLdapConfig,
+  contactsLdapSettings,
+  parseStored,
+  storedSyncResult,
+  type Mapping,
+  type SyncResult,
+} from "./contacts-ldap-settings";
 import type { Field, Identity } from "@/modules/shared/types";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
-import { publishUpload } from "@/modules/platform/storage";
 
-export const DEFAULT_PERSON_FILTER = "(&(|(objectClass=inetOrgPerson)(objectClass=user)(objectClass=contact))(!(objectClass=computer)))";
 const OU_FILTER = "(|(objectClass=organizationalUnit)(objectClass=container)(objectClass=organization)(objectClass=domain))";
-// Contact property → directory attributes, the first one with a value wins.
-export const DEFAULT_MAPPING: Partial<Record<ContactKey, string[]>> = {
-  title: ["displayName", "cn"],
-  firstName: ["givenName"],
-  lastName: ["sn"],
-  company: ["company", "o"],
-  position: ["title"],
-  email: ["mail"],
-  phone: ["telephoneNumber"],
-  mobile: ["mobile"],
-  street: ["street", "streetAddress"],
-  postalCode: ["postalCode"],
-  city: ["l"],
-  country: ["co", "c"],
-  birthday: ["birthDate", "dateOfBirth"],
-};
-// The attributes a mapping may always use: those of the default mapping.
-export const DEFAULT_ATTRIBUTES = [...new Set(Object.values(DEFAULT_MAPPING).flat())];
 const UUID_ATTRIBUTES = ["entryUUID", "objectGUID", "nsUniqueId"];
 const PHOTO_ATTRIBUTES = ["thumbnailPhoto", "jpegPhoto"];
-const MAX_PHOTO = 256 * 1024;
 const MAX_IMPORT = 500;
 const MAX_OUS = 20;
 const MAX_LINKS = 2000;
 
-/* ---------- Settings ---------- */
-
-const attributeName = z.string().regex(/^[A-Za-z][A-Za-z0-9-]{0,63}$/);
-const settingsSchema = z.object({
-  enabled: z.boolean(),
-  baseDn: z.string().trim().max(1000),
-  filter: z.string().trim().max(2000),
-  intervalMinutes: z.number().int().min(15).max(1440),
-  // Attributes allowed in mappings beyond those of the default mapping.
-  attributes: z.array(attributeName).max(100),
-});
-export type ContactsLdapSettings = z.infer<typeof settingsSchema>;
-const SETTINGS_KEY = "contacts.ldap.settings";
-
-async function storedSettings(): Promise<Partial<ContactsLdapSettings>> {
-  const [row] = await orm.select({ value: directoryStatusTable.value }).from(directoryStatusTable).where(eq(directoryStatusTable.key, SETTINGS_KEY)).limit(1);
-  try {
-    const parsed = settingsSchema.partial().safeParse(row ? JSON.parse(row.value) : {});
-    return parsed.success ? parsed.data : {};
-  } catch {
-    return {};
-  }
-}
-// The effective settings and where each comes from.
-export async function contactsLdapSettings() {
-  const stored = await storedSettings();
-  const envBase = process.env.LDAP_CONTACTS_BASE_DN?.trim() || "";
-  const signInBase = process.env.LDAP_BASE_DN?.trim() || "";
-  const baseDn = stored.baseDn || envBase || signInBase;
-  const filter = stored.filter || process.env.LDAP_CONTACTS_FILTER?.trim() || DEFAULT_PERSON_FILTER;
-  const envMinutes = Number(process.env.LDAP_CONTACTS_SYNC_MINUTES);
-  const envAttributes = attributeList(process.env.LDAP_CONTACTS_ATTRIBUTES || "");
-  const extraAttributes = stored.attributes || [];
-  return {
-    server: !!process.env.LDAP_URL?.trim(),
-    enabled: stored.enabled ?? process.env.LDAP_CONTACTS?.trim().toLowerCase() !== "off",
-    baseDn,
-    baseDnSource: stored.baseDn ? "admin" : envBase ? "env" : signInBase ? "sign-in" : "none",
-    filter,
-    filterSource: stored.filter ? "admin" : process.env.LDAP_CONTACTS_FILTER?.trim() ? "env" : "default",
-    intervalMinutes: stored.intervalMinutes || (Number.isFinite(envMinutes) && envMinutes >= 15 ? Math.min(1440, Math.round(envMinutes)) : 60),
-    // Set here (admin) and from LDAP_CONTACTS_ATTRIBUTES (env); the allowed
-    // attributes are those plus the ones of the default mapping.
-    attributes: extraAttributes,
-    envAttributes,
-    allowedAttributes: uniqueAttributes([...DEFAULT_ATTRIBUTES, ...envAttributes, ...extraAttributes]),
-  };
-}
-// Attribute names from a list separated by commas or spaces (invalid ones dropped).
-export function attributeList(raw: string) {
-  return uniqueAttributes(raw.split(/[\s,;]+/).filter((name) => attributeName.safeParse(name).success)).slice(0, 100);
-}
-// LDAP attribute names ignore case: the first spelling stays.
-function uniqueAttributes(names: string[]) {
-  const seen = new Set<string>();
-  return names.filter((name) => !seen.has(name.toLowerCase()) && !!seen.add(name.toLowerCase()));
-}
-export async function contactsLdapConfig(): Promise<LdapConfig | null> {
-  const settings = await contactsLdapSettings();
-  if (!settings.enabled) return null;
-  return ldapServerConfig(settings.baseDn);
-}
-export const contactsLdapAvailable = async () => !!(await contactsLdapConfig());
 async function personFilter(): Promise<LdapFilter> {
+  const { filter } = await contactsLdapSettings();
   try {
-    return parseLdapFilter((await contactsLdapSettings()).filter);
-  } catch {
+    return parseLdapFilter(filter);
+  } catch (e) {
+    console.error("LDAP contacts: the person filter does not parse, the default one is used", e instanceof Error ? e.message : e);
     return parseLdapFilter(DEFAULT_PERSON_FILTER);
   }
 }
 
-// Administration: changes are recorded (audit → security event).
-export async function saveContactsLdapSettings(user: Identity, input: unknown) {
-  if (!user.isAdmin) throw new HttpError(403, "Administrator-Gruppe erforderlich.");
-  const next = settingsSchema.partial().parse(input);
-  if (next.baseDn && !/^[^=,]+=[^=]/.test(next.baseDn)) throw new HttpError(400, "Bitte einen gültigen Basis-DN angeben.");
-  if (next.attributes) next.attributes = uniqueAttributes(next.attributes);
-  if (next.filter)
-    try {
-      parseLdapFilter(next.filter);
-    } catch {
-      throw new HttpError(400, "Der LDAP-Filter ist ungültig.");
-    }
-  const merged = { ...(await storedSettings()), ...next };
-  await orm
-    .insert(directoryStatusTable)
-    .values({ key: SETTINGS_KEY, value: JSON.stringify(merged), updated_at: Date.now() })
-    .onConflictDoUpdate({ target: directoryStatusTable.key, set: { value: dsql`excluded.value`, updated_at: dsql`excluded.updated_at` } });
-  await audit(user.id, "contacts.ldap.config", "", JSON.stringify(next).slice(0, 500));
-  return await contactsLdapStatus();
-}
-export async function contactsLdapStatus() {
-  const settings = await contactsLdapSettings();
-  const [last] = await orm
-    .select({ last_sync_at: contactLdapSourcesTable.last_sync_at, last_result: contactLdapSourcesTable.last_result })
-    .from(contactLdapSourcesTable)
-    .where(isNotNull(contactLdapSourcesTable.last_sync_at))
-    .orderBy(desc(contactLdapSourcesTable.last_sync_at))
-    .limit(1);
-  let lastResult: SyncResult | null = null;
-  try {
-    lastResult = last ? (JSON.parse(last.last_result!) as SyncResult) : null;
-  } catch {}
-  return {
-    ...settings,
-    available: !!(await contactsLdapConfig()),
-    databases: Number((await orm.select({ n: count() }).from(contactLdapSourcesTable).innerJoin(pagesTable, eq(pagesTable.id, contactLdapSourcesTable.page_id)).where(isNull(pagesTable.deleted_at)))[0]?.n || 0),
-    records: Number((await orm.select({ n: count() }).from(contactLdapLinksTable))[0]?.n || 0),
-    lastSync: lastResult,
-  };
-}
-export type ContactsLdapStatus = Awaited<ReturnType<typeof contactsLdapStatus>>;
-
 /* ---------- DNs ---------- */
 
 // Compares DNs without case and spaces around separators.
-export function normalizeDn(dn: string) {
+function normalizeDn(dn: string) {
   return dn
     .trim()
     .replace(/\s*([,=+])\s*/g, "$1")
     .toLowerCase();
 }
-export function withinBase(dn: string, base: string) {
+function withinBase(dn: string, base: string) {
   const d = normalizeDn(dn),
     b = normalizeDn(base);
   return !!b && (d === b || d.endsWith(`,${b}`));
@@ -270,32 +155,25 @@ function photoOf(entry: LdapEntry) {
     const value = first(entry, name);
     if (!value) continue;
     const bytes = Buffer.from(value, "base64");
-    if (!bytes.length || bytes.length > MAX_PHOTO) continue;
-    const mime = bytes[0] === 0xff && bytes[1] === 0xd8 ? "image/jpeg" : bytes.subarray(0, 4).toString("hex") === "89504e47" ? "image/png" : "";
-    if (mime) return { bytes, mime };
+    if (photoMime(bytes)) return bytes;
   }
   return null;
 }
-export type Mapping = Partial<Record<ContactKey, string[]>>;
 // Contact property → attributes; unknown properties are dropped.
-export const mappingSchema = z
+const mappingSchema = z
   .record(z.string().max(40), z.array(attributeName).max(5))
   .transform((value): Mapping => Object.fromEntries(Object.entries(value).filter(([key]) => key in CONTACT_FIELDS)));
 // A stored mapping, reduced to the attributes allowed now (a mapping saved
 // before an attribute left the list stops reading it).
-function parseMapping(raw: string | null | undefined, allowed: string[]): Mapping {
-  try {
-    const parsed = mappingSchema.safeParse(JSON.parse(raw || "{}"));
-    if (!parsed.success || !Object.keys(parsed.data).length) return DEFAULT_MAPPING;
-    const ok = new Set(allowed.map((a) => a.toLowerCase()));
-    return Object.fromEntries(
-      Object.entries(parsed.data)
-        .map(([key, names]) => [key, (names || []).filter((name) => ok.has(name.toLowerCase()))])
-        .filter(([, names]) => names.length),
-    ) as Mapping;
-  } catch {
-    return DEFAULT_MAPPING;
-  }
+function parseMapping(raw: string | null | undefined, allowed: string[], pageId: string): Mapping {
+  const parsed = mappingSchema.safeParse(parseStored(raw, `the mapping of ${pageId}`) ?? {});
+  if (!parsed.success || !Object.keys(parsed.data).length) return DEFAULT_MAPPING;
+  const ok = new Set(allowed.map((a) => a.toLowerCase()));
+  return Object.fromEntries(
+    Object.entries(parsed.data)
+      .map(([key, names]) => [key, (names || []).filter((name) => ok.has(name.toLowerCase()))])
+      .filter(([, names]) => names.length),
+  ) as Mapping;
 }
 const allowedAttributes = async () => (await contactsLdapSettings()).allowedAttributes;
 // A mapping from the request: every attribute must be on the allow-list.
@@ -310,7 +188,7 @@ const searchAttributes = (mapping: Mapping) => [...mappedAttributes(mapping), "c
 const BINARY = ["objectGUID", ...PHOTO_ATTRIBUTES];
 
 // The properties a directory entry sets (only those the database has).
-export function entryCells(entry: LdapEntry, mapping: Mapping, fields: Field[]) {
+function entryCells(entry: LdapEntry, mapping: Mapping, fields: Field[]) {
   const has = new Set(fields.map((f) => f.id));
   const titleField = fields[0]?.id || CONTACT_FIELDS.title;
   const cells: Record<string, string> = {};
@@ -331,7 +209,7 @@ export function entryCells(entry: LdapEntry, mapping: Mapping, fields: Field[]) 
   return escapeFormattedCells(cells, fields).cells as Record<string, string>;
 }
 // The properties the directory keeps for a database (read-only there).
-export function syncedFieldIds(mapping: Mapping, fields: Field[]) {
+function syncedFieldIds(mapping: Mapping, fields: Field[]) {
   const has = new Set(fields.map((f) => f.id));
   const ids = Object.keys(mapping).map((key) => (key === "title" ? fields[0]?.id : CONTACT_FIELDS[key as ContactKey]));
   return [...new Set([fields[0]?.id, ...ids])].filter((x): x is string => !!x && has.has(x));
@@ -379,10 +257,11 @@ export async function directoryAccess(user: Identity, workspaceId: string) {
   ));
 }
 const sourceOus = async (pageId: string) => (await orm.select({ ous: contactLdapSourcesTable.ous }).from(contactLdapSourcesTable).where(eq(contactLdapSourcesTable.page_id, pageId)).limit(1))[0];
-export const DIRECTORY_REFUSED = "Das LDAP-Verzeichnis ist nur für Mitglieder der Organisation da: Administratoren, Konten mit LDAP-Anmeldung und Mitglieder, die in einen Arbeitsbereich eingeladen wurden.";
+const DIRECTORY_REFUSED = "Das LDAP-Verzeichnis ist nur für Mitglieder der Organisation da: Administratoren, Konten mit LDAP-Anmeldung und Mitglieder, die in einen Arbeitsbereich eingeladen wurden.";
 async function directoryContext(user: Identity, pageId: string) {
   if (user.apiScope) throw new HttpError(403, "Mit einem API-Token nicht möglich.");
   const page = await requirePage(user, pageId, true);
+  await requireUnlocked(user, page);
   await requireContactsDatabase(page.id);
   if (!(await directoryAccess(user, page.workspace_id))) throw new HttpError(403, DIRECTORY_REFUSED);
   const config = await contactsLdapConfig();
@@ -435,7 +314,7 @@ export async function listPeople(user: Identity, pageId: string, unit?: string, 
       }
     : (await personFilter());
   const [stored] = await orm.select({ mapping: contactLdapSourcesTable.mapping }).from(contactLdapSourcesTable).where(eq(contactLdapSourcesTable.page_id, page.id)).limit(1);
-  const mapping = parseMapping(stored?.mapping, await allowedAttributes());
+  const mapping = parseMapping(stored?.mapping, await allowedAttributes(), page.id);
   const people = await directory(config, (conn) =>
     conn.search({
       base,
@@ -449,7 +328,7 @@ export async function listPeople(user: Identity, pageId: string, unit?: string, 
   const linked = new Set((await orm.select({ dn: contactLdapLinksTable.dn }).from(contactLdapLinksTable).where(eq(contactLdapLinksTable.page_id, page.id))).map((l) => normalizeDn(l.dn)));
   const uuids = new Set((await orm.select({ uuid: contactLdapLinksTable.uuid }).from(contactLdapLinksTable).where(and(eq(contactLdapLinksTable.page_id, page.id), ne(contactLdapLinksTable.uuid, "")))).map((l) => l.uuid));
   const source = await sourceOus(page.id);
-  const ous = parseOus(source?.ous);
+  const ous = parseOus(source?.ous, page.id);
   return {
     unit: base,
     subscribed: ous.some((ou) => normalizeDn(ou) === normalizeDn(base)),
@@ -466,18 +345,13 @@ export async function listPeople(user: Identity, pageId: string, unit?: string, 
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })),
   };
 }
-function parseOus(raw: string | null | undefined): string[] {
-  try {
-    const parsed = JSON.parse(raw || "[]");
-    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string").slice(0, MAX_OUS) : [];
-  } catch {
-    return [];
-  }
+function parseOus(raw: string | null | undefined, pageId: string): string[] {
+  const parsed = parseStored(raw, `the units of ${pageId}`);
+  return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string").slice(0, MAX_OUS) : [];
 }
 
 /* ---------- Import and sync ---------- */
 
-export type SyncResult = { at: number; ok: boolean; created: number; updated: number; missing: number; back: number; error?: string };
 const running = new Set<string>();
 
 const importSchema = z.object({
@@ -496,7 +370,7 @@ export async function importContacts(user: Identity, pageId: string, input: unkn
   const now = Date.now();
   await transaction(async () => {
     const source = await sourceOus(page.id);
-    const ous = parseOus(source?.ous);
+    const ous = parseOus(source?.ous, page.id);
     for (const unit of units) if (!ous.some((o) => normalizeDn(o) === normalizeDn(unit))) ous.push(unit);
     if (ous.length > MAX_OUS) throw new HttpError(400, "Höchstens 20 OUs je Datenbank.");
     if (!source)
@@ -513,7 +387,7 @@ export async function importContacts(user: Identity, pageId: string, input: unkn
 export async function unsubscribeUnit(user: Identity, pageId: string, unit: string) {
   const { page } = await directoryContext(user, pageId);
   const source = await sourceOus(page.id);
-  const ous = parseOus(source?.ous).filter((o) => normalizeDn(o) !== normalizeDn(unit));
+  const ous = parseOus(source?.ous, page.id).filter((o) => normalizeDn(o) !== normalizeDn(unit));
   await orm.update(contactLdapSourcesTable).set({ ous: JSON.stringify(ous) }).where(eq(contactLdapSourcesTable.page_id, page.id));
   await orm
     .update(contactLdapLinksTable)
@@ -534,26 +408,23 @@ export async function contactsSourceStatus(pageId: string, user?: Identity) {
     .from(contactLdapSourcesTable)
     .where(eq(contactLdapSourcesTable.page_id, pageId))
     .limit(1);
-  let last: SyncResult | null = null;
-  try {
-    last = source?.last_result ? (JSON.parse(source.last_result) as SyncResult) : null;
-  } catch {}
   const allowed = await allowedAttributes();
   const page = user ? (await orm.select({ workspace_id: pagesTable.workspace_id }).from(pagesTable).where(eq(pagesTable.id, pageId)).limit(1))[0] : undefined;
   return {
-    available: await contactsLdapAvailable(),
+    available: !!(await contactsLdapConfig()),
     // Whether this person may use the directory here (directoryAccess).
     ...(user ? { allowed: !!page && await directoryAccess(user, page.workspace_id!) } : {}),
     connected: !!source,
-    units: parseOus(source?.ous),
-    mapping: parseMapping(source?.mapping, allowed),
+    units: parseOus(source?.ous, pageId),
+    mapping: parseMapping(source?.mapping, allowed, pageId),
     defaultMapping: DEFAULT_MAPPING,
     allowedAttributes: allowed,
     records: Number((await orm.select({ n: count() }).from(contactLdapLinksTable).where(eq(contactLdapLinksTable.page_id, pageId)))[0]?.n || 0),
     missing: Number((await orm.select({ n: count() }).from(contactLdapLinksTable).where(and(eq(contactLdapLinksTable.page_id, pageId), isNotNull(contactLdapLinksTable.missing_at))))[0]?.n || 0),
-    lastSync: last,
+    lastSync: storedSyncResult(source?.last_result, pageId),
   };
 }
+export type ContactsSourceStatus = Awaited<ReturnType<typeof contactsSourceStatus>>;
 
 // Whether the person who subscribed a database still may read the
 // directory through it: an enabled account that can edit the database and
@@ -607,8 +478,8 @@ export async function syncContactsSource(
       // its workspace; otherwise it waits for an entitled editor to sync.
       throw new LdapError("Directory access of the subscription ended; an editor with directory access has to sync again");
     }
-    const mapping = parseMapping(source.mapping, await allowedAttributes());
-    const units = parseOus(source.ous).filter((u) => withinBase(u, config.baseDn));
+    const mapping = parseMapping(source.mapping, await allowedAttributes(), pageId);
+    const units = parseOus(source.ous, pageId).filter((u) => withinBase(u, config.baseDn));
     const links: Link[] = await orm
       .select({ row_id: contactLdapLinksTable.row_id, dn: contactLdapLinksTable.dn, uuid: contactLdapLinksTable.uuid, ou: contactLdapLinksTable.ou, hash: contactLdapLinksTable.hash, photo_hash: contactLdapLinksTable.photo_hash, missing_at: contactLdapLinksTable.missing_at })
       .from(contactLdapLinksTable)
@@ -660,13 +531,15 @@ export async function syncContactsSource(
     if (vanished >= 5 && vanished * 2 > links.length) throw new LdapError(`Sync stopped: ${vanished} of ${links.length} contacts would be marked as gone`);
     const fresh = [...found.values()].filter((f) => !used.has(f));
     await transaction(async () => {
-      const fields = JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]!.fields) as Field[];
+      const fields = await contactFields(pageId);
       const synced = syncedFieldIds(mapping, fields);
       await orm.update(contactLdapSourcesTable).set({ fields: JSON.stringify(synced) }).where(eq(contactLdapSourcesTable.page_id, pageId));
       const actor = options.actor ?? source.created_by;
       const author = actor && (await orm.select({ one: dsql`1` }).from(usersTable).where(eq(usersTable.id, actor)).limit(1)).length ? actor : null;
       const tags = fields.find((f) => f.id === CONTACT_FIELDS.tags && f.type === "multiselect");
-      const missingTag = tags?.options?.find((o) => MISSING_TAGS.includes(o)) || ct("Nicht mehr im Verzeichnis", "No longer in directory");
+      const missing = missingTags();
+      // The pair also in missingTags() (modules/contacts/contacts.ts): change both.
+      const missingTag = tags?.options?.find((o) => missing.includes(o)) || ct("Nicht mehr im Verzeichnis", "No longer in directory");
       for (const { link, match } of plan) {
         const [row] = await orm.select({ cells: rowsTable.cells, icon: rowsTable.icon }).from(rowsTable).where(eq(rowsTable.id, link.row_id)).limit(1);
         if (!row) continue;
@@ -689,7 +562,7 @@ export async function syncContactsSource(
           if (value) next[key] = value;
           else delete next[key];
         }
-        if (tags && Array.isArray(next[tags.id])) next[tags.id] = (next[tags.id] as string[]).filter((t) => !MISSING_TAGS.includes(t));
+        if (tags && Array.isArray(next[tags.id])) next[tags.id] = (next[tags.id] as string[]).filter((t) => !missing.includes(t));
         if (link.missing_at) result.back++;
         if (JSON.stringify(next) !== JSON.stringify(cells)) {
           await writeCells(link.row_id, next, author);
@@ -750,9 +623,9 @@ async function writeCells(rowId: string, cells: Record<string, unknown>, author:
 // the symbol is empty or the previous photo.
 async function storePhoto(page: { id: string; workspace_id: string }, rowId: string, entry: LdapEntry, previousHash: string, icon: string | null, author: string | null) {
   const photo = photoOf(entry);
-  const hash = photo ? createHash("sha256").update(photo.bytes).digest("hex").slice(0, 32) : "";
+  const hash = photo ? createHash("sha256").update(photo).digest("hex").slice(0, 32) : "";
   if (hash === previousHash) return hash;
-  const previous = /^\/api\/files\/([\w-]+)$/.exec(icon || "")?.[1];
+  const previous = photoFileId(icon);
   if (icon && !previous) return hash;
   if (previous && previousHash) {
     await orm.delete(filesTable).where(and(eq(filesTable.id, previous), eq(filesTable.page_id, page.id)));
@@ -762,31 +635,8 @@ async function storePhoto(page: { id: string; workspace_id: string }, rowId: str
     if (previous && previousHash) await orm.update(rowsTable).set({ icon: "" }).where(eq(rowsTable.id, rowId));
     return "";
   }
-  return (await storeContactPhoto(page, rowId, photo.bytes, photo.mime, author)) ? hash : "";
+  return (await storeContactPhoto(page, rowId, photo, author)) ? hash : "";
 }
-// Stores a photo (JPEG/PNG, small) as a file of the database and makes it
-// the record's symbol. False when the quota is used up.
-export async function storeContactPhoto(page: { id: string; workspace_id: string }, rowId: string, bytes: Buffer, mime: string, author: string | null) {
-  try {
-    await enforceQuota(page.workspace_id, bytes.length);
-  } catch {
-    return false;
-  }
-  const dir = resolve(process.env.FLOWPLAN_DATA_DIR || "./data", "uploads");
-  const fid = id();
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(resolve(dir, fid), bytes);
-  onTransactionRollback(() => {
-    try {
-      unlinkSync(resolve(dir, fid));
-    } catch {}
-  });
-  await publishUpload(fid);
-  await orm.insert(filesTable).values({ id: fid, page_id: page.id, name: mime === "image/png" ? "foto.png" : "foto.jpg", mime, size: bytes.length, created_by: author });
-  await orm.update(rowsTable).set({ icon: `/api/files/${fid}` }).where(eq(rowsTable.id, rowId));
-  return true;
-}
-
 /* ---------- Worker ---------- */
 
 export async function syncAllContactSources(now = Date.now()) {

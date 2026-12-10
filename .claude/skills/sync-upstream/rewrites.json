@@ -418,14 +418,6 @@
       "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
     },
     {
-      "from": "tests/contacts-ldap.test.ts",
-      "names": [],
-      "to": [
-        "tests/contacts-ldap.test.ts"
-      ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): b898480f3 chore: the CardDAV and LDAP tables of contacts go back to platform's schema."
-    },
-    {
       "from": "tests/content-locale.test.ts",
       "names": [],
       "to": [
@@ -1232,14 +1224,6 @@
         "tests/openapi.test.ts"
       ],
       "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
-    },
-    {
-      "from": "tests/option-colors.test.ts",
-      "names": [],
-      "to": [
-        "tests/option-colors.test.ts"
-      ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
     },
     {
       "from": "tests/page-archive.test.ts",
@@ -2340,23 +2324,6 @@
         "modules/contacts/contacts-io.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); importVCards reads only the id of an existing record. Raw: readableContactRows' SELECT * FROM rows (read as a Row). Port an upstream SQL change into the query."
-    },
-    {
-      "from": "modules/contacts/carddav.ts",
-      "names": [
-        "newAccess",
-        "createCardDavAccess",
-        "revokeCardDavAccess",
-        "hasCardDavAccess",
-        "createCardDavProfileLink",
-        "redeemCardDavProfileLink",
-        "authenticate",
-        "ctag"
-      ],
-      "to": [
-        "modules/contacts/carddav.ts"
-      ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema in modules/platform/db-schema (carddav_accesses, carddav_profile_links); ofPerson and databaseVersion are the fork's helpers. Raw: the SELECT * FROM users and pages of redeemCardDavProfileLink and authenticate (read as an Identity and a Page). Port an upstream SQL change into the query."
     },
     {
       "from": "modules/contacts/contacts-ldap.ts",
@@ -10090,73 +10057,6 @@
       "note": "Tailwind (U4+): the offer of offline use (the introduction's panel and the card on further devices) is utilities in offline-offer.tsx; the card's first paragraph margin is [&>:last-child>p:first-child]:mt-2 on the card, so the introduction's panel keeps none; the *-actions row keeps the chrome rule's user-select through no-select. 15px → text-lg, 13.5px → text-md-plus; radius 12px → 0.75rem; position-fixed, shadow-raised (the app's --shadow)."
     },
     {
-      "from": "app/contacts.css",
-      "names": [
-        ".contact-card",
-        ".contact-card-body",
-        ".contact-role",
-        ".contact-badges",
-        ".contact-actions",
-        ".contact-action",
-        ".contact-action span",
-        ".contact-action svg",
-        ".contact-action:hover, .contact-action:focus-visible",
-        ".contact-details",
-        ".contact-address, .contact-birthday",
-        ".contact-address > span",
-        ".contact-address:hover span",
-        ".contact-address svg, .contact-birthday svg",
-        ".contact-vcard",
-        ".ldap-marker.small",
-        "@media (max-width: 600px) › .contact-card",
-        "@media (max-width: 600px) › .contact-card > .contact-avatar",
-        "@media (max-width: 600px) › .contact-vcard",
-        "@media (max-width: 600px) › .contact-actions",
-        "@media (max-width: 600px) › .contact-card-body",
-        "@media (max-width: 600px) › .contact-role",
-        ".ldap-import .ldap-browser",
-        ".ldap-tree, .ldap-people",
-        ".ldap-tree ul",
-        ".ldap-tree ul ul",
-        ".ou-row",
-        ".ou-row[data-active]",
-        ".ou-row[data-active] .ou-name",
-        ".ou-toggle",
-        ".ou-name",
-        ".ou-name span:not(.ldap-marker)",
-        ".ldap-search",
-        ".ldap-search input",
-        ".ldap-search:focus-within",
-        ".ldap-whole, .ldap-all",
-        ".ldap-whole small",
-        ".ldap-person-list",
-        ".ldap-person-list label",
-        ".ldap-person-list label > input",
-        ".ldap-person-list label:hover",
-        ".ldap-person",
-        ".ldap-person small",
-        ".ldap-subscribed",
-        ".ldap-subscribed ul",
-        ".ldap-subscribed li",
-        ".ldap-subscribed code",
-        ".ldap-mapping summary",
-        ".ldap-mapping-grid",
-        ".ldap-mapping-grid label",
-        ".ldap-mapping-grid input",
-        "@media (max-width: 700px) › .ldap-import .ldap-browser",
-        "@media (max-width: 700px) › .ldap-tree",
-        ".ldap-allowed code",
-        ".contacts-menu .dropdown-hint",
-        ".contacts-profile-link",
-        ".admin-actions"
-      ],
-      "to": [
-        "modules/contacts/ui/contacts.tsx",
-        "modules/contacts/ui/admin-contacts-ldap.tsx"
-      ],
-      "note": "Tailwind (U4+): the contact card, the Contacts menu's hint, the LDAP import dialog (unit tree, people, search, attribute mapping), the CardDAV QR block and the administration's buttons are utilities in contacts.tsx (class constants CARD, ACTION, DETAIL, ADDRESS, SMALL_MARKER, PANE, HINT) and admin-contacts-ldap.tsx. Kept in app/contacts.css for other modules: .contact-avatar, .contact-initials (modules/ui/ui/contact-avatar.tsx), .ldap-marker, .ldap-marker.missing and the hover card .contact-preview* (modules/documents/ui/link-preview.tsx); contacts.tsx keeps the class ldap-marker (and missing) and puts the small marker's utilities on it. @media (max-width: 600px) → at-sheet:, (max-width: 700px) → ldap-narrow: (custom variants of tailwind.css, inclusive); the old unguarded :hover (still on after a tap) → hover: plus touch-hover:, the address's lines [&:hover_span]:. The chrome rule's [class*=\"-actions\"]/[class*=\"badge\"] (user-select, cursor) → no-select on the badges, the actions and the administration's buttons. Scale: 15px → text-lg, 13px → text-md, 12px → text-sm, 11px → text-xs; the small marker's 10px stays fixed (text-[0.625rem]); radius 999px → rounded-full, 10px → rounded-md, others rem."
-    },
-    {
       "from": "app/globals.css",
       "names": [
         ".pdf-viewer",
@@ -13190,6 +13090,302 @@
         "modules/app-shell/ui/workspace-app.tsx"
       ],
       "note": "Untangle (pdf): listens to FLASHCARDS_AI_EVENT and FLASHCARDS_AI_PROBE_EVENT of modules/ui/ui/flashcards-ai.ts instead of the string literals."
+    },
+    {
+      "from": "tests/contacts-ldap.test.ts",
+      "names": [],
+      "to": [
+        "tests/contacts-ldap.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): b898480f3 chore: the CardDAV and LDAP tables of contacts go back to platform's schema. Untangle contacts: saveContactsLdapSettings and contactsLdapStatus come from modules/contacts/contacts-ldap-settings.ts (redirects.json; the test reads them from a namespace import)."
+    },
+    {
+      "from": "tests/option-colors.test.ts",
+      "names": [],
+      "to": [
+        "tests/option-colors.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Untangle contacts: CONTACT_FIELDS comes from modules/database-model/database-setup.ts, its owner (contacts.ts no longer re-exports it)."
+    },
+    {
+      "from": "modules/contacts/carddav.ts",
+      "names": [
+        "newAccess",
+        "createCardDavAccess",
+        "revokeCardDavAccess",
+        "hasCardDavAccess",
+        "createCardDavProfileLink",
+        "redeemCardDavProfileLink",
+        "authenticate",
+        "ctag",
+        "contacts",
+        "card",
+        "handleCardDav"
+      ],
+      "to": [
+        "modules/contacts/carddav.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema in modules/platform/db-schema (carddav_accesses, carddav_profile_links); ofPerson and databaseVersion are the fork's helpers. Raw: the SELECT * FROM users and pages of redeemCardDavProfileLink and authenticate (read as an Identity and a Page). Port an upstream SQL change into the query. Untangle contacts: account(userId, pageId) loads the person and the database behind an access or a profile link with one set of checks (both copies had them; one lacked the kind); createCardDavAccess and createCardDavProfileLink guard with requireContactsPage, so the profile link is refused behind a journal PIN; the wrappers contacts and card are inlined. One WRITES list of refused methods (MKCOL on a card was 405, now 403 like the address book)."
+    },
+    {
+      "from": "app/contacts.css",
+      "names": [
+        ".contact-card",
+        ".contact-card-body",
+        ".contact-role",
+        ".contact-badges",
+        ".contact-actions",
+        ".contact-action",
+        ".contact-action span",
+        ".contact-action svg",
+        ".contact-action:hover, .contact-action:focus-visible",
+        ".contact-details",
+        ".contact-address, .contact-birthday",
+        ".contact-address > span",
+        ".contact-address:hover span",
+        ".contact-address svg, .contact-birthday svg",
+        ".contact-vcard",
+        ".ldap-marker.small",
+        "@media (max-width: 600px) › .contact-card",
+        "@media (max-width: 600px) › .contact-card > .contact-avatar",
+        "@media (max-width: 600px) › .contact-vcard",
+        "@media (max-width: 600px) › .contact-actions",
+        "@media (max-width: 600px) › .contact-card-body",
+        "@media (max-width: 600px) › .contact-role",
+        ".ldap-import .ldap-browser",
+        ".ldap-tree, .ldap-people",
+        ".ldap-tree ul",
+        ".ldap-tree ul ul",
+        ".ou-row",
+        ".ou-row[data-active]",
+        ".ou-row[data-active] .ou-name",
+        ".ou-toggle",
+        ".ou-name",
+        ".ou-name span:not(.ldap-marker)",
+        ".ldap-search",
+        ".ldap-search input",
+        ".ldap-search:focus-within",
+        ".ldap-whole, .ldap-all",
+        ".ldap-whole small",
+        ".ldap-person-list",
+        ".ldap-person-list label",
+        ".ldap-person-list label > input",
+        ".ldap-person-list label:hover",
+        ".ldap-person",
+        ".ldap-person small",
+        ".ldap-subscribed",
+        ".ldap-subscribed ul",
+        ".ldap-subscribed li",
+        ".ldap-subscribed code",
+        ".ldap-mapping summary",
+        ".ldap-mapping-grid",
+        ".ldap-mapping-grid label",
+        ".ldap-mapping-grid input",
+        "@media (max-width: 700px) › .ldap-import .ldap-browser",
+        "@media (max-width: 700px) › .ldap-tree",
+        ".ldap-allowed code",
+        ".contacts-menu .dropdown-hint",
+        ".contacts-profile-link",
+        ".admin-actions"
+      ],
+      "to": [
+        "modules/contacts/ui/contacts.tsx",
+        "modules/settings/ui/admin-contacts-ldap.tsx"
+      ],
+      "note": "Tailwind (U4+): the contact card, the Contacts menu's hint, the LDAP import dialog (unit tree, people, search, attribute mapping), the CardDAV QR block and the administration's buttons are utilities in contacts.tsx (class constants CARD, ACTION, DETAIL, ADDRESS, SMALL_MARKER, PANE, HINT) and admin-contacts-ldap.tsx. Kept in app/contacts.css for other modules: .contact-avatar, .contact-initials (modules/ui/ui/contact-avatar.tsx), .ldap-marker, .ldap-marker.missing and the hover card .contact-preview* (modules/documents/ui/link-preview.tsx); contacts.tsx keeps the class ldap-marker (and missing) and puts the small marker's utilities on it. @media (max-width: 600px) → at-sheet:, (max-width: 700px) → ldap-narrow: (custom variants of tailwind.css, inclusive); the old unguarded :hover (still on after a tap) → hover: plus touch-hover:, the address's lines [&:hover_span]:. The chrome rule's [class*=\"-actions\"]/[class*=\"badge\"] (user-select, cursor) → no-select on the badges, the actions and the administration's buttons. Scale: 15px → text-lg, 13px → text-md, 12px → text-sm, 11px → text-xs; the small marker's 10px stays fixed (text-[0.625rem]); radius 999px → rounded-full, 10px → rounded-md, others rem."
+    },
+    {
+      "from": "app/contacts.css",
+      "names": [
+        ".contact-card",
+        ".contact-card-body",
+        ".contact-role",
+        ".contact-badges",
+        ".contact-actions",
+        ".contact-action",
+        ".contact-action span",
+        ".contact-action svg",
+        ".contact-action:hover, .contact-action:focus-visible",
+        ".contact-details",
+        ".contact-address, .contact-birthday",
+        ".contact-address > span",
+        ".contact-address:hover span",
+        ".contact-address svg, .contact-birthday svg",
+        ".contact-vcard",
+        ".ldap-marker.small",
+        "@media (max-width: 600px) › .contact-card",
+        "@media (max-width: 600px) › .contact-card > .contact-avatar",
+        "@media (max-width: 600px) › .contact-vcard",
+        "@media (max-width: 600px) › .contact-actions",
+        "@media (max-width: 600px) › .contact-card-body",
+        "@media (max-width: 600px) › .contact-role",
+        ".ldap-import .ldap-browser",
+        ".ldap-tree, .ldap-people",
+        ".ldap-tree ul",
+        ".ldap-tree ul ul",
+        ".ou-row",
+        ".ou-row[data-active]",
+        ".ou-row[data-active] .ou-name",
+        ".ou-toggle",
+        ".ou-name",
+        ".ou-name span:not(.ldap-marker)",
+        ".ldap-search",
+        ".ldap-search input",
+        ".ldap-search:focus-within",
+        ".ldap-whole, .ldap-all",
+        ".ldap-whole small",
+        ".ldap-person-list",
+        ".ldap-person-list label",
+        ".ldap-person-list label > input",
+        ".ldap-person-list label:hover",
+        ".ldap-person",
+        ".ldap-person small",
+        ".ldap-subscribed",
+        ".ldap-subscribed ul",
+        ".ldap-subscribed li",
+        ".ldap-subscribed code",
+        ".ldap-mapping summary",
+        ".ldap-mapping-grid",
+        ".ldap-mapping-grid label",
+        ".ldap-mapping-grid input",
+        "@media (max-width: 700px) › .ldap-import .ldap-browser",
+        "@media (max-width: 700px) › .ldap-tree",
+        ".ldap-allowed code",
+        ".contacts-menu .dropdown-hint",
+        ".contacts-profile-link",
+        ".admin-actions"
+      ],
+      "to": [
+        "modules/contacts/ui/contacts.tsx",
+        "modules/settings/ui/admin-contacts-ldap.tsx"
+      ],
+      "note": "Tailwind (U4+): the contact card, the Contacts menu's hint, the LDAP import dialog (unit tree, people, search, attribute mapping), the CardDAV QR block and the administration's buttons are utilities in contacts.tsx (class constants CARD, ACTION, DETAIL, ADDRESS, SMALL_MARKER, PANE, HINT) and admin-contacts-ldap.tsx. Kept in app/contacts.css for other modules: .contact-avatar, .contact-initials (modules/ui/ui/contact-avatar.tsx), .ldap-marker, .ldap-marker.missing and the hover card .contact-preview* (modules/documents/ui/link-preview.tsx); contacts.tsx keeps the class ldap-marker (and missing) and puts the small marker's utilities on it. @media (max-width: 600px) → at-sheet:, (max-width: 700px) → ldap-narrow: (custom variants of tailwind.css, inclusive); the old unguarded :hover (still on after a tap) → hover: plus touch-hover:, the address's lines [&:hover_span]:. The chrome rule's [class*=\"-actions\"]/[class*=\"badge\"] (user-select, cursor) → no-select on the badges, the actions and the administration's buttons. Scale: 15px → text-lg, 13px → text-md, 12px → text-sm, 11px → text-xs; the small marker's 10px stays fixed (text-[0.625rem]); radius 999px → rounded-full, 10px → rounded-md, others rem."
+    },
+    {
+      "from": "tests/contacts.test.ts",
+      "names": [],
+      "to": [
+        "tests/contacts.test.ts"
+      ],
+      "note": "Untangle contacts: dropped the assertion that databaseSetup(\"contacts\") has the fields of contactsSetup(): both are database-setup.ts contactsSetup(ct), so it compared a function with itself; contacts.ts no longer wraps it. MKCOL on a card answers 403 like the other writes (one WRITES list in carddav.ts)."
+    },
+    {
+      "from": "tests/journal-pin-readers.test.ts",
+      "names": [],
+      "to": [
+        "tests/journal-pin-readers.test.ts"
+      ],
+      "note": "Untangle contacts: the CardDAV profile link (createCardDavProfileLink) and the vCard import are checked ways too; behind a journal PIN both are now refused (requireContactsPage, requireUnlocked)."
+    },
+    {
+      "from": "modules/contacts/contacts.ts",
+      "names": [
+        "MISSING_TAGS",
+        "NEW_CONTACT_TITLES",
+        "contactsSetup",
+        "isContactsLayout",
+        "isContactsDatabase",
+        "contactName",
+        "deriveContactCells",
+        "syncBirthdaySeries",
+        "contactToCells",
+        "cellsToContact",
+        "contactsPageData",
+        "CONTACT_FIELDS",
+        "ContactKey",
+        "ensureOptions"
+      ],
+      "to": [
+        "modules/contacts/contacts.ts",
+        "modules/contacts/contacts-ldap-settings.ts"
+      ],
+      "note": "Untangle contacts: MISSING_TAGS and NEW_CONTACT_TITLES are missingTags() and newContactTitles(), the German/English pair in German, English and every offered language (LOCALES), so texts written in Japanese are recognised. contactsSetup (a wrapper for one test line) and the re-export of CONTACT_FIELDS are gone; isContactsLayout is inlined into isContactsDatabase; contactName is no longer exported. New: requireContactsPage (page read access, journal PIN, kind), contactFields (the one read of the fields), contactValues (the plain values cellsToContact and contactCard share), fullDate (the one full-date check). cellsToContact builds the card from contactValues; contactsPageData reads the kept fields with keptFields of modules/record-access/contact-writable.ts. ContactKey is in contacts-ldap-settings.ts. ensureOptions reads through contactFields."
+    },
+    {
+      "from": "modules/contacts/contacts-io.ts",
+      "names": [
+        "fieldsOf",
+        "rowPhoto",
+        "exportVCards",
+        "importVCards",
+        "contactCard",
+        "ContactCardData"
+      ],
+      "to": [
+        "modules/contacts/contacts-io.ts",
+        "modules/contacts/contact-photo.ts",
+        "modules/database-model/database-data.ts"
+      ],
+      "note": "Untangle contacts: fieldsOf is contactFields of contacts.ts; rowPhoto moved to contact-photo.ts (photoFileId, a read error is logged); exportVCards guards with requireContactsPage; importVCards hands the photo bytes to storeContactPhoto, which checks type and size (photoMime); contactCard reads contactValues and returns ContactCardData, declared in modules/database-model/database-data.ts (the hover card of modules/documents/ui/link-preview.tsx reads it there). importVCards also refuses behind a journal PIN (requireUnlocked); MAX_EXPORT_ROWS is the export limit the handler checks too."
+    },
+    {
+      "from": "modules/contacts/contacts-ldap.ts",
+      "names": [
+        "storedSettings",
+        "contactsLdapSettings",
+        "contactsLdapAvailable",
+        "personFilter",
+        "contactsLdapStatus",
+        "normalizeDn",
+        "withinBase",
+        "photoOf",
+        "parseMapping",
+        "mappingSchema",
+        "entryCells",
+        "syncedFieldIds",
+        "DIRECTORY_REFUSED",
+        "parseOus",
+        "contactsSourceStatus",
+        "syncContactsSource",
+        "storePhoto",
+        "storeContactPhoto",
+        "directoryContext"
+      ],
+      "to": [
+        "modules/contacts/contacts-ldap.ts",
+        "modules/contacts/contacts-ldap-settings.ts",
+        "modules/contacts/contact-photo.ts"
+      ],
+      "note": "Untangle contacts: the administration's part (settings, default mapping and allowed attributes, contactsLdapConfig, saveContactsLdapSettings, contactsLdapStatus, SyncResult) is contacts-ldap-settings.ts (redirects.json); stored JSON that does not parse is logged (parseStored) and the stored sync result is read by storedSyncResult; contactsLdapAvailable is gone (!!contactsLdapConfig()); a person filter that does not parse is logged. storeContactPhoto moved to contact-photo.ts: it takes the bytes and checks type and size itself (photoMime), writes through uploadPath, and only the quota's HttpError means 'no photo' (other errors propagate); photoOf returns the bytes. The sync reads the fields with contactFields and the missing tag with missingTags() (every offered language). Exports used only here are no longer exported. directoryContext refuses behind a journal PIN (requireUnlocked): the people list marks who is in the database."
+    },
+    {
+      "from": "modules/contacts/vcard.ts",
+      "names": [
+        "VCardAddress",
+        "MAX_VCARDS"
+      ],
+      "to": [
+        "modules/contacts/vcard.ts"
+      ],
+      "note": "Untangle contacts: VCardAddress and MAX_VCARDS are no longer exported."
+    },
+    {
+      "from": "modules/contacts/ui/contacts.tsx",
+      "names": [
+        "Status",
+        "SyncResult",
+        "ContactCard",
+        "ContactsMenu",
+        "MAPPING_KEYS",
+        "LdapImportDialog",
+        "CardDavDialog"
+      ],
+      "to": [
+        "modules/contacts/ui/contacts.tsx"
+      ],
+      "note": "Untangle contacts: Status is the server's ContactsSourceStatus (import type) plus carddav, SyncResult comes from contacts-ldap-settings.ts; the card reads the property ids from CONTACT_FIELDS; the 5 MB check is MAX_VCARD_BYTES; MAPPING_KEYS are ContactKeys; load is a useCallback (no lint directive) and logs a failed status request; a refused copy shows an error."
+    },
+    {
+      "from": "modules/record-access/contact-writable.ts",
+      "names": [
+        "assertContactWritable",
+        "keptFields",
+        "ContactCells"
+      ],
+      "to": [
+        "modules/record-access/contact-writable.ts"
+      ],
+      "note": "Untangle contacts: keptFields is the one read of an LDAP source's kept-field list (contactsPageData of contacts.ts uses it too; a parse error is logged), ContactCells the cells type contacts.ts shares."
     }
   ]
 }

@@ -1,6 +1,6 @@
 // The data a database page loads (GET /api/pages/:id of a database) and
 // the view shows (modules/screens/ui/database-view.tsx), with the contacts
-// part of it (modules/contacts/ui/contacts.tsx): types only, so the feature
+// part of it (modules/contacts/ui/contacts.tsx) and a contact's hover card: types only, so the feature
 // files that load a database view (a related record, a linked database, a
 // dashboard tile) need not import the host screen for them.
 import type { PageImage } from "@/modules/ui/page-appearance";
@@ -14,6 +14,25 @@ import type { FeedFolds } from "./feed-folds";
 import type { RowWindowInfo } from "./ui/page-rows";
 
 export type ContactsData = { ldapFields: string[]; synced: Record<string, { missing: boolean }>; lastSync: number | null };
+// The card of a mentioned contact (modules/contacts/contacts-io.ts contactCard),
+// shown on hover by modules/documents/ui/link-preview.tsx.
+export type ContactCardData = {
+  pageId: string;
+  rowId: string;
+  database: string;
+  name: string;
+  firstName: string;
+  lastName: string;
+  company: string;
+  position: string;
+  email: string;
+  phone: string;
+  mobile: string;
+  city: string;
+  photo: string;
+  ldap: boolean;
+  missing: boolean;
+};
 export type DatabaseData = {
   images?: PageImage[];
   relationPairs?: RelationPair[];

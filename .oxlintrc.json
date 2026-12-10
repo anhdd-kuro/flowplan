@@ -61,7 +61,7 @@
 // offline-mark and its -pending/-failed, offline-page-note, failed); no-raw-colors
 // allows text-button, an old class Tailwind reads as a colour.
 // no-restyle: the inbox's menu Trigger takes icon-button (the facade's button look) and its hook inbox-more.
-// and in modules/contacts/ui (unit U4+) also:
+// and in modules/contacts/ui with its Administration panel modules/settings/ui/admin-contacts-ldap.tsx (unit U4+) also:
 //   grid-cols-[auto_minmax(0,1fr)*], *:grid-cols-[auto_minmax(0,1fr)], *:grid-cols-[minmax(0,1fr)]
 //                              the contact card's and the import dialog's columns, as the old CSS
 //   *:max-h-[*vh]              the unit tree's height on a narrow screen, a share of the screen as the old CSS
@@ -560,7 +560,7 @@
       }
     },
     {
-      "files": ["modules/contacts/ui/**"],
+      "files": ["modules/contacts/ui/**", "modules/settings/ui/admin-contacts-ldap.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": [
           "error",

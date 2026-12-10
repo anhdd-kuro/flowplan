@@ -3,7 +3,7 @@
 //
 // - A contacts database is a database whose record layout says
 //   card: "contact" (modules/database-model/record-layout.ts). New ones come from
-//   databaseSetup("contacts") (modules/workspaces/seed.ts) with fixed property ids
+//   databaseSetup("contacts") (modules/database-model/database-setup.ts) with fixed property ids
 //   (CONTACT_FIELDS), so imports, the LDAP sync and CardDAV find their
 //   properties whatever they are called; renamed or deleted properties are
 //   simply skipped.
@@ -13,7 +13,8 @@
 // - A birthday repeats yearly (the record's recurrence), so the calendar
 //   view "Geburtstage" shows it every year.
 // - Records that came from the LDAP directory (modules/contacts/contacts-ldap.ts) keep
-//   the directory's values: those properties are read-only here.
+//   the directory's values: those properties are read-only
+//   (modules/record-access/contact-writable.ts).
 import { escapeInline, toPlain } from "@/modules/shared/inline-markdown";
 import { escapeFormattedCells } from "@/modules/platform/formatted-text";
 import { eq, sql } from "drizzle-orm";
@@ -23,41 +24,77 @@ import { contactLdapSourcesTable } from "@/modules/platform/db-schema/contact-ld
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/platform/content-locale";
 import { cellText } from "@/modules/shared/cell-text";
 import { parseRecordLayout } from "@/modules/database-model/record-layout";
 import { emptyContact, type VCardContact } from "./vcard";
 import { colorOptions } from "@/modules/database-model/option-colors";
-import type { Field } from "@/modules/shared/types";
-import { CONTACT_FIELDS, contactsSetup as setupOfContacts } from "@/modules/database-model/database-setup";
+import type { Field, Identity } from "@/modules/shared/types";
+import { CONTACT_FIELDS } from "@/modules/database-model/database-setup";
+import { LOCALES, translate, type Locale } from "@/modules/i18n/i18n";
+import { requirePage } from "@/modules/workspaces/permissions";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
+import { keptFields, type ContactCells as Cells } from "@/modules/record-access/contact-writable";
 
-export { CONTACT_FIELDS };
-export type ContactKey = keyof typeof CONTACT_FIELDS;
 const F = CONTACT_FIELDS;
-// Tags the LDAP sync sets on records whose entry left the directory.
-export const MISSING_TAGS = ["Nicht mehr im Verzeichnis", "No longer in directory"];
+// A text the server or the browser writes in the reader's language, in
+// every language it can have been written in (German, the source, and the
+// offered ones).
+const inEveryLanguage = (de: string, en: string) => [...new Set((["de", ...LOCALES] as Locale[]).map((locale) => translate(locale)(de, en)))];
+// Tags the LDAP sync sets on records whose entry left the directory (the
+// pair is also written in modules/contacts/contacts-ldap.ts and ui/contacts.tsx).
+export const missingTags = () => inEveryLanguage("Nicht mehr im Verzeichnis", "No longer in directory");
 // What a new contact is called before it has a name (modules/screens/ui/database-view.tsx).
-export const NEW_CONTACT_TITLES = ["Neuer Kontakt", "New contact"];
+const newContactTitles = () => inEveryLanguage("Neuer Kontakt", "New contact");
 
-export const contactsSetup = () => setupOfContacts(ct);
-
-export function isContactsLayout(raw: unknown) {
-  return parseRecordLayout(raw).card === "contact";
-}
 export async function isContactsDatabase(pageId: string) {
   const [row] = await orm.select({ record_layout: databasesTable.record_layout }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
-  return !!row && isContactsLayout(row.record_layout);
+  return !!row && parseRecordLayout(row.record_layout).card === "contact";
 }
 export async function requireContactsDatabase(pageId: string) {
   if (!(await isContactsDatabase(pageId))) throw new HttpError(400, "Das ist keine Kontakte-Datenbank.");
 }
+// A contacts database the person may read now (also behind a journal PIN).
+export async function requireContactsPage(user: Identity, pageId: string) {
+  const page = await requirePage(user, pageId);
+  await requireUnlocked(user, page);
+  await requireContactsDatabase(page.id);
+  return page;
+}
+export async function contactFields(pageId: string) {
+  const [row] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
+  if (!row) throw new HttpError(404, "Datenbank nicht gefunden.");
+  return JSON.parse(row.fields) as Field[];
+}
 
-// Also declared in modules/record-access/contact-writable.ts: change both.
-type Cells = Record<string, unknown>;
 // Names, company and the like are formatted text (#126): read as plain
 // text; the title is plain already.
 const text = (cells: Cells, key: string) => (key === F.title ? cellText(cells[key]) : toPlain(cellText(cells[key]))).trim();
-export const contactName = (cells: Cells) => [text(cells, F.firstName), text(cells, F.lastName)].filter(Boolean).join(" ");
+const contactName = (cells: Cells) => [text(cells, F.firstName), text(cells, F.lastName)].filter(Boolean).join(" ");
+// YYYY-MM-DD, or "" for anything else (a date without a year has no value).
+const fullDate = (value: string) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "");
+
+// The plain values of a contact's properties among `fields` (the ones the
+// reader sees); `name` is the title, else first and last name.
+export function contactValues(cells: Cells, fields: Field[]) {
+  const get = (key: string) => (fields.some((f) => f.id === key) ? text(cells, key) : "");
+  const firstName = get(F.firstName),
+    lastName = get(F.lastName);
+  return {
+    name: text(cells, fields[0]?.id || F.title) || [firstName, lastName].filter(Boolean).join(" "),
+    firstName,
+    lastName,
+    company: get(F.company),
+    position: get(F.position),
+    email: get(F.email),
+    phone: get(F.phone),
+    mobile: get(F.mobile),
+    street: get(F.street),
+    postalCode: get(F.postalCode),
+    city: get(F.city),
+    country: get(F.country),
+    birthday: fullDate(get(F.birthday).slice(0, 10)),
+  };
+}
 
 // The title and name properties after a change (also for new records: before
 // is then empty). `changed` are the properties the change named.
@@ -70,20 +107,21 @@ export function deriveContactCells(fields: Field[], before: Cells, after: Cells,
     newTitle = text(after, titleField),
     oldName = contactName(before),
     newName = contactName(after);
+  const placeholders = newContactTitles();
   const namesChanged = changed.includes(F.firstName) || changed.includes(F.lastName);
   const titleChanged = changed.includes(titleField) && newTitle !== oldTitle;
   if (namesChanged && !titleChanged) {
     // The title follows the names until someone writes another one.
-    const derived = !oldTitle || oldTitle === oldName || NEW_CONTACT_TITLES.includes(oldTitle) || (oldTitle === newTitle && NEW_CONTACT_TITLES.includes(newTitle));
+    const derived = !oldTitle || oldTitle === oldName || placeholders.includes(oldTitle) || (oldTitle === newTitle && placeholders.includes(newTitle));
     if (derived && newName) next[titleField] = newName;
-  } else if (titleChanged && !namesChanged && !oldName && newTitle && !NEW_CONTACT_TITLES.includes(newTitle)) {
+  } else if (titleChanged && !namesChanged && !oldName && newTitle && !placeholders.includes(newTitle)) {
     // A name typed into the title of a contact without names fills them.
     const words = newTitle.split(/\s+/);
     if (words.length > 1) {
       next[F.lastName] = escapeInline(words.pop()!);
       next[F.firstName] = escapeInline(words.join(" "));
     } else next[F.lastName] = escapeInline(newTitle);
-  } else if (!Object.keys(before).length && newName && (!newTitle || NEW_CONTACT_TITLES.includes(newTitle))) {
+  } else if (!Object.keys(before).length && newName && (!newTitle || placeholders.includes(newTitle))) {
     next[titleField] = newName;
   }
   return next;
@@ -106,7 +144,7 @@ export async function syncBirthdaySeries(rowId: string) {
   const [row] = await orm.select({ cells: rowsTable.cells, recurrence: rowsTable.recurrence }).from(rowsTable).where(eq(rowsTable.id, rowId)).limit(1);
   if (!row) return;
   const birthday = cellText(JSON.parse(row.cells)[F.birthday]);
-  const wanted = /^\d{4}-\d{2}-\d{2}$/.test(birthday.slice(0, 10)) ? YEARLY : "";
+  const wanted = fullDate(birthday.slice(0, 10)) ? YEARLY : "";
   // A series someone set up by hand stays.
   if (wanted && !row.recurrence) await orm.update(rowsTable).set({ recurrence: wanted }).where(eq(rowsTable.id, rowId));
   else if (!wanted && row.recurrence === YEARLY) await orm.update(rowsTable).set({ recurrence: "" }).where(eq(rowsTable.id, rowId));
@@ -115,9 +153,8 @@ export async function syncBirthdaySeries(rowId: string) {
 // Adds options a multiselect needs (imported categories, the missing tag).
 export async function ensureOptions(pageId: string, fieldId: string, values: string[]) {
   if (!values.length) return;
-  const [raw] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
-  if (!raw) return;
-  const fields = JSON.parse(raw.fields) as Field[];
+  const fields = await contactFields(pageId);
+  const before = structuredClone(fields);
   const field = fields.find((f) => f.id === fieldId);
   if (!field || (field.type !== "multiselect" && field.type !== "select")) return;
   const options = field.options || [];
@@ -125,7 +162,7 @@ export async function ensureOptions(pageId: string, fieldId: string, values: str
   if (!missing.length) return;
   field.options = [...options, ...missing].slice(0, 500);
   // The new options get their colours (#868).
-  colorOptions(fields, JSON.parse(raw.fields) as Field[]);
+  colorOptions(fields, before);
   await orm
     .update(databasesTable)
     .set({ fields: JSON.stringify(fields), version: sql`${databasesTable.version} + 1` })
@@ -158,32 +195,30 @@ export function contactToCells(contact: VCardContact, fields: Field[]): Cells {
     set(F.city, address.city);
     set(F.country, address.country);
   }
-  // Without a year a date property has no value: the birthday is left out.
-  if (/^\d{4}-\d{2}-\d{2}$/.test(contact.birthday)) set(F.birthday, contact.birthday);
+  set(F.birthday, fullDate(contact.birthday));
   set(F.tags, contact.categories);
   // vCards are plain text (formatted text properties, #126).
   return escapeFormattedCells(cells, fields).cells;
 }
 export function cellsToContact(rowId: string, cells: Cells, fields: Field[], note = ""): VCardContact {
-  const c = emptyContact();
-  const get = (key: string) => (fields.some((f) => f.id === key) ? text(cells, key) : "");
-  c.uid = rowId;
-  c.firstName = get(F.firstName);
-  c.lastName = get(F.lastName);
-  c.fn = text(cells, fields[0]?.id || F.title) || [c.firstName, c.lastName].filter(Boolean).join(" ");
-  c.org = get(F.company);
-  c.title = get(F.position);
-  if (get(F.email)) c.emails.push({ value: get(F.email), type: "work" });
-  if (get(F.phone)) c.phones.push({ value: get(F.phone), type: "work,voice" });
-  if (get(F.mobile)) c.phones.push({ value: get(F.mobile), type: "cell" });
-  if (get(F.street) || get(F.city) || get(F.postalCode) || get(F.country))
-    c.addresses.push({ street: get(F.street), city: get(F.city), region: "", postalCode: get(F.postalCode), country: get(F.country), type: "work" });
-  const birthday = get(F.birthday).slice(0, 10);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(birthday)) c.birthday = birthday;
+  const v = contactValues(cells, fields);
   const tags = cells[F.tags];
-  if (Array.isArray(tags) && fields.some((f) => f.id === F.tags)) c.categories = tags.map(String).filter((t) => !MISSING_TAGS.includes(t));
-  c.note = note.slice(0, 20_000);
-  return c;
+  const missing = missingTags();
+  return {
+    ...emptyContact(),
+    uid: rowId,
+    fn: v.name,
+    firstName: v.firstName,
+    lastName: v.lastName,
+    org: v.company,
+    title: v.position,
+    emails: v.email ? [{ value: v.email, type: "work" }] : [],
+    phones: [...(v.phone ? [{ value: v.phone, type: "work,voice" }] : []), ...(v.mobile ? [{ value: v.mobile, type: "cell" }] : [])],
+    addresses: v.street || v.city || v.postalCode || v.country ? [{ street: v.street, city: v.city, region: "", postalCode: v.postalCode, country: v.country, type: "work" }] : [],
+    birthday: v.birthday,
+    categories: Array.isArray(tags) && fields.some((f) => f.id === F.tags) ? tags.map(String).filter((t) => !missing.includes(t)) : [],
+    note: note.slice(0, 20_000),
+  };
 }
 
 // The free text of a record as plain text (the vCard note).
@@ -219,7 +254,7 @@ export function noteHtml(note: string) {
 export async function contactsPageData(pageId: string) {
   if (!(await isContactsDatabase(pageId))) return undefined;
   const [source] = await orm
-    .select({ fields: contactLdapSourcesTable.fields, last_sync_at: contactLdapSourcesTable.last_sync_at, last_result: contactLdapSourcesTable.last_result, ous: contactLdapSourcesTable.ous })
+    .select({ last_sync_at: contactLdapSourcesTable.last_sync_at })
     .from(contactLdapSourcesTable)
     .where(eq(contactLdapSourcesTable.page_id, pageId))
     .limit(1);
@@ -229,9 +264,5 @@ export async function contactsPageData(pageId: string) {
     .from(contactLdapLinksTable)
     .where(eq(contactLdapLinksTable.page_id, pageId)))
     synced[link.row_id] = { missing: !!link.missing_at };
-  let fields: string[] = [];
-  try {
-    fields = source ? (JSON.parse(source.fields) as string[]) : [];
-  } catch {}
-  return { ldapFields: fields, synced, lastSync: source?.last_sync_at || null };
+  return { ldapFields: await keptFields(pageId), synced, lastSync: source?.last_sync_at || null };
 }

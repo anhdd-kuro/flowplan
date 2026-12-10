@@ -13,9 +13,9 @@ import { EmptyState, ResponsiveTable, StatusBadge } from "@/modules/ui/ui/form-p
 import { when } from "@/modules/settings/ui/admin/format";
 import type { ScimOverview } from "@/modules/auth/scim";
 import type { LdapStatus } from "@/modules/auth/ldap-auth";
-import type { ContactsLdapStatus } from "@/modules/contacts/contacts-ldap";
+import type { ContactsLdapStatus } from "@/modules/contacts/contacts-ldap-settings";
 import type { ProxyAuthStatus } from "@/modules/auth/proxy-auth";
-import { AdminContactsLdap } from "@/modules/contacts/ui/admin-contacts-ldap";
+import { AdminContactsLdap } from "@/modules/settings/ui/admin-contacts-ldap";
 
 export type DirectoryOverview = { scim: ScimOverview; ldap: LdapStatus; contacts?: ContactsLdapStatus; proxy?: ProxyAuthStatus };
 

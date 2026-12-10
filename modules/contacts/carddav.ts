@@ -22,9 +22,9 @@ import { carddavAccessesTable } from "@/modules/platform/db-schema/carddav-acces
 import { carddavProfileLinksTable } from "@/modules/platform/db-schema/carddav-profile-links";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { HttpError } from "@/modules/platform/http-error";
-import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
-import { isContactsDatabase, requireContactsDatabase } from "./contacts";
+import { pageRole } from "@/modules/workspaces/permissions";
+import { journalLocked } from "@/modules/page-locks/page-locks";
+import { isContactsDatabase, requireContactsPage } from "./contacts";
 import { contactsAsVCards, readableContactRows } from "./contacts-io";
 import { serializeVCard } from "./vcard";
 import { translate } from "@/modules/i18n/i18n";
@@ -52,9 +52,7 @@ async function newAccess(userId: string, pageId: string) {
 // A new access (earlier ones of this person for this database end).
 export async function createCardDavAccess(user: Identity, pageId: string) {
   refuse(user);
-  const page = await requirePage(user, pageId);
-  await requireUnlocked(user, page);
-  await requireContactsDatabase(page.id);
+  const page = await requireContactsPage(user, pageId);
   await orm.delete(carddavAccessesTable).where(ofPerson(user.id, page.id));
   const { access, password } = await newAccess(user.id, page.id);
   return {
@@ -77,8 +75,7 @@ export async function hasCardDavAccess(user: Identity, pageId: string) {
 // session); the access is only made when the profile is downloaded.
 export async function createCardDavProfileLink(user: Identity, pageId: string, now = Date.now()) {
   refuse(user);
-  const page = await requirePage(user, pageId);
-  await requireContactsDatabase(page.id);
+  const page = await requireContactsPage(user, pageId);
   await orm.delete(carddavProfileLinksTable).where(lte(carddavProfileLinksTable.expires, now));
   const token = randomBytes(24).toString("base64url");
   await orm.insert(carddavProfileLinksTable).values({ token_hash: hash(token), user_id: user.id, page_id: page.id, expires: now + LINK_MS });
@@ -91,12 +88,9 @@ export async function redeemCardDavProfileLink(token: string, now = Date.now()) 
   if (!/^[A-Za-z0-9_-]{32}$/.test(token)) return null;
   const [link] = await orm.select().from(carddavProfileLinksTable).where(eq(carddavProfileLinksTable.token_hash, hash(token))).limit(1);
   if (!link || !(await changes(orm.delete(carddavProfileLinksTable).where(eq(carddavProfileLinksTable.token_hash, link.token_hash)))) || link.expires <= now) return null;
-  // Raw: SELECT * read as an Identity and a Page.
-  const account = await one<Identity & { demo_until: number | null }>("SELECT * FROM users WHERE id=? AND disabled=0", link.user_id);
-  if (!account || account.demo_until) return null;
-  const user = { ...account, groups: [], isAdmin: false } as Identity;
-  const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", link.page_id);
-  if (!page || !(await pageRole(user, page)) || await journalLocked(user, page) || !(await isContactsDatabase(page.id))) return null;
+  const owner = await account(link.user_id, link.page_id);
+  if (!owner) return null;
+  const { user, page } = owner;
   const say = translate(await userLocale(user.id));
   const base = new URL(appUrl());
   const ssl = base.protocol === "https:";
@@ -138,6 +132,19 @@ export async function redeemCardDavProfileLink(token: string, now = Date.now()) 
 
 type Context = { access: string; user: Identity; page: Page };
 
+// The person and the contacts database behind an access or a profile link,
+// while they still may read it: an enabled account outside the demo, the
+// page there, readable and not behind a journal PIN. Raw: SELECT * read as
+// an Identity and a Page.
+async function account(userId: string, pageId: string): Promise<{ user: Identity; page: Page } | null> {
+  const person = await one<Identity>("SELECT * FROM users WHERE id=? AND disabled=0 AND demo_until IS NULL", userId);
+  if (!person) return null;
+  const user = { ...person, groups: [], isAdmin: false } as Identity;
+  const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", pageId);
+  if (!page || page.kind !== "database" || !(await pageRole(user, page)) || (await journalLocked(user, page)) || !(await isContactsDatabase(page.id))) return null;
+  return { user, page };
+}
+
 async function authenticate(request: Request): Promise<Context | null> {
   const basic = /^Basic\s+(.+)$/i.exec(request.headers.get("authorization") || "");
   if (!basic) return null;
@@ -146,17 +153,10 @@ async function authenticate(request: Request): Promise<Context | null> {
   if (!password || password.length > 200) return null;
   const [access] = await orm.select().from(carddavAccessesTable).where(eq(carddavAccessesTable.token_hash, hash(password))).limit(1);
   if (!access) return null;
-  // Raw: SELECT * read as an Identity and a Page.
-  const account = await one<Identity>("SELECT * FROM users WHERE id=? AND disabled=0 AND demo_until IS NULL", access.user_id);
-  if (!account) return null;
-  const user = { ...account, groups: [], isAdmin: false } as Identity;
-  const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", access.page_id);
-  // Access may have ended since: the page, the person's rights, the kind.
-  // Behind a journal PIN the address book stays closed like any other way in.
-  if (!page || page.kind !== "database" || !(await pageRole(user, page)) || await journalLocked(user, page) || !(await isContactsDatabase(page.id))) return null;
-  return { access: access.id, user, page };
+  // Access may have ended since the access was made.
+  const owner = await account(access.user_id, access.page_id);
+  return owner && { access: access.id, ...owner };
 }
-const contacts = async (ctx: Context) => await readableContactRows(ctx.user, ctx.page);
 const etag = (r: Pick<Row, "id" | "version">) => `"${r.version}-${r.id.slice(0, 8)}"`;
 const databaseVersion = async (pageId: string) =>
   (await orm.select({ version: databasesTable.version }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]?.version || 0;
@@ -166,6 +166,8 @@ const ctag = async (rows: Row[]) => hash(`${rows.map((r) => etag(r)).join(",")}|
 
 const NS = 'xmlns:d="DAV:" xmlns:card="urn:ietf:params:xml:ns:carddav" xmlns:cs="http://calendarserver.org/ns/"';
 const DAV_HEADER = "1, 3, addressbook";
+// Read-only address book: changes are made in Flowplan.
+const WRITES = ["PUT", "DELETE", "MKCOL", "PROPPATCH", "MOVE", "COPY"];
 const xml = (body: string) =>
   new Response(`<?xml version="1.0" encoding="utf-8"?>\n<d:multistatus ${NS}>${body}</d:multistatus>`, {
     status: 207,
@@ -198,7 +200,6 @@ function hrefsOf(body: string) {
     }
   });
 }
-const card = async (ctx: Context, row: Row) => serializeVCard((await contactsAsVCards(ctx.user, ctx.page, [row]))[0], "3.0");
 
 export async function handleCardDav(request: Request): Promise<Response> {
   const url = new URL(request.url);
@@ -221,21 +222,21 @@ export async function handleCardDav(request: Request): Promise<Response> {
       return xml(response(parts.length ? `${BASE}/principal/` : `${BASE}/`, principalProps()));
     if (request.method === "PROPFIND" && parts[0] === "addressbooks" && parts.length === 1) {
       let out = response(home, `<d:resourcetype><d:collection/></d:resourcetype><d:current-user-principal><d:href>${BASE}/principal/</d:href></d:current-user-principal>`);
-      if (depth !== "0") out += response(collection, await bookProps(ctx, await contacts(ctx)));
+      if (depth !== "0") out += response(collection, await bookProps(ctx, await readableContactRows(ctx.user, ctx.page)));
       return xml(out);
     }
     if (parts[0] !== "addressbooks" || parts[1] !== ctx.access || parts.length > 3) return new Response("Nicht gefunden", { status: 404 });
     const rowId = parts[2]?.replace(/\.vcf$/, "");
     if (!rowId) {
       if (request.method === "PROPFIND") {
-        const rows = await contacts(ctx);
+        const rows = await readableContactRows(ctx.user, ctx.page);
         let out = response(collection, await bookProps(ctx, rows));
         if (depth !== "0")
           for (const r of rows) out += response(`${collection}${r.id}.vcf`, `<d:getetag>${esc(etag(r))}</d:getetag><d:getcontenttype>text/vcard; charset=utf-8</d:getcontenttype><d:resourcetype/>`);
         return xml(out);
       }
       if (request.method === "REPORT") {
-        const rows = await contacts(ctx);
+        const rows = await readableContactRows(ctx.user, ctx.page);
         const wanted = /addressbook-multiget/.test(body) ? new Set(hrefsOf(body).map((h) => h.split("/").pop()!.replace(/\.vcf$/, ""))) : null;
         const withData = /address-data/.test(body) || !!wanted;
         const chosen = rows.filter((r) => !wanted || wanted.has(r.id));
@@ -249,17 +250,16 @@ export async function handleCardDav(request: Request): Promise<Response> {
       }
       if (request.method === "GET" || request.method === "HEAD")
         return new Response(request.method === "HEAD" ? null : `Flowplan: ${ctx.page.title}`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
-      if (["PUT", "DELETE", "MKCOL", "PROPPATCH", "MOVE", "COPY"].includes(request.method)) return new Response("Nur lesen", { status: 403, headers: { DAV: DAV_HEADER } });
+      if (WRITES.includes(request.method)) return new Response("Nur lesen", { status: 403, headers: { DAV: DAV_HEADER } });
       return new Response(null, { status: 405, headers: { Allow: allow } });
     }
-    const row = (await contacts(ctx)).find((r) => r.id === rowId);
+    const row = (await readableContactRows(ctx.user, ctx.page)).find((r) => r.id === rowId);
     if (request.method === "GET" || request.method === "HEAD" || request.method === "PROPFIND") {
       if (!row) return new Response("Nicht gefunden", { status: 404 });
       if (request.method === "PROPFIND") return xml(response(`${collection}${row.id}.vcf`, `<d:getetag>${esc(etag(row))}</d:getetag><d:getcontenttype>text/vcard; charset=utf-8</d:getcontenttype>`));
-      return new Response(request.method === "HEAD" ? null : (await card(ctx, row)), { headers: { "Content-Type": "text/vcard; charset=utf-8", ETag: etag(row) } });
+      return new Response(request.method === "HEAD" ? null : serializeVCard((await contactsAsVCards(ctx.user, ctx.page, [row]))[0], "3.0"), { headers: { "Content-Type": "text/vcard; charset=utf-8", ETag: etag(row) } });
     }
-    // Read-only address book: changes are made in Flowplan.
-    if (["PUT", "DELETE", "PROPPATCH", "MOVE", "COPY"].includes(request.method)) return new Response("Nur lesen", { status: 403, headers: { DAV: DAV_HEADER } });
+    if (WRITES.includes(request.method)) return new Response("Nur lesen", { status: 403, headers: { DAV: DAV_HEADER } });
     return new Response(null, { status: 405, headers: { Allow: allow } });
   } catch (e) {
     const status = e instanceof HttpError ? e.status : serverError(e);

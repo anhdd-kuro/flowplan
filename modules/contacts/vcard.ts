@@ -10,7 +10,7 @@
 //
 // Client-safe: no Node APIs (photos are base64 text).
 
-export type VCardAddress = {
+type VCardAddress = {
   street: string;
   city: string;
   region: string;
@@ -40,7 +40,7 @@ export type VCardContact = {
 };
 
 export const MAX_VCARD_BYTES = 5 * 1024 * 1024;
-export const MAX_VCARDS = 2000;
+const MAX_VCARDS = 2000;
 
 export function emptyContact(): VCardContact {
   return {

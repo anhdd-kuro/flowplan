@@ -6,14 +6,14 @@
 // mappings may use beyond the default mapping's – stored values win over
 // LDAP_CONTACTS_BASE_DN / LDAP_CONTACTS_FILTER, attributes add to
 // LDAP_CONTACTS_ATTRIBUTES. Changes are recorded as security events
-// (modules/contacts/contacts-ldap.ts).
+// (modules/contacts/contacts-ldap-settings.ts).
 import { useEffect, useState } from "react";
 import { Plugs } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { StatusBadge, CONTROL } from "@/modules/ui/ui/form-primitives";
 import { when } from "@/modules/settings/ui/admin/format";
-import type { ContactsLdapStatus } from "@/modules/contacts/contacts-ldap";
+import type { ContactsLdapStatus } from "@/modules/contacts/contacts-ldap-settings";
 
 // "a, b c" → ["a", "b", "c"]; the server checks each name.
 const attributeNames = (value: string) => [...new Set(value.split(/[\s,;]+/).map((v) => v.trim()).filter(Boolean))];

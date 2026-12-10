@@ -22,7 +22,7 @@ import {
   TreeStructure,
   UploadSimple,
 } from "@phosphor-icons/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { exportName } from "@/modules/shared/export-name";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
@@ -35,24 +35,16 @@ import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { showToast } from "@/modules/ui/ui/toast";
 import { canInstallProfile } from "@/modules/calendar/ui/caldav-profile";
 import type { ContactsData } from "@/modules/database-model/database-data";
+import { CONTACT_FIELDS as F } from "@/modules/database-model/database-setup";
+import type { ContactsSourceStatus } from "@/modules/contacts/contacts-ldap";
+import type { ContactKey } from "@/modules/database-model/database-setup";
+import type { SyncResult } from "@/modules/contacts/contacts-ldap-settings";
+import { MAX_VCARD_BYTES } from "@/modules/contacts/vcard";
 import { ContactAvatar } from "@/modules/ui/ui/contact-avatar";
 import { cn } from "@/modules/ui/cn";
 
-type Status = {
-  available: boolean;
-  // Whether this person may use the directory here (modules/contacts/contacts-ldap.ts directoryAccess).
-  allowed?: boolean;
-  connected: boolean;
-  units: string[];
-  mapping: Record<string, string[]>;
-  defaultMapping: Record<string, string[]>;
-  allowedAttributes: string[];
-  records: number;
-  missing: number;
-  lastSync: { at: number; ok: boolean; created: number; updated: number; missing: number; back: number; error?: string } | null;
-  carddav: boolean;
-};
-type SyncResult = NonNullable<Status["lastSync"]>;
+// GET /api/contacts?view=status (app/api/contacts/handler.ts).
+type Status = ContactsSourceStatus & { carddav: boolean };
 
 // Whether the directory keeps this property of this record (read-only here).
 export function contactLocked(contacts: ContactsData | undefined, rowId: string, fieldId: string) {
@@ -109,13 +101,13 @@ export function ContactCard({
   const t = useT();
   const has = (id: string) => fields.some((f) => f.id === id);
   const get = (id: string) => (has(id) ? text(row.cells[id]) : "");
-  const name = text(row.cells[fields[0]?.id || "title"]) || [get("firstName"), get("lastName")].filter(Boolean).join(" ");
-  const role = [get("position"), get("company")].filter(Boolean).join(" · ");
-  const street = get("street"),
-    place = [get("postalCode"), get("city")].filter(Boolean).join(" "),
-    country = get("country");
+  const name = text(row.cells[fields[0]?.id || F.title]) || [get(F.firstName), get(F.lastName)].filter(Boolean).join(" ");
+  const role = [get(F.position), get(F.company)].filter(Boolean).join(" · ");
+  const street = get(F.street),
+    place = [get(F.postalCode), get(F.city)].filter(Boolean).join(" "),
+    country = get(F.country);
   const address = [street, place, country].filter(Boolean);
-  const birthday = get("birthday").slice(0, 10);
+  const birthday = get(F.birthday).slice(0, 10);
   const linked = contacts?.synced[row.id];
   let birthdayLabel = "";
   if (/^\d{4}-\d{2}-\d{2}$/.test(birthday)) {
@@ -139,22 +131,22 @@ export function ContactCard({
           </p>
         )}
         <div className="no-select flex flex-wrap gap-2 at-sheet:display-grid">
-          {get("email") && (
-            <a className={ACTION} href={`mailto:${get("email")}`}>
+          {get(F.email) && (
+            <a className={ACTION} href={`mailto:${get(F.email)}`}>
               <Envelope className="flex-none text-primary" size={16} aria-hidden />
-              <span className="truncate">{get("email")}</span>
+              <span className="truncate">{get(F.email)}</span>
             </a>
           )}
-          {get("phone") && (
-            <a className={ACTION} href={telHref(get("phone"))}>
+          {get(F.phone) && (
+            <a className={ACTION} href={telHref(get(F.phone))}>
               <Phone className="flex-none text-primary" size={16} aria-hidden />
-              <span className="truncate">{get("phone")}</span>
+              <span className="truncate">{get(F.phone)}</span>
             </a>
           )}
-          {get("mobile") && (
-            <a className={ACTION} href={telHref(get("mobile"))}>
+          {get(F.mobile) && (
+            <a className={ACTION} href={telHref(get(F.mobile))}>
               <DeviceMobile className="flex-none text-primary" size={16} aria-hidden />
-              <span className="truncate">{get("mobile")}</span>
+              <span className="truncate">{get(F.mobile)}</span>
             </a>
           )}
         </div>
@@ -231,14 +223,20 @@ export function ContactsMenu({
   const [dialog, setDialog] = useState<"ldap" | "carddav" | null>(null);
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const load = () =>
-    api<Status>(`/api/contacts?view=status&page=${pageId}`)
-      .then(setStatus)
-      .catch(() => setStatus(null));
+  const load = useCallback(
+    () =>
+      api<Status>(`/api/contacts?view=status&page=${pageId}`)
+        .then(setStatus)
+        .catch((e) => {
+          // The menu then offers no LDAP items; the request's error is logged.
+          setStatus(null);
+          console.error("Contacts status", e instanceof Error ? e.message : e);
+        }),
+    [pageId],
+  );
   useEffect(() => {
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageId]);
+  }, [load]);
   const sync = async () => {
     setBusy(true);
     try {
@@ -256,7 +254,7 @@ export function ContactsMenu({
   const importFile = async (chosen: File) => {
     setBusy(true);
     try {
-      if (chosen.size > 5 * 1024 * 1024) throw new Error(t("Die Datei ist zu groß (höchstens 5 MB).", "The file is too large (at most 5 MB)."));
+      if (chosen.size > MAX_VCARD_BYTES) throw new Error(t("Die Datei ist zu groß (höchstens 5 MB).", "The file is too large (at most 5 MB)."));
       const r = await api<{ created: number; updated: number; skipped: number }>("/api/contacts", { action: "vcard.import", pageId, text: await chosen.text() });
       showToast({
         text: r.created === 1 ? t("1 Kontakt importiert", "1 contact imported") : t(`${r.created} Kontakte importiert`, `${r.created} contacts imported`),
@@ -416,7 +414,7 @@ function UnitNode({
   );
 }
 
-const MAPPING_KEYS: [string, string, string][] = [
+const MAPPING_KEYS: [ContactKey, string, string][] = [
   ["title", "Name", "Name"],
   ["firstName", "Vorname", "First name"],
   ["lastName", "Nachname", "Last name"],
@@ -457,7 +455,7 @@ function LdapImportDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [units, setUnits] = useState(status.units);
-  const [mapping, setMapping] = useState<Record<string, string>>(() =>
+  const [mapping, setMapping] = useState<Partial<Record<ContactKey, string>>>(() =>
     Object.fromEntries(MAPPING_KEYS.map(([key]) => [key, (status.mapping[key] || status.defaultMapping[key] || []).join(", ")])),
   );
   useEffect(() => {
@@ -715,7 +713,7 @@ function CardDavDialog({ pageId, active, onClose, onChange }: { pageId: string; 
       {label}
       <span className="copy-field">
         <input readOnly value={value} onFocus={(e) => e.currentTarget.select()} />
-        <button type="button" className="button compact" onClick={() => void navigator.clipboard.writeText(value).catch(() => {})}>
+        <button type="button" className="button compact" onClick={() => void navigator.clipboard.writeText(value).catch(() => setError(t("Kopieren nicht möglich.", "Copying is not possible.")))}>
           <Copy size={14} /> {t("Kopieren", "Copy")}
         </button>
       </span>

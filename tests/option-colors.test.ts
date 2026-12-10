@@ -264,7 +264,8 @@ test("options created in a cell, on the board, by an import, a survey or the con
   const question = (await database(surveyPage)).fields.find((f) => f.id === saved.fields[choice.question.field])!;
   assert.deepEqual(question.optionColors, { Täglich: "orange", Wöchentlich: "purple", Selten: "pink" });
   // Categories of imported contacts.
-  const { ensureOptions, CONTACT_FIELDS } = await import("../modules/contacts/contacts");
+  const { ensureOptions } = await import("../modules/contacts/contacts");
+  const { CONTACT_FIELDS } = await import("../modules/database-model/database-setup");
   const contacts = (await act({ action: "page.create", workspaceId: wid, spaceId: boot.spaces[0].id, title: "Kontakte", kind: "database", databaseKind: "contacts" })).id as string;
   await ensureOptions(contacts, CONTACT_FIELDS.tags, ["Kunde", "Done"]);
   assert.deepEqual((await database(contacts)).fields.find((f) => f.id === CONTACT_FIELDS.tags)!.optionColors, { Kunde: "orange", Done: "green" });

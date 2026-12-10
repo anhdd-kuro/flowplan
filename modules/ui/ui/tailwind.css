@@ -1229,8 +1229,9 @@
 @source "../../offline/ui/offline-queue.tsx";
 @source "../../offline/ui/offline-settings.tsx";
 @source "../../offline/ui/offline-status.tsx";
-/* Contacts (unit U4+). */
+/* Contacts (unit U4+), with its Administration panel. */
 @source "../../contacts/ui";
+@source "../../settings/ui/admin-contacts-ldap.tsx";
 /* Flashcards (unit U4+, four parts): the screen #study, statistics, focus
  * mode, public study page, the view "Lernen", card list and dialogs, the
  * import wizards, the AI cards and image occlusion. */

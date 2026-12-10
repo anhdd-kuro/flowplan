@@ -31,8 +31,8 @@ const { readablePrefixes, resolveTicket } = await import("../modules/database-mo
 const { timeReportData } = await import("../modules/timetracking/time-reports");
 const { timeReport } = await import("../modules/timetracking/time-tracking");
 const { listSyncedBlocks } = await import("../modules/documents/synced-blocks");
-const { exportVCards } = await import("../modules/contacts/contacts-io");
-const { createCardDavAccess } = await import("../modules/contacts/carddav");
+const { exportVCards, importVCards } = await import("../modules/contacts/contacts-io");
+const { createCardDavAccess, createCardDavProfileLink } = await import("../modules/contacts/carddav");
 const { documentAuthors } = await import("../modules/document-model/document-authors");
 const { syncWhiteboard, whiteboardData } = await import("../modules/whiteboards/whiteboard");
 const { facilitationState } = await import("../modules/whiteboards/whiteboard-facilitation");
@@ -186,6 +186,8 @@ const leaks = async () => {
     synced: has(await listSyncedBlocks(member, wid)),
     vcard: (await status(async () => await exportVCards(member, contacts))) === 200,
     carddav: (await status(async () => await createCardDavAccess(member, contacts))) === 200,
+    profile: (await status(async () => await createCardDavProfileLink(member, contacts))) === 200,
+    vcardImport: (await status(async () => await importVCards(member, contacts, "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Import Probe\r\nEND:VCARD\r\n"))) === 200,
     authors: (await status(async () => await documentAuthors(member, doc))) === 200,
     board: (await status(async () => await syncWhiteboard(member, { pageId: board, generation: (await whiteboardData({ id: board } as never)).generation }))) === 200,
     facilitation: (await status(async () => await facilitationState(member, board))) === 200,
@@ -211,6 +213,8 @@ test("without the PIN nothing below the journal comes through these ways", async
     synced: false,
     vcard: false,
     carddav: false,
+    profile: false,
+    vcardImport: false,
     authors: false,
     board: false,
     facilitation: false,
@@ -261,6 +265,8 @@ test("after journal.unlock the same ways work again", async () => {
     synced: true,
     vcard: true,
     carddav: true,
+    profile: true,
+    vcardImport: true,
     authors: true,
     board: true,
     facilitation: true,

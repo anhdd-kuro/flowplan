@@ -8,7 +8,7 @@ import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { linkTargetInfo } from "@/modules/editor-kit/ui/page-link-icons-store";
 import { parsePageLocation, pageLocationHash, inAppPageHash } from "@/modules/ui/page-location";
 import { openModeOf, requestOpen, type OpenMode } from "@/modules/settings-kit/open-place";
-import type { ContactCardData } from "@/modules/contacts/contacts-io";
+import type { ContactCardData } from "@/modules/database-model/database-data";
 import { ContactAvatar } from "@/modules/ui/ui/contact-avatar";
 import type { IssuePreviewResult } from "@/modules/shared/issue-types";
 import { enableIssueLinks, isIssueLink, issuePreviewOf, IssueCardBody, loadIssuePreview } from "@/modules/editor-kit/ui/issue-links-store";

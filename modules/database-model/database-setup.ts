@@ -27,6 +27,7 @@ export const CONTACT_FIELDS = {
   birthday: "birthday",
   tags: "tags",
 } as const;
+export type ContactKey = keyof typeof CONTACT_FIELDS;
 const F = CONTACT_FIELDS;
 
 // A new database starts as a task list, in the language of the request.

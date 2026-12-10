@@ -12,9 +12,9 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-contacts-")
 process.env.APP_URL = "https://flowplan.test";
 const { id, run, one } = await import("../modules/platform/db");
 const { command, database, bootstrap, pageData } = await import("../modules/api/api");
-const { createWorkspace, databaseSetup } = await import("../modules/workspaces/seed");
+const { createWorkspace } = await import("../modules/workspaces/seed");
 const { aiMayRead, setAiBlock } = await import("../modules/ai/access");
-const { deriveContactCells, contactsSetup } = await import("../modules/contacts/contacts");
+const { deriveContactCells } = await import("../modules/contacts/contacts");
 const { exportVCards, importVCards, contactCard } = await import("../modules/contacts/contacts-io");
 const { handleCardDav, createCardDavAccess, createCardDavProfileLink, redeemCardDavProfileLink, hasCardDavAccess, revokeCardDavAccess } = await import("../modules/contacts/carddav");
 const { parseVCards } = await import("../modules/contacts/vcard");
@@ -47,7 +47,6 @@ test("a contacts database has the contact properties, views and a profile card l
   assert.equal(db.views.find((v) => v.type === "calendar")!.dateField, "birthday");
   assert.equal(db.recordLayout!.open, "full");
   assert.equal(db.recordLayout!.card, "contact");
-  assert.deepEqual(databaseSetup("contacts").fields.map((f) => f.id), contactsSetup().fields.map((f) => f.id));
   // Other kinds keep their layout without a card.
   const docs = (await act({ action: "page.create", spaceId: boot.spaces[0].id, kind: "database", databaseKind: "documents", title: "Docs" })).id;
   assert.equal((await database(docs)).recordLayout!.card, undefined);
@@ -178,6 +177,7 @@ test("CardDAV: discovery, authentication, permissions and read-only address book
   // Read-only: no writing through CardDAV.
   assert.equal((await dav("PUT", `${book}${soren.id}.vcf`, "BEGIN:VCARD\r\nEND:VCARD")).status, 403);
   assert.equal((await dav("DELETE", `${book}${soren.id}.vcf`)).status, 403);
+  assert.equal((await dav("MKCOL", `${book}${soren.id}.vcf`)).status, 403);
   // Another person's address book path is not reachable with this access.
   assert.equal((await dav("PROPFIND", `/api/carddav/addressbooks/${id()}/`)).status, 404);
   // Private records stay out of the address book.

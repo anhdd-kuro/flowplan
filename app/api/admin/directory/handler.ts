@@ -7,7 +7,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import { createScimToken, revokeScimToken, scimOverview, ScimError } from "@/modules/auth/scim";
 import { ldapStatus, syncLdapAccounts, testLdapConnection } from "@/modules/auth/ldap-auth";
-import { contactsLdapConfig, contactsLdapStatus, saveContactsLdapSettings } from "@/modules/contacts/contacts-ldap";
+import { contactsLdapConfig, contactsLdapStatus, saveContactsLdapSettings } from "@/modules/contacts/contacts-ldap-settings";
 import { ldapTest } from "@/modules/auth/ldap";
 import { proxyAuthStatus } from "@/modules/auth/proxy-auth";
 import { withRequestLocale } from "@/modules/platform/content-locale";
@@ -52,7 +52,7 @@ export const POST = withRequestLocale(async (req: Request) => {
         return Response.json({ test: await testLdapConnection(), ...(await overview()) });
       case "ldap.sync":
         return Response.json({ sync: await syncLdapAccounts(), ...(await overview()) });
-      // Contacts from the directory (modules/contacts/contacts-ldap.ts): base DN, filter,
+      // Contacts from the directory (modules/contacts/contacts-ldap-settings.ts): base DN, filter,
       // interval and on/off; the connection test uses that base.
       case "contacts.ldap.save":
         await saveContactsLdapSettings(user, body.settings);
