@@ -876,6 +876,30 @@
       "names": [
         "CHAT_LIMITS"
       ]
+    },
+    {
+      "from": "modules/tasks/tasks-to-database.ts",
+      "to": "modules/tasks/tasks-to-database-schema.ts",
+      "names": [
+        "TASKS_TO_DATABASE_MAX",
+        "DocumentMode",
+        "JsonNode",
+        "RestoreEntry"
+      ]
+    },
+    {
+      "from": "modules/tasks/doc-tasks.ts",
+      "to": "modules/tasks/task-text-max.ts",
+      "names": [
+        "TASK_TEXT_MAX"
+      ]
+    },
+    {
+      "from": "modules/tasks/cross-records.ts",
+      "to": "modules/database-model/database-settings-schema.ts",
+      "names": [
+        "dueField"
+      ]
     }
   ],
   "packages": [

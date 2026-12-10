@@ -12,12 +12,10 @@ import { crossRecords } from "./cross-records";
 import { BADGE_FILTERS, MY_TASKS_DEFAULTS, docTaskShown, recordsFilter, wantsRecords } from "./my-tasks-filter";
 import type { DueRange } from "./due-range";
 import type { Identity } from "@/modules/shared/types";
+import { localToday } from "@/modules/document-model/task-due";
 
 // The server's day (as the morning reminders of modules/tasks/doc-tasks.ts).
-export function serverToday() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
+export const serverToday = () => localToday();
 
 // What the badge counts, as My tasks lists it.
 export async function dueTasksAndRecords(user: Identity, workspaceId: string, today = serverToday()) {

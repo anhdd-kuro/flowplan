@@ -24,12 +24,13 @@ import { requireRow } from "@/modules/record-access/require-row";
 import { doneRule, dueField } from "@/modules/database-model/database-settings-schema";
 import { isClosedStatus, TASK_STATUSES, type TaskStatus } from "@/modules/document-model/task-status";
 import { TASK_TEXT_MAX } from "@/modules/tasks/task-text-max";
+import { ISO_DAY } from "@/modules/tasks/due-range";
 import type { Field, Identity } from "@/modules/shared/types";
 
 // modules/api/api.ts lazily (it imports this module).
 const api = () => import("./api");
 const uuid = z.uuid();
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const day = z.string().regex(ISO_DAY);
 export const BATCH_MAX = 200;
 
 const item = z.discriminatedUnion("kind", [
@@ -73,6 +74,7 @@ const skippable = (e: unknown) => e instanceof HttpError && [400, 403, 404, 409,
 
 async function recordFields(pageId: string) {
   const [raw] = await orm.select({ fields: databasesTable.fields, settings: databasesTable.settings }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
+  if (!raw) throw new HttpError(404, "Datenbank nicht gefunden.");
   return { fields: JSON.parse(raw.fields) as Field[], settings: raw.settings ? JSON.parse(raw.settings) : undefined };
 }
 async function stored(task: Extract<Item, { kind: "task" }>) {

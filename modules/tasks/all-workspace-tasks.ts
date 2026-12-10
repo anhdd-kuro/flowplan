@@ -14,6 +14,7 @@
 // ALL_RECORDS_MAX records in total – the records of the later workspaces
 // are not collected once the cap is reached (`limited`).
 import { z } from "zod";
+import { HttpError } from "@/modules/platform/http-error";
 import { asc, eq, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { membersTable } from "@/modules/platform/db-schema/members";
@@ -72,8 +73,9 @@ export async function allWorkspaceTasks(user: Identity, input: unknown) {
         properties.push(...(found.properties || []));
         statuses.push(...found.statuses);
         if (found.limited) limited = true;
-      } catch {
+      } catch (e) {
         // A workspace left in the meantime: its records stay out.
+        if (!(e instanceof HttpError)) throw e;
       }
     }
   // Dated first (soonest), as in one workspace.

@@ -668,7 +668,7 @@ const pages: Scene[] = [
     id: "tasks-filters",
     group: "Pages",
     title: "My tasks – filters",
-    covers: ["modules/tasks/ui/my-tasks.tsx", "modules/ui/ui/chip-popover.tsx"],
+    covers: ["modules/tasks/ui/my-tasks.tsx", "modules/tasks/ui/my-tasks-filters.tsx", "modules/tasks/ui/my-tasks-search.tsx", "modules/ui/ui/chip-popover.tsx"],
     path: "#tasks",
     steps: async (page) => {
       await page.getByRole("button", { name: /^Filters/ }).click();

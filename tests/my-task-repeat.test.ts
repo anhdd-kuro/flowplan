@@ -86,7 +86,7 @@ test("the add bar's chip: the repeat the text names, as the server saves it", ()
   assert.deepEqual(repeatInText("Report every 2 weeks"), { text: "Report", rule: { freq: "weekly", interval: 2 } });
   assert.deepEqual(repeatInText("täglich"), { text: "täglich", rule: null }, "only a repeat stays the text");
   assert.deepEqual(repeatInText("Montag Zahnarzt"), { text: "Montag Zahnarzt", rule: null }, "a bare day is a date");
-  const src = read("modules/tasks/ui/my-tasks.tsx");
+  const src = read("modules/tasks/ui/my-tasks-add.tsx");
   assert.match(src, /repeatInText\(draft\)/);
   assert.match(read("modules/tasks/personal-tasks.ts"), /repeatInText/);
 });

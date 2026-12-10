@@ -16,15 +16,16 @@ import { TASK_PAGE } from "./task-classes";
 const when = (at: string, tag: string) =>
   new Date(at).toLocaleString(tag, clockOptions({ weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
 
-export function MyReminders({ workspaceId, onOpen, onError }: { workspaceId: string; onOpen: (pageId: string, rowId: string | null) => void; onError: (message: string) => void }) {
-  const t = useT();
-  const tag = localeTag(useLocale());
+// The person's open reminders – of one workspace, or of all (`null`) –
+// loaded again whenever one is set or changed anywhere.
+export function usePageReminders(workspaceId: string | null) {
   const [reminders, setReminders] = useState<PageReminder[]>([]);
   const load = useCallback(
     () =>
-      void api<{ reminders: PageReminder[] }>("/api/command", { action: "pageReminder.list", workspaceId })
+      void api<{ reminders: PageReminder[] }>("/api/command", { action: "pageReminder.list", ...(workspaceId === null ? {} : { workspaceId }) })
         .then((r) => setReminders(r.reminders))
-        .catch(() => {}),
+        // Without them the section and the bells show none; the rest of My tasks works.
+        .catch((e) => console.warn("pageReminder.list failed", (e as Error).message)),
     [workspaceId],
   );
   useEffect(() => {
@@ -32,6 +33,13 @@ export function MyReminders({ workspaceId, onOpen, onError }: { workspaceId: str
     window.addEventListener(PAGE_REMINDERS_CHANGED, load);
     return () => window.removeEventListener(PAGE_REMINDERS_CHANGED, load);
   }, [load]);
+  return { reminders, setReminders, load };
+}
+
+export function MyReminders({ workspaceId, onOpen, onError }: { workspaceId: string; onOpen: (pageId: string, rowId: string | null) => void; onError: (message: string) => void }) {
+  const t = useT();
+  const tag = localeTag(useLocale());
+  const { reminders, setReminders, load } = usePageReminders(workspaceId);
   if (!reminders.length) return null;
   const remove = async (id: string) => {
     setReminders((list) => list.filter((r) => r.id !== id));

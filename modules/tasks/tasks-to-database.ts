@@ -30,7 +30,7 @@
 import { isPageChipHref, pageChipContent } from "@/modules/document-model/page-chip";
 import * as Y from "yjs";
 import { Node as PMNode } from "@tiptap/pm/model";
-import { prosemirrorJSONToYDoc } from "y-prosemirror";
+import { prosemirrorJSONToYDoc, yDocToProsemirrorJSON } from "y-prosemirror";
 import { HttpError } from "@/modules/platform/http-error";
 import { and, eq } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
@@ -42,13 +42,15 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
-import { stateHtml } from "@/modules/document-model/document-server";
+import { htmlState, stateHtml } from "@/modules/document-model/document-server";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { validateCellPatch } from "@/modules/databases/database-operations";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { trashRow } from "@/modules/databases/row-trash";
 import { maintainRowOrders } from "@/modules/databases/row-order-server";
 import { syncDocTasks } from "./doc-tasks";
+import { isoDayOf } from "./due-range";
+import { cleanTaskText } from "./task-line-edit";
 import { captureTargets } from "@/modules/capture/capture";
 import { newBlockId, validBlockId } from "@/modules/document-model/block-ids";
 import { taskStatusOf, isClosedStatus } from "../document-model/task-status";
@@ -64,13 +66,13 @@ import {
   type RestoreEntry,
 } from "./tasks-to-database-schema";
 
-export { TASKS_TO_DATABASE_MAX, type DocumentMode, type JsonNode, type RestoreEntry };
 
 // modules/api/api.ts lazily (it imports this module).
 const api = () => import("@/modules/api/api");
 
 
-const TITLE_MAX = 1000;
+// The longest record title a task becomes (also modules/api/my-task-move.ts).
+export const TITLE_MAX = 1000;
 
 export type MovedTask = {
   // Position in document order (the index of its record).
@@ -101,7 +103,7 @@ function lineText(paragraph: JsonNode | undefined, skip: string | null) {
     else for (const child of node.content || []) walk(child);
   };
   for (const child of paragraph?.content || []) walk(child);
-  return parts.join("").replace(/\s+/g, " ").trim();
+  return cleanTaskText(parts.join(""));
 }
 function mentionsOf(paragraph: JsonNode | undefined) {
   const ids: string[] = [];
@@ -132,7 +134,7 @@ export function collectTasks(doc: JsonNode, person = true): MovedTask[] {
       index: tasks.length,
       title: lineText(first, person ? assignees[0] ?? null : null).slice(0, TITLE_MAX),
       assignees,
-      due: typeof node.attrs?.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(node.attrs.due) ? node.attrs.due : null,
+      due: isoDayOf(node.attrs?.due),
       closed: isClosedStatus(status),
       blockId: validBlockId(node.attrs?.blockId),
       notes: content.filter((child, i) => !(i === 0 && first) && child.type !== "taskList"),
@@ -342,8 +344,6 @@ async function documentJson(pageId: string, lock = false) {
   const read = orm.select({ state: documentsTable.state, html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, pageId)).limit(1);
   const [stored] = lock ? await read.for("update") : await read;
   if (!stored) throw new HttpError(404, "Dokument nicht gefunden.");
-  const { htmlState } = await import("@/modules/document-model/document-server");
-  const { yDocToProsemirrorJSON } = await import("y-prosemirror");
   const ydoc = new Y.Doc();
   try {
     Y.applyUpdate(ydoc, stored.state || htmlState(stored.html!));
@@ -371,7 +371,9 @@ export async function tasksToDatabasePlan(user: Identity, pageId: string) {
 }
 
 // The record's document from a task's notes (HTML, sanitized on storing).
-function notesHtml(notes: JsonNode[]) {
+// The record's document from a task's notes and subtasks (HTML; also
+// modules/api/my-task-move.ts).
+export function notesHtml(notes: JsonNode[]) {
   const ydoc = prosemirrorJSONToYDoc(rewriteSchema(), { type: "doc", content: notes }, "default");
   try {
     return stateHtml(ydoc);

@@ -1,0 +1,218 @@
+"use client";
+// What My tasks lists and how it loads: the tasks from documents
+// (/api/tasks), the records from databases (/api/records), or both of every
+// chosen workspace at once in "Alle Arbeitsbereiche" (#564, /api/tasks/all).
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "@/modules/ui/ui/ui";
+import type { TaskStatus } from "@/modules/document-model/task-status";
+import { localToday } from "@/modules/document-model/task-due";
+import { recordsFilter, type MyTasksFilters } from "@/modules/tasks/my-tasks-filter";
+import type { TaskTarget } from "@/modules/tasks/my-task-target";
+import type { TaskPropertiesOfDatabase } from "@/modules/tasks/my-task-properties";
+import type { RecordStatuses } from "@/modules/tasks/cross-records";
+import type { BoardCard } from "./my-tasks-board";
+import type { RecordsResult, TaskRecord } from "./my-records";
+
+export type Task = {
+  pageId: string;
+  rowId: string | null;
+  index: number;
+  text: string;
+  checked: boolean;
+  // In progress, deferred, cancelled (#201); older servers send none.
+  status?: TaskStatus;
+  due: string | null;
+  // A recurring task's rule (#810, modules/document-model/task-repeat.ts).
+  repeat?: string;
+  assigned: boolean;
+  journal?: boolean;
+  // In my own task page (#208).
+  own?: boolean;
+  // Given to me by someone else since I last opened My tasks.
+  fresh?: boolean;
+  // Unassigned and undated in a page I created: only with the switch (#511).
+  fromMyPages?: boolean;
+  title: string;
+  icon: string;
+  workspaceId?: string;
+  // May change it (#882); older servers send none.
+  editable?: boolean;
+};
+export type Others = { workspaceId: string; name: string; tasks: Task[] }[];
+export type Personal = { pageId: string | null; canAdd: boolean; target?: TaskTarget };
+// One line of the list: a task in a document or a record of a database.
+export type Entry =
+  | { kind: "task"; key: string; due: string | null; checked: boolean; task: Task }
+  | { kind: "record"; key: string; due: string | null; checked: boolean; record: TaskRecord };
+// What moving an entry needs – a card of the board and a row of the list (#864).
+export type Mover = Pick<BoardCard, "key" | "due" | "checked" | "busy" | "movable" | "onMove">;
+export type WorkspaceChoice = { id: string; name: string; icon?: string | null };
+type AllResult = {
+  workspaces: { id: string; name: string }[];
+  tasks: Task[];
+  records: (TaskRecord & { workspaceId: string })[];
+  properties?: TaskPropertiesOfDatabase[];
+  statuses?: RecordStatuses[];
+  limited: boolean;
+  tasksLimited?: boolean;
+  workspacesLimited?: boolean;
+  personal?: Personal;
+  unassigned?: boolean;
+};
+
+export const taskKey = (task: Task) => `${task.pageId}:${task.rowId}:${task.index}`;
+export const recordKey = (r: TaskRecord) => `record:${r.pageId}:${r.rowId}`;
+export const sameTask = (a: Task, b: Task) => a.pageId === b.pageId && a.rowId === b.rowId && a.index === b.index;
+export const sameRecord = (a: TaskRecord, b: TaskRecord) => a.pageId === b.pageId && a.rowId === b.rowId;
+// The device's today, for "morgen", "Freitag" … in a new task and the date ranges.
+export const today = () => localToday();
+// What the search (#865) and the similar tasks look at: the title, then the
+// name of the page or database.
+export const searchTexts = (entry: Entry) =>
+  entry.kind === "task" ? [entry.task.text, entry.task.title] : [entry.record.title, entry.record.database, entry.record.key];
+
+export function useMyTasksData({
+  ready,
+  workspaceId,
+  everywhere,
+  filters,
+  wantRecords,
+  recordFilter,
+  query,
+  chosenKey,
+  onError,
+  onSeen,
+}: {
+  ready: boolean;
+  workspaceId: string;
+  everywhere: boolean;
+  filters: MyTasksFilters;
+  wantRecords: boolean;
+  // The records' filter of one workspace, without the day (#314).
+  recordFilter: object;
+  query: string;
+  chosenKey: string;
+  onError: (message: string) => void;
+  onSeen?: () => void;
+}) {
+  const { person, range, done } = filters;
+  const [tasks, setTasks] = useState<Task[] | null>(null);
+  const [others, setOthers] = useState<Others>([]);
+  const [personal, setPersonal] = useState<Personal>({ pageId: null, canAdd: false });
+  // "Auch Aufgaben ohne Person aus meinen Seiten" (#511), as the server keeps it.
+  const [unassigned, setUnassigned] = useState(false);
+  const [records, setRecords] = useState<RecordsResult | null>(null);
+  // All the person's workspaces as the server knows them (names), with the
+  // bootstrap's icons.
+  const [allWorkspaces, setAllWorkspaces] = useState<{ id: string; name: string }[]>([]);
+  const [allLimits, setAllLimits] = useState({ tasks: false, workspaces: false });
+  // "Neu" stays on the tasks that were new when the list opened, while it is open.
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
+  const seen = useRef(false);
+  // An answer for the other choice of workspaces, arriving late, is dropped.
+  const everywhereNow = useRef(everywhere);
+  everywhereNow.current = everywhere;
+  const received = useCallback(
+    (shown: Task[], personalNow: Personal | undefined, unassignedNow: boolean | undefined) => {
+      if (personalNow) setPersonal(personalNow);
+      setUnassigned(unassignedNow === true);
+      const now = shown.filter((task) => task.fresh).map(taskKey);
+      if (now.length) setFresh((current) => new Set([...current, ...now]));
+      // Opened: what was new counts as seen from now on (once per opening).
+      if (!seen.current) {
+        seen.current = true;
+        void api("/api/command", { action: "tasks.seen" })
+          .then(() => onSeen?.())
+          .catch((e) => console.warn("tasks.seen failed", (e as Error).message));
+      }
+    },
+    [onSeen],
+  );
+  const loadTasks = useCallback(async () => {
+    if (!ready) return;
+    try {
+      const result = await api<{ tasks: Task[]; others?: Others; personal?: Personal; unassigned?: boolean }>(
+        `/api/tasks?workspace=${workspaceId}${done ? "&done=1" : ""}`,
+      );
+      if (everywhereNow.current) return;
+      setTasks(result.tasks);
+      setOthers(result.others || []);
+      received([...result.tasks, ...(result.others || []).flatMap((w) => w.tasks)], result.personal, result.unassigned);
+    } catch (e) {
+      onError((e as Error).message);
+    }
+  }, [ready, workspaceId, done, onError, received]);
+  // Only the answer to the latest filter is shown (typing in the search
+  // sends several).
+  const recordsTurn = useRef(0);
+  const loadRecords = useCallback(async () => {
+    if (!ready || !wantRecords) return;
+    const turn = ++recordsTurn.current;
+    try {
+      const filter = { ...recordFilter, today: today() };
+      const result = await api<RecordsResult>(`/api/records?workspace=${workspaceId}&filter=${encodeURIComponent(JSON.stringify(filter))}`);
+      if (turn === recordsTurn.current && !everywhereNow.current) setRecords(result);
+    } catch (e) {
+      if (turn === recordsTurn.current) onError((e as Error).message);
+    }
+  }, [ready, workspaceId, wantRecords, recordFilter, onError]);
+  // "Alle Arbeitsbereiche" (#564): tasks and records of every chosen
+  // workspace in one request; the records' filter without the database and
+  // the search (those belong to one workspace).
+  const allTurn = useRef(0);
+  const loadAll = useCallback(async () => {
+    if (!ready) return;
+    const turn = ++allTurn.current;
+    try {
+      const { databases: _databases, query: _query, ...filter } = recordsFilter({ person, range, done }, today());
+      const result = await api<AllResult>(
+        `/api/tasks/all?workspace=${workspaceId}${done ? "&done=1" : ""}&records=${wantRecords ? 1 : 0}` +
+          `&workspaces=${chosenKey}&filter=${encodeURIComponent(JSON.stringify(filter))}`,
+      );
+      if (turn !== allTurn.current || !everywhereNow.current) return;
+      setTasks(result.tasks);
+      setOthers([]);
+      setRecords({ records: result.records, databases: [], limited: result.limited, views: [], properties: result.properties, statuses: result.statuses });
+      setAllWorkspaces(result.workspaces);
+      setAllLimits({ tasks: !!result.tasksLimited, workspaces: !!result.workspacesLimited });
+      received(result.tasks, result.personal, result.unassigned);
+    } catch (e) {
+      if (turn === allTurn.current) onError((e as Error).message);
+    }
+  }, [ready, workspaceId, done, wantRecords, chosenKey, person, range, onError, received]);
+  useEffect(() => {
+    if (everywhere) void loadAll();
+    else void loadTasks();
+  }, [everywhere, loadAll, loadTasks]);
+  useEffect(() => {
+    if (everywhere) return;
+    // Typing in the search waits for a pause.
+    const timer = setTimeout(() => void loadRecords(), query ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [everywhere, loadRecords, query]);
+  // Another choice of workspaces: nothing of the old list stays meanwhile.
+  const clear = useCallback(() => {
+    setTasks(null);
+    setRecords(null);
+    setOthers([]);
+  }, []);
+  return {
+    tasks,
+    setTasks,
+    others,
+    setOthers,
+    personal,
+    setPersonal,
+    unassigned,
+    setUnassigned,
+    records,
+    setRecords,
+    allWorkspaces,
+    allLimits,
+    fresh,
+    clear,
+    loadRecords,
+    reloadTasks: everywhere ? loadAll : loadTasks,
+    reloadRecords: everywhere ? loadAll : loadRecords,
+  };
+}

@@ -17,6 +17,7 @@
 // rows between the same groups by the same rules: a row dragged to another
 // group, or "Verschieben nach …" (modules/tasks/ui/move-to-menu.tsx).
 import { localToday } from "../document-model/task-due";
+import { addDays } from "./due-range";
 
 export const BOARD_COLUMNS = ["Überfällig", "Heute", "Nächste 7 Tage", "Später", "Ohne Datum"] as const;
 export type BoardColumn = (typeof BOARD_COLUMNS)[number];
@@ -25,11 +26,7 @@ export const DROP_TARGETS: readonly BoardColumn[] = ["Heute", "Nächste 7 Tage",
 // What a dragged card or row carries: its data-task-key.
 export const TASK_DRAG_TYPE = "application/x-flowplan-task";
 
-export const shiftDay =(day: string, days: number) => {
-  const d = new Date(`${day}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
+export const shiftDay = addDays;
 
 // The column an open card stands in (as groupByDue sorts it).
 export function columnOf(due: string | null, today = localToday()): BoardColumn {

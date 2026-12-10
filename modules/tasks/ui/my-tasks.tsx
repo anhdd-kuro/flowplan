@@ -129,193 +129,58 @@
 // repeats shows 🔁 as a task does. A repeat in "Aufgabe hinzufügen …"
 // ("jeden Montag", "every 2 weeks", modules/tasks/task-repeat-parse.ts) shows as a
 // 🔁 chip below the field before saving.
-import { clockOptions } from "@/modules/ui/clock";
-import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { CaretRight, CheckSquare, MagnifyingGlass } from "@phosphor-icons/react";
+import { useT } from "@/modules/i18n/ui/i18n";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { WorkspaceIcon } from "@/modules/workspaces/ui/workspace-icon";
-import type { BoardCard } from "./my-tasks-board";
-import { DURATION, EASE_OUT, prefersReducedMotion } from "@/modules/ui/motion";
-import { CalendarBlank, CaretRight, CheckSquare, DotsSixVertical, FunnelSimple, MagnifyingGlass, Plus, SlidersHorizontal, Tray, X } from "@phosphor-icons/react";
-import { matchesSearch, similarTasks } from "@/modules/tasks/task-search";
-import { MoveToButton, useMoveMenu } from "./move-to-menu";
-import { useTaskMenu, type TaskMenuRow, type TaskMenuTarget } from "./my-task-menu";
-import { menuSections, recordStatusChoices, titleEditable } from "@/modules/tasks/my-task-menu";
-import { TaskTitleEdit } from "./task-title-edit";
-import {
-  DRAFT_CHIP,
-  GROUP_HEADING,
-  ROW_CHECK,
-  ROW_DRAGGABLE,
-  ROW_DRAGGING,
-  ROW_FLASH,
-  ROW_SELECTED,
-  TASK_PAGE,
-  TASK_PAGE_NAME,
-  TASK_REPEAT,
-  TASK_ROW,
-  TASK_ROW_STATUS,
-  TASK_SOURCE,
-  DONE_LABEL,
-  WORKSPACE_IN,
-  WORKSPACE_LETTER,
-} from "./task-classes";
-import { MyTaskMoveDialog, type TaskMoveResult, type TaskMoveSource } from "./my-task-move-dialog";
-import { foldGroup, useFoldedGroups } from "@/modules/tasks/my-tasks-folded-client";
-import { FOLDABLE_GROUPS, isFoldableGroup } from "@/modules/shared/my-tasks-folded";
-import type { RemovedTask } from "@/modules/tasks/doc-task-remove";
-import type { RecordStatuses } from "@/modules/tasks/cross-records";
+import { prefersReducedMotion } from "@/modules/ui/motion";
+import { api, SHEET_MEDIA } from "@/modules/ui/ui/ui";
 import { showUndo } from "@/modules/ui/ui/toast";
-import { DROP_TARGETS, TASK_DRAG_TYPE, canDrag, dropDue, shiftDay, takesDrop, type BoardColumn } from "@/modules/tasks/board-due";
-import { TaskPropertiesPicker, TaskPropertyChips } from "./task-properties";
-import type { TaskPropertiesOfDatabase, TaskPropertyField } from "@/modules/tasks/my-task-properties";
-import { optimistic } from "@/modules/tasks/optimistic";
-import { taskTicked } from "@/modules/notifications/task-done-sound-client";
-import { api, Modal, PageIcon, SHEET_MEDIA } from "@/modules/ui/ui/ui";
-import { activeTaskFilters, type TaskFilterKey } from "@/modules/tasks/task-filter-count";
-import { RecordRow, RecordTools, RecordViews, type RecordsResult, type RecordView, type TaskRecord } from "./my-records";
-import { ChipPopover } from "@/modules/ui/ui/chip-popover";
 import { ListSkeleton } from "@/modules/ui/ui/skeleton";
-import { dueLabel, dueState, localToday } from "@/modules/document-model/task-due";
+import type { TaskStatus } from "@/modules/document-model/task-status";
+import { parseTaskRepeat, type TaskRepeat } from "@/modules/document-model/task-repeat";
+import { FOLDABLE_GROUPS, isFoldableGroup } from "@/modules/shared/my-tasks-folded";
+import { matchesSearch } from "@/modules/tasks/task-search";
+import { menuSections, recordStatusChoices, titleEditable } from "@/modules/tasks/my-task-menu";
+import { foldGroup, useFoldedGroups } from "@/modules/tasks/my-tasks-folded-client";
+import { DROP_TARGETS, TASK_DRAG_TYPE, canDrag, dropDue, takesDrop, type BoardColumn } from "@/modules/tasks/board-due";
+import type { TaskPropertyField } from "@/modules/tasks/my-task-properties";
 import { dueGroupName, groupByDue } from "@/modules/tasks/due-groups";
-import { DUE_RANGES, type DueRange } from "@/modules/tasks/due-range";
-import { docTaskShown, MY_TASKS_DEFAULTS, recordsFilter, wantsRecords, type MyTasksFilters, type TaskPerson, type TaskSource } from "@/modules/tasks/my-tasks-filter";
-import { isClosedStatus, statusName, type TaskStatus } from "@/modules/document-model/task-status";
-import { TaskStatusIcon } from "@/modules/editor-kit/ui/task-status-menu";
-import type { TaskTarget, TaskTargetProblem } from "@/modules/tasks/my-task-target";
-import { formatTaskRepeat, parseTaskRepeat, taskRepeatText, type TaskRepeat } from "@/modules/document-model/task-repeat";
-import { repeatInText } from "@/modules/tasks/task-repeat-parse";
-import { recordRuleOf, repeatEditable } from "@/modules/tasks/my-task-repeat";
+import { DUE_RANGES } from "@/modules/tasks/due-range";
+import { docTaskShown, MY_TASKS_DEFAULTS, recordsFilter, wantsRecords, type MyTasksFilters } from "@/modules/tasks/my-tasks-filter";
+import type { TaskTarget } from "@/modules/tasks/my-task-target";
+import { repeatEditable } from "@/modules/tasks/my-task-repeat";
+import { isTaskReminder } from "@/modules/tasks/task-reminder-parse";
+import type { BoardCard } from "./my-tasks-board";
+import { useMoveMenu } from "./move-to-menu";
+import { useTaskMenu, type TaskMenuRow, type TaskMenuTarget } from "./my-task-menu";
+import { GROUP_HEADING, ROW_DRAGGABLE, ROW_DRAGGING, ROW_FLASH, ROW_SELECTED, WORKSPACE_IN, WORKSPACE_LETTER } from "./task-classes";
+import { MyTaskMoveDialog, type TaskMoveResult, type TaskMoveSource } from "./my-task-move-dialog";
+import { TaskPropertyChips } from "./task-properties";
+import { RecordRow, RecordTools, RecordViews, type RecordView, type TaskRecord } from "./my-records";
 import { MyTaskRepeatDialog } from "./my-task-repeat-dialog";
-import { MyReminders } from "./my-reminders";
+import { MyReminders, usePageReminders } from "./my-reminders";
 import { TaskBell, useBellChoices, type BellTarget } from "./task-bell";
-import { PAGE_REMINDERS_CHANGED } from "@/modules/notifications/ui/page-reminder-open";
-import { quickReminder, isTaskReminder, reminderLocalDate } from "@/modules/tasks/task-reminder-parse";
-import type { PageReminder } from "@/modules/notifications/page-reminders";
+import { recordKey, searchTexts, taskKey, today, useMyTasksData, type Entry, type Mover, type Task, type WorkspaceChoice } from "./my-tasks-data";
+import { useDeviceChoices, type Scope } from "./my-tasks-prefs";
+import { useTaskActions } from "./my-tasks-actions";
+import { MyTasksAdd, intoTarget, targetLinkName, type AddResult } from "./my-tasks-add";
+import { useTaskSearch } from "./my-tasks-search";
+import { MyTasksFilterRow } from "./my-tasks-filters";
+import { MyTasksBulk, type BatchOp } from "./my-tasks-bulk";
+import { RowTools, TaskRow } from "./my-tasks-row";
 
-type Task = {
-  pageId: string;
-  rowId: string | null;
-  index: number;
-  text: string;
-  checked: boolean;
-  // In progress, deferred, cancelled (#201); older servers send none.
-  status?: TaskStatus;
-  due: string | null;
-  // A recurring task's rule (#810, modules/document-model/task-repeat.ts).
-  repeat?: string;
-  assigned: boolean;
-  journal?: boolean;
-  // In my own task page (#208).
-  own?: boolean;
-  // Given to me by someone else since I last opened My tasks.
-  fresh?: boolean;
-  // Unassigned and undated in a page I created: only with the switch (#511).
-  fromMyPages?: boolean;
-  title: string;
-  icon: string;
-  workspaceId?: string;
-  // May change it (#882); older servers send none.
-  editable?: boolean;
-};
-type Others = { workspaceId: string; name: string; tasks: Task[] }[];
-type Personal = { pageId: string | null; canAdd: boolean; target?: TaskTarget };
-type TargetDatabase = { id: string; title: string; icon: string; space: string };
-type AddResult = {
-  target?: "page" | "database" | "journal";
-  title?: string;
-  unassigned?: string | null;
-  unassignedReason?: "access" | "property" | null;
-  fallback?: TaskTargetProblem | null;
-  // #973: when the reminder "!" asked for goes off (null: its time had passed).
-  reminder?: string | null;
-};
-// One line of the list: a task in a document or a record of a database.
-type Entry =
-  | { kind: "task"; key: string; due: string | null; checked: boolean; task: Task }
-  | { kind: "record"; key: string; due: string | null; checked: boolean; record: TaskRecord };
-// What moving an entry needs – a card of the board and a row of the list (#864).
-type Mover = Pick<BoardCard, "key" | "due" | "checked" | "busy" | "movable" | "onMove">;
-
-// The filters and what they let through: modules/tasks/my-tasks-filter.ts, shared
-// with the sidebar's badge (#976).
-type Source = TaskSource;
-type Person = TaskPerson;
-type Filters = MyTasksFilters;
-const DEFAULTS: Filters = MY_TASKS_DEFAULTS;
-const FILTERS_KEY = "flowplan.myTasks.filters";
-// A segment of the filters and of "Ansicht": on phones the segments share
-// the row (the padding and size of .segmented label stay, as before).
-const FILTER_LABEL =
-  "[&:has(input:focus-visible)]:outline-2 [&:has(input:focus-visible)]:outline-primary [&:has(input:focus-visible)]:outline-offset-1 phone-sheet:flex-auto phone-sheet:min-w-0 phone-sheet:leading-[1.25] phone-sheet:text-center phone-sheet:text-balance tasks-touch:min-h-10";
-// The drag handle left of a row (mouse and pen), shown while hovered or dragged.
-const HANDLE =
-  "my-task-handle absolute top-1/2 left-[-1.375rem] flex items-center justify-center w-4.5 h-6 rounded-[0.25rem] text-muted-foreground opacity-0 [translate:0_-50%] cursor-grab [transition:opacity_0.12s_ease] motion-reduce:[transition:none] [li:hover>&]:opacity-100 [li.dragging>&]:opacity-100 hover-any:bg-hover hover-any:text-foreground";
-// "Verschieben nach …" of a row: in the last column, on hover only with a mouse.
-const ROW_MOVE =
-  "my-task-move row-1 col-[-2] size-6 text-muted-foreground hover-any:text-foreground focus-visible:text-foreground aria-expanded:text-foreground pointer-fine-hover:[li:not(:hover,:focus-within)>&:not([aria-expanded=true])]:opacity-0 tasks-touch:size-11 tasks-touch:-my-2.5";
-// The notes above the filters (a target that takes no tasks, what an add did).
-const NOTICE = "my-tasks-notice mt-[-0.25rem] mx-0 mb-3 text-md text-secondary-text";
 // A workspace's chip above the list in "Alle Arbeitsbereiche".
 const WORKSPACE_CHIP = "inline-flex items-center max-w-[13.75rem] phone-sheet:flex-none phone-sheet:h-8";
 const GROUP_LIST = "list-none m-0 p-0 border-t border-t-border";
 // A due group of the list (and of "Aus anderen Arbeitsbereichen").
 const GROUP = "my-tasks-group rounded-md [transition:background-color_0.12s_ease,opacity_0.12s_ease] motion-reduce:[transition:none]";
-// "Filter" and "Eigenschaften" as chips (desktop): the chip 36px high.
-const MODE_CHIP = "[&>button]:h-9 [&>button]:py-0 [&>button]:px-3.5 [&>button]:text-md";
-// The panels of "Filter" and "Eigenschaften".
-const MODE_PANEL = "max-h-tasks-filters-panel [&>div]:p-3.5";
-// Before #314 only "Alle / Aus Dokumenten & Datenbanken / Eigene" was kept;
-// "Eigene" carries over.
-const OLD_FILTER_KEY = "flowplan.myTasks.filter";
-// #564: which workspaces and how (kept on this device).
-type Scope = "here" | "all";
-type Layout = "list" | "board";
-const SCOPE_KEY = "flowplan.myTasks.scope";
-const LAYOUT_KEY = "flowplan.myTasks.layout";
-const WORKSPACES_KEY = "flowplan.myTasks.workspaces";
-type WorkspaceChoice = { id: string; name: string; icon?: string | null };
-type AllResult = {
-  workspaces: { id: string; name: string }[];
-  tasks: Task[];
-  records: (TaskRecord & { workspaceId: string })[];
-  properties?: TaskPropertiesOfDatabase[];
-  statuses?: RecordStatuses[];
-  limited: boolean;
-  tasksLimited?: boolean;
-  workspacesLimited?: boolean;
-  personal?: Personal;
-  unassigned?: boolean;
-};
 const MyTasksBoard = dynamic(() => loadView(() => import("./my-tasks-board").then((m) => ({ default: m.MyTasksBoard }))), {
   ssr: false,
   loading: () => <ListSkeleton rows={4} />,
 });
-const stored = <T extends string>(key: string, options: readonly T[], fallback: T): T => {
-  try {
-    const value = localStorage.getItem(key);
-    if (options.includes(value as T)) return value as T;
-  } catch {}
-  return fallback;
-};
-const keep = (key: string, value: string) => {
-  try {
-    localStorage.setItem(key, value);
-  } catch {}
-};
-function storedWorkspaces(): string[] {
-  try {
-    const value = JSON.parse(localStorage.getItem(WORKSPACES_KEY) || "[]");
-    return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string").slice(0, 200) : [];
-  } catch {
-    return [];
-  }
-}
-const taskKey = (task: Task) => `${task.pageId}:${task.rowId}:${task.index}`;
-const recordKey = (r: TaskRecord) => `record:${r.pageId}:${r.rowId}`;
-// The device's today, for "morgen", "Freitag" … in a new task and the date ranges.
-const today = () => localToday();
 
 // Phones: the compact filter row and the sheets.
 function usePhoneLayout(): boolean {
@@ -339,23 +204,6 @@ function scrollerOf(el: HTMLElement): Element {
   return document.scrollingElement || document.documentElement;
 }
 
-function storedFilters(): Filters {
-  try {
-    const raw = localStorage.getItem(FILTERS_KEY);
-    if (raw) {
-      const value = JSON.parse(raw) as Partial<Filters>;
-      return {
-        source: value.source === "documents" || value.source === "databases" ? value.source : "all",
-        person: value.person === "all" || value.person === "own" ? value.person : "mine",
-        range: DUE_RANGES.includes(value.range as DueRange) ? (value.range as DueRange) : "any",
-        done: value.done === true,
-      };
-    }
-    if (localStorage.getItem(OLD_FILTER_KEY) === "own") return { ...DEFAULTS, person: "own" };
-  } catch {}
-  return DEFAULTS;
-}
-
 export function MyTasks({
   workspaceId,
   onOpen,
@@ -375,121 +223,52 @@ export function MyTasks({
   onSeen?: () => void;
 }) {
   const t = useT();
-  const locale = useLocale();
-  const [tasks, setTasks] = useState<Task[] | null>(null);
-  const [others, setOthers] = useState<Others>([]);
-  const [personal, setPersonal] = useState<Personal>({ pageId: null, canAdd: false });
-  // "Auch Aufgaben ohne Person aus meinen Seiten" (#511), as the server keeps it.
-  const [unassigned, setUnassigned] = useState(false);
-  const [unassignedBusy, setUnassignedBusy] = useState(false);
-  const [records, setRecords] = useState<RecordsResult | null>(null);
-  const [filters, setFiltersState] = useState<Filters>(DEFAULTS);
+  const phone = usePhoneLayout();
+  const choices = useDeviceChoices();
+  const { ready, filters, scope, layout, chosen } = choices;
+  const { source, person, range, done } = filters;
   // Records only: which database, a search, the saved view shown. Not kept
   // on the device – a saved view is the way to keep them.
   const [database, setDatabase] = useState("");
   const [query, setQuery] = useState("");
   const [view, setView] = useState("");
-  // "Filter": its panel (larger screens) or sheet (phones).
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  // The row with "Filter" and the chips of the filters set, for the focus
-  // after a chip is removed.
-  const filterRow = useRef<HTMLDivElement>(null);
-  const phone = usePhoneLayout();
-  const [draft, setDraft] = useState("");
-  const [adding, setAdding] = useState(false);
-  const [notice, setNotice] = useState("");
-  // The target chip: its panel and the databases it offers (loaded on opening).
-  const [targetOpen, setTargetOpen] = useState(false);
-  const [targetDatabases, setTargetDatabases] = useState<TargetDatabase[] | null>(null);
-  const [targetJournals, setTargetJournals] = useState<TargetDatabase[]>([]);
-  const [targetBusy, setTargetBusy] = useState(false);
-  // #865: the search (only here, while My tasks is open); on phones the
-  // field opens from a button.
-  const [search, setSearch] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
-  const searchInput = useRef<HTMLInputElement>(null);
-  const searchToggle = useRef<HTMLButtonElement>(null);
-  // The open tasks like the one being typed: shown while the field has the
-  // focus; the one chosen with the arrow keys (-1: none, Enter adds).
-  const [addFocused, setAddFocused] = useState(false);
-  const [similarActive, setSimilarActive] = useState(-1);
-  // A row shown on request (a similar task chosen): highlighted briefly.
-  const [flash, setFlash] = useState<string | null>(null);
-  // "Neu" stays on the tasks that were new when the list opened, while it is open.
-  const [fresh, setFresh] = useState<Set<string>>(new Set());
-  const seen = useRef(false);
-  const input = useRef<HTMLInputElement>(null);
-  // The filters of this device come first; nothing loads before them, so
-  // the list is not fetched twice (or shown with the wrong filters).
-  const [ready, setReady] = useState(false);
-  const [scope, setScopeState] = useState<Scope>("here");
-  const [layout, setLayoutState] = useState<Layout>("list");
-  // The workspace chips of "Alle Arbeitsbereiche": none chosen means all.
-  const [chosen, setChosen] = useState<string[]>([]);
-  // All the person's workspaces as the server knows them (names), with the
-  // bootstrap's icons.
-  const [allWorkspaces, setAllWorkspaces] = useState<{ id: string; name: string }[]>([]);
-  const [allLimits, setAllLimits] = useState({ tasks: false, workspaces: false });
-  useEffect(() => {
-    setFiltersState(storedFilters());
-    setScopeState(stored<Scope>(SCOPE_KEY, ["here", "all"], "here"));
-    setLayoutState(stored<Layout>(LAYOUT_KEY, ["list", "board"], "list"));
-    setChosen(storedWorkspaces());
-    setReady(true);
-  }, []);
-  // "/" goes to the search – unless someone is typing or a dialog is open.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
-      const el = e.target instanceof HTMLElement ? e.target : null;
-      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.closest('[role="dialog"], [role="menu"]'))) return;
-      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
-      e.preventDefault();
-      setSearchOpen(true);
-      requestAnimationFrame(() => searchInput.current?.focus());
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
   // Only with more than one workspace; a stored "all" waits for a second one.
   const everywhere = scope === "all" && workspaces.length > 1;
+  // Records take part unless only documents or only my own page are asked for.
+  const wantRecords = wantsRecords(filters);
+  // The records' filter: the shared choices plus the record-only ones;
+  // `tasks` leaves out databases without a status or checkbox (#314). The
+  // day is added when asking (a saved view keeps neither).
+  const recordFilter = useMemo(() => {
+    const { today: _today, ...filter } = recordsFilter({ person, range, done }, "", { databases: database ? [database] : [], query });
+    return filter;
+  }, [person, range, done, database, query]);
+  // The workspace chips of "Alle Arbeitsbereiche" that still exist.
+  const chosenShown = useMemo(() => chosen.filter((id) => workspaces.some((w) => w.id === id)), [chosen, workspaces]);
+  // As text: a new bootstrap (after every change) does not load the list again.
+  const chosenKey = chosenShown.join(",");
+  const data = useMyTasksData({ ready, workspaceId, everywhere, filters, wantRecords, recordFilter, query, chosenKey, onError, onSeen });
+  const { tasks, setTasks, others, setOthers, personal, setPersonal, unassigned, setUnassigned, records, setRecords, allWorkspaces, allLimits, fresh, loadRecords, reloadTasks, reloadRecords } = data;
+  const [unassignedBusy, setUnassignedBusy] = useState(false);
+  const list = useRef<HTMLDivElement>(null);
+  const actions = useTaskActions({ done, list, setTasks, setOthers, setRecords, reloadTasks, reloadRecords, onChanged, onError });
+  const { busy, settling } = actions;
+  const search = useTaskSearch(phone);
+  // A row shown on request (a similar task chosen): highlighted briefly.
+  const [flash, setFlash] = useState<string | null>(null);
   const setScope = (next: Scope) => {
     if (next === scope) return;
-    keep(SCOPE_KEY, next);
-    // The other list loads; nothing of the old one stays meanwhile.
-    setTasks(null);
-    setRecords(null);
-    setOthers([]);
+    data.clear();
     // The database, search and saved view belong to one workspace.
     setDatabase("");
     setQuery("");
     setView("");
-    setScopeState(next);
+    choices.setScope(next);
   };
-  const setLayout = (next: Layout) => {
-    keep(LAYOUT_KEY, next);
-    setLayoutState(next);
-  };
-  const toggleWorkspace = (id: string | null) =>
-    setChosen((current) => {
-      const next = id === null ? [] : current.includes(id) ? current.filter((w) => w !== id) : [...current, id];
-      keep(WORKSPACES_KEY, JSON.stringify(next));
-      return next;
-    });
-  const setFilters = (patch: Partial<Filters>, keepView = false) => {
+  const setFilters = (patch: Partial<MyTasksFilters>, keepView = false) => {
     if (!keepView) setView("");
-    setFiltersState((current) => {
-      const next = { ...current, ...patch };
-      try {
-        localStorage.setItem(FILTERS_KEY, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
+    choices.setFilters(patch);
   };
-  const { source, person, range, done } = filters;
-  // Records take part unless only documents or only my own page are asked for.
-  const wantRecords = wantsRecords(filters);
-  const [busy, setBusy] = useState("");
   // #962: the row whose title is a field now (its key).
   const [editing, setEditing] = useState<string | null>(null);
   // #969: "In Seite verschieben …" open for this task or record.
@@ -497,19 +276,7 @@ export function MyTasks({
   // #978: "Wiederholen …" open for this task or record.
   const [repeating, setRepeating] = useState<{ key: string; kind: "task" | "record"; title: string; rule: TaskRepeat | null; due: string | null; save: (rule: TaskRepeat | null) => Promise<boolean> } | null>(null);
   // #973: the person's reminders (the rows' bells).
-  const [reminders, setReminders] = useState<PageReminder[]>([]);
-  const loadReminders = useCallback(
-    () =>
-      void api<{ reminders: PageReminder[] }>("/api/command", { action: "pageReminder.list", ...(scope === "all" ? {} : { workspaceId }) })
-        .then((r) => setReminders(r.reminders))
-        .catch(() => {}),
-    [scope, workspaceId],
-  );
-  useEffect(() => {
-    loadReminders();
-    window.addEventListener(PAGE_REMINDERS_CHANGED, loadReminders);
-    return () => window.removeEventListener(PAGE_REMINDERS_CHANGED, loadReminders);
-  }, [loadReminders]);
+  const { reminders } = usePageReminders(scope === "all" ? null : workspaceId);
   const bellChoices = useBellChoices(onError);
   const bellOfTask = (task: Task): BellTarget => ({
     pageId: task.pageId,
@@ -534,12 +301,10 @@ export function MyTasks({
   const [selecting, setSelecting] = useState(false);
   const selectAnchor = useRef<string | null>(null);
   const [batchBusy, setBatchBusy] = useState(false);
-  const [batchDue, setBatchDue] = useState(false);
   const [batchMove, setBatchMove] = useState(false);
   const clearSelection = useCallback(() => {
     setSelected(new Set());
     setSelecting(false);
-    setBatchDue(false);
     selectAnchor.current = null;
   }, []);
   const startSelecting = (key: string) => {
@@ -562,10 +327,6 @@ export function MyTasks({
   }, [anySelected, clearSelection]);
   // #961: the due groups folded (the person's, from the server).
   const folded = useFoldedGroups();
-  // Tasks just ticked off stay in their group, struck through, until they
-  // have folded away (height and opacity) – then the reload drops them.
-  const [settling, setSettling] = useState<Set<string>>(new Set());
-  const list = useRef<HTMLDivElement>(null);
   // #864: the row being dragged and the group it is over; "Verschieben nach …".
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -589,233 +350,21 @@ export function MyTasks({
     const shift = el.getBoundingClientRect().top - was.top;
     if (Math.abs(shift) >= 1) scrollerOf(el).scrollBy({ top: shift, behavior: "instant" });
   }, [dragging]);
-  // An answer for the other choice of workspaces, arriving late, is dropped.
-  const everywhereNow = useRef(everywhere);
-  everywhereNow.current = everywhere;
-  const loadTasks = useCallback(async () => {
-    if (!ready) return;
-    try {
-      const result = await api<{ tasks: Task[]; others?: Others; personal?: Personal; unassigned?: boolean }>(
-        `/api/tasks?workspace=${workspaceId}${done ? "&done=1" : ""}`,
-      );
-      if (everywhereNow.current) return;
-      setTasks(result.tasks);
-      setOthers(result.others || []);
-      if (result.personal) setPersonal(result.personal);
-      setUnassigned(result.unassigned === true);
-      const now = [...result.tasks, ...(result.others || []).flatMap((w) => w.tasks)].filter((task) => task.fresh).map(taskKey);
-      if (now.length) setFresh((current) => new Set([...current, ...now]));
-      // Opened: what was new counts as seen from now on (once per opening).
-      if (!seen.current) {
-        seen.current = true;
-        void api("/api/command", { action: "tasks.seen" })
-          .then(() => onSeen?.())
-          .catch(() => {});
-      }
-    } catch (e) {
-      onError((e as Error).message);
+  const onTarget = useCallback((target: TaskTarget) => setPersonal((p) => ({ ...p, target })), [setPersonal]);
+  // A new task: the filters must let it through, then the list loads again.
+  const added = async (result: AddResult) => {
+    if (result.target === "database") {
+      // A record: shown with the records.
+      if (source === "documents") setFilters({ source: "all" }, true);
+      if (person === "own") setFilters({ person: "mine" }, true);
+      if (!everywhere) void loadRecords();
+    } else {
+      if (source === "databases") setFilters({ source: "all" }, true);
+      // Today's journal day is not the own page: "Eigene" would hide it.
+      if (result.target === "journal" && person === "own") setFilters({ person: "mine" }, true);
     }
-  }, [ready, workspaceId, done, onError, onSeen]);
-  // The records' filter: the shared choices plus the record-only ones;
-  // `tasks` leaves out databases without a status or checkbox (#314). The
-  // day is added when asking (a saved view keeps neither).
-  const recordFilter = useMemo(() => {
-    const { today: _today, ...filter } = recordsFilter({ person, range, done }, "", { databases: database ? [database] : [], query });
-    return filter;
-  }, [person, range, done, database, query]);
-  // Only the answer to the latest filter is shown (typing in the search
-  // sends several).
-  const recordsTurn = useRef(0);
-  const loadRecords = useCallback(async () => {
-    if (!ready || !wantRecords) return;
-    const turn = ++recordsTurn.current;
-    try {
-      const filter = { ...recordFilter, today: today() };
-      const result = await api<RecordsResult>(`/api/records?workspace=${workspaceId}&filter=${encodeURIComponent(JSON.stringify(filter))}`);
-      if (turn === recordsTurn.current && !everywhereNow.current) setRecords(result);
-    } catch (e) {
-      if (turn === recordsTurn.current) onError((e as Error).message);
-    }
-  }, [ready, workspaceId, wantRecords, recordFilter, onError]);
-  // "Alle Arbeitsbereiche" (#564): tasks and records of every chosen
-  // workspace in one request; the records' filter without the database and
-  // the search (those belong to one workspace).
-  const chosenShown = useMemo(() => chosen.filter((id) => workspaces.some((w) => w.id === id)), [chosen, workspaces]);
-  // As text: a new bootstrap (after every change) does not load the list again.
-  const chosenKey = chosenShown.join(",");
-  const allTurn = useRef(0);
-  const loadAll = useCallback(async () => {
-    if (!ready) return;
-    const turn = ++allTurn.current;
-    try {
-      // Without the database and the search (they belong to one workspace).
-      const { databases: _databases, query: _query, ...filter } = recordsFilter({ person, range, done }, today());
-      const result = await api<AllResult>(
-        `/api/tasks/all?workspace=${workspaceId}${done ? "&done=1" : ""}&records=${wantRecords ? 1 : 0}` +
-          `&workspaces=${chosenKey}&filter=${encodeURIComponent(JSON.stringify(filter))}`,
-      );
-      if (turn !== allTurn.current || !everywhereNow.current) return;
-      setTasks(result.tasks);
-      setOthers([]);
-      setRecords({ records: result.records, databases: [], limited: result.limited, views: [], properties: result.properties, statuses: result.statuses });
-      setAllWorkspaces(result.workspaces);
-      setAllLimits({ tasks: !!result.tasksLimited, workspaces: !!result.workspacesLimited });
-      if (result.personal) setPersonal(result.personal);
-      setUnassigned(result.unassigned === true);
-      const now = result.tasks.filter((task) => task.fresh).map(taskKey);
-      if (now.length) setFresh((current) => new Set([...current, ...now]));
-      if (!seen.current) {
-        seen.current = true;
-        void api("/api/command", { action: "tasks.seen" })
-          .then(() => onSeen?.())
-          .catch(() => {});
-      }
-    } catch (e) {
-      if (turn === allTurn.current) onError((e as Error).message);
-    }
-  }, [ready, workspaceId, done, wantRecords, chosenKey, person, range, onError, onSeen]);
-  const reloadTasks = everywhere ? loadAll : loadTasks;
-  const reloadRecords = everywhere ? loadAll : loadRecords;
-  useEffect(() => {
-    if (everywhere) void loadAll();
-    else void loadTasks();
-  }, [everywhere, loadAll, loadTasks]);
-  useEffect(() => {
-    if (everywhere) return;
-    // Typing in the search waits for a pause.
-    const timer = setTimeout(() => void loadRecords(), query ? 250 : 0);
-    return () => clearTimeout(timer);
-  }, [everywhere, loadRecords, query]);
-  const currentTarget = () => personal.target;
-  const journalName = (title: string) => title || t("Journal", "Journal");
-  const targetName = (target: TaskTarget | undefined) =>
-    target?.kind === "journal"
-      ? t(`${journalName(target.title)} · heute`, `${journalName(target.title)} · today`)
-      : target?.kind === "database"
-        ? target.title || t("Ohne Titel", "Untitled")
-        : t("Aufgaben", "Tasks");
-  // Why a chosen database or journal takes no tasks now.
-  const fallbackText = (problem: TaskTargetProblem, target: TaskTarget | undefined) => {
-    const name = target?.kind === "journal" ? journalName(target.title) : targetName(target);
-    const why =
-      target?.kind === "journal"
-        ? problem === "locked"
-          ? t(`Das Journal „${name}“ ist gesperrt – gib zuerst seine PIN ein`, `The journal “${name}” is locked – enter its PIN first`)
-          : problem === "encrypted"
-            ? t(`Das Journal „${name}“ liegt in einem verschlüsselten Bereich`, `The journal “${name}” is in an encrypted space`)
-            : problem === "readonly"
-              ? t(`In das Journal „${name}“ darfst du nicht mehr schreiben`, `You can no longer write in the journal “${name}”`)
-              : t(`Das Journal „${name}“ ist im Papierkorb oder gelöscht`, `The journal “${name}” is in the trash or deleted`)
-        : problem === "missing"
-          ? t(`Die Datenbank „${name}“ gibt es nicht mehr`, `The database “${name}” no longer exists`)
-          : problem === "readonly"
-            ? t(`In „${name}“ darfst du keine Einträge mehr anlegen`, `You can no longer add records to “${name}”`)
-            : t(`„${name}“ hat keinen Status und kein Erledigt-Häkchen mehr`, `“${name}” no longer has a status or a done checkbox`);
-    return t(`${why} – neue Aufgaben landen auf deiner Seite „Aufgaben“.`, `${why} – new tasks go to your page “Tasks”.`);
-  };
-  const unassignedText = (result: AddResult) => {
-    const who = result.unassigned!;
-    if (result.target !== "database" && result.target !== "journal")
-      return t(
-        `${who} kann deine Seite „Aufgaben“ nicht öffnen, der Name bleibt im Text. Aufgaben für andere schreibst du in ein Dokument, das ihr beide seht.`,
-        `${who} cannot open your page “Tasks”, so the name stays in the text. Write tasks for others in a document you both can see.`,
-      );
-    const name = result.title || t("Ohne Titel", "Untitled");
-    return result.unassignedReason === "property"
-      ? t(`„${name}“ hat keine Personen-Eigenschaft, die du ausfüllen darfst – ${who} bleibt im Text.`, `“${name}” has no person property you may fill – ${who} stays in the text.`)
-      : t(`${who} kann „${name}“ nicht öffnen, der Name bleibt im Text.`, `${who} cannot open “${name}”, so the name stays in the text.`);
-  };
-  // The target chip opened: the databases to choose from.
-  useEffect(() => {
-    if (!targetOpen) return;
-    let active = true;
-    api<{ databases: TargetDatabase[]; journals?: TargetDatabase[]; target: TaskTarget }>(`/api/tasks/targets?workspace=${workspaceId}`)
-      .then((r) => {
-        if (!active) return;
-        setTargetDatabases(r.databases);
-        setTargetJournals(r.journals || []);
-        setPersonal((p) => ({ ...p, target: r.target }));
-      })
-      .catch((e) => active && onError((e as Error).message));
-    return () => {
-      active = false;
-    };
-  }, [targetOpen, workspaceId, onError]);
-  const chooseTarget = async (databaseId: string | null, journalId: string | null = null) => {
-    setTargetBusy(true);
-    try {
-      const r = await api<{ target: TaskTarget }>("/api/command", { action: "task.target", workspaceId, databaseId, journalId });
-      setPersonal((p) => ({ ...p, target: r.target }));
-      setNotice("");
-      setTargetOpen(false);
-      requestAnimationFrame(() => input.current?.focus());
-    } catch (e) {
-      onError((e as Error).message);
-    } finally {
-      setTargetBusy(false);
-    }
-  };
-  // #973: the reminder the text asks for, shown as a chip before saving.
-  const draftReminder = useMemo(() => {
-    const found = quickReminder(draft, { today: today(), locale });
-    if (!found) return "";
-    const at = reminderLocalDate(found.wall, 0);
-    if (!at) return "";
-    const time = at.toLocaleTimeString(locale, clockOptions({ hour: "2-digit", minute: "2-digit" }));
-    return found.wall.slice(0, 10) === today() ? time : `${at.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" })} ${time}`;
-  }, [draft, locale]);
-  // #978: the repeat the text names ("jeden Montag"), shown as a chip
-  // before saving – a database's record counts from its date, without
-  // "nach Erledigung".
-  const draftRepeat = useMemo(() => {
-    const { rule } = repeatInText(draft);
-    if (!rule) return "";
-    return taskRepeatText(personal.target?.kind === "database" ? { ...rule, done: undefined } : rule, t);
-  }, [draft, personal.target?.kind, t]);
-  const add = async () => {
-    const text = draft.trim();
-    if (!text || adding) return;
-    setAdding(true);
-    setNotice("");
-    try {
-      const result = await api<AddResult>("/api/command", {
-        action: "task.add",
-        workspaceId,
-        text,
-        today: today(),
-        // Which day is today for a journal (#803).
-        zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        ...(locale === "de" || locale === "en" || locale === "fr" ? { locale } : {}),
-      });
-      setDraft("");
-      const lines: string[] = [];
-      // The chosen database could not take it: on the own page instead.
-      if (result.fallback) lines.push(fallbackText(result.fallback, currentTarget()));
-      // "@name" who cannot open the page or database: not given to them.
-      if (result.unassigned) lines.push(unassignedText(result));
-      // #973: the reminder "!" asked for – or why there is none.
-      if (result.reminder) window.dispatchEvent(new Event(PAGE_REMINDERS_CHANGED));
-      else if (result.reminder === null) lines.push(t("Der Zeitpunkt der Erinnerung ist schon vorbei – sie wurde nicht gestellt.", "The reminder's time has already passed – it was not set."));
-      setNotice(lines.join(" "));
-      if (result.target === "database") {
-        // A record: shown with the records, so the filters must let it through.
-        if (source === "documents") setFilters({ source: "all" }, true);
-        if (person === "own") setFilters({ person: "mine" }, true);
-        if (!everywhere) void loadRecords();
-      } else {
-        if (source === "databases") setFilters({ source: "all" }, true);
-        // Today's journal day is not the own page: "Eigene" would hide it.
-        if (result.target === "journal" && person === "own") setFilters({ person: "mine" }, true);
-      }
-      await reloadTasks();
-      onChanged();
-    } catch (e) {
-      onError((e as Error).message);
-    } finally {
-      setAdding(false);
-      // Ready for the next one.
-      requestAnimationFrame(() => input.current?.focus());
-    }
+    await reloadTasks();
+    onChanged();
   };
   // The switch for unassigned tasks from my pages (#511): kept on the
   // server, then the list (and the badge) loads again.
@@ -835,7 +384,6 @@ export function MyTasks({
   };
   // "Eigenschaften" (#820): the properties a database's records show here,
   // kept per person on the server; the records load again with their values.
-  const [propsOpen, setPropsOpen] = useState(false);
   const [propsBusy, setPropsBusy] = useState(false);
   const chooseProperties = async (databaseId: string, fields: string[] | null) => {
     // A ticked or cleared box shows at once; the server's answer follows
@@ -869,133 +417,26 @@ export function MyTasks({
   // The tasks from documents are filtered here, records by the server.
   const day = today();
   const shown = (task: Task) => docTaskShown(task, filters, day);
-  const settle = (key: string, on: boolean) =>
-    setSettling((s) => {
-      const n = new Set(s);
-      if (on) n.add(key);
-      else n.delete(key);
-      return n;
-    });
-  const change = async (task: Task, patch: { checked?: boolean; due?: string | null; status?: TaskStatus }) => {
-    const key = taskKey(task);
-    setBusy(key);
-    // A state (#882) decides whether it is closed, as in the document.
-    const applied = patch.status ? { ...patch, checked: isClosedStatus(patch.status) } : patch.checked !== undefined ? { ...patch, status: patch.checked ? "done" as const : "open" as const } : patch;
-    const leaving = applied.checked === true && !done && !task.checked;
-    // A short chime when it becomes done (#960) – still inside the click.
-    if (applied.checked === true && !task.checked) taskTicked(true);
-    if (leaving) settle(key, true);
-    const same = (t: Task) => t.pageId === task.pageId && t.rowId === task.rowId && t.index === task.index;
-    const put = (value: Partial<Task>) => {
-      setTasks((list) => list?.map((t) => (same(t) ? { ...t, ...value } : t)) || null);
-      setOthers((list) => list.map((w) => ({ ...w, tasks: w.tasks.map((t) => (same(t) ? { ...t, ...value } : t)) })));
-    };
-    // Shown at once (modules/tasks/optimistic.ts); a refusal puts the task back as it
-    // was and the toast shows the server's message.
-    const sent = await optimistic({
-      key: `task:${key}`,
-      apply: () => put(applied),
-      commit: () =>
-        api("/api/command", {
-          action: "task.update",
-          pageId: task.pageId,
-          rowId: task.rowId,
-          index: task.index,
-          text: task.text,
-          ...patch,
-          // A task repeating "nach Erledigung" counts from my today.
-          ...((patch.checked || patch.status === "done") && task.repeat ? { today: today() } : {}),
-        }),
-      rollback: () => {
-        put({ checked: task.checked, due: task.due, status: task.status });
-        if (leaving) settle(key, false);
-      },
-      onError: (e) => onError((e as Error).message),
-    });
-    try {
-      if (sent) {
-        if (leaving) await foldAway(key);
-        await reloadTasks();
-        onChanged();
-      }
-    } finally {
-      setBusy("");
-      if (leaving) settle(key, false);
-    }
-  };
-  // "Titel bearbeiten" (#962): the task's new text in its line in the
-  // document, shown at once; a refusal (no edit rights, a locked page, the
-  // document changed meanwhile) puts the old text back and the toast says why.
-  const renameTask = async (task: Task, newText: string) => {
-    const key = taskKey(task);
-    setEditing(null);
-    setBusy(key);
-    const same = (x: Task) => x.pageId === task.pageId && x.rowId === task.rowId && x.index === task.index;
-    const put = (value: Partial<Task>) => {
-      setTasks((list) => list?.map((x) => (same(x) ? { ...x, ...value } : x)) || null);
-      setOthers((list) => list.map((w) => ({ ...w, tasks: w.tasks.map((x) => (same(x) ? { ...x, ...value } : x)) })));
-    };
-    const sent = await optimistic({
-      key: `task:${key}`,
-      apply: () => put({ text: newText }),
-      commit: () => api("/api/command", { action: "task.update", pageId: task.pageId, rowId: task.rowId, index: task.index, text: task.text, newText }),
-      rollback: () => put({ text: task.text }),
-      onError: (e) => onError((e as Error).message),
-    });
-    try {
-      if (sent) {
-        await reloadTasks();
-        onChanged();
-      }
-    } finally {
-      setBusy("");
-    }
-  };
-  // A record's new title: its title property through row.update with its
-  // version, like editing the cell in its database (field rights, workflow).
-  const renameRecord = async (record: TaskRecord, title: string) => {
-    if (!record.titleField) return;
-    const key = recordKey(record);
-    setEditing(null);
-    setBusy(key);
-    const put = (value: Partial<TaskRecord>) =>
-      setRecords((r) => r && { ...r, records: r.records.map((x) => (x.pageId === record.pageId && x.rowId === record.rowId ? { ...x, ...value } : x)) });
-    const sent = await optimistic({
-      key: `task:${key}`,
-      apply: () => put({ title }),
-      commit: () =>
-        api("/api/command", { action: "row.update", pageId: record.pageId, rowId: record.rowId, version: record.version, cells: { [record.titleField!]: title } }),
-      rollback: () => put({ title: record.title }),
-      onError: (e) => onError((e as Error).message),
-    });
-    try {
-      if (sent) {
-        await reloadRecords();
-        onChanged();
-      }
-    } finally {
-      setBusy("");
-    }
+  // After a move or a batch: both sources again.
+  const reloadBoth = async () => {
+    await reloadTasks();
+    if (!everywhere) await loadRecords();
+    onChanged();
   };
   // "In Seite verschieben …" (#969): the task or record went elsewhere;
   // "Rückgängig" puts it back exactly (task.move.undo).
   const moved = (title: string, result: TaskMoveResult) => {
     setMoving(null);
     const name = result.target.title || t("Ohne Titel", "Untitled");
-    const reload = async () => {
-      await reloadTasks();
-      if (!everywhere) await loadRecords();
-      onChanged();
-    };
     showUndo(t(`„${title}“ nach „${name}“ verschoben`, `“${title}” moved to “${name}”`), async () => {
       try {
         await api("/api/command", { action: "task.move.undo", ...result.undo });
       } catch (e) {
         onError((e as Error).message);
       }
-      await reload();
+      await reloadBoth();
     });
-    void reload();
+    void reloadBoth();
   };
   const moveTask = (task: Task) =>
     setMoving({
@@ -1013,224 +454,10 @@ export function MyTasks({
       workspaceId: record.workspaceId || workspaceId,
       open: () => onOpen(record.pageId, record.rowId),
     });
-  // "Wiederholen …" (#978): a task's rule in its line (task.update; a task
-  // without a date gets its first one), a record's through row.repeat on
-  // the date property its rule moves (else its due date property), with
-  // its version – the same checks as in the editor and the record view.
-  const setTaskRepeat = async (task: Task, rule: TaskRepeat | null) => {
-    const key = taskKey(task);
-    setBusy(key);
-    try {
-      await api("/api/command", {
-        action: "task.update",
-        pageId: task.pageId,
-        rowId: task.rowId,
-        index: task.index,
-        text: task.text,
-        repeat: rule ? formatTaskRepeat(rule) : null,
-        today: today(),
-      });
-      await reloadTasks();
-      onChanged();
-      return true;
-    } catch (e) {
-      onError((e as Error).message);
-      return false;
-    } finally {
-      setBusy("");
-    }
-  };
-  const setRecordRepeat = async (record: TaskRecord, rule: TaskRepeat | null) => {
-    const field = record.repeatField || record.dueField;
-    if (!field || record.version === undefined) return false;
-    const key = recordKey(record);
-    setBusy(key);
-    try {
-      await api("/api/command", {
-        action: "row.repeat",
-        pageId: record.pageId,
-        rowId: record.rowId,
-        version: record.version,
-        repeat: recordRuleOf(rule, field, Intl.DateTimeFormat().resolvedOptions().timeZone),
-      });
-      await reloadRecords();
-      onChanged();
-      return true;
-    } catch (e) {
-      onError((e as Error).message);
-      return false;
-    } finally {
-      setBusy("");
-    }
-  };
   const repeatTask = (task: Task) =>
-    setRepeating({ key: taskKey(task), kind: "task", title: task.text || t("Ohne Text", "No text"), rule: parseTaskRepeat(task.repeat), due: task.due, save: (rule) => setTaskRepeat(task, rule) });
+    setRepeating({ key: taskKey(task), kind: "task", title: task.text || t("Ohne Text", "No text"), rule: parseTaskRepeat(task.repeat), due: task.due, save: (rule) => actions.setTaskRepeat(task, rule) });
   const repeatRecord = (record: TaskRecord) =>
-    setRepeating({ key: recordKey(record), kind: "record", title: record.title || t("Ohne Titel", "Untitled"), rule: parseTaskRepeat(record.repeat), due: record.due, save: (rule) => setRecordRepeat(record, rule) });
-  // A record is ticked off the way the home and phone widgets do it
-  // (modules/mobile/mobile-widget-actions.ts, task.complete): its checkbox, or the
-  // first "done" option of its status – and back to the first open one.
-  // Without the right to edit, the server refuses and it springs back.
-  const tick = async (record: TaskRecord, checked: boolean) => {
-    const key = recordKey(record);
-    setBusy(key);
-    const leaving = checked && !done && !record.done;
-    // A short chime when it becomes done (#960) – still inside the click.
-    if (checked && !record.done) taskTicked(true);
-    if (leaving) settle(key, true);
-    const put = (value: Partial<TaskRecord>) =>
-      setRecords((r) => r && { ...r, records: r.records.map((x) => (x.rowId === record.rowId ? { ...x, ...value } : x)) });
-    const sent = await optimistic({
-      key: `task:${key}`,
-      apply: () => put({ done: checked }),
-      commit: () => api("/api/home/action", { action: "task.complete", source: "row", pageId: record.pageId, rowId: record.rowId, done: checked }),
-      rollback: () => {
-        put({ done: record.done });
-        if (leaving) settle(key, false);
-      },
-      onError: (e) => onError((e as Error).message),
-    });
-    try {
-      if (sent) {
-        if (leaving) await foldAway(key);
-        await reloadRecords();
-        onChanged();
-      }
-    } finally {
-      setBusy("");
-      if (leaving) settle(key, false);
-    }
-  };
-  // The board moved a record to another day (#564): its due date property
-  // through row.update, with the record's version – the same checks as
-  // editing the cell in its database (field rights, private records).
-  const moveRecord = async (record: TaskRecord, due: string | null) => {
-    if (!record.dueField) return;
-    const key = recordKey(record);
-    setBusy(key);
-    const put = (value: Partial<TaskRecord>) =>
-      setRecords((r) => r && { ...r, records: r.records.map((x) => (x.rowId === record.rowId ? { ...x, ...value } : x)) });
-    const sent = await optimistic({
-      key: `task:${key}`,
-      apply: () => put({ due }),
-      commit: () =>
-        api("/api/command", { action: "row.update", pageId: record.pageId, rowId: record.rowId, version: record.version, cells: { [record.dueField!]: due ?? "" } }),
-      rollback: () => put({ due: record.due }),
-      onError: (e) => onError((e as Error).message),
-    });
-    try {
-      if (sent) {
-        await reloadRecords();
-        onChanged();
-      }
-    } finally {
-      setBusy("");
-    }
-  };
-  // "Aufgabe löschen" (#882): out of its document at once, "Rückgängig"
-  // puts it back where it was (task.restore).
-  const removeTask = async (task: Task) => {
-    const key = taskKey(task);
-    const label = task.text || t("Ohne Text", "No text");
-    const same = (x: Task) => x.pageId === task.pageId && x.rowId === task.rowId && x.index === task.index;
-    setBusy(key);
-    setTasks((list) => list?.filter((x) => !same(x)) || null);
-    setOthers((list) => list.map((w) => ({ ...w, tasks: w.tasks.filter((x) => !same(x)) })));
-    try {
-      const { removed } = await api<{ removed: RemovedTask | null }>("/api/command", {
-        action: "task.delete",
-        pageId: task.pageId,
-        rowId: task.rowId,
-        index: task.index,
-        text: task.text,
-      });
-      if (removed)
-        showUndo(t(`„${label}“ gelöscht`, `“${label}” deleted`), async () => {
-          try {
-            await api("/api/command", { action: "task.restore", pageId: task.pageId, rowId: task.rowId, removed });
-          } catch (e) {
-            onError((e as Error).message);
-          }
-          await reloadTasks();
-          onChanged();
-        });
-      onChanged();
-    } catch (e) {
-      onError((e as Error).message);
-    } finally {
-      setBusy("");
-      await reloadTasks();
-    }
-  };
-  // A record's status (#882): through row.update with its version, like
-  // editing the cell in its database (workflow, field rights).
-  const setRecordStatus = async (record: TaskRecord, field: string, option: { name: string; color: TaskRecord["statusColor"] }) => {
-    const key = recordKey(record);
-    setBusy(key);
-    const put = (value: Partial<TaskRecord>) =>
-      setRecords((r) => r && { ...r, records: r.records.map((x) => (x.rowId === record.rowId ? { ...x, ...value } : x)) });
-    const sent = await optimistic({
-      key: `task:${key}`,
-      apply: () => put({ status: option.name, statusColor: option.color }),
-      commit: () => api("/api/command", { action: "row.update", pageId: record.pageId, rowId: record.rowId, version: record.version, cells: { [field]: option.name } }),
-      rollback: () => put({ status: record.status, statusColor: record.statusColor }),
-      onError: (e) => onError((e as Error).message),
-    });
-    try {
-      if (sent) {
-        await reloadRecords();
-        onChanged();
-      }
-    } finally {
-      setBusy("");
-    }
-  };
-  // "In den Papierkorb" (#882): row.delete, as the record menu does
-  // elsewhere; "Rückgängig" takes it out of the trash again.
-  const trashRecord = async (record: TaskRecord) => {
-    const key = recordKey(record);
-    const name = record.title.trim();
-    setBusy(key);
-    setRecords((r) => r && { ...r, records: r.records.filter((x) => !(x.pageId === record.pageId && x.rowId === record.rowId)) });
-    try {
-      await api("/api/command", { action: "row.delete", pageId: record.pageId, rowId: record.rowId });
-      showUndo(
-        name ? t(`„${name}“ in den Papierkorb gelegt`, `“${name}” moved to the trash`) : t("Eintrag in den Papierkorb gelegt", "Record moved to the trash"),
-        async () => {
-          try {
-            await api("/api/command", { action: "row.trash.restore", trashId: record.rowId });
-          } catch (e) {
-            onError((e as Error).message);
-          }
-          await reloadRecords();
-          onChanged();
-        },
-      );
-      onChanged();
-    } catch (e) {
-      onError((e as Error).message);
-    } finally {
-      setBusy("");
-      await reloadRecords();
-    }
-  };
-  // Lets the struck-through task be seen briefly, then folds it away.
-  async function foldAway(key: string) {
-    const el = list.current?.querySelector<HTMLElement>(`li[data-task-key="${CSS.escape(key)}"]`);
-    if (!el || prefersReducedMotion() || typeof el.animate !== "function") return;
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    if (!el.isConnected) return;
-    el.style.overflow = "clip";
-    await el
-      .animate(
-        [
-          { height: `${el.offsetHeight}px`, opacity: 1 },
-          { height: "0px", paddingTop: "0px", paddingBottom: "0px", borderBottomWidth: "0px", opacity: 0 },
-        ],
-        { duration: DURATION.slow, easing: EASE_OUT, fill: "forwards" },
-      )
-      .finished.catch(() => {});
-  }
+    setRepeating({ key: recordKey(record), kind: "record", title: record.title || t("Ohne Titel", "Untitled"), rule: parseTaskRepeat(record.repeat), due: record.due, save: (rule) => actions.setRecordRepeat(record, rule) });
   const pickView = (v: RecordView | null) => {
     if (!v) {
       setView("");
@@ -1268,33 +495,15 @@ export function MyTasks({
     if (view === v.id) setView("");
     void loadRecords();
   };
-
-  const rangeNames: Record<DueRange, [string, string]> = {
-    any: [t("Beliebig", "Any date"), t("Mit und ohne Datum", "With or without a date")],
-    overdue: [t("Überfällig", "Overdue"), t("Fällig vor heute und noch offen", "Due before today and still open")],
-    today: [t("Heute", "Today"), t("Heute fällig, dazu alles Überfällige", "Due today, plus everything overdue")],
-    week: [t("Nächste 7 Tage", "Next 7 days"), t("Bis in 7 Tagen fällig, dazu alles Überfällige", "Due within 7 days, plus everything overdue")],
-    dated: [t("Mit Datum", "With a date"), t("Alles mit Fälligkeit", "Everything with a due date")],
-    undated: [t("Ohne Datum", "No date"), t("Alles ohne Fälligkeit", "Everything without a due date")],
+  // The record tools change the records' choice: the saved view no longer applies.
+  const chooseDatabase = (id: string) => {
+    setView("");
+    setDatabase(id);
   };
-  const segmented = <V extends string>(
-    name: string,
-    label: string,
-    value: V,
-    options: [V, string, string][],
-    onPick: (v: V) => void,
-    className: string,
-    describedBy?: string,
-  ) => (
-    <span className={`segmented ${className}`} role="radiogroup" aria-label={label} aria-describedby={describedBy}>
-      {options.map(([option, text, hint]) => (
-        <label key={option} data-active={value === option} title={hint} className={FILTER_LABEL}>
-          <input type="radio" name={name} checked={value === option} onChange={() => onPick(option)} />
-          {text}
-        </label>
-      ))}
-    </span>
-  );
+  const chooseQuery = (value: string) => {
+    setView("");
+    setQuery(value);
+  };
 
   // Both sources in one list: sorted by due date (undated last), so the
   // records fall in between the tasks of their group.
@@ -1312,15 +521,10 @@ export function MyTasks({
     }
   entries.sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"));
   // The search (#865): the title, or the name of the page or database.
-  const searching = search.trim() !== "";
-  const searchTexts = (entry: Entry) =>
-    entry.kind === "task" ? [entry.task.text, entry.task.title] : [entry.record.title, entry.record.database, entry.record.key];
-  const found = searching ? entries.filter((entry) => matchesSearch(search, searchTexts(entry))) : entries;
+  const found = search.searching ? entries.filter((entry) => matchesSearch(search.search, searchTexts(entry))) : entries;
   const otherShown = others
-    .map((w) => ({ ...w, tasks: w.tasks.filter((task) => shown(task) && (!searching || matchesSearch(search, [task.text, task.title]))) }))
+    .map((w) => ({ ...w, tasks: w.tasks.filter((task) => shown(task) && (!search.searching || matchesSearch(search.search, [task.text, task.title]))) }))
     .filter((w) => w.tasks.length);
-  // While a new task is typed: the open ones like it (#865).
-  const similar = addFocused && !targetOpen ? similarTasks(draft, entries.filter((entry) => !entry.checked), (entry) => searchTexts(entry)[0] || "") : [];
   const loading = !tasks || (wantRecords && !records);
   // #971: the selection in the order shown (the due groups), for Shift+click.
   const shownKeys = groupByDue(found).flatMap(([, group]) => group.map((entry) => entry.key));
@@ -1365,24 +569,18 @@ export function MyTasks({
     entry.kind === "task"
       ? { kind: "task" as const, pageId: entry.task.pageId, rowId: entry.task.rowId, index: entry.task.index, text: entry.task.text, ...(due !== undefined ? { due } : {}) }
       : { kind: "record" as const, pageId: entry.record.pageId, rowId: entry.record.rowId, ...(due !== undefined ? { due } : {}) };
-  type BatchOp = { kind: "due"; due?: string | null } | { kind: "done" } | { kind: "delete" } | { kind: "move"; targetId: string };
-  const runBatch = async (op: BatchOp, list: { entry: Entry; due?: string | null }[], targetTitle = "") => {
-    if (!list.length || batchBusy) return;
+  const runBatch = async (op: BatchOp, items: { entry: Entry; due?: string | null }[], targetTitle = "") => {
+    if (!items.length || batchBusy) return;
     setBatchBusy(true);
-    const reload = async () => {
-      await reloadTasks();
-      if (!everywhere) await loadRecords();
-      onChanged();
-    };
     try {
       const r = await api<{ done: number; skipped: number; undo: unknown[] }>("/api/command", {
         action: "tasks.batch",
-        items: list.map((x) => batchItem(x.entry, x.due)),
+        items: items.map((x) => batchItem(x.entry, x.due)),
         op: op.kind === "done" ? { kind: "done", today: today() } : op,
       });
       clearSelection();
       setBatchMove(false);
-      await reload();
+      await reloadBoth();
       const n = r.done;
       const what =
         op.kind === "due"
@@ -1401,7 +599,7 @@ export function MyTasks({
           } catch (e) {
             onError((e as Error).message);
           }
-          await reload();
+          await reloadBoth();
         });
     } catch (e) {
       onError((e as Error).message);
@@ -1410,7 +608,7 @@ export function MyTasks({
     }
   };
   const batchAll = (op: BatchOp, targetTitle = "") => void runBatch(op, picked().map((entry) => ({ entry })), targetTitle);
-  const filtered = source !== DEFAULTS.source || person !== DEFAULTS.person || range !== DEFAULTS.range || !!database || !!query;
+  const filtered = source !== MY_TASKS_DEFAULTS.source || person !== MY_TASKS_DEFAULTS.person || range !== MY_TASKS_DEFAULTS.range || !!database || !!query;
 
   // The workspace a task or record is from, in "Alle Arbeitsbereiche".
   // `where`: after a task's text, in a record's main part or in a card's meta.
@@ -1427,10 +625,6 @@ export function MyTasks({
       </span>
     );
   };
-  const repeatOf = (task: Task) => {
-    const rule = parseTaskRepeat(task.repeat);
-    return rule ? taskRepeatText(rule, t) : "";
-  };
   // Moving an entry: the board's cards and the list's rows alike (#864).
   const mover = (entry: Entry): Mover => {
     const settlingNow = settling.has(entry.key);
@@ -1442,7 +636,7 @@ export function MyTasks({
         checked: task.checked || settlingNow,
         busy: busy === entry.key,
         movable: task.editable !== false,
-        onMove: (due) => void change(task, { due }),
+        onMove: (due) => void actions.change(task, { due }),
       };
     }
     const record = entry.record;
@@ -1453,7 +647,7 @@ export function MyTasks({
       busy: busy === entry.key,
       // Only with a due date property to write and a version to write it with.
       movable: !!record.dueField && record.version !== undefined && record.editable !== false && record.dueEditable !== false,
-      onMove: (due) => void moveRecord(record, due),
+      onMove: (due) => void actions.moveRecord(record, due),
     };
   };
   // The menu of a task or record (#882): only what the person may do.
@@ -1465,7 +659,7 @@ export function MyTasks({
     return {
       key,
       title: task.text || t("Ohne Text", "No text"),
-      status: parts.status ? { kind: "task", current, onChoose: (status) => void change(task, { status }) } : undefined,
+      status: parts.status ? { kind: "task", current, onChoose: (status) => void actions.change(task, { status }) } : undefined,
       move: parts.move && m ? m : undefined,
       onOpen: () => onOpen(task.pageId, task.rowId),
       // In the list only: the board's cards have no field for it.
@@ -1474,7 +668,7 @@ export function MyTasks({
       select: m ? () => startSelecting(key) : undefined,
       remind: remindOf(bellOfTask(task)),
       repeat: repeatEditable({ kind: "task", editable: task.editable }) && !task.checked ? () => repeatTask(task) : undefined,
-      remove: parts.remove ? { kind: "task", run: () => void removeTask(task) } : undefined,
+      remove: parts.remove ? { kind: "task", run: () => void actions.removeTask(task) } : undefined,
     };
   };
   const recordMenuTarget = (record: TaskRecord, m: Mover): TaskMenuTarget => {
@@ -1497,7 +691,7 @@ export function MyTasks({
               kind: "record",
               current: record.status,
               options,
-              onChoose: (name) => void setRecordStatus(record, statuses.field, options.find((o) => o.name === name) ?? { name, color: null }),
+              onChoose: (name) => void actions.setRecordStatus(record, statuses.field, options.find((o) => o.name === name) ?? { name, color: null }),
             }
           : undefined,
       move: parts.move ? m : undefined,
@@ -1507,7 +701,7 @@ export function MyTasks({
       select: () => startSelecting(m.key),
       remind: remindOf(bellOfRecord(record)),
       repeat: repeatEditable({ kind: "record", ...record }) && !record.done ? () => repeatRecord(record) : undefined,
-      remove: parts.remove ? { kind: "record", run: () => void trashRecord(record) } : undefined,
+      remove: parts.remove ? { kind: "record", run: () => void actions.trashRecord(record) } : undefined,
     };
   };
   const menuOf = (entry: Entry): TaskMenuRow =>
@@ -1549,164 +743,44 @@ export function MyTasks({
         : undefined,
     };
   };
-  // The handle (hover, mouse and pen only) and "Verschieben nach …" of a row.
-  // `record`: in a record's row, whose "Verschieben nach …" stays in the first line.
   const rowTools = (m: Mover, title: string, record = false) => (
-    <>
-      {!phone && canDrag(m) && (
-        <span className={HANDLE} aria-hidden="true" title={t("Ziehen, um das Datum zu ändern", "Drag to change the date")}>
-          <DotsSixVertical size={14} weight="bold" />
-        </span>
-      )}
-      {m.movable && !m.checked && (
-        <MoveToButton
-          title={title}
-          className={record ? ROW_MOVE : `${ROW_MOVE} tasks-narrow:row-2`}
-          disabled={m.busy}
-          expanded={move.openKey === m.key}
-          onOpen={(button) => move.open(m, button)}
-        />
-      )}
-    </>
+    <RowTools m={m} title={title} record={record} phone={phone} expanded={move.openKey === m.key} onMoveMenu={(button) => move.open(m, button)} />
   );
+  // "Titel bearbeiten" (#962) of a row: in place of its title.
+  const editTitle = (key: string, save: (title: string) => Promise<void>) => ({
+    editing: editing === key,
+    start: () => setEditing(key),
+    save: (title: string) => {
+      setEditing(null);
+      void save(title);
+    },
+    cancel: () => setEditing(null),
+  });
   // `m`: in the list's due groups (not in "Aus anderen Arbeitsbereichen").
   const taskItem = (task: Task, m?: Mover) => {
     const key = taskKey(task);
-    const checked = task.checked || settling.has(key);
-    const drag = m && rowDrag(m);
-    const status = task.status && task.status !== "open" && task.status !== "done" && !settling.has(key) ? task.status : null;
+    const menu = taskMenu.row(taskMenuTarget(task, m));
     return (
-      <li
+      <TaskRow
         key={`${key}:${task.text}`}
-        data-task-key={key}
-        {...(m ? withSelect(key, taskMenu.row(taskMenuTarget(task, m))) : taskMenu.row(taskMenuTarget(task, m)))}
-        data-menu-open={taskMenu.openKey === key || undefined}
-        className={[status ? TASK_ROW_STATUS : TASK_ROW, checked && "checked", drag?.className].filter(Boolean).join(" ")}
-        draggable={drag?.draggable}
-        onDragStart={drag?.onDragStart}
-        onDragEnd={drag?.onDragEnd}
+        task={task}
+        taskKey={key}
+        checked={task.checked || settling.has(key)}
+        busy={busy === key}
+        settling={settling.has(key)}
+        fresh={fresh.has(key)}
+        onChange={(patch) => void actions.change(task, patch)}
+        onOpen={() => onOpen(task.pageId, task.rowId)}
+        onSource={task.editable !== false ? () => moveTask(task) : undefined}
+        workspace={workspaceLabel(task.workspaceId)}
+        row={m && rowDrag(m)}
+        menu={m ? withSelect(key, menu) : menu}
+        menuOpen={taskMenu.openKey === key}
+        editTitle={titleEditable({ kind: "task", editable: task.editable }) ? editTitle(key, (text) => actions.renameTask(task, text)) : undefined}
+        bell={m && <TaskBell target={bellOfTask(task)} onError={onError} place="row" />}
       >
-        <input
-          type="checkbox"
-          className={`${ROW_CHECK} tasks-narrow:row-1 tasks-narrow:col-1 tasks-narrow:[align-self:start] tasks-narrow:mr-[0.4375rem]`}
-          aria-label={`${task.text} erledigt`}
-          checked={checked}
-          disabled={busy === key}
-          onChange={(e) => void change(task, { checked: e.target.checked })}
-        />
-        <span
-          className="my-task-text tasks-narrow:row-1 tasks-narrow:col-[2/-1] tasks-narrow:min-w-0 tasks-narrow:wrap-anywhere"
-          // #962: a double click edits it in place (mouse and pen).
-          onDoubleClick={
-            editing !== key && titleEditable({ kind: "task", editable: task.editable })
-              ? (e) => {
-                  e.preventDefault();
-                  window.getSelection()?.removeAllRanges();
-                  setEditing(key);
-                }
-              : undefined
-          }
-        >
-          {editing === key ? (
-            <TaskTitleEdit
-              value={task.text}
-              label={t(`Text von „${task.text || "Ohne Text"}“`, `Text of “${task.text || "No text"}”`)}
-              onSave={(text) => void renameTask(task, text)}
-              onCancel={() => setEditing(null)}
-            />
-          ) : (
-            task.text || t("Ohne Text", "No text")
-          )}
-          {fresh.has(key) && !checked && (
-            <span
-              className="inline-block ml-2 py-px px-1.5 rounded-full bg-blue-tint text-primary text-xs font-[650] align-[0.0625rem]"
-              title={t("Dir gegeben seit deinem letzten Besuch hier", "Given to you since your last visit here")}>
-              {t("Neu", "New||task")}
-            </span>
-          )}
-          {repeatOf(task) && (
-            <span className={TASK_REPEAT} role="img" aria-label={repeatOf(task)} title={repeatOf(task)}>
-              🔁
-            </span>
-          )}
-          {workspaceLabel(task.workspaceId)}
-        </span>
-        {status && (
-          <span
-            className="my-task-status inline-flex items-center gap-1.25 shrink-0 text-sm text-secondary-text [&_.task-status-icon]:size-3.25 [&_.task-status-icon::after]:size-3.25 tasks-narrow:row-2 tasks-narrow:col-[-6]"
-            data-status={status}
-          >
-            <TaskStatusIcon status={status} />
-            {statusName(t, status)}
-          </span>
-        )}
-        <button
-          type="button"
-          className={`${TASK_PAGE}${task.editable !== false ? ` ${TASK_SOURCE}` : ""} tasks-narrow:row-2 tasks-narrow:col-[1/3] tasks-narrow:[justify-self:end] tasks-narrow:max-w-full tasks-touch:min-h-10 tasks-touch:-my-2.5`}
-          // #969: the source label moves the task to another page (click or
-          // right click); read-only tasks keep opening their page.
-          title={task.editable !== false ? t("In Seite verschieben …", "Move to page …") : undefined}
-          aria-haspopup={task.editable !== false ? "dialog" : undefined}
-          onClick={() => (task.editable !== false ? moveTask(task) : onOpen(task.pageId, task.rowId))}
-          onContextMenu={
-            task.editable !== false
-              ? (e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  moveTask(task);
-                }
-              : undefined
-          }
-        >
-          <PageIcon name={task.icon} size={14} />
-          <span className={TASK_PAGE_NAME}>{task.title || t("Ohne Titel", "Untitled")}</span>
-        </button>
-        <label
-          className={`task-due ${task.due ? `task-due-${dueState(task.due, task.checked)}` : "task-due-add opacity-55 border-dashed hover-any:opacity-100"} relative m-0 tasks-narrow:row-2 tasks-narrow:col-[-5]`}
-        >
-          {task.due ? (
-            <>
-              <CalendarBlank className="task-due-icon" size={12} aria-hidden="true" />
-              {dueLabel(task.due)}
-            </>
-          ) : (
-            t("+ Datum", "+ Date")
-          )}
-          <input
-            type="date"
-            className="absolute inset-0 opacity-0 w-full cursor-pointer tasks-touch:inset-x-[-0.25rem] tasks-touch:inset-y-[-0.625rem]"
-            aria-label={t(`Fälligkeit von ${task.text}`, `Due date of ${task.text}`)}
-            value={task.due || ""}
-            disabled={busy === key}
-            // The input lies invisible over the whole pill; Chrome and Edge
-            // open their calendar only from the small icon at its right edge
-            // and otherwise just focus a date field, so most clicks did
-            // nothing (#863). Open the calendar on any click.
-            onClick={(e) => {
-              try {
-                e.currentTarget.showPicker();
-              } catch {
-                /* not allowed here (or no support): the browser's own behaviour */
-              }
-            }}
-            onChange={(e) => void change(task, { due: e.target.value || null })}
-          />
-        </label>
-        {task.due && (
-          <button
-            type="button"
-            className="icon-button col-[-4] tasks-narrow:row-2 tasks-touch:size-10 tasks-touch:-my-2.5"
-            aria-label={t(`Fälligkeit von ${task.text} entfernen`, `Remove due date of ${task.text}`)}
-            title={t("Datum entfernen", "Remove date")}
-            disabled={busy === key}
-            onClick={() => void change(task, { due: null })}
-          >
-            <X size={13} />
-          </button>
-        )}
-        {m && <TaskBell target={bellOfTask(task)} onError={onError} place="row" />}
         {m && rowTools(m, task.text || t("Ohne Text", "No text"))}
-      </li>
+      </TaskRow>
     );
   };
   const item = (entry: Entry) =>
@@ -1720,7 +794,7 @@ export function MyTasks({
         checked={entry.record.done || settling.has(entry.key)}
         busy={busy === entry.key}
         settling={settling.has(entry.key)}
-        onToggle={(checked) => void tick(entry.record, checked)}
+        onToggle={(checked) => void actions.tick(entry.record, checked)}
         onOpen={() => onOpen(entry.record.pageId, entry.record.rowId)}
         workspace={workspaceLabel(entry.record.workspaceId, "record")}
         properties={recordProperties(entry.record)}
@@ -1731,12 +805,7 @@ export function MyTasks({
         bell={<TaskBell target={bellOfRecord(entry.record)} onError={onError} place="record" />}
         editTitle={
           entry.record.version !== undefined && titleEditable({ kind: "record", ...entry.record })
-            ? {
-                editing: editing === entry.key,
-                start: () => setEditing(entry.key),
-                save: (title) => void renameRecord(entry.record, title),
-                cancel: () => setEditing(null),
-              }
+            ? editTitle(entry.key, (title) => actions.renameRecord(entry.record, title))
             : undefined
         }
       >
@@ -1763,7 +832,7 @@ export function MyTasks({
         menu: menuOf(entry),
         menuOpen: taskMenu.openKey === entry.key,
         onOpen: () => onOpen(task.pageId, task.rowId),
-        onToggle: (checked) => void change(task, { checked }),
+        onToggle: (checked) => void actions.change(task, { checked }),
       };
     }
     const record = entry.record;
@@ -1778,7 +847,7 @@ export function MyTasks({
       menu: menuOf(entry),
       menuOpen: taskMenu.openKey === entry.key,
       onOpen: () => onOpen(record.pageId, record.rowId),
-      onToggle: (checked) => void tick(record, checked),
+      onToggle: (checked) => void actions.tick(record, checked),
     };
   };
 
@@ -1799,11 +868,11 @@ export function MyTasks({
     if (!entry) return;
     // A selected row takes all selected along, each with its own new date.
     if (selected.has(entry.key) && selected.size > 1) {
-      const list = picked()
+      const items = picked()
         .filter((e) => !e.checked)
         .map((e) => ({ entry: e, due: dropDue(name, e.due, day) }))
         .filter((x): x is { entry: Entry; due: string | null } => x.due !== undefined);
-      void runBatch({ kind: "due" }, list);
+      void runBatch({ kind: "due" }, items);
       return;
     }
     const m = mover(entry);
@@ -1821,19 +890,11 @@ export function MyTasks({
     return [...groups, ...drops].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
   };
 
-  // Empties the search (#865); `focus`: back into the field (or to the
-  // phone's button, which stays when the field closes).
-  const resetSearch = (focus = false) => {
-    setSearch("");
-    if (phone) setSearchOpen(false);
-    if (focus) requestAnimationFrame(() => (phone ? searchToggle.current : searchInput.current)?.focus());
-  };
   // A similar task chosen below "Aufgabe hinzufügen …" (#865): shown in the
   // list or on the board – the search no longer hides it – and highlighted.
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showEntry = (key: string) => {
-    setSimilarActive(-1);
-    if (searching) setSearch("");
+    if (search.searching) search.clear();
     setFlash(key);
     if (flashTimer.current) clearTimeout(flashTimer.current);
     flashTimer.current = setTimeout(() => setFlash(null), 2000);
@@ -1844,61 +905,6 @@ export function MyTasks({
     );
   };
   useEffect(() => () => void (flashTimer.current && clearTimeout(flashTimer.current)), []);
-  // The search field: in the row of "Filter"; on phones a button opens it.
-  const searchField =
-    phone && !searchOpen && !searching ? (
-      <button
-        ref={searchToggle}
-        type="button"
-        className="toolbar-chip my-tasks-search-toggle justify-center tasks-touch:size-11 tasks-touch:p-0"
-        aria-label={t("Aufgaben durchsuchen", "Search tasks")}
-        aria-expanded={false}
-        onClick={() => {
-          setSearchOpen(true);
-          requestAnimationFrame(() => searchInput.current?.focus());
-        }}
-      >
-        <MagnifyingGlass size={17} aria-hidden="true" />
-      </button>
-    ) : (
-      // Not a label: WebKit passes a tap on the "×" in a label to the input.
-      // A tap beside the input still goes to it.
-      <div
-        role="search"
-        className={`my-tasks-search inline-flex flex-row items-center gap-1.5 w-[13.75rem] h-9 m-0 py-0 pr-1.5 pl-3 border rounded-full bg-background font-normal focus-within:border-primary focus-within:shadow-field-glow tasks-touch:h-11 tasks-touch:pr-0 phone-sheet:flex-[1_1_100%] phone-sheet:w-auto ${searching ? "border-primary text-primary" : "border-border text-muted-foreground"}`}
-        onMouseDown={(e) => {
-          if (e.target !== searchInput.current && !(e.target as Element).closest("button")) {
-            e.preventDefault();
-            searchInput.current?.focus();
-          }
-        }}
-      >
-        <MagnifyingGlass size={15} aria-hidden="true" />
-        <input
-          ref={searchInput}
-          type="search"
-          className="flex-1 self-stretch min-w-0 h-auto p-0 [border:0] [outline:0] [background:transparent] text-foreground text-md shadow-off [&::-webkit-search-cancel-button]:appearance-none tasks-field-touch:text-[1rem]"
-          value={search}
-          maxLength={200}
-          enterKeyHint="search"
-          placeholder={t("Suchen …", "Search …")}
-          aria-label={t("Aufgaben durchsuchen", "Search tasks")}
-          aria-keyshortcuts="/"
-          onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key !== "Escape") return;
-            e.preventDefault();
-            resetSearch(phone);
-          }}
-          onBlur={() => phone && !search.trim() && setSearchOpen(false)}
-        />
-        {searching && (
-          <button type="button" className="icon-button my-tasks-search-clear flex-none size-6.5 text-muted-foreground tasks-touch:size-11" aria-label={t("Suche zurücksetzen", "Reset search")} onClick={() => resetSearch(true)}>
-            <X size={13} />
-          </button>
-        )}
-      </div>
-    );
 
   // Why the list is empty, in the words of the filters that made it so.
   const empty = () => {
@@ -1916,148 +922,11 @@ export function MyTasks({
   };
 
   const target = personal.target;
-  const intoDatabase = target?.kind === "database" && !target.problem;
-  const intoJournal = target?.kind === "journal" && !target.problem;
-  // "Journal · heute" – with the journal's name when there are several (#803).
-  const journalChoice = (title: string) =>
-    targetJournals.length > 1 ? t(`${journalName(title)} · heute`, `${journalName(title)} · today`) : t("Journal · heute", "Journal · today");
-  // Where "Aufgabe hinzufügen" writes: the own page or a task database.
-  const targetChip = () => (
-    <ChipPopover
-      icon={<Tray size={15} />}
-      label={targetName(target)}
-      name={t(`Ziel: ${targetName(target)}`, `Goes to: ${targetName(target)}`)}
-      active={!!target && target.kind !== "page"}
-      panelLabel={t("Neue Aufgaben landen in", "New tasks go to")}
-      className="my-tasks-target [&>button]:max-w-[12.5rem] [&>button>span]:overflow-hidden [&>button>span]:text-ellipsis [&>button>span]:whitespace-nowrap"
-      panelClassName="my-tasks-target-panel max-h-tasks-target-panel [&>div]:p-1.5"
-      open={targetOpen}
-      onOpenChange={setTargetOpen}
-    >
-      <fieldset
-        className="chip-panel chip-options my-tasks-targets"
-        disabled={targetBusy}
-        // Enter on a choice does not add the half-typed task (the panel sits in the form).
-        onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
-      >
-        <legend className="sr-only">{t("Neue Aufgaben landen in", "New tasks go to")}</legend>
-        <label data-active={!target || target.kind === "page"}>
-          <input type="radio" name="my-tasks-target" checked={!target || target.kind === "page"} onChange={() => void chooseTarget(null)} />
-          <span>
-            {t("Meine Seite „Aufgaben“", "My page “Tasks”")}
-            <small>{t("Ein Dokument in deinem privaten Bereich", "A document in your private space")}</small>
-          </span>
-        </label>
-        {target && target.kind !== "page" && !(target.kind === "database" ? targetDatabases : targetDatabases && targetJournals)?.some((d) => d.id === target.id) && (
-          <label data-active="true">
-            <input type="radio" name="my-tasks-target" checked readOnly />
-            <span>
-              {targetName(target)}
-              <small>
-                {target.problem
-                  ? t("Nimmt gerade keine Aufgaben an", "Takes no tasks right now")
-                  : target.kind === "journal"
-                    ? t("Seite von heute", "Today's page")
-                    : t("Datenbank", "Database")}
-              </small>
-            </span>
-          </label>
-        )}
-        {!targetDatabases ? (
-          <p className="muted mt-1 mx-2.5 mb-1.5 text-sm">{t("Wird geladen …", "Loading …")}</p>
-        ) : (
-          targetDatabases.map((d) => (
-            <label key={d.id} data-active={target?.kind === "database" && target.id === d.id}>
-              <input type="radio" name="my-tasks-target" checked={target?.kind === "database" && target.id === d.id} onChange={() => void chooseTarget(d.id)} />
-              <span>
-                <span className="my-tasks-target-name inline-flex items-center gap-1.5">
-                  <PageIcon name={d.icon} size={14} />
-                  {d.title || t("Ohne Titel", "Untitled")}
-                </span>
-                <small>{d.space}</small>
-              </span>
-            </label>
-          ))
-        )}
-        {targetDatabases &&
-          targetJournals.map((j) => (
-            <label key={j.id} data-active={target?.kind === "journal" && target.id === j.id}>
-              <input
-                type="radio"
-                name="my-tasks-target"
-                checked={target?.kind === "journal" && target.id === j.id}
-                onChange={() => void chooseTarget(null, j.id)}
-              />
-              <span>
-                <span className="my-tasks-target-name inline-flex items-center gap-1.5">
-                  <PageIcon name={j.icon} size={14} />
-                  {journalChoice(j.title)}
-                </span>
-                <small>{[t("Seite von heute", "Today's page"), j.space].filter(Boolean).join(" · ")}</small>
-              </span>
-            </label>
-          ))}
-        {targetDatabases && !targetDatabases.length && (
-          <p className="muted mt-1 mx-2.5 mb-1.5 text-sm">
-            {t(
-              "Keine Datenbank mit Status oder Erledigt-Häkchen, in der du Einträge anlegen darfst.",
-              "No database with a status or a done checkbox that you may add records to.",
-            )}
-          </p>
-        )}
-      </fieldset>
-    </ChipPopover>
-  );
-  const sourceOptions: [Source, string, string][] = [
-    ["all", t("Alle", "All"), t("Aufgaben aus Dokumenten und Einträge aus Datenbanken", "Tasks from documents and records from databases")],
-    ["documents", t("Dokumente", "Documents"), t("Aufgaben mit Kästchen in Dokumenten, Journalen und deiner Seite „Aufgaben“", "Tasks with a checkbox in documents, journals and your page “Tasks”")],
-    ["databases", t("Datenbanken", "Databases"), t("Einträge aus Datenbanken mit Status oder Erledigt-Häkchen", "Records from databases with a status or a done checkbox")],
-  ];
-  const personFilter = segmented(
-    "my-tasks-person",
-    t("Person", "Person"),
-    person,
-    [
-      ["mine", t("Mir zugewiesen", "Assigned to me"), t("Dir mit @ gegebene, eigene und Journal-Aufgaben; Einträge, in denen du in einer Personen-Eigenschaft stehst", "Tasks given to you with @, your own and journal tasks; records that list you in a person property")],
-      ["all", t("Alle", "All"), t("Dazu alle Einträge aus Datenbanken, die du sehen kannst", "Plus every record from databases you can see")],
-      ["own", t("Eigene", "My own||tasks"), t("Nur deine Seite „Aufgaben“", "Only your page “Tasks”")],
-    ],
-    (value) => setFilters({ person: value }),
-    "my-tasks-person phone-sheet:w-full",
-  );
-  const rangeFilter = segmented(
-    "my-tasks-range",
-    t("Fälligkeit", "Due"),
-    range,
-    DUE_RANGES.map((option): [DueRange, string, string] => [option, rangeNames[option][0], rangeNames[option][1]]),
-    (value) => setFilters({ range: value }),
-    "my-tasks-range flex-wrap w-auto max-w-full phone-sheet:w-full",
-    "my-tasks-range-hint",
-  );
-  // In the sheet (phones) 44px high, elsewhere 40px on touch screens.
-  const checkHeight = phone ? "min-h-11" : "tasks-touch:min-h-10";
-  const doneFilter = (
-    <label className={`${DONE_LABEL} ${checkHeight}`}>
-      <input type="checkbox" checked={done} onChange={(e) => setFilters({ done: e.target.checked })} />
-      {t("Erledigte zeigen", "Show completed")}
-    </label>
-  );
-  const unassignedFilter = (
-    <label
-      className={`${DONE_LABEL} ${checkHeight}`}
-      title={t(
-        "Offene Aufgaben ohne @Person und ohne Datum aus Seiten, die du angelegt hast – auf allen Geräten",
-        "Open tasks without an @person and without a date from pages you created – on all your devices",
-      )}
-    >
-      <input type="checkbox" checked={unassigned} disabled={unassignedBusy} onChange={(e) => void chooseUnassigned(e.target.checked)} />
-      {t("Auch Aufgaben ohne Person aus meinen Seiten", "Also unassigned tasks from my pages")}
-    </label>
-  );
-  const linkName = target?.kind === "journal" ? journalName(target.title) : targetName(target);
+  const linkName = targetLinkName(t, target);
   const pageLinkClass = `text-button [justify-self:start] m-0 text-sm-plus ${phone ? " min-h-11" : ""}`;
-  const pageLink = intoDatabase || intoJournal ? (
-    <button type="button" className={pageLinkClass} onClick={() => onOpen(target!.id, null)}>
+  const into = intoTarget(target);
+  const pageLink = into ? (
+    <button type="button" className={pageLinkClass} onClick={() => onOpen(into.id, null)}>
       {t(`„${linkName}“ öffnen`, `Open “${linkName}”`)}
     </button>
   ) : (
@@ -2067,125 +936,6 @@ export function MyTasks({
       </button>
     )
   );
-  const recordTools = records && (
-    <RecordTools
-      databases={records.databases}
-      database={database}
-      query={query}
-      onDatabase={(id) => {
-        setView("");
-        setDatabase(id);
-      }}
-      onQuery={(value) => {
-        setView("");
-        setQuery(value);
-      }}
-      onSave={saveView}
-    />
-  );
-  const sourceName = Object.fromEntries(sourceOptions.map(([value, text]) => [value, text])) as Record<Source, string>;
-  const personName: Record<Person, string> = { mine: t("Mir zugewiesen", "Assigned to me"), all: t("Alle", "All"), own: t("Eigene", "My own||tasks") };
-  const databaseName = (id: string) => {
-    const known = records?.databases.find((d) => d.id === id);
-    return known ? known.title || t("Ohne Titel", "Untitled") : t("Datenbank", "Database");
-  };
-  // The filters that differ from the default: the count on "Filter" and
-  // the chips below the row, each with its text and how it goes.
-  const active = activeTaskFilters({ everywhere, source, person, range, done, unassigned, database, query, records: wantRecords });
-  const chipOf: Record<TaskFilterKey, () => [string, () => void]> = {
-    scope: () => [t("Alle Arbeitsbereiche", "All workspaces"), () => setScope("here")],
-    source: () => [t(`Quelle: ${sourceName[source]}`, `Source: ${sourceName[source]}`), () => setFilters({ source: "all" })],
-    person: () => [t(`Person: ${personName[person]}`, `Person: ${personName[person]}`), () => setFilters({ person: "mine" })],
-    range: () => [t(`Fällig: ${rangeNames[range][0]}`, `Due: ${rangeNames[range][0]}`), () => setFilters({ range: "any" })],
-    done: () => [t("Erledigte zeigen", "Show completed"), () => setFilters({ done: false })],
-    unassigned: () => [t("Ohne Person aus meinen Seiten", "Unassigned from my pages"), () => void chooseUnassigned(false)],
-    database: () => [
-      t(`Datenbank: ${databaseName(database)}`, `Database: ${databaseName(database)}`),
-      () => {
-        setView("");
-        setDatabase("");
-      },
-    ],
-    query: () => [
-      t(`Suche: „${query.trim()}“`, `Search: “${query.trim()}”`),
-      () => {
-        setView("");
-        setQuery("");
-      },
-    ],
-  };
-  // A removed chip hands the focus to the one now in its place, the last
-  // one or "Filter", so the keyboard does not land on the page.
-  const refocus = (index: number) =>
-    requestAnimationFrame(() => {
-      const row = filterRow.current;
-      if (!row) return;
-      const chips = row.querySelectorAll<HTMLButtonElement>(".my-tasks-active-filters button");
-      (chips[Math.min(index, chips.length - 1)] || row.querySelector<HTMLButtonElement>(".my-tasks-more button, button.my-tasks-more"))?.focus();
-    });
-  const resetFilters = () => {
-    if (everywhere) setScope("here");
-    setFilters(DEFAULTS);
-    setDatabase("");
-    setQuery("");
-    if (unassigned) void chooseUnassigned(false);
-    refocus(0);
-  };
-  const FILTER_FIELD = "display-grid gap-1.5 min-w-0";
-  const FILTER_HEADING = "text-xs-plus font-semibold tracking-[0.02em] uppercase text-muted-foreground";
-  const filterName = active.length ? t(`Filter, ${active.length} gesetzt`, `Filters, ${active.length} set`) : t("Filter", "Filters");
-  const filterLabel = active.length ? `${t("Filter", "Filters")} (${active.length})` : t("Filter", "Filters");
-  // The content of "Filter", the same in the panel and in the sheet.
-  const filterBody = (
-    <div className="display-grid gap-3.5">
-      {workspaces.length > 1 && (
-        <div className={FILTER_FIELD}>
-          <span className={FILTER_HEADING} aria-hidden="true">
-            {t("Arbeitsbereiche", "Workspaces")}
-          </span>
-          {segmented(
-            "my-tasks-everywhere",
-            t("Arbeitsbereiche", "Workspaces"),
-            everywhere ? "all" : "here",
-            [
-              ["here", t("Dieser Arbeitsbereich", "This workspace"), t("Nur die Aufgaben dieses Arbeitsbereichs, die der anderen darunter", "Only this workspace's tasks, the others' below")],
-              ["all", t("Alle Arbeitsbereiche", "All workspaces"), t("Die Aufgaben aller deiner Arbeitsbereiche in einer Liste", "The tasks of all your workspaces in one list")],
-            ],
-            (value) => setScope(value as Scope),
-            "my-tasks-workspace-scope phone-sheet:w-full",
-          )}
-        </div>
-      )}
-      <div className={FILTER_FIELD}>
-        <span className={FILTER_HEADING} aria-hidden="true">
-          {t("Quelle", "Source")}
-        </span>
-        {segmented("my-tasks-source", t("Quelle", "Source"), source, sourceOptions, (value) => setFilters({ source: value }), "my-tasks-source phone-sheet:w-full")}
-      </div>
-      <div className={FILTER_FIELD}>
-        <span className={FILTER_HEADING} aria-hidden="true">
-          {t("Person", "Person")}
-        </span>
-        {personFilter}
-      </div>
-      <div className={FILTER_FIELD}>
-        <span className={FILTER_HEADING} aria-hidden="true">
-          {t("Fälligkeit", "Due")}
-        </span>
-        {rangeFilter}
-        <small id="my-tasks-range-hint" className="my-tasks-range-hint text-sm text-muted-foreground">
-          {rangeNames[range][1]}
-        </small>
-      </div>
-      <div className="display-grid gap-2">
-        {doneFilter}
-        {unassignedFilter}
-      </div>
-      {wantRecords && records && !everywhere && recordTools}
-      {pageLink}
-    </div>
-  );
-  const propertiesBody = <TaskPropertiesPicker databases={propertyChoices} busy={propsBusy} onChange={(id, fields) => void chooseProperties(id, fields)} />;
   return (
     <div className={`utility-content my-tasks ${layout === "board" ? " max-w-[90rem]" : ""}${dragging ? " pb-[calc(5rem+100vh)]" : ""}`} ref={list}>
       <div className="utility-title">
@@ -2198,257 +948,47 @@ export function MyTasks({
           )}
         </p>
       </div>
-      {personal.canAdd && (
-        <form
-          className="my-tasks-add relative display-grid grid-cols-[auto_1fr_auto] items-center gap-x-2.5 gap-y-1 mt-0 mx-0 mb-3 py-0 pr-1.5 pl-3 border border-border rounded-md bg-surface text-muted-foreground focus-within:border-primary focus-within:shadow-field-glow [&_input]:min-w-0 [&_input]:py-[0.6875rem] [&_input]:px-0 [&_input]:[border:0] [&_input]:[outline:0] [&_input]:[background:transparent] [&_input]:text-foreground [&_input]:text-base [&_input]:shadow-off"
-          // The hint shows while there is text: not on focus alone, which
-          // would move the filter below away from a click that blurs the field.
-          data-typing={draft.length > 0 || undefined}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void add();
-          }}
-        >
-          <Plus size={16} aria-hidden="true" />
-          <input
-            ref={input}
-            type="text"
-            value={draft}
-            maxLength={500}
-            disabled={adding}
-            enterKeyHint="done"
-            placeholder={t("Aufgabe hinzufügen …", "Add a task …")}
-            aria-label={t("Aufgabe hinzufügen", "Add a task")}
-            aria-describedby="my-tasks-add-hint"
-            // The open tasks like it (#865): ↓ goes into the list, Enter on
-            // an untouched list still adds the new task.
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded={similar.length > 0}
-            aria-controls="my-tasks-similar"
-            aria-activedescendant={similar[similarActive] ? `my-tasks-similar-${similarActive}` : undefined}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              setSimilarActive(-1);
-            }}
-            onFocus={() => setAddFocused(true)}
-            onBlur={() => {
-              setAddFocused(false);
-              setSimilarActive(-1);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowDown" && similar.length) {
-                e.preventDefault();
-                setSimilarActive((i) => Math.min(i + 1, similar.length - 1));
-              } else if (e.key === "ArrowUp" && similarActive >= 0) {
-                e.preventDefault();
-                setSimilarActive((i) => i - 1);
-              } else if (e.key === "Enter" && similar[similarActive]) {
-                e.preventDefault();
-                showEntry(similar[similarActive].key);
-              } else if (e.key === "Escape") {
-                if (similarActive >= 0) setSimilarActive(-1);
-                else setDraft("");
-              }
-            }}
-          />
-          {targetChip()}
-          {/* What the text sets besides the task: its repeat (#978) and its
-              reminder (#973), on a line of their own below the field. */}
-          {(draftRepeat || draftReminder) && (
-            <span className="col-start-2 flex flex-wrap gap-1.5 no-select">
-              {draftRepeat && (
-                <span className={`my-tasks-repeat-chip ${DRAFT_CHIP}`} title={t("Wiederholung", "Repeat")}>
-                  <span aria-hidden="true">🔁</span> {draftRepeat}
-                </span>
-              )}
-              {draftReminder && (
-                <span className={`my-tasks-reminder-chip ${DRAFT_CHIP}`} title={t("Erinnerung", "Reminder")}>
-                  <span aria-hidden="true">🔔</span> {draftReminder}
-                </span>
-              )}
-            </span>
-          )}
-          <small id="my-tasks-add-hint" className={`my-tasks-add-hint col-start-2 pb-[0.5625rem] text-sm text-muted-foreground ${draft.length > 0 ? "block" : "hidden"}`}>
-            {intoJournal
-              ? t(
-                  `Enter legt sie im heutigen Tag von „${linkName}“ an – „morgen“ oder „Freitag“ setzen das Datum.`,
-                  `Enter adds it to today in “${linkName}” – “tomorrow” or “Friday” set the date.`,
-                )
-              : intoDatabase
-                ? t(
-                    `Enter legt sie als Eintrag in „${targetName(target)}“ an – „morgen“ oder „Freitag“ setzen das Fälligkeitsdatum, @Name die Person.`,
-                    `Enter adds it as a record to “${targetName(target)}” – “tomorrow” or “Friday” set the due date, @name the person.`,
-                  )
-                : t("Enter legt sie auf deiner Seite „Aufgaben“ an – „morgen“ oder „Freitag“ setzen das Datum.", "Enter adds it to your page “Tasks” – “tomorrow” or “Friday” set the date.")}{" "}
-            {t("„jeden Montag“ oder „alle 2 Wochen“ wiederholen sie.", "“every Monday” or “every 2 weeks” repeat it.")}{" "}
-            {t("„!“ erinnert zur Fälligkeit, „!30m“, „!1h“, „!1d“ so lange vorher.", "“!” reminds at the due time, “!30m”, “!1h”, “!1d” that long before.")}
-          </small>
-          {similar.length > 0 && (
-            <div className="my-tasks-similar absolute top-[calc(100%+0.25rem)] left-0 right-0 z-20 p-1.5 border border-border rounded-md bg-surface shadow-similar">
-              <p className="mt-0.5 mx-2 mb-1 text-sm text-muted-foreground" id="my-tasks-similar-head">
-                {t("Schon offen – ↓ zum Auswählen", "Already open – ↓ to choose")}
-              </p>
-              <ul id="my-tasks-similar" role="listbox" aria-labelledby="my-tasks-similar-head" className="m-0 p-0 list-none">
-                {similar.map((entry, index) => {
-                  const [title, where] = searchTexts(entry);
-                  return (
-                    <li
-                      key={entry.key}
-                      id={`my-tasks-similar-${index}`}
-                      role="option"
-                      aria-selected={index === similarActive}
-                      className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 min-h-9 py-1.5 px-2 rounded-[0.4375rem] cursor-pointer hover-any:bg-hover aria-selected:bg-hover aria-selected:outline-2 aria-selected:outline-primary aria-selected:-outline-offset-2"
-                      // The field keeps the focus.
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => showEntry(entry.key)}
-                    >
-                      <span className="flex-[1_1_12.5rem] min-w-0 text-foreground wrap-anywhere">{title || t("Ohne Text", "No text")}</span>
-                      <span className="inline-flex items-center gap-1.25 min-w-0 text-sm text-secondary-text">
-                        {entry.kind === "task" ? <PageIcon name={entry.task.icon} size={13} /> : <PageIcon name={entry.record.icon} size={13} />}
-                        <span className="max-w-[13.75rem] overflow-hidden text-ellipsis whitespace-nowrap">{where || t("Ohne Titel", "Untitled")}</span>
-                        {entry.due && <span className={`task-due task-due-${dueState(entry.due, false)} m-0`}>{dueLabel(entry.due)}</span>}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-        </form>
-      )}
-      {personal.canAdd && target && target.kind !== "page" && target.problem && !notice && (
-        <p className={`${NOTICE} my-tasks-target-problem`} role="status">
-          {fallbackText(target.problem, target)}
-        </p>
-      )}
-      {notice && (
-        <p className={NOTICE} role="status">
-          {notice}
-        </p>
-      )}
-      <div className="mb-3" ref={filterRow}>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          {phone ? (
-            <>
-              <button
-                type="button"
-                className={`toolbar-chip my-tasks-more inline-flex items-center px-3 text-md tasks-touch:h-10 ${active.length ? " active" : ""}`}
-                aria-haspopup="dialog"
-                aria-expanded={filtersOpen}
-                aria-label={filterName}
-                onClick={() => setFiltersOpen(true)}
-              >
-                <FunnelSimple size={15} aria-hidden />
-                <span className="toolbar-chip-text">{filterLabel}</span>
-              </button>
-              <Modal open={filtersOpen} sheet title={t("Filter", "Filters")} onClose={() => setFiltersOpen(false)}>
-                {filterBody}
-              </Modal>
-            </>
-          ) : (
-            <ChipPopover
-              icon={<FunnelSimple size={15} aria-hidden />}
-              label={filterLabel}
-              name={filterName}
-              active={active.length > 0}
-              panelLabel={t("Filter", "Filters")}
-              className={`my-tasks-more ${MODE_CHIP} tasks-touch:[&>button]:h-10`}
-              panelClassName={MODE_PANEL}
-              open={filtersOpen}
-              onOpenChange={setFiltersOpen}
-            >
-              {filterBody}
-            </ChipPopover>
-          )}
-          {wantRecords &&
-            propertyChoices.length > 0 &&
-            (phone ? (
-              <>
-                <button
-                  type="button"
-                  className="toolbar-chip my-tasks-props"
-                  aria-haspopup="dialog"
-                  aria-expanded={propsOpen}
-                  onClick={() => setPropsOpen(true)}
-                >
-                  <SlidersHorizontal size={15} aria-hidden />
-                  <span className="toolbar-chip-text">{t("Eigenschaften", "Properties")}</span>
-                </button>
-                <Modal open={propsOpen} sheet title={t("Eigenschaften", "Properties")} onClose={() => setPropsOpen(false)}>
-                  {propertiesBody}
-                </Modal>
-              </>
-            ) : (
-              <ChipPopover
-                icon={<SlidersHorizontal size={15} aria-hidden />}
-                label={t("Eigenschaften", "Properties")}
-                name={t("Eigenschaften der Einträge", "Properties of records")}
-                active={propertyChoices.some((d) => d.custom)}
-                panelLabel={t("Eigenschaften der Einträge", "Properties of records")}
-                className={`my-tasks-props ${MODE_CHIP}`}
-                panelClassName={`w-[min(22.5rem,calc(100vw-1.5rem))] ${MODE_PANEL}`}
-                open={propsOpen}
-                onOpenChange={setPropsOpen}
-              >
-                {propertiesBody}
-              </ChipPopover>
-            ))}
-          {searchField}
-          {segmented(
-            "my-tasks-layout",
-            t("Ansicht", "View"),
-            layout,
-            [
-              ["list", t("Liste", "List"), t("Die Aufgaben untereinander, nach Fälligkeit gruppiert", "The tasks one below the other, grouped by due date")],
-              ["board", t("Board", "Board"), t("Eine Spalte je Fälligkeit; zum Verschieben ziehen oder „Verschieben nach …“", "A column per due date; drag or use “Move to …” to move a task")],
-            ],
-            (value) => setLayout(value as Layout),
-            "my-tasks-layout ml-auto phone-sheet:w-auto",
-          )}
-        </div>
-        {active.length > 0 && (
-          <div className="my-tasks-active-filters flex flex-wrap items-center gap-1.5 mt-2.5" role="group" aria-label={t("Gesetzte Filter", "Filters set")}>
-            {active.map((key, index) => {
-              const [text, remove] = chipOf[key]();
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  className="toolbar-chip my-tasks-active-filter inline-flex items-center gap-1.5 max-w-[16.25rem] [&>span]:overflow-hidden [&>span]:text-ellipsis [&>span]:whitespace-nowrap [&>svg]:flex-none [&>svg]:text-muted-foreground [&:hover>svg]:text-foreground tasks-touch:h-10"
-                  aria-label={t(`Filter entfernen: ${text}`, `Remove filter: ${text}`)}
-                  disabled={key === "unassigned" && unassignedBusy}
-                  onClick={() => {
-                    remove();
-                    refocus(index);
-                  }}
-                >
-                  <span className="toolbar-chip-text">{text}</span>
-                  <X size={12} aria-hidden="true" />
-                </button>
-              );
-            })}
-            {active.length > 1 && (
-              <button type="button" className="text-button text-sm-plus" onClick={resetFilters}>
-                {t("Zurücksetzen", "Reset")}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+      <MyTasksAdd workspaceId={workspaceId} personal={personal} entries={entries} onTarget={onTarget} onShow={showEntry} onAdded={added} onError={onError} />
+      <MyTasksFilterRow
+        phone={phone}
+        everywhere={everywhere}
+        workspaceCount={workspaces.length}
+        filters={filters}
+        onFilters={(patch) => setFilters(patch)}
+        onScope={setScope}
+        unassigned={unassigned}
+        unassignedBusy={unassignedBusy}
+        onUnassigned={(on) => void chooseUnassigned(on)}
+        wantRecords={wantRecords}
+        databases={records?.databases ?? []}
+        database={database}
+        query={query}
+        onDatabase={chooseDatabase}
+        onQuery={chooseQuery}
+        recordTools={
+          wantRecords &&
+          records &&
+          !everywhere && <RecordTools databases={records.databases} database={database} query={query} onDatabase={chooseDatabase} onQuery={chooseQuery} onSave={saveView} />
+        }
+        pageLink={pageLink}
+        properties={wantRecords && propertyChoices.length > 0 ? { choices: propertyChoices, busy: propsBusy, onChange: (id, fields) => void chooseProperties(id, fields) } : null}
+        search={search.field}
+        layout={layout}
+        onLayout={choices.setLayout}
+      />
       {everywhere && (
         <div
           className="my-tasks-workspaces flex flex-wrap gap-1.5 mt-2.5 mx-0 mb-0.5 phone-sheet:flex-nowrap phone-sheet:mx-[-1.3125rem] phone-sheet:pt-0 phone-sheet:px-[1.3125rem] phone-sheet:pb-0.5 phone-sheet:overflow-x-auto phone-sheet:[scrollbar-width:none]"
           role="group"
           aria-label={t("Arbeitsbereiche filtern", "Filter workspaces")}
         >
-          <button type="button" className={`toolbar-chip ${WORKSPACE_CHIP} pl-2.5 ${chosenShown.length ? "" : " active"}`} aria-pressed={!chosenShown.length} onClick={() => toggleWorkspace(null)}>
+          <button type="button" className={`toolbar-chip ${WORKSPACE_CHIP} pl-2.5 ${chosenShown.length ? "" : " active"}`} aria-pressed={!chosenShown.length} onClick={() => choices.toggleWorkspace(null)}>
             {t("Alle", "All")}
           </button>
           {(allWorkspaces.length ? allWorkspaces : workspaces).map((w) => {
             const on = chosenShown.includes(w.id);
             return (
-              <button key={w.id} type="button" className={`toolbar-chip ${WORKSPACE_CHIP} pl-1 ${WORKSPACE_LETTER}${on ? " active" : ""}`} aria-pressed={on} onClick={() => toggleWorkspace(w.id)}>
+              <button key={w.id} type="button" className={`toolbar-chip ${WORKSPACE_CHIP} pl-1 ${WORKSPACE_LETTER}${on ? " active" : ""}`} aria-pressed={on} onClick={() => choices.toggleWorkspace(w.id)}>
                 <WorkspaceIcon name={w.name || "?"} icon={workspaces.find((x) => x.id === w.id)?.icon} small />
                 <span className="toolbar-chip-text">{w.name}</span>
               </button>
@@ -2462,55 +1002,7 @@ export function MyTasks({
         </div>
       )}
       {!everywhere && <MyReminders workspaceId={workspaceId} onOpen={onOpen} onError={onError} />}
-      {selected.size > 0 && (
-        <div
-          className="my-tasks-bulk position-sticky bottom-3 z-5 flex flex-wrap items-center gap-x-2 gap-y-1.5 my-2.5 mx-0 py-2 px-2.5 border border-border rounded-[0.75rem] bg-surface shadow-raised"
-          role="toolbar" aria-label={t("Ausgewählte Aufgaben", "Selected tasks")}>
-          <span className="font-semibold mr-1" role="status">
-            {t(`${selected.size} ausgewählt`, `${selected.size} selected`)}
-          </span>
-          <button type="button" className="toolbar-chip" aria-expanded={batchDue} disabled={batchBusy} onClick={() => setBatchDue((open) => !open)}>
-            <CalendarBlank size={15} aria-hidden="true" />
-            <span className="toolbar-chip-text">{t("Fälligkeit …", "Due date …")}</span>
-          </button>
-          <button type="button" className="toolbar-chip" disabled={batchBusy} onClick={() => batchAll({ kind: "done" })}>
-            <CheckSquare size={15} aria-hidden="true" />
-            <span className="toolbar-chip-text">{t("Erledigt", "Done")}</span>
-          </button>
-          <button type="button" className="toolbar-chip" aria-haspopup="dialog" disabled={batchBusy} onClick={() => setBatchMove(true)}>
-            <span className="toolbar-chip-text">{t("In Seite verschieben …", "Move to page …")}</span>
-          </button>
-          <button type="button" className="toolbar-chip danger" disabled={batchBusy} onClick={() => batchAll({ kind: "delete" })}>
-            <span className="toolbar-chip-text">{t("Löschen", "Delete")}</span>
-          </button>
-          <button type="button" className="text-button ml-auto" onClick={clearSelection}>
-            {t("Auswahl aufheben", "Clear selection")}
-          </button>
-          {batchDue && (
-            <div className="my-tasks-bulk-due flex flex-wrap items-center gap-1.5 basis-full" role="group" aria-label={t("Neue Fälligkeit", "New due date")}>
-              <button type="button" className="toolbar-chip" disabled={batchBusy} onClick={() => batchAll({ kind: "due", due: day })}>
-                {t("Heute", "Today")}
-              </button>
-              <button type="button" className="toolbar-chip" disabled={batchBusy} onClick={() => batchAll({ kind: "due", due: shiftDay(day, 1) })}>
-                {t("Morgen", "Tomorrow")}
-              </button>
-              <button type="button" className="toolbar-chip" disabled={batchBusy} onClick={() => batchAll({ kind: "due", due: shiftDay(day, 7) })}>
-                {t("Nächste Woche", "Next week")}
-              </button>
-              <button type="button" className="toolbar-chip" disabled={batchBusy} onClick={() => batchAll({ kind: "due", due: null })}>
-                {t("Kein Datum", "No date")}
-              </button>
-              <input
-                type="date"
-                className="py-1 px-1.5 border border-border rounded-[0.5rem] bg-background text-foreground font-inherit"
-                aria-label={t("Datum wählen", "Choose a date")}
-                disabled={batchBusy}
-                onChange={(e) => e.target.value && batchAll({ kind: "due", due: e.target.value })}
-              />
-            </div>
-          )}
-        </div>
-      )}
+      {selected.size > 0 && <MyTasksBulk count={selected.size} busy={batchBusy} day={day} onBatch={(op) => batchAll(op)} onMove={() => setBatchMove(true)} onClear={clearSelection} />}
       {batchMove && (
         <MyTaskMoveDialog
           source={null}
@@ -2527,13 +1019,13 @@ export function MyTasks({
       )}
       {loading ? (
         <ListSkeleton rows={4} label={t("Aufgaben werden geladen …", "Loading tasks …")} />
-      ) : searching && !found.length ? (
+      ) : search.searching && !found.length ? (
         // Nothing found (#865) – unless only the other workspaces have some.
         !otherShown.length && (
           <div className="empty-state my-tasks-search-empty">
             <MagnifyingGlass size={28} />
-            <p>{t(`Keine Aufgaben zu „${search.trim()}“`, `No tasks for “${search.trim()}”`)}</p>
-            <button type="button" className="button mt-1" onClick={() => resetSearch(true)}>
+            <p>{t(`Keine Aufgaben zu „${search.search.trim()}“`, `No tasks for “${search.search.trim()}”`)}</p>
+            <button type="button" className="button mt-1" onClick={() => search.reset(true)}>
               {t("Suche zurücksetzen", "Reset search")}
             </button>
           </div>

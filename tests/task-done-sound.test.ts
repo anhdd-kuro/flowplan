@@ -74,7 +74,7 @@ test("the command is documented for the API and the SDKs", () => {
 });
 
 test("the surfaces chime on ticking off only, documents and databases do not", () => {
-  const myTasks = read("modules/tasks/ui/my-tasks.tsx");
+  const myTasks = read("modules/tasks/ui/my-tasks-actions.ts");
   assert.match(myTasks, /if \(applied\.checked === true && !task\.checked\) taskTicked\(true\);/);
   assert.match(myTasks, /if \(checked && !record\.done\) taskTicked\(true\);/);
   assert.match(read("modules/home/ui/widgets.tsx"), /taskTicked\(true\);\s*setDone\(/);

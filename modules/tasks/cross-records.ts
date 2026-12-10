@@ -53,10 +53,6 @@ export const crossFilterSchema = z.object({
 export type CrossFilter = z.infer<typeof crossFilterSchema>;
 
 const MAX = 500;
-// The date a record is due: the database's setting, else a date property
-// named like one, else the first (modules/database-model/database-settings-schema.ts).
-export { dueField };
-
 // Whether a person stands in a person property ("Assignee", "Verantwortlich"):
 // one user id, or a list of them.
 export const assignedTo = (people: Field[], cells: Record<string, unknown>, userId: string) =>
@@ -152,7 +148,8 @@ export async function crossRecords(user: Identity, workspaceId: string, input: u
   for (const page of pages) {
     try {
       await requirePage(user, page.id);
-    } catch {
+    } catch (e) {
+      if (!(e instanceof HttpError)) throw e;
       continue;
     }
     if (locked.has(page.id)) continue;

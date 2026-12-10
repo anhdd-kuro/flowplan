@@ -28,6 +28,7 @@
 // its own – the rule's first day as its due date. Into a task database the
 // record gets the repeat rule of records (row.repeat) instead.
 import { z } from "zod";
+import { HttpError } from "@/modules/platform/http-error";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { lockFor, one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
@@ -37,6 +38,7 @@ import { membersTable } from "@/modules/platform/db-schema/members";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { personalTaskPagesTable } from "@/modules/platform/db-schema/personal-task-pages";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { cellText } from "@/modules/shared/cell-text";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { ct } from "@/modules/platform/content-locale";
@@ -47,6 +49,7 @@ import { instantOf, validZone } from "@/modules/shared/date-values";
 import { quickReminder } from "./task-reminder-parse";
 import { findMember, parseCapture, type CaptureMember } from "@/modules/database-model/capture-parse";
 import { repeatInText } from "./task-repeat-parse";
+import { ISO_DAY } from "./due-range";
 import { firstTaskDue, formatTaskRepeat } from "../document-model/task-repeat";
 import { syncDocTasks } from "./doc-tasks";
 import { TASK_TEXT_MAX } from "./task-text-max";
@@ -59,7 +62,6 @@ import { databaseSettings } from "@/modules/databases/database-settings";
 import { taskFields } from "./task-database-fields";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const api = import("@/modules/api/api");
 
 // The page, when it still exists and the person may write into it.
@@ -118,7 +120,8 @@ export async function canAddPersonalTask(user: Identity, workspaceId: string) {
   try {
     await requireMember(user, workspaceId, "editor");
     return true;
-  } catch {
+  } catch (e) {
+    if (!(e instanceof HttpError)) throw e;
     return false;
   }
 }
@@ -138,18 +141,16 @@ export const personalTaskInput = z.object({
   workspaceId: z.uuid(),
   text: z.string().trim().min(1).max(TASK_TEXT_MAX),
   // The person's today, for "morgen", "Freitag" … in the text.
-  today: z.string().regex(DAY),
+  today: z.string().regex(ISO_DAY),
   locale: z.enum(["de", "en", "fr"]).optional(),
   // A date picked next to the field wins over one in the text.
-  due: z.string().regex(DAY).nullable().optional(),
+  due: z.string().regex(ISO_DAY).nullable().optional(),
   // The person's time zone (IANA): which day is today for a journal
   // target (#803); without one, `today`.
   zone: z.string().max(100).optional(),
 });
 
 type TaskInput = z.infer<typeof personalTaskInput>;
-// The repeat the text names (#810), and the text without it.
-const repeatIn = repeatInText;
 const asIdentity = (person: CaptureMember) => ({ id: person.id, name: person.name, groups: [], isAdmin: false }) as unknown as Identity;
 
 // The command `task.add`: into the chosen task database (#457), else – also
@@ -188,7 +189,6 @@ async function remindOfNewTask(user: Identity, added: { pageId: string; rowId: s
   let note = "";
   if (added.target === "database" && added.rowId) {
     // A record: its title.
-    const { cellText } = await import("@/modules/shared/cell-text");
     const [row] = await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.id, added.rowId)).limit(1);
     const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, added.pageId)).limit(1);
     const fields = JSON.parse(db?.fields || "[]") as Field[];
@@ -199,6 +199,8 @@ async function remindOfNewTask(user: Identity, added: { pageId: string; rowId: s
     const [task] = await orm.select({ text: t.text }).from(t).where(and(eq(t.page_id, added.pageId), eq(t.row_id, added.rowId || ""))).orderBy(desc(t.idx)).limit(1);
     note = task?.text || "";
   }
+  // Lazily, as captureProperties: a static import closes an import cycle
+  // through modules/auth that breaks module initialisation.
   const { setPageReminder, PAGE_REMINDER_NOTE_MAX } = await import("@/modules/notifications/page-reminders");
   const { reminder } = await setPageReminder(user, { pageId: added.pageId, rowId: added.rowId, at, timeZone, note: note.slice(0, PAGE_REMINDER_NOTE_MAX) });
   return reminder.at;
@@ -225,7 +227,7 @@ async function addToJournal(user: Identity, journalId: string, input: TaskInput,
   const day = (await one<Page>("SELECT * FROM pages WHERE id=?", rolled.dayId))!;
   const people = await members(input.workspaceId);
   const context = { today, locale: input.locale, task: true, members: people };
-  const { text: written, rule } = repeatIn(input.text);
+  const { text: written, rule } = repeatInText(input.text);
   let parsed = parseCapture(written, context);
   let unassigned: string | null = null;
   let assignee: CaptureMember | null = null;
@@ -276,14 +278,14 @@ async function addToJournal(user: Identity, journalId: string, input: TaskInput,
 // default record template and the database's automations apply.
 async function addToDatabase(user: Identity, databaseId: string, input: TaskInput) {
   const { command } = await api;
-  const { captureProperties } = await import("@/modules/capture/desktop-capture");
   const db = (await one<Page>("SELECT * FROM pages WHERE id=?", databaseId))!;
   const [stored] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, db.id)).limit(1);
   const fields = JSON.parse(stored!.fields) as Field[];
+  const { captureProperties } = await import("@/modules/capture/desktop-capture");
   const properties = await captureProperties(user, db);
   const people = await members(input.workspaceId);
   const context = { today: input.today, locale: input.locale, properties, members: people };
-  const { text: written, rule } = repeatIn(input.text);
+  const { text: written, rule } = repeatInText(input.text);
   let parsed = parseCapture(written, context);
   let unassigned: string | null = null;
   let unassignedReason: "access" | "property" | null = null;
@@ -357,7 +359,7 @@ async function addToPage(user: Identity, input: TaskInput, afterCommit: (() => u
   const { page, created, spaceCreated } = await ensurePersonalTaskPage(user, input.workspaceId);
   const people = await members(input.workspaceId);
   const context = { today: input.today, locale: input.locale, task: true, members: people };
-  const { text: written, rule } = repeatIn(input.text);
+  const { text: written, rule } = repeatInText(input.text);
   let parsed = parseCapture(written, context);
   // The member "@name" could not be given the task to (the client says why).
   let unassigned: string | null = null;

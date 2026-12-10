@@ -82,8 +82,11 @@ test("quick add: '!' sets a reminder at the due time with the task's text as its
   // Without a date the "!" stays text and nothing is set.
   const plain = (await command(anna, { action: "task.add", workspaceId: wid, text: "Ohne Datum !", today, locale: "de" })) as { reminder?: unknown };
   assert.equal(plain.reminder, undefined);
-  // A moment already past: no reminder, the answer says so.
-  const past = (await command(anna, { action: "task.add", workspaceId: wid, text: "Früher heute 00:01 !", today, locale: "de", zone: "UTC" })) as { reminder?: unknown };
+  // A moment already past: no reminder, the answer says so. Yesterday in
+  // UTC, the reminder's zone: today's 00:01 is still ahead in the first
+  // minute of the UTC day, and the device's day can be ahead of UTC.
+  const utcYesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  const past = (await command(anna, { action: "task.add", workspaceId: wid, text: "Früher heute 00:01 !", today: utcYesterday, locale: "de", zone: "UTC" })) as { reminder?: unknown };
   assert.equal(past.reminder, null);
 });
 

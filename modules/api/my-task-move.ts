@@ -36,19 +36,18 @@ import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
-import { requirePage } from "@/modules/workspaces/permissions";
+import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { writable } from "@/modules/capture/capture";
-import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
-import { stateHtml } from "@/modules/document-model/document-server";
-import { prosemirrorJSONToYDoc } from "y-prosemirror";
+import { rewriteDocument } from "@/modules/document-model/document-rewrite";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
-import { syncDocTasks, writableTaskDocument, sameTaskLine } from "@/modules/tasks/doc-tasks";
+import { removedTaskSchema, syncDocTasks, writableTaskDocument, sameTaskLine } from "@/modules/tasks/doc-tasks";
 import { removeTaskAt, restoreTask, taskItemPath, nodeAtPath, type RemovedTask } from "@/modules/tasks/doc-task-remove";
 import { appendTask, taskItemJson } from "@/modules/tasks/task-append";
-import { collectTasks, type JsonNode } from "@/modules/tasks/tasks-to-database";
+import { collectTasks, notesHtml, TITLE_MAX } from "@/modules/tasks/tasks-to-database";
+import type { JsonNode } from "@/modules/tasks/tasks-to-database-schema";
 import { doneRule, dueField, isDone } from "@/modules/database-model/database-settings-schema";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";
@@ -63,7 +62,6 @@ type Space = BareSpace & { encrypted?: number };
 const api = () => import("./api");
 
 const uuid = z.uuid();
-const TITLE_MAX = 1000;
 export const taskMoveInput = z.object({
   source: z.discriminatedUnion("kind", [
     z.object({
@@ -78,16 +76,11 @@ export const taskMoveInput = z.object({
   // The document or database it goes to.
   targetId: uuid,
 });
-const removedSchema = z.object({
-  path: z.array(z.number().int().min(0).max(100_000)).min(1).max(64),
-  node: z.record(z.string(), z.unknown()).refine((node) => JSON.stringify(node).length <= 200_000, { message: "too large" }),
-  placeholder: z.boolean().optional(),
-});
 // What "Rückgängig" needs (the answer's `undo`, sent back unchanged).
 export const taskMoveUndoInput = z.object({
   // Where the task came from: its document (and record) and what was taken out …
   from: z.discriminatedUnion("kind", [
-    z.object({ kind: z.literal("task"), pageId: uuid, rowId: uuid.nullable().optional(), removed: removedSchema }),
+    z.object({ kind: z.literal("task"), pageId: uuid, rowId: uuid.nullable().optional(), removed: removedTaskSchema }),
     // … or the record that went to the trash.
     z.object({ kind: z.literal("record"), pageId: uuid, rowId: uuid }),
   ]),
@@ -134,7 +127,6 @@ async function checkTarget(user: Identity, targetId: string, workspaceId: string
 // databases the person may write to can be chosen, the rest is shown for
 // orientation. `exclude`: the task's own page (nothing to move there).
 export async function taskMoveTargets(user: Identity, workspaceId: string, exclude: string | null): Promise<MoveTarget[]> {
-  const { requireMember } = await import("@/modules/workspaces/permissions");
   await requireMember(user, workspaceId);
   // Whole space and page rows go to moveTargets() and pageRole(): raw.
   const spaces = (await all<Space>("SELECT * FROM spaces WHERE workspace_id=? AND deleted_at IS NULL", workspaceId)).filter((s) => !s.encrypted);
@@ -147,7 +139,6 @@ export async function taskMoveTargets(user: Identity, workspaceId: string, exclu
   ).filter((p) => open.has(p.space_id));
   const locked = await lockedPageIds(user, workspaceId);
   const allowed = new Set<string>();
-  const { pageRole } = await import("@/modules/workspaces/permissions");
   for (const page of pages) {
     if (page.id === exclude || page.locked || locked.has(page.id)) continue;
     if (page.kind === "document") {
@@ -158,15 +149,6 @@ export async function taskMoveTargets(user: Identity, workspaceId: string, exclu
   return moveTargets({ spaces, pages, untitled: ct("Ohne Titel", "Untitled") }).map((o) => (allowed.has(o.value) ? o : { ...o, disabled: true }));
 }
 
-// The record's document from a task's notes and subtasks (HTML).
-function notesHtml(nodes: JsonNode[]) {
-  const ydoc = prosemirrorJSONToYDoc(rewriteSchema(), { type: "doc", content: nodes }, "default");
-  try {
-    return stateHtml(ydoc);
-  } finally {
-    ydoc.destroy();
-  }
-}
 
 // The index of the task item with this block id (document order), or -1.
 function indexOfBlock(doc: PMNode, blockId: string) {

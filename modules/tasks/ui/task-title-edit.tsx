@@ -8,6 +8,7 @@
 // act while typing.
 import { useLayoutEffect, useRef, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { cleanTaskText } from "@/modules/tasks/task-line-edit";
 
 // The longest title the field takes (modules/tasks/task-text-max.ts for tasks).
 const MAX = 500;
@@ -15,7 +16,6 @@ const MAX = 500;
 // the focus on, not the person leaving: the field takes it back.
 const SETTLE_MS = 300;
 
-export const cleanTitle = (text: string) => text.replace(/\s+/g, " ").trim();
 
 export function TaskTitleEdit({
   value,
@@ -45,8 +45,8 @@ export function TaskTitleEdit({
   const finish = (save: boolean) => {
     if (finished.current) return;
     finished.current = true;
-    const next = cleanTitle(text);
-    if (save && next && next !== cleanTitle(value)) onSave(next);
+    const next = cleanTaskText(text);
+    if (save && next && next !== cleanTaskText(value)) onSave(next);
     else onCancel();
   };
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();

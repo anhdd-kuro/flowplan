@@ -47,6 +47,8 @@ import { nextRepeatTask } from "../document-model/task-repeat-node";
 import { removeTaskAt, restoreTask, type RemovedTask } from "./doc-task-remove";
 import { cleanTaskText, editTaskLine } from "./task-line-edit";
 import { parseTaskAssignees, taskAssigneesValue } from "@/modules/document-model/task-assignee";
+import { localToday } from "@/modules/document-model/task-due";
+import { ISO_DAY, isoDayOf } from "./due-range";
 
 // The state as doc_tasks keeps it: NULL for open and done (`checked` says which).
 const storedStatus = (status: TaskStatus) => (isStoredStatus(status) ? status : null);
@@ -90,10 +92,8 @@ function lineOf(item: JsonNode) {
       if (uid && !assignees.includes(uid)) assignees.push(uid);
     } else if (child.type === "hardBreak") parts.push(" ");
   }
-  return { text: parts.join("").replace(/\s+/g, " ").trim(), assignees };
+  return { text: cleanTaskText(parts.join("")), assignees };
 }
-// The longest task text that is stored (and compared): longer lines are cut.
-export { TASK_TEXT_MAX };
 // A task's identity for clients that only show it shortened (the widgets of
 // the mobile apps): a hash of its stored text, checked together with its
 // position like the text itself.
@@ -118,7 +118,7 @@ export function extractTasks(json: JsonNode): DocTask[] {
       const text = line.text;
       // The people of its attribute (#998), then those mentioned in its line.
       const assignees = [...new Set([...parseTaskAssignees(node.attrs?.assignees).map((p) => p.id), ...line.assignees])];
-      const due = typeof node.attrs?.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(node.attrs.due) ? node.attrs.due : null;
+      const due = isoDayOf(node.attrs?.due);
       const status = taskStatusOf(node.attrs);
       tasks.push({
         index: tasks.length,
@@ -447,7 +447,7 @@ export const taskChangeSchema = z
     checked: z.boolean().optional(),
     // One of the five states (#201); wins over `checked`.
     status: z.enum(TASK_STATUSES).optional(),
-    due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+    due: z.string().regex(ISO_DAY).nullable().optional(),
     // The person the task is given to (a member of the workspace), its
     // attribute `assignees` (#998); null takes the person and every mention
     // out of the line.
@@ -457,7 +457,7 @@ export const taskChangeSchema = z
     repeat: z.union([z.string().max(60), z.object({}).passthrough()]).nullable().optional(),
     // The person's today (YYYY-MM-DD) for the next occurrence of a task
     // repeating "nach Erledigung"; without it the server's.
-    today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    today: z.string().regex(ISO_DAY).optional(),
     // "Titel bearbeiten" in My tasks (#962, modules/tasks/task-line-edit.ts): the new
     // text of the task's own line; only what changed is replaced – its
     // mentions, marks, subtasks and the rest of the document stay.
@@ -644,15 +644,17 @@ export async function deleteDocTask(user: Identity, input: unknown) {
   return { publish: result.publish, removed: removed as RemovedTask | null };
 }
 // "Rückgängig" after task.delete: the removed node back at its place.
+// The removed node as the client sends it back (also modules/api/my-task-move.ts).
 const RESTORE_MAX = 200_000;
+export const removedTaskSchema = z.object({
+  path: z.array(z.number().int().min(0).max(100_000)).min(1).max(64),
+  node: z.record(z.string(), z.unknown()).refine((node) => JSON.stringify(node).length <= RESTORE_MAX, { message: "too large" }),
+  placeholder: z.boolean().optional(),
+});
 export const taskRestoreSchema = z.object({
   pageId: z.uuid(),
   rowId: z.uuid().nullable().optional(),
-  removed: z.object({
-    path: z.array(z.number().int().min(0).max(100_000)).min(1).max(64),
-    node: z.record(z.string(), z.unknown()).refine((node) => JSON.stringify(node).length <= RESTORE_MAX, { message: "too large" }),
-    placeholder: z.boolean().optional(),
-  }),
+  removed: removedTaskSchema,
 });
 export async function restoreDocTask(user: Identity, input: unknown) {
   const change = taskRestoreSchema.parse(input);
@@ -703,10 +705,6 @@ export async function processDueTasks(today = localToday()) {
     await rememberTaskTarget(notificationId, { type: "doc", pageId: task.page_id, rowId: task.row_id || null, key: taskKey(task.text) });
   }
   return sent;
-}
-function localToday() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 // Tasks of a document written directly (seeded content, imports, journal
 // days). `notify` false: only the list is updated (tasks moved between

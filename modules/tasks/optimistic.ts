@@ -51,7 +51,6 @@ export async function optimistic<T>(options: OptimisticOptions<T>): Promise<T | 
   }
 }
 
-// ---------------------------------------------------------------- overlays
 export type Overlay<S> = { id: number; apply: (state: S) => S };
 
 export function applyOverlays<S>(state: S, overlays: readonly Overlay<S>[]): S {

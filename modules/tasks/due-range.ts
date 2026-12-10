@@ -11,6 +11,8 @@ export const DUE_RANGES = ["any", "overdue", "today", "week", "dated", "undated"
 export type DueRange = (typeof DUE_RANGES)[number];
 
 export const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+// A day as a task or record keeps it, or null for anything else.
+export const isoDayOf = (value: unknown): string | null => (typeof value === "string" && ISO_DAY.test(value) ? value : null);
 
 export function addDays(day: string, days: number) {
   const d = new Date(`${day}T00:00:00Z`);

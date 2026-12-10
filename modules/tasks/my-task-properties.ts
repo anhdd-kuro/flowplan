@@ -121,7 +121,7 @@ function inBoardOrder(views: View[], list: Field[]) {
   return [...list].sort((a, b) => rank(a.id) - rank(b.id));
 }
 
-// The person's choices for some databases, in one query.
+// The person's choices for some databases, one query per 500 of them.
 export async function chosenProperties(userId: string, databaseIds: readonly string[]) {
   const out = new Map<string, string[]>();
   for (let i = 0; i < databaseIds.length; i += 500) {
@@ -255,7 +255,8 @@ export async function resolveValues(
     let page: Page;
     try {
       page = await requirePage(user, pageId);
-    } catch {
+    } catch (e) {
+      if (!(e instanceof HttpError)) throw e;
       continue;
     }
     if (page.workspace_id !== workspaceId || page.kind !== "database" || (await journalLocked(user, page))) continue;

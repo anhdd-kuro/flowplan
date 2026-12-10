@@ -2108,7 +2108,31 @@
    "shared",
    "tasks"
   ],
+  "modules/tasks/ui/my-tasks-actions.ts": [
+   "shared",
+   "tasks"
+  ],
+  "modules/tasks/ui/my-tasks-add.tsx": [
+   "shared",
+   "tasks"
+  ],
   "modules/tasks/ui/my-tasks-board.tsx": [
+   "shared",
+   "tasks"
+  ],
+  "modules/tasks/ui/my-tasks-bulk.tsx": [
+   "shared",
+   "tasks"
+  ],
+  "modules/tasks/ui/my-tasks-filters.tsx": [
+   "shared",
+   "tasks"
+  ],
+  "modules/tasks/ui/my-tasks-row.tsx": [
+   "shared",
+   "tasks"
+  ],
+  "modules/tasks/ui/my-tasks-search.tsx": [
    "shared",
    "tasks"
   ],

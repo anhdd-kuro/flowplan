@@ -14,7 +14,7 @@ import { Modal, PageIcon, api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { useDatabaseEntries } from "@/modules/database-model/ui/database-picker";
 import { taskFields } from "@/modules/tasks/task-database-fields";
-import { serverMessage } from "@/modules/i18n/i18n-errors";
+import { serverMessage } from "@/modules/i18n/server-message";
 import type { Database, Field, Page } from "@/modules/shared/types";
 import type { DocumentMode } from "@/modules/tasks/tasks-to-database-schema";
 
