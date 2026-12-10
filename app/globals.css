@@ -26374,130 +26374,6 @@ h3 .block-reactions {
   outline-offset: 2px;
 }
 
-/* ---------- Customer portal (app/ticket, modules/issues/ui/ticket-*.tsx) ---------- */
-.ticket-page {
-  max-width: 680px;
-}
-.ticket-page h1 {
-  margin: 4px 0 6px;
-  font: 400 34px/1.15 var(--font-display);
-}
-.ticket-kicker {
-  color: var(--blue);
-  font-weight: 600;
-  font-size: 13px;
-}
-.ticket-status {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 22px 0 8px;
-}
-.ticket-status div {
-  min-width: 140px;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-}
-.ticket-status dt,
-.ticket-answers dt {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-.ticket-status dd {
-  margin: 2px 0 0;
-  font-size: 17px;
-  font-weight: 600;
-}
-.ticket-section {
-  margin-top: 34px;
-}
-.ticket-section h2 {
-  margin-bottom: 12px;
-  font-size: 16px;
-}
-.ticket-answers {
-  display: grid;
-  gap: 12px;
-}
-.ticket-answers dd {
-  margin: 2px 0 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.ticket-messages {
-  display: grid;
-  gap: 10px;
-  margin: 0 0 14px;
-  padding: 0;
-  list-style: none;
-}
-.ticket-messages li {
-  max-width: 88%;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg);
-}
-.ticket-messages li.team {
-  border-color: transparent;
-  background: var(--blue-light);
-}
-.ticket-page .ticket-messages li.customer,
-.ticket-thread .ticket-messages li.team {
-  justify-self: end;
-}
-.ticket-meta {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-  margin-bottom: 4px;
-  font-size: 12.5px;
-}
-.ticket-meta time {
-  color: var(--muted);
-}
-.ticket-messages p {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.ticket-reply {
-  display: grid;
-  gap: 8px;
-}
-.ticket-reply label {
-  display: grid;
-  gap: 6px;
-  font-weight: 600;
-  font-size: 13px;
-}
-.ticket-reply textarea {
-  width: 100%;
-  resize: vertical;
-}
-.ticket-reply .button {
-  justify-self: start;
-}
-.ticket-note {
-  margin-top: 34px;
-  font-size: 12.5px;
-}
-.ticket-thread-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  margin-bottom: 12px;
-}
-.ticket-thread-meta .text-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 /* ---------- Citations (modules/document-model/citation-nodes.ts) ---------- */
 .citation {
   color: var(--blue);
@@ -27441,14 +27317,6 @@ h3 .block-reactions {
 }
 
 /* ---------- Git connection ---------- */
-.git-settings {
-  display: grid;
-  gap: 12px;
-}
-.git-settings label {
-  display: grid;
-  gap: 4px;
-}
 .copy-field {
   display: flex;
   gap: 6px;
@@ -27458,11 +27326,6 @@ h3 .block-reactions {
   min-width: 0;
   font-family: var(--font-mono);
   font-size: 12.5px;
-}
-.git-settings details p {
-  margin: 6px 0 0;
-  color: var(--secondary);
-  font-size: 13px;
 }
 .callout-inline {
   margin: 0;
@@ -27502,31 +27365,6 @@ h3 .block-reactions {
   padding: 0 7px;
   font-size: 11px;
 }
-.git-backlink {
-  display: grid;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
-.git-backlink h3 {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: 14px;
-}
-.git-backlink p {
-  margin: 0;
-}
-.git-backlink-form {
-  display: grid;
-  gap: 12px;
-}
-.git-backlink-form label {
-  display: grid;
-  gap: 4px;
-}
-
 /* ---------- Records in My tasks (modules/tasks/ui/my-records.tsx, #314) ----------
    The tools that only apply to records (database, search, saved views)
    below the shared filter row, then the records among the tasks. */
@@ -28798,32 +28636,6 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
 }
 .calendar-sync-current p {
   margin: 0;
-}
-.issue-sync-connection + .issue-sync-connection {
-  border-top: 4px solid var(--hover);
-}
-.issue-sync-connection .setting-row.wide {
-  padding-top: 4px;
-  border-top: 0;
-}
-.issue-sync-databases {
-  display: grid;
-  gap: 4px;
-}
-.issue-sync-form {
-  display: grid;
-  gap: 12px;
-  background: var(--surface);
-}
-.issue-sync-form label {
-  display: grid;
-  gap: 5px;
-  margin: 0;
-  color: var(--secondary);
-  font-size: 13px;
-}
-.issue-sync-form textarea {
-  width: 100%;
 }
 /* Web-Clipper: the file button keeps its icon beside the text. */
 .settings-body label.button.file-label {
@@ -34465,47 +34277,6 @@ html.hide-keyboard-fab-shown .modal {
 }
 /* ======================= end of error presentation / mobile shell ======== */
 
-/* ---------- GitHub/GitLab issue sync (modules/issues/ui/issue-sync-*.tsx) ---------- */
-.issue-sync-dialog > p svg {
-  vertical-align: -2px;
-}
-.issue-sync-databases {
-  margin: 0;
-  padding-left: 18px;
-  font-size: 13px;
-}
-.issue-sync-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px 14px;
-}
-.issue-sync-status {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-.issue-sync-status th,
-.issue-sync-status td {
-  padding: 4px 6px;
-  border-top: 1px solid var(--border);
-  text-align: left;
-}
-.issue-sync-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  width: fit-content;
-  padding: 2px 8px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--secondary);
-  font-size: 12px;
-  text-decoration: none;
-}
-.issue-sync-chip:hover {
-  border-color: var(--accent-strong);
-  color: var(--accent-strong);
-}
 /* Aliases of a page (modules/documents/ui/page-aliases.tsx) and the alias a search
    or mention hit was found by. */
 .page-aliases-form {

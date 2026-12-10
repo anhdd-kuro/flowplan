@@ -47,6 +47,18 @@
 //   *:[background:var(--*)], *:bg-position-[0_0], [align-items:start]  as in modules/forms/ui: the
 //                              background position of the old CSS's `background` shorthand, CSS's start
 // no-restyle: the inbox's menu Trigger takes icon-button (the facade's button look) and its hook inbox-more.
+// and in modules/issues/ui (unit U4+) also:
+//   grid-cols-[repeat(auto-fit,minmax(*rem,1fr))]  the issue sync's fields, as the old CSS's columns
+//   [justify-self:start], [justify-self:end]  CSS's start/end (justify-self-* write flex-start/flex-end)
+//   leading-[1.*]              the unitless line height of the request page's title
+//   [font-feature-settings:normal]  what the old CSS's `font` shorthand reset (the request page's title)
+//   [.row-detail_&]:flex       the record's rule `.row-detail .settings-section form` (flex) beat the
+//                              reply form's grid by specificity; a utility always wins, so it is written out
+//   *:[border-top:0]           a setting row's top border gone, the whole shorthand as the old CSS
+//                              (border-t-0 keeps the style and colour)
+// Its no-unknown-classes list: the shared classes of unconverted modules and the hooks
+// tests/browser/service-desk.spec.ts finds (ticket-messages, team, customer, ticket-status),
+// issue-sync-connection (one connection after another, [.issue-sync-connection+&]).
 // Its no-unknown-classes list: the old classes the notifications keep for
 // other code (notification-text and notif-matrix for shared rules,
 // webhook-actions, webhook-editor-head, webhook-editor-actions for the a.button
@@ -376,6 +388,43 @@
           "error",
           {
             "allow": ["*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*-[var(--*]", "*:[transition:*]", "*:[animation:none]", "*:content-['']", "leading-[1.*]", "[justify-self:start]", "[font-size:inherit]", "rounded-[inherit]", "[background:var(--blue-light)]"]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/issues/ui/**"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "muted", "small", "error", "button", "primary", "compact", "danger", "text-button", "checkbox-label", "callout-inline", "copy-field",
+              "modal-actions", "account-form-actions", "setting-row", "wide", "settings-section", "settings-loading", "save-state", "saved",
+              "public-page", "public-brand", "dropdown-item", "no-select",
+              "ticket-messages", "ticket-status", "team", "customer", "issue-sync-connection"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": ["error", { "allow": ["text-button"] }],
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": ["*-[*rem]", "*-[*rem*]", "*-[*%]", "grid-cols-[repeat(auto-fit,minmax(*rem,1fr))]", "[justify-self:start]", "[justify-self:end]", "leading-[1.*]", "*:[border-top:0]", "[font-feature-settings:normal]", "[.row-detail_&]:flex"]
           }
         ],
         "shadcn/require-static-classes": "error",

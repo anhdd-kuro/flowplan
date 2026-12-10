@@ -489,6 +489,8 @@
 @source "../../notifications/ui";
 /* Comments (unit U4+). */
 @source "../../comments/ui";
+/* Issues: Git connection, issue sync, customer portal (unit U4+). */
+@source "../../issues/ui";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

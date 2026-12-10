@@ -150,7 +150,7 @@ export function IssueSyncDialog({ page, database, editable }: { page: Page; data
       {!status ? (
         <p className="muted">{message || t("Wird geladen …", "Loading …")}</p>
       ) : (
-        <div className="git-settings issue-sync-dialog">
+        <div className="display-grid gap-3 [&_label]:display-grid [&_label]:gap-1">
           <p className="muted">
             {t(
               "Einträge dieser Datenbank und die Issues eines Repositorys auf GitHub, GitLab oder Forgejo/Gitea halten sich gegenseitig aktuell. Ändern sich beide Seiten, gewinnt die spätere Änderung (im Prüfprotokoll vermerkt). Neue Einträge werden zu Issues, sobald die Zuordnung gespeichert ist.",
@@ -158,7 +158,7 @@ export function IssueSyncDialog({ page, database, editable }: { page: Page; data
             )}
           </p>
           {status.map && (
-            <p className={state?.error ? "error" : "muted"} role="status">
+            <p className={state?.error ? "error [&_svg]:align-[-0.125rem]" : "muted [&_svg]:align-[-0.125rem]"} role="status">
               <IssueProviderLogo provider={status.map.provider} /> {status.map.repo} · {status.map.links}{" "}
               {t("verknüpfte Einträge", "linked records")} · {t("Zuletzt abgerufen", "Last pull")} {when(state?.lastPull)} · {t("Zuletzt übertragen", "Last push")}{" "}
               {when(state?.lastPush)}
@@ -175,7 +175,7 @@ export function IssueSyncDialog({ page, database, editable }: { page: Page; data
             </p>
           ) : (
             <>
-              <div className="issue-sync-grid">
+              <div className="display-grid grid-cols-[repeat(auto-fit,minmax(13.75rem,1fr))] gap-x-3.5 gap-y-2.5">
                 <label>
                   {t("Verbindung", "Connection")}
                   <Select
@@ -241,12 +241,12 @@ export function IssueSyncDialog({ page, database, editable }: { page: Page; data
                 </label>
               </div>
               {config.status && statusField && (
-                <table className="issue-sync-status">
+                <table className="w-full border-collapse text-md">
                   <thead>
                     <tr>
-                      <th>{statusField.name}</th>
-                      <th>{t("Issue", "Issue")}</th>
-                      <th>{t("Label (optional)", "Label (optional)")}</th>
+                      <th className="border-t border-t-border px-1.5 py-1 text-left">{statusField.name}</th>
+                      <th className="border-t border-t-border px-1.5 py-1 text-left">{t("Issue", "Issue")}</th>
+                      <th className="border-t border-t-border px-1.5 py-1 text-left">{t("Label (optional)", "Label (optional)")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -254,14 +254,14 @@ export function IssueSyncDialog({ page, database, editable }: { page: Page; data
                       const entry = config.status!.map.find((m) => m.value === option);
                       return (
                         <tr key={option}>
-                          <td>{option}</td>
-                          <td>
+                          <td className="border-t border-t-border px-1.5 py-1 text-left">{option}</td>
+                          <td className="border-t border-t-border px-1.5 py-1 text-left">
                             <Select value={entry?.state || "open"} onChange={(e) => setEntry(option, { state: e.target.value as "open" | "closed" })} disabled={busy}>
                               <option value="open">{t("offen", "open")}</option>
                               <option value="closed">{t("geschlossen", "closed")}</option>
                             </Select>
                           </td>
-                          <td>
+                          <td className="border-t border-t-border px-1.5 py-1 text-left">
                             <input value={entry?.label || ""} onChange={(e) => setEntry(option, { label: e.target.value })} maxLength={100} disabled={busy} />
                           </td>
                         </tr>
@@ -331,7 +331,12 @@ export function IssueSyncChip({ pageId, rowId }: { pageId: string; rowId: string
   }, [pageId, rowId]);
   if (!link) return null;
   return (
-    <a className="issue-sync-chip" href={link.url} target="_blank" rel="noreferrer">
+    <a
+      className="no-select inline-flex w-fit items-center gap-1 rounded-full border border-border px-2 py-0.5 text-sm text-secondary-text no-underline hover:border-accent-strong hover:text-accent-strong touch-hover:border-accent-strong touch-hover:text-accent-strong"
+      href={link.url}
+      target="_blank"
+      rel="noreferrer"
+    >
       <IssueProviderLogo provider={link.provider} />
       {link.label}
     </a>

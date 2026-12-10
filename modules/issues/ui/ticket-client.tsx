@@ -19,43 +19,43 @@ export default function TicketClient({ token, initial }: { token: string; initia
   const date = (at: number) =>
     new Date(at).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }));
   return (
-    <main className="public-page ticket-page">
+    <main className="public-page max-w-[42.5rem]">
       <a href="/" className="public-brand">
         flowplan
       </a>
-      <p className="ticket-kicker">{ticket.title}</p>
-      <h1>{ticket.subject || t("Deine Anfrage", "Your request")}</h1>
+      <p className="text-md font-semibold text-primary">{ticket.title}</p>
+      <h1 className="mx-0 mt-1 mb-1.5 font-display text-[2.125rem] leading-[1.15] font-normal [font-feature-settings:normal]">{ticket.subject || t("Deine Anfrage", "Your request")}</h1>
       <p className="muted">
         {t("Eingegangen am", "Received on")} {date(ticket.created_at)}
       </p>
       {ticket.status.length > 0 && (
-        <dl className="ticket-status" aria-label={t("Stand", "Status")}>
+        <dl className="ticket-status mx-0 mt-5.5 mb-2 flex flex-wrap gap-2.5" aria-label={t("Stand", "Status")}>
           {ticket.status.map((s) => (
-            <div key={s.id}>
-              <dt>{s.name}</dt>
-              <dd>{s.value || "–"}</dd>
+            <div key={s.id} className="min-w-35 rounded-md border border-border bg-surface px-3.5 py-2.5">
+              <dt className="text-sm font-semibold text-muted-foreground">{s.name}</dt>
+              <dd className="mx-0 mt-0.5 mb-0 text-[1.0625rem] font-semibold">{s.value || "–"}</dd>
             </div>
           ))}
         </dl>
       )}
-      <section className="ticket-section">
-        <h2>{t("Unterhaltung", "Conversation")}</h2>
+      <section className="mt-8.5">
+        <h2 className="mb-3 text-lg">{t("Unterhaltung", "Conversation")}</h2>
         {ticket.messages.length === 0 && (
           <p className="muted">{t("Noch keine Nachrichten. Das Team meldet sich hier.", "No messages yet. The team will answer here.")}</p>
         )}
-        <ol className="ticket-messages">
+        <ol className="ticket-messages mx-0 mt-0 mb-3.5 display-grid list-none gap-2.5 p-0">
           {ticket.messages.map((m) => (
-            <li key={m.id} className={m.team ? "team" : "customer"}>
-              <div className="ticket-meta">
+            <li key={m.id} className={m.team ? "team border-transparent bg-blue-light max-w-[88%] rounded-[0.75rem] border px-3.5 py-2.5" : "customer border-border bg-background max-w-[88%] rounded-[0.75rem] border px-3.5 py-2.5 [justify-self:end]"}>
+              <div className="mb-1 flex items-baseline gap-2.5 text-sm-plus">
                 <strong>{m.team ? m.name || t("Team", "Team") : t("Du", "You")}</strong>
-                <time dateTime={new Date(m.created_at).toISOString()}>{date(m.created_at)}</time>
+                <time className="text-muted-foreground" dateTime={new Date(m.created_at).toISOString()}>{date(m.created_at)}</time>
               </div>
-              <p>{m.body}</p>
+              <p className="m-0 whitespace-pre-wrap wrap-anywhere">{m.body}</p>
             </li>
           ))}
         </ol>
         <form
-          className="ticket-reply"
+          className="display-grid gap-2"
           onSubmit={async (e) => {
             e.preventDefault();
             if (!body.trim()) return;
@@ -78,34 +78,34 @@ export default function TicketClient({ token, initial }: { token: string; initia
             }
           }}
         >
-          <label>
+          <label className="display-grid gap-1.5 text-md font-semibold">
             {t("Antwort an das Team", "Reply to the team")}
-            <textarea value={body} maxLength={5000} rows={4} onChange={(e) => setBody(e.target.value)} disabled={busy} />
+            <textarea className="w-full resize-y" value={body} maxLength={5000} rows={4} onChange={(e) => setBody(e.target.value)} disabled={busy} />
           </label>
           {error && (
             <p className="error" role="alert">
               {error}
             </p>
           )}
-          <button className="button primary" disabled={busy || !body.trim()}>
+          <button className="button primary [justify-self:start]" disabled={busy || !body.trim()}>
             {busy ? t("Wird gesendet …", "Sending …") : t("Antwort senden", "Send reply")}
           </button>
         </form>
       </section>
       {ticket.answers.length > 0 && (
-        <section className="ticket-section">
-          <h2>{t("Deine Angaben", "What you sent")}</h2>
-          <dl className="ticket-answers">
+        <section className="mt-8.5">
+          <h2 className="mb-3 text-lg">{t("Deine Angaben", "What you sent")}</h2>
+          <dl className="display-grid gap-3">
             {ticket.answers.map((a) => (
               <div key={a.id}>
-                <dt>{a.name}</dt>
-                <dd>{a.value}</dd>
+                <dt className="text-sm font-semibold text-muted-foreground">{a.name}</dt>
+                <dd className="mx-0 mt-0.5 mb-0 whitespace-pre-wrap wrap-anywhere">{a.value}</dd>
               </div>
             ))}
           </dl>
         </section>
       )}
-      <p className="muted ticket-note">
+      <p className="muted mt-8.5 text-sm-plus">
         {t(
           "Behalte diesen Link für dich – wer ihn hat, kann die Anfrage sehen und beantworten.",
           "Keep this link to yourself – anyone who has it can see and answer the request.",

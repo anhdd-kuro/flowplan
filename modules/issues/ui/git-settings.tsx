@@ -61,7 +61,7 @@ export function GitSettings({
       </p>
     );
   return (
-    <div className="git-settings">
+    <div className="display-grid gap-3 [&_label]:display-grid [&_label]:gap-1">
       <p className="muted">
         {t(
           "Commits und Pull Requests, die eine Ticketnummer wie WEB-123 nennen, erscheinen am Eintrag. „closes WEB-123“ (auch fixes, resolves, schließt, behebt) setzt ihn auf erledigt, sobald der Commit im Hauptbranch ist oder der Pull Request zusammengeführt wurde.",
@@ -117,7 +117,7 @@ export function GitSettings({
           )}
           <details>
             <summary>GitHub</summary>
-            <p>
+            <p className="mx-0 mt-1.5 mb-0 text-md text-secondary-text">
               {t(
                 "Repository → Settings → Webhooks → Add webhook: Adresse und Secret einfügen, Content type „application/json“, Ereignisse „Pushes“ und „Pull requests“.",
                 "Repository → Settings → Webhooks → Add webhook: paste address and secret, content type “application/json”, events “Pushes” and “Pull requests”.",
@@ -126,7 +126,7 @@ export function GitSettings({
           </details>
           <details>
             <summary>GitLab</summary>
-            <p>
+            <p className="mx-0 mt-1.5 mb-0 text-md text-secondary-text">
               {t(
                 "Projekt → Settings → Webhooks: Adresse, Secret token, Trigger „Push events“ und „Merge request events“.",
                 "Project → Settings → Webhooks: address, secret token, triggers “Push events” and “Merge request events”.",
@@ -135,7 +135,7 @@ export function GitSettings({
           </details>
           <details>
             <summary>Gitea / Forgejo</summary>
-            <p>
+            <p className="mx-0 mt-1.5 mb-0 text-md text-secondary-text">
               {t(
                 "Repository → Einstellungen → Webhooks → Gitea: Adresse, Secret, Content type JSON, Ereignisse „Push“ und „Pull Request“.",
                 "Repository → Settings → Webhooks → Gitea: address, secret, content type JSON, events “Push” and “Pull request”.",
@@ -221,8 +221,8 @@ function BackLinkSettings({
   };
   const forgejo = draft?.provider === "forgejo";
   return (
-    <section className="git-backlink" aria-label={t("Rückverweis im Pull Request", "Back-link on the pull request")}>
-      <h3>
+    <section className="display-grid gap-2 border-t border-t-border pt-3 [&_p]:m-0" aria-label={t("Rückverweis im Pull Request", "Back-link on the pull request")}>
+      <h3 className="m-0 flex items-center gap-1.5 text-base">
         <ChatCircleText aria-hidden /> {t("Rückverweis im Pull Request", "Back-link on the pull request")}
       </h3>
       <p className="muted">
@@ -232,7 +232,7 @@ function BackLinkSettings({
         )}
       </p>
       {access ? (
-        <p className="git-backlink-state">
+        <p>
           <StatusBadge tone={last?.error ? "error" : "ok"}>{last?.error ? t("Fehler", "Error") : t("Eingerichtet", "Set up||state")}</StatusBadge>{" "}
           {`${ISSUE_PROVIDER_NAMES[access.provider]} · ${access.web.replace(/^https:\/\//, "")}`}
         </p>
@@ -259,7 +259,7 @@ function BackLinkSettings({
         </div>
       )}
       {editable && draft && (
-        <div className="git-backlink-form" role="group" aria-label={t("Zugangstoken", "Access token")}>
+        <div className="display-grid gap-3" role="group" aria-label={t("Zugangstoken", "Access token")}>
           <label>
             {t("Anbieter", "Provider")}
             <Select className={CONTROL.md} value={draft.provider} onChange={(e) => setDraft({ ...draft, provider: e.target.value as Provider })} disabled={busy}>

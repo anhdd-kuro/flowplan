@@ -170,7 +170,7 @@ export function IssueSyncSettings({ workspaceId, onError }: { workspaceId: strin
       {overview.connections.map((c) => {
         const failing = !c.active || !!c.error;
         return (
-          <div key={c.id} className="issue-sync-connection">
+          <div key={c.id} className="issue-sync-connection [.issue-sync-connection+&]:border-t-4 [.issue-sync-connection+&]:border-t-hover [&_.setting-row.wide]:pt-1 [&_.setting-row.wide]:[border-top:0]">
             <SettingRow
               label={`${ISSUE_PROVIDER_NAMES[c.provider]}${c.baseUrl ? ` · ${c.baseUrl}` : ""}${c.repo ? ` · ${c.repo}` : ""}`}
               description={
@@ -205,7 +205,7 @@ export function IssueSyncSettings({ workspaceId, onError }: { workspaceId: strin
             </div>
             {c.databases.length > 0 && (
               <div className="setting-row wide">
-                <ul className="issue-sync-databases">
+                <ul className="m-0 display-grid gap-1 pl-4.5 text-md">
                   {c.databases.map((d) => (
                     <li key={d.pageId}>
                       <IssueProviderLogo provider={c.provider} /> <strong>{d.title}</strong> {d.locked ? <span className="muted">· {t("gesperrt", "locked")}</span> : `↔ ${d.repo}`}
@@ -223,7 +223,7 @@ export function IssueSyncSettings({ workspaceId, onError }: { workspaceId: strin
         );
       })}
       {draft && (
-        <div className="setting-row wide issue-sync-form" role="group" aria-label={draft.id ? t("Verbindung bearbeiten", "Edit connection") : t("Neue Verbindung", "New connection")}>
+        <div className="setting-row wide display-grid gap-3 bg-surface [&_label]:m-0 [&_label]:display-grid [&_label]:gap-1.25 [&_label]:text-md [&_label]:text-secondary-text" role="group" aria-label={draft.id ? t("Verbindung bearbeiten", "Edit connection") : t("Neue Verbindung", "New connection")}>
           <label>
             {t("Anbieter", "Provider")}
             <Select className={CONTROL.md} value={draft.provider} onChange={(e) => setDraft({ ...draft, provider: e.target.value as Provider })} disabled={busy}>
@@ -272,7 +272,7 @@ export function IssueSyncSettings({ workspaceId, onError }: { workspaceId: strin
           </label>
           <label>
             {t("Personen: je Zeile „Login = E-Mail“ eines Mitglieds (für Zuständige)", "People: one “login = e-mail” of a member per line (for assignees)")}
-            <textarea value={draft.people} onChange={(e) => setDraft({ ...draft, people: e.target.value })} rows={3} disabled={busy} placeholder="octocat = ada@example.org" />
+            <textarea className="w-full" value={draft.people} onChange={(e) => setDraft({ ...draft, people: e.target.value })} rows={3} disabled={busy} placeholder="octocat = ada@example.org" />
           </label>
           {tested && (
             <p className="save-state saved" role="status">

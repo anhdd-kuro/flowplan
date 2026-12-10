@@ -48,9 +48,9 @@ export default function TicketThread({
   const date = (at: number) =>
     new Date(at).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }));
   return (
-    <section className="settings-section ticket-thread" aria-label={t("Kundenanfrage", "Customer request")}>
+    <section className="settings-section" aria-label={t("Kundenanfrage", "Customer request")}>
       <h3>{t("Kundenanfrage", "Customer request")}</h3>
-      <p className="muted ticket-thread-meta">
+      <p className="muted mb-3 flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
         {thread.ticket.email ? (
           <>
             <EnvelopeSimple aria-hidden /> {thread.ticket.email}
@@ -61,7 +61,7 @@ export default function TicketThread({
         {thread.ticket.url && (
           <button
             type="button"
-            className="text-button"
+            className="text-button inline-flex items-center gap-1"
             onClick={async () => {
               await navigator.clipboard.writeText(thread.ticket!.url!);
               setCopied(true);
@@ -72,14 +72,14 @@ export default function TicketThread({
           </button>
         )}
       </p>
-      <ol className="ticket-messages">
+      <ol className="ticket-messages mx-0 mt-0 mb-3.5 display-grid list-none gap-2.5 p-0">
         {thread.messages.map((m) => (
-          <li key={m.id} className={m.team ? "team" : "customer"}>
-            <div className="ticket-meta">
+          <li key={m.id} className={m.team ? "team border-transparent bg-blue-light max-w-[88%] rounded-[0.75rem] border px-3.5 py-2.5 [justify-self:end]" : "customer border-border bg-background max-w-[88%] rounded-[0.75rem] border px-3.5 py-2.5"}>
+            <div className="mb-1 flex items-baseline gap-2.5 text-sm-plus">
               <strong>{m.team ? m.author_name : t("Kunde", "Customer")}</strong>
-              <time dateTime={new Date(m.created_at).toISOString()}>{date(m.created_at)}</time>
+              <time className="text-muted-foreground" dateTime={new Date(m.created_at).toISOString()}>{date(m.created_at)}</time>
             </div>
-            <p>{m.body}</p>
+            <p className="m-0 whitespace-pre-wrap wrap-anywhere">{m.body}</p>
           </li>
         ))}
       </ol>
@@ -88,7 +88,7 @@ export default function TicketThread({
       )}
       {editable && (
         <form
-          className="ticket-reply"
+          className="display-grid gap-2 [.row-detail_&]:flex"
           onSubmit={async (e) => {
             e.preventDefault();
             if (!body.trim()) return;
@@ -104,6 +104,7 @@ export default function TicketThread({
           }}
         >
           <textarea
+            className="w-full resize-y"
             aria-label={t("Antwort an den Kunden", "Reply to the customer")}
             placeholder={
               thread.ticket.email
@@ -116,7 +117,7 @@ export default function TicketThread({
             disabled={busy}
             onChange={(e) => setBody(e.target.value)}
           />
-          <button className="button primary" disabled={busy || !body.trim()}>
+          <button className="button primary [justify-self:start]" disabled={busy || !body.trim()}>
             {busy ? t("Wird gesendet …", "Sending …") : t("Antworten", "Reply")}
           </button>
         </form>
