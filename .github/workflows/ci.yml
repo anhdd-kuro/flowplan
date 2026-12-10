@@ -79,20 +79,17 @@ jobs:
       - run: pnpm run typecheck
       # Oxlint --type-aware with @shadcn/lint (.oxlintrc.json); a few seconds.
       - run: pnpm run lint
-      # Turbopack's build cache (on by default since Next.js 16.3), kept
-      # between runs: a build on top of the last one's cache took 30 s
-      # instead of 3 min locally. Keyed on the lockfile; the newest one of
-      # the same lockfile is restored. Image builds (Dockerfile) never see it.
-      - uses: actions/cache@v6
-        with:
-          path: .next/cache
-          # v2: Turbopack panicked on a cache from before the merged API
-          # route and turbopackServerSideNestedAsyncChunking (2026-11-19).
-          key: next-build-v2-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-          restore-keys: next-build-v2-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+      # No Turbopack build cache (.next/cache) from an earlier run: on top of
+      # the cache of 111b5cfb5, the build of 195e849f8 (166 files changed)
+      # took more than the runner's 16 GB and stalled until the timeout; a
+      # fresh build peaks at ~12.7 GB (2 CPUs, 15 GB container). Failed runs
+      # save no cache, so every later run restored the same one. next build's
+      # own tsc pass is skipped as well: it runs while Turbopack still holds
+      # its memory, and the types were checked above (pnpm run typecheck).
       - run: pnpm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+          FLOWPLAN_SKIP_TYPECHECK: "1"
       - run: pnpm run check:standalone
       # The standalone server for the check on PostgreSQL (postgres-standalone):
       # the same build, not a second one. One file: the artifact keeps
