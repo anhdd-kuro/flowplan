@@ -2727,6 +2727,184 @@ const invitation = async (page, ctx, token) => {
   await visible(page.locator("main h1").filter({ hasNotText: ja("Invitation") }));
   await settle(page);
 };
+// My tasks (Tailwind unit U4+, modules/tasks/ui): the list with its due
+// groups, rows of tasks and records, the reminders above it, the board, the
+// filter and property panels (sheets on phones), the field "Add a task" with
+// its target panel and similar tasks, a selection's bar, the row's menus and
+// dialogs, all workspaces, and in a document the date suggestion and the
+// dialog that moves its tasks to a database. myTasksSeed (the first state's
+// prepare) writes a page of tasks around FIXED_TIME (overdue, today in
+// progress with a reminder, tomorrow repeating, later, undated, done), a
+// database whose records name the person, an own task, two reminders, a saved
+// view of records, and a second workspace with a task of its own;
+// myTasksPurge (the last state's prepare) deletes all of it again.
+const MY_TASKS = { pages: [], reminders: [], views: [], workspace: null, databaseId: "", userId: "" };
+const myTasksSeed = async (command, ids, { api }) => {
+  const boot = await (await api.get("/api/bootstrap")).json();
+  const me = `<span data-mention="${boot.user.id}" class="mention">@${boot.user.name}</span>`;
+  MY_TASKS.userId = boot.user.id;
+  const task = (text, attrs = {}, mention = false) =>
+    `<li data-type="taskItem" data-checked="${attrs.checked ? "true" : "false"}"${Object.entries(attrs)
+      .filter(([k]) => k !== "checked")
+      .map(([k, v]) => ` data-${k}="${v}"`)
+      .join("")}><p>${text}${mention ? ` ${me}` : ""}</p></li>`;
+  const imported = async (workspaceId, spaceId, title, items) => {
+    const page = await command({ action: "page.import", workspaceId, spaceId, title, content: `<ul data-type="taskList">${items.join("")}</ul>`, format: "html" });
+    MY_TASKS.pages.push(page.id);
+    return page.id;
+  };
+  const projects = await imported(ids.workspaceId, ids.spaceId, "Projektaufgaben", [
+    task("Rechnung prüfen", { due: "2026-10-12" }),
+    task("Angebot schreiben", { due: "2026-10-15", status: "progress" }),
+    task("Wochenbericht senden", { due: "2026-10-16", repeat: "weekly/1/d=5" }),
+    task("Kundentermin vorbereiten mit allen Unterlagen, der Präsentation und den Zahlen aus dem letzten Quartal", { due: "2026-10-20" }),
+    task("Präsentation überarbeiten", { due: "2026-11-30" }),
+    task("Ideen sammeln", {}, true),
+    task("Altes Ticket schließen", { checked: true, due: "2026-10-14" }),
+  ]);
+  // The own page "Aufgaben" (made by the first own task).
+  // Its title is in the app's language; only a page made here is deleted again.
+  const ownTitles = ["Aufgaben", ja("Tasks")];
+  const before = new Set(((await (await api.get("/api/bootstrap")).json()).pages ?? []).map((p) => p.id));
+  await command({ action: "task.add", workspaceId: ids.workspaceId, text: "Steuererklärung abgeben", today: "2026-10-15", zone: "Europe/Berlin" });
+  const after = await (await api.get("/api/bootstrap")).json();
+  for (const p of after.pages ?? []) if (ownTitles.includes(p.title) && !before.has(p.id)) MY_TASKS.pages.push(p.id);
+  // Records that name the person (status, due date, person, a priority to show).
+  const db = await command({ action: "page.create", workspaceId: ids.workspaceId, spaceId: ids.spaceId, title: "Sprint", kind: "database" });
+  MY_TASKS.pages.push(db.id);
+  MY_TASKS.databaseId = db.id;
+  await command({
+    action: "database.update",
+    pageId: db.id,
+    version: (await (await api.get(`/api/pages/${db.id}`)).json()).database.version,
+    fields: [
+      { id: "title", name: "Name", type: "text" },
+      { id: "status", name: "Status", type: "select", options: ["Offen", "In Arbeit", "Erledigt"] },
+      { id: "owner", name: "Zuständig", type: "person" },
+      { id: "due", name: "Fällig", type: "date" },
+      { id: "prio", name: "Priorität", type: "select", options: ["Hoch", "Niedrig"] },
+    ],
+    views: [{ id: "table", name: "Tabelle", type: "table", filters: [], sorts: [] }],
+  });
+  for (const [title, status, due, prio] of [
+    ["Login reparieren", "In Arbeit", "2026-10-15", "Hoch"],
+    ["Release planen", "Offen", "2026-10-22", "Niedrig"],
+    ["Doku aktualisieren", "Offen", "", ""],
+  ])
+    await command({ action: "row.create", pageId: db.id, cells: { title, status, owner: [boot.user.id], ...(due ? { due } : {}), ...(prio ? { prio } : {}) } });
+  await command({ action: "tasks.properties", databaseId: db.id, fields: ["prio", "owner"] });
+  // Two reminders: of the task "Angebot schreiben" (its bell is on) and of the page.
+  for (const note of ["Angebot schreiben", "Unterlagen mitbringen"]) {
+    const r = await command({ action: "pageReminder.set", pageId: projects, at: note === "Angebot schreiben" ? "2027-01-15T08:00:00Z" : "2027-01-20T13:30:00Z", timeZone: "Europe/Berlin", note });
+    MY_TASKS.reminders.push(r.reminder.id);
+  }
+  const view = await command({ action: "recordView.save", workspaceId: ids.workspaceId, name: "Hohe Priorität", filter: {} });
+  MY_TASKS.views.push(view.id);
+  // Another workspace with a task given to the person.
+  const other = await command({ action: "workspace.create", name: "Büro" });
+  MY_TASKS.workspace = other.id;
+  const otherBoot = await (await api.get(`/api/bootstrap?workspace=${other.id}`)).json();
+  await imported(other.id, otherBoot.spaces[0].id, "Bauantrag", [task("Pläne einreichen", { due: "2026-10-13" }, true)]);
+};
+// Everything of myTasksSeed again, each step on its own (meetingsSteps).
+const myTasksPurge = (command) =>
+  meetingsSteps([
+    ...MY_TASKS.reminders.map((id) => [`reminder ${id}`, () => command({ action: "pageReminder.delete", id })]),
+    ...MY_TASKS.views.map((id) => [`view ${id}`, () => command({ action: "recordView.delete", viewId: id })]),
+    ...MY_TASKS.pages.map((id) => [`page ${id}`, () => command({ action: "page.delete", pageId: id })]),
+    ["workspace", async () => MY_TASKS.workspace && (await command({ action: "workspace.delete", workspaceId: MY_TASKS.workspace, confirmName: "Büro" }))],
+    ["folded", () => command({ action: "tasks.folded", folded: [] })],
+  ]);
+const myTaskRow = (page, text) => page.locator(".my-tasks-group li").filter({ hasText: text }).first();
+const myTasks = async (page, ctx) => {
+  await go(page, ctx, "#tasks");
+  await visible(myTaskRow(page, "Angebot schreiben"));
+  await visible(page.locator(".my-tasks-group li.my-record"));
+  await visible(page.locator(".my-reminders li"));
+  await visible(page.locator(".my-tasks-others li"));
+  await settle(page);
+};
+const myTasksBoard = async (page, ctx) => {
+  await myTasks(page, ctx);
+  await page.locator(".my-tasks-layout label").filter({ hasText: ja("Board") }).click();
+  await visible(page.locator(".my-task-card"));
+  await settle(page);
+};
+// The task's menu (a right click on the row).
+const myTaskMenu = async (page, ctx, text = "Angebot schreiben") => {
+  await myTasks(page, ctx);
+  await myTaskRow(page, text).locator(".my-task-text").click({ button: "right" });
+  await visible(page.locator(".my-task-menu"));
+  await settle(page);
+};
+const myTasksFilters = async (page, ctx) => {
+  await myTasks(page, ctx);
+  await page.locator(".my-tasks-more").first().click();
+  await visible(page.getByRole("dialog", { name: ja("Filters"), exact: true }));
+  await settle(page);
+};
+const myTasksProps = async (page, ctx) => {
+  await myTasks(page, ctx);
+  await page.locator(".my-tasks-props").first().click();
+  await visible(page.locator(".my-tasks-props-body"));
+  await settle(page);
+};
+// Typing a new task: the open tasks like it (`similar`), or the chips of its repeat and reminder.
+const myTasksTyping = async (page, ctx, similar = true) => {
+  await myTasks(page, ctx);
+  const field = page.locator(".my-tasks-add input");
+  await field.click();
+  await field.fill(similar ? "Angebot" : "Bericht jeden Montag !1h");
+  await visible(page.locator(similar ? ".my-tasks-similar li" : ".my-tasks-reminder-chip"));
+  await settle(page);
+};
+const myTasksSelected = async (page, ctx) => {
+  await myTasks(page, ctx);
+  await myTaskRow(page, "Rechnung prüfen").locator(".my-task-text").click({ modifiers: ["ControlOrMeta"] });
+  await page.locator(".my-tasks-group li.my-record").first().locator(".my-record-title").click({ modifiers: ["ControlOrMeta"] });
+  await visible(page.locator(".my-tasks-bulk"));
+  await settle(page);
+};
+const myTasksEverywhere = async (page, ctx) => {
+  await myTasksFilters(page, ctx);
+  await page.getByRole("dialog", { name: ja("Filters"), exact: true }).locator(".my-tasks-workspace-scope label").nth(1).click();
+  await page.keyboard.press("Escape");
+  await visible(page.locator(".my-tasks-workspaces"));
+  await visible(page.locator(".my-task-workspace"));
+  await settle(page);
+};
+const myTaskMoveDialog = async (page, ctx) => {
+  await myTasks(page, ctx);
+  await myTaskRow(page, "Rechnung prüfen").locator(".my-task-page").click();
+  await visible(page.locator(".my-task-move-dialog"));
+  await settle(page);
+};
+const myTaskRepeatDialog = async (page, ctx) => {
+  await myTaskMenu(page, ctx, "Wochenbericht senden");
+  await page.locator(".my-task-menu").getByRole("menuitem", { name: ja("Repeat …") }).click();
+  await visible(page.locator(".my-task-repeat-form"));
+  await settle(page);
+};
+const tasksToDatabase = async (page, ctx) => {
+  await openDocument(page, ctx, MY_TASKS.pages[0]);
+  await page.getByRole("button", { name: ja("Page actions") }).first().click();
+  await page.getByRole("menuitem", { name: ja("Move tasks to a database …") }).click();
+  const dialog = page.locator(".tasks-to-database");
+  await visible(dialog);
+  await dialog.locator(".transfer-target").filter({ hasText: "Sprint" }).click();
+  await visible(dialog.locator(".tasks-to-database-map"));
+  await settle(page);
+};
+const taskDateSuggest = async (page, ctx) => {
+  await openDocument(page, ctx, MY_TASKS.pages[0]);
+  const last = docText(page).locator("li[data-checked]").last();
+  await last.locator(":scope > div > p").click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Bericht morgen");
+  await visible(page.locator(".task-date-suggest"));
+  await settle(page);
+};
 // Flashcards: the import wizards, the AI cards and image occlusion (unit
 // U4+, part 4: modules/study/ui/import.tsx, anki-import.tsx, ai-cards.tsx,
 // occlusion-editor.tsx, occlusion-image.tsx). studyToolsSeed (the first
@@ -5637,6 +5815,298 @@ export const STATES = [
   // After chatOff: what the overview shows once the conversations and colleagues are gone.
   // The chat switched off again (chatOff): its place says so.
   { name: "chat-off", prepare: chatOff, open: (p, c) => chatOpen(p, c, "#chat", (page) => page.getByText(ja("Chat is switched off in this workspace."))) },
+  // My tasks (Tailwind unit U4+, modules/tasks/ui).
+  { name: "my-tasks", prepare: myTasksSeed, open: myTasks },
+  { name: "my-tasks-dark", dark: true, open: myTasks },
+  { name: "phone-my-tasks", phone: true, open: myTasks },
+  { name: "phone-my-tasks-dark", phone: true, dark: true, open: myTasks },
+  // The container queries of the rows (main ≤ 700px and ≤ 640px).
+  { name: "my-tasks-900", width: 900, open: myTasks },
+  { name: "my-tasks-760", width: 760, open: myTasks },
+  {
+    name: "my-tasks-row-hover",
+    open: async (p, c) => {
+      await myTasks(p, c);
+      await myTaskRow(p, "Rechnung prüfen").hover();
+      await p.locator(".my-task-handle").first().hover();
+      await settle(p);
+    },
+  },
+  {
+    name: "my-tasks-record-hover",
+    open: async (p, c) => {
+      await myTasks(p, c);
+      await p.locator(".my-tasks-group li.my-record .my-record-db").first().hover();
+      await settle(p);
+    },
+  },
+  { name: "my-tasks-menu", open: (p, c) => myTaskMenu(p, c) },
+  { name: "my-tasks-menu-dark", dark: true, open: (p, c) => myTaskMenu(p, c) },
+  {
+    name: "my-tasks-menu-reminder",
+    open: async (p, c) => {
+      await myTaskMenu(p, c);
+      await p.locator(".my-task-menu .page-menu-sub-trigger").filter({ hasText: ja("Reminder") }).click();
+      await visible(p.locator(".my-task-menu-sub"));
+      await settle(p);
+    },
+  },
+  {
+    name: "my-tasks-record-menu",
+    open: async (p, c) => {
+      await myTasks(p, c);
+      await p.locator(".my-tasks-group li.my-record").first().locator(".my-record-title").click({ button: "right" });
+      await visible(p.locator(".my-task-menu .my-task-menu-option"));
+      await settle(p);
+    },
+  },
+  {
+    name: "my-tasks-bell-menu",
+    open: async (p, c) => {
+      await myTasks(p, c);
+      await myTaskRow(p, "Präsentation überarbeiten").hover();
+      await myTaskRow(p, "Präsentation überarbeiten").locator(".my-task-bell").click();
+      await visible(p.locator(".my-task-bell-menu"));
+      await settle(p);
+    },
+  },
+  {
+    name: "my-tasks-bell-menu-undated",
+    open: async (p, c) => {
+      await myTasks(p, c);
+      await myTaskRow(p, "Ideen sammeln").hover();
+      await myTaskRow(p, "Ideen sammeln").locator(".my-task-bell").click();
+      await visible(p.locator(".my-task-bell-menu .dropdown-hint"));
+      await settle(p);
+    },
+  },
+  {
+    name: "my-tasks-move-menu",
+    open: async (p, c) => {
+      await myTasks(p, c);
+      await myTaskRow(p, "Rechnung prüfen").hover();
+      await myTaskRow(p, "Rechnung prüfen").locator(".my-task-move").click();
+      await visible(p.getByRole("menu"));
+      await settle(p);
+    },
+  },
+  { name: "my-tasks-selected", open: myTasksSelected },
+  {
+    name: "my-tasks-selected-due",
+    open: async (p, c) => {
+      await myTasksSelected(p, c);
+      await p.locator(".my-tasks-bulk .toolbar-chip").first().click();
+      await visible(p.locator(".my-tasks-bulk-due"));
+      await settle(p);
+    },
+  },
+  { name: "phone-my-tasks-selected", phone: true, open: async (p, c) => {
+      await myTaskMenu(p, c, "Rechnung prüfen");
+      await p.locator(".my-task-menu").getByRole("menuitem", { name: ja("Select"), exact: true }).click();
+      await visible(p.locator(".my-tasks-bulk"));
+      await settle(p);
+    },
+  },
+  { name: "my-tasks-typing", open: (p, c) => myTasksTyping(p, c) },
+  { name: "my-tasks-typing-dark", dark: true, open: (p, c) => myTasksTyping(p, c) },
+  { name: "my-tasks-typing-chips", open: (p, c) => myTasksTyping(p, c, false) },
+  { name: "phone-my-tasks-typing-chips", phone: true, open: (p, c) => myTasksTyping(p, c, false) },
+  {
+    name: "my-tasks-typing-chosen",
+    open: async (p, c) => {
+      await myTasksTyping(p, c);
+      await p.keyboard.press("ArrowDown");
+      await visible(p.locator('.my-tasks-similar li[aria-selected="true"]'));
+      await settle(p);
+    },
+  },
+  {
+    name: "my-tasks-target",
+    open: async (p, c) => {
+      await myTasks(p, c);
+      await p.locator(".my-tasks-target button").first().click();
+      await visible(p.locator(".my-tasks-target-panel .my-tasks-target-name"));
+      await settle(p);
+    },
+  },
+  { name: "my-tasks-filters", open: myTasksFilters },
+  { name: "my-tasks-filters-dark", dark: true, open: myTasksFilters },
+  { name: "phone-my-tasks-filters", phone: true, open: myTasksFilters },
+  {
+    name: "my-tasks-filters-view-name",
+    open: async (p, c) => {
+      await myTasksFilters(p, c);
+      const dialog = p.getByRole("dialog", { name: ja("Filters"), exact: true });
+      await dialog.locator(".record-search input").fill("Login");
+      await dialog.locator(".record-filters .button.compact").click();
+      await visible(dialog.locator(".record-view-name input"));
+      await settle(p);
+    },
+  },
+  {
+    name: "my-tasks-active-filters",
+    open: async (p, c) => {
+      await myTasksFilters(p, c);
+      const dialog = p.getByRole("dialog", { name: ja("Filters"), exact: true });
+      await dialog.locator(".my-tasks-done input").first().check();
+      await dialog.locator(".my-tasks-source label").nth(1).click();
+      await p.keyboard.press("Escape");
+      await visible(p.locator(".my-tasks-active-filter"));
+      await visible(p.locator(".my-tasks-group li.checked"));
+      await p.locator(".my-tasks-active-filter").first().hover();
+      await settle(p);
+    },
+  },
+  {
+    name: "phone-my-tasks-active-filters",
+    phone: true,
+    open: async (p, c) => {
+      await myTasksFilters(p, c);
+      const dialog = p.getByRole("dialog", { name: ja("Filters"), exact: true });
+      await dialog.locator(".my-tasks-done input").first().check();
+      await dialog.locator(".my-tasks-source label").nth(1).click();
+      await p.keyboard.press("Escape");
+      await visible(p.locator(".my-tasks-active-filter"));
+      await settle(p);
+    },
+  },
+  {
+    name: "my-tasks-view-pressed",
+    open: async (p, c) => {
+      await myTasks(p, c);
+      await p.locator(".my-tasks-records .chip-button").first().click();
+      await visible(p.locator('.my-tasks-records .chip-button[aria-pressed="true"]'));
+      await p.locator(".my-tasks-records .chip-remove").first().hover();
+      await settle(p);
+    },
+  },
+  { name: "phone-my-tasks-view", phone: true, open: async (p, c) => {
+      await myTasks(p, c);
+      await visible(p.locator(".my-tasks-records .chip-button"));
+    },
+  },
+  { name: "my-tasks-props", open: myTasksProps },
+  { name: "phone-my-tasks-props", phone: true, open: myTasksProps },
+  {
+    name: "my-tasks-search",
+    open: async (p, c) => {
+      await myTasks(p, c);
+      await p.locator(".my-tasks-search input").fill("Angebot");
+      await visible(p.locator(".my-tasks-search-clear"));
+      await settle(p);
+    },
+  },
+  {
+    name: "my-tasks-search-empty",
+    open: async (p, c) => {
+      await myTasks(p, c);
+      await p.locator(".my-tasks-search input").fill("Nichts dergleichen");
+      await visible(p.locator(".my-tasks-search-empty"));
+      await settle(p);
+    },
+  },
+  {
+    name: "phone-my-tasks-search",
+    phone: true,
+    open: async (p, c) => {
+      await myTasks(p, c);
+      await p.locator(".my-tasks-search-toggle").click();
+      await p.locator(".my-tasks-search input").fill("Angebot");
+      await visible(p.locator(".my-tasks-search-clear"));
+      await settle(p);
+    },
+  },
+  { name: "my-tasks-everywhere", open: myTasksEverywhere },
+  { name: "phone-my-tasks-everywhere", phone: true, open: myTasksEverywhere },
+  { name: "my-tasks-board", open: myTasksBoard },
+  { name: "my-tasks-board-dark", dark: true, open: myTasksBoard },
+  { name: "phone-my-tasks-board", phone: true, open: myTasksBoard },
+  {
+    name: "my-tasks-board-hover",
+    open: async (p, c) => {
+      await myTasksBoard(p, c);
+      await p.locator(".my-task-card .my-task-card-title").first().hover();
+      await settle(p);
+    },
+  },
+  {
+    name: "my-tasks-board-everywhere",
+    open: async (p, c) => {
+      await myTasksEverywhere(p, c);
+      await p.locator(".my-tasks-layout label").filter({ hasText: ja("Board") }).click();
+      await visible(p.locator(".my-task-card .my-task-workspace"));
+      await settle(p);
+    },
+  },
+  {
+    name: "my-tasks-title-edit",
+    open: async (p, c) => {
+      await myTasks(p, c);
+      await myTaskRow(p, "Rechnung prüfen").locator(".my-task-text").dblclick();
+      await visible(p.locator(".my-task-title-edit"));
+      await settle(p);
+    },
+  },
+  {
+    name: "my-tasks-record-title-edit",
+    open: async (p, c) => {
+      await myTasks(p, c);
+      await p.locator(".my-tasks-group li.my-record").first().locator(".my-record-title").dblclick();
+      await visible(p.locator(".my-record-editing .my-task-title-edit"));
+      await settle(p);
+    },
+  },
+  { name: "my-tasks-repeat-dialog", open: myTaskRepeatDialog },
+  { name: "phone-my-tasks-repeat-dialog", phone: true, open: myTaskRepeatDialog },
+  { name: "my-tasks-move-dialog", open: myTaskMoveDialog },
+  { name: "phone-my-tasks-move-dialog", phone: true, open: myTaskMoveDialog },
+  {
+    name: "my-tasks-dragging",
+    open: async (p, c) => {
+      await myTasks(p, c);
+      const row = myTaskRow(p, "Präsentation überarbeiten");
+      await row.hover();
+      const handle = await row.locator(".my-task-handle").boundingBox();
+      const target = await p.locator(".my-tasks-group").filter({ hasText: "Rechnung prüfen" }).first().boundingBox();
+      await p.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+      await p.mouse.down();
+      await p.mouse.move(handle.x + 40, handle.y - 40, { steps: 5 });
+      await visible(p.locator(".my-tasks-group.closed"));
+      await p.mouse.move(target.x + 100, target.y + 20, { steps: 5 });
+      await settle(p);
+    },
+  },
+  {
+    name: "my-tasks-folded",
+    open: async (p, c) => {
+      await myTasks(p, c);
+      await p.locator(".my-tasks-group-toggle").first().click();
+      await visible(p.locator('.my-tasks-group-toggle[aria-expanded="false"]'));
+      await settle(p);
+    },
+  },
+  // Its own fold ("Überfällig", the group my-tasks-folded folds first), so it also runs alone (--only).
+  { name: "phone-my-tasks-folded", phone: true, prepare: (command) => command({ action: "tasks.folded", folded: ["Überfällig"] }), open: async (p, c) => {
+      await myTasks(p, c);
+      await visible(p.locator('.my-tasks-group-toggle[aria-expanded="false"]'));
+      await settle(p);
+    },
+  },
+  { name: "tasks-to-database", prepare: (command) => command({ action: "tasks.folded", folded: [] }), open: tasksToDatabase },
+  { name: "tasks-to-database-dark", dark: true, open: tasksToDatabase },
+  { name: "phone-tasks-to-database", phone: true, open: tasksToDatabase },
+  { name: "task-date-suggest", open: taskDateSuggest },
+  {
+    name: "my-tasks-empty",
+    prepare: myTasksPurge,
+    open: async (p, c) => {
+      // "Eigene": the own page "Aufgaben" is gone, other states' tasks are not.
+      await p.addInitScript(() => localStorage.setItem("flowplan.myTasks.filters", JSON.stringify({ person: "own" })));
+      await go(p, c, "#tasks");
+      await visible(p.locator(".my-tasks .empty-state"));
+      await settle(p);
+    },
+  },
   // What changes every later state, undone by workspace-look's prepare: banners to click away and
   // an announced maintenance (above the page), the instance moving (read-only),
   // no account yet (the setup screen and its restore).
