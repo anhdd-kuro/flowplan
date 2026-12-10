@@ -165,7 +165,7 @@ export async function clipInfo(user: Identity, fileId: string): Promise<ClipView
   return view;
 }
 
-// Which of these files are clips (a conversation's attachments, modules/chat/chat.ts).
+// Which of these files are clips (a conversation's attachments, modules/chat/chat-messages.ts).
 export async function clipIds(fileIds: string[]) {
   if (!fileIds.length) return new Set<string>();
   const { sql: dialect } = await import("@/modules/platform/db");

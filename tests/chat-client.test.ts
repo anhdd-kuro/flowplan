@@ -16,6 +16,8 @@ import {
   firstUnread,
   matchPeople,
   mentionsOf,
+  CHAT_LIMITS,
+  replaceTokens,
   mergeMessages,
   parseChatHash,
   protectTokens,
@@ -125,6 +127,14 @@ test("references: tokens in, labels while typing, tokens out", () => {
   assert.equal(shown.text, `Hi @Anna Muster @channel #Roadmap <@${C}>`);
   assert.equal(toTokens(shown.text, shown.refs), `Hi <@${A}> <!channel> <#page:${P}> <@${C}>`);
   assert.deepEqual(mentionsOf(`<@${A}> <@${A}> <!channel> <#page:${P}>`), { people: [A], channel: true });
+});
+
+test("one reading of the tokens: each reference once, ids in lower case, mentions capped", () => {
+  const read = replaceTokens(`Hi <@${A.toUpperCase()}> <!CHANNEL> <#page:${P}/${B}> <#page:${P}> <@nobody>`, (r) => `[${r.kind}${"id" in r ? `:${r.id}` : ""}${"rowId" in r && r.rowId ? `/${r.rowId}` : ""}]`);
+  assert.equal(read, `Hi [user:${A}] [channel] [page:${P}/${B}] [page:${P}] <@nobody>`);
+  const many = Array.from({ length: CHAT_LIMITS.mentions + 5 }, (_, i) => `<@${String(i).padStart(8, "0")}-1111-4111-8111-111111111111>`).join(" ");
+  assert.equal(mentionsOf(many).people.length, CHAT_LIMITS.mentions);
+  assert.deepEqual(mentionsOf("no references"), { people: [], channel: false });
 });
 
 test("Markdown reads the text with the references set aside", () => {

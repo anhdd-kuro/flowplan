@@ -2,8 +2,7 @@
 // for modules/chat/ui/typing.tsx and the tests: when the writing tab tells
 // the server, how long a word of someone else's counts, and the line.
 
-// The server's numbers (modules/chat/chat-typing.ts), repeated here so the browser
-// does not load the server module.
+// The numbers the server keeps to as well (modules/chat/chat-typing.ts).
 export const TYPING_EVERY_MS = 3_000;
 export const TYPING_TTL_MS = 6_000;
 

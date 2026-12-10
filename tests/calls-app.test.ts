@@ -25,7 +25,7 @@ const { registerMobileDevice } = await import("../modules/mobile/mobile-devices"
 const share = await import("../modules/mobile/mobile-chat-share");
 const { bindingContext } = await import("../modules/notifications/push-relay");
 const { flushPushQueue } = await import("../modules/notifications/push");
-const chat = await import("../modules/chat/chat");
+const chat = { ...(await import("../modules/chat/chat")), ...(await import("../modules/chat/chat-access")), ...(await import("../modules/chat/chat-messages")) };
 const { localizedMessage } = await import("../modules/i18n/i18n-errors");
 import type { RelayMessage } from "../modules/notifications/push-relay";
 

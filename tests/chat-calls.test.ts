@@ -15,7 +15,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-chat-calls-
 const { all, id, one, run } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const api = await import("../modules/api/api");
-const chat = await import("../modules/chat/chat");
+const chat = { ...(await import("../modules/chat/chat")), ...(await import("../modules/chat/chat-access")), ...(await import("../modules/chat/chat-messages")) };
 const store = await import("../modules/calls/store");
 const { contextRight } = await import("../modules/calls/rights");
 const chatCalls = await import("../modules/chat/chat-calls");
@@ -202,11 +202,10 @@ test("“Reply” on a chat message's notification answers in its conversation, 
   // A reply in a thread: the answer goes into that thread.
   const inThread = (await act(ed, { action: "chat.send", channelId: dm.id, messageId: id(), text: "Und danach?", threadId: sent.message.id })) as { message: { id: string } };
   const threadNote = await one<{ id: string }>("SELECT id FROM notifications WHERE user_id=? AND link=?", vera.id, `#chat/${dm.id}/${inThread.message.id}`);
-  if (threadNote) {
-    await notificationAction(vera, { action: "reply", notificationId: threadNote.id, text: "Essen." });
-    const threaded = await one<{ thread_id: string | null }>("SELECT thread_id FROM chat_messages WHERE channel_id=? AND text=?", dm.id, "Essen.");
-    assert.equal(threaded?.thread_id, sent.message.id);
-  }
+  assert.ok(threadNote, "a reply in the thread one wrote in notifies");
+  await notificationAction(vera, { action: "reply", notificationId: threadNote.id, text: "Essen." });
+  const threaded = await one<{ thread_id: string | null }>("SELECT thread_id FROM chat_messages WHERE channel_id=? AND text=?", dm.id, "Essen.");
+  assert.equal(threaded?.thread_id, sent.message.id);
 });
 
 test("the desktop app's feed includes the chat's push-only notifications on request, never a ring (#955)", async () => {
@@ -215,7 +214,7 @@ test("the desktop app's feed includes the chat's push-only notifications on requ
   const sent = (await act(olga, { action: "chat.send", channelId: dm.id, messageId: id(), text: "Hast du kurz Zeit?" })) as { message: { id: string } };
   const withChat = await notificationFeed(ed, null, { pushOnly: true });
   assert.ok(withChat.notifications.some((n) => n.url.includes(sent.message.id)), "the direct message is there");
-  assert.equal(typeof (withChat as { quiet?: unknown }).quiet, "boolean");
+  assert.equal((withChat as { quiet?: unknown }).quiet, false, "not silenced: no do not disturb");
   assert.ok(!withChat.notifications.some((n) => /ruft dich an|is calling/.test(n.text)), "no rings");
   const plain = await notificationFeed(ed, null);
   assert.equal((plain as { quiet?: unknown }).quiet, undefined, "older apps get the feed as before");

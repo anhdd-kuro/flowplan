@@ -7,7 +7,7 @@ import { ensureTimer, registerChatModules, state, type Listener } from "@/module
 import type { Identity } from "@/modules/shared/types";
 
 registerChatModules({
-  readableChats: async () => (await import("@/modules/chat/chat")).readableChats,
+  readableChats: async () => (await import("@/modules/chat/chat-access")).readableChats,
   chatCalls: async () => await import("@/modules/chat/chat-calls"),
 });
 

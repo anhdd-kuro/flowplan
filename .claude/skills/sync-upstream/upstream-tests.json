@@ -1968,6 +1968,10 @@
       "upstream": "5bca84a8541767a3bdd48fdb79928d17886b2807",
       "fork": "36ff81bbc1a13ff8032111bba03e7c91bfdf9949"
     },
+    "tests/calls-app.test.ts": {
+      "upstream": "04c94736c38c481248fd368afdc427cdee905cf4",
+      "fork": "36d32344851657547b23591b3d8160fb3812febb"
+    },
     "tests/calls-breakout-board.test.ts": {
       "upstream": "9d4a10b19647661b33f03e4ceee27413169c8c3b",
       "fork": "1a28fac6aa26d4e16a7c9cb8fe5566f42aba8eeb"
@@ -1984,25 +1988,49 @@
       "upstream": "9a37f5ed450ddf66e32bfc907a232c5e56221fc4",
       "fork": "75b8ebbee62f30ed1cf8ae8fe9047024607ea51f"
     },
+    "tests/chat-calls.test.ts": {
+      "upstream": "0c949670b450b92bf5265272e4b4dc53107d29ff",
+      "fork": "d4f927a2e54bca991e4524dc89889d0d4ae57151"
+    },
     "tests/chat-client.test.ts": {
       "upstream": "8587ef23690b006f0c8dcad910c082562f1db24f",
-      "fork": "395cad12c884394afbf90d1425e8c7d220d0b0c7"
+      "fork": "d2a5d743c1d8fc5438469b2f15dee68ee253189e"
+    },
+    "tests/chat-extras.test.ts": {
+      "upstream": "15e53dbdc38b7c32e8da146972d89c63a66019f8",
+      "fork": "b82e5ed7775a62b187e97b5a3c2516f1aa05b350"
+    },
+    "tests/chat-files.test.ts": {
+      "upstream": "518144c1cbf9f2a7de8cb3bd75c8069f0cd345c5",
+      "fork": "a223e01acf6529f56260e44da5e7134e08b56025"
     },
     "tests/chat-presence.test.ts": {
       "upstream": "9e087ac441733ec6deff789979e45f7143c15c82",
-      "fork": "bcb2e7a01469b53aaf297b8d56dd01cd3323f6fc"
+      "fork": "ed48bdf6a7eca3f56a2ea2304e6b43aed028f3c5"
+    },
+    "tests/chat-settings.test.ts": {
+      "upstream": "65973793cd04e9cf630b8746b0977ade22db6cb8",
+      "fork": "fcd249b3a2ea18f88a0413cd0e6490cdd0d4bc15"
+    },
+    "tests/chat-slack-import.test.ts": {
+      "upstream": "875bd3c0993661d23a7913a554a7eabc2cd4f010",
+      "fork": "e3981d75e3ede908a398f606ee2d8b49286e1c7f"
     },
     "tests/chat-typing.test.ts": {
       "upstream": "abf2db6a4734eaa5aac426799896f3d22c049c0d",
-      "fork": "bc85edd102cda2d725dfa4b85af298ad790076da"
+      "fork": "eeb246598c711bb5508d09902bd312be817ec349"
     },
     "tests/chat.test.ts": {
       "upstream": "e3dd964f219526649f8911cd0f1b662d792b2337",
-      "fork": "e8a61007837d150c6ba23f92fee560574408369b"
+      "fork": "51ccb3ae9713f7b9ef3f54d8c154ffb594361cfe"
     },
     "tests/citations.test.ts": {
       "upstream": "40f03c72ab519d891011a103b82e9d05eb108472",
       "fork": "f87cbc134c64deb49bbfb289b6ff8c67872b1861"
+    },
+    "tests/clips.test.ts": {
+      "upstream": "4928a5b1c331b426763160789e800fe6f6932f33",
+      "fork": "97c40eb9ac86401d754cd775b103892a4763b40e"
     },
     "tests/clock.test.ts": {
       "upstream": "56cc855404eaca155df3d5f97f540703403c6b4f",

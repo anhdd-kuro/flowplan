@@ -1,7 +1,7 @@
 // The chat's extras (#951, schema 171, modules/platform/db.ts migrateChatExtras): pinned
 // messages, messages sent later, "Später erinnern" and read receipts in
 // direct conversations. Every command checks the conversation as chat.send
-// does (modules/chat/chat.ts requireChannel): only who may read it, writing only
+// does (modules/chat/chat-access.ts requireChannel): only who may read it, writing only
 // who may post there.
 //
 //   chat.pin       {messageId, on}          pin to the conversation (who may post; at most PIN_MAX)
@@ -15,7 +15,7 @@
 // GET /api/chat/scheduled?channel=          one's own messages waiting there
 import { z } from "zod";
 import { and, asc, count, desc, eq, isNotNull, isNull, lte, ne, or } from "drizzle-orm";
-import { id, one, run } from "@/modules/platform/db";
+import { id, one, run, transaction } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
 import { chatMembersTable } from "@/modules/platform/db-schema/chat-members";
 import { chatMessagesTable } from "@/modules/platform/db-schema/chat-messages";
@@ -23,8 +23,10 @@ import { usersTable } from "@/modules/platform/db-schema/users";
 import { chatReadsTable } from "./db-schema/chat-reads";
 import { chatRemindersTable } from "./db-schema/chat-reminders";
 import { chatScheduledTable } from "./db-schema/chat-scheduled";
-import { HttpError } from "@/modules/platform/http-error";
-import { CHAT_LIMITS, requireChannel, requireChannelRules, sendMessage, textMentions, type ChatChannel } from "./chat";
+import { CHAT_TEXTS, fail, mayReadChannel, messageLink, requireChannel, uuid, type ChatChannel } from "./chat-access";
+import { cipherText, requireChannelRules, sendMessage } from "./chat-messages";
+import { CHAT_LIMITS, mentionsOf } from "./chat-client";
+import { sweepChatFiles } from "./chat-files";
 import { chatsChanged } from "@/modules/workspaces/workspace-live";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
 import type { Identity } from "@/modules/shared/types";
@@ -33,15 +35,11 @@ export const PIN_MAX = 50;
 export const SCHEDULED_MAX = 100;
 export const REMINDERS_MAX = 200;
 const YEAR = 366 * 86_400_000;
-const uuid = z.uuid();
-const fail = (status: number, text: string): never => {
-  throw new HttpError(status, text);
-};
 
 async function messageOf(user: Identity, messageId: string) {
   const m = chatMessagesTable;
   const [message] = await orm.select({ id: m.id, channel_id: m.channel_id, thread_id: m.thread_id, deleted_at: m.deleted_at }).from(m).where(eq(m.id, messageId)).limit(1);
-  if (!message) fail(404, "Nachricht nicht gefunden.");
+  if (!message) fail(404, CHAT_TEXTS.messageNotFound);
   const found = await requireChannel(user, message!.channel_id);
   return { message: message!, ...found };
 }
@@ -62,8 +60,8 @@ export async function pinnedIds(channelId: string) {
 export async function pinMessage(user: Identity, input: unknown) {
   const b = z.object({ messageId: uuid, on: z.boolean().default(true) }).parse(input);
   const { message, channel, access } = await messageOf(user, b.messageId);
-  if (!access.post || channel.archived_at) fail(403, "Du darfst in dieser Unterhaltung nicht schreiben.");
-  if (message.deleted_at) fail(409, "Diese Nachricht wurde gelöscht.");
+  if (!access.post || channel.archived_at) fail(403, CHAT_TEXTS.noPost);
+  if (message.deleted_at) fail(409, CHAT_TEXTS.deleted);
   if (b.on) {
     if ((await pinnedIds(channel.id)).length >= PIN_MAX) fail(409, `Höchstens ${PIN_MAX} angeheftete Nachrichten je Unterhaltung.`);
     await orm
@@ -81,7 +79,7 @@ const scheduleInput = z.object({
   channelId: uuid,
   sendAt: z.number().int(),
   text: z.string().max(CHAT_LIMITS.text).optional(),
-  cipher: z.string().max(CHAT_LIMITS.cipher).optional(),
+  cipher: cipherText.optional(),
   mentions: z.array(uuid).max(CHAT_LIMITS.mentions).optional(),
   mentionsChannel: z.boolean().optional(),
   threadId: uuid.optional(),
@@ -91,13 +89,13 @@ const scheduleInput = z.object({
 export async function scheduleMessage(user: Identity, input: unknown, now = Date.now()) {
   const b = scheduleInput.parse(input);
   const { channel, access } = await requireChannel(user, b.channelId);
-  if (!access.post || channel.archived_at) fail(403, "Du darfst in dieser Unterhaltung nicht schreiben.");
+  if (!access.post || channel.archived_at) fail(403, CHAT_TEXTS.noPost);
   if (b.sendAt < now + 30_000 || b.sendAt > now + YEAR) fail(400, "Wähle einen Zeitpunkt zwischen einer Minute und einem Jahr ab jetzt.");
   if (access.encrypted ? !b.cipher || b.text !== undefined : b.cipher !== undefined || (!b.text?.trim() && !b.attachments?.length))
-    fail(400, access.encrypted ? "In verschlüsselten Bereichen sind Nachrichten verschlüsselt." : "Die Nachricht ist leer.");
+    fail(400, access.encrypted ? CHAT_TEXTS.cipherNeeded : CHAT_TEXTS.empty);
   // The channel's rules as they hold now (modules/chat/chat-rules.ts); checked again
   // when it goes – slow mode only then not.
-  await requireChannelRules(user, channel, access, b, access.encrypted ? !!b.mentionsChannel : textMentions(b.text ?? "").channel, { scheduled: true });
+  await requireChannelRules(user, channel, access, b, access.encrypted ? !!b.mentionsChannel : mentionsOf(b.text ?? "").channel, { scheduled: true });
   const [waiting] = await orm.select({ n: count() }).from(chatScheduledTable).where(eq(chatScheduledTable.user_id, user.id));
   if (Number(waiting?.n ?? 0) >= SCHEDULED_MAX) fail(409, `Höchstens ${SCHEDULED_MAX} geplante Nachrichten.`);
   const scheduledId = id();
@@ -159,17 +157,23 @@ export async function sendScheduledMessages(now = Date.now()) {
     const writer = await one<Identity>("SELECT * FROM users WHERE id=? AND disabled=0", row.user_id);
     if (!writer) continue;
     const mentions = row.mentions ? (JSON.parse(row.mentions) as { people: string[]; channel: boolean }) : null;
+    // One transaction like a live send (api.ts command): the conversation's
+    // row lock covers the file checks through the insert, and a refused file
+    // leaves no message behind.
     try {
-      await sendMessage({ ...writer, groups: [] } as Identity, {
-        channelId: row.channel_id,
-        messageId: row.id,
-        ...(row.cipher ? { cipher: row.cipher, mentions: mentions?.people ?? [], mentionsChannel: !!mentions?.channel } : { text: row.text ?? "" }),
-        ...(row.thread_id ? { threadId: row.thread_id, alsoChannel: !!row.also_channel } : {}),
-        ...(row.attachments ? { attachments: JSON.parse(row.attachments) as string[] } : {}),
-      }, { scheduled: true });
+      await transaction(() =>
+        sendMessage({ ...writer, groups: [] } as Identity, {
+          channelId: row.channel_id,
+          messageId: row.id,
+          ...(row.cipher ? { cipher: row.cipher, mentions: mentions?.people ?? [], mentionsChannel: !!mentions?.channel } : { text: row.text ?? "" }),
+          ...(row.thread_id ? { threadId: row.thread_id, alsoChannel: !!row.also_channel } : {}),
+          ...(row.attachments ? { attachments: JSON.parse(row.attachments) as string[] } : {}),
+        }, { scheduled: true }),
+      );
       sent++;
-    } catch {
+    } catch (error) {
       // No longer allowed, the thread gone, chat switched off: it lapses.
+      console.warn("Chat: a message sent later lapsed", { scheduledId: row.id, channelId: row.channel_id, error: error instanceof Error ? error.message : String(error) });
     }
   }
   return sent;
@@ -180,7 +184,7 @@ export async function sendScheduledMessages(now = Date.now()) {
 export async function remindOfMessage(user: Identity, input: unknown, now = Date.now()) {
   const b = z.object({ messageId: uuid, at: z.number().int() }).parse(input);
   const { message } = await messageOf(user, b.messageId);
-  if (message.deleted_at) fail(409, "Diese Nachricht wurde gelöscht.");
+  if (message.deleted_at) fail(409, CHAT_TEXTS.deleted);
   if (b.at < now + 30_000 || b.at > now + YEAR) fail(400, "Wähle einen Zeitpunkt zwischen einer Minute und einem Jahr ab jetzt.");
   const [open] = await orm.select({ n: count() }).from(chatRemindersTable).where(eq(chatRemindersTable.user_id, user.id));
   if (Number(open?.n ?? 0) >= REMINDERS_MAX) fail(409, `Höchstens ${REMINDERS_MAX} offene Erinnerungen.`);
@@ -191,7 +195,6 @@ export async function remindOfMessage(user: Identity, input: unknown, now = Date
 // Due reminders become notifications (inbox and push) – only while the
 // person may still read the message. Returns how many.
 export async function fireChatReminders(now = Date.now()) {
-  const { mayReadChannel, messageLink } = await import("./chat");
   let fired = 0;
   const r_ = chatRemindersTable;
   const m = chatMessagesTable;
@@ -259,7 +262,7 @@ export async function chatDueRound(now = Date.now()) {
   // (modules/chat/chat-files.ts) – at most every SWEEP_MS.
   if (now - lastSweep >= SWEEP_MS) {
     lastSweep = now;
-    await (await import("./chat-files")).sweepChatFiles(now);
+    await sweepChatFiles(now);
   }
   return sent + fired;
 }

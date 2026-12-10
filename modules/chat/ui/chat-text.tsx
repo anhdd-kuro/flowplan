@@ -3,14 +3,16 @@
 // elements (modules/ai/ui/ai-markdown.tsx – never HTML), with its references
 // drawn in place: people as "@Name" (oneself highlighted), @channel, pages
 // and records as links under the title the reader may see – "Kein Zugriff"
-// otherwise (modules/chat/chat.ts refs never carry a title the reader cannot open).
+// otherwise (the refs of modules/chat/chat-messages.ts refsOf never carry a title the reader cannot open).
 import { Fragment, type ReactNode } from "react";
 import { AiMarkdown } from "@/modules/ai/ui/ai-markdown";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import { protectTokens, restoreTokens } from "@/modules/chat/chat-client";
+import type { refsOf } from "@/modules/chat/chat-messages";
 
-export type ChatRefs = { users: Record<string, string | null>; pages: Record<string, { title: string; icon: string; kind: string } | null> };
+// The people and pages the messages refer to, as the server resolved them for this reader.
+export type ChatRefs = Awaited<ReturnType<typeof refsOf>>;
 export const NO_REFS: ChatRefs = { users: {}, pages: {} };
 
 export function ChatText({

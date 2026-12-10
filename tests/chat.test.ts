@@ -18,7 +18,8 @@ process.env.APP_URL = "https://flowplan.example.test";
 const { all, id, one, run, SCHEMA_VERSION, tableColumns } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const api = await import("../modules/api/api");
-const chat = await import("../modules/chat/chat");
+const chat = { ...(await import("../modules/chat/chat")), ...(await import("../modules/chat/chat-access")), ...(await import("../modules/chat/chat-messages")) };
+const { CHAT_LIMITS } = await import("../modules/chat/chat-client");
 const { readableFile } = await import("../modules/files/file-access");
 const { handleMcpMessage } = await import("../modules/mcp/mcp");
 const { localizedMessage } = await import("../modules/i18n/i18n-errors");
@@ -176,7 +177,7 @@ test("rights: readers post (comment rights), editors create channels, managers d
   const after = (await chat.channelMessages(ed, { channelId: project })).messages[0];
   assert.equal(after.deleted, true);
   assert.equal(after.text, null);
-  assert.ok(await one("SELECT 1 FROM audit_log WHERE action='chat.delete.other' AND target=?", project).catch(() => true));
+  assert.ok(await one("SELECT 1 x FROM audit WHERE action='chat.delete.other' AND resource_id=?", project), "deleting someone else's message is logged");
   // Own messages: always.
   const own = await send(vera, g.id, "Weg damit");
   await act(vera, { action: "chat.delete", messageId: own.id });
@@ -240,10 +241,10 @@ test("direct conversations: their members only, one per group of people", async 
   assert.deepEqual(dm.members?.map((m) => m.name).sort(), ["Olga", "Vera"]);
   await act(vera, { action: "chat.read", channelId: first.id });
   assert.equal((await chat.channelInfo(vera, first.id)).unread, 0);
-  // A group conversation; at most CHAT_DIRECT_MAX people.
+  // A group conversation; at most CHAT_LIMITS.direct people.
   const group = (await act(ed, { action: "chat.dm.open", workspaceId: wid, userIds: [olga.id, vera.id] })) as unknown as { id: string };
   assert.notEqual(group.id, first.id);
-  assert.equal(await status(() => act(ed, { action: "chat.dm.open", workspaceId: wid, userIds: Array.from({ length: chat.CHAT_DIRECT_MAX }, () => id()) })), 400);
+  assert.equal(await status(() => act(ed, { action: "chat.dm.open", workspaceId: wid, userIds: Array.from({ length: CHAT_LIMITS.direct }, () => id()) })), 400);
   // Muted: no notification.
   await act(vera, { action: "chat.notify", channelId: first.id, level: "muted" });
   await clearNotifications();
@@ -295,6 +296,10 @@ test("mentions notify who may read the conversation; @channel only its readers",
   assert.equal((await notificationsOf(vera)).length, 0);
   // Push checks the conversation again.
   assert.equal(await chat.chatLinkReadable(ed.id, chat.messageLink(g.id, m.id)), false);
+  // A link to the conversation alone (a call's ring) reads as the conversation.
+  assert.equal(await chat.chatLinkReadable(ed.id, `#chat/${g.id}`), true);
+  assert.equal(await chat.chatLinkReadable(ed.id, `chat/${g.id}`), false, "only a link (#…)");
+  assert.equal(await chat.chatLinkReadable(ed.id, "#chat"), false, "the overview is no conversation");
 });
 
 test("threads: replies, also sent to the channel, participants notified", async () => {
@@ -348,7 +353,7 @@ test("pages of the conversation's messages: cursors, reactions, read marks", asy
   assert.equal(a.seq, b.seq);
   assert.equal(await status(() => send(vera, channelId, "fremd", { messageId })), 409);
   // Limits.
-  assert.equal(await status(() => send(ed, channelId, "x".repeat(chat.CHAT_LIMITS.text + 1))), 400);
+  assert.equal(await status(() => send(ed, channelId, "x".repeat(CHAT_LIMITS.text + 1))), 400);
   assert.equal(await message(() => send(ed, channelId, "   ")), chat.CHAT_TEXTS.empty);
   assert.equal(await status(() => act(ed, { action: "chat.send", channelId: "nope", text: "x" })), 400);
 });

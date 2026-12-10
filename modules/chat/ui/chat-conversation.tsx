@@ -25,7 +25,7 @@ import { TypingLine, useTypers, useTypingSender } from "./typing";
 import type { ChatContext } from "./chat-view";
 import { PENDING_SEQ, chatHash, conversationTitle, dayKey, firstUnread, mentionsOf, readMark, runsOn, type ChatMessage } from "@/modules/chat/chat-client";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import type { NotifyLevel } from "@/modules/chat/chat";
+import type { NotifyLevel } from "@/modules/chat/chat-access";
 import type { PersonPresence } from "@/modules/chat/chat-presence";
 import type { MediaPick } from "@/modules/files/ui/media-picker";
 import { CallAnnounce, CallBanner, CallStartButton, startConversationCall, useConversationCall, VoiceRoomBar } from "./chat-call";
@@ -336,7 +336,7 @@ export function ChatConversation({ ctx, channelId, messageId, onBack }: { ctx: C
         () => showNotice(link),
       );
     },
-    retry: (m) => void send(m.text ?? "", [], m.threadId, m.alsoChannel, m),
+    retry: (m) => void send(m.text ?? "", m.attachments, m.threadId, m.alsoChannel, m),
     openPage: (pageId, rowId) => ctx.onOpenPage(pageId, rowId),
   };
   const threadState = useThread(channelId, thread);

@@ -280,7 +280,7 @@ export async function callLog(user: Identity, input: unknown, now = Date.now()):
     )
     .orderBy(desc(h.started_at))
     .limit(100);
-  const { readableChats } = await import("@/modules/chat/chat");
+  const { readableChats } = await import("@/modules/chat/chat-access");
   const readable = new Set(await readableChats(user, b.workspaceId, [...new Set(rows.map((r) => r.context_id))]));
   const titles = new Map<string, string>();
   const entries: CallLogEntry[] = [];

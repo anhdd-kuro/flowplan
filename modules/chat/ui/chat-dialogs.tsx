@@ -16,7 +16,7 @@ import { loadChatList, useChatList } from "./chat-store";
 import { NAME_PART } from "./chat-names";
 import { encryptChat } from "@/modules/auth/ui/e2ee-store";
 import type { ChatContext } from "./chat-view";
-import { chatHash, type ChatMessage } from "@/modules/chat/chat-client";
+import { CHAT_LIMITS, chatHash, type ChatMessage } from "@/modules/chat/chat-client";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { OwnStatus } from "@/modules/chat/chat-presence";
 import { refreshPresence } from "./presence";
@@ -27,10 +27,10 @@ const FORM_LABEL = "m-0 flex flex-col gap-1";
 // Side by side, aligned at the fields' bottom edge.
 const STATUS_ROW = "flex gap-2 [align-items:end]";
 
-const DIRECT_OTHERS = 8;
-// How many people one request may invite to a new private channel or add
-// to one (the server's limits for chat.channel.create / chat.channel.members).
-const CHANNEL_INVITES = 200;
+// The others of a direct conversation, and how many people one request may
+// invite to a new private channel or add to one.
+const DIRECT_OTHERS = CHAT_LIMITS.direct - 1;
+const CHANNEL_INVITES = CHAT_LIMITS.members;
 
 const fullMembers = (ctx: ChatContext) => ctx.members.filter((m) => !m.guest && m.id !== ctx.me.id);
 
@@ -90,11 +90,11 @@ export function NewChannelDialog({ ctx, onClose }: { ctx: ChatContext; onClose: 
         </label>
         <label className={FORM_LABEL}>
           <span>{t("Name", "Name")}</span>
-          <input className="input" value={name} maxLength={80} required autoFocus onChange={(e) => setName(e.target.value)} placeholder={t("z. B. projekt-alpha", "e.g. project-alpha")} />
+          <input className="input" value={name} maxLength={CHAT_LIMITS.name} required autoFocus onChange={(e) => setName(e.target.value)} placeholder={t("z. B. projekt-alpha", "e.g. project-alpha")} />
         </label>
         <label className={FORM_LABEL}>
           <span>{t("Thema (optional)", "Topic (optional)")}</span>
-          <input className="input" value={topic} maxLength={250} onChange={(e) => setTopic(e.target.value)} />
+          <input className="input" value={topic} maxLength={CHAT_LIMITS.topic} onChange={(e) => setTopic(e.target.value)} />
         </label>
         <SettingsGroup>
           <SettingsToggle label={t("Privat", "Private")} hint={t("Nur eingeladene Mitglieder sehen den Kanal.", "Only invited members see the channel.")} checked={priv} onChange={setPriv} />

@@ -1,7 +1,7 @@
 // The Slack export's format (#951, modules/chat/chat-slack-import.ts) – pure, for the
 // import and the tests: where the files of a standard export lie, its
 // people and conversations, and Slack's "mrkdwn" as the chat's Markdown and
-// tokens (modules/chat/chat.ts).
+// tokens (modules/chat/chat-messages.ts).
 //
 // A standard export (Slack: Workspace settings → Import/Export Data) is a
 // ZIP with users.json, channels.json (public channels) and one folder per

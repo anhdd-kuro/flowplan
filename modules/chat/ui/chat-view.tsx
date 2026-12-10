@@ -6,7 +6,7 @@
 // only when the chat opens: the document page's code stays as it was.
 import "@/modules/chat/ui/chat.css";
 import { cn } from "@/modules/ui/cn";
-import { AVATAR_DOT, AVATAR_PRESENCE, NAV_EMOJI, NAV_ICON } from "./chat-classes";
+import { AVATAR_PRESENCE, NAV_EMOJI, NAV_ICON } from "./chat-classes";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { At, Hash, Lock, Plus, Smiley, UsersThree } from "@phosphor-icons/react";

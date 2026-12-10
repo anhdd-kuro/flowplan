@@ -802,6 +802,80 @@
       "names": [
         "studyStreak"
       ]
+    },
+    {
+      "from": "modules/chat/chat.ts",
+      "to": "modules/chat/chat-access.ts",
+      "names": [
+        "POST_MIN",
+        "MANAGE_MIN",
+        "rank",
+        "CHAT_TEXTS",
+        "slowModeText",
+        "fail",
+        "ChatChannel",
+        "ChatMessageRow",
+        "NotifyLevel",
+        "uuid",
+        "userIds",
+        "asUser",
+        "channelRow",
+        "spaceRow",
+        "chatRole",
+        "requireChatPerson",
+        "chatEnabled",
+        "ChatAccess",
+        "NONE",
+        "isMember",
+        "chatAccess",
+        "isPromoted",
+        "mayReadChannel",
+        "requireChannel",
+        "requireMessage",
+        "requirePost",
+        "readableChats",
+        "readers",
+        "readableThroughChat"
+      ]
+    },
+    {
+      "from": "modules/chat/chat.ts",
+      "to": "modules/chat/chat-messages.ts",
+      "names": [
+        "userName",
+        "reactionEmoji",
+        "cipherText",
+        "messageText",
+        "content",
+        "sendInput",
+        "storedContent",
+        "mentionsJson",
+        "storedMentions",
+        "editMessage",
+        "deleteMessage",
+        "reactToMessage",
+        "markRead",
+        "readChannel",
+        "defaultLevel",
+        "setNotifyLevel",
+        "unreadOf",
+        "forgetNotifications",
+        "channelLabel",
+        "notify",
+        "notifyMessage",
+        "ChatMessageView",
+        "reactionsOf",
+        "messageViews",
+        "messageView",
+        "refsOf"
+      ]
+    },
+    {
+      "from": "modules/chat/chat.ts",
+      "to": "modules/chat/chat-client.ts",
+      "names": [
+        "CHAT_LIMITS"
+      ]
     }
   ],
   "packages": [

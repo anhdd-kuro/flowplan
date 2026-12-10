@@ -14,7 +14,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-chat-extras
 const { all, id, one, run, SCHEMA_VERSION, tableColumns } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const api = await import("../modules/api/api");
-const chat = await import("../modules/chat/chat");
+const chat = { ...(await import("../modules/chat/chat")), ...(await import("../modules/chat/chat-access")), ...(await import("../modules/chat/chat-messages")) };
 const extras = await import("../modules/chat/chat-extras");
 const { localizedMessage } = await import("../modules/i18n/i18n-errors");
 
@@ -81,6 +81,32 @@ test("messages sent later go as their writer, once, and lapse without the right"
   const again = await act(ed, { action: "chat.schedule", channelId: g.id, text: "x", sendAt: now + 600_000 });
   assert.equal(await status(() => act(olga, { action: "chat.schedule.cancel", id: again.id })), 404);
   assert.equal((await act(ed, { action: "chat.schedule.cancel", id: again.id })).ok, true);
+});
+
+test("a message sent later whose file can no longer be attached lapses whole, not without the file", async () => {
+  const g = await general(ed);
+  const now = Date.now();
+  const page = (await act(ed, { action: "page.create", workspaceId: wid, spaceId: team, title: "Unterlagen" })).id;
+  const fileId = id();
+  await run("INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)", fileId, page, "plan.pdf", "application/pdf", 3, ed.id);
+  const planned = await act(ed, { action: "chat.schedule", channelId: g.id, text: "Der Plan", attachments: [fileId], sendAt: now + 120_000 });
+  // The file's page is protected before the message is due.
+  await run("UPDATE pages SET protected_at=? WHERE id=?", "2026-12-01 00:00:00", page);
+  assert.equal(await extras.sendScheduledMessages(now + 130_000), 0);
+  assert.equal(await one("SELECT 1 x FROM chat_messages WHERE id=?", planned.id), undefined, "no message without its file");
+});
+
+test("a message sent later in an encrypted space takes only a well-formed ciphertext", async () => {
+  const vault = (await act(olga, { action: "space.create", workspaceId: wid, name: "Tresor später" })).id;
+  await run("UPDATE spaces SET encrypted=1 WHERE id=?", vault);
+  const channelId = id();
+  const nameCipher = JSON.stringify({ v: 1, d: Buffer.from("name").toString("base64") });
+  await act(olga, { action: "chat.channel.create", id: channelId, spaceId: vault, nameCipher });
+  const e2ee = await import("../modules/auth/e2ee");
+  const cipher = await e2ee.encryptChat(await e2ee.newSpaceKey(1), channelId, id(), "Später");
+  const sendAt = Date.now() + 120_000;
+  assert.equal(await status(() => act(olga, { action: "chat.schedule", channelId, cipher: "nicht verschlüsselt", sendAt })), 400);
+  assert.equal(typeof (await act(olga, { action: "chat.schedule", channelId, cipher, sendAt })).id, "string");
 });
 
 test("reminders become a notification about the message while it can be read", async () => {

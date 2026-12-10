@@ -5,14 +5,42 @@
 // and pages show as "@Name" and "#Title" while typing, and go to the server
 // as the tokens <@id>, <!channel> and <#page:id>). Pure: no browser or Node
 // APIs, so tests/chat-client.test.ts runs it as it is.
-import type { ChannelSummary, ChatMessageView, NotifyLevel } from "./chat";
+import type { ChannelSummary } from "./chat";
+import type { ChatMessageView } from "./chat-messages";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+
+// ---- Limits (the server checks them, the interface keeps to them) ----
+
+export const CHAT_LIMITS = {
+  // Characters of a message's Markdown.
+  text: 8000,
+  // Characters of the ciphertext of an encrypted message.
+  cipher: 64_000,
+  name: 80,
+  topic: 250,
+  // Characters of a channel's description (schema 185).
+  description: 1000,
+  // People in a direct conversation, the writer included.
+  direct: 9,
+  // Files of the media library one message shows.
+  attachments: 10,
+  // People named in one encrypted message's mention list.
+  mentions: 50,
+  // Messages of one page of the history.
+  page: 100,
+  // Members a private channel takes in one change.
+  members: 200,
+  // People notified of one @channel at most.
+  channelMention: 500,
+  // Retention: from one day to 100 years.
+  retentionMax: 36_500,
+} as const;
 
 // ---- Addresses ----
 
 // #chat (the overview), #chat/<conversation>, #chat/<conversation>/<message>
-// (a message's link, also of notifications: modules/chat/chat.ts messageLink).
+// (a message's link, also of notifications: modules/chat/chat-access.ts messageLink).
 export type ChatPlace = { channelId: string | null; messageId: string | null };
 const CHAT_HASH = new RegExp(`^chat(?:/(${UUID})(?:/(${UUID}))?)?$`, "i");
 export function parseChatHash(fragment: string): ChatPlace | null {
@@ -53,7 +81,7 @@ export function firstStoredSeq(messages: readonly { seq: number; pending?: boole
   return first;
 }
 
-// Counts as unread as modules/chat/chat.ts does: in the conversation itself (a reply
+// Counts as unread as modules/chat/chat-messages.ts unreadOf does: in the conversation itself (a reply
 // only when also sent there), not deleted, not one's own.
 const countsAsUnread = (m: Pick<ChatMessageView, "deleted" | "author" | "threadId" | "alsoChannel">, me: string) =>
   !m.deleted && m.author?.id !== me && (!m.threadId || m.alsoChannel);
@@ -136,7 +164,6 @@ export function chatBadgeTotal(list: readonly (Pick<ChannelSummary, "kind" | "un
   }
   return { count, dot };
 }
-export const NOTIFY_LEVELS: readonly NotifyLevel[] = ["all", "mentions", "muted"];
 
 // ---- References in the text ----
 
@@ -146,17 +173,27 @@ export type TokenPart =
   | { kind: "user"; id: string }
   | { kind: "channel" }
   | { kind: "page"; id: string; rowId: string | null };
+export type RefPart = Exclude<TokenPart, { kind: "text" }>;
 
-// The people a text mentions and whether it mentions @channel – for an
-// encrypted message, whose text the server cannot read (modules/chat/chat.ts).
+// The text with every reference token replaced by what `as` makes of it –
+// the one reading of the tokens, for the browser and the server.
+export const replaceTokens = (text: string, as: (part: RefPart) => string) =>
+  text.replace(TOKEN, (_, user?: string, page?: string, row?: string) =>
+    as(user ? { kind: "user", id: user.toLowerCase() } : page ? { kind: "page", id: page.toLowerCase(), rowId: row?.toLowerCase() ?? null } : { kind: "channel" }),
+  );
+export function refsOfText(text: string): RefPart[] {
+  const parts: RefPart[] = [];
+  replaceTokens(text, (part) => (parts.push(part), ""));
+  return parts;
+}
+
+// The people a text mentions and whether it mentions @channel: what the
+// server stores of a message, and for an encrypted message, whose text the
+// server cannot read, what the browser sends along.
 export function mentionsOf(text: string): { people: string[]; channel: boolean } {
-  const people = new Set<string>();
-  let channel = false;
-  for (const m of text.matchAll(TOKEN)) {
-    if (m[1]) people.add(m[1].toLowerCase());
-    else if (!m[2]) channel = true;
-  }
-  return { people: [...people].slice(0, 50), channel };
+  const refs = refsOfText(text);
+  const people = new Set(refs.flatMap((r) => (r.kind === "user" ? [r.id] : [])));
+  return { people: [...people].slice(0, CHAT_LIMITS.mentions), channel: refs.some((r) => r.kind === "channel") };
 }
 
 // Markdown is read with the references out of the way: each becomes a
@@ -166,8 +203,8 @@ const OPEN = "",
   CLOSE = "";
 export function protectTokens(text: string): { text: string; tokens: TokenPart[] } {
   const tokens: TokenPart[] = [];
-  const out = text.replace(/[]/g, "").replace(TOKEN, (_, user?: string, page?: string, row?: string) => {
-    tokens.push(user ? { kind: "user", id: user.toLowerCase() } : page ? { kind: "page", id: page.toLowerCase(), rowId: row?.toLowerCase() ?? null } : { kind: "channel" });
+  const out = replaceTokens(text.replace(/[]/g, ""), (part) => {
+    tokens.push(part);
     return `${OPEN}${tokens.length - 1}${CLOSE}`;
   });
   return { text: out, tokens };

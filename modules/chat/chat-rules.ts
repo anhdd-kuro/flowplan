@@ -1,6 +1,6 @@
 // A channel's rules (#951, schema 185): who writes new messages, who may
 // use @channel, who starts calls, threads only, slow mode and how long the
-// channel keeps its messages. Pure – the server (modules/chat/chat.ts chatAccess,
+// channel keeps its messages. Pure – the server (modules/chat/chat-access.ts chatAccess,
 // modules/chat/chat-settings.ts) and the settings dialog
 // (modules/chat/ui/channel-settings.tsx) decide with the same functions,
 // and tests/chat-settings.test.ts checks every rule.

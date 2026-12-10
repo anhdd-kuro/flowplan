@@ -6,11 +6,11 @@
 // tab is shown again – and when a voice room's call changes ("calls"
 // part). Loaded with the chat only (modules/chat/ui/).
 import { useSyncExternalStore } from "react";
-import type { ChannelSummary } from "@/modules/chat/chat";
+import type { ChannelSummary, listChannels } from "@/modules/chat/chat";
 import { CHAT_CHANGED_EVENT } from "@/modules/ui/ui/use-workspace-signals";
 
-// showTyping: "Anzeigen, wenn ich schreibe" (modules/chat/chat-typing.ts).
-export type ChatList = { enabled: boolean; retentionDays: number | null; showTyping?: boolean; channels: ChannelSummary[]; direct: ChannelSummary[] };
+// GET /api/chat/channels as the server answers it.
+export type ChatList = Awaited<ReturnType<typeof listChannels>>;
 type Entry = { list: ChatList | null; error: string | null; loading: Promise<void> | null; again: boolean };
 
 const entries = new Map<string, Entry>();

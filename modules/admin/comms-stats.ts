@@ -22,7 +22,7 @@
 //                 on every change of the call, removed when it is counted;
 //                 the DELETE claims it, so a call counts once). The day is
 //                 the day it ended.
-//               - a chat message sent (modules/chat/chat.ts sendMessage): one
+//               - a chat message sent (modules/chat/chat-messages.ts sendMessage): one
 //                 message, and one active conversation when it is the
 //                 conversation's first message that day.
 //               - transcription settled (modules/transcription/transcription-quota.ts): its
@@ -176,7 +176,7 @@ export async function noteIceReport(callId: string, report: IceReport, now = Dat
   return true;
 }
 
-// A chat message sent (modules/chat/chat.ts): `previousAt` is the conversation's
+// A chat message sent (modules/chat/chat-messages.ts sendMessage): `previousAt` is the conversation's
 // last message before this one – another day (or none) makes it an
 // active conversation of today.
 export async function noteChatMessage(previousAt: number | null | undefined, now = Date.now()) {

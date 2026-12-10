@@ -19,7 +19,7 @@ delete process.env.WHISPER_URL;
 const { id, one, run, db, migrateVoiceRoomsAndClips, SCHEMA_VERSION } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const api = await import("../modules/api/api");
-const chat = await import("../modules/chat/chat");
+const chat = { ...(await import("../modules/chat/chat")), ...(await import("../modules/chat/chat-access")), ...(await import("../modules/chat/chat-messages")) };
 const clips = await import("../modules/calls/clips");
 const media = await import("../modules/files/clip-media");
 const rules = await import("../modules/chat/chat-rules");

@@ -90,7 +90,7 @@ export async function notificationFeed(user: Identity, since: number | null, opt
     return pages.get(pid)!;
   };
   const locked = await lockedNotification();
-  const chat = options.pushOnly ? await import("@/modules/chat/chat") : null;
+  const chat = options.pushOnly ? await import("@/modules/chat/chat-access") : null;
   return {
     now: new Date().toISOString(),
     unread,

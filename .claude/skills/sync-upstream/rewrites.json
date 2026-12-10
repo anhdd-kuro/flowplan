@@ -335,7 +335,7 @@
       "to": [
         "tests/chat-client.test.ts"
       ],
-      "note": "Layout: the shell imports the chat view as @/modules/chat/ui/chat-view (moved), so the regular expressions match that specifier instead of ./chat/chat-view."
+      "note": "Layout: the shell imports the chat view as @/modules/chat/ui/chat-view (moved), so the regular expressions match that specifier instead of ./chat/chat-view. Untangle chat: Added a test of the one token reading (replaceTokens, mentions cap CHAT_LIMITS.mentions)."
     },
     {
       "from": "tests/chat-presence.test.ts",
@@ -343,7 +343,7 @@
       "to": [
         "tests/chat-presence.test.ts"
       ],
-      "note": "Fork-added tests or assertions (upstream's stay): 8940ab926 refactor(chat): extras, presence, settings, calls and typing use the query builder."
+      "note": "Fork-added tests or assertions (upstream's stay): 8940ab926 refactor(chat): extras, presence, settings, calls and typing use the query builder. Untangle chat: the status-source registry test is a real sched_meetings row seen through inMeetingNow (the registry is gone)."
     },
     {
       "from": "tests/chat-typing.test.ts",
@@ -351,7 +351,7 @@
       "to": [
         "tests/chat-typing.test.ts"
       ],
-      "note": "Layout: the live signal's chat loaders are registered by modules/app-shell/watch-workspace.ts (rewrites.json, workspace-live.ts deliver), so the namespace spreads both files; redirect-imports.mjs re-points named imports only, not a namespace import's member."
+      "note": "Layout: the live signal's chat loaders are registered by modules/app-shell/watch-workspace.ts (rewrites.json, workspace-live.ts deliver), so the namespace spreads both files; redirect-imports.mjs re-points named imports only, not a namespace import's member. Untangle chat: chat.ts was cut into chat-access.ts and chat-messages.ts, so the chat namespace spreads the three files. TYPING_TTL_MS is read from chat-typing-client.ts."
     },
     {
       "from": "tests/chat.test.ts",
@@ -359,7 +359,7 @@
       "to": [
         "tests/chat.test.ts"
       ],
-      "note": "Layout: the live signal's chat loaders are registered by modules/app-shell/watch-workspace.ts (rewrites.json, workspace-live.ts deliver), so the namespace spreads both files; redirect-imports.mjs re-points named imports only, not a namespace import's member. Fork-added tests or assertions (upstream's stay): 7895217cf refactor(chat): chat.ts uses the query builder."
+      "note": "Layout: the live signal's chat loaders are registered by modules/app-shell/watch-workspace.ts (rewrites.json, workspace-live.ts deliver), so the namespace spreads both files; redirect-imports.mjs re-points named imports only, not a namespace import's member. Fork-added tests or assertions (upstream's stay): 7895217cf refactor(chat): chat.ts uses the query builder. Untangle chat: chat.ts was cut into chat-access.ts and chat-messages.ts, so the chat namespace spreads the three files. The audit assertion selects action='chat.delete.other' for the message (it could not fail before); chatLinkReadable asserts; CHAT_LIMITS.direct replaces CHAT_DIRECT_MAX."
     },
     {
       "from": "tests/citations.test.ts",
@@ -5539,7 +5539,7 @@
       "to": [
         "modules/chat/chat-extras.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts; chat_scheduled, chat_reminders and chat_reads in modules/chat/db-schema). Raw: SELECT * FROM users (the writer's Identity) and SELECT * FROM chat_channels (a ChatChannel), the notifications insert (NOTIFICATION_FIELDS). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts; chat_scheduled, chat_reminders and chat_reads in modules/chat/db-schema). Raw: SELECT * FROM users (the writer's Identity) and SELECT * FROM chat_channels (a ChatChannel), the notifications insert (NOTIFICATION_FIELDS). Port an upstream SQL change into the query; the column names are the SQL's. Untangle chat: sendScheduledMessages sends each message in its own transaction (the row lock covers the file checks and the sequence number; a refused message leaves nothing) and logs a lapsed message."
     },
     {
       "from": "modules/chat/chat-presence.ts",
@@ -5629,9 +5629,6 @@
     {
       "from": "modules/chat/chat.ts",
       "names": [
-        "isMember",
-        "isPromoted",
-        "readers",
         "ensureGeneral",
         "nameFree",
         "addMembers",
@@ -5644,23 +5641,6 @@
         "joinChannel",
         "memberList",
         "openDirect",
-        "plainExcerpt",
-        "attachFiles",
-        "requireRules",
-        "sendMessage",
-        "editMessage",
-        "deleteMessage",
-        "reactToMessage",
-        "setNotifyLevel",
-        "levelOf",
-        "VISIBLE",
-        "unreadOf",
-        "chatLinkReadable",
-        "forgetNotifications",
-        "notifyMessage",
-        "reactionsOf",
-        "messageViews",
-        "refsOf",
         "summary",
         "listChannels",
         "searchChat",
@@ -5674,6 +5654,48 @@
         "modules/chat/chat.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts; chat_admins, chat_links, chat_reactions and chat_reads in modules/chat/db-schema); VISIBLE is inlined into unreadOf, new helpers userName, workspaceRetention, addMember, attach and readState. Raw: every SELECT * (whole ChatChannel, ChatMessageRow, Page, Space rows: channelRow, spaceRow, requireMessage, readableChats, the message reads of sendMessage, editMessage, channelMessages, threadMessages, chatArchive, readableThroughChat), searchChat's word search (sql.instr), markRead (sql.greatest), notify (notificationOn, NOTIFICATION_FIELDS) and pruneChatMessages (a bulk step with JSON list parameters). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/chat/chat.ts",
+      "names": [
+        "plainExcerpt",
+        "attachFiles",
+        "requireRules",
+        "sendMessage",
+        "editMessage",
+        "deleteMessage",
+        "reactToMessage",
+        "setNotifyLevel",
+        "levelOf",
+        "VISIBLE",
+        "unreadOf",
+        "forgetNotifications",
+        "notifyMessage",
+        "reactionsOf",
+        "messageViews",
+        "refsOf",
+        "readableText",
+        "attach",
+        "readState"
+      ],
+      "to": [
+        "modules/chat/chat-messages.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts; chat_admins, chat_links, chat_reactions and chat_reads in modules/chat/db-schema); VISIBLE is inlined into unreadOf, new helpers userName, workspaceRetention, addMember, attach and readState. Raw: every SELECT * (whole ChatChannel, ChatMessageRow, Page, Space rows: channelRow, spaceRow, requireMessage, readableChats, the message reads of sendMessage, editMessage, channelMessages, threadMessages, chatArchive, readableThroughChat), searchChat's word search (sql.instr), markRead (sql.greatest), notify (notificationOn, NOTIFICATION_FIELDS) and pruneChatMessages (a bulk step with JSON list parameters). Port an upstream SQL change into the query; the column names are the SQL's. Untangle chat: moved to chat-messages.ts and changed: plainExcerpt/readableText replace tokens via replaceTokens; attachFiles/attach became attachableFiles, which checks every file before the message is inserted (a failing file used to leave a message without it); requireRules is requireChannelRules (no alias export); levelOf/readState read the mute through snoozedUntil and the leave through leftPublic; sendMessage logs a failed comms-stats count."
+    },
+    {
+      "from": "modules/chat/chat.ts",
+      "names": [
+        "isMember",
+        "isPromoted",
+        "readers",
+        "chatLinkReadable",
+        "messageLink"
+      ],
+      "to": [
+        "modules/chat/chat-access.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts; chat_admins, chat_links, chat_reactions and chat_reads in modules/chat/db-schema); VISIBLE is inlined into unreadOf, new helpers userName, workspaceRetention, addMember, attach and readState. Raw: every SELECT * (whole ChatChannel, ChatMessageRow, Page, Space rows: channelRow, spaceRow, requireMessage, readableChats, the message reads of sendMessage, editMessage, channelMessages, threadMessages, chatArchive, readableThroughChat), searchChat's word search (sql.instr), markRead (sql.greatest), notify (notificationOn, NOTIFICATION_FIELDS) and pruneChatMessages (a bulk step with JSON list parameters). Port an upstream SQL change into the query; the column names are the SQL's. Untangle chat: moved to chat-access.ts: messageLink builds on chat-client.ts chatHash, chatLinkReadable reads the link with parseChatHash instead of its own regex."
     },
     {
       "from": "modules/mobile/app-usage.ts",
@@ -14180,6 +14202,198 @@
         "modules/chat/ui/people-picker.tsx"
       ],
       "note": "Tailwind chat: the highlighted option lost its `active` class (its class list holds only utilities), so the effect that scrolls it into view finds it by its id (`${id}-${current}`) instead of `.active`."
+    },
+    {
+      "from": "modules/chat/chat.ts",
+      "names": [
+        "MENTION",
+        "PAGE_REF",
+        "CHANNEL_MENTION",
+        "textMentions",
+        "textPageRefs",
+        "channelIcon",
+        "CHAT_DIRECT_MAX",
+        "CHAT_ACTIONS",
+        "chatCommand",
+        "UNAUDITED_CHAT_ACTIONS",
+        "isChatAction"
+      ],
+      "to": [
+        "modules/chat/chat.ts",
+        "modules/chat/chat-client.ts"
+      ],
+      "note": "Untangle chat: the token regexes and textMentions/textPageRefs are chat-client.ts replaceTokens/refsOfText/mentionsOf (one reading for composer, text and server); channelIcon is gone (updateChannel parses with reactionEmoji); CHAT_DIRECT_MAX is CHAT_LIMITS.direct (chat-client.ts); CHAT_ACTIONS, the chatCommand switch, UNAUDITED_CHAT_ACTIONS and isChatAction are one record CHAT_COMMANDS ({ run, audited } per action). Port a new command as a CHAT_COMMANDS entry."
+    },
+    {
+      "from": "modules/chat/chat-client.ts",
+      "names": [
+        "mentionsOf",
+        "protectTokens",
+        "NOTIFY_LEVELS"
+      ],
+      "to": [
+        "modules/chat/chat-client.ts"
+      ],
+      "note": "Untangle chat: mentionsOf and protectTokens are built on refsOfText/replaceTokens (the one token reading; cap CHAT_LIMITS.mentions, CHAT_LIMITS now lives here); NOTIFY_LEVELS (unused) is gone."
+    },
+    {
+      "from": "modules/chat/chat-presence.ts",
+      "names": [
+        "StatusSource",
+        "sources",
+        "registerStatusSource"
+      ],
+      "to": [
+        "modules/chat/chat-presence.ts"
+      ],
+      "note": "Untangle chat: the globalThis status-source registry is gone: workspacePresence calls presence.ts inMeetingNow directly and logs a failure (empty set)."
+    },
+    {
+      "from": "modules/chat/presence.ts",
+      "names": [
+        "(module scope)"
+      ],
+      "to": [
+        "modules/chat/presence.ts",
+        "modules/chat/chat-presence.ts"
+      ],
+      "note": "Untangle chat: the registerStatusSource(...) call is gone; chat-presence.ts calls inMeetingNow itself."
+    },
+    {
+      "from": "modules/chat/chat-calls.ts",
+      "names": [
+        "CHAT_CALL_TEXTS",
+        "readers"
+      ],
+      "to": [
+        "modules/chat/chat-calls.ts"
+      ],
+      "note": "Untangle chat: CHAT_CALL_TEXTS.archived/wrongKind refer to chat-access.ts CHAT_TEXTS.archived/notFound; readers is a plain call of readableChats; ringPushData/ringStillOn read the link through ringChannel (parseChatHash) and the push link is #${chatHash(id)}."
+    },
+    {
+      "from": "modules/chat/chat-files.ts",
+      "names": [
+        "CHAT_FILE_TEXTS",
+        "uuid"
+      ],
+      "to": [
+        "modules/chat/chat-files.ts",
+        "modules/chat/chat-access.ts"
+      ],
+      "note": "Untangle chat: CHAT_FILE_TEXTS keeps only `encrypted`; readOnly/archived/noPost are chat-access.ts CHAT_TEXTS; uuid is chat-access.ts's."
+    },
+    {
+      "from": "modules/chat/chat-typing.ts",
+      "names": [
+        "TYPING_TTL_MS",
+        "TYPING_EVERY_MS",
+        "uuid"
+      ],
+      "to": [
+        "modules/chat/chat-typing-client.ts",
+        "modules/chat/chat-access.ts"
+      ],
+      "note": "Untangle chat: TYPING_TTL_MS/TYPING_EVERY_MS were copies of chat-typing-client.ts's (the server imports them from there); uuid is chat-access.ts's."
+    },
+    {
+      "from": "modules/chat/chat-extras.ts",
+      "names": [
+        "uuid",
+        "fail",
+        "scheduleInput"
+      ],
+      "to": [
+        "modules/chat/chat-extras.ts",
+        "modules/chat/chat-access.ts"
+      ],
+      "note": "Untangle chat: uuid/fail are chat-access.ts's; scheduleInput.cipher is chat-messages.ts cipherText (a malformed ciphertext was stored and failed later)."
+    },
+    {
+      "from": "modules/chat/chat-settings.ts",
+      "names": [
+        "uuid",
+        "fail"
+      ],
+      "to": [
+        "modules/chat/chat-access.ts"
+      ],
+      "note": "Untangle chat: uuid/fail are chat-access.ts's."
+    },
+    {
+      "from": "modules/chat/chat-slack-import.ts",
+      "names": [
+        "fail"
+      ],
+      "to": [
+        "modules/chat/chat-access.ts"
+      ],
+      "note": "Untangle chat: fail is chat-access.ts's; the texts are CHAT_TEXTS.spaceNotFound/readOnly and the emoji test is EMOJI_ONLY."
+    },
+    {
+      "from": "modules/mobile/mobile-chat-share.ts",
+      "names": [
+        "shareToChat"
+      ],
+      "to": [
+        "modules/mobile/mobile-chat-share.ts"
+      ],
+      "note": "Untangle chat: the requireChannel call before sending is gone: chatUploadTarget and sendMessage check the same rights."
+    },
+    {
+      "from": "tests/calls-app.test.ts",
+      "names": [],
+      "to": [
+        "tests/calls-app.test.ts"
+      ],
+      "note": "Untangle chat: chat.ts was cut into chat-access.ts and chat-messages.ts, so the chat namespace spreads the three files."
+    },
+    {
+      "from": "tests/chat-files.test.ts",
+      "names": [],
+      "to": [
+        "tests/chat-files.test.ts"
+      ],
+      "note": "Untangle chat: chat.ts was cut into chat-access.ts and chat-messages.ts, so the chat namespace spreads the three files."
+    },
+    {
+      "from": "tests/chat-settings.test.ts",
+      "names": [],
+      "to": [
+        "tests/chat-settings.test.ts"
+      ],
+      "note": "Untangle chat: chat.ts was cut into chat-access.ts and chat-messages.ts, so the chat namespace spreads the three files."
+    },
+    {
+      "from": "tests/chat-slack-import.test.ts",
+      "names": [],
+      "to": [
+        "tests/chat-slack-import.test.ts"
+      ],
+      "note": "Untangle chat: chat.ts was cut into chat-access.ts and chat-messages.ts, so the chat namespace spreads the three files."
+    },
+    {
+      "from": "tests/clips.test.ts",
+      "names": [],
+      "to": [
+        "tests/clips.test.ts"
+      ],
+      "note": "Untangle chat: chat.ts was cut into chat-access.ts and chat-messages.ts, so the chat namespace spreads the three files."
+    },
+    {
+      "from": "tests/chat-calls.test.ts",
+      "names": [],
+      "to": [
+        "tests/chat-calls.test.ts"
+      ],
+      "note": "Untangle chat: chat.ts was cut into chat-access.ts and chat-messages.ts, so the chat namespace spreads the three files. The thread note is asserted (it was an if) and `quiet` is false."
+    },
+    {
+      "from": "tests/chat-extras.test.ts",
+      "names": [],
+      "to": [
+        "tests/chat-extras.test.ts"
+      ],
+      "note": "Untangle chat: chat.ts was cut into chat-access.ts and chat-messages.ts, so the chat namespace spreads the three files. Added: a message sent later whose file can no longer be attached lapses whole; an encrypted space takes only a well-formed ciphertext."
     }
   ]
 }

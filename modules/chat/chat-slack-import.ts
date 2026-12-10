@@ -73,6 +73,9 @@ import {
   type SlackMessage,
   type SlackUser,
 } from "./chat-slack-format";
+import { CHAT_TEXTS, chatRole, EMOJI_ONLY, fail, mayReadChannel, type ChatChannel } from "./chat-access";
+import { mentionsOf } from "./chat-client";
+import { storeChatUpload } from "./chat-files";
 import type { Identity, Space } from "@/modules/shared/types";
 
 export const SLACK_IMPORT_DEFAULT_MB = 500;
@@ -82,7 +85,7 @@ const SLACK_ID = /^[A-Z0-9]{2,30}$/;
 
 export const SLACK_TEXTS = {
   owners: "Einen Slack-Export importieren nur die Eigentümer des Arbeitsbereichs.",
-  space: "Bereich nicht gefunden.",
+  space: CHAT_TEXTS.spaceNotFound,
   spaceRights: "In diesen Bereich darfst du keine Kanäle anlegen.",
   encrypted: "In verschlüsselte Bereiche lässt sich kein Slack-Export importieren.",
   noExport: "Das ist kein Slack-Export: users.json fehlt oder ist ungültig.",
@@ -90,9 +93,6 @@ export const SLACK_TEXTS = {
   tooMany: "Der Slack-Export ist zu groß (zu viele Unterhaltungen, Personen oder Nachrichten).",
   member: "Personen lassen sich nur Mitgliedern dieses Arbeitsbereichs zuordnen.",
 } as const;
-const fail = (status: number, text: string): never => {
-  throw new HttpError(status, text);
-};
 
 // FLOWPLAN_SLACK_IMPORT_MAX_MB, else 500 MB.
 export function slackImportMaxMb(raw = process.env.FLOWPLAN_SLACK_IMPORT_MAX_MB) {
@@ -104,8 +104,7 @@ export const slackTooLarge = (mb = slackImportMaxMb()) => new HttpError(413, `De
 // The owners of the workspace, with chat on – and, for the import, a space
 // they may edit that is not encrypted.
 export async function requireSlackImport(user: Identity, workspaceId: string, spaceId?: string) {
-  const { chatRole } = await import("./chat");
-  if (user.apiScope === "read") fail(403, "Dieses API-Token darf nur lesen.");
+  if (user.apiScope === "read") fail(403, CHAT_TEXTS.readOnly);
   if ((await chatRole(user, workspaceId)) !== "owner") fail(403, SLACK_TEXTS.owners);
   await requireModuleIn("chat", workspaceId);
   if (spaceId === undefined) return null;
@@ -344,7 +343,6 @@ async function conversationFor(ctx: Context, c: SlackConversation): Promise<{ id
   });
   if (c.kind === "private") {
     // Its matched members who may read the space; the importer when none is.
-    const { chatRole } = await import("./chat");
     const people = new Set<string>();
     for (const m of c.members) {
       const account = ctx.accounts.get(m);
@@ -432,7 +430,6 @@ async function storeCarried(ctx: Context, channelId: string, entry: string, name
     } finally {
       closeSync(fd);
     }
-    const { storeChatUpload } = await import("./chat-files");
     return (await storeChatUpload(ctx.user, { id: channelId, workspace_id: ctx.workspaceId }, { name, type: "", path, size, head })).id;
   } catch (error) {
     if (!(error instanceof HttpError)) throw error;
@@ -487,8 +484,7 @@ async function importMessage(ctx: Context, channelId: string, m: SlackMessage, k
     ? (await orm.select({ id: chatMessagesTable.id, thread_id: chatMessagesTable.thread_id }).from(chatMessagesTable).where(eq(chatMessagesTable.id, parentId)).limit(1))[0]
     : undefined;
   const threadId = parent && !parent.thread_id ? parent.id : null;
-  const { textMentions } = await import("./chat");
-  const mentions = textMentions(text);
+  const mentions = mentionsOf(text);
   // raw: sql.greatest is dialect SQL (MAX on SQLite, greatest on PostgreSQL)
   await run("UPDATE chat_channels SET last_seq=last_seq+1,last_message_at=" + sql.greatest("COALESCE(last_message_at,0)", "?") + " WHERE id=?", createdAt, channelId);
   const seq = Number((await lastSeq(channelId))!);
@@ -518,7 +514,7 @@ async function importMessage(ctx: Context, channelId: string, m: SlackMessage, k
     const emoji = slackEmoji(r.name);
     for (const person of r.users) {
       const account = ctx.accounts.get(person);
-      if (!emoji || !account || !/^(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|\p{Regional_Indicator}|\p{Emoji_Modifier}|‍|️)+$/u.test(emoji)) {
+      if (!emoji || !account || !EMOJI_ONLY.test(emoji)) {
         s.skipped.reactions++;
         continue;
       }
@@ -536,9 +532,8 @@ async function importMessage(ctx: Context, channelId: string, m: SlackMessage, k
 
 // Whoever had read the conversation up to `before` has read what came in.
 async function markImportedRead(channelId: string, before: number) {
-  const { mayReadChannel } = await import("./chat");
   // raw: the whole chat_channels row is the ChatChannel mayReadChannel reads
-  const channel = await one<import("./chat").ChatChannel>("SELECT * FROM chat_channels WHERE id=?", channelId);
+  const channel = await one<ChatChannel>("SELECT * FROM chat_channels WHERE id=?", channelId);
   if (!channel || Number(channel.last_seq) <= before) return;
   const candidates =
     channel.kind === "direct" || channel.private

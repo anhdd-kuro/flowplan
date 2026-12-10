@@ -2096,7 +2096,7 @@ export function migrateFileReuse(d: DatabaseSync) {
 // Schema 169 (#951, modules/chat/chat.ts): chat.
 // chat_channels – a channel of a space (kind 'channel', space_id set) or a
 //   direct conversation (kind 'direct', space_id NULL) of two to
-//   CHAT_DIRECT_MAX members of one workspace. `general`: the space's channel
+//   CHAT_LIMITS.direct members of one workspace. `general`: the space's channel
 //   "Allgemein"/"General" (name NULL, shown in the reader's language), one
 //   per space. `private`: only its members (chat_members) see it. dm_key:
 //   the sorted member ids of a direct conversation, so opening it again

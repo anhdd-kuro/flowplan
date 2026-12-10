@@ -24,10 +24,11 @@ import { NAME_PART, useChatWords } from "./chat-names";
 import { encryptChat } from "@/modules/auth/ui/e2ee-store";
 import { PeoplePicker } from "./people-picker";
 import type { ChatContext } from "./chat-view";
-import { conversationTitle } from "@/modules/chat/chat-client";
+import { CHAT_LIMITS, conversationTitle } from "@/modules/chat/chat-client";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { SLOW_MODE_CHOICES, snoozeEnd, type CallRule, type MentionRule, type PostRule } from "@/modules/chat/chat-rules";
-import type { ChannelSummary, NotifyLevel } from "@/modules/chat/chat";
+import type { ChannelSummary } from "@/modules/chat/chat";
+import type { NotifyLevel } from "@/modules/chat/chat-access";
 import { cn } from "@/modules/ui/cn";
 
 // A member's actions: quieter and smaller than the dialog's buttons.
@@ -202,7 +203,7 @@ function GeneralSection({
               id={`${id}-name`}
               className="input min-w-0 flex-1"
               value={channel.general ? title : name}
-              maxLength={80}
+              maxLength={CHAT_LIMITS.name}
               required={!channel.general}
               disabled={!manage || channel.general}
               onChange={(e) => setName(e.target.value)}
@@ -212,10 +213,10 @@ function GeneralSection({
         {!encrypted ? (
           <>
             <Row label={t("Thema", "Topic")} htmlFor={`${id}-topic`} hint={t("Eine Zeile, oben im Kanal.", "One line, at the top of the channel.")} wide>
-              <input id={`${id}-topic`} className="input" value={topic} maxLength={250} disabled={!manage} onChange={(e) => setTopic(e.target.value)} placeholder={manage ? t("z. B. Launch am 12. März", "e.g. Launch on 12 March") : ""} />
+              <input id={`${id}-topic`} className="input" value={topic} maxLength={CHAT_LIMITS.topic} disabled={!manage} onChange={(e) => setTopic(e.target.value)} placeholder={manage ? t("z. B. Launch am 12. März", "e.g. Launch on 12 March") : ""} />
             </Row>
             <Row label={t("Beschreibung", "Description")} htmlFor={`${id}-description`} hint={t("Wofür der Kanal da ist – für alle, die neu dazukommen.", "What the channel is for – for everyone who joins.")} wide>
-              <textarea id={`${id}-description`} className="input min-h-18 resize-y leading-normal" value={description} maxLength={1000} rows={3} disabled={!manage} onChange={(e) => setDescription(e.target.value)} />
+              <textarea id={`${id}-description`} className="input min-h-18 resize-y leading-normal" value={description} maxLength={CHAT_LIMITS.description} rows={3} disabled={!manage} onChange={(e) => setDescription(e.target.value)} />
             </Row>
           </>
         ) : (

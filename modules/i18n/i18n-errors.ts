@@ -2146,7 +2146,7 @@ const exact: Record<string, string> = {
   "url und title gibt es nur bei Linkkarten.": "Only link cards have url and title.",
 };
 const patterns: [RegExp, string][] = [
-  // Slow mode of a channel (#951, modules/chat/chat.ts slowModeText).
+  // Slow mode of a channel (#951, modules/chat/chat-access.ts slowModeText).
   [/^Langsamer Modus: Du kannst in (\d+) Sekunden wieder schreiben\.$/, "Slow mode: you can write again in $1 seconds."],
   // The chat's Slack import (#951, modules/chat/chat-slack-import.ts).
   [/^Der Slack-Export darf höchstens (\d+) MB groß sein \(FLOWPLAN_SLACK_IMPORT_MAX_MB\)\.$/, "The Slack export may be at most $1 MB (FLOWPLAN_SLACK_IMPORT_MAX_MB)."],

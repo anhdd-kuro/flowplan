@@ -2,8 +2,8 @@
 // away and in a call derived from the live channel and the chat's activity,
 // shown only to full members of the same workspace and only as a state; a
 // custom status with an end; do not disturb and quiet hours silence push
-// and ringing while the inbox still collects; the hook for "in a meeting"
-// (#953).
+// and ringing while the inbox still collects; "in a meeting" from the
+// calendar (#953).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
@@ -166,9 +166,25 @@ test("do not disturb silences push; the inbox keeps the notification", async () 
   await act(ed, { action: "chat.dnd", until: null });
 });
 
-test("the hook for meetings (#953) marks people of the workspace", async () => {
-  const forget = presence.registerStatusSource(async (workspaceId, people) => (workspaceId === wid ? people.filter((p) => p === olga.id) : []));
+test("the organiser of a running meeting of the workspace (#953) shows as in a meeting", async () => {
+  const start = Date.now() - 10 * 60_000;
+  const meetingId = id();
+  await run(
+    "INSERT INTO sched_meetings(id,workspace_id,organizer_id,title,start_local,time_zone,duration_min,starts_at,ends_at,uid,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+    meetingId,
+    wid,
+    olga.id,
+    "Standup",
+    new Date(start).toISOString().slice(0, 16),
+    "UTC",
+    60,
+    start,
+    start + 60 * 60_000,
+    meetingId,
+    start,
+    start,
+  );
   assert.equal((await presence.workspacePresence(ed, wid)).people[olga.id].meeting, true);
-  forget();
+  await run("UPDATE sched_meetings SET status='cancelled' WHERE id=?", meetingId);
   assert.equal((await presence.workspacePresence(ed, wid)).people[olga.id]?.meeting, undefined);
 });

@@ -25,11 +25,10 @@ import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { onRemoteTyping, typingChanged, type TypingSignal } from "@/modules/workspaces/workspace-live";
+import { CHAT_TEXTS, requireChannel, uuid } from "./chat-access";
+import { TYPING_TTL_MS } from "./chat-typing-client";
 import type { Identity } from "@/modules/shared/types";
 
-export const TYPING_TTL_MS = 6_000;
-// How often a writing tab says it again (modules/chat/chat-typing-client.ts).
-export const TYPING_EVERY_MS = 3_000;
 export const TYPING_PER_MINUTE = 40;
 // The same person and place again within this: kept, not passed on again.
 const QUIET_MS = 1_500;
@@ -113,13 +112,11 @@ export async function setTypingShown(user: Identity, input: unknown) {
   return { showTyping: b.on };
 }
 
-const uuid = z.uuid();
 // chat.typing {channelId, threadId?, on}: the person writes (or stopped) in
 // the conversation, or in the thread of `threadId`. Answers whether it was
 // passed on.
 export async function setTyping(user: Identity, input: unknown, now = Date.now()) {
   const b = z.object({ channelId: uuid, threadId: uuid.nullable().optional(), on: z.boolean() }).parse(input);
-  const { requireChannel, CHAT_TEXTS } = await import("./chat");
   const { channel, access } = await requireChannel(user, b.channelId);
   if (!access.post) throw new HttpError(403, CHAT_TEXTS.noPost);
   const thread = b.threadId ?? null;
@@ -141,7 +138,6 @@ export async function setTyping(user: Identity, input: unknown, now = Date.now()
 // GET /api/chat/typing?channel=: who writes there now (not oneself) – for a
 // tab that opens the conversation while someone writes.
 export async function channelTyping(user: Identity, channelId: unknown, now = Date.now()) {
-  const { requireChannel } = await import("./chat");
   const { channel } = await requireChannel(user, channelId);
   return { typing: typingIn(channel.id, now).filter((t) => t.userId !== user.id) };
 }

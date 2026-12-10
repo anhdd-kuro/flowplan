@@ -193,7 +193,7 @@ export function resultsHtml(info: { fileId: string; summary: string | null; tran
 }
 
 async function chatChannel(user: Identity, contextId: string) {
-  const { requireChannel } = await import("@/modules/chat/chat");
+  const { requireChannel } = await import("@/modules/chat/chat-access");
   const { encryptedSpace } = await import("@/modules/auth/e2ee-server");
   const { channel } = await requireChannel(user, contextId);
   if (await encryptedSpace(channel.space_id)) throw new HttpError(409, RECORDING_TEXTS.notHere);
@@ -206,7 +206,7 @@ async function postChatFile(user: Identity, contextId: string, file: RecordingFi
   const { enforceUserStorage } = await import("@/modules/admin/user-limits");
   const { publishUpload, unpublishUpload, uploadPath, uploadsDir } = await import("@/modules/platform/storage");
   const { sha256File } = await import("@/modules/files/file-hashes");
-  const { sendMessage } = await import("@/modules/chat/chat");
+  const { sendMessage } = await import("@/modules/chat/chat-messages");
   const { linkSync } = await import("node:fs");
   const { transaction } = await import("@/modules/platform/db");
   const copy = await localCopy(file);

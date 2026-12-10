@@ -3,7 +3,7 @@
 // a page – files.page_id NULL, files.chat_channel_id the conversation
 // (schema 171). Rules:
 //
-//   - Uploading: whoever may post there (modules/chat/chat.ts chatAccess post), chat
+//   - Uploading: whoever may post there (modules/chat/chat-access.ts chatAccess post), chat
 //     on, not archived, never in an end-to-end encrypted space – like a
 //     comment's attachment there (modules/files/upload-request.ts), the chat refuses
 //     uploads in encrypted spaces instead of storing what the server could
@@ -24,7 +24,6 @@
 //   - Export: the workspace archive carries the chat files of the channels
 //     it exports (not direct conversations, never encrypted spaces).
 import { linkSync, mkdirSync, rmSync, statSync } from "node:fs";
-import { z } from "zod";
 import { and, eq, inArray, isNotNull, isNull, lt, notExists, sql as q } from "drizzle-orm";
 import { all, id, one, sql, transaction } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
@@ -42,28 +41,23 @@ import { sanitizeFileName, stripLocationFile, uploadMime } from "@/modules/files
 import { sha256File } from "@/modules/files/file-hashes";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 import type { Identity } from "@/modules/shared/types";
-import type { ChatChannel } from "./chat";
+import { CHAT_TEXTS, chatAccess, chatRole, mayReadChannel, requireChannel, uuid, type ChatChannel } from "./chat-access";
 
 export const CHAT_FILE_GRACE_MS = 24 * 3_600_000;
 export const CHAT_FILE_TEXTS = {
   encrypted: "In verschlüsselten Bereichen lassen sich keine Dateien in den Chat hochladen.",
-  noPost: "Du darfst in dieser Unterhaltung nicht schreiben.",
-  archived: "Diese Unterhaltung ist archiviert.",
-  readOnly: "Dieses API-Token darf nur lesen.",
 } as const;
 
-const uuid = z.uuid();
 const textTime = (ms: number) => new Date(ms).toISOString().replace("T", " ").slice(0, 19);
 
 // The conversation a file is uploaded into, with the rights for it.
 export async function chatUploadTarget(user: Identity, channelId: unknown) {
-  const { requireChannel } = await import("./chat");
   const { channel, access } = await requireChannel(user, uuid.parse(channelId));
-  if (user.apiScope === "read") throw new HttpError(403, CHAT_FILE_TEXTS.readOnly);
+  if (user.apiScope === "read") throw new HttpError(403, CHAT_TEXTS.readOnly);
   await requireModuleIn("chat", channel.workspace_id);
   if (access.encrypted) throw new HttpError(409, CHAT_FILE_TEXTS.encrypted);
-  if (channel.archived_at) throw new HttpError(409, CHAT_FILE_TEXTS.archived);
-  if (!access.post) throw new HttpError(403, CHAT_FILE_TEXTS.noPost);
+  if (channel.archived_at) throw new HttpError(409, CHAT_TEXTS.archived);
+  if (!access.post) throw new HttpError(403, CHAT_TEXTS.noPost);
   return channel;
 }
 
@@ -101,7 +95,7 @@ export async function storeChatUpload(
     }, user);
   } catch (error) {
     rmSync(path, { force: true });
-    await unpublishUpload(fid).catch(() => {});
+    await unpublishUpload(fid).catch((cleanup) => console.error("Chat upload: unpublish after a failed store failed", { fileId: fid, error: cleanup }));
     throw error;
   }
   return { id: fid, url: `/api/files/${fid}`, name, mime, size: file.size };
@@ -110,7 +104,6 @@ export async function storeChatUpload(
 // Whether the person may read a chat file (see above).
 export async function readableChatFile(user: Identity, file: { id: string; chat_channel_id?: string | null; created_by?: string | null; deleted_at?: string | null }) {
   if (!file.chat_channel_id || file.deleted_at) return false;
-  const { mayReadChannel } = await import("./chat");
   // raw: the whole chat_channels row is the ChatChannel mayReadChannel reads
   const channel = await one<ChatChannel>("SELECT * FROM chat_channels WHERE id=?", file.chat_channel_id);
   if (!channel || !(await mayReadChannel(user, channel))) return false;
@@ -128,7 +121,7 @@ export async function readableChatFile(user: Identity, file: { id: string; chat_
 }
 
 // What a chat file is to an attachment of `channel` by `user`: null when it
-// is no chat file (a file of the media library: modules/chat/chat.ts checks it);
+// is no chat file (a file of the media library: modules/chat/chat-messages.ts checks it);
 // else whether it may be attached – uploaded into this conversation by
 // this person, not yet shown by a message.
 export async function chatFileAttachable(user: Pick<Identity, "id">, channel: Pick<ChatChannel, "id">, fileId: string): Promise<boolean | null> {
@@ -207,7 +200,9 @@ export async function sweepChatFiles(now = Date.now(), olderThan?: number) {
         ).flatMap((r) => {
           try {
             return JSON.parse(r.attachments!) as string[];
-          } catch {
+          } catch (error) {
+            // Unreadable: the message cannot go either (it lapses), so its files are not kept for it.
+            console.warn("Chat: unreadable attachments of a message sent later", { error });
             return [];
           }
         }),
@@ -220,7 +215,6 @@ export async function sweepChatFiles(now = Date.now(), olderThan?: number) {
 // the conversations this person may read, newest first.
 export type ChatMediaItem = { id: string; name: string; mime: string; size: number; created_at: string; url: string; channelId: string; messageId: string; kind: "direct" | "channel"; channelName: string | null; general: boolean };
 export async function chatMediaItems(user: Identity, workspaceId: string, options: { kindSql?: string; query?: string } = {}): Promise<ChatMediaItem[]> {
-  const { chatAccess, chatRole } = await import("./chat");
   if (!(await chatRole(user, workspaceId))) return [];
   const query = (options.query || "").trim().slice(0, 200);
   // raw: the caller's kindSql fragment and instr() (sql.instr) for the name

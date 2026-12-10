@@ -17,7 +17,7 @@
 //        extension retries with the same one).
 //
 // The rights are those of chat.send and of uploads into a conversation
-// (modules/chat/chat.ts, modules/chat/chat-files.ts), checked on every request with the
+// (modules/chat/chat-messages.ts, modules/chat/chat-files.ts), checked on every request with the
 // person's session behind the installation; it ends with that session or
 // the installation. Rate limited per person.
 import { createHash, randomUUID } from "node:crypto";
@@ -131,7 +131,7 @@ export type ShareFile = { name: string; type: string; bytes: Buffer };
 export async function shareToChat(user: Identity, input: unknown, files: ShareFile[] = []) {
   const b = shareInput.parse(input);
   if (files.length > SHARE_MAX_FILES) throw new HttpError(400, "Höchstens 10 Dateien.");
-  const { sendMessage, requireChannel } = await import("@/modules/chat/chat");
+  const { sendMessage } = await import("@/modules/chat/chat-messages");
   const [known] = await orm
     .select({ channel_id: chatMessagesTable.channel_id, author_id: chatMessagesTable.author_id })
     .from(chatMessagesTable)
@@ -141,8 +141,8 @@ export async function shareToChat(user: Identity, input: unknown, files: ShareFi
   requireAllowed(`chat-share:${user.id}`, SHARE_LIMIT.max, SHARE_LIMIT.windowMs);
   const text = shareText(b);
   if (!text && !files.length) throw new HttpError(400, "Die Nachricht ist leer.");
-  // The rights first: a conversation that refuses gets no file.
-  await requireChannel(user, b.channelId);
+  // The rights first (chatUploadTarget, then chat.send): a conversation
+  // that refuses gets no file.
   const attachments: string[] = [];
   if (files.length) {
     const { chatUploadTarget, storeChatUpload } = await import("@/modules/chat/chat-files");

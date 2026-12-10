@@ -422,7 +422,7 @@ export async function flushPushQueue(
         job.link?.startsWith("#chat/") &&
         !(job.subtype === "call_ring"
           ? await (await import("@/modules/chat/chat-calls")).ringStillOn(job.user_id, job.link)
-          : await (await import("@/modules/chat/chat")).chatLinkReadable(job.user_id, job.link))
+          : await (await import("@/modules/chat/chat-access")).chatLinkReadable(job.user_id, job.link))
       ) {
         await deleteDelivery(job.id);
         return;

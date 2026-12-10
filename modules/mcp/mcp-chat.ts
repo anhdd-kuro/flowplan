@@ -7,7 +7,8 @@
 // command, as in the browser: notifications, live signal, read mark.
 import { z } from "zod";
 import { command } from "@/modules/api/api";
-import { channelMessages, listChannels, searchChat, threadMessages, type ChatMessageView } from "@/modules/chat/chat";
+import { channelMessages, listChannels, searchChat, threadMessages } from "@/modules/chat/chat";
+import type { ChatMessageView } from "@/modules/chat/chat-messages";
 import type { Identity } from "@/modules/shared/types";
 
 export type ChatTool = {

@@ -17,24 +17,20 @@
 //                                         the server cannot read them, 409)
 import { z } from "zod";
 import { and, asc, eq, isNotNull, sql as q } from "drizzle-orm";
-import { all, audit, one, sql } from "@/modules/platform/db";
+import { all, audit, sql } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
 import { chatMembersTable } from "@/modules/platform/db-schema/chat-members";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { chatAdminsTable } from "./db-schema/chat-admins";
 import { chatReadsTable } from "./db-schema/chat-reads";
-import { HttpError } from "@/modules/platform/http-error";
-import { CHAT_LIMITS, CHAT_TEXTS, chatAccess, readableText, readers, requireChannel, type ChatChannel, type ChatMessageRow } from "./chat";
+import { asUser, CHAT_TEXTS, chatAccess, fail, spaceRow, uuid, readers, requireChannel, type ChatChannel, type ChatMessageRow } from "./chat-access";
+import { readableText } from "./chat-messages";
+import { CHAT_LIMITS } from "./chat-client";
 import { canManageSpace } from "@/modules/workspaces/workspace-lifecycle";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 import { chatsChanged } from "@/modules/workspaces/workspace-live";
 import type { Identity, Space } from "@/modules/shared/types";
 
-const uuid = z.uuid();
-const fail = (status: number, text: string): never => {
-  throw new HttpError(status, text);
-};
-const asUser = (userId: string) => ({ id: userId }) as Identity;
 // Messages one export holds at most (the newest are kept when more).
 export const EXPORT_MAX = 20_000;
 
@@ -51,7 +47,7 @@ async function adminReason(channel: ChatChannel, space: Space | undefined, userI
 export async function channelPeople(user: Identity, channelId: unknown) {
   const { channel } = await requireChannel(user, channelId);
   // raw: the whole spaces row is the Space canManageSpace reads
-  const space = channel.space_id ? await one<Space>("SELECT * FROM spaces WHERE id=?", channel.space_id) : undefined;
+  const space = channel.space_id ? await spaceRow(channel.space_id) : undefined;
   const ids =
     channel.kind === "direct" || channel.private
       ? (

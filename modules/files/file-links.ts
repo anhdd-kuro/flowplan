@@ -17,7 +17,7 @@
 // copy there, without the copy. Writing `/api/files/<id>` into a page by
 // hand makes no link and opens nothing. Links stay within a workspace.
 //
-// A chat message (#951, modules/chat/chat.ts chat_attachments) shows files the same
+// A chat message (#951, modules/chat/chat-messages.ts chat_attachments) shows files the same
 // way: to whoever may read its conversation, while the message is there,
 // and never a file of an encrypted space, a protected page or a PIN journal.
 //
@@ -66,8 +66,8 @@ export async function readableThroughLink(user: Identity, file: Pick<LinkedFile,
     if (await pageUsesFile(page.workspace_id, page.id, file.id)) return true;
   }
   // A chat message the person may read shows it (#951, modules/chat/chat.ts).
-  // Loaded when needed: modules/chat/chat.ts reaches modules/files/file-access.ts.
-  return await (await import("@/modules/chat/chat")).readableThroughChat(user, file.id, owner);
+  // Loaded when needed: modules/chat/chat-access.ts reaches modules/files/file-access.ts.
+  return await (await import("@/modules/chat/chat-access")).readableThroughChat(user, file.id, owner);
 }
 
 // The page a file is to be used on: the person may edit it, it is not

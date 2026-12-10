@@ -4,14 +4,14 @@
 //
 //   Rights   whoever may read the conversation takes part; who may post
 //            there speaks ("speak"), the others listen ("listen") – the
-//            chat's own rules (modules/chat/chat.ts chatAccess). Who starts a call
+//            chat's own rules (modules/chat/chat-access.ts chatAccess). Who starts a call
 //            follows the channel's call rule (everyone, editors, nobody –
 //            modules/chat/chat-rules.ts); joining a running one does not. Chat and calls both
 //            switched on for the workspace; never in an archived one.
 //   Who hears of it  the live signal's "calls" part only to who may read the
 //            conversation (registerCallReaders).
 //   Ringing  starting a call posts its announcement in the conversation
-//            (chat.send with call: true, modules/chat/chat.ts). A direct conversation
+//            (chat.send with call: true, modules/chat/chat-messages.ts). A direct conversation
 //            rings everyone in it; a channel only shows the notice, and
 //            rings just the people the announcement mentions (@channel
 //            rings nobody). POST /api/calls/ring refuses channels.
@@ -32,20 +32,20 @@ import { registerCallRingHook, ringInCall } from "@/modules/calls/store";
 import { registerCallReaders } from "@/modules/workspaces/workspace-live";
 import { notificationOn } from "@/modules/platform/notification-kinds";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
-import type { ChatChannel } from "./chat";
+import { CHAT_TEXTS, chatEnabled, chatLinkReadable, readableChats, requireChannel, type ChatChannel } from "./chat-access";
+import { chatHash, parseChatHash } from "./chat-client";
 import type { Identity } from "@/modules/shared/types";
 // The call log of conversations and their missed calls (its ring hook).
 import "@/modules/calls/history";
 
 export const CHAT_CALL_TEXTS = {
   chatOff: "Der Chat ist in diesem Arbeitsbereich ausgeschaltet.",
-  archived: "Diese Unterhaltung ist archiviert.",
-  wrongKind: "Unterhaltung nicht gefunden.",
+  archived: CHAT_TEXTS.archived,
+  wrongKind: CHAT_TEXTS.notFound,
   notInCall: "Du bist in keinem laufenden Anruf dieser Unterhaltung.",
 } as const;
 
 async function conversationAccess(kind: "channel" | "direct", user: Identity, channelId: string): Promise<ContextAccess> {
-  const { chatEnabled, requireChannel } = await import("./chat");
   const { channel, access } = await requireChannel(user, channelId);
   if (channel.kind !== kind) throw new HttpError(404, CHAT_CALL_TEXTS.wrongKind);
   if (!(await chatEnabled(channel.workspace_id))) throw new HttpError(403, CHAT_CALL_TEXTS.chatOff);
@@ -57,7 +57,7 @@ async function conversationAccess(kind: "channel" | "direct", user: Identity, ch
 registerCallContext("channel", (user, channelId) => conversationAccess("channel", user, channelId));
 registerCallContext("direct", (user, channelId) => conversationAccess("direct", user, channelId));
 
-const readers = async (user: Identity, ids: string[], workspaceId: string) => await (await import("./chat")).readableChats(user, workspaceId, ids);
+const readers = (user: Identity, ids: string[], workspaceId: string) => readableChats(user, workspaceId, ids);
 registerCallReaders("channel", readers);
 registerCallReaders("direct", readers);
 
@@ -82,7 +82,12 @@ export async function voiceRoomPeople(channelId: string): Promise<{ id: string; 
     .orderBy(asc(m.joined_at), asc(usersTable.id))
     .limit(VOICE_PEOPLE_MAX);
   const { extraParticipants } = await import("@/modules/calls/extras");
-  const guests = (await extraParticipants(call.id).catch(() => [])).map((g) => ({ id: g.id, name: g.name, joined_at: g.joinedAt }));
+  // Without the guests the room still lists its accounts.
+  const extras = await extraParticipants(call.id).catch((error: unknown) => {
+    console.error("Chat voice room: guests unreadable", { callId: call.id, error });
+    return [];
+  });
+  const guests = extras.map((g) => ({ id: g.id, name: g.name, joined_at: g.joinedAt }));
   return [...members, ...guests]
     .sort((a, b) => Number(a.joined_at) - Number(b.joined_at))
     .slice(0, VOICE_PEOPLE_MAX)
@@ -131,7 +136,7 @@ registerCallRingHook(async (ring) => {
       id(),
       person,
       `${ring.by.name} ruft dich an`,
-      `#chat/${ring.context.id}`,
+      `#${chatHash(ring.context.id)}`,
       ...notificationFields({ actorId: ring.by.id, subtype: "call_ring", params: { actor: ring.by.name } }),
     );
   }
@@ -142,8 +147,13 @@ registerCallRingHook(async (ring) => {
 // (CallKit, Android's call notification) and join the right call without
 // opening the conversation first. null when the call is over.
 export const RING_TTL_S = 60;
+// The conversation a ring's link (#chat/<conversation>, never a message) names.
+const ringChannel = (link: string) => {
+  const place = link.startsWith("#") ? parseChatHash(link) : null;
+  return place && !place.messageId ? place.channelId : null;
+};
 export async function ringPushData(link: string | null, actor: string | null) {
-  const channelId = link ? /^#chat\/([0-9a-f-]{36})$/.exec(link)?.[1] : undefined;
+  const channelId = link ? ringChannel(link) : null;
   if (!channelId) return null;
   const [call] = await orm
     .select({ id: callsTable.id, context_kind: callsTable.context_kind })
@@ -157,7 +167,7 @@ export async function ringPushData(link: string | null, actor: string | null) {
 // Whether a ring's push may still go: the call runs and the person may
 // still take part (modules/notifications/push.ts).
 export async function ringStillOn(userId: string, link: string) {
-  const channelId = /^#chat\/([0-9a-f-]{36})$/.exec(link)?.[1];
+  const channelId = ringChannel(link);
   if (!channelId) return false;
   const [call] = await orm
     .select({ id: callsTable.id })
@@ -171,6 +181,5 @@ export async function ringStillOn(userId: string, link: string) {
     .where(and(eq(callMembersTable.call_id, call.id), eq(callMembersTable.user_id, userId)))
     .limit(1);
   if (inCall) return false;
-  const { chatLinkReadable } = await import("./chat");
   return await chatLinkReadable(userId, link);
 }

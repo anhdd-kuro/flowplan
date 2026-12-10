@@ -11,7 +11,7 @@ import dynamic from "next/dynamic";
 import { At, Clock, Code, FilmStrip, Hash, Paperclip, PaperPlaneRight, TextB, TextItalic, VideoCamera, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { PageIcon } from "@/modules/ui/ui/ui";
-import { applyChoice, matchPeople, refsIn, toTokens, triggerAt, wrapSelection, type ComposerRef, type Trigger } from "@/modules/chat/chat-client";
+import { applyChoice, CHAT_LIMITS, matchPeople, refsIn, toTokens, triggerAt, wrapSelection, type ComposerRef, type Trigger } from "@/modules/chat/chat-client";
 import type { MediaPick } from "@/modules/files/ui/media-picker";
 import type { PersonPresence } from "@/modules/chat/chat-presence";
 import { PresenceDot } from "./presence";
@@ -209,9 +209,9 @@ export function ChatComposer({
     if (!list || !upload) return;
     setBusy(true);
     try {
-      for (const file of [...list].slice(0, 10)) {
+      for (const file of [...list].slice(0, CHAT_LIMITS.attachments)) {
         const picked = await upload(file);
-        setFiles((f) => [...f, picked].slice(0, 10));
+        setFiles((f) => [...f, picked].slice(0, CHAT_LIMITS.attachments));
       }
     } catch (e) {
       const { reportError } = await import("@/modules/ui/ui/ui");
@@ -259,7 +259,7 @@ export function ChatComposer({
           aria-controls={open ? listId : undefined}
           aria-autocomplete="list"
           aria-activedescendant={open ? `${listId}-${active}` : undefined}
-          maxLength={8000}
+          maxLength={CHAT_LIMITS.text}
           onChange={(e) => {
             setText(e.target.value);
             look(e.target.value, e.target.selectionStart);
@@ -415,7 +415,7 @@ export function ChatComposer({
               const picked = await upload(clip.file);
               const { registerClip } = await import("@/modules/files/ui/clip-client");
               if (await registerClip(picked.id, clip.seconds, clip.source)) setClipIds((ids) => new Set([...ids, picked.id]));
-              setFiles((f) => [...f, picked].slice(0, 10));
+              setFiles((f) => [...f, picked].slice(0, CHAT_LIMITS.attachments));
               setRecording(false);
               requestAnimationFrame(() => field.current?.focus());
             } catch (e) {
@@ -432,7 +432,7 @@ export function ChatComposer({
           pageId=""
           choose={async (item) => ({ id: item.id, url: `/api/files/${item.id}`, name: item.name, mime: item.mime, size: item.size })}
           onPick={(file) => {
-            setFiles((f) => [...f.filter((x) => x.id !== file.id), file].slice(0, 10));
+            setFiles((f) => [...f.filter((x) => x.id !== file.id), file].slice(0, CHAT_LIMITS.attachments));
             setPicking(false);
           }}
           onClose={() => setPicking(false)}

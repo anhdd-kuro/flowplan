@@ -11,8 +11,8 @@
 //   away     a live tab but idle, or active within RECENT_MS ("recently");
 //   offline  otherwise.
 //   In a call: in a call of this workspace right now (call_members, #952).
-//   In a meeting: a running meeting of the calendar – #953 registers it
-//   (registerStatusSource); nothing until then.
+//   In a meeting: a running meeting of the calendar (#953,
+//   modules/chat/presence.ts inMeetingNow).
 // Kept in memory per instance; several instances or processes tell each
 // other over the bus (at most every SHARE_EVERY_MS per person).
 //
@@ -36,6 +36,8 @@ import { usersTable } from "@/modules/platform/db-schema/users";
 import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
 import { HttpError } from "@/modules/platform/http-error";
 import { onBus, publish } from "@/modules/platform/cluster/bus";
+import { CHAT_TEXTS, chatRole, EMOJI_ONLY, uuid } from "./chat-access";
+import { inMeetingNow } from "./presence";
 import type { Identity } from "@/modules/shared/types";
 
 export const ACTIVE_MS = 5 * 60_000;
@@ -160,21 +162,8 @@ export function resetPresence() {
   shared.clear();
 }
 
-// ---- "In a meeting" (#953) ----
-
-// A source of further states – the calendar's running meetings (#953):
-// which of these people of the workspace are in a meeting now.
-export type StatusSource = (workspaceId: string, userIds: string[], now: number) => Promise<Iterable<string>>;
-const sources = ((globalThis as { flowplanChatStatusSources?: Set<StatusSource> }).flowplanChatStatusSources ??= new Set());
-let schedulingSource: Promise<unknown> | null = null;
-export function registerStatusSource(source: StatusSource) {
-  sources.add(source);
-  return () => void sources.delete(source);
-}
-
 // ---- Who sees what ----
 
-const uuid = z.uuid();
 // The full members (no guests, not disabled) of a workspace.
 const fullMembers = async (workspaceId: string) =>
   (
@@ -203,8 +192,7 @@ const fullMembers = async (workspaceId: string) =>
 // left out. `active`: the asking tab is in use.
 export async function workspacePresence(user: Identity, workspaceId: unknown, options: { active?: boolean } = {}, now = Date.now()) {
   const wid = uuid.parse(workspaceId);
-  const { chatRole } = await import("./chat");
-  if (!(await chatRole(user, wid))) throw new HttpError(403, "Der Chat ist nur für Mitglieder des Arbeitsbereichs.");
+  if (!(await chatRole(user, wid))) throw new HttpError(403, CHAT_TEXTS.membersOnly);
   if (options.active && !user.apiScope) noteActive(user.id, now);
   const people = await fullMembers(wid);
   const inCall = new Set(
@@ -212,15 +200,11 @@ export async function workspacePresence(user: Identity, workspaceId: unknown, op
       await orm.selectDistinct({ user_id: callMembersTable.user_id }).from(callMembersTable).innerJoin(callsTable, eq(callsTable.id, callMembersTable.call_id)).where(eq(callsTable.workspace_id, wid))
     ).map((r) => r.user_id),
   );
-  const meeting = new Set<string>();
-  // Scheduled meetings (#953) register their source on first use.
-  await (schedulingSource ??= import("./presence").catch(() => null));
-  for (const source of sources)
-    try {
-      for (const id of await source(wid, people, now)) meeting.add(id);
-    } catch (error) {
-      console.error("Chat status source failed", error);
-    }
+  // Without the calendar's answer the others still show (no "in a meeting").
+  const meeting = await inMeetingNow(wid, people, now).catch((error: unknown) => {
+    console.error("Chat presence: running meetings unreadable", { workspaceId: wid, error });
+    return new Set<string>();
+  });
   const statuses = new Map(
     (people.length ? await statusesOf(people) : []).map((r) => [r.user_id, r]),
   );
@@ -264,7 +248,7 @@ export async function ownStatus(userId: string, now = Date.now()): Promise<OwnSt
 const emoji = z
   .string()
   .max(STATUS_LIMITS.emoji)
-  .regex(/^(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|\p{Regional_Indicator}|\p{Emoji_Modifier}|‍|️)+$/u, "Nur ein Emoji.");
+  .regex(EMOJI_ONLY, "Nur ein Emoji.");
 const minutes = z.number().int().min(0).max(1439);
 const timeZone = z
   .string()

@@ -15,7 +15,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-chat-typing
 const { id, one, run, tableColumns } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const api = await import("../modules/api/api");
-const chat = await import("../modules/chat/chat");
+const chat = { ...(await import("../modules/chat/chat")), ...(await import("../modules/chat/chat-access")), ...(await import("../modules/chat/chat-messages")) };
 const typing = await import("../modules/chat/chat-typing");
 const client = await import("../modules/chat/chat-typing-client");
 const live = { ...(await import("../modules/workspaces/workspace-live")), ...(await import("../modules/app-shell/watch-workspace")) };
@@ -115,9 +115,9 @@ test("the server's state: kept 6 s, a repeat within 1.5 s not passed on again, a
   assert.equal(typing.noteTyping({ chat: chatId, thread: null, user, on: true }, 1000), true);
   assert.equal(typing.noteTyping({ chat: chatId, thread: null, user, on: true }, 1500), false);
   assert.equal(typing.noteTyping({ chat: chatId, thread: null, user, on: true }, 4000), true);
-  assert.deepEqual(typing.typingIn(chatId, 4000 + typing.TYPING_TTL_MS - 1), [{ userId: user, threadId: null }]);
-  assert.deepEqual(typing.typingIn(chatId, 4000 + typing.TYPING_TTL_MS), []);
-  assert.equal(typing.noteTyping({ chat: chatId, thread: null, user, on: false }, 4000 + typing.TYPING_TTL_MS + 1), false);
+  assert.deepEqual(typing.typingIn(chatId, 4000 + client.TYPING_TTL_MS - 1), [{ userId: user, threadId: null }]);
+  assert.deepEqual(typing.typingIn(chatId, 4000 + client.TYPING_TTL_MS), []);
+  assert.equal(typing.noteTyping({ chat: chatId, thread: null, user, on: false }, 4000 + client.TYPING_TTL_MS + 1), false);
   typing.resetTyping();
 });
 

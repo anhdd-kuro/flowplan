@@ -25,7 +25,6 @@ import { AVATAR_DOT, AVATAR_PRESENCE, STATUS_EMOJI } from "./chat-classes";
 const CHIP = cn("no-select inline-flex h-7 max-w-full min-w-0 items-center gap-1.25 rounded-[0.875rem] bg-hover py-0 pr-0.5 pl-0.75 text-sm [&_.avatar.small]:size-5.5");
 const CHIP_NAME = cn("no-select min-w-0 truncate");
 const CHIP_REMOVE = cn("no-select size-5.5 flex-none rounded-[50%] p-0 text-secondary-text hover:[background:var(--border)] hover:text-foreground");
-// A row of the list.
 const OPTION = cn("flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[0.375rem] px-1.5 py-1.25 aria-disabled:cursor-not-allowed aria-disabled:opacity-50");
 const TEXT = cn("display-grid min-w-0 flex-1 leading-[1.3]");
 const NAME = cn("flex min-w-0 items-center gap-1.5 [&>span:first-child]:truncate");
