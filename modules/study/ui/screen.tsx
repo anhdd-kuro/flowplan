@@ -18,6 +18,7 @@ import { StudyFocus, studyZoneNow } from "./focus";
 import { StudyStatsPanel } from "./stats";
 import { useStudyPending } from "./offline";
 import { StudyPendingNote } from "./pending";
+import { cn } from "@/modules/ui/cn";
 import type { Space } from "@/modules/shared/types";
 
 const StudyAnkiImport = dynamic(() => import("./anki-import"), { ssr: false });
@@ -55,14 +56,15 @@ function StudyReminder({ value, onSaved }: { value: string | null; onSaved: (val
   }, [draft, value]);
   return (
     <section className="study-reminder" aria-labelledby="study-screen-reminder">
-      <h3 id="study-screen-reminder">
+      <h3 id="study-screen-reminder" className="mx-0 mt-0 mb-2.5 flex items-center gap-1.5 text-lg">
         <BellRinging aria-hidden /> {t("Lernerinnerung", "Study reminder")}
       </h3>
-      <div className="study-reminder-row">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Switch checked={!!value} disabled={busy} label={t("Täglich an fällige Karten erinnern", "Remind me daily of due cards")} onChange={(on) => void save(on ? draft : null)} />
         <span>{t("Täglich erinnern um", "Remind me daily at")}</span>
         <input
           type="time"
+          className="font-time"
           step={300}
           value={draft}
           disabled={busy}
@@ -73,7 +75,7 @@ function StudyReminder({ value, onSaved }: { value: string | null; onSaved: (val
           }}
         />
       </div>
-      <p className="muted">
+      <p className="muted mx-0 mt-2 mb-0 text-md">
         {t(
           "Nur an Tagen, an denen Karten fällig sind und du noch nicht gelernt hast. Nach 30 Tagen ohne Lernen pausiert die Erinnerung. Wohin sie kommt, stellst du unter Einstellungen → Benachrichtigungen bei „Lernerinnerungen“ ein.",
           "Only on days with cards due that you have not studied yet. After 30 days without studying the reminder pauses. Where it arrives you choose under Settings → Notifications at “Study reminders”.",
@@ -90,18 +92,21 @@ function StudyReminder({ value, onSaved }: { value: string | null; onSaved: (val
 
 // New, learning phase, due: coloured numbers with their word, no frame (they
 // are no buttons); a zero is quiet. The same three words everywhere.
-function StudyCounts({ counts }: { counts: { new: number; learning: number; review: number } }) {
+// Tailwind (unit U4+): study-deck-count and its new/learning/review stay as
+// hooks (tests/browser/study-phase2.spec.ts).
+const COUNT_NUMBER = { new: "text-study-new", learning: "text-study-learning", review: "text-study-review" } as const;
+function StudyCounts({ counts, className }: { counts: { new: number; learning: number; review: number }; className: string }) {
   const t = useT();
   const parts = [
     { key: "new", n: counts.new, label: t("neu", "new") },
     { key: "learning", n: counts.learning, label: t("in der Lernphase", "learning") },
     { key: "review", n: counts.review, label: t("fällig", "due") },
-  ];
+  ] as const;
   return (
-    <span className="study-deck-counts">
+    <span className={cn("flex flex-wrap gap-x-3 gap-y-0.5 text-secondary-text tabular-nums study-phone:col-[1/-1] study-phone:row-2 study-phone:flex-wrap", className)}>
       {parts.map((p) => (
-        <span key={p.key} className={`study-deck-count ${p.key}${p.n ? "" : " zero"}`}>
-          <b>{p.n}</b> {p.label}
+        <span key={p.key} className={cn("study-deck-count whitespace-nowrap", p.key)}>
+          <b className={p.n ? cn("font-[650]", COUNT_NUMBER[p.key]) : "font-medium text-secondary-text"}>{p.n}</b> {p.label}
         </span>
       ))}
     </span>
@@ -135,13 +140,13 @@ export function StudyScreen({ workspaceId, userId, spaces = [], onOpenPage }: { 
   const current = session ? session.decks[session.index] : null;
   const following = session && session.index + 1 < session.decks.length ? session.decks[session.index + 1] : null;
   return (
-    <div className="study-screen">
-      <header className="study-screen-head">
-        <h1>
+    <div className="study-screen mx-auto flex max-w-215 flex-col gap-6 px-4 pt-6 pb-15">
+      <header className="flex flex-wrap items-center gap-x-4.5 gap-y-2.5">
+        <h1 className="m-0 flex items-center gap-2.5 font-display text-[2rem] font-normal study-phone:text-[1.625rem]">
           <Cards aria-hidden /> {t("Lernen", "Study")}
         </h1>
         {spaces.length > 0 && (
-          <button type="button" className="button compact study-screen-anki" onClick={() => setAnki(true)}>
+          <button type="button" className="button compact order-3 ml-auto" onClick={() => setAnki(true)}>
             <DownloadSimple aria-hidden /> {t("Aus Anki importieren", "Import from Anki")}
           </button>
         )}
@@ -175,29 +180,29 @@ export function StudyScreen({ workspaceId, userId, spaces = [], onOpenPage }: { 
           {/* "Heute dran" counts what a session would show today: new cards,
               cards in the learning phase and due reviews. "Fällig" is only
               the reviews, the same word as in each deck's counts below. */}
-          <div className="study-screen-total" aria-live="polite">
-            <h3 id="study-screen-today">
+          <div className="mx-0 mt-0 mb-3 flex flex-wrap items-baseline gap-x-3.5 gap-y-1 text-lg" aria-live="polite">
+            <h3 id="study-screen-today" className="m-0 text-[1.125rem] font-semibold">
               {total === 0
                 ? t("Für heute ist alles gelernt.", "Everything is studied for today.")
                 : total === 1
                   ? t("Heute dran: 1 Karte", "Today: 1 card")
                   : t(`Heute dran: ${total} Karten`, `Today: ${total} cards`)}
             </h3>
-            {total > 0 && <StudyCounts counts={sum} />}
+            {total > 0 && <StudyCounts counts={sum} className="text-md" />}
           </div>
           <div className="study-actions">
             <button className="button primary" disabled={!open.length} onClick={() => setSession({ decks: open, index: 0 })}>
               <Play aria-hidden weight="fill" /> {t("Alle Stapel lernen", "Study all decks")}
             </button>
           </div>
-          <ul className="study-deck-list">
+          <ul className="study-deck-list mx-0 mt-4 mb-2 display-grid list-none gap-0.5 p-0">
             {decks.map((d) => (
-              <li key={d.pageId} className={left(d) ? "" : "done"}>
-                <button type="button" className="study-deck-name" onClick={() => onOpenPage(d.pageId)} title={t("Stapel öffnen", "Open the deck")}>
+              <li key={d.pageId} className={cn("display-grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2.5 border-b border-b-border px-1 py-1.5 study-phone:grid-cols-[minmax(0,1fr)_auto]", !left(d) && "opacity-72")}>
+                <button type="button" className="font-deck-name flex min-w-0 [&_span]:truncate cursor-pointer items-center justify-start gap-2 rounded-[0.375rem] [border:0] [background:none] p-1 text-left text-foreground [&:hover]:[background:var(--hover)]" onClick={() => onOpenPage(d.pageId)} title={t("Stapel öffnen", "Open the deck")}>
                   <PageIcon name={shownPageIcon(d.icon, "database")} size={16} />
-                  <span>{d.title || t("Ohne Titel", "Untitled")}</span>
+                  <span className="truncate">{d.title || t("Ohne Titel", "Untitled")}</span>
                 </button>
-                <StudyCounts counts={d} />
+                <StudyCounts counts={d} className="text-sm" />
                 <button className="button compact" disabled={!left(d)} onClick={() => setSession({ decks: [d], index: 0 })} aria-label={t(`${d.title || t("Ohne Titel", "Untitled")} lernen`, `Study ${d.title || t("Ohne Titel", "Untitled")}`)}>
                   <Play aria-hidden weight="fill" /> {t("Lernen", "Study")}
                 </button>
@@ -209,8 +214,8 @@ export function StudyScreen({ workspaceId, userId, spaces = [], onOpenPage }: { 
       )}
       {due && decks.length > 0 && <StudyReminder value={due.reminder ?? null} onSaved={(reminder) => setDue((d) => (d ? { ...d, reminder } : d))} />}
       {decks.length > 0 && (
-        <section className="study-stats-panel" aria-labelledby="study-screen-stats">
-          <h3 id="study-screen-stats">
+        <section aria-labelledby="study-screen-stats">
+          <h3 id="study-screen-stats" className="mx-0 mt-0 mb-3 flex items-center gap-1.5 text-lg">
             <ChartBar aria-hidden /> {t("Statistik aller Stapel", "Statistics of all decks")}
           </h3>
           <StudyStatsPanel workspaceId={workspaceId} version={version} />

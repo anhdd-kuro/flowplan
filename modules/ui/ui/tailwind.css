@@ -632,6 +632,26 @@
   box-shadow: 0 0.375rem 0.75rem -0.625rem #1d1a1440;
 }
 
+/* Flashcards (unit U4+, modules/study/ui: the screen #study and the
+ * statistics). The colours of the kinds of cards (app/study.css :root and
+ * dark); study-phone: 600px and below, inclusive as max-width of the old CSS;
+ * a deck's name keeps the font of its row (a `font` shorthand, which
+ * longhands cannot write in this order), as does the reminder's time field. */
+@theme inline reference {
+  --color-study-new: var(--study-new);
+  --color-study-learning: var(--study-learning);
+  --color-study-review: var(--study-review);
+}
+@custom-variant study-phone (@media (width <= 37.5rem));
+@utility font-deck-name {
+  font: inherit;
+  font-weight: 550;
+}
+@utility font-time {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
  * shadcn/ui components (U3). */
@@ -675,6 +695,10 @@
 @source "../../offline/ui/offline-status.tsx";
 /* Contacts (unit U4+). */
 @source "../../contacts/ui";
+/* Flashcards: the screen #study and the statistics (unit U4+); the rest of
+ * modules/study/ui still uses the old CSS (app/study.css). */
+@source "../../study/ui/screen.tsx";
+@source "../../study/ui/stats.tsx";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

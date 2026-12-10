@@ -36,6 +36,8 @@ export const UTILITY_GROUPS = {
   "whats-new-tints": ["whats-new-tints"],
   "shadow-tab": ["shadow-tab"],
   "font-admin": ["font-tab", "font-setup-field", "font-setup-code"],
+  // Flashcards (unit U4+): a deck's name and the reminder's time field (each a `font` shorthand).
+  "font-study": ["font-deck-name", "font-time"],
 };
 
 export default {

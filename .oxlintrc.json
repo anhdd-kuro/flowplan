@@ -146,6 +146,20 @@
 // maintenance-banner, move-banner, limits-notice, encryption-settings,
 // setup-restore, setup-restore-form). no-restyle: Modal takes the
 // layout of "Neu in Flowplan" (its width).
+// and in the converted files of modules/study/ui (unit U4+: screen.tsx, stats.tsx) also:
+//   font-[650]                 the weight of the old CSS between semibold and bold (a deck's counts)
+//   grid-cols-[minmax(0,*], *:grid-cols-[1fr]  the columns of the old CSS (Tailwind's grid-cols-<n>
+//                              are equal columns of minmax(0,1fr))
+//   *:col-[1/-1]               a deck's counts on a line of their own on a phone
+//   [border:0], [background:none], *:[background:var(--hover)]  a deck's name as the old CSS
+//                              writes it (the button reset's border and background shorthands)
+//   [background:color-mix(in_srgb,var(--study-review)*], [background:var(--study-review)]  the
+//                              heatmap's levels, as the journal heatmap's `background` shorthand
+// Its no-unknown-classes list: the shared rules still used by the unconverted study files
+// (study-error, study-empty, study-streak, study-today, study-actions, study-stats-table), the
+// journal's heatmap (journal-heatmap, future) and hooks of tests, the gallery and the
+// style-snapshot states (study-screen, study-deck-list, study-deck-count with new/learning/review,
+// study-reminder, study-stats, study-heatmap, study-stats-model).
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
@@ -603,6 +617,41 @@
           "error",
           {
             "allow": ["*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*-[calc(100vw*]", "leading-[normal]", "leading-[0]", "leading-[1.*]", "font-[550]", "[&+&]:*", "[font-variant-ligatures:*]", "[font-feature-settings:*]", "[border:0]", "[background:var(--*)]", "*:[background:var(--*)]", "[background:transparent]", "[transform:*]", "[transition:*]", "[justify-self:start]", "[.ProseMirror-selectednode_&]:*"]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/study/ui/screen.tsx", "modules/study/ui/stats.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "muted", "button", "primary", "compact", "journal-heatmap", "future", "study-error", "study-empty", "study-streak", "study-today", "study-actions", "study-stats-table",
+              "study-screen", "study-deck-list", "study-deck-count", "new", "learning", "review", "study-reminder", "study-stats", "study-heatmap", "study-stats-model"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": ["*-[*rem]", "*-[*rem*]", "font-[650]", "grid-cols-[minmax(0,*]", "*:grid-cols-[minmax(0,1fr)*]", "*:grid-cols-[1fr]", "*:col-[1/-1]", "[border:0]", "[background:none]", "*:[background:var(--hover)]", "[background:var(--study-review)]", "[background:color-mix(in_srgb,var(--study-review)*]"]
           }
         ],
         "shadcn/require-static-classes": "error",

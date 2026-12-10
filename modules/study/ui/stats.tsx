@@ -10,10 +10,29 @@ import { useEffect, useState } from "react";
 import { Fire } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
+import { cn } from "@/modules/ui/cn";
 import { BarChart, ChartTable } from "@/modules/ui/ui/charts";
 import { formatNumber } from "@/modules/database-model/field-format";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { studyZoneNow, type StudyModel } from "./focus";
+
+// Tailwind (unit U4+): the statistics' parts. study-stats, study-heatmap and
+// study-stats-model stay as hooks (scripts/gallery/scenes.ts, the
+// style-snapshot states, tests/browser/study-optimize.spec.ts); study-stats-table
+// is a rule shared with optimize.tsx.
+const BLOCK_TITLE = "mx-0 mt-0 mb-2 text-sm font-semibold text-secondary-text normal-case";
+const TILE = "display-grid min-w-0 gap-0.5 rounded-md border border-border px-3 py-2.5";
+const TILE_TITLE = "m-0 text-sm font-semibold text-secondary-text normal-case";
+const TILE_NUMBER = "inline-flex items-center gap-1 text-[1.5rem] font-semibold tabular-nums";
+const TILE_TEXT = "text-sm text-secondary-text";
+// A day of the heatmap by its level (0: none, the journal's empty cell).
+const HEAT = [
+  "",
+  "[background:color-mix(in_srgb,var(--study-review)_30%,var(--bg))]",
+  "[background:color-mix(in_srgb,var(--study-review)_52%,var(--bg))]",
+  "[background:color-mix(in_srgb,var(--study-review)_75%,var(--bg))]",
+  "[background:var(--study-review)]",
+];
 
 export type StudyStatsData = {
   day: string;
@@ -74,15 +93,15 @@ function Heatmap({ stats }: { stats: StudyStatsData }) {
   for (const d of stats.heatmap) months.set(d.day.slice(0, 7), (months.get(d.day.slice(0, 7)) || 0) + d.reviews);
   const month = new Intl.DateTimeFormat(LOCALE_TAG, { month: "long", year: "numeric", timeZone: "UTC" });
   return (
-    <section className="study-stats-block" aria-labelledby="study-heatmap-title">
-      <h4 id="study-heatmap-title">{t("Wertungen pro Tag", "Ratings per day")}</h4>
-      <div className="journal-heatmap study-heatmap" role="img" aria-label={t(`Wertungen der letzten 365 Tage, an ${stats.heatmap.length} Tagen gelernt`, `Ratings of the last 365 days, studied on ${stats.heatmap.length} days`)}>
+    <section aria-labelledby="study-heatmap-title">
+      <h4 id="study-heatmap-title" className={BLOCK_TITLE}>{t("Wertungen pro Tag", "Ratings per day")}</h4>
+      <div className="journal-heatmap study-heatmap study-phone:[&>:nth-child(-n+182)]:hidden" role="img" aria-label={t(`Wertungen der letzten 365 Tage, an ${stats.heatmap.length} Tagen gelernt`, `Ratings of the last 365 days, studied on ${stats.heatmap.length} days`)}>
         {cells.map((day) => {
           const d = byDay.get(day);
           return (
             <span
               key={day}
-              className={day > stats.day ? "future" : `level-${level(d?.reviews || 0)}`}
+              className={day > stats.day ? "future" : HEAT[level(d?.reviews || 0)]}
               title={`${long.format(utc(day))} · ${t(`${formatNumber(d?.reviews || 0)} Wertungen`, `${formatNumber(d?.reviews || 0)} ratings`)}`}
             />
           );
@@ -113,29 +132,29 @@ export function StudyStats({ stats }: { stats: StudyStatsData }) {
     { key: "suspended", label: t("Ausgesetzt", "Suspended") },
   ];
   return (
-    <div className="study-stats">
-      <div className="study-stats-tiles">
-        <section className="study-stat" aria-label={t("Heute", "Today")}>
-          <h4>{t("Heute", "Today")}</h4>
-          <strong>{formatNumber(stats.today.reviews)}</strong>
-          <span>
+    <div className="study-stats flex flex-col gap-5">
+      <div className="display-grid grid-cols-4 gap-2.5 study-phone:grid-cols-2">
+        <section className={TILE} aria-label={t("Heute", "Today")}>
+          <h4 className={TILE_TITLE}>{t("Heute", "Today")}</h4>
+          <strong className={TILE_NUMBER}>{formatNumber(stats.today.reviews)}</strong>
+          <span className={TILE_TEXT}>
             {t(`Wertungen · ${stats.today.new} neu · ${stats.today.minutes} Min`, `ratings · ${stats.today.new} new · ${stats.today.minutes} min`)}
             {stats.today.correct !== null && ` · ${t("richtig", "correct")} ${percent(stats.today.correct)}`}
           </span>
         </section>
-        <section className="study-stat" aria-label={t("Serie", "Streak")}>
-          <h4>{t("Serie", "Streak")}</h4>
-          <strong>
-            <Fire aria-hidden weight="fill" className="study-streak-icon" /> {formatNumber(stats.streak)}
+        <section className={TILE} aria-label={t("Serie", "Streak")}>
+          <h4 className={TILE_TITLE}>{t("Serie", "Streak")}</h4>
+          <strong className={TILE_NUMBER}>
+            <Fire aria-hidden weight="fill" className="text-study-learning" /> {formatNumber(stats.streak)}
           </strong>
-          <span>{stats.streak === 1 ? t("Lerntag in Folge", "study day in a row") : t("Lerntage in Folge", "study days in a row")}</span>
+          <span className={TILE_TEXT}>{stats.streak === 1 ? t("Lerntag in Folge", "study day in a row") : t("Lerntage in Folge", "study days in a row")}</span>
         </section>
-        <section className="study-stat" aria-label={t("Behaltensrate", "Retention")}>
-          <h4>{t("Behaltensrate (30 Tage)", "Retention (30 days)")}</h4>
+        <section className={TILE} aria-label={t("Behaltensrate", "Retention")}>
+          <h4 className={TILE_TITLE}>{t("Behaltensrate (30 Tage)", "Retention (30 days)")}</h4>
           {fewReviews ? (
             <>
-              <strong className="study-stat-none">–</strong>
-              <span>
+              <strong className={cn(TILE_NUMBER, "text-secondary-text")}>–</strong>
+              <span className={TILE_TEXT}>
                 {t(
                   `Noch zu wenige Wiederholungen (${formatNumber(monthReviews)} von ${RETENTION_MIN_REVIEWS})`,
                   `Too few reviews yet (${formatNumber(monthReviews)} of ${RETENTION_MIN_REVIEWS})`,
@@ -144,8 +163,8 @@ export function StudyStats({ stats }: { stats: StudyStatsData }) {
             </>
           ) : (
             <>
-              <strong>{percent(month?.rate ?? null)}</strong>
-              <span>
+              <strong className={TILE_NUMBER}>{percent(month?.rate ?? null)}</strong>
+              <span className={TILE_TEXT}>
                 {stats.target !== null
                   ? t(`Ziel ${Math.round(stats.target * 100)} % · aus ${formatNumber(monthReviews)} Wiederholungen`, `target ${Math.round(stats.target * 100)} % · from ${formatNumber(monthReviews)} reviews`)
                   : t(`aus ${formatNumber(monthReviews)} Wiederholungen`, `from ${formatNumber(monthReviews)} reviews`)}
@@ -153,10 +172,10 @@ export function StudyStats({ stats }: { stats: StudyStatsData }) {
             </>
           )}
         </section>
-        <section className="study-stat" aria-label={t("Karten", "Cards")}>
-          <h4>{t("Karten", "Cards")}</h4>
-          <strong>{formatNumber(total)}</strong>
-          <span>
+        <section className={TILE} aria-label={t("Karten", "Cards")}>
+          <h4 className={TILE_TITLE}>{t("Karten", "Cards")}</h4>
+          <strong className={TILE_NUMBER}>{formatNumber(total)}</strong>
+          <span className={TILE_TEXT}>
             {stats.scope === "all"
               ? t(`in ${stats.decks} Stapeln`, `in ${stats.decks} decks`)
               : t(`${formatNumber(stats.states.mature)} reif (ab 21 Tagen im Gedächtnis)`, `${formatNumber(stats.states.mature)} mature (remembered 21 days or more)`)}
@@ -164,8 +183,8 @@ export function StudyStats({ stats }: { stats: StudyStatsData }) {
         </section>
       </div>
       <Heatmap stats={stats} />
-      <section className="study-stats-block" aria-labelledby="study-forecast-title">
-        <h4 id="study-forecast-title">{t("Fällig in den nächsten 30 Tagen", "Due in the next 30 days")}</h4>
+      <section aria-labelledby="study-forecast-title">
+        <h4 id="study-forecast-title" className={BLOCK_TITLE}>{t("Fällig in den nächsten 30 Tagen", "Due in the next 30 days")}</h4>
         <BarChart
           title={t("Fällige Karten pro Tag", "Cards due per day")}
           description={stats.overdue ? t(`Heute mit ${stats.overdue} überfälligen`, `Today including ${stats.overdue} overdue`) : t("Pro Lerntag", "Per study day")}
@@ -181,9 +200,9 @@ export function StudyStats({ stats }: { stats: StudyStatsData }) {
           rows={stats.forecast.map((f) => [long.format(utc(f.day)), formatNumber(f.due)])}
         />
       </section>
-      <div className="study-stats-columns">
-        <section className="study-stats-block" aria-labelledby="study-retention-title">
-          <h4 id="study-retention-title">{t("Wahre Behaltensrate", "True retention")}</h4>
+      <div className="display-grid grid-cols-2 gap-5 study-phone:grid-cols-[1fr]">
+        <section aria-labelledby="study-retention-title">
+          <h4 id="study-retention-title" className={BLOCK_TITLE}>{t("Wahre Behaltensrate", "True retention")}</h4>
           <table className="study-stats-table">
             <thead>
               <tr>
@@ -202,21 +221,21 @@ export function StudyStats({ stats }: { stats: StudyStatsData }) {
               ))}
             </tbody>
           </table>
-          <p className="muted study-stats-caption">
+          <p className="muted mx-0 mt-1.5 mb-0 text-sm">
             {t(
               `Anteil der Wiederholungen, die du nicht mit „Nochmal“ gewertet hast. Aussagekräftig ab etwa ${RETENTION_MIN_REVIEWS} Wiederholungen.`,
               `Share of reviews you did not rate “Again”. Meaningful from about ${RETENTION_MIN_REVIEWS} reviews.`,
             )}
           </p>
         </section>
-        <section className="study-stats-block" aria-labelledby="study-states-title">
-          <h4 id="study-states-title">{t("Karten nach Zustand", "Cards by state")}</h4>
-          <ul className="study-states">
+        <section aria-labelledby="study-states-title">
+          <h4 id="study-states-title" className={BLOCK_TITLE}>{t("Karten nach Zustand", "Cards by state")}</h4>
+          <ul className="m-0 display-grid list-none gap-1.5 p-0 text-md">
             {states.map((s) => (
-              <li key={s.key} className={`study-state ${s.key}`}>
+              <li key={s.key} className="display-grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] items-center gap-2">
                 <span>{s.label}</span>
-                <meter min={0} max={Math.max(1, total)} value={stats.states[s.key]} aria-hidden />
-                <strong>{formatNumber(stats.states[s.key])}</strong>
+                <meter className="h-2 w-full" min={0} max={Math.max(1, total)} value={stats.states[s.key]} aria-hidden />
+                <strong className="tabular-nums">{formatNumber(stats.states[s.key])}</strong>
               </li>
             ))}
           </ul>
@@ -232,7 +251,7 @@ function ModelLine({ model }: { model: StudyModel }) {
   const day = model.at ? new Intl.DateTimeFormat(LOCALE_TAG, { day: "numeric", month: "long", year: "numeric" }).format(new Date(model.at)) : "";
   const reviews = formatNumber(model.reviews ?? 0);
   return (
-    <p className="muted study-stats-model">
+    <p className="muted study-stats-model mx-0 mt-3 mb-0">
       {model.source === "default"
         ? t("Gedächtnismodell: FSRS-6 mit Standardparametern.", "Memory model: FSRS-6 with default parameters.")
         : model.source === "deck"
@@ -254,7 +273,7 @@ export function StudyStatsPanel({ pageId, workspaceId, version }: { pageId?: str
   return (
     <>
       <StudyStats stats={stats} />
-      <p className="muted study-stats-note">{t("Nur du siehst diese Zahlen. Ein Lerntag beginnt um 04:00 Uhr.", "Only you see these numbers. A study day starts at 04:00.")}</p>
+      <p className="muted text-sm">{t("Nur du siehst diese Zahlen. Ein Lerntag beginnt um 04:00 Uhr.", "Only you see these numbers. A study day starts at 04:00.")}</p>
     </>
   );
 }
