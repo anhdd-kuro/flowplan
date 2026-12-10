@@ -217,13 +217,14 @@ export async function seedSnapshot(api, origin, dataDir, services) {
 
   const issues = await seedIssues(api, command, where, dataDir);
   const pdfs = await seedPdf(api, origin, command, where, writeDocument, upload);
+  const meetings = await seedMeetings(api, command, where, writeDocument);
   fixEditTimes(dataDir, forms.surveyId);
   fixCommentTimes(dataDir);
   const notifications = await seedNotifications(api, origin, command, { ...ids, side }, dataDir);
   const contacts = await seedContacts(api, origin, where, services);
   const db = await (await api.get(`/api/pages/${ids.databaseId}`)).json();
   const row = (db.rows ?? db.database?.rows ?? []).find((r) => JSON.stringify(r).includes("Release vorbereiten"));
-  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications, comments, ...issues, ...editorKit, templates, ...contacts, ...pdfs, ...ai, dataDir };
+  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications, comments, ...issues, ...editorKit, templates, ...contacts, ...pdfs, ...ai, dataDir, ...meetings };
 }
 
 // PDF (Tailwind unit U4+, modules/pdf/ui): a document with a PDF that has
@@ -796,6 +797,38 @@ function fixEditTimes(dataDir, surveyId) {
   } finally {
     db.close();
   }
+}
+
+// Meetings (Tailwind unit U4+, modules/meetings/ui): a document with a
+// meeting block – a member and a guest, a summary with citation chips, notes,
+// a transcript with a hidden line. The block's status, the workspace's
+// meeting settings, the day's events and an answer are answered by the
+// states (meetingRoutes), as tests/browser/meeting-block-ui.spec.ts does: no
+// transcription service, nothing written.
+const MEETING_ID = "5e1c0a4e-7d1b-4c2a-9f3e-0b6d2a8c4f11";
+const MEETING_DATE = "2026-10-15";
+async function seedMeetings(api, command, where, writeDocument) {
+  const boot = await (await api.get("/api/bootstrap")).json();
+  const doc = await command({ action: "page.create", ...where, title: "Besprechungen", kind: "document" });
+  const attendees = escapeAttr(JSON.stringify([{ id: boot.user.id, name: boot.user.name || "Anna" }, { name: "Gast Grace" }]));
+  const segments = [
+    ["s1", 3, "Willkommen, heute geht es um das Budget mit Herrn Mayr."],
+    ["s2", 14, "Das Budget ist freigegeben."],
+    ["s3", 31, "Untertitel im Auftrag des ZDF", true],
+  ];
+  await writeDocument(
+    doc.id,
+    `<div data-meeting="${MEETING_ID}" data-meeting-title="Wochentermin" data-meeting-date="${MEETING_DATE}" data-meeting-attendees="${attendees}" data-meeting-instructions="auto" class="meeting-block"><p class="meeting-title">Wochentermin</p><div class="meeting-parts">` +
+      `<div data-meeting-part="summary"><h3>Aufgaben</h3><ul><li><p>Budget umsetzen <sup data-meeting-cite="s2" data-n="1" data-cite-start="14">00:14</sup> <sup data-meeting-cite="s1" data-n="2" data-cite-start="3">00:03</sup></p></li></ul></div>` +
+      `<div data-meeting-part="agenda"><p>Budget</p></div><div data-meeting-part="transcript">` +
+      segments
+        .map(([sid, start, text, hidden]) => `<p data-segment="${sid}" data-start="${start}" data-end="${start + 8}" data-speaker="Ada" data-track="me" data-session="1"${hidden ? ' data-hallucination="1"' : ""}>${text}</p>`)
+        .join("") +
+      `</div></div></div><p>Danach</p>`,
+  );
+  // A public link: the shared page draws the block without its node view.
+  const share = await command({ action: "share.create", pageId: doc.id, role: "viewer", name: "Besprechungen" });
+  return { meetingDocId: doc.id, meetingUserId: boot.user.id, meetingShareToken: share.token };
 }
 
 // ---- helpers for open() ----
@@ -1533,6 +1566,110 @@ const aiFieldEditor = async (page, ctx) => {
 const aiRecord = async (page, ctx) => {
   await go(page, ctx, `#page=${ctx.ids.aiDatabaseId}&row=${ctx.ids.aiRowId}`);
   await visible(page.locator(".ai-cell-control"));
+};
+
+// Meetings (Tailwind unit U4+; seedMeetings). The block's status, the
+// workspace's settings, the day's events and an answer to a question come
+// from routes; `status` and `settings` change them per state.
+const MEETING_DONE = {
+  id: MEETING_ID,
+  status: "done",
+  error: null,
+  durationMs: 2481000,
+  sessions: [{ n: 1, offsetMs: 0, durationMs: 2481000, state: "done", by: "someone", byName: "Ada" }],
+  audio: [{ session: 1, track: "mixed", url: `/api/meetings/${MEETING_ID}/audio/1-mixed` }],
+  audioUntil: null,
+  summarizedAt: FIXED_TIME.getTime(),
+  consentRequired: false,
+  transcription: true,
+};
+const MEETING_NEW = { ...MEETING_DONE, status: "new", durationMs: 0, sessions: [], audio: [], summarizedAt: null };
+const MEETING_QUOTA = { minutes: 60, usedSeconds: 1080, leftSeconds: 2520, recordingMaxSeconds: 7200, live: false, admin: true, resetAt: "2026-11-01T00:00:00.000Z" };
+const meetingRoutes = async (page, { status = {}, settings = {} } = {}) => {
+  const answer = { ...MEETING_DONE, ...status };
+  await page.route(`**/api/meetings/${MEETING_ID}`, (r) => r.fulfill({ json: answer }));
+  await page.route("**/api/meetings/settings?*", (r) =>
+    r.fulfill({ json: { consentRequired: false, consentText: "", defaultConsentText: "Diese Besprechung wird aufgezeichnet.", transcription: true, glossary: ["Mayr"], ...settings } }),
+  );
+  await page.route("**/api/meetings/events?*", (r) =>
+    r.fulfill({
+      json: {
+        events: [
+          { title: "Wochentermin Produkt", start: `${MEETING_DATE}T09:00:00`, end: `${MEETING_DATE}T10:00:00`, timed: true, source: "Team-Kalender", pageId: "p1", rowId: "r1", calendar: true },
+          { title: "Kundentermin", start: `${MEETING_DATE}T14:30:00`, end: `${MEETING_DATE}T15:00:00`, timed: true, source: "Kalender", uid: "u1", calendar: true },
+          { title: "Jour fixe", start: MEETING_DATE, timed: false, source: "Kalender", uid: "u2", calendar: true },
+          { title: `${MEETING_DATE} 08:23 — OK (Flowplan)`, start: `${MEETING_DATE}T08:23:00`, timed: true, source: "Sync-Log", pageId: "p2", rowId: "r2", calendar: false },
+        ],
+      },
+    }),
+  );
+  await page.route(`**/api/meetings/${MEETING_ID}/ask`, (r) =>
+    r.fulfill({ contentType: "text/plain; charset=utf-8", headers: { "X-Flowplan-Segments": Buffer.from(JSON.stringify(["s2"])).toString("base64") }, body: "Das Budget ist **freigegeben** [S1]." }),
+  );
+};
+const meetingBlock = (page) => page.locator(".meeting-block").first();
+// The meeting's document, its block drawn and its status line there.
+const openMeeting = async (page, ctx, options = {}, ready = ".meeting-status-done") => {
+  await meetingRoutes(page, options);
+  await go(page, ctx, `#page=${ctx.ids.meetingDocId}`);
+  await visible(meetingBlock(page).locator(ready));
+  await settle(page);
+  return meetingBlock(page);
+};
+const meetingTab = async (page, ctx, tab, options) => {
+  const block = await openMeeting(page, ctx, options);
+  await block.getByRole("tab", { name: ja(tab), exact: true }).click();
+  return block;
+};
+// The transcript open for editing, find and replace with a word.
+const meetingFind = async (page, ctx) => {
+  const block = await meetingTab(page, ctx, "Transcript");
+  await block.getByRole("button", { name: ja("Edit transcript") }).click();
+  await block.getByRole("button", { name: ja("Find and replace") }).click();
+  await block.getByRole("textbox", { name: ja("Find"), exact: true }).fill("Budget");
+  await block.getByRole("textbox", { name: ja("Replace with") }).fill("Etat");
+  await page.mouse.move(0, 0);
+  await settle(page);
+};
+const meetingMenu = async (page, ctx, item) => {
+  const block = await openMeeting(page, ctx);
+  await block.getByRole("button", { name: ja("Meeting settings") }).click();
+  const menu = page.getByRole("menu").last();
+  await visible(menu);
+  if (item) {
+    await menu.getByRole("menuitem", { name: new RegExp(`^${ja(item)}`) }).first().click();
+    await settle(page);
+  }
+  await page.mouse.move(0, 0);
+};
+const meetingAttendees = async (page, ctx, query) => {
+  const block = await openMeeting(page, ctx);
+  await block.getByRole("button", { name: ja("Add attendees") }).click();
+  const picker = page.getByRole("dialog", { name: ja("Add attendees") });
+  await visible(picker.getByRole("combobox"));
+  if (query) await picker.getByRole("combobox").fill(query);
+  await page.mouse.move(0, 0);
+  await settle(page);
+};
+const meetingEvents = async (page, ctx) => {
+  const block = await openMeeting(page, ctx);
+  await block.getByRole("button", { name: ja("Choose an event from the calendar") }).click();
+  const picker = page.getByRole("dialog", { name: ja("Choose an event") });
+  await visible(picker.getByRole("option", { name: /Kundentermin/ }));
+  await picker.getByRole("button", { name: new RegExp(ja("Other entries of this day")) }).click();
+  await visible(picker.getByRole("option", { name: /OK \(Flowplan\)/ }));
+  await page.mouse.move(0, 0);
+  await settle(page);
+};
+// The failure as the app shows it: the server's message in Japanese
+// (serverMessage), then its one action.
+const MEETING_FAILED_ALERT = `文字起こしサービスに接続できません。 ${ja("Process again")}`;
+const MEETING_START = () => `button:has-text("${ja("Start recording")}")`;
+// The shared page of the meeting document (a public link, signed out).
+const meetingShared = async (page, ctx) => {
+  await page.goto(`${ctx.origin}/share/${ctx.ids.meetingShareToken}`);
+  await visible(page.locator(".meeting-block"));
+  await settle(page);
 };
 
 // ---- the states ----
@@ -2946,6 +3083,150 @@ export const STATES = [
       await settle(p);
     },
   },
+  // Meetings (Tailwind unit U4+): the meeting block after a recording (light,
+  // dark, phone, a citation's passage, full page), its tabs (notes, the
+  // transcript with its switches, find and replace, hidden lines), before a
+  // recording (the quota, used up, the consent dialog), while processing,
+  // another person recording, an interrupted recording, a failure, a note,
+  // the summary's assignees, a question and its answer, the settings menu and
+  // its views, the attendee and event pickers (also on a phone). Not covered:
+  // a recording in this tab (timer, levels, pause/stop; needs a microphone).
+  { name: "meeting", open: (p, c) => openMeeting(p, c) },
+  { name: "meeting-dark", dark: true, open: (p, c) => openMeeting(p, c) },
+  { name: "phone-meeting", phone: true, open: (p, c) => openMeeting(p, c) },
+  {
+    name: "meeting-cite-hover",
+    open: async (p, c) => {
+      const block = await openMeeting(p, c);
+      await block.locator('[data-meeting-part="summary"] sup[data-meeting-cite="s2"]').hover();
+      await visible(block.locator(".meeting-cite-popover"));
+    },
+  },
+  {
+    name: "phone-meeting-cite-hover",
+    phone: true,
+    open: async (p, c) => {
+      const block = await openMeeting(p, c);
+      await block.locator('[data-meeting-part="summary"] sup[data-meeting-cite="s2"]').hover();
+      await visible(block.locator(".meeting-cite-popover"));
+    },
+  },
+  {
+    name: "meeting-expanded",
+    open: async (p, c) => {
+      const block = await openMeeting(p, c);
+      await block.getByRole("button", { name: ja("Expand to full page") }).click();
+      await p.mouse.move(0, 0);
+      await settle(p);
+    },
+  },
+  {
+    name: "meeting-add-person-hover",
+    open: async (p, c) => {
+      const block = await openMeeting(p, c);
+      await block.getByRole("button", { name: ja("Add attendees") }).hover();
+    },
+  },
+  { name: "meeting-notes", open: (p, c) => meetingTab(p, c, "Notes") },
+  { name: "meeting-transcript", open: (p, c) => meetingTab(p, c, "Transcript") },
+  {
+    name: "meeting-transcript-hidden",
+    open: async (p, c) => {
+      const block = await meetingTab(p, c, "Transcript");
+      await block.getByRole("button", { name: new RegExp(ja("Show 1 hidden line")) }).click();
+      await block.getByRole("button", { name: ja("Edit transcript") }).hover();
+    },
+  },
+  { name: "meeting-find", open: meetingFind },
+  { name: "meeting-find-dark", dark: true, open: meetingFind },
+  { name: "phone-meeting-find", phone: true, open: meetingFind },
+  { name: "meeting-new", open: (p, c) => openMeeting(p, c, { status: MEETING_NEW, settings: { transcriptionQuota: MEETING_QUOTA } }, MEETING_START()) },
+  { name: "meeting-new-dark", dark: true, open: (p, c) => openMeeting(p, c, { status: MEETING_NEW, settings: { transcriptionQuota: MEETING_QUOTA } }, MEETING_START()) },
+  { name: "phone-meeting-new", phone: true, open: (p, c) => openMeeting(p, c, { status: MEETING_NEW, settings: { transcriptionQuota: MEETING_QUOTA } }, MEETING_START()) },
+  { name: "meeting-quota-used", open: (p, c) => openMeeting(p, c, { status: MEETING_NEW, settings: { transcriptionQuota: { ...MEETING_QUOTA, usedSeconds: 3600, leftSeconds: 0 } } }, MEETING_START()) },
+  {
+    name: "meeting-consent",
+    open: async (p, c) => {
+      const block = await openMeeting(p, c, { status: MEETING_NEW, settings: { consentRequired: true } }, MEETING_START());
+      await block.locator(MEETING_START()).first().click();
+      await visible(p.getByRole("dialog", { name: ja("Consent") }));
+      await settle(p);
+    },
+  },
+  {
+    name: "phone-meeting-consent",
+    phone: true,
+    open: async (p, c) => {
+      const block = await openMeeting(p, c, { status: MEETING_NEW, settings: { consentRequired: true } }, MEETING_START());
+      await block.locator(MEETING_START()).first().click();
+      await visible(p.getByRole("dialog", { name: ja("Consent") }));
+      await settle(p);
+    },
+  },
+  { name: "meeting-busy", open: (p, c) => openMeeting(p, c, { status: { status: "transcribing" } }, ".meeting-record-state") },
+  {
+    name: "meeting-elsewhere",
+    open: (p, c) => openMeeting(p, c, { status: { status: "recording", sessions: [{ n: 1, offsetMs: 0, durationMs: 0, state: "recording", by: "someone", byName: "Ada" }], audio: [] } }, ".meeting-record-state"),
+  },
+  {
+    name: "meeting-interrupted",
+    open: (p, c) => openMeeting(p, c, { status: { status: "recording", sessions: [{ n: 1, offsetMs: 0, durationMs: 0, state: "recording", by: c.ids.meetingUserId, byName: "Anna" }], audio: [] } }, ".meeting-status"),
+  },
+  {
+    name: "meeting-failed",
+    alert: { dialog: null, text: MEETING_FAILED_ALERT },
+    open: (p, c) => openMeeting(p, c, { status: { status: "failed", error: "Der Transkriptionsdienst ist nicht erreichbar.", errorDetail: "RangeError: Invalid array length" } }, ".meeting-error-detail"),
+  },
+  {
+    name: "meeting-failed-dark",
+    dark: true,
+    alert: { dialog: null, text: MEETING_FAILED_ALERT },
+    open: (p, c) => openMeeting(p, c, { status: { status: "failed", error: "Der Transkriptionsdienst ist nicht erreichbar.", errorDetail: "RangeError: Invalid array length" } }, ".meeting-error-detail"),
+  },
+  { name: "meeting-note", open: (p, c) => openMeeting(p, c, { status: { error: "Die Zusammenfassung ist fehlgeschlagen." } }, ".meeting-notice") },
+  {
+    name: "meeting-assignees",
+    open: (p, c) => openMeeting(p, c, { status: { pendingAssignees: [{ id: "u-ben", name: "Ben" }, { id: "u-cleo", name: "Cleo" }] } }, ".meeting-assignees"),
+  },
+  {
+    name: "phone-meeting-assignees",
+    phone: true,
+    open: (p, c) => openMeeting(p, c, { status: { pendingAssignees: [{ id: "u-ben", name: "Ben" }, { id: "u-cleo", name: "Cleo" }] } }, ".meeting-assignees"),
+  },
+  {
+    name: "meeting-ask",
+    open: async (p, c) => {
+      const block = await openMeeting(p, c);
+      await block.getByRole("button", { name: ja("Ask this meeting") }).click();
+      await block.locator(".meeting-panel input").fill("Was wurde zum Budget entschieden?");
+      await block.locator(".meeting-panel input").press("Enter");
+      await visible(block.locator(".meeting-cite-button"));
+      await p.mouse.move(0, 0);
+      await settle(p);
+    },
+  },
+  { name: "meeting-menu", open: (p, c) => meetingMenu(p, c) },
+  { name: "meeting-menu-dark", dark: true, open: (p, c) => meetingMenu(p, c) },
+  { name: "meeting-menu-language", open: (p, c) => meetingMenu(p, c, "Language") },
+  {
+    name: "meeting-menu-custom",
+    open: async (p, c) => {
+      await meetingMenu(p, c, "Instructions");
+      await p.getByRole("menu").last().locator('[role^="menuitem"]').filter({ hasText: ja("Custom …") }).click();
+      await visible(p.getByRole("textbox", { name: ja("Custom instructions") }));
+      await settle(p);
+    },
+  },
+  { name: "meeting-menu-consent", open: (p, c) => meetingMenu(p, c, "Consent") },
+  { name: "meeting-attendees", open: (p, c) => meetingAttendees(p, c) },
+  { name: "meeting-attendees-guest", open: (p, c) => meetingAttendees(p, c, "Zoe Gast") },
+  { name: "meeting-attendees-dark", dark: true, open: (p, c) => meetingAttendees(p, c) },
+  { name: "phone-meeting-attendees", phone: true, open: (p, c) => meetingAttendees(p, c, "Zoe Gast") },
+  { name: "meeting-events", open: meetingEvents },
+  { name: "meeting-events-dark", dark: true, open: meetingEvents },
+  { name: "phone-meeting-events", phone: true, open: meetingEvents },
+  { name: "meeting-shared", signedOut: true, open: meetingShared },
+  { name: "phone-meeting-shared", signedOut: true, phone: true, open: meetingShared },
   // Whiteboard, diagrams, formulas, workflow canvas.
   {
     name: "whiteboard",
