@@ -7518,6 +7518,21 @@
         "modules/platform/error-details.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); SELECT * of error_groups and upstream_failures reads the schema's columns into Row/UpstreamRow (mapped field by field), the upserts take excluded.* through excludedOf(). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/platform/server-metrics.ts",
+      "names": [
+        "recordServerSample",
+        "ROW_COLUMNS",
+        "serverSeries",
+        "cpuByArea",
+        "serverNow",
+        "serverDays"
+      ],
+      "to": [
+        "modules/platform/server-metrics.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); ROW_COLUMNS is a Drizzle selection object, the sample upsert takes excluded.* columns. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

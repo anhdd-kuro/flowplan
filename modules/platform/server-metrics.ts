@@ -35,7 +35,10 @@
 import { readFileSync } from "node:fs";
 import { availableParallelism, hostname, totalmem } from "node:os";
 import { performance, type EventLoopUtilization } from "node:perf_hooks";
-import { all, one, run, sqliteCacheBytes } from "./db";
+import { asc, desc, eq, gte, lt, sql } from "drizzle-orm";
+import { sqliteCacheBytes } from "./db";
+import { orm } from "./orm";
+import { metricsServerTable } from "./db-schema/metrics-server";
 import { activeRecently, diskUsage } from "@/modules/admin/metrics";
 import { liveHubCounts } from "@/modules/document-model/document-live";
 import { workspaceLiveCount } from "@/modules/workspaces/workspace-live";
@@ -362,43 +365,50 @@ async function refreshWorkerHeaps() {
 export async function recordServerSample(now = Date.now()) {
   await refreshWorkerHeaps();
   const x = sampleNow(now);
-  await run(
-    `INSERT INTO metrics_server(at,instance,wall_ms,cpu_us,cpu_limit,cpu_limited,rss,mem_limit,mem_limited,cgroup_mem,heap_used,heap_total,external_mem,array_buffers,documents,connections,streams,elu,disk_total,disk_free,database_bytes,upload_bytes,active,areas,host,process_index,pid,uptime_s,worker_heap_used,worker_heap_total,cgroup_anon,cgroup_file)
-     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(at,instance) DO UPDATE SET wall_ms=excluded.wall_ms,cpu_us=excluded.cpu_us,rss=excluded.rss,heap_used=excluded.heap_used,heap_total=excluded.heap_total,areas=excluded.areas,cgroup_mem=excluded.cgroup_mem,cgroup_anon=excluded.cgroup_anon,cgroup_file=excluded.cgroup_file,uptime_s=excluded.uptime_s,worker_heap_used=excluded.worker_heap_used,worker_heap_total=excluded.worker_heap_total`,
-    MINUTE_FLOOR(now),
-    instanceKey(),
-    Math.round(x.wallMs),
-    Math.round(x.cpuUs),
-    Math.round(x.cpuLimit * 1000),
-    x.cpuLimited ? 1 : 0,
-    x.rss,
-    x.memLimit,
-    x.memLimited ? 1 : 0,
-    x.cgroupMem,
-    x.heapUsed,
-    x.heapTotal,
-    x.external,
-    x.arrayBuffers,
-    x.documents,
-    x.connections,
-    x.streams,
-    Math.round(x.elu * 1000),
-    x.diskTotal,
-    x.diskFree,
-    x.databaseBytes,
-    x.uploadBytes,
-    x.active,
-    JSON.stringify(Object.fromEntries(Object.entries(x.areas).map(([k, v]) => [k, Math.round(v)]))),
-    x.host,
-    x.processIndex,
-    x.pid,
-    x.uptimeS,
-    x.workerHeapUsed,
-    x.workerHeapTotal,
-    x.cgroupAnon,
-    x.cgroupFile,
-  );
-  if (now % HOUR < MINUTE) await run("DELETE FROM metrics_server WHERE at<?", now - SERVER_KEEP_MS);
+  const m = metricsServerTable;
+  await orm
+    .insert(m)
+    .values({
+      at: MINUTE_FLOOR(now),
+      instance: instanceKey(),
+      wall_ms: Math.round(x.wallMs),
+      cpu_us: Math.round(x.cpuUs),
+      cpu_limit: Math.round(x.cpuLimit * 1000),
+      cpu_limited: x.cpuLimited ? 1 : 0,
+      rss: x.rss,
+      mem_limit: x.memLimit,
+      mem_limited: x.memLimited ? 1 : 0,
+      cgroup_mem: x.cgroupMem,
+      heap_used: x.heapUsed,
+      heap_total: x.heapTotal,
+      external_mem: x.external,
+      array_buffers: x.arrayBuffers,
+      documents: x.documents,
+      connections: x.connections,
+      streams: x.streams,
+      elu: Math.round(x.elu * 1000),
+      disk_total: x.diskTotal,
+      disk_free: x.diskFree,
+      database_bytes: x.databaseBytes,
+      upload_bytes: x.uploadBytes,
+      active: x.active,
+      areas: JSON.stringify(Object.fromEntries(Object.entries(x.areas).map(([k, v]) => [k, Math.round(v)]))),
+      host: x.host,
+      process_index: x.processIndex,
+      pid: x.pid,
+      uptime_s: x.uptimeS,
+      worker_heap_used: x.workerHeapUsed,
+      worker_heap_total: x.workerHeapTotal,
+      cgroup_anon: x.cgroupAnon,
+      cgroup_file: x.cgroupFile,
+    })
+    .onConflictDoUpdate({
+      target: [m.at, m.instance],
+      set: Object.fromEntries(
+        ["wall_ms", "cpu_us", "rss", "heap_used", "heap_total", "areas", "cgroup_mem", "cgroup_anon", "cgroup_file", "uptime_s", "worker_heap_used", "worker_heap_total"].map((c) => [c, sql.raw(`excluded.${c}`)]),
+      ),
+    });
+  if (now % HOUR < MINUTE) await orm.delete(m).where(lt(m.at, now - SERVER_KEEP_MS));
 }
 
 /* ---------- Reading ---------- */
@@ -423,7 +433,27 @@ export type Row = {
   active: number | null;
   areas: string;
 };
-const ROW_COLUMNS = "at,instance,host,process_index,wall_ms,cpu_us,cpu_limit,rss,mem_limit,cgroup_mem,cgroup_file,heap_used,documents,connections,disk_total,disk_free,active,areas";
+// The columns of Row.
+const ROW_COLUMNS = {
+  at: metricsServerTable.at,
+  instance: metricsServerTable.instance,
+  host: metricsServerTable.host,
+  process_index: metricsServerTable.process_index,
+  wall_ms: metricsServerTable.wall_ms,
+  cpu_us: metricsServerTable.cpu_us,
+  cpu_limit: metricsServerTable.cpu_limit,
+  rss: metricsServerTable.rss,
+  mem_limit: metricsServerTable.mem_limit,
+  cgroup_mem: metricsServerTable.cgroup_mem,
+  cgroup_file: metricsServerTable.cgroup_file,
+  heap_used: metricsServerTable.heap_used,
+  documents: metricsServerTable.documents,
+  connections: metricsServerTable.connections,
+  disk_total: metricsServerTable.disk_total,
+  disk_free: metricsServerTable.disk_free,
+  active: metricsServerTable.active,
+  areas: metricsServerTable.areas,
+};
 export type ServerRange = "1h" | "24h" | "7d";
 export type ServerPoint = {
   at: number;
@@ -538,7 +568,7 @@ export async function serverSeries(range: ServerRange = "24h", now = Date.now())
   const count = range === "1h" ? 60 : range === "24h" ? 288 : 168;
   const end = Math.floor(now / bucketMs) * bucketMs;
   const start = end - (count - 1) * bucketMs;
-  const rows = await all<Row>(`SELECT ${ROW_COLUMNS} FROM metrics_server WHERE at>=?`, start);
+  const rows: Row[] = await orm.select(ROW_COLUMNS).from(metricsServerTable).where(gte(metricsServerTable.at, start));
   const minutes = perMinute(rows);
   type Bucket = { cpu: number; memory: number; cores: number; rss: number; processRss: number; fileCache: number; nFile: number; connections: number; disk: number | null; active: number | null; processes: number; hosts: number; container: boolean; n: number; nActive: number };
   const buckets = new Map<number, Bucket>();
@@ -598,7 +628,7 @@ export type ServerSeries = Awaited<ReturnType<typeof serverSeries>>;
 // since the last one.
 export async function cpuByArea(since: number): Promise<Charged> {
   const out = zeroCharged();
-  for (const r of await all<{ areas: string }>("SELECT areas FROM metrics_server WHERE at>=?", since)) {
+  for (const r of await orm.select({ areas: metricsServerTable.areas }).from(metricsServerTable).where(gte(metricsServerTable.at, since))) {
     const a = parseAreas(r.areas);
     for (const k of Object.keys(out) as (keyof Charged)[]) out[k] += Number(a[k]) || 0;
   }
@@ -811,14 +841,27 @@ export async function serverNow(now = Date.now()) {
   const cache = await sqliteCacheBytes();
   // Live connections are event streams too: the larger count, not the sum.
   const live = Math.max(x.connections, x.streams);
-  const rows = await all<NowRow>(
-    `SELECT ${ROW_COLUMNS},heap_total,external_mem,array_buffers,worker_heap_used,worker_heap_total,pid,uptime_s,cgroup_anon,mem_limited FROM metrics_server WHERE at>=? ORDER BY at`,
-    now - 5 * MINUTE,
-  );
+  const m = metricsServerTable;
+  const rows: NowRow[] = await orm
+    .select({
+      ...ROW_COLUMNS,
+      heap_total: m.heap_total,
+      external_mem: m.external_mem,
+      array_buffers: m.array_buffers,
+      worker_heap_used: m.worker_heap_used,
+      worker_heap_total: m.worker_heap_total,
+      pid: m.pid,
+      uptime_s: m.uptime_s,
+      cgroup_anon: m.cgroup_anon,
+      mem_limited: m.mem_limited,
+    })
+    .from(m)
+    .where(gte(m.at, now - 5 * MINUTE))
+    .orderBy(asc(m.at));
   const latestOf = new Map<string, NowRow>();
   for (const r of rows) latestOf.set(r.instance, r);
   const instances = hasPeers() ? [...latestOf.values()] : [];
-  const latest = await one<{ cpu_us: number; wall_ms: number }>("SELECT cpu_us,wall_ms FROM metrics_server WHERE instance=? ORDER BY at DESC LIMIT 1", instanceKey());
+  const [latest] = await orm.select({ cpu_us: m.cpu_us, wall_ms: m.wall_ms }).from(m).where(eq(m.instance, instanceKey())).orderBy(desc(m.at)).limit(1);
   const native = nativeBytes(x);
   const self: ProcessMemory = {
     instance: instanceKey(),
@@ -911,7 +954,7 @@ export type ServerNow = Awaited<ReturnType<typeof serverNow>>;
 export type ServerDay = { day: number; cpuPeak: number; cpuMean: number; memPeak: number; memMean: number; activePeak: number | null; rssFirst: number; rssLast: number; minutes: number; gaps: number; diskUsed: number | null; diskTotal: number | null };
 export async function serverDays(now = Date.now(), days = 7): Promise<ServerDay[]> {
   const start = Math.floor(now / DAY) * DAY - (days - 1) * DAY;
-  const rows = await all<Row>(`SELECT ${ROW_COLUMNS} FROM metrics_server WHERE at>=? ORDER BY at`, start);
+  const rows: Row[] = await orm.select(ROW_COLUMNS).from(metricsServerTable).where(gte(metricsServerTable.at, start)).orderBy(asc(metricsServerTable.at));
   const minutes = [...perMinute(rows)].sort((a, b) => a[0] - b[0]);
   const out: ServerDay[] = [];
   for (let day = start; day < start + days * DAY; day += DAY) {
