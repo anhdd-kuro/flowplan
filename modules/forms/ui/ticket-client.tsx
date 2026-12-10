@@ -4,7 +4,7 @@ import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useState } from "react";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { useT } from "@/modules/i18n/ui/i18n";
-import type { customerTicket } from "@/modules/forms/service-desk";
+import type { customerTicket } from "../service-desk";
 
 type Ticket = Awaited<ReturnType<typeof customerTicket>>;
 

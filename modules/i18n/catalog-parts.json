@@ -1118,6 +1118,10 @@
    "forms",
    "shared"
   ],
+  "modules/forms/ui/ticket-thread.tsx": [
+   "forms",
+   "shared"
+  ],
   "modules/home/ui/dashboard-view.tsx": [
    "home",
    "shared"
@@ -1206,15 +1210,15 @@
    "issues",
    "shared"
   ],
+  "modules/issues/ui/issue-provider.tsx": [
+   "issues",
+   "shared"
+  ],
   "modules/issues/ui/issue-sync-database.tsx": [
    "issues",
    "shared"
   ],
   "modules/issues/ui/issue-sync-settings.tsx": [
-   "issues",
-   "shared"
-  ],
-  "modules/issues/ui/ticket-thread.tsx": [
    "issues",
    "shared"
   ],
@@ -20569,8 +20573,11 @@
    "Confirmation by e-mail",
    "Confirmation by e-mail to the people answering",
    "Confirmation text",
+   "Copy customer link",
    "Copy form link",
+   "Customer",
    "Customer portal: senders see the status of their request",
+   "Customer request",
    "Design form",
    "Detractors (0–6)",
    "Draft – {0}",
@@ -20607,6 +20614,8 @@
    "No answer",
    "No answers yet. Share the survey link – the results appear here as soon as answers arrive.",
    "No answers.",
+   "No e-mail address – the person sees replies through their link.",
+   "No messages yet.",
    "Not saved yet – {0}",
    "Notify the team",
    "One answer per person",
@@ -20632,6 +20641,8 @@
    "Remove answer {0}",
    "Remove column {0}",
    "Remove row {0}",
+   "Reply to the customer",
+   "Reply to the customer – sent by e-mail",
    "Required in the database",
    "Results ({0})",
    "Right label",
@@ -23567,9 +23578,6 @@
    "Connect a provider to sync databases with the issues of a repository – both ways or only one. The mapping is set in the database (“…” → Sync issues). The sync acts as the person who sets up the connection.",
    "Connected by",
    "Connected to {0}.",
-   "Copy customer link",
-   "Customer",
-   "Customer request",
    "Date ↔ milestone due date",
    "Description (Markdown)",
    "Edit connection",
@@ -23591,8 +23599,6 @@
    "New connection",
    "No access token – nothing is written back.",
    "No connection yet",
-   "No e-mail address – the person sees replies through their link.",
-   "No messages yet.",
    "Not connected. Workspace owners set this up.",
    "Only database → issues",
    "Only issues → database",
@@ -23607,8 +23613,6 @@
    "Remove the connection? The sync of the connected databases ends; records and issues stay.",
    "Remove token",
    "Replace token",
-   "Reply to the customer",
-   "Reply to the customer – sent by e-mail",
    "Repository",
    "Repository (owner/name)",
    "Repository → Settings → Webhooks → Add webhook → Forgejo (or Gitea): address, POST, content type application/json, secret, custom events “Issues” and “Issue comments”.",

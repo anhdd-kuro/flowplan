@@ -3,7 +3,7 @@ import { serverT, requestLocale } from "@/modules/i18n/i18n-server";
 import { HttpError } from "@/modules/platform/http-error";
 import { withContentLocale } from "@/modules/platform/content-locale";
 import { customerTicket } from "@/modules/forms/service-desk";
-import TicketClient from "@/modules/issues/ui/ticket-client";
+import TicketClient from "@/modules/forms/ui/ticket-client";
 export const dynamic = "force-dynamic";
 // The link is private: no indexing, no referrer to other sites.
 export const metadata: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };

@@ -89,7 +89,7 @@ import { MAILING_ACTIONS, isSchedulingAction, schedulingCommand } from "@/module
 import { clearHtmlScripts, htmlScriptsHash, setHtmlScripts } from "@/modules/viewers/html-scripts-trust";
 import { gitSetup } from "@/modules/issues/git-integration";
 import { gitAccessCommand } from "@/modules/issues/git-backlinks";
-import { issueSyncCommand } from "@/modules/issues/issue-sync";
+import { issueSyncCommand } from "@/modules/issues/issue-connections";
 import { queueIssuePush } from "@/modules/database-model/issue-sync-queue";
 import { deleteRecordView, saveRecordView } from "@/modules/tasks/cross-records";
 import { createCalDavAccess, revokeCalDavAccess } from "@/modules/calendar/caldav";

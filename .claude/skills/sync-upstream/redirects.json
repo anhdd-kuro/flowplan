@@ -295,14 +295,16 @@
       "from": "modules/issues/issue-sync.ts",
       "to": "modules/database-model/issue-sync-config.ts",
       "names": [
-        "issueSyncConfigSchema"
+        "issueSyncConfigSchema",
+        "IssueSyncConfig"
       ]
     },
     {
       "from": "modules/issues/issue-sync.ts",
       "to": "modules/shared/issue-types.ts",
       "names": [
-        "IssueProvider"
+        "IssueProvider",
+        "ISSUE_PROVIDERS"
       ]
     },
     {
@@ -313,7 +315,8 @@
         "IssueLabel",
         "IssuePreview",
         "IssuePreviewError",
-        "IssuePreviewResult"
+        "IssuePreviewResult",
+        "MAX_PREVIEW_URLS"
       ]
     },
     {
@@ -380,6 +383,58 @@
       "names": [
         "TASK_TICK_SURFACES",
         "TASK_TICKED_ATTR"
+      ]
+    },
+    {
+      "from": "modules/issues/issue-sync.ts",
+      "to": "modules/issues/provider-api.ts",
+      "names": [
+        "issueSyncHosts",
+        "issueEndpoint",
+        "checkedRepo",
+        "IssueHttpRequest",
+        "IssueHttpResponse",
+        "setIssueSyncTransport",
+        "issueTransport",
+        "IssueRateLimit",
+        "ProviderError",
+        "retryAfter",
+        "providerCall",
+        "RemoteIssue",
+        "issueRateLimited"
+      ]
+    },
+    {
+      "from": "modules/issues/issue-sync.ts",
+      "to": "modules/issues/issue-connections.ts",
+      "names": [
+        "MapState",
+        "testIssueConnection",
+        "issueServersOf",
+        "IssueReadCredential",
+        "issueReadCredentials",
+        "issueSyncCommand",
+        "issueSyncOverview",
+        "issueSyncDatabase",
+        "issueLinkOf"
+      ]
+    },
+    {
+      "from": "modules/editor-kit/ui/issue-links.tsx",
+      "to": "modules/editor-kit/ui/issue-links-store.tsx",
+      "names": [
+        "ISSUE_LINK_SCOPE",
+        "issueLinksVersion",
+        "subscribeIssueLinks",
+        "isIssueLink",
+        "issuePreviewOf",
+        "issueStateOf",
+        "loadIssuePreview",
+        "enableIssueLinks",
+        "issueStateLabel",
+        "issueStateElement",
+        "decorateIssueStates",
+        "IssueCardBody"
       ]
     }
   ],

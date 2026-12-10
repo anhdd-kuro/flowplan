@@ -1,0 +1,451 @@
+// The settings of the issue sync (issue-sync.ts): the connections of a
+// workspace to GitHub, GitLab or Forgejo/Gitea, the mapping of a database
+// to a repository, what the settings and the database dialog show, and the
+// tokens a link preview (issue-preview.ts) may read a private repository with.
+//
+// A workspace owner (or an administrator) connects a provider with an
+// access token (sealed with modules/platform/secret-box.ts). Per database, a mapping
+// names the repository, which properties match which parts of an issue and
+// the direction (both ways, or only one). The sync acts as the person who
+// set up the connection (connector) while they still may.
+import { randomBytes } from "node:crypto";
+import { z } from "zod";
+import { and, asc, count, eq, getTableColumns, isNull, ne, sql, type SQL } from "drizzle-orm";
+import { audit, id, one, transaction, lockFor } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { issueConnectionsTable } from "@/modules/platform/db-schema/issue-connections";
+import { issueSyncMapsTable } from "@/modules/platform/db-schema/issue-sync-maps";
+import { issueSyncQueueTable } from "@/modules/database-model/db-schema/issue-sync-queue";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { issueCommentLinksTable } from "./db-schema/issue-comment-links";
+import { issueLinksTable } from "./db-schema/issue-links";
+import { appUrl } from "@/modules/platform/app-url";
+import { HttpError } from "@/modules/platform/http-error";
+import { isGuest, memberRole, pageRole, requirePage } from "@/modules/workspaces/permissions";
+import { pageLock, requireUnlocked } from "@/modules/page-locks/page-locks";
+import { requireRow } from "@/modules/record-access/require-row";
+import { openSecret, sealSecret } from "@/modules/platform/secret-box";
+import { issueSyncConfigSchema, type IssueSyncConfig } from "@/modules/database-model/issue-sync-config";
+import { ISSUE_PROVIDERS, type IssueProvider } from "@/modules/shared/issue-types";
+import type { Field, Identity, User } from "@/modules/shared/types";
+import { mapAsync } from "@/modules/shared/each-async";
+import { PUBLIC_HOST, authHeaders, checkedRepo, issueApi, issueEndpoint, issueSyncHosts, providerName, type Client, type Endpoint } from "./provider-api";
+
+const peopleSchema = z.array(z.object({ login: z.string().trim().min(1).max(100), email: z.string().trim().toLowerCase().max(200) })).max(500);
+export type People = z.infer<typeof peopleSchema>;
+
+// The rows as the schema reads them; the provider is one of ISSUE_PROVIDERS.
+export type ConnectionRow = Omit<typeof issueConnectionsTable.$inferSelect, "provider"> & { provider: IssueProvider };
+export type MapRow = typeof issueSyncMapsTable.$inferSelect;
+export type LinkRow = Omit<typeof issueLinksTable.$inferSelect, "provider"> & { provider: IssueProvider };
+const C = issueConnectionsTable,
+  M = issueSyncMapsTable,
+  L = issueLinksTable,
+  CL = issueCommentLinksTable,
+  Q = issueSyncQueueTable;
+export const firstConnection = async (where: SQL | undefined) => (await orm.select().from(C).where(where).limit(1))[0] as ConnectionRow | undefined;
+export const mapOf = async (pageId: string) => (await orm.select().from(M).where(eq(M.page_id, pageId)).limit(1))[0];
+const deleteMappingData = async (pageId: string) => {
+  await orm.delete(L).where(eq(L.page_id, pageId));
+  await orm.delete(CL).where(eq(CL.page_id, pageId));
+  await orm.delete(Q).where(eq(Q.page_id, pageId));
+};
+export type ConnectionState = { checkedAt?: number; account?: string; error?: string | null; backoffUntil?: number; admin?: boolean };
+export type MapState = {
+  lastPull?: number;
+  lastPush?: number;
+  cursor?: number;
+  scanAt?: number;
+  error?: string | null;
+  pulled?: number;
+  pushed?: number;
+  conflicts?: number;
+  skipped?: number;
+};
+export const mapConfig = (map: Pick<MapRow, "config">) => parse<IssueSyncConfig>(map.config, issueSyncConfigSchema.parse({ title: "" }));
+export async function saveConnectionState(connectionId: string, patch: ConnectionState) {
+  const [row] = await orm.select({ state: C.state }).from(C).where(eq(C.id, connectionId)).limit(1);
+  if (row) await orm.update(C).set({ state: JSON.stringify({ ...parse<ConnectionState>(row.state, {}), ...patch }) }).where(eq(C.id, connectionId));
+}
+export const parse = <T>(raw: string | null | undefined, fallback: T): T => {
+  try {
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+/* ---------- Permissions ---------- */
+
+// Connections: workspace owners and administrators (as full members).
+async function managerRefusal(user: Identity, workspaceId: string) {
+  if (user.demo) return "In der Demo nicht verfügbar. Registriere dich, um das zu nutzen.";
+  const role = await memberRole(user, workspaceId);
+  if (!role || await isGuest(user, workspaceId) || (role !== "owner" && !user.isAdmin))
+    return "Nur Eigentümer des Arbeitsbereichs und Administratoren verbinden GitHub, GitLab oder Forgejo/Gitea.";
+  return null;
+}
+async function requireConnectionManager(user: Identity, workspaceId: string) {
+  const refusal = await managerRefusal(user, workspaceId);
+  if (refusal) throw new HttpError(403, refusal);
+}
+const mayManage = async (user: Identity, workspaceId: string) => !(await managerRefusal(user, workspaceId));
+// The person the sync acts as, while they still may: an active account,
+// a full member who is owner (or was an administrator when connecting).
+export async function connector(connection: ConnectionRow): Promise<Identity | null> {
+  // Raw: read as a User (every column of users).
+  const user = await one<User>("SELECT * FROM users WHERE id=? AND disabled=0", connection.created_by);
+  if (!user) return null;
+  const who = { ...user, groups: [], isAdmin: false } as Identity;
+  const role = await memberRole(who, connection.workspace_id);
+  if (!role || await isGuest(who, connection.workspace_id)) return null;
+  if (role !== "owner" && !parse<ConnectionState>(connection.state, {}).admin) return null;
+  return who;
+}
+
+/* ---------- Connections ---------- */
+
+// The server stored with a connection: empty for github.com and gitlab.com.
+const storedBase = (endpoint: Endpoint) => (endpoint.selfHosted ? endpoint.web : "");
+const tokenAad = (connectionId: string) => `issue-sync:${connectionId}`;
+export const hookAad = (connectionId: string) => `issue-sync-hook:${connectionId}`;
+const connectionInput = z.object({
+  id: z.string().uuid().optional(),
+  provider: z.enum(ISSUE_PROVIDERS),
+  baseUrl: z.string().max(500).default(""),
+  repo: z.string().max(300).default(""),
+  token: z.string().trim().max(1000).optional(),
+  people: peopleSchema.optional(),
+});
+async function connectionRow(workspaceId: string, connectionId: string) {
+  const row = await firstConnection(and(eq(C.id, connectionId), eq(C.workspace_id, workspaceId)));
+  if (!row) throw new HttpError(404, "Verbindung nicht gefunden.");
+  return row;
+}
+export function clientFor(connection: Pick<ConnectionRow, "id" | "provider" | "base_url" | "token">, repo: string): Client {
+  return {
+    provider: connection.provider,
+    endpoint: issueEndpoint(connection.provider, connection.base_url),
+    token: openSecret(connection.token, tokenAad(connection.id)),
+    repo,
+  };
+}
+async function saveConnection(user: Identity, workspaceId: string, raw: unknown) {
+  await requireConnectionManager(user, workspaceId);
+  const input = connectionInput.parse(raw);
+  const endpoint = issueEndpoint(input.provider, input.baseUrl);
+  const base = storedBase(endpoint);
+  const repo = input.repo.trim() ? checkedRepo(input.provider, input.repo) : "";
+  const people = JSON.stringify(input.people || []);
+  if (input.id) {
+    const row = await connectionRow(workspaceId, input.id);
+    // Another server needs the token again: it must not travel elsewhere.
+    if ((row.base_url !== base || row.provider !== input.provider) && !input.token)
+      throw new HttpError(400, "Für einen anderen Server bitte das Token erneut eingeben.");
+    const token = input.token ? sealSecret(input.token, tokenAad(row.id)) : row.token;
+    // A new token makes the person saving it the one the sync acts as.
+    const state = { ...parse<ConnectionState>(row.state, {}), error: null, ...(input.token ? { admin: user.isAdmin } : {}) };
+    await orm
+      .update(C)
+      .set({
+        provider: input.provider,
+        base_url: base,
+        repo,
+        token,
+        people: input.people ? people : row.people,
+        state: JSON.stringify(state),
+        created_by: input.token ? user.id : row.created_by,
+      })
+      .where(eq(C.id, row.id));
+    await audit(user.id, "issueSync.connection", row.id, `${input.provider} ${base || PUBLIC_HOST[input.provider]}`);
+    return { id: row.id };
+  }
+  if (!input.token) throw new HttpError(400, "Bitte ein Zugangstoken eingeben.");
+  await lockFor(`issue-connections:${workspaceId}`);
+  if (((await orm.select({ n: count() }).from(C).where(eq(C.workspace_id, workspaceId)))[0]?.n || 0) >= 20)
+    throw new HttpError(400, "Höchstens 20 Verbindungen je Arbeitsbereich.");
+  const cid = id();
+  await orm.insert(C).values({
+    id: cid,
+    workspace_id: workspaceId,
+    provider: input.provider,
+    base_url: base,
+    repo,
+    token: sealSecret(input.token, tokenAad(cid)),
+    hook_token: randomBytes(24).toString("base64url"),
+    hook_secret: sealSecret(randomBytes(24).toString("base64url"), hookAad(cid)),
+    people,
+    state: JSON.stringify({ admin: user.isAdmin && (await memberRole(user, workspaceId)) !== "owner" }),
+    created_by: user.id,
+    created_at: Date.now(),
+  });
+  await audit(user.id, "issueSync.connection", cid, `${input.provider} ${base || PUBLIC_HOST[input.provider]}`);
+  return { id: cid };
+}
+
+// "Test": one API call with the entered (or stored) token.
+export async function testIssueConnection(user: Identity, raw: unknown) {
+  const input = connectionInput.extend({ workspaceId: z.string().uuid() }).parse(raw);
+  await requireConnectionManager(user, input.workspaceId);
+  const endpoint = issueEndpoint(input.provider, input.baseUrl);
+  let token = input.token || "";
+  if (!token && input.id) {
+    const row = await connectionRow(input.workspaceId, input.id);
+    if (row.provider !== input.provider || row.base_url !== storedBase(endpoint))
+      throw new HttpError(400, "Für einen anderen Server bitte das Token erneut eingeben.");
+    token = openSecret(row.token, tokenAad(row.id));
+  }
+  if (!token) throw new HttpError(400, "Bitte ein Zugangstoken eingeben.");
+  const repo = checkedRepo(input.provider, input.repo);
+  const result = await issueApi({ provider: input.provider, endpoint, token, repo }).verify();
+  if (input.id) await transaction(async () => await saveConnectionState(input.id!, { checkedAt: Date.now(), error: null }));
+  return { ok: true, repo: result.name };
+}
+
+/* ---------- Link previews (#654) ---------- */
+
+// The issue sync connections in the person's workspaces – full members
+// only, never guests.
+async function memberConnections(user: Identity) {
+  const rows = (await orm
+    .select(getTableColumns(C))
+    .from(C)
+    .innerJoin(membersTable, and(eq(membersTable.workspace_id, C.workspace_id), eq(membersTable.user_id, user.id)))
+    .orderBy(asc(C.created_at))) as ConnectionRow[];
+  const kept: ConnectionRow[] = [];
+  for (const row of rows) if (!(await isGuest(user, row.workspace_id))) kept.push(row);
+  return kept;
+}
+const connectionWeb = (row: Pick<ConnectionRow, "provider" | "base_url">) => row.base_url || `https://${PUBLIC_HOST[row.provider] || ""}`;
+// Self-hosted servers connected there: their provider and web address, to
+// read links to them (modules/shared/issue-link-url.ts). Still only listed hosts.
+export async function issueServersOf(user: Identity) {
+  return (await memberConnections(user)).filter((row) => row.base_url).map((row) => ({ provider: row.provider, web: row.base_url }));
+}
+// What a link preview may read a private repository with: the tokens of
+// those connections to exactly this server (provider and web address) –
+// the token goes only to the API of the server it was entered for – while
+// the person who connected it may still act for it – and only for a
+// repository the connection is configured for: its default repository or
+// one mapped to a database. A token never reveals other private
+// repositories it happens to read; those stay "private".
+// Only the request headers leave this module, never to the browser.
+export type IssueReadCredential = { connectionId: string; endpoint: Endpoint; headers: Record<string, string> };
+export async function issueReadCredentials(user: Identity, provider: IssueProvider, web: string, repo: string): Promise<IssueReadCredential[]> {
+  const found: IssueReadCredential[] = [];
+  const wanted = repo.toLowerCase();
+  for (const row of await memberConnections(user)) {
+    if (row.provider !== provider || connectionWeb(row).toLowerCase() !== web.toLowerCase() || !row.token) continue;
+    const repos = [row.repo, ...(await orm.select({ repo: M.repo }).from(M).where(eq(M.connection_id, row.id))).map((m) => m.repo)];
+    if (!repos.some((r) => !!r && r.toLowerCase() === wanted)) continue;
+    if (!(await connector(row))) continue;
+    let client: Client;
+    try {
+      client = clientFor(row, repo);
+    } catch (error) {
+      // The server is no longer allowed, or the key of the token is missing.
+      console.warn(`Issue sync connection ${row.id} skipped for a link preview: ${(error as Error).message}`);
+      continue;
+    }
+    found.push({ connectionId: row.id, endpoint: client.endpoint, headers: authHeaders(client) });
+  }
+  return found;
+}
+
+/* ---------- Mapping ---------- */
+
+const fieldTypes: Record<string, string[]> = {
+  title: ["text", "url", "email", "phone"],
+  body: ["text"],
+  status: ["select"],
+  labels: ["multiselect"],
+  assignee: ["person"],
+  milestone: ["date"],
+  number: ["number", "text"],
+  url: ["url", "text"],
+};
+export function checkConfig(fields: Field[], config: IssueSyncConfig) {
+  const want = (key: keyof typeof fieldTypes, value: string) => {
+    if (!value || (key === "body" && value === "@document")) return;
+    const field = fields.find((f) => f.id === value);
+    if (!field || !fieldTypes[key].includes(field.type)) throw new HttpError(400, "Die Zuordnung passt nicht zu den Eigenschaften der Datenbank.");
+  };
+  want("title", config.title);
+  want("body", config.body);
+  want("labels", config.labels);
+  want("assignee", config.assignee);
+  want("milestone", config.milestone);
+  want("number", config.number);
+  want("url", config.url);
+  if (config.status) {
+    want("status", config.status.field);
+    const field = fields.find((f) => f.id === config.status!.field)!;
+    if (config.status.map.some((m) => !field.options?.includes(m.value))) throw new HttpError(400, "Unbekannte Auswahl.");
+  }
+  const used = [config.title, config.body, config.labels, config.assignee, config.milestone, config.number, config.url, config.status?.field].filter(
+    (v) => v && v !== "@document",
+  );
+  if (new Set(used).size !== used.length) throw new HttpError(400, "Jede Eigenschaft nur einmal zuordnen.");
+}
+export const databaseFields = async (pageId: string) =>
+  parse<Field[]>((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]?.fields, []);
+
+async function saveMapping(user: Identity, raw: unknown) {
+  const input = z.object({ pageId: z.string().uuid(), connectionId: z.string().uuid(), repo: z.string().max(300).optional(), config: z.unknown() }).parse(raw);
+  const page = await requirePage(user, input.pageId, true);
+  if (page.kind !== "database") throw new HttpError(400, "Keine Datenbank.");
+  await requireUnlocked(user, page);
+  await requireConnectionManager(user, page.workspace_id);
+  const connection = await connectionRow(page.workspace_id, input.connectionId);
+  const repo = checkedRepo(connection.provider, input.repo?.trim() || connection.repo);
+  const config = issueSyncConfigSchema.parse(input.config);
+  checkConfig(await databaseFields(page.id), config);
+  const [taken] = await orm
+    .select({ page_id: M.page_id })
+    .from(M)
+    .innerJoin(C, eq(C.id, M.connection_id))
+    .where(and(eq(C.provider, connection.provider), eq(C.base_url, connection.base_url), eq(M.repo, repo), ne(M.page_id, page.id)))
+    .limit(1);
+  if (taken) throw new HttpError(409, "Dieses Repository ist schon mit einer anderen Datenbank verbunden.");
+  const existing = await mapOf(page.id);
+  // Another repository starts over: links of the old one no longer apply.
+  if (existing && (existing.repo !== repo || existing.connection_id !== connection.id)) await deleteMappingData(page.id);
+  const fresh = !existing || existing.repo !== repo || existing.connection_id !== connection.id;
+  // Saved again for the same repository: its state and start stay.
+  await orm
+    .insert(M)
+    .values({ page_id: page.id, connection_id: connection.id, repo, config: JSON.stringify(config), state: "{}", created_by: user.id, created_at: Date.now() })
+    .onConflictDoUpdate({
+      target: M.page_id,
+      set: {
+        connection_id: sql`excluded.connection_id`,
+        repo: sql`excluded.repo`,
+        config: sql`excluded.config`,
+        created_by: sql`excluded.created_by`,
+        ...(fresh ? { state: sql`excluded.state`, created_at: sql`excluded.created_at` } : {}),
+      },
+    });
+  await audit(user.id, "issueSync.map", page.id, `${connection.provider}:${repo} ${config.direction}`);
+  return { ok: true };
+}
+
+// issueSync.connect, .disconnect, .map, .unmap (modules/api/api.ts).
+export async function issueSyncCommand(user: Identity, action: string, b: Record<string, unknown>) {
+  if (user.apiScope === "read") throw new HttpError(403, "Dieses API-Token darf nur lesen.");
+  if (action === "issueSync.connect") return await saveConnection(user, z.string().uuid().parse(b.workspaceId), b);
+  if (action === "issueSync.disconnect") {
+    const workspaceId = z.string().uuid().parse(b.workspaceId);
+    await requireConnectionManager(user, workspaceId);
+    const row = await connectionRow(workspaceId, z.string().uuid().parse(b.id));
+    for (const m of await orm.select({ page_id: M.page_id }).from(M).where(eq(M.connection_id, row.id))) await dropMapping(m.page_id);
+    await orm.delete(C).where(eq(C.id, row.id));
+    await audit(user.id, "issueSync.disconnect", row.id, row.provider);
+    return { ok: true };
+  }
+  if (action === "issueSync.map") return await saveMapping(user, b);
+  if (action === "issueSync.unmap") {
+    const page = await requirePage(user, z.string().uuid().parse(b.pageId), true);
+    await requireUnlocked(user, page);
+    await requireConnectionManager(user, page.workspace_id);
+    await dropMapping(page.id);
+    await audit(user.id, "issueSync.unmap", page.id, "");
+    return { ok: true };
+  }
+  throw new HttpError(400, "Unbekannte Aktion.");
+}
+async function dropMapping(pageId: string) {
+  await orm.delete(M).where(eq(M.page_id, pageId));
+  await deleteMappingData(pageId);
+}
+
+/* ---------- Status for the settings ---------- */
+
+const hookUrl = (token: string) => `${appUrl().replace(/\/$/, "")}/api/issue-sync/hook/${token}`;
+export async function issueSyncOverview(user: Identity, workspaceId: string) {
+  if (!(await mayManage(user, workspaceId))) return { available: false as const };
+  const connections = (await orm.select().from(C).where(eq(C.workspace_id, workspaceId)).orderBy(asc(C.created_at))) as ConnectionRow[];
+  return {
+    available: true as const,
+    allowedHosts: issueSyncHosts(),
+    connections: await mapAsync(connections, async (c) => {
+      let secret = "";
+      try {
+        secret = openSecret(c.hook_secret, hookAad(c.id));
+      } catch (error) {
+        // The key is missing: the settings show no secret.
+        console.warn(`Issue sync connection ${c.id}: webhook secret unreadable: ${(error as Error).message}`);
+      }
+      const state = parse<ConnectionState>(c.state, {});
+      return {
+        id: c.id,
+        provider: c.provider,
+        baseUrl: c.base_url,
+        repo: c.repo,
+        tokenSet: !!c.token,
+        people: parse<People>(c.people, []),
+        hookUrl: hookUrl(c.hook_token),
+        hookSecret: secret,
+        connectedBy: (await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, c.created_by)).limit(1))[0]?.name || "",
+        active: !!(await connector(c)),
+        checkedAt: state.checkedAt || null,
+        error: state.error || null,
+        backoffUntil: state.backoffUntil && state.backoffUntil > Date.now() ? state.backoffUntil : null,
+        // A database behind a protection or a journal PIN the person has
+        // not unlocked: only its title (it stays visible in the tree), not
+        // its repository or sync state.
+        databases: await mapAsync(await orm
+          .select({ page_id: M.page_id, title: pagesTable.title, repo: M.repo, state: M.state })
+          .from(M)
+          .innerJoin(pagesTable, eq(pagesTable.id, M.page_id))
+          .where(and(eq(M.connection_id, c.id), isNull(pagesTable.deleted_at))), async (m) =>
+          (await pageLock(user, { id: m.page_id }))
+            ? { pageId: m.page_id, title: m.title, repo: "", state: {}, locked: true }
+            : { pageId: m.page_id, title: m.title, repo: m.repo, state: parse<MapState>(m.state, {}) }),
+      };
+    }),
+  };
+}
+// The mapping dialog of a database.
+// Behind a protection or a journal PIN only while it is unlocked (423).
+export async function issueSyncDatabase(user: Identity, pageId: string) {
+  const page = await requirePage(user, pageId);
+  await requireUnlocked(user, page);
+  const map = await mapOf(pageId);
+  const manage = await mayManage(user, page.workspace_id) && (await pageRole(user, page)) !== "viewer";
+  return {
+    manage,
+    connections: manage
+      ? (await orm
+          .select({ id: C.id, provider: C.provider, base_url: C.base_url, repo: C.repo })
+          .from(C)
+          .where(eq(C.workspace_id, page.workspace_id))
+          .orderBy(asc(C.created_at))).map((c) => ({ id: c.id, provider: c.provider as IssueProvider, baseUrl: c.base_url, repo: c.repo }))
+      : [],
+    map: map
+      ? {
+          connectionId: manage ? map.connection_id : "",
+          provider: ((await orm.select({ provider: C.provider }).from(C).where(eq(C.id, map.connection_id)).limit(1))[0]?.provider || "github") as IssueProvider,
+          repo: map.repo,
+          config: mapConfig(map),
+          state: parse<MapState>(map.state, {}),
+          links: (await orm.select({ n: count() }).from(L).where(eq(L.page_id, pageId)))[0]?.n || 0,
+        }
+      : null,
+  };
+}
+// "GitHub #123" on a record.
+export async function issueLinkOf(user: Identity, pageId: string, rowId: string) {
+  await requirePage(user, pageId);
+  await requireRow(user, pageId, rowId);
+  const [link] = await orm
+    .select({ provider: L.provider, number: L.number, url: L.url })
+    .from(L)
+    .where(and(eq(L.row_id, rowId), eq(L.page_id, pageId)))
+    .limit(1);
+  const provider = link?.provider as IssueProvider;
+  return link ? { provider, label: `${providerName[provider]} #${link.number}`, number: link.number, url: link.url } : null;
+}
+

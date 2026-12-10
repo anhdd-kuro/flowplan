@@ -19,7 +19,8 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const api = await import("../modules/api/api");
 const { sessionUnlockKey } = await import("../modules/auth/auth");
 const { gitConfig, gitLinks } = await import("../modules/issues/git-integration");
-const { issueSyncDatabase, issueSyncOverview, runIssueSync, syncIssues } = await import("../modules/issues/issue-sync");
+const { runIssueSync, syncIssues } = await import("../modules/issues/issue-sync");
+const { issueSyncDatabase, issueSyncOverview } = await import("../modules/issues/issue-connections");
 
 async function account(name: string) {
   const uid = id();

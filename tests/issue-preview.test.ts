@@ -10,7 +10,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Identity } from "../modules/shared/types";
-import type { IssueHttpRequest, IssueHttpResponse } from "../modules/issues/issue-sync";
+import type { IssueHttpRequest, IssueHttpResponse } from "../modules/issues/provider-api";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-issue-preview-"));
 process.env.APP_URL = "https://flowplan.example.test";
@@ -20,7 +20,7 @@ const { id, run } = await import("../modules/platform/db");
 const { command } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { createApiToken } = await import("../modules/auth/api-tokens");
-const { setIssueSyncTransport } = await import("../modules/issues/issue-sync");
+const { setIssueSyncTransport } = await import("../modules/issues/provider-api");
 const { parseIssueUrl, issueLinkShape } = await import("../modules/shared/issue-link-url");
 const { issuePreviews, clearIssuePreviewCache, githubPreview, gitlabPreview, forgejoPreview, plainExcerpt } = await import("../modules/issues/issue-preview");
 const route = await import("../app/api/issue-sync/preview/handler");

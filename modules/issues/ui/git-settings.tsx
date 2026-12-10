@@ -1,13 +1,13 @@
 "use client";
 import { formatDateTime } from "@/modules/ui/clock";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ChatCircleText, Copy, GitBranch } from "@phosphor-icons/react";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { copyRefusedText, copyToClipboard } from "@/modules/ui/ui/clipboard-fallback";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { ISSUE_PROVIDER_NAMES, type IssueProvider as Provider } from "./issue-provider";
-import { Select } from "@/modules/ui/ui/select";
+import { ISSUE_PROVIDER_NAMES, ProviderServerFields } from "./issue-provider";
+import type { IssueProvider as Provider } from "@/modules/shared/issue-types";
 import { CONTROL, StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { api } from "@/modules/ui/ui/ui";
 
@@ -33,14 +33,16 @@ export function GitSettings({
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState("");
   const [refused, setRefused] = useState(false);
-  const load = () =>
-    api<Config>(`/api/git-config?page=${pageId}`)
-      .then(setConfig)
-      .catch(() => setConfig(null));
+  const load = useCallback(
+    () =>
+      api<Config>(`/api/git-config?page=${pageId}`)
+        .then(setConfig)
+        .catch(() => setConfig(null)),
+    [pageId],
+  );
   useEffect(() => {
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageId]);
+  }, [load]);
   const url = config ? `${location.origin}/api/git/${config.token}` : "";
   // On a refused clipboard the field gets the focus (which selects it) and
   // a line says to copy by hand (#747).
@@ -260,32 +262,7 @@ function BackLinkSettings({
       )}
       {editable && draft && (
         <div className="display-grid gap-3" role="group" aria-label={t("Zugangstoken", "Access token")}>
-          <label>
-            {t("Anbieter", "Provider")}
-            <Select className={CONTROL.md} value={draft.provider} onChange={(e) => setDraft({ ...draft, provider: e.target.value as Provider })} disabled={busy}>
-              <option value="github">GitHub</option>
-              <option value="gitlab">GitLab</option>
-              <option value="forgejo">{ISSUE_PROVIDER_NAMES.forgejo}</option>
-            </Select>
-          </label>
-          <label>
-            {forgejo ? t("Server (z. B. https://codeberg.org)", "Server (e.g. https://codeberg.org)") : t("Server (leer für github.com bzw. gitlab.com)", "Server (empty for github.com or gitlab.com)")}
-            <input
-              className={CONTROL.lg}
-              type="url"
-              value={draft.baseUrl}
-              onChange={(e) => setDraft({ ...draft, baseUrl: e.target.value })}
-              placeholder={forgejo ? "https://codeberg.org" : "https://gitlab.example.org"}
-              maxLength={500}
-              disabled={busy}
-              autoComplete="off"
-            />
-            <small className="muted">
-              {config.allowedHosts?.length
-                ? `${t("Erlaubte eigene Server:", "Allowed own servers:")} ${config.allowedHosts.join(", ")}`
-                : t("Eigene Server gibt die Administration mit ISSUE_SYNC_ALLOWED_HOSTS frei.", "The administrators allow own servers with ISSUE_SYNC_ALLOWED_HOSTS.")}
-            </small>
-          </label>
+          <ProviderServerFields provider={draft.provider} baseUrl={draft.baseUrl} allowedHosts={config.allowedHosts ?? []} busy={busy} onChange={(patch) => setDraft({ ...draft, ...patch })} />
           <label>
             {t("Zugangstoken", "Access token")}
             <input

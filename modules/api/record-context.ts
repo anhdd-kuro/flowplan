@@ -5,7 +5,7 @@ import type { Identity } from "@/modules/shared/types";
 import { recordBacklinks } from "@/modules/databases/relation-backlinks";
 import { unlinkedMentions } from "@/modules/documents/page-graph";
 import { relatedPages } from "@/modules/documents/related-pages";
-import { issueLinkOf } from "@/modules/issues/issue-sync";
+import { issueLinkOf } from "@/modules/issues/issue-connections";
 import { teamThread } from "@/modules/forms/service-desk";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";

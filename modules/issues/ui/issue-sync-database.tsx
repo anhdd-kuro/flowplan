@@ -5,7 +5,10 @@ import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { ArrowsClockwise, GithubLogo } from "@phosphor-icons/react";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { ISSUE_PROVIDER_NAMES, IssueProviderLogo, type IssueProvider as Provider } from "./issue-provider";
+import { ISSUE_PROVIDER_NAMES, IssueProviderLogo } from "./issue-provider";
+import type { IssueProvider as Provider } from "@/modules/shared/issue-types";
+import type { IssueSyncConfig as Config } from "@/modules/database-model/issue-sync-config";
+import type { MapState } from "../issue-connections";
 import { Select } from "@/modules/ui/ui/select";
 import { api, Modal } from "@/modules/ui/ui/ui";
 import type { Database, Field, Page } from "@/modules/shared/types";
@@ -15,21 +18,7 @@ import { recordPart } from "@/modules/databases/record-context-client";
 // entry in the "…" menu, the mapping dialog with the sync status, and the
 // "GitHub #123" chip on records.
 
-type StatusEntry = { value: string; state: "open" | "closed"; label: string };
-type Config = {
-  direction: "both" | "pull" | "push";
-  title: string;
-  body: string;
-  status: { field: string; map: StatusEntry[] } | null;
-  labels: string;
-  assignee: string;
-  milestone: string;
-  number: string;
-  url: string;
-  comments: { pull: boolean; push: boolean };
-  importExisting: boolean;
-};
-type MapState = { lastPull?: number; lastPush?: number; error?: string | null; pulled?: number; pushed?: number; conflicts?: number; skipped?: number };
+type StatusEntry = NonNullable<Config["status"]>["map"][number];
 type Status = {
   manage: boolean;
   connections: { id: string; provider: Provider; baseUrl: string; repo: string }[];

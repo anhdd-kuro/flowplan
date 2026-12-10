@@ -5,7 +5,7 @@
 // merged. Every request is checked against the database's secret. Token
 // and secret are kept sealed (modules/platform/sealed-values.ts); the address is found
 // by a hash of the token.
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { and, desc, eq, isNull, like, or, sql } from "drizzle-orm";
 import { id, one, nowText } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
@@ -23,7 +23,8 @@ import { resolveTicket } from "@/modules/database-model/ticket-refs";
 import { rowChanged } from "@/modules/workflows/automations";
 import { TICKET_REF } from "@/modules/database-model/ticket-ids";
 import { gitTokenHash, openGit, sealGit } from "@/modules/platform/sealed-values";
-import { issueSyncHosts } from "./issue-sync";
+import { hookJson, issueSyncHosts, requireHookToken, same, str, webhookEvent, webhookProvider } from "./provider-api";
+import type { IssueProvider } from "@/modules/shared/issue-types";
 import { backLinkTarget, gitBackLinkStatus, publicAccess, queueBackLink } from "./git-backlinks";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
@@ -45,30 +46,15 @@ export async function gitSetup(page: Page, action: "git.setup" | "git.disable") 
   return git;
 }
 
-function same(a: string, b: string) {
-  const x = Buffer.from(a),
-    y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-}
-const hmac = (secret: string, body: string) => createHmac("sha256", secret).update(body).digest("hex");
-
 // Which provider sent it, and is it really from there?
 function verify(headers: Headers, body: string, secret: string) {
-  const gitea = headers.get("x-gitea-event") || headers.get("x-forgejo-event");
-  if (gitea) {
-    const signature = headers.get("x-gitea-signature") || headers.get("x-forgejo-signature") || "";
-    return same(signature, hmac(secret, body)) ? { provider: "gitea" as const, event: gitea } : null;
-  }
-  const gitlab = headers.get("x-gitlab-event");
-  if (gitlab) return same(headers.get("x-gitlab-token") || "", secret) ? { provider: "gitlab" as const, event: gitlab } : null;
-  const github = headers.get("x-github-event");
-  if (github) return same(headers.get("x-hub-signature-256") || "", `sha256=${hmac(secret, body)}`) ? { provider: "github" as const, event: github } : null;
-  return null;
+  const provider = webhookProvider(headers);
+  const event = provider && webhookEvent(provider, headers, body, secret);
+  return provider && event ? { provider, event } : null;
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-function items(provider: "github" | "gitlab" | "gitea", event: string, p: any): Item[] {
-  const str = (v: unknown) => (typeof v === "string" ? v : "");
+function items(provider: IssueProvider, event: string, p: any): Item[] {
   if (event === "push" || event === "Push Hook") {
     const branch = str(p.ref).replace(/^refs\/heads\//, "");
     const main = str(p.repository?.default_branch || p.project?.default_branch) || "main";
@@ -138,7 +124,8 @@ async function closeRecord(pageId: string, rowId: string) {
   // Workflow and automations as for any change; a refused step stays open.
   try {
     await rowChanged("system", page, rowId, before, after, fields);
-  } catch {
+  } catch (error) {
+    console.warn(`Git connection: record ${rowId} not closed: ${(error as Error).message}`);
     await orm
       .update(rowsTable)
       .set({ cells: JSON.stringify(before), version: sql`${rowsTable.version} + 1` })
@@ -149,7 +136,7 @@ async function closeRecord(pageId: string, rowId: string) {
 }
 
 export async function receiveGitWebhook(token: string, headers: Headers, body: string) {
-  if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) throw new HttpError(404, "Nicht gefunden.");
+  requireHookToken(token);
   // Sealed connections by the hash of their token, older ones by the token.
   const candidates = await orm
     .select({ page_id: databasesTable.page_id, workspace_id: pagesTable.workspace_id })
@@ -171,12 +158,7 @@ export async function receiveGitWebhook(token: string, headers: Headers, body: s
   const source = verify(headers, body, git.secret);
   if (!source) throw new HttpError(401, "Signatur ungültig.");
   if (source.event === "ping") return { ok: true, linked: 0, closed: 0 };
-  let payload: unknown;
-  try {
-    payload = JSON.parse(body);
-  } catch {
-    throw new HttpError(400, "Nur JSON-Webhooks werden unterstützt.");
-  }
+  const payload = hookJson<unknown>(body);
   let linked = 0,
     closed = 0;
   const backLinks = !!(await databaseSettings(db.page_id)).git?.access;

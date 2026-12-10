@@ -6,6 +6,7 @@ import { eq, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { issueSyncMapsTable } from "@/modules/platform/db-schema/issue-sync-maps";
 import { issueSyncQueueTable } from "./db-schema/issue-sync-queue";
+import type { IssueSyncConfig } from "./issue-sync-config";
 
 type QueueState = { quiet: number; onQueued?: (pageId: string) => void };
 const runtime = globalThis as typeof globalThis & { flowplanIssueQueue?: QueueState };
@@ -31,8 +32,9 @@ export async function queueIssuePush(pageId: string, rowId: string) {
     .limit(1);
   if (!map) return;
   try {
-    if ((JSON.parse(map.config) as { direction?: string }).direction === "pull") return;
-  } catch {
+    if ((JSON.parse(map.config) as Partial<Pick<IssueSyncConfig, "direction">>).direction === "pull") return;
+  } catch (error) {
+    console.warn(`Issue sync: the mapping of ${pageId} is unreadable, record ${rowId} not queued: ${(error as Error).message}`);
     return;
   }
   await orm

@@ -7,8 +7,8 @@ import { serverMessage } from "@/modules/i18n/server-message";
 import { copyRefusedText, copyToClipboard } from "@/modules/ui/ui/clipboard-fallback";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
-import { ISSUE_PROVIDER_NAMES, IssueProviderLogo, type IssueProvider as Provider } from "./issue-provider";
-import { Select } from "@/modules/ui/ui/select";
+import { ISSUE_PROVIDER_NAMES, IssueProviderLogo, ProviderServerFields } from "./issue-provider";
+import type { IssueProvider as Provider } from "@/modules/shared/issue-types";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { CONTROL, EmptyState, StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { api } from "@/modules/ui/ui/ui";
@@ -113,7 +113,6 @@ export function IssueSyncSettings({ workspaceId, onError }: { workspaceId: strin
       onError(copyRefusedText(t));
     }
   };
-  // Forgejo/Gitea has no public server: its address is needed.
   const forgejo = draft?.provider === "forgejo";
   // Where the webhook is set up, per provider.
   const hookHint = (provider: Provider) =>
@@ -224,33 +223,7 @@ export function IssueSyncSettings({ workspaceId, onError }: { workspaceId: strin
       })}
       {draft && (
         <div className="setting-row wide display-grid gap-3 bg-surface [&_label]:m-0 [&_label]:display-grid [&_label]:gap-1.25 [&_label]:text-md [&_label]:text-secondary-text" role="group" aria-label={draft.id ? t("Verbindung bearbeiten", "Edit connection") : t("Neue Verbindung", "New connection")}>
-          <label>
-            {t("Anbieter", "Provider")}
-            <Select className={CONTROL.md} value={draft.provider} onChange={(e) => setDraft({ ...draft, provider: e.target.value as Provider })} disabled={busy}>
-              <option value="github">GitHub</option>
-              <option value="gitlab">GitLab</option>
-              <option value="forgejo">{ISSUE_PROVIDER_NAMES.forgejo}</option>
-            </Select>
-          </label>
-          <label>
-            {forgejo ? t("Server (z. B. https://codeberg.org)", "Server (e.g. https://codeberg.org)") : t("Server (leer für github.com bzw. gitlab.com)", "Server (empty for github.com or gitlab.com)")}
-            <input
-              className={CONTROL.lg}
-              type="url"
-              value={draft.baseUrl}
-              onChange={(e) => setDraft({ ...draft, baseUrl: e.target.value })}
-              placeholder={forgejo ? "https://codeberg.org" : "https://gitlab.example.org"}
-              maxLength={500}
-              disabled={busy}
-              required={forgejo}
-              autoComplete="off"
-            />
-            <small className="muted">
-              {overview.allowedHosts.length
-                ? `${t("Erlaubte eigene Server:", "Allowed own servers:")} ${overview.allowedHosts.join(", ")}`
-                : t("Eigene Server gibt die Administration mit ISSUE_SYNC_ALLOWED_HOSTS frei.", "The administrators allow own servers with ISSUE_SYNC_ALLOWED_HOSTS.")}
-            </small>
-          </label>
+          <ProviderServerFields provider={draft.provider} baseUrl={draft.baseUrl} allowedHosts={overview.allowedHosts} busy={busy} onChange={(patch) => setDraft({ ...draft, ...patch })} />
           <label>
             {draft.provider === "gitlab" ? t("Projekt (gruppe/projekt)", "Project (group/project)") : t("Repository (besitzer/name)", "Repository (owner/name)")}
             <input className={CONTROL.lg} value={draft.repo} onChange={(e) => setDraft({ ...draft, repo: e.target.value })} placeholder={draft.provider === "gitlab" ? "team/app" : "acme/web"} maxLength={300} disabled={busy} autoComplete="off" />

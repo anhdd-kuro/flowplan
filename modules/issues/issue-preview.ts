@@ -1,10 +1,10 @@
 // The status of linked issues, pull requests and merge requests (#654): the
 // hover card and the small state icon of a link to GitHub, GitLab or
-// Forgejo/Gitea in a document (modules/issues/ui/issue-links.tsx).
+// Forgejo/Gitea in a document (modules/editor-kit/ui/issue-links.tsx).
 //
 // The address is read strictly (modules/shared/issue-link-url.ts); the hosts are those
 // of the issue sync (github.com, gitlab.com, codeberg.org, and others only
-// from ISSUE_SYNC_ALLOWED_HOSTS – modules/issues/issue-sync.ts decides, with
+// from ISSUE_SYNC_ALLOWED_HOSTS – provider-api.ts decides, with
 // ISSUE_SYNC_ALLOW_PRIVATE for internal addresses), and every request goes
 // through its transport (modules/platform/safe-fetch.ts: pinned addresses, no redirects
 // with credentials), with a short timeout.
@@ -12,7 +12,7 @@
 // Public repositories are read without a token. A private one only with the
 // token of an issue sync connection to that very server in one of the
 // person's workspaces (full members) that is configured for exactly that
-// repository – its default or a database's mapping (modules/issues/issue-sync.ts
+// repository – its default or a database's mapping (issue-connections.ts,
 // issueReadCredentials): those tokens are tried first, then none. Other
 // private repositories the token could read stay "private". The token never leaves the
 // server and never goes to another host. Nothing of the Flowplan user goes
@@ -23,12 +23,12 @@
 // what another's token read. Each person may cause at most 60 lookups a
 // minute; the rest answer "rate_limited" until then.
 import { allow } from "@/modules/platform/action-limits";
-import { issueEndpoint, issueRateLimited, issueReadCredentials, issueServersOf, issueSyncHosts, issueTransport, type IssueReadCredential } from "./issue-sync";
-import type { IssuePreview, IssuePreviewResult, IssueLabel, IssueProvider } from "@/modules/shared/issue-types";
+import { baseHeaders, issueEndpoint, issueRateLimited, issueSyncHosts, issueTransport, type Endpoint } from "./provider-api";
+import { issueReadCredentials, issueServersOf, type IssueReadCredential } from "./issue-connections";
+import { MAX_PREVIEW_URLS, type IssuePreview, type IssuePreviewResult, type IssueLabel, type IssueProvider } from "@/modules/shared/issue-types";
 import { parseIssueUrl, type IssueLinkKind, type IssueLinkRef } from "@/modules/shared/issue-link-url";
 import type { Identity } from "@/modules/shared/types";
 
-export const MAX_PREVIEW_URLS = 20;
 const TTL = 5 * 60_000;
 const RATE_LIMITED_TTL = 60_000;
 const MAX_CACHE = 2000;
@@ -147,15 +147,10 @@ export function forgejoPreview(i: any): Mapped {
 
 /* ---------- Fetching ---------- */
 
-type Endpoint = ReturnType<typeof issueEndpoint>;
 const apiPath = (provider: IssueProvider, ref: IssueLinkRef) =>
   provider === "gitlab"
     ? `/projects/${encodeURIComponent(ref.repo)}/${ref.kind === "pull" ? "merge_requests" : "issues"}/${ref.number}`
     : `/repos/${ref.repo}/issues/${ref.number}`;
-const publicHeaders = (provider: IssueProvider): Record<string, string> =>
-  provider === "github"
-    ? { accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "Flowplan-IssuePreview" }
-    : { accept: "application/json", "user-agent": "Flowplan-IssuePreview" };
 
 type Attempt = { kind: "ok"; data: any } | { kind: "refused" } | { kind: "limited" } | { kind: "failed" };
 async function attempt(endpoint: Endpoint, path: string, headers: Record<string, string>): Promise<Attempt> {
@@ -173,7 +168,8 @@ async function attempt(endpoint: Endpoint, path: string, headers: Record<string,
     if (response.status < 200 || response.status >= 300) return { kind: "failed" };
     const data = JSON.parse(response.body || "null");
     return data && typeof data === "object" && !Array.isArray(data) ? { kind: "ok", data } : { kind: "failed" };
-  } catch {
+  } catch (error) {
+    console.warn(`Issue preview: ${new URL(endpoint.api).host} did not answer: ${(error as Error).message}`);
     return { kind: "failed" };
   }
 }
@@ -207,7 +203,7 @@ async function lookup(plan: Plan, ref: IssueLinkRef): Promise<IssuePreviewResult
     failed = false,
     withToken = false;
   for (const { provider, endpoint, credentials } of plan) {
-    const tries = [...credentials.map((c) => ({ endpoint: c.endpoint, headers: c.headers, token: true })), { endpoint, headers: publicHeaders(provider), token: false }];
+    const tries = [...credentials.map((c) => ({ endpoint: c.endpoint, headers: c.headers, token: true })), { endpoint, headers: baseHeaders(provider, "Flowplan-IssuePreview"), token: false }];
     for (const one of tries) {
       const result = await attempt(one.endpoint, apiPath(provider, ref), one.headers);
       if (result.kind === "ok") {

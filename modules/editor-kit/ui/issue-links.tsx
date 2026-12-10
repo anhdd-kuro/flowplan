@@ -1,7 +1,7 @@
 "use client";
 // The editor's side of the issue link status (#654): a small state icon at
 // the start of each link to an issue, pull request or merge request whose
-// status the store knows (modules/editor-kit/ui/issue-links-store.tsx, which also has
+// status the store knows (issue-links-store.tsx, which also has
 // the hover card's contents and the read-only documents' icons).
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -9,12 +9,10 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { issueLinkShape } from "@/modules/shared/issue-link-url";
 import type { IssueState } from "@/modules/shared/issue-types";
-import { issuePreviewOf, issueStateElement, subscribeIssueLinks } from "@/modules/editor-kit/ui/issue-links-store";
-
-export * from "@/modules/editor-kit/ui/issue-links-store";
+import { issuePreviewOf, issueStateElement, subscribeIssueLinks } from "./issue-links-store";
 
 const statesKey = new PluginKey<DecorationSet>("issueLinkStates");
-export function issueStateDecorations(doc: PMNode, label: (state: IssueState) => string) {
+function issueStateDecorations(doc: PMNode, label: (state: IssueState) => string) {
   const decorations: Decoration[] = [];
   doc.descendants((block, blockPos) => {
     if (!block.isTextblock) return true;

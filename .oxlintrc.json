@@ -27,13 +27,18 @@
 //   *:[outline:none]           no focus ring, the whole outline as the old CSS (outline-none keeps its colour)
 //   *:content-[attr(*)]        a label from a data attribute (a survey matrix on a phone)
 //   *:font-[650]               the weight of the old CSS between semibold and bold (a matched suggestion)
-//   [align-items:end], [justify-self:start]  CSS's start/end, as the old CSS (items-end and
+//   [align-items:end], [justify-self:start], [justify-self:end]  CSS's start/end, as the old CSS (items-end and
 //                              justify-self-start write flex-end, flex-start: another computed style)
 //   [font-feature-settings:normal] what the old CSS's `font` shorthand reset (a display title)
 //   [border-style:*], [--tw-border-style:*]  one side's border style, as a `border-bottom`/`border-top`
 //                              shorthand of the old CSS left the other sides (border-dashed sets all four)
 //   bg-position-[0_0], (*:)[background:var(--*)]  the background position a `background` shorthand of the
 //                              old CSS left (a minified left-top or 0% 0% computes as 0px 0px)
+// The customer portal of the service desk (ticket-client.tsx, ticket-thread.tsx) writes
+// [.row-detail_&]:flex: the record's rule `.row-detail .settings-section form` (flex) beat the
+// reply form's grid by specificity; a utility always wins, so it is written out. Its
+// no-unknown-classes list also has the hooks tests/browser/service-desk.spec.ts finds there
+// (ticket-messages, team, customer, ticket-status) and settings-section.
 // and in modules/notifications/ui (unit U4+) also:
 //   [font-size:inherit]        the row button's text size from its row, as the old CSS
 //   font-[550], *:font-[550], font-[650]  the weights of the old CSS between normal and bold
@@ -69,15 +74,9 @@
 // no-raw-colors allows text-button, as in modules/forms/ui.
 // and in modules/issues/ui (unit U4+) also:
 //   grid-cols-[repeat(auto-fit,minmax(*rem,1fr))]  the issue sync's fields, as the old CSS's columns
-//   [justify-self:start], [justify-self:end]  CSS's start/end (justify-self-* write flex-start/flex-end)
-//   leading-[1.*]              the unitless line height of the request page's title
-//   [font-feature-settings:normal]  what the old CSS's `font` shorthand reset (the request page's title)
-//   [.row-detail_&]:flex       the record's rule `.row-detail .settings-section form` (flex) beat the
-//                              reply form's grid by specificity; a utility always wins, so it is written out
 //   *:[border-top:0]           a setting row's top border gone, the whole shorthand as the old CSS
 //                              (border-t-0 keeps the style and colour)
-// Its no-unknown-classes list: the shared classes of unconverted modules and the hooks
-// tests/browser/service-desk.spec.ts finds (ticket-messages, team, customer, ticket-status),
+// Its no-unknown-classes list: the shared classes of unconverted modules and
 // issue-sync-connection (one connection after another, [.issue-sync-connection+&]).
 // Its no-unknown-classes list: the old classes the notifications keep for
 // other code (notification-text and notif-matrix for shared rules,
@@ -419,6 +418,11 @@
               "callout-inline",
               "public-page",
               "public-brand",
+              "settings-section",
+              "ticket-messages",
+              "ticket-status",
+              "team",
+              "customer",
               "property-order",
               "no-select",
               "selected",
@@ -449,7 +453,7 @@
         "shadcn/no-arbitrary-values": [
           "error",
           {
-            "allow": ["*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*-[calc(var(--*]", "*-[calc(100vw*]", "[transition:*]", "*:[transition:*]", "leading-[1.*]", "*:[outline:none]", "*:content-[attr(*)]", "*:font-[650]", "[align-items:end]", "[justify-self:start]", "[font-feature-settings:normal]", "[border-style:*]", "[--tw-border-style:*]", "bg-position-[0_0]", "[background:var(--*)]"]
+            "allow": ["*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*-[calc(var(--*]", "*-[calc(100vw*]", "[transition:*]", "*:[transition:*]", "leading-[1.*]", "*:[outline:none]", "*:content-[attr(*)]", "*:font-[650]", "[align-items:end]", "[justify-self:start]", "[justify-self:end]", "[font-feature-settings:normal]", "[border-style:*]", "[--tw-border-style:*]", "bg-position-[0_0]", "[background:var(--*)]"]
           }
         ],
         "shadcn/require-static-classes": "error",
@@ -699,9 +703,8 @@
           {
             "allow": [
               "muted", "small", "error", "button", "primary", "compact", "danger", "text-button", "checkbox-label", "callout-inline", "copy-field",
-              "modal-actions", "account-form-actions", "setting-row", "wide", "settings-section", "settings-loading", "save-state", "saved",
-              "public-page", "public-brand", "dropdown-item", "no-select",
-              "ticket-messages", "ticket-status", "team", "customer", "issue-sync-connection"
+              "modal-actions", "account-form-actions", "setting-row", "wide", "settings-loading", "save-state", "saved",
+              "dropdown-item", "no-select", "issue-sync-connection"
             ]
           }
         ],
@@ -709,7 +712,7 @@
         "shadcn/no-arbitrary-values": [
           "error",
           {
-            "allow": ["*-[*rem]", "*-[*rem*]", "*-[*%]", "grid-cols-[repeat(auto-fit,minmax(*rem,1fr))]", "[justify-self:start]", "[justify-self:end]", "leading-[1.*]", "*:[border-top:0]", "[font-feature-settings:normal]", "[.row-detail_&]:flex"]
+            "allow": ["*-[*rem]", "*-[*rem*]", "*-[*%]", "grid-cols-[repeat(auto-fit,minmax(*rem,1fr))]", "*:[border-top:0]"]
           }
         ],
         "shadcn/require-static-classes": "error",

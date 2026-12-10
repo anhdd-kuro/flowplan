@@ -2148,6 +2148,10 @@
       "upstream": "4bb3d19e2b15903044a58b0e727a6be07f56e802",
       "fork": "9d0cf4efa39a0b084b47fa68d600138db4e9661e"
     },
+    "tests/git-backlinks.test.ts": {
+      "upstream": "50f453c1b57c9ae364ac33011a331a971a71941f",
+      "fork": "c49996b7dc628c2596515db60b3162b59a709349"
+    },
     "tests/helpers/affine-large-run.ts": {
       "upstream": "28f9f401c290983f9dfa3637f713a1ee3b393dfe",
       "fork": "e449f32b166696e3a72cb679565120acf7820e1a"
@@ -2244,9 +2248,13 @@
       "upstream": "71069dcbfdef652de84347490414b9814bc50103",
       "fork": "d2e966a03e76d2b3da71abdda675322ba7a969e5"
     },
+    "tests/issue-preview.test.ts": {
+      "upstream": "995fd5adea674285383779d3e46995beb829669c",
+      "fork": "c7df5865ae6dbf438b7173d7ace94f0eae30e576"
+    },
     "tests/issue-sync.test.ts": {
       "upstream": "c660cfd8af3ca077fdc177828cd87faa3d8612c8",
-      "fork": "2c2c33fb604f180da6a97ee3c995596aae735032"
+      "fork": "fd3108ff058318e1bf3f1946ffe3125ba10de3eb"
     },
     "tests/journal-ai-summary.test.ts": {
       "upstream": "26eca98f3366029678b6682151f1ed88062403e5",
@@ -2511,6 +2519,10 @@
     "tests/plugins.test.ts": {
       "upstream": "ae4e0264d1fa06d40305a40fc780b9a94ab3fe80",
       "fork": "3287c71de28c8e79820d17d0a24cb216eb284cbc"
+    },
+    "tests/protected-pages-integrations.test.ts": {
+      "upstream": "b9b756cd69cfd9e1a254e013e88c0aa77d5b9373",
+      "fork": "c3b242e6848dd7da899be31d622d2c8499a13509"
     },
     "tests/protected-pages.test.ts": {
       "upstream": "77bcc238d539be1152ece4466597f2f6cb1568f8",

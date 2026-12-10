@@ -17,12 +17,11 @@
 // "/issues/" alone could be GitHub or Forgejo – both are tried).
 // Only https, no credentials, no "..", segments of letters, digits, ".",
 // "_" and "-"; the query and the fragment are ignored.
-
-export type IssueLinkProvider = "github" | "gitlab" | "forgejo";
+import type { IssueProvider } from "./issue-types";
 export type IssueLinkKind = "issue" | "pull";
 export type IssueLinkRef = {
   // The provider, or the candidates in the order to try them.
-  providers: IssueLinkProvider[];
+  providers: IssueProvider[];
   // "github.com", or a listed host (with its port, if any).
   host: string;
   // The web address of the server: "https://github.com", or with the path
@@ -35,11 +34,11 @@ export type IssueLinkRef = {
   url: string;
 };
 // A server the issue sync is connected to: where it is and what it runs.
-export type KnownIssueServer = { provider: IssueLinkProvider; web: string };
+type KnownIssueServer = { provider: IssueProvider; web: string };
 
 const SEGMENT = /^[\w.-]{1,100}$/;
 const NUMBER = /^[1-9]\d{0,9}$/;
-const FIXED: Record<string, IssueLinkProvider> = { "github.com": "github", "gitlab.com": "gitlab", "codeberg.org": "forgejo" };
+const FIXED: Record<string, IssueProvider> = { "github.com": "github", "gitlab.com": "gitlab", "codeberg.org": "forgejo" };
 const PULL_TAIL = new Set(["files", "commits", "checks"]);
 const MR_TAIL = new Set(["diffs", "commits", "pipelines"]);
 
@@ -47,7 +46,7 @@ const validSegments = (segments: string[]) => segments.every((s) => SEGMENT.test
 
 // Path segments after the server's own path into provider, repository,
 // kind and number – or null.
-function readPath(segments: string[], provider: IssueLinkProvider | null): { providers: IssueLinkProvider[]; repo: string; number: number; kind: IssueLinkKind } | null {
+function readPath(segments: string[], provider: IssueProvider | null): { providers: IssueProvider[]; repo: string; number: number; kind: IssueLinkKind } | null {
   if (!validSegments(segments)) return null;
   const dash = segments.indexOf("-");
   if (dash >= 0) {
@@ -66,7 +65,7 @@ function readPath(segments: string[], provider: IssueLinkProvider | null): { pro
   if (!owner || !name || !NUMBER.test(n || "") || rest.length) return null;
   const repo = `${owner}/${name}`;
   if (what === "issues" && tail === undefined) {
-    const providers: IssueLinkProvider[] = provider ? [provider] : ["github", "forgejo"];
+    const providers: IssueProvider[] = provider ? [provider] : ["github", "forgejo"];
     if (provider === "gitlab") return null;
     return { providers, repo, number: Number(n), kind: "issue" };
   }
@@ -77,7 +76,7 @@ function readPath(segments: string[], provider: IssueLinkProvider | null): { pro
   return null;
 }
 
-const kindPath = (provider: IssueLinkProvider, kind: IssueLinkKind) =>
+const kindPath = (provider: IssueProvider, kind: IssueLinkKind) =>
   kind === "issue" ? (provider === "gitlab" ? "-/issues" : "issues") : provider === "gitlab" ? "-/merge_requests" : provider === "github" ? "pull" : "pulls";
 
 export function parseIssueUrl(
@@ -118,7 +117,7 @@ export function parseIssueUrl(
         return null;
       }
     })
-    .filter((s): s is { provider: IssueLinkProvider; path: string } => !!s)
+    .filter((s): s is { provider: IssueProvider; path: string } => !!s)
     .sort((a, b) => b.path.length - a.path.length);
   for (const server of known) {
     const rest = url.pathname.slice(server.path.length).replace(/\/$/, "").split("/").slice(1);

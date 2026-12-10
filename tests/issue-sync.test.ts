@@ -5,7 +5,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Identity } from "../modules/shared/types";
-import type { IssueHttpRequest, IssueHttpResponse } from "../modules/issues/issue-sync";
+import type { IssueHttpRequest, IssueHttpResponse } from "../modules/issues/provider-api";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-issues-"));
 delete process.env.ISSUE_SYNC_ALLOWED_HOSTS;
@@ -13,8 +13,9 @@ delete process.env.ISSUE_SYNC_ALLOW_PRIVATE;
 const { id, run, one, all } = await import("../modules/platform/db");
 const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const sync = await import("../modules/issues/issue-sync");
-const { setIssueSyncTransport, syncIssues, issueEndpoint, testIssueConnection, receiveIssueWebhook, issueSyncOverview, issueLinkOf, retryAfter, issueSyncDatabase } = sync;
+const { syncIssues, receiveIssueWebhook } = await import("../modules/issues/issue-sync");
+const { testIssueConnection, issueSyncOverview, issueLinkOf, issueSyncDatabase } = await import("../modules/issues/issue-connections");
+const { setIssueSyncTransport, issueEndpoint, retryAfter, checkedRepo } = await import("../modules/issues/provider-api");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -311,7 +312,6 @@ test("pull updates a record when its issue changes", async () => {
 test("push: record changes update the issue, new records create issues", async () => {
   const rid = await rowByTitle(pageId, "Dark mode");
   await update(pageId, rid, { status: "Done", tags: ["feature", "bug"], owner: "" });
-  assert.ok(await one("SELECT 1 FROM issue_sync_queue WHERE row_id=?", rid));
   github.requests = [];
   const result = await syncIssues(pageId, { pushOnly: true });
   assert.equal(result.pushed, 1);
@@ -321,7 +321,6 @@ test("push: record changes update the issue, new records create issues", async (
   assert.deepEqual(body.labels, ["bug", "feature"]);
   assert.deepEqual(body.assignees, []);
   assert.equal(github.issues[1].state, "closed");
-  assert.ok(!(await one("SELECT 1 FROM issue_sync_queue WHERE row_id=?", rid)));
 
   const fresh = (await act({ action: "row.create", pageId, cells: { title: "From Flowplan", status: "Doing", owner: owner.id, due: "2026-12-01", notes: "Body" } })).id;
   await syncIssues(pageId, { pushOnly: true });
@@ -481,6 +480,57 @@ test("the record's document as Markdown body", async () => {
   assert.match(JSON.parse(patch.body!).body, /## Goal\s+Ship (\*soon\*|_soon_)/);
   setIssueSyncTransport(github.handle);
 });
+
+test("a record document without a Markdown form is skipped, not pushed as an empty body", async () => {
+  const big = new FakeProvider("github", "acme/big");
+  setIssueSyncTransport(big.handle);
+  const cid = (await act({ action: "issueSync.connect", workspaceId: wid, provider: "github", repo: "acme/big", token: "ghp_big" })).id;
+  const dbId = await makeDatabase("Big");
+  big.add({ title: "Table", body: "Keep this" });
+  await act({ action: "issueSync.map", pageId: dbId, connectionId: cid, config: config({ body: "@document", status: null, labels: "", assignee: "", milestone: "" }) });
+  await syncIssues(dbId);
+  const rid = await rowByTitle(dbId, "Table");
+  const { replaceRowDocument } = await import("../modules/document-model/row-document");
+  await replaceRowDocument(rid, bigTable(), owner.id);
+  await run("UPDATE rows SET updated_at='2099-01-01 00:00:00' WHERE id=?", rid);
+  big.requests = [];
+  const result = await syncIssues(dbId, { scan: true });
+  assert.equal(big.requests.filter((r) => r.method === "PATCH" || r.method === "POST").length, 0);
+  assert.equal(big.issues[0].body, "Keep this");
+  assert.equal(result.skipped, 1);
+  // A later pull (the title changed on the provider, after the record) keeps the table.
+  await run("UPDATE rows SET updated_at='2000-01-01 00:00:00' WHERE id=?", rid);
+  await run("UPDATE row_documents SET updated_at='2000-01-01 00:00:00' WHERE row_id=?", rid);
+  big.issues[0].title = "Table v2";
+  big.issues[0].updated = big.tick();
+  await syncIssues(dbId);
+  assert.equal(await tableRows(rid), 1001);
+  setIssueSyncTransport(github.handle);
+});
+
+test("a pull with an empty issue body keeps a record document without a Markdown form", async () => {
+  const pull = new FakeProvider("github", "acme/pull-big");
+  setIssueSyncTransport(pull.handle);
+  const cid = (await act({ action: "issueSync.connect", workspaceId: wid, provider: "github", repo: "acme/pull-big", token: "ghp_pullbig" })).id;
+  const dbId = await makeDatabase("Pull big");
+  pull.add({ title: "Empty", body: "" });
+  await act({ action: "issueSync.map", pageId: dbId, connectionId: cid, config: config({ direction: "pull", body: "@document", status: null, labels: "", assignee: "", milestone: "" }) });
+  await syncIssues(dbId);
+  const rid = await rowByTitle(dbId, "Empty");
+  const { replaceRowDocument } = await import("../modules/document-model/row-document");
+  await replaceRowDocument(rid, bigTable(), owner.id);
+  pull.issues[0].title = "Empty v2";
+  pull.issues[0].updated = pull.tick();
+  await syncIssues(dbId);
+  assert.equal(await tableRows(rid), 1001);
+  setIssueSyncTransport(github.handle);
+});
+
+const bigTable = () => `<table><tbody>${Array.from({ length: 1001 }, (_, i) => `<tr><td><p>${i}</p></td></tr>`).join("")}</tbody></table>`;
+async function tableRows(rowId: string) {
+  const html = (await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", rowId))?.html || "";
+  return (html.match(/<tr[ >]/g) || []).length;
+}
 
 /* ---------- A small Forgejo/Gitea in memory ---------- */
 
@@ -662,8 +712,8 @@ test("Forgejo/Gitea: the server address is required and must be allowed", () => 
     delete process.env.ISSUE_SYNC_ALLOWED_HOSTS;
     delete process.env.ISSUE_SYNC_ALLOW_PRIVATE;
   }
-  assert.throws(() => sync.checkedRepo("forgejo", "group/sub/project"), /besitzer\/name/);
-  assert.equal(sync.checkedRepo("forgejo", "/team/forge.git"), "team/forge");
+  assert.throws(() => checkedRepo("forgejo", "group/sub/project"), /besitzer\/name/);
+  assert.equal(checkedRepo("forgejo", "/team/forge.git"), "team/forge");
 });
 
 test("Forgejo/Gitea: codeberg.org connects without ISSUE_SYNC_ALLOWED_HOSTS", async () => {

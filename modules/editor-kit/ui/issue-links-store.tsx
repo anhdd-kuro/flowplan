@@ -7,19 +7,18 @@
 //   - Only links that come into view are asked for (IntersectionObserver),
 //     and those the pointer rests on (the hover card).
 //   - The state icon at a link is drawn by the editor (IssueLinkStates in
-//     modules/issues/ui/issue-links.tsx) and by read-only documents
+//     issue-links.tsx) and by read-only documents
 //     (decorateIssueStates) from what the store knows; it never asks.
 import { useEffect, useRef } from "react";
 import { issueLinkShape } from "@/modules/shared/issue-link-url";
-import type { IssuePreviewResult, IssueState } from "@/modules/shared/issue-types";
+import { MAX_PREVIEW_URLS, type IssuePreviewResult, type IssueState } from "@/modules/shared/issue-types";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { ago } from "@/modules/ui/ui/format";
 
 const REFETCH_AFTER = 5 * 60_000;
-const BATCH = 20;
 // Where issue links count: documents and record documents (editor and
 // read-only), not comments, the sidebar or cards.
-export const ISSUE_LINK_SCOPE = ".document-editor";
+const ISSUE_LINK_SCOPE = ".document-editor";
 const NOT_TEXT = ".whiteboard-embed, .link-card, .linked-database, .synced-block, [data-plugin], .page-link-icon, .issue-state-icon";
 
 const known = new Map<string, { result: IssuePreviewResult; at: number }>();
@@ -28,13 +27,8 @@ const asking = new Map<string, Promise<IssuePreviewResult | null>>();
 const waiting = new Map<string, ((result: IssuePreviewResult | null) => void)[]>();
 let enabled = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
-let version = 0;
 const listeners = new Set<() => void>();
-const notify = () => {
-  version++;
-  listeners.forEach((listener) => listener());
-};
-export const issueLinksVersion = () => version;
+const notify = () => listeners.forEach((listener) => listener());
 export function subscribeIssueLinks(listener: () => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
@@ -47,7 +41,7 @@ export function isIssueLink(a: Element | null | undefined): a is HTMLAnchorEleme
 
 async function load() {
   timer = null;
-  const urls = [...queued].slice(0, BATCH);
+  const urls = [...queued].slice(0, MAX_PREVIEW_URLS);
   urls.forEach((url) => queued.delete(url));
   if (!urls.length) return;
   let previews: Record<string, IssuePreviewResult> = {};
@@ -86,11 +80,6 @@ function ask(url: string): Promise<IssuePreviewResult | null> {
 // What is known about a link (undefined: not yet), without asking.
 export function issuePreviewOf(href: string | null | undefined): IssuePreviewResult | undefined {
   return href ? known.get(href)?.result : undefined;
-}
-// The link's state once known – the icon at the link.
-export function issueStateOf(href: string | null | undefined): IssueState | null {
-  const result = issuePreviewOf(href);
-  return result && "state" in result ? result.state : null;
 }
 // The preview for the hover card: known (and fresh) or asked for now.
 export async function loadIssuePreview(href: string): Promise<IssuePreviewResult | null> {

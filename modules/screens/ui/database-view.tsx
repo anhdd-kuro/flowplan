@@ -29,7 +29,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { Select } from "@/modules/ui/ui/select";
 import { RowAccess, rowAccessSummary } from "@/modules/databases/ui/row-access";
-import TicketThread from "@/modules/issues/ui/ticket-thread";
+import TicketThread from "@/modules/forms/ui/ticket-thread";
 import { RecordRepeat } from "@/modules/databases/ui/record-repeat";
 import { CalendarEventSettings } from "@/modules/calendar/ui/calendar-event-settings";
 import { DatabaseTools } from "./database-tools";

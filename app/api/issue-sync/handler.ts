@@ -6,7 +6,8 @@ import { checkOrigin, requireUser } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/platform/content-locale";
 import { withIdempotency } from "@/modules/platform/idempotency";
-import { issueLinkOf, issueSyncDatabase, issueSyncOverview, runIssueSync, testIssueConnection } from "@/modules/issues/issue-sync";
+import { runIssueSync } from "@/modules/issues/issue-sync";
+import { issueLinkOf, issueSyncDatabase, issueSyncOverview, testIssueConnection } from "@/modules/issues/issue-connections";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ function failure(e: unknown) {
 }
 const noStore = { headers: { "Cache-Control": "no-store" } };
 
-// GitHub/GitLab/Forgejo issue sync (modules/issues/issue-sync.ts):
+// GitHub/GitLab/Forgejo issue sync (modules/issues/issue-sync.ts, issue-connections.ts):
 //   ?workspace=<id>         connections (owners and administrators)
 //   ?page=<id>              mapping and sync status of a database
 //   ?page=<id>&row=<id>     the issue linked to a record

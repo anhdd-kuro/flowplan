@@ -9,7 +9,8 @@ import { z } from "zod";
 import { checkOrigin, identityFromRequest } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/platform/content-locale";
-import { issuePreviews, MAX_PREVIEW_URLS } from "@/modules/issues/issue-preview";
+import { issuePreviews } from "@/modules/issues/issue-preview";
+import { MAX_PREVIEW_URLS } from "@/modules/shared/issue-types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

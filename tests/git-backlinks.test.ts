@@ -8,7 +8,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Identity } from "../modules/shared/types";
-import type { IssueHttpRequest, IssueHttpResponse } from "../modules/issues/issue-sync";
+import type { IssueHttpRequest, IssueHttpResponse } from "../modules/issues/provider-api";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-backlinks-"));
 process.env.APP_URL = "https://flowplan.example";
@@ -29,8 +29,8 @@ const { id, run, one, transaction } = await import("../modules/platform/db");
 const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { receiveGitWebhook, gitConfig } = await import("../modules/issues/git-integration");
-const { setIssueSyncTransport } = await import("../modules/issues/issue-sync");
-const { gitBackLinksSettled, gitBackLinksWaiting, setGitBackLinkLimit, renderComment } = await import("../modules/issues/git-backlinks");
+const { setIssueSyncTransport } = await import("../modules/issues/provider-api");
+const { gitBackLinksSettled, gitBackLinksWaiting, setGitBackLinkLimit } = await import("../modules/issues/git-backlinks");
 
 /* ---------- A comment API in memory ---------- */
 
@@ -38,11 +38,11 @@ class StubApi {
   requests: IssueHttpRequest[] = [];
   comments = new Map<string, { path: string; body: string }>();
   next = 9000;
-  delay = 0;
+  hold: Promise<void> | null = null;
   fail: number | null = null;
   handle = async (request: IssueHttpRequest): Promise<IssueHttpResponse> => {
     this.requests.push(request);
-    if (this.delay) await new Promise((resolve) => setTimeout(resolve, this.delay));
+    if (this.hold) await this.hold;
     const json = (data: unknown, status = 200) => ({ status, headers: {}, body: JSON.stringify(data) });
     if (this.fail) return json({ message: "nope" }, this.fail);
     const url = new URL(request.url);
@@ -109,9 +109,7 @@ async function send(provider: "github" | "gitlab" | "gitea", payload: unknown, c
       : provider === "gitlab"
         ? { "x-gitlab-event": "Merge Request Hook", "x-gitlab-token": connection.secret }
         : { "x-gitea-event": "pull_request", "x-gitea-signature": sign(connection.secret, body) };
-  const started = Date.now();
-  const result = await transaction(async () => await receiveGitWebhook(connection.token, new Headers(headers), body));
-  return { ...result, ms: Date.now() - started };
+  return await transaction(async () => await receiveGitWebhook(connection.token, new Headers(headers), body));
 }
 const githubPr = (number: number, title: string, opts: { merged?: boolean; host?: string; repo?: string } = {}) => {
   const host = opts.host || "https://github.com",
@@ -169,8 +167,7 @@ test("the token is sealed, bound to its server and never returned", async () => 
 
 test("GitHub: opened, edited, merged → one comment, then updated", async () => {
   stub.reset();
-  const opened = await send("github", githubPr(5, "WEB-1 login form"));
-  assert.ok(opened.ms < 1000);
+  await send("github", githubPr(5, "WEB-1 login form"));
   await gitBackLinksSettled();
   assert.deepEqual(stub.calls(), ["POST https://api.github.com/repos/acme/web/issues/5/comments"]);
   const first = stub.requests[0];
@@ -178,8 +175,7 @@ test("GitHub: opened, edited, merged → one comment, then updated", async () =>
   assert.equal(first.allowPrivate, false);
   const body = JSON.parse(first.body!).body as string;
   // Markdown and mentions of the title are neutralised.
-  assert.equal(body, renderComment([`[WEB-1 Login \\*fast\\* @⁠team](${link(login)})`]));
-  assert.match(body, /^<!-- flowplan-backlink -->\nLinked in Flowplan: \[WEB-1 /);
+  assert.equal(body, `<!-- flowplan-backlink -->\nLinked in Flowplan: [WEB-1 Login \\*fast\\* @⁠team](${link(login)})`);
 
   await send("github", githubPr(5, "WEB-1 login form, also WEB-2"));
   await gitBackLinksSettled();
@@ -196,7 +192,7 @@ test("GitHub: opened, edited, merged → one comment, then updated", async () =>
   // The references removed: the same comment says so.
   await send("github", githubPr(5, "Unrelated title"));
   await gitBackLinksSettled();
-  assert.equal(stub.comments.get("9001")!.body, renderComment([]));
+  assert.equal(stub.comments.get("9001")!.body, "<!-- flowplan-backlink -->\nNo longer linked in Flowplan.");
   assert.equal(stub.comments.size, 1);
   const status = (await config()).backLink!;
   assert.equal(status.error, null);
@@ -221,9 +217,11 @@ test("a private record shows only its ticket number", async () => {
 });
 
 test("a comment deleted on the provider is written again", async () => {
+  await send("github", githubPr(8, "WEB-3 and WEB-2"));
+  await gitBackLinksSettled();
   stub.reset();
   stub.comments.clear();
-  await send("github", githubPr(7, "WEB-3 only"));
+  await send("github", githubPr(8, "WEB-3 only"));
   await gitBackLinksSettled();
   assert.deepEqual(
     stub.calls().map((c) => c.split(" ")[0]),
@@ -296,19 +294,22 @@ test("Gitea/Forgejo: own server from the allow-list; wrong server or provider re
   assert.match((await config()).backLink!.error!, /nicht freigegeben/);
 });
 
-test("a slow or failing provider neither slows nor fails the webhook", async () => {
+test("a slow or failing provider neither slows nor fails the webhook", { timeout: 10_000 }, async () => {
   await act({ action: "git.token", pageId, provider: "github", baseUrl: "", token: TOKENS[0] });
   stub.reset();
-  stub.delay = 1500;
+  let release = () => {};
+  stub.hold = new Promise((resolve) => (release = resolve));
   try {
+    // The provider has not answered: the webhook answers all the same.
     const result = await send("github", githubPr(20, "WEB-2 slow"));
     assert.equal(result.linked, 1);
-    assert.ok(result.ms < 1000, `webhook took ${result.ms} ms`);
-    await gitBackLinksSettled();
-    assert.equal(stub.requests.length, 1);
+    while (!stub.requests.length) await new Promise((resolve) => setTimeout(resolve, 10));
   } finally {
-    stub.delay = 0;
+    stub.hold = null;
+    release();
   }
+  await gitBackLinksSettled();
+  assert.equal(stub.requests.length, 1);
   stub.fail = 403;
   try {
     const result = await send("github", githubPr(21, "WEB-2 refused"));
@@ -364,7 +365,17 @@ test("nothing is posted for a database in an encrypted space", async () => {
   assert.deepEqual(stub.calls(), []);
 });
 
-test("no token in any log line", () => {
-  assert.ok(logged.length > 0, "the failures were logged");
+test("no token in any log line", async () => {
+  const logs = await ticketDatabase("Logs", "LOG");
+  await command(owner, { action: "row.create", pageId: logs.pageId, cells: { title: "Refused" } });
+  await act({ action: "git.token", pageId: logs.pageId, provider: "github", baseUrl: "", token: TOKENS[0] });
+  stub.fail = 403;
+  try {
+    await send("github", githubPr(50, "LOG-1 refused"), logs);
+    await gitBackLinksSettled();
+  } finally {
+    stub.fail = null;
+  }
+  assert.ok(logged.some((line) => line.includes("pull/50")), "the failure was logged");
   for (const line of logged) for (const token of TOKENS) assert.ok(!line.includes(token), line);
 });

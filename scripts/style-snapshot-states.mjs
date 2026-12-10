@@ -241,7 +241,8 @@ async function seedPdf(api, origin, command, where, writeDocument, upload) {
   return { pdfPageId: page.id, pdfUrl: url };
 }
 
-// Issues (Tailwind unit U4+, modules/issues/ui): a service desk database
+// Issues (Tailwind unit U4+, modules/issues/ui and the customer portal in
+// modules/forms/ui): a service desk database
 // whose records open as a side panel, with a customer portal; one request
 // with its ticket (a customer message and a team answer), its Git webhook
 // set up, mapped to a GitHub repository (record linked to issue #12). Two

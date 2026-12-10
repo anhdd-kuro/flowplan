@@ -11,10 +11,7 @@
 //
 // The token is sealed (modules/platform/sealed-values.ts) and bound to the provider and
 // address it was entered for: a webhook from another provider or server
-// does not get it. Addresses pass the issue sync's rules (github.com,
-// gitlab.com, codeberg.org; other servers only from ISSUE_SYNC_ALLOWED_HOSTS,
-// internal addresses only with ISSUE_SYNC_ALLOW_PRIVATE) and its transport
-// (modules/platform/safe-fetch.ts). The comment is written in the background once the
+// does not get it. Addresses and the transport are provider-api.ts's. The comment is written in the background once the
 // webhook's transaction has ended, one request after the other per
 // connection and at most PER_MINUTE writes a minute; a failure is logged
 // (without the token) and shown in the connection's settings.
@@ -33,8 +30,8 @@ import { databaseSettings, storeSettings } from "@/modules/databases/database-se
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { cellText } from "@/modules/shared/cell-text";
 import { ticketId } from "@/modules/database-model/ticket-ids";
-import { ISSUE_PROVIDERS, IssueRateLimit, ProviderError, issueEndpoint, providerCall } from "./issue-sync";
-import type { IssueProvider } from "@/modules/shared/issue-types";
+import { IssueRateLimit, ProviderError, issueEndpoint, providerCall, str } from "./provider-api";
+import { ISSUE_PROVIDERS, type IssueProvider } from "@/modules/shared/issue-types";
 import { openGitAccess, sealGitAccess } from "@/modules/platform/sealed-values";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
@@ -45,7 +42,7 @@ const MARKER = "<!-- flowplan-backlink -->";
 
 /* ---------- The request a webhook is about ---------- */
 
-export type BackLinkTarget = {
+type BackLinkTarget = {
   provider: IssueProvider;
   // The server's web address (https://github.com, https://git.example.org/gitlab).
   web: string;
@@ -54,7 +51,6 @@ export type BackLinkTarget = {
   number: number;
   url: string;
 };
-const str = (v: unknown) => (typeof v === "string" ? v : "");
 const REPO = /^[\w.-]+(\/[\w.-]+)+$/;
 // The server address: the repository's web address without its path.
 function serverOf(repoUrl: string, repo: string) {
@@ -63,7 +59,7 @@ function serverOf(repoUrl: string, repo: string) {
   return url.toLowerCase().endsWith(suffix) ? url.slice(0, -suffix.length) : "";
 }
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export function backLinkTarget(provider: "github" | "gitlab" | "gitea", event: string, p: any): BackLinkTarget | null {
+export function backLinkTarget(provider: IssueProvider, event: string, p: any): BackLinkTarget | null {
   let target: BackLinkTarget;
   if (provider === "gitlab" && event === "Merge Request Hook") {
     const repo = str(p?.project?.path_with_namespace);
@@ -71,7 +67,7 @@ export function backLinkTarget(provider: "github" | "gitlab" | "gitea", event: s
   } else if (provider !== "gitlab" && event === "pull_request") {
     const repo = str(p?.repository?.full_name);
     target = {
-      provider: provider === "gitea" ? "forgejo" : "github",
+      provider,
       repo,
       web: serverOf(str(p?.repository?.html_url), repo),
       number: Number(p?.pull_request?.number ?? p?.number),
@@ -235,13 +231,13 @@ async function commentBody(page: Page, rowIds: string[]) {
       if (!restricted)
         try {
           title = plain(cellText((JSON.parse(row.cells) as Record<string, unknown>)[titleField?.id || "title"]));
-        } catch {
-          title = "";
+        } catch (error) {
+          console.warn(`Git back-link: record ${row.id} has unreadable cells: ${(error as Error).message}`);
         }
       return `[${title ? `${key} ${title}` : key}](${base}/#page=${page.id}&row=${row.id})`;
     });
 }
-export function renderComment(lines: string[]) {
+function renderComment(lines: string[]) {
   if (!lines.length) return `${MARKER}\nNo longer linked in Flowplan.`;
   if (lines.length === 1) return `${MARKER}\nLinked in Flowplan: ${lines[0]}`;
   return `${MARKER}\nLinked in Flowplan:\n${lines.map((line) => `- ${line}`).join("\n")}`;

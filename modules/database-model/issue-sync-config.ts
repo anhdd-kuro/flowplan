@@ -28,3 +28,4 @@ export const issueSyncConfigSchema = z.object({
   // Also take over issues that existed before the mapping was saved.
   importExisting: z.boolean().default(false),
 });
+export type IssueSyncConfig = z.infer<typeof issueSyncConfigSchema>;
