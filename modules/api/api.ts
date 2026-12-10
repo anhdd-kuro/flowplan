@@ -342,8 +342,9 @@ import * as Y from "yjs";
 import { todayFavoriteIds, setTodayFavorite } from "@/modules/journal/today-favorites";
 import { all, one, run, id, transaction, transactionKeepingRefusals, audit, db, nowText, sql, lockMembership } from "@/modules/platform/db";
 // ---- Drizzle query builder (modules/platform/orm.ts) ----
-import { and, desc, eq, gt, isNull, ne, sql as dsql } from "drizzle-orm";
+import { and, countDistinct, desc, eq, gt, isNull, max, ne, sql as dsql } from "drizzle-orm";
 import { orm, changes } from "@/modules/platform/orm";
+import { commentReactionsTable } from "@/modules/platform/db-schema/comment-reactions";
 import { commentsTable } from "@/modules/platform/db-schema/comments";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { documentsTable } from "@/modules/platform/db-schema/documents";
@@ -353,9 +354,14 @@ import { formsTable } from "@/modules/platform/db-schema/forms";
 import { groupsTable } from "@/modules/platform/db-schema/groups";
 import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
 import { notebookSheetsTable } from "@/modules/platform/db-schema/notebook-sheets";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowFavoritesTable } from "@/modules/platform/db-schema/row-favorites";
 import { rowTemplatesTable } from "@/modules/platform/db-schema/row-templates";
+import { rowTrashTable } from "@/modules/platform/db-schema/row-trash";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { sharedCommentsTable } from "@/modules/platform/db-schema/shared-comments";
 import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
 import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { userIdentitiesTable } from "@/modules/platform/db-schema/user-identities";
@@ -3391,6 +3397,7 @@ async function runCommand(
           throw new HttpError(400, "Eine Datenbank hat höchstens eine Alias-Eigenschaft.");
         // Aliases weigh like the title in the search: index the records again
         // when the aliases property changes.
+        // INSERT … SELECT: raw (here and below).
         if (aliasField(fields)?.id !== aliasField(d.fields)?.id)
           await run("INSERT INTO search_dirty SELECT page_id,id FROM rows WHERE page_id=? ON CONFLICT DO NOTHING", pid());
         // Renamed options: records, views, settings and forms follow
@@ -3456,12 +3463,10 @@ async function runCommand(
         await convertFormattedValues(pid(), d.fields, fields);
         // "Mehrere Personen" switched on or off (#535): lists or the first person.
         await convertPersonValues(pid(), d.fields, fields);
-        await run(
-          "UPDATE databases SET fields=?,views=?,version=version+1 WHERE page_id=?",
-          JSON.stringify(fields),
-          JSON.stringify(views),
-          pid(),
-        );
+        await orm
+          .update(databasesTable)
+          .set({ fields: JSON.stringify(fields), views: JSON.stringify(views), version: dsql`${databasesTable.version} + 1` })
+          .where(eq(databasesTable.page_id, pid()));
         await forgetAiFields(pid(), aiChanges.removed);
         await configureRelation(user, pid(), d.version, b.relation);
         break;
@@ -3562,29 +3567,18 @@ async function runCommand(
         // Records created offline bring their own id; a repeat is a no-op.
         const rid = b.rowId ? uuid.parse(b.rowId) : id();
         if (b.rowId) {
-          const existing = await one<{ page_id: string }>(
-            "SELECT page_id FROM rows WHERE id=?",
-            rid,
-          );
+          const [existing] = await orm.select({ page_id: rowsTable.page_id }).from(rowsTable).where(eq(rowsTable.id, rid)).limit(1);
           if (existing?.page_id === pid()) {
             result = { id: rid };
             break;
           }
           if (
             existing ||
-            await one("SELECT 1 FROM row_trash WHERE id=?", rid)
+            (await orm.select({ id: rowTrashTable.id }).from(rowTrashTable).where(eq(rowTrashTable.id, rid)).limit(1)).length
           )
             throw new HttpError(409, "Diese Kennung ist bereits vergeben.");
         }
-        await run(
-          "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by) VALUES(?,?,?,?,?,?)",
-          rid,
-          pid(),
-          JSON.stringify(cells),
-          Date.now(),
-          user.id,
-          user.id,
-        );
+        await orm.insert(rowsTable).values({ id: rid, page_id: pid(), cells: JSON.stringify(cells), position: Date.now(), created_by: user.id, updated_by: user.id });
         if (template)
           await replaceRowDocument(
             rid,
@@ -3598,13 +3592,10 @@ async function runCommand(
         // (row.document.sync right after) and an editor still open there
         // go on with the same document.
         else if (b.rowId && b.documentGeneration !== undefined)
-          await run(
-            "INSERT INTO row_documents(row_id,state,html,generation) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
-            rid,
-            htmlState(""),
-            "<p></p>",
-            uuid.parse(b.documentGeneration),
-          );
+          await orm
+            .insert(rowDocumentsTable)
+            .values({ row_id: rid, state: htmlState(""), html: "<p></p>", generation: uuid.parse(b.documentGeneration) })
+            .onConflictDoNothing();
         await afterContactWrite(pid(), rid);
         await rowCreated(user, await requirePage(user, pid()), rid);
         result = { id: rid };
@@ -3620,10 +3611,7 @@ async function runCommand(
           b.revision,
         )) as { state: string };
         {
-          const stored = await one<{ state: Uint8Array }>(
-            "SELECT state FROM row_documents WHERE row_id=?",
-            uuid.parse(b.rowId),
-          );
+          const [stored] = await orm.select({ state: rowDocumentsTable.state }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, uuid.parse(b.rowId))).limit(1);
           if (stored) {
             const rowDoc = new Y.Doc();
             Y.applyUpdate(rowDoc, stored.state);
@@ -3683,12 +3671,10 @@ async function runCommand(
         if (Object.keys(applied.cells).length) {
           const before = JSON.parse(String(row.cells));
           const cells = await contactCellsFor(pid(), fieldsNow, before, { ...before, ...applied.cells }, Object.keys(applied.cells));
-          await run(
-            "UPDATE rows SET cells=?,updated_at=?,updated_by=?,version=version+1 WHERE id=?",
-            JSON.stringify(cells), nowText(),
-            user.id,
-            row.id,
-          );
+          await orm
+            .update(rowsTable)
+            .set({ cells: JSON.stringify(cells), updated_at: nowText(), updated_by: user.id, version: dsql`${rowsTable.version} + 1` })
+            .where(eq(rowsTable.id, row.id));
           await rowChanged(user, p, row.id, before, cells, fieldsNow);
           await afterContactWrite(pid(), row.id);
         }
@@ -3723,11 +3709,10 @@ async function runCommand(
         const newFields = importNewFields((await database(pid())).fields, b.newFields);
         if (newFields.length) {
           await autoDatabaseSnapshot(user, await write());
-          await run(
-            "UPDATE databases SET fields=?,version=version+1 WHERE page_id=?",
-            JSON.stringify([...(await database(pid())).fields, ...newFields]),
-            pid(),
-          );
+          await orm
+            .update(databasesTable)
+            .set({ fields: JSON.stringify([...(await database(pid())).fields, ...newFields]), version: dsql`${databasesTable.version} + 1` })
+            .where(eq(databasesTable.page_id, pid()));
         }
         await assertFieldsWritable(
           user,
@@ -3742,11 +3727,10 @@ async function runCommand(
         for (const cells of imported) validateImportedCells(importFields, cells, typeof b.timeZone === "string" ? b.timeZone : undefined);
         if (options.added.length) {
           await autoDatabaseSnapshot(user, await write());
-          await run(
-            "UPDATE databases SET fields=?,version=version+1 WHERE page_id=?",
-            JSON.stringify(importFields),
-            pid(),
-          );
+          await orm
+            .update(databasesTable)
+            .set({ fields: JSON.stringify(importFields), version: dsql`${databasesTable.version} + 1` })
+            .where(eq(databasesTable.page_id, pid()));
         }
         // Optional: each record's document (HTML, sanitized), by the
         // index of its record – the AI flashcards of a deck that reads a
@@ -3759,37 +3743,37 @@ async function runCommand(
         result = { imported: imported.length, newOptions: options.added, ...(newFields.length ? { newFields: newFields.map((f) => f.id) } : {}) };
         // After the database's last record – also after the batch before,
         // when the batches of one file follow each other within seconds.
-        const last = (await one<{ p: number | null }>("SELECT MAX(position) AS p FROM rows WHERE page_id=?", pid()))?.p;
+        const last = (await orm.select({ p: max(rowsTable.position) }).from(rowsTable).where(eq(rowsTable.page_id, pid())))[0]?.p;
         const start = Math.max(Date.now(), Number(last ?? 0) + 1);
         await forEachAsync(imported, async (cells, i) => {
           const rid = id();
           const html = documents?.[i] ? cleanHtml(documents[i]) : "";
-          await run(
-            "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,content) VALUES(?,?,?,?,?,?,?)",
-            rid,
-            pid(),
+          await orm.insert(rowsTable).values({
+            id: rid,
+            page_id: pid(),
             // Tag-backed properties create missing tags where allowed (#79);
             // names that may not become tags are left out. Properties the
             // file has no column for get their default (#411); an empty
             // value of a column stays empty.
-            JSON.stringify(
+            cells: JSON.stringify(
               withDefaults(importFields, await tagCells(user, await write(), importFields, cells, false), {
                 creator: user.id,
                 timeZone: typeof b.timeZone === "string" ? b.timeZone : undefined,
                 mode: "missing",
               }),
             ),
-            start + i,
-            user.id,
-            user.id,
-            html,
-          );
-          if (html) await run("INSERT INTO row_documents(row_id,state,html,generation) VALUES(?,?,?,?)", rid, htmlState(html), html, id());
+            position: start + i,
+            created_by: user.id,
+            updated_by: user.id,
+            content: html,
+          });
+          if (html) await orm.insert(rowDocumentsTable).values({ row_id: rid, state: htmlState(html), html, generation: id() });
         });
         break;
       }
       case "row.update": {
         const p = await write();
+        // The whole row goes to assertRowAccess(): raw.
         const rid = uuid.parse(b.rowId),
           row = await one<{
             id: string;
@@ -3824,15 +3808,16 @@ async function runCommand(
         const cells = await contactCellsFor(pid(), fieldsNow, before, { ...before, ...patch }, Object.keys(patch));
         if (JSON.stringify(cells).length > 200000)
           throw new HttpError(413, "Datensatz zu groß.");
-        await run(
-          "UPDATE rows SET cells=?,content=COALESCE(?,content),updated_at=?,updated_by=?,version=version+1 WHERE id=?",
-          JSON.stringify(cells),
-          b.content === undefined
-            ? null
-            : z.string().max(200000).parse(b.content), nowText(),
-          user.id,
-          rid,
-        );
+        await orm
+          .update(rowsTable)
+          .set({
+            cells: JSON.stringify(cells),
+            content: dsql`COALESCE(${b.content === undefined ? null : z.string().max(200000).parse(b.content)},${rowsTable.content})`,
+            updated_at: nowText(),
+            updated_by: user.id,
+            version: dsql`${rowsTable.version} + 1`,
+          })
+          .where(eq(rowsTable.id, rid));
         await rowChanged(user, p, rid, before, cells, fieldsNow);
         await afterContactWrite(pid(), rid);
         const titleField = fieldsNow[0]?.id || "title";
@@ -3861,7 +3846,7 @@ async function runCommand(
         // Progress properties follow the done rule.
         const fieldsNow = prepareSubtaskFields(p, structuredClone(before), saved);
         if (JSON.stringify(fieldsNow) !== JSON.stringify(before))
-          await run("UPDATE databases SET fields=? WHERE page_id=?", JSON.stringify(fieldsNow), p.id);
+          await orm.update(databasesTable).set({ fields: JSON.stringify(fieldsNow) }).where(eq(databasesTable.page_id, p.id));
         result = clientSettings(saved);
         break;
       }
@@ -3873,12 +3858,8 @@ async function runCommand(
         const layout = cleanRecordLayout(recordLayoutSchema.parse(b.layout), fields);
         // Kept in the database's versions like its other settings.
         await autoDatabaseSnapshot(user, p);
-        await run(
-          "UPDATE databases SET record_layout=? WHERE page_id=?",
-          JSON.stringify(layout),
-          p.id,
-        );
-        await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), p.id);
+        await orm.update(databasesTable).set({ record_layout: JSON.stringify(layout) }).where(eq(databasesTable.page_id, p.id));
+        await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, p.id));
         result = layout;
         break;
       }
@@ -4000,18 +3981,9 @@ async function runCommand(
       case "favorite.row": {
         const { row } = await requireRow(user, pid(), uuid.parse(b.rowId));
         if (b.value)
-          await run(
-            "INSERT INTO row_favorites(user_id,row_id,page_id) VALUES(?,?,?) ON CONFLICT DO NOTHING",
-            user.id,
-            row.id,
-            pid(),
-          );
+          await orm.insert(rowFavoritesTable).values({ user_id: user.id, row_id: row.id, page_id: pid() }).onConflictDoNothing();
         else
-          await run(
-            "DELETE FROM row_favorites WHERE user_id=? AND row_id=?",
-            user.id,
-            row.id,
-          );
+          await orm.delete(rowFavoritesTable).where(and(eq(rowFavoritesTable.user_id, user.id), eq(rowFavoritesTable.row_id, row.id)));
         break;
       }
       case "thread.create":
@@ -4034,34 +4006,20 @@ async function runCommand(
         // Comments behind a journal PIN not entered stay as they are.
         await requireUnlocked(user, p);
         const commentId = uuid.parse(b.commentId);
-        const comment = await one<{ row_id: string | null }>(
-          "SELECT row_id FROM comments WHERE id=? AND page_id=?",
-          commentId,
-          p.id,
-        );
+        const [comment] = await orm.select({ row_id: commentsTable.row_id }).from(commentsTable).where(and(eq(commentsTable.id, commentId), eq(commentsTable.page_id, p.id))).limit(1);
         if (!comment) throw new HttpError(404, "Kommentar nicht gefunden.");
         if (comment.row_id) await requireRow(user, p.id, comment.row_id);
         const emoji = reactionEmoji.parse(b.emoji);
+        const cr = commentReactionsTable;
         if (b.active === false)
-          await run(
-            "DELETE FROM comment_reactions WHERE comment_id=? AND user_id=? AND emoji=?",
-            commentId,
-            user.id,
-            emoji,
-          );
+          await orm.delete(cr).where(and(eq(cr.comment_id, commentId), eq(cr.user_id, user.id), eq(cr.emoji, emoji)));
         else {
           if (
-            Number((await one<{ n: number }>("SELECT COUNT(DISTINCT emoji) n FROM comment_reactions WHERE comment_id=?", commentId))?.n || 0) >= 20 &&
-            !(await one("SELECT 1 FROM comment_reactions WHERE comment_id=? AND emoji=?", commentId, emoji))
+            Number((await orm.select({ n: countDistinct(cr.emoji) }).from(cr).where(eq(cr.comment_id, commentId)))[0]?.n || 0) >= 20 &&
+            !(await orm.select({ emoji: cr.emoji }).from(cr).where(and(eq(cr.comment_id, commentId), eq(cr.emoji, emoji))).limit(1)).length
           )
             throw new HttpError(400, "Zu viele verschiedene Reaktionen.");
-          await run(
-            "INSERT INTO comment_reactions(comment_id,user_id,emoji,created_at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
-            commentId,
-            user.id,
-            emoji,
-            Date.now(),
-          );
+          await orm.insert(cr).values({ comment_id: commentId, user_id: user.id, emoji, created_at: Date.now() }).onConflictDoNothing();
         }
         result = { reactions: await commentReactions(user, commentId) };
         break;
@@ -4077,15 +4035,14 @@ async function runCommand(
         const formatted = b.content == null ? null : await messageInput(b, p, user);
         const body = formatted ? formatted.body : z.string().trim().min(1).max(5000).parse(b.body);
         const commentId = id();
-        await run(
-          "INSERT INTO comments(id,page_id,row_id,author_id,body,rich_body) VALUES(?,?,?,?,?,?)",
-          commentId,
-          p.id,
-          b.rowId ? uuid.parse(b.rowId) : null,
-          user.id,
+        await orm.insert(commentsTable).values({
+          id: commentId,
+          page_id: p.id,
+          row_id: b.rowId ? uuid.parse(b.rowId) : null,
+          author_id: user.id,
           body,
-          formatted?.serialized ?? null,
-        );
+          rich_body: formatted?.serialized ?? null,
+        });
         result = { id: commentId };
         const attachments = commentAttachments(formatted?.content).length;
         await emitWebhook(p.workspace_id, "comment.created", { pageId: p.id, rowId: b.rowId ? uuid.parse(b.rowId) : null, text: body, ...(attachments ? { attachments } : {}) }, user.name);
@@ -4125,21 +4082,11 @@ async function runCommand(
         // A record's comment: only with access to the record (as react).
         const commentId = uuid.parse(b.commentId);
         const rowId =
-          (await one<{ row_id: string | null }>("SELECT row_id FROM comments WHERE id=? AND page_id=?", commentId, p.id))?.row_id ??
-          (await one<{ row_id: string | null }>("SELECT row_id FROM shared_comments WHERE id=? AND page_id=?", commentId, p.id))?.row_id;
+          (await orm.select({ row_id: commentsTable.row_id }).from(commentsTable).where(and(eq(commentsTable.id, commentId), eq(commentsTable.page_id, p.id))).limit(1))[0]?.row_id ??
+          (await orm.select({ row_id: sharedCommentsTable.row_id }).from(sharedCommentsTable).where(and(eq(sharedCommentsTable.id, commentId), eq(sharedCommentsTable.page_id, p.id))).limit(1))[0]?.row_id;
         if (rowId) await requireRow(user, p.id, rowId);
-        await run(
-          "UPDATE comments SET resolved=? WHERE id=? AND page_id=?",
-          b.resolved ? 1 : 0,
-          commentId,
-          p.id,
-        );
-        await run(
-          "UPDATE shared_comments SET resolved=? WHERE id=? AND page_id=?",
-          b.resolved ? 1 : 0,
-          commentId,
-          p.id,
-        );
+        await orm.update(commentsTable).set({ resolved: b.resolved ? 1 : 0 }).where(and(eq(commentsTable.id, commentId), eq(commentsTable.page_id, p.id)));
+        await orm.update(sharedCommentsTable).set({ resolved: b.resolved ? 1 : 0 }).where(and(eq(sharedCommentsTable.id, commentId), eq(sharedCommentsTable.page_id, p.id)));
         break;
       }
       // Editing and deleting a page or record comment (#450), as text
@@ -4153,11 +4100,12 @@ async function runCommand(
         const p = await requirePage(user, pid());
         await requireUnlocked(user, p);
         const commentId = uuid.parse(b.commentId);
-        const comment = await one<{ row_id: string | null; author_id: string | null; body: string; rich_body: string | null; version: number }>(
-          "SELECT row_id,author_id,body,rich_body,version FROM comments WHERE id=? AND page_id=?",
-          commentId,
-          p.id,
-        );
+        const c = commentsTable;
+        const [comment] = await orm
+          .select({ row_id: c.row_id, author_id: c.author_id, body: c.body, rich_body: c.rich_body, version: c.version })
+          .from(c)
+          .where(and(eq(c.id, commentId), eq(c.page_id, p.id)))
+          .limit(1);
         if (!comment) throw new HttpError(404, "Kommentar nicht gefunden.");
         if (comment.row_id) await requireRow(user, p.id, comment.row_id);
         if (comment.author_id !== user.id) throw new HttpError(403, "Nur eigene Kommentare können geändert werden.");
@@ -4167,13 +4115,10 @@ async function runCommand(
         if (b.action === "comment.edit") {
           const formatted = b.content == null ? null : await messageInput(b, p, user, stored);
           const body = formatted ? formatted.body : z.string().trim().min(1).max(5000).parse(b.body);
-          await run(
-            "UPDATE comments SET body=?,rich_body=?,version=version+1,edited_at=? WHERE id=?",
-            body,
-            formatted?.serialized ?? null,
-            nowText(),
-            commentId,
-          );
+          await orm
+            .update(c)
+            .set({ body, rich_body: formatted?.serialized ?? null, version: dsql`${c.version} + 1`, edited_at: nowText() })
+            .where(eq(c.id, commentId));
           // Only people the edit mentions anew, and only who may read the
           // page and the record and do not hide comments
           // (modules/document-model/comment-recipients.ts mayHearComment).
@@ -4198,8 +4143,8 @@ async function runCommand(
           await trashDroppedAttachments(user, p, stored, formatted?.content ?? null);
           result = { id: commentId, version: Number(comment.version) + 1 };
         } else {
-          await run("DELETE FROM comment_reactions WHERE comment_id=?", commentId);
-          await run("DELETE FROM comments WHERE id=?", commentId);
+          await orm.delete(commentReactionsTable).where(eq(commentReactionsTable.comment_id, commentId));
+          await orm.delete(c).where(eq(c.id, commentId));
           await trashDroppedAttachments(user, p, stored, null);
           result = { ok: true };
         }
@@ -4264,10 +4209,7 @@ async function runCommand(
         result = await setNotificationPref(user, b);
         break;
       case "notification.read":
-        await run(
-          "UPDATE notifications SET read_at=? WHERE user_id=? AND read_at IS NULL", nowText(),
-          user.id,
-        );
+        await orm.update(notificationsTable).set({ read_at: nowText() }).where(and(eq(notificationsTable.user_id, user.id), isNull(notificationsTable.read_at)));
         break;
       // Several at once: read, unread or remove; only your own.
       case "notification.bulk":
@@ -4279,19 +4221,13 @@ async function runCommand(
         const nid = z.string().min(1).max(100).parse(b.notificationId);
         const changed =
           action === "notification.delete"
-            ? (await run(
-                "DELETE FROM notifications WHERE id=? AND user_id=?",
-                nid,
-                user.id,
-              )).changes
-            : (await run(
-                "UPDATE notifications SET read_at=? WHERE id=? AND user_id=?",
-                z.boolean().parse(b.read)
-                  ? new Date().toISOString().replace("T", " ").slice(0, 19)
-                  : null,
-                nid,
-                user.id,
-              )).changes;
+            ? await changes(orm.delete(notificationsTable).where(and(eq(notificationsTable.id, nid), eq(notificationsTable.user_id, user.id))))
+            : await changes(
+                orm
+                  .update(notificationsTable)
+                  .set({ read_at: z.boolean().parse(b.read) ? new Date().toISOString().replace("T", " ").slice(0, 19) : null })
+                  .where(and(eq(notificationsTable.id, nid), eq(notificationsTable.user_id, user.id))),
+              );
         if (!changed)
           throw new HttpError(404, "Benachrichtigung nicht gefunden.");
         break;
