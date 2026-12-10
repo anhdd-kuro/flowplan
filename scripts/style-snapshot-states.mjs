@@ -153,9 +153,83 @@ export async function seedSnapshot(api, origin, dataDir) {
   const forms = await seedForms(api, command, where);
 
   fixEditTimes(dataDir, forms.surveyId);
+  const notifications = await seedNotifications(api, origin, command, { ...ids, side }, dataDir);
   const db = await (await api.get(`/api/pages/${ids.databaseId}`)).json();
   const row = (db.rows ?? db.database?.rows ?? []).find((r) => JSON.stringify(r).includes("Release vorbereiten"));
-  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms };
+  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications };
+}
+
+// Notifications (Tailwind unit U4+, modules/notifications/ui): the inbox on
+// four days – a comment, a mention, a request for access, two similar
+// incidents and a critical one, an approval, a formatted message (a link, a
+// person, a formula), a task, being added to a workspace, a reminder, an
+// older plain one; two chat apps (one switched off); two webhooks with
+// deliveries (one failed); a reminder of the document. Times and deliveries
+// are fixed (FIXED_TIME): nothing is due or retried while the states run.
+async function seedNotifications(api, origin, command, ids, dataDir) {
+  const boot = await (await api.get("/api/bootstrap")).json();
+  const userId = boot.user.id;
+  const db = new DatabaseSync(join(dataDir, "flowplan.sqlite"));
+  try {
+    db.exec("PRAGMA busy_timeout = 15000");
+    const insert = db.prepare(
+      "INSERT INTO notifications(id,user_id,body,kind,link,created_at,actor_id,subtype,severity,params,excerpt,markup,page_id,read_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    );
+    const at = (minutes) => new Date(FIXED_TIME.getTime() - minutes * 60_000).toISOString().replace("T", " ").slice(0, 19);
+    const read = (minutes) => at(minutes - 1);
+    let n = 0;
+    const note = (minutes, { body, kind = null, link = null, subtype = null, severity = null, params = null, excerpt = null, markup = null, pageId = null, unread = false }) =>
+      insert.run(`00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`, userId, body, kind, link, at(minutes), null, subtype, severity, params && JSON.stringify(params), excerpt, markup, pageId, unread ? null : read(minutes));
+    // Today
+    note(3, { body: "Jonas kommentiert „Projektbriefing“", kind: "comment", subtype: "comment", params: { actor: "Jonas Weber", page: "Projektbriefing" }, excerpt: "Bitte bis Freitag prüfen", unread: true });
+    note(12, { body: "Lea bittet um Zugang", kind: "share", subtype: "share_request", params: { actor: "Lea Berg", page: "Projektbriefing", email: "sam@example.org" }, excerpt: "Braucht Lesezugriff", pageId: ids.documentId, unread: true });
+    note(20, { body: "Sicherheitsvorfall", kind: "incident", subtype: "incident", severity: "warn", params: { rule: "probing", detail: "60 × 404" }, link: "#settings/instance/threats", unread: true });
+    note(25, { body: "Sicherheitsvorfall", kind: "incident", subtype: "incident", severity: "warn", params: { rule: "probing", detail: "41 × 403" }, link: "#settings/instance/threats", unread: true });
+    note(31, { body: "Sicherheitsvorfall", kind: "incident", subtype: "incident", severity: "critical", params: { rule: "credential_stuffing", detail: "" }, link: "#settings/instance/threats" });
+    note(38, { body: "Freigabe erbeten", kind: "workflow_ops", subtype: "approval", params: { workflow: "Urlaubsantrag", message: "Anna möchte vom 2. bis 6. November frei." }, unread: true });
+    note(45, { body: "Neue Antwort", kind: "automation", markup: `**Bitte** [Handbuch](https://example.com/handbuch) lesen, [@${boot.user.name}]{data-mention=${userId}} rechnet $E=mc^2$ nach.`, unread: true });
+    note(70, { body: "Mia erwähnt dich", kind: "mention", subtype: "mention", params: { actor: "Mia Klein", page: "Team-Handbuch" } });
+    // Yesterday
+    note(24 * 60 + 30, { body: "Ben gibt dir eine Aufgabe", kind: "mention", subtype: "assignment", params: { actor: "Ben Roth", page: "Projekte", task: "Angebot schreiben" } });
+    note(24 * 60 + 90, { body: "Lea fügt dich hinzu", kind: "share", subtype: "workspace_added", link: `workspace:${ids.workspaceId}`, params: { actor: "Lea Berg", workspace: "Marketing" }, unread: true });
+    // This week, and older
+    note(3 * 24 * 60, { body: "Erinnerung", kind: "reminder", subtype: "date_reminder", params: { record: "Release vorbereiten", field: "Datum", date: "16.10.2026" } });
+    note(20 * 24 * 60, { body: "Erinnerung: Angebot schreiben" });
+
+    // Chat apps: ntfy (its last message failed) and Gotify, switched off.
+    const target = db.prepare("INSERT INTO messenger_targets(id,user_id,service,mode,config,secret,secret_hint,enabled,disabled_reason,failures,last_error,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)");
+    target.run("snap-ntfy", userId, "ntfy", "", JSON.stringify({ server: "https://ntfy.sh", topic: "flowplan-snapshot" }), null, "", 1, null, 0, "rate_limited", FIXED_TIME.getTime() - 2000);
+    target.run("snap-gotify", userId, "gotify", "", JSON.stringify({ server: "https://gotify.example.org" }), null, "", 0, "auth", 3, "auth", FIXED_TIME.getTime() - 1000);
+  } finally {
+    db.close();
+  }
+
+  // Webhooks, scoped to the side panel's database (no state changes it): a
+  // Slack one with a daily digest and a JSON one, created by address (no DNS lookup).
+  const create = async (format, url, events) => {
+    const data = { workspaceId: ids.workspaceId, url, events, pageId: ids.side.databaseId, format, templates: {}, config: { language: "de", digestTime: "08:00", timeZone: "Europe/Berlin" } };
+    const response = await api.post("/api/webhooks", { headers: { origin }, data });
+    if (!response.ok()) throw new Error(`webhook: ${response.status()} ${await response.text()}`);
+  };
+  await create("slack", "https://1.1.1.1/services/flowplan", ["row.created", "row.done", "digest.due"]);
+  await create("json", "https://1.0.0.1/webhook/flowplan", ["row.updated"]);
+  const hooks = (await (await api.get(`/api/webhooks?workspace=${ids.workspaceId}`)).json()).webhooks;
+  // Deliveries: the Slack one failed once, then arrived; the JSON one failed. Never retried (next_at far ahead).
+  const db2 = new DatabaseSync(join(dataDir, "flowplan.sqlite"));
+  try {
+    db2.exec("PRAGMA busy_timeout = 15000");
+    const delivery = db2.prepare("INSERT INTO webhook_deliveries(id,webhook_id,body,attempts,next_at,created_at,delivered_at,status,error) VALUES(?,?,?,?,?,?,?,?,?)");
+    const t0 = FIXED_TIME.getTime();
+    const never = Date.UTC(2100, 0, 1);
+    delivery.run("snap-d1", hooks[0].id, "{}", 5, never, t0 - 2 * 3600_000, null, 500, "HTTP 500");
+    delivery.run("snap-d2", hooks[0].id, "{}", 1, never, t0 - 3600_000, t0 - 3600_000 + 2000, 200, null);
+    delivery.run("snap-d3", hooks[1].id, "{}", 5, never, t0 - 1800_000, null, 404, "HTTP 404");
+  } finally {
+    db2.close();
+  }
+  // A reminder of the document, for the list in its "Remind me …" dialog.
+  await command({ action: "pageReminder.set", pageId: ids.documentId, at: "2027-03-01T08:00:00.000Z", timeZone: "Europe/Berlin", note: "Zahlen prüfen" });
+  return { webhookId: hooks[0].id, webhookJsonId: hooks[1].id };
 }
 
 // Forms and surveys (Tailwind unit U4): a form with every question style, a
@@ -568,6 +642,50 @@ const builderTab = async (page, ctx, tab) => {
 const builderResults = async (page, ctx) => {
   const builder = await builderTab(page, ctx, new RegExp(`^${ja("Results")}`));
   await visible(builder.getByRole("region", { name: "Was ist dir wichtig?" }));
+};
+
+// Notifications (Tailwind unit U4+; seedNotifications).
+const openInbox = async (page, ctx) => {
+  await go(page, ctx, "#inbox");
+  await visible(page.locator(".inbox .notification-item"));
+  // The formatted message's formula, set by KaTeX once loaded.
+  await visible(page.locator(".inbox [data-notification-formatted] .katex"));
+};
+const inboxItem = (page, text) => page.locator(".inbox .notification-item").filter({ hasText: text }).first();
+// The push test's outcome per device, the answer of POST /api/push mocked (as tests/browser/push-test.spec.ts).
+const PUSH_REPORT = {
+  relay: { enabled: true, reason: null, instance: "https://flowplan.example.test" },
+  targets: [
+    { key: "a", kind: "browser", name: "Chrome · macOS", platform: null, service: "google", current: true, channel: "web", status: "delivered", detail: null, note: null, focus: false },
+    { key: "b", kind: "app", name: "Annas iPhone", platform: "ios", service: null, current: false, channel: "relay", status: "delivered", detail: null, note: null, focus: true },
+    { key: "c", kind: "app", name: "Pixel 8", platform: "android", service: null, current: false, channel: "relay", status: "relay-signature", detail: "HTTP 401", note: null, focus: false },
+    { key: "d", kind: "app", name: "Altes Telefon", platform: "android", service: null, current: false, channel: "expo", status: "delivered", detail: null, note: "relay-registration", focus: false },
+  ],
+  diagnostics: { relayUrl: "https://push.flowplan.org", wellKnown: true, instance: "https://flowplan.example.test", mobilePush: true },
+};
+const notificationChannels = async (page, ctx) => {
+  await page.route("**/api/push", (route) => (route.request().method() === "POST" && route.request().postDataJSON()?.action === "test" ? route.fulfill({ json: PUSH_REPORT }) : route.fallback()));
+  await go(page, ctx, "#settings/notifications/push-test");
+  await visible(page.getByText("ntfy.sh"));
+  await page.getByRole("button", { name: ja("Send test notification") }).click();
+  await visible(page.locator(".push-test-results > li").nth(3));
+};
+const pageReminder = async (page, ctx) => {
+  await openDocument(page, ctx);
+  await page.getByRole("button", { name: ja("Page actions") }).first().click();
+  await page.getByRole("menuitem", { name: ja("Remind me …") }).click();
+  const dialog = page.getByRole("dialog", { name: ja("Remind me …") });
+  await visible(dialog.getByRole("heading", { name: ja("Your reminders here") }));
+  return dialog;
+};
+// Webhooks belong to the expert level: shown anyway.
+const webhooks = async (page, ctx, hash) => {
+  await go(page, ctx, hash);
+  await page.getByRole("button", { name: ja("Show anyway") }).click();
+};
+const webhookEditor = async (page, ctx) => {
+  await webhooks(page, ctx, `#settings/webhooks/${ctx.ids.webhookId}`);
+  await visible(page.getByRole("textbox", { name: ja("Message template") }));
 };
 
 // ---- the states ----
@@ -1188,6 +1306,77 @@ export const STATES = [
       await visible(p.getByRole("heading", { name: "Danke für deine Antwort!" }));
     },
   },
+  // Notifications (Tailwind unit U4+): the inbox (dark, a phone, a narrow
+  // window, a row under the pointer, similar ones opened, the unread ones,
+  // the ⋯ menu by touch), the settings' two tabs (the kinds, the chat apps,
+  // the push test's outcome), the webhooks and one webhook's page, and the
+  // "Remind me …" dialog.
+  { name: "inbox", open: openInbox },
+  { name: "inbox-dark", dark: true, open: openInbox },
+  { name: "phone-inbox", phone: true, open: openInbox },
+  { name: "phone-inbox-dark", phone: true, dark: true, open: openInbox },
+  { name: "inbox-820", width: 820, open: openInbox },
+  {
+    name: "inbox-hover",
+    open: async (p, c) => {
+      await openInbox(p, c);
+      await inboxItem(p, "Jonas Weber").hover();
+      await visible(inboxItem(p, "Jonas Weber").locator(".inbox-tools button"));
+    },
+  },
+  {
+    name: "inbox-cluster-open",
+    open: async (p, c) => {
+      await openInbox(p, c);
+      await p.locator(".inbox .inbox-cluster > .notification-row").click();
+      await visible(p.locator(".inbox .notification-item.nested"));
+      await p.mouse.move(0, 0);
+    },
+  },
+  {
+    name: "inbox-unread",
+    open: async (p, c) => {
+      await openInbox(p, c);
+      await p.locator(".inbox [role=radio]").nth(1).click();
+      await p.mouse.move(0, 0);
+    },
+  },
+  {
+    name: "phone-inbox-menu",
+    phone: true,
+    open: async (p, c) => {
+      await openInbox(p, c);
+      await inboxItem(p, "Jonas Weber").locator(".inbox-more").click();
+      await visible(p.getByRole("menu"));
+    },
+  },
+  { name: "settings-notifications", open: (p, c) => go(p, c, "#settings/notifications").then(() => visible(p.locator(".notif-matrix"))) },
+  { name: "phone-settings-notifications", phone: true, open: (p, c) => go(p, c, "#settings/notifications").then(() => visible(p.locator(".notif-matrix"))) },
+  { name: "settings-notification-channels", open: notificationChannels },
+  { name: "settings-notification-channels-dark", dark: true, open: notificationChannels },
+  { name: "phone-settings-notification-channels", phone: true, open: notificationChannels },
+  { name: "settings-webhooks", open: (p, c) => webhooks(p, c, "#settings/webhooks").then(() => visible(p.getByText("https://1.0.0.1/webhook/flowplan"))) },
+  { name: "phone-settings-webhooks", phone: true, open: (p, c) => webhooks(p, c, "#settings/webhooks").then(() => visible(p.getByText("https://1.0.0.1/webhook/flowplan"))) },
+  { name: "settings-webhook-editor", open: webhookEditor },
+  { name: "phone-settings-webhook-editor", phone: true, open: webhookEditor },
+  {
+    name: "settings-webhook-json",
+    open: async (p, c) => {
+      await webhooks(p, c, `#settings/webhooks/${c.ids.webhookJsonId}`);
+      await visible(p.locator(".webhook-editor pre"));
+    },
+  },
+  { name: "page-reminder", open: pageReminder },
+  {
+    name: "page-reminder-custom",
+    open: async (p, c) => {
+      const dialog = await pageReminder(p, c);
+      await dialog.getByRole("radio").nth(3).click();
+      await visible(dialog.locator('input[type="datetime-local"]'));
+    },
+  },
+  { name: "phone-page-reminder", phone: true, open: pageReminder },
+  { name: "page-reminder-dark", dark: true, open: pageReminder },
   // Whiteboard, diagrams, formulas, workflow canvas.
   {
     name: "whiteboard",
