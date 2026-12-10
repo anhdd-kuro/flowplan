@@ -17,7 +17,12 @@
 //   behalten" link, valid until the day of the deletion: it keeps the
 //   account and wakes it up if it rests – never for a locked one.
 import { randomBytes } from "node:crypto";
-import { audit, id, one, run } from "@/modules/platform/db";
+import { and, eq, inArray, lt, notLike } from "drizzle-orm";
+import { audit, id } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { authTokensTable } from "@/modules/platform/db-schema/auth-tokens";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { adminUserIds, hash } from "./auth";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
@@ -50,21 +55,24 @@ export function maskEmail(email: string) {
   return `${local.slice(0, local.length > 4 ? 2 : 1)}•••${email.slice(at)}`;
 }
 
+const u = usersTable,
+  at = authTokensTable;
+const disabledOf = async (userId: string): Promise<Disabled | undefined> =>
+  (await orm.select({ disabled: u.disabled, disabled_reason: u.disabled_reason }).from(u).where(eq(u.id, userId)).limit(1))[0] as Disabled | undefined;
+
 // Active again: the flag and its reason go, the days without use count
 // from now (else the next check would disable it again), a pending
 // deletion ends. Only an account that rests – a lock in between wins.
 async function wake(userId: string, via: string) {
   const now = Date.now();
-  const changed = (
-    await run(
-      "UPDATE users SET disabled=0,disabled_reason=NULL,last_active_at=?,deletion_notice_at=NULL,deletion_reminder_at=NULL,deletion_due_at=NULL WHERE id=? AND disabled=1 AND disabled_reason=?",
-      now,
-      userId,
-      DORMANT,
-    )
-  ).changes;
+  const changed = await changes(
+    orm
+      .update(u)
+      .set({ disabled: 0, disabled_reason: null, last_active_at: now, deletion_notice_at: null, deletion_reminder_at: null, deletion_due_at: null })
+      .where(and(eq(u.id, userId), eq(u.disabled, 1), eq(u.disabled_reason, DORMANT))),
+  );
   if (!changed) return false;
-  await run("DELETE FROM auth_tokens WHERE user_id=? AND kind IN ('reactivate','keep')", userId);
+  await orm.delete(at).where(and(eq(at.user_id, userId), inArray(at.kind, ["reactivate", "keep"])));
   await audit("", "user.reactivated", userId, via);
   securityEvent("account.reactivated", { actorId: userId, detail: via });
   return true;
@@ -73,7 +81,7 @@ async function wake(userId: string, via: string) {
 // SSO, LDAP, the reverse proxy: the identity provider vouches for the
 // person, a dormant account is active again. Returns whether it was woken.
 export async function wakeByProvider(userId: string, via: "sso" | "ldap" | "proxy") {
-  const user = await one<Disabled>("SELECT disabled,disabled_reason FROM users WHERE id=?", userId);
+  const user = await disabledOf(userId);
   return isDormant(user) ? await wake(userId, via) : false;
 }
 
@@ -92,7 +100,7 @@ export class DormantSignIn extends HttpError {
 
 export async function dormantSignIn(userId: string, locale: Locale): Promise<DormantSignIn> {
   const t = translate(locale);
-  const user = await one<{ name: string; email: string }>("SELECT name,email FROM users WHERE id=?", userId);
+  const [user] = await orm.select({ name: u.name, email: u.email }).from(u).where(eq(u.id, userId)).limit(1);
   const rests = t("Dein Konto ruht, weil du dich länger nicht angemeldet hast.", "Your account is dormant because you have not signed in for a while.");
   if (user && mailConfig() && validAddress(user.email)) {
     // One link every few minutes: more would only flood the inbox. The
@@ -114,9 +122,9 @@ async function newToken(userId: string, kind: "reactivate" | "keep", expires: nu
   const token = randomBytes(32).toString("base64url");
   // The links of both e-mails before a deletion stay valid; a new
   // reactivation link replaces the one before.
-  if (kind === "reactivate") await run("DELETE FROM auth_tokens WHERE user_id=? AND kind='reactivate'", userId);
-  await run("DELETE FROM auth_tokens WHERE expires<?", Date.now());
-  await run("INSERT INTO auth_tokens(id,user_id,kind,expires) VALUES(?,?,?,?)", hash(token), userId, kind, expires);
+  if (kind === "reactivate") await orm.delete(at).where(and(eq(at.user_id, userId), eq(at.kind, "reactivate")));
+  await orm.delete(at).where(lt(at.expires, Date.now()));
+  await orm.insert(at).values({ id: hash(token), user_id: userId, kind, expires });
   return token;
 }
 const linkUrl = (token: string, keep = false) => `${appUrl().replace(/\/$/, "")}/reactivate?token=${token}${keep ? "&keep=1" : ""}`;
@@ -153,21 +161,25 @@ export async function requestReactivation(token: unknown, locale: Locale) {
   const [userId, expires, signature] = parts;
   const valid = parts.length === 3 && validSignature("reactivation-request", `${userId}.${expires}`, signature) && Number(expires) >= Date.now();
   if (!valid) throw new HttpError(400, t("Die Anfrage ist abgelaufen. Bitte melde dich noch einmal an.", "The request has expired. Please sign in again."));
-  const user = await one<Disabled & { name: string; email: string }>("SELECT name,email,disabled,disabled_reason FROM users WHERE id=?", userId);
+  const [user] = (await orm
+    .select({ name: u.name, email: u.email, disabled: u.disabled, disabled_reason: u.disabled_reason })
+    .from(u)
+    .where(eq(u.id, userId))
+    .limit(1)) as (Disabled & { name: string; email: string })[];
   if (!isDormant(user) || !allow(`reactivation-request:${userId}`, 1, 24 * HOUR)) return;
   const who = user!.email ? `${user!.name} (${user!.email})` : user!.name;
   for (const admin of await adminUserIds()) {
     const say = translate(await userLocale(admin));
-    await run(
-      "INSERT INTO notifications(id,user_id,body,kind,link) VALUES(?,?,?,'security',?)",
-      id(),
-      admin,
-      say(
+    await orm.insert(notificationsTable).values({
+      id: id(),
+      user_id: admin,
+      body: say(
         `${who} möchte das ruhende Konto wieder nutzen. Entsperre es unter Einstellungen → Instanz → Benutzer.`,
         `${who} wants to use their dormant account again. Unblock it under Settings → Instance → Users.`,
       ),
-      `#settings/instance/users/user/${userId}`,
-    );
+      kind: "security",
+      link: `#settings/instance/users/user/${userId}`,
+    });
   }
   await audit("", "user.reactivationRequested", userId!, "");
   try {
@@ -194,23 +206,30 @@ export async function useAccountLink(token: unknown, locale: Locale) {
   const t = translate(locale);
   const expired = new HttpError(400, t("Der Link ist abgelaufen oder wurde schon benutzt.", "The link has expired or was already used."));
   if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) throw expired;
-  const row = await one<{ user_id: string; kind: string; expires: number }>("SELECT user_id,kind,expires FROM auth_tokens WHERE id=? AND kind IN ('reactivate','keep')", hash(token));
+  const [row] = await orm
+    .select({ user_id: at.user_id, kind: at.kind, expires: at.expires })
+    .from(at)
+    .where(and(eq(at.id, hash(token)), inArray(at.kind, ["reactivate", "keep"])))
+    .limit(1);
   if (!row || row.expires < Date.now()) throw expired;
   // Once: of two requests at the same moment, only the one that deletes it.
-  if (!(await run("DELETE FROM auth_tokens WHERE id=?", hash(token))).changes) throw expired;
-  const user = await one<Disabled>("SELECT disabled,disabled_reason FROM users WHERE id=? AND subject NOT LIKE 'deleted:%'", row.user_id);
+  if (!(await changes(orm.delete(at).where(eq(at.id, hash(token)))))) throw expired;
+  const [user] = (await orm
+    .select({ disabled: u.disabled, disabled_reason: u.disabled_reason })
+    .from(u)
+    .where(and(eq(u.id, row.user_id), notLike(u.subject, "deleted:%")))
+    .limit(1)) as Disabled[];
   if (!user || lockedOut(user)) throw expired;
   const woken = isDormant(user) ? await wake(row.user_id, row.kind === "keep" ? "keep link" : "link") : false;
   if (row.kind === "keep") {
     if (!woken) {
-      await run(
-        "UPDATE users SET last_active_at=?,deletion_notice_at=NULL,deletion_reminder_at=NULL,deletion_due_at=NULL WHERE id=?",
-        Date.now(),
-        row.user_id,
-      );
+      await orm
+        .update(u)
+        .set({ last_active_at: Date.now(), deletion_notice_at: null, deletion_reminder_at: null, deletion_due_at: null })
+        .where(eq(u.id, row.user_id));
       await audit("", "user.kept", row.user_id, "keep link");
     }
-    await run("DELETE FROM auth_tokens WHERE user_id=? AND kind='keep'", row.user_id);
+    await orm.delete(at).where(and(eq(at.user_id, row.user_id), eq(at.kind, "keep")));
   }
   return { kept: row.kind === "keep", reactivated: woken };
 }

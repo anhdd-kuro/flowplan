@@ -10,7 +10,11 @@
 // day and carry a "Konto behalten" link; signing in before it, the link (or
 // an admin enabling a disabled account) keeps the account. Without e-mail
 // delivery, an address or for administrators nothing is deleted.
+import { and, eq, isNotNull } from "drizzle-orm";
 import { all, run, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import {
   mailConfig,
@@ -35,6 +39,7 @@ export async function disableInactiveAccounts(now = Date.now()) {
   // counts as activity too, in the browser and through the apps' widgets –
   // and being woken up or kept by a link, or enabled by an admin
   // (last_active_at), so the next check does not disable it again at once.
+  // Raw: the dialect's greatest() and textMs().
   const stale = await all<{ id: string }>(
     `SELECT id FROM users u WHERE disabled=0 AND demo_until IS NULL
        AND ${db.dialect.greatest(`COALESCE(last_login_at, ${db.dialect.textMs("created_at")})`, "COALESCE(last_active_at,0)")} < ?
@@ -45,8 +50,12 @@ export async function disableInactiveAccounts(now = Date.now()) {
     cutoff,
   );
   for (const u of stale) {
-    await run("UPDATE users SET disabled=1,disabled_reason=? WHERE id=? AND disabled=0", DORMANT, u.id);
-    await run("DELETE FROM sessions WHERE user_id=?", u.id);
+    await orm
+      .update(usersTable)
+      .set({ disabled: 1, disabled_reason: DORMANT })
+      .where(and(eq(usersTable.id, u.id), eq(usersTable.disabled, 0)));
+    await orm.delete(sessionsTable).where(eq(sessionsTable.user_id, u.id));
+    // Raw: the dialect's randomHex() id.
     await run(
       `INSERT INTO audit(id,actor_id,action,resource_id,detail) VALUES(${db.dialect.randomHex()},NULL,'user.inactive',?,?)`,
       u.id,
@@ -72,6 +81,9 @@ const LAST_USE = () =>
     `\n  ${db.dialect.textMs("u.created_at")}`,
   );
 
+// No deletion pending.
+const NOT_PENDING = { deletion_notice_at: null, deletion_reminder_at: null, deletion_due_at: null };
+
 type Candidate = {
   id: string;
   name: string;
@@ -95,13 +107,12 @@ export async function deleteInactiveAccounts(now = Date.now()) {
   };
   if (!days) {
     // Switched off: nothing pending any more.
-    await run(
-      "UPDATE users SET deletion_notice_at=NULL,deletion_reminder_at=NULL,deletion_due_at=NULL WHERE deletion_due_at IS NOT NULL",
-    );
+    await orm.update(usersTable).set(NOT_PENDING).where(isNotNull(usersTable.deletion_due_at));
     return done;
   }
   // Nobody is deleted without being told first.
   if (!mailConfig()) return done;
+  // Raw: LAST_USE (the dialect's greatest() and textMs()).
   const people = await all<Candidate>(
     `SELECT u.id,u.name,u.email,u.disabled,u.disabled_reason reason,${LAST_USE()} last,u.deletion_notice_at notice,u.deletion_reminder_at reminder,u.deletion_due_at due,
        EXISTS (SELECT 1 FROM local_accounts a WHERE a.user_id=u.id AND a.is_admin=1) admin
@@ -110,10 +121,7 @@ export async function deleteInactiveAccounts(now = Date.now()) {
   for (const p of people) {
     // Used since the notice: the account stays.
     if (p.notice && p.last > p.notice) {
-      await run(
-        "UPDATE users SET deletion_notice_at=NULL,deletion_reminder_at=NULL,deletion_due_at=NULL WHERE id=?",
-        p.id,
-      );
+      await orm.update(usersTable).set(NOT_PENDING).where(eq(usersTable.id, p.id));
       done.kept.push(p.id);
       continue;
     }
@@ -123,12 +131,7 @@ export async function deleteInactiveAccounts(now = Date.now()) {
       if (now < deleteAt - DELETION_NOTICE_DAYS * DAY) continue;
       // Never sooner than the notice promises.
       const due = Math.max(deleteAt, now + DELETION_NOTICE_DAYS * DAY);
-      await run(
-        "UPDATE users SET deletion_notice_at=?,deletion_due_at=? WHERE id=?",
-        now,
-        due,
-        p.id,
-      );
+      await orm.update(usersTable).set({ deletion_notice_at: now, deletion_due_at: due }).where(eq(usersTable.id, p.id));
       await deletionMail(p, due, days, now, false);
       done.noticed.push(p.id);
       continue;
@@ -139,6 +142,7 @@ export async function deleteInactiveAccounts(now = Date.now()) {
         // go out once the account is gone.
         await fireBeforeDeletion(p.id, now);
         const plan = await deleteInactiveAccount(p.id);
+        // Raw: the dialect's randomHex() id.
         await run(
           `INSERT INTO audit(id,actor_id,action,resource_id,detail) VALUES(${db.dialect.randomHex()},NULL,'user.inactiveDeleted',?,?)`,
           p.id,
@@ -149,7 +153,7 @@ export async function deleteInactiveAccounts(now = Date.now()) {
       continue;
     }
     if (!p.reminder && now >= p.due - DELETION_REMINDER_DAYS * DAY) {
-      await run("UPDATE users SET deletion_reminder_at=? WHERE id=?", now, p.id);
+      await orm.update(usersTable).set({ deletion_reminder_at: now }).where(eq(usersTable.id, p.id));
       await deletionMail(p, p.due, days, now, true);
       done.reminded.push(p.id);
     }

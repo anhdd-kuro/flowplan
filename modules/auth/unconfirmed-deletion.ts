@@ -35,7 +35,19 @@
 // - Every step is in the activity log and in the security events.
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { all, id as newId, one, run, transaction } from "@/modules/platform/db";
+import { and, eq, exists, isNotNull, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { all, id as newId, transaction } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { auditTable } from "@/modules/platform/db-schema/audit";
+import { authTokensTable } from "@/modules/platform/db-schema/auth-tokens";
+import { commentsTable } from "@/modules/platform/db-schema/comments";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { unconfirmedDeletionsTable } from "./db-schema/unconfirmed-deletions";
 import { db } from "@/modules/platform/db-driver";
 import { adminUserIds, hash } from "./auth";
 import { appUrl } from "@/modules/platform/app-url";
@@ -75,11 +87,19 @@ type Candidate = {
   cancelled: number | null;
 };
 
+const at = authTokensTable,
+  ud = unconfirmedDeletionsTable;
+// Ends a marking that stands; whether there was one.
+const cancel = async (userId: string, now: number) =>
+  await changes(orm.update(ud).set({ cancelled_at: now }).where(and(eq(ud.user_id, userId), isNull(ud.cancelled_at))));
+const dropKeepTokens = async (userId: string) => await orm.delete(at).where(and(eq(at.user_id, userId), eq(at.kind, KEEP_KIND)));
+
 // Every account whose address counts as unconfirmed (see above), with its
 // marking if any.
 async function candidates(now: number, only?: string[]): Promise<Candidate[]> {
   if (only && !only.length) return [];
   const filter = only ? ` AND u.id IN (${only.map(() => "?").join(",")})` : "";
+  // Raw: the dialect's textMs().
   return (await all<Candidate>(
     `SELECT u.id,u.name,u.email,a.is_admin admin,COALESCE(a.created_at,${db.dialect.textMs("u.created_at")}) created,
        d.due_at due,d.reminder_at reminder,d.cancelled_at cancelled
@@ -134,17 +154,28 @@ const idsSchema = z.array(z.uuid()).min(1).max(MAX_ACCOUNTS);
 
 // Has the person written something in a workspace someone else belongs to?
 async function sharedContent(userId: string) {
-  return !!(await one(
-    `SELECT 1 FROM members m WHERE m.user_id=? AND EXISTS (SELECT 1 FROM members o WHERE o.workspace_id=m.workspace_id AND o.user_id<>m.user_id)
-       AND (EXISTS (SELECT 1 FROM pages p WHERE p.workspace_id=m.workspace_id AND p.created_by=?)
-         OR EXISTS (SELECT 1 FROM rows r JOIN pages p ON p.id=r.page_id WHERE p.workspace_id=m.workspace_id AND r.created_by=?)
-         OR EXISTS (SELECT 1 FROM comments c JOIN pages p ON p.id=c.page_id WHERE p.workspace_id=m.workspace_id AND c.author_id=?))
-     LIMIT 1`,
-    userId,
-    userId,
-    userId,
-    userId,
-  ));
+  const m = membersTable,
+    o = alias(membersTable, "o"),
+    p = pagesTable,
+    r = rowsTable,
+    c = commentsTable;
+  const one = sql`1`;
+  const rows = await orm
+    .select({ one })
+    .from(m)
+    .where(
+      and(
+        eq(m.user_id, userId),
+        exists(orm.select({ one }).from(o).where(and(eq(o.workspace_id, m.workspace_id), ne(o.user_id, m.user_id)))),
+        or(
+          exists(orm.select({ one }).from(p).where(and(eq(p.workspace_id, m.workspace_id), eq(p.created_by, userId)))),
+          exists(orm.select({ one }).from(r).innerJoin(p, eq(p.id, r.page_id)).where(and(eq(p.workspace_id, m.workspace_id), eq(r.created_by, userId)))),
+          exists(orm.select({ one }).from(c).innerJoin(p, eq(p.id, c.page_id)).where(and(eq(p.workspace_id, m.workspace_id), eq(c.author_id, userId)))),
+        ),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
 }
 
 // The dialog before marking: how many, the day, how many have content in
@@ -165,17 +196,18 @@ export async function unconfirmedPlan(admin: Identity, input: unknown, locale: L
 // first one both work); using one ends all of them.
 async function issueKeepLink(userId: string, due: number, now: number) {
   const token = randomBytes(32).toString("base64url");
-  await run("DELETE FROM auth_tokens WHERE expires<?", now);
-  await run("INSERT INTO auth_tokens(id,user_id,kind,expires) VALUES(?,?,?,?)", hash(token), userId, KEEP_KIND, due);
+  await orm.delete(at).where(lt(at.expires, now));
+  await orm.insert(at).values({ id: hash(token), user_id: userId, kind: KEEP_KIND, expires: due });
   return `${appUrl().replace(/\/$/, "")}/api/auth/verify?token=${token}`;
 }
 // The link from the e-mail (modules/auth/local-auth.ts verifyEmail): whose it is,
 // once.
 export async function takeKeepToken(token: string, now = Date.now()) {
   if (!token || token.length > 200) return null;
-  const row = await one<{ user_id: string; expires: number }>("SELECT user_id,expires FROM auth_tokens WHERE id=? AND kind=?", hash(token), KEEP_KIND);
+  const which = and(eq(at.id, hash(token)), eq(at.kind, KEEP_KIND));
+  const [row] = await orm.select({ user_id: at.user_id, expires: at.expires }).from(at).where(which).limit(1);
   if (!row || Number(row.expires) < now) return null;
-  if (!(await run("DELETE FROM auth_tokens WHERE id=? AND kind=?", hash(token), KEEP_KIND)).changes) return null;
+  if (!(await changes(orm.delete(at).where(which)))) return null;
   return row.user_id;
 }
 
@@ -216,7 +248,7 @@ async function warningMail(c: Pick<Candidate, "id" | "name" | "email">, due: num
 }
 
 async function auditEntry(actor: string | null, action: string, resource: string, detail: string) {
-  await run("INSERT INTO audit(id,actor_id,action,resource_id,detail) VALUES(?,?,?,?,?)", newId(), actor, action, resource, detail);
+  await orm.insert(auditTable).values({ id: newId(), actor_id: actor, action, resource_id: resource, detail });
 }
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
@@ -230,15 +262,16 @@ async function mark(admin: Identity | null, list: Candidate[], now: number) {
   for (const c of list) {
     if (exemption(c, admins, admin?.id ?? null)) continue;
     // Conditional: a second request (or round) at the same moment marks nothing.
-    const changed = (await run(
-      `INSERT INTO unconfirmed_deletions(user_id,due_at,marked_at,marked_by,reminder_at,cancelled_at) VALUES(?,?,?,?,NULL,NULL)
-       ON CONFLICT(user_id) DO UPDATE SET due_at=excluded.due_at,marked_at=excluded.marked_at,marked_by=excluded.marked_by,reminder_at=NULL,cancelled_at=NULL
-       WHERE unconfirmed_deletions.cancelled_at IS NOT NULL`,
-      c.id,
-      due,
-      now,
-      admin?.id ?? null,
-    )).changes;
+    const changed = await changes(
+      orm
+        .insert(ud)
+        .values({ user_id: c.id, due_at: due, marked_at: now, marked_by: admin?.id ?? null, reminder_at: null, cancelled_at: null })
+        .onConflictDoUpdate({
+          target: ud.user_id,
+          set: { due_at: sql`excluded.due_at`, marked_at: sql`excluded.marked_at`, marked_by: sql`excluded.marked_by`, reminder_at: null, cancelled_at: null },
+          setWhere: isNotNull(ud.cancelled_at),
+        }),
+    );
     if (!changed) continue;
     await warningMail(c, due, now, false);
     await auditEntry(admin?.id ?? null, admin ? "admin.markUnconfirmed" : "user.unconfirmedMarked", c.id, `${c.email} · ${isoDay(due)}`);
@@ -259,10 +292,9 @@ export async function markUnconfirmed(admin: Identity, input: unknown, locale: L
 // "Abbrechen" in the list: the account stays; the automatic rule leaves it alone.
 export async function cancelUnconfirmed(admin: Identity, userId: string, now = Date.now()) {
   if (!admin.isAdmin || admin.apiScope) throw new HttpError(403, "Administrator-Gruppe erforderlich.");
-  if (!(await run("UPDATE unconfirmed_deletions SET cancelled_at=? WHERE user_id=? AND cancelled_at IS NULL", now, userId)).changes)
-    throw new HttpError(409, "Für dieses Konto ist keine Löschung vorgemerkt.");
-  await run("DELETE FROM auth_tokens WHERE user_id=? AND kind=?", userId, KEEP_KIND);
-  const email = (await one<{ email: string }>("SELECT email FROM users WHERE id=?", userId))?.email || "";
+  if (!(await cancel(userId, now))) throw new HttpError(409, "Für dieses Konto ist keine Löschung vorgemerkt.");
+  await dropKeepTokens(userId);
+  const email = (await orm.select({ email: usersTable.email }).from(usersTable).where(eq(usersTable.id, userId)).limit(1))[0]?.email || "";
   await auditEntry(admin.id, "admin.cancelUnconfirmedDeletion", userId, email);
   securityEvent("admin.deletion_cancelled", { actorId: admin.id, detail: `unconfirmed account ${userId}` });
 }
@@ -270,10 +302,10 @@ export async function cancelUnconfirmed(admin: Identity, userId: string, now = D
 // The address is confirmed (modules/auth/local-auth.ts confirmAddress and the other
 // ways): a marking ends. Without one nothing happens.
 export async function keepConfirmed(userId: string) {
-  const row = await one<{ cancelled_at: number | null }>("SELECT cancelled_at FROM unconfirmed_deletions WHERE user_id=?", userId);
+  const [row] = await orm.select({ cancelled_at: ud.cancelled_at }).from(ud).where(eq(ud.user_id, userId)).limit(1);
   if (!row) return false;
-  if (!(await run("DELETE FROM unconfirmed_deletions WHERE user_id=?", userId)).changes) return false;
-  await run("DELETE FROM auth_tokens WHERE user_id=? AND kind=?", userId, KEEP_KIND);
+  if (!(await changes(orm.delete(ud).where(eq(ud.user_id, userId))))) return false;
+  await dropKeepTokens(userId);
   if (row.cancelled_at !== null) return false;
   await auditEntry(userId, "user.unconfirmedConfirmed", userId, "");
   securityEvent("account.deletion_averted", { actorId: userId, detail: "address confirmed" });
@@ -310,12 +342,12 @@ export async function runUnconfirmedDeletions(now = Date.now()) {
   const list = await candidates(now);
   const counting = new Set(list.map((c) => c.id));
   const admins = new Set(await adminUserIds());
-  for (const row of await all<{ user_id: string }>("SELECT user_id FROM unconfirmed_deletions WHERE cancelled_at IS NULL"))
+  for (const row of await orm.select({ user_id: ud.user_id }).from(ud).where(isNull(ud.cancelled_at)))
     if (!counting.has(row.user_id) || admins.has(row.user_id)) {
       if (!counting.has(row.user_id)) {
         if (await keepConfirmed(row.user_id)) done.ended.push(row.user_id);
-      } else if ((await run("UPDATE unconfirmed_deletions SET cancelled_at=? WHERE user_id=? AND cancelled_at IS NULL", now, row.user_id)).changes) {
-        await run("DELETE FROM auth_tokens WHERE user_id=? AND kind=?", row.user_id, KEEP_KIND);
+      } else if (await cancel(row.user_id, now)) {
+        await dropKeepTokens(row.user_id);
         done.ended.push(row.user_id);
       }
     }
@@ -330,9 +362,10 @@ export async function runUnconfirmedDeletions(now = Date.now()) {
     if (now >= c.due!) {
       const gone = await transaction(async () => {
         // Once: of two rounds at the same moment, only the one that removes the row.
-        if (!(await run("DELETE FROM unconfirmed_deletions WHERE user_id=? AND cancelled_at IS NULL AND due_at<=?", c.id, now)).changes) return false;
+        if (!(await changes(orm.delete(ud).where(and(eq(ud.user_id, c.id), isNull(ud.cancelled_at), lte(ud.due_at, now)))))) return false;
         // Still unconfirmed in this transaction?
-        if (!(await one("SELECT 1 FROM local_accounts WHERE user_id=? AND email_verified=0", c.id))) return false;
+        const la = localAccountsTable;
+        if (!(await orm.select({ one: sql`1` }).from(la).where(and(eq(la.user_id, c.id), eq(la.email_verified, 0))).limit(1)).length) return false;
         await fireBeforeDeletion(c.id, now);
         const plan = await deleteInactiveAccount(c.id);
         await auditEntry(null, "user.unconfirmedDeleted", c.id, `${plan.name} · ${c.email}`);
@@ -345,7 +378,7 @@ export async function runUnconfirmedDeletions(now = Date.now()) {
       continue;
     }
     if (c.reminder === null && now >= c.due! - UNCONFIRMED_REMINDER_DAYS * DAY) {
-      if (!(await run("UPDATE unconfirmed_deletions SET reminder_at=? WHERE user_id=? AND reminder_at IS NULL AND cancelled_at IS NULL", now, c.id)).changes) continue;
+      if (!(await changes(orm.update(ud).set({ reminder_at: now }).where(and(eq(ud.user_id, c.id), isNull(ud.reminder_at), isNull(ud.cancelled_at)))))) continue;
       await warningMail(c, c.due!, now, true);
       done.reminded.push(c.id);
     }

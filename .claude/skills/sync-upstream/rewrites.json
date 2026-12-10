@@ -6449,6 +6449,49 @@
         "modules/auth/security-admin.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); count() takes a table and a condition, EventRow's columns are EVENT, incidentScope returns a Drizzle condition, aggregates, CASE orders and the hourly bucket stay sql (grouped and ordered by their output names), the admin sessions use inArray() instead of sql.jsonValues(). Raw: securityIncidents (sql.ilike() and search fragments built as text) and securityExport (whole rows e.* for the export). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/dormant-accounts.ts",
+      "names": [
+        "wake",
+        "wakeByProvider",
+        "dormantSignIn",
+        "newToken",
+        "requestReactivation",
+        "useAccountLink"
+      ],
+      "to": [
+        "modules/auth/dormant-accounts.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the users' disabled state is read by disabledOf(). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/inactive-accounts.ts",
+      "names": [
+        "disableInactiveAccounts",
+        "deleteInactiveAccounts"
+      ],
+      "to": [
+        "modules/auth/inactive-accounts.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the cleared deletion columns are NOT_PENDING. Raw: the stale-account and candidate reads (the dialect's greatest() and textMs(), LAST_USE) and the audit inserts (the dialect's randomHex() id). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/unconfirmed-deletion.ts",
+      "names": [
+        "sharedContent",
+        "issueKeepLink",
+        "takeKeepToken",
+        "auditEntry",
+        "mark",
+        "cancelUnconfirmed",
+        "keepConfirmed",
+        "runUnconfirmedDeletions"
+      ],
+      "to": [
+        "modules/auth/unconfirmed-deletion.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (unconfirmed_deletions in modules/auth/db-schema, the others in modules/platform/db-schema); the conditional upsert of mark() is onConflictDoUpdate with setWhere, cancel() and dropKeepTokens() are shared, sharedContent's EXISTS are Drizzle subqueries (members o aliased). Raw: candidates() (the dialect's textMs()). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
