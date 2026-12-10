@@ -1178,6 +1178,45 @@ const openImport = async (page, ctx, preview) => {
   return dialog;
 };
 
+// Formulas (unit U4+, modules/math/ui): the editor of an existing formula
+// in its popover at the formula (on a phone the dialog), a new inline
+// formula's dialog from the text menu; with results, an error and empty.
+// Nothing is saved: the state ends with the editor open.
+const mathDialog = (page) => page.getByRole("dialog", { name: ja("Inline formula") });
+const mathEditor = async (page, ctx, formula = ".math-inline") => {
+  await openDocument(page, ctx, ctx.ids.diagramsId);
+  await visible(docText(page).locator(`${formula} .katex`));
+  await docText(page).locator(formula).first().click();
+  const name = formula === ".math-inline" ? ja("Inline formula") : ja("Math formula");
+  const editor = page.getByRole("dialog", { name });
+  await visible(editor.locator(".math-preview .katex"));
+  await settle(page);
+  return editor;
+};
+const mathPopover = async (page, ctx, formula) => {
+  const editor = await mathEditor(page, ctx, formula);
+  await visible(page.locator(".math-popover[data-side]"));
+  return editor;
+};
+const mathType = async (page, editor, latex) => {
+  await editor.getByRole("textbox", { name: ja("LaTeX formula") }).fill(latex);
+  await settle(page);
+};
+const mathResults = async (page, editor) => {
+  await mathType(page, editor, String.raw`\frac{1}{2}+\frac{1}{3}`);
+  await visible(editor.getByRole("group", { name: ja("Calculate") }).getByRole("button"));
+  await settle(page);
+};
+const mathNew = async (page, ctx) => {
+  await openDocument(page, ctx, ctx.ids.diagramsId);
+  // The word "Energie" at the paragraph's start (its middle is the formula).
+  await docText(page).locator("p", { hasText: "Energie" }).first().dblclick({ position: { x: 12, y: 8 } });
+  await page.getByRole("button", { name: ja("Inline formula"), exact: true }).last().click();
+  const dialog = mathDialog(page);
+  await visible(dialog.locator(".math-preview .katex"));
+  await settle(page);
+  return dialog;
+};
 export const STATES = [
   // The visual tests' screens.
   { name: "home", open: (p, c) => go(p, c, "#home") },
@@ -2055,6 +2094,56 @@ export const STATES = [
       await openDocument(p, c, c.ids.diagramsId);
       await visible(p.locator(".katex").first());
       await visible(p.locator(".mermaid-block img, .mermaid-block svg"));
+    },
+  },
+  // Formulas (unit U4+).
+  { name: "math-popover", open: (p, c) => mathPopover(p, c) },
+  { name: "math-popover-dark", dark: true, open: (p, c) => mathPopover(p, c) },
+  { name: "math-popover-block", open: (p, c) => mathPopover(p, c, ".math-block") },
+  {
+    name: "math-popover-results",
+    open: async (p, c) => {
+      const editor = await mathPopover(p, c);
+      await mathResults(p, editor);
+      await editor.getByRole("group", { name: ja("Calculate") }).getByRole("button").first().hover();
+    },
+  },
+  {
+    name: "math-popover-error",
+    open: async (p, c) => {
+      const editor = await mathPopover(p, c);
+      await mathType(p, editor, String.raw`\frac{`);
+      await visible(editor.getByRole("status"));
+      await editor.getByRole("button", { name: ja("Fraction"), exact: true }).hover();
+    },
+  },
+  {
+    name: "math-popover-empty",
+    open: async (p, c) => {
+      const editor = await mathPopover(p, c);
+      await mathType(p, editor, "");
+      await visible(editor.getByRole("status"));
+    },
+  },
+  { name: "math-dialog", open: mathNew },
+  { name: "math-dialog-dark", dark: true, open: mathNew },
+  {
+    name: "math-dialog-results",
+    open: async (p, c) => mathResults(p, await mathNew(p, c)),
+  },
+  { name: "phone-math-dialog", phone: true, open: (p, c) => mathEditor(p, c) },
+  {
+    name: "phone-math-dialog-results",
+    phone: true,
+    open: async (p, c) => mathResults(p, await mathEditor(p, c)),
+  },
+  {
+    name: "phone-math-dialog-empty",
+    phone: true,
+    open: async (p, c) => {
+      const editor = await mathEditor(p, c);
+      await mathType(p, editor, "");
+      await visible(editor.getByRole("status"));
     },
   },
   {
