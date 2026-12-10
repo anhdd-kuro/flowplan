@@ -1516,6 +1516,81 @@ const placeholderMenu = async (page, ctx) => {
   await visible(page.getByRole("menu"));
   await settle(page);
 };
+// Flashcards: the screen #study and the statistics (unit U4+,
+// modules/study/ui/screen.tsx, stats.tsx). studyDecksSeed (the first study
+// state's prepare) makes two decks: one with ratings over the last five days
+// (streak, heatmap, forecast, states) and new cards, one without cards (done,
+// zero counts); studyDecksPurge (the last study state's prepare) deletes both
+// for good, so the states after them see the seed as before. The forecast's
+// bars differ between two runs of one build: FSRS's fuzz is seeded with the
+// cards' ids (new each run); compare the statistics without them.
+const STUDY = { decks: [] };
+const studyDecksSeed = async (command, ids, { api }) => {
+  const where = { workspaceId: ids.workspaceId, spaceId: ids.spaceId };
+  const deck = async (title) => {
+    const { id } = await command({ action: "page.create", ...where, title, kind: "database", databaseKind: "empty" });
+    STUDY.decks.push(id);
+    const { database } = await (await api.get(`/api/pages/${id}`)).json();
+    await command({
+      action: "database.update",
+      pageId: id,
+      version: database.version,
+      fields: [
+        { id: "title", name: "Wort", type: "text" },
+        { id: "answer", name: "Übersetzung", type: "text" },
+      ],
+      views: [{ id: "study", name: "Lernen", type: "study", filters: [], sorts: [], default: true }],
+    });
+    await command({ action: "study.settings", pageId: id, settings: { version: 1, front: { field: "title" }, back: { field: "answer" } } });
+    return id;
+  };
+  const spanish = await deck("Spanisch");
+  // An emoji icon: the deck name's rule also clipped its span.
+  await command({ action: "page.update", pageId: spanish, patch: { icon: "🇪🇸" } });
+  await deck("Leerer Stapel");
+  const rows = [];
+  for (const [title, answer] of [["hola", "hallo"], ["perro", "Hund"], ["gato", "Katze"], ["casa", "Haus"], ["libro", "Buch"], ["agua", "Wasser"]])
+    rows.push((await command({ action: "row.create", pageId: spanish, cells: { title, answer } })).id);
+  const day = 86_400_000;
+  const reviews = [];
+  for (let d = 4; d >= 0; d--)
+    for (const [i, rowId] of rows.slice(0, 4).entries())
+      if ((i + d) % 3 !== 0)
+        reviews.push({ pageId: spanish, rowId, sub: "", rating: (i + d) % 4 === 0 ? 1 : 3, id: crypto.randomUUID(), zone: "Europe/Berlin", reviewedAt: Date.now() - d * day - i * 1000 });
+  await command({ action: "study.reviews", reviews });
+};
+const studyDecksPurge = async (command, ids, admin) => {
+  // Each deck on its own: one that fails leaves the others purged, and stays
+  // listed; the state then fails with every error.
+  const errors = [];
+  for (const pageId of [...STUDY.decks]) {
+    try {
+      await command({ action: "page.delete", pageId });
+      await command({ action: "page.purge", pageId });
+      // The person's ratings and learning state too (the journal and the streak read them).
+      inDatabase(admin, (db) => {
+        for (const table of ["review_log", "card_events", "card_states", "study_cards", "study_dirty", "study_prefs"]) db.prepare(`DELETE FROM ${table} WHERE page_id=?`).run(pageId);
+      });
+      STUDY.decks.splice(STUDY.decks.indexOf(pageId), 1);
+    } catch (e) {
+      errors.push(`${pageId}: ${e?.message || e}`);
+    }
+  }
+  if (errors.length) throw new Error(`study decks not purged: ${errors.join(" | ")}`);
+};
+const studyScreen = async (page, ctx) => {
+  await go(page, ctx, "#study");
+  await visible(page.locator(".study-deck-list li"));
+  await visible(page.getByRole("img", { name: ja("Cards due per day") }));
+  await visible(page.locator(".study-heatmap"));
+  await settle(page);
+};
+const studyDeckStats = async (page, ctx) => {
+  await go(page, ctx, `#page=${STUDY.decks[0]}`);
+  await page.getByRole("button", { name: ja("Statistics"), exact: true }).click();
+  await visible(page.locator(".study-stats-model"));
+  await settle(page);
+};
 export const STATES = [
   // The visual tests' screens.
   { name: "home", open: (p, c) => go(p, c, "#home") },
@@ -2686,6 +2761,29 @@ export const STATES = [
     open: async (p, c) => {
       await go(p, c, "#setup?config=v1.!!!");
       await visible(p.getByRole("dialog", { name: ja("Setup link") }));
+    },
+  },
+  // Flashcards: #study and the statistics (unit U4+); the decks only for these states.
+  { name: "study-screen", prepare: studyDecksSeed, open: studyScreen },
+  { name: "study-screen-dark", dark: true, open: studyScreen },
+  { name: "phone-study-screen", phone: true, open: studyScreen },
+  { name: "phone-study-screen-dark", phone: true, dark: true, open: studyScreen },
+  {
+    name: "study-screen-hover",
+    open: async (p, c) => {
+      await studyScreen(p, c);
+      await p.locator(".study-deck-list li").first().getByTitle(ja("Open the deck")).hover();
+    },
+  },
+  { name: "study-deck-stats", open: studyDeckStats },
+  { name: "study-deck-stats-dark", dark: true, open: studyDeckStats },
+  { name: "phone-study-deck-stats", phone: true, open: studyDeckStats },
+  {
+    name: "study-screen-empty",
+    prepare: studyDecksPurge,
+    open: async (p, c) => {
+      await go(p, c, "#study");
+      await visible(p.getByRole("heading", { name: ja("No flashcards yet") }));
     },
   },
   // What changes every later state, undone by workspace-look's prepare: banners to click away and
