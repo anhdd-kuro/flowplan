@@ -5,7 +5,21 @@
 import { unverifiedTls } from "@/modules/platform/tls-trust";
 import { z } from "zod";
 import { CSV_FORMULA } from "@/modules/shared/cell-text";
-import { all, id, one, run, sql } from "@/modules/platform/db";
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, like, lt, lte, ne, or, sql as q, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { all, id, one, sql } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { apiTokensTable } from "@/modules/platform/db-schema/api-tokens";
+import { messengerTargetsTable } from "@/modules/platform/db-schema/messenger-targets";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { pushSubscriptionsTable } from "@/modules/platform/db-schema/push-subscriptions";
+import { recordSharesTable } from "@/modules/platform/db-schema/record-shares";
+import { securityBlocksTable } from "@/modules/platform/db-schema/security-blocks";
+import { securityEventsTable } from "@/modules/platform/db-schema/security-events";
+import { securityIncidentsTable } from "@/modules/platform/db-schema/security-incidents";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { adminUserIds } from "./auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { clientAddress } from "@/modules/platform/client-address";
@@ -33,7 +47,29 @@ import { proxyAuthConfig, wideTrustedProxies } from "./proxy-auth-config";
 
 const HOUR = 3_600_000,
   DAY = 24 * HOUR;
-const count = async (sql: string, ...args: (string | number)[]) => Number((await one<{ n: number }>(sql, ...args))?.n || 0);
+const se = securityEventsTable,
+  si = securityIncidentsTable,
+  sb = securityBlocksTable,
+  u = usersTable;
+const n = () => q<number>`count(*)`;
+// The number of rows of `table` matching `where`.
+const count = async (table: typeof se | typeof si | typeof sessionsTable, where?: SQL) => Number((await orm.select({ n: n() }).from(table).where(where))[0]?.n || 0);
+// The columns of EventRow: an event with its person.
+const EVENT = {
+  id: se.id,
+  at: se.at,
+  kind: se.kind,
+  severity: se.severity,
+  actor_id: se.actor_id,
+  name: u.name,
+  email: u.email,
+  subject: se.subject,
+  network: se.network,
+  address_key: se.address_key,
+  country: se.country,
+  device: se.device,
+  detail: se.detail,
+};
 
 type EventRow = {
   id: number;
@@ -59,26 +95,20 @@ export const eventFilterSchema = z.object({
 });
 export async function securityEvents(input: unknown) {
   const f = eventFilterSchema.parse(input);
-  const where: string[] = [],
-    args: (string | number)[] = [];
-  if (f.severity !== "all") {
-    where.push("e.severity=?");
-    args.push(f.severity);
-  }
-  // A kind ("login.failure") or a group ("login.", "account.").
-  if (f.kind) {
-    where.push(f.kind.endsWith(".") ? "e.kind LIKE ?" : "e.kind=?");
-    args.push(f.kind.endsWith(".") ? `${f.kind}%` : f.kind);
-  }
-  if (f.before) {
-    where.push("e.id<?");
-    args.push(f.before);
-  }
-  const rows = await all<EventRow>(
-    `SELECT e.*,u.name,u.email FROM security_events e LEFT JOIN users u ON u.id=e.actor_id ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY e.id DESC LIMIT ?`,
-    ...args,
-    f.limit + 1,
-  );
+  const rows: EventRow[] = await orm
+    .select(EVENT)
+    .from(se)
+    .leftJoin(u, eq(u.id, se.actor_id))
+    .where(
+      and(
+        f.severity !== "all" ? eq(se.severity, f.severity) : undefined,
+        // A kind ("login.failure") or a group ("login.", "account.").
+        f.kind ? (f.kind.endsWith(".") ? like(se.kind, `${f.kind}%`) : eq(se.kind, f.kind)) : undefined,
+        f.before ? lt(se.id, f.before) : undefined,
+      ),
+    )
+    .orderBy(desc(se.id))
+    .limit(f.limit + 1);
   return {
     events: rows.slice(0, f.limit).map((e) => ({
       id: e.id,
@@ -130,6 +160,8 @@ type IncidentRow = {
 };
 export async function securityIncidents(input: unknown) {
   const f = incidentFilterSchema.parse(input);
+  // Raw: sql.ilike() (ILIKE on PostgreSQL, LIKE on SQLite) and the search
+  // fragments built as text.
   const where: string[] = [],
     args: (string | number)[] = [];
   const q = f.q.trim().toLowerCase();
@@ -201,49 +233,49 @@ export async function securityIncidents(input: unknown) {
 const MINUTE = 60_000;
 // The events a rule looked at: the same address, account or person around
 // the incident's time (the rule's window before the first event).
-function incidentScope(i: { rule: string; key: string; actor_id: string | null; address_key: string; network: string }) {
+function incidentScope(i: { rule: string; key: string; actor_id: string | null; address_key: string; network: string }): { where: SQL; before: number } {
   const T = SECURITY_THRESHOLDS;
   switch (i.rule as SecurityRule) {
     case "brute_force_account":
-      return { where: "e.subject_key=?", args: [i.key], before: T.window };
+      return { where: eq(se.subject_key, i.key), before: T.window };
     case "brute_force_address":
     case "credential_stuffing":
     case "probing":
-      return i.address_key ? { where: "e.address_key=?", args: [i.address_key], before: T.window } : { where: "e.network=?", args: [i.network], before: T.window };
+      return i.address_key ? { where: eq(se.address_key, i.address_key), before: T.window } : { where: eq(se.network, i.network), before: T.window };
     case "injection_attempts":
-      return i.actor_id ? { where: "e.actor_id=?", args: [i.actor_id], before: HOUR } : { where: "e.address_key=?", args: [i.address_key], before: HOUR };
+      return i.actor_id ? { where: eq(se.actor_id, i.actor_id), before: HOUR } : { where: eq(se.address_key, i.address_key), before: HOUR };
     case "mass_export":
-      return { where: "e.actor_id=? AND e.kind='data.export'", args: [i.actor_id ?? ""], before: HOUR };
+      return { where: and(eq(se.actor_id, i.actor_id ?? ""), eq(se.kind, "data.export"))!, before: HOUR };
     case "login_after_failures":
     case "impossible_travel":
     case "admin_new_device":
-      return { where: "(e.actor_id=? OR (e.address_key<>'' AND e.address_key=?))", args: [i.actor_id ?? "", i.address_key], before: i.rule === "impossible_travel" ? T.travelWindow : T.window };
+      return { where: or(eq(se.actor_id, i.actor_id ?? ""), and(ne(se.address_key, ""), eq(se.address_key, i.address_key)))!, before: i.rule === "impossible_travel" ? T.travelWindow : T.window };
     case "e2ee_reset":
-      return { where: "e.actor_id=?", args: [i.actor_id ?? ""], before: HOUR };
+      return { where: eq(se.actor_id, i.actor_id ?? ""), before: HOUR };
     case "e2ee_mass_reset":
-      return { where: "e.kind='admin.settings' AND e.detail LIKE 'e2ee.identity.reset%'", args: [], before: HOUR };
+      return { where: and(eq(se.kind, "admin.settings"), like(se.detail, "e2ee.identity.reset%"))!, before: HOUR };
     // The requests for the account ("holder:<id>") or by the person ("contact:<id>").
     case "emergency_requests": {
       const [side, who] = i.key.split(":");
       return side === "holder"
-        ? { where: "e.kind LIKE 'emergency.%' AND e.detail LIKE ?", args: [`holder:${who} %`], before: T.emergencyWindow }
-        : { where: "e.kind LIKE 'emergency.%' AND e.actor_id=?", args: [who ?? ""], before: T.emergencyWindow };
+        ? { where: and(like(se.kind, "emergency.%"), like(se.detail, `holder:${who} %`))!, before: T.emergencyWindow }
+        : { where: and(like(se.kind, "emergency.%"), eq(se.actor_id, who ?? ""))!, before: T.emergencyWindow };
     }
     case "privilege_change":
-      return { where: "(e.actor_id=? OR e.id=?)", args: [i.actor_id ?? "", Number(i.key.replace(/^event:/, "")) || 0], before: 10 * MINUTE };
+      return { where: or(eq(se.actor_id, i.actor_id ?? ""), eq(se.id, Number(i.key.replace(/^event:/, "")) || 0))!, before: 10 * MINUTE };
     // The admin account ("account:<id>"): what it did, and the reset by another admin.
     case "admin_2fa_off": {
       const account = i.key.replace(/^account:/, "");
-      return { where: "(e.actor_id=? OR (e.kind='admin.user' AND e.detail LIKE ?))", args: [account, `two-factor reset ${account}%`], before: 10 * MINUTE };
+      return { where: or(eq(se.actor_id, account), and(eq(se.kind, "admin.user"), like(se.detail, `two-factor reset ${account}%`)))!, before: 10 * MINUTE };
     }
     // What the administrator who changed it did around that time.
     case "instance_policy_change":
-      return { where: "e.actor_id=?", args: [i.actor_id ?? ""], before: 10 * MINUTE };
+      return { where: eq(se.actor_id, i.actor_id ?? ""), before: 10 * MINUTE };
     // Every step of this emergency access ("holder:<id> contact:<id>").
     case "emergency_access":
-      return { where: "e.kind LIKE 'emergency.%' AND e.detail LIKE ?", args: [`${i.key}%`], before: T.emergencyWindow };
+      return { where: and(like(se.kind, "emergency.%"), like(se.detail, `${i.key}%`))!, before: T.emergencyWindow };
   }
-  return { where: "e.address_key=?", args: [i.address_key], before: T.window };
+  return { where: eq(se.address_key, i.address_key), before: T.window };
 }
 
 // Why the rule fired, in words, with its thresholds.
@@ -273,55 +305,70 @@ function ruleReason(rule: SecurityRule) {
 
 export async function securityIncident(incidentId: string) {
   if (!z.string().uuid().safeParse(incidentId).success) throw new HttpError(400, "Ungültiger Vorfall.");
-  const i = await one<{
-    id: string;
-    rule: string;
-    key: string;
-    severity: string;
-    actor_id: string | null;
-    name: string | null;
-    email: string | null;
-    network: string;
-    address_key: string;
-    detail: string;
-    first_at: number;
-    last_at: number;
-    count: number;
-    resolved_at: number | null;
-    resolver: string | null;
-    evidence: string;
-  }>(
-    `SELECT i.*,u.name,u.email,r.name resolver FROM security_incidents i LEFT JOIN users u ON u.id=i.actor_id LEFT JOIN users r ON r.id=i.resolved_by WHERE i.id=?`,
-    incidentId,
-  );
+  const r = alias(usersTable, "r");
+  const [i] = await orm
+    .select({
+      id: si.id,
+      rule: si.rule,
+      key: si.key,
+      severity: si.severity,
+      actor_id: si.actor_id,
+      name: u.name,
+      email: u.email,
+      network: si.network,
+      address_key: si.address_key,
+      detail: si.detail,
+      first_at: si.first_at,
+      last_at: si.last_at,
+      count: si.count,
+      resolved_at: si.resolved_at,
+      resolver: r.name,
+      evidence: si.evidence,
+    })
+    .from(si)
+    .leftJoin(u, eq(u.id, si.actor_id))
+    .leftJoin(r, eq(r.id, si.resolved_by))
+    .where(eq(si.id, incidentId))
+    .limit(1);
   if (!i) throw new HttpError(404, "Vorfall nicht gefunden.");
   const scope = incidentScope(i);
   const from = i.first_at - scope.before,
     to = i.last_at + MINUTE;
-  const where = `${scope.where} AND e.at>=? AND e.at<=?`;
-  const args = [...scope.args, from, to];
+  const where = () => and(scope.where, gte(se.at, from), lte(se.at, to));
   const LIMIT = 200;
-  const rows = await all<EventRow>(
-    `SELECT e.*,u.name,u.email FROM security_events e LEFT JOIN users u ON u.id=e.actor_id WHERE ${where} ORDER BY e.at DESC,e.id DESC LIMIT ?`,
-    ...args,
-    LIMIT,
-  );
-  const total = await count(`SELECT COUNT(*) n FROM security_events e WHERE ${where}`, ...args);
-  const group = async (column: "kind" | "subject" | "network" | "country" | "device", extra = "") =>
-    await all<{ value: string; n: number }>(
-      `SELECT e.${column} value,COUNT(*) n FROM security_events e WHERE ${where}${extra} AND e.${column}<>'' GROUP BY e.${column} ORDER BY n DESC LIMIT 20`,
-      ...args,
+  const rows: EventRow[] = await orm
+    .select(EVENT)
+    .from(se)
+    .leftJoin(u, eq(u.id, se.actor_id))
+    .where(where())
+    .orderBy(desc(se.at), desc(se.id))
+    .limit(LIMIT);
+  const total = await count(se, where());
+  const group = async (column: "kind" | "subject" | "network" | "country" | "device") =>
+    await orm
+      .select({ value: se[column], n: n().as("n") })
+      .from(se)
+      .where(and(where(), ne(se[column], "")))
+      .groupBy(se[column])
+      .orderBy(desc(q`n`))
+      .limit(20);
+  const successes = await orm
+    .select({ subject: q<string>`max(${se.subject})`, name: q<string | null>`max(${u.name})`, email: q<string | null>`max(${u.email})`, n: n().as("n") })
+    .from(se)
+    .leftJoin(u, eq(u.id, se.actor_id))
+    .where(and(where(), eq(se.kind, "login.success")))
+    .groupBy(se.actor_id)
+    .orderBy(desc(q`n`))
+    .limit(20);
+  const blocked = await orm
+    .select({ kind: sb.kind, label: sb.label, until: sb.until })
+    .from(sb)
+    .where(
+      and(
+        or(and(eq(sb.kind, "address"), eq(sb.value, i.address_key)), and(eq(sb.kind, "network"), eq(sb.value, i.network))),
+        or(isNull(sb.until), gt(sb.until, Date.now())),
+      ),
     );
-  const successes = await all<{ subject: string; name: string | null; email: string | null; n: number }>(
-    `SELECT MAX(e.subject) subject,MAX(u.name) name,MAX(u.email) email,COUNT(*) n FROM security_events e LEFT JOIN users u ON u.id=e.actor_id WHERE ${where} AND e.kind='login.success' GROUP BY e.actor_id ORDER BY n DESC LIMIT 20`,
-    ...args,
-  );
-  const blocked = await all<{ kind: string; label: string; until: number | null }>(
-    "SELECT kind,label,until FROM security_blocks WHERE ((kind='address' AND value=?) OR (kind='network' AND value=?)) AND (until IS NULL OR until>?)",
-    i.address_key,
-    i.network,
-    Date.now(),
-  );
   let evidence: unknown = null;
   try {
     evidence = i.evidence ? JSON.parse(i.evidence) : null;
@@ -350,10 +397,13 @@ export async function securityIncident(incidentId: string) {
     kinds: await group("kind"),
     // Accounts someone failed to sign in to (not the successful sign-ins),
     // one per account: masked names of different accounts can look alike.
-    accounts: await all<{ value: string; n: number }>(
-      `SELECT MAX(e.subject) value,COUNT(*) n FROM security_events e WHERE ${where} AND e.kind IN ('login.failure','login.refused') AND e.subject_key<>'' GROUP BY e.subject_key ORDER BY n DESC LIMIT 20`,
-      ...args,
-    ),
+    accounts: await orm
+      .select({ value: q<string>`max(${se.subject})`, n: n().as("n") })
+      .from(se)
+      .where(and(where(), inArray(se.kind, ["login.failure", "login.refused"]), ne(se.subject_key, "")))
+      .groupBy(se.subject_key)
+      .orderBy(desc(q`n`))
+      .limit(20),
     networks: await group("network"),
     countries: await group("country"),
     devices: await group("device"),
@@ -380,13 +430,21 @@ export async function securityIncident(incidentId: string) {
 // Failed sign-ins of the last 24 hours by address: who is trying.
 async function topAddresses(now: number) {
   const blocked = await blockList(now);
-  return (await all<{ network: string; address_key: string; failures: number; accounts: number; last_at: number; refused: number }>(
-    `SELECT MAX(network) network,address_key,SUM(CASE WHEN kind='login.failure' THEN 1 ELSE 0 END) failures,COUNT(DISTINCT CASE WHEN kind='login.failure' THEN subject_key END) accounts,
-       SUM(CASE WHEN kind IN ('login.refused','request.probing','security.blocked_request') THEN 1 ELSE 0 END) refused,MAX(at) last_at
-     FROM security_events WHERE at>=? AND address_key<>'' AND kind IN ('login.failure','login.refused','request.probing','security.blocked_request')
-     GROUP BY address_key ORDER BY failures DESC, refused DESC LIMIT 10`,
-    now - DAY,
-  )).map((r) => ({
+  const rows = await orm
+    .select({
+      network: q<string>`max(${se.network})`,
+      address_key: se.address_key,
+      failures: q<number>`sum(case when ${se.kind} = 'login.failure' then 1 else 0 end)`.as("failures"),
+      accounts: q<number>`count(distinct case when ${se.kind} = 'login.failure' then ${se.subject_key} end)`,
+      refused: q<number>`sum(case when ${se.kind} in ('login.refused','request.probing','security.blocked_request') then 1 else 0 end)`.as("refused"),
+      last_at: q<number>`max(${se.at})`,
+    })
+    .from(se)
+    .where(and(gte(se.at, now - DAY), ne(se.address_key, ""), inArray(se.kind, ["login.failure", "login.refused", "request.probing", "security.blocked_request"])))
+    .groupBy(se.address_key)
+    .orderBy(desc(q`failures`), desc(q`refused`))
+    .limit(10);
+  return rows.map((r) => ({
     network: r.network,
     address: r.address_key.slice(0, 12),
     failures: r.failures,
@@ -400,22 +458,31 @@ async function topAddresses(now: number) {
 // Signed-in people: administrators first, then whoever has the most sessions.
 async function sessions(now: number) {
   const admins = new Set(await adminUserIds());
-  return (await all<{ id: string; name: string; email: string; sessions: number; last_seen: number | null }>(
-    `SELECT u.id,u.name,u.email,COUNT(*) sessions,MAX(s.last_seen) last_seen
-     FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.expires>? AND u.disabled=0 AND u.demo_until IS NULL GROUP BY u.id`,
-    now,
-  ))
+  const s = sessionsTable;
+  return (
+    await orm
+      .select({ id: u.id, name: u.name, email: u.email, sessions: n(), last_seen: q<number | null>`max(${s.last_seen})` })
+      .from(s)
+      .innerJoin(u, eq(u.id, s.user_id))
+      .where(and(gt(s.expires, now), eq(u.disabled, 0), isNull(u.demo_until)))
+      .groupBy(u.id)
+  )
     .map((u) => ({ id: u.id, name: u.name, email: u.email, sessions: u.sessions, lastSeen: u.last_seen, admin: admins.has(u.id) }))
     .sort((a, b) => Number(b.admin) - Number(a.admin) || b.sessions - a.sessions || (b.lastSeen || 0) - (a.lastSeen || 0))
     .slice(0, 100);
 }
 
 async function tokens() {
-  return (await all<{ id: string; name: string; scope: string; prefix: string; created_at: number; last_used_at: number | null; expires_at: number | null; owner: string; email: string }>(
-    `SELECT t.id,t.name,t.scope,t.prefix,t.created_at,t.last_used_at,t.expires_at,u.name owner,u.email FROM api_tokens t JOIN users u ON u.id=t.user_id
-     WHERE t.expires_at IS NULL OR t.expires_at>? ORDER BY COALESCE(t.last_used_at,t.created_at) DESC LIMIT 200`,
-    Date.now(),
-  )).map((t) => ({
+  const t = apiTokensTable;
+  return (
+    await orm
+      .select({ id: t.id, name: t.name, scope: t.scope, prefix: t.prefix, created_at: t.created_at, last_used_at: t.last_used_at, expires_at: t.expires_at, owner: u.name, email: u.email })
+      .from(t)
+      .innerJoin(u, eq(u.id, t.user_id))
+      .where(or(isNull(t.expires_at), gt(t.expires_at, Date.now())))
+      .orderBy(q`coalesce(${t.last_used_at}, ${t.created_at}) desc`)
+      .limit(200)
+  ).map((t) => ({
     id: t.id,
     name: t.name,
     scope: t.scope,
@@ -430,16 +497,31 @@ async function tokens() {
 
 // Links that open pages to people outside: share links and public pages.
 async function links() {
-  const shares = (await all<{ token: string; name: string; role: string; title: string; page_id: string; created_at: string; creator: string | null }>(
-    `SELECT l.token,l.name,l.role,p.title,p.id page_id,l.created_at,u.name creator FROM share_links l JOIN pages p ON p.id=l.root_id LEFT JOIN users u ON u.id=l.created_by
-     WHERE p.deleted_at IS NULL ORDER BY CASE l.role WHEN 'editor' THEN 0 WHEN 'commenter' THEN 1 ELSE 2 END, l.created_at DESC LIMIT 200`,
-  )).map((l) => ({ id: l.token.slice(0, 12), name: l.name, role: l.role, page: l.title, pageId: l.page_id, createdAt: l.created_at, creator: l.creator }));
+  const l = shareLinksTable,
+    p = pagesTable,
+    rs = recordSharesTable;
+  const shares = (
+    await orm
+      .select({ token: l.token, name: l.name, role: l.role, title: p.title, page_id: p.id, created_at: q<string>`${l.created_at}`, creator: u.name })
+      .from(l)
+      .innerJoin(p, eq(p.id, l.root_id))
+      .leftJoin(u, eq(u.id, l.created_by))
+      .where(isNull(p.deleted_at))
+      .orderBy(q`case ${l.role} when 'editor' then 0 when 'commenter' then 1 else 2 end`, desc(l.created_at))
+      .limit(200)
+  ).map((l) => ({ id: l.token.slice(0, 12), name: l.name, role: l.role, page: l.title, pageId: l.page_id, createdAt: l.created_at, creator: l.creator }));
   // Shared and published single records (#231, modules/publishing/record-share.ts): listed
   // with their database, revoked by the same "share.revoke".
-  const records = (await all<{ token: string; kind: string; name: string; role: string; title: string; page_id: string; created_at: number; creator: string | null }>(
-    `SELECT s.token,s.kind,s.name,s.role,p.title,p.id page_id,s.created_at,u.name creator FROM record_shares s JOIN pages p ON p.id=s.page_id LEFT JOIN users u ON u.id=s.created_by
-     WHERE p.deleted_at IS NULL ORDER BY CASE s.role WHEN 'editor' THEN 0 WHEN 'commenter' THEN 1 ELSE 2 END, s.created_at DESC LIMIT 200`,
-  )).map((l) => ({
+  const records = (
+    await orm
+      .select({ token: rs.token, kind: rs.kind, name: rs.name, role: rs.role, title: p.title, page_id: p.id, created_at: rs.created_at, creator: u.name })
+      .from(rs)
+      .innerJoin(p, eq(p.id, rs.page_id))
+      .leftJoin(u, eq(u.id, rs.created_by))
+      .where(isNull(p.deleted_at))
+      .orderBy(q`case ${rs.role} when 'editor' then 0 when 'commenter' then 1 else 2 end`, desc(rs.created_at))
+      .limit(200)
+  ).map((l) => ({
     id: l.token.slice(0, 12),
     name: l.kind === "publication" ? ct("Veröffentlichter Eintrag", "Published record") : l.name,
     role: l.role,
@@ -449,26 +531,31 @@ async function links() {
     creator: l.creator,
   }));
   shares.push(...records);
-  const published = (await all<{ id: string; title: string; updated_at: string }>(
-    "SELECT id,title,updated_at FROM pages WHERE public_token IS NOT NULL AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 200",
-  )).map((p) => ({ id: p.id, page: p.title, updatedAt: p.updated_at }));
+  const published = (
+    await orm
+      .select({ id: p.id, title: p.title, updated_at: q<string>`${p.updated_at}` })
+      .from(p)
+      .where(and(isNotNull(p.public_token), isNull(p.deleted_at)))
+      .orderBy(desc(p.updated_at))
+      .limit(200)
+  ).map((p) => ({ id: p.id, page: p.title, updatedAt: p.updated_at }));
   return { shares, published };
 }
 
 async function blockList(now = Date.now()) {
-  return await all<{ id: string; kind: string; value: string; label: string; reason: string; created_at: number; until: number | null; creator: string | null }>(
-    "SELECT b.*,u.name creator FROM security_blocks b LEFT JOIN users u ON u.id=b.created_by WHERE b.until IS NULL OR b.until>? ORDER BY b.created_at DESC",
-    now,
-  );
+  return await orm
+    .select({ id: sb.id, kind: sb.kind, value: sb.value, label: sb.label, reason: sb.reason, created_at: sb.created_at, until: sb.until, creator: u.name })
+    .from(sb)
+    .leftJoin(u, eq(u.id, sb.created_by))
+    .where(or(isNull(sb.until), gt(sb.until, now)))
+    .orderBy(desc(sb.created_at));
 }
 
 // What is set up around the events, with what is missing.
 async function setup(now: number) {
-  const recent = await count("SELECT COUNT(*) n FROM security_events WHERE at>=? AND kind IN ('login.success','login.failure')", now - 7 * DAY);
-  const withAddress = await count(
-    "SELECT COUNT(*) n FROM security_events WHERE at>=? AND kind IN ('login.success','login.failure') AND network<>''",
-    now - 7 * DAY,
-  );
+  const signIns = () => and(gte(se.at, now - 7 * DAY), inArray(se.kind, ["login.success", "login.failure"]));
+  const recent = await count(se, signIns());
+  const withAddress = await count(se, and(signIns(), ne(se.network, "")));
   const alerts = await alertSettingsForAdmin();
   const otlp = otlpLogsEndpoint();
   const proxyAuth = proxyAuthConfig();
@@ -499,8 +586,10 @@ async function setup(now: number) {
 // deliver, and from which severity on.
 async function incidentAlertsOf(viewer: Identity) {
   const on = (await notificationPrefs(viewer)).incident;
-  const chatApp = !!(await one("SELECT 1 FROM messenger_targets WHERE user_id=? AND enabled=1", viewer.id));
-  const push = !!(await one("SELECT 1 FROM push_subscriptions WHERE user_id=?", viewer.id));
+  const mt = messengerTargetsTable,
+    ps = pushSubscriptionsTable;
+  const chatApp = (await orm.select({ one: q`1` }).from(mt).where(and(eq(mt.user_id, viewer.id), eq(mt.enabled, 1))).limit(1)).length > 0;
+  const push = (await orm.select({ one: q`1` }).from(ps).where(eq(ps.user_id, viewer.id)).limit(1)).length > 0;
   return {
     inbox: on.inbox,
     push: on.push,
@@ -515,35 +604,34 @@ async function incidentAlertsOf(viewer: Identity) {
 export async function securityOverview(now = Date.now(), viewer: Identity | null = null) {
   const day = now - DAY;
   const hourly = Array.from({ length: 24 }, (_, i) => ({ at: now - (23 - i) * HOUR, failures: 0, signIns: 0 }));
-  for (const row of await all<{ bucket: number; kind: string; n: number }>(
-    `SELECT CAST((? - at) / ${HOUR} AS INTEGER) bucket,kind,COUNT(*) n FROM security_events WHERE at>? AND kind IN ('login.failure','login.success') GROUP BY bucket,kind`,
-    now,
-    day,
-  )) {
+  for (const row of await orm
+    .select({ bucket: q<number>`cast((${now} - ${se.at}) / ${q.raw(String(HOUR))} as integer)`.as("bucket"), kind: se.kind, n: n() })
+    .from(se)
+    .where(and(gt(se.at, day), inArray(se.kind, ["login.failure", "login.success"])))
+    .groupBy(q`bucket`, se.kind)) {
     const slot = hourly[23 - row.bucket];
     if (!slot) continue;
     if (row.kind === "login.failure") slot.failures = row.n;
     else slot.signIns = row.n;
   }
   const severities = Object.fromEntries(
-    (await all<{ severity: string; n: number }>("SELECT severity,COUNT(*) n FROM security_events WHERE at>=? GROUP BY severity", day)).map((r) => [r.severity, r.n]),
+    (await orm.select({ severity: se.severity, n: n() }).from(se).where(gte(se.at, day)).groupBy(se.severity)).map((r) => [r.severity, r.n]),
   );
   return {
     summary: {
-      openIncidents: await count("SELECT COUNT(*) n FROM security_incidents WHERE resolved_at IS NULL"),
-      criticalIncidents: await count("SELECT COUNT(*) n FROM security_incidents WHERE resolved_at IS NULL AND severity='critical'"),
-      failedSignIns: await count("SELECT COUNT(*) n FROM security_events WHERE kind='login.failure' AND at>=?", day),
-      signIns: await count("SELECT COUNT(*) n FROM security_events WHERE kind='login.success' AND at>=?", day),
-      refused: await count("SELECT COUNT(*) n FROM security_events WHERE kind IN ('login.refused','request.probing','request.origin','security.blocked_request','blocked.ssrf','blocked.content') AND at>=?", day),
+      openIncidents: await count(si, isNull(si.resolved_at)),
+      criticalIncidents: await count(si, and(isNull(si.resolved_at), eq(si.severity, "critical"))),
+      failedSignIns: await count(se, and(eq(se.kind, "login.failure"), gte(se.at, day))),
+      signIns: await count(se, and(eq(se.kind, "login.success"), gte(se.at, day))),
+      refused: await count(
+        se,
+        and(inArray(se.kind, ["login.refused", "request.probing", "request.origin", "security.blocked_request", "blocked.ssrf", "blocked.content"]), gte(se.at, day)),
+      ),
       warnings: (severities.warn || 0) + (severities.critical || 0),
       events: (severities.info || 0) + (severities.warn || 0) + (severities.critical || 0),
       blocks: (await blockList(now)).length,
-      adminSessions: await count(
-        `SELECT COUNT(*) n FROM sessions WHERE expires>? AND user_id IN ${sql.jsonValues()}`,
-        now,
-        JSON.stringify(await adminUserIds()),
-      ),
-      exports: await count("SELECT COUNT(*) n FROM security_events WHERE kind='data.export' AND at>=?", day),
+      adminSessions: await count(sessionsTable, and(gt(sessionsTable.expires, now), inArray(sessionsTable.user_id, await adminUserIds()))),
+      exports: await count(se, and(eq(se.kind, "data.export"), gte(se.at, day))),
     },
     hourly,
     incidents: await securityIncidents({}),
@@ -570,8 +658,8 @@ export async function securityOverview(now = Date.now(), viewer: Identity | null
 async function fullAddressKey(short: string) {
   if (!/^[a-f0-9]{12}$/.test(short)) throw new HttpError(400, "Ungültige Adresse.");
   const row =
-    await one<{ address_key: string; network: string }>("SELECT address_key,network FROM security_events WHERE address_key LIKE ? ORDER BY id DESC LIMIT 1", `${short}%`) ||
-    await one<{ address_key: string; network: string }>("SELECT address_key,network FROM security_incidents WHERE address_key LIKE ? ORDER BY last_at DESC LIMIT 1", `${short}%`);
+    (await orm.select({ address_key: se.address_key, network: se.network }).from(se).where(like(se.address_key, `${short}%`)).orderBy(desc(se.id)).limit(1))[0] ||
+    (await orm.select({ address_key: si.address_key, network: si.network }).from(si).where(like(si.address_key, `${short}%`)).orderBy(desc(si.last_at)).limit(1))[0];
   if (!row) throw new HttpError(404, "Diese Adresse ist nicht mehr bekannt.");
   return row;
 }
@@ -601,13 +689,13 @@ export async function securityAction(admin: Identity, input: unknown, requestHea
   const own = clientAddress(requestHeaders);
   switch (b.action) {
     case "incident.resolve":
-      await run("UPDATE security_incidents SET resolved_at=?,resolved_by=? WHERE id=? AND resolved_at IS NULL", now, admin.id, b.id);
+      await orm.update(si).set({ resolved_at: now, resolved_by: admin.id }).where(and(eq(si.id, b.id), isNull(si.resolved_at)));
       break;
     case "incident.reopen":
-      await run("UPDATE security_incidents SET resolved_at=NULL,resolved_by=NULL WHERE id=?", b.id);
+      await orm.update(si).set({ resolved_at: null, resolved_by: null }).where(eq(si.id, b.id));
       break;
     case "incident.resolveAll":
-      await run("UPDATE security_incidents SET resolved_at=?,resolved_by=? WHERE resolved_at IS NULL", now, admin.id);
+      await orm.update(si).set({ resolved_at: now, resolved_by: admin.id }).where(isNull(si.resolved_at));
       break;
     case "block.add": {
       let value: string, label: string;
@@ -623,60 +711,58 @@ export async function securityAction(admin: Identity, input: unknown, requestHea
         label = value;
         if (own && networkOf(own) === value) throw new HttpError(409, "Das ist dein eigenes Netz.");
       }
-      await run(
-        "INSERT INTO security_blocks(id,kind,value,label,reason,created_by,created_at,until) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(kind,value) DO UPDATE SET until=excluded.until,reason=excluded.reason,created_by=excluded.created_by,created_at=excluded.created_at",
-        id(),
-        b.kind,
-        value,
-        label,
-        b.reason,
-        admin.id,
-        now,
-        b.hours ? now + b.hours * HOUR : null,
-      );
+      await orm
+        .insert(sb)
+        .values({ id: id(), kind: b.kind, value, label, reason: b.reason, created_by: admin.id, created_at: now, until: b.hours ? now + b.hours * HOUR : null })
+        .onConflictDoUpdate({
+          target: [sb.kind, sb.value],
+          set: { until: q`excluded.until`, reason: q`excluded.reason`, created_by: q`excluded.created_by`, created_at: q`excluded.created_at` },
+        });
       invalidateSecurityBlocks();
       securityEvent("security.block", { actorId: admin.id, headers: requestHeaders, detail: `${label}${b.hours ? ` ${b.hours} h` : ""}${b.reason ? ` – ${b.reason}` : ""}` });
       break;
     }
     case "block.remove": {
-      const block = await one<{ label: string }>("SELECT label FROM security_blocks WHERE id=?", b.id);
-      await run("DELETE FROM security_blocks WHERE id=?", b.id);
+      const [block] = await orm.select({ label: sb.label }).from(sb).where(eq(sb.id, b.id)).limit(1);
+      await orm.delete(sb).where(eq(sb.id, b.id));
       invalidateSecurityBlocks();
       if (block) securityEvent("security.unblock", { actorId: admin.id, headers: requestHeaders, detail: block.label });
       break;
     }
     case "sessions.end":
       if (b.userId === admin.id) throw new HttpError(409, "Die eigenen Sitzungen beendest du unter Einstellungen → Konto → Geräte.");
-      await run("DELETE FROM sessions WHERE user_id=?", b.userId);
+      await orm.delete(sessionsTable).where(eq(sessionsTable.user_id, b.userId));
       securityEvent("session.revoked", { actorId: admin.id, headers: requestHeaders, detail: `all sessions of ${b.userId}` });
       break;
     case "user.disable":
       if (b.userId === admin.id) throw new HttpError(409, "Das eigene Konto kann nicht gesperrt werden.");
-      if (!(await one("SELECT 1 FROM users WHERE id=?", b.userId))) throw new HttpError(404, "Konto nicht gefunden.");
+      if (!(await orm.select({ one: q`1` }).from(u).where(eq(u.id, b.userId)).limit(1)).length) throw new HttpError(404, "Konto nicht gefunden.");
       await setUserDisabled(b.userId, true);
       securityEvent("admin.user", { actorId: admin.id, headers: requestHeaders, detail: `disabled ${b.userId}` });
       break;
     case "token.revoke":
-      if ((await run("DELETE FROM api_tokens WHERE id=?", b.id)).changes)
+      if (await changes(orm.delete(apiTokensTable).where(eq(apiTokensTable.id, b.id))))
         securityEvent("account.token_revoked", { actorId: admin.id, headers: requestHeaders, detail: `by an administrator ${b.id}` });
       break;
     case "share.revoke": {
-      const link = await one<{ token: string; root_id: string }>("SELECT token,root_id FROM share_links WHERE token LIKE ?", `${b.id}%`);
+      const l = shareLinksTable,
+        rs = recordSharesTable;
+      const [link] = await orm.select({ token: l.token, root_id: l.root_id }).from(l).where(like(l.token, `${b.id}%`)).limit(1);
       if (!link) {
-        const record = await one<{ token: string; row_id: string }>("SELECT token,row_id FROM record_shares WHERE token LIKE ?", `${b.id}%`);
+        const [record] = await orm.select({ token: rs.token, row_id: rs.row_id }).from(rs).where(like(rs.token, `${b.id}%`)).limit(1);
         if (!record) throw new HttpError(404, "Diesen Link gibt es nicht mehr.");
-        await run("DELETE FROM record_shares WHERE token=?", record.token);
+        await orm.delete(rs).where(eq(rs.token, record.token));
         await dropLiveProjections([record.token]);
         securityEvent("admin.settings", { actorId: admin.id, headers: requestHeaders, severity: "info", detail: `record share revoked ${record.row_id}` });
         break;
       }
-      await run("DELETE FROM share_links WHERE token=?", link.token);
+      await orm.delete(l).where(eq(l.token, link.token));
       await dropLiveProjections([link.token]);
       securityEvent("admin.settings", { actorId: admin.id, headers: requestHeaders, severity: "info", detail: `share link revoked ${link.root_id}` });
       break;
     }
     case "publication.end":
-      if ((await run("UPDATE pages SET public_token=NULL WHERE id=?", b.pageId)).changes)
+      if (await changes(orm.update(pagesTable).set({ public_token: null }).where(eq(pagesTable.id, b.pageId))))
         securityEvent("admin.settings", { actorId: admin.id, headers: requestHeaders, severity: "info", detail: `publication ended ${b.pageId}` });
       break;
   }
@@ -685,6 +771,7 @@ export async function securityAction(admin: Identity, input: unknown, requestHea
 
 // The events as CSV or JSON for the operator's own tools.
 export async function securityExport(format: "csv" | "json", now = Date.now()) {
+  // Raw: whole rows (e.*) for the export.
   const rows = (await all<EventRow>(
     "SELECT e.*,u.name,u.email FROM security_events e LEFT JOIN users u ON u.id=e.actor_id WHERE e.at>=? ORDER BY e.id DESC LIMIT 200000",
     now - securityRetentionDays() * DAY,

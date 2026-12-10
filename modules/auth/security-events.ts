@@ -14,7 +14,13 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
 import { headers as requestHeaders } from "next/headers";
-import { all, one, onAudit, run } from "@/modules/platform/db";
+import { and, eq, gt, isNotNull, isNull, lt, lte, or } from "drizzle-orm";
+import { onAudit } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
+import { securityBlocksTable } from "@/modules/platform/db-schema/security-blocks";
+import { securityEventsTable } from "@/modules/platform/db-schema/security-events";
+import { securityIncidentsTable } from "@/modules/platform/db-schema/security-incidents";
 import { afterTransaction } from "@/modules/platform/db-driver/context";
 import { clientAddress } from "@/modules/platform/client-address";
 import { deviceLabel } from "./device-name";
@@ -62,10 +68,11 @@ const state = globalThis as unknown as {
 // A secret of this instance for the hashes, made once.
 async function pepper() {
   if (state.flowplanSecurityPepper) return state.flowplanSecurityPepper;
-  const read = async () => (await one<{ value: string }>("SELECT value FROM instance_settings WHERE key='securityPepper'"))?.value;
+  const is = instanceSettingsTable;
+  const read = async () => (await orm.select({ value: is.value }).from(is).where(eq(is.key, "securityPepper")).limit(1))[0]?.value;
   let value = await read();
   if (!value) {
-    await run("INSERT INTO instance_settings(key,value) VALUES('securityPepper',?) ON CONFLICT DO NOTHING", JSON.stringify(randomBytes(32).toString("hex")));
+    await orm.insert(is).values({ key: "securityPepper", value: JSON.stringify(randomBytes(32).toString("hex")) }).onConflictDoNothing();
     value = await read();
   }
   return (state.flowplanSecurityPepper = JSON.parse(value || '""') as string);
@@ -190,20 +197,24 @@ async function write(kind: SecurityKind, input: SecurityInput, context: Context)
   let rowId = 0;
   try {
     rowId = Number(
-      (await one<{ id: number }>(
-        "INSERT INTO security_events(at,kind,severity,actor_id,subject,subject_key,network,address_key,country,device,detail) VALUES(?,?,?,?,?,?,?,?,?,?,?) RETURNING id",
-        event.at,
-        event.kind,
-        event.severity,
-        event.actorId,
-        event.subject,
-        event.subjectKey,
-        event.network,
-        event.addressKey,
-        event.country,
-        event.device,
-        event.detail,
-      ))!.id,
+      (
+        await orm
+          .insert(securityEventsTable)
+          .values({
+            at: event.at,
+            kind: event.kind,
+            severity: event.severity,
+            actor_id: event.actorId,
+            subject: event.subject,
+            subject_key: event.subjectKey,
+            network: event.network,
+            address_key: event.addressKey,
+            country: event.country,
+            device: event.device,
+            detail: event.detail,
+          })
+          .returning({ id: securityEventsTable.id })
+      )[0]!.id,
     );
   } catch (error) {
     console.error("Security event not stored", error);
@@ -346,7 +357,8 @@ export function noteDangerousHtml(html: string, input: { actorId?: string | null
 async function blocks(now = Date.now()) {
   const cached = state.flowplanSecurityBlocks;
   if (cached && now - cached.at < 15_000) return cached;
-  const rows = await all<{ kind: string; value: string }>("SELECT kind,value FROM security_blocks WHERE until IS NULL OR until>?", now);
+  const b = securityBlocksTable;
+  const rows = await orm.select({ kind: b.kind, value: b.value }).from(b).where(or(isNull(b.until), gt(b.until, now)));
   return (state.flowplanSecurityBlocks = {
     at: now,
     addresses: new Set(rows.filter((r) => r.kind === "address").map((r) => r.value)),
@@ -393,9 +405,12 @@ export function securityRetentionDays() {
 }
 export async function sweepSecurityEvents(now = Date.now()) {
   const day = 86_400_000;
-  await run("DELETE FROM security_events WHERE at<?", now - securityRetentionDays() * day);
-  await run("DELETE FROM security_incidents WHERE resolved_at IS NOT NULL AND last_at<?", now - Math.max(365, securityRetentionDays()) * day);
-  if ((await run("DELETE FROM security_blocks WHERE until IS NOT NULL AND until<=?", now)).changes) invalidateSecurityBlocks();
+  const e = securityEventsTable,
+    i = securityIncidentsTable,
+    b = securityBlocksTable;
+  await orm.delete(e).where(lt(e.at, now - securityRetentionDays() * day));
+  await orm.delete(i).where(and(isNotNull(i.resolved_at), lt(i.last_at, now - Math.max(365, securityRetentionDays()) * day)));
+  if (await changes(orm.delete(b).where(and(isNotNull(b.until), lte(b.until, now))))) invalidateSecurityBlocks();
 }
 
 /* ---------- From the activity log ---------- */

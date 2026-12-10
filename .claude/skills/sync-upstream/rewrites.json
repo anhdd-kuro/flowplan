@@ -6392,6 +6392,63 @@
         "modules/auth/scim.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (scim_group_members, scim_requests in modules/auth/db-schema, the others in modules/platform/db-schema); lower()=lower(), version+1, the e-mail CASE of updateProfile and the request log's max(id) bound stay sql; the ?=1 switch of claimProvisionedAccount is a condition built in code. Raw: USER_SELECT (s.* of scim_users, used by userRow and the user list), groupRow and the group list (SELECT * FROM scim_groups). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/security-events.ts",
+      "names": [
+        "pepper",
+        "securityEvent",
+        "blocks",
+        "sweepSecurityEvents"
+      ],
+      "to": [
+        "modules/auth/security-events.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/security-detect.ts",
+      "names": [
+        "count",
+        "emergencyRequests",
+        "e2eeReset",
+        "ATTEMPTS",
+        "loginFailure",
+        "loginSuccess",
+        "newDevice",
+        "exports",
+        "attempts",
+        "openIncident",
+        "report",
+        "mergeEvidence"
+      ],
+      "to": [
+        "modules/auth/security-detect.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); count() takes a condition (and count(distinct …) in sql), ATTEMPTS is an inArray() condition, count+1 stays sql, the notifications are orm inserts with notificationFields() spread into columns. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/security-admin.ts",
+      "names": [
+        "count",
+        "securityEvents",
+        "incidentScope",
+        "securityIncident",
+        "topAddresses",
+        "sessions",
+        "tokens",
+        "links",
+        "blockList",
+        "setup",
+        "incidentAlertsOf",
+        "securityOverview",
+        "fullAddressKey",
+        "securityAction"
+      ],
+      "to": [
+        "modules/auth/security-admin.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); count() takes a table and a condition, EventRow's columns are EVENT, incidentScope returns a Drizzle condition, aggregates, CASE orders and the hourly bucket stay sql (grouped and ordered by their output names), the admin sessions use inArray() instead of sql.jsonValues(). Raw: securityIncidents (sql.ilike() and search fragments built as text) and securityExport (whole rows e.* for the export). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

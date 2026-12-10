@@ -7,10 +7,15 @@
 //
 // Thresholds are deliberately simple and conservative; FLOWPLAN_SECURITY_*
 // variables are not needed for normal instances.
-import { id, one, run } from "@/modules/platform/db";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, like, lt, lte, ne, sql, type SQL } from "drizzle-orm";
+import { id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { securityEventsTable } from "@/modules/platform/db-schema/security-events";
+import { securityIncidentsTable } from "@/modules/platform/db-schema/security-incidents";
 import { probingDetail, securityDetail, securityRules, type SecurityRule } from "./security-kinds";
 import { addressHash, type SecurityEvent } from "./security-events";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
+import { notificationFields } from "@/modules/notifications/notification-fields";
 
 const MINUTE = 60_000,
   HOUR = 60 * MINUTE,
@@ -36,7 +41,11 @@ export const SECURITY_THRESHOLDS = {
 } as const;
 const T = SECURITY_THRESHOLDS;
 
-const count = async (sql: string, ...args: (string | number)[]) => Number((await one<{ n: number }>(sql, ...args))?.n || 0);
+const se = securityEventsTable,
+  si = securityIncidentsTable;
+// The number of security events matching `where` (count(*), or `what`).
+const count = async (where: SQL | undefined, what: SQL<number> = sql<number>`count(*)`) =>
+  Number((await orm.select({ n: what }).from(se).where(where))[0]?.n || 0);
 
 export async function detectSecurity(e: SecurityEvent) {
   switch (e.kind) {
@@ -123,11 +132,11 @@ async function emergencyRequests(e: SecurityEvent) {
   const holder = /holder:([\w-]+)/.exec(e.detail)?.[1];
   const since = e.at - T.emergencyWindow;
   if (holder) {
-    const n = await count("SELECT COUNT(*) n FROM security_events WHERE kind='emergency.requested' AND detail LIKE ? AND at>=?", `holder:${holder} %`, since);
+    const n = await count(and(eq(se.kind, "emergency.requested"), like(se.detail, `holder:${holder} %`), gte(se.at, since)));
     if (n >= T.emergencyRequests) await openIncident("emergency_requests", `holder:${holder}`, e, `${n}: ${e.detail}`);
   }
   if (e.actorId) {
-    const n = await count("SELECT COUNT(*) n FROM security_events WHERE kind='emergency.requested' AND actor_id=? AND at>=?", e.actorId, since);
+    const n = await count(and(eq(se.kind, "emergency.requested"), eq(se.actor_id, e.actorId), gte(se.at, since)));
     if (n >= T.emergencyRequests) await openIncident("emergency_requests", `contact:${e.actorId}`, e, `${n}: ${e.detail}`);
   }
 }
@@ -135,28 +144,24 @@ async function emergencyRequests(e: SecurityEvent) {
 async function e2eeReset(e: SecurityEvent) {
   const opened = await openIncident("e2ee_reset", `account:${e.actorId ?? e.addressKey}`, e, e.detail);
   const accounts = await count(
-    "SELECT COUNT(DISTINCT actor_id) n FROM security_events WHERE kind='admin.settings' AND detail LIKE 'e2ee.identity.reset%' AND actor_id IS NOT NULL AND at>=?",
-    e.at - T.e2eeResetWindow,
+    and(eq(se.kind, "admin.settings"), like(se.detail, "e2ee.identity.reset%"), isNotNull(se.actor_id), gte(se.at, e.at - T.e2eeResetWindow)),
+    sql<number>`count(distinct ${se.actor_id})`,
   );
   if (accounts >= T.e2eeResetAccounts) return await openIncident("e2ee_mass_reset", "instance", e, `${accounts}`);
   return opened;
 }
 
-const ATTEMPTS = "kind IN ('login.failure','login.refused')";
+const ATTEMPTS = () => inArray(se.kind, ["login.failure", "login.refused"]);
 async function loginFailure(e: SecurityEvent) {
   const since = e.at - T.window;
   if (e.subjectKey) {
-    const n = await count(`SELECT COUNT(*) n FROM security_events WHERE ${ATTEMPTS} AND subject_key=? AND at>=?`, e.subjectKey, since);
+    const n = await count(and(ATTEMPTS(), eq(se.subject_key, e.subjectKey), gte(se.at, since)));
     if (n >= T.accountFailures) await openIncident("brute_force_account", e.subjectKey, e, `${e.subject}: ${n}`);
   }
   if (!e.addressKey) return;
-  const n = await count(`SELECT COUNT(*) n FROM security_events WHERE ${ATTEMPTS} AND address_key=? AND at>=?`, e.addressKey, since);
+  const n = await count(and(ATTEMPTS(), eq(se.address_key, e.addressKey), gte(se.at, since)));
   if (n >= T.addressFailures) await openIncident("brute_force_address", e.addressKey, e, `${e.network}: ${n}`);
-  const accounts = await count(
-    `SELECT COUNT(DISTINCT subject_key) n FROM security_events WHERE ${ATTEMPTS} AND address_key=? AND subject_key<>'' AND at>=?`,
-    e.addressKey,
-    since,
-  );
+  const accounts = await count(and(ATTEMPTS(), eq(se.address_key, e.addressKey), ne(se.subject_key, ""), gte(se.at, since)), sql<number>`count(distinct ${se.subject_key})`);
   if (accounts >= T.stuffingAccounts) await openIncident("credential_stuffing", e.addressKey, e, `${e.network}: ${accounts}`);
 }
 
@@ -164,33 +169,23 @@ async function loginSuccess(e: SecurityEvent) {
   if (!e.actorId) return;
   // Guessed right after many tries: the strongest sign of a taken account.
   if (e.subjectKey) {
-    const failures = await count(
-      "SELECT COUNT(*) n FROM security_events WHERE kind='login.failure' AND subject_key=? AND at>=? AND at<=?",
-      e.subjectKey,
-      e.at - T.window,
-      e.at,
-    );
+    const failures = await count(and(eq(se.kind, "login.failure"), eq(se.subject_key, e.subjectKey), gte(se.at, e.at - T.window), lte(se.at, e.at)));
     if (failures >= T.failuresBeforeSuccess) await openIncident("login_after_failures", e.actorId, e, `${e.subject}: ${failures}`);
   }
   if (e.country) {
-    const last = await one<{ country: string; at: number }>(
-      "SELECT country,at FROM security_events WHERE kind='login.success' AND actor_id=? AND country<>'' AND id<? ORDER BY id DESC LIMIT 1",
-      e.actorId,
-      e.id,
-    );
+    const [last] = await orm
+      .select({ country: se.country, at: se.at })
+      .from(se)
+      .where(and(eq(se.kind, "login.success"), eq(se.actor_id, e.actorId), ne(se.country, ""), lt(se.id, e.id)))
+      .orderBy(desc(se.id))
+      .limit(1);
     if (last && last.country !== e.country && e.at - last.at <= T.travelWindow)
       await openIncident("impossible_travel", e.actorId, e, `${last.country} → ${e.country}`);
   }
   if (!e.device) return;
-  const earlier = await count("SELECT COUNT(*) n FROM security_events WHERE kind='login.success' AND actor_id=? AND id<? AND at>=?", e.actorId, e.id, e.at - 90 * DAY);
+  const earlier = await count(and(eq(se.kind, "login.success"), eq(se.actor_id, e.actorId), lt(se.id, e.id), gte(se.at, e.at - 90 * DAY)));
   if (!earlier) return;
-  const known = await count(
-    "SELECT COUNT(*) n FROM security_events WHERE kind='login.success' AND actor_id=? AND device=? AND id<? AND at>=?",
-    e.actorId,
-    e.device,
-    e.id,
-    e.at - 90 * DAY,
-  );
+  const known = await count(and(eq(se.kind, "login.success"), eq(se.actor_id, e.actorId), eq(se.device, e.device), lt(se.id, e.id), gte(se.at, e.at - 90 * DAY)));
   if (known) return;
   void newDevice(e);
 }
@@ -199,14 +194,14 @@ async function loginSuccess(e: SecurityEvent) {
 // days; for administrators it is an incident too.
 async function newDevice(e: SecurityEvent) {
   const where = [e.device, e.network, e.country].filter(Boolean).join(", ");
-  await run(
-    "INSERT INTO notifications(id,user_id,body,kind,link) VALUES(?,?,?,'security',?)",
-    id(),
-    e.actorId,
-    `Neue Anmeldung bei deinem Konto: ${where}. Warst du das nicht? Ändere dein Passwort und melde unter Einstellungen → Konto → Geräte alle anderen Geräte ab.`,
+  await orm.insert(notificationsTable).values({
+    id: id(),
+    user_id: e.actorId,
+    body: `Neue Anmeldung bei deinem Konto: ${where}. Warst du das nicht? Ändere dein Passwort und melde unter Einstellungen → Konto → Geräte alle anderen Geräte ab.`,
+    kind: "security",
     // Leads to the signed-in devices.
-    "#settings/account/sessions",
-  );
+    link: "#settings/account/sessions",
+  });
   const { securityEvent } = await import("./security-events");
   securityEvent("login.new_device", { actorId: e.actorId, detail: where, address: "", at: e.at });
   const { adminUserIds } = await import("./auth");
@@ -216,21 +211,17 @@ async function newDevice(e: SecurityEvent) {
 
 async function exports(e: SecurityEvent) {
   if (!e.actorId) return;
-  const lastHour = await count("SELECT COUNT(*) n FROM security_events WHERE kind='data.export' AND actor_id=? AND at>=?", e.actorId, e.at - HOUR);
+  const lastHour = await count(and(eq(se.kind, "data.export"), eq(se.actor_id, e.actorId), gte(se.at, e.at - HOUR)));
   if (lastHour < T.exportsPerHour) return;
   // Compared with the person's usual hour of the last 30 days.
-  const month = await count("SELECT COUNT(*) n FROM security_events WHERE kind='data.export' AND actor_id=? AND at>=? AND at<?", e.actorId, e.at - 30 * DAY, e.at - HOUR);
+  const month = await count(and(eq(se.kind, "data.export"), eq(se.actor_id, e.actorId), gte(se.at, e.at - 30 * DAY), lt(se.at, e.at - HOUR)));
   if (lastHour >= Math.max(T.exportsPerHour, (month / (30 * 24)) * 10)) await openIncident("mass_export", e.actorId, e, String(lastHour));
 }
 
 async function attempts(e: SecurityEvent) {
   const key = e.actorId || e.addressKey;
   if (!key) return;
-  const n = await count(
-    `SELECT COUNT(*) n FROM security_events WHERE kind IN ('blocked.ssrf','blocked.content') AND ${e.actorId ? "actor_id" : "address_key"}=? AND at>=?`,
-    key,
-    e.at - HOUR,
-  );
+  const n = await count(and(inArray(se.kind, ["blocked.ssrf", "blocked.content"]), eq(e.actorId ? se.actor_id : se.address_key, key), gte(se.at, e.at - HOUR)));
   if (n >= T.contentAttempts) await openIncident("injection_attempts", key, e, `${n}: ${e.detail}`);
 }
 
@@ -243,32 +234,33 @@ export async function openIncident(
   detail: string,
   evidence?: ProbeEvidence | null,
 ) {
-  const open = await one<{ id: string }>(
-    "SELECT id FROM security_incidents WHERE rule=? AND key=? AND resolved_at IS NULL AND last_at>=?",
-    rule,
-    key,
-    e.at - DAY,
-  );
+  const [open] = await orm
+    .select({ id: si.id })
+    .from(si)
+    .where(and(eq(si.rule, rule), eq(si.key, key), isNull(si.resolved_at), gte(si.last_at, e.at - DAY)))
+    .limit(1);
   if (open) {
-    await run("UPDATE security_incidents SET count=count+1,last_at=?,detail=? WHERE id=?", e.at, detail.slice(0, 500), open.id);
+    await orm
+      .update(si)
+      .set({ count: sql`${si.count} + 1`, last_at: e.at, detail: detail.slice(0, 500) })
+      .where(eq(si.id, open.id));
     if (evidence) await mergeEvidence(open.id, evidence);
     return open.id;
   }
   const incident = id();
-  await run(
-    "INSERT INTO security_incidents(id,rule,key,severity,actor_id,network,address_key,detail,first_at,last_at,evidence) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-    incident,
+  await orm.insert(si).values({
+    id: incident,
     rule,
     key,
-    securityRules[rule].severity,
-    e.actorId,
-    e.network,
-    e.addressKey,
-    detail.slice(0, 500),
-    e.at,
-    e.at,
-    evidence ? JSON.stringify(evidence) : "",
-  );
+    severity: securityRules[rule].severity,
+    actor_id: e.actorId,
+    network: e.network,
+    address_key: e.addressKey,
+    detail: detail.slice(0, 500),
+    first_at: e.at,
+    last_at: e.at,
+    evidence: evidence ? JSON.stringify(evidence) : "",
+  });
   void report(incident, rule, detail, e.at);
   return incident;
 }
@@ -293,17 +285,23 @@ async function report(incident: string, rule: SecurityRule, detail: string, now:
     // and from which severity on; the incident shows under Administration →
     // Sicherheit either way. The notification leads to the incident's page.
     for (const admin of await adminUserIds())
-      if (incidentPasses(await incidentThreshold(admin), severity))
-        await run(
-          `INSERT INTO notifications(id,user_id,body,kind,link,${NOTIFICATION_FIELDS}) VALUES(?,?,?,'incident',?,${NOTIFICATION_FIELD_VALUES})`,
-          id(),
-          admin,
+      if (incidentPasses(await incidentThreshold(admin), severity)) {
+        const [actor_id, subtype, level, params, excerpt] = notificationFields({ subtype: "incident", severity: severity === "critical" ? "critical" : "warn", params: { rule, detail } });
+        await orm.insert(notificationsTable).values({
+          id: id(),
+          user_id: admin,
           // The German source; modules/i18n/i18n-errors.ts words it in the
           // recipient's language (rule title and detail included).
-          `${severity === "critical" ? "Kritischer Sicherheitsvorfall" : "Sicherheitsvorfall"}: ${title}${detail ? ` – ${securityDetail(detail, (de) => de)}` : ""}. Details unter Einstellungen → Instanz → Sicherheit.`,
-          `#settings/instance/threats/incident/${incident}`,
-          ...notificationFields({ subtype: "incident", severity: severity === "critical" ? "critical" : "warn", params: { rule, detail } }),
-        );
+          body: `${severity === "critical" ? "Kritischer Sicherheitsvorfall" : "Sicherheitsvorfall"}: ${title}${detail ? ` – ${securityDetail(detail, (de) => de)}` : ""}. Details unter Einstellungen → Instanz → Sicherheit.`,
+          kind: "incident",
+          link: `#settings/instance/threats/incident/${incident}`,
+          actor_id,
+          subtype,
+          severity: level,
+          params,
+          excerpt,
+        });
+      }
     await dispatch();
     const { sendSecurityAlert } = await import("@/modules/admin/admin-ops");
     await sendSecurityAlert(rule, detail, now);
@@ -377,9 +375,12 @@ function takeProbeEvidence(addressKey: string) {
 async function mergeEvidence(incidentId: string, add: ProbeEvidence) {
   let old: ProbeEvidence | null = null;
   try {
-    old = JSON.parse((await one<{ evidence: string }>("SELECT evidence FROM security_incidents WHERE id=?", incidentId))?.evidence || "null");
+    old = JSON.parse((await orm.select({ evidence: si.evidence }).from(si).where(eq(si.id, incidentId)).limit(1))[0]?.evidence || "null");
   } catch {}
-  if (!old) return await run("UPDATE security_incidents SET evidence=? WHERE id=?", JSON.stringify(add), incidentId);
+  if (!old) {
+    await orm.update(si).set({ evidence: JSON.stringify(add) }).where(eq(si.id, incidentId));
+    return;
+  }
   const statuses = { ...old.statuses };
   for (const [k, v] of Object.entries(add.statuses)) statuses[k] = (statuses[k] ?? 0) + v;
   const paths = new Map(old.paths.map((p) => [`${p.status} ${p.path}`, p]));
@@ -394,7 +395,7 @@ async function mergeEvidence(incidentId: string, add: ProbeEvidence) {
     statuses,
     paths: [...paths.values()].sort((a, b) => b.count - a.count).slice(0, MAX_PATHS),
   };
-  await run("UPDATE security_incidents SET evidence=? WHERE id=?", JSON.stringify(merged), incidentId);
+  await orm.update(si).set({ evidence: JSON.stringify(merged) }).where(eq(si.id, incidentId));
 }
 
 // What a browser tab asks for by itself, again and again, with its session
