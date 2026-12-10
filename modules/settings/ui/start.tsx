@@ -64,6 +64,22 @@ import { PagePreview, Ring, ringText, sizeText, StorageStack } from "./previews"
 import { markOpenedFromHome, Tile, type TileSummary } from "./shell";
 import type { SectionDef } from "./registry";
 import { useAdmin } from "./admin-context";
+import { cn } from "@/modules/ui/cn";
+
+// The start page's parts (Tailwind; the old CSS is app/settings-screen.css,
+// which keeps .sv-start-icon and .sv-start-caret: admin/live-panels.tsx draws
+// them too). START: the page, a grid; the level switch (settings-kit) and
+// "Alle Bereiche" come after the cards on phones. BLOCK: a section with its
+// heading. CARD: a card of rows or rings. TILES: a grid of tiles. LINK: a
+// row or a ring, a link with a hovered background.
+const START = "settings-home sv-start display-grid min-w-0 gap-4.5 [&>.settings-level]:mb-0 main-narrow:gap-3.5 main-narrow:[&>.settings-level]:order-1";
+const HEAD = "settings-home-head mb-0";
+const BLOCK = "display-grid min-w-0 scroll-mt-4 gap-3";
+const BLOCK_HEADING = "mx-0 mt-1 mb-0 text-lg font-[650]";
+const CARD = "display-grid min-w-0 gap-2.5 rounded-[0.875rem] border border-border bg-background px-4 py-3.5 shadow-settings-card [align-content:start]";
+const CARD_HEADING = "m-0 text-md font-semibold text-secondary-text";
+const TILES = "sv-start-tiles m-0 display-grid list-none gap-3 p-0 main-narrow:grid-cols-2 main-narrow:gap-2.5";
+const LINK = "min-w-0 text-foreground no-underline hover-any:bg-hover main-narrow:min-h-13";
 
 // The hint on a newer release (modules/admin/update-check.ts), loaded only when there is one.
 const UpdateHintCard = dynamic(() => import("./admin/update-hint"), { ssr: false });
@@ -97,8 +113,8 @@ export function SettingsStart({ boot, theme, quota, searchable, summaryOf, level
   // its own (the sidebar's "Übersicht" under "Instanz", #832).
   if (atInstance && admin)
     return (
-      <div className="settings-home sv-start">
-        <header className="settings-home-head">
+      <div className={START}>
+        <header className={HEAD}>
           <span className="settings-head-icon" aria-hidden>
             <ShieldCheck size={26} />
           </span>
@@ -107,7 +123,7 @@ export function SettingsStart({ boot, theme, quota, searchable, summaryOf, level
             <p>{`${t("Instanz", "Instance")} · ${t("nur für Admins", "admins only")}`}</p>
           </div>
         </header>
-        <section className="sv-start-block sv-start-instance" id="instance-overview" aria-labelledby="settings-start-instance">
+        <section className={cn(BLOCK, "sv-start-instance")} id="instance-overview" aria-labelledby="settings-start-instance">
           <InstanceOverview {...admin} />
         </section>
         <AllSections />
@@ -127,8 +143,8 @@ export function SettingsStart({ boot, theme, quota, searchable, summaryOf, level
     return r.entry ? { line: t(`in ${tx(r.section.title)}`, `in ${tx(r.section.title)}`) } : summaryOf(r.section);
   };
   return (
-    <div className="settings-home sv-start">
-      <header className="settings-home-head">
+    <div className={START}>
+      <header className={HEAD}>
         <span className="settings-head-icon" aria-hidden>
           <GearSix size={26} />
         </span>
@@ -137,7 +153,7 @@ export function SettingsStart({ boot, theme, quota, searchable, summaryOf, level
           <p>{t(`${boot.user.name} · Arbeitsbereich „${boot.workspace.name}“`, `${boot.user.name} · workspace “${boot.workspace.name}”`)}</p>
         </div>
       </header>
-      <div className="settings-search sv-start-search" role="search">
+      <div className="settings-search mb-0 max-w-none" role="search">
         <MagnifyingGlass size={17} aria-hidden />
         <input
           type="search"
@@ -169,9 +185,11 @@ export function SettingsStart({ boot, theme, quota, searchable, summaryOf, level
       ) : (
         <>
           <LevelSwitch value={level.value} onChange={level.onChange} />
-          <section className="sv-start-block" aria-labelledby="settings-start-you">
-            <h2 id="settings-start-you">{t("Für dich", "For you")}</h2>
-            <div className="sv-start-you">
+          <section className={BLOCK} aria-labelledby="settings-start-you">
+            <h2 id="settings-start-you" className={BLOCK_HEADING}>
+              {t("Für dich", "For you")}
+            </h2>
+            <div className="sv-start-you display-grid grid-cols-2 gap-3.5 main-narrow:grid-cols-[minmax(0,1fr)]">
               <AccountCard boot={boot} shown={shown} />
               <SetupCard boot={boot} theme={theme} summaryOf={summaryOf} searchable={searchable} />
               <UsageCard boot={boot} quota={quota} />
@@ -188,6 +206,11 @@ export function SettingsStart({ boot, theme, quota, searchable, summaryOf, level
 
 // ------------------------------------------------------------- for everyone
 
+// A ring with its words, a link into "Speicher & KI".
+const RING = cn(LINK, "sv-start-ring flex items-center gap-3 rounded-[0.75rem] p-1.5");
+const RING_TEXT = "display-grid min-w-0 gap-0.5";
+const RING_SMALL = "text-sm-plus text-secondary-text";
+
 function UsageCard({ boot, quota }: { boot: Bootstrap; quota: QuotaStatus | null }) {
   const t = useT();
   const storage = boot.myLimits ? storageSummary(boot.myLimits, t, LOCALE_TAG) : null;
@@ -195,24 +218,24 @@ function UsageCard({ boot, quota }: { boot: Bootstrap; quota: QuotaStatus | null
   const showAi = !!ai && ai.state !== "none";
   if (!storage && !showAi) return null;
   return (
-    <div className="sv-start-card sv-start-usage">
-      <h3>{t("Speicher & KI", "Storage & AI")}</h3>
-      <div className="sv-start-rings">
+    <div className={cn(CARD, "sv-start-usage col-span-full")}>
+      <h3 className={CARD_HEADING}>{t("Speicher & KI", "Storage & AI")}</h3>
+      <div className="display-grid grid-cols-[repeat(auto-fit,minmax(10.625rem,1fr))] gap-2.5">
         {storage && (
-          <a className="sv-start-ring" href={settingsHash({ area: "settings", section: "usage", anchor: "storage" })} onClick={markOpenedFromHome}>
+          <a className={RING} href={settingsHash({ area: "settings", section: "usage", anchor: "storage" })} onClick={markOpenedFromHome}>
             <Ring share={storage.share} center={ringText(storage.share)} label={t("Speicher", "Storage")} size={84} />
-            <span>
+            <span className={RING_TEXT}>
               <strong>{t("Speicher", "Storage")}</strong>
-              <small>{storage.text}</small>
+              <small className={RING_SMALL}>{storage.text}</small>
             </span>
           </a>
         )}
         {showAi && ai && (
-          <a className="sv-start-ring" href={settingsHash({ area: "settings", section: "usage", anchor: "ai" })} onClick={markOpenedFromHome}>
+          <a className={RING} href={settingsHash({ area: "settings", section: "usage", anchor: "ai" })} onClick={markOpenedFromHome}>
             <Ring share={ai.share} tone={2} center={ringText(ai.share, ai.state === "off")} label={t("KI-Kontingent", "AI quota")} size={84} />
-            <span>
+            <span className={RING_TEXT}>
               <strong>{t("KI-Kontingent", "AI quota")}</strong>
-              <small>{ai.text}</small>
+              <small className={RING_SMALL}>{ai.text}</small>
             </span>
           </a>
         )}
@@ -223,29 +246,48 @@ function UsageCard({ boot, quota }: { boot: Bootstrap; quota: QuotaStatus | null
 
 type StartTile = { id: string; section: string; anchor?: string; Icon: Icon; title: string; value?: string; line: string; tone?: Tone; badge?: string; visual?: ReactNode };
 
-// Tiles with a figure, each a link into its section.
+// Tiles with a figure, each a link into its section: two a row for the
+// workspace (four on wide screens), as many as fit for the instance, two on
+// phones. The hover is only for a real pointer (hover:): on touch screens
+// :hover sticks to the tile tapped last and looked like a selection. On
+// phones the whole tile is the link; the icon and the arrow only take room
+// from the title.
 function StartTiles({ area, list }: { area: "settings" | "admin"; list: StartTile[] }) {
   return (
-    <ul className="sv-start-tiles">
+    <ul className={cn(TILES, area === "settings" ? "grid-cols-2 settings-wide:grid-cols-4" : "grid-cols-[repeat(auto-fill,minmax(14.375rem,1fr))]")}>
       {list.map((tile) => (
         <li key={tile.id}>
-          <a className={`sv-start-tile${tile.tone === "error" ? " alert" : ""}`} href={settingsHash({ area, section: tile.section, anchor: tile.anchor })} data-tile={tile.id} onClick={markOpenedFromHome}>
-            <span className="sv-start-tile-head">
-              <span className="sv-start-icon" aria-hidden>
+          <a
+            className={cn(
+              "sv-start-tile display-grid h-full gap-1.5 rounded-[0.875rem] border bg-background px-4 py-3.5 text-foreground no-underline shadow-settings-card [align-content:start] [transition:border-color_0.14s_ease,box-shadow_0.14s_ease] hover:shadow-settings-card-hover [&>[class^=status-]]:[justify-self:start]",
+              "main-narrow:min-h-0 main-narrow:p-3",
+              area === "settings" ? "min-h-0" : "min-h-33",
+              tile.tone === "error" ? "border-danger-border" : "border-border hover:border-tile-edge-hover",
+            )}
+            href={settingsHash({ area, section: tile.section, anchor: tile.anchor })}
+            data-tile={tile.id}
+            onClick={markOpenedFromHome}
+          >
+            <span className="flex min-w-0 items-center gap-2.5">
+              <span className="sv-start-icon flex-none main-narrow:hidden" aria-hidden>
                 <tile.Icon size={18} />
               </span>
-              <strong>{tile.title}</strong>
+              <strong className="min-w-0 flex-1 text-base font-semibold wrap-anywhere hyphens-auto">{tile.title}</strong>
               {tile.tone === "ok" ? (
-                <CheckCircle size={16} weight="fill" className="sv-start-ok" aria-hidden />
+                <CheckCircle size={16} weight="fill" className="flex-none text-dot-ok" aria-hidden />
               ) : tile.tone === "warn" || tile.tone === "error" ? (
-                <WarningCircle size={16} weight="fill" className={`sv-start-warn tone-${tile.tone}`} aria-hidden />
+                <WarningCircle size={16} weight="fill" className={cn("flex-none", tile.tone === "error" ? "text-dot-alarm" : "text-dot-warn")} aria-hidden />
               ) : null}
-              <CaretRight size={14} className="sv-start-caret" aria-hidden />
+              <CaretRight size={14} className="sv-start-caret flex-none" aria-hidden />
             </span>
-            {tile.value && <span className="sv-start-value">{tile.value}</span>}
-            <small className="sv-start-line">{tile.line}</small>
+            {tile.value && <span className="text-[1.375rem] leading-[1.2] font-[650] tabular-nums main-narrow:text-[1.125rem]">{tile.value}</span>}
+            <small className="text-sm-plus text-secondary-text">{tile.line}</small>
             {tile.badge && <StatusBadge tone={tile.tone && tile.tone !== "ok" ? tile.tone : "info"}>{tile.badge}</StatusBadge>}
-            {tile.visual && <span className="sv-start-visual">{tile.visual}</span>}
+            {tile.visual && (
+              <span className="mt-auto block min-w-0 [&_.sparkline]:w-full [&_.sv-legend]:mt-1.5 [&_.sv-legend]:gap-x-3 [&_.sv-legend]:gap-y-1 [&_.sv-legend]:text-sm [&_.sv-stack]:mx-0 [&_.sv-stack]:mt-0.5 [&_.sv-stack]:mb-0 [&_.sv-stack]:p-0 [&_.sv-stack_svg]:h-2.5">
+                {tile.visual}
+              </span>
+            )}
           </a>
         </li>
       ))}
@@ -259,22 +301,26 @@ type StartRow = { id: string; anchor?: string; Icon: Icon; title: string; line: 
 // "Konto & Sicherheit").
 function StartRows({ className, title, rows }: { className: string; title: string; rows: StartRow[] }) {
   return (
-    <div className={`sv-start-card sv-start-setup ${className}`}>
-      <h3>{title}</h3>
-      <ul>
+    <div className={cn(CARD, "sv-start-setup", className)}>
+      <h3 className={CARD_HEADING}>{title}</h3>
+      <ul className="m-0 display-grid list-none p-0">
         {rows.map((r) => (
           <li key={`${r.id}-${r.anchor ?? ""}`}>
-            <a href={settingsHash({ area: "settings", section: r.id, anchor: r.anchor })} onClick={markOpenedFromHome}>
-              {r.visual ? <span className="sv-start-thumb">{r.visual}</span> : (
+            <a
+              href={settingsHash({ area: "settings", section: r.id, anchor: r.anchor })}
+              className={cn(LINK, "flex min-h-12 items-center gap-2.5 rounded-md px-1.5 py-1")}
+              onClick={markOpenedFromHome}
+            >
+              {r.visual ? <span className="h-10 w-14 shrink-0 overflow-hidden rounded-[0.375rem] [&>.sv-preview-window]:h-full">{r.visual}</span> : (
                 <span className="sv-start-icon" aria-hidden>
                   <r.Icon size={18} />
                 </span>
               )}
               <span className="sv-side-text">
                 <span>{r.title}</span>
-                <small>{r.line}</small>
+                <small className="block truncate">{r.line}</small>
               </span>
-              <CaretRight size={14} aria-hidden />
+              <CaretRight size={14} className="text-muted-foreground" aria-hidden />
             </a>
           </li>
         ))}
@@ -336,7 +382,7 @@ function AllSections() {
   return (
     <button
       type="button"
-      className="button sv-start-all"
+      className="button hidden main-narrow:order-2 main-narrow:inline-flex main-narrow:min-h-11 main-narrow:gap-1.5 main-narrow:[justify-self:start]"
       onClick={() => {
         const nav = document.querySelector<HTMLElement>(".sv-side");
         nav?.scrollIntoView({ block: "start" });
@@ -389,8 +435,10 @@ function WorkspaceGlance({ boot, shown, summaryOf }: { boot: Bootstrap; shown: S
   ];
   if (!list.length) return null;
   return (
-    <section className="sv-start-block sv-start-workspace" aria-labelledby="settings-start-workspace">
-      <h2 id="settings-start-workspace">{t("Arbeitsbereich auf einen Blick", "Workspace at a glance")}</h2>
+    <section className={BLOCK} aria-labelledby="settings-start-workspace">
+      <h2 id="settings-start-workspace" className={BLOCK_HEADING}>
+        {t("Arbeitsbereich auf einen Blick", "Workspace at a glance")}
+      </h2>
       <StartTiles area="settings" list={list} />
     </section>
   );
@@ -415,9 +463,11 @@ function InstanceCard({ summary, tiles, sections }: { summary: AdminSummary | nu
   const first = problems[0] ?? notices[0];
   const g = summary?.general;
   return (
-    <section className="sv-start-block" aria-labelledby="settings-start-instance-state">
-      <h2 id="settings-start-instance-state">{t("Instanz", "Instance")}</h2>
-      <div className="sv-start-card sv-start-state">
+    <section className={BLOCK} aria-labelledby="settings-start-instance-state">
+      <h2 id="settings-start-instance-state" className={BLOCK_HEADING}>
+        {t("Instanz", "Instance")}
+      </h2>
+      <div className={cn(CARD, "grid-cols-[minmax(0,1fr)_auto] items-center [&_small]:block main-narrow:grid-cols-[minmax(0,1fr)]")}>
         <div className={`live-strip-head ${tone}`}>
           <span className="live-strip-icon" aria-hidden>
             <StateIcon size={20} weight="bold" />
@@ -440,7 +490,11 @@ function InstanceCard({ summary, tiles, sections }: { summary: AdminSummary | nu
             </small>
           </div>
         </div>
-        <a className="button sv-start-state-link" href={settingsHash({ area: "admin" })} onClick={markOpenedFromHome}>
+        <a
+          className="button inline-flex items-center gap-1.5 whitespace-nowrap main-narrow:min-h-11 main-narrow:[justify-self:start]"
+          href={settingsHash({ area: "admin" })}
+          onClick={markOpenedFromHome}
+        >
           {t("Zur Instanz-Übersicht", "To the instance overview")}
           <CaretRight size={14} aria-hidden />
         </a>
@@ -479,7 +533,7 @@ function InstanceOverview({ summary, tiles, sections }: { summary: AdminSummary 
     return (
       <>
         {live}
-        <div className="sv-start-tiles placeholder" aria-hidden />
+        <div className={cn(TILES, "min-h-75 grid-cols-[repeat(auto-fill,minmax(14.375rem,1fr))] rounded-[0.875rem] bg-hover")} aria-hidden />
       </>
     );
   const s = summary;
@@ -560,9 +614,9 @@ function InstanceOverview({ summary, tiles, sections }: { summary: AdminSummary 
       value: t(`${on.length} von ${FEATURE_MODULES.length} an`, `${on.length} of ${FEATURE_MODULES.length} on`),
       line: off.length ? t(`Aus: ${off.map((m) => labels[m]).join(", ")}`, `Off: ${off.map((m) => labels[m]).join(", ")}`) : t("Alle eingeschaltet", "All switched on"),
       visual: (
-        <span className="sv-start-modules" aria-hidden>
+        <span className="flex flex-wrap gap-1" aria-hidden>
           {FEATURE_MODULES.map((m) => (
-            <i key={m} className={off.includes(m) ? "off" : "on"} />
+            <i key={m} className={cn("h-2 w-3.5 rounded-[0.1875rem]", off.includes(m) ? "bg-hover shadow-inset-border" : "bg-chart-3")} />
           ))}
         </span>
       ),

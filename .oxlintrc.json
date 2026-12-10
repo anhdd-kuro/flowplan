@@ -347,6 +347,17 @@
 // settings-page, admin-page, settings-search, sparkline) and the hooks of specs, start.tsx and
 // the kept rules (sv, sv-main, sv-mini, sv-side, sv-side-scroll, sv-side-home, sv-side-fold-all,
 // sv-side-group, sv-side-list, sv-side-text).
+// and in modules/settings/ui/start.tsx and previews.tsx (U4+, settings part 2: the start page,
+// the previews) also: leading-[1.2], grid-cols-[repeat(*)] / [minmax(0,1fr)…] (the old grids),
+//   [justify-self:start], [align-content:start] (CSS's start; the utilities write flex-start),
+//   [filter:grayscale(1)] (grayscale writes grayscale(100%)), before:content-[''] (the "Live" dot),
+//   [border:0], [background:none] / [background:var(--bg)] (the channel buttons over the button reset)
+// Its no-unknown-classes list: the shared classes of the settings shell (settings-home*,
+// settings-head-icon, settings-search, settings-results*, settings-tiles, list), of live-panels.tsx
+// (live-strip-*) and of globals.css (button, muted, small), and the hooks of specs, tests and kept
+// rules (sv-start, -instance, -you, -usage, -ring, -setup, -own, -account,
+// -tiles, -tile, -icon, -caret, sv-side-text, sv-preview-window, sv-ring*, sv-stack*, sv-legend,
+// sv-hbar) and the ring's state classes of the kept rules (tone-*, high, full, unlimited).
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
@@ -1104,6 +1115,47 @@
               "[grid-template-areas:*", "[grid-area:*", "[align-items:start]", "grid-cols-[*rem_minmax(0,1fr)]",
               "*:[background:none]", "*:[border:0]", "*:[border-top:0]", "[font:inherit]", "[text-transform:inherit]",
               "[transition:*", "*:[transition:none]", "*:[transform:*", "[&[hidden]]:hidden"
+            ]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/settings/ui/start.tsx", "modules/settings/ui/previews.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "settings-home", "settings-home-head", "settings-head-icon", "settings-search", "settings-results", "settings-results-count",
+              "settings-tiles", "list", "button", "live-strip-head", "live-strip-icon", "live-strip-items", "muted", "small",
+              "sv-start", "sv-start-instance", "sv-start-you", "sv-start-usage", "sv-start-ring",
+              "sv-start-setup", "sv-start-own", "sv-start-account", "sv-start-tiles", "sv-start-tile", "sv-start-icon", "sv-start-caret",
+              "sv-side-text", "sv-preview-window", "sv-ring", "sv-ring-track", "sv-ring-value", "sv-ring-text", "sv-stack", "sv-stack-a",
+              "sv-stack-b", "sv-legend", "sv-hbar", "tone-1", "tone-2", "tone-3", "high", "full", "unlimited"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": [
+              "*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*:*-[*rem]", "*:*-[*rem*]", "*-[calc(*", "font-[650]", "leading-[1.2]",
+              "grid-cols-[minmax(0,1fr)_auto]", "*:grid-cols-[minmax(0,1fr)]", "grid-cols-[repeat(*", "[justify-self:start]", "*:[justify-self:start]",
+              "[align-content:start]", "[transition:*", "*:[background:*", "[background:none]", "[border:0]", "*:[filter:grayscale(1)]",
+              "before:content-['']"
             ]
           }
         ],

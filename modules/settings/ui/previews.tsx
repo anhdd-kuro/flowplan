@@ -25,7 +25,17 @@ import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { QuotaStatus } from "@/modules/shared/quota-shared";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
+import { cn } from "@/modules/ui/cn";
 import { useUserSettings } from "./user-context";
+
+// The previews' parts (Tailwind; the old CSS is app/settings-screen.css,
+// which keeps the ring's colours and the stacked bar's, read by
+// tests/chart-accent.test.ts and the focus spec's probe, and the bars of
+// .sv-hbar, which live-panels.tsx draws too). PREVIEW: the card around a
+// preview. PILL: the small state of a preview ("Live", "an"/"aus").
+const PREVIEW = "mb-5.5 rounded-[0.875rem] border border-border bg-surface px-4 pt-3.5 pb-4";
+const PREVIEW_HEAD = "mb-3 flex items-center gap-2.5 text-base [&>:last-child]:ml-auto";
+const PILL = "rounded-full px-2 py-px text-xs-plus font-semibold";
 
 // A ring of a share (0–1); null: no limit (a full, quiet ring).
 export function Ring({ share, center, label, size = 92, tone = 1 }: { share: number | null; center: string; label: string; size?: number; tone?: 1 | 2 | 3 }) {
@@ -64,37 +74,70 @@ export const ringText = (share: number | null, off = false) => (share === null ?
 // A page as it looks with the person's settings: the theme and accent of
 // the app around it (it is drawn with the same tokens), the page icon's
 // place, the page width and struck-through tasks. `small`: the start page's
-// thumbnail (no texts to read, only the shapes).
+// thumbnail (no texts to read, only the shapes; its sizes stay as they are
+// on phones, #639).
 export function PagePreview({ small }: { small?: boolean }) {
   const t = useT();
   const pageIcon = usePageIconPref();
   const fullWidth = useFullWidthPages();
   const strike = useStrikeDoneTasks();
+  const inline = pageIcon === "inline";
+  // The window's three dots, a task's line and a done task (struck through when the person wants).
+  const dot = cn("rounded-[50%] bg-border", small ? "size-0.75" : "size-2");
+  const item = cn("flex items-center", small ? "gap-0.5" : "gap-1.75");
+  const done = strike && "text-muted-foreground line-through";
   return (
-    <div className={`sv-preview-window${small ? " small" : ""}`} data-icon={pageIcon} data-full={fullWidth ? "true" : "false"} data-strike={strike ? "true" : "false"} aria-hidden>
-      <div className="sv-preview-bar">
-        <i />
-        <i />
-        <i />
+    <div
+      className={cn(
+        "sv-preview-window overflow-hidden border border-border bg-background",
+        small ? "small pointer-events-none rounded-[0.375rem] shadow-off" : "rounded-md shadow-raised",
+      )}
+      data-icon={pageIcon}
+      data-full={fullWidth ? "true" : "false"}
+      data-strike={strike ? "true" : "false"}
+      aria-hidden
+    >
+      <div className={cn("flex border-b border-b-border bg-sidebar", small ? "gap-0.5 px-1 py-0.75" : "gap-1.25 px-2.5 py-1.75")}>
+        <i className={dot} />
+        <i className={dot} />
+        <i className={dot} />
       </div>
-      <div className="sv-preview-page">
-        <div className="sv-preview-title">
-          <span className="sv-preview-icon">🚀</span>
+      <div
+        className={cn(
+          "mx-auto font-ui [transition:max-width_0.25s_ease]",
+          fullWidth ? "max-w-[calc(100%-2.5rem)]" : "max-w-[62%] main-narrow:max-w-[78%]",
+          small ? "pt-1 pb-1.25 text-[0.1875rem]" : "pt-4 pb-4.5",
+        )}
+      >
+        <div
+          className={cn(
+            "flex font-[650]",
+            inline ? "flex-row items-center" : "flex-col",
+            small ? "mb-0.5 gap-px text-[0.3125rem]" : cn("mb-2 text-[1.25rem]", inline ? "gap-2" : "gap-1"),
+          )}
+        >
+          <span className={cn(small ? "text-[0.375rem]" : inline ? "text-[1.25rem]" : "text-[2rem]", "leading-none")}>🚀</span>
           <span>{t("Projekt Apollo", "Project Apollo")}</span>
         </div>
-        <p>
+        <p className={cn("mx-0 mt-0 text-secondary-text", small ? "mb-0.5 text-[0.1875rem]" : "mb-2 text-md")}>
           {t("Ziele für das Quartal und was als Nächstes ansteht. ", "Goals for the quarter and what comes next. ")}
-          <span className="sv-preview-link">{t("Kickoff-Notizen", "Kickoff notes")}</span>
+          <span className="text-primary underline">{t("Kickoff-Notizen", "Kickoff notes")}</span>
         </p>
-        <ul>
-          <li className="done">
-            <CheckSquare size={small ? 9 : 15} weight="fill" /> {t("Zeitplan abstimmen", "Agree on the schedule")}
+        <ul className={cn("m-0 display-grid list-none p-0", small ? "gap-px text-[0.1875rem]" : "gap-1 text-md")}>
+          <li className={cn(item, done)}>
+            <CheckSquare size={small ? 9 : 15} weight="fill" className="text-primary" /> {t("Zeitplan abstimmen", "Agree on the schedule")}
           </li>
-          <li className="done">
-            <CheckSquare size={small ? 9 : 15} weight="fill" /> {t("Team einladen", "Invite the team")}
+          <li className={cn(item, done)}>
+            <CheckSquare size={small ? 9 : 15} weight="fill" className="text-primary" /> {t("Team einladen", "Invite the team")}
           </li>
-          <li>
-            <span className="sv-preview-box" /> {t("Erste Version testen", "Test the first version")}
+          <li className={item}>
+            <span
+              className={cn(
+                "border-solid border-muted-foreground",
+                small ? "m-0 size-1.5 rounded-[0.0625rem] border" : "m-px size-3.25 rounded-[0.1875rem] border-[0.09375rem]",
+              )}
+            />{" "}
+            {t("Erste Version testen", "Test the first version")}
           </li>
         </ul>
       </div>
@@ -112,14 +155,21 @@ export function AppearancePreview() {
   const fontName = !font ? t("Standard", "Default") : font === SYSTEM_FONT ? t("Systemschrift", "System font") : (bundledFont(font)?.name ?? font);
   const themeName = theme === "dark" ? t("Dunkel", "Dark") : theme === "light" ? t("Hell", "Light") : t("Automatisch", "Automatic");
   return (
-    <section className="sv-preview" aria-labelledby="appearance-preview-title">
-      <div className="sv-preview-head">
+    <section className={PREVIEW} aria-labelledby="appearance-preview-title">
+      <div className={PREVIEW_HEAD}>
         <strong id="appearance-preview-title">{t("Vorschau", "Preview")}</strong>
-        <span className="sv-live">{t("Live", "Live")}</span>
+        <span
+          className={cn(
+            PILL,
+            "inline-flex items-center gap-1.25 bg-live-soft text-live-text before:size-1.5 before:rounded-[50%] before:bg-chart-3 before:content-['']",
+          )}
+        >
+          {t("Live", "Live")}
+        </span>
       </div>
       <PagePreview />
       {/* The preview in words (the picture itself is decorative). */}
-      <ul className="sv-preview-facts">
+      <ul className="mx-0 mt-3 mb-0 flex list-none flex-wrap gap-1.5 p-0 [&>li]:rounded-full [&>li]:border [&>li]:border-border [&>li]:bg-background [&>li]:px-2.25 [&>li]:py-0.5 [&>li]:text-sm [&>li]:text-secondary-text">
         <li>{themeName}</li>
         <li>{t(`Schrift: ${fontName}`, `Font: ${fontName}`)}</li>
         <li>{pageIcon === "inline" ? t("Symbol neben dem Titel", "Icon next to the title") : t("Symbol über dem Titel", "Icon above the title")}</li>
@@ -139,6 +189,12 @@ export function AppearancePreview() {
 
 // ------------------------------------------------------------ Speicher & KI
 
+// A ring with its words (Speicher & KI). The rings share the card's width
+// and stack when it is narrow; long translated labels wrap instead of
+// running into the next ring (#576).
+const USAGE_ITEM = "flex min-w-0 items-center gap-3 [&>.sv-ring]:shrink-0";
+const USAGE_TEXT = "display-grid min-w-0 gap-0.5 text-md wrap-anywhere";
+
 // Speicher & KI at a glance: the person's storage and AI quota as rings,
 // live from the bootstrap and the quota (no history: no trend).
 export function UsageOverview({ quota }: { quota: QuotaStatus | null }) {
@@ -149,21 +205,21 @@ export function UsageOverview({ quota }: { quota: QuotaStatus | null }) {
   const ai = aiSummary(boot.ai, quota, t, LOCALE_TAG);
   return (
     <SettingGroup id="usage-overview" title={t("Auf einen Blick", "At a glance")}>
-      <div className="sv-usage">
+      <div className="display-grid grid-cols-[repeat(auto-fit,minmax(13.75rem,1fr))] gap-3.5 px-4 pt-3.5 pb-4 main-narrow:grid-cols-[minmax(0,1fr)]">
         {storage && (
-          <div className="sv-usage-item">
+          <div className={USAGE_ITEM}>
             <Ring share={storage.share} center={ringText(storage.share)} label={t("Speicher", "Storage")} />
-            <div>
+            <div className={USAGE_TEXT}>
               <strong>{t("Speicher", "Storage")}</strong>
-              <span>{storage.text}</span>
+              <span className="text-secondary-text">{storage.text}</span>
             </div>
           </div>
         )}
-        <div className="sv-usage-item">
+        <div className={USAGE_ITEM}>
           <Ring share={ai.share} tone={2} center={ringText(ai.share, ai.state === "off")} label={t("KI-Kontingent", "AI quota")} />
-          <div>
+          <div className={USAGE_TEXT}>
             <strong>{t("KI-Kontingent", "AI quota")}</strong>
-            <span>{ai.text || t("keine KI auf dieser Instanz", "no AI on this instance")}</span>
+            <span className="text-secondary-text">{ai.text || t("keine KI auf dieser Instanz", "no AI on this instance")}</span>
           </div>
         </div>
       </div>
@@ -174,6 +230,13 @@ export function UsageOverview({ quota }: { quota: QuotaStatus | null }) {
 // ------------------------------------------------------- Benachrichtigungen
 
 type Channel = "inbox" | "push" | "email" | "messenger";
+
+// An example notification (push, inbox, chat app): the card, its app or
+// person, its words and its time.
+const NOTE = "flex w-[min(26.25rem,100%)] items-start gap-2.5 rounded-[0.875rem] px-3 py-2.5 text-md";
+const NOTE_APP = "display-grid size-7.5 shrink-0 place-items-center rounded-[0.5rem] font-bold text-primary-foreground";
+const NOTE_TEXT = "display-grid min-w-0 flex-1 gap-0.5";
+const NOTE_SMALL = "text-xs-plus text-muted-foreground";
 
 export function NotificationPreview() {
   const t = useT();
@@ -190,65 +253,83 @@ export function NotificationPreview() {
   const page = t("Q3-Planung", "Q3 planning");
   const text = t(`${who} hat dich in „${page}“ erwähnt: „Kannst du bis Freitag drüberschauen?“`, `${who} mentioned you in “${page}”: “Could you take a look by Friday?”`);
   return (
-    <section className="sv-preview sv-notify" aria-label={t("Vorschau einer Benachrichtigung", "Preview of a notification")}>
-      <div className="sv-preview-head">
+    <section className={PREVIEW} aria-label={t("Vorschau einer Benachrichtigung", "Preview of a notification")}>
+      <div className={PREVIEW_HEAD}>
         <strong>
-          {t("So sieht eine Erwähnung aus", "What a mention looks like")} <span className="sv-example">{t("Beispiel", "Example")}</span>
+          {t("So sieht eine Erwähnung aus", "What a mention looks like")} <span className="text-xs-plus italic">{t("Beispiel", "Example")}</span>
         </strong>
-        <span className={`sv-state ${on ? "on" : "off"}`}>{on ? t("an", "on") : t("aus", "off")}</span>
+        <span className={cn(PILL, on ? "bg-live-soft text-live-on-text" : "bg-hover text-muted-foreground")}>{on ? t("an", "on") : t("aus", "off")}</span>
       </div>
-      <div className="sv-scope small" role="tablist" aria-label={t("Kanal", "Channel")}>
+      <div
+        className="mx-0 mt-0 mb-3 inline-flex gap-0.5 rounded-[0.75rem] text-sm border border-border bg-surface p-0.75 [justify-self:start] main-narrow:overflow-x-auto"
+        role="tablist"
+        aria-label={t("Kanal", "Channel")}
+      >
         {channels.map((c) => (
-          <button key={c.id} type="button" role="tab" aria-selected={channel === c.id} onClick={() => setChannel(c.id)}>
+          <button
+            key={c.id}
+            type="button"
+            role="tab"
+            aria-selected={channel === c.id}
+            className="inline-flex min-h-7.5 cursor-pointer items-center gap-1.5 rounded-[0.5625rem] px-2.5 py-1 font-scope text-secondary-text [background:none] [border:0] hover-any:not-aria-selected:text-foreground aria-selected:text-primary aria-selected:shadow-scope-on aria-selected:[background:var(--bg)] main-narrow:flex-none"
+            onClick={() => setChannel(c.id)}
+          >
             <c.Icon size={14} aria-hidden /> {c.label}
           </button>
         ))}
       </div>
-      <div className={`sv-notify-stage ${channel}${on ? "" : " muted"}`} aria-hidden>
+      <div
+        className={cn(
+          "relative display-grid min-h-33 place-items-center rounded-md border border-border p-4",
+          channel === "push" ? "bg-notify-push" : "bg-background",
+          !on && "text-muted-foreground [&>:first-child]:opacity-35 [&>:first-child]:[filter:grayscale(1)]",
+        )}
+        aria-hidden
+      >
         {channel === "push" && (
-          <div className="sv-notify-phone">
-            <div className="sv-notify-card">
-              <span className="sv-notify-app">F</span>
-              <div>
+          <div className="w-[min(22.5rem,100%)]">
+            <div className={cn(NOTE, "bg-notify-glass shadow-raised")}>
+              <span className={cn(NOTE_APP, "bg-primary")}>F</span>
+              <div className={NOTE_TEXT}>
                 <strong>Flowplan</strong>
                 <span>{text}</span>
               </div>
-              <small>{t("jetzt", "now")}</small>
+              <small className={NOTE_SMALL}>{t("jetzt", "now")}</small>
             </div>
           </div>
         )}
         {channel === "inbox" && (
-          <div className="sv-notify-inbox">
-            <span className="sv-notify-avatar">A</span>
-            <div>
+          <div className={cn(NOTE, "border border-border bg-notify-glass shadow-off")}>
+            <span className={cn(NOTE_APP, "rounded-[50%] bg-chart-5")}>A</span>
+            <div className={NOTE_TEXT}>
               <span>{text}</span>
-              <small>{t("vor 1 Min. · Posteingang", "1 min ago · Inbox")}</small>
+              <small className={NOTE_SMALL}>{t("vor 1 Min. · Posteingang", "1 min ago · Inbox")}</small>
             </div>
-            <i className="sv-notify-dot" />
+            <i className="mt-1.5 size-2 rounded-[50%] bg-primary" />
           </div>
         )}
         {channel === "email" && (
-          <div className="sv-notify-mail">
-            <div className="sv-notify-mail-head">
+          <div className="w-[min(27.5rem,100%)] overflow-hidden rounded-md border border-border bg-background text-md">
+            <div className="display-grid gap-0.5 border-b border-b-border bg-surface px-3 py-2.5">
               <strong>{t(`${who} hat dich erwähnt`, `${who} mentioned you`)}</strong>
-              <small>Flowplan · {t("an dich", "to you")}</small>
+              <small className="text-muted-foreground">Flowplan · {t("an dich", "to you")}</small>
             </div>
-            <p>{text}</p>
-            <span className="sv-notify-button">{t("Seite öffnen", "Open page")}</span>
+            <p className="mx-3 my-2.5">{text}</p>
+            <span className="mx-3 mt-0 mb-3 inline-block rounded-[0.5rem] bg-primary px-3 py-1.25 text-sm-plus font-semibold text-primary-foreground">{t("Seite öffnen", "Open page")}</span>
           </div>
         )}
         {channel === "messenger" && (
-          <div className="sv-notify-chat">
-            <span className="sv-notify-app">F</span>
-            <div>
+          <div className={cn(NOTE, "border border-l-3 border-border border-l-chart-3 bg-notify-glass shadow-off")}>
+            <span className={cn(NOTE_APP, "bg-primary")}>F</span>
+            <div className={NOTE_TEXT}>
               <strong>Flowplan Bot</strong>
               <span>{text}</span>
             </div>
           </div>
         )}
-        {!on && <p className="sv-notify-off">{t("Auf diesem Kanal bekommst du keine Erwähnungen.", "You get no mentions on this channel.")}</p>}
+        {!on && <p className="absolute inset-x-3 top-auto bottom-2 m-0 text-center text-sm-plus text-secondary-text">{t("Auf diesem Kanal bekommst du keine Erwähnungen.", "You get no mentions on this channel.")}</p>}
       </div>
-      <p className="sv-preview-note">{t("Beispiel – Name, Seite und Text sind ausgedacht; an/aus folgt deiner Einstellung „Erwähnungen“.", "Example – name, page and text are made up; on/off follows your “Mentions” setting.")}</p>
+      <p className="mx-0 mt-2.5 mb-0 text-sm text-muted-foreground">{t("Beispiel – Name, Seite und Text sind ausgedacht; an/aus folgt deiner Einstellung „Erwähnungen“.", "Example – name, page and text are made up; on/off follows your “Mentions” setting.")}</p>
     </section>
   );
 }
@@ -268,17 +349,17 @@ export function StorageStack({ databaseBytes, uploadBytes }: { databaseBytes: nu
   const total = databaseBytes + uploadBytes || 1;
   const db = (databaseBytes / total) * 100;
   return (
-    <div className="sv-stack">
-      <svg viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label={t(`Datenbank ${sizeText(databaseBytes)}, Dateien ${sizeText(uploadBytes)}`, `Database ${sizeText(databaseBytes)}, files ${sizeText(uploadBytes)}`)}>
+    <div className="sv-stack px-4 pt-3.5 pb-1.5">
+      <svg className="block h-3.5 w-full overflow-hidden rounded-full" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label={t(`Datenbank ${sizeText(databaseBytes)}, Dateien ${sizeText(uploadBytes)}`, `Database ${sizeText(databaseBytes)}, files ${sizeText(uploadBytes)}`)}>
         <rect x={0} y={0} width={db} height={10} className="sv-stack-a" />
         <rect x={db} y={0} width={100 - db} height={10} className="sv-stack-b" />
       </svg>
-      <ul className="sv-legend">
+      <ul className="sv-legend mx-0 mt-2 mb-0 flex list-none flex-wrap gap-4 p-0 text-md text-secondary-text [&_strong]:text-foreground [&>li]:flex [&>li]:items-center [&>li]:gap-1.5">
         <li>
-          <i className="a" /> {t("Datenbank", "Database")} <strong>{sizeText(databaseBytes)}</strong>
+          <i className="size-2.5 rounded-[0.1875rem] bg-chart-1" /> {t("Datenbank", "Database")} <strong>{sizeText(databaseBytes)}</strong>
         </li>
         <li>
-          <i className="b" /> {t("Dateien", "Files")} <strong>{sizeText(uploadBytes)}</strong>
+          <i className="size-2.5 rounded-[0.1875rem] bg-chart-3" /> {t("Dateien", "Files")} <strong>{sizeText(uploadBytes)}</strong>
         </li>
       </ul>
     </div>
@@ -294,7 +375,7 @@ export function InstanceStorageChart({ databaseBytes, uploadBytes, accounts }: {
     <SettingGroup id="storage-chart" title={t("Auf einen Blick", "At a glance")} description={t(`Zusammen ${sizeText(databaseBytes + uploadBytes)} – live aus der Instanz.`, `${sizeText(databaseBytes + uploadBytes)} in total – live from the instance.`)}>
       <StorageStack databaseBytes={databaseBytes} uploadBytes={uploadBytes} />
       {top.length > 0 && (
-        <div className="sv-hbars">
+        <div className="display-grid gap-1.5 px-4 pt-2.5 pb-4 text-md">
           <strong>{t("Die meisten Dateien", "Most files")}</strong>
           {top.map((a, i) => (
             <div key={i} className="sv-hbar">

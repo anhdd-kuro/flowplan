@@ -1303,6 +1303,37 @@
   --color-dot-warn: #c99a2e;
   --color-dot-alarm: #c2474a;
 }
+/* Settings, part 2 (start.tsx, previews.tsx): a tile's "OK" icon; the "Live"
+ * pill and the "an" state of the notification preview (the chart's green,
+ * mixed in srgb as the old CSS); a start tile's hovered border; the
+ * notification preview's push card over its gradient. settings-wide: the
+ * main area from 1300px on (four workspace tiles a row). */
+@theme inline reference {
+  --color-dot-ok: #3f8a5e;
+  --color-live-soft: color-mix(in srgb, var(--chart-3) 16%, transparent);
+  --color-live-text: color-mix(in srgb, var(--chart-3) 75%, var(--text));
+  --color-live-on-text: color-mix(in srgb, var(--chart-3) 70%, var(--text));
+  --color-tile-edge-hover: color-mix(in srgb, var(--blue) 35%, var(--border));
+  --color-notify-glass: color-mix(in srgb, var(--bg) 88%, transparent);
+}
+@custom-variant settings-wide (@container main (width >= 81.25rem));
+@utility shadow-settings-card {
+  box-shadow: 0 0.0625rem 0.125rem #1724390a;
+}
+@utility shadow-settings-card-hover {
+  box-shadow: 0 0.125rem 0.5rem #1724391a;
+}
+@utility shadow-scope-on {
+  box-shadow: 0 0.0625rem 0.1875rem #1724391f;
+}
+@utility bg-notify-push {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--chart-1) 30%, var(--bg)), color-mix(in srgb, var(--chart-5) 30%, var(--bg)));
+}
+@utility font-scope {
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 500;
+}
 
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
@@ -1370,9 +1401,12 @@
 @source "../../chat/ui";
 /* My tasks (unit U4+). */
 @source "../../tasks/ui";
-/* Settings (unit U4+): the screen's grid and its sidebar so far. */
+/* Settings (unit U4+): the screen's grid and its sidebar (part 1), the start
+ * page and the previews (part 2). */
 @source "../../settings/ui/settings.tsx";
 @source "../../settings/ui/nav.tsx";
+@source "../../settings/ui/start.tsx";
+@source "../../settings/ui/previews.tsx";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

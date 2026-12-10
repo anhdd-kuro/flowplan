@@ -28,7 +28,7 @@ export const UTILITY_GROUPS = {
   // The offline icon's yellow (offline, unit U4+).
   "offline-tints": ["offline-tints"],
   // background-image and its colour, as the background shorthand of the old CSS.
-  "bg-image": ["bg-viewer-stage", "bg-ask-chip-on"],
+  "bg-image": ["bg-viewer-stage", "bg-ask-chip-on", "bg-notify-push"],
   // The comment popover's phone sheet (comments, unit U4+): its own group, as no other animation meets it.
   "animate-sheet": ["animate-sheet-in"],
   // Administration (unit U4+): the release notes' tints, the setup screen's
@@ -74,6 +74,10 @@ export const UTILITY_GROUPS = {
   "animate-tasks": ["animate-my-task-flash"],
   "font-tasks": ["font-task-card-title", "font-task-title-edit"],
   "max-h": ["max-h-tasks-target-panel", "max-h-tasks-filters-panel"],
+  // Settings (unit U4+): a start card's shadow and a tile's when hovered, the chosen channel of
+  // the notification preview (one shadow each); the channel's font (a `font` shorthand).
+  "shadow-settings": ["shadow-settings-card", "shadow-settings-card-hover", "shadow-scope-on"],
+  "font-settings": ["font-scope"],
 };
 
 export default {
