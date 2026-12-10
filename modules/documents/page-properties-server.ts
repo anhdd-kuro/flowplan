@@ -292,7 +292,9 @@ export async function pageInfo(pageId: string): Promise<PageInfo> {
     .select({
       // Pages from before schema 82 have no created_at: their first version
       // or, without one, their last change.
-      created_at: q<string | null>`coalesce(${pagesTable.created_at},(select min(${snapshotsTable.created_at}) from ${snapshotsTable} where ${snapshotsTable.page_id} = ${pagesTable.id}),${pagesTable.updated_at})`,
+      // "pages"."id" named in full: a select over one table renders its
+      // columns without the table, and a bare "id" would be the snapshot's.
+      created_at: q<string | null>`coalesce(${pagesTable.created_at},(select min(${snapshotsTable.created_at}) from ${snapshotsTable} where ${snapshotsTable.page_id} = "pages"."id"),${pagesTable.updated_at})`,
       created_by: pagesTable.created_by,
       updated_at: pagesTable.updated_at,
     })

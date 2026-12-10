@@ -57,6 +57,18 @@ test("schema 82: tables, created_at on pages", async () => {
   assert.equal((await one<{ n: number }>("SELECT COUNT(*) n FROM page_tags"))!.n, 0);
 });
 
+test("page info: a page without created_at takes its first version's date, else its last change", async () => {
+  const { pageInfo } = await import("../modules/documents/page-properties-server");
+  const old = await page("Vor Schema 82"),
+    bare = await page("Ohne Version");
+  for (const pid of [old, bare]) await run("UPDATE pages SET created_at=NULL,updated_at=? WHERE id=?", "2026-05-05 10:00:00", pid);
+  // A snapshot of another page, older still, must not count.
+  for (const [pid, at] of [[old, "2020-01-02 08:00:00"], [old, "2021-03-04 08:00:00"], [angebot, "2019-01-01 08:00:00"]])
+    await run("INSERT INTO snapshots(id,page_id,state,html,created_at) VALUES(?,?,?,?,?)", id(), pid, Buffer.from([0]), "", at);
+  assert.equal((await pageInfo(old)).createdAt, "2020-01-02 08:00:00");
+  assert.equal((await pageInfo(bare)).createdAt, "2026-05-05 10:00:00");
+});
+
 test("tags: editors tag pages and create tags, owners manage them, viewers and guests may not", async () => {
   const result = await act({ action: "page.properties", pageId: angebot, tags: ["Kunde", "#Angebot"] }, editor);
   const kunde = (await tagId("Kunde"))!,
