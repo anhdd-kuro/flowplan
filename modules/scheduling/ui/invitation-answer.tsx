@@ -6,8 +6,9 @@
 import { useEffect, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
+import { cn } from "@/modules/ui/cn";
 import { formatWhen, type MeetingResponse } from "./meeting-format";
-import "@/modules/scheduling/ui/scheduling.css";
+import { MEET_CARD, MEET_PUBLIC, MEET_TITLE } from "./meet-page";
 
 type Invitation = {
   title: string;
@@ -27,6 +28,9 @@ async function ask<T>(url: string, body?: unknown): Promise<T> {
   if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
   return data;
 }
+
+// A cell of the poll's table: a line below each time.
+const POLL_CELL = cn("border-b border-b-border px-2 py-1.5 text-left");
 
 export function InvitationAnswer({ token }: { token: string }) {
   const t = useT();
@@ -57,25 +61,25 @@ export function InvitationAnswer({ token }: { token: string }) {
     }
   };
   return (
-    <main className="meet-public">
-      <div className="meet-card">
+    <main className={MEET_PUBLIC}>
+      <div className={MEET_CARD}>
         {!inv ? (
           <>
-            <h1>{t("Einladung", "Invitation")}</h1>
+            <h1 className={MEET_TITLE}>{t("Einladung", "Invitation")}</h1>
             <p role={error ? "alert" : "status"}>{error ?? t("Lädt …", "Loading …")}</p>
           </>
         ) : (
           <>
-            <h1>{inv.title}</h1>
+            <h1 className={MEET_TITLE}>{inv.title}</h1>
             {inv.organizer && <p className="muted">{t(`Eingeladen von ${inv.organizer}`, `Invited by ${inv.organizer}`)}</p>}
             {inv.status === "scheduled" && (
               <p>
                 {formatWhen(inv.startsAt, inv.duration, inv.timeZone, LOCALE_TAG)} · {inv.timeZone}
               </p>
             )}
-            {inv.agenda.trim() && <p className="meeting-agenda">{inv.agenda}</p>}
+            {inv.agenda.trim() && <p className="m-0 whitespace-pre-wrap">{inv.agenda}</p>}
             {inv.status === "scheduled" && (
-              <div className="meeting-row" role="group" aria-label={t("Deine Antwort", "Your answer")}>
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("Deine Antwort", "Your answer")}>
                 {(["accepted", "tentative", "declined"] as const).map((r) => (
                   <button key={r} type="button" className={`button${inv.response === r ? " primary" : ""}`} aria-pressed={inv.response === r} onClick={() => void respond(r)}>
                     {r === "accepted" ? t("Zusagen", "Accept") : r === "tentative" ? t("Vielleicht", "Maybe") : t("Absagen", "Decline")}
@@ -84,12 +88,12 @@ export function InvitationAnswer({ token }: { token: string }) {
               </div>
             )}
             {inv.poll && (
-              <table className="meeting-poll">
+              <table className="w-full border-collapse">
                 <tbody>
                   {inv.poll.map((s) => (
                     <tr key={s.id}>
-                      <td>{formatWhen(s.startsAt, inv.duration, inv.timeZone, LOCALE_TAG)}</td>
-                      <td>
+                      <td className={POLL_CELL}>{formatWhen(s.startsAt, inv.duration, inv.timeZone, LOCALE_TAG)}</td>
+                      <td className={POLL_CELL}>
                         <select className="input" aria-label={t("Deine Stimme", "Your vote")} value={s.vote ?? ""} onChange={(e) => void vote(s.id, e.target.value)}>
                           <option value="" disabled>
                             –

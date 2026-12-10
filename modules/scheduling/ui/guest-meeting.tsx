@@ -28,6 +28,8 @@ import type { JoinStart } from "@/modules/calls/ui/call-session";
 import { useGuestCallShare } from "@/modules/calls/ui/call-features";
 import { SIDE_DOCK_ROOT } from "@/modules/app-shell/ui/side-panel";
 import { formatWhen } from "./meeting-format";
+import { cn } from "@/modules/ui/cn";
+import { MEET_CARD, MEET_PUBLIC, MEET_TITLE } from "./meet-page";
 import "@/modules/scheduling/ui/scheduling.css";
 
 const CallScreen = dynamic(() => import("@/modules/calls/ui/call-panel").then((m) => ({ default: m.CallScreen })), { ssr: false });
@@ -38,6 +40,17 @@ type Landing = { kind?: "meeting" | "call"; title: string; start: number | null;
 type Me = { guest: string; key: string; name: string };
 // "ended": the link no longer counts – the call ended, the link was withdrawn.
 type State = "waiting" | "admitted" | "refused" | "incall" | "ended";
+
+// Waiting, let in, refused, over: an icon, a line, a calm sentence.
+const STATE_BASE = cn("display-grid justify-items-center gap-2 px-3 pb-2 text-center");
+const STATE = cn(STATE_BASE, "border-t border-t-border pt-7");
+const STATE_HEADING = cn("m-0 text-[1.1875rem]");
+const STATE_TEXT = cn("m-0 max-w-[42ch] leading-[1.5] text-secondary-text");
+const PRIMARY = cn("button primary min-h-11 justify-center text-base");
+// A line of the facts: the time, who organises it.
+const FACT = cn("flex flex-wrap items-center gap-x-2 gap-y-1");
+const FACT_ICON = cn("flex-none text-muted-foreground");
+const ERROR = cn("m-0 rounded-[0.5rem] bg-danger-soft px-3 py-2 text-md text-danger meet-error");
 
 async function ask<T>(url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
@@ -133,16 +146,16 @@ export function GuestMeeting({ token }: { token: string }) {
 
   if (!landing)
     return (
-      <main className="meet-public">
-        <div className="meet-card meet-card-narrow">
+      <main className={MEET_PUBLIC}>
+        <div className={MEET_CARD}>
           {error ? (
-            <div className="meet-state" data-tone="stop" role="alert">
-              <XCircle size={36} aria-hidden />
-              <h1>{t("Dieser Link gilt nicht mehr", "This link no longer works")}</h1>
-              <p>{error}</p>
+            <div className={cn(STATE_BASE, "pt-2")} data-tone="stop" role="alert">
+              <XCircle size={36} className="text-danger" aria-hidden />
+              <h1 className={cn(MEET_TITLE, "text-[1.1875rem] leading-[1.2] at-sheet:text-[1.375rem]")}>{t("Dieser Link gilt nicht mehr", "This link no longer works")}</h1>
+              <p className={STATE_TEXT}>{error}</p>
             </div>
           ) : (
-            <p className="meet-loading" role="status">
+            <p className="m-0 text-muted-foreground" role="status">
               {t("Lädt …", "Loading …")}
             </p>
           )}
@@ -154,26 +167,35 @@ export function GuestMeeting({ token }: { token: string }) {
   const inCall = !!active;
   const title = landing.title || (landing.kind === "call" ? t("Anruf", "Call") : t("Meeting", "Meeting"));
   return (
-    <main className="meet-public">
-      <div className="meet-guest" data-share={sharing ? "true" : "false"} data-call={inCall ? "true" : "false"}>
-        <section className="meet-card" aria-labelledby="meet-title">
-          <header className="meet-head">
-            <span className="meet-eyebrow">
+    <main className={MEET_PUBLIC}>
+      <div
+        className={cn(
+          "display-grid w-full max-w-350 grid-cols-[minmax(0,1fr)] justify-items-center gap-4",
+          sharing && "grid-cols-[minmax(0,1fr)_minmax(20rem,26.25rem)] [align-items:start] meet-narrow:grid-cols-[minmax(0,1fr)]",
+        )}
+        data-share={sharing ? "true" : "false"}
+        data-call={inCall ? "true" : "false"}
+      >
+        <section className={cn(MEET_CARD, sharing ? "w-full" : inCall && "w-[min(60rem,100%)]")} aria-labelledby="meet-title">
+          <header className="display-grid gap-2">
+            <span className="inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold tracking-[0.04em] text-muted-foreground uppercase">
               <PhoneCall size={14} aria-hidden /> {landing.kind === "call" ? t("Einladung zum Anruf", "Invitation to a call") : t("Einladung zum Meeting", "Invitation to a meeting")}
-              {(landing.running || callRuns) && <span className="meet-live">{t("läuft", "live")}</span>}
+              {(landing.running || callRuns) && <span className="rounded-full bg-ok-soft px-2 py-px [letter-spacing:normal] text-ok normal-case">{t("läuft", "live")}</span>}
             </span>
-            <h1 id="meet-title">{title}</h1>
-            <ul className="meet-facts">
+            <h1 id="meet-title" className={MEET_TITLE}>
+              {title}
+            </h1>
+            <ul className="m-0 display-grid list-none gap-1 p-0 text-secondary-text">
               {landing.start !== null && (
-                <li>
-                  <CalendarBlank size={16} aria-hidden />
+                <li className={FACT}>
+                  <CalendarBlank size={16} className={FACT_ICON} aria-hidden />
                   <span>{formatWhen(landing.start, landing.duration, landing.timeZone, LOCALE_TAG)}</span>
-                  <small>{landing.timeZone}</small>
+                  <small className="text-sm text-muted-foreground">{landing.timeZone}</small>
                 </li>
               )}
               {landing.organizer && (
-                <li>
-                  <UserCircle size={16} aria-hidden />
+                <li className={FACT}>
+                  <UserCircle size={16} className={FACT_ICON} aria-hidden />
                   <span>{landing.kind === "call" ? t(`Eingeladen von ${landing.organizer}`, `Invited by ${landing.organizer}`) : t(`Organisiert von ${landing.organizer}`, `Organised by ${landing.organizer}`)}</span>
                 </li>
               )}
@@ -181,76 +203,79 @@ export function GuestMeeting({ token }: { token: string }) {
           </header>
           {!me && (
             <form
-              className="meet-join"
+              className="meet-join display-grid min-w-0 gap-4 border-t border-t-border pt-5"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (name.trim()) void knock();
               }}
             >
-              <label className="meet-name">
+              <label className="meet-name m-0 display-grid gap-1.5 font-semibold">
                 <span>{t("Dein Name", "Your name")}</span>
-                <input className="input" value={name} maxLength={60} required autoComplete="name" placeholder={t("So sehen dich die anderen", "How the others see you")} onChange={(e) => setName(e.target.value)} />
+                <input className="input min-h-11 w-full text-[1rem] font-normal" value={name} maxLength={60} required autoComplete="name" placeholder={t("So sehen dich die anderen", "How the others see you")} onChange={(e) => setName(e.target.value)} />
               </label>
               <DeviceCheck value={media} onChange={setMedia} remember={false} name={name.trim() || "?"} />
-              <p className="meet-hint">{t("Du nimmst als Gast teil: nur mit Ton, Kamera und Bildschirm. Jemand aus dem Meeting lässt dich herein.", "You join as a guest: with sound, camera and screen only. Someone from the meeting lets you in.")}</p>
+              <p className="m-0 text-md leading-[1.5] text-muted-foreground">{t("Du nimmst als Gast teil: nur mit Ton, Kamera und Bildschirm. Jemand aus dem Meeting lässt dich herein.", "You join as a guest: with sound, camera and screen only. Someone from the meeting lets you in.")}</p>
               {error && (
-                <p className="meet-error" role="alert">
+                <p className={ERROR} role="alert">
                   {error}
                 </p>
               )}
-              <button type="submit" className="button primary meet-primary" disabled={busy || !name.trim()}>
+              <button type="submit" className={PRIMARY} disabled={busy || !name.trim()}>
                 {t("In den Warteraum", "Enter the waiting room")}
               </button>
             </form>
           )}
           {me && state === "waiting" && (
-            <div className="meet-state" data-tone="wait" role="status">
-              <span className="meet-pulse" aria-hidden>
-                <span />
-                <span />
-                <span />
+            <div className={STATE} data-tone="wait" role="status">
+              <span className="meet-pulse mb-2 inline-flex gap-2" aria-hidden>
+                <span className="size-3 rounded-[50%] bg-primary animate-meet-breathe" />
+                <span className="size-3 rounded-[50%] bg-primary animate-meet-breathe-2" />
+                <span className="size-3 rounded-[50%] bg-primary animate-meet-breathe-3" />
               </span>
-              <h2>{t("Du bist im Warteraum.", "You are in the waiting room.")}</h2>
-              <p>{t("Gleich lässt dich jemand herein. Lass diese Seite offen.", "Someone will let you in shortly. Keep this page open.")}</p>
+              <h2 className={STATE_HEADING}>{t("Du bist im Warteraum.", "You are in the waiting room.")}</h2>
+              <p className={STATE_TEXT}>{t("Gleich lässt dich jemand herein. Lass diese Seite offen.", "Someone will let you in shortly. Keep this page open.")}</p>
               {position !== null && (
-                <p className="meet-position">{position <= 1 ? t("Du bist als Nächstes dran.", "You are next.") : t(`Vor dir warten ${position - 1}.`, `${position - 1} waiting before you.`)}</p>
+                <p className={cn(STATE_TEXT, "rounded-full bg-hover px-3 py-1 text-md leading-[1.5] font-medium")}>{position <= 1 ? t("Du bist als Nächstes dran.", "You are next.") : t(`Vor dir warten ${position - 1}.`, `${position - 1} waiting before you.`)}</p>
               )}
             </div>
           )}
           {me && (state === "admitted" || state === "incall") && !callRuns && (
-            <div className="meet-state" data-tone="ok" role="status">
-              <Clock size={32} aria-hidden />
-              <h2>{t("Du bist dabei.", "You are in.")}</h2>
-              <p>{t("Der Anruf beginnt, sobald jemand aus dem Meeting ihn startet.", "The call begins as soon as someone from the meeting starts it.")}</p>
+            <div className={STATE} data-tone="ok" role="status">
+              <Clock size={32} className="text-ok" aria-hidden />
+              <h2 className={STATE_HEADING}>{t("Du bist dabei.", "You are in.")}</h2>
+              <p className={STATE_TEXT}>{t("Der Anruf beginnt, sobald jemand aus dem Meeting ihn startet.", "The call begins as soon as someone from the meeting starts it.")}</p>
             </div>
           )}
           {me && (state === "admitted" || state === "incall") && callRuns && !wantCall && !active && (
-            <div className="meet-state" data-tone="ok">
-              <p>{t("Du hast den Anruf verlassen.", "You left the call.")}</p>
-              <button type="button" className="button primary meet-primary" onClick={() => setWantCall(true)}>
+            <div className={STATE} data-tone="ok">
+              <p className={STATE_TEXT}>{t("Du hast den Anruf verlassen.", "You left the call.")}</p>
+              <button type="button" className={PRIMARY} onClick={() => setWantCall(true)}>
                 {t("Dem Anruf beitreten", "Join the call")}
               </button>
             </div>
           )}
           {me && state === "refused" && (
-            <div className="meet-state" data-tone="stop" role="alert">
-              <XCircle size={36} aria-hidden />
-              <h2>{t("Du wurdest nicht hereingelassen.", "You were not let in.")}</h2>
-              <p>{t("Wenn das ein Versehen war, frag die Person, die dich eingeladen hat.", "If that was a mistake, ask the person who invited you.")}</p>
+            <div className={STATE} data-tone="stop" role="alert">
+              <XCircle size={36} className="text-danger" aria-hidden />
+              <h2 className={STATE_HEADING}>{t("Du wurdest nicht hereingelassen.", "You were not let in.")}</h2>
+              <p className={STATE_TEXT}>{t("Wenn das ein Versehen war, frag die Person, die dich eingeladen hat.", "If that was a mistake, ask the person who invited you.")}</p>
             </div>
           )}
           {me && state === "ended" && (
-            <div className="meet-state" data-tone="stop" role="alert">
-              <XCircle size={36} aria-hidden />
-              <h2>{t("Das Meeting ist vorbei.", "The meeting is over.")}</h2>
-              <p>{t("Der Anruf wurde beendet oder der Link gilt nicht mehr.", "The call ended or the link no longer works.")}</p>
+            <div className={STATE} data-tone="stop" role="alert">
+              <XCircle size={36} className="text-danger" aria-hidden />
+              <h2 className={STATE_HEADING}>{t("Das Meeting ist vorbei.", "The meeting is over.")}</h2>
+              <p className={STATE_TEXT}>{t("Der Anruf wurde beendet oder der Link gilt nicht mehr.", "The call ended or the link no longer works.")}</p>
             </div>
           )}
-          {me && error && state !== "refused" && state !== "ended" && <p className="meet-error" role="alert">{error}</p>}
-          <div id={SIDE_DOCK_ROOT} className="meet-dock" />
+          {me && error && state !== "refused" && state !== "ended" && <p className={ERROR} role="alert">{error}</p>}
+          <div
+            id={SIDE_DOCK_ROOT}
+            className={cn("relative [&_.side-panel]:relative [&_.side-panel]:inset-auto [&_.side-panel]:h-full [&_.side-panel]:w-full", inCall && "min-h-[60vh]")}
+          />
           {active && <CallScreen self={{ id: me?.guest ?? "", name: me?.name ?? "" }} />}
         </section>
-        {sharing && <iframe key={shared!} className="meet-share-frame" src={`/share/${encodeURIComponent(shared!)}`} title={t("Geteilte Seite", "Shared page")} sandbox="allow-scripts allow-same-origin allow-forms allow-popups" />}
+        {sharing && <iframe key={shared!} className="meet-share-frame min-h-[70vh] w-full rounded-[0.75rem] border border-border bg-white" src={`/share/${encodeURIComponent(shared!)}`} title={t("Geteilte Seite", "Shared page")} sandbox="allow-scripts allow-same-origin allow-forms allow-popups" />}
       </div>
     </main>
   );

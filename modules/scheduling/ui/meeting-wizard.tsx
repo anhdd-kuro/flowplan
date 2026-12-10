@@ -38,6 +38,7 @@ import {
   UsersThree,
 } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { cn } from "@/modules/ui/cn";
 import { api, reportError } from "@/modules/ui/ui/ui";
 import { showToast } from "@/modules/ui/ui/toast";
 import { Select } from "@/modules/ui/ui/select";
@@ -62,7 +63,7 @@ import {
 } from "@/modules/scheduling/meeting-wizard";
 import { browserZone, formatWhen, localOf, nextHalfHour, timeZones, zonedMs } from "./meeting-format";
 import type { MeetingDialogContext } from "./meeting-dialog";
-import "@/modules/scheduling/ui/scheduling.css";
+import { DATE, FIELD, FIELD_LABEL, FIND, INLINE, LINE, LINE_BODY, LINE_ICON, LINE_ICON_LABELLED, LINE_LABEL, MUTED_SMALL, NOTE, NUMBER, REPEAT, SLOT, SLOTS, SPAN, TIMES, ZONE, ZONE_WRAP } from "./plan-classes";
 import "@/modules/scheduling/ui/scheduling-wizards.css";
 
 type T = (de: string, en: string) => string;
@@ -160,7 +161,7 @@ export function MeetingWizard({
   return (
     <StepDialog
       title={t("Meeting planen", "Plan a meeting")}
-      className="meeting-wizard"
+      className="meeting-wizard at-sheet:[&_:is(input,select,textarea)]:text-[1rem]"
       steps={steps}
       step={step}
       onStepChange={setStep}
@@ -191,6 +192,10 @@ export function MeetingWizard({
 }
 
 type StepProps = { draft: MeetingDraft; change: Change };
+// A step's fields, one under the other.
+const STEP = cn("display-grid min-w-0 gap-3.5");
+// The proposed times and the agenda on the summary card.
+const LIST = cn("m-0 ps-5 text-sm-plus");
 
 function WhatStep({ draft, change, field, missing, busy }: StepProps & { field: RefObject<HTMLInputElement | null>; missing: MeetingProblem[]; busy: boolean }) {
   const t = useT();
@@ -201,10 +206,11 @@ function WhatStep({ draft, change, field, missing, busy }: StepProps & { field: 
     { id: "poll", icon: <Hourglass size={26} weight={draft.kind === "poll" ? "fill" : "duotone"} aria-hidden />, label: t("Terminabstimmung", "Poll"), text: t("Du schlägst Zeiten vor, alle stimmen ab.", "You propose times, everyone votes.") },
   ];
   return (
-    <div className="mw-what">
-      <label className="mw-title">
+    <div className={STEP}>
+      <label className="m-0 display-grid min-w-0 gap-1.5 font-[550]">
         {t("Titel", "Title")}
         <input
+          className="text-lg"
           ref={field}
           required
           autoFocus
@@ -217,9 +223,9 @@ function WhatStep({ draft, change, field, missing, busy }: StepProps & { field: 
           onChange={(e) => change({ title: e.target.value })}
         />
       </label>
-      <fieldset className="mw-kinds">
+      <fieldset className="m-0 display-grid min-w-0 gap-2.5 [border:0] p-0">
         <legend className="sr-only">{t("Art", "Kind")}</legend>
-        <div className="assistant-tiles wizard-tiles">
+        <div className="assistant-tiles wizard-tiles at-sheet:grid-cols-[minmax(0,1fr)]">
           {kinds.map((k) => {
             const on = draft.kind === k.id;
             return (
@@ -257,9 +263,9 @@ function ZoneSelect({ draft, change }: StepProps) {
   const t = useT();
   const zones = useMemo(timeZones, []);
   return (
-    <span className="mp-zone-wrap">
-      <Globe size={16} aria-hidden="true" />
-      <Select className="mp-zone" value={draft.zone} aria-label={t("Zeitzone", "Time zone")} onChange={(e) => change({ zone: e.target.value })}>
+    <span className={ZONE_WRAP}>
+      <Globe size={16} className="text-secondary-text" aria-hidden="true" />
+      <Select className={ZONE} value={draft.zone} aria-label={t("Zeitzone", "Time zone")} onChange={(e) => change({ zone: e.target.value })}>
         {zones.map((z) => (
           <option key={z} value={z}>
             {z}
@@ -272,12 +278,12 @@ function ZoneSelect({ draft, change }: StepProps) {
 
 function Line({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
-    <div className="mp-line">
-      <span className="mp-line-icon" aria-hidden="true">
+    <div className={LINE}>
+      <span className={cn(LINE_ICON, LINE_ICON_LABELLED)} aria-hidden="true">
         {icon}
       </span>
-      <div className="mp-line-body">
-        <span className="mp-line-label" aria-hidden="true">
+      <div className={LINE_BODY}>
+        <span className={LINE_LABEL} aria-hidden="true">
           {label}
         </span>
         {children}
@@ -293,13 +299,13 @@ function WhenStep({ draft, change, missing }: StepProps & { missing: MeetingProb
   const { end, nextDay } = endOf(draft);
   if (draft.kind === "poll")
     return (
-      <div className="mw-when">
+      <div className={STEP}>
         <p className="wizard-hint">{t("Schlag die Zeiten vor, zwischen denen die Eingeladenen wählen. Wenn alle abgestimmt haben, legst du die Zeit fest.", "Propose the times the invitees choose from. Once everyone has voted, you settle the time.")}</p>
         <Line icon={<Clock size={18} />} label={t("Dauer und Zeitzone", "Length and time zone")}>
-          <div className="mp-times">
-            <label className="mp-inline">
+          <div className={TIMES}>
+            <label className={INLINE}>
               <input
-                className="input mp-number"
+                className={NUMBER}
                 type="number"
                 min={5}
                 max={1440}
@@ -315,9 +321,9 @@ function WhenStep({ draft, change, missing }: StepProps & { missing: MeetingProb
           </div>
         </Line>
         <Line icon={<Hourglass size={18} />} label={t("Vorgeschlagene Zeiten", "Proposed times")}>
-          <div className="mp-proposals" role="group" aria-label={t("Vorgeschlagene Zeiten", "Proposed times")}>
+          <div className="flex flex-col items-start gap-2" role="group" aria-label={t("Vorgeschlagene Zeiten", "Proposed times")}>
             {draft.slots.map((slot, i) => (
-              <div className="mp-proposal" key={i}>
+              <div className="flex items-center gap-1.5" key={i}>
                 <input
                   className="input"
                   type="datetime-local"
@@ -341,18 +347,18 @@ function WhenStep({ draft, change, missing }: StepProps & { missing: MeetingProb
             >
               <Plus size={14} aria-hidden="true" /> {t("Zeit hinzufügen", "Add a time")}
             </button>
-            {pollSlots(draft.slots).length < 2 && <p className="mp-note">{t("Mindestens zwei Zeiten vorschlagen.", "Propose at least two times.")}</p>}
+            {pollSlots(draft.slots).length < 2 && <p className={NOTE}>{t("Mindestens zwei Zeiten vorschlagen.", "Propose at least two times.")}</p>}
           </div>
         </Line>
       </div>
     );
   const freq = draft.freq;
   return (
-    <div className="mw-when">
+    <div className={STEP}>
       <Line icon={<CalendarBlank size={18} />} label={t("Tag und Uhrzeit", "Day and time")}>
-        <div className="mp-times">
+        <div className={TIMES}>
           <input
-            className="input mp-date"
+            className={DATE}
             type="date"
             value={day}
             required
@@ -360,11 +366,13 @@ function WhenStep({ draft, change, missing }: StepProps & { missing: MeetingProb
             aria-invalid={missing.includes("start") || undefined}
             onChange={(e) => e.target.value && change({ start: `${e.target.value}T${from}` })}
           />
-          <span className="mp-span">
-            <input className="input mp-time" type="time" value={from} required aria-label={t("Beginn", "Start")} onChange={(e) => e.target.value && change({ start: `${day}T${e.target.value}` })} />
-            <span aria-hidden="true">–</span>
+          <span className={SPAN}>
+            <input className={DATE} type="time" value={from} required aria-label={t("Beginn", "Start")} onChange={(e) => e.target.value && change({ start: `${day}T${e.target.value}` })} />
+            <span className="text-secondary-text" aria-hidden="true">
+              –
+            </span>
             <input
-              className="input mp-time"
+              className={DATE}
               type="time"
               value={end}
               required
@@ -372,14 +380,14 @@ function WhenStep({ draft, change, missing }: StepProps & { missing: MeetingProb
               aria-invalid={missing.includes("duration") || undefined}
               onChange={(e) => e.target.value && change({ duration: durationTo(draft.start, e.target.value) })}
             />
-            {nextDay && <span className="mp-note">{t("(+1 Tag)", "(+1 day)")}</span>}
+            {nextDay && <span className={NOTE}>{t("(+1 Tag)", "(+1 day)")}</span>}
           </span>
           <ZoneSelect draft={draft} change={change} />
         </div>
       </Line>
       <Line icon={<ArrowsClockwise size={18} />} label={t("Wiederholen", "Repeat")}>
-        <div className="mp-times">
-          <Select className="mp-repeat" value={freq} aria-label={t("Wiederholen", "Repeat")} onChange={(e) => change({ freq: e.target.value as Recurrence["freq"] | "" })}>
+        <div className={TIMES}>
+          <Select className={REPEAT} value={freq} aria-label={t("Wiederholen", "Repeat")} onChange={(e) => change({ freq: e.target.value as Recurrence["freq"] | "" })}>
             <option value="">{t("Wiederholt sich nicht", "Does not repeat")}</option>
             <option value="daily">{t("Täglich", "Daily")}</option>
             <option value="weekly">{t("Wöchentlich", "Weekly")}</option>
@@ -388,10 +396,10 @@ function WhenStep({ draft, change, missing }: StepProps & { missing: MeetingProb
           </Select>
           {freq && (
             <>
-              <label className="mp-inline">
+              <label className={INLINE}>
                 <span>{t("alle", "every")}</span>
                 <input
-                  className="input mp-number"
+                  className={NUMBER}
                   type="number"
                   min={1}
                   max={99}
@@ -400,10 +408,10 @@ function WhenStep({ draft, change, missing }: StepProps & { missing: MeetingProb
                   onChange={(e) => change({ interval: Number(e.target.value) })}
                 />
               </label>
-              <label className="mp-inline">
+              <label className={INLINE}>
                 <span>{t("bis", "until")}</span>
                 <input
-                  className="input mp-date"
+                  className={DATE}
                   type="date"
                   value={draft.until}
                   aria-label={t("Bis (Datum)", "Until (date)")}
@@ -411,10 +419,10 @@ function WhenStep({ draft, change, missing }: StepProps & { missing: MeetingProb
                   onChange={(e) => change({ until: e.target.value })}
                 />
               </label>
-              <label className="mp-inline">
+              <label className={INLINE}>
                 <span>{t("oder", "or")}</span>
                 <input
-                  className="input mp-number"
+                  className={NUMBER}
                   type="number"
                   min={2}
                   max={1000}
@@ -462,7 +470,7 @@ function WhoStep({ ctx, draft, change }: StepProps & { ctx: MeetingDialogContext
     }
   }
   return (
-    <div className="mw-who">
+    <div className={STEP}>
       <Line icon={<UsersThree size={18} />} label={t("Eingeladen", "Invited")}>
         <PeoplePicker
           people={people}
@@ -478,39 +486,41 @@ function WhoStep({ ctx, draft, change }: StepProps & { ctx: MeetingDialogContext
           externals={{ list: draft.emails, onChange: (emails) => change({ emails }), allowed: ctx.mail, reason: noMail, max: MEETING_LIMITS.emails }}
         />
         {draft.kind === "time" && (
-          <div className="mp-find">
+          <div className={FIND}>
             <button type="button" className="button compact" onClick={() => void findTime()}>
               <MagnifyingGlass size={14} aria-hidden="true" /> {t("Zeit finden", "Find a time")}
             </button>
             {free && free.people.some((p) => !p.shared) && (
-              <p className="mp-note">
+              <p className={NOTE}>
                 {t("Ohne freigegebene Zeiten:", "Without shared times:")} {free.people.filter((p) => !p.shared).map((p) => p.name).join(", ")}
               </p>
             )}
             {free &&
               (free.slots.length ? (
-                <div className="meeting-slots" role="group" aria-label={t("Freie Zeiten", "Free times")}>
+                <div className={SLOTS} role="group" aria-label={t("Freie Zeiten", "Free times")}>
                   {free.slots.map((s) => {
                     const value = localOf(s, draft.zone);
                     return (
-                      <button type="button" key={s} className="button compact" aria-pressed={value === draft.start} onClick={() => change({ start: value })}>
+                      <button type="button" key={s} className={SLOT} aria-pressed={value === draft.start} onClick={() => change({ start: value })}>
                         {formatWhen(s, draft.duration, draft.zone, LOCALE_TAG)}
                       </button>
                     );
                   })}
                 </div>
               ) : (
-                <p className="mp-note">{t("In den nächsten zwei Wochen gibt es keine gemeinsame freie Zeit.", "There is no common free time in the next two weeks.")}</p>
+                <p className={NOTE}>{t("In den nächsten zwei Wochen gibt es keine gemeinsame freie Zeit.", "There is no common free time in the next two weeks.")}</p>
               ))}
           </div>
         )}
       </Line>
       {ctx.guestLinks && (
-        <div className="mw-switch-row">
+        <div className="display-grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-3 text-secondary-text">
           <LinkSimple size={18} aria-hidden="true" />
-          <span className="mp-toggle-text">
-            <span id={`${id}-guest`}>{t("Gastlink", "Guest link")}</span>
-            <small id={`${id}-guest-note`}>{t("Teilnahme ohne Konto, mit Warteraum – du bekommst den Link im Meeting zum Kopieren.", "Join without an account, with a waiting room – you get the link to copy in the meeting.")}</small>
+          <span className="flex min-w-0 flex-col">
+            <span id={`${id}-guest`} className="text-foreground">
+              {t("Gastlink", "Guest link")}
+            </span>
+            <small id={`${id}-guest-note`} className={MUTED_SMALL}>{t("Teilnahme ohne Konto, mit Warteraum – du bekommst den Link im Meeting zum Kopieren.", "Join without an account, with a waiting room – you get the link to copy in the meeting.")}</small>
           </span>
           <button
             type="button"
@@ -538,9 +548,9 @@ function WhoStep({ ctx, draft, change }: StepProps & { ctx: MeetingDialogContext
 function ExtrasStep({ ctx, draft, change }: StepProps & { ctx: MeetingDialogContext }) {
   const t = useT();
   return (
-    <div className="mw-extras">
-      <label className="mp-field">
-        <span>{t("Agenda- und Protokollseite in", "Agenda and minutes page in")}</span>
+    <div className={STEP}>
+      <label className={FIELD}>
+        <span className={FIELD_LABEL}>{t("Agenda- und Protokollseite in", "Agenda and minutes page in")}</span>
         <Select value={draft.spaceId} onChange={(e) => change({ spaceId: e.target.value })}>
           <option value="">{t("Keine Seite anlegen", "Don't create a page")}</option>
           {ctx.spaces.map((s) => (
@@ -550,12 +560,12 @@ function ExtrasStep({ ctx, draft, change }: StepProps & { ctx: MeetingDialogCont
           ))}
         </Select>
       </label>
-      <label className="mp-field">
-        <span>{t("Agenda (ein Punkt pro Zeile)", "Agenda (one item per line)")}</span>
+      <label className={FIELD}>
+        <span className={FIELD_LABEL}>{t("Agenda (ein Punkt pro Zeile)", "Agenda (one item per line)")}</span>
         <textarea className="input" rows={4} maxLength={MEETING_LIMITS.agenda} value={draft.agenda} onChange={(e) => change({ agenda: e.target.value })} />
       </label>
-      <label className="mp-field">
-        <span>{t("Erinnerung", "Reminder")}</span>
+      <label className={FIELD}>
+        <span className={FIELD_LABEL}>{t("Erinnerung", "Reminder")}</span>
         <Select value={draft.remind} onChange={(e) => change({ remind: Number(e.target.value) })}>
           {REMIND_CHOICES.map((n) => (
             <option key={n} value={n}>
@@ -565,8 +575,8 @@ function ExtrasStep({ ctx, draft, change }: StepProps & { ctx: MeetingDialogCont
         </Select>
       </label>
       {ctx.calls && (
-        <p className="mw-info">
-          <RecordIcon size={16} aria-hidden="true" />
+        <p className="m-0 flex items-start gap-2 rounded-[0.5rem] border border-border bg-surface px-3 py-2.5 text-sm-plus leading-[1.45] text-secondary-text">
+          <RecordIcon size={16} className="mt-0.5 flex-none" aria-hidden="true" />
           <span>
             {ctx.recording
               ? t(
@@ -611,7 +621,7 @@ function Summary({ ctx, draft, calendar, full = false }: { ctx: MeetingDialogCon
       )}
       <div className="mw-card">
         <strong className="mw-card-title">{draft.title.trim() || t("Neues Meeting", "New meeting")}</strong>
-        {poll && <span className="mw-badge">{t("Terminabstimmung", "Poll")}</span>}
+        {poll && <span className="no-select [justify-self:start] rounded-full bg-blue-light px-2 py-px text-sm font-[550] text-primary">{t("Terminabstimmung", "Poll")}</span>}
         <dl>
           {rows.map((r) => (
             <div key={r.key} data-row={r.key}>
@@ -625,9 +635,9 @@ function Summary({ ctx, draft, calendar, full = false }: { ctx: MeetingDialogCon
         </dl>
         {calendar && <p className="mw-note">{t("Dazu ein Eintrag im Kalender, aus dem du planst.", "Plus a record in the calendar you plan from.")}</p>}
         {full && (draft.agenda.trim() || (poll && slots.length > 0)) && (
-          <div className="mw-card-more">
+          <div className="display-grid gap-2.5 border-t border-t-border pt-2.5">
             {poll && (
-              <ul className="mw-slots" aria-label={t("Vorgeschlagene Zeiten", "Proposed times")}>
+              <ul className={LIST} aria-label={t("Vorgeschlagene Zeiten", "Proposed times")}>
                 {slots.map((s) => {
                   const ms = zonedMs(s, draft.zone);
                   return <li key={s}>{Number.isFinite(ms) ? formatWhen(ms, draft.duration, draft.zone, LOCALE_TAG) : s}</li>;
@@ -635,7 +645,7 @@ function Summary({ ctx, draft, calendar, full = false }: { ctx: MeetingDialogCon
               </ul>
             )}
             {draft.agenda.trim() && (
-              <ul className="mw-agenda" aria-label={t("Agenda", "Agenda")}>
+              <ul className={LIST} aria-label={t("Agenda", "Agenda")}>
                 {draft.agenda
                   .split("\n")
                   .map((l) => l.trim())

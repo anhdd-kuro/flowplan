@@ -945,6 +945,62 @@
 @custom-variant wf-tablet (@media (width <= 68.75rem));
 @custom-variant wf-phone (@media (width <= 47.99875rem));
 
+/* Meetings (unit U4+, modules/scheduling/ui: the meetings screen, the dialog
+ * and the steps of "Meeting planen", the invitation and guest pages).
+ * meetings-narrow: 760px and below (the list and the open meeting stack);
+ * meet-narrow: 900px and below (the guest page puts the shared page under
+ * the call); inclusive, as max-width of the old CSS. The status tints are
+ * the old color-mix; the chips app/globals.css's --chip-*; the current
+ * meeting's blue edge; a button that keeps the font of its row (a `font`
+ * shorthand); the guest page's three waiting dots (@keyframes meet-breathe
+ * stays in modules/scheduling/ui/scheduling.css), still with reduced motion. */
+@custom-variant meetings-narrow (@media (width <= 47.5rem));
+@custom-variant meet-narrow (@media (width <= 56.25rem));
+@theme inline reference {
+  --color-ok-soft: color-mix(in srgb, var(--ok) 16%, var(--bg));
+  --color-warn-soft: color-mix(in srgb, var(--warn) 14%, var(--bg));
+  --color-chip-green-bg: var(--chip-green-bg);
+  --color-chip-green-fg: var(--chip-green-fg);
+  --color-chip-red-bg: var(--chip-red-bg);
+  --color-chip-red-fg: var(--chip-red-fg);
+  --color-chip-yellow-bg: var(--chip-yellow-bg);
+  --color-chip-yellow-fg: var(--chip-yellow-fg);
+}
+@utility shadow-meeting-current {
+  box-shadow: inset 0.1875rem 0 0 var(--blue);
+}
+@utility font-inherit {
+  font: inherit;
+}
+@utility animate-meet-breathe {
+  opacity: 0.25;
+  animation: meet-breathe 1.6s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+@utility animate-meet-breathe-2 {
+  opacity: 0.25;
+  animation: meet-breathe 1.6s ease-in-out infinite;
+  animation-delay: 0.25s;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    animation-delay: 0.25s;
+    opacity: 0.6;
+  }
+}
+@utility animate-meet-breathe-3 {
+  opacity: 0.25;
+  animation: meet-breathe 1.6s ease-in-out infinite;
+  animation-delay: 0.5s;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    animation-delay: 0.5s;
+    opacity: 0.6;
+  }
+}
+
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
  * shadcn/ui components (U3). */
@@ -1019,6 +1075,8 @@
 @source "../../study/ui/optimize.tsx";
 /* Workflows (unit U4+). */
 @source "../../workflows/ui";
+/* Meetings (unit U4+). */
+@source "../../scheduling/ui";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

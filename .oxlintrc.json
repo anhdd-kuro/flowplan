@@ -242,6 +242,25 @@
 // study-deck, study-model, study-model-note, study-deck-options, study-list-table,
 // study-list-notice, study-info-table, study-optimize…). no-restyle: Modal takes its study-*
 // class (study-over for its layer, the rest hooks).
+// and in modules/scheduling/ui (unit U4+) also:
+//   leading-[1.*], font-[550]  a unitless line height and the weight between normal and semibold
+//   *-[min(*], *-[calc(*], *:*-[calc(*]  sizes of the old CSS computed from the screen or custom properties
+//                              (the dialog's sheet height, the sticky action rows' margins and safe areas)
+//   [--meeting-pad:*], *:[--meeting-pad:*], px-(--meeting-pad)  the dialog's padding, which its sticky
+//                              action row cancels (the modal's own padding, 1.25rem on a phone)
+//   grid-cols-[*], *:grid-cols-[*]  the columns of the old CSS (Tailwind's grid-cols-<n> are equal columns)
+//   flex-[1_1_*], [align-items:start], [justify-self:start], [border:0], *:[border:0], [background:*],
+//   *:[background:*], [font-family:var(--font-mono)], [transform:*], [transition:*], *:[transition:*]
+//                              as in the other units: the old shorthands and CSS's start
+//   max-w-[*ch], [letter-spacing:normal]  the guest page's hint as wide as the old CSS (in characters)
+//                              and the eyebrow's letter spacing, which the old CSS reset
+// Its no-unknown-classes list: the shared classes of unconverted modules (button, input, the
+// configurator's tiles and hints, the step dialog's, sd-danger-button, empty-state …), the summary
+// card shared with "Kalender verbinden" (mw-summary, mw-card, mw-card-title, mw-note, full) and the
+// hooks of scripts/gallery, scripts/feature-media, tests/browser and the style-snapshot states
+// (meetings-screen, meetings-list, meetings-empty, meetings-item-open, meeting-detail, meeting-dialog,
+// meeting-wizard, mv, mv-top, mv-footer, mv-link-field, mv-guest, meet-join, meet-name, meet-pulse,
+// meet-share-frame, meet-error).
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
@@ -809,6 +828,51 @@
             "contracts": [
               { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
               { "pattern": "^Modal$", "allow": ["layout"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/scheduling/ui/**"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "muted", "small", "button", "primary", "compact", "input", "icon-button", "no-select", "empty-state", "loading-content",
+              "modal-actions", "sd-danger-button", "assistant-tiles", "assistant-tile", "assistant-tile-check", "wizard-tiles", "wizard-tile",
+              "wizard-tile-text", "wizard-hint", "wizard-preview-caption", "step-dialog-failed", "switch", "sr-only", "full",
+              "mw-summary", "mw-card", "mw-card-title", "mw-note",
+              "meetings-screen", "meetings-list", "meetings-empty", "meetings-item-open", "meeting-detail", "meeting-dialog", "meeting-wizard",
+              "mv", "mv-top", "mv-footer", "mv-link-field", "mv-guest", "meet-join", "meet-name", "meet-pulse", "meet-share-frame", "meet-error"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": [
+              "*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*-[*vh]", "*:*-[*rem]", "*:*-[*rem*]", "leading-[1.*]", "*:leading-[1.*]", "font-[550]",
+              "*-[min(*", "*:*-[min(*", "*-[calc(*", "*:*-[calc(*", "[--meeting-pad:*]", "*:[--meeting-pad:*]", "grid-cols-[*", "*:grid-cols-[*",
+              "flex-[1_1_*", "[align-items:start]", "[justify-self:start]", "[border:0]", "*:[border:0]", "[background:*", "*:[background:*",
+              "[font-family:var(--font-mono)]", "[transform:*", "*:[transform:*", "[transition:*", "*:[transition:*",
+              "max-w-[*ch]", "[letter-spacing:normal]"
+            ]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout", "meeting-dialog"] },
               { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
               { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
               { "pattern": "^Separator$", "allow": ["dropdown-separator"] }

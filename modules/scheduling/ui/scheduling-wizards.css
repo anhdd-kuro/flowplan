@@ -1,15 +1,10 @@
-/* The steps of "Meeting planen" (modules/scheduling/ui/meeting-wizard.tsx)
-   and "Kalender verbinden" (modules/calendar/ui/calendar-wizard.tsx) on the step
-   dialog (app/step-dialog.css): their fields, the summary card beside the
-   steps and as the last step. The tiles and hints are the workspace
-   configurator's (app/workspace-wizard.css), the meeting's lines those of
-   modules/scheduling/ui/scheduling.css. */
+/* The steps of "Kalender verbinden" (modules/calendar/ui/calendar-wizard.tsx)
+   on the step dialog (app/step-dialog.css): its fields, and the summary card
+   beside the steps and as the last step, which "Meeting planen"
+   (modules/scheduling/ui/meeting-wizard.tsx, otherwise utilities) shares. The
+   tiles and hints are the workspace configurator's (app/workspace-wizard.css). */
 
 /* ---- Fields */
-.mw-what,
-.mw-when,
-.mw-who,
-.mw-extras,
 .cw-kind,
 .cw-address,
 .cw-sync,
@@ -19,7 +14,6 @@
   gap: 14px;
   min-width: 0;
 }
-.mw-title,
 .cw-field {
   display: grid;
   gap: 6px;
@@ -27,13 +21,9 @@
   font-weight: 550;
   min-width: 0;
 }
-.mw-title input {
-  font-size: var(--text-lg);
-}
 .cw-field small {
   font-weight: 400;
 }
-.mw-kinds,
 .cw-kinds {
   display: grid;
   gap: 10px;
@@ -54,33 +44,6 @@
   display: grid;
   gap: 8px;
   padding-top: 4px;
-}
-.mw-switch-row {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  color: var(--secondary);
-}
-.mw-switch-row .mp-toggle-text > span {
-  color: var(--text);
-}
-.mw-info {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--secondary);
-  font-size: var(--text-sm-plus);
-  line-height: 1.45;
-}
-.mw-info svg {
-  flex: none;
-  margin-top: 2px;
 }
 .cw-test {
   display: flex;
@@ -142,15 +105,6 @@
   font-size: var(--text-md);
   overflow-wrap: anywhere;
 }
-.mw-badge {
-  justify-self: start;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--blue-light);
-  color: var(--blue);
-  font-size: var(--text-sm);
-  font-weight: 550;
-}
 .mw-card dl {
   display: grid;
   gap: 8px;
@@ -187,18 +141,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 20px;
 }
-.mw-card-more {
-  display: grid;
-  gap: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
-.mw-slots,
-.mw-agenda {
-  margin: 0;
-  padding-inline-start: 20px;
-  font-size: var(--text-sm-plus);
-}
 .cw-done p {
   display: flex;
   align-items: flex-start;
@@ -218,14 +160,10 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
   }
-  .meeting-wizard .wizard-tiles,
   .calendar-wizard .wizard-tiles {
     grid-template-columns: minmax(0, 1fr);
   }
   /* 16 px: iOS zooms into smaller fields on focus. */
-  .meeting-wizard input,
-  .meeting-wizard select,
-  .meeting-wizard textarea,
   .calendar-wizard input,
   .calendar-wizard select {
     font-size: 16px;

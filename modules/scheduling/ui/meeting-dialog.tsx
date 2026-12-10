@@ -16,7 +16,8 @@ import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { Recurrence } from "@/modules/shared/recurrence";
 import { MEETING_LIMITS, REMIND_CHOICES, clock, durationTo, minutesOf } from "@/modules/scheduling/meeting-wizard";
 import { formatWhen, localOf, timeZones, zonedMs, type MeetingDetail } from "./meeting-format";
-import "@/modules/scheduling/ui/scheduling.css";
+import { cn } from "@/modules/ui/cn";
+import { DATE, FIELD, FIELD_LABEL, FIND, INLINE, LINE, LINE_BODY, LINE_ICON, LINE_ICON_LABELLED, LINE_ICON_PAD, LINE_LABEL, NOTE, NUMBER, REPEAT, SLOT, SLOTS, SPAN, TIMES, ZONE, ZONE_WRAP } from "./plan-classes";
 
 export type MeetingDialogContext = {
   workspaceId: string;
@@ -38,13 +39,13 @@ const DAY_MIN = 24 * 60;
 // the fields carry their own names) and the fields.
 function Line({ icon, label, children, className = "" }: { icon: ReactNode; label?: string; children: ReactNode; className?: string }) {
   return (
-    <div className={`mp-line ${className}`}>
-      <span className="mp-line-icon" aria-hidden="true">
+    <div className={cn(LINE, className)}>
+      <span className={cn(LINE_ICON, label ? LINE_ICON_LABELLED : LINE_ICON_PAD)} aria-hidden="true">
         {icon}
       </span>
-      <div className="mp-line-body">
+      <div className={LINE_BODY}>
         {label && (
-          <span className="mp-line-label" aria-hidden="true">
+          <span className={LINE_LABEL} aria-hidden="true">
             {label}
           </span>
         )}
@@ -136,16 +137,22 @@ export function MeetingDialog({ ctx, meeting, onClose, onSaved }: { ctx: Meeting
   const valid = title.trim() && !!start && duration >= 5;
 
   return (
-    <Modal open onClose={onClose} title={t("Meeting bearbeiten", "Edit meeting")} sheet className="meeting-dialog">
+    <Modal
+      open
+      onClose={onClose}
+      title={t("Meeting bearbeiten", "Edit meeting")}
+      sheet
+      className="meeting-dialog at-sheet:h-[min(100dvh,calc(100dvh-var(--safe-top)-0.5rem))] at-sheet:max-h-none"
+    >
       <form
-        className="mp-plan"
+        className="flex flex-col gap-4 [--meeting-pad:var(--modal-pad,1.4375rem)] at-sheet:min-h-[calc(100%-4rem)] at-sheet:[--meeting-pad:1.25rem] at-sheet:[&>:not(:first-child)_:is(input,select,textarea)]:text-[1rem]"
         onSubmit={(e) => {
           e.preventDefault();
           if (valid) void save();
         }}
       >
         <input
-          className="input mp-title"
+          className="input w-full text-[1.125rem] font-semibold"
           value={title}
           maxLength={MEETING_LIMITS.title}
           required
@@ -157,38 +164,40 @@ export function MeetingDialog({ ctx, meeting, onClose, onSaved }: { ctx: Meeting
 
         {!poll && (
           <Line icon={<CalendarBlank size={18} />} label={t("Wann", "When")}>
-            <div className="mp-times">
+            <div className={TIMES}>
               <input
-                className="input mp-date"
+                className={DATE}
                 type="date"
                 value={day}
                 required
                 aria-label={t("Datum", "Date")}
                 onChange={(e) => e.target.value && setStart(`${e.target.value}T${from}`)}
               />
-              <span className="mp-span">
+              <span className={SPAN}>
                 <input
-                  className="input mp-time"
+                  className={DATE}
                   type="time"
                   value={from}
                   required
                   aria-label={t("Beginn", "Start")}
                   onChange={(e) => e.target.value && setStart(`${day}T${e.target.value}`)}
                 />
-                <span aria-hidden="true">–</span>
+                <span className="text-secondary-text" aria-hidden="true">
+                  –
+                </span>
                 <input
-                  className="input mp-time"
+                  className={DATE}
                   type="time"
                   value={clock(endMin)}
                   required
                   aria-label={t("Ende", "End")}
                   onChange={(e) => e.target.value && setDuration(durationTo(start, e.target.value))}
                 />
-                {nextDay && <span className="mp-note">{t("(+1 Tag)", "(+1 day)")}</span>}
+                {nextDay && <span className={NOTE}>{t("(+1 Tag)", "(+1 day)")}</span>}
               </span>
-              <span className="mp-zone-wrap">
-                <Globe size={16} aria-hidden="true" />
-                <Select className="mp-zone" value={zone} aria-label={t("Zeitzone", "Time zone")} onChange={(e) => setZone(e.target.value)}>
+              <span className={ZONE_WRAP}>
+                <Globe size={16} className="text-secondary-text" aria-hidden="true" />
+                <Select className={ZONE} value={zone} aria-label={t("Zeitzone", "Time zone")} onChange={(e) => setZone(e.target.value)}>
                   {zones.map((z) => (
                     <option key={z} value={z}>
                       {z}
@@ -202,8 +211,8 @@ export function MeetingDialog({ ctx, meeting, onClose, onSaved }: { ctx: Meeting
 
         {!poll && (
           <Line icon={<ArrowsClockwise size={18} />} label={t("Wiederholen", "Repeat")}>
-            <div className="mp-times">
-              <Select className="mp-repeat" value={freq} aria-label={t("Wiederholen", "Repeat")} onChange={(e) => setFreq(e.target.value as Recurrence["freq"] | "")}>
+            <div className={TIMES}>
+              <Select className={REPEAT} value={freq} aria-label={t("Wiederholen", "Repeat")} onChange={(e) => setFreq(e.target.value as Recurrence["freq"] | "")}>
                 <option value="">{t("Wiederholt sich nicht", "Does not repeat")}</option>
                 <option value="daily">{t("Täglich", "Daily")}</option>
                 <option value="weekly">{t("Wöchentlich", "Weekly")}</option>
@@ -212,10 +221,10 @@ export function MeetingDialog({ ctx, meeting, onClose, onSaved }: { ctx: Meeting
               </Select>
               {freq && (
                 <>
-                  <label className="mp-inline">
+                  <label className={INLINE}>
                     <span>{t("alle", "every")}</span>
                     <input
-                      className="input mp-number"
+                      className={NUMBER}
                       type="number"
                       min={1}
                       max={99}
@@ -224,14 +233,14 @@ export function MeetingDialog({ ctx, meeting, onClose, onSaved }: { ctx: Meeting
                       onChange={(e) => setInterval(Number(e.target.value))}
                     />
                   </label>
-                  <label className="mp-inline">
+                  <label className={INLINE}>
                     <span>{t("bis", "until")}</span>
-                    <input className="input mp-date" type="date" value={until} aria-label={t("Bis (Datum)", "Until (date)")} onChange={(e) => setUntil(e.target.value)} />
+                    <input className={DATE} type="date" value={until} aria-label={t("Bis (Datum)", "Until (date)")} onChange={(e) => setUntil(e.target.value)} />
                   </label>
-                  <label className="mp-inline">
+                  <label className={INLINE}>
                     <span>{t("oder", "or")}</span>
                     <input
-                      className="input mp-number"
+                      className={NUMBER}
                       type="number"
                       min={2}
                       max={1000}
@@ -263,42 +272,47 @@ export function MeetingDialog({ ctx, meeting, onClose, onSaved }: { ctx: Meeting
             externals={{ list: emails, onChange: setEmails, allowed: ctx.mail, reason: noMail, max: MEETING_LIMITS.emails }}
           />
           {!poll && (
-            <div className="mp-find">
+            <div className={FIND}>
               <button type="button" className="button compact" onClick={() => void findTime()}>
                 <MagnifyingGlass size={14} aria-hidden="true" /> {t("Zeit finden", "Find a time")}
               </button>
               {free && free.people.some((p) => !p.shared) && (
-                <p className="mp-note">
+                <p className={NOTE}>
                   {t("Ohne freigegebene Zeiten:", "Without shared times:")} {free.people.filter((p) => !p.shared).map((p) => p.name).join(", ")}
                 </p>
               )}
               {free &&
                 (free.slots.length ? (
-                  <div className="meeting-slots" role="group" aria-label={t("Freie Zeiten", "Free times")}>
+                  <div className={SLOTS} role="group" aria-label={t("Freie Zeiten", "Free times")}>
                     {free.slots.map((s) => {
                       const value = localOf(s, zone);
                       return (
-                        <button type="button" key={s} className="button compact" aria-pressed={value === start} onClick={() => setStart(value)}>
+                        <button type="button" key={s} className={SLOT} aria-pressed={value === start} onClick={() => setStart(value)}>
                           {formatWhen(s, duration, zone, tag)}
                         </button>
                       );
                     })}
                   </div>
                 ) : (
-                  <p className="mp-note">{t("In den nächsten zwei Wochen gibt es keine gemeinsame freie Zeit.", "There is no common free time in the next two weeks.")}</p>
+                  <p className={NOTE}>{t("In den nächsten zwei Wochen gibt es keine gemeinsame freie Zeit.", "There is no common free time in the next two weeks.")}</p>
                 ))}
             </div>
           )}
         </Line>
 
-        <details className="mp-more" open={more} onToggle={(e) => setMore(e.currentTarget.open)}>
-          <summary>
-            <CaretRight size={14} weight="bold" aria-hidden="true" />
+        <details className="border-t border-t-border pt-3" open={more} onToggle={(e) => setMore(e.currentTarget.open)}>
+          <summary className="-ms-1 inline-flex min-h-8 cursor-pointer list-outside list-none items-center gap-2 rounded-[0.375rem] py-0 pr-2 pl-1 font-semibold text-secondary-text hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+            <CaretRight
+              size={14}
+              weight="bold"
+              className="[transition:transform_0.15s_var(--ease-out)] motion-reduce:[transition:none] [details[open]>summary>&]:[transform:rotate(90deg)]"
+              aria-hidden="true"
+            />
             {t("Mehr Optionen", "More options")}
           </summary>
-          <div className="mp-more-body">
-            <label className="mp-field">
-              <span>{t("Erinnerung", "Reminder")}</span>
+          <div className="flex flex-col gap-4 pt-3 pr-0 pb-0 pl-8 at-sheet:ps-0">
+            <label className={FIELD}>
+              <span className={FIELD_LABEL}>{t("Erinnerung", "Reminder")}</span>
               <Select value={remind} onChange={(e) => setRemind(Number(e.target.value))}>
                 {[...new Set([...REMIND_CHOICES, remind])].map((n) => (
                   <option key={n} value={n}>
@@ -307,18 +321,19 @@ export function MeetingDialog({ ctx, meeting, onClose, onSaved }: { ctx: Meeting
                 ))}
               </Select>
             </label>
-            <label className="mp-field">
-              <span>{t("Agenda (ein Punkt pro Zeile)", "Agenda (one item per line)")}</span>
+            <label className={FIELD}>
+              <span className={FIELD_LABEL}>{t("Agenda (ein Punkt pro Zeile)", "Agenda (one item per line)")}</span>
               <textarea className="input" rows={4} maxLength={MEETING_LIMITS.agenda} value={agenda} onChange={(e) => setAgenda(e.target.value)} />
             </label>
           </div>
         </details>
 
-        <div className="modal-actions mp-plan-actions">
+        <div className="modal-actions position-sticky bottom-[calc(var(--modal-edge,0rem)-var(--meeting-pad))] z-2 mx-[calc(-1*var(--meeting-pad))] mt-2 mb-[calc(var(--modal-edge,0rem)-var(--meeting-pad))] border-t border-t-border [background:var(--modal-bg,var(--bg))] px-(--meeting-pad) pt-3 pb-[calc(var(--meeting-pad)-var(--modal-edge,0rem))] at-sheet:bottom-[calc(-1.25rem-var(--safe-bottom,0rem))] at-sheet:ms-[calc(-1.25rem-var(--safe-left,0rem))] at-sheet:me-[calc(-1.25rem-var(--safe-right,0rem))] at-sheet:mt-auto at-sheet:mb-[calc(-1.25rem-var(--safe-bottom,0rem))] at-sheet:ps-[calc(1.25rem+var(--safe-left,0rem))] at-sheet:pe-[calc(1.25rem+var(--safe-right,0rem))] at-sheet:pt-3 at-sheet:pb-[calc(0.875rem+var(--safe-bottom,0rem))]">
           <button type="button" className="button" onClick={onClose}>
             {t("Abbrechen", "Cancel")}
           </button>
-          <button type="submit" className="button primary" disabled={busy || !valid}>
+          {/* Waiting for input: a quiet button, not a pale, see-through primary (like the chat's dialogs). */}
+          <button type="submit" className="button primary disabled:border-border disabled:[background:var(--hover)] disabled:text-muted-foreground disabled:opacity-100" disabled={busy || !valid}>
             {t("Speichern", "Save")}
           </button>
         </div>

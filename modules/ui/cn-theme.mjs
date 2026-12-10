@@ -49,6 +49,11 @@ export const UTILITY_GROUPS = {
   // Workflows (unit U4+): the status tints, a field's font (the rings join the shadow group).
   "wf-tints": ["wf-tints"],
   "font-wf": ["font-wf-field"],
+  // Meetings (unit U4+): the current meeting's edge, a button with its row's font
+  // (a `font` shorthand) and the guest page's waiting dots.
+  "shadow-meeting": ["shadow-meeting-current"],
+  "font-meeting": ["font-inherit"],
+  "animate-meet": ["animate-meet-breathe", "animate-meet-breathe-2", "animate-meet-breathe-3"],
 };
 
 export default {
