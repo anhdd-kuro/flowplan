@@ -136,45 +136,9 @@
 [data-theme="dark"] .move-check.warn {
   border-color: #5a4720;
 }
-/* The banner of a read-only or moved instance: not to be hidden. */
-.move-banner {
-  position: fixed;
-  z-index: 61;
-  top: calc(10px + var(--safe-top, 0px));
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  /* left: 50% would leave it only half the width to wrap in. */
-  width: max-content;
-  max-width: min(680px, calc(100vw - 32px));
-  padding: 8px 14px;
-  border: 1px solid #ead7a8;
-  border-radius: var(--radius);
-  background: #fbf1dc;
-  color: #4d3f17;
-  box-shadow: var(--shadow);
-  font-size: var(--text-md);
-}
-.move-banner a {
-  color: inherit;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-[data-theme="dark"] .move-banner {
-  border-color: #5a4720;
-  background: #3a2c14;
-  color: #f2d9a8;
-}
 @media (max-width: 640px) {
   .move-check {
     flex-direction: column;
     gap: 6px;
-  }
-}
-@media print {
-  .move-banner {
-    display: none;
   }
 }

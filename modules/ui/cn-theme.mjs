@@ -29,6 +29,11 @@ export const UTILITY_GROUPS = {
   "bg-image": ["bg-viewer-stage"],
   // The comment popover's phone sheet (comments, unit U4+): its own group, as no other animation meets it.
   "animate-sheet": ["animate-sheet-in"],
+  // Administration (unit U4+): the release notes' tints, the setup screen's
+  // chosen tab and its fields' fonts (each a `font` shorthand).
+  "whats-new-tints": ["whats-new-tints"],
+  "shadow-tab": ["shadow-tab"],
+  "font-admin": ["font-tab", "font-setup-field", "font-setup-code"],
 };
 
 export default {

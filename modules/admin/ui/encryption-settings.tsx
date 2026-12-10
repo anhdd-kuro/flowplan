@@ -64,7 +64,7 @@ export function EncryptionSettings({ status, onChange }: { status: EncryptionSta
             </SettingRow>
             {status.previous.length > 0 && (
               <SettingRow label={t("Frühere Schlüssel", "Earlier keys")} description={t("Nur zum Lesen älterer Daten.", "Only for reading older data.")}>
-                <span className="admin-break">
+                <span className="admin-break [&_code+code]:ml-1">
                   {status.previous.map((id) => (
                     <code key={id}>{id} </code>
                   ))}

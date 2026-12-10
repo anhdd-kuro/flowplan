@@ -26,6 +26,8 @@ import {
 } from "@/modules/admin/limits-summary";
 import { resetText, useAiQuota } from "@/modules/ai/ui/ai-quota";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { cn } from "@/modules/ui/cn";
+import { BANNER, BANNERS, BANNER_CLOSE, BANNER_ICONS, BANNER_LINK, BANNER_TEXT } from "./admin-parts";
 
 const memoryKey = (userId: string) => `flowplan-limit-notices:${userId}`;
 function readMemory(userId: string): NoticeMemory {
@@ -81,21 +83,21 @@ export function LimitsNotice({ boot }: { boot: Bootstrap }) {
     return t(`Du hast den Großteil deines KI-Kontingents für ${when} verbraucht (${ai.text}).`, `You have used most of your AI quota for ${when} (${ai.text}).`);
   };
   return (
-    <div className="instance-banners limits-notices">
+    <div className={BANNERS}>
       {show.map((kind) => (
-        <div key={kind} className="instance-banner tone-info limits-notice" role="status" data-kind={kind}>
-          <Gauge size={16} aria-hidden />
-          <span className="instance-banner-text">{text(kind)}</span>
-          <a className="instance-banner-link" href={USAGE_LINK} onClick={() => close(kind)}>
+        <div key={kind} className={cn(BANNER, "limits-notice")} role="status" data-kind={kind}>
+          <Gauge size={16} aria-hidden className={BANNER_ICONS.info} />
+          <span className={BANNER_TEXT}>{text(kind)}</span>
+          <a className={BANNER_LINK} href={USAGE_LINK} onClick={() => close(kind)}>
             {t("Speicher & KI ansehen", "View storage & AI")}
           </a>
           {more && (
-            <a className="instance-banner-link" href={more} target="_blank" rel="noopener noreferrer">
+            <a className={BANNER_LINK} href={more} target="_blank" rel="noopener noreferrer">
               {t("Mehr Speicher oder KI?", "More storage or AI?")}
               <ArrowSquareOut size={13} aria-hidden />
             </a>
           )}
-          <button type="button" className="instance-banner-close" aria-label={t("Hinweis schließen", "Close notice")} title={t("Schließen", "Close")} onClick={() => close(kind)}>
+          <button type="button" className={BANNER_CLOSE} aria-label={t("Hinweis schließen", "Close notice")} title={t("Schließen", "Close")} onClick={() => close(kind)}>
             <X size={14} aria-hidden />
           </button>
         </div>

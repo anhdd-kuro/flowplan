@@ -503,6 +503,83 @@
   }
 }
 
+/* Administration (unit U4+, modules/admin/ui). admin-sheet: 600px and
+ * below (the bottom sheet's width, the opposite of above-sheet);
+ * admin-xs: 480px and below; admin-main-narrow: a main area of 767.98px and
+ * below (the settings' phone layout). All inclusive, as max-width of the old CSS. */
+@custom-variant admin-sheet (@media (width <= 37.5rem));
+@custom-variant admin-xs (@media (width <= 30rem));
+@custom-variant admin-main-narrow (@container main (width <= 47.99875rem));
+@theme inline reference {
+  /* The storage parts (#713): the chart palette, then mixes of it with --muted. */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-other: var(--chart-other);
+  --color-chart-1-quiet: color-mix(in srgb, var(--chart-1) 55%, var(--muted));
+  --color-chart-2-quiet: color-mix(in srgb, var(--chart-2) 55%, var(--muted));
+  --color-chart-3-quiet: color-mix(in srgb, var(--chart-3) 55%, var(--muted));
+  /* Banners to click away: their tones, and their icons' colours. */
+  --color-banner-promo: color-mix(in srgb, var(--blue) 14%, var(--bg));
+  --color-banner-success: color-mix(in srgb, #16a34a 12%, var(--bg));
+  --color-banner-success-icon: #15803d;
+  --color-banner-warning: color-mix(in srgb, #f59e0b 16%, var(--bg));
+  --color-banner-warning-icon: #b45309;
+  /* The banner of a moving instance, light and dark. */
+  --color-move-banner-edge: #ead7a8;
+  --color-move-banner: #fbf1dc;
+  --color-move-banner-text: #4d3f17;
+  --color-move-banner-edge-dark: #5a4720;
+  --color-move-banner-dark: #3a2c14;
+  --color-move-banner-text-dark: #f2d9a8;
+  /* "Neu in Flowplan": the sections' colours (whats-new-tints, below). */
+  --color-wn-breaking: var(--wn-breaking);
+  --color-wn-breaking-bg: var(--wn-breaking-bg);
+  --color-wn-breaking-edge: color-mix(in srgb, var(--wn-breaking) 45%, var(--border));
+  --color-wn-security: var(--wn-security);
+  --color-wn-features: var(--wn-features);
+  --color-wn-improvements: var(--wn-improvements);
+  --color-wn-fixes: var(--wn-fixes);
+}
+@utility whats-new-tints {
+  --wn-breaking: #a43c3f;
+  --wn-breaking-bg: #fbecec;
+  --wn-security: #3f6aa8;
+  --wn-features: var(--blue);
+  --wn-improvements: #3f6d52;
+  --wn-fixes: var(--secondary);
+  [data-theme="dark"] & {
+    --wn-breaking: #f0a0a2;
+    --wn-breaking-bg: rgba(220, 90, 95, 0.16);
+    --wn-security: #9dbcf0;
+    --wn-improvements: #8fcaa4;
+    --wn-fixes: #b9b5c3;
+  }
+}
+/* The setup screen's choice of source: the chosen tab raised; a tab's font,
+ * as a `font` shorthand (which longhands cannot write in this order). */
+@utility shadow-tab {
+  box-shadow: 0 0.0625rem 0.1875rem #1d1a1414;
+}
+@utility font-tab {
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+/* A field of the setup screen: the inherited font at the size of the scale. */
+@utility font-setup-field {
+  font: inherit;
+  font-size: var(--text-lg);
+}
+/* …and its private key: the code font, smaller. */
+@utility font-setup-code {
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
  * shadcn/ui components (U3). */
@@ -531,6 +608,8 @@
 @source "../../editor-kit/ui/metric-view.ts";
 @source "../../editor-kit/ui/workflow-button.ts";
 @source "../../editor-kit/ui/plugin-block.ts";
+/* Administration (unit U4+). */
+@source "../../admin/ui";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

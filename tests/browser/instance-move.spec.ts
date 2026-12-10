@@ -113,7 +113,8 @@ test("phase 1: prepare on the source, pull, pre-flight, final sync and apply on 
   expect(((await call(source, cookie, "/api/maintenance")).data.move as { movedTo: string }).movedTo).toBe(new URL(target).origin);
   expect((await fetch(`${source}/api/move/env`, { headers: { authorization: `Bearer ${token}` } })).status).toBe(401);
   const home = await (await fetch(`${source}/`, { headers: { cookie, "accept-language": "de" } })).text();
-  expect(home).toContain('class="move-banner"');
+  // The banner's first class is its hook (the rest are Tailwind utilities).
+  expect(home).toMatch(/class="move-banner[ "]/);
   expect(home).toContain(new URL(target).origin);
   writeFileSync(stateFile, JSON.stringify({ cookie, page: page.id, title: late, file: file.id, sha: createHash("sha256").update(content).digest("hex") }));
 });

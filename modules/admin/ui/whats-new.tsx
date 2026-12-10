@@ -17,6 +17,7 @@ import { ArrowSquareOut, Sparkle, ShieldCheck, TrendUp, Warning, Wrench, type Ic
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal, reportError } from "@/modules/ui/ui/ui";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
+import { cn } from "@/modules/ui/cn";
 import { useWhatsNewRequests } from "@/modules/instance/update-notes-client";
 import { noteText, RELEASE_NOTE_SECTIONS, type ReleaseNotes, type ReleaseNoteSection, type UpdateNotesBoot } from "@/modules/shared/update-notes-pref";
 
@@ -31,6 +32,29 @@ const ICONS: Record<ReleaseNoteSection, ComponentType<IconProps>> = {
   improvements: TrendUp,
   fixes: Wrench,
 };
+
+// The dialog's parts (Tailwind, unit U4+): one foldable card per version,
+// sections with an icon and a colour (whats-new-tints), breaking changes set
+// apart. On a phone (the bottom sheet, 600px and below) the dialog spans the
+// screen, the link takes its own line and the buttons share the width.
+const VERSION = "min-w-0 border border-border rounded-md bg-surface";
+// The fold arrow, turned when open (in right-to-left text it points the other way).
+const SUMMARY =
+  "flex flex-wrap items-center gap-x-2.5 gap-y-1 min-h-11 px-3.5 py-2.5 cursor-pointer rounded-md list-none list-outside [&::-webkit-details-marker]:hidden [&:hover]:bg-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1 before:content-[''] before:w-[0.4375rem] before:h-[0.4375rem] before:me-0.5 before:border-r-[0.09375rem] before:border-b-[0.09375rem] before:border-r-muted-foreground before:border-b-muted-foreground before:[transform:rotate(-45deg)] before:[transition:transform_0.15s_ease] [[open]>&:not(:dir(rtl))]:before:[transform:rotate(45deg)] [&:dir(rtl)]:before:[transform:rotate(135deg)]";
+const FLAG = "inline-flex items-center gap-1 ms-0 above-sheet:ms-auto py-px px-2.25 rounded-[62.4375rem] bg-wn-breaking-bg text-wn-breaking text-sm font-semibold";
+const SECTION = "pt-0.5 px-4 pb-2.5";
+const BREAKING = "mt-0 mx-2.5 mb-2 pt-1 px-3 pb-2 rounded-[0.5rem] bg-wn-breaking-bg";
+const HEADING = "flex items-center gap-1.75 mx-0 my-1.5 text-md font-semibold tracking-[0.01em]";
+const HEADING_TONES: Record<ReleaseNoteSection, string> = {
+  breaking: "text-wn-breaking",
+  security: "[&_svg]:text-wn-security",
+  features: "[&_svg]:text-wn-features",
+  improvements: "[&_svg]:text-wn-improvements",
+  fixes: "[&_svg]:text-wn-fixes",
+};
+const ITEMS = "m-0 ps-5.5 display-grid grid-cols-[minmax(0,1fr)] wrap-anywhere gap-1.25 leading-[1.45]";
+const ISSUE = "ms-1.5 text-muted-foreground text-sm no-underline whitespace-nowrap [&:hover]:text-foreground [&:hover]:underline";
+const CHANGELOG_LINK = "inline-flex items-center gap-1.25 me-auto text-secondary-text text-base admin-sheet:basis-full admin-sheet:min-h-11";
 
 type Shown = { versions: ReleaseNotes[]; changelog: string; after: boolean } | null;
 
@@ -78,12 +102,12 @@ export function WhatsNew({
       open
       sheet
       wide
-      className="whats-new"
+      className="above-sheet:w-[min(40rem,calc(100%-2rem))]"
       title={t("Neu in Flowplan", "New in Flowplan")}
       onClose={() => close()}
     >
       {shown.after && (
-        <p className="whats-new-intro">
+        <p className="-mt-2 mx-0 mb-4 text-secondary-text leading-[1.5]">
           {breakingOnly
             ? t(
                 "Flowplan wurde aktualisiert. Wie eingestellt siehst du nur die Breaking Changes – Änderungen, auf die du dich einstellen musst.",
@@ -93,16 +117,16 @@ export function WhatsNew({
         </p>
       )}
       {shown.versions.length ? (
-        <div className="whats-new-versions">
+        <div className="whats-new-tints display-grid grid-cols-[minmax(0,1fr)] gap-2.5">
           {shown.versions.map((notes, index) => (
             <VersionNotes key={notes.version} notes={notes} open={index === 0} />
           ))}
         </div>
       ) : (
-        <p className="whats-new-empty">{t("Für diese Version gibt es keine Versionshinweise.", "There are no release notes for this version.")}</p>
+        <p className="text-muted-foreground">{t("Für diese Version gibt es keine Versionshinweise.", "There are no release notes for this version.")}</p>
       )}
-      <div className="modal-actions whats-new-actions">
-        <a className="whats-new-changelog" href={shown.changelog} target="_blank" rel="noopener">
+      <div className="modal-actions items-center flex-wrap admin-sheet:[&_.button]:flex-1">
+        <a className={CHANGELOG_LINK} href={shown.changelog} target="_blank" rel="noopener">
           {t("Alle Änderungen auf GitHub", "Full changelog on GitHub")}
           <ArrowSquareOut size={14} aria-hidden />
         </a>
@@ -130,12 +154,12 @@ function VersionNotes({ notes, open }: { notes: ReleaseNotes; open: boolean }) {
   const date = notes.date ? new Date(`${notes.date}T12:00:00Z`).toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "long", year: "numeric" }) : "";
   const breaking = !!notes.breaking?.length;
   return (
-    <details className={`whats-new-version${breaking ? " has-breaking" : ""}`} open={open}>
-      <summary>
+    <details className={cn(VERSION, breaking && "border-wn-breaking-edge")} open={open}>
+      <summary className={SUMMARY}>
         <strong>{t(`Version ${notes.version}`, `Version ${notes.version}`)}</strong>
-        {date && <span className="whats-new-date">{date}</span>}
+        {date && <span className="text-muted-foreground text-md">{date}</span>}
         {breaking && (
-          <span className="whats-new-flag">
+          <span className={FLAG}>
             <Warning size={13} weight="bold" aria-hidden /> {t("Breaking Changes", "Breaking changes")}
           </span>
         )}
@@ -143,17 +167,17 @@ function VersionNotes({ notes, open }: { notes: ReleaseNotes; open: boolean }) {
       {RELEASE_NOTE_SECTIONS.filter((s) => notes[s]?.length).map((s) => {
         const Icon = ICONS[s];
         return (
-          <section key={s} className={`whats-new-section ${s}`}>
-            <h3>
+          <section key={s} className={s === "breaking" ? BREAKING : SECTION}>
+            <h3 className={cn(HEADING, HEADING_TONES[s])}>
               <Icon size={16} weight={s === "breaking" ? "bold" : "regular"} aria-hidden />
               {titles[s]}
             </h3>
-            <ul>
+            <ul className={ITEMS}>
               {notes[s]!.map((item, i) => (
                 <li key={i}>
                   {noteText(item, locale)}
                   {item.issues?.map((n) => (
-                    <a key={n} className="whats-new-issue" href={`${ISSUES}${n}`} target="_blank" rel="noopener" title={t(`Issue #${n} auf GitHub`, `Issue #${n} on GitHub`)}>
+                    <a key={n} className={ISSUE} href={`${ISSUES}${n}`} target="_blank" rel="noopener" title={t(`Issue #${n} auf GitHub`, `Issue #${n} on GitHub`)}>
                       #{n}
                     </a>
                   ))}

@@ -39,7 +39,6 @@ import "./columns-block.css";
 import "./query-block.css";
 import "./page-blocks.css";
 import "./page-embed.css";
-import "./whats-new.css";
 import "./emergency-access.css";
 import "./dead-man-switch.css";
 import "./protected-pages.css";

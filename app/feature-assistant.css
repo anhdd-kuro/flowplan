@@ -377,30 +377,3 @@
   font-family: var(--font-mono);
   font-size: var(--text-sm);
 }
-/* A setup link for someone who is no administrator. */
-.setup-link-person {
-  display: grid;
-  gap: 10px;
-  line-height: 1.5;
-}
-.setup-link-person p {
-  margin: 0;
-}
-.setup-link-blocks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.setup-link-blocks li {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  font-size: var(--text-sm-plus);
-}

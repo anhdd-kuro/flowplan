@@ -98,6 +98,22 @@
 // marketplace-error for the [class$="-error"] rule of app/globals.css, last in the attribute).
 // The rules read only JSX className and cn(...) calls: the node-view .ts files keep
 // their class strings in cn(...) so these rules see them.
+// and in modules/admin/ui (unit U4+) also:
+//   [transform:*], *:[transform:*]  as the old CSS writes it (the move banner's centring, the fold arrow)
+//   [transition:*], *:[transition:*]  a transition as the old CSS writes it
+//   leading-[1.*]              a unitless line height
+//   font-[550]                 the weight of the old CSS between normal and semibold
+//   grid-cols-[minmax(0,1fr)(*)] the columns of the old CSS (Tailwind's grid-cols-<n> are equal columns)
+//   [font-family:var(--font-mono)]  the code font (font-mono is an old class of globals.css)
+//   *:content-['']             the fold arrow of "Neu in Flowplan"
+//   [background:transparent], [background:var(--bg)]  the restore tabs, as the old `background` shorthands (position 0% 0%)
+// Its no-unknown-classes list: the shared classes of unconverted modules
+// (button, callout, modal-actions, login-form, login-switch, move-progress,
+// admin-usage-bar, admin-break, mon-sent, assistant-hint, control-lg …) and
+// the hooks other code finds or styles (instance-banners, instance-banner,
+// maintenance-banner, move-banner, limits-notice, encryption-settings,
+// setup-restore, setup-restore-form). no-restyle: Modal takes the
+// layout of "Neu in Flowplan" (its width).
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
@@ -497,6 +513,44 @@
           "error",
           {
             "allow": ["*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*-[calc(100vw*]", "leading-[normal]", "leading-[0]", "leading-[1.*]", "font-[550]", "[&+&]:*", "[font-variant-ligatures:*]", "[font-feature-settings:*]", "[border:0]", "[background:var(--*)]", "*:[background:var(--*)]", "[background:transparent]", "[transform:*]", "[transition:*]", "[justify-self:start]", "[.ProseMirror-selectednode_&]:*"]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/admin/ui/**"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "muted", "error", "button", "primary", "wide", "compact", "file-label", "disabled", "spin", "callout", "warning", "modal-actions",
+              "sr-only", "text-button", "login-form", "login-switch", "move-progress", "move-progress-head", "admin-usage-bar", "admin-break",
+              "mon-sent", "assistant-hint", "control-lg", "font-mono", "no-select",
+              "instance-banners", "instance-banner", "maintenance-banner", "move-banner", "limits-notice", "encryption-settings",
+              "setup-restore", "setup-restore-form"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": ["error", { "allow": ["text-button"] }],
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": ["*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "[transform:*]", "*:[transform:*]", "[transition:*]", "*:[transition:*]", "leading-[1.*]", "font-[550]", "grid-cols-[minmax(0,1fr)]", "grid-cols-[minmax(0,1fr)*]", "*:grid-cols-[minmax(0,1fr)]", "[font-family:var(--font-mono)]", "*:content-['']", "[background:transparent]", "[background:var(--bg)]"]
           }
         ],
         "shadcn/require-static-classes": "error",

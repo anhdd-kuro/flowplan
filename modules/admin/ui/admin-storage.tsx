@@ -9,10 +9,19 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import type { StorageOverview } from "@/modules/admin/storage-overview";
+import { cn } from "@/modules/ui/cn";
+import { STORAGE_PARTS } from "./admin-parts";
 
-// The parts' colours come from the theme (app/globals.css
-// .storage-breakdown [data-part], #713): ten, then they repeat.
-const PART_COLORS = 10;
+// The parts' colours come from the theme (STORAGE_PARTS, #713): ten, then they repeat.
+const PART_COLORS = STORAGE_PARTS.length;
+// The stacked bar and its legend (Tailwind, unit U4+).
+const BAR = "flex h-2.5 rounded-[62.4375rem] overflow-hidden bg-hover gap-0.5";
+const BAR_PART = "block h-full [transition:width_0.4s_var(--ease-out,ease)]";
+const LEGEND_ITEM = "display-grid grid-cols-[0.625rem_1fr_auto_auto] items-center gap-2 text-sm-plus";
+// The counts: a grid of tiles parted by 1px lines (the background through
+// the gap); the last thing in its group, it takes the group's round corners.
+const COUNTS =
+  "display-grid grid-cols-[repeat(auto-fill,minmax(9.375rem,1fr))] gap-px m-0 border-t border-t-border bg-border [.setting-group_&:last-child]:rounded-b-[0.875rem] [.setting-group_&:last-child]:overflow-hidden";
 export function bytes(value: number) {
   if (value < 1024) return `${value} B`;
   const units = ["KB", "MB", "GB", "TB"];
@@ -77,33 +86,33 @@ function Breakdown({ parts, label }: { parts: { key: string; label: string; byte
   const total = parts.reduce((sum, p) => sum + p.bytes, 0);
   const shown = parts.filter((p) => p.bytes > 0).map((p) => ({ ...p, label: partLabel(t, p.label) }));
   return (
-    <div className="storage-breakdown">
-      <div className="storage-bar" role="img" aria-label={`${label}: ${shown.map((p) => `${p.label} ${bytes(p.bytes)}`).join(", ") || t("leer", "empty")}`}>
+    <div className="display-grid gap-2">
+      <div className={BAR} role="img" aria-label={`${label}: ${shown.map((p) => `${p.label} ${bytes(p.bytes)}`).join(", ") || t("leer", "empty")}`}>
         {shown.map((p, i) => (
           <span
             key={p.key}
             title={`${p.label}: ${bytes(p.bytes)}`}
-            data-part={i % PART_COLORS}
+            className={cn(BAR_PART, STORAGE_PARTS[i % PART_COLORS])}
             style={{ width: `${Math.max(1, (p.bytes / Math.max(1, total)) * 100)}%` }}
           />
         ))}
       </div>
-      <ul>
+      <ul className="list-none m-0 p-0 display-grid gap-1">
         {shown.length ? (
           shown.map((p, i) => (
-            <li key={p.key}>
-              <i data-part={i % PART_COLORS} />
+            <li key={p.key} className={LEGEND_ITEM}>
+              <i className={cn("size-2.5 rounded-[0.1875rem]", STORAGE_PARTS[i % PART_COLORS])} />
               <span>{p.label}</span>
               {p.files !== undefined && (
-                <small>
+                <small className="text-muted-foreground tabular-nums">
                   {number(p.files)} {t("Dateien", "Files")}
                 </small>
               )}
-              <strong>{bytes(p.bytes)}</strong>
+              <strong className="font-[550] tabular-nums min-w-16 text-right">{bytes(p.bytes)}</strong>
             </li>
           ))
         ) : (
-          <li className="storage-empty">{t("Noch nichts gespeichert", "Nothing stored yet")}</li>
+          <li className={cn(LEGEND_ITEM, "block text-muted-foreground")}>{t("Noch nichts gespeichert", "Nothing stored yet")}</li>
         )}
       </ul>
     </div>
@@ -207,11 +216,11 @@ export function StorageCounts({ data }: { data: StorageOverview }) {
   ];
   return (
     <SettingGroup id="contents" title={t("Inhalte", "Content")} description={t("Was in der Instanz liegt, gezählt.", "What the instance holds, counted.")}>
-      <dl className="admin-counts">
+      <dl className={COUNTS}>
         {rows.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{typeof value === "number" ? number(value) : value}</dd>
+          <div key={label} className="display-grid gap-0.5 py-3 px-5.5 bg-background admin-main-narrow:py-2.5 admin-main-narrow:px-4">
+            <dt className="text-muted-foreground text-sm">{label}</dt>
+            <dd className="m-0 text-lg font-semibold tabular-nums">{typeof value === "number" ? number(value) : value}</dd>
           </div>
         ))}
       </dl>

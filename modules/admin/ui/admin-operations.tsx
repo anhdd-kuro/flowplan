@@ -10,6 +10,14 @@ import { CONTROL, StatusBadge } from "@/modules/ui/ui/form-primitives";
 import type { AlertEvent, OpsOverview } from "@/modules/admin/admin-ops";
 import { confirmAsk } from "@/modules/ui/ui/confirm-dialog";
 
+// The form's parts (Tailwind, unit U4+). The actions row keeps `no-select`:
+// the chrome rule of app/globals.css matched the old class name (`-actions`).
+// "Zuletzt gesendet" keeps `mon-sent`, whose rules the monitoring's
+// operations tab shares (modules/settings/ui/admin/monitoring-operations.tsx).
+const ACTIONS = "no-select flex flex-wrap items-center gap-2 py-3.5 px-5.5 border-t border-t-border admin-main-narrow:py-3 admin-main-narrow:px-4";
+const CHECK = "flex flex-row items-center gap-2.5 min-h-9 m-0 text-md-plus font-normal cursor-pointer admin-main-narrow:min-h-11";
+const CHECK_INPUT = "flex-none size-4.5 m-0";
+
 const when = (ms: number | null) =>
   ms ? new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })) : "–";
 
@@ -50,7 +58,7 @@ export function AlertsForm({
       actions={<StatusBadge tone={alerts.url ? "ok" : "off"}>{alerts.url ? t("Eingerichtet", "Set up") : t("Aus", "Off")}</StatusBadge>}
     >
       <form
-        className="mon-form"
+        className="display-grid"
         onSubmit={(e) => {
           e.preventDefault();
           void send({ action: "alerts.save", url, events });
@@ -60,12 +68,13 @@ export function AlertsForm({
           <input id={`${own}-url`} className={CONTROL.lg} type="url" value={url} placeholder="https://" onChange={(e) => setUrl(e.target.value)} />
         </SettingRow>
         <SettingRow label={t("Ereignisse", "Events")} description={t("Wofür eine Warnung gesendet wird.", "What sends an alert.")} wide>
-          <fieldset className="mon-checks">
+          <fieldset className="display-grid gap-0.5 m-0 p-0 border-none">
             <legend className="sr-only">{t("Ereignisse", "Events")}</legend>
             {labels.map(([event, label]) => (
-              <label key={event} className="mon-check">
+              <label key={event} className={CHECK}>
                 <input
                   type="checkbox"
+                  className={CHECK_INPUT}
                   checked={events.includes(event)}
                   onChange={(e) => setEvents((list) => (e.target.checked ? [...list, event] : list.filter((x) => x !== event)))}
                 />
@@ -79,7 +88,7 @@ export function AlertsForm({
             <input id={`${own}-secret`} className={`${CONTROL.lg} font-mono`} readOnly value={alerts.secret} onFocus={(e) => e.target.select()} />
           </SettingRow>
         )}
-        <div className="mon-form-actions">
+        <div className={ACTIONS}>
           <button className="button primary" disabled={busy}>
             {t("Speichern", "Save")}
           </button>

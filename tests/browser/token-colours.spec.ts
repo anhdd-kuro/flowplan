@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { FORM_CHOICE, FORM_CHOICE_INPUT, FORM_QUESTION, PRIMARY } from "../../modules/forms/ui/survey-parts";
 import { SURVEY_ACCENTS } from "../../modules/forms/ui/survey-accents";
+import { RESTORE_DONE_ICON, STORAGE_PARTS } from "../../modules/admin/ui/admin-parts";
 
 // Rendered colours and fonts after the token sweep (#702 #703 #704 #707
 // #709 #713 #714 #715 #724 #736 #739): the samples are added to the running
@@ -28,7 +29,7 @@ async function openApp(page: Page) {
       <span class="focus-done" id="s-focus-done">Ziel erreicht</span>
       <div class="focus-progress done"><i id="s-focus-bar"></i></div>
       <svg width="40" height="10"><line class="chart-axis" id="s-axis" x1="0" y1="5" x2="40" y2="5"></line></svg>
-      <div class="storage-breakdown"><div class="storage-bar"><span data-part="0" id="s-part0"></span><span data-part="8" id="s-part8"></span></div></div>
+      <div><span class="${c.PART0}" id="s-part0"></span><span class="${c.PART8}" id="s-part8"></span></div>
       <button type="button" class="calendar-event" id="s-cal">Termin</button>
       <div class="dialog-actions" id="s-dialog-actions"><button type="button" class="button">Abbrechen</button><button type="button" class="button primary">Speichern</button></div>
       <div class="${c.GREEN}"><button type="button" class="button primary ${c.PRIMARY}" id="s-survey">Weiter</button></div>
@@ -36,14 +37,14 @@ async function openApp(page: Page) {
       <div class="notebook-notice is-error" id="s-notice">Nicht gespeichert</div>
       <p class="save-state error" id="s-save-error">Fehler</p>
       <p class="save-state saved" id="s-save-ok">Gespeichert</p>
-      <div class="setup-restore-done"><svg id="s-restore" width="10" height="10"></svg></div>
+      <div><svg class="${c.RESTORE_DONE_ICON}" id="s-restore" width="10" height="10"></svg></div>
       <div class="segmented"><label data-active="true" id="seg-label">Liste<input type="radio"></label><button type="button" aria-pressed="true" id="seg-button">Tabelle</button><button type="button" aria-pressed="false" id="seg-off">Aus</button></div>
       <div class="collection-view"><div class="segmented"><button type="button" aria-pressed="true" class="selected" id="seg-collection">Liste</button></div></div>
       <div class="security-filters"><div class="segmented"><button type="button" aria-pressed="true" id="seg-security">Offen</button></div></div>`;
     for (const [property, value] of Object.entries({ position: "fixed", inset: "0 auto auto 0", "z-index": "100000", width: "420px", padding: "16px", background: "var(--bg)", color: "var(--text)" }))
       box.style.setProperty(property, value);
     document.body.append(box);
-  }, { FORM_CHOICE, FORM_CHOICE_INPUT, FORM_QUESTION, PRIMARY, GREEN: SURVEY_ACCENTS.green });
+  }, { FORM_CHOICE, FORM_CHOICE_INPUT, FORM_QUESTION, PRIMARY, GREEN: SURVEY_ACCENTS.green, PART0: STORAGE_PARTS[0], PART8: STORAGE_PARTS[8], RESTORE_DONE_ICON });
   await expect(page.locator("#token-samples")).toBeAttached();
 }
 

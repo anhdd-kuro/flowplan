@@ -6,6 +6,12 @@
 import { LockSimpleOpen, ShieldWarning } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 
+// One quiet note under the sign-in (Tailwind, unit U4+).
+const NOTE = "flex gap-2 mt-4.5 mx-0 mb-0 pt-3 px-0 pb-0 border-t border-t-border text-muted-foreground text-sm-plus leading-[1.5]";
+const ICON = "flex-none mt-0.5";
+const STRONG = "text-foreground font-semibold";
+const LINK = "text-primary";
+
 // The installation guide's section on running without HTTPS.
 export function httpsDocsUrl(locale: string) {
   return locale === "de" ? "https://docs.flowplan.org/de/installation#ohne-https" : "https://docs.flowplan.org/en/installation#without-https";
@@ -24,11 +30,11 @@ export function PlainHttpNote() {
   const locale = useLocale();
   const text = usePlainHttpText();
   return (
-    <p className="login-http-note" role="note">
-      <LockSimpleOpen size={16} aria-hidden />
+    <p className={NOTE} role="note">
+      <LockSimpleOpen size={16} aria-hidden className={ICON} />
       <span>
-        <strong>{t("Diese Instanz läuft ohne HTTPS.", "This instance runs without HTTPS.")}</strong> {text}{" "}
-        <a href={httpsDocsUrl(locale)} target="_blank" rel="noreferrer">
+        <strong className={STRONG}>{t("Diese Instanz läuft ohne HTTPS.", "This instance runs without HTTPS.")}</strong> {text}{" "}
+        <a className={LINK} href={httpsDocsUrl(locale)} target="_blank" rel="noreferrer">
           {t("So richtest du HTTPS ein", "How to set up HTTPS")}
         </a>
       </span>
@@ -46,15 +52,15 @@ export function SetupTokenNote() {
   const t = useT();
   const locale = useLocale();
   return (
-    <p className="login-http-note" role="note">
-      <ShieldWarning size={16} aria-hidden />
+    <p className={NOTE} role="note">
+      <ShieldWarning size={16} aria-hidden className={ICON} />
       <span>
-        <strong>{t("Ohne Einrichtungslink.", "No setup link.")}</strong>{" "}
+        <strong className={STRONG}>{t("Ohne Einrichtungslink.", "No setup link.")}</strong>{" "}
         {t(
           "Bis das erste Konto existiert, kann jede Person, die diese Adresse erreicht, die Instanz übernehmen oder eine eigene Sicherung einspielen. Empfohlen: FLOWPLAN_SETUP_TOKEN setzen und das erste Konto über /register?setup=<token> anlegen.",
           "Until the first account exists, anyone who reaches this address can take over the instance or restore a backup of their own. Recommended: set FLOWPLAN_SETUP_TOKEN and create the first account via /register?setup=<token>.",
         )}{" "}
-        <a href={setupTokenDocsUrl(locale)} target="_blank" rel="noreferrer">
+        <a className={LINK} href={setupTokenDocsUrl(locale)} target="_blank" rel="noreferrer">
           {t("Mehr dazu", "Learn more")}
         </a>
       </span>

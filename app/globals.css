@@ -18322,43 +18322,8 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
 .mon-sent small {
   overflow-wrap: anywhere;
 }
-.mon-form {
-  display: grid;
-}
-.mon-form-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 22px;
-  border-top: 1px solid var(--border);
-}
-.mon-checks {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.mon-check {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  min-height: 36px;
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 400;
-  cursor: pointer;
-}
 .mon-range select {
   width: auto;
-}
-.mon-check input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 0;
 }
 .mon-value {
   font-size: 13.5px;
@@ -21343,69 +21308,6 @@ button.task-assignee {
   font-weight: 650;
   letter-spacing: 0.02em;
   pointer-events: none;
-}
-.storage-breakdown {
-  display: grid;
-  gap: 8px;
-}
-.storage-bar {
-  display: flex;
-  height: 10px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: var(--hover);
-  gap: 2px;
-}
-.storage-bar span {
-  display: block;
-  height: 100%;
-  transition: width 0.4s var(--ease-out, ease);
-}
-/* The parts' colours (#713): the themed chart palette, then quieter mixes
-   of it with --muted – readable in light and dark. data-part is the part's
-   place modulo 10 (modules/admin/ui/admin-storage.tsx). */
-.storage-breakdown [data-part="0"] { background: var(--chart-1); }
-.storage-breakdown [data-part="1"] { background: var(--chart-2); }
-.storage-breakdown [data-part="2"] { background: var(--chart-3); }
-.storage-breakdown [data-part="3"] { background: var(--chart-4); }
-.storage-breakdown [data-part="4"] { background: var(--chart-5); }
-.storage-breakdown [data-part="5"] { background: color-mix(in srgb, var(--chart-1) 55%, var(--muted)); }
-.storage-breakdown [data-part="6"] { background: color-mix(in srgb, var(--chart-3) 55%, var(--muted)); }
-.storage-breakdown [data-part="7"] { background: color-mix(in srgb, var(--chart-2) 55%, var(--muted)); }
-.storage-breakdown [data-part="8"] { background: var(--muted); }
-.storage-breakdown [data-part="9"] { background: var(--chart-other); }
-.storage-breakdown ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-}
-.storage-breakdown li {
-  display: grid;
-  grid-template-columns: 10px 1fr auto auto;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-}
-.storage-breakdown li i {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-}
-.storage-breakdown li small {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.storage-breakdown li strong {
-  font-weight: 550;
-  font-variant-numeric: tabular-nums;
-  min-width: 64px;
-  text-align: right;
-}
-.storage-breakdown li.storage-empty {
-  display: block;
-  color: var(--muted);
 }
 
 /* Collaborators outside the visible part of the board */
@@ -24403,29 +24305,6 @@ h3 .block-reactions {
 .login-notice .login-request {
   display: flex;
   margin-top: 8px;
-}
-/* Plain http (modules/admin/ui/plain-http-note.tsx): one quiet note, no alarm. */
-.login-card .login-http-note {
-  display: flex;
-  gap: 8px;
-  margin: 18px 0 0;
-  padding: 12px 0 0;
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 12.5px;
-  line-height: 1.5;
-  text-align: left;
-}
-.login-http-note > svg {
-  flex: none;
-  margin-top: 2px;
-}
-.login-http-note strong {
-  color: var(--text);
-  font-weight: 600;
-}
-.login-http-note a {
-  color: var(--blue);
 }
 /* Settings → profile: name, password, passkeys (modules/auth/ui/account-security.tsx). */
 .account-status {
@@ -28687,9 +28566,6 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   background: color-mix(in srgb, #9a6700 12%, var(--bg, #fff));
   color: var(--text);
   border-left: 3px solid #9a6700;
-}
-.encryption-settings code + code {
-  margin-left: 4px;
 }
 
 /* Introduction after creating an account (modules/onboarding/ui/onboarding.tsx). */
@@ -34110,46 +33986,6 @@ html.hide-keyboard-fab-shown .modal {
 .time-report-rate-list small {
   color: var(--muted);
 }
-/* In the page above the top bar, like the instance's announcement (#683):
-   it covers neither the top bar nor a dialog. */
-.maintenance-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px 6px 16px;
-  background: var(--blue-light);
-  color: var(--text);
-  font-size: 13px;
-  border-bottom: 1px solid var(--border);
-}
-.maintenance-banner > span {
-  flex: 1;
-  min-width: 0;
-}
-.maintenance-banner > svg {
-  flex: none;
-}
-.maintenance-banner button {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-.maintenance-banner button:hover {
-  background: var(--hover);
-}
-@media print {
-  .maintenance-banner {
-    display: none;
-  }
-}
 /* ===== Presentation mode, presenter view, split view and editable
    keyboard shortcuts (modules/documents/ui/presentation.tsx, presenter-view.tsx,
    split-pane.tsx, keyboard-shortcuts.tsx). ===== */
@@ -35618,34 +35454,6 @@ html.split-resizing.split-resizing-stacked * {
     width: 100%;
   }
 }
-.admin-counts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 1px;
-  margin: 0;
-  border-top: 1px solid var(--border);
-  background: var(--border);
-}
-.admin-counts > div {
-  display: grid;
-  gap: 2px;
-  padding: 12px 22px;
-  background: var(--bg);
-}
-.admin-counts dt {
-  color: var(--muted);
-  font-size: 12px;
-}
-.admin-counts dd {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.setting-group .admin-counts:last-child {
-  border-radius: 0 0 14px 14px;
-  overflow: hidden;
-}
 /* Lists: users, workspaces, the activity log. */
 .settings-body .admin-users,
 .settings-body .admin-list-card {
@@ -35826,9 +35634,6 @@ html.split-resizing.split-resizing-stacked * {
   }
   .admin-bulk strong {
     flex-basis: 100%;
-  }
-  .admin-counts > div {
-    padding: 10px 16px;
   }
   .admin-list-card .responsive-table {
     border-top: 1px solid var(--border);
@@ -40155,93 +39960,6 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
   color: var(--find-current-fg);
 }
 
-/* Banners to click away once (modules/admin/ui/instance-banners.tsx). */
-.instance-banners {
-  display: grid;
-}
-.instance-banner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 10px 7px 16px;
-  border-bottom: 1px solid var(--border);
-  background: var(--blue-light);
-  color: var(--text);
-  font-size: 13px;
-  line-height: 1.4;
-}
-.instance-banner > svg {
-  flex: none;
-  color: var(--blue);
-}
-.instance-banner.tone-promo {
-  background: color-mix(in srgb, var(--blue) 14%, var(--bg));
-}
-.instance-banner.tone-success {
-  background: color-mix(in srgb, #16a34a 12%, var(--bg));
-}
-.instance-banner.tone-success > svg {
-  color: #15803d;
-}
-.instance-banner.tone-warning {
-  background: color-mix(in srgb, #f59e0b 16%, var(--bg));
-}
-.instance-banner.tone-warning > svg {
-  color: #b45309;
-}
-.instance-banner-text {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.instance-banner-link {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--text);
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.instance-banner-link:hover {
-  border-color: var(--blue);
-}
-.instance-banner-close {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  color: var(--muted);
-}
-@media (hover: hover) {
-  .instance-banner-close:hover {
-    background: var(--hover);
-    color: var(--text);
-  }
-}
-@media (max-width: 600px) {
-  .instance-banner {
-    flex-wrap: wrap;
-    padding-left: 12px;
-  }
-  .instance-banner-text {
-    flex-basis: calc(100% - 70px);
-  }
-  .instance-banner-link {
-    margin-left: 26px;
-  }
-}
-.main > .instance-banners:first-child .instance-banner:first-child {
-  padding-top: calc(7px + var(--safe-top, 0px));
-}
-
 /* Administration: the banners to click away (settings/admin/banners.tsx). */
 .admin-banner-list {
   display: grid;
@@ -42077,16 +41795,6 @@ html.native-app body {
   text-align: center;
   font-size: 13px;
   color: var(--secondary);
-}
-.login-column .login-http-note {
-  display: flex;
-  gap: 8px;
-  margin: 18px 0 0;
-  padding: 12px 0 0;
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 12.5px;
-  line-height: 1.5;
 }
 .auth-split footer.login-footer {
   justify-content: center;

@@ -11,8 +11,26 @@ import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { RestoreProgress, RestoreResult } from "@/modules/admin/setup-restore";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { PasswordInput } from "@/modules/ui/ui/password-input";
+import { cn } from "@/modules/ui/cn";
+import { RESTORE_DONE_ICON } from "./admin-parts";
 
 type Source = "file" | "s3" | "sftp";
+
+// The setup screen's parts (Tailwind, unit U4+), in the sign-in's column.
+// `setup-restore` and `setup-restore-form` stay for
+// tests/browser/setup-restore.spec.ts; `no-select` on the tabs: the chrome
+// rule of app/globals.css matched the old class name (`-tabs`).
+const ROOT = "setup-restore display-grid gap-3.5 text-left";
+const DONE = "flex items-center gap-2 font-semibold text-foreground!";
+const TABS = "no-select flex gap-1 p-0.75 border border-border rounded-md bg-surface";
+const TAB = "flex-1 py-1.75 px-2.5 border-none rounded-[0.5rem] text-secondary-text font-tab cursor-pointer";
+const TAB_ON = "[background:var(--bg)] text-foreground shadow-tab";
+// The old `background` shorthands (colour plus the initial position, 0% 0%).
+const TAB_OFF = "[background:transparent]";
+const KEY = "display-grid gap-1.25 m-0 text-md font-[550] text-secondary-text";
+const FIELD = "w-full py-2.5 px-3 border border-border rounded-[0.5625rem] bg-background text-foreground";
+const ROW = "display-grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2.5 admin-xs:grid-cols-[minmax(0,1fr)]";
+const ROW_PORT = "display-grid grid-cols-[minmax(0,1fr)_6rem] gap-2.5 admin-xs:grid-cols-[minmax(0,1fr)]";
 const ENDPOINT = "/api/setup/restore";
 
 const size = (n: number) => (n >= 1073741824 ? `${(n / 1073741824).toFixed(1)} GB` : n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
@@ -135,9 +153,9 @@ export function SetupRestore({ onCancel }: { onCancel: () => void }) {
 
   if (result)
     return (
-      <div className="setup-restore" role="status">
-        <p className="setup-restore-done">
-          <CheckCircle size={22} weight="fill" aria-hidden />
+      <div className={ROOT} role="status">
+        <p className={DONE}>
+          <CheckCircle size={22} weight="fill" aria-hidden className={RESTORE_DONE_ICON} />
           {result.restart ? t("Sicherung geprüft – fast fertig.", "Backup checked – almost done.") : t("Wiederhergestellt.", "Restored.")}
         </p>
         <p>
@@ -206,7 +224,7 @@ export function SetupRestore({ onCancel }: { onCancel: () => void }) {
         }[progress.phase]
       : "";
   return (
-    <div className="setup-restore">
+    <div className={ROOT}>
       <p>
         {t(
           "Übernimm eine bestehende Instanz: eine geplante Sicherung (.sqlite, .sqlite.enc) oder die Sicherung der gesamten Instanz (.zip, .zip.enc) – hochgeladen oder direkt aus S3 oder per SFTP. Danach meldest du dich mit den Konten der Sicherung an.",
@@ -218,7 +236,7 @@ export function SetupRestore({ onCancel }: { onCancel: () => void }) {
           {error}
         </div>
       )}
-      <div className="setup-restore-tabs" role="tablist" aria-label={t("Woher die Sicherung kommt", "Where the backup comes from")}>
+      <div className={TABS} role="tablist" aria-label={t("Woher die Sicherung kommt", "Where the backup comes from")}>
         {(
           [
             ["file", t("Datei", "File")],
@@ -231,7 +249,7 @@ export function SetupRestore({ onCancel }: { onCancel: () => void }) {
             type="button"
             role="tab"
             aria-selected={source === value}
-            className={source === value ? "active" : ""}
+            className={cn(TAB, source === value ? TAB_ON : TAB_OFF)}
             disabled={busy}
             onClick={() => {
               setSource(value);
@@ -242,7 +260,7 @@ export function SetupRestore({ onCancel }: { onCancel: () => void }) {
           </button>
         ))}
       </div>
-      <label className={askKey ? "setup-restore-key asked" : "setup-restore-key"}>
+      <label className={KEY}>
         {askKey ? t("Schlüssel der Sicherung", "Key of the backup") : t("Schlüssel, falls verschlüsselt (optional)", "Key if encrypted (optional)")}
         <PasswordInput
           ref={keyInput}
@@ -251,6 +269,7 @@ export function SetupRestore({ onCancel }: { onCancel: () => void }) {
           value={key}
           onChange={(e) => setKey(e.currentTarget.value)}
           placeholder="FLOWPLAN_ENCRYPTION_KEY"
+          className={cn(FIELD, "font-setup-field", askKey && "border-signal")}
           disabled={busy}
         />
       </label>
@@ -272,7 +291,7 @@ export function SetupRestore({ onCancel }: { onCancel: () => void }) {
           />
         </label>
       ) : (
-        <form method="post" action="/api/auth/no-script" className="login-form setup-restore-form" onSubmit={remote} key={source}>
+        <form method="post" action="/api/auth/no-script" className="login-form setup-restore-form mb-0" onSubmit={remote} key={source}>
           {source === "s3" ? (
             <>
               <label>
@@ -283,7 +302,7 @@ export function SetupRestore({ onCancel }: { onCancel: () => void }) {
                 Bucket
                 <input name="bucket" required />
               </label>
-              <div className="setup-restore-row">
+              <div className={ROW}>
                 <label>
                   {t("Region", "Region")}
                   <input name="region" placeholder="us-east-1" />
@@ -304,12 +323,12 @@ export function SetupRestore({ onCancel }: { onCancel: () => void }) {
             </>
           ) : (
             <>
-              <div className="setup-restore-row">
+              <div className={ROW_PORT}>
                 <label>
                   {t("Server", "Server")}
                   <input name="host" required spellCheck={false} onChange={() => setFingerprint("")} />
                 </label>
-                <label className="setup-restore-port">
+                <label>
                   Port
                   <input name="port" type="number" min={1} max={65535} defaultValue={22} onChange={() => setFingerprint("")} />
                 </label>
@@ -322,11 +341,11 @@ export function SetupRestore({ onCancel }: { onCancel: () => void }) {
                 {t("Passwort", "Password")}
                 <PasswordInput name="password" autoComplete="off" />
               </label>
-              <details>
+              <details className="display-grid gap-2.5 text-md text-secondary-text [&_label]:mt-2.5">
                 <summary>{t("Stattdessen mit privatem Schlüssel", "With a private key instead")}</summary>
                 <label>
                   {t("Privater Schlüssel", "Private key")}
-                  <textarea name="privateKey" rows={3} spellCheck={false} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" />
+                  <textarea className={cn(FIELD, "font-setup-code")} name="privateKey" rows={3} spellCheck={false} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" />
                 </label>
                 <label>
                   {t("Passphrase (optional)", "Passphrase (optional)")}
@@ -338,13 +357,13 @@ export function SetupRestore({ onCancel }: { onCancel: () => void }) {
                 <input name="directory" defaultValue="flowplan-backups" spellCheck={false} />
               </label>
               {fingerprint && (
-                <div className="setup-restore-hostkey">
+                <div className="flex gap-2.5 py-2.5 px-3 border border-border rounded-[0.5625rem] bg-surface">
                   <ShieldCheck size={18} aria-hidden />
-                  <div>
+                  <div className="display-grid gap-1.5 min-w-0">
                     <small>{t("Hostschlüssel des Servers – vergleiche ihn, bevor du dich anmeldest:", "The server's host key – compare it before you sign in:")}</small>
-                    <code>{fingerprint}</code>
-                    <label className="setup-restore-confirm">
-                      <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.currentTarget.checked)} />
+                    <code className="[font-family:var(--font-mono)] text-sm wrap-anywhere">{fingerprint}</code>
+                    <label className="flex items-center gap-2">
+                      <input className="w-auto" type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.currentTarget.checked)} />
                       {t("Der Fingerabdruck stimmt", "The fingerprint matches")}
                     </label>
                   </div>
@@ -375,7 +394,7 @@ export function SetupRestore({ onCancel }: { onCancel: () => void }) {
           "Stored secrets (authenticator apps, API keys) can only be read with the same FLOWPLAN_ENCRYPTION_KEY or FLOWPLAN_SECRETS_KEY as before.",
         )}
       </small>
-      <p className="login-switch">
+      <p className="login-switch text-center">
         <button type="button" className="text-button" onClick={onCancel} disabled={busy}>
           {t("Zurück zum ersten Konto", "Back to the first account")}
         </button>

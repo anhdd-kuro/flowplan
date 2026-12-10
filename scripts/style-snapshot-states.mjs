@@ -2117,8 +2117,8 @@ export const STATES = [
       await p.getByRole("dialog", { name: ja("New in Flowplan") }).locator("details > summary").nth(1).hover();
     },
   },
-  { name: "admin-storage", open: (p, c) => settingsSection(p, c, "#settings/instance/storage/space", "dl.admin-counts") },
-  { name: "phone-admin-storage", phone: true, open: (p, c) => settingsSection(p, c, "#settings/instance/storage/space", "dl.admin-counts") },
+  { name: "admin-storage", open: (p, c) => settingsSection(p, c, "#settings/instance/storage/space", "#contents dl") },
+  { name: "phone-admin-storage", phone: true, open: (p, c) => settingsSection(p, c, "#settings/instance/storage/space", "#contents dl") },
   {
     name: "admin-alerts",
     async prepare(command, ids, admin) {

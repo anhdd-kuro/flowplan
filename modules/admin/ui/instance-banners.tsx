@@ -8,6 +8,8 @@ import { ArrowSquareOut, Info, Megaphone, Sparkle, Warning, X } from "@phosphor-
 import type { Banner } from "@/modules/admin/instance-banners";
 import { inDesktopApp, nativeApp } from "@/modules/ui/native-app";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { cn } from "@/modules/ui/cn";
+import { BANNER, BANNERS, BANNER_CLOSE, BANNER_ICONS, BANNER_LINK, BANNER_TEXT, BANNER_TONES } from "./admin-parts";
 
 const ICONS = { info: Info, promo: Megaphone, success: Sparkle, warning: Warning } as const;
 const inAnApp = () => typeof window !== "undefined" && (!!nativeApp() || inDesktopApp() || "FlowplanApp" in window);
@@ -34,18 +36,18 @@ export function InstanceBanners({ initial, preview = false }: { initial: Banner[
     seen(b.id, clicked);
   };
   return (
-    <div className="instance-banners">
+    <div className={BANNERS}>
       {shown.map((b) => {
         const Icon = ICONS[b.tone] || Info;
         return (
-          <div key={b.id} className={`instance-banner tone-${b.tone}`} role="note">
-            <Icon size={16} weight={b.tone === "promo" ? "fill" : "regular"} aria-hidden />
-            <span className="instance-banner-text">
+          <div key={b.id} className={cn(BANNER, BANNER_TONES[b.tone])} role="note">
+            <Icon size={16} weight={b.tone === "promo" ? "fill" : "regular"} aria-hidden className={BANNER_ICONS[b.tone] || BANNER_ICONS.info} />
+            <span className={BANNER_TEXT}>
               {b.title && <strong>{b.title}</strong>} {b.message}
             </span>
             {b.linkUrl && (
               <a
-                className="instance-banner-link"
+                className={BANNER_LINK}
                 href={b.linkUrl}
                 {...(external(b.linkUrl) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                 onClick={(e) => {
@@ -57,7 +59,7 @@ export function InstanceBanners({ initial, preview = false }: { initial: Banner[
                 {external(b.linkUrl) && <ArrowSquareOut size={13} aria-hidden />}
               </a>
             )}
-            <button type="button" className="instance-banner-close" aria-label={t("Hinweis schließen", "Close notice")} title={t("Schließen – erscheint nicht wieder", "Close – won't appear again")} onClick={() => close(b, false)}>
+            <button type="button" className={BANNER_CLOSE} aria-label={t("Hinweis schließen", "Close notice")} title={t("Schließen – erscheint nicht wieder", "Close – won't appear again")} onClick={() => close(b, false)}>
               <X size={14} aria-hidden />
             </button>
           </div>

@@ -81,8 +81,8 @@ export default function SetupLinkDialog({
   const modules = useFeatureModules();
   if (!decoded.ok)
     return (
-      <Modal sheet open title={t("Einrichtungslink", "Setup link")} onClose={onClose} className="setup-link-dialog">
-        <p role="alert" className="error setup-link-error">
+      <Modal sheet open title={t("Einrichtungslink", "Setup link")} onClose={onClose}>
+        <p role="alert" className="error">
           {setupErrorText(t, decoded.error)}
         </p>
         <div className="modal-actions">
@@ -136,8 +136,8 @@ function PersonNote({ config, mutate, onClose }: { config: SetupConfig; mutate: 
     }
   };
   return (
-    <Modal sheet open title={t("Einrichtungslink", "Setup link")} onClose={onClose} className="setup-link-dialog">
-      <div className="setup-link-person">
+    <Modal sheet open title={t("Einrichtungslink", "Setup link")} onClose={onClose}>
+      <div className="display-grid gap-2.5 leading-[1.5] [&_p]:m-0">
         <p>
           <strong>{t("Dieser Link richtet eine Instanz ein und ist für Admins gedacht.", "This link sets up an instance and is meant for administrators.")}</strong>
         </p>
@@ -151,11 +151,11 @@ function PersonNote({ config, mutate, onClose }: { config: SetupConfig; mutate: 
                 "You can take the proposal for yourself: these features are hidden in your own account only. What you have of them is kept, and everything is one click away under Settings → Features.",
               )}
             </p>
-            <ul className="setup-link-blocks" aria-label={t("Für dich ausblenden", "Hide for you")}>
+            <ul className="flex flex-wrap gap-1.5 m-0 p-0 list-none" aria-label={t("Für dich ausblenden", "Hide for you")}>
               {part.newlyHidden.map((m) => {
                 const Icon = FEATURE_ICONS[featureBlock(m).icon] ?? EyeSlash;
                 return (
-                  <li key={m}>
+                  <li key={m} className="inline-flex items-center gap-1.25 py-0.75 px-2.5 border border-border rounded-[62.4375rem] bg-surface text-sm-plus">
                     <Icon size={14} aria-hidden /> {blockLabel(t, m)}
                   </li>
                 );

@@ -7,6 +7,14 @@ import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useInstanceNotices } from "./instance-notices";
 import type { MaintenanceNotice } from "@/modules/admin/admin-ops";
 
+// The banner above the page (Tailwind, unit U4+). `maintenance-banner` stays:
+// the app shell's rules give the top bar under it no status-bar room
+// (app/globals.css `.main > :is(…, .maintenance-banner, …) ~ .topbar`). On top
+// of the page it takes the status bar's room itself, as that rule of the shell did.
+const BANNER =
+  "maintenance-banner flex items-center gap-2 py-1.5 pr-2.5 pl-4 bg-blue-light text-foreground text-md border-b border-b-border print:hidden [.main>&:first-child]:pt-[calc(0.5rem+var(--safe-top))]";
+const HIDE = "inline-grid place-items-center flex-none size-6 p-0 border-none rounded-[0.375rem] bg-transparent text-muted-foreground cursor-pointer [&:hover]:bg-hover";
+
 const dismissedKey = (n: MaintenanceNotice) => `flowplan-maintenance-dismissed:${n.start}:${n.end}`;
 
 // The maintenance an administrator announced (Administration → Operations):
@@ -38,14 +46,15 @@ export function MaintenanceBanner({ initial }: { initial: MaintenanceNotice | nu
   const when = (ms: number) => new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }));
   const running = notice.start <= now;
   return (
-    <div className="maintenance-banner" role="status">
-      <Wrench size={16} aria-hidden />
-      <span>
+    <div className={BANNER} role="status">
+      <Wrench size={16} aria-hidden className="flex-none" />
+      <span className="flex-1 min-w-0">
         <strong>{running ? t("Wartung läuft", "Maintenance in progress") : t("Geplante Wartung", "Scheduled maintenance")}</strong>{" "}
         {when(notice.start)} – {when(notice.end)}: {notice.message}
       </span>
       <button
         type="button"
+        className={HIDE}
         aria-label={t("Hinweis ausblenden", "Hide notice")}
         title={t("Hinweis ausblenden", "Hide notice")}
         onClick={() => {
