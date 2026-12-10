@@ -995,6 +995,107 @@ const openInApp = async (page, ctx, { notice = false, first = false } = {}) => {
   await visible(page.locator(".open-in-app .instance-banner"));
   await settle(page);
 };
+// Offline (Tailwind unit U4+, modules/offline/ui). Nothing is seeded on the
+// server: the offline changes live in the browser's localStorage (the queue
+// of modules/offline/ui/offline-queue.tsx), set before the app starts.
+const offlineQueue = async (page, ctx, { failed = [], queue = [], conflicts = [] }) => {
+  const userId = (await (await page.request.get(`${ctx.origin}/api/bootstrap`)).json()).user.id;
+  const key = `flowplan-offline-queue:${userId}`;
+  const at = FIXED_TIME.getTime() - 60_000;
+  const entries = [
+    [key, queue.map((c) => ({ at, ...c }))],
+    [`${key}:failed`, failed.map((f) => ({ at, ...f, change: { at, ...f.change } }))],
+    [`${key}:conflicts`, conflicts],
+  ].filter(([, list]) => list.length);
+  await page.addInitScript((list) => {
+    for (const [k, v] of list) localStorage.setItem(k, JSON.stringify(v));
+  }, entries);
+};
+const OFFLINE_PAGE = "00000000-0000-4000-8000-0000000f0001";
+const offlinePage = (ctx, title) => ({ id: "snap-page", kind: "page", pageId: OFFLINE_PAGE, workspaceId: ctx.ids.workspaceId, spaceId: ctx.ids.spaceId, parentId: null, pageKind: "document", title, icon: "" });
+// A page made offline that waits for the connection: its creation never
+// reaches the server (aborted, as offline).
+const offlinePending = async (page, ctx) => {
+  await page.route("**/api/command", (route) => (route.request().postDataJSON()?.action === "page.create" ? route.abort("internetdisconnected") : route.fallback()));
+  await offlineQueue(page, ctx, { queue: [offlinePage(ctx, "Unterwegs notiert")] });
+  await go(page, ctx, `#page=${OFFLINE_PAGE}`);
+  await visible(page.locator(".offline-page-note"));
+  await visible(page.locator(".offline-mark-pending"));
+};
+// A page made offline that the server refused, and a picture of the
+// document whose upload it refused.
+const offlineFailed = async (page, ctx) => {
+  await offlineQueue(page, ctx, { failed: [{ change: offlinePage(ctx, "Abgelehnte Notiz"), reason: "Kein Zugriff mehr auf den Bereich" }] });
+  await go(page, ctx, `#page=${OFFLINE_PAGE}`);
+  await visible(page.locator(".offline-page-note.failed"));
+  await visible(page.locator(".offline-mark-failed"));
+};
+// The refusal is the state: its note is an alert (style-snapshot.mjs, unexpectedErrors).
+const PAGE_REFUSED = {
+  dialog: null,
+  text: `${ja("This page could not be synced")}: Kein Zugriff mehr auf den Bereich ${ja("Its content stays on this device until you try again or discard it.")}${ja("Try again")}${ja("Copy text")}${ja("Discard")}`,
+};
+const uploadRefused = (name) => `${ja("“{0}” could not be uploaded", name)}: Datei zu groß${ja("Try again")}${ja("Save file")}${ja("Discard")}`;
+const UPLOADS_REFUSED = { dialog: null, text: `${uploadRefused("Foto.jpg")}${uploadRefused("Skizze.jpg")}` };
+const offlineFailedUpload = async (page, ctx) => {
+  const upload = (n, name) => ({ change: { id: `snap-upload-${n}`, kind: "upload", pageId: ctx.ids.documentId, fileId: `00000000-0000-4000-8000-0000000f010${n}`, name, type: "image/jpeg", size: 2_400_000 }, reason: "Datei zu groß" });
+  await offlineQueue(page, ctx, { failed: [upload(1, "Foto.jpg"), upload(2, "Skizze.jpg")] });
+  await openDocument(page, ctx);
+  await visible(page.locator(".offline-page-note.failed li").nth(1));
+};
+// A record changed offline and meanwhile on the server.
+const offlineConflict = async (page, ctx) => {
+  const change = { id: "snap-conflict", kind: "update", pageId: ctx.ids.side.databaseId, rowId: ctx.ids.side.rowId, version: 1, cells: { title: "Eintrag unterwegs" }, base: { title: "Eintrag" }, at: FIXED_TIME.getTime() - 60_000 };
+  await offlineQueue(page, ctx, { conflicts: [{ change, current: { title: "Eintrag eins" }, fields: ["title"] }, { change: { ...change, id: "snap-conflict-2" }, current: null, fields: [] }] });
+  await go(page, ctx, `#page=${ctx.ids.side.databaseId}`);
+  await visible(page.getByRole("dialog", { name: ja("Conflict with offline changes") }).locator("table td"));
+};
+// Offline: the icon in the top bar, its explanation open.
+const offlineIcon = async (page, ctx, open = true) => {
+  await openDocument(page, ctx);
+  await page.context().setOffline(true);
+  const icon = page.locator(".topbar .offline-status-button");
+  await visible(icon);
+  if (open) {
+    await icon.click();
+    await visible(page.locator(".offline-status-note"));
+  } else await icon.hover();
+};
+// The card offering offline use on this device (not answered yet). It asks
+// people who went through the introduction (a getting-started list, here a
+// hidden one in the bootstrap's answer, so the list itself stays away).
+const offlineOffer = async (page, ctx) => {
+  await page.addInitScript(() => localStorage.removeItem("flowplan-offline-offer"));
+  await page.route(/\/api\/bootstrap\b/, async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    await route.fulfill({ response, json: { ...json, gettingStarted: { hidden: true, goal: null, source: null, items: [], doneCount: 0 } } });
+  });
+  await go(page, ctx, "#home");
+  await visible(page.getByRole("region", { name: ja("Work offline on this device too?") }));
+};
+// Settings → Offline & devices with the copy switched on: while the first
+// copy is made (held at its second step, as tests/browser/offline-sync-status.spec.ts)
+// or once it is made.
+const offlineSettings = async (page, ctx, { hold = true, scroll = false } = {}) => {
+  if (hold) await page.context().route("**/api/offline/changes**", () => new Promise(() => {}));
+  await go(page, ctx, "#settings/devices");
+  await page.getByRole("button", { name: ja("Make available offline on this device") }).click();
+  const status = page.getByTestId("offline-sync");
+  if (hold) {
+    await visible(page.getByTestId("offline-wait"));
+    await page.waitForFunction(() => /\d+\D+\d+/.test(document.querySelector('[data-testid="offline-sync"]')?.textContent || ""), null, { timeout: 60_000 });
+  } else await visible(page.getByTestId("offline-updated"), 180_000);
+  await visible(page.getByTestId("offline-spaces"));
+  if (scroll) {
+    await status.evaluate((el) => {
+      let pane = el.parentElement;
+      while (pane && !(pane.scrollHeight > pane.clientHeight && /auto|scroll/.test(getComputedStyle(pane).overflowY))) pane = pane.parentElement;
+      (pane || document.scrollingElement).scrollBy(0, el.getBoundingClientRect().top + 150);
+    });
+    await visible(page.getByTestId("offline-sync-float"));
+  }
+};
 
 // ---- the states ----
 
@@ -2189,6 +2290,30 @@ export const STATES = [
       await p.getByRole("menuitem").nth(1).hover();
     },
   },
+  // Offline (Tailwind unit U4+): the top bar's icon and its explanation, a
+  // page made offline (waiting, refused) with its mark in the sidebar, a
+  // refused picture, a conflict, the offer card and Settings → Offline &
+  // devices while the copy is made (scrolled: the status line's copy) and after.
+  { name: "offline-status", open: offlineIcon },
+  { name: "offline-status-dark", dark: true, open: offlineIcon },
+  { name: "phone-offline-status", phone: true, open: offlineIcon },
+  { name: "offline-status-hover", open: (p, c) => offlineIcon(p, c, false) },
+  { name: "offline-page-pending", open: offlinePending },
+  { name: "offline-page-failed", alert: PAGE_REFUSED, open: offlineFailed },
+  { name: "offline-page-failed-dark", dark: true, alert: PAGE_REFUSED, open: offlineFailed },
+  { name: "phone-offline-page-failed", phone: true, alert: PAGE_REFUSED, open: offlineFailed },
+  { name: "offline-upload-failed", alert: UPLOADS_REFUSED, open: offlineFailedUpload },
+  { name: "offline-conflict", open: offlineConflict },
+  { name: "phone-offline-conflict", phone: true, open: offlineConflict },
+  { name: "offline-offer", open: offlineOffer },
+  { name: "offline-offer-dark", dark: true, open: offlineOffer },
+  { name: "phone-offline-offer", phone: true, open: offlineOffer },
+  { name: "settings-offline-syncing", open: offlineSettings },
+  { name: "settings-offline-syncing-dark", dark: true, open: offlineSettings },
+  { name: "phone-settings-offline-syncing", phone: true, open: offlineSettings },
+  { name: "settings-offline-float", open: (p, c) => offlineSettings(p, c, { scroll: true }) },
+  { name: "phone-settings-offline-float", phone: true, open: (p, c) => offlineSettings(p, c, { scroll: true }) },
+  { name: "settings-offline-on", open: (p, c) => offlineSettings(p, c, { hold: false }) },
   // Whiteboard, diagrams, formulas, workflow canvas.
   {
     name: "whiteboard",
