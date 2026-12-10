@@ -6903,6 +6903,105 @@
         "modules/auth/e2ee-server.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: the SELECT * reads of spaces in encryptedSpace and of pages in metadataOnly, afterEncryptedPageCreate and encryptedArchive (rows handed on); identityOf, requireIdentity and the e2ee_snapshots reads name their columns. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/user-done-strike.ts",
+      "names": [
+        "userStrikeDoneTasks",
+        "setUserStrikeDoneTasks"
+      ],
+      "to": [
+        "modules/documents/user-done-strike.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/user-formatting-toolbar.ts",
+      "names": [
+        "userFormattingToolbar",
+        "setUserFormattingToolbar"
+      ],
+      "to": [
+        "modules/documents/user-formatting-toolbar.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/user-page-icon.ts",
+      "names": [
+        "userPageIcon",
+        "setUserPageIcon"
+      ],
+      "to": [
+        "modules/documents/user-page-icon.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/user-page-mode.ts",
+      "names": [
+        "userPageMode",
+        "setUserPageMode"
+      ],
+      "to": [
+        "modules/documents/user-page-mode.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/user-page-open.ts",
+      "names": [
+        "userPageOpen",
+        "setUserPageOpen"
+      ],
+      "to": [
+        "modules/documents/user-page-open.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/user-page-width.ts",
+      "names": [
+        "userFullWidthPages",
+        "setUserFullWidthPages"
+      ],
+      "to": [
+        "modules/documents/user-page-width.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/user-quote-shortcut.ts",
+      "names": [
+        "userQuoteShortcut",
+        "setUserQuoteShortcut"
+      ],
+      "to": [
+        "modules/documents/user-quote-shortcut.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/user-text-menu.ts",
+      "names": [
+        "userTextMenu",
+        "setUserTextMenu"
+      ],
+      "to": [
+        "modules/documents/user-text-menu.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/user-toolbar-layout.ts",
+      "names": [
+        "userToolbarLayoutState",
+        "setUserToolbarLayout"
+      ],
+      "to": [
+        "modules/documents/user-toolbar-layout.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

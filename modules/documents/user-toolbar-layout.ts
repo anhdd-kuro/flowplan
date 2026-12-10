@@ -4,7 +4,9 @@
 // modules/instance/instance-settings.ts, else the built-in one).
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
-import { one, run, sql } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { defaultToolbarLayout, parsedToolbarLayout, sameToolbarLayout, toolbarLayoutOf, toolbarLayoutSchema, type ToolbarLayout } from "@/modules/shared/toolbar-layout";
 import type { Identity } from "@/modules/shared/types";
@@ -18,7 +20,7 @@ export async function instanceToolbarLayout(): Promise<ToolbarLayout> {
 // layout, and whether they have one (the settings say "Angepasst").
 export async function userToolbarLayoutState(userId: string): Promise<{ layout: ToolbarLayout; standard: ToolbarLayout; custom: boolean }> {
   const standard = await instanceToolbarLayout();
-  const stored = (await one<{ toolbar_layout: string | null }>("SELECT toolbar_layout FROM users WHERE id=?", userId))?.toolbar_layout;
+  const stored = (await orm.select({ toolbar_layout: usersTable.toolbar_layout }).from(usersTable).where(eq(usersTable.id, userId)).limit(1))[0]?.toolbar_layout;
   // A broken value reads as none.
   const own = stored ? parsedToolbarLayout(stored) : null;
   return own ? { layout: own, standard, custom: true } : { layout: standard, standard, custom: false };
@@ -41,13 +43,13 @@ export async function setUserToolbarLayout(user: Identity, input: unknown, base?
   const parsed = toolbarLayoutSchema.parse(input);
   if (base !== undefined) {
     const expected = toolbarLayoutSchema.parse(base);
-    await one(`SELECT id FROM users WHERE id=?${sql.forUpdate()}`, user.id);
+    await orm.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.id, user.id)).limit(1).for("update");
     const now = await userToolbarLayoutState(user.id);
     if (!sameToolbarLayout(toolbarLayoutOf(expected, now.standard), now.layout)) throw new HttpError(409, toolbarLayoutStale());
   }
   const standard = await instanceToolbarLayout();
   const layout = toolbarLayoutOf(parsed, standard);
   const custom = !!parsed && !sameToolbarLayout(layout, standard);
-  await run("UPDATE users SET toolbar_layout=? WHERE id=?", custom ? JSON.stringify(layout) : null, user.id);
+  await orm.update(usersTable).set({ toolbar_layout: custom ? JSON.stringify(layout) : null }).where(eq(usersTable.id, user.id));
   return { toolbarLayout: layout, custom };
 }

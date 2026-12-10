@@ -1,16 +1,18 @@
 // The person's "Formatierungsleiste" (#235, modules/shared/toolbar-pref.ts), kept in
 // users.formatting_toolbar (NULL: never chosen, the default – shown – applies).
-import { one, run } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { formattingToolbarOf, formattingToolbarSchema } from "@/modules/shared/toolbar-pref";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userFormattingToolbar(userId: string) {
   return formattingToolbarOf(
-    (await one<{ formatting_toolbar: string | null }>("SELECT formatting_toolbar FROM users WHERE id=?", userId))?.formatting_toolbar,
+    (await orm.select({ formatting_toolbar: usersTable.formatting_toolbar }).from(usersTable).where(eq(usersTable.id, userId)).limit(1))[0]?.formatting_toolbar,
   );
 }
 export async function setUserFormattingToolbar(user: Identity, input: unknown) {
   const formattingToolbar = formattingToolbarSchema.parse(input);
-  await run("UPDATE users SET formatting_toolbar=? WHERE id=?", formattingToolbar, user.id);
+  await orm.update(usersTable).set({ formatting_toolbar: formattingToolbar }).where(eq(usersTable.id, user.id));
   return { formattingToolbar };
 }

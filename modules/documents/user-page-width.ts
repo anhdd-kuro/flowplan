@@ -1,15 +1,17 @@
 // The person's "Seiten in voller Breite anzeigen" (#257,
 // modules/document-model/page-width-pref.ts), kept in users.full_width_pages (NULL: never
 // chosen, the default – off – applies).
-import { one, run } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { fullWidthPagesOf, fullWidthPagesSchema } from "@/modules/document-model/page-width-pref";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userFullWidthPages(userId: string) {
-  return fullWidthPagesOf((await one<{ full_width_pages: number | null }>("SELECT full_width_pages FROM users WHERE id=?", userId))?.full_width_pages);
+  return fullWidthPagesOf((await orm.select({ full_width_pages: usersTable.full_width_pages }).from(usersTable).where(eq(usersTable.id, userId)).limit(1))[0]?.full_width_pages);
 }
 export async function setUserFullWidthPages(user: Identity, input: unknown) {
   const fullWidthPages = fullWidthPagesSchema.parse(input);
-  await run("UPDATE users SET full_width_pages=? WHERE id=?", fullWidthPages ? 1 : 0, user.id);
+  await orm.update(usersTable).set({ full_width_pages: fullWidthPages ? 1 : 0 }).where(eq(usersTable.id, user.id));
   return { fullWidthPages };
 }

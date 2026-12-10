@@ -1,15 +1,17 @@
 // The person's "Erledigte Aufgaben durchstreichen" (#458,
 // modules/ui/done-strike-pref.ts), kept in users.strike_done_tasks (NULL: never
 // chosen, the default – struck through – applies).
-import { one, run } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { strikeDoneTasksOf, strikeDoneTasksSchema } from "@/modules/ui/done-strike-pref";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userStrikeDoneTasks(userId: string) {
-  return strikeDoneTasksOf((await one<{ strike_done_tasks: number | null }>("SELECT strike_done_tasks FROM users WHERE id=?", userId))?.strike_done_tasks);
+  return strikeDoneTasksOf((await orm.select({ strike_done_tasks: usersTable.strike_done_tasks }).from(usersTable).where(eq(usersTable.id, userId)).limit(1))[0]?.strike_done_tasks);
 }
 export async function setUserStrikeDoneTasks(user: Identity, input: unknown) {
   const strikeDoneTasks = strikeDoneTasksSchema.parse(input);
-  await run("UPDATE users SET strike_done_tasks=? WHERE id=?", strikeDoneTasks ? 1 : 0, user.id);
+  await orm.update(usersTable).set({ strike_done_tasks: strikeDoneTasks ? 1 : 0 }).where(eq(usersTable.id, user.id));
   return { strikeDoneTasks };
 }

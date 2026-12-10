@@ -1,14 +1,16 @@
 // The person's "Seitensymbol" (#214, modules/shared/page-icon-pref.ts), kept in
 // users.page_icon (NULL: never chosen, the default applies).
-import { one, run } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { pageIconPrefOf, pageIconPrefSchema } from "@/modules/shared/page-icon-pref";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userPageIcon(userId: string) {
-  return pageIconPrefOf((await one<{ page_icon: string | null }>("SELECT page_icon FROM users WHERE id=?", userId))?.page_icon);
+  return pageIconPrefOf((await orm.select({ page_icon: usersTable.page_icon }).from(usersTable).where(eq(usersTable.id, userId)).limit(1))[0]?.page_icon);
 }
 export async function setUserPageIcon(user: Identity, input: unknown) {
   const pageIcon = pageIconPrefSchema.parse(input);
-  await run("UPDATE users SET page_icon=? WHERE id=?", pageIcon, user.id);
+  await orm.update(usersTable).set({ page_icon: pageIcon }).where(eq(usersTable.id, user.id));
   return { pageIcon };
 }
