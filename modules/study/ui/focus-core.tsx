@@ -72,7 +72,8 @@ const DueDateDialog = dynamic(() => import("./card-dialogs").then((m) => m.DueDa
 
 // Tailwind (unit U4+): the parts of the focus mode. Class names kept as hooks
 // of tests, scenes and the style-snapshot states: study-focus, study-focus-count
-// with new/learning/review/current, study-focus-main, study-card, study-front,
+// with new/learning/review/current, study-focus-main, study-card with revealed
+// and swipe-1…4, study-front,
 // study-back, study-context, study-extra, occlusion-answer, study-typed,
 // study-typed-input, study-choices (the card's pointer handler), study-progress,
 // study-ratings, study-rate with rating-1…4, study-reveal, study-hint,
@@ -854,11 +855,11 @@ export function FocusSession({
       {phase === "card" && shown && deck && (
         <main className={MAIN}>
           <div
-            className={`study-card relative w-[min(45rem,100%)] flex-[0_0_auto] my-auto above-sheet:mb-0 display-grid grid-rows-[1fr_auto_1fr] grid-cols-[minmax(0,1fr)] gap-3.5 pt-7 px-7 pb-7.5 study-phone:pt-5.5 study-phone:px-4.5 study-phone:pb-6 border rounded-[0.875rem] shadow-raised touch-none select-text before:content-[''] ${
+            className={`study-card${shown.revealed ? " revealed" : ""} relative w-[min(45rem,100%)] flex-[0_0_auto] my-auto above-sheet:mb-0 display-grid grid-rows-[1fr_auto_1fr] grid-cols-[minmax(0,1fr)] gap-3.5 pt-7 px-7 pb-7.5 study-phone:pt-5.5 study-phone:px-4.5 study-phone:pb-6 border rounded-[0.875rem] shadow-raised touch-none select-text before:content-[''] ${
               scratch ? "min-h-[clamp(20rem,56vh,35rem)] cursor-default" : `min-h-[clamp(12.5rem,36vh,21.25rem)] study-phone:min-h-[clamp(15rem,56vh,32.5rem)] ${shown.revealed ? "cursor-grab" : "cursor-pointer"}`
             } ${
               swipe
-                ? `rating-${swipe} ${RATING_BORDER[swipe]} [transition:border-color_120ms,background-color_120ms] [background:color-mix(in_srgb,var(--rating)_12%,var(--surface))]`
+                ? `swipe-${swipe} rating-${swipe} ${RATING_BORDER[swipe]} [transition:border-color_120ms,background-color_120ms] [background:color-mix(in_srgb,var(--rating)_12%,var(--surface))]`
                 : "border-border [background:var(--surface)] [transition:transform_180ms_ease-out,border-color_120ms] motion-reduce:[transition:none]"
             } [[data-motion=reduced]_&]:[transition:none] motion-off:[transition:none]`}
             ref={cardRef}

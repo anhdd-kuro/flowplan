@@ -15,7 +15,8 @@
 // card itself (React handles events at its root, later) and the moves on
 // the window in the capture phase (the card captures a swiping pointer).
 // Mouse and pen are not touched. The transform is set through the element's
-// style object (allowed by the CSP), the frame gets "is-zoomed".
+// style object (allowed by the CSP), the frame gets "is-zoomed" (the hook
+// specs read) and data-zoomed (what its zoomed look keys on).
 import { useEffect, type RefObject } from "react";
 import {
   FRAME_VIEW,
@@ -62,6 +63,7 @@ export function useOcclusionZoom(frame: RefObject<HTMLElement | null>, content: 
       inner.classList.toggle("is-settling", smooth);
       inner.style.transform = next.scale === 1 && !next.pan.x && !next.pan.y ? "" : `translate(${next.pan.x}px, ${next.pan.y}px) scale(${next.scale})`;
       box.classList.toggle("is-zoomed", next.scale > 1);
+      box.toggleAttribute("data-zoomed", next.scale > 1);
     };
     apply(FRAME_VIEW);
     const startPinch = () => {
@@ -154,6 +156,7 @@ export function useOcclusionZoom(frame: RefObject<HTMLElement | null>, content: 
       gate.claimed = false;
       inner.style.transform = "";
       box.classList.remove("is-zoomed");
+      box.removeAttribute("data-zoomed");
     };
   }, [frame, content, gate, resetKey]);
 }

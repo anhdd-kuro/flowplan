@@ -13,7 +13,9 @@ import { useOcclusionZoom, type ZoomGate } from "./occlusion-zoom";
 // app/study.css): geometry in SVG attributes, the look here. The frame
 // (hook occlusion-frame: the public page sizes its picture through it) holds
 // the picture and the layers over it; when zoomable it clips, and outlines
-// itself while zoomed (is-zoomed, set by occlusion-zoom.ts). Masks asked in
+// itself while zoomed (data-zoomed, set by occlusion-zoom.ts with the
+// is-zoomed hook; a variant named after the hook would put "is-zoomed" in
+// every class string). Masks asked in
 // the signal colour, the others in a quiet one, opened ones as a dashed
 // outline; texts on the picture dark on a light halo, above the masks.
 export const OCCLUSION_FRAME = "occlusion-frame relative inline-block max-w-full leading-0 align-top";
@@ -55,7 +57,7 @@ export function OcclusionImage({ occlusion, reveal, zoom }: { occlusion: Occlusi
   const texts = occlusion.texts || [];
   return (
     <figure className={`occlusion-card mx-auto my-0 max-w-full ${reveal ? "revealed" : ""}`}>
-      <div className={`${OCCLUSION_FRAME}${zoom ? " overflow-hidden rounded-[0.375rem] touch-none [&.is-zoomed]:cursor-move [&.is-zoomed]:outline [&.is-zoomed]:outline-border" : ""}`} ref={frame}>
+      <div className={`${OCCLUSION_FRAME}${zoom ? " overflow-hidden rounded-[0.375rem] touch-none data-zoomed:cursor-move data-zoomed:outline data-zoomed:outline-border" : ""}`} ref={frame}>
         <div className="occlusion-zoom relative origin-top-left [&.is-settling]:[transition:transform_160ms_ease-out] [[data-motion=off]_&.is-settling]:[transition:none]" ref={content}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img

@@ -525,7 +525,7 @@ export function OcclusionEditor({ src, alt, value, onSave, onClose }: { src: str
                         <rect
                           key={i}
                           data-handle={i}
-                          className={`occlusion-handle fill-white stroke-primary [stroke-width:0.125rem] ${i % 2 ? "cursor-nesw-resize" : "cursor-nwse-resize"}`}
+                          className={`occlusion-handle corner-${i} fill-white stroke-primary [stroke-width:0.125rem] ${i % 2 ? "cursor-nesw-resize" : "cursor-nwse-resize"}`}
                           x={x * W - handle / 2}
                           y={y * H - handle / 2}
                           width={handle}
