@@ -160,7 +160,7 @@ export function ChoiceOptions({
           <button
             key={index}
             type="button"
-            className={`button study-choice justify-start gap-2.5 py-2.5 px-3 text-left text-lg min-h-11 [&_kbd]:opacity-70 disabled:opacity-100 disabled:cursor-default${state}`}
+            className={`study-choice justify-start gap-2.5 py-2.5 px-3 text-left text-lg min-h-11 [&_kbd]:opacity-70 disabled:opacity-100 disabled:cursor-default button${state}`}
             disabled={answered}
             aria-keyshortcuts={CHOICE_KEYS[position]}
             onClick={(e) => {
