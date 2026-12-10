@@ -8,8 +8,8 @@
 //   node scripts/style-snapshot.mjs diff <a.json.gz> <b.json.gz> [--max 20]
 //
 // snap starts the production build in --dist (`pnpm run build` → .next,
-// default) with an empty data directory (scripts/production-server.mjs),
-// seeds an account (scripts/style-snapshot-states.mjs) and opens each state
+// default) with an empty data directory (scripts/production-server.mjs)
+// and the states' services (startServices: an LDAP directory), seeds an account (scripts/style-snapshot-states.mjs) and opens each state
 // in Chromium (scripts/chromium.mjs): the clock stands still, motion is
 // reduced, every running animation is finished (infinite ones rewound and
 // paused). A state whose page shows an error message ([role="alert"]) fails
@@ -118,7 +118,7 @@ export function unknownStates(only, states) {
 }
 
 async function snap(opts) {
-  const { seedSnapshot, STATES, FIXED_TIME, settle, shownErrors } = await import("./style-snapshot-states.mjs");
+  const { seedSnapshot, startServices, STATES, FIXED_TIME, settle, shownErrors } = await import("./style-snapshot-states.mjs");
   if (opts.only === true) throw new Error("--only needs state names: a,b");
   const unknown = typeof opts.only === "string" ? unknownStates(opts.only, STATES) : [];
   if (unknown.length) throw new Error(`--only: no state ${unknown.map((n) => JSON.stringify(n)).join(", ")}; states: ${STATES.map((s) => s.name).join(", ")}`);
@@ -132,17 +132,23 @@ async function snap(opts) {
   if (build.dirty) console.warn("WARNING the build was made from uncommitted changes: the snapshot is marked dirty, not the plain commit.");
   else if (git(["status", "--porcelain", "--untracked-files=no"]))
     console.warn("WARNING the checkout has uncommitted changes: the build may contain them, the snapshot names only the commit.");
-  const server = await startProductionServer({ distDir });
+  // Services of the states (an LDAP directory), running before the server starts.
+  const services = await startServices();
+  const server = await startProductionServer({ distDir, env: services.env }).catch(async (e) => {
+    await services.stop();
+    throw e;
+  });
   const { browser, error } = await launchChromium();
   if (!browser) {
     await server.stop();
+    await services.stop();
     throw new Error(`No Chromium: ${error}`);
   }
   const headers = { "Accept-Language": "de-DE,de;q=0.9" };
   const api = await request.newContext({ baseURL: server.origin, extraHTTPHeaders: headers });
   const result = { meta: { commit: build.commit.slice(0, 12), buildId: build.buildId, builtAt: build.builtAt, dirty: build.dirty, head: head.slice(0, 12), distDir, at: new Date().toISOString() }, states: {} };
   try {
-    const ids = await seedSnapshot(api, server.origin, server.data);
+    const ids = await seedSnapshot(api, server.origin, server.data, services);
     const command = async (data) => {
       const response = await api.post("/api/command", { headers: { origin: server.origin }, data });
       if (!response.ok()) throw new Error(`${data.action}: ${response.status()} ${await response.text()}`);
@@ -164,6 +170,7 @@ async function snap(opts) {
     await api.dispose();
     await browser.close();
     await server.stop();
+    await services.stop();
   }
   return result;
 }

@@ -26,9 +26,67 @@ const MERMAID = "flowchart LR\n  A[Entwurf] --> B{Review}\n  B -->|ok| C[Release
 const CSV = "Stadt;Einwohner\nKöln;1084831\nBonn;336465\nAachen;261000\n";
 const HTML_FILE = `<!doctype html><html><head><meta charset="utf-8"><title>Bericht</title></head><body><h1>Bericht</h1><p>Text</p></body></html>`;
 
+// Contacts (Tailwind unit U4+, modules/contacts/ui): a small LDAP directory
+// (tests/helpers/fake-ldap.ts) for the import dialog and the
+// administration's "Contacts from LDAP". The server gets LDAP_URL and the
+// contacts' base only: the sign-in stays without LDAP (it needs LDAP_BASE_DN).
+const LDAP_BASE = "dc=example,dc=org";
+const LDAP_PEOPLE = `ou=people,${LDAP_BASE}`;
+const LDAP_SERVICE = `cn=flowplan,ou=services,${LDAP_BASE}`;
+function contactsDirectory() {
+  const entries = new Map();
+  const ou = (dn, name) => entries.set(dn, { attrs: { objectClass: ["top", "organizationalUnit"], ou: [name] } });
+  let serial = 0;
+  const person = (dn, given, sn, extra = {}) =>
+    entries.set(dn, {
+      attrs: {
+        objectClass: ["top", "person", "organizationalPerson", "inetOrgPerson"],
+        cn: [`${given} ${sn}`],
+        givenName: [given],
+        sn: [sn],
+        mail: [`${given.toLowerCase()}.${sn.toLowerCase()}@example.org`],
+        entryUUID: [`0000000${serial++}-aaaa-bbbb-cccc-000000000000`],
+        ...extra,
+      },
+    });
+  entries.set(LDAP_BASE, { attrs: { objectClass: ["domain"], dc: ["example"] } });
+  entries.set(LDAP_SERVICE, { password: "service-pw", attrs: { objectClass: ["person"], cn: ["flowplan"] } });
+  ou(LDAP_PEOPLE, "people");
+  ou(`ou=sales,${LDAP_PEOPLE}`, "Vertrieb");
+  ou(`ou=dev,${LDAP_PEOPLE}`, "Entwicklung");
+  person(`uid=alice,ou=sales,${LDAP_PEOPLE}`, "Alice", "Adler", {
+    title: ["Leiterin Vertrieb"],
+    o: ["Beispiel AG"],
+    telephoneNumber: ["+49 30 1234567"],
+    mobile: ["+49 171 7654321"],
+    street: ["Hauptstraße 5"],
+    postalCode: ["10115"],
+    l: ["Berlin"],
+    c: ["DE"],
+    birthDate: ["1985-03-14"],
+  });
+  person(`uid=bob,ou=sales,${LDAP_PEOPLE}`, "Bob", "Brandt", { title: ["Kundenbetreuer"], o: ["Beispiel AG"] });
+  person(`uid=eva,ou=sales,${LDAP_PEOPLE}`, "Eva", "Engel", { title: ["Vertrieb Süd"], o: ["Beispiel AG"] });
+  person(`uid=carol,ou=dev,${LDAP_PEOPLE}`, "Carol", "Clausen", { title: ["Entwicklerin"] });
+  person(`uid=dave,${LDAP_PEOPLE}`, "Dave", "Dorn");
+  return entries;
+}
+
+// Services the server needs for the states, started before it: their
+// environment for the server, and stop().
+export async function startServices() {
+  const { startFakeLdap } = await import("../tests/helpers/fake-ldap.ts");
+  const ldap = await startFakeLdap(contactsDirectory());
+  return {
+    ldap,
+    env: { LDAP_URL: ldap.url, LDAP_BIND_DN: LDAP_SERVICE, LDAP_BIND_PASSWORD: "service-pw", LDAP_CONTACTS_BASE_DN: LDAP_PEOPLE, LDAP_TIMEOUT_MS: "5000" },
+    stop: () => ldap.close(),
+  };
+}
+
 // Pages and files the states open, in addition to seedAccount's document,
 // database and workflow. `api` is a signed-in Playwright request context.
-export async function seedSnapshot(api, origin, dataDir) {
+export async function seedSnapshot(api, origin, dataDir, services) {
   const ids = await seedAccount(api, origin);
   const command = async (data) => {
     const response = await api.post("/api/command", { headers: { origin }, data });
@@ -159,9 +217,10 @@ export async function seedSnapshot(api, origin, dataDir) {
   fixEditTimes(dataDir, forms.surveyId);
   fixCommentTimes(dataDir);
   const notifications = await seedNotifications(api, origin, command, { ...ids, side }, dataDir);
+  const contacts = await seedContacts(api, origin, where, services);
   const db = await (await api.get(`/api/pages/${ids.databaseId}`)).json();
   const row = (db.rows ?? db.database?.rows ?? []).find((r) => JSON.stringify(r).includes("Release vorbereiten"));
-  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications, comments, ...issues, ...editorKit, templates };
+  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications, comments, ...issues, ...editorKit, templates, ...contacts };
 }
 
 // Issues (Tailwind unit U4+, modules/issues/ui): a service desk database
@@ -228,6 +287,27 @@ async function seedIssues(api, command, where, dataDir) {
     db.close();
   }
   return { deskId: desk.id, deskRowId: row.id, ticketToken };
+}
+
+// Contacts (Tailwind unit U4+, modules/contacts/ui): a contacts database
+// with Alice and Bob imported from the directory and the unit
+// "Entwicklung" followed (Carol). Alice then leaves the directory: her
+// card shows both LDAP badges, every action and the address and birthday.
+async function seedContacts(api, origin, where, services) {
+  const post = async (path, data) => {
+    const response = await api.post(path, { headers: { origin }, data });
+    if (!response.ok()) throw new Error(`${path} ${data.action}: ${response.status()} ${await response.text()}`);
+    return response.json();
+  };
+  const book = await post("/api/command", { action: "page.create", ...where, kind: "database", databaseKind: "contacts", title: "Adressbuch" });
+  await post("/api/contacts", { action: "ldap.import", pageId: book.id, entries: [`uid=alice,ou=sales,${LDAP_PEOPLE}`, `uid=bob,ou=sales,${LDAP_PEOPLE}`], units: [`ou=dev,${LDAP_PEOPLE}`] });
+  services.ldap.entries.delete(`uid=alice,ou=sales,${LDAP_PEOPLE}`);
+  const sync = await post("/api/contacts", { action: "ldap.sync", pageId: book.id });
+  if (sync.result.missing !== 1) throw new Error(`contacts: Alice not missing after the sync (${JSON.stringify(sync.result)})`);
+  const page = await (await api.get(`/api/pages/${book.id}`)).json();
+  const alice = (page.rows ?? page.database?.rows ?? []).find((r) => r.cells?.lastName === "Adler");
+  if (!alice) throw new Error("contacts: no record of Alice");
+  return { contactsId: book.id, aliceId: alice.id };
 }
 
 // Notifications (Tailwind unit U4+, modules/notifications/ui): the inbox on
@@ -1095,6 +1175,65 @@ const offlineSettings = async (page, ctx, { hold = true, scroll = false } = {}) 
     });
     await visible(page.getByTestId("offline-sync-float"));
   }
+};
+
+// Contacts (Tailwind unit U4+; seedContacts). The last sync's time comes
+// from the server (the menu's hint, the administration): answered as fixed.
+const fixedSyncTimes = (page) =>
+  page.route(/\/api\/(contacts\?|admin\/directory)/, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/"(at|lastSync(?:At)?)":\s*\d{12,13}/g, (_, key) => `"${key}":${FIXED_TIME.getTime() - 3600_000}`);
+    await route.fulfill({ response, body });
+  });
+const contactCard = async (page, ctx) => {
+  await fixedSyncTimes(page);
+  await go(page, ctx, `#page=${ctx.ids.contactsId}&row=${ctx.ids.aliceId}`);
+  await visible(page.getByRole("region", { name: ja("Contact card") }));
+};
+const contactsMenu = async (page, ctx) => {
+  await fixedSyncTimes(page);
+  await go(page, ctx, `#page=${ctx.ids.contactsId}`);
+  await page.getByRole("button", { name: ja("Contacts"), exact: true }).click();
+  await visible(page.getByRole("menu"));
+  await visible(page.getByRole("menuitem", { name: new RegExp(`^${ja("Sync now")}`) }));
+};
+// The import dialog with the unit "Vertrieb" chosen: Alice is gone, Bob imported, Eva not.
+const ldapImport = async (page, ctx) => {
+  await contactsMenu(page, ctx);
+  await page.getByRole("menuitem", { name: new RegExp(`^${ja("Import from LDAP …")}`) }).click();
+  const dialog = page.getByRole("dialog", { name: ja("Import contacts from LDAP") });
+  await dialog.getByRole("button", { name: "Vertrieb", exact: true }).click();
+  await visible(dialog.getByText("Eva Engel"));
+  await visible(dialog.getByText("Bob Brandt"));
+  return dialog;
+};
+const ldapImportMapping = async (page, ctx) => {
+  const dialog = await ldapImport(page, ctx);
+  await dialog.getByText(ja("Attribute mapping")).click();
+  await visible(dialog.locator("details[open] input").first());
+  return dialog;
+};
+// CardDAV on a device that cannot install the profile: the link as QR code
+// (a fixed link: the server's carries a new token and its port each time).
+const cardDavLink = async (page, ctx) => {
+  await page.route("**/api/contacts", (route) =>
+    route.request().method() === "POST" && route.request().postDataJSON()?.action === "carddav.profile" ? route.fulfill({ json: { url: "https://flowplan.example.test/api/contacts/profile/snapshot" } }) : route.fallback(),
+  );
+  await page.addInitScript(() => Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36" }));
+  await contactsMenu(page, ctx);
+  await page.getByRole("menuitem", { name: ja("Subscribe as address book (CardDAV) …") }).click();
+  const dialog = page.getByRole("dialog", { name: ja("Subscribe as address book") });
+  await dialog.getByRole("button", { name: ja("Set up on iPhone, iPad or Mac") }).click();
+  await visible(dialog.getByRole("img"));
+};
+// Administration → sign-in: "Contacts from LDAP".
+const contactsLdapAdmin = async (page, ctx) => {
+  await fixedSyncTimes(page);
+  await go(page, ctx, "#settings/instance/signin");
+  const show = page.getByRole("button", { name: ja("Show anyway") });
+  if (await show.count()) await show.first().click();
+  await visible(page.getByRole("button", { name: ja("Test connection") }));
 };
 
 // ---- the states ----
@@ -2314,6 +2453,37 @@ export const STATES = [
   { name: "settings-offline-float", open: (p, c) => offlineSettings(p, c, { scroll: true }) },
   { name: "phone-settings-offline-float", phone: true, open: (p, c) => offlineSettings(p, c, { scroll: true }) },
   { name: "settings-offline-on", open: (p, c) => offlineSettings(p, c, { hold: false }) },
+  // Contacts (Tailwind unit U4+).
+  { name: "contact-card", open: contactCard },
+  { name: "contact-card-dark", dark: true, open: contactCard },
+  { name: "phone-contact-card", phone: true, open: contactCard },
+  { name: "phone-contact-card-dark", phone: true, dark: true, open: contactCard },
+  {
+    name: "contact-card-hover",
+    open: async (p, c) => {
+      await contactCard(p, c);
+      const card = p.getByRole("region", { name: ja("Contact card") });
+      await card.getByRole("link", { name: "alice.adler@example.org" }).hover();
+      await card.locator('a[href^="https://www.openstreetmap.org/"]').focus();
+    },
+  },
+  { name: "contacts-menu", open: contactsMenu },
+  { name: "contacts-ldap-import", open: ldapImport },
+  { name: "contacts-ldap-import-dark", dark: true, open: ldapImport },
+  { name: "contacts-ldap-import-mapping", open: ldapImportMapping },
+  {
+    name: "contacts-ldap-import-search",
+    open: async (p, c) => {
+      const dialog = await ldapImport(p, c);
+      await dialog.getByRole("searchbox", { name: ja("Search people") }).focus();
+      await dialog.getByText("Eva Engel").hover();
+    },
+  },
+  { name: "contacts-ldap-import-680", width: 680, open: ldapImportMapping },
+  { name: "phone-contacts-ldap-import", phone: true, open: ldapImportMapping },
+  { name: "contacts-carddav-link", open: cardDavLink },
+  { name: "settings-contacts-ldap", open: contactsLdapAdmin },
+  { name: "phone-settings-contacts-ldap", phone: true, open: contactsLdapAdmin },
   // Whiteboard, diagrams, formulas, workflow canvas.
   {
     name: "whiteboard",
