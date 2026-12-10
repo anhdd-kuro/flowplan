@@ -27,6 +27,7 @@ import {
   type Delimiters,
 } from "@/modules/study/study-import";
 import type { StudySettings } from "@/modules/shared/study-schema";
+import { IMPORT_BODY, IMPORT_COLUMN, IMPORT_ERRORS, IMPORT_ERRORS_LINE, IMPORT_ERRORS_LIST, IMPORT_FILE, IMPORT_MAPPING, IMPORT_MAPPING_LABEL, IMPORT_SAMPLE, IMPORT_TEXT, IMPORT_TEXTAREA } from "./import-parts";
 import type { Database } from "@/modules/shared/types";
 
 const COLUMN = [
@@ -131,16 +132,17 @@ export function StudyImport({
   };
   return (
     <Modal open={open} onClose={onClose} title={t("Karten importieren", "Import cards")} wide sheet className="study-import">
-      <div className="study-import-body">
+      <div className={IMPORT_BODY}>
         <p className="muted">
           {t(
             "Füge Text ein oder wähle eine Datei: CSV, TSV oder den Export aus Quizlet („Exportieren“ – Begriff und Definition mit Tab, Karten mit neuer Zeile oder Semikolon getrennt). Bilder aus Quizlet kommen so nicht mit.",
             "Paste text or choose a file: CSV, TSV or Quizlet's export (“Export” – term and definition separated by a tab, cards by a new line or a semicolon). Images from Quizlet do not come along this way.",
           )}
         </p>
-        <label className="study-import-text">
+        <label className={IMPORT_TEXT}>
           {t("Text", "Text")}
           <textarea
+            className={IMPORT_TEXTAREA}
             value={text}
             rows={7}
             spellCheck={false}
@@ -148,7 +150,7 @@ export function StudyImport({
             onChange={(e) => take(e.target.value)}
           />
         </label>
-        <label className="button compact study-import-file">
+        <label className={`button compact ${IMPORT_FILE}`}>
           <FileArrowUp aria-hidden /> {t("Datei wählen …", "Choose a file …")}
           <input
             type="file"
@@ -166,7 +168,7 @@ export function StudyImport({
             }}
           />
         </label>
-        <div className="form-row study-import-delimiters">
+        <div className="form-row flex-wrap">
           <label>
             {t("Zwischen Begriff und Definition", "Between term and definition")}
             <Select value={COLUMN.some(([c]) => c === delimiters.column) ? delimiters.column : "custom"} onChange={(e) => setDelimiters({ ...delimiters, column: e.target.value })}>
@@ -203,15 +205,15 @@ export function StudyImport({
               <input type="checkbox" checked={header} onChange={(e) => setHeader(e.target.checked)} />
               {t("Erste Zeile benennt die Spalten", "The first line names the columns")}
             </label>
-            <div className="study-import-mapping" role="group" aria-label={t("Spalten zuordnen", "Map the columns")}>
+            <div className={IMPORT_MAPPING} role="group" aria-label={t("Spalten zuordnen", "Map the columns")}>
               {Array.from({ length: columns }, (_, i) => {
                 const name = header ? rows[0]?.[i] || t(`Spalte ${i + 1}`, `Column ${i + 1}`) : t(`Spalte ${i + 1}`, `Column ${i + 1}`);
                 const sample = rows[header ? 1 : 0]?.[i] || "";
                 return (
-                  <label key={i}>
-                    <span className="study-import-column">
+                  <label key={i} className={IMPORT_MAPPING_LABEL}>
+                    <span className={IMPORT_COLUMN}>
                       {name}
-                      {sample && <small>{sample.slice(0, 60)}</small>}
+                      {sample && <small className={IMPORT_SAMPLE}>{sample.slice(0, 60)}</small>}
                     </span>
                     <Select
                       aria-label={t(`Ziel für ${name}`, `Target for ${name}`)}
@@ -232,10 +234,10 @@ export function StudyImport({
             </div>
             {preview.length > 0 && (
               <div className="study-import-preview">
-                <h4>{t("Vorschau", "Preview")}</h4>
-                <ol>
+                <h4 className="mx-0 mt-0 mb-1 text-md">{t("Vorschau", "Preview")}</h4>
+                <ol className="m-0 pl-5.5 display-grid gap-0.5 text-base">
                   {preview.map((cells, i) => (
-                    <li key={i}>
+                    <li key={i} className="wrap-anywhere">
                       <span>{cell(cells, front) || cell(cells, mapping.find(Boolean) || null)}</span>
                       {back && cell(cells, back) && (
                         <>
@@ -257,21 +259,21 @@ export function StudyImport({
               </p>
             )}
             {(plan.errors.length > 0 || plan.duplicates > 0) && (
-              <div className="study-import-errors" role="status">
+              <div className={IMPORT_ERRORS} role="status">
                 {plan.errors.length > 0 && (
                   <>
-                    <p>
+                    <p className={IMPORT_ERRORS_LINE}>
                       <Warning aria-hidden /> {plan.errors.length === 1 ? t("1 Zeile wird nicht importiert:", "1 line is not imported:") : t(`${plan.errors.length} Zeilen werden nicht importiert:`, `${plan.errors.length} lines are not imported:`)}
                     </p>
-                    <ul>
+                    <ul className={IMPORT_ERRORS_LIST}>
                       {plan.errors.slice(0, 20).map((e) => (
                         <li key={e.line}>{t(`Zeile ${e.line}: ${e.message}`, `Line ${e.line}: ${e.message}`)}</li>
                       ))}
                     </ul>
-                    {plan.errors.length > 20 && <p className="muted">{t(`und ${plan.errors.length - 20} weitere`, `and ${plan.errors.length - 20} more`)}</p>}
+                    {plan.errors.length > 20 && <p className={`muted ${IMPORT_ERRORS_LINE}`}>{t(`und ${plan.errors.length - 20} weitere`, `and ${plan.errors.length - 20} more`)}</p>}
                   </>
                 )}
-                {plan.duplicates > 0 && <p className="muted">{t(`${plan.duplicates} doppelte Zeilen übersprungen.`, `${plan.duplicates} duplicate lines skipped.`)}</p>}
+                {plan.duplicates > 0 && <p className={`muted ${IMPORT_ERRORS_LINE}`}>{t(`${plan.duplicates} doppelte Zeilen übersprungen.`, `${plan.duplicates} duplicate lines skipped.`)}</p>}
               </div>
             )}
           </>

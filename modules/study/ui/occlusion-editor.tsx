@@ -25,7 +25,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowArcLeft, ArrowArcRight, Circle, Cursor, ExcludeSquare, Eye, Info, Plus, Polygon, Square, Trash, UniteSquare } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
-import { MaskShape, OcclusionImage, OcclusionTextShape } from "./occlusion-image";
+import { MaskShape, OCCLUSION_FRAME, OCCLUSION_IMAGE, OCCLUSION_LAYER, OcclusionImage, OcclusionTextShape } from "./occlusion-image";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { shortcutLetter } from "@/modules/ui/keymap";
 import {
@@ -69,6 +69,12 @@ const corners = (m: Box): OcclusionPoint[] => [
   [m.x, m.y + m.h],
 ];
 
+// The mask editor's shapes (unit U4+, study part 4; were .occlusion-* of
+// app/study.css): a mask in the quiet colour, chosen ones in the signal
+// colour, grouped ones dashed; a shape being drawn half covered and dashed.
+const EDIT_MASK = "fill-occlusion-other stroke-occlusion-other-line [stroke-width:0.09375rem]";
+const EDIT_MASK_SELECTED = "fill-occlusion-asked stroke-occlusion-asked-line [stroke-width:0.15625rem]";
+const DRAFT = "[fill-opacity:0.35] stroke-occlusion-asked-line [stroke-width:0.125rem] [stroke-dasharray:4_3] pointer-events-none";
 export function OcclusionEditor({ src, alt, value, onSave, onClose }: { src: string; alt: string; value: string | null; onSave: (result: OcclusionEditResult) => void; onClose: () => void }) {
   const t = useT();
   const keyHints = useKeyboardHints();
@@ -367,12 +373,12 @@ export function OcclusionEditor({ src, alt, value, onSave, onClose }: { src: str
       }}
     >
       <div
-        className="occlusion-editor"
+        className="display-grid gap-3"
         onPointerDownCapture={() => {
           pointerAt.current = Date.now();
         }}
       >
-        <div className="annotator-tools occlusion-tools" role="toolbar" aria-label={t("Werkzeuge", "Tools")}>
+        <div className="annotator-tools" role="toolbar" aria-label={t("Werkzeuge", "Tools")}>
           <div role="radiogroup" aria-label={t("Werkzeug", "Tool")}>
             {tools.map(([id, label, icon]) => (
               <button
@@ -408,7 +414,7 @@ export function OcclusionEditor({ src, alt, value, onSave, onClose }: { src: str
             <button type="button" aria-label={t("Gruppieren", "Group")} title={t("Gruppieren: gemeinsam abfragen (G)", "Group: ask together (G)")} disabled={!canGroup} onClick={group}>
               <UniteSquare size={18} />
             </button>
-            <button type="button" aria-label={t("Gruppe lösen", "Ungroup")} title={t("Gruppe lösen (G)", "Ungroup (G)")} disabled={!canUngroup} onClick={ungroup} className="occlusion-ungroup">
+            <button type="button" aria-label={t("Gruppe lösen", "Ungroup")} title={t("Gruppe lösen (G)", "Ungroup (G)")} disabled={!canUngroup} onClick={ungroup} className="enabled:text-secondary-text">
               <ExcludeSquare size={18} />
             </button>
             <button type="button" aria-label={t("Auswahl löschen", "Delete selection")} title={t("Auswahl löschen (Entf)", "Delete selection (Del)")} disabled={!chosen.length} onClick={() => remove(selected)}>
@@ -435,19 +441,19 @@ export function OcclusionEditor({ src, alt, value, onSave, onClose }: { src: str
             </button>
           </div>
         </div>
-        <div className="occlusion-workspace">
-          <div className="annotator-stage occlusion-stage-wrap">
+        <div className="display-grid grid-cols-[minmax(0,1fr)_16.25rem] gap-3.5 [align-items:start] occlusion-narrow:grid-cols-[minmax(0,1fr)]">
+          <div className="annotator-stage min-h-60">
             {failed ? (
               <p role="alert" className="field-error">
                 {t("Das Bild konnte nicht geladen werden.", "The image could not be loaded.")}
               </p>
             ) : preview && previewTarget ? (
-              <div className="occlusion-preview">
+              <div className="occlusion-preview display-grid justify-items-center gap-2">
                 <OcclusionImage
                   occlusion={{ src, alt: altText, mode, masks, texts, target: previewTarget.masks, index: previewIndex + 1, total: targets.length }}
                   reveal={preview.revealed}
                 />
-                <p className="muted">
+                <p className="muted m-0">
                   {t(`Karte ${previewIndex + 1} von ${targets.length}`, `Card ${previewIndex + 1} of ${targets.length}`)}
                   {preview.revealed && previewTarget.labels.length > 0 ? ` · ${previewTarget.labels.join(" · ")}` : ""}
                 </p>
@@ -456,20 +462,21 @@ export function OcclusionEditor({ src, alt, value, onSave, onClose }: { src: str
                 </button>
               </div>
             ) : (
-              <div className="occlusion-frame occlusion-edit-frame">
+              <div className={OCCLUSION_FRAME}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   ref={image}
                   src={src}
                   alt={altText}
                   draggable={false}
+                  className={`${OCCLUSION_IMAGE} max-h-[min(62vh,42.5rem)] occlusion-narrow:max-h-[48vh]`}
                   onLoad={(e) => setSize({ w: e.currentTarget.naturalWidth || 1000, h: e.currentTarget.naturalHeight || 1000 })}
                   onError={() => setFailed(true)}
                 />
                 {size && (
                   <svg
                     ref={svg}
-                    className={`occlusion-layer occlusion-edit-layer tool-${polygon ? "polygon" : tool}`}
+                    className={`occlusion-edit-layer ${OCCLUSION_LAYER} touch-none outline-none rounded-[0.375rem] focus-visible:[box-shadow:0_0_0_0.125rem_var(--focus-border)] ${!polygon && tool === "select" ? "cursor-default" : "cursor-crosshair"}`}
                     viewBox={`0 0 ${W} ${H}`}
                     preserveAspectRatio="none"
                     tabIndex={0}
@@ -487,9 +494,9 @@ export function OcclusionEditor({ src, alt, value, onSave, onClose }: { src: str
                     onKeyDown={onKeyDown}
                   >
                     {masks.map((m) => (
-                      <g key={m.id} data-mask={m.id} className={`occlusion-edit-mask${selected.includes(m.id) ? " selected" : ""}${m.group ? " grouped" : ""}`}>
-                        <MaskShape mask={m} className="occlusion-mask" scale={{ x: W, y: H }} />
-                        <text x={(m.x + m.w / 2) * W} y={(m.y + m.h / 2) * H} className="occlusion-number" fontSize={14 * px} textAnchor="middle" dominantBaseline="central">
+                      <g key={m.id} data-mask={m.id} className={`occlusion-edit-mask cursor-move ${selected.includes(m.id) ? "selected" : ""} ${m.group ? "grouped" : ""}`}>
+                        <MaskShape mask={m} className={`occlusion-mask [fill-opacity:0.72] ${selected.includes(m.id) ? EDIT_MASK_SELECTED : EDIT_MASK}${m.group ? " [stroke-dasharray:5_3]" : ""}`} scale={{ x: W, y: H }} />
+                        <text x={(m.x + m.w / 2) * W} y={(m.y + m.h / 2) * H} className={`font-bold pointer-events-none select-none ${selected.includes(m.id) ? "fill-white" : "fill-occlusion-asked-line"}`} fontSize={14 * px} textAnchor="middle" dominantBaseline="central">
                           {number.get(m.id)}
                         </text>
                       </g>
@@ -498,17 +505,17 @@ export function OcclusionEditor({ src, alt, value, onSave, onClose }: { src: str
                       <OcclusionTextShape key={x.id} text={x} scale={{ x: W, y: H }} />
                     ))}
                     {draft && (
-                      <MaskShape mask={{ id: "draft", shape: tool === "ellipse" ? "ellipse" : "rect", ...boxOf(draft.from, draft.to) }} className="occlusion-mask occlusion-draft" scale={{ x: W, y: H }} />
+                      <MaskShape mask={{ id: "draft", shape: tool === "ellipse" ? "ellipse" : "rect", ...boxOf(draft.from, draft.to) }} className={`fill-occlusion-asked ${DRAFT}`} scale={{ x: W, y: H }} />
                     )}
                     {polygon && (
                       <>
                         <polyline
-                          className="occlusion-draft"
+                          className={`fill-none ${DRAFT}`}
                           vectorEffect="non-scaling-stroke"
                           points={[...polygon, ...(hover ? [hover] : [])].map(([x, y]) => `${x * W},${y * H}`).join(" ")}
                         />
                         {polygon.map(([x, y], i) => (
-                          <circle key={i} className={`occlusion-vertex${i === 0 ? " first" : ""}`} cx={x * W} cy={y * H} r={(i === 0 ? 6 : 4) * px} vectorEffect="non-scaling-stroke" />
+                          <circle key={i} className={`${i === 0 ? "fill-occlusion-asked" : "fill-white"} stroke-occlusion-asked-line [stroke-width:0.125rem] pointer-events-none`} cx={x * W} cy={y * H} r={(i === 0 ? 6 : 4) * px} vectorEffect="non-scaling-stroke" />
                         ))}
                       </>
                     )}
@@ -518,7 +525,7 @@ export function OcclusionEditor({ src, alt, value, onSave, onClose }: { src: str
                         <rect
                           key={i}
                           data-handle={i}
-                          className={`occlusion-handle corner-${i}`}
+                          className={`occlusion-handle fill-white stroke-primary [stroke-width:0.125rem] ${i % 2 ? "cursor-nesw-resize" : "cursor-nwse-resize"}`}
                           x={x * W - handle / 2}
                           y={y * H - handle / 2}
                           width={handle}
@@ -531,30 +538,30 @@ export function OcclusionEditor({ src, alt, value, onSave, onClose }: { src: str
               </div>
             )}
           </div>
-          <div className="occlusion-side">
-            <fieldset className="occlusion-mode">
-              <legend>{t("Abfrage", "Asking")}</legend>
-              <label className="checkbox-label">
+          <div className="display-grid gap-2.5 min-w-0">
+            <fieldset className="display-grid gap-2 m-0 pt-2 px-2.5 pb-2.5 border border-border rounded-[0.5rem]">
+              <legend className="px-1 py-0 text-md text-secondary-text">{t("Abfrage", "Asking")}</legend>
+              <label className="checkbox-label mb-0">
                 <input type="radio" name="occlusion-mode" checked={mode === "hide-all"} onChange={() => change(masks, "hide-all")} />
                 {t("Alle verdecken, eine abfragen", "Hide all, ask one")}
               </label>
-              <label className="checkbox-label">
+              <label className="checkbox-label mb-0">
                 <input type="radio" name="occlusion-mode" checked={mode === "hide-one"} onChange={() => change(masks, "hide-one")} />
                 {t("Eine verdecken, Rest sichtbar", "Hide one, show the rest")}
               </label>
             </fieldset>
-            <p className="muted occlusion-count">
+            <p className="muted m-0 text-md">
               {masks.length === 0
                 ? t("Noch keine Masken: Zieh ein Rechteck über das Bild.", "No masks yet: drag a rectangle over the picture.")
                 : t(`${masks.length} Masken · ${targets.length} Karten`, `${masks.length} masks · ${targets.length} cards`)}
             </p>
             {masks.length > 0 && (
-              <ol className="occlusion-list" aria-label={t("Masken", "Masks")}>
+              <ol className="occlusion-list list-none m-0 p-0 display-grid gap-1 max-h-65 overflow-auto occlusion-narrow:max-h-45" aria-label={t("Masken", "Masks")}>
                 {masks.map((m, i) => (
-                  <li key={m.id} className={selected.includes(m.id) ? "selected" : ""}>
+                  <li key={m.id} className={`display-grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 p-0.75 rounded-[0.5rem] ${selected.includes(m.id) ? "selected [background:var(--blue-light)]" : ""}`}>
                     <button
                       type="button"
-                      className="occlusion-pick"
+                      className="occlusion-pick p-0 rounded-full"
                       aria-pressed={selected.includes(m.id)}
                       aria-label={t(`Karte ${number.get(m.id)}: ${shapeName(m)} auswählen`, `Card ${number.get(m.id)}: select ${shapeName(m)}`)}
                       title={t("Auswählen (mehrere zum Gruppieren)", "Select (several to group them)")}
@@ -562,10 +569,11 @@ export function OcclusionEditor({ src, alt, value, onSave, onClose }: { src: str
                       // screens too (to group them).
                       onClick={() => setSelected((ids) => (ids.includes(m.id) ? ids.filter((i) => i !== m.id) : [...ids, m.id]))}
                     >
-                      <span className="occlusion-badge">{number.get(m.id)}</span>
+                      <span className={`no-select inline-grid place-items-center min-w-6.5 h-6.5 px-1.5 rounded-full font-bold text-md ${selected.includes(m.id) ? "[background:var(--occlusion-asked)] text-white" : "[background:var(--occlusion-other)] text-occlusion-badge-ink"}`}>{number.get(m.id)}</span>
                       <span className="sr-only">{m.group ? t(" (Gruppe)", " (group)") : ""}</span>
                     </button>
                     <input
+                      className="min-w-0 py-1.25 px-2"
                       value={m.label || ""}
                       maxLength={200}
                       placeholder={m.group ? t("Beschriftung (Gruppe)", "Label (group)") : t("Beschriftung", "Label")}
@@ -596,12 +604,13 @@ export function OcclusionEditor({ src, alt, value, onSave, onClose }: { src: str
               </ol>
             )}
             {texts.length > 0 && (
-              <div className="occlusion-texts-list">
-                <p className="occlusion-texts-head">{t("Texte auf dem Bild (werden nicht abgefragt)", "Text on the picture (not asked)")}</p>
-                <ul aria-label={t("Texte auf dem Bild", "Text on the picture")}>
+              <div>
+                <p className="mx-0 mt-0 mb-1 font-semibold text-[0.9rem]">{t("Texte auf dem Bild (werden nicht abgefragt)", "Text on the picture (not asked)")}</p>
+                <ul className="list-none m-0 p-0 display-grid gap-1" aria-label={t("Texte auf dem Bild", "Text on the picture")}>
                   {texts.map((x, i) => (
-                    <li key={x.id}>
+                    <li key={x.id} className="display-grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5">
                       <textarea
+                        className="min-w-0 py-1.25 px-2 resize-y"
                         value={x.text}
                         rows={Math.min(3, x.text.split("\n").length)}
                         maxLength={500}
@@ -625,17 +634,17 @@ export function OcclusionEditor({ src, alt, value, onSave, onClose }: { src: str
                 </ul>
               </div>
             )}
-            <label className="occlusion-alt">
+            <label className="mb-0 display-grid gap-1 text-md">
               {t("Alternativtext des Bildes", "Alternative text of the picture")}
               <input value={altText} maxLength={500} onChange={(e) => setAltText(e.target.value)} placeholder={t("z. B. Querschnitt des Herzens", "e.g. cross-section of the heart")} />
             </label>
             {!altText.trim() && (
-              <p className="muted occlusion-hint">
+              <p className="muted m-0 text-md">
                 <Info aria-hidden size={14} />{" "}
                 {t("Ohne Alternativtext hören Screenreader nur „Bereich 3 von 7 verdeckt“.", "Without alternative text, screen readers only hear “Area 3 of 7 covered”.")}
               </p>
             )}
-            <p className="muted occlusion-keys" id="occlusion-keys">
+            <p className="muted m-0 text-md" id="occlusion-keys">
               {t(
                 "Pfeiltasten verschieben die Auswahl (mit Umschalt weiter, mit Alt die Größe), Entf löscht, G gruppiert. Labels stehen auf der Rückseite.",
                 "Arrow keys move the selection (with Shift further, with Alt its size), Delete removes, G groups. Labels show on the back.",

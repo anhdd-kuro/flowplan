@@ -5,7 +5,7 @@
 // front and back, and act on one card (its menu: edit, card info, bury,
 // suspend, flags, due date, reset) or on the selected ones at once; the
 // last action can be undone. A table on wide screens, a list of cards on
-// a phone (app/study.css).
+// a phone.
 import { handwritingText } from "@/modules/study/study-handwriting";
 // Search by learning state (#814, modules/study/study-search.ts): the search field
 // takes words and terms like is:due, tag:bio, prop:lapses>2; the state
@@ -84,6 +84,8 @@ const BADGE_LEECH = `${BADGE} border-current text-study-again`;
 const EXTRA_COLUMNS = ["stability", "difficulty", "reps", "tags"] as const;
 type ExtraColumn = (typeof EXTRA_COLUMNS)[number];
 const COLUMNS_KEY = "flowplan-study-list-columns";
+// A flag's colour next to its word (were .study-flag.flag-1…4 of app/study.css; the classes stay as hooks).
+const FLAG_COLOR: Record<number, string> = { 1: "text-study-again", 2: "text-study-hard", 3: "text-study-good", 4: "text-study-easy" };
 function storedColumns(): Set<ExtraColumn> {
   try {
     const raw = JSON.parse(localStorage.getItem(COLUMNS_KEY) || "[]");
@@ -347,7 +349,7 @@ export default function StudyCardList({
         </p>
       )}
       {last && (
-        <p className="study-notice study-list-notice flex flex-wrap items-center gap-2" role="status">
+        <p className="study-notice study-list-notice mx-0 mt-2 mb-0 text-study-good flex flex-wrap items-center gap-2" role="status">
           {last.text}{" "}
           {last.id && (
             <button className="button compact" onClick={() => void undo()} disabled={busy}>
@@ -378,7 +380,7 @@ export default function StudyCardList({
               <Dropdown.Content collisionPadding={safeCollisionPadding()} className="dropdown" align="start" sideOffset={4}>
                 {FLAGS.map((flag) => (
                   <Dropdown.Item key={flag} className="dropdown-item" onSelect={() => void run(chosen, { op: "flag", flag })}>
-                    <Flag aria-hidden weight="fill" className={`study-flag flag-${flag}`} /> <span>{t(FLAG_NAMES[flag].de, FLAG_NAMES[flag].en)}</span>
+                    <Flag aria-hidden weight="fill" className={`study-flag flag-${flag} ${FLAG_COLOR[flag]}`} /> <span>{t(FLAG_NAMES[flag].de, FLAG_NAMES[flag].en)}</span>
                   </Dropdown.Item>
                 ))}
                 <Dropdown.Item className="dropdown-item" onSelect={() => void run(chosen, { op: "flag", flag: 0 })}>
@@ -459,7 +461,7 @@ export default function StudyCardList({
                         {c.flag > 0 && (
                           <Flag
                             weight="fill"
-                            className={`study-flag flag-${c.flag}`}
+                            className={`study-flag flag-${c.flag} ${FLAG_COLOR[c.flag]}`}
                             aria-label={t(`Markiert: ${t(FLAG_NAMES[c.flag as 1].de, FLAG_NAMES[c.flag as 1].en)}`, `Flagged: ${t(FLAG_NAMES[c.flag as 1].de, FLAG_NAMES[c.flag as 1].en)}`)}
                           />
                         )}{" "}

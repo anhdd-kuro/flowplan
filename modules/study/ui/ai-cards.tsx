@@ -21,8 +21,16 @@ import { AI_CARDS_MAX, AI_CARD_TYPES, type AiCardType, type CardSuggestion, type
 import { parseClozeText } from "@/modules/study/study-cloze";
 import type { Space } from "@/modules/shared/types";
 import { isPdfName } from "@/modules/pdf/ui/pdf-viewer";
+import { IMPORT_BODY, IMPORT_TEXT, IMPORT_TEXTAREA } from "./import-parts";
 import { pdfPageCount, pdfPagesText } from "@/modules/ui/ui/pdf-loader";
 
+// The dialog's groups (unit U4+, study part 4; were .study-ai-* of app/study.css):
+// a source, the pages of a PDF or the card types as a fieldset without a frame, its
+// legend a heading; the deck and count fields side by side, bottom-aligned.
+const AI_FIELDSET = "[border:0] m-0 p-0 flex flex-wrap items-center gap-x-4.5 gap-y-1.5 min-w-0";
+const AI_LEGEND = "p-0 mb-1 font-semibold";
+const AI_OPTIONS = "flex flex-wrap items-end gap-x-4 gap-y-2";
+const AI_OPTION = "display-grid gap-1 flex-[0_1_16.25rem] min-w-0";
 // Where the dialog was opened from. `file`: a PDF or other attachment (the
 // PDF viewer's "Lernkarten erstellen", with the pages to take).
 export type AiCardsStart = {
@@ -247,7 +255,7 @@ export function StudyAiCards({
   const deckTitle = (id: string) => decks?.find((d) => d.pageId === id)?.title || "";
   return (
     <Modal open={open} onClose={close} title={t("Lernkarten mit KI erstellen", "Create flashcards with AI")} wide sheet className="study-ai-cards">
-      <div className="study-import-body">
+      <div className={IMPORT_BODY}>
         {added ? (
           <p role="status">
             {added.added === 1
@@ -256,8 +264,8 @@ export function StudyAiCards({
           </p>
         ) : !result ? (
           <>
-            <fieldset className="study-ai-source">
-              <legend>{t("Quelle", "Source")}</legend>
+            <fieldset className={AI_FIELDSET}>
+              <legend className={AI_LEGEND}>{t("Quelle", "Source")}</legend>
               {start.pageId && (
                 <label className="checkbox-label">
                   <input type="radio" name="study-ai-source" checked={kind === "page"} onChange={() => setKind("page")} />
@@ -283,7 +291,7 @@ export function StudyAiCards({
               (files === null ? (
                 <p className="muted">{t("Dateien werden geladen …", "Loading files …")}</p>
               ) : files.length ? (
-                <label className="study-ai-field">
+                <label className="study-ai-field display-grid gap-1">
                   {t("Datei", "File")}
                   <Select value={fileId} onChange={(e) => setFileId(e.target.value)}>
                     {files.map((f) => (
@@ -298,19 +306,20 @@ export function StudyAiCards({
                 <p className="muted">{t("Keine PDFs oder Dokumente gefunden.", "No PDFs or documents found.")}</p>
               ))}
             {pdf && (
-              <fieldset className="study-ai-pages">
-                <legend>{t("Seiten", "Pages")}</legend>
+              <fieldset className={`study-ai-pages ${AI_FIELDSET}`}>
+                <legend className={AI_LEGEND}>{t("Seiten", "Pages")}</legend>
                 <label className="checkbox-label">
                   <input type="radio" name="study-ai-pages" checked={!range} onChange={() => setRange(null)} />
                   {pageCount ? t(`Alle Seiten (${pageCount})`, `All pages (${pageCount})`) : t("Alle Seiten", "All pages")}
                 </label>
-                <span className="study-ai-range">
+                <span className="inline-flex flex-wrap items-center gap-1.5">
                   <label className="checkbox-label">
                     <input type="radio" name="study-ai-pages" checked={!!range} onChange={() => setRange(start.file?.pages || { from: 1, to: Math.min(pageCount || 1, 10) })} />
                     {t("Seiten von", "Pages from")}
                   </label>
                   <input
                     type="number"
+                    className="w-[5.5em]"
                     min={1}
                     max={pageCount || undefined}
                     value={range?.from ?? ""}
@@ -321,6 +330,7 @@ export function StudyAiCards({
                   <span>{t("bis", "to")}</span>
                   <input
                     type="number"
+                    className="w-[5.5em]"
                     min={1}
                     max={pageCount || undefined}
                     value={range?.to ?? ""}
@@ -330,7 +340,7 @@ export function StudyAiCards({
                   />
                 </span>
                 {range && pages && (
-                  <p className="muted" role="status">
+                  <p className="muted basis-full m-0" role="status">
                     {pagesText === null
                       ? t("Die Seiten werden gelesen …", "Reading the pages …")
                       : !pagesText.trim()
@@ -341,13 +351,13 @@ export function StudyAiCards({
               </fieldset>
             )}
             {kind === "text" && (
-              <label className="study-import-text">
+              <label className={IMPORT_TEXT}>
                 {t("Text", "Text")}
-                <textarea value={text} rows={7} onChange={(e) => setText(e.target.value)} placeholder={t("Lernstoff hier einfügen …", "Paste the material here …")} />
+                <textarea className={IMPORT_TEXTAREA} value={text} rows={7} onChange={(e) => setText(e.target.value)} placeholder={t("Lernstoff hier einfügen …", "Paste the material here …")} />
               </label>
             )}
-            <div className="form-row study-ai-options">
-              <label>
+            <div className={`form-row ${AI_OPTIONS}`}>
+              <label className={AI_OPTION}>
                 {t("Stapel", "Deck")}
                 <Select value={deck} onChange={(e) => setDeck(e.target.value)} disabled={decks === null}>
                   {(decks || []).map((d) => (
@@ -360,12 +370,12 @@ export function StudyAiCards({
               </label>
               {deck === NEW_DECK && (
                 <>
-                  <label>
+                  <label className={AI_OPTION}>
                     {t("Name des Stapels", "Name of the deck")}
                     <input value={newTitle} maxLength={200} onChange={(e) => setNewTitle(e.target.value)} />
                   </label>
                   {spaces.length > 1 && (
-                    <label>
+                    <label className={AI_OPTION}>
                       {t("Bereich", "Space")}
                       <Select value={space} onChange={(e) => setSpace(e.target.value)}>
                         {spaces.map((s) => (
@@ -378,13 +388,13 @@ export function StudyAiCards({
                   )}
                 </>
               )}
-              <label>
+              <label className="display-grid gap-1 flex-[0_0_8em] min-w-0">
                 {t("Höchstens", "At most")}
                 <input type="number" min={1} max={AI_CARDS_MAX} value={count} onChange={(e) => setCount(Math.max(1, Math.min(AI_CARDS_MAX, Math.round(Number(e.target.value)) || 1)))} />
               </label>
             </div>
-            <fieldset className="study-ai-types">
-              <legend>{t("Kartentypen", "Card types")}</legend>
+            <fieldset className={AI_FIELDSET}>
+              <legend className={AI_LEGEND}>{t("Kartentypen", "Card types")}</legend>
               {AI_CARD_TYPES.map((type) => (
                 <label key={type} className="checkbox-label">
                   <input
@@ -396,12 +406,12 @@ export function StudyAiCards({
                 </label>
               ))}
             </fieldset>
-            <label className="study-ai-field">
+            <label className="study-ai-field display-grid gap-1">
               {t("Schwerpunkt (optional)", "Focus (optional)")}
               <input value={focus} maxLength={500} onChange={(e) => setFocus(e.target.value)} placeholder={t("z. B. nur Begriffe und Definitionen", "e.g. only terms and definitions")} />
             </label>
             {estimate && (
-              <p className="muted study-ai-estimate">
+              <p className="muted study-ai-estimate m-0">
                 {estimate.parts > 1
                   ? t(`Etwa ${estimate.tokens.toLocaleString()} Tokens in ${estimate.parts} Teilen.`, `About ${estimate.tokens.toLocaleString()} tokens in ${estimate.parts} parts.`)
                   : t(`Etwa ${estimate.tokens.toLocaleString()} Tokens.`, `About ${estimate.tokens.toLocaleString()} tokens.`)}
@@ -416,45 +426,45 @@ export function StudyAiCards({
           </>
         ) : (
           <>
-            <p className="study-ai-head">
+            <p className="study-ai-head m-0 font-semibold wrap-anywhere">
               {cards.length === 1 ? t("1 Karte vorgeschlagen", "1 card proposed") : t(`${cards.length} Karten vorgeschlagen`, `${cards.length} cards proposed`)}
               {result.title && ` · ${t(`Quelle: „${result.title}“`, `Source: “${result.title}”`)}`}
               {source?.kind === "file" && source.pages && ` · ${t(`Seiten ${source.pages.from}–${source.pages.to}`, `pages ${source.pages.from}–${source.pages.to}`)}`}
             </p>
             {!cards.length && <p className="muted">{t("In der Quelle fand die KI nichts für Karten.", "The AI found nothing for cards in the source.")}</p>}
-            <ul className="study-ai-list" aria-label={t("Vorgeschlagene Karten", "Proposed cards")}>
+            <ul className="study-ai-list list-none m-0 p-0 display-grid gap-1.5" aria-label={t("Vorgeschlagene Karten", "Proposed cards")}>
               {cards.map((card) => (
-                <li key={card.id} className={card.picked ? "picked" : ""}>
-                  <input type="checkbox" checked={card.picked} onChange={(e) => change(card.id, { picked: e.target.checked })} aria-label={t(`Übernehmen: ${card.front}`, `Take: ${card.front}`)} />
-                  <div className="study-ai-card">
+                <li key={card.id} className={`display-grid grid-cols-[auto_minmax(0,1fr)] gap-2.5 [align-items:start] py-2 px-2.5 border border-border rounded-[0.5rem] ${card.picked ? "picked" : "opacity-70"}`}>
+                  <input type="checkbox" className="mt-0.75" checked={card.picked} onChange={(e) => change(card.id, { picked: e.target.checked })} aria-label={t(`Übernehmen: ${card.front}`, `Take: ${card.front}`)} />
+                  <div>
                     {editing === card.id ? (
-                      <div className="study-ai-edit">
-                        <label>
+                      <div className="display-grid gap-2">
+                        <label className="display-grid gap-1">
                           {card.type === "cloze" ? t("Text mit Lücken", "Text with clozes") : t("Vorderseite", "Front")}
-                          <textarea rows={2} value={card.front} onChange={(e) => change(card.id, { front: e.target.value })} />
+                          <textarea className="w-full resize-y" rows={2} value={card.front} onChange={(e) => change(card.id, { front: e.target.value })} />
                         </label>
-                        <label>
+                        <label className="display-grid gap-1">
                           {card.type === "cloze" ? t("Ergänzung (optional)", "Addition (optional)") : t("Rückseite", "Back")}
-                          <textarea rows={2} value={card.back} onChange={(e) => change(card.id, { back: e.target.value })} />
+                          <textarea className="w-full resize-y" rows={2} value={card.back} onChange={(e) => change(card.id, { back: e.target.value })} />
                         </label>
                         {card.type === "choice" && (
-                          <label>
+                          <label className="display-grid gap-1">
                             {t("Falsche Antworten (eine je Zeile)", "Wrong answers (one per line)")}
-                            <textarea
+                            <textarea className="w-full resize-y"
                               rows={3}
                               value={(card.choices || []).join("\n")}
                               onChange={(e) => change(card.id, { choices: e.target.value.split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 4) })}
                             />
                           </label>
                         )}
-                        <label>
+                        <label className="display-grid gap-1">
                           {t("Hinweis (optional)", "Hint (optional)")}
                           <input value={card.hint || ""} maxLength={300} onChange={(e) => change(card.id, { hint: e.target.value })} />
                         </label>
                       </div>
                     ) : (
-                      <p>
-                        <span className="study-ai-type">{typeNames[card.type]}</span> <span>{card.type === "cloze" ? <ClozeText text={card.front} /> : card.front}</span>
+                      <p className="m-0 wrap-anywhere">
+                        <span className="text-sm py-px px-1.5 rounded-full border border-border text-secondary-text whitespace-nowrap">{typeNames[card.type]}</span> <span>{card.type === "cloze" ? <ClozeText text={card.front} /> : card.front}</span>
                         {card.back && (
                           <>
                             <span aria-hidden> → </span>
@@ -464,19 +474,19 @@ export function StudyAiCards({
                         {card.choices?.length ? <span className="muted"> · {t(`falsch: ${card.choices.join(", ")}`, `wrong: ${card.choices.join(", ")}`)}</span> : null}
                       </p>
                     )}
-                    <p className="study-ai-meta">
+                    <p className="m-0 mt-1 wrap-anywhere flex flex-wrap items-center gap-x-3 gap-y-1 text-md">
                       {card.source && <span className="muted">{t(`Quelle: „${card.source}“`, `Source: “${card.source}”`)}</span>}
                       {card.duplicate && (
-                        <span className="study-ai-warning">
+                        <span className="inline-flex items-center gap-1 text-study-ai-warning">
                           <Warning aria-hidden /> {t("ähnlich zu einer vorhandenen Karte", "similar to an existing card")}
                         </span>
                       )}
                       {card.yesNo && (
-                        <span className="study-ai-warning">
+                        <span className="inline-flex items-center gap-1 text-study-ai-warning">
                           <Warning aria-hidden /> {t("Ja/Nein-Frage", "Yes/no question")}
                         </span>
                       )}
-                      <button type="button" className="button compact" onClick={() => setEditing(editing === card.id ? null : card.id)} aria-expanded={editing === card.id}>
+                      <button type="button" className="button compact ml-auto" onClick={() => setEditing(editing === card.id ? null : card.id)} aria-expanded={editing === card.id}>
                         <PencilSimple aria-hidden /> {editing === card.id ? t("Fertig", "Done") : t("Bearbeiten", "Edit")}
                       </button>
                     </p>
@@ -484,12 +494,12 @@ export function StudyAiCards({
                 </li>
               ))}
             </ul>
-            <div className="form-row study-ai-options">
-              <label>
+            <div className={`form-row ${AI_OPTIONS}`}>
+              <label className={AI_OPTION}>
                 {t("Tags für alle", "Tags for all")}
                 <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder={t("z. B. Kapitel 3", "e.g. Chapter 3")} />
               </label>
-              <p className="muted">
+              <p className="muted mx-0 mt-0 mb-2">
                 {t("Ziel:", "Target:")} {deck === NEW_DECK ? t(`neuer Stapel „${newTitle}“`, `new deck “${newTitle}”`) : `„${deckTitle(deck)}“`}
               </p>
             </div>
@@ -507,7 +517,7 @@ export function StudyAiCards({
         )}
         {!added && <AiProviderFooter />}
       </div>
-      <div className="modal-actions">
+      <div className="modal-actions flex-wrap">
         {added ? (
           <>
             {onOpenPage && (
@@ -572,7 +582,7 @@ function ClozeText({ text }: { text: string }) {
         s.type === "text" ? (
           <span key={i}>{s.text}</span>
         ) : (
-          <mark key={i} className="study-ai-gap" title={s.hint ? `c${s.n} · ${s.hint}` : `c${s.n}`}>
+          <mark key={i} className="study-ai-gap px-0.75 rounded-[0.25rem] [background:var(--blue-light)] text-inherit" title={s.hint ? `c${s.n} · ${s.hint}` : `c${s.n}`}>
             {s.answer}
           </mark>
         ),

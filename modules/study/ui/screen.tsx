@@ -95,6 +95,9 @@ function StudyReminder({ value, onSaved }: { value: string | null; onSaved: (val
 // Tailwind (unit U4+): study-deck-count and its new/learning/review stay as
 // hooks (tests/browser/study-phase2.spec.ts).
 const COUNT_NUMBER = { new: "text-study-new", learning: "text-study-learning", review: "text-study-review" } as const;
+// The main action of "Heute" fills its line in a narrow main area (was the
+// @container main rule .study-today .study-actions > .primary of app/study.css).
+const TODAY_START = "study-main-narrow:flex-[1_1_100%] study-main-narrow:justify-center study-main-narrow:min-h-12 study-main-narrow:text-lg";
 function StudyCounts({ counts, className }: { counts: { new: number; learning: number; review: number }; className: string }) {
   const t = useT();
   const parts = [
@@ -151,7 +154,7 @@ export function StudyScreen({ workspaceId, userId, spaces = [], onOpenPage }: { 
           </button>
         )}
         {due && due.streak > 0 && (
-          <span className="study-streak" title={t(`${due.streak} Lerntage in Folge`, `${due.streak} study days in a row`)}>
+          <span className="inline-flex items-center gap-1.25 font-semibold py-0.75 px-2.5 rounded-full border border-border [&_svg]:text-study-learning" title={t(`${due.streak} Lerntage in Folge`, `${due.streak} study days in a row`)}>
             <Fire aria-hidden weight="fill" /> {due.streak === 1 ? t("Serie: 1 Tag", "Streak: 1 day") : t(`Serie: ${due.streak} Tage`, `Streak: ${due.streak} days`)}
           </span>
         )}
@@ -164,9 +167,9 @@ export function StudyScreen({ workspaceId, userId, spaces = [], onOpenPage }: { 
       <StudyPendingNote count={pending} />
       {!due && !error && <p className="muted">{t("Stapel werden geladen …", "Loading decks …")}</p>}
       {due && !decks.length && (
-        <div className="study-empty">
+        <div className="items-center text-center mx-auto mt-10 mb-0 max-w-130 text-muted-foreground">
           <Cards size={32} aria-hidden />
-          <h3>{t("Noch keine Lernkarten", "No flashcards yet")}</h3>
+          <h3 className="text-foreground m-0">{t("Noch keine Lernkarten", "No flashcards yet")}</h3>
           <p className="muted">
             {t(
               "Lege eine neue Datenbank der Art „Lernkarten“ an oder füge einer Datenbank die Ansicht „Lernen“ hinzu – jeder Eintrag wird zur Karte.",
@@ -190,8 +193,8 @@ export function StudyScreen({ workspaceId, userId, spaces = [], onOpenPage }: { 
             </h3>
             {total > 0 && <StudyCounts counts={sum} className="text-md" />}
           </div>
-          <div className="study-actions">
-            <button className="button primary" disabled={!open.length} onClick={() => setSession({ decks: open, index: 0 })}>
+          <div className="study-actions flex flex-wrap gap-2.25">
+            <button className={`button primary ${TODAY_START}`} disabled={!open.length} onClick={() => setSession({ decks: open, index: 0 })}>
               <Play aria-hidden weight="fill" /> {t("Alle Stapel lernen", "Study all decks")}
             </button>
           </div>

@@ -207,7 +207,7 @@ export function CustomStudyFocus({ pageId, viewId, title, choice, onClose }: { p
       backend={backend}
       notice={
         practice ? (
-          <p className="study-notice mx-auto mt-2 mb-0 text-center" role="note">
+          <p className="study-notice mx-auto mt-2 mb-0 text-center text-study-good" role="note">
             {t("Nur Übung – dein Lernstand bleibt unverändert.", "Practice only – your learning state stays unchanged.")}
           </p>
         ) : null

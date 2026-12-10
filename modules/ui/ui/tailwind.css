@@ -1164,6 +1164,27 @@
   }
 }
 
+/* Flashcards, part 4 (unit U4+: the card import, the Anki import, the AI
+ * cards, image occlusion). The import's warning frame and the AI's warning
+ * text mix the "hard" rating's colour in srgb, as the old CSS; the
+ * occlusion masks' colours (app/study.css :root and dark); a text on the
+ * picture dark on a light halo and a mask's number on its quiet colour, the
+ * same in both themes; occlusion-narrow: the mask editor's columns stack at
+ * 760px and below. */
+@theme inline reference {
+  --color-study-warn-line: color-mix(in srgb, var(--study-hard) 50%, var(--border));
+  --color-study-ai-warning: color-mix(in srgb, var(--study-hard) 80%, var(--text));
+  --color-occlusion-other: var(--occlusion-other);
+  --color-occlusion-other-line: var(--occlusion-other-line);
+  --color-occlusion-asked: var(--occlusion-asked);
+  --color-occlusion-asked-line: var(--occlusion-asked-line);
+  --color-occlusion-open-line: var(--occlusion-open-line);
+  --color-occlusion-ink: #1d1b20;
+  --color-occlusion-halo: #ffffffe6;
+  --color-occlusion-badge-ink: #3a2c05;
+}
+@custom-variant occlusion-narrow (@media (width <= 47.5rem));
+
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
  * shadcn/ui components (U3). */
@@ -1210,33 +1231,14 @@
 @source "../../offline/ui/offline-status.tsx";
 /* Contacts (unit U4+). */
 @source "../../contacts/ui";
-/* Flashcards: the screen #study and the statistics (unit U4+); the rest of
- * modules/study/ui still uses the old CSS (app/study.css). */
-@source "../../study/ui/screen.tsx";
-@source "../../study/ui/stats.tsx";
+/* Flashcards (unit U4+, four parts): the screen #study, statistics, focus
+ * mode, public study page, the view "Lernen", card list and dialogs, the
+ * import wizards, the AI cards and image occlusion. */
+@source "../../study/ui";
 /* PDF: viewer, side panel, links and contents (unit U4+). */
 @source "../../pdf/ui";
 /* Meetings: the meeting block (unit U4+). */
 @source "../../meetings/ui";
-/* Flashcards, part 2: the focus mode and the public study page (unit U4+). */
-@source "../../study/ui/focus-core.tsx";
-@source "../../study/ui/focus.tsx";
-@source "../../study/ui/card-parts.tsx";
-@source "../../study/ui/card-menu.tsx";
-@source "../../study/ui/speak.tsx";
-@source "../../study/ui/scratchpad.tsx";
-@source "../../study/ui/pending.tsx";
-@source "../../study/ui/public-study.tsx";
-@source "../../study/ui/public-practice.tsx";
-/* Flashcards, part 3 (unit U4+): the view "Lernen" of a database, the card
- * list and the card and deck dialogs. */
-@source "../../study/ui/database-study.tsx";
-@source "../../study/ui/card-list.tsx";
-@source "../../study/ui/card-dialogs.tsx";
-@source "../../study/ui/deck-options.tsx";
-@source "../../study/ui/custom-study.tsx";
-@source "../../study/ui/search-help.tsx";
-@source "../../study/ui/optimize.tsx";
 /* Workflows (unit U4+). */
 @source "../../workflows/ui";
 /* Meetings (unit U4+). */

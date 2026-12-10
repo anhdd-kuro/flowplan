@@ -53,9 +53,12 @@ const CustomStudyFocus = dynamic(() => import("./custom-study").then((m) => m.Cu
 // narrow main area (study-main-narrow, the view "Lernen" of a database).
 // study-overview, study-count with new/learning/review, study-deck,
 // study-model and study-model-note stay as hooks of the browser specs;
-// study-today, study-actions, study-empty, study-error and study-notice are
-// rules of app/study.css shared with other study files.
+// study-today, study-actions and study-notice are hooks of the specs too;
+// study-error is a rule of app/study.css (also the notebooks').
 const OVERVIEW = "study-overview flex flex-col gap-5.5 px-1 pt-4.5 pb-10 study-main-narrow:[.database.study-view_&]:pt-2";
+// The main action of "Heute" fills its line in a narrow main area (was the
+// @container main rule .study-today .study-actions > .primary of app/study.css).
+const TODAY_START = "study-main-narrow:flex-[1_1_100%] study-main-narrow:justify-center study-main-narrow:min-h-12 study-main-narrow:text-lg";
 const COUNT = "flex items-baseline gap-1.75 text-secondary-text";
 const COUNT_NUMBER = "text-[1.75rem] font-semibold tabular-nums study-phone:text-[1.5rem]";
 const DECK_LINE = "muted mx-0 mt-0 mb-2";
@@ -177,9 +180,9 @@ export default function DatabaseStudy({
   );
   if (!mapping || (overview && !overview.configured))
     return (
-      <div className={`${OVERVIEW} study-empty`}>
+      <div className={`${OVERVIEW} items-center text-center mx-auto mt-10 mb-0 max-w-130 text-muted-foreground`}>
         <Cards size={32} aria-hidden />
-        <h3>{t("Lernkarten aus dieser Datenbank", "Flashcards from this database")}</h3>
+        <h3 className="text-foreground m-0">{t("Lernkarten aus dieser Datenbank", "Flashcards from this database")}</h3>
         <p className="muted">
           {t(
             "Jeder Eintrag wird zur Karte: Wähle, was auf die Vorderseite und was auf die Rückseite kommt. Flowplan plant die Wiederholungen für jede Person einzeln.",
@@ -202,7 +205,7 @@ export default function DatabaseStudy({
   return (
     <div className={`${OVERVIEW} max-w-[47.5rem]`}>
       <section className="study-today" aria-labelledby={`study-today-${view.id}`}>
-        <h3 id={`study-today-${view.id}`}>{t("Heute", "Today")}</h3>
+        <h3 id={`study-today-${view.id}`} className="mx-0 mt-0 mb-2.5 text-lg">{t("Heute", "Today")}</h3>
         {error && <p className="study-error" role="alert">{error}</p>}
         <StudyPendingNote count={pending} />
         {overview?.blocked === "hidden" && (
@@ -219,8 +222,8 @@ export default function DatabaseStudy({
             <strong className={`${COUNT_NUMBER} text-study-review`}>{counts?.review ?? "–"}</strong> {t("fällig", "due")}
           </li>
         </ul>
-        <div className="study-actions">
-          <button className="button primary" disabled={!overview || left === 0} onClick={() => setSession(true)}>
+        <div className="study-actions flex flex-wrap gap-2.25">
+          <button className={`button primary ${TODAY_START}`} disabled={!overview || left === 0} onClick={() => setSession(true)}>
             <Play aria-hidden weight="fill" /> {t("Lernen starten", "Start studying")}
           </button>
           <Dropdown.Root>
@@ -245,7 +248,7 @@ export default function DatabaseStudy({
           </button>
         </div>
         {notice && (
-          <p className="study-notice" role="status">
+          <p className="study-notice mx-0 mt-2 mb-0 text-study-good" role="status">
             {notice}
           </p>
         )}

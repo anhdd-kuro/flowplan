@@ -9,6 +9,21 @@ import type { OcclusionCard } from "@/modules/study/study-content";
 import type { OcclusionMask, OcclusionText } from "@/modules/document-model/study-occlusion";
 import { useOcclusionZoom, type ZoomGate } from "./occlusion-zoom";
 
+// The picture with its SVG layers (unit U4+, study part 4; were .occlusion-* of
+// app/study.css): geometry in SVG attributes, the look here. The frame
+// (hook occlusion-frame: the public page sizes its picture through it) holds
+// the picture and the layers over it; when zoomable it clips, and outlines
+// itself while zoomed (is-zoomed, set by occlusion-zoom.ts). Masks asked in
+// the signal colour, the others in a quiet one, opened ones as a dashed
+// outline; texts on the picture dark on a light halo, above the masks.
+export const OCCLUSION_FRAME = "occlusion-frame relative inline-block max-w-full leading-0 align-top";
+export const OCCLUSION_IMAGE = "block max-w-full w-auto h-auto rounded-[0.375rem] select-none [-webkit-user-drag:none]";
+export const OCCLUSION_LAYER = "absolute inset-0 w-full h-full overflow-visible";
+const MASK_OTHER = "fill-occlusion-other stroke-occlusion-other-line [stroke-width:0.09375rem]";
+const MASK_ASKED = "fill-occlusion-asked stroke-occlusion-asked-line [stroke-width:0.15625rem]";
+const MASK_OPEN = "fill-transparent stroke-occlusion-open-line [stroke-width:0.15625rem] [stroke-dasharray:6_4]";
+const OCCLUSION_TEXT = "fill-occlusion-ink stroke-occlusion-halo [stroke-width:0.22em] [stroke-linejoin:round] [paint-order:stroke] font-semibold pointer-events-none";
+
 // An image occlusion card (modules/document-model/study-occlusion.ts): the picture with an
 // SVG layer of its masks in proportions (viewBox 0 0 1 1, stretched over the
 // picture) – geometry as SVG attributes, colours by class, no inline styles.
@@ -39,26 +54,27 @@ export function OcclusionImage({ occlusion, reveal, zoom }: { occlusion: Occlusi
   useOcclusionZoom(frame, content, zoom, `${occlusion.src}|${occlusion.target.join(",")}`);
   const texts = occlusion.texts || [];
   return (
-    <figure className={`occlusion-card ${occlusion.mode}${reveal ? " revealed" : ""}`}>
-      <div className={`occlusion-frame${zoom ? " zoomable" : ""}`} ref={frame}>
-        <div className="occlusion-zoom" ref={content}>
+    <figure className={`occlusion-card mx-auto my-0 max-w-full ${reveal ? "revealed" : ""}`}>
+      <div className={`${OCCLUSION_FRAME}${zoom ? " overflow-hidden rounded-[0.375rem] touch-none [&.is-zoomed]:cursor-move [&.is-zoomed]:outline [&.is-zoomed]:outline-border" : ""}`} ref={frame}>
+        <div className="occlusion-zoom relative origin-top-left [&.is-settling]:[transition:transform_160ms_ease-out] [[data-motion=off]_&.is-settling]:[transition:none]" ref={content}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             ref={image}
             src={occlusion.src}
             alt=""
             draggable={false}
+            className={`${OCCLUSION_IMAGE} max-h-[min(58vh,40rem)]`}
             onLoad={measure}
           />
-          <svg className="occlusion-layer" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden focusable="false">
+          <svg className={OCCLUSION_LAYER} viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden focusable="false">
             {occlusion.masks.map((mask) => {
               const asked = target.has(mask.id);
               if (!asked && occlusion.mode === "hide-one") return null;
-              return <MaskShape key={mask.id} mask={mask} className={`occlusion-mask ${asked ? (reveal ? "open" : "asked") : "other"}`} />;
+              return <MaskShape key={mask.id} mask={mask} className={`occlusion-mask ${asked ? (reveal ? `open ${MASK_OPEN}` : `asked ${MASK_ASKED}`) : `other ${MASK_OTHER}`}`} />;
             })}
           </svg>
           {texts.length > 0 && ratio && (
-            <svg className="occlusion-layer occlusion-texts" viewBox={`0 0 ${ratio * 1000} 1000`} preserveAspectRatio="none" aria-hidden focusable="false">
+            <svg className={`occlusion-texts ${OCCLUSION_LAYER}`} viewBox={`0 0 ${ratio * 1000} 1000`} preserveAspectRatio="none" aria-hidden focusable="false">
               {texts.map((text) => (
                 <OcclusionTextShape key={text.id} text={text} scale={{ x: ratio * 1000, y: 1000 }} />
               ))}
@@ -87,7 +103,7 @@ export function MaskShape({ mask, className, scale = { x: 1, y: 1 } }: { mask: O
 export function OcclusionTextShape({ text, scale, className = "" }: { text: OcclusionText; scale: { x: number; y: number }; className?: string }) {
   const size = text.size * scale.y;
   return (
-    <text className={`occlusion-text ${className}`.trim()} x={text.x * scale.x} y={text.y * scale.y} fontSize={size} dominantBaseline="hanging">
+    <text className={`${OCCLUSION_TEXT} ${className}`.trim()} x={text.x * scale.x} y={text.y * scale.y} fontSize={size} dominantBaseline="hanging">
       {text.text.split("\n").map((line, i) => (
         <tspan key={i} x={text.x * scale.x} dy={i ? size * 1.2 : 0}>
           {line}

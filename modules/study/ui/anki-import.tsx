@@ -21,6 +21,7 @@ import { browserZone } from "@/modules/shared/date-values";
 import { parseClozeText } from "@/modules/study/study-cloze";
 import { ANKI_MAX_DATABASES, ANKI_ROLES, type AnkiCardType, type AnkiPreview, type AnkiRole, type NotetypeMapping } from "@/modules/study/anki-mapping";
 import type { Space } from "@/modules/shared/types";
+import { IMPORT_BODY, IMPORT_COLUMN, IMPORT_ERRORS, IMPORT_ERRORS_LINE, IMPORT_ERRORS_LIST, IMPORT_FILE, IMPORT_MAPPING, IMPORT_MAPPING_LABEL, IMPORT_SAMPLE } from "./import-parts";
 
 type Preview = { warnings: string[]; files: number; bytes: number; upload?: string; anki: AnkiPreview };
 type Outcome = { rootIds: string[]; rows: number; reviews?: number; report?: { pageId: string; total: number }; decks?: number };
@@ -182,10 +183,10 @@ export function StudyAnkiImport({
   const deckCount = anki ? (separate ? anki.databases : anki.decks.length) : 0;
   return (
     <Modal open={open} onClose={close} title={t("Aus Anki importieren", "Import from Anki")} wide sheet className="study-import study-anki-import">
-      <div className="study-import-body">
+      <div className={`${IMPORT_BODY} [&_.sd-row:not(.wide)>.sd-row-control>.fp-select]:min-w-55`}>
         {done ? (
           <div className="study-anki-done" role="status">
-            <p>
+            <p className="mx-0 mt-0 mb-2">
               {done.rows === 1
                 ? t("1 Notiz importiert.", "1 note imported.")
                 : (done.decks ?? done.rootIds.length) === 1
@@ -207,7 +208,7 @@ export function StudyAnkiImport({
                 "In Anki, export a deck (“File → Export …”, format “Anki Deck Package (.apkg)”) or the whole collection (.colpkg). Every top-level deck becomes a flashcard database; sub-decks go into the property “Deck” or become databases of their own. Images and sounds come along.",
               )}
             </p>
-            <SettingsGroup className="study-anki-file">
+            <SettingsGroup>
               {spaceId === undefined && spaces.length > 1 && (
                 <SettingsRow label={t("Zielbereich", "Target space")} htmlFor={`${ids}-space`}>
                   <Select id={`${ids}-space`} value={space} onChange={(e) => setSpace(e.target.value)} disabled={busy || !!preview}>
@@ -221,9 +222,9 @@ export function StudyAnkiImport({
               )}
               <SettingsRow
                 label={t("Anki-Paket", "Anki package")}
-                hint={file ? <span className="study-anki-name">{file.name}</span> : t("Eine Datei im Format .apkg oder .colpkg", "A file in the format .apkg or .colpkg")}
+                hint={file ? <span className="wrap-anywhere">{file.name}</span> : t("Eine Datei im Format .apkg oder .colpkg", "A file in the format .apkg or .colpkg")}
               >
-                <label className={`button compact study-import-file${busy ? " disabled" : ""}${file ? "" : " primary"}`}>
+                <label className={`button compact ${IMPORT_FILE}${busy ? " disabled" : ""}${file ? "" : " primary"}`}>
                   <FileArrowUp aria-hidden /> {file ? t("Andere Datei wählen …", "Choose another file …") : t("Anki-Datei wählen …", "Choose an Anki file …")}
                   <input
                     type="file"
@@ -255,13 +256,13 @@ export function StudyAnkiImport({
           <>
             <SettingsGroup title={t("Inhalt des Pakets", "Contents of the package")}>
               <SettingsBlock>
-                <section className="study-anki-summary" aria-label={t("Inhalt des Pakets", "Contents of the package")}>
-                  <p>
+                <section aria-label={t("Inhalt des Pakets", "Contents of the package")}>
+                  <p className="mx-0 mt-0 mb-1.5">
                     {notes(anki.notes)} · {anki.cards === 1 ? t("1 Karte in Anki", "1 card in Anki") : t(`${anki.cards} Karten in Anki`, `${anki.cards} cards in Anki`)}
                     {anki.media.files > 0 &&
                       ` · ${anki.media.files === 1 ? t(`1 Mediendatei\u00a0(${size(anki.media.bytes)})`, `1 media file\u00a0(${size(anki.media.bytes)})`) : t(`${anki.media.files} Mediendateien\u00a0(${size(anki.media.bytes)})`, `${anki.media.files} media files\u00a0(${size(anki.media.bytes)})`)}`}
                   </p>
-                  <ul className="study-anki-decks">
+                  <ul className="study-anki-decks m-0 pl-5 display-grid gap-0.5 text-base wrap-anywhere">
                     {anki.decks.map((d) => (
                       <li key={d.name}>
                         <strong>{d.name}</strong>
@@ -276,7 +277,7 @@ export function StudyAnkiImport({
               </SettingsBlock>
             </SettingsGroup>
             {hasSubdecks && (
-              <SettingsGroup className="study-anki-subdecks" title={t("Unterstapel", "Sub-decks")} labelled>
+              <SettingsGroup title={t("Unterstapel", "Sub-decks")} labelled>
                 <SettingsBlock>
                   <ChoiceCards
                     name={`${ids}-subdecks`}
@@ -323,10 +324,10 @@ export function StudyAnkiImport({
               return (
                 <SettingsGroup
                   key={nt.id}
-                  className="study-anki-notetype"
+                  className="study-anki-notetype [&_.sd-group-title]:text-foreground [&_.sd-group-title]:text-md-plus [&_.sd-group-title]:[letter-spacing:normal] [&_.sd-group-title]:normal-case [&_.sd-group-title]:wrap-anywhere"
                   title={
                     <>
-                      {nt.name} <span className="study-anki-kind">({kindNames[nt.kind] || nt.kind}{"\u00a0· "}{notes(nt.notes)})</span>
+                      {nt.name} <span className="text-muted-foreground font-normal">({kindNames[nt.kind] || nt.kind}{"\u00a0· "}{notes(nt.notes)})</span>
                     </>
                   }
                 >
@@ -340,13 +341,13 @@ export function StudyAnkiImport({
                   </SettingsRow>
                   {!gaps && <SettingsToggle label={t("Auch umgekehrt abfragen", "Also ask in reverse")} checked={m.reverse} onChange={(on) => set({ reverse: on })} />}
                   <SettingsBlock>
-                    <div className="study-import-mapping" role="group" aria-label={t(`Felder von ${nt.name}`, `Fields of ${nt.name}`)}>
+                    <div className={IMPORT_MAPPING} role="group" aria-label={t(`Felder von ${nt.name}`, `Fields of ${nt.name}`)}>
                       {nt.fields.map((f, i) => (
-                        <label key={i}>
-                          <span className="study-import-column">
+                        <label key={i} className={IMPORT_MAPPING_LABEL}>
+                          <span className={IMPORT_COLUMN}>
                             {f.name}
                             {f.sample && (
-                              <small>
+                              <small className={IMPORT_SAMPLE}>
                                 <ClozeSample text={f.sample} reveal />
                               </small>
                             )}
@@ -366,7 +367,7 @@ export function StudyAnkiImport({
                       ))}
                     </div>
                     {(sample("front") || sample("back")) && (
-                      <p className="study-anki-sample">
+                      <p className="study-anki-sample m-0 text-md text-secondary-text wrap-anywhere">
                         <span>{sample("front") ? <ClozeSample text={sample("front")} reveal={false} /> : "–"}</span>
                         <span aria-hidden> → </span>
                         <span>
@@ -408,7 +409,7 @@ export function StudyAnkiImport({
               </SettingsGroup>
             )}
             {!cards && (
-              <p className="study-anki-empty" role="status">
+              <p className="py-2 px-2.5 rounded-[0.5rem] [background:var(--surface)] text-foreground" role="status">
                 {t(
                   "In diesem Paket sind keine Notizen, die Flowplan übernehmen kann. Exportiere in Anki einen Stapel mit Karten und wähle die Datei hier erneut.",
                   "This package has no notes Flowplan can take over. In Anki, export a deck with cards and choose the file here again.",
@@ -416,11 +417,11 @@ export function StudyAnkiImport({
               </p>
             )}
             {preview.warnings.length > 0 && (
-              <div className="study-import-errors" role="status">
-                <p>
+              <div className={IMPORT_ERRORS} role="status">
+                <p className={IMPORT_ERRORS_LINE}>
                   <Warning aria-hidden /> {t("Hinweise", "Notes")}
                 </p>
-                <ul>
+                <ul className={IMPORT_ERRORS_LIST}>
                   {preview.warnings.map((w) => (
                     <li key={w}>{warningText(w)}</li>
                   ))}
@@ -435,7 +436,7 @@ export function StudyAnkiImport({
           </p>
         )}
       </div>
-      <DialogFooter>
+      <DialogFooter className="[&_.sd-footer]:flex-wrap">
         {done ? (
           <>
             {done.rootIds[0] && onOpenPage && (

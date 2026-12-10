@@ -9,6 +9,9 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { FLAGS, FLAG_NAMES, type CardOp } from "@/modules/study/study-actions";
 
+// A flag's colour next to its word (were .study-flag.flag-1…4 of app/study.css; the classes stay as hooks).
+const FLAG_COLOR: Record<number, string> = { 1: "text-study-again", 2: "text-study-hard", 3: "text-study-good", 4: "text-study-easy" };
+
 export type CardOpRequest = {
   op: CardOp;
   flag?: number;
@@ -82,7 +85,7 @@ export function CardMenuItems({
       <Dropdown.Label className="menu-label">{t("Markierung", "Flag")}</Dropdown.Label>
       {FLAGS.map((flag) => (
         <Dropdown.CheckboxItem key={flag} className="dropdown-item" disabled={offline} checked={card.flag === flag} onSelect={() => run({ op: "flag", flag: card.flag === flag ? 0 : flag })}>
-          <Flag aria-hidden weight="fill" className={`study-flag flag-${flag}`} /> <span>{t(FLAG_NAMES[flag].de, FLAG_NAMES[flag].en)}</span>
+          <Flag aria-hidden weight="fill" className={`study-flag flag-${flag} ${FLAG_COLOR[flag]}`} /> <span>{t(FLAG_NAMES[flag].de, FLAG_NAMES[flag].en)}</span>
           {key(`Mod+${flag}`)}
         </Dropdown.CheckboxItem>
       ))}

@@ -78,8 +78,8 @@ const DueDateDialog = dynamic(() => import("./card-dialogs").then((m) => m.DueDa
 // study-ratings, study-rate with rating-1…4, study-reveal, study-hint,
 // study-swipe-label, study-card-flag with flag-1…4, study-card-menu,
 // study-scratch-toggle, study-summary-tile, study-spread-legend. rating-1…4
-// set --rating (app/study.css, shared with card-dialogs.tsx); study-error,
-// study-notice and study-streak-icon are rules shared with other study files.
+// set --rating (app/study.css, shared with card-dialogs.tsx); study-error is
+// a rule of app/study.css (also the notebooks'); study-notice is a hook.
 const COUNT_COLOR = { new: "text-study-new", learning: "text-study-learning", review: "text-study-review" } as const;
 const RATING_BORDER = { 1: "border-study-again", 2: "border-study-hard", 3: "border-study-good", 4: "border-study-easy" } as const;
 const FLAG_COLOR: Record<number, string> = { 1: "text-study-again", 2: "text-study-hard", 3: "text-study-good", 4: "text-study-easy" };
@@ -846,7 +846,7 @@ export function FocusSession({
         </p>
       )}
       {note && (
-        <p className="study-notice mt-1.5 mx-3.5 mb-0 text-center" role="status">
+        <p className="study-notice mt-1.5 mx-3.5 mb-0 text-center text-study-good" role="status">
           {note}
         </p>
       )}
@@ -1102,7 +1102,7 @@ export function FocusSession({
                 {deck?.streak ? (
                   <li className={SUMMARY_TILE}>
                     <strong className={SUMMARY_NUMBER}>
-                      <Fire aria-hidden weight="fill" className="study-streak-icon" /> {format(deck.streak)}
+                      <Fire aria-hidden weight="fill" className="text-study-learning" /> {format(deck.streak)}
                     </strong>
                     <span className={SUMMARY_WORD}>{deck.streak === 1 ? t("Lerntag in Folge", "study day in a row") : t("Lerntage in Folge", "study days in a row")}</span>
                   </li>
