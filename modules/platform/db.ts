@@ -7,7 +7,7 @@ import { restorePendingIntoPostgres } from "./db-restore";
 import { ensureCurrentPostgresSchema } from "./db-driver/pg-current";
 import { clusterMode } from "./cluster/config";
 import { deferRestoreToLeader } from "./cluster/duties";
-import { restoreAtThisStart } from "./cluster/processes";
+import { multiProcess, restoreAtThisStart } from "./cluster/processes";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { flushRelationChanges } from "@/modules/database-model/relation-sync";
@@ -3759,7 +3759,20 @@ async function cleanDeletedFiles() {
 // SQLite file does.
 dbContext.hooks.beforeCommit = (actor) => flushRelationChanges(actor as Identity | undefined);
 dbContext.hooks.afterCommit = () => cleanDeletedFiles();
+// Whether the last opening failed: the next one is its retry
+// (modules/platform/db-driver/index.ts), which with several processes on the
+// host comes after process 1 announced itself ready and the others serve.
+let openingFailed = false;
 dbContext.hooks.open = async (backend) => {
+  try {
+    await openSteps(backend);
+    openingFailed = false;
+  } catch (error) {
+    openingFailed = true;
+    throw error;
+  }
+};
+async function openSteps(backend: "sqlite" | "postgres") {
   // Registered by modules/api/data-steps.ts (modules/platform/data-steps-registry.ts).
   // Taken first: without it the opening fails before any step, and every
   // query on that database handle rejects (modules/platform/db-driver/index.ts).
@@ -3770,8 +3783,10 @@ dbContext.hooks.open = async (backend) => {
     // A failed restore leaves the previous state (modules/platform/db-restore.ts) and
     // must not keep the remaining steps from running. Cluster mode: only
     // the leader restores (modules/platform/cluster/duties.ts) – later, once elected.
+    // Several processes: not in a retry after a failed opening – the others
+    // already serve and write; the restore stays staged for the next start.
     if (clusterMode()) deferRestoreToLeader();
-    else if (restoreAtThisStart()) await restorePendingIntoPostgres().catch((error) => console.error("Wiederherstellung fehlgeschlagen", error));
+    else if (restoreAtThisStart() && !(multiProcess() && openingFailed)) await restorePendingIntoPostgres().catch((error) => console.error("Wiederherstellung fehlgeschlagen", error));
     await setupStorage();
     // The search's trigram indexes and the vector index (when the server has
     // pg_trgm and pgvector): what the translated schema leaves to them.
@@ -3780,7 +3795,7 @@ dbContext.hooks.open = async (backend) => {
     await (await import("@/modules/platform/vector-store")).ensureVectorStore().catch((error) => console.error("pgvector: not used", error));
   }
   await dataSteps.runDataSteps();
-};
+}
 
 // How the SQLite file is used (#383, docs/architecture/database.md
 // "Pragmas"), on top of WAL, foreign keys and the busy timeout:

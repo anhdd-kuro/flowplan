@@ -116,7 +116,9 @@ SQLite. `pg` is a plain dependency (added by the spike, no ORM); it is in
   (`modules/api/data-steps.ts`, §12). When they fail (PostgreSQL not
   accepting connections yet at the start), they run again after 2 s,
   doubling up to once a minute, until they succeed; queries meanwhile go
-  on, and wait only while a retry runs.
+  on, and wait only while a retry runs. With several processes on the host
+  (`FLOWPLAN_PROCESSES`) a retry does not apply a staged restore: the other
+  processes already serve and write; it stays staged for the next start.
 
 ### The transitional bridge (phase 1, removed in phase 2)
 
