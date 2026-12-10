@@ -691,6 +691,19 @@
 @utility shadow-pdf-link {
   box-shadow: inset 0 0 0 0.0625rem color-mix(in srgb, var(--blue) 45%, transparent);
 }
+/* Flashcards, part 2 (unit U4+, modules/study/ui: the focus mode and the
+ * public study page). The ratings' colours (app/study.css :root and dark);
+ * rating: the colour of the rating an element stands for (--rating, set by
+ * the classes rating-1…4 of app/study.css); study-touch: a touch screen
+ * without hover, as the old CSS's (hover: none) and (pointer: coarse). */
+@theme inline reference {
+  --color-study-again: var(--study-again);
+  --color-study-hard: var(--study-hard);
+  --color-study-good: var(--study-good);
+  --color-study-easy: var(--study-easy);
+  --color-rating: var(--rating);
+}
+@custom-variant study-touch (@media (hover: none) and (pointer: coarse));
 
  
 /* AI (unit U4+): ai-plan.tsx, ai-actions.tsx, ai-database.tsx. A plan's step
@@ -892,6 +905,16 @@
 @source "../../pdf/ui";
 /* Meetings: the meeting block (unit U4+). */
 @source "../../meetings/ui";
+/* Flashcards, part 2: the focus mode and the public study page (unit U4+). */
+@source "../../study/ui/focus-core.tsx";
+@source "../../study/ui/focus.tsx";
+@source "../../study/ui/card-parts.tsx";
+@source "../../study/ui/card-menu.tsx";
+@source "../../study/ui/speak.tsx";
+@source "../../study/ui/scratchpad.tsx";
+@source "../../study/ui/pending.tsx";
+@source "../../study/ui/public-study.tsx";
+@source "../../study/ui/public-practice.tsx";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

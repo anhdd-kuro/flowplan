@@ -145,7 +145,7 @@ export function StudyFocus({
       onClose={onClose}
       next={next}
       backend={backend}
-      notice={pending > 0 ? <StudyPendingNote count={pending} className="study-focus-pending" /> : null}
+      notice={pending > 0 ? <StudyPendingNote count={pending} className="mt-2 mx-auto mb-0" /> : null}
     />
   );
 }

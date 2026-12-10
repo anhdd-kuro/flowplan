@@ -9,7 +9,7 @@ export function StudyPendingNote({ count, className = "" }: { count: number; cla
   const t = useT();
   if (count <= 0) return null;
   return (
-    <p className={`offline-pending study-pending ${className}`.trim()} role="status">
+    <p className={`offline-pending study-pending flex items-center gap-1.5 w-fit ${className}`.trim()} role="status">
       <CloudSlash aria-hidden />{" "}
       {count === 1 ? t("1 Wertung wartet auf Verbindung", "1 rating is waiting for the connection") : t(`${count} Wertungen warten auf Verbindung`, `${count} ratings are waiting for the connection`)}
     </p>

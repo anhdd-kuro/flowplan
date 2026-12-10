@@ -73,8 +73,7 @@
   color: var(--study-review);
 }
 .study-actions,
-.study-deck-buttons,
-.study-summary-actions {
+.study-deck-buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 9px;
@@ -102,78 +101,6 @@
   width: 100%;
 }
 
-/* ---- Focus mode ---- */
-.study-focus {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg);
-  color: var(--text);
-  outline: none;
-  padding: var(--safe-top, 0) var(--safe-right, 0) var(--safe-bottom, 0) var(--safe-left, 0);
-}
-.study-focus-bar {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-}
-.study-focus-title {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
-.study-focus-counts {
-  /* Quiet numbers with their words, not pills. */
-  margin: 0 0 0 auto;
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 2px 0;
-  padding: 4px 6px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--secondary);
-  font: inherit;
-  font-size: var(--text-md);
-  font-variant-numeric: tabular-nums;
-}
-.study-focus-count {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  white-space: nowrap;
-}
-.study-focus-count b {
-  font-size: 16px;
-  font-weight: 650;
-  padding-bottom: 1px;
-  border-bottom: 2px solid transparent;
-}
-.study-focus-count.new b {
-  color: var(--study-new);
-}
-.study-focus-count.learning b {
-  color: var(--study-learning);
-}
-.study-focus-count.review b {
-  color: var(--study-review);
-}
-/* The kind of the card shown. */
-.study-focus-count.current b {
-  border-bottom-color: currentColor;
-}
-.study-focus-sep {
-  padding: 0 7px;
-  opacity: 0.6;
-}
 .study-count-chip {
   padding: 2px 8px;
   border-radius: 999px;
@@ -189,140 +116,6 @@
 .study-count-chip.review {
   color: var(--study-review);
 }
-.study-progress-row {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 14px;
-}
-/* 4 px with a track that shows at 0 % in dark mode too. */
-.study-progress {
-  --track: color-mix(in srgb, var(--text) 14%, transparent);
-  flex: 1;
-  min-width: 0;
-  height: 4px;
-  appearance: none;
-  border: 0;
-  border-radius: 2px;
-  overflow: hidden;
-  background: var(--track);
-  display: block;
-}
-.study-progress::-webkit-progress-bar {
-  background: var(--track);
-  border-radius: 2px;
-}
-.study-progress::-webkit-progress-value {
-  background: var(--blue);
-  border-radius: 2px;
-}
-.study-progress::-moz-progress-bar {
-  background: var(--blue);
-  border-radius: 2px;
-}
-.study-progress-text {
-  flex: none;
-  font-size: var(--text-sm);
-  color: var(--secondary);
-  font-variant-numeric: tabular-nums;
-}
-.study-focus-loading,
-.study-focus-error {
-  text-align: center;
-  padding: 0 16px;
-}
-.study-focus-main {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  padding: 18px 16px 20px;
-  overflow: auto;
-}
-.study-card {
-  position: relative;
-  width: min(720px, 100%);
-  /* As tall as its content with a sensible least height, centred in the
-     free space above the answer bar – it filled the whole screen, a large
-     empty box around one line (design review). */
-  flex: 0 0 auto;
-  margin-block: auto;
-  min-height: clamp(200px, 36vh, 340px);
-  /* The question in the middle row, the answer in the row below: the
-     rows around the question share the free space, so revealing does not
-     move the question unless the answer needs more than its half. */
-  display: grid;
-  grid-template-rows: 1fr auto 1fr;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  padding: 28px 28px 30px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  touch-action: none;
-  user-select: text;
-  transition: transform 180ms ease-out, border-color 120ms;
-  cursor: pointer;
-}
-.study-card::before {
-  content: "";
-}
-.study-question,
-.study-answer-area {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-}
-.study-answer-area {
-  align-self: start;
-}
-.study-answer-in {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.study-card.revealed {
-  cursor: grab;
-}
-.study-card[class*="swipe-"] {
-  transition: border-color 120ms, background-color 120ms;
-  background: color-mix(in srgb, var(--rating) 12%, var(--surface));
-}
-.study-card.swipe-1 {
-  border-color: var(--study-again);
-}
-.study-card.swipe-2 {
-  border-color: var(--study-hard);
-}
-.study-card.swipe-3 {
-  border-color: var(--study-good);
-}
-.study-card.swipe-4 {
-  border-color: var(--study-easy);
-}
-.study-swipe-label {
-  /* Large in the screen's middle, so it stays in view while the card moves. */
-  position: fixed;
-  top: 45%;
-  left: 50%;
-  z-index: 2;
-  transform: translate(-50%, -50%);
-  font-weight: 650;
-  font-size: 30px;
-  line-height: 1.2;
-  padding: 6px 22px;
-  border-radius: 14px;
-  border: 2.5px solid currentColor;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  pointer-events: none;
-  white-space: nowrap;
-}
 .rating-1 {
   --rating: var(--study-again);
 }
@@ -335,330 +128,8 @@
 .rating-4 {
   --rating: var(--study-easy);
 }
-.study-swipe-label {
-  color: var(--rating);
-}
-.study-side {
-  outline: none;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-/* The answer takes the focus when it is revealed (focus-core.tsx): with
-   the keyboard, the ring shows where it went (#772). */
-.study-side:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 4px;
-  border-radius: 8px;
-}
-.study-front .study-text {
-  font-size: 26px;
-  line-height: 1.35;
-}
-.study-back .study-text {
-  font-size: 21px;
-  line-height: 1.45;
-}
-.study-text {
-  margin: 0;
-  white-space: pre-wrap;
-}
-/* A revealed cloze card: its text in the question's size, so it stays. */
-.study-front.study-back .study-text {
-  font-size: 26px;
-  line-height: 1.35;
-}
-.study-back hr {
-  border: 0;
-  border-top: 1px solid var(--border);
-  margin: 0 0 16px;
-}
-.study-document {
-  text-align: left;
-}
-.study-document img {
-  max-width: 100%;
-  height: auto;
-}
-.study-hint {
-  text-align: center;
-  color: var(--secondary);
-}
-.study-extra {
-  margin-top: 14px;
-  color: var(--secondary);
-}
-.study-extra .study-text {
-  font-size: 16px;
-}
-/* Wider screens: card and answer bar together in the middle; on phones
-   the bar stays at the bottom, in reach of the thumb. */
-@media (min-width: 601px) {
-  .study-focus-main > .study-card {
-    margin-bottom: 0;
-  }
-  .study-focus-main > .study-card ~ .study-answer-bar {
-    margin-bottom: auto;
-  }
-}
-.study-answer-bar {
-  flex: none;
-  width: min(720px, 100%);
-  /* As tall before revealing as after, so the card keeps its size and
-     the question its place. */
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-height: 58px;
-}
-.study-reveal {
-  width: 100%;
-  padding: 13px 14px;
-  font-size: 16px;
-}
-.study-reveal kbd,
-.study-rate kbd {
-  font-size: 11px;
-  opacity: 0.75;
-}
-.study-ratings {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-.study-rate {
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 6px;
-  border-color: var(--rating);
-  border-width: 1.5px;
-  min-height: 56px;
-}
-.study-rate-label {
-  color: var(--rating);
-  font-weight: 600;
-  display: inline-flex;
-  gap: 6px;
-  align-items: baseline;
-}
-.study-rate-interval {
-  color: var(--secondary);
-  font-size: var(--text-md);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-/* Touch screens only: which way a swipe rates. */
-.study-swipe-hint {
-  display: none;
-  margin: 0 0 8px;
-  text-align: center;
-  font-size: var(--text-sm);
-  color: var(--secondary);
-}
-@media (hover: none) and (pointer: coarse) {
-  .study-swipe-hint {
-    display: block;
-  }
-  .study-focus-main .study-answer-bar {
-    min-height: 90px;
-  }
-}
-.study-rate:hover {
-  background: var(--hover);
-}
-.study-summary {
-  justify-content: center;
-  text-align: center;
-}
-.study-summary h2 {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 34px;
-  margin: 0;
-}
-.study-summary p {
-  margin: 0;
-}
-.study-summary-actions {
-  justify-content: center;
-  margin-top: 8px;
-}
-/* The session's end: the ways on as equal buttons across the tiles' width. */
-.study-summary > .study-summary-actions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  width: min(640px, 100%);
-}
-.study-summary > .study-summary-actions .button {
-  justify-content: center;
-  min-height: 44px;
-}
-.study-summary-tiles {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
-  width: min(640px, 100%);
-}
-.study-summary-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  text-align: left;
-}
-.study-summary-tile strong {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 24px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-.study-summary-tile span {
-  font-size: var(--text-md);
-  color: var(--secondary);
-}
-.study-summary-spread {
-  width: min(640px, 100%);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.study-spread-bar {
-  display: block;
-  width: 100%;
-  height: 8px;
-  border-radius: 4px;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--text) 14%, transparent);
-}
-.study-spread-bar rect {
-  fill: var(--rating);
-}
-.study-spread-legend {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  font-variant-numeric: tabular-nums;
-}
-/* One cell per rating, like the rating buttons: the number above, the
-   word in the rating's colour below; a rating not given stays quiet. */
-.study-spread-legend li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 8px 4px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--rating) 10%, transparent);
-}
-.study-spread-legend strong {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--text);
-}
-.study-spread-legend span {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--rating);
-}
-.study-spread-legend li.is-zero {
-  background: none;
-}
-.study-spread-legend li.is-zero strong,
-.study-spread-legend li.is-zero span {
-  color: var(--secondary);
-  font-weight: 500;
-}
 
 @media (max-width: 600px) {
-  /* One column: the main way first. */
-  .study-summary > .study-summary-actions .button.primary {
-    order: -1;
-  }
-  .study-focus-bar {
-    flex-wrap: wrap;
-    padding: 8px 10px;
-  }
-  /* The numbers with their word in small type below each (design review:
-     "1 · 0 · 0" alone said nothing). */
-  .study-focus-counts {
-    order: 3;
-    width: 100%;
-    justify-content: center;
-    gap: 0 22px;
-    margin-left: 0;
-    padding: 2px 6px;
-  }
-  .study-focus-count {
-    flex-direction: column;
-    align-items: center;
-    gap: 0;
-  }
-  .study-focus-sep {
-    display: none;
-  }
-  .study-focus-word {
-    color: var(--muted);
-    font-size: var(--text-xs);
-    line-height: 1.2;
-  }
-  .study-progress-row {
-    padding: 0 12px;
-  }
-  .study-focus-title {
-    flex: 1;
-  }
-  /* Taller on phones: over half the screen instead of a third, so the card –
-     still centred between the counts and the answer bar – fills the view
-     instead of floating in empty space (design review). */
-  .study-card {
-    min-height: clamp(240px, 56vh, 520px);
-    padding: 22px 18px 24px;
-  }
-  .study-front .study-text {
-    font-size: 22px;
-  }
-  .study-back .study-text {
-    font-size: 18px;
-  }
-  .study-front.study-back .study-text {
-    font-size: 22px;
-  }
-  .study-rate kbd,
-  .study-reveal kbd {
-    display: none;
-  }
-  .study-ratings {
-    gap: 6px;
-  }
-  .study-rate {
-    min-height: 64px;
-    padding: 8px 4px;
-  }
-  .study-answer-bar {
-    min-height: 64px;
-  }
-  .study-rate-label {
-    font-size: var(--text-base);
-  }
-  .study-rate-interval {
-    color: var(--text);
-    font-size: var(--text-lg);
-    font-weight: 600;
-  }
-  .study-summary-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .study-counts {
     gap: 8px 18px;
   }
@@ -666,19 +137,7 @@
     font-size: 24px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .study-card {
-    transition: none;
-  }
-}
-/* Revealing: the answer turns down into place under the question, which
-   stays; only with motion allowed (system and the app's "Animationen"). */
-@media (prefers-reduced-motion: no-preference) {
-  .study-answer-in {
-    transform-origin: top center;
-    animation: study-answer-in 260ms ease-out;
-  }
-}
+/* The answer turning down into place in the focus mode (modules/study/ui/focus-core.tsx). */
 @keyframes study-answer-in {
   from {
     opacity: 0;
@@ -689,12 +148,6 @@
     transform: none;
   }
 }
-[data-motion="reduced"] .study-answer-in,
-[data-motion="off"] .study-answer-in {
-  animation: none;
-}
-[data-motion="reduced"] .study-card,
-[data-motion="off"] .study-card,
 [data-motion="off"] .occlusion-zoom.is-settling {
   transition: none;
 }
@@ -754,118 +207,6 @@
   background: color-mix(in srgb, var(--study-new) 18%, transparent);
   color: var(--text);
   font-weight: 600;
-}
-.study-context {
-  text-align: center;
-  color: var(--secondary);
-  font-size: var(--text-lg);
-}
-.study-context .study-text {
-  font-size: 16px;
-}
-.study-typed {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: stretch;
-  width: min(480px, 100%);
-  margin: 0 auto;
-}
-.study-typed-input {
-  font-size: 18px;
-  padding: 10px 12px;
-  text-align: center;
-  border-radius: 10px;
-}
-.study-typed-result {
-  text-align: center;
-}
-.study-typed-result p {
-  margin: 6px 0 0;
-}
-.study-typed-result strong {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-}
-.study-typed-result.right strong {
-  color: var(--study-good);
-}
-.study-typed-result.almost strong {
-  color: var(--study-hard);
-}
-.study-typed-result.wrong strong {
-  color: var(--study-again);
-}
-.study-diff {
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 17px;
-  overflow-wrap: anywhere;
-}
-.study-diff del {
-  color: var(--study-again);
-  text-decoration: line-through 2px;
-  background: color-mix(in srgb, var(--study-again) 12%, transparent);
-}
-.study-diff ins {
-  color: var(--study-good);
-  text-decoration: underline 2px;
-  background: color-mix(in srgb, var(--study-good) 12%, transparent);
-}
-.study-typed-expected {
-  color: var(--secondary);
-}
-.study-choices {
-  display: grid;
-  gap: 8px;
-  width: min(520px, 100%);
-  margin: 0 auto;
-}
-.study-choice {
-  justify-content: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
-  text-align: left;
-  font-size: var(--text-lg);
-  min-height: 44px;
-}
-.study-choice kbd {
-  font-size: 11px;
-  opacity: 0.7;
-}
-.study-choice:disabled {
-  opacity: 1;
-  cursor: default;
-}
-.study-choice.right {
-  border-color: var(--study-good);
-  background: color-mix(in srgb, var(--study-good) 12%, transparent);
-}
-.study-choice.wrong {
-  border-color: var(--study-again);
-  background: color-mix(in srgb, var(--study-again) 12%, transparent);
-}
-.study-choice-mark {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--text-md);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.study-choice.right .study-choice-mark {
-  color: var(--study-good);
-}
-.study-choice.wrong .study-choice-mark {
-  color: var(--study-again);
-}
-.study-rate.suggested {
-  background: color-mix(in srgb, var(--rating) 14%, transparent);
-  border-width: 2.5px;
-}
-.study-wait svg {
-  color: var(--secondary);
 }
 .study-notice {
   color: var(--study-good);
@@ -1200,17 +541,6 @@
   border: 1px solid var(--border);
 }
 
-/* ---- Study reminder, ratings waiting offline ---- */
-.study-pending {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-}
-.study-focus-pending {
-  margin: 8px auto 0;
-}
-
 /* ---- Start page widget ---- */
 .home-study-total {
   margin: 2px 0 6px;
@@ -1224,9 +554,6 @@
 .home-study-start {
   margin-top: 8px;
   align-self: flex-start;
-}
-
-@media (max-width: 600px) {
 }
 
 /* Three buttons in the AI review and the Anki wizard: they wrap on phones. */
@@ -1329,9 +656,6 @@
   stroke: var(--occlusion-open-line);
   stroke-width: 2.5px;
   stroke-dasharray: 6 4;
-}
-.occlusion-answer {
-  font-weight: 600;
 }
 .study-occlusion-hint {
   margin-top: 6px;
@@ -1551,128 +875,6 @@ polyline.occlusion-draft {
   }
 }
 
-/* ---- Public link: browse and practise (modules/study/ui/public-study.tsx) ---- */
-.public-study {
-  margin-top: 8px;
-}
-.public-study-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 16px;
-}
-.public-study-modes {
-  display: inline-flex;
-  gap: 6px;
-}
-.public-study-modes .button[aria-pressed="true"]:not(.primary) {
-  border-color: var(--accent-strong, var(--blue));
-  color: var(--accent-strong, var(--blue));
-}
-.public-study-count {
-  margin-right: auto;
-}
-.public-study-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: 14px;
-}
-.public-study-grid > li {
-  display: flex;
-  min-width: 0;
-}
-.public-flashcard {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 10px;
-  min-height: 150px;
-  padding: 18px 18px 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-.public-flashcard.flipped {
-  border-color: color-mix(in srgb, var(--accent-strong, var(--blue)) 45%, var(--border));
-}
-.public-flashcard .study-text {
-  margin: 0;
-  font-size: 1.05rem;
-}
-.public-flashcard-back {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
-.public-flashcard-hint {
-  font-size: 0.9rem;
-}
-.public-flashcard-turn {
-  align-self: flex-end;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: auto;
-  font-size: 0.85rem;
-}
-/* Before the script runs (or without it): the back under <details>. */
-.public-flashcard-reveal {
-  margin-top: auto;
-}
-.public-flashcard-reveal > summary {
-  display: flex;
-  width: fit-content;
-  margin-left: auto;
-  list-style: none;
-  cursor: pointer;
-}
-.public-flashcard-reveal > summary::-webkit-details-marker {
-  display: none;
-}
-.public-flashcard-reveal > .public-flashcard-back {
-  margin-top: 10px;
-}
-.public-flashcard .occlusion-frame img {
-  max-height: 260px;
-}
-.public-study-pages {
-  justify-content: space-between;
-  margin-top: 18px;
-}
-.public-study-note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  width: min(720px, calc(100% - 28px));
-  margin: 8px auto 0;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  font-size: 0.92rem;
-}
-.public-study-note p {
-  flex: 1 1 220px;
-  margin: 0;
-}
-.public-study-note-actions {
-  display: inline-flex;
-  gap: 6px;
-  margin-left: auto;
-}
-
 /* ---- FSRS parameters (modules/study/ui/optimize.tsx, "Meine Einstellungen") ---- */
 .study-model {
   border-top: 1px solid var(--border);
@@ -1825,11 +1027,8 @@ polyline.occlusion-draft {
 }
 
 /* ---- Card actions, card list, deck options (#811) ---- */
-/* Dialogs and menus of the card actions open above the focus mode
-   (z-index 1000). */
-.dropdown.study-over {
-  z-index: 1003;
-}
+/* Dialogs of the card actions open above the focus mode (z-index 1000;
+   its menu: modules/study/ui/focus-core.tsx). */
 .modal.study-over {
   z-index: 1002;
 }
@@ -1837,32 +1036,17 @@ body:has(.modal.study-over) .modal-overlay {
   z-index: 1001;
 }
 /* Flags: a colour with its word next to it (menu, list, card info). */
-.study-flag.flag-1,
-.study-card-flag.flag-1 {
+.study-flag.flag-1 {
   color: var(--study-again);
 }
-.study-flag.flag-2,
-.study-card-flag.flag-2 {
+.study-flag.flag-2 {
   color: var(--study-hard);
 }
-.study-flag.flag-3,
-.study-card-flag.flag-3 {
+.study-flag.flag-3 {
   color: var(--study-good);
 }
-.study-flag.flag-4,
-.study-card-flag.flag-4 {
+.study-flag.flag-4 {
   color: var(--study-easy);
-}
-.study-card-flag {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  font-size: 18px;
-  line-height: 1;
-}
-.study-focus-note {
-  margin: 6px 14px 0;
-  text-align: center;
 }
 .study-menu-offline {
   color: var(--muted);
@@ -2051,16 +1235,6 @@ body:has(.modal.study-over) .modal-overlay {
   gap: 4px 14px;
   margin: 6px 0;
 }
-/* Reading a side aloud and replaying its sound (#815). */
-.study-speak {
-  display: inline-flex;
-  gap: 4px;
-  float: right;
-  margin: 0 0 4px 8px;
-}
-.study-speak .icon-button[aria-pressed="true"] {
-  color: var(--blue);
-}
 /* A phone: each card a block of its own, the columns as labelled lines. */
 @media (max-width: 600px) {
   .study-list-table thead {
@@ -2110,44 +1284,6 @@ body:has(.modal.study-over) .modal-overlay {
   .study-list-card {
     min-width: 0;
   }
-}
-/* "Notizzettel" (#812, modules/study/ui/scratchpad.tsx): a transparent
-   sheet over the card to write on; the card grows a little to give room.
-   No touch gesture of the browser on it (a finger writes, the card does
-   not scroll under it). */
-.study-card.with-scratchpad {
-  min-height: clamp(320px, 56vh, 560px);
-  cursor: default;
-}
-.study-scratchpad {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  outline: 2px dashed color-mix(in srgb, var(--blue) 45%, transparent);
-  outline-offset: -6px;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  cursor: crosshair;
-}
-.study-scratchpad-bar {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  box-shadow: var(--shadow);
-  cursor: default;
-}
-.study-scratchpad-bar .icon-button[aria-pressed="true"],
-.study-scratch-toggle[aria-pressed="true"] {
-  color: var(--blue);
-  background: var(--blue-light);
 }
 
 /* ---- Search by learning state, custom study (#814) ---- */

@@ -70,6 +70,39 @@ const Scratchpad = dynamic(() => import("./scratchpad"), { ssr: false });
 const CardInfoDialog = dynamic(() => import("./card-dialogs").then((m) => m.CardInfoDialog), { ssr: false });
 const DueDateDialog = dynamic(() => import("./card-dialogs").then((m) => m.DueDateDialog), { ssr: false });
 
+// Tailwind (unit U4+): the parts of the focus mode. Class names kept as hooks
+// of tests, scenes and the style-snapshot states: study-focus, study-focus-count
+// with new/learning/review/current, study-focus-main, study-card, study-front,
+// study-back, study-context, study-extra, occlusion-answer, study-typed,
+// study-typed-input, study-choices (the card's pointer handler), study-progress,
+// study-ratings, study-rate with rating-1…4, study-reveal, study-hint,
+// study-swipe-label, study-card-flag with flag-1…4, study-card-menu,
+// study-scratch-toggle, study-summary-tile, study-spread-legend. rating-1…4
+// set --rating (app/study.css, shared with card-dialogs.tsx); study-error,
+// study-notice and study-streak-icon are rules shared with other study files.
+const COUNT_COLOR = { new: "text-study-new", learning: "text-study-learning", review: "text-study-review" } as const;
+const RATING_BORDER = { 1: "border-study-again", 2: "border-study-hard", 3: "border-study-good", 4: "border-study-easy" } as const;
+const FLAG_COLOR: Record<number, string> = { 1: "text-study-again", 2: "text-study-hard", 3: "text-study-good", 4: "text-study-easy" };
+// The sizes of a side's text by where it sits (front, back, an example under the answer).
+const FRONT_TEXT = "[&>.study-text]:text-[1.625rem] [&>.study-text]:leading-[1.35] study-phone:[&>.study-text]:text-[1.375rem]";
+const SIDE = "outline-none text-center wrap-anywhere focus-visible:[outline:0.125rem_solid_var(--blue)] focus-visible:outline-offset-4 focus-visible:rounded-[0.5rem]";
+const FRONT = `study-front ${SIDE} ${FRONT_TEXT}`;
+// .study-back hr of the old CSS: every rule in the answer, also in a document side (it beat .document-editor hr).
+const BACK_HR = "[&_hr]:[border-style:solid_none_none] [&_hr]:[border-width:0.0625rem_0_0] [&_hr]:border-t-border [&_hr]:m-0 [&_hr]:mb-4";
+const BACK = `study-back ${SIDE} [&>.study-text]:text-[1.3125rem] [&>.study-text]:leading-[1.45] study-phone:[&>.study-text]:text-[1.125rem] ${BACK_HR}`;
+const CONTEXT = "study-context text-center text-secondary-text text-lg";
+const EXTRA = "study-extra mt-3.5 text-secondary-text";
+const EXTRA_IN_BACK = `${EXTRA} [&>.study-text]:text-lg [&>.study-text]:leading-[1.45] study-phone:[&>.study-text]:text-[1.125rem]`;
+const KBD = "study-phone:[&_kbd]:hidden";
+const SUMMARY_MAIN = "justify-center text-center";
+const SUMMARY_ACTIONS = "no-select display-grid flex-wrap gap-2.25 justify-center mt-2 grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))] w-[min(40rem,100%)]";
+const SUMMARY_BUTTON = "justify-center min-h-11";
+const SUMMARY_TILE = "study-summary-tile flex flex-col items-start gap-0.5 py-3 px-3.5 border border-border rounded-[0.75rem] [background:var(--surface)] text-left";
+const SUMMARY_NUMBER = "inline-flex items-center gap-1.5 text-[1.5rem] font-[650] tabular-nums";
+const SUMMARY_WORD = "text-md text-secondary-text";
+const SUMMARY_TITLE = "font-display font-normal text-[2.125rem] m-0";
+const MAIN = "study-focus-main flex-1 min-h-0 flex flex-col items-center gap-4.5 pt-4.5 px-4 pb-5 overflow-auto";
+
 export type { StudySide } from "./card-parts";
 export type StudyCard = {
   rowId: string;
@@ -708,22 +741,26 @@ export function FocusSession({
   const flagNow = shown?.card.flag && shown.card.flag >= 1 && shown.card.flag <= 4 ? FLAG_NAMES[shown.card.flag as 1] : null;
   const flagLabel = flagNow ? t(`Markiert: ${t(flagNow.de, flagNow.en)}`, `Flagged: ${t(flagNow.de, flagNow.en)}`) : "";
   return (
-    <div className="study-focus" role="dialog" aria-modal="true" aria-label={t(`Lernen: ${title}`, `Study: ${title}`)} tabIndex={-1} ref={root}>
-      <header className="study-focus-bar">
+    <div className="study-focus position-fixed inset-0 z-1000 flex flex-col [background:var(--bg)] text-foreground outline-none [padding:var(--safe-top,0)_var(--safe-right,0)_var(--safe-bottom,0)_var(--safe-left,0)]" role="dialog" aria-modal="true" aria-label={t(`Lernen: ${title}`, `Study: ${title}`)} tabIndex={-1} ref={root}>
+      <header className="flex-none flex items-center gap-2.5 px-3.5 py-2.5 study-phone:flex-wrap study-phone:px-2.5 study-phone:py-2">
         <button className="icon-button" onClick={() => closeRef.current()} title={t("Sitzung beenden (Esc)", "End session (Esc)")} aria-label={t("Sitzung beenden", "End session")}>
           <X size={20} />
         </button>
-        <span className="study-focus-title">{title}</span>
+        <span className="font-semibold overflow-hidden text-ellipsis whitespace-nowrap min-w-0 study-phone:flex-1">{title}</span>
         {deck && (
           // The numbers with their words (on a phone in small type below
           // each); read as one sentence.
-          <p className="study-focus-counts" title={`${kinds.new} · ${kinds.learning} · ${kinds.review}`}>
+          <p className="m-0 ml-auto flex items-baseline flex-wrap justify-end gap-x-0 gap-y-0.5 px-1.5 py-1 rounded-[0.5rem] [background:none] text-secondary-text text-md tabular-nums study-phone:order-3 study-phone:w-full study-phone:justify-center study-phone:gap-x-5.5 study-phone:gap-y-0 study-phone:ml-0 study-phone:py-0.5" title={`${kinds.new} · ${kinds.learning} · ${kinds.review}`}>
             <span className="sr-only">{countsLabel}</span>
             {(["new", "learning", "review"] as const).map((kind, i) => (
-              <span key={kind} className={`study-focus-count ${kind}${current === kind ? " current" : ""}`} aria-hidden>
-                {i > 0 && <span className="study-focus-sep">·</span>}
-                <b>{deck.counts[kind]}</b>
-                <span className="study-focus-word">{kinds[kind]}</span>
+              <span
+                key={kind}
+                className={`study-focus-count ${kind}${current === kind ? " current" : ""} inline-flex items-baseline gap-1 whitespace-nowrap study-phone:flex-col study-phone:items-center study-phone:gap-0`}
+                aria-hidden
+              >
+                {i > 0 && <span className="px-1.75 opacity-60 study-phone:hidden">·</span>}
+                <b className={`text-lg font-[650] pb-px border-b-2 ${COUNT_COLOR[kind]} ${current === kind ? "border-b-current" : "border-b-transparent"}`}>{deck.counts[kind]}</b>
+                <span className="study-phone:text-muted-foreground study-phone:text-xs study-phone:leading-[1.2]">{kinds[kind]}</span>
               </span>
             ))}
           </p>
@@ -738,7 +775,7 @@ export function FocusSession({
             <Dropdown.Portal>
               <Dropdown.Content
                 collisionPadding={safeCollisionPadding()}
-                className="dropdown study-over"
+                className="dropdown z-1003"
                 align="end"
                 sideOffset={4}
                 // Back to the session, so its keys work again at once.
@@ -763,7 +800,7 @@ export function FocusSession({
           </Dropdown.Root>
         )}
         <button
-          className="icon-button study-scratch-toggle"
+          className="icon-button study-scratch-toggle aria-pressed:text-primary aria-pressed:[background:var(--blue-light)]"
           onClick={() => setScratch((open) => !open)}
           disabled={phase !== "card"}
           aria-pressed={scratch}
@@ -789,10 +826,12 @@ export function FocusSession({
           }}
         />
       )}
-      <div className="study-progress-row">
-        <progress className="study-progress" max={Math.max(1, reviewed + left)} value={reviewed} aria-label={t("Fortschritt", "Progress")} />
+      <div className="flex-none flex items-center gap-2.5 px-3.5 study-phone:px-3">
+        <progress
+          className="study-progress [--track:color-mix(in_srgb,var(--text)_14%,transparent)] flex-1 min-w-0 h-1 appearance-none [border:0] rounded-[0.125rem] overflow-hidden [background:var(--track)] block [&::-webkit-progress-bar]:[background:var(--track)] [&::-webkit-progress-bar]:rounded-[0.125rem] [&::-webkit-progress-value]:[background:var(--blue)] [&::-webkit-progress-value]:rounded-[0.125rem] [&::-moz-progress-bar]:[background:var(--blue)] [&::-moz-progress-bar]:rounded-[0.125rem]"
+          max={Math.max(1, reviewed + left)} value={reviewed} aria-label={t("Fortschritt", "Progress")} />
         {deck && steps > 0 && (
-          <span className="study-progress-text" aria-hidden>
+          <span className="flex-none text-sm text-secondary-text tabular-nums" aria-hidden>
             {step} / {steps}
           </span>
         )}
@@ -802,20 +841,26 @@ export function FocusSession({
         {announce}
       </div>
       {error && (
-        <p className="study-error study-focus-error" role="alert">
+        <p className="text-center px-4 study-error" role="alert">
           {error}
         </p>
       )}
       {note && (
-        <p className="study-notice study-focus-note" role="status">
+        <p className="study-notice mt-1.5 mx-3.5 mb-0 text-center" role="status">
           {note}
         </p>
       )}
-      {phase === "loading" && <p className="study-focus-loading muted">{t("Karten werden geladen …", "Loading cards …")}</p>}
+      {phase === "loading" && <p className="text-center px-4 muted">{t("Karten werden geladen …", "Loading cards …")}</p>}
       {phase === "card" && shown && deck && (
-        <main className="study-focus-main">
+        <main className={MAIN}>
           <div
-            className={`study-card${shown.revealed ? " revealed" : ""}${swipe ? ` swipe-${swipe} rating-${swipe}` : ""}${scratch ? " with-scratchpad" : ""}`}
+            className={`study-card relative w-[min(45rem,100%)] flex-[0_0_auto] my-auto above-sheet:mb-0 display-grid grid-rows-[1fr_auto_1fr] grid-cols-[minmax(0,1fr)] gap-3.5 pt-7 px-7 pb-7.5 study-phone:pt-5.5 study-phone:px-4.5 study-phone:pb-6 border rounded-[0.875rem] shadow-raised touch-none select-text before:content-[''] ${
+              scratch ? "min-h-[clamp(20rem,56vh,35rem)] cursor-default" : `min-h-[clamp(12.5rem,36vh,21.25rem)] study-phone:min-h-[clamp(15rem,56vh,32.5rem)] ${shown.revealed ? "cursor-grab" : "cursor-pointer"}`
+            } ${
+              swipe
+                ? `rating-${swipe} ${RATING_BORDER[swipe]} [transition:border-color_120ms,background-color_120ms] [background:color-mix(in_srgb,var(--rating)_12%,var(--surface))]`
+                : "border-border [background:var(--surface)] [transition:transform_180ms_ease-out,border-color_120ms] motion-reduce:[transition:none]"
+            } [[data-motion=reduced]_&]:[transition:none] motion-off:[transition:none]`}
             ref={cardRef}
             role="region"
             aria-label={t(`Karte ${position} von ${Math.max(position, position - 1 + left)}`, `Card ${position} of ${Math.max(position, position - 1 + left)}`)}
@@ -828,41 +873,41 @@ export function FocusSession({
             }}
           >
             {flagLabel && (
-              <span className={`study-card-flag flag-${shown.card.flag}`} title={flagLabel}>
+              <span className={`study-card-flag flag-${shown.card.flag} absolute top-2.5 right-3 text-[1.125rem] leading-none ${FLAG_COLOR[shown.card.flag ?? 0] ?? ""}`} title={flagLabel}>
                 <Flag weight="fill" aria-hidden />
                 <span className="sr-only">{flagLabel}</span>
               </span>
             )}
             {/* The question keeps its place when the answer comes: it sits
                 in the card's middle row, the answer in the row below. */}
-            <div className="study-question">
+            <div className="flex flex-col gap-3.5 min-w-0">
               {shown.card.context && (
-                <div className="study-context">
+                <div className={CONTEXT}>
                   <Side side={shown.card.context} pageId={pageId} rowId={shown.card.rowId} shareToken={shareToken} />
                 </div>
               )}
               {/* A cloze card shows its text once: with gaps, then filled; an
                   image occlusion card its picture, the masks asked opened. */}
               {shown.card.occlusion ? (
-                <div className="study-side study-front">
+                <div className={FRONT}>
                   <OcclusionImage occlusion={shown.card.occlusion} reveal={shown.revealed} zoom={zoomGate} />
                 </div>
               ) : shown.card.kind === "cloze" && shown.revealed ? (
-                <div className="study-side study-front study-back" ref={backRef} tabIndex={-1} aria-label={t("Antwort", "Answer")}>
+                <div className={`study-back ${FRONT} ${BACK_HR}`} ref={backRef} tabIndex={-1} aria-label={t("Antwort", "Answer")}>
                   {sideTools("back", shown.card.back, backRef)}
                   <Side side={shown.card.back} pageId={pageId} rowId={shown.card.rowId} shareToken={shareToken} />
                 </div>
               ) : (
-                <div className="study-side study-front" ref={frontRef}>
+                <div className={FRONT} ref={frontRef}>
                   {sideTools("front", shown.card.front, frontRef)}
                   <Side side={shown.card.front} pageId={pageId} rowId={shown.card.rowId} shareToken={shareToken} />
                 </div>
               )}
               {shown.card.typed && (
-                <div className="study-typed">
+                <div className="study-typed flex flex-col gap-2.5 items-stretch w-[min(30rem,100%)] mx-auto my-0">
                   <input
                     ref={typedRef}
-                    className="study-typed-input"
+                    className="study-typed-input text-[1.125rem] py-2.5 px-3 text-center rounded-md"
                     value={shown.typed}
                     readOnly={shown.revealed}
                     aria-label={t("Deine Antwort", "Your answer")}
@@ -894,9 +939,9 @@ export function FocusSession({
                 <ChoiceOptions options={shown.card.choice.options} order={order} correct={shown.card.choice.correct} picked={shown.revealed ? (shown.picked ?? -1) : null} onPick={pick} />
               )}
             </div>
-            <div className="study-answer-area">
+            <div className="flex flex-col gap-3.5 min-w-0 [align-self:start]">
               {shown.card.hint && !shown.revealed && (
-                <div className="study-hint">
+                <div className="study-hint text-center text-secondary-text">
                   {shown.hint ? (
                     <Side side={shown.card.hint} pageId={pageId} rowId={shown.card.rowId} shareToken={shareToken} />
                   ) : (
@@ -907,9 +952,9 @@ export function FocusSession({
                 </div>
               )}
               {shown.revealed && (
-                <div className="study-answer-in">
+                <div className="flex flex-col gap-3.5 motion-safe:origin-top motion-safe:animate-[study-answer-in_260ms_ease-out] [[data-motion=reduced]_&]:animate-none motion-off:animate-none">
                   {shown.card.typed && shown.result && <TypedVerdict result={shown.result} typed={shown.typed} />}
-                  <div className="study-side study-back" ref={shown.card.kind === "cloze" ? undefined : backRef} tabIndex={-1} aria-label={t("Antwort", "Answer")}>
+                  <div className={BACK} ref={shown.card.kind === "cloze" ? undefined : backRef} tabIndex={-1} aria-label={t("Antwort", "Answer")}>
                     {/* A typed or choice card whose back is just the expected
                         answer: shown once (the comparison, the marked option). */}
                     {shown.card.kind !== "cloze" && !shown.card.occlusion && !repeats && (
@@ -919,14 +964,14 @@ export function FocusSession({
                         <Side side={shown.card.back} pageId={pageId} rowId={shown.card.rowId} shareToken={shareToken} />
                       </>
                     )}
-                    {shown.card.occlusion && "text" in shown.card.back && shown.card.back.text && <p className="study-text occlusion-answer">{shown.card.back.text}</p>}
+                    {shown.card.occlusion && "text" in shown.card.back && shown.card.back.text && <p className="study-text occlusion-answer m-0 whitespace-pre-wrap font-semibold">{shown.card.back.text}</p>}
                     {shown.card.note && (
-                      <div className="study-extra">
+                      <div className={EXTRA_IN_BACK}>
                         <Side side={shown.card.note} pageId={pageId} rowId={shown.card.rowId} shareToken={shareToken} />
                       </div>
                     )}
                     {shown.card.extra && (
-                      <div className="study-extra">
+                      <div className={EXTRA_IN_BACK}>
                         <Side side={shown.card.extra} pageId={pageId} rowId={shown.card.rowId} shareToken={shareToken} />
                       </div>
                     )}
@@ -948,22 +993,25 @@ export function FocusSession({
           {/* While swiping: the rating large in the middle of the screen,
               outside the moving card so it stays in view. */}
           {swipe && (
-            <span className={`study-swipe-label rating-${swipe}`} aria-hidden>
+            <span
+              className={`study-swipe-label rating-${swipe} position-fixed top-[45%] left-1/2 z-2 [transform:translate(-50%,-50%)] font-[650] text-[1.875rem] leading-[1.2] py-1.5 px-5.5 rounded-[0.875rem] [border:0.15625rem_solid_currentColor] [background:var(--surface)] shadow-raised pointer-events-none whitespace-nowrap text-rating`}
+              aria-hidden
+            >
               {labels[swipe]}
             </span>
           )}
-          <div className="study-answer-bar">
+          <div className="flex-none w-[min(45rem,100%)] flex flex-col justify-end min-h-[3.625rem] above-sheet:mb-auto study-phone:min-h-16 study-touch:min-h-[5.625rem]">
             {!shown.revealed ? (
-              <button className="button primary study-reveal" onClick={reveal}>
+              <button className={`button primary study-reveal w-full py-3.25 px-3.5 text-lg [&_kbd]:opacity-75 ${KBD}`} onClick={reveal}>
                 {shown.card.typed ? t("Prüfen", "Check") : t("Antwort zeigen", "Show answer")} <kbd>{shown.card.typed ? "↵" : t("Leertaste", "Space")}</kbd>
               </button>
             ) : (
               <>
                 {/* Touch screens: which way rates what. */}
-                <p className="study-swipe-hint" aria-hidden>
+                <p className="hidden mt-0 mx-0 mb-2 text-center text-sm text-secondary-text study-touch:block" aria-hidden>
                   {t("← Nochmal · ↑ Leicht · ↓ Schwer · Gut →", "← Again · ↑ Easy · ↓ Hard · Good →")}
                 </p>
-                <div className="study-ratings" role="group" aria-label={t("Wie gut wusstest du es?", "How well did you know it?")}>
+                <div className="study-ratings display-grid grid-cols-4 gap-2 study-phone:gap-1.5" role="group" aria-label={t("Wie gut wusstest du es?", "How well did you know it?")}>
                   {([1, 2, 3, 4] as const).map((r) => {
                     // Practice (#814): what the rating does in the session.
                     const interval = outcomes
@@ -976,7 +1024,9 @@ export function FocusSession({
                     return (
                       <button
                         key={r}
-                        className={`button study-rate rating-${r}${shown.suggested === r ? " suggested" : ""}`}
+                        className={`button study-rate rating-${r} flex-col gap-0.5 py-2.5 px-1.5 min-h-14 study-phone:min-h-16 study-phone:py-2 study-phone:px-1 border-rating [&_kbd]:opacity-75 ${KBD} ${
+                          shown.suggested === r ? "border-[0.15625rem] [background:color-mix(in_srgb,var(--rating)_14%,transparent)]" : "border-[0.09375rem] [&:hover]:[background:var(--hover)]"
+                        }`}
                         onClick={() => void rate(r)}
                         aria-label={
                           (interval ? (practice ? `${labels[r]}, ${interval.long}` : t(`${labels[r]}, nächste Wiederholung ${interval.long}`, `${labels[r]}, next review ${interval.long}`)) : labels[r]) +
@@ -984,11 +1034,11 @@ export function FocusSession({
                         }
                         aria-keyshortcuts={String(r)}
                       >
-                        <span className="study-rate-label">
+                        <span className="text-rating font-semibold inline-flex gap-1.5 items-baseline study-phone:text-base">
                           <kbd>{r}</kbd> {labels[r]}
                         </span>
                         {interval && (
-                          <span className="study-rate-interval" aria-hidden>
+                          <span className="text-secondary-text text-md tabular-nums whitespace-nowrap study-phone:text-foreground study-phone:text-lg study-phone:font-semibold" aria-hidden>
                             {interval.short}
                           </span>
                         )}
@@ -1002,9 +1052,9 @@ export function FocusSession({
         </main>
       )}
       {phase === "wait" && deck?.nextDue && (
-        <main className="study-focus-main study-summary study-wait" aria-labelledby="study-wait-title">
+        <main className={`${MAIN} ${SUMMARY_MAIN} [&>svg]:text-secondary-text`} aria-labelledby="study-wait-title">
           <Hourglass size={34} aria-hidden />
-          <h2 id="study-wait-title">
+          <h2 id="study-wait-title" className={SUMMARY_TITLE}>
             {(() => {
               const minutes = Math.max(1, Math.ceil((deck.nextDue - clockNow) / 60_000));
               const at = new Date(deck.nextDue).toLocaleTimeString([], clockOptions({ hour: "2-digit", minute: "2-digit" }));
@@ -1012,66 +1062,69 @@ export function FocusSession({
               return minutes >= 60 ? t(`Nächste Karte um ${at}`, `Next card at ${at}`) : t(`Nächste Karte in ${wait}`, `Next card in ${wait}`);
             })()}
           </h2>
-          <p className="muted">
+          <p className="muted m-0">
             {t(
               "Nur noch Karten in der Lernphase sind übrig – sie kommen wieder, sobald ihr Abstand vorbei ist. Du kannst warten oder sie früher zeigen.",
               "Only cards in the learning phase are left – they come back once their interval has passed. You can wait or show them sooner.",
             )}
           </p>
-          <div className="study-summary-actions">
-            <button className="button" onClick={() => setPhase("done")}>
+          <div className={SUMMARY_ACTIONS}>
+            <button className={`button ${SUMMARY_BUTTON}`} onClick={() => setPhase("done")}>
               {t("Sitzung beenden", "End session")}
             </button>
-            <button className="button primary" autoFocus onClick={() => void load(true).catch((e) => setError((e as Error).message))}>
+            <button className={`button primary ${SUMMARY_BUTTON} study-phone:-order-1`} autoFocus onClick={() => void load(true).catch((e) => setError((e as Error).message))}>
               {t("Früher zeigen", "Show sooner")}
             </button>
           </div>
         </main>
       )}
       {phase === "done" && (
-        <main className="study-focus-main study-summary" aria-labelledby="study-summary-title">
-          <h2 id="study-summary-title">{backend.custom ? t("Sitzung beendet", "Session finished") : deck?.nextDue ? t("Für jetzt geschafft", "Done for now") : t("Geschafft für heute", "Done for today")}</h2>
+        <main className={`${MAIN} ${SUMMARY_MAIN}`} aria-labelledby="study-summary-title">
+          <h2 id="study-summary-title" className={SUMMARY_TITLE}>{backend.custom ? t("Sitzung beendet", "Session finished") : deck?.nextDue ? t("Für jetzt geschafft", "Done for now") : t("Geschafft für heute", "Done for today")}</h2>
           {reviewed > 0 && (
             <>
-              <ul className="study-summary-tiles">
-                <li className="study-summary-tile">
-                  <strong>{format(cardsSeen)}</strong>
-                  <span>
+              <ul className="list-none m-0 p-0 display-grid grid-cols-[repeat(auto-fit,minmax(9.375rem,1fr))] gap-2.5 w-[min(40rem,100%)] study-phone:grid-cols-2">
+                <li className={SUMMARY_TILE}>
+                  <strong className={SUMMARY_NUMBER}>{format(cardsSeen)}</strong>
+                  <span className={SUMMARY_WORD}>
                     {cardsSeen === 1 ? t("Karte", "card") : t("Karten", "cards")}
                     {newSeen > 0 && t(` · ${newSeen} neu`, ` · ${newSeen} new`)}
                   </span>
                 </li>
-                <li className="study-summary-tile">
-                  <strong>{minutesText(minutes, format, t)}</strong>
-                  <span>{t("Lernzeit", "Study time")}</span>
+                <li className={SUMMARY_TILE}>
+                  <strong className={SUMMARY_NUMBER}>{minutesText(minutes, format, t)}</strong>
+                  <span className={SUMMARY_WORD}>{t("Lernzeit", "Study time")}</span>
                 </li>
-                <li className="study-summary-tile">
-                  <strong>{percent.format(known)}</strong>
-                  <span>{t("gewusst (Gut/Leicht)", "known (Good/Easy)")}</span>
+                <li className={SUMMARY_TILE}>
+                  <strong className={SUMMARY_NUMBER}>{percent.format(known)}</strong>
+                  <span className={SUMMARY_WORD}>{t("gewusst (Gut/Leicht)", "known (Good/Easy)")}</span>
                 </li>
                 {deck?.streak ? (
-                  <li className="study-summary-tile">
-                    <strong>
+                  <li className={SUMMARY_TILE}>
+                    <strong className={SUMMARY_NUMBER}>
                       <Fire aria-hidden weight="fill" className="study-streak-icon" /> {format(deck.streak)}
                     </strong>
-                    <span>{deck.streak === 1 ? t("Lerntag in Folge", "study day in a row") : t("Lerntage in Folge", "study days in a row")}</span>
+                    <span className={SUMMARY_WORD}>{deck.streak === 1 ? t("Lerntag in Folge", "study day in a row") : t("Lerntage in Folge", "study days in a row")}</span>
                   </li>
                 ) : null}
               </ul>
               {/* The ratings by button: a bar (drawn, so no style attribute)
                   and the numbers with their words. */}
-              <div className="study-summary-spread">
-                <svg className="study-spread-bar" viewBox={`0 0 ${reviewed} 1`} preserveAspectRatio="none" aria-hidden>
+              <div className="w-[min(40rem,100%)] flex flex-col gap-2">
+                <svg className="block w-full h-2 rounded-[0.25rem] overflow-hidden [background:color-mix(in_srgb,var(--text)_14%,transparent)]" viewBox={`0 0 ${reviewed} 1`} preserveAspectRatio="none" aria-hidden>
                   {spread.map((s, i) => {
                     const x = spread.slice(0, i).reduce((sum, p) => sum + p.n, 0);
-                    return s.n ? <rect key={s.rating} className={`rating-${s.rating}`} x={x} y={0} width={s.n} height={1} /> : null;
+                    return s.n ? <rect key={s.rating} className={`rating-${s.rating} fill-rating`} x={x} y={0} width={s.n} height={1} /> : null;
                   })}
                 </svg>
-                <ul className="study-spread-legend" aria-label={t("Wertungen", "Ratings")}>
+                <ul className="study-spread-legend list-none m-0 p-0 display-grid grid-cols-4 gap-2 tabular-nums" aria-label={t("Wertungen", "Ratings")}>
                   {spread.map((s) => (
-                    <li key={s.rating} className={`rating-${s.rating}${s.n ? "" : " is-zero"}`}>
-                      <strong>{format(s.n)}</strong>
-                      <span>{labels[s.rating]}</span>
+                    <li
+                      key={s.rating}
+                      className={`rating-${s.rating} flex flex-col items-center gap-0.5 py-2 px-1 rounded-md ${s.n ? "[background:color-mix(in_srgb,var(--rating)_10%,transparent)]" : "[background:none]"}`}
+                    >
+                      <strong className={`text-[1.125rem] ${s.n ? "font-semibold text-foreground" : "font-medium text-secondary-text"}`}>{format(s.n)}</strong>
+                      <span className={`text-sm ${s.n ? "font-semibold text-rating" : "font-medium text-secondary-text"}`}>{labels[s.rating]}</span>
                     </li>
                   ))}
                 </ul>
@@ -1079,19 +1132,19 @@ export function FocusSession({
             </>
           )}
           {deck?.nextDue && (
-            <p className="muted">
+            <p className="muted m-0">
               {t(
                 `Die nächste Karte in der Lernphase ist um ${new Date(deck.nextDue).toLocaleTimeString([], clockOptions({ hour: "2-digit", minute: "2-digit" }))} dran.`,
                 `The next card in the learning phase is up at ${new Date(deck.nextDue).toLocaleTimeString([], clockOptions({ hour: "2-digit", minute: "2-digit" }))}.`,
               )}
             </p>
           )}
-          {deck && typeof deck.tomorrow === "number" && <p className="muted">{t(`Morgen fällig: ${deck.tomorrow}`, `Due tomorrow: ${deck.tomorrow}`)}</p>}
-          {backend.custom?.practice && reviewed > 0 && <p className="muted">{t("Geübt, ohne etwas neu zu planen – dein Lernstand ist unverändert.", "Practised without rescheduling – your learning state is unchanged.")}</p>}
-          <div className="study-summary-actions">
+          {deck && typeof deck.tomorrow === "number" && <p className="muted m-0">{t(`Morgen fällig: ${deck.tomorrow}`, `Due tomorrow: ${deck.tomorrow}`)}</p>}
+          {backend.custom?.practice && reviewed > 0 && <p className="muted m-0">{t("Geübt, ohne etwas neu zu planen – dein Lernstand ist unverändert.", "Practised without rescheduling – your learning state is unchanged.")}</p>}
+          <div className={SUMMARY_ACTIONS}>
             {backend.more && (
               <button
-                className="button"
+                className={`button ${SUMMARY_BUTTON}`}
                 onClick={async () => {
                   try {
                     await backendRef.current.more?.();
@@ -1107,15 +1160,15 @@ export function FocusSession({
             )}
             {next ? (
               <>
-                <button className="button" onClick={() => closeRef.current()}>
+                <button className={`button ${SUMMARY_BUTTON}`} onClick={() => closeRef.current()}>
                   {t("Beenden", "Finish")}
                 </button>
-                <button className="button primary" onClick={next.start} autoFocus>
+                <button className={`button primary ${SUMMARY_BUTTON} study-phone:-order-1`} onClick={next.start} autoFocus>
                   {t(`Weiter mit ${next.title}`, `Continue with ${next.title}`)}
                 </button>
               </>
             ) : (
-              <button className="button primary" onClick={() => closeRef.current()} autoFocus>
+              <button className={`button primary ${SUMMARY_BUTTON} study-phone:-order-1`} onClick={() => closeRef.current()} autoFocus>
                 {t("Zurück zum Stapel", "Back to the deck")}
               </button>
             )}

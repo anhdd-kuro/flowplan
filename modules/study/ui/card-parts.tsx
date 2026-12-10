@@ -17,6 +17,16 @@ import type { DiffPart, TypedResult } from "@/modules/study/study-compare";
 
 export type StudySide = { text: string; formatted?: boolean; cloze?: { n: number; reveal: boolean } } | { html: string };
 
+// Tailwind (unit U4+): class names kept as hooks of tests and scenes:
+// study-text (sized by the side it sits in, ./focus-core.tsx,
+// ./public-study.tsx), cloze-gap and cloze-answer (rules shared with the
+// cards' HTML from the server, modules/study/study-cloze.ts), study-diff,
+// study-typed-result, study-typed-expected, study-choice with right/wrong,
+// study-choice-mark.
+const VERDICT_COLOR = { right: "text-study-good", almost: "text-study-hard", wrong: "text-study-again" } as const;
+const VERDICT_LINE = "mt-1.5 mx-0 mb-0";
+const MARK = "study-choice-mark ml-auto inline-flex items-center gap-1 text-md font-semibold whitespace-nowrap";
+
 const plainOrInline = (text: string, formatted?: boolean) => (formatted ? <InlineText value={text} /> : text);
 
 // Cloze text: card N's gaps as "[…]" (or "[hint]") before revealing, their
@@ -51,9 +61,9 @@ function ClozeText({ text, formatted, n, reveal }: { text: string; formatted?: b
 // Handwriting comes drawn from the server (modules/study/study.ts withCardInk); a
 // block without its picture is fetched through its record (`rowId`).
 export function Side({ side, pageId, rowId, shareToken }: { side: StudySide; pageId: string; rowId?: string; shareToken?: string }) {
-  if ("html" in side) return <ReadOnlyDocument html={side.html} pageId={pageId} rowId={rowId} shareToken={shareToken} className="study-document" />;
+  if ("html" in side) return <ReadOnlyDocument html={side.html} pageId={pageId} rowId={rowId} shareToken={shareToken} className="text-left [&_img]:max-w-full [&_img]:h-auto" />;
   return (
-    <p className="study-text">
+    <p className="study-text m-0 whitespace-pre-wrap">
       {side.cloze ? <ClozeText text={side.text} formatted={side.formatted} n={side.cloze.n} reveal={side.cloze.reveal} /> : plainOrInline(side.text, side.formatted)}
     </p>
   );
@@ -63,14 +73,18 @@ export function Side({ side, pageId, rowId, shareToken }: { side: StudySide; pag
 // expected) and added (expected, not typed) characters.
 export function AnswerDiff({ parts }: { parts: DiffPart[] }) {
   return (
-    <span className="study-diff">
+    <span className="study-diff [font-family:var(--font-mono)] text-[1.0625rem] wrap-anywhere">
       {parts.map((p, i) =>
         p.type === "same" ? (
           <span key={i}>{p.text}</span>
         ) : p.type === "removed" ? (
-          <del key={i}>{p.text}</del>
+          <del key={i} className="text-study-again line-through decoration-2 [background:color-mix(in_srgb,var(--study-again)_12%,transparent)]">
+            {p.text}
+          </del>
         ) : (
-          <ins key={i}>{p.text}</ins>
+          <ins key={i} className="text-study-good underline decoration-2 [background:color-mix(in_srgb,var(--study-good)_12%,transparent)]">
+            {p.text}
+          </ins>
         ),
       )}
     </span>
@@ -90,20 +104,20 @@ export function TypedVerdict({ result, typed }: { result: TypedResult; typed: st
           ? t("Nicht ganz", "Not quite")
           : t("Keine Antwort eingetippt", "No answer typed");
   return (
-    <div className={`study-typed-result ${result.verdict}`} role="status">
-      <strong>
+    <div className={`study-typed-result ${result.verdict} text-center`} role="status">
+      <strong className={`inline-flex gap-1.5 items-center ${VERDICT_COLOR[result.verdict]}`}>
         {result.verdict === "right" ? <Check aria-hidden /> : result.verdict === "wrong" ? <Cross aria-hidden /> : null} {text}
       </strong>
       {result.verdict !== "right" && typed.trim() && (
-        <p>
+        <p className={VERDICT_LINE}>
           <span className="sr-only">{t("Dein Vergleich: ", "Your comparison: ")}</span>
           <AnswerDiff parts={result.parts} />
         </p>
       )}
       {result.verdict !== "right" && (
-        <p className="study-typed-expected">
+        <p className={`study-typed-expected text-secondary-text ${VERDICT_LINE}`}>
           {t("Erwartet: ", "Expected: ")}
-          <strong>{result.expected}</strong>
+          <strong className={`inline-flex gap-1.5 items-center ${VERDICT_COLOR[result.verdict]}`}>{result.expected}</strong>
         </p>
       )}
     </div>
@@ -133,14 +147,20 @@ export function ChoiceOptions({
   const t = useT();
   const answered = picked !== null;
   return (
-    <div className="study-choices" role="group" aria-label={t("Antwortmöglichkeiten", "Answer options")}>
+    <div className="study-choices display-grid gap-2 w-[min(32.5rem,100%)] mx-auto my-0" role="group" aria-label={t("Antwortmöglichkeiten", "Answer options")}>
       {order.map((index, position) => {
-        const state = !answered ? "" : index === correct ? " right" : index === picked ? " wrong" : "";
+        const state = !answered
+          ? ""
+          : index === correct
+            ? " right border-study-good [background:color-mix(in_srgb,var(--study-good)_12%,transparent)]"
+            : index === picked
+              ? " wrong border-study-again [background:color-mix(in_srgb,var(--study-again)_12%,transparent)]"
+              : "";
         return (
           <button
             key={index}
             type="button"
-            className={`button study-choice${state}`}
+            className={`button study-choice justify-start gap-2.5 py-2.5 px-3 text-left text-lg min-h-11 [&_kbd]:opacity-70 disabled:opacity-100 disabled:cursor-default${state}`}
             disabled={answered}
             aria-keyshortcuts={CHOICE_KEYS[position]}
             onClick={(e) => {
@@ -153,12 +173,12 @@ export function ChoiceOptions({
             <span>{options[index]}</span>
             {/* Right and wrong not by colour alone: a mark and its word. */}
             {answered && index === correct && (
-              <span className="study-choice-mark">
+              <span className={`${MARK} text-study-good`}>
                 <Check aria-hidden weight="bold" /> {t("richtig", "correct")}
               </span>
             )}
             {answered && index === picked && index !== correct && (
-              <span className="study-choice-mark">
+              <span className={`${MARK} text-study-again`}>
                 <Cross aria-hidden weight="bold" /> {t("deine Wahl, falsch", "your choice, wrong")}
               </span>
             )}

@@ -120,11 +120,11 @@ export function SideTools({
   }, [audios, showKey]);
   if (!(canSpeak && text) && !audios.length) return null;
   return (
-    <span className="study-speak">
+    <span className="inline-flex gap-1 float-right mt-0 mr-0 mb-1 ml-2">
       {canSpeak && text && (
         <button
           type="button"
-          className="icon-button"
+          className="icon-button aria-pressed:text-primary"
           aria-pressed={speaking}
           aria-label={speaking ? t("Vorlesen beenden", "Stop reading aloud") : t(`${label} vorlesen`, `Read ${label} aloud`)}
           title={speaking ? t("Vorlesen beenden", "Stop reading aloud") : t(`${label} vorlesen`, `Read ${label} aloud`)}

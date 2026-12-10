@@ -195,6 +195,18 @@
 // other modules render with rules of their own (ai-preview and streaming, ai-writer-buttons,
 // ai-writer-job, ai-summary*, comments-panel), and the Markdown of answers (ai-md*: chat and
 // meetings render AiMarkdown, chat.css adjusts it, tests/ai-markdown.test.ts pins its markup).
+// and in the converted files of modules/study/ui part 2 (unit U4+: focus-core.tsx, focus.tsx,
+// card-parts.tsx, card-menu.tsx, speak.tsx, scratchpad.tsx, pending.tsx, public-study.tsx,
+// public-practice.tsx) also: the `background`, `border`, `outline`, `transition`, `padding` and
+// `transform` shorthands of the old CSS as arbitrary properties (they set what the longhand
+// utilities leave, e.g. background-position), leading-[1.*], the grid tracks of the card and the
+// lists, before:content-[''] (the card's empty first row), the answer's animation on
+// @keyframes study-answer-in of app/study.css, [align-self:start] (start, not flex-start) and
+// [font-family:var(--font-mono)]. Its no-unknown-classes list: the shared rules still used by
+// other study files (study-error, study-notice, study-streak-icon, study-flag with flag-*,
+// study-menu-offline, cloze-gap, cloze-answer, rating-*) and the hooks of tests, scenes and the
+// style-snapshot states (see rewrites.json). no-restyle lets the menu's Label keep menu-label
+// and study-menu-offline; no-raw-colors allows text-button.
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
@@ -754,6 +766,66 @@
               { "pattern": "^Modal$", "allow": ["layout"] },
               { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
               { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "modules/study/ui/focus-core.tsx",
+        "modules/study/ui/focus.tsx",
+        "modules/study/ui/card-parts.tsx",
+        "modules/study/ui/card-menu.tsx",
+        "modules/study/ui/speak.tsx",
+        "modules/study/ui/scratchpad.tsx",
+        "modules/study/ui/pending.tsx",
+        "modules/study/ui/public-study.tsx",
+        "modules/study/ui/public-practice.tsx"
+      ],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "muted", "button", "primary", "compact", "icon-button", "text-button", "dropdown", "dropdown-item", "dropdown-separator", "dropdown-hint", "menu-label", "sr-only", "no-select", "ink-ui", "public-month", "offline-pending",
+              "study-error", "study-notice", "study-streak-icon", "study-flag", "study-menu-offline", "cloze-gap", "cloze-answer", "rating-*", "flag-*",
+              "study-focus", "study-focus-count", "new", "learning", "review", "current", "study-focus-main", "study-card", "study-front", "study-back", "study-context", "study-extra", "occlusion-answer", "study-text",
+              "study-typed", "study-typed-input", "study-typed-result", "right", "almost", "wrong", "study-typed-expected", "study-diff", "study-choices", "study-choice", "study-choice-mark",
+              "study-progress", "study-ratings", "study-rate", "study-reveal", "study-hint", "study-swipe-label", "study-card-flag", "study-card-menu", "study-scratch-toggle",
+              "study-summary-tile", "study-spread-legend", "study-pending", "study-scratchpad", "study-scratchpad-bar",
+              "public-flashcard", "flipped", "public-flashcard-back", "public-flashcard-turn", "public-flashcard-reveal", "public-study-modes", "public-study-note"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": ["error", { "allow": ["text-button"] }],
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": [
+              "*-[*rem]", "*-[*rem*]", "*-[*%]", "font-[650]", "leading-[1.*]", "*:leading-[1.*]", "[font-family:var(--font-mono)]",
+              "[background:var(--*)]", "*:[background:var(--*)]", "[background:color-mix(*)]", "[background:none]", "[align-self:start]", "[border:0]", "[border:*rem_solid_currentColor]",
+              "[border-color:color-mix(*)]", "*:[border-color:var(--accent-strong,var(--blue))]", "*:[color:var(--accent-strong,var(--blue))]",
+              "[padding:var(--safe-top,0)_*]", "[--track:color-mix(*)]", "*:[background:var(--track)]",
+              "flex-[0_0_auto]", "flex-[1_1_*rem]", "grid-rows-[1fr_auto_1fr]", "grid-cols-[minmax(0,1fr)]", "grid-cols-[repeat(*)]", "before:content-['']",
+              "[transition:*]", "*:[transition:none]", "*:animate-[study-answer-in_*]", "[transform:translate(-50%,-50%)]",
+              "*:[outline:*rem_solid_var(--blue)]", "[outline:*rem_dashed_color-mix(*)]", "[outline-offset:-*rem]", "rounded-[inherit]",
+              "*:[border-style:solid_none_none]", "*:[border-width:*rem_0_0]"
+            ]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Label$", "allow": ["menu-label", "study-menu-offline"] },
               { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
             ]
           }

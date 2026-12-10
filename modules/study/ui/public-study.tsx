@@ -15,6 +15,15 @@ import { OcclusionImage } from "./occlusion-image";
 import { hasProgress, progressKey } from "@/modules/study/public-study-key";
 import type { PublicStudyCard } from "@/modules/study/shared-study";
 
+// Tailwind (unit U4+): class names kept as hooks of tests, scenes and the
+// style-snapshot states: public-flashcard with flipped, public-flashcard-back,
+// public-flashcard-turn, public-flashcard-reveal, public-study-modes,
+// study-context, study-extra, occlusion-answer; study-text (./card-parts.tsx)
+// takes the card's size here.
+const CONTEXT = "study-context text-center text-secondary-text text-lg";
+const EXTRA = "study-extra mt-3.5 text-secondary-text";
+const TURN = "text-button public-flashcard-turn self-end items-center gap-1 mt-auto text-[0.85rem]";
+
 const PublicPractice = dynamic(() => import("./public-practice"), { ssr: false });
 
 // Until the script runs (or without JavaScript), a card turns with
@@ -28,11 +37,11 @@ function FlashCard({ card, pageId, token, index, live }: { card: PublicStudyCard
   // A cloze shows its answer in place of the front once turned; under
   // <details> the front stays, so the back carries it.
   const back = (
-    <div className="public-flashcard-back">
+    <div className="public-flashcard-back flex flex-col gap-2 pt-2.5 border-t border-t-border [.public-flashcard-reveal>&]:mt-2.5">
       {!card.occlusion && (card.kind !== "cloze" || !live) && side(card.back)}
-      {answer && <p className="study-text occlusion-answer">{answer}</p>}
-      {card.note && <div className="study-extra">{side(card.note)}</div>}
-      {card.extra && <div className="study-extra">{side(card.extra)}</div>}
+      {answer && <p className="study-text occlusion-answer m-0 whitespace-pre-wrap font-semibold">{answer}</p>}
+      {card.note && <div className={EXTRA}>{side(card.note)}</div>}
+      {card.extra && <div className={EXTRA}>{side(card.extra)}</div>}
     </div>
   );
   const turnLabel = (
@@ -41,9 +50,11 @@ function FlashCard({ card, pageId, token, index, live }: { card: PublicStudyCard
     </>
   );
   return (
-    <li>
+    <li className="flex min-w-0">
       <article
-        className={`public-flashcard${flipped ? " flipped" : ""}`}
+        className={`public-flashcard flex-1 min-w-0 flex flex-col justify-center gap-2.5 min-h-[9.375rem] pt-4.5 px-4.5 pb-3 border rounded-[0.75rem] [background:var(--surface)] shadow-raised cursor-pointer wrap-anywhere [&_.study-text]:m-0 [&_.study-text]:text-[1.05rem] [&_.occlusion-frame_img]:max-h-[16.25rem] ${
+          flipped ? "flipped [border-color:color-mix(in_srgb,var(--accent-strong,var(--blue))_45%,var(--border))]" : "border-border"
+        }`}
         aria-label={t(`Karte ${index}`, `Card ${index}`)}
         onClick={(e) => {
           // Links and media in the card keep their clicks.
@@ -51,25 +62,25 @@ function FlashCard({ card, pageId, token, index, live }: { card: PublicStudyCard
           turn();
         }}
       >
-        {card.context && <div className="study-context">{side(card.context)}</div>}
+        {card.context && <div className={CONTEXT}>{side(card.context)}</div>}
         {card.occlusion ? (
           <OcclusionImage occlusion={card.occlusion} reveal={flipped} />
         ) : card.kind === "cloze" ? (
           side(flipped ? card.back : card.front)
         ) : (
-          <div className="public-flashcard-front">{side(card.front)}</div>
+          <div>{side(card.front)}</div>
         )}
-        {!flipped && card.hint && <div className="public-flashcard-hint muted">{side(card.hint)}</div>}
+        {!flipped && card.hint && <div className="muted text-[0.9rem]">{side(card.hint)}</div>}
         {live ? (
           <>
             {flipped && back}
-            <button type="button" className="text-button public-flashcard-turn" aria-pressed={flipped} onClick={turn}>
+            <button type="button" className={`${TURN} inline-flex`} aria-pressed={flipped} onClick={turn}>
               {turnLabel}
             </button>
           </>
         ) : (
-          <details className="public-flashcard-reveal">
-            <summary className="text-button public-flashcard-turn">{turnLabel}</summary>
+          <details className="public-flashcard-reveal mt-auto">
+            <summary className={`${TURN} flex w-fit ml-auto list-none cursor-pointer [&::-webkit-details-marker]:hidden`}>{turnLabel}</summary>
             {back}
           </details>
         )}
@@ -117,17 +128,17 @@ export function PublicStudy({
   };
   useEffect(read, [token]);
   return (
-    <section className="public-study" aria-label={t("Lernkarten", "Flashcards")}>
-      <div className="public-study-bar">
-        <div className="public-study-modes" role="group" aria-label={t("Lernen", "Study")}>
-          <button type="button" className="button compact" aria-pressed={!practice}>
+    <section className="mt-2" aria-label={t("Lernkarten", "Flashcards")}>
+      <div className="flex flex-wrap items-center gap-y-2 gap-x-3 mb-4">
+        <div className="public-study-modes inline-flex gap-1.5" role="group" aria-label={t("Lernen", "Study")}>
+          <button type="button" className="button compact aria-pressed:[border-color:var(--accent-strong,var(--blue))] aria-pressed:[color:var(--accent-strong,var(--blue))]" aria-pressed={!practice}>
             <Cards aria-hidden size={16} /> {t("Durchblättern", "Browse")}
           </button>
           <button type="button" className="button compact primary" aria-pressed={practice} disabled={!total} onClick={() => setPractice(true)}>
             <GraduationCap aria-hidden size={16} /> {t("Üben", "Practise")}
           </button>
         </div>
-        <span className="muted public-study-count">{total === 1 ? t("1 Karte", "1 card") : t(`${total} Karten`, `${total} cards`)}</span>
+        <span className="muted mr-auto">{total === 1 ? t("1 Karte", "1 card") : t(`${total} Karten`, `${total} cards`)}</span>
         {memberHref && (
           <a className="button compact" href={memberHref}>
             {t("In Flowplan lernen", "Study in Flowplan")}
@@ -153,7 +164,7 @@ export function PublicStudy({
         {status}
       </p>
       {cards.length ? (
-        <ol className="public-study-grid" start={first}>
+        <ol className="list-none m-0 p-0 display-grid grid-cols-[repeat(auto-fill,minmax(min(100%,16.25rem),1fr))] gap-3.5" start={first}>
           {cards.map((card, i) => (
             <FlashCard key={`${card.rowId}:${card.sub}`} card={card} pageId={pageId} token={token} index={first + i} live={live} />
           ))}
@@ -162,7 +173,7 @@ export function PublicStudy({
         <p className="muted">{t("Dieser Stapel hat noch keine Karten.", "This deck has no cards yet.")}</p>
       )}
       {(pages.previous || pages.next) && (
-        <nav className="public-month public-study-pages" aria-label={t("Weitere Karten", "More cards")}>
+        <nav className="public-month justify-between mt-4.5" aria-label={t("Weitere Karten", "More cards")}>
           {pages.previous ? <a href={pages.previous}>← {t("Vorherige Karten", "Previous cards")}</a> : <span />}
           <span className="muted">{t(`Karten ${first}–${first + cards.length - 1} von ${total}`, `Cards ${first}–${first + cards.length - 1} of ${total}`)}</span>
           {pages.next ? <a href={pages.next}>{t("Nächste Karten", "Next cards")} →</a> : <span />}

@@ -107,14 +107,14 @@ export default function PublicPractice({
   };
   const persistent = store.current.persistent;
   const notice = !noted ? (
-    <div className="public-study-note" role="note">
+    <div className="public-study-note flex flex-wrap items-center gap-y-2 gap-x-2.5 w-[min(45rem,calc(100%-1.75rem))] mt-2 mx-auto mb-0 py-2.5 px-3 border border-border rounded-md [background:var(--surface)] text-[0.92rem]" role="note">
       <Info aria-hidden size={18} />
-      <p>
+      <p className="flex-[1_1_13.75rem] m-0">
         {persistent
           ? t("Dein Fortschritt bleibt nur in diesem Browser. Flowplan speichert nichts davon.", "Your progress stays in this browser only. Flowplan stores none of it.")
           : t("Dieser Browser speichert keinen Fortschritt – die Übung gilt nur für diese Sitzung. Flowplan speichert nichts davon.", "This browser keeps no progress – the practice lasts for this session only. Flowplan stores none of it.")}
       </p>
-      <span className="public-study-note-actions">
+      <span className="no-select inline-flex gap-1.5 ml-auto">
         {persistent && (
           <button type="button" className="button compact" onClick={clear}>
             {t("Fortschritt löschen", "Delete progress")}

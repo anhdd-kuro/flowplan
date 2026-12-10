@@ -19,6 +19,9 @@ import { emptyInk } from "@/modules/shared/ink/model";
 import type { PageSize } from "@/modules/shared/ink/coords";
 
 const SHEET = "scratch";
+// Tailwind (unit U4+): study-scratchpad (tests/browser/study-handwriting.spec.ts)
+// and study-scratchpad-bar (the style-snapshot states) stay as hooks.
+const PRESSABLE = "icon-button aria-pressed:text-primary aria-pressed:[background:var(--blue-light)]";
 // The pen in the card's text colour (legible on light and dark cards).
 function textColor(el: Element) {
   const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(getComputedStyle(el).color);
@@ -57,7 +60,7 @@ export default function Scratchpad({ onClose }: { onClose: () => void }) {
   return (
     <div
       ref={root}
-      className="study-scratchpad"
+      className="study-scratchpad absolute inset-0 z-2 rounded-[inherit] [outline:0.125rem_dashed_color-mix(in_srgb,var(--blue)_45%,transparent)] [outline-offset:-0.375rem] touch-none select-none cursor-crosshair"
       data-tool={editor.tool}
       onPointerDown={stop}
       onPointerMove={stop}
@@ -66,10 +69,10 @@ export default function Scratchpad({ onClose }: { onClose: () => void }) {
       onClick={stop}
     >
       {size && <InkLayer page={SHEET} size={size} editor={editor} editing label={t("Notizzettel", "Scratchpad")} />}
-      <div className="study-scratchpad-bar ink-ui" role="toolbar" aria-label={t("Notizzettel", "Scratchpad")}>
+      <div className="study-scratchpad-bar ink-ui absolute top-2 right-2 flex gap-0.5 p-0.75 border border-border rounded-md [background:color-mix(in_srgb,var(--surface)_92%,transparent)] shadow-raised cursor-default" role="toolbar" aria-label={t("Notizzettel", "Scratchpad")}>
         <button
           type="button"
-          className="icon-button"
+          className={PRESSABLE}
           aria-pressed={editor.tool === "pen"}
           onClick={() => setTool("pen")}
           title={t("Stift", "Pen")}
@@ -79,7 +82,7 @@ export default function Scratchpad({ onClose }: { onClose: () => void }) {
         </button>
         <button
           type="button"
-          className="icon-button"
+          className={PRESSABLE}
           aria-pressed={editor.tool === "eraser"}
           onClick={() => setTool("eraser")}
           title={t("Radierer", "Eraser")}
