@@ -214,13 +214,27 @@ export async function seedSnapshot(api, origin, dataDir, services) {
   const templates = await seedTemplates(api, command, where, writeDocument);
 
   const issues = await seedIssues(api, command, where, dataDir);
+  const pdfs = await seedPdf(api, origin, command, where, writeDocument, upload);
   fixEditTimes(dataDir, forms.surveyId);
   fixCommentTimes(dataDir);
   const notifications = await seedNotifications(api, origin, command, { ...ids, side }, dataDir);
   const contacts = await seedContacts(api, origin, where, services);
   const db = await (await api.get(`/api/pages/${ids.databaseId}`)).json();
   const row = (db.rows ?? db.database?.rows ?? []).find((r) => JSON.stringify(r).includes("Release vorbereiten"));
-  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications, comments, ...issues, ...editorKit, templates, ...contacts };
+  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications, comments, ...issues, ...editorKit, templates, ...contacts, ...pdfs };
+}
+
+// PDF (Tailwind unit U4+, modules/pdf/ui): a document with a PDF that has
+// links and an outline (tests/helpers/pdf-links.ts), and one saved version
+// of its annotations (empty), so the viewer's versions list has an entry.
+async function seedPdf(api, origin, command, where, writeDocument, upload) {
+  const { linkedPdf } = await import("../tests/helpers/pdf-links.ts");
+  const page = await command({ action: "page.create", ...where, title: "PDF-Planer", kind: "document" });
+  const url = await upload(page.id, "Planer.pdf", "application/pdf", Buffer.from(await linkedPdf()));
+  await writeDocument(page.id, `<div data-pdf="${url}" data-title="Planer.pdf" class="pdf-block"><a href="${url}">Planer.pdf</a></div>`);
+  const saved = await api.post(`${url}/ink`, { headers: { origin }, data: { base: 0, doc: { format: "flowplan-ink", version: 1, unit: "pt", pages: {} } } });
+  if (!saved.ok()) throw new Error(`pdf ink: ${saved.status()} ${await saved.text()}`);
+  return { pdfPageId: page.id, pdfUrl: url };
 }
 
 // Issues (Tailwind unit U4+, modules/issues/ui): a service desk database
@@ -803,8 +817,8 @@ const errorsInPage = () =>
 export const shownErrors = (page) => page.evaluate(errorsInPage);
 
 // Waits until `ready()` holds in the page (at most 30 s); throws as soon as
-// the page shows an error instead.
-async function reached(page, what, ready) {
+// the page shows an error instead. `arg` is passed to `ready`.
+async function reached(page, what, ready, arg = null) {
   const timeout = 30_000;
   const failed = page
     .waitForFunction(() => {
@@ -812,7 +826,7 @@ async function reached(page, what, ready) {
       return el ? el.textContent.trim().replace(/\s+/g, " ").slice(0, 120) : false;
     }, null, { timeout })
     .then((handle) => handle.jsonValue(), () => null);
-  const done = page.waitForFunction(ready, null, { timeout }).then(
+  const done = page.waitForFunction(ready, arg, { timeout }).then(
     () => "ok",
     (error) => `not reached: ${String(error?.message || error).split("\n")[0]}`,
   );
@@ -1234,6 +1248,81 @@ const contactsLdapAdmin = async (page, ctx) => {
   const show = page.getByRole("button", { name: ja("Show anyway") });
   if (await show.count()) await show.first().click();
   await visible(page.getByRole("button", { name: ja("Test connection") }));
+};
+// PDF (Tailwind unit U4+; seedPdf): the viewer and the side panel of
+// Planer.pdf, three pages with links and an outline.
+const PLANER = "Planer.pdf";
+// Every page in `root` drawn (as pdfDrawn) with its ink layer, and page 1's
+// four links placed. ViewerPage draws a page once it has come into view, so
+// the pages are scrolled through first (pdfPagesDrawn): whether a page below
+// was drawn would otherwise depend on timing.
+const pdfReady = (root) => {
+  const canvases = [...document.querySelectorAll(`${root} canvas.pdf-page`)];
+  if (!canvases.length || canvases.some((canvas) => !canvas.parentElement.querySelector(".ink-layer"))) return false;
+  const drawn = canvases.every((canvas) => {
+    if (!canvas.width || !canvas.height) return false;
+    const pixels = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data ?? [];
+    for (let i = 3; i < pixels.length; i += 4) if (pixels[i]) return true;
+    return false;
+  });
+  return drawn && document.querySelectorAll(`${root} .pdf-page-wrap[data-page="1"] .pdf-link`).length === 4;
+};
+const pdfPagesDrawn = async (page, root) => {
+  await visible(page.locator(`${root} .pdf-viewer-sheets`));
+  const sheets = page.locator(`${root} .pdf-page-wrap`);
+  const count = await sheets.count();
+  for (let i = 0; i < count; i++) {
+    await sheets.nth(i).scrollIntoViewIfNeeded();
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  }
+  await reached(page, "PDF pages and links", pdfReady, root);
+  await page.evaluate((root) => document.querySelector(`${root} .pdf-viewer-sheets`).parentElement.scrollTo({ top: 0, behavior: "instant" }), root);
+};
+const openPlaner = async (page, ctx) => {
+  await openDocument(page, ctx, ctx.ids.pdfPageId);
+  const card = page.getByRole("button", { name: ja("Open PDF “{0}”", PLANER) });
+  await visible(card);
+  await card.first().click();
+  await visible(page.getByRole("dialog", { name: PLANER }));
+  await pdfPagesDrawn(page, ".pdf-viewer");
+  await page.mouse.move(0, 0);
+  await settle(page);
+};
+const planerContents = async (page, ctx) => {
+  await openPlaner(page, ctx);
+  await page.getByRole("button", { name: ja("Contents") }).click();
+  await visible(page.getByRole("navigation", { name: ja("Contents") }));
+  await page.mouse.move(0, 0);
+};
+const planerAnnotating = async (page, ctx) => {
+  await openPlaner(page, ctx);
+  await page.getByRole("button", { name: ja("Annotate") }).click();
+  await visible(page.getByRole("button", { name: ja("Versions") }));
+  await page.mouse.move(0, 0);
+};
+// The panel beside the PDF's document, as "Open in side panel" opens it;
+// annotating, the pen in hand, once the ink is loaded.
+const openPlanerPanel = async (page, ctx) => {
+  await openDocument(page, ctx, ctx.ids.pdfPageId);
+  await page.evaluate(({ src, title }) => window.dispatchEvent(new CustomEvent("flowplan:pdf-panel", { detail: { src, title } })), { src: ctx.ids.pdfUrl, title: PLANER });
+  await visible(page.getByRole("group", { name: ja("Side panel mode") }).getByRole("button", { name: ja("Annotate"), pressed: true }));
+  await pdfPagesDrawn(page, ".pdf-panel");
+  await page.mouse.move(0, 0);
+  await settle(page);
+};
+const panelMode = (page, name) => page.getByRole("group", { name: ja("Side panel mode") }).getByRole("button", { name: ja(name) });
+const planerPanelContents = async (page, ctx) => {
+  await openPlanerPanel(page, ctx);
+  await panelMode(page, "Annotate").click();
+  await panelMode(page, "Contents").click();
+  await visible(page.getByRole("navigation", { name: ja("Contents") }));
+  await page.mouse.move(0, 0);
+};
+const planerPanelClip = async (page, ctx) => {
+  await openPlanerPanel(page, ctx);
+  await panelMode(page, "Region").click();
+  await visible(page.getByText(ja("Draw around a region of a page – or drag across it for a rectangle.")));
+  await page.mouse.move(0, 0);
 };
 
 // ---- the states ----
@@ -2559,6 +2648,94 @@ export const STATES = [
   { name: "contacts-carddav-link", open: cardDavLink },
   { name: "settings-contacts-ldap", open: contactsLdapAdmin },
   { name: "phone-settings-contacts-ldap", phone: true, open: contactsLdapAdmin },
+  // PDF (Tailwind unit U4+): the viewer of a PDF with links and an outline
+  // (its contents, a link and a button under the pointer, annotating, a
+  // notice, an error), and the side panel (annotating, reading with the
+  // contents, taking a region).
+  { name: "pdf-planer", open: openPlaner },
+  { name: "phone-pdf-planer", phone: true, open: openPlaner },
+  { name: "pdf-planer-contents", open: planerContents },
+  { name: "pdf-planer-contents-dark", dark: true, open: planerContents },
+  { name: "phone-pdf-planer-contents", phone: true, open: planerContents },
+  {
+    name: "pdf-planer-link-hover",
+    open: async (p, c) => {
+      await openPlaner(p, c);
+      await p.getByRole("button", { name: ja("To page {0}", 3) }).first().hover();
+    },
+  },
+  {
+    name: "pdf-planer-annotate-hover",
+    open: async (p, c) => {
+      await openPlaner(p, c);
+      await p.getByRole("button", { name: ja("Annotate") }).hover();
+    },
+  },
+  {
+    name: "pdf-planer-zoom-hover",
+    open: async (p, c) => {
+      await openPlaner(p, c);
+      await p.getByRole("dialog", { name: PLANER }).getByRole("button", { name: ja("Zoom in") }).hover();
+    },
+  },
+  { name: "pdf-planer-annotating", open: planerAnnotating },
+  { name: "phone-pdf-planer-annotating", phone: true, open: planerAnnotating },
+  {
+    // A saved version loaded: the notice under the bar.
+    name: "pdf-planer-notice",
+    open: async (p, c) => {
+      await planerAnnotating(p, c);
+      await p.getByRole("button", { name: ja("Versions") }).click();
+      await p.getByRole("menuitem", { name: ja("Version {0}", 1) }).click();
+      await visible(p.getByText(ja("Version {0} loaded. Saving restores it.", 1)));
+      await p.mouse.move(0, 0);
+    },
+  },
+  {
+    name: "pdf-planer-notice-error",
+    alert: { dialog: PLANER, text: "Snapshot: Version fehlt." },
+    open: async (p, c) => {
+      await p.route("**/ink?version=1", (route) => route.fulfill({ status: 400, json: { error: "Snapshot: Version fehlt." } }));
+      await planerAnnotating(p, c);
+      await p.getByRole("button", { name: ja("Versions") }).click();
+      await p.getByRole("menuitem", { name: ja("Version {0}", 1) }).click();
+      await visibleAlert(p, PLANER, "Snapshot: Version fehlt.");
+      await p.mouse.move(0, 0);
+    },
+  },
+  {
+    name: "pdf-planer-failed",
+    alert: { dialog: PLANER, text: ja("The PDF could not be shown. You can download it.") },
+    open: async (p, c) => {
+      await p.route((url) => url.pathname === c.ids.pdfUrl, (route) => route.fulfill({ status: 404, body: "" }));
+      await openDocument(p, c, c.ids.pdfPageId);
+      await p.getByRole("button", { name: ja("Open PDF “{0}”", PLANER) }).first().click();
+      await visibleAlert(p, PLANER, ja("The PDF could not be shown. You can download it."));
+      await p.mouse.move(0, 0);
+      await settle(p);
+    },
+  },
+  { name: "pdf-panel", open: openPlanerPanel },
+  { name: "pdf-panel-dark", dark: true, open: openPlanerPanel },
+  { name: "phone-pdf-panel", phone: true, open: openPlanerPanel },
+  { name: "pdf-panel-contents", open: planerPanelContents },
+  { name: "pdf-panel-contents-dark", dark: true, open: planerPanelContents },
+  { name: "pdf-panel-clip", open: planerPanelClip },
+  {
+    // A region dragged across page 1: its frame and its bar.
+    name: "pdf-panel-region",
+    open: async (p, c) => {
+      await planerPanelClip(p, c);
+      const box = await p.locator('.pdf-panel .pdf-page-wrap[data-page="1"]').boundingBox();
+      await p.mouse.move(box.x + 40, box.y + 60);
+      await p.mouse.down();
+      await p.mouse.move(box.x + 140, box.y + 120, { steps: 5 });
+      await p.mouse.move(box.x + 220, box.y + 160, { steps: 5 });
+      await p.mouse.up();
+      await reached(p, "PDF region", () => !!document.querySelector(".pdf-region.is-ready"));
+      await settle(p);
+    },
+  },
   // Whiteboard, diagrams, formulas, workflow canvas.
   {
     name: "whiteboard",
