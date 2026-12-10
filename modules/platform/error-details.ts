@@ -41,7 +41,11 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { SourceMap } from "node:module";
 import { isAbsolute, relative } from "node:path";
-import { all, lockFor, one, run, transaction } from "@/modules/platform/db";
+import { asc, count, desc, eq, gte, lt, sql } from "drizzle-orm";
+import { lockFor, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { errorGroupsTable } from "@/modules/platform/db-schema/error-groups";
+import { upstreamFailuresTable } from "@/modules/platform/db-schema/upstream-failures";
 import { afterTransaction } from "@/modules/platform/db-driver/context";
 import { redactSecrets } from "@/modules/platform/redact";
 import { buildInfo } from "@/modules/platform/build-info";
@@ -327,6 +331,10 @@ export function captureJobError(kind: string, error: unknown) {
 /* ---------- Writing ---------- */
 
 type Slots = { f: [number, number][]; h: [number, number][] };
+const groupsT = errorGroupsTable;
+const upstreamT = upstreamFailuresTable;
+// The SET of an upsert that takes the new row's values of `columns`.
+const excludedOf = (columns: string[]) => Object.fromEntries(columns.map((c) => [c, sql.raw(`excluded.${c}`)]));
 type Row = {
   fingerprint: string;
   kind: string;
@@ -420,7 +428,7 @@ async function writePending(items: Pending[], now: number) {
     try {
       await transaction(async () => {
         await lockFor(`error-group:${g.fingerprint}`);
-        const old = await one<Row>("SELECT * FROM error_groups WHERE fingerprint=?", g.fingerprint);
+        const [old]: (Row | undefined)[] = await orm.select().from(groupsT).where(eq(groupsT.fingerprint, g.fingerprint)).limit(1);
         const slots = pruneSlots(old ? parse<Slots>(old.slots, { f: [], h: [] }) : { f: [], h: [] }, now);
         for (const [at, n] of g.slots.f) addSlot(slots.f, at, n);
         for (const [at, n] of g.slots.h) addSlot(slots.h, at, n);
@@ -429,24 +437,28 @@ async function writePending(items: Pending[], now: number) {
           .sort((a, b) => a.at - b.at)
           .slice(-ERROR_DETAILS_KEEP.occurrences);
         const newer = !old || g.last_seen >= old.last_seen;
-        await run(
-          `INSERT INTO error_groups(fingerprint,kind,route,action,name,message,status,frames,db_code,count,first_seen,last_seen,slots,occurrences) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-           ON CONFLICT(fingerprint) DO UPDATE SET message=excluded.message,status=excluded.status,frames=excluded.frames,db_code=excluded.db_code,count=excluded.count,first_seen=excluded.first_seen,last_seen=excluded.last_seen,slots=excluded.slots,occurrences=excluded.occurrences`,
-          g.fingerprint,
-          g.kind,
-          g.route,
-          g.action,
-          g.name,
-          newer ? g.message : old!.message,
-          newer ? g.status : old!.status,
-          JSON.stringify(g.frames.length || !old ? g.frames : parse<StackFrame[]>(old.frames, [])),
-          (newer && g.db_code) || old?.db_code || g.db_code,
-          (old?.count || 0) + g.count,
-          Math.min(old?.first_seen ?? g.first_seen, g.first_seen),
-          Math.max(old?.last_seen ?? g.last_seen, g.last_seen),
-          JSON.stringify(slots),
-          JSON.stringify(occurrences),
-        );
+        await orm
+          .insert(groupsT)
+          .values({
+            fingerprint: g.fingerprint,
+            kind: g.kind,
+            route: g.route,
+            action: g.action,
+            name: g.name,
+            message: newer ? g.message : old!.message,
+            status: newer ? g.status : old!.status,
+            frames: JSON.stringify(g.frames.length || !old ? g.frames : parse<StackFrame[]>(old.frames, [])),
+            db_code: (newer && g.db_code) || old?.db_code || g.db_code,
+            count: (old?.count || 0) + g.count,
+            first_seen: Math.min(old?.first_seen ?? g.first_seen, g.first_seen),
+            last_seen: Math.max(old?.last_seen ?? g.last_seen, g.last_seen),
+            slots: JSON.stringify(slots),
+            occurrences: JSON.stringify(occurrences),
+          })
+          .onConflictDoUpdate({
+            target: groupsT.fingerprint,
+            set: excludedOf(["message", "status", "frames", "db_code", "count", "first_seen", "last_seen", "slots", "occurrences"]),
+          });
       });
     } catch {
       // Diagnostics only: a failed write loses these occurrences.
@@ -464,23 +476,34 @@ export async function sweepErrorDetails(now = Date.now(), force = false) {
     return;
   }
   s.sweptAt = now;
-  await run("DELETE FROM error_groups WHERE last_seen<?", now - ERROR_DETAILS_KEEP.days * DAY);
+  await orm.delete(groupsT).where(lt(groupsT.last_seen, now - ERROR_DETAILS_KEEP.days * DAY));
   await capGroups();
 }
 async function capGroups() {
-  const n = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM error_groups"))?.n || 0);
+  const [counted] = await orm.select({ n: count() }).from(groupsT);
+  const n = Number(counted?.n || 0);
   if (n <= ERROR_DETAILS_KEEP.maxGroups) return;
-  const edge = await one<{ last_seen: number }>("SELECT last_seen FROM error_groups ORDER BY last_seen DESC LIMIT 1 OFFSET ?", ERROR_DETAILS_KEEP.maxGroups - 1);
-  if (edge) await run("DELETE FROM error_groups WHERE last_seen<?", edge.last_seen);
+  const [edge] = await orm
+    .select({ last_seen: groupsT.last_seen })
+    .from(groupsT)
+    .orderBy(desc(groupsT.last_seen))
+    .limit(1)
+    .offset(ERROR_DETAILS_KEEP.maxGroups - 1);
+  if (edge) await orm.delete(groupsT).where(lt(groupsT.last_seen, edge.last_seen));
   // Equal times at the edge: by fingerprint.
-  const left = await all<{ fingerprint: string }>("SELECT fingerprint FROM error_groups ORDER BY last_seen DESC, fingerprint LIMIT 100000 OFFSET ?", ERROR_DETAILS_KEEP.maxGroups);
-  for (const r of left) await run("DELETE FROM error_groups WHERE fingerprint=?", r.fingerprint);
+  const left = await orm
+    .select({ fingerprint: groupsT.fingerprint })
+    .from(groupsT)
+    .orderBy(desc(groupsT.last_seen), asc(groupsT.fingerprint))
+    .limit(100000)
+    .offset(ERROR_DETAILS_KEEP.maxGroups);
+  for (const r of left) await orm.delete(groupsT).where(eq(groupsT.fingerprint, r.fingerprint));
 }
 export async function clearErrorDetails() {
   state().pending = [];
   state().upstream = [];
-  await run("DELETE FROM error_groups");
-  await run("DELETE FROM upstream_failures");
+  await orm.delete(groupsT);
+  await orm.delete(upstreamT);
 }
 
 /* ---------- Reading ---------- */
@@ -493,8 +516,10 @@ export async function errorDetails(now = Date.now(), range: ErrorRange = "24h", 
   await flushErrorDetails(now).catch(() => {});
   const since = now - RANGE_MS[range];
   const step = range === "7d" ? HOUR : FIVE;
-  const total = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM error_groups WHERE last_seen>=?", now - ERROR_DETAILS_KEEP.days * DAY))?.n || 0);
-  const rows = await all<Row>("SELECT * FROM error_groups WHERE last_seen>=? ORDER BY last_seen DESC LIMIT ?", now - ERROR_DETAILS_KEEP.days * DAY, limit);
+  const kept = gte(groupsT.last_seen, now - ERROR_DETAILS_KEEP.days * DAY);
+  const [counted] = await orm.select({ n: count() }).from(groupsT).where(kept);
+  const total = Number(counted?.n || 0);
+  const rows: Row[] = await orm.select().from(groupsT).where(kept).orderBy(desc(groupsT.last_seen)).limit(limit);
   const groups: ErrorGroupView[] = rows.map((r) => {
     const slots = parse<Slots>(r.slots, { f: [], h: [] });
     // The hourly counts where the 5-minute ones no longer reach back.
@@ -565,36 +590,37 @@ async function writeUpstream(items: PendingUpstream[], now: number) {
     try {
       await transaction(async () => {
         await lockFor(`upstream-failure:${key}`);
-        const old = await one<UpstreamRow>("SELECT * FROM upstream_failures WHERE fingerprint=?", key);
+        const [old]: (UpstreamRow | undefined)[] = await orm.select().from(upstreamT).where(eq(upstreamT.fingerprint, key)).limit(1);
         const slots = pruneSlots(old ? parse<Slots>(old.slots, { f: [], h: [] }) : { f: [], h: [] }, now);
         for (const [at, n] of r.slots.f) addSlot(slots.f, at, n);
         for (const [at, n] of r.slots.h) addSlot(slots.h, at, n);
         const newer = !old || r.last >= Number(old.last_seen);
-        await run(
-          `INSERT INTO upstream_failures(fingerprint,kind,route,action,service,host,status,message,count,first_seen,last_seen,slots) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
-           ON CONFLICT(fingerprint) DO UPDATE SET status=excluded.status,message=excluded.message,count=excluded.count,first_seen=excluded.first_seen,last_seen=excluded.last_seen,slots=excluded.slots`,
-          key,
-          r.item.kind,
-          r.item.route,
-          r.item.action,
-          r.item.service,
-          r.item.host,
-          newer ? r.status : Number(old!.status),
-          newer ? r.message : old!.message,
-          Number(old?.count || 0) + r.count,
-          Math.min(Number(old?.first_seen ?? r.first), r.first),
-          Math.max(Number(old?.last_seen ?? r.last), r.last),
-          JSON.stringify(slots),
-        );
+        await orm
+          .insert(upstreamT)
+          .values({
+            fingerprint: key,
+            kind: r.item.kind,
+            route: r.item.route,
+            action: r.item.action,
+            service: r.item.service,
+            host: r.item.host,
+            status: newer ? r.status : Number(old!.status),
+            message: newer ? r.message : old!.message,
+            count: Number(old?.count || 0) + r.count,
+            first_seen: Math.min(Number(old?.first_seen ?? r.first), r.first),
+            last_seen: Math.max(Number(old?.last_seen ?? r.last), r.last),
+            slots: JSON.stringify(slots),
+          })
+          .onConflictDoUpdate({ target: upstreamT.fingerprint, set: excludedOf(["status", "message", "count", "first_seen", "last_seen", "slots"]) });
       });
     } catch {
       // Diagnostics only: a failed write loses these failures.
     }
   }
   try {
-    await run("DELETE FROM upstream_failures WHERE last_seen<?", now - ERROR_DETAILS_KEEP.days * DAY);
-    const edge = await one<{ last_seen: number }>("SELECT last_seen FROM upstream_failures ORDER BY last_seen DESC LIMIT 1 OFFSET ?", MAX_UPSTREAM);
-    if (edge) await run("DELETE FROM upstream_failures WHERE last_seen<?", edge.last_seen);
+    await orm.delete(upstreamT).where(lt(upstreamT.last_seen, now - ERROR_DETAILS_KEEP.days * DAY));
+    const [edge] = await orm.select({ last_seen: upstreamT.last_seen }).from(upstreamT).orderBy(desc(upstreamT.last_seen)).limit(1).offset(MAX_UPSTREAM);
+    if (edge) await orm.delete(upstreamT).where(lt(upstreamT.last_seen, edge.last_seen));
   } catch {}
 }
 export type UpstreamFailures = Awaited<ReturnType<typeof upstreamFailures>>;
@@ -604,7 +630,12 @@ export async function upstreamFailures(now = Date.now(), range: ErrorRange = "24
   await flushErrorDetails(now).catch(() => {});
   const since = now - RANGE_MS[range];
   const step = range === "7d" ? HOUR : FIVE;
-  const rows = await all<UpstreamRow>("SELECT * FROM upstream_failures WHERE last_seen>=? ORDER BY last_seen DESC LIMIT ?", now - ERROR_DETAILS_KEEP.days * DAY, limit);
+  const rows: UpstreamRow[] = await orm
+    .select()
+    .from(upstreamT)
+    .where(gte(upstreamT.last_seen, now - ERROR_DETAILS_KEEP.days * DAY))
+    .orderBy(desc(upstreamT.last_seen))
+    .limit(limit);
   const items: UpstreamFailureView[] = rows.map((r) => {
     const slots = parse<Slots>(r.slots, { f: [], h: [] });
     const list = step === FIVE ? slots.f : slots.h;

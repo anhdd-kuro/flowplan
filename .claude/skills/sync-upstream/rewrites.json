@@ -7502,6 +7502,22 @@
         "modules/platform/idempotency.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the three reserving inserts share reserve(), the key condition keyOf(). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/platform/error-details.ts",
+      "names": [
+        "writePending",
+        "sweepErrorDetails",
+        "capGroups",
+        "clearErrorDetails",
+        "errorDetails",
+        "writeUpstream",
+        "upstreamFailures"
+      ],
+      "to": [
+        "modules/platform/error-details.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); SELECT * of error_groups and upstream_failures reads the schema's columns into Row/UpstreamRow (mapped field by field), the upserts take excluded.* through excludedOf(). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
