@@ -11,11 +11,7 @@
 // as the sidebar's (bootstrap) and the search's. With hundreds of pages per
 // shelf the roles of all pages are computed at once (workspaceRoles()), not
 // page by page.
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { all, one, sql } from "@/modules/platform/db";
-import { orm } from "@/modules/platform/orm";
-import { pageVisitsTable } from "@/modules/platform/db-schema/page-visits";
-import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { HttpError } from "@/modules/platform/http-error";
 import { filterAsync } from "@/modules/shared/each-async";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
@@ -39,7 +35,6 @@ async function readable(user: Identity, workspaceId: string, pages: Page[]) {
 }
 
 export async function spaceLibraryPages(user: Identity, space: Space) {
-  // Raw: whole pages, they go to pageRole.
   const pages = await all<Page>("SELECT * FROM pages WHERE space_id=? AND deleted_at IS NULL AND synced=0 ORDER BY position", space.id);
   return await readable(user, space.workspace_id, pages);
 }
@@ -64,7 +59,6 @@ const bookFull = (book: LibraryBook<Page>) => ({
 });
 
 export async function spaceLibrary(user: Identity, spaceId: string) {
-  // Raw: a whole space, it goes to spaceRole.
   const space = await one<Space>("SELECT * FROM spaces WHERE id=? AND deleted_at IS NULL", spaceId);
   if (!space) throw new HttpError(404, "Bereich nicht gefunden.");
   await requireMember(user, space.workspace_id);
@@ -85,7 +79,6 @@ export async function spaceLibrary(user: Identity, spaceId: string) {
 export async function libraryPages(user: Identity, workspaceId: string) {
   await requireMember(user, workspaceId);
   const nav = await workspaceNavigation(workspaceId);
-  // Raw: whole spaces and pages, they go to spaceRole and pageRole.
   const spaces = spacesAsShown(
     await all<Space>(`SELECT * FROM spaces WHERE workspace_id=? AND deleted_at IS NULL${nav.library ? "" : " AND library=1"} ORDER BY ${SPACE_ORDER}`, workspaceId),
     nav,
@@ -118,15 +111,12 @@ export async function libraryOverview(user: Identity, workspaceId: string) {
   const { spaces, pages } = await libraryPages(user, workspaceId);
   const { personal, shared } = libraryShelves(spaces, pages, user.id);
   const visits = spaces.length
-    ? (
-        await orm
-          .select({ page_id: pageVisitsTable.page_id, seen_at: pageVisitsTable.seen_at })
-          .from(pageVisitsTable)
-          .innerJoin(pagesTable, eq(pagesTable.id, pageVisitsTable.page_id))
-          .where(and(eq(pageVisitsTable.user_id, user.id), inArray(pagesTable.space_id, spaces.map((s) => s.id)), isNull(pagesTable.deleted_at)))
-          .orderBy(desc(pageVisitsTable.seen_at))
-          .limit(300)
-      ).map((v) => ({ pageId: v.page_id, seenAt: Number(v.seen_at) }))
+    ? (await all<{ page_id: string; seen_at: number }>(
+        `SELECT v.page_id,v.seen_at FROM page_visits v JOIN pages p ON p.id=v.page_id
+         WHERE v.user_id=? AND p.space_id IN ${sql.jsonValues()} AND p.deleted_at IS NULL ORDER BY v.seen_at DESC LIMIT 300`,
+        user.id,
+        JSON.stringify(spaces.map((s) => s.id)),
+      )).map((v) => ({ pageId: v.page_id, seenAt: Number(v.seen_at) }))
     : [];
   const shelf = async (s: (typeof personal)[number]) => ({
     id: s.space.id,
