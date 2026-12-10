@@ -46,10 +46,15 @@ test("touch devices move whole-day calendar entries with a drag handle", async (
     ],
   });
   const month = new Date().toISOString().slice(0, 7);
+  // Not today (in the browser's or in UTC's calendar): a phone's month
+  // lists today's entries below the grid from the start, handle included.
+  const now = new Date();
+  const today = [String(now.getDate()).padStart(2, "0"), now.toISOString().slice(8, 10)];
+  const entryDay = ["10", "11", "13"].find((day) => !today.includes(day))!;
   await command({
     action: "row.create",
     pageId: p.id,
-    cells: { title: "Workshop", date: `${month}-10` },
+    cells: { title: "Workshop", date: `${month}-${entryDay}` },
   });
   await page.goto(`/#page=${p.id}`);
   const handle = page.getByRole("button", { name: "Workshop verschieben" });
@@ -65,7 +70,7 @@ test("touch devices move whole-day calendar entries with a drag handle", async (
   expect(await scroll.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
   await expect(page.locator(".calendar-grid .weekday")).toHaveCount(7);
   await expect(handle).toHaveCount(0);
-  await page.locator(`.calendar-day[data-day="${month}-10"] > button`).click();
+  await page.locator(`.calendar-day[data-day="${month}-${entryDay}"] > button`).click();
   const agenda = page.locator(".calendar-agenda");
   const event = agenda.locator(".calendar-agenda-event").filter({ hasText: "Workshop" });
   await expect(event).toBeVisible();
