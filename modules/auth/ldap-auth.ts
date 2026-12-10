@@ -21,7 +21,14 @@
 //   are active again with the next sign-in.
 import { tlsServername, unverifiedTls } from "@/modules/platform/tls-trust";
 import { z } from "zod";
-import { all, audit, id, one, run, transaction } from "@/modules/platform/db";
+import { and, asc, count as countRows, eq, isNull, like, ne, notLike, sql, type AnyColumn } from "drizzle-orm";
+import { audit, id, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { directoryStatusTable } from "@/modules/platform/db-schema/directory-status";
+import { ldapAccountsTable } from "@/modules/platform/db-schema/ldap-accounts";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { adminGroup } from "./auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { addressKey } from "@/modules/platform/client-address";
@@ -49,9 +56,17 @@ import { workersPaused } from "@/modules/instance/instance-read-only";
 
 type LdapAccount = { user_id: string; dn: string; username: string; groups_json: string; is_admin: number; locked: number; synced_at: number | null };
 
-export const isLdapAccount = async (userId: string) => !!(await one("SELECT 1 FROM ldap_accounts WHERE user_id=?", userId));
+const l = ldapAccountsTable;
+// The columns of LdapAccount.
+const accountColumns = { user_id: l.user_id, dn: l.dn, username: l.username, groups_json: l.groups_json, is_admin: l.is_admin, locked: l.locked, synced_at: l.synced_at };
+// lower(column) = lower(value): addresses and DNs in any case.
+const same = (column: AnyColumn, value: string) => sql`lower(${column}) = lower(${value})`;
+const localAccountWith = async (email: string) =>
+  !!(await orm.select({ one: sql`1` }).from(localAccountsTable).where(same(localAccountsTable.email, email)).limit(1)).length;
+
+export const isLdapAccount = async (userId: string) => !!(await orm.select({ one: sql`1` }).from(l).where(eq(l.user_id, userId)).limit(1)).length;
 export async function ldapGroups(userId: string): Promise<string[]> {
-  const row = await one<{ groups_json: string }>("SELECT groups_json FROM ldap_accounts WHERE user_id=?", userId);
+  const [row] = await orm.select({ groups_json: l.groups_json }).from(l).where(eq(l.user_id, userId)).limit(1);
   try {
     const parsed = row ? JSON.parse(row.groups_json) : [];
     return Array.isArray(parsed) ? parsed.filter((g): g is string => typeof g === "string") : [];
@@ -61,15 +76,15 @@ export async function ldapGroups(userId: string): Promise<string[]> {
 }
 
 async function status(key: string, value: unknown) {
-  await run(
-    "INSERT INTO directory_status(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at",
-    key,
-    JSON.stringify(value),
-    Date.now(),
-  );
+  const d = directoryStatusTable;
+  await orm
+    .insert(d)
+    .values({ key, value: JSON.stringify(value), updated_at: Date.now() })
+    .onConflictDoUpdate({ target: d.key, set: { value: sql`excluded.value`, updated_at: sql`excluded.updated_at` } });
 }
 async function readStatus<T>(key: string): Promise<T | null> {
-  const row = await one<{ value: string }>("SELECT value FROM directory_status WHERE key=?", key);
+  const d = directoryStatusTable;
+  const [row] = await orm.select({ value: d.value }).from(d).where(eq(d.key, key)).limit(1);
   try {
     return row ? (JSON.parse(row.value) as T) : null;
   } catch {
@@ -80,27 +95,27 @@ async function readStatus<T>(key: string): Promise<T | null> {
 // Stores what the directory says about one person (inside a transaction).
 async function storeEntry(userId: string, entry: LdapEntry, groups: string[], now: number) {
   const profile = entryProfile(entry);
-  await run("UPDATE users SET name=? WHERE id=?", profile.name, userId);
+  const u = usersTable;
+  await orm.update(u).set({ name: profile.name }).where(eq(u.id, userId));
   // A different address is confirmed by nobody yet: the old confirmation goes.
   if (profile.email)
-    await run("UPDATE users SET email_verified=CASE WHEN lower(email)=lower(?) THEN email_verified ELSE 0 END,email=? WHERE id=?", profile.email, profile.email, userId);
-  await run(
-    "UPDATE ldap_accounts SET dn=?,groups_json=?,is_admin=?,synced_at=? WHERE user_id=?",
-    entry.dn,
-    JSON.stringify(groups),
-    groups.includes(adminGroup()) ? 1 : 0,
-    now,
-    userId,
-  );
+    await orm
+      .update(u)
+      .set({ email_verified: sql`case when ${same(u.email, profile.email)} then ${u.email_verified} else 0 end`, email: profile.email })
+      .where(eq(u.id, userId));
+  await orm
+    .update(l)
+    .set({ dn: entry.dn, groups_json: JSON.stringify(groups), is_admin: groups.includes(adminGroup()) ? 1 : 0, synced_at: now })
+    .where(eq(l.user_id, userId));
 }
 
 // The account for a directory entry: found by DN, linked by e-mail, or new.
 async function linkAccount(entry: LdapEntry, signInName: string, groups: string[], t: (de: string, en: string) => string) {
   const now = Date.now();
   const profile = entryProfile(entry, signInName);
-  let row = await one<LdapAccount>("SELECT * FROM ldap_accounts WHERE lower(dn)=lower(?)", entry.dn);
+  let row: LdapAccount | undefined = (await orm.select(accountColumns).from(l).where(same(l.dn, entry.dn)).limit(1))[0];
   if (!row) {
-    if (profile.email && await one("SELECT 1 FROM local_accounts WHERE lower(email)=lower(?)", profile.email))
+    if (profile.email && await localAccountWith(profile.email))
       throw new HttpError(
         409,
         t(
@@ -109,25 +124,19 @@ async function linkAccount(entry: LdapEntry, signInName: string, groups: string[
         ),
       );
     const subject = `ldap:${entry.dn.toLowerCase()}`;
+    const u = usersTable;
     let userId =
-      (await one<{ id: string }>("SELECT id FROM users WHERE subject=?", subject))?.id ||
-      (profile.email
-        ? (await one<{ id: string }>(
-            `SELECT u.id FROM users u WHERE lower(u.email)=lower(?) AND u.email<>'' AND u.email_verified=1 AND u.demo_until IS NULL AND u.subject NOT LIKE 'deleted:%' AND u.subject<>'local-development'
-               AND NOT EXISTS(SELECT 1 FROM local_accounts a WHERE a.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM ldap_accounts l WHERE l.user_id=u.id)
-             ORDER BY u.created_at LIMIT 1`,
-            profile.email,
-          ))?.id
-        : undefined);
+      (await orm.select({ id: u.id }).from(u).where(eq(u.subject, subject)).limit(1))[0]?.id ||
+      (profile.email ? await directoryAccountByEmail(profile.email) : undefined);
     if (!userId) {
       userId = id();
-      await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", userId, subject, profile.name, profile.email);
+      await orm.insert(u).values({ id: userId, subject, name: profile.name, email: profile.email });
     }
-    await run("DELETE FROM ldap_accounts WHERE user_id=?", userId);
-    await run("INSERT INTO ldap_accounts(user_id,dn,username,created_at) VALUES(?,?,?,?)", userId, entry.dn, profile.username, now);
-    row = (await one<LdapAccount>("SELECT * FROM ldap_accounts WHERE user_id=?", userId))!;
+    await orm.delete(l).where(eq(l.user_id, userId));
+    await orm.insert(l).values({ user_id: userId, dn: entry.dn, username: profile.username, created_at: now });
+    row = (await orm.select(accountColumns).from(l).where(eq(l.user_id, userId)).limit(1))[0]!;
   }
-  const user = await one<{ disabled: number }>("SELECT disabled FROM users WHERE id=?", row.user_id);
+  const [user] = await orm.select({ disabled: usersTable.disabled }).from(usersTable).where(eq(usersTable.id, row.user_id)).limit(1);
   if (user?.disabled) {
     // Disabled by the sync because the directory had locked the person:
     // the directory lets them in again, so Flowplan does too.
@@ -140,9 +149,34 @@ async function linkAccount(entry: LdapEntry, signInName: string, groups: string[
       await audit("", "ldap.enable", row.user_id, entry.dn);
     }
   }
-  await run("UPDATE ldap_accounts SET locked=0,username=? WHERE user_id=?", profile.username, row.user_id);
+  await orm.update(l).set({ locked: 0, username: profile.username }).where(eq(l.user_id, row.user_id));
   await storeEntry(row.user_id, entry, groups, now);
   return row.user_id;
+}
+// The oldest SSO or directory account (no password, no LDAP link yet) with
+// this confirmed address.
+async function directoryAccountByEmail(email: string) {
+  const u = usersTable, a = localAccountsTable;
+  // Qualified: a bare column of a one-table select renders unqualified.
+  const userId = sql`${u}.${sql.identifier("id")}`;
+  const [row] = await orm
+    .select({ id: u.id })
+    .from(u)
+    .where(
+      and(
+        same(u.email, email),
+        ne(u.email, ""),
+        eq(u.email_verified, 1),
+        isNull(u.demo_until),
+        notLike(u.subject, "deleted:%"),
+        ne(u.subject, "local-development"),
+        sql`not exists ${orm.select({ one: sql`1` }).from(a).where(eq(a.user_id, userId))}`,
+        sql`not exists ${orm.select({ one: sql`1` }).from(l).where(eq(l.user_id, userId))}`,
+      ),
+    )
+    .orderBy(asc(u.created_at))
+    .limit(1);
+  return row?.id;
 }
 
 export async function ldapPasswordLogin(identifier: string, password: string, address: string, locale: Locale) {
@@ -199,13 +233,13 @@ export async function ldapPasswordLogin(identifier: string, password: string, ad
 export async function directoryPasswordLogin(input: unknown, address: string, locale: Locale) {
   if (!ldapConfigured()) return passwordLogin(input, address, locale);
   const { email, password } = z.object({ email: z.string().trim().max(256), password: z.string().max(200) }).parse(input);
-  if (localLoginEnabled() && await one("SELECT 1 FROM local_accounts WHERE lower(email)=lower(?)", email)) return passwordLogin(input, address, locale);
+  if (localLoginEnabled() && await localAccountWith(email)) return passwordLogin(input, address, locale);
   return ldapPasswordLogin(email, password, address, locale);
 }
 
 // Confirms a change in the settings with the LDAP password.
 export async function verifyLdapPassword(userId: string, password: string) {
-  const row = await one<{ dn: string }>("SELECT dn FROM ldap_accounts WHERE user_id=?", userId);
+  const [row] = await orm.select({ dn: l.dn }).from(l).where(eq(l.user_id, userId)).limit(1);
   if (!row || !password) return false;
   try {
     return await ldapCheckPassword(row.dn, password);
@@ -225,9 +259,11 @@ export type LdapSyncResult = { at: number; ok: boolean; accounts: number; update
 export async function syncLdapAccounts(now = Date.now()): Promise<LdapSyncResult> {
   const config = ldapConfig();
   if (!config) return { at: now, ok: false, accounts: 0, updated: 0, disabled: 0, enabled: 0, error: "LDAP is not configured" };
-  const accounts = await all<LdapAccount & { disabled: number }>(
-    "SELECT l.*,u.disabled FROM ldap_accounts l JOIN users u ON u.id=l.user_id ORDER BY l.created_at",
-  );
+  const accounts = (await orm
+    .select({ ...accountColumns, disabled: usersTable.disabled })
+    .from(l)
+    .innerJoin(usersTable, eq(usersTable.id, l.user_id))
+    .orderBy(asc(l.created_at))) as (LdapAccount & { disabled: number })[];
   const result: LdapSyncResult = { at: now, ok: true, accounts: accounts.length, updated: 0, disabled: 0, enabled: 0 };
   try {
     const entries = accounts.length ? await ldapReadEntries(accounts.map((a) => a.dn), config) : new Map<string, LdapEntry | null>();
@@ -243,7 +279,7 @@ export async function syncLdapAccounts(now = Date.now()): Promise<LdapSyncResult
         if (!entry || entryLocked(entry)) {
           if (!a.disabled) {
             await setUserDisabled(a.user_id, true);
-            await run("UPDATE ldap_accounts SET locked=1 WHERE user_id=?", a.user_id);
+            await orm.update(l).set({ locked: 1 }).where(eq(l.user_id, a.user_id));
             await audit("", "ldap.disable", a.user_id, entry ? "locked" : "missing");
             result.disabled++;
           }
@@ -251,7 +287,7 @@ export async function syncLdapAccounts(now = Date.now()): Promise<LdapSyncResult
         }
         if (a.disabled && a.locked) {
           await setUserDisabled(a.user_id, false);
-          await run("UPDATE ldap_accounts SET locked=0 WHERE user_id=?", a.user_id);
+          await orm.update(l).set({ locked: 0 }).where(eq(l.user_id, a.user_id));
           await audit("", "ldap.enable", a.user_id, a.dn);
           result.enabled++;
         }
@@ -259,8 +295,9 @@ export async function syncLdapAccounts(now = Date.now()): Promise<LdapSyncResult
         if (JSON.stringify(groups) !== a.groups_json) result.updated++;
         await storeEntry(a.user_id, entry, groups, now);
         // Sessions of pure LDAP accounts carry the new groups (admin right).
-        if (await one("SELECT 1 FROM users WHERE id=? AND subject LIKE 'ldap:%'", a.user_id))
-          await run("UPDATE sessions SET groups_json=? WHERE user_id=? AND sso=1", JSON.stringify(groups), a.user_id);
+        const u = usersTable, st = sessionsTable;
+        if ((await orm.select({ one: sql`1` }).from(u).where(and(eq(u.id, a.user_id), like(u.subject, "ldap:%"))).limit(1)).length)
+          await orm.update(st).set({ groups_json: JSON.stringify(groups) }).where(and(eq(st.user_id, a.user_id), eq(st.sso, 1)));
         await reapplySsoUser(a.user_id);
       }
     });
@@ -291,7 +328,7 @@ export async function ldapStatus() {
     // Certificate checks (#286), also for the contacts sync (LDAP_URL alone).
     tlsServername: tlsServername("LDAP") || "",
     tlsUnverified: unverifiedTls().includes("LDAP"),
-    accounts: Number((await one<{ n: number }>("SELECT COUNT(*) n FROM ldap_accounts"))?.n || 0),
+    accounts: Number((await orm.select({ n: countRows() }).from(l))[0]?.n || 0),
     lastSync: await readStatus<LdapSyncResult>("ldap.sync"),
     lastTest: await readStatus<{ ok: boolean; ms: number; error: string; at: number }>("ldap.test"),
   };

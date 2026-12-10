@@ -1,7 +1,21 @@
 import { cookies, headers } from "next/headers";
 import { randomBytes, createHash } from "node:crypto";
-import { all, id, lockMembership, one, run, transaction } from "@/modules/platform/db";
+import { and, desc, eq, isNull, ne, sql, type AnyColumn } from "drizzle-orm";
+import { all, id, lockMembership, one, transaction } from "@/modules/platform/db";
 import { db } from "@/modules/platform/db-driver";
+import { changes, orm } from "@/modules/platform/orm";
+import { grantsTable } from "@/modules/platform/db-schema/grants";
+import { inviteGrantsTable } from "@/modules/platform/db-schema/invite-grants";
+import { invitesTable } from "@/modules/platform/db-schema/invites";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { mobileDevicesTable } from "@/modules/platform/db-schema/mobile-devices";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { pushSubscriptionsTable } from "@/modules/platform/db-schema/push-subscriptions";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import type { Identity, User } from "@/modules/shared/types";
 import { isPublicApiPath, publicPagesOrigin } from "@/modules/publishing/public-pages";
 import { identityFromApiToken } from "./api-tokens";
@@ -15,7 +29,7 @@ import { appUrl } from "@/modules/platform/app-url";
 import { readOnlyRefusal } from "@/modules/instance/instance-read-only";
 import { rememberPolicy, rememberedEnd, sessionTerms } from "./session-policy";
 import { proxySessionEnds } from "./proxy-auth-config";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
+import { notificationFields } from "@/modules/notifications/notification-fields";
 import { addInviteGroups } from "@/modules/workspaces/invite-groups";
 export const cookieName = "flowplan_session";
 export const hash = (value: string) =>
@@ -31,6 +45,7 @@ export async function adminUserIds(): Promise<string[]> {
   // The group as a JSON string inside the list; % and _ in its name are
   // literal characters, not LIKE wildcards.
   const needle = `%${JSON.stringify(adminGroup()).replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  // Raw: LIKE … ESCAPE over a correlated ORDER BY … LIMIT subquery.
   return (await all<{ id: string }>(
     `SELECT u.id FROM users u WHERE u.disabled=0 AND (
        (SELECT s.groups_json FROM sessions s WHERE s.user_id=u.id ORDER BY COALESCE(s.created_at,0) DESC, s.expires DESC LIMIT 1) LIKE ? ESCAPE '\\'
@@ -69,11 +84,11 @@ export async function touchSession(s: SessionUse, now = Date.now()) {
   if (policy && s.created_at) {
     const next = Math.min(now + policy.idleHours * 3_600_000, rememberedEnd(s.created_at, !!s.sso, policy));
     if (next - s.expires > 5 * 60_000) {
-      await db.run("UPDATE sessions SET expires=?,last_seen=? WHERE token=?", next, now, s.token);
+      await orm.update(sessionsTable).set({ expires: next, last_seen: now }).where(eq(sessionsTable.token, s.token));
       return;
     }
   }
-  if (stale) await db.run("UPDATE sessions SET last_seen=? WHERE token=?", now, s.token);
+  if (stale) await orm.update(sessionsTable).set({ last_seen: now }).where(eq(sessionsTable.token, s.token));
 }
 // requestHeaders: the request the session came with. A session that the
 // sign-in through the reverse proxy created (modules/auth/proxy-auth.ts) ends when
@@ -81,6 +96,7 @@ export async function touchSession(s: SessionUse, now = Date.now()) {
 // portal. Other sessions do not depend on those headers.
 export async function identityFromToken(token: string, requestHeaders?: Headers): Promise<Identity | null> {
   const now = Date.now();
+  // Raw: a whole-row read of users (u.*) that becomes the Identity.
   const s = await db.one<User & { groups_json: string; expires: number; created_at_s: number | null; remember: number; sso: number; app: number; last_seen: number | null; proxy_user: string | null }>(
     "SELECT u.*,s.groups_json,s.expires,s.created_at created_at_s,s.remember,s.sso,s.app,s.last_seen,s.proxy_user FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>? AND u.disabled=0",
     hash(token),
@@ -88,7 +104,7 @@ export async function identityFromToken(token: string, requestHeaders?: Headers)
   );
   if (!s) return null;
   if (s.proxy_user && requestHeaders && proxySessionEnds(s.proxy_user, requestHeaders)) {
-    await db.run("DELETE FROM sessions WHERE token=?", hash(token));
+    await orm.delete(sessionsTable).where(eq(sessionsTable.token, hash(token)));
     return null;
   }
   const groups = JSON.parse(s.groups_json) as string[];
@@ -100,7 +116,7 @@ export async function identityFromToken(token: string, requestHeaders?: Headers)
   if (s.demo_until) {
     const next = Math.min(Date.now() + 45 * 60_000, s.demo_until);
     if (next - s.expires > 60_000)
-      await db.run("UPDATE sessions SET expires=? WHERE token=?", next, hash(token));
+      await orm.update(sessionsTable).set({ expires: next }).where(eq(sessionsTable.token, hash(token)));
   }
   return {
     id: s.id,
@@ -186,7 +202,8 @@ export function refuseReadToken(user: Pick<Identity, "apiScope"> | null | undefi
 // Ends the person's other sessions (after a password change), keeping this one.
 export async function endOtherSessions(userId: string) {
   const token = (await cookies()).get(cookieName)?.value;
-  await db.run("DELETE FROM sessions WHERE user_id=? AND token<>?", userId, token ? hash(token) : "");
+  const st = sessionsTable;
+  await orm.delete(st).where(and(eq(st.user_id, userId), ne(st.token, token ? hash(token) : "")));
 }
 export async function requireUser() {
   const u = await currentUser();
@@ -241,7 +258,7 @@ export async function createSession(
   const token = randomBytes(32).toString("base64url");
   const now = Date.now();
   if (!demo) {
-    await db.run("UPDATE users SET last_login_at=? WHERE id=?", now, userId);
+    await orm.update(usersTable).set({ last_login_at: now }).where(eq(usersTable.id, userId));
     // Counted for the sign-in chart of the monitoring (modules/admin/admin-ops.ts).
     recordOpsEvent("login_success", now);
   }
@@ -254,32 +271,37 @@ export async function createSession(
   // A security event (modules/auth/security-events.ts): the detection compares it
   // with earlier sign-ins and failures of the same account.
   if (!demo) {
-    const email = (await db.one<{ email: string }>("SELECT email FROM users WHERE id=?", userId))?.email || "";
+    const email = (await orm.select({ email: usersTable.email }).from(usersTable).where(eq(usersTable.id, userId)).limit(1))[0]?.email || "";
     securityEvent("login.success", { actorId: userId, subject: email, headers: requestHeaders, detail: options.proxyUser ? "proxy" : options.sso ? "sso" : "" });
     // Admin rights that came with this sign-in (SSO or directory group) and
     // were not there at the previous one.
-    const previous = await db.one<{ groups_json: string }>("SELECT groups_json FROM sessions WHERE user_id=? ORDER BY COALESCE(created_at,0) DESC LIMIT 1", userId);
+    const st = sessionsTable;
+    const [previous] = await orm
+      .select({ groups_json: st.groups_json })
+      .from(st)
+      .where(eq(st.user_id, userId))
+      .orderBy(desc(sql`coalesce(${st.created_at}, 0)`))
+      .limit(1);
     const admin = groups.includes(adminGroup());
     if (previous && admin !== (JSON.parse(previous.groups_json) as string[]).includes(adminGroup()))
       securityEvent(admin ? "admin.granted" : "admin.revoked", { actorId: userId, headers: requestHeaders, detail: `${options.proxyUser ? "proxy" : options.sso ? "SSO" : "directory"} group at sign-in` });
   }
-  await db.run(
-    "INSERT INTO sessions(token,user_id,groups_json,expires,created_at,remember,sso,app,last_seen,agent,authenticated_at,proxy_user) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-    hash(token),
-    userId,
-    JSON.stringify(groups),
+  await orm.insert(sessionsTable).values({
+    token: hash(token),
+    user_id: userId,
+    groups_json: JSON.stringify(groups),
     expires,
-    now,
-    terms?.remember ? 1 : 0,
-    options.sso ? 1 : 0,
-    terms?.app ? 1 : 0,
-    now,
+    created_at: now,
+    remember: terms?.remember ? 1 : 0,
+    sso: options.sso ? 1 : 0,
+    app: terms?.app ? 1 : 0,
+    last_seen: now,
     agent,
     // A sign-in proves the person now; a hand-off from an older browser
     // session does not (#audit F3).
-    options.authenticatedAt === undefined ? now : options.authenticatedAt,
-    options.proxyUser || null,
-  );
+    authenticated_at: options.authenticatedAt === undefined ? now : options.authenticatedAt,
+    proxy_user: options.proxyUser || null,
+  });
   // Signing in again on the same device (the session ran out, or the app
   // signs in anew): its app installations move over to the new session.
   if (previousToken && !demo) await carryOverSession(hash(previousToken), hash(token), userId);
@@ -297,43 +319,45 @@ export async function createSession(
 export async function carryOverSession(previousHash: string, nextHash: string, userId: string) {
   if (previousHash === nextHash) return 0;
   return db.tx(async () => {
-    if (!(await db.one("SELECT 1 FROM sessions WHERE token=? AND user_id=?", previousHash, userId))) return 0;
-    const moved = (await db.run("UPDATE mobile_devices SET session_token=? WHERE session_token=? AND user_id=?", nextHash, previousHash, userId)).changes;
-    await db.run("UPDATE push_subscriptions SET session_token=? WHERE session_token=? AND user_id=?", nextHash, previousHash, userId);
-    await db.run("DELETE FROM sessions WHERE token=? AND user_id=?", previousHash, userId);
+    const st = sessionsTable, md = mobileDevicesTable, ps = pushSubscriptionsTable;
+    if (!(await orm.select({ one: sql`1` }).from(st).where(and(eq(st.token, previousHash), eq(st.user_id, userId))).limit(1)).length) return 0;
+    const moved = await changes(orm.update(md).set({ session_token: nextHash }).where(and(eq(md.session_token, previousHash), eq(md.user_id, userId))));
+    await orm.update(ps).set({ session_token: nextHash }).where(and(eq(ps.session_token, previousHash), eq(ps.user_id, userId)));
+    await orm.delete(st).where(and(eq(st.token, previousHash), eq(st.user_id, userId)));
     return moved;
   });
 }
 export async function upsertUser(subject: string, name: string, email: string) {
+  // Raw: whole-row reads of users (the User handed on).
   let user = await db.one<User>("SELECT * FROM users WHERE subject=?", subject);
   if (user?.disabled) throw new HttpError(403, "Dieses Konto ist deaktiviert.");
   if (!user) {
     const uid = id();
-    await db.run(
-      "INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)",
-      uid,
-      subject,
-      name,
-      email,
-    );
+    await orm.insert(usersTable).values({ id: uid, subject, name, email });
     user = (await db.one<User>("SELECT * FROM users WHERE id=?", uid))!;
   } else
-    await db.run("UPDATE users SET name=?,email=? WHERE id=?", name, email, user.id);
+    await orm.update(usersTable).set({ name, email }).where(eq(usersTable.id, user.id));
   return user;
 }
 // Invitations waiting for an account whose address is confirmed: taken
 // over at sign-in and when the app loads, so an account that already exists
 // gets a later invitation too. SSO accounts take them over at sign-in, when
 // the provider confirms the address.
+// lower(column) = lower(address): invitations and their pages are kept by address, in any case.
+const sameAddress = (column: AnyColumn, address: string | null) =>
+  sql`lower(${column}) = lower(${address})`;
 export async function acceptPendingInvites(userId: string) {
+  // Raw: a whole-row read of users (the User handed on).
   const user = await one<User>("SELECT * FROM users WHERE id=?", userId);
-  if (!user || !(await one("SELECT 1 FROM invites WHERE lower(email)=lower(?)", user.email))) return;
+  const iv = invitesTable, u = usersTable;
+  if (!user || !(await orm.select({ one: sql`1` }).from(iv).where(sameAddress(iv.email, user.email)).limit(1)).length) return;
   // Only a confirmed address (by e-mail link, an administrator or the SSO
   // provider) proves it is this person's.
-  if (await one("SELECT 1 FROM users WHERE id=? AND email_verified=1", userId)) await acceptInvites(user, true);
+  if ((await orm.select({ one: sql`1` }).from(u).where(and(eq(u.id, userId), eq(u.email_verified, 1))).limit(1)).length) await acceptInvites(user, true);
 }
 export async function acceptInvites(user: User, emailVerified: boolean) {
   if (!emailVerified) return;
+  // Raw: a whole-row read of invites (each Invite handed on).
   for (const inv of await all<Invite>("SELECT * FROM invites WHERE lower(email)=lower(?)", user.email)) await acceptInvite(user, inv);
 }
 export type Invite = { id: string; workspace_id: string; email: string; role: string; guest: number; group_ids?: string | null };
@@ -347,62 +371,71 @@ export async function acceptInvite(user: Pick<User, "id">, inv: Invite) {
   // Two sign-ins at once (two devices, two instances) accept it once.
   await transaction(async () => {
     await lockMembership(inv.workspace_id);
-    const stored = await one<{ group_ids: string | null }>("SELECT group_ids FROM invites WHERE id=?", inv.id);
+    const iv = invitesTable;
+    const [stored] = await orm.select({ group_ids: iv.group_ids }).from(iv).where(eq(iv.id, inv.id)).limit(1);
     if (!stored) return;
-    const added = (await run(
-      "INSERT INTO members VALUES(?,?,?) ON CONFLICT DO NOTHING",
-      inv.workspace_id,
-      user.id,
-      inv.role,
-    )).changes;
+    const added = await changes(
+      orm.insert(membersTable).values({ workspace_id: inv.workspace_id, user_id: user.id, role: inv.role }).onConflictDoNothing(),
+    );
     // The person finds the workspace (or the shared page) in the inbox,
     // with "Öffnen" and "Verlassen" for a workspace (link workspace:<id>).
     if (added) {
       joined = true;
-      const ws = await one<{ name: string }>("SELECT name FROM workspaces WHERE id=?", inv.workspace_id);
-      const by = await one<{ id: string; name: string }>("SELECT u.id,u.name FROM invites i JOIN users u ON u.id=i.created_by WHERE i.id=?", inv.id);
-      const page = await one<{ id: string; title: string }>(
-        "SELECT p.id,p.title FROM invite_grants g JOIN pages p ON p.id=g.resource_id WHERE lower(g.email)=lower(?) AND g.workspace_id=? AND p.deleted_at IS NULL",
-        inv.email,
-        inv.workspace_id,
-      );
+      const w = workspacesTable, u = usersTable, ig = inviteGrantsTable, p = pagesTable;
+      const [ws] = await orm.select({ name: w.name }).from(w).where(eq(w.id, inv.workspace_id)).limit(1);
+      const [by] = await orm.select({ id: u.id, name: u.name }).from(iv).innerJoin(u, eq(u.id, iv.created_by)).where(eq(iv.id, inv.id)).limit(1);
+      const [page] = await orm
+        .select({ id: p.id, title: p.title })
+        .from(ig)
+        .innerJoin(p, eq(p.id, ig.resource_id))
+        .where(and(sameAddress(ig.email, inv.email), eq(ig.workspace_id, inv.workspace_id), isNull(p.deleted_at)))
+        .limit(1);
       const sharedPage = inv.guest && page ? page : null;
-      await run(
-        `INSERT INTO notifications(id,user_id,body,page_id,kind,link,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,'share',?,${NOTIFICATION_FIELD_VALUES})`,
-        id(),
-        user.id,
+      const [actor_id, subtype, severity, params, excerpt] = notificationFields(
         sharedPage
+          ? { actorId: by?.id, subtype: "share", params: { actor: by?.name, page: sharedPage.title } }
+          : { actorId: by?.id, subtype: "workspace_added", params: { actor: by?.name, workspace: ws?.name } },
+      );
+      await orm.insert(notificationsTable).values({
+        id: id(),
+        user_id: user.id,
+        body: sharedPage
           ? `${by?.name || "Jemand"} hat „${sharedPage.title}“ mit dir geteilt`
           : `${by?.name || "Jemand"} hat dich zu „${ws?.name || ""}“ hinzugefügt`,
-        page?.id ?? null,
-        sharedPage ? null : `workspace:${inv.workspace_id}`,
-        ...notificationFields(
-          sharedPage
-            ? { actorId: by?.id, subtype: "share", params: { actor: by?.name, page: sharedPage.title } }
-            : { actorId: by?.id, subtype: "workspace_added", params: { actor: by?.name, workspace: ws?.name } },
-        ),
-      );
+        page_id: page?.id ?? null,
+        kind: "share",
+        link: sharedPage ? null : `workspace:${inv.workspace_id}`,
+        actor_id,
+        subtype,
+        severity,
+        params,
+        excerpt,
+      });
     }
     // An existing membership is never downgraded to guest by an invite.
     if (added && inv.guest)
-      await run(
-        "INSERT INTO workspace_guests(workspace_id,user_id) VALUES(?,?) ON CONFLICT DO NOTHING",
-        inv.workspace_id,
-        user.id,
-      );
+      await orm.insert(workspaceGuestsTable).values({ workspace_id: inv.workspace_id, user_id: user.id }).onConflictDoNothing();
     await addInviteGroups(user.id, inv.workspace_id, stored.group_ids, `invite:${inv.id}`);
     // Pages shared before the account existed (modules/workspaces/page-share.ts).
-    for (const g of await all<{ resource_id: string; role: string }>(
-      "SELECT resource_id,role FROM invite_grants WHERE lower(email)=lower(?) AND workspace_id=?",
-      inv.email,
-      inv.workspace_id,
-    )) {
-      if (!(await one("SELECT 1 FROM pages WHERE id=? AND workspace_id=? AND deleted_at IS NULL", g.resource_id, inv.workspace_id))) continue;
-      await run("DELETE FROM grants WHERE resource_id=? AND user_id=? AND group_id=''", g.resource_id, user.id);
-      await run("INSERT INTO grants(resource_id,user_id,group_id,role,resource_kind,workspace_id) VALUES(?,?,?,?,'page',?)", g.resource_id, user.id, "", g.role, inv.workspace_id);
+    const ig = inviteGrantsTable, p = pagesTable, g = grantsTable;
+    const waiting = await orm
+      .select({ resource_id: ig.resource_id, role: ig.role })
+      .from(ig)
+      .where(and(sameAddress(ig.email, inv.email), eq(ig.workspace_id, inv.workspace_id)));
+    for (const grant of waiting) {
+      const live = await orm
+        .select({ one: sql`1` })
+        .from(p)
+        .where(and(eq(p.id, grant.resource_id), eq(p.workspace_id, inv.workspace_id), isNull(p.deleted_at)))
+        .limit(1);
+      if (!live.length) continue;
+      await orm.delete(g).where(and(eq(g.resource_id, grant.resource_id), eq(g.user_id, user.id), eq(g.group_id, "")));
+      await orm
+        .insert(g)
+        .values({ resource_id: grant.resource_id, user_id: user.id, group_id: "", role: grant.role, resource_kind: "page", workspace_id: inv.workspace_id });
     }
-    await run("DELETE FROM invite_grants WHERE lower(email)=lower(?) AND workspace_id=?", inv.email, inv.workspace_id);
-    await run("DELETE FROM invites WHERE id=?", inv.id);
+    await orm.delete(ig).where(and(sameAddress(ig.email, inv.email), eq(ig.workspace_id, inv.workspace_id)));
+    await orm.delete(iv).where(eq(iv.id, inv.id));
   });
   return joined;
 }
@@ -413,6 +446,7 @@ export async function acceptInvite(user: Pick<User, "id">, inv: Invite) {
 export const inviteTokenShape = /^[A-Za-z0-9_-]{20,64}$/;
 export async function acceptInviteToken(user: User, token: string) {
   if (!inviteTokenShape.test(token)) return null;
+  // Raw: a whole-row read of invites (the Invite handed on).
   const inv = await one<Invite>("SELECT * FROM invites WHERE token=?", token);
   if (!inv) return null;
   await acceptInvite(user, inv);

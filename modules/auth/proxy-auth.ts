@@ -23,8 +23,15 @@
 // 4. else a new account (AUTH_PROXY_AUTO_CREATE, default on).
 // Disabled accounts are refused. The proxy vouches for the person and the
 // address (second factor included, as with SSO).
-import { audit, id, one, run, transaction } from "@/modules/platform/db";
-import { db } from "@/modules/platform/db-driver";
+import { and, count as countRows, eq, gt, isNull, ne, notLike, or, sql, type AnyColumn } from "drizzle-orm";
+import { audit, id, one, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { ldapAccountsTable } from "@/modules/platform/db-schema/ldap-accounts";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { scimUsersTable } from "@/modules/platform/db-schema/scim-users";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { userIdentitiesTable } from "@/modules/platform/db-schema/user-identities";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { acceptInvites, adminGroup, cookieName, createSession, hash, sessionCookie } from "./auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { identityOwner, touchIdentity } from "./identities";
@@ -46,14 +53,29 @@ export const PROXY_ISSUER = "proxy-auth";
 
 // Directory and SSO accounts (no e-mail and password of their own) with
 // this confirmed address – the only ones an address may link to.
+// lower(column) = lower(value): names and addresses in any case.
+const same = (column: AnyColumn, value: string) => sql`lower(${column}) = lower(${value})`;
+type ByUser = typeof localAccountsTable | typeof ldapAccountsTable | typeof userIdentitiesTable | typeof scimUsersTable;
 async function directoryAccountByEmail(email: string) {
-  const rows = await db.all<{ id: string }>(
-    `SELECT u.id FROM users u WHERE lower(u.email)=lower(?) AND u.email<>'' AND u.email_verified=1 AND u.demo_until IS NULL
-       AND u.subject NOT LIKE 'deleted:%' AND u.subject<>'local-development'
-       AND NOT EXISTS(SELECT 1 FROM local_accounts a WHERE a.user_id=u.id)
-       AND (EXISTS(SELECT 1 FROM ldap_accounts l WHERE l.user_id=u.id) OR EXISTS(SELECT 1 FROM user_identities i WHERE i.user_id=u.id) OR EXISTS(SELECT 1 FROM scim_users s WHERE s.user_id=u.id))`,
-    email,
-  );
+  const u = usersTable;
+  // Qualified: a bare column of a one-table select renders unqualified.
+  const userId = sql`${u}.${sql.identifier("id")}`;
+  const has = (t: ByUser) => sql`exists ${orm.select({ one: sql`1` }).from(t).where(eq(t.user_id, userId))}`;
+  const rows = await orm
+    .select({ id: u.id })
+    .from(u)
+    .where(
+      and(
+        same(u.email, email),
+        ne(u.email, ""),
+        eq(u.email_verified, 1),
+        isNull(u.demo_until),
+        notLike(u.subject, "deleted:%"),
+        ne(u.subject, "local-development"),
+        sql`not ${has(localAccountsTable)}`,
+        or(has(ldapAccountsTable), has(userIdentitiesTable), has(scimUsersTable)),
+      ),
+    );
   return rows.length === 1 ? rows[0].id : null;
 }
 
@@ -64,37 +86,35 @@ export async function proxyAccount(person: ProxyIdentity, config: ProxyAuthConfi
   const userId = await transaction(async () => {
     let userId = await identityOwner(PROXY_ISSUER, person.username);
     if (!userId) {
+      const l = ldapAccountsTable, sc = scimUsersTable, a = localAccountsTable;
       userId =
-        (await one<{ user_id: string }>("SELECT user_id FROM ldap_accounts WHERE lower(username)=lower(?) AND username<>''", person.username))?.user_id ||
-        (await one<{ user_id: string }>("SELECT user_id FROM scim_users WHERE lower(user_name)=lower(?)", person.username))?.user_id ||
+        (await orm.select({ user_id: l.user_id }).from(l).where(and(same(l.username, person.username), ne(l.username, ""))).limit(1))[0]?.user_id ||
+        (await orm.select({ user_id: sc.user_id }).from(sc).where(same(sc.user_name, person.username)).limit(1))[0]?.user_id ||
         null;
       if (!userId && person.email) {
-        if (await one("SELECT 1 FROM local_accounts WHERE lower(email)=lower(?)", person.email))
+        if ((await orm.select({ one: sql`1` }).from(a).where(same(a.email, person.email)).limit(1)).length)
           throw new HttpError(409, "There is an account with a password for this e-mail address; sign-in through the proxy does not take it over.");
         userId = await directoryAccountByEmail(person.email);
       }
       if (!userId) {
         if (!config.autoCreate) throw new HttpError(403, "There is no Flowplan account for this user yet (AUTH_PROXY_AUTO_CREATE=false).");
         userId = id();
-        const subject = (await one("SELECT 1 FROM users WHERE subject=?", `proxy:${person.username}`)) ? `user:${userId}` : `proxy:${person.username}`;
-        await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", userId, subject, person.name, person.email);
+        const u = usersTable;
+        const taken = (await orm.select({ one: sql`1` }).from(u).where(eq(u.subject, `proxy:${person.username}`)).limit(1)).length;
+        const subject = taken ? `user:${userId}` : `proxy:${person.username}`;
+        await orm.insert(u).values({ id: userId, subject, name: person.name, email: person.email });
         await audit("", "proxy.account.create", userId, person.username);
       }
       const now = Date.now();
-      await run(
-        "INSERT INTO user_identities(id,user_id,provider,issuer,subject,email,created_at,last_used_at) VALUES(?,?,'proxy',?,?,?,?,?) ON CONFLICT DO NOTHING",
-        id(),
-        userId,
-        PROXY_ISSUER,
-        person.username,
-        person.email,
-        now,
-        now,
-      );
+      await orm
+        .insert(userIdentitiesTable)
+        .values({ id: id(), user_id: userId, provider: "proxy", issuer: PROXY_ISSUER, subject: person.username, email: person.email, created_at: now, last_used_at: now })
+        .onConflictDoNothing();
     }
     return userId;
   });
-  const user = await one<{ disabled: number }>("SELECT disabled FROM users WHERE id=?", userId);
+  const u = usersTable;
+  const [user] = await orm.select({ disabled: u.disabled }).from(u).where(eq(u.id, userId)).limit(1);
   if (!user) throw new HttpError(403, "This account no longer exists.");
   // The proxy vouches for the person: a dormant account is active again
   // (modules/auth/dormant-accounts.ts); a locked one stays locked.
@@ -102,8 +122,8 @@ export async function proxyAccount(person: ProxyIdentity, config: ProxyAuthConfi
   // Name and address come from the proxy (accounts with e-mail and password
   // are never linked here, see above); the proxy vouches for the address.
   if (person.email)
-    await run("UPDATE users SET name=?,email=?,email_verified=1 WHERE id=?", person.name, person.email, userId);
-  else await run("UPDATE users SET name=? WHERE id=?", person.name, userId);
+    await orm.update(u).set({ name: person.name, email: person.email, email_verified: 1 }).where(eq(u.id, userId));
+  else await orm.update(u).set({ name: person.name }).where(eq(u.id, userId));
   await touchIdentity(PROXY_ISSUER, person.username, person.email);
   return userId;
 }
@@ -176,12 +196,16 @@ export async function proxySignInStep(headers: Headers, now = Date.now()): Promi
   const cookieToken = sessionCookieValue(headers.get("cookie"));
   // Scripts and apps with a token never get a cookie.
   if (headers.get("authorization")) return NONE;
+  const st = sessionsTable, su = usersTable;
   const session = cookieToken
-    ? await db.one<{ token: string; user_id: string; groups_json: string; proxy_user: string | null }>(
-        "SELECT s.token,s.user_id,s.groups_json,s.proxy_user FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>? AND u.disabled=0",
-        hash(cookieToken),
-        now,
-      )
+    ? ((
+        await orm
+          .select({ token: st.token, user_id: st.user_id, groups_json: st.groups_json, proxy_user: st.proxy_user })
+          .from(st)
+          .innerJoin(su, eq(su.id, st.user_id))
+          .where(and(eq(st.token, hash(cookieToken)), gt(st.expires, now), eq(su.disabled, 0)))
+          .limit(1)
+      )[0] as { token: string; user_id: string; groups_json: string; proxy_user: string | null } | undefined)
     : null;
   // Signed in another way: the headers do not matter.
   if (session && !session.proxy_user) return NONE;
@@ -194,13 +218,13 @@ export async function proxySignInStep(headers: Headers, now = Date.now()): Promi
       if (person.groups) {
         const groups = await proxyGroups(session.user_id, person, config);
         if (JSON.stringify(groups) !== session.groups_json) {
-          await run("UPDATE sessions SET groups_json=? WHERE token=?", JSON.stringify(groups), session.token);
+          await orm.update(st).set({ groups_json: JSON.stringify(groups) }).where(eq(st.token, session.token));
           await syncSsoMemberships(session.user_id, groups);
         }
       }
       return NONE;
     }
-    await run("DELETE FROM sessions WHERE token=?", session.token);
+    await orm.delete(st).where(eq(st.token, session.token));
     proxyDebug(config, person ? `session of ${session.proxy_user} ended, the proxy names ${person.username}` : `session of ${session.proxy_user} ended, the proxy names nobody`);
   }
   if (!person) {
@@ -220,6 +244,7 @@ export async function proxySignInStep(headers: Headers, now = Date.now()): Promi
   // Workspaces and groups mapped to the proxy's groups (only when it sends
   // groups: otherwise memberships from the mappings stay as they are).
   if (person.groups) await syncSsoMemberships(userId, groups);
+  // Raw: a whole-row read of users (the User handed on).
   const user = await one<User & { email_verified: number }>("SELECT * FROM users WHERE id=?", userId);
   if (user) await acceptInvites(user, !!user.email_verified);
   const { token, maxAge } = await createSession(userId, groups, undefined, { sso: true, proxyUser: person.username }, headers, cookieToken);
@@ -245,7 +270,7 @@ export async function proxyAuthStatus() {
     only: !!config?.only,
     name: config?.name || "SSO",
     adminUsers: config?.adminUsers.length || 0,
-    accounts: Number((await one<{ n: number }>("SELECT COUNT(*) n FROM user_identities WHERE issuer=?", PROXY_ISSUER))?.n || 0),
+    accounts: Number((await orm.select({ n: countRows() }).from(userIdentitiesTable).where(eq(userIdentitiesTable.issuer, PROXY_ISSUER)))[0]?.n || 0),
   };
 }
 export type ProxyAuthStatus = Awaited<ReturnType<typeof proxyAuthStatus>>;

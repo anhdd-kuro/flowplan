@@ -14,7 +14,14 @@
 //    password (plus code if the app is on) or its passkey.
 // 4. Otherwise a new SSO account – unless OIDC_NEW_ACCOUNTS=false.
 import { randomBytes } from "node:crypto";
-import { audit, id, one, run, transaction } from "@/modules/platform/db";
+import { and, eq, lt, or, sql } from "drizzle-orm";
+import { audit, id, one, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { ldapAccountsTable } from "@/modules/platform/db-schema/ldap-accounts";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { oidcPendingLinksTable } from "@/modules/platform/db-schema/oidc-pending-links";
+import { passkeysTable } from "@/modules/platform/db-schema/passkeys";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { hash, identityFromToken } from "./auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { securityEvent } from "./security-events";
@@ -42,6 +49,11 @@ export type OidcProfile = {
 };
 export const PENDING_LINK_SECONDS = 600;
 
+const disabledOf = async (userId: string) =>
+  (await orm.select({ disabled: usersTable.disabled }).from(usersTable).where(eq(usersTable.id, userId)).limit(1))[0];
+const subjectTaken = async (subject: string) =>
+  !!(await orm.select({ one: sql`1` }).from(usersTable).where(eq(usersTable.subject, subject)).limit(1)).length;
+const pl = oidcPendingLinksTable;
 const disabledError = (locale: Locale) => new HttpError(403, translate(locale)("Dieses Konto ist deaktiviert.", "This account is disabled."));
 
 // The account of a known identity (SCIM claim included), or null.
@@ -49,7 +61,7 @@ export async function knownAccount(p: OidcProfile, locale: Locale) {
   await claimProvisionedAccount(subjectKey(p.issuer, p.subject), p.subject, p.email, p.emailVerified);
   const userId = await identityOwner(p.issuer, p.subject);
   if (!userId) return null;
-  const user = await one<{ disabled: number }>("SELECT disabled FROM users WHERE id=?", userId);
+  const user = await disabledOf(userId);
   if (!user) return null;
   // The provider vouches for the person: a dormant account is active again
   // (modules/auth/dormant-accounts.ts); a locked one stays locked.
@@ -59,7 +71,7 @@ export async function knownAccount(p: OidcProfile, locale: Locale) {
   // written together with whether the provider vouches for it, so no request
   // sees the new address with the old confirmation.
   if (!(await isLocalAccount(userId)))
-    await run("UPDATE users SET name=?,email=?,email_verified=? WHERE id=?", p.name, p.email, p.emailVerified ? 1 : 0, userId);
+    await orm.update(usersTable).set({ name: p.name, email: p.email, email_verified: p.emailVerified ? 1 : 0 }).where(eq(usersTable.id, userId));
   await touchIdentity(p.issuer, p.subject, p.email);
   return userId;
 }
@@ -84,8 +96,8 @@ export async function createSsoAccount(p: OidcProfile, locale: Locale) {
     );
   return await transaction(async () => {
     const uid = id();
-    const subject = (await one("SELECT 1 FROM users WHERE subject=?", subjectKey(p.issuer, p.subject))) ? `user:${uid}` : subjectKey(p.issuer, p.subject);
-    await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, subject, p.name, p.email);
+    const subject = (await subjectTaken(subjectKey(p.issuer, p.subject))) ? `user:${uid}` : subjectKey(p.issuer, p.subject);
+    await orm.insert(usersTable).values({ id: uid, subject, name: p.name, email: p.email });
     await attachIdentity(uid, p.issuer, p.subject, p.email, locale);
     return uid;
   });
@@ -109,26 +121,26 @@ type PendingRow = {
 };
 export async function startPendingLink(candidateId: string, p: OidcProfile, options: { remember: boolean; returnTo: string }, now = Date.now()) {
   const token = randomBytes(32).toString("base64url");
-  await run("DELETE FROM oidc_pending_links WHERE expires<?", now);
-  await run(
-    "INSERT INTO oidc_pending_links(id,user_id,issuer,subject,email,name,picture,groups_json,remember,return_to,expires,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-    hash(token),
-    candidateId,
-    p.issuer,
-    p.subject,
-    p.email,
-    p.name,
-    typeof p.picture === "string" ? p.picture.slice(0, 2000) : null,
-    JSON.stringify(p.groups),
-    options.remember ? 1 : 0,
-    options.returnTo,
-    now + PENDING_LINK_SECONDS * 1000,
-    now,
-  );
+  await orm.delete(pl).where(lt(pl.expires, now));
+  await orm.insert(pl).values({
+    id: hash(token),
+    user_id: candidateId,
+    issuer: p.issuer,
+    subject: p.subject,
+    email: p.email,
+    name: p.name,
+    picture: typeof p.picture === "string" ? p.picture.slice(0, 2000) : null,
+    groups_json: JSON.stringify(p.groups),
+    remember: options.remember ? 1 : 0,
+    return_to: options.returnTo,
+    expires: now + PENDING_LINK_SECONDS * 1000,
+    created_at: now,
+  });
   return token;
 }
 async function pendingRow(token: string | undefined, now = Date.now()) {
   if (!token) return null;
+  // Raw: a whole-row read (SELECT *), the PendingRow handed on to the routes.
   const row = await one<PendingRow>("SELECT * FROM oidc_pending_links WHERE id=?", hash(token));
   return row && row.expires >= now ? row : null;
 }
@@ -159,13 +171,14 @@ const profileOf = (row: PendingRow): OidcProfile => ({
 export async function pendingLinkInfo(token: string | undefined) {
   const row = await pendingRow(token);
   if (!row) return null;
-  const local = await one<{ password_hash: string; email: string }>("SELECT password_hash,email FROM local_accounts WHERE user_id=?", row.user_id);
-  const ldap = await one<{ username: string }>("SELECT username FROM ldap_accounts WHERE user_id=?", row.user_id);
+  const a = localAccountsTable, l = ldapAccountsTable, pk = passkeysTable;
+  const [local] = await orm.select({ password_hash: a.password_hash, email: a.email }).from(a).where(eq(a.user_id, row.user_id)).limit(1);
+  const [ldap] = await orm.select({ username: l.username }).from(l).where(eq(l.user_id, row.user_id)).limit(1);
   return {
     email: row.email,
     password: !!local?.password_hash || !!ldap,
     ldap: !local && !!ldap,
-    passkey: !!(await one("SELECT 1 FROM passkeys WHERE user_id=?", row.user_id)),
+    passkey: !!(await orm.select({ one: sql`1` }).from(pk).where(eq(pk.user_id, row.user_id)).limit(1)).length,
     secondFactor: !!row.second_factor,
     separate: ssoNewAccounts(),
   };
@@ -175,15 +188,16 @@ export type PendingLinkInfo = NonNullable<Awaited<ReturnType<typeof pendingLinkI
 // The sign-in name the candidate's password is checked with: the address of
 // an account with e-mail and password, else the LDAP name.
 async function pendingIdentifier(row: PendingRow) {
-  const local = await one<{ email: string; password_hash: string }>("SELECT email,password_hash FROM local_accounts WHERE user_id=?", row.user_id);
+  const a = localAccountsTable, l = ldapAccountsTable;
+  const [local] = await orm.select({ email: a.email, password_hash: a.password_hash }).from(a).where(eq(a.user_id, row.user_id)).limit(1);
   if (local?.password_hash) return { kind: "local" as const, name: local.email };
-  const ldap = await one<{ username: string; dn: string }>("SELECT username,dn FROM ldap_accounts WHERE user_id=?", row.user_id);
+  const [ldap] = await orm.select({ username: l.username, dn: l.dn }).from(l).where(eq(l.user_id, row.user_id)).limit(1);
   if (ldap) return { kind: "ldap" as const, name: ldap.username || row.email };
   return null;
 }
 // The password was right, a code follows: kept with the waiting sign-in.
 async function notePendingSecondFactor(row: PendingRow, pending: string) {
-  await run("UPDATE oidc_pending_links SET second_factor=? WHERE id=?", pending, row.id);
+  await orm.update(pl).set({ second_factor: pending }).where(eq(pl.id, row.id));
 }
 type Proof = { userId: string } | { twoFactor: true };
 // The proofs, with the limits and lockouts of the sign-in form (failures
@@ -224,12 +238,12 @@ export async function completePendingLink(row: PendingRow, provenUserId: string,
     securityEvent("account.sso_link_refused", { actorId: provenUserId, detail: "proof for another account" });
     throw new HttpError(403, translate(locale)("Das gehört zu einem anderen Konto.", "That belongs to another account."));
   }
-  const user = await one<{ disabled: number }>("SELECT disabled FROM users WHERE id=?", row.user_id);
+  const user = await disabledOf(row.user_id);
   // Proven and vouched for by the provider: a dormant account wakes up.
   if (!user || (user.disabled && !(await wakeByProvider(row.user_id, "sso")))) throw disabledError(locale);
   await transaction(async () => {
     await attachIdentity(row.user_id, row.issuer, row.subject, row.email, locale);
-    await run("DELETE FROM oidc_pending_links WHERE id=? OR (issuer=? AND subject=?)", row.id, row.issuer, row.subject);
+    await orm.delete(pl).where(or(eq(pl.id, row.id), and(eq(pl.issuer, row.issuer), eq(pl.subject, row.subject))));
     await audit(row.user_id, "account.sso.link", row.user_id, row.issuer);
   });
   securityEvent("account.sso_linked", { actorId: row.user_id, detail: `first sign-in ${hostOf(row.issuer)}` });
@@ -239,11 +253,11 @@ export async function completePendingLink(row: PendingRow, provenUserId: string,
 export async function separateFromPending(row: PendingRow, locale: Locale) {
   const profile = profileOf(row);
   const userId = await knownAccount(profile, locale) || await createSsoAccount(profile, locale);
-  await run("DELETE FROM oidc_pending_links WHERE id=?", row.id);
+  await orm.delete(pl).where(eq(pl.id, row.id));
   return { userId, profile, remember: !!row.remember, returnTo: row.return_to };
 }
 export async function cancelPending(token: string | undefined) {
-  if (token) await run("DELETE FROM oidc_pending_links WHERE id=?", hash(token));
+  if (token) await orm.delete(pl).where(eq(pl.id, hash(token)));
 }
 
 // "Connect SSO" from the account settings: the callback belongs to the flow

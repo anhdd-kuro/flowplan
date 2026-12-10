@@ -6772,6 +6772,73 @@
         "modules/auth/identities.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: the SELECT * FROM user_identities of listIdentities and removeIdentity (whole-row reads that are handed on). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/auth.ts",
+      "names": [
+        "touchSession",
+        "identityFromToken",
+        "endOtherSessions",
+        "createSession",
+        "carryOverSession",
+        "upsertUser",
+        "acceptPendingInvites",
+        "acceptInvite"
+      ],
+      "to": [
+        "modules/auth/auth.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: adminUserIds (LIKE … ESCAPE over a correlated ORDER BY … LIMIT subquery), identityFromToken's session read (u.* becomes the Identity), the SELECT * reads of users in upsertUser and acceptPendingInvites and of invites in acceptInvites and acceptInviteToken (rows handed on). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/proxy-auth.ts",
+      "names": [
+        "directoryAccountByEmail",
+        "proxyAccount",
+        "proxySignInStep",
+        "proxyAuthStatus"
+      ],
+      "to": [
+        "modules/auth/proxy-auth.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: the SELECT * read of users in proxySignInStep (the User handed on). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/ldap-auth.ts",
+      "names": [
+        "isLdapAccount",
+        "ldapGroups",
+        "status",
+        "readStatus",
+        "storeEntry",
+        "linkAccount",
+        "directoryPasswordLogin",
+        "verifyLdapPassword",
+        "syncLdapAccounts",
+        "ldapStatus"
+      ],
+      "to": [
+        "modules/auth/ldap-auth.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing; linkAccount reads the LdapAccount columns by name instead of SELECT *. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/oidc-link.ts",
+      "names": [
+        "knownAccount",
+        "createSsoAccount",
+        "startPendingLink",
+        "pendingLinkInfo",
+        "pendingIdentifier",
+        "notePendingSecondFactor",
+        "completePendingLink",
+        "separateFromPending",
+        "cancelPending"
+      ],
+      "to": [
+        "modules/auth/oidc-link.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: pendingRow's SELECT * (the PendingRow handed on to the routes). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
