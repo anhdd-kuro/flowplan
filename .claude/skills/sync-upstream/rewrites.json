@@ -5322,6 +5322,23 @@
         "modules/ai/settings.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ai_instance and ai_user_policy in modules/ai/db-schema, the others in modules/platform/db-schema). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/semantic.ts",
+      "names": [
+        "meta",
+        "setMeta",
+        "embeddableChecker",
+        "blockSignature",
+        "processEmbeddings",
+        "semanticCandidates",
+        "semanticNeighbours",
+        "semanticStats"
+      ],
+      "to": [
+        "modules/ai/semantic.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ai_meta in modules/ai/db-schema, the others in modules/platform/db-schema); any(), markDirty(), pagePlace(), pinnedJournals(), protectedPages() and deletedSpaces() are new helpers of the repeated reads and the dirty insert, the deletes count with changes(). Raw: markEverything (bulk INSERT … SELECT, SQLite needs the WHERE before ON CONFLICT) and the keyset scan of nearestChunks (a row-value comparison). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
