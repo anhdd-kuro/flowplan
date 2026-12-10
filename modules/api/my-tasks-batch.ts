@@ -14,7 +14,10 @@
 // each change back, in the order to run it (the reverse); tasks.batch.undo
 // runs it – one "Rückgängig" for the whole batch.
 import { z } from "zod";
-import { one } from "@/modules/platform/db";
+import { and, eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { docTasksTable } from "@/modules/platform/db-schema/doc-tasks";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { requireRow } from "@/modules/record-access/require-row";
@@ -69,16 +72,17 @@ export const tasksBatchUndoInput = z.object({ undo: z.array(undoStep).max(BATCH_
 const skippable = (e: unknown) => e instanceof HttpError && [400, 403, 404, 409, 423].includes(e.status);
 
 async function recordFields(pageId: string) {
-  const raw = (await one<{ fields: string; settings: string | null }>("SELECT fields,settings FROM databases WHERE page_id=?", pageId))!;
+  const [raw] = await orm.select({ fields: databasesTable.fields, settings: databasesTable.settings }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
   return { fields: JSON.parse(raw.fields) as Field[], settings: raw.settings ? JSON.parse(raw.settings) : undefined };
 }
 async function stored(task: Extract<Item, { kind: "task" }>) {
-  return await one<{ status: string | null; checked: number; due: string | null; repeat: string | null }>(
-    "SELECT status,checked,due,repeat FROM doc_tasks WHERE page_id=? AND row_id=? AND idx=? LIMIT 1",
-    task.pageId,
-    task.rowId || "",
-    task.index,
-  );
+  const t = docTasksTable;
+  const [row] = await orm
+    .select({ status: t.status, checked: t.checked, due: t.due, repeat: t.repeat })
+    .from(t)
+    .where(and(eq(t.page_id, task.pageId), eq(t.row_id, task.rowId || ""), eq(t.idx, task.index)))
+    .limit(1);
+  return row;
 }
 
 export async function runTasksBatch(user: Identity, raw: unknown) {

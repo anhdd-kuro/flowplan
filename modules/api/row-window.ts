@@ -16,7 +16,10 @@
 // through visibleRows()/hiddenFieldsFor(), the properties are the visible
 // ones, and only those may be named as CSV columns.
 import { HttpError } from "@/modules/platform/http-error";
-import { all, one } from "@/modules/platform/db";
+import { and, eq } from "drizzle-orm";
+import { all } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
 import { database, rows as allRows } from "./api";
 import { requirePage, pageRole } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -78,7 +81,8 @@ function viewOf(views: View[], id: string | undefined) {
 }
 // Names of people and sprints, as the view sorts and searches by them.
 async function labels(user: Identity, page: Page, sprints: unknown) {
-  const guest = !!(await one("SELECT 1 FROM workspace_guests WHERE workspace_id=? AND user_id=?", page.workspace_id, user.id));
+  const wg = workspaceGuestsTable;
+  const guest = (await orm.select({ user_id: wg.user_id }).from(wg).where(and(eq(wg.workspace_id, page.workspace_id), eq(wg.user_id, user.id))).limit(1)).length > 0;
   const { members } = await workspaceMembers(user, page.workspace_id, guest);
   return { members, guest, sprints: Array.isArray(sprints) ? (sprints as { id: string; name: string }[]) : undefined };
 }
@@ -129,7 +133,8 @@ export async function windowRows(user: Identity, pageId: string, request: Window
   return { total: found.total, offset, rows: slim(await presentRows(user, page, records, { only: true })), cursor, summaries };
 }
 // Records by id in this order, with their stored cells (visibility is
-// checked again by presentRows()).
+// checked again by presentRows()). Whole rows go into the API response:
+// raw, so no column is left out.
 async function storedRows(pageId: string, ids: string[]) {
   const byId = new Map(
     (await all<Row & { cells: string }>(`SELECT * FROM rows WHERE page_id=? AND id IN (${ids.map(() => "?").join(",")})`, pageId, ...ids)).map((r) => [r.id, { ...r, cells: JSON.parse(r.cells) as Row["cells"] }]),

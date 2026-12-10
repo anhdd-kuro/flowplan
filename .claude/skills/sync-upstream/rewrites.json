@@ -6226,6 +6226,49 @@
         "modules/forms/ui/survey-accents.ts"
       ],
       "note": "Tailwind (U4): the styles of forms and surveys (.form-*, .survey-*, .question-*, .result-*, .nps-split, .success and the builder modal) are utilities in modules/forms/ui; the parts shared by the runner, forms and their thank-you screen are class constants in survey-parts.ts, a survey's colour the @utility survey-accent-* of modules/ui/ui/tailwind.css (survey-accents.ts), with the tokens --color-survey, survey-soft, survey-deep, star, nps-high, success and heat. Specificity kept: rules on descendants (.survey-editor label, .survey-settings fieldset, .form-question input) are ancestor variants ([&_label]:…) on the container. Scale: 15px → text-lg, 14px → text-base, 13.5px → text-md-plus, 13px → text-md, 12.5px → text-sm-plus, 12px → text-sm, 11.5px → text-xs-plus, 10.5px → text-2xs; radius 10px → rounded-md, others rem; @media (max-width: 640px) → survey-narrow:, (max-width: 820px) → builder-narrow: (both inclusive, @custom-variant), (hover: none) → hover-none:, (max-width: 767.98px) → max-phone:, @container main (max-width: 767.98px) → @max-[48rem]/main:. Hooks kept as class names: form-preview, form-heading, form-description, form-question, form-field-design, form-suggest-design, form-hp, question-title, question-description, survey-question, survey-rank, survey-outline, survey-results, result-summary, survey-save-status and its is-*. @keyframes survey-save-pulse stays in globals.css (animate-save-pulse)."
+    },
+    {
+      "from": "modules/api/row-window.ts",
+      "names": [
+        "labels"
+      ],
+      "to": [
+        "modules/api/row-window.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: storedRows' whole-row SELECT * FROM rows (rows go into the API response). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/api/starter-templates.ts",
+      "names": [
+        "applyStarterTemplate"
+      ],
+      "to": [
+        "modules/api/starter-templates.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/api/my-task-move.ts",
+      "names": [
+        "databaseOf",
+        "moveMyTask",
+        "undoMoveMyTask"
+      ],
+      "to": [
+        "modules/api/my-task-move.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: the whole-row reads SELECT * FROM pages / spaces in checkTarget and taskMoveTargets (rows go to the permission checks and moveTargets). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/api/my-tasks-batch.ts",
+      "names": [
+        "recordFields",
+        "stored"
+      ],
+      "to": [
+        "modules/api/my-tasks-batch.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

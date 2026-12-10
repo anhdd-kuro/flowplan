@@ -27,7 +27,13 @@
 // path, the record out of the trash).
 import { z } from "zod";
 import { Node as PMNode } from "@tiptap/pm/model";
+import { and, eq } from "drizzle-orm";
 import { all, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { requirePage } from "@/modules/workspaces/permissions";
@@ -100,7 +106,7 @@ const changed = () => new HttpError(409, "Die Aufgabe wurde inzwischen geändert
 
 type Database = { fields: Field[]; settings: Record<string, unknown> | undefined };
 async function databaseOf(pageId: string): Promise<Database> {
-  const raw = await one<{ fields: string; settings: string | null }>("SELECT fields,settings FROM databases WHERE page_id=?", pageId);
+  const [raw] = await orm.select({ fields: databasesTable.fields, settings: databasesTable.settings }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
   if (!raw) throw new HttpError(404, "Datenbank nicht gefunden.");
   return { fields: JSON.parse(raw.fields) as Field[], settings: raw.settings ? JSON.parse(raw.settings) : undefined };
 }
@@ -110,6 +116,7 @@ const holdsTasks = (db: Database) => !!doneRule(db.fields, db.settings as never)
 // The destination, checked: a document or a task database the person may
 // write to, unlocked, not encrypted, in the source's workspace.
 async function checkTarget(user: Identity, targetId: string, workspaceId: string): Promise<Page> {
+  // Whole page rows go to the permission checks: raw, so no column is left out.
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", targetId);
   if (!page || page.workspace_id !== workspaceId || page.synced) throw refusedTarget();
   if (await isEncryptedPage(page)) throw encryptedRefused();
@@ -129,6 +136,7 @@ async function checkTarget(user: Identity, targetId: string, workspaceId: string
 export async function taskMoveTargets(user: Identity, workspaceId: string, exclude: string | null): Promise<MoveTarget[]> {
   const { requireMember } = await import("@/modules/workspaces/permissions");
   await requireMember(user, workspaceId);
+  // Whole space and page rows go to moveTargets() and pageRole(): raw.
   const spaces = (await all<Space>("SELECT * FROM spaces WHERE workspace_id=? AND deleted_at IS NULL", workspaceId)).filter((s) => !s.encrypted);
   const open = new Set(spaces.map((s) => s.id));
   const pages = (
@@ -234,7 +242,7 @@ export async function moveMyTask(user: Identity, raw: unknown, afterCommit: (() 
     const due = shown(dueField(db.fields, db.settings as never));
     if (due && task.due) cells[due.id] = task.due;
     const assignee = task.assignees[0];
-    if (person && assignee && (await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=?", target.workspace_id, assignee))) cells[person.id] = [assignee];
+    if (person && assignee && (await orm.select({ user_id: membersTable.user_id }).from(membersTable).where(and(eq(membersTable.workspace_id, target.workspace_id), eq(membersTable.user_id, assignee))).limit(1)).length) cells[person.id] = [assignee];
     const row = (await command(user, { action: "row.create", pageId: target.id, cells }, true)) as { id: string };
     // Notes and subtasks: the record's document.
     const rest = (itemJson.content || []).slice(itemJson.content?.[0]?.type === "paragraph" ? 1 : 0);
@@ -260,7 +268,14 @@ export async function moveMyTask(user: Identity, raw: unknown, afterCommit: (() 
   const value = personProp ? cells[personProp.id] : undefined;
   const firstPerson = (Array.isArray(value) ? value : [value]).find((v): v is string => typeof v === "string" && !!v);
   const assignee = firstPerson
-    ? await one<{ id: string; name: string }>("SELECT u.id,u.name FROM users u JOIN members m ON m.user_id=u.id WHERE u.id=? AND m.workspace_id=?", firstPerson, target.workspace_id)
+    ? ((
+        await orm
+          .select({ id: usersTable.id, name: usersTable.name })
+          .from(usersTable)
+          .innerJoin(membersTable, eq(membersTable.user_id, usersTable.id))
+          .where(and(eq(usersTable.id, firstPerson), eq(membersTable.workspace_id, target.workspace_id)))
+          .limit(1)
+      )[0])
     : null;
   const blockId = newBlockId();
   const json = taskItemJson(title ? [{ type: "text", text: title }] : [], { due, assignee }) as JsonNode;
@@ -292,7 +307,7 @@ export async function undoMoveMyTask(user: Identity, raw: unknown, afterCommit: 
       afterCommit,
     );
   } else {
-    const row = await one<{ created_by: string | null }>("SELECT created_by FROM rows WHERE id=? AND page_id=?", to.rowId, to.pageId);
+    const [row] = await orm.select({ created_by: rowsTable.created_by }).from(rowsTable).where(and(eq(rowsTable.id, to.rowId), eq(rowsTable.page_id, to.pageId))).limit(1);
     // Only the record this move made (and still there).
     if (row) {
       if (row.created_by !== user.id) throw new HttpError(403, "Dieser Eintrag ist für dich schreibgeschützt.");
