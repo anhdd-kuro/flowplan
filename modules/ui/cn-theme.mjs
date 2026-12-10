@@ -18,8 +18,8 @@ export const TEXT_SIZES = ["2xs", "xs", "xs-plus", "sm", "sm-plus", "md", "md-pl
 export const UTILITY_GROUPS = {
   position: ["position-fixed", "position-sticky"],
   display: ["display-grid"],
-  shadow: ["shadow-sheet", "shadow-off", "shadow-raised", "shadow-hint", "shadow-panel", "shadow-page", "shadow-swatch", "shadow-swatch-on", "shadow-inset-muted", "shadow-chip", "shadow-bar-up"],
-  animate: ["animate-fade-in", "animate-fade-in-late", "animate-fade-in-quick", "animate-spinner", "animate-spinner-slow", "animate-save-pulse"],
+  shadow: ["shadow-sheet", "shadow-off", "shadow-raised", "shadow-hint", "shadow-panel", "shadow-page", "shadow-swatch", "shadow-swatch-on", "shadow-inset-muted", "shadow-chip", "shadow-bar-up", "shadow-menu-pop", "shadow-inset-border"],
+  animate: ["animate-fade-in", "animate-fade-in-late", "animate-fade-in-quick", "animate-spinner", "animate-spinner-slow", "animate-save-pulse", "animate-menu-in"],
   // A survey's colour: --survey and --survey-soft (forms, unit U4).
   "survey-accent": ["survey-accent-blue", "survey-accent-violet", "survey-accent-green", "survey-accent-orange", "survey-accent-rose", "survey-accent-slate"],
   // The inbox's tints (notifications, unit U4+); a field's font, as a `font` shorthand.

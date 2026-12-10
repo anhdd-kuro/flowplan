@@ -33,6 +33,20 @@ const aggregates: [NonNullable<MetricConfig["aggregate"]>, string, string][] = [
   ["max", "Maximum", "Maximum"],
 ];
 
+// The card's parts (unit U4+, Tailwind). The block itself keeps .metric-block
+// of app/globals.css: exports draw it too (metric-node.ts).
+const CARD = "relative px-4 pt-3.5 pb-3";
+// metric-label, metric-value: hooks of tests/browser/dashboard-metric.spec.ts.
+const LABEL = "metric-label pr-7 text-secondary-text font-ui text-sm-plus font-semibold leading-[normal] tracking-[0.01em] [font-variant-ligatures:normal] [font-feature-settings:normal]";
+const VALUE = "metric-value mt-1 text-foreground font-display text-[2.5rem] font-normal leading-[1.05] [font-variant-ligatures:normal] [font-feature-settings:normal] tabular-nums wrap-anywhere";
+const CAPTION = "mt-1.5 min-h-[1.2em] text-muted-foreground text-sm";
+const GEAR =
+  "absolute top-2 right-2 w-6.5 h-6.5 p-0 rounded-[0.4375rem] text-muted-foreground text-base opacity-0 [transition:opacity_0.15s] group-hover:opacity-100 focus-visible:opacity-100 [.ProseMirror-selectednode_&]:opacity-100 hover:bg-hover hover:text-foreground hover-none:opacity-100";
+const SETTINGS =
+  "display-grid gap-2 px-4 pt-3 pb-3.5 border-t border-t-border bg-surface rounded-b-[0.75rem] text-md text-secondary-text [&[hidden]]:hidden";
+const FIELD = "display-grid gap-0.75 [&_span]:font-semibold [&_span]:text-sm [&_select]:w-full [&_select]:min-w-0 [&_input]:w-full [&_input]:min-w-0";
+const DONE = "[justify-self:start] px-3 py-1.25 rounded-[0.5rem] [background:var(--blue)] text-primary-foreground font-semibold";
+
 // Draws the card into `element`. `pageId` is the page the card is on (for
 // choosing a source); `onChange` saves settings in the editor.
 export function mountMetric(
@@ -43,12 +57,13 @@ export function mountMetric(
   let config = { ...initial };
   let sources: Source[] | null = null;
   let editing = options.editable && !config.source;
-  element.classList.add("metric-block");
+  // group: the gear shows while the block is hovered.
+  element.classList.add("metric-block", "group");
   element.innerHTML = "";
   const card = document.createElement("div");
-  card.className = "metric-card";
+  card.className = CARD;
   const settings = document.createElement("div");
-  settings.className = "metric-settings";
+  settings.className = SETTINGS;
   element.append(card, settings);
 
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string) => {
@@ -60,12 +75,12 @@ export function mountMetric(
   let request = 0;
   async function refresh() {
     card.innerHTML = "";
-    const label = el("div", "metric-label", config.label || tr("Kennzahl", "Metric"));
-    const value = el("div", "metric-value", "…");
-    const caption = el("div", "metric-caption");
+    const label = el("div", LABEL, config.label || tr("Kennzahl", "Metric"));
+    const value = el("div", VALUE, "…");
+    const caption = el("div", CAPTION);
     card.append(label, value, caption);
     if (options.editable) {
-      const gear = el("button", "metric-gear", "⚙");
+      const gear = el("button", GEAR, "⚙");
       gear.type = "button";
       gear.title = tr("Kennzahl einstellen", "Configure metric");
       gear.setAttribute("aria-label", gear.title);
@@ -114,7 +129,7 @@ export function mountMetric(
     }
     const source = sources!.find((s) => s.id === config.source);
     const select = (labelText: string, values: [string, string][], current: string, change: (v: string) => void) => {
-      const label = el("label", "metric-field");
+      const label = el("label", FIELD);
       label.append(el("span", undefined, labelText));
       const input = el("select");
       for (const [v, text] of values) {
@@ -160,7 +175,7 @@ export function mountMetric(
           (v) => update({ ...config, field: v }),
         );
     }
-    const label = el("label", "metric-field");
+    const label = el("label", FIELD);
     label.append(el("span", undefined, tr("Beschriftung", "Label")));
     const input = el("input");
     input.value = config.label || "";
@@ -169,7 +184,7 @@ export function mountMetric(
     input.addEventListener("change", () => update({ ...config, label: input.value.trim() || undefined }));
     label.append(input);
     settings.append(label);
-    const done = el("button", "metric-done", tr("Fertig", "Done"));
+    const done = el("button", DONE, tr("Fertig", "Done"));
     done.type = "button";
     done.addEventListener("click", () => {
       editing = false;

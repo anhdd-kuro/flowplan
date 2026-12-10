@@ -79,6 +79,23 @@
 // forms' hooks for tests and code (form-preview, form-heading,
 // form-question, survey-save-status and its is-*, …); no-raw-colors
 // allows text-button, an old class Tailwind reads as a colour.
+// and in the converted files of modules/editor-kit/ui (unit U4+) also:
+//   leading-[normal], leading-[0]  the line height of the old CSS's `font` shorthand (normal) and of
+//                              the flow diagram's stage (0); leading-normal is 1.5 here
+//   font-[550]                 the weight of the old CSS between medium and semibold ("/" menu entry)
+//   [&+&]:*                    a "/" menu section after another, as .slash-menu-group + .slash-menu-group
+//   [font-variant-ligatures:*], [font-feature-settings:*]  "->" stays two characters (flow diagram)
+//                              and labels keep ligatures, which the old `font` shorthand reset
+//   [background:var(--*)], [background:transparent]  the background shorthand of the old CSS
+//                              (bg-* moves background-position from 0% 0% to 0px 0px)
+//   [border:0]                 no border at all, as the old CSS (border-0 keeps the UA's border style)
+//   [transform:*], *-[calc(100vw*]  the marketplace banner, centred as the old CSS
+//   [.ProseMirror-selectednode_&]:*  the metric's gear while its block is selected
+// Its no-unknown-classes list: the shared classes (muted, button, icon-button,
+// checkbox-label, modal-actions, text-button) and hooks for tests and code
+// (slash-menu, slash-menu-list, slash-menu-heading, flow-toggle, flow-editor,
+// metric-label, metric-value, marketplace-thumbs, marketplace-add-picture;
+// marketplace-error for the [class$="-error"] rule of app/globals.css).
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
@@ -425,6 +442,59 @@
           "error",
           {
             "allow": ["*-[*rem]", "*-[*rem*]", "*-[*%]", "grid-cols-[repeat(auto-fit,minmax(*rem,1fr))]", "[justify-self:start]", "[justify-self:end]", "leading-[1.*]", "*:[border-top:0]", "[font-feature-settings:normal]", "[.row-detail_&]:flex"]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/editor-kit/ui/slash-menu.tsx", "modules/editor-kit/ui/marketplace.tsx", "modules/editor-kit/ui/flow-diagram-view.ts", "modules/editor-kit/ui/metric-view.ts", "modules/editor-kit/ui/workflow-button.ts", "modules/editor-kit/ui/plugin-block.ts"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "muted",
+              "button",
+              "primary",
+              "compact",
+              "icon-button",
+              "text-button",
+              "checkbox-label",
+              "modal-actions",
+              "sr-only",
+              "slash-menu",
+              "slash-menu-list",
+              "slash-menu-heading",
+              "flow-toggle",
+              "flow-editor",
+              "metric-label",
+              "metric-value",
+              "metric-block",
+              "marketplace-thumbs",
+              "marketplace-add-picture",
+              "marketplace-error"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": ["error", { "allow": ["text-button"] }],
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": ["*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*-[calc(100vw*]", "leading-[normal]", "leading-[0]", "leading-[1.*]", "font-[550]", "[&+&]:*", "[font-variant-ligatures:*]", "[font-feature-settings:*]", "[border:0]", "[background:var(--*)]", "*:[background:var(--*)]", "[background:transparent]", "[transform:*]", "[transition:*]", "[justify-self:start]", "[.ProseMirror-selectednode_&]:*"]
           }
         ],
         "shadcn/require-static-classes": "error",

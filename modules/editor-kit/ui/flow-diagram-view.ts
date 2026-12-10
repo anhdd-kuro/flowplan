@@ -6,6 +6,11 @@ import { MAX_FLOW_SOURCE, MAX_FLOW_UNIT, flowSvg, parseFlow } from "@/modules/do
 import { tr } from "@/modules/i18n/locale-tag";
 import { onEditableChange } from "./editor-editable";
 
+// The text fields' look (unit U4+, Tailwind): the type as the old `font` shorthand set it.
+const FIELD_LABEL = "display-grid gap-1 m-0 text-secondary-text font-ui text-sm-plus font-semibold leading-[normal] [font-variant-ligatures:normal] [font-feature-settings:normal]";
+const FIELD =
+  "min-w-0 px-2 py-1.5 border border-border rounded-[0.4375rem] bg-background text-foreground font-code text-md leading-[1.5] [font-variant-ligatures:none] [font-feature-settings:'calt'_0,'liga'_0]";
+
 // The next flow diagram that appears opens its text, focused (set by the
 // slash command right before inserting one).
 let openNext = false;
@@ -24,9 +29,9 @@ export const FlowDiagramView = FlowDiagram.extend({
       dom.className = "flow-diagram";
       dom.contentEditable = "false";
       const stage = document.createElement("div");
-      stage.className = "flow-stage";
+      stage.className = "leading-[0]";
       const controls = document.createElement("div");
-      controls.className = "flow-controls";
+      controls.className = "display-grid gap-2 mt-2 empty:hidden";
       dom.append(stage, controls);
       let open = openNext || (!source.trim() && editor.isEditable);
       const focus = openNext;
@@ -66,7 +71,7 @@ export const FlowDiagramView = FlowDiagram.extend({
         if (!editor.isEditable) return;
         const toggle = document.createElement("button");
         toggle.type = "button";
-        toggle.className = "flow-toggle";
+        toggle.className = "flow-toggle [justify-self:start] px-2 py-1 rounded-[0.4375rem] text-md text-secondary-text hover:bg-hover hover:text-foreground";
         toggle.textContent = open ? tr("Fertig", "Done") : tr("Flüsse bearbeiten", "Edit flows");
         toggle.setAttribute("aria-expanded", String(open));
         toggle.addEventListener("click", (event) => {
@@ -77,12 +82,13 @@ export const FlowDiagramView = FlowDiagram.extend({
         controls.append(toggle);
         if (!open) return;
         const panel = document.createElement("div");
-        panel.className = "flow-editor";
+        panel.className = "flow-editor display-grid gap-2";
         const textLabel = document.createElement("label");
-        textLabel.className = "flow-source";
+        textLabel.className = FIELD_LABEL;
         const textTitle = document.createElement("span");
         textTitle.textContent = tr("Flüsse – eine Zeile pro Fluss", "Flows – one line per flow");
         const text = document.createElement("textarea");
+        text.className = `${FIELD} resize-y`;
         text.value = source;
         text.rows = Math.min(16, Math.max(6, source.split("\n").length + 1));
         text.maxLength = MAX_FLOW_SOURCE;
@@ -95,10 +101,11 @@ export const FlowDiagramView = FlowDiagram.extend({
         });
         textLabel.append(textTitle, text);
         const unitLabel = document.createElement("label");
-        unitLabel.className = "flow-unit";
+        unitLabel.className = FIELD_LABEL;
         const unitTitle = document.createElement("span");
         unitTitle.textContent = tr("Einheit (optional)", "Unit (optional)");
         const unitInput = document.createElement("input");
+        unitInput.className = `${FIELD} max-w-40`;
         unitInput.value = unit;
         unitInput.maxLength = MAX_FLOW_UNIT;
         unitInput.placeholder = tr("z. B. €", "e.g. €");
@@ -109,11 +116,11 @@ export const FlowDiagramView = FlowDiagram.extend({
         });
         unitLabel.append(unitTitle, unitInput);
         errors = document.createElement("ul");
-        errors.className = "flow-errors";
+        errors.className = "py-1.5 pr-2.5 rounded-[0.4375rem] bg-hover text-signal text-sm-plus";
         errors.setAttribute("role", "status");
         errors.setAttribute("aria-label", tr("Probleme im Sankey-Diagramm", "Problems in the Sankey diagram"));
         const help = document.createElement("p");
-        help.className = "flow-help";
+        help.className = "text-muted-foreground text-sm";
         help.textContent = tr(
           "„Quelle -> Ziel: Betrag“ (auch → und Dezimalkomma). Gleiche Paare werden addiert. Farbe eines Knotens: „Name #f5c542“. Zeilen mit // sind Kommentare.",
           "“Source -> Target: amount” (→ and decimal commas work too). Equal pairs add up. A node's colour: “Name #f5c542”. Lines starting with // are comments.",

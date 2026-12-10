@@ -37,6 +37,12 @@ async function request<T>(url: string, body?: unknown): Promise<T> {
   return data as T;
 }
 
+// The button's parts (unit U4+, Tailwind); the block keeps .workflow-button-block
+// of app/globals.css (exports draw it too, workflow-button-node.ts).
+const NOTE = "text-secondary-text text-md [&_.text-button]:text-md";
+const FORM = "flex flex-wrap gap-2 items-center [&_input]:min-w-0 [&_input]:max-w-55";
+const CONFIG = "flex flex-wrap gap-1.5 items-center p-2 border border-dashed border-border rounded-[0.5rem]";
+
 export function mountWorkflowButton(element: HTMLElement, options: MountOptions) {
   let alive = true;
   element.dataset.state = "loading";
@@ -54,7 +60,7 @@ export function mountWorkflowButton(element: HTMLElement, options: MountOptions)
     const label = el("input", { type: "text", value: options.label, placeholder: tr("Beschriftung", "Label"), maxLength: 80 });
     label.setAttribute("aria-label", tr("Beschriftung", "Label"));
     const save = el("button", { type: "button", className: "button compact primary" }, tr("Übernehmen", "Apply"));
-    const note = el("small", { className: "wfb-note" });
+    const note = el("small", { className: NOTE });
     try {
       const { workflows } = await request<{ workflows: { pageId: string; title: string; manual: boolean; status: string }[] }>(`/api/workflows?workspaceId=${encodeURIComponent(workspaceId)}`);
       const startable = workflows.filter((w) => w.manual);
@@ -69,7 +75,7 @@ export function mountWorkflowButton(element: HTMLElement, options: MountOptions)
     };
     if (!alive) return;
     element.dataset.state = "config";
-    element.replaceChildren(el("div", { className: "wfb-config" }, select, label, save, note));
+    element.replaceChildren(el("div", { className: CONFIG }, select, label, save, note));
   };
   const show = async () => {
     if (!options.workflow) {
@@ -89,8 +95,8 @@ export function mountWorkflowButton(element: HTMLElement, options: MountOptions)
     }
     if (!alive) return;
     const text = options.label || info.title || tr("Workflow starten", "Start the workflow");
-    const button = el("button", { type: "button", className: "button primary wfb-start" }, text);
-    const status = el("span", { className: "wfb-note" });
+    const button = el("button", { type: "button", className: "button primary" }, text);
+    const status = el("span", { className: NOTE });
     status.setAttribute("role", "status");
     const fields = info.inputs.map((f) => {
       const input = el("input", { type: f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "boolean" ? "checkbox" : "text", required: f.required, name: f.name });
@@ -134,9 +140,9 @@ export function mountWorkflowButton(element: HTMLElement, options: MountOptions)
       }
     };
     element.dataset.state = "ready";
-    const row = el("div", { className: "wfb-form" }, ...fields, button);
+    const row = el("div", { className: FORM }, ...fields, button);
     if (options.editable && info.canEdit) {
-      const change = el("button", { type: "button", className: "text-button wfb-change" }, tr("Ändern", "Change"));
+      const change = el("button", { type: "button", className: "text-button ml-1" }, tr("Ändern", "Change"));
       change.onclick = () => void configure();
       row.append(change);
     }

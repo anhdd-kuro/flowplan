@@ -472,6 +472,37 @@
   font-weight: 400;
 }
 
+/* The editor kit (unit U4+, modules/editor-kit/ui): the "/" menu, the
+ * editor's own blocks (flow diagram, metric, workflow button, block
+ * extension) and the marketplace dialogs. */
+@theme inline reference {
+  /* A marketplace error, lighter on a dark theme. */
+  --color-marketplace-error: #c43a2c;
+  --color-marketplace-error-dark: #ff8a7a;
+  /* The app's monospace face (`font-mono` is a class of the old CSS). */
+  --font-code: var(--font-mono);
+}
+/* The "/" menu: its frame and lift, as one shadow. */
+@utility shadow-menu-pop {
+  box-shadow:
+    0 0 0 0.0625rem var(--border),
+    0 1.125rem 2.5rem -0.75rem #1d1a1440;
+}
+/* An icon tile of the "/" menu: a ring inside. */
+@utility shadow-inset-border {
+  box-shadow: inset 0 0 0 0.0625rem var(--border);
+}
+/* The "/" menu opening (keyframes menu-in of app/globals.css); none with reduced motion. */
+@utility animate-menu-in {
+  animation-name: menu-in;
+  animation-duration: var(--motion-fast);
+  animation-timing-function: var(--ease-standard);
+  animation-fill-mode: both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
  * shadcn/ui components (U3). */
@@ -491,6 +522,15 @@
 @source "../../comments/ui";
 /* Issues: Git connection, issue sync, customer portal (unit U4+). */
 @source "../../issues/ui";
+/* The editor kit (unit U4+): its menus, block controls and marketplace
+ * dialogs; the comment composer, task status menu, issue and page link
+ * parts and the Mermaid editor still use the old CSS. */
+@source "../../editor-kit/ui/slash-menu.tsx";
+@source "../../editor-kit/ui/marketplace.tsx";
+@source "../../editor-kit/ui/flow-diagram-view.ts";
+@source "../../editor-kit/ui/metric-view.ts";
+@source "../../editor-kit/ui/workflow-button.ts";
+@source "../../editor-kit/ui/plugin-block.ts";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

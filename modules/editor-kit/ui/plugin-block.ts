@@ -75,6 +75,10 @@ type Outgoing = HostMessage extends infer M ? (M extends HostMessage ? Omit<M, "
 // At most this many messages per second from one frame; more are dropped.
 const RATE = 60;
 
+// The block's parts (unit U4+, Tailwind); the block keeps .plugin-block of
+// app/globals.css (exports draw it too, plugin-node.ts).
+const NOTE = "flex flex-wrap gap-2 items-baseline px-3.5 py-3 border border-dashed border-border rounded-md text-muted-foreground text-base [&_strong]:text-foreground";
+
 export function mountPluginBlock(element: HTMLElement, options: MountOptions) {
   let data = options.data || "null";
   let destroyed = false;
@@ -86,7 +90,7 @@ export function mountPluginBlock(element: HTMLElement, options: MountOptions) {
   element.replaceChildren();
   const note = (text: string) => {
     const box = document.createElement("div");
-    box.className = "plugin-block-note";
+    box.className = NOTE;
     const name = document.createElement("strong");
     name.textContent = options.label || tr("Erweiterung", "Extension");
     const reason = document.createElement("span");
@@ -125,7 +129,7 @@ export function mountPluginBlock(element: HTMLElement, options: MountOptions) {
     frame.setAttribute("allow", "");
     frame.setAttribute("loading", "lazy");
     frame.title = `${plugin.name}: ${block.label}`;
-    frame.className = "plugin-block-frame";
+    frame.className = "block w-full [border:0] [background:transparent]";
     frame.style.height = `${clampFrameHeight(plugin.size.height, plugin.size.maxHeight)}px`;
     frame.src = block.entry;
     frame.addEventListener("load", () =>
@@ -195,9 +199,9 @@ export function mountPluginBlock(element: HTMLElement, options: MountOptions) {
     };
     window.addEventListener("message", listener);
     const wrapper = document.createElement("div");
-    wrapper.className = "plugin-block-body";
+    wrapper.className = "border border-border rounded-md overflow-hidden bg-background";
     const caption = document.createElement("div");
-    caption.className = "plugin-block-caption";
+    caption.className = "px-2.5 py-1 border-t border-t-border text-sm text-muted-foreground";
     caption.textContent = `${block.icon ? block.icon + " " : ""}${block.label} · ${plugin.name}`;
     wrapper.append(frame, caption);
     element.replaceChildren(wrapper);

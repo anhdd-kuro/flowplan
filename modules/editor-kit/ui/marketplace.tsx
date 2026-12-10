@@ -14,7 +14,6 @@
 //
 // The instance never contacts the marketplace: everything goes through
 // this browser.
-import "@/modules/editor-kit/ui/marketplace.css";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DownloadSimple, Storefront, X } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
@@ -47,6 +46,24 @@ import type { MarketplaceClientConfig } from "@/modules/shared/marketplace-clien
 import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import type { Bootstrap } from "@/modules/shared/types";
+
+// The dialogs' parts (unit U4+, Tailwind; they were modules/editor-kit/ui/marketplace.css).
+// A field's label above its input.
+const FIELD = "display-grid gap-1.25 min-w-0 text-md text-secondary-text";
+const INPUT = "w-full min-w-0";
+const TEXTAREA = "w-full min-w-0 resize-y min-h-0 h-auto";
+// marketplace-error: [class$="-error"] of app/globals.css keeps the text selectable.
+const ERROR = "marketplace-error m-0 text-md text-marketplace-error dark:text-marketplace-error-dark";
+const STATUS = "m-0 text-md text-secondary-text";
+const STATUS_OK = "m-0 text-md text-foreground font-medium";
+const NOTES = "m-0 py-2.5 pr-3 pl-7 rounded-[0.5rem] bg-surface text-md display-grid gap-1";
+const HEADING = "m-0 mb-2 text-md font-semibold text-secondary-text uppercase tracking-[0.04em]";
+const HEADER_TEXT = "mt-1 mx-0 mb-0";
+// Every paragraph of "What will be created".
+const CREATES_TEXT = "m-0 mb-2";
+const CODE = "font-code text-sm-plus";
+const BANNER =
+  "position-fixed left-1/2 bottom-5 [transform:translateX(-50%)] z-80 flex items-center gap-2.5 max-w-[calc(100vw-2rem)] px-4 py-2.5 rounded-md border border-border bg-background text-foreground shadow-raised text-base";
 
 // The configuration of the open app (set by MarketplaceReceiver), for the
 // buttons deep inside pages: workflow, whiteboard.
@@ -357,10 +374,10 @@ export function PublishDialog({ config, source, onClose }: { config: Marketplace
                 )
               : t("Zugangsdaten, Läufe und Webhook-Adressen kommen nie mit.", "Credentials, runs and webhook addresses are never included.");
   return (
-    <Modal open onClose={onClose} title={t("Im Marketplace veröffentlichen", "Publish to the marketplace")} subtitle={kindLabel(source.kind, t)} sheet className="marketplace-dialog">
+    <Modal open onClose={onClose} title={t("Im Marketplace veröffentlichen", "Publish to the marketplace")} subtitle={kindLabel(source.kind, t)} sheet>
       {loadError ? (
         <>
-          <p className="marketplace-error" role="alert">
+          <p className={ERROR} role="alert">
             {loadError}
           </p>
           <div className="modal-actions">
@@ -373,33 +390,33 @@ export function PublishDialog({ config, source, onClose }: { config: Marketplace
         <p className="muted">{t("Wird vorbereitet …", "Preparing …")}</p>
       ) : (
         <form
-          className="marketplace-form"
+          className="display-grid gap-3.5 min-w-0"
           onSubmit={(e) => {
             e.preventDefault();
             if (valid && !busy) openMarketplace();
           }}
         >
-          <label>
+          <label className={FIELD}>
             {t("Titel (Deutsch, optional)", "Title (German, optional)")}
-            <input value={titleDe} onChange={(e) => setTitleDe(e.target.value)} maxLength={120} lang="de" />
+            <input className={INPUT} value={titleDe} onChange={(e) => setTitleDe(e.target.value)} maxLength={120} lang="de" />
           </label>
-          <label>
+          <label className={FIELD}>
             {t("Titel (Englisch)", "Title (English)")}
-            <input value={titleEn} onChange={(e) => setTitleEn(e.target.value)} maxLength={120} lang="en" required aria-describedby="marketplace-title-en-hint" />
-            <span id="marketplace-title-en-hint" className="muted marketplace-hint">
+            <input className={INPUT} value={titleEn} onChange={(e) => setTitleEn(e.target.value)} maxLength={120} lang="en" required aria-describedby="marketplace-title-en-hint" />
+            <span id="marketplace-title-en-hint" className="muted text-sm font-normal">
               {t("Pflicht – der Marketplace zeigt ihn auf englischen Seiten, den deutschen auf deutschen.", "Required – the marketplace shows it on English pages, the German one on German pages.")}
             </span>
           </label>
-          <label>
+          <label className={FIELD}>
             {t("Kurzbeschreibung (Deutsch)", "Summary (German)")}
-            <textarea value={summaryDe} onChange={(e) => setSummaryDe(e.target.value)} maxLength={300} rows={2} />
+            <textarea className={TEXTAREA} value={summaryDe} onChange={(e) => setSummaryDe(e.target.value)} maxLength={300} rows={2} />
           </label>
-          <label>
+          <label className={FIELD}>
             {t("Kurzbeschreibung (Englisch)", "Summary (English)")}
-            <textarea value={summaryEn} onChange={(e) => setSummaryEn(e.target.value)} maxLength={300} rows={2} />
+            <textarea className={TEXTAREA} value={summaryEn} onChange={(e) => setSummaryEn(e.target.value)} maxLength={300} rows={2} />
           </label>
-          <div className="marketplace-row">
-            <label>
+          <div className="display-grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+            <label className={FIELD}>
               {t("Kategorie", "Category")}
               <Select value={category} onChange={(e) => setCategory(e.target.value)}>
                 {Object.entries(templateCategoryLabels(t)).map(([id, label]) => (
@@ -409,7 +426,7 @@ export function PublishDialog({ config, source, onClose }: { config: Marketplace
                 ))}
               </Select>
             </label>
-            <label>
+            <label className={FIELD}>
               {t("Sprache", "Language")}
               <Select value={language} onChange={(e) => setLanguage(e.target.value)}>
                 {languages(t).map(([id, label]) => (
@@ -420,18 +437,18 @@ export function PublishDialog({ config, source, onClose }: { config: Marketplace
               </Select>
             </label>
           </div>
-          <label>
+          <label className={FIELD}>
             {t("Schlagwörter (mit Komma getrennt)", "Tags (separated by commas)")}
-            <input value={tags} onChange={(e) => setTags(e.target.value)} maxLength={400} placeholder={t("z. B. Team, Planung", "e.g. team, planning")} />
+            <input className={INPUT} value={tags} onChange={(e) => setTags(e.target.value)} maxLength={400} placeholder={t("z. B. Team, Planung", "e.g. team, planning")} />
           </label>
-          <fieldset className="marketplace-pictures">
-            <legend>{t("Vorschaubilder (bis zu 4)", "Preview pictures (up to 4)")}</legend>
-            <div className="marketplace-thumbs">
+          <fieldset className="m-0 p-0 [border:0] min-w-0 display-grid gap-2">
+            <legend className="text-md text-secondary-text mb-1.5">{t("Vorschaubilder (bis zu 4)", "Preview pictures (up to 4)")}</legend>
+            <div className="marketplace-thumbs flex flex-wrap gap-2 items-center">
               {pictures.map((p, i) => (
-                <figure key={p.url}>
+                <figure key={p.url} className="relative m-0 w-24 h-16 border border-border rounded-[0.5rem] overflow-hidden bg-surface">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.url} alt={t(`Vorschaubild ${i + 1}`, `Preview picture ${i + 1}`)} />
-                  <button type="button" className="icon-button" aria-label={t(`Vorschaubild ${i + 1} entfernen`, `Remove preview picture ${i + 1}`)} onClick={() => removePicture(p)}>
+                  <img className="w-full h-full object-cover block" src={p.url} alt={t(`Vorschaubild ${i + 1}`, `Preview picture ${i + 1}`)} />
+                  <button type="button" className="icon-button absolute top-0.5 right-0.5 w-6 h-6 [background:var(--bg)] rounded-[0.375rem]" aria-label={t(`Vorschaubild ${i + 1} entfernen`, `Remove preview picture ${i + 1}`)} onClick={() => removePicture(p)}>
                     <X aria-hidden />
                   </button>
                 </figure>
@@ -457,25 +474,25 @@ export function PublishDialog({ config, source, onClose }: { config: Marketplace
                 ? t("Flowplan erstellt kein Bild der Vorlage – füge am besten selbst ein Bildschirmfoto hinzu (PNG, JPEG oder WebP, je höchstens 1 MB).", "Flowplan doesn't create a picture of the template – best add a screenshot yourself (PNG, JPEG or WebP, 1 MB each at most).")
                 : t("PNG, JPEG oder WebP, je höchstens 1 MB.", "PNG, JPEG or WebP, 1 MB each at most.")}
             </p>
-            {pictureError && <p className="marketplace-error">{pictureError}</p>}
+            {pictureError && <p className={ERROR}>{pictureError}</p>}
           </fieldset>
           {draft.notes.length > 0 && (
-            <ul className="marketplace-notes">
+            <ul className={NOTES}>
               {draft.notes.map((n) => (
                 <li key={n.code}>{note(n)}</li>
               ))}
             </ul>
           )}
-          <p className="muted marketplace-license">
+          <p className="muted m-0">
             {t(
               `Auf ${host} meldest du dich an, wählst die Lizenz (Standard: CC BY 4.0) und bestätigst, dass du die Rechte am Inhalt hast. Erst nach der Prüfung ist die Vorlage öffentlich.`,
               `On ${host} you sign in, choose the licence (default: CC BY 4.0) and confirm that you hold the rights to the content. The template becomes public only after the review.`,
             )}
           </p>
-          {sending.step === "waiting" && <p className="marketplace-status" role="status">{t("Warte auf den Marketplace …", "Waiting for the marketplace …")}</p>}
-          {sending.step === "sent" && <p className="marketplace-status ok" role="status">{t("An den Marketplace übergeben – dort geht es weiter.", "Handed over to the marketplace – continue there.")}</p>}
+          {sending.step === "waiting" && <p className={STATUS} role="status">{t("Warte auf den Marketplace …", "Waiting for the marketplace …")}</p>}
+          {sending.step === "sent" && <p className={STATUS_OK} role="status">{t("An den Marketplace übergeben – dort geht es weiter.", "Handed over to the marketplace – continue there.")}</p>}
           {sending.step === "file" && (
-            <p className="marketplace-status ok" role="status">
+            <p className={STATUS_OK} role="status">
               {sending.reason === "desktop"
                 ? t("Die Desktop-App öffnet den Marketplace im Browser. Die Datei wurde gespeichert – lade sie dort unter „Datei hochladen“ hoch.", 'The desktop app opens the marketplace in the browser. The file has been saved – upload it there under "Upload a .flowplan-template file".')
                 : sending.reason === "app"
@@ -489,11 +506,11 @@ export function PublishDialog({ config, source, onClose }: { config: Marketplace
             </p>
           )}
           {sending.step === "error" && (
-            <p className="marketplace-error" role="alert">
+            <p className={ERROR} role="alert">
               {sending.message}
             </p>
           )}
-          <div className="modal-actions marketplace-actions">
+          <div className="modal-actions flex-wrap max-sm:[&>.button]:flex-[1_1_100%] max-sm:[&>.button]:justify-center">
             <button type="button" className="button" disabled={!valid || busy} onClick={() => void download()}>
               <DownloadSimple aria-hidden /> {t("Als Datei herunterladen", "Download as a file")}
             </button>
@@ -692,7 +709,7 @@ export function MarketplaceReceiver({ config, boot, onSwitchWorkspace, onImporte
   if (!config) return null;
   if (!signedIn)
     return received !== null || rejected ? (
-      <div className={`marketplace-banner${rejected ? " error" : ""}`} role="status">
+      <div className={rejected ? `${BANNER} border-marketplace-error` : BANNER} role="status">
         {rejected ||
           (received
             ? t(`Vorlage „${received}“ aus dem Marketplace empfangen. Melde dich an, um sie zu übernehmen.`, `Template “${received}” received from the marketplace. Sign in to take it over.`)
@@ -702,7 +719,7 @@ export function MarketplaceReceiver({ config, boot, onSwitchWorkspace, onImporte
   return (
     <>
       {rejected && (
-        <div className="marketplace-banner error" role="alert">
+        <div className={`${BANNER} border-marketplace-error`} role="alert">
           {rejected}
           <button type="button" className="icon-button" aria-label={t("Schließen", "Close")} onClick={() => setRejected("")}>
             <X aria-hidden />
@@ -836,10 +853,10 @@ function ImportDialog({
   // The node's kind in the reader's language (the server sends both).
   const nodeName = (n: { type: string; name: [string, string] | null }) => (n.name ? (locale === "de" ? n.name[0] : n.name[1]) : n.type);
   return (
-    <Modal open onClose={() => !busy && void onClose()} title={t("Vorlage übernehmen", "Take over template")} subtitle={preview ? kindLabel(preview.kind, t) : undefined} sheet wide className="marketplace-dialog marketplace-import">
+    <Modal open onClose={() => !busy && void onClose()} title={t("Vorlage übernehmen", "Take over template")} subtitle={preview ? kindLabel(preview.kind, t) : undefined} sheet wide>
       {error && !preview ? (
         <>
-          <p className="marketplace-error" role="alert">
+          <p className={ERROR} role="alert">
             {error}
           </p>
           <div className="modal-actions">
@@ -851,15 +868,15 @@ function ImportDialog({
       ) : !preview ? (
         <p className="muted">{t("Vorlage wird geprüft …", "Checking the template …")}</p>
       ) : (
-        <div className="marketplace-preview">
+        <div className="display-grid gap-3.5 min-w-0">
           <header>
-            <h3>{preview.title}</h3>
-            <p className="muted">
+            <h3 className="m-0 mb-1 text-[1.125rem]">{preview.title}</h3>
+            <p className={`muted ${HEADER_TEXT}`}>
               {[kindLabel(preview.kind, t), preview.author ? t(`von ${preview.author}`, `by ${preview.author}`) : null, preview.license ? t(`Lizenz ${preview.license}`, `Licence ${preview.license}`) : null].filter(Boolean).join(" · ")}
             </p>
-            {summary && <p>{summary}</p>}
+            {summary && <p className={HEADER_TEXT}>{summary}</p>}
             {preview.url && (
-              <p className="muted">
+              <p className={`muted ${HEADER_TEXT}`}>
                 <a href={marketplacePageAddress(preview.url, config, instanceOrigin)} target="_blank" rel="noopener noreferrer">
                   {t("Im Marketplace ansehen", "View in the marketplace")}
                 </a>
@@ -867,45 +884,45 @@ function ImportDialog({
             )}
           </header>
           {preview.previews.length > 0 && (
-            <div className="marketplace-shots">
+            <div className="flex gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-1">
               {preview.previews.map((src, i) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={i} src={src} alt={t(`Vorschau ${i + 1}`, `Preview ${i + 1}`)} />
+                <img key={i} className="h-35 max-w-full rounded-[0.5rem] border border-border object-cover flex-none" src={src} alt={t(`Vorschau ${i + 1}`, `Preview ${i + 1}`)} />
               ))}
             </div>
           )}
-          <section className="marketplace-creates">
-            <h4>{t("Was entsteht", "What will be created")}</h4>
-            <p>{what}</p>
-            {preview.kind === "whiteboard" && !!c?.dropped && <p className="muted">{t(`${c.dropped} Elemente werden nicht übernommen (Bilder ohne https-Adresse, Datensatzkarten).`, `${c.dropped} elements are left out (pictures without an https address, record cards).`)}</p>}
+          <section>
+            <h4 className={HEADING}>{t("Was entsteht", "What will be created")}</h4>
+            <p className={CREATES_TEXT}>{what}</p>
+            {preview.kind === "whiteboard" && !!c?.dropped && <p className={`muted ${CREATES_TEXT}`}>{t(`${c.dropped} Elemente werden nicht übernommen (Bilder ohne https-Adresse, Datensatzkarten).`, `${c.dropped} elements are left out (pictures without an https address, record cards).`)}</p>}
             {preview.kind === "appearance" && (
-              <p className="marketplace-look">
-                {c?.accent && <span className="marketplace-swatch" style={{ background: c.accent }} aria-hidden />}
+              <p className={`${CREATES_TEXT} flex items-center gap-2 flex-wrap`}>
+                {c?.accent && <span className="w-4.5 h-4.5 rounded-[50%] border border-border" style={{ background: c.accent }} aria-hidden />}
                 {c?.accent ? t(`Akzentfarbe ${c.accent}`, `Accent colour ${c.accent}`) : t("Flowplans Akzentfarbe", "Flowplan's accent colour")}
                 {c?.fonts?.length ? ` · ${t(`Schriften: ${c.fonts.join(", ")}`, `Typefaces: ${c.fonts.join(", ")}`)}` : ""}
               </p>
             )}
             {preview.kind === "link-rules" && (
-              <ul className="marketplace-rules">
+              <ul className="m-0 pl-4.5 display-grid gap-1 text-md wrap-anywhere">
                 {c?.rules?.map((r, i) => (
                   <li key={i}>
                     {r.name && <strong>{r.name}: </strong>}
-                    <code>{r.pattern}</code> → <code>{r.template}</code>
+                    <code className={CODE}>{r.pattern}</code> → <code className={CODE}>{r.template}</code>
                   </li>
                 ))}
               </ul>
             )}
             {wf && (
               <>
-                <p className="marketplace-paused">{t("Kommt pausiert an: als Entwurf, den du prüfst und selbst aktivierst.", "Arrives paused: as a draft that you check and activate yourself.")}</p>
-                <ol className="marketplace-nodes">
+                <p className={`${CREATES_TEXT} font-medium`}>{t("Kommt pausiert an: als Entwurf, den du prüfst und selbst aktivierst.", "Arrives paused: as a draft that you check and activate yourself.")}</p>
+                <ol className="m-0 mb-2.5 pl-5.5 display-grid gap-0.75 text-md-plus max-h-55 overflow-auto">
                   {wf.nodes.map((n, i) => (
                     <li key={i}>
                       <strong>{n.label}</strong> <span className="muted">{nodeName(n)}</span>
                     </li>
                   ))}
                 </ol>
-                <ul className="marketplace-warnings">
+                <ul className={`${NOTES} empty:hidden`}>
                   {wf.hosts.length > 0 && <li>{t(`Spricht externe Dienste an: ${wf.hosts.join(", ")}`, `Talks to external services: ${wf.hosts.join(", ")}`)}</li>}
                   {wf.ai && <li>{t("Nutzt KI-Schritte (der KI-Anbieter dieser Instanz).", "Uses AI steps (this instance's AI provider).")}</li>}
                   {wf.email && <li>{t("Verschickt oder empfängt E-Mails.", "Sends or receives e-mail.")}</li>}
@@ -917,9 +934,9 @@ function ImportDialog({
               </>
             )}
           </section>
-          <section className="marketplace-target">
-            <h4>{t("Wohin", "Where to")}</h4>
-            <label>
+          <section className="display-grid gap-2.5">
+            <h4 className={HEADING}>{t("Wohin", "Where to")}</h4>
+            <label className={FIELD}>
               {t("Arbeitsbereich", "Workspace")}
               <Select value={ws.id} disabled={busy || !onSwitchWorkspace} onChange={(e) => void onSwitchWorkspace?.(e.target.value)}>
                 {/* Only where the import may go (as MovePageDialog, #767); the
@@ -935,12 +952,12 @@ function ImportDialog({
               </Select>
             </label>
             {!allowedHere && (
-              <p className="marketplace-error">
+              <p className={ERROR}>
                 {ownerOnly ? t("Das dürfen nur Eigentümer dieses Arbeitsbereichs.", "Only owners of this workspace may do this.") : t("Hier darfst du nichts anlegen.", "You may not create anything here.")}
               </p>
             )}
             {spaceChoice && (
-              <label>
+              <label className={FIELD}>
                 {t("Bereich", "Space")}
                 <Select value={spaceId} onChange={(e) => setSpaceId(e.target.value)} disabled={busy}>
                   {!needsSpace && <option value="">{t("Ganzer Arbeitsbereich", "Whole workspace")}</option>}
@@ -953,7 +970,7 @@ function ImportDialog({
               </label>
             )}
             {kind === "workflow" && spaceId && (
-              <label>
+              <label className={FIELD}>
                 {t("Unter der Seite", "Below the page")}
                 <Select value={parentId} onChange={(e) => setParentId(e.target.value)} disabled={busy}>
                   <option value="">{t("Oberste Ebene", "Top level")}</option>
@@ -973,7 +990,7 @@ function ImportDialog({
             )}
           </section>
           {error && (
-            <p className="marketplace-error" role="alert">
+            <p className={ERROR} role="alert">
               {error}
             </p>
           )}

@@ -233,7 +233,7 @@ export function SlashMenu({
   return createPortal(
     <div
       ref={box}
-      className="slash-menu"
+      className="slash-menu position-fixed z-400 flex w-80 max-h-90 flex-col touch-pan-y overflow-hidden rounded-[0.75rem] bg-background shadow-menu-pop origin-top-left animate-menu-in"
       style={style}
       // A swipe on it near the left edge is not the sidebar's swipe.
       data-no-edge-swipe=""
@@ -250,6 +250,7 @@ export function SlashMenu({
       {search !== undefined && (
         <input
           autoFocus={focusSearch}
+          className="mx-2 mt-2 mb-0 rounded-[0.5rem] border border-border bg-surface px-2.5 py-1.75 text-md"
           role="combobox"
           aria-label={t("Block suchen", "Search block")}
           aria-controls={`${id}-list`}
@@ -263,20 +264,20 @@ export function SlashMenu({
         />
       )}
       {parent && (
-        <div className="slash-menu-parent">
-          <button type="button" className="slash-menu-back" onClick={onBack} aria-label={t("Zurück zu allen Blöcken", "Back to all blocks")}>
+        <div className="display-grid grid-cols-[auto_1.5rem_1fr] items-center gap-x-2 border-b border-b-border bg-surface px-2.5 pt-2 pb-1.5">
+          <button type="button" className="display-grid h-6 w-6 place-items-center rounded-[0.375rem] text-secondary-text hover:bg-hover hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground" onClick={onBack} aria-label={t("Zurück zu allen Blöcken", "Back to all blocks")}>
             <CaretLeft size={14} aria-hidden />
           </button>
-          <span>
+          <span className="display-grid place-items-center text-secondary-text">
             <parent.icon size={16} />
           </span>
-          <strong>{parent.name}</strong>
-          <small>{t("Art wählen", "Choose a kind")}</small>
+          <strong className="text-md font-semibold">{parent.name}</strong>
+          <small className="col-start-3 text-xs-plus text-muted-foreground">{t("Art wählen", "Choose a kind")}</small>
         </div>
       )}
       <div
         id={`${id}-list`}
-        className="slash-menu-list"
+        className="slash-menu-list block min-h-0 gap-px overflow-y-auto overscroll-contain px-1.5 pt-1 pb-1.5"
         role="listbox"
         aria-label={parent ? parent.name : label}
         aria-activedescendant={search === undefined ? activeId : undefined}
@@ -285,9 +286,9 @@ export function SlashMenu({
           sections.map((section) => {
             const headingId = `${id}-group-${section.group}`;
             return (
-              <div key={section.group} role="group" aria-labelledby={parent ? undefined : headingId} className="slash-menu-group">
+              <div key={section.group} role="group" aria-labelledby={parent ? undefined : headingId} className="[&+&]:mt-0.5 [&+&]:border-t [&+&]:border-t-border [&+&]:pt-0.5">
                 {!parent && (
-                  <div id={headingId} className="slash-menu-heading" role="presentation">
+                  <div id={headingId} className="slash-menu-heading flex items-center gap-1.25 px-2 pt-2 pb-1 text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase" role="presentation">
                     {section.group === "recent" && <ClockCounterClockwise size={12} aria-hidden />}
                     {groupLabel[section.group]}
                   </div>
@@ -298,6 +299,7 @@ export function SlashMenu({
                     <button
                       key={`${section.group}:${item.id}`}
                       type="button"
+                      className="group display-grid w-full grid-cols-[2.125rem_1fr_auto] items-center gap-2.5 rounded-[0.5rem] px-2 py-1.5 text-left data-[active=true]:[background:var(--hover)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                       role="option"
                       id={`${id}-option-${current}`}
                       data-index={current}
@@ -308,14 +310,14 @@ export function SlashMenu({
                       onMouseMove={() => current !== active && onHover(current)}
                       onClick={() => onPick(current)}
                     >
-                      <span>
+                      <span className="display-grid h-8.5 w-8.5 place-items-center rounded-[0.5rem] bg-surface text-secondary-text shadow-inset-border group-data-[active=true]:text-primary">
                         <item.icon size={18} />
                       </span>
-                      <div>
-                        <strong>{item.name}</strong>
-                        <small>{item.description}</small>
+                      <div className="min-w-0">
+                        <strong className="block text-md-plus font-[550]">{item.name}</strong>
+                        <small className="block overflow-hidden text-sm text-ellipsis whitespace-nowrap text-muted-foreground">{item.description}</small>
                       </div>
-                      {item.children && <CaretRight size={14} className="slash-menu-more" aria-hidden />}
+                      {item.children && <CaretRight size={14} className="text-muted-foreground" aria-hidden />}
                     </button>
                   );
                 })}
@@ -323,7 +325,7 @@ export function SlashMenu({
             );
           })
         ) : (
-          <p className="slash-menu-empty">{t("Kein passender Block", "No matching block")}</p>
+          <p className="m-0 p-2.5 text-md text-muted-foreground">{t("Kein passender Block", "No matching block")}</p>
         )}
       </div>
     </div>,

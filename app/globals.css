@@ -21166,87 +21166,6 @@ button.task-assignee {
 }
 
 
-/* "/" block menu next to the caret (modules/editor-kit/ui/slash-menu.tsx). */
-.slash-menu {
-  position: fixed;
-  z-index: 400;
-  width: 320px;
-  max-height: 340px;
-  display: flex;
-  flex-direction: column;
-  border-radius: 12px;
-  background: var(--bg);
-  box-shadow:
-    0 0 0 1px var(--border),
-    0 18px 40px -12px #1d1a1440;
-  overflow: hidden;
-  transform-origin: top left;
-  animation: menu-in var(--motion-fast) var(--ease-standard) both;
-}
-.slash-menu input {
-  margin: 8px 8px 0;
-  padding: 7px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  font-size: 13px;
-}
-.slash-menu-list {
-  overflow-y: auto;
-  padding: 6px;
-  display: grid;
-  gap: 1px;
-}
-.slash-menu-list > button {
-  display: grid;
-  grid-template-columns: 34px 1fr;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  text-align: left;
-}
-.slash-menu-list > button[data-active="true"] {
-  background: var(--hover);
-}
-.slash-menu-list > button > span {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--border);
-  color: var(--secondary);
-}
-.slash-menu-list > button[data-active="true"] > span {
-  color: var(--blue);
-}
-.slash-menu-list strong {
-  display: block;
-  font-size: 13.5px;
-  font-weight: 550;
-}
-.slash-menu-list small {
-  display: block;
-  font-size: 12px;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.slash-menu-empty {
-  margin: 0;
-  padding: 10px;
-  font-size: 13px;
-  color: var(--muted);
-}
-@media (prefers-reduced-motion: reduce) {
-  .slash-menu {
-    animation: none;
-  }
-}
-
 /* A date at the end of a task's line, offered as its due date
    (modules/tasks/ui/task-date-suggest.tsx, #996): one chip below the words. */
 .task-date-suggest {
@@ -26172,9 +26091,6 @@ h3 .block-reactions {
   border-radius: 12px;
   background: var(--bg);
 }
-.flow-stage {
-  line-height: 0;
-}
 .flow-svg {
   display: block;
   width: 100%;
@@ -26210,72 +26126,6 @@ h3 .block-reactions {
 [data-theme="dark"] .flow-link:hover {
   fill-opacity: 0.72;
 }
-.flow-controls {
-  display: grid;
-  gap: 8px;
-  margin-top: 8px;
-}
-.flow-controls:empty {
-  display: none;
-}
-.flow-toggle {
-  justify-self: start;
-  padding: 4px 8px;
-  border-radius: 7px;
-  font-size: 13px;
-  color: var(--secondary);
-}
-.flow-toggle:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-.flow-editor {
-  display: grid;
-  gap: 8px;
-}
-.flow-source,
-.flow-unit {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  color: var(--secondary);
-  font: 600 12.5px var(--font-ui);
-}
-.flow-source textarea,
-.flow-unit input {
-  min-width: 0;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--bg);
-  color: var(--text);
-  font: 13px/1.5 var(--font-mono);
-  /* "->" stays two characters, not a ligature arrow. */
-  font-variant-ligatures: none;
-  font-feature-settings: "calt" 0, "liga" 0;
-}
-.flow-source textarea {
-  resize: vertical;
-}
-.flow-unit input {
-  max-width: 160px;
-}
-.flow-errors {
-  margin: 0;
-  padding: 6px 10px 6px 26px;
-  border-radius: 7px;
-  background: var(--hover);
-  color: var(--signal);
-  font-size: 12.5px;
-}
-.flow-errors[hidden] {
-  display: none;
-}
-.flow-help {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-}
 
 /* ---------- Dashboard metrics (modules/editor-kit/ui/metric-view.ts) ---------- */
 .metric-block {
@@ -26283,90 +26133,6 @@ h3 .block-reactions {
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--bg);
-}
-.metric-card {
-  position: relative;
-  padding: 14px 16px 12px;
-}
-.metric-label {
-  padding-right: 28px;
-  color: var(--secondary);
-  font: 600 12.5px var(--font-ui);
-  letter-spacing: 0.01em;
-}
-.metric-value {
-  margin-top: 4px;
-  color: var(--text);
-  font: 400 40px/1.05 var(--font-display);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.metric-caption {
-  margin-top: 6px;
-  min-height: 1.2em;
-  color: var(--muted);
-  font-size: 12px;
-}
-.metric-gear {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border-radius: 7px;
-  color: var(--muted);
-  font-size: 14px;
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-.metric-block:hover .metric-gear,
-.metric-gear:focus-visible,
-.ProseMirror-selectednode .metric-gear {
-  opacity: 1;
-}
-.metric-gear:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-@media (hover: none) {
-  .metric-gear {
-    opacity: 1;
-  }
-}
-.metric-settings {
-  display: grid;
-  gap: 8px;
-  padding: 12px 16px 14px;
-  border-top: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: 0 0 12px 12px;
-  font-size: 13px;
-  color: var(--secondary);
-}
-.metric-settings[hidden] {
-  display: none;
-}
-.metric-field {
-  display: grid;
-  gap: 3px;
-}
-.metric-field span {
-  font-weight: 600;
-  font-size: 12px;
-}
-.metric-field select,
-.metric-field input {
-  width: 100%;
-  min-width: 0;
-}
-.metric-done {
-  justify-self: start;
-  padding: 5px 12px;
-  border-radius: 8px;
-  background: var(--blue);
-  color: var(--on-accent);
-  font-weight: 600;
 }
 .ProseMirror-selectednode > .metric-block,
 .metric-block.ProseMirror-selectednode {
@@ -32572,113 +32338,6 @@ td.ai-filled {
 .onboarding-card[aria-pressed="true"] .onboarding-check {
   color: var(--blue);
 }
-/* "/" block menu rebuilt as a listbox in sections (modules/editor-kit/ui/slash-menu.tsx):
-   section headings, "Recently used" first, a second level for the callout
-   kinds. Overrides the earlier .slash-menu rules above. */
-.slash-menu {
-  max-height: 360px;
-  /* A swipe on the menu scrolls its list, nothing else: no pinch or
-     sideways pan of the page, and (below) no scrolling handed on to the
-     document at the list's ends – on iPhones that moved the page, the caret
-     and the menu with it instead of the entries. The height comes from the
-     room on screen (modules/editor-kit/ui/slash-menu.tsx). */
-  touch-action: pan-y;
-}
-.slash-menu-list {
-  display: block;
-  padding: 4px 6px 6px;
-  min-height: 0;
-  overscroll-behavior: contain;
-}
-.slash-menu-group + .slash-menu-group {
-  margin-top: 2px;
-  padding-top: 2px;
-  border-top: 1px solid var(--border);
-}
-.slash-menu-heading {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 8px 8px 4px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.slash-menu-list > .slash-menu-group > button {
-  display: grid;
-  grid-template-columns: 34px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 6px 8px;
-  border-radius: 8px;
-  text-align: left;
-}
-.slash-menu-list > .slash-menu-group > button > span {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--border);
-  color: var(--secondary);
-}
-.slash-menu-list > .slash-menu-group > button[data-active="true"] {
-  background: var(--hover);
-}
-.slash-menu-list > .slash-menu-group > button[data-active="true"] > span {
-  color: var(--blue);
-}
-.slash-menu-list > .slash-menu-group > button[aria-disabled="true"] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.slash-menu-list > .slash-menu-group > button > div {
-  min-width: 0;
-}
-.slash-menu-more {
-  color: var(--muted);
-}
-/* The second level: the entry that opened it with a way back. */
-.slash-menu-parent {
-  display: grid;
-  grid-template-columns: auto 24px 1fr;
-  align-items: center;
-  column-gap: 8px;
-  padding: 8px 10px 6px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-}
-.slash-menu-parent > span {
-  display: grid;
-  place-items: center;
-  color: var(--secondary);
-}
-.slash-menu-parent strong {
-  font-size: 13px;
-  font-weight: 600;
-}
-.slash-menu-parent small {
-  grid-column: 3;
-  font-size: 11.5px;
-  color: var(--muted);
-}
-.slash-menu-back {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  color: var(--secondary);
-}
-.slash-menu-back:hover,
-.slash-menu-back:focus-visible {
-  background: var(--hover);
-  color: var(--text);
-}
 /* ---------------------------------------------------------------------------
    Database toolbar chips and popovers, "more views" tab, pinned first column,
    row keyboard navigation and the title link of table rows
@@ -35414,38 +35073,6 @@ html.split-resizing.split-resizing-stacked * {
    (modules/publishing/ui/publication-domain.tsx, modules/publishing/ui/public-page.tsx). */
 .plugin-block {
   margin: 8px 0;
-}
-.plugin-block-body {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
-  background: var(--bg);
-}
-.plugin-block-frame {
-  display: block;
-  width: 100%;
-  border: 0;
-  background: transparent;
-}
-.plugin-block-caption {
-  padding: 4px 10px;
-  border-top: 1px solid var(--border);
-  font-size: 12px;
-  color: var(--muted);
-}
-.plugin-block-note {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: baseline;
-  padding: 12px 14px;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-  color: var(--muted);
-  font-size: 14px;
-}
-.plugin-block-note strong {
-  color: var(--text);
 }
 .plugin-slash-icon {
   display: inline-flex;
@@ -41729,37 +41356,8 @@ html.native-app body {
   gap: 6px;
   margin: 8px 0;
 }
-.workflow-button-block .wfb-change {
-  margin-left: 4px;
-}
 .workflow-button-block[data-state="hidden"] {
   display: none;
-}
-.workflow-button-block .wfb-form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-.workflow-button-block .wfb-form input {
-  min-width: 0;
-  max-width: 220px;
-}
-.workflow-button-block .wfb-note {
-  color: var(--secondary);
-  font-size: 13px;
-}
-.workflow-button-block .wfb-note .text-button {
-  font-size: 13px;
-}
-.workflow-button-block .wfb-config {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-  padding: 8px;
-  border: 1px dashed var(--border);
-  border-radius: 8px;
 }
 
 /* ---------- Notebooks: pictures, stickers, own paper (modules/notebooks/ui/ink/ink-picture.tsx,
