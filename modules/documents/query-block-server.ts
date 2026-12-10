@@ -18,7 +18,16 @@
 // with the same block twice evaluates it once).
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
+import { and, asc, eq, exists, inArray, isNull, or, sql } from "drizzle-orm";
 import { all } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { docTasksTable } from "@/modules/platform/db-schema/doc-tasks";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pageTagLinksTable } from "@/modules/platform/db-schema/page-tag-links";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { isGuest, pageRole, requirePage, workspaceRoles } from "@/modules/workspaces/permissions";
 import { evaluateQuery, getCollection, listCollections } from "@/modules/search/collections";
 import { crossRecords } from "@/modules/tasks/cross-records";
@@ -103,6 +112,8 @@ export type QueryRunOptions = { timeZone?: string; today?: string; limit?: numbe
 
 const collator = new Intl.Collator("de", { sensitivity: "base", numeric: true });
 const utcToday = () => new Date().toISOString().slice(0, 10);
+const spaceNames = async (workspaceId: string) =>
+  new Map((await orm.select({ id: spacesTable.id, name: spacesTable.name }).from(spacesTable).where(eq(spacesTable.workspace_id, workspaceId))).map((s) => [s.id, s.name]));
 const chunks = <T,>(list: readonly T[], size = 500) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size));
 
 // Orders the entries by their group (in the groups' order) and keeps the
@@ -159,7 +170,7 @@ async function runItems(user: Identity, host: Page, config: QueryBlockConfig, li
   ];
   const result = await evaluateQuery(user, wid, query, { timeZone, limit: QUERY_EVAL_MAX, excludeArchived: true, values });
   const tags = new Map((await workspaceTags(wid)).map((t) => [t.id, t.name]));
-  const spaces = new Map((await all<{ id: string; name: string }>("SELECT id,name FROM spaces WHERE workspace_id=?", wid)).map((s) => [s.id, s.name]));
+  const spaces = await spaceNames(wid);
   const month = (value: string | null) => (value ? value.slice(0, 7) : "");
   const groupOf = (item: Omit<QueryItem, "group">) => {
     if (config.group === "tag") return item.tags[0] ?? "";
@@ -224,6 +235,7 @@ async function runItems(user: Identity, host: Page, config: QueryBlockConfig, li
 
 // A page with its sub-pages (not in the trash, not archived).
 async function subtree(pageId: string) {
+  // Raw: WITH RECURSIVE has no builder form.
   return new Set(
     (await all<{ id: string }>(
       `WITH RECURSIVE tree(id) AS (SELECT id FROM pages WHERE id=? UNION ALL SELECT p.id FROM pages p JOIN tree t ON p.parent_id=t.id WHERE p.deleted_at IS NULL)
@@ -254,7 +266,7 @@ async function runTasks(user: Identity, host: Page, config: QueryBlockConfig, li
     const ids = (await workspaceTags(wid)).filter((t) => foldName(t.name) === foldName(f.tag)).map((t) => t.id);
     tagged = new Set();
     for (const part of chunks(ids))
-      for (const link of await all<{ page_id: string }>(`SELECT page_id FROM page_tag_links WHERE tag_id IN (${part.map(() => "?").join(",")})`, ...part)) tagged.add(link.page_id);
+      for (const link of await orm.select({ page_id: pageTagLinksTable.page_id }).from(pageTagLinksTable).where(inArray(pageTagLinksTable.tag_id, part))) tagged.add(link.page_id);
   }
   const range = f.due === "range" ? null : (f.due as DueRange);
   const dueOk = (due: string | null, done: boolean) =>
@@ -276,20 +288,31 @@ async function runTasks(user: Identity, host: Page, config: QueryBlockConfig, li
     }
     return roles.get(page.id) ?? null;
   };
-  const spaces = new Map((await all<{ id: string; name: string }>("SELECT id,name FROM spaces WHERE workspace_id=?", wid)).map((s) => [s.id, s.name]));
+  const spaces = await spaceNames(wid);
   const found: Omit<QueryTask, "group" | "assignees">[] = [];
   const people = new Map<string, string[]>();
   let capped = false;
   // Tasks written in documents and records' documents.
   if (f.sources !== "databases" && f.priority === "any") {
-    const rows = await all<{ page_id: string; row_id: string; idx: number; text: string; checked: number; status: string | null; assignee: string | null; due: string | null }>(
-      `SELECT t.page_id,t.row_id,t.idx,t.text,t.checked,t.status,t.assignee,t.due FROM doc_tasks t JOIN pages p ON p.id=t.page_id
-       WHERE t.workspace_id=? AND p.deleted_at IS NULL AND p.archived_at IS NULL
-         AND (t.row_id='' OR EXISTS (SELECT 1 FROM rows r WHERE r.id=t.row_id AND r.page_id=t.page_id))
-         ${f.status === "open" ? "AND t.checked=0" : f.status === "done" ? "AND t.checked=1" : ""}
-       ORDER BY t.page_id,t.row_id,t.idx LIMIT 20000`,
-      wid,
-    );
+    const t = docTasksTable;
+    const rows = (await orm
+      .select({ page_id: t.page_id, row_id: t.row_id, idx: t.idx, text: t.text, checked: t.checked, status: t.status, assignee: t.assignee, due: t.due })
+      .from(t)
+      .innerJoin(pagesTable, eq(pagesTable.id, t.page_id))
+      .where(
+        and(
+          eq(t.workspace_id, wid),
+          isNull(pagesTable.deleted_at),
+          isNull(pagesTable.archived_at),
+          or(
+            eq(t.row_id, ""),
+            exists(orm.select({ x: sql`1` }).from(rowsTable).where(and(eq(rowsTable.id, t.row_id), eq(rowsTable.page_id, t.page_id)))),
+          ),
+          f.status === "open" ? eq(t.checked, 0) : f.status === "done" ? eq(t.checked, 1) : undefined,
+        ),
+      )
+      .orderBy(asc(t.page_id), asc(t.row_id), asc(t.idx))
+      .limit(20000)) as { page_id: string; row_id: string; idx: number; text: string; checked: number; status: string | null; assignee: string | null; due: string | null }[];
     if (rows.length >= 20000) capped = true;
     // One entry per task, with everyone it is given to.
     const tasks = new Map<string, (typeof rows)[number] & { people: string[] }>();
@@ -299,6 +322,7 @@ async function runTasks(user: Identity, host: Page, config: QueryBlockConfig, li
       if (row.assignee && !task.people.includes(row.assignee)) task.people.push(row.assignee);
     }
     const ids = [...new Set(rows.map((r) => r.page_id))];
+    // Raw: whole pages, they go to pageRole (here and for the databases below).
     for (const part of chunks(ids)) for (const page of await all<Page>(`SELECT * FROM pages WHERE id IN (${part.map(() => "?").join(",")})`, ...part)) pages.set(page.id, page);
     const hidden = new Map<string, Set<string>>();
     for (const [key, task] of tasks) {
@@ -366,7 +390,8 @@ async function runTasks(user: Identity, host: Page, config: QueryBlockConfig, li
   // The names of everyone the tasks are given to.
   const names = new Map<string, string>();
   const everyone = [...new Set([...people.values()].flat())];
-  for (const part of chunks(everyone)) for (const u of await all<{ id: string; name: string }>(`SELECT id,name FROM users WHERE id IN (${part.map(() => "?").join(",")})`, ...part)) names.set(u.id, u.name);
+  for (const part of chunks(everyone))
+    for (const u of await orm.select({ id: usersTable.id, name: usersTable.name }).from(usersTable).where(inArray(usersTable.id, part))) names.set(u.id, u.name);
   const tasks: QueryTask[] = found.map((task) => {
     const assignees = (people.get(task.key) ?? []).filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id)! }));
     const group =
@@ -407,6 +432,7 @@ export async function queryBlockOptions(user: Identity, hostPageId: string) {
   const host = await requirePage(user, hostPageId);
   const wid = host.workspace_id;
   await workspaceRoles(user, wid);
+  // Raw: whole pages, they go to pageRole and workspaceTaxonomy.
   const readable = await filterAsync(
     await all<Page>("SELECT * FROM pages WHERE workspace_id=? AND deleted_at IS NULL AND archived_at IS NULL AND COALESCE(synced,0)=0 AND template_draft IS NULL", wid),
     async (p) => !!(await pageRole(user, p)),
@@ -416,13 +442,24 @@ export async function queryBlockOptions(user: Identity, hostPageId: string) {
   const guest = await isGuest(user, wid);
   const members = guest
     ? [{ id: user.id, name: user.name }]
-    : await all<{ id: string; name: string }>("SELECT u.id,u.name FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=? ORDER BY lower(u.name)", wid);
+    : await orm
+        .select({ id: usersTable.id, name: usersTable.name })
+        .from(usersTable)
+        .innerJoin(membersTable, eq(membersTable.user_id, usersTable.id))
+        .where(eq(membersTable.workspace_id, wid))
+        .orderBy(sql`lower(${usersTable.name})`);
   return {
     workspaceId: wid,
     user: { id: user.id, name: user.name },
     guest,
     collections: (await listCollections(user, wid)).map((c) => ({ id: c.id, name: c.name, icon: c.icon })),
-    spaces: (await all<{ id: string; name: string }>("SELECT id,name FROM spaces WHERE workspace_id=? AND deleted_at IS NULL ORDER BY lower(name)", wid)).filter((s) => spaceIds.has(s.id)),
+    spaces: (
+      await orm
+        .select({ id: spacesTable.id, name: spacesTable.name })
+        .from(spacesTable)
+        .where(and(eq(spacesTable.workspace_id, wid), isNull(spacesTable.deleted_at)))
+        .orderBy(sql`lower(${spacesTable.name})`)
+    ).filter((s) => spaceIds.has(s.id)),
     pages: readable
       .filter((p) => !p.journal_date)
       .map((p) => ({ id: p.id, title: p.title, icon: p.icon }))

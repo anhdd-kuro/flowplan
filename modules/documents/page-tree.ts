@@ -10,7 +10,18 @@ import { remapLinkedAttributes } from "@/modules/databases/linked-view-reference
 import { copyFileSync, mkdirSync, unlinkSync } from "node:fs";
 import { resolve } from "node:path";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { all, one, run, id, onTransactionRollback } from "@/modules/platform/db";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { all, id, onTransactionRollback } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { formsTable } from "@/modules/platform/db-schema/forms";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowGrantsTable } from "@/modules/platform/db-schema/row-grants";
+import { rowTemplatesTable } from "@/modules/platform/db-schema/row-templates";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { keepProtection } from "@/modules/page-locks/protected-pages";
@@ -31,6 +42,7 @@ import { localUpload, publishUpload } from "@/modules/platform/storage";
 // Called inside the command transaction. Permission-check the complete source
 // tree before copying anything; never silently copy a restricted descendant.
 export async function duplicatePageTree(user: Identity, root: Page) {
+  // Raw: WITH RECURSIVE, whole pages (they are copied column by column).
   const tree = await all<Page & { depth: number }>(
     `WITH RECURSIVE tree(id,depth) AS (SELECT id,0 FROM pages WHERE id=? UNION ALL SELECT p.id,t.depth+1 FROM pages p JOIN tree t ON p.parent_id=t.id WHERE p.deleted_at IS NULL) SELECT p.*,t.depth FROM pages p JOIN tree t ON p.id=t.id ORDER BY t.depth,p.position`,
     root.id,
@@ -73,11 +85,11 @@ async function placeCopies(placements: CopyPlacement[]) {
     const { space_id, parent_id } = group[0].source;
     const copies = new Map(group.map((x) => [x.source.id, x.copy]));
     const isCopy = new Set(copies.values());
-    const rows = await all<{ id: string; position: number }>(
-      "SELECT id,position FROM pages WHERE space_id=? AND parent_id IS NOT DISTINCT FROM ? AND deleted_at IS NULL ORDER BY position,id",
-      space_id,
-      parent_id,
-    );
+    const rows = await orm
+      .select({ id: pagesTable.id, position: pagesTable.position })
+      .from(pagesTable)
+      .where(and(eq(pagesTable.space_id, space_id), sql`${pagesTable.parent_id} is not distinct from ${parent_id}`, isNull(pagesTable.deleted_at)))
+      .orderBy(asc(pagesTable.position), asc(pagesTable.id));
     const positionOf = new Map(rows.map((x) => [x.id, x.position]));
     const siblings: string[] = [];
     for (const row of rows) {
@@ -89,7 +101,7 @@ async function placeCopies(placements: CopyPlacement[]) {
     siblings.push(...copies.values());
     // Only the positions that change are written.
     await forEachAsync(siblings, async (sibling, i) => {
-      if (positionOf.get(sibling) !== i) await run("UPDATE pages SET position=? WHERE id=?", i, sibling);
+      if (positionOf.get(sibling) !== i) await orm.update(pagesTable).set({ position: i }).where(eq(pagesTable.id, sibling));
     });
   }
 }
@@ -137,16 +149,13 @@ export async function duplicatePages(
     // Tags and property values (modules/documents/page-properties-server.ts).
     await copyPageMeta(owner, p.id, { id: pageIds.get(p.id)!, workspace_id: workspaceId, space_id: spaceId });
     if (p.journal_date)
-      await run(
-        "UPDATE pages SET journal_date=? WHERE id=?",
-        p.journal_date,
-        pageIds.get(p.id)!,
-      );
+      await orm.update(pagesTable).set({ journal_date: p.journal_date }).where(eq(pagesTable.id, pageIds.get(p.id)!));
     if (p.kind === "database") {
       // Records hidden from the copier are not copied.
       const rs = await visibleRows(
         user,
         p,
+        // Raw: whole records, copied column by column and checked by visibleRows.
         await all<Omit<Row, "cells"> & { cells: string }>(
           "SELECT * FROM rows WHERE page_id=? ORDER BY position",
           p.id,
@@ -156,13 +165,10 @@ export async function duplicatePages(
       for (const r of rs) rowIds.set(r.id, id());
       // For linked views of it in the copied documents (read ahead: the
       // HTML is rewritten synchronously below).
-      const d = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", p.id);
+      const [d] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, p.id)).limit(1);
       if (d) sourceFields.set(p.id, JSON.parse(d.fields));
     }
-    for (const f of await all<{ id: string }>(
-      "SELECT id FROM files WHERE page_id=?",
-      p.id,
-    ))
+    for (const f of await orm.select({ id: filesTable.id }).from(filesTable).where(eq(filesTable.page_id, p.id)))
       if (!hiddenFiles.has(f.id)) fileIds.set(f.id, id());
   }
   const rewrite = (value: string) =>
@@ -210,31 +216,31 @@ export async function duplicatePages(
   try {
     for (const p of tree) {
       const target = pageIds.get(p.id)!;
-      await run(
-        "UPDATE pages SET parent_id=?,parent_row_id=?,icon=?,cover=?,cover_position=?,position=?,full_width=?,caption_numbers=?,font=?,icon_size=? WHERE id=?",
-        p.id === root?.id ? root.parent_id : pageIds.get(p.parent_id!) || null,
-        // Below a record: the copy of the record in the copied database (#231).
-        p.id === root?.id
-          ? (root.parent_row_id ?? null)
-          : p.parent_row_id && pageIds.has(p.parent_id!)
-            ? (rowIds.get(p.parent_row_id) ?? null)
-            : null,
-        rewrite(p.icon),
-        rewrite(p.cover),
-        p.cover_position ?? 50,
-        p.id === root?.id ? p.position + 0.5 : p.position,
-        p.full_width,
-        p.caption_numbers || 0,
-        p.font,
-        p.icon_size || "",
-        target,
-      );
-      for (const f of await all<{
-        id: string;
-        name: string;
-        mime: string;
-        size: number;
-      }>("SELECT * FROM files WHERE page_id=?", p.id)) {
+      await orm
+        .update(pagesTable)
+        .set({
+          parent_id: p.id === root?.id ? root.parent_id : pageIds.get(p.parent_id!) || null,
+          // Below a record: the copy of the record in the copied database (#231).
+          parent_row_id:
+            p.id === root?.id
+              ? (root.parent_row_id ?? null)
+              : p.parent_row_id && pageIds.has(p.parent_id!)
+                ? (rowIds.get(p.parent_row_id) ?? null)
+                : null,
+          icon: rewrite(p.icon),
+          cover: rewrite(p.cover),
+          cover_position: p.cover_position ?? 50,
+          position: p.id === root?.id ? p.position + 0.5 : p.position,
+          full_width: p.full_width,
+          caption_numbers: p.caption_numbers || 0,
+          font: p.font,
+          icon_size: p.icon_size || "",
+        })
+        .where(eq(pagesTable.id, target));
+      for (const f of await orm
+        .select({ id: filesTable.id, name: filesTable.name, mime: filesTable.mime, size: filesTable.size })
+        .from(filesTable)
+        .where(eq(filesTable.page_id, p.id))) {
         if (hiddenFiles.has(f.id)) continue;
         const fid = fileIds.get(f.id)!,
           dir = resolve(process.env.FLOWPLAN_DATA_DIR || "./data", "uploads");
@@ -244,15 +250,7 @@ export async function duplicatePages(
         copyFileSync((await localUpload(f.id)) ?? resolve(dir, f.id), destination);
         createdFiles.push(destination);
         await publishUpload(fid);
-        await run(
-          "INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)",
-          fid,
-          target,
-          f.name,
-          f.mime,
-          f.size,
-          owner.id,
-        );
+        await orm.insert(filesTable).values({ id: fid, page_id: target, name: f.name, mime: f.mime, size: f.size, created_by: owner.id });
       }
       if (p.kind === "workflow") {
         // The draft as a draft, never active (modules/workflows/store.ts).
@@ -262,42 +260,32 @@ export async function duplicatePages(
       } else if (p.kind === "dashboard") {
         await copyDashboard(await dashboardTiles(p.id), target, pageIds);
         // Tile titles and texts for search, as saved with the tiles.
-        await run("UPDATE documents SET html=(SELECT html FROM documents WHERE page_id=?) WHERE page_id=?", p.id, target);
+        const src = alias(documentsTable, "src");
+        await orm
+          .update(documentsTable)
+          .set({ html: sql`(${orm.select({ html: src.html }).from(src).where(eq(src.page_id, p.id))})` })
+          .where(eq(documentsTable.page_id, target));
       } else if (p.kind === "notebook") {
         // Sheets, paper and ink; PDF backgrounds point to the copied files.
         await copyNotebook(p.id, target, fileIds, owner.id);
       } else if (p.kind === "document" || p.kind === "journal") {
-        const source = await one<{ html: string }>(
-          "SELECT html FROM documents WHERE page_id=?",
-          p.id,
-        );
+        const [source] = await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, p.id)).limit(1);
         const html = rewriteHtml(source?.html || "");
-        await run(
-          "UPDATE documents SET html=?,state=? WHERE page_id=?",
-          html,
-          htmlState(html),
-          target,
-        );
+        await orm.update(documentsTable).set({ html, state: htmlState(html) }).where(eq(documentsTable.page_id, target));
         // Drawing blocks keep their ids: the copy gets their ink.
         await copyPageInk(p.id, target, undefined, owner.id, fileIds);
       } else {
-        const source = (await one<{
-          fields: string;
-          views: string;
-          record_layout: string;
-        }>(
-          "SELECT fields,views,record_layout FROM databases WHERE page_id=?",
-          p.id,
-        ))!;
-        await run(
-          "UPDATE databases SET record_layout=? WHERE page_id=?",
-          source.record_layout || "{}",
-          target,
-        );
+        const source = (
+          await orm
+            .select({ fields: databasesTable.fields, views: databasesTable.views, record_layout: databasesTable.record_layout })
+            .from(databasesTable)
+            .where(eq(databasesTable.page_id, p.id))
+            .limit(1)
+        )[0]!;
+        await orm.update(databasesTable).set({ record_layout: source.record_layout || "{}" }).where(eq(databasesTable.page_id, target));
         const fields = JSON.parse(source.fields) as Field[];
-        await run(
-          "UPDATE databases SET fields=?,views=? WHERE page_id=?",
-          JSON.stringify(
+        await orm.update(databasesTable).set({
+          fields: JSON.stringify(
             fields.map((f) => ({
               ...f,
               ...(f.relationPage
@@ -307,7 +295,7 @@ export async function duplicatePages(
                 : {}),
             })),
           ),
-          JSON.stringify(
+          views: JSON.stringify(
             remapViewReferences(
               JSON.parse(source.views),
               JSON.parse(source.fields),
@@ -315,68 +303,59 @@ export async function duplicatePages(
               sourceRows.get(p.id) || [],
             ),
           ),
-          target,
-        );
+        }).where(eq(databasesTable.page_id, target));
         // The copy gets a prefix of its own (WEB → WEB2).
         await claimTicketPrefix(target);
         for (const r of sourceRows.get(p.id) || []) {
-          await run(
-            "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,content,icon,cover,recurrence,access,repeat) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-            rowIds.get(r.id)!,
-            target,
-            rewriteCells(r.cells, fields),
-            r.position,
-            owner.id,
-            owner.id,
-            rewriteHtml(r.content || ""),
-            rewrite(r.icon || ""),
-            rewrite(r.cover || ""),
-            r.recurrence || "",
-            r.access || "inherit",
-            r.repeat || "",
-          );
-          if (workspaceId === p.workspace_id)
-            await run(
-              "INSERT INTO row_grants(row_id,user_id,group_id,role) SELECT ?,user_id,group_id,role FROM row_grants WHERE row_id=?",
-              rowIds.get(r.id)!,
-              r.id,
+          await orm.insert(rowsTable).values({
+            id: rowIds.get(r.id)!,
+            page_id: target,
+            cells: rewriteCells(r.cells, fields),
+            position: r.position,
+            created_by: owner.id,
+            updated_by: owner.id,
+            content: rewriteHtml(r.content || ""),
+            icon: rewrite(r.icon || ""),
+            cover: rewrite(r.cover || ""),
+            recurrence: r.recurrence || "",
+            access: r.access || "inherit",
+            repeat: r.repeat || "",
+          });
+          if (workspaceId === p.workspace_id) {
+            const g = rowGrantsTable;
+            await orm.insert(g).select(
+              orm
+                .select({ row_id: sql<string>`${rowIds.get(r.id)!}`.as("row_id"), user_id: g.user_id, group_id: g.group_id, role: g.role })
+                .from(g)
+                .where(eq(g.row_id, r.id)),
             );
+          }
           // Drawing blocks of the record's document keep their ids (#812).
           await copyRecordInk({ page: p.id, row: r.id }, { page: target, row: rowIds.get(r.id)! }, null, owner.id, fileIds);
         }
-        for (const t of await all<{
-          name: string;
-          cells: string;
-          html: string;
-          is_default: number;
-        }>("SELECT * FROM row_templates WHERE page_id=?", p.id))
-          await run(
-            "INSERT INTO row_templates(id,page_id,name,cells,html,is_default,created_by) VALUES(?,?,?,?,?,?,?)",
-            id(),
-            target,
-            t.name,
+        const rt = rowTemplatesTable;
+        for (const t of await orm.select({ name: rt.name, cells: rt.cells, html: rt.html, is_default: rt.is_default }).from(rt).where(eq(rt.page_id, p.id)))
+          await orm.insert(rt).values({
+            id: id(),
+            page_id: target,
+            name: t.name,
             // Without the values of properties hidden from the copier.
-            rewriteCells(JSON.stringify(await readableTemplateCells(user, p, t.cells)), fields),
-            rewriteHtml(t.html),
-            t.is_default,
-            owner.id,
-          );
+            cells: rewriteCells(JSON.stringify(await readableTemplateCells(user, p, t.cells)), fields),
+            html: rewriteHtml(t.html),
+            is_default: t.is_default,
+            created_by: owner.id,
+          });
         // Copied into another workspace: tag-backed properties use its tags (#79).
         if (workspaceId !== p.workspace_id) await reconcileTagFields(owner, target);
-        const form = await one<{
-          config: string;
-          internal: number;
-          anonymous: number;
-        }>("SELECT config,internal,anonymous FROM forms WHERE page_id=?", p.id);
+        const [form] = await orm
+          .select({ config: formsTable.config, internal: formsTable.internal, anonymous: formsTable.anonymous })
+          .from(formsTable)
+          .where(eq(formsTable.page_id, p.id))
+          .limit(1);
         if (form)
-          await run(
-            "INSERT INTO forms(page_id,token,enabled,internal,anonymous,config) VALUES(?,?,0,?,?,?)",
-            target,
-            id(),
-            form.internal,
-            form.anonymous,
-            form.config,
-          );
+          await orm
+            .insert(formsTable)
+            .values({ page_id: target, token: id(), enabled: 0, internal: form.internal, anonymous: form.anonymous, config: form.config });
       }
     }
     for (const pair of await relationPairs())
