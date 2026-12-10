@@ -8,7 +8,10 @@ import * as Y from "yjs";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { Transform } from "@tiptap/pm/transform";
 import { yDocToProsemirrorJSON } from "y-prosemirror";
-import { one } from "@/modules/platform/db";
+import { and, eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { rowSnapshotsTable } from "@/modules/platform/db-schema/row-snapshots";
+import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/record-access/require-row";
@@ -70,9 +73,17 @@ export async function restoreBlock(user: Identity, raw: unknown) {
   if (page.locked) throw new HttpError(409, "Diese Seite ist gesperrt.");
   if (b.rowId) await requireRow(user, page.id, b.rowId, true);
   else if (page.kind !== "document") throw new HttpError(400, "Kein Dokument.");
-  const snapshot = b.rowId
-    ? (await one<{ state: Uint8Array | null; html: string }>("SELECT state,html FROM row_snapshots WHERE id=? AND row_id=?", b.snapshotId, b.rowId))
-    : (await one<{ state: Uint8Array | null; html: string }>("SELECT state,html FROM snapshots WHERE id=? AND page_id=?", b.snapshotId, page.id));
+  const [snapshot] = b.rowId
+    ? await orm
+        .select({ state: rowSnapshotsTable.state, html: rowSnapshotsTable.html })
+        .from(rowSnapshotsTable)
+        .where(and(eq(rowSnapshotsTable.id, b.snapshotId), eq(rowSnapshotsTable.row_id, b.rowId)))
+        .limit(1)
+    : await orm
+        .select({ state: snapshotsTable.state, html: snapshotsTable.html })
+        .from(snapshotsTable)
+        .where(and(eq(snapshotsTable.id, b.snapshotId), eq(snapshotsTable.page_id, page.id)))
+        .limit(1);
   if (!snapshot) throw new HttpError(404, "Version nicht gefunden.");
   const oldDoc = docOf(snapshot.state, snapshot.html || "");
   const oldBlocks = textBlocks(oldDoc);

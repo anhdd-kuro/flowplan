@@ -1,6 +1,9 @@
 // Synced blocks: where a synced page is shown, and which ones exist to be
 // inserted elsewhere.
+import { eq } from "drizzle-orm";
 import { all, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { htmlParagraphs } from "./version-history";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
@@ -8,6 +11,7 @@ import type { Identity, Page } from "@/modules/shared/types";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";
 
 export async function syncedUsage(user: Identity, page: Page) {
+  // Raw: whole pages (they go to pageRole) from a UNION of two LIKE searches.
   const hosts = await all<Page>(
     `SELECT p.* FROM documents d JOIN pages p ON p.id=d.page_id
      WHERE p.workspace_id=? AND p.deleted_at IS NULL AND d.html LIKE ?
@@ -18,6 +22,7 @@ export async function syncedUsage(user: Identity, page: Page) {
     page.workspace_id,
     `%data-synced-block="${page.id}"%`,
   );
+  // Raw: a whole page, it goes to pageRole.
   const origin = page.parent_id ? (await one<Page>("SELECT * FROM pages WHERE id=?", page.parent_id)) : undefined;
   return {
     count: hosts.length,
@@ -30,12 +35,13 @@ export async function syncedUsage(user: Identity, page: Page) {
 export async function listSyncedBlocks(user: Identity, workspaceId: string) {
   // Blocks made in a journal behind a PIN not entered: not offered.
   const locked = await lockedPageIds(user, workspaceId);
+  // Raw: whole pages (they go to pageRole).
   return await mapAsync(await filterAsync(await all<Page & { html: string }>(
     `SELECT p.*,d.html FROM pages p JOIN documents d ON d.page_id=p.id
      WHERE p.workspace_id=? AND p.synced=1 AND p.deleted_at IS NULL ORDER BY p.updated_at DESC LIMIT 200`,
     workspaceId,
   ), async (page) => !locked.has(page.id) && await pageRole(user, page)), async (page) => {
-      const origin = page.parent_id ? (await one<Page>("SELECT title FROM pages WHERE id=?", page.parent_id)) : undefined;
+      const [origin] = page.parent_id ? await orm.select({ title: pagesTable.title }).from(pagesTable).where(eq(pagesTable.id, page.parent_id)).limit(1) : [];
       return {
         id: page.id,
         preview: htmlParagraphs(page.html).join(" · ").slice(0, 160) || "Leer",

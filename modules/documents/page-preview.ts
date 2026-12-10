@@ -1,5 +1,9 @@
 import { journalLocked } from "@/modules/page-locks/page-locks";
-import { one } from "@/modules/platform/db";
+import { count, eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { htmlText } from "@/modules/search/search-index";
@@ -19,16 +23,10 @@ export async function pagePreview(
   const page = await requirePage(user, pageId);
   const locked = await journalLocked(user, page);
   const encrypted = options.full && page.kind === "document" ? await isEncryptedPage(page) : false;
-  const space = await one<{ name: string }>(
-    "SELECT name FROM spaces WHERE id=?",
-    page.space_id,
-  );
+  const [space] = await orm.select({ name: spacesTable.name }).from(spacesTable).where(eq(spacesTable.id, page.space_id)).limit(1);
   const html =
     page.kind === "document" && !locked && !encrypted
-      ? (await one<{ html: string }>(
-          "SELECT html FROM documents WHERE page_id=?",
-          page.id,
-        ))?.html || ""
+      ? (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, page.id)).limit(1))[0]?.html || ""
       : "";
   // Only the records this person sees count (none behind a journal PIN).
   const rows =
@@ -36,10 +34,7 @@ export async function pagePreview(
       ? Math.max(
           0,
           Number(
-            (await one<{ n: number }>(
-              "SELECT COUNT(*) n FROM rows WHERE page_id=?",
-              page.id,
-            ))?.n || 0,
+            (await orm.select({ n: count() }).from(rowsTable).where(eq(rowsTable.page_id, page.id)))[0]?.n || 0,
           ) - (await hiddenRowIds(user, page)).size,
         )
       : 0;

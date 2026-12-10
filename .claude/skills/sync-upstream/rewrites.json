@@ -7002,6 +7002,97 @@
         "modules/documents/user-toolbar-layout.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/append-html.ts",
+      "names": [
+        "appendHtmlToPage"
+      ],
+      "to": [
+        "modules/documents/append-html.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/page-aliases.ts",
+      "names": [
+        "setPageAliases"
+      ],
+      "to": [
+        "modules/documents/page-aliases.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/restore-block.ts",
+      "names": [
+        "restoreBlock"
+      ],
+      "to": [
+        "modules/documents/restore-block.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/link-titles.ts",
+      "names": [
+        "followRename"
+      ],
+      "to": [
+        "modules/documents/link-titles.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: the two searches of documents and record documents in followRename (sql.instr is the dialect's substring search). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/page-preview.ts",
+      "names": [
+        "pagePreview"
+      ],
+      "to": [
+        "modules/documents/page-preview.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/library-server.ts",
+      "names": [
+        "libraryOverview"
+      ],
+      "to": [
+        "modules/documents/library-server.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: SELECT * of pages and spaces in spaceLibraryPages, spaceLibrary and libraryPages (whole rows go to pageRole and spaceRole). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/synced-blocks.ts",
+      "names": [
+        "listSyncedBlocks"
+      ],
+      "to": [
+        "modules/documents/synced-blocks.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: the UNION of p.* in syncedUsage, SELECT * FROM pages there (whole pages go to pageRole) and p.* in listSyncedBlocks. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/page-trash.ts",
+      "names": [
+        "trashPageTree"
+      ],
+      "to": [
+        "modules/documents/page-trash.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: the WITH RECURSIVE sub-tree read in trashPageTree. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/version-history.ts",
+      "names": [
+        "snapshotChanges",
+        "rowSnapshotChanges"
+      ],
+      "to": [
+        "modules/documents/version-history.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: pruneSnapshots (the same statements on snapshots and row_snapshots, named at run time). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

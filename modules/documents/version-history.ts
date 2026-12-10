@@ -1,6 +1,13 @@
 import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { hiddenFieldsFor, stripCells } from "@/modules/record-access/field-access";
-import { all, one, run, transaction, nowText, daysAgoText } from "@/modules/platform/db";
+import { and, asc, eq } from "drizzle-orm";
+import { run, transaction, nowText, daysAgoText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { rowSnapshotsTable } from "@/modules/platform/db-schema/row-snapshots";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
@@ -111,11 +118,11 @@ export async function snapshotChanges(
   const page = await requirePage(user, pageId);
   await requireUnlocked(user, page);
   const load = async (sid: string) => {
-    const found = await one<StoredVersionContent>(
-      "SELECT html,html_gzip FROM snapshots WHERE id=? AND page_id=?",
-      sid,
-      page.id,
-    );
+    const [found]: StoredVersionContent[] = await orm
+      .select({ html: snapshotsTable.html, html_gzip: snapshotsTable.html_gzip })
+      .from(snapshotsTable)
+      .where(and(eq(snapshotsTable.id, sid), eq(snapshotsTable.page_id, page.id)))
+      .limit(1);
     if (!found) throw new HttpError(404, "Version nicht gefunden.");
     return versionHtml(found);
   };
@@ -144,21 +151,14 @@ export async function snapshotChanges(
     const current = async (): Promise<DatabaseState> => ({
       database: {
         fields: JSON.parse(
-          (await one<{ fields: string }>(
-            "SELECT fields FROM databases WHERE page_id=?",
-            page.id,
-          ))!.fields,
+          (await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1))[0]!.fields,
         ),
       },
-      rows: (await all<{
-        id: string;
-        cells: string;
-        access: string;
-        created_by: string;
-      }>(
-        "SELECT id,cells,access,created_by FROM rows WHERE page_id=? ORDER BY position",
-        page.id,
-      ))
+      rows: (await orm
+        .select({ id: rowsTable.id, cells: rowsTable.cells, access: rowsTable.access, created_by: rowsTable.created_by })
+        .from(rowsTable)
+        .where(eq(rowsTable.page_id, page.id))
+        .orderBy(asc(rowsTable.position)))
         .filter((r) => visible(r))
         .map((r) => ({ id: r.id, cells: JSON.parse(r.cells) })),
     });
@@ -172,10 +172,7 @@ export async function snapshotChanges(
   }
   const after = against
     ? (await load(against))
-    : (await one<{ html: string }>(
-        "SELECT html FROM documents WHERE page_id=?",
-        page.id,
-      ))?.html || "";
+    : (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, page.id)).limit(1))[0]?.html || "";
   return documentChanges(before, after);
 }
 // Same comparison for record documents.
@@ -188,11 +185,11 @@ export async function rowSnapshotChanges(
 ): Promise<DocumentChanges> {
   const { row } = await requireRow(user, pageId, rowId);
   const load = async (sid: string) => {
-    const found = await one<{ html: string }>(
-      "SELECT html FROM row_snapshots WHERE id=? AND row_id=?",
-      sid,
-      row.id,
-    );
+    const [found] = await orm
+      .select({ html: rowSnapshotsTable.html })
+      .from(rowSnapshotsTable)
+      .where(and(eq(rowSnapshotsTable.id, sid), eq(rowSnapshotsTable.row_id, row.id)))
+      .limit(1);
     if (!found) throw new HttpError(404, "Version nicht gefunden.");
     return found.html;
   };
@@ -213,6 +210,7 @@ export async function retentionDays() {
 export async function pruneSnapshots(days?: number) {
   if (days === undefined) days = await retentionDays();
   let removed = 0;
+  // Raw: the same statements on two tables, named at run time.
   await transaction(async () => {
     for (const [table, owner] of [
       ["snapshots", "page_id"],

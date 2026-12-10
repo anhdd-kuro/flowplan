@@ -5,7 +5,10 @@
 // are changed.
 import { Transform } from "@tiptap/pm/transform";
 import type { Mark, Node as PMNode } from "@tiptap/pm/model";
+import { eq } from "drizzle-orm";
 import { all, sql } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { rewriteDocument } from "@/modules/document-model/document-rewrite";
@@ -84,6 +87,7 @@ export async function followRename(user: Identity, workspaceId: string, target: 
   const publish: (() => void)[] = [];
   if (!before.trim() || !after.trim() || before === after) return publish;
   const id = target.rowId || target.pageId;
+  // Raw: sql.instr() is the dialect's substring search.
   const sources = [
     ...await all<{ page_id: string; row_id: null }>(
       `SELECT d.page_id,NULL row_id FROM documents d JOIN pages p ON p.id=d.page_id
@@ -108,10 +112,10 @@ export async function followRename(user: Identity, workspaceId: string, target: 
       const page = pages.get(source.page_id);
       if (!page) continue;
       if (source.row_id) {
-        const row = (await all<{ id: string; access: string; created_by: string }>(
-          "SELECT id,access,created_by FROM rows WHERE id=?",
-          source.row_id,
-        ))[0];
+        const [row] = await orm
+          .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by })
+          .from(rowsTable)
+          .where(eq(rowsTable.id, source.row_id));
         await assertRowAccess(user, page, row, true);
       } else if (page.kind === "whiteboard") {
         // Mentions in a board's texts (#567, modules/whiteboards/whiteboard.ts).

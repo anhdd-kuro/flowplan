@@ -2,7 +2,9 @@
 // command "page.aliases".
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { run } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { aliasList, fold, MAX_ALIAS_LENGTH, MAX_ALIASES, storedAliases } from "@/modules/shared/aliases";
 import type { Identity } from "@/modules/shared/types";
@@ -23,6 +25,6 @@ export async function setPageAliases(user: Identity, input: unknown) {
   const b = z.object({ pageId: z.string().uuid(), aliases: z.unknown() }).parse(input);
   const page = await requirePage(user, b.pageId, true);
   const aliases = parseAliases(b.aliases);
-  await run("UPDATE pages SET aliases=? WHERE id=?", storedAliases(aliases), page.id);
+  await orm.update(pagesTable).set({ aliases: storedAliases(aliases) }).where(eq(pagesTable.id, page.id));
   return { ok: true, aliases };
 }

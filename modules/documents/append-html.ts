@@ -4,7 +4,9 @@
 import * as Y from "yjs";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { updateYFragment, yDocToProsemirrorJSON } from "y-prosemirror";
-import { one } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
@@ -50,16 +52,17 @@ export async function appendHtmlToPage(user: Identity, args: { pageId: string; h
   const page = await requirePage(user, args.pageId, true);
   await requireUnlocked(user, page);
   if (page.kind !== "document") throw new HttpError(400, "Kein Dokument.");
-  const stored = await one<{ state: Uint8Array | null; html: string; generation: string }>(
-    "SELECT state,html,generation FROM documents WHERE page_id=?",
-    page.id,
-  );
+  const [stored] = await orm
+    .select({ state: documentsTable.state, html: documentsTable.html, generation: documentsTable.generation })
+    .from(documentsTable)
+    .where(eq(documentsTable.page_id, page.id))
+    .limit(1);
   if (!stored) throw new HttpError(404, "Dokument nicht gefunden.");
-  const update = documentUpdate(stored.state, stored.html, args.html, "append");
+  const update = documentUpdate(stored.state, stored.html as string, args.html, "append");
   await command(user, {
     action: "document.sync",
     pageId: page.id,
-    generation: stored.generation,
+    generation: stored.generation as string,
     update: Buffer.from(update).toString("base64"),
   });
   return { ok: true, pageId: page.id, url: pageLink(page.id) };
