@@ -88,3 +88,32 @@ test("PostgreSQL without cluster mode: the second instance warns until the first
     await first.end();
   }
 });
+
+// The first start on a new, empty database: the guard's first check runs
+// before the opening steps made flowplan_meta. It takes the lock and does
+// not fail on the missing table (it logged "the check for a second
+// instance failed relation "flowplan_meta" does not exist").
+test("PostgreSQL: the first check on a database without flowplan_meta yet takes the lock and does not fail", { skip: !onPostgres && "needs PostgreSQL" }, async () => {
+  const kept = process.env.FLOWPLAN_PG_SCHEMA;
+  const fresh = `${kept || "public"}_new`.slice(0, 63);
+  const admin = new pg.Client({ connectionString: postgresSessionUrl()! });
+  await admin.connect();
+  try {
+    await admin.query(`CREATE SCHEMA "${fresh}"`);
+    // A new session on the empty schema (its own lock key).
+    await closeSession();
+    process.env.FLOWPLAN_PG_SCHEMA = fresh;
+    try {
+      assert.equal(await guard.checkSingleInstance(), true);
+      assert.equal(guard.singleInstanceHeld(), true);
+    } finally {
+      await guard.releaseSingleInstance();
+      await closeSession();
+      if (kept === undefined) delete process.env.FLOWPLAN_PG_SCHEMA;
+      else process.env.FLOWPLAN_PG_SCHEMA = kept;
+    }
+  } finally {
+    await admin.query(`DROP SCHEMA IF EXISTS "${fresh}" CASCADE`);
+    await admin.end();
+  }
+});

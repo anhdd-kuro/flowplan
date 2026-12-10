@@ -49,7 +49,10 @@ export async function checkSingleInstance(now = Date.now()): Promise<boolean> {
     s.generation = sessionGeneration();
     if (s.since !== null) console.log("Flowplan: no other instance on this database any more – the warning about a second instance ends.");
     s.since = null;
-    // This instance's record, and records of instances that are gone.
+    // This instance's record, and records of instances that are gone. (A
+    // new database: the first check runs before the opening steps made
+    // the table.)
+    await sessionQuery("CREATE TABLE IF NOT EXISTS flowplan_meta(key text PRIMARY KEY,value text NOT NULL)");
     await sessionQuery("DELETE FROM flowplan_meta WHERE key=$1", [`${RECORD}${instanceId()}`]);
     for (const record of await records())
       if (now - record.seenAt > SINGLE_INSTANCE_STALE_MS) await sessionQuery("DELETE FROM flowplan_meta WHERE key=$1", [`${RECORD}${record.instance}`]);
