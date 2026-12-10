@@ -26,11 +26,11 @@
 // fast-forwarded onto the current branch. With conflicts nothing is changed;
 // the conflicted paths are printed.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, rmSync, copyFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { portList, render } from "./port-list.mjs";
 import { compareWarnings } from "./move.mjs";
+import { closeScratch, movedCommit, openScratch, upstreamSources as sources } from "./moved-tree.mjs";
 
 const argv = process.argv.slice(2);
 const dry = argv.includes("--dry-run");
@@ -51,7 +51,6 @@ if (base === tip) {
 }
 
 const assigned = JSON.parse(readFileSync(path.join(HERE, "modules.json"), "utf8"));
-const sources = (rev) => git(["ls-tree", "-r", "--name-only", rev, "--", "lib", "components"]).split("\n").filter(Boolean);
 // app/*.css that lib/ or components/ import is a component's style sheet: it moves with the component.
 let cssImports = "";
 try {
@@ -68,40 +67,20 @@ try {
   console.error(`sync-upstream: the port list failed: ${e.message}`);
 }
 
-const scratch = mkdtempSync(path.join(tmpdir(), "flowplan-sync-"));
-const tool = path.join(scratch, "move.mjs");
-copyFileSync(path.join(HERE, "move.mjs"), tool);
-// The parser both tools import (ts-parse.mjs) sits next to them.
-copyFileSync(path.join(HERE, "ts-parse.mjs"), path.join(scratch, "ts-parse.mjs"));
-const redirectTool = path.join(scratch, "redirect-imports.mjs");
-const redirects = path.join(scratch, "redirects.json");
-copyFileSync(path.join(HERE, "redirect-imports.mjs"), redirectTool);
-copyFileSync(path.join(HERE, "redirects.json"), redirects);
-const worktrees = [];
-// The fork itself: its typescript for the parser, its files the redirects point at.
-const fork = path.resolve(HERE, "../../..");
+const scratch = openScratch();
 const moverOut = {}; // name → stdout of move.mjs (its warnings)
-// The move of one revision, as a commit in a scratch worktree.
+// The move of one revision, as a commit in a scratch worktree (moved-tree.mjs).
 const moved = (rev, name) => {
-  const dir = path.join(scratch, name);
-  git(["worktree", "add", "--detach", dir, rev]);
-  worktrees.push(dir);
-  // The tool refuses map entries for files a tree does not have (app/: the CSS modules.json names).
-  const tracked = new Set([...sources(rev), ...git(["ls-tree", "--name-only", rev, "--", "app/"]).split("\n")]);
-  const map = path.join(scratch, `${name}.json`);
-  writeFileSync(map, JSON.stringify(Object.fromEntries(Object.entries(assigned).filter(([f]) => tracked.has(f)))));
+  let out;
   try {
-    // The copied tool loads typescript (its comment parser) from the fork.
-    moverOut[name] = execFileSync("node", [tool, "--repo", dir, "--map", map, "--all", "--ts-from", fork], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
+    out = movedCommit(rev, name, scratch);
   } catch (e) {
-    die(`move.mjs failed on ${rev}:\n${e.stdout ?? ""}${e.stderr ?? ""}`);
+    die(e.message);
   }
-  const redirected = execFileSync("node", [redirectTool, "--repo", dir, "--map", redirects, "--ts-from", fork, "--fork", fork], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28 });
-  console.log(`sync-upstream: ${name}: ${redirected.trim().split("\n").pop()}`);
-  for (const line of redirected.split("\n")) if (/(CHECK|PORT) BY HAND/.test(line)) console.log(`sync-upstream: ${name}:${line}`);
-  git(["add", "-A"], { cwd: dir });
-  git(["-c", "user.name=sync", "-c", "user.email=sync@invalid", "commit", "--no-verify", "-q", "-m", `moved ${rev}`], { cwd: dir });
-  return git(["rev-parse", "HEAD"], { cwd: dir });
+  moverOut[name] = out.moverOut;
+  console.log(`sync-upstream: ${name}: ${out.redirected.trim().split("\n").pop()}`);
+  for (const line of out.redirected.split("\n")) if (/(CHECK|PORT) BY HAND/.test(line)) console.log(`sync-upstream: ${name}:${line}`);
+  return out.sha;
 };
 
 let code = 0;
@@ -140,11 +119,6 @@ try {
     }
   }
 } finally {
-  for (const dir of worktrees) {
-    try {
-      git(["worktree", "remove", "--force", dir]);
-    } catch {}
-  }
-  rmSync(scratch, { recursive: true, force: true });
+  closeScratch(scratch);
 }
 process.exit(code);
