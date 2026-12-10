@@ -144,6 +144,12 @@ import { hasBuild, seedAccount, startProductionServer } from "./production-serve
 // 1446.8, workflow 1176.8, home 918.3, settings 952.4, settings section
 // 1042.4, monitoring 987.0, push status 961.5, login 284.1).
 // 2026-12-09, 0.14.1: settings and monitoring tabs, the document list (#1010), numbered favourites and digit chords, discovery panels per account (#1015), phone databases (#1013), large databases' windows and deltas (#383), the wizards' entry points (each wizard itself loads when it opens) – no library slipped in, the growth is spread over these features: measured login/register 260.3, document 1446.9, workflow 1176.4, home 918.4, settings 952.5, settings section 1041.6, instance 952.0, push status 961.0 KB.
+// 2026-12-10: that upstream release (cca7948e) merged into the fork: measured
+// login/register 286.0, login (ja) 507.0, document 1471.6, database 1135.4,
+// workflow 1197.2, home 937.4, settings 972.6, settings section 1064.0,
+// instance 972.6, monitoring 991.2, push status 981.7 KB; in Japanese
+// document 1907.5, database 1575.2, workflow 1556.0, home 1342.7, settings
+// 1485.6, settings section 1577.6 KB.
 // 2026-12-05: the budgets became measured value + 2 % (JS_HEADROOM, see the
 // header) instead of a hand-set value 0-1 KB above the measurement, which
 // turned CI red with every feature: measured login/register 255.1, document
@@ -163,7 +169,7 @@ import { hasBuild, seedAccount, startProductionServer } from "./production-serve
 // section 978.2, instance 890.3, monitoring 925.3 KB; each raised to about
 // 3 KB above.
 const PAGES = [
-  { path: "/login", measuredKb: 282.0 },
+  { path: "/login", measuredKb: 286.0 },
   // The sign-in page in Japanese, the default language: the shell, the
   // catalogue parts of its route (modules/i18n/catalog-parts-server.ts) and
   // the English server messages (modules/i18n/server-message.ts, loaded
@@ -173,9 +179,9 @@ const PAGES = [
   // server's data texts, the route's part and those the lazily loaded
   // sign-in code awaits – auth, shared, the server messages' i18n). A German page measures the shell
   // alone.
-  { path: "/login", name: "login (ja)", locale: "ja-JP", measuredKb: 505.1 },
-  { path: "/register", measuredKb: 282.0 },
-  { path: (ids) => `/#page=${ids.documentId}`, name: "document", signedIn: true, measuredKb: 1439.8 },
+  { path: "/login", name: "login (ja)", locale: "ja-JP", measuredKb: 507.0 },
+  { path: "/register", measuredKb: 286.0 },
+  { path: (ids) => `/#page=${ids.documentId}`, name: "document", signedIn: true, measuredKb: 1471.6 },
   // The signed-in pages were raised on 2026-11-19 by 7-15 KB (under 1.5 %):
   // offline creation (#370: the queue of new pages and uploads, the "not yet
   // synced" marks), the library (#329), passkeys from the apps and the
@@ -201,7 +207,7 @@ const PAGES = [
   // list, the group chip with one-tap choices, the kind of a new database
   // as a select) and the limits notice in the shell. Measured: database
   // 920.3, settings section 884.3 KB; both budgets are about 3 % above.
-  { path: (ids) => `/#page=${ids.databaseId}`, name: "database", signedIn: true, measuredKb: 1108.8 },
+  { path: (ids) => `/#page=${ids.databaseId}`, name: "database", signedIn: true, measuredKb: 1135.4 },
   // A workflow page with its canvas (@xyflow/react, modules/workflows/ui):
   // at most a database page + 120 KB (docs/specs/workflows.md §10.1);
   // 1830 since 0.9.6: measured 1818.7 KB with tabs and frames (#279) and
@@ -211,28 +217,28 @@ const PAGES = [
   // 2026-11-18 (flashcards phase 5: 1175.2 KB after the offline sending
   // moved out of the shell; that is 3 % above the 1153.2 KB of 2026-11-17,
   // the margin the other pages have).
-  { path: (ids) => `/#page=${ids.workflowId}`, name: "workflow", signedIn: true, measuredKb: 1173.6, ready: ".react-flow__node, .wf-list-node" },
+  { path: (ids) => `/#page=${ids.workflowId}`, name: "workflow", signedIn: true, measuredKb: 1197.2, ready: ".react-flow__node, .wf-list-node" },
   // The landing pages of the settings and the administration (tiles), and a
   // settings section on a phone (modules/settings/ui/shell.tsx).
   // The start page with its widgets; customizing loads on demand
   // (modules/home/ui/home-editor.tsx).
-  { path: "/#home", name: "home", signedIn: true, measuredKb: 915.8, ready: ".home-grid" },
-  { path: "/#settings", name: "settings", signedIn: true, measuredKb: 950.0, ready: ".sv-start .sv-start-ring, .sv-start .sv-start-setup a" },
-  { path: "/#settings/account", name: "settings section", signedIn: true, measuredKb: 1039.4, ready: ".settings-detail .setting-group" },
+  { path: "/#home", name: "home", signedIn: true, measuredKb: 937.4, ready: ".home-grid" },
+  { path: "/#settings", name: "settings", signedIn: true, measuredKb: 972.6, ready: ".sv-start .sv-start-ring, .sv-start .sv-start-setup a" },
+  { path: "/#settings/account", name: "settings section", signedIn: true, measuredKb: 1064.0, ready: ".settings-detail .setting-group" },
   // The start page of an admin: the instance at a glance (#532, the former
   // administration landing page).
-  { path: "/#settings/instance", name: "settings: instance", signedIn: true, measuredKb: 950.0, ready: ".sv-glance-grid:not(.placeholder)" },
+  { path: "/#settings/instance", name: "settings: instance", signedIn: true, measuredKb: 972.6, ready: ".sv-glance-grid:not(.placeholder)" },
   // The live dashboard with every chart (modules/settings/ui/admin/monitoring.tsx).
-  { path: "/#settings/instance/monitoring", name: "monitoring", signedIn: true, measuredKb: 984.4, ready: ".mon-health" },
+  { path: "/#settings/instance/monitoring", name: "monitoring", signedIn: true, measuredKb: 991.2, ready: ".mon-health" },
   // The push relay's state (modules/settings/ui/admin/push.tsx).
-  { path: "/#settings/instance/push", name: "push status", signedIn: true, measuredKb: 959.0, ready: "#relay" },
+  { path: "/#settings/instance/push", name: "push status", signedIn: true, measuredKb: 981.7, ready: "#relay" },
 ];
 // The signed-in pages in Japanese: the shell, the head parts of "/" and
 // the catalogue parts each screen's code awaits (one per module it loads,
 // modules/i18n/catalog-parts.json; 29-36 requests). 2026-12-09, with the whole catalogue:
 // document 2037.6, database 1699.6, workflow 1702.2, home 1509.0, settings
 // 1543.2, settings section 1633.2 KB.
-const JAPANESE = { document: 1891.1, database: 1550.5, workflow: 1539.9, home: 1326.5, settings: 1458.3, "settings section": 1550.3 };
+const JAPANESE = { document: 1907.5, database: 1575.2, workflow: 1556.0, home: 1342.7, settings: 1485.6, "settings section": 1577.6 };
 for (const [name, measuredKb] of Object.entries(JAPANESE))
   PAGES.push({ ...PAGES.find((entry) => entry.name === name), name: `${name} (ja)`, locale: "ja-JP", measuredKb });
 const BUDGET = { jsKb: 255, lcpMs: 2500 };
