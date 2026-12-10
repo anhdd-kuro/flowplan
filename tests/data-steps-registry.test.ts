@@ -67,7 +67,7 @@ process.stdout.write(JSON.stringify({ thrown, first, before, second, after, open
   assert.equal(out.done, 0);
 });
 
-test("data steps: any other failure of the opening is logged, marks it failed and done, and the queries go on", () => {
+test("data steps: any other failure of the opening is logged, marks it failed, and the queries go on (its retries fail the same way)", () => {
   const out = child(`
 const { dbContext } = await import("./modules/platform/db-driver/context.ts");
 let calls = 0;
@@ -84,8 +84,35 @@ process.stdout.write(JSON.stringify({ first, second, state: state.state, error: 
   assert.equal(out.state, "failed");
   assert.equal(out.error, "boom");
   assert.equal(out.after, "failed");
-  assert.equal(out.calls, 1);
-  assert.deepEqual(out.logged, ["Database: opening steps failed boom"]);
+  assert.ok(out.calls >= 1);
+  assert.equal(out.logged.length, out.calls);
+  for (const line of out.logged) assert.equal(line, "Database: opening steps failed boom");
+});
+
+// PostgreSQL not accepting connections yet when the app first queries it
+// (the container started before its database, a database restart): the
+// opening runs again after a short wait – by itself and on the next query –
+// instead of staying failed until the process restarts (schema and data
+// steps never applied, the instance never ready).
+test("data steps: a failed opening is tried again after a short wait, without and with queries", () => {
+  const out = child(`
+const { dbContext } = await import("./modules/platform/db-driver/context.ts");
+let calls = 0;
+dbContext.hooks.open = async () => { calls++; if (calls === 1) throw new Error("the database system is starting up"); };
+console.error = () => {};
+const first = await one("SELECT 1 AS x");
+// No query until the retry is due: the timer runs it.
+await new Promise((r) => setTimeout(r, 2600));
+const byTimer = { state: openingState().state, calls };
+const later = await one("SELECT 3 AS z");
+process.stdout.write(JSON.stringify({ first, byTimer, later, calls }));
+`);
+  // The failed opening does not hold the query back.
+  assert.deepEqual(out.first, { x: 1 });
+  // The retry ran by itself, without a query, and succeeded.
+  assert.deepEqual(out.byTimer, { state: "done", calls: 2 });
+  assert.deepEqual(out.later, { z: 3 });
+  assert.equal(out.calls, 2);
 });
 
 test("data steps: queries that start together before the registration all reject, none stays pending", () => {

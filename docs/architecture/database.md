@@ -113,7 +113,10 @@ SQLite. `pg` is a plain dependency (added by the spike, no ORM); it is in
 - **Opening.** The first call waits for the opening steps
   (`dbContext.hooks.open`): on Postgres a staged restore and the object
   storage queue (what opening the SQLite file does), on both the data steps
-  (`modules/api/data-steps.ts`, §12).
+  (`modules/api/data-steps.ts`, §12). When they fail (PostgreSQL not
+  accepting connections yet at the start), they run again after 2 s,
+  doubling up to once a minute, until they succeed; queries meanwhile go
+  on, and wait only while a retry runs.
 
 ### The transitional bridge (phase 1, removed in phase 2)
 
@@ -1160,7 +1163,8 @@ the transaction: the caller sees it).
   may now be async: a rejection is an unhandled rejection where a throw
   used to be an uncaught exception – same severity; the workers catch
   their own errors. `afterTransaction` logs failures of async callbacks.
-- **Opening steps** (`dbContext.hooks.open`) run once per process; with
+- **Opening steps** (`dbContext.hooks.open`) run once per process (again
+  only after a failure); with
   several instances each runs them, the data steps serialise on their
   advisory locks. A staged restore on Postgres must be coordinated by the
   leader in cluster mode.
