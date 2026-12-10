@@ -1323,6 +1323,28 @@ const settingsNavFold = async (page, ctx) => {
   await visible(settingsNav(page).locator("h3 button[aria-expanded='false']"));
   await settle(page);
 };
+// The settings' start page and previews (modules/settings/ui/start.tsx,
+// previews.tsx): the start page once its cards are there, a channel of the
+// notification preview, the person's page preferences that the page
+// previews draw (set and reset through the API in a state's prepare).
+const settingsStart = async (page, ctx, hash = "#settings") => {
+  await go(page, ctx, hash);
+  await visible(page.locator(hash === "#settings" ? ".sv-start-setup a" : ".sv-start-tile").first());
+  await settle(page);
+};
+const notifyChannel = async (page, ctx, channel) => {
+  await go(page, ctx, "#settings/notifications");
+  const tabs = page.getByRole("tablist", { name: ja("Channel") });
+  if (channel) await tabs.getByRole("tab", { name: ja(channel), exact: true }).click();
+  await settle(page);
+  return tabs;
+};
+const pagePrefs = (command, { pageIcon = "above", fullWidthPages = false, strikeDoneTasks = true } = {}) =>
+  Promise.all([
+    command({ action: "profile.pageIcon", pageIcon }),
+    command({ action: "profile.fullWidthPages", fullWidthPages }),
+    command({ action: "profile.strikeDoneTasks", strikeDoneTasks }),
+  ]);
 const settingsSection = async (page, ctx, hash, ready) => {
   await go(page, ctx, hash);
   await visible(page.locator(ready));
@@ -3567,6 +3589,91 @@ export const STATES = [
   { name: "settings-account-dark", dark: true, open: (p, c) => go(p, c, "#settings/account") },
   { name: "phone-settings-home-dark", phone: true, dark: true, open: (p, c) => go(p, c, "#settings") },
   { name: "phone-settings-account", phone: true, open: (p, c) => go(p, c, "#settings/account") },
+  // Settings, part 2 (modules/settings/ui/start.tsx, previews.tsx): the start
+  // page dark, wide (four workspace tiles a row), with its search, a tile, a
+  // ring and a row hovered; the instance's overview dark, on a phone and a
+  // tile hovered; the page preview dark, on a phone, with the icon inline,
+  // full width and done tasks not struck (and the start page's thumbnail so);
+  // each channel of the notification preview, a channel hovered, muted; the
+  // usage rings dark and on a phone; the instance's storage chart dark.
+  { name: "settings-home-dark", dark: true, open: (p, c) => settingsStart(p, c) },
+  { name: "settings-home-wide", width: 1700, open: (p, c) => settingsStart(p, c) },
+  {
+    name: "settings-home-search",
+    open: async (p, c) => {
+      await settingsStart(p, c);
+      await p.locator(".sv-start").getByRole("searchbox", { name: ja("Search settings") }).fill("API");
+      await settle(p);
+    },
+  },
+  {
+    name: "settings-home-tile-hover",
+    open: async (p, c) => {
+      await settingsStart(p, c);
+      await p.locator(".sv-start-tile").first().hover();
+    },
+  },
+  {
+    name: "settings-home-ring-hover",
+    open: async (p, c) => {
+      await settingsStart(p, c);
+      await p.locator(".sv-start-ring").first().hover();
+    },
+  },
+  {
+    name: "settings-home-row-hover",
+    open: async (p, c) => {
+      await settingsStart(p, c);
+      await p.locator(".sv-start-setup a").nth(1).hover();
+    },
+  },
+  { name: "settings-instance-dark", dark: true, open: (p, c) => settingsStart(p, c, "#settings/instance") },
+  { name: "phone-settings-instance", phone: true, open: (p, c) => settingsStart(p, c, "#settings/instance") },
+  {
+    name: "settings-instance-tile-hover",
+    open: async (p, c) => {
+      await settingsStart(p, c, "#settings/instance");
+      await p.locator(".sv-start-tile").nth(1).hover();
+    },
+  },
+  { name: "settings-appearance-dark", dark: true, open: (p, c) => go(p, c, "#settings/appearance") },
+  { name: "phone-settings-appearance", phone: true, open: (p, c) => go(p, c, "#settings/appearance") },
+  {
+    name: "settings-appearance-inline",
+    prepare: (command) => pagePrefs(command, { pageIcon: "inline", fullWidthPages: true, strikeDoneTasks: false }),
+    open: (p, c) => go(p, c, "#settings/appearance"),
+  },
+  {
+    name: "settings-home-inline",
+    // Its own prepare: with --only it must not rely on the state above.
+    prepare: (command) => pagePrefs(command, { pageIcon: "inline", fullWidthPages: true, strikeDoneTasks: false }),
+    open: (p, c) => settingsStart(p, c),
+  },
+  { name: "settings-notify-inbox", prepare: (command) => pagePrefs(command), open: (p, c) => notifyChannel(p, c, "In the app") },
+  { name: "settings-notify-email", open: (p, c) => notifyChannel(p, c, "E-mail") },
+  { name: "settings-notify-chat", open: (p, c) => notifyChannel(p, c, "Chat app") },
+  { name: "phone-settings-notify-email", phone: true, open: (p, c) => notifyChannel(p, c, "E-mail") },
+  { name: "settings-notify-dark", dark: true, open: (p, c) => notifyChannel(p, c) },
+  {
+    name: "settings-notify-tab-hover",
+    open: async (p, c) => {
+      const tabs = await notifyChannel(p, c);
+      await tabs.getByRole("tab", { name: ja("E-mail"), exact: true }).hover();
+    },
+  },
+  {
+    name: "settings-notify-muted",
+    prepare: (command) => command({ action: "notification.prefs", kind: "mention", push: false }),
+    open: (p, c) => notifyChannel(p, c),
+  },
+  {
+    name: "settings-usage-dark",
+    dark: true,
+    prepare: (command) => command({ action: "notification.prefs", kind: "mention", push: true }),
+    open: (p, c) => go(p, c, "#settings/usage"),
+  },
+  { name: "phone-settings-usage", phone: true, open: (p, c) => go(p, c, "#settings/usage") },
+  { name: "admin-storage-dark", dark: true, open: (p, c) => settingsSection(p, c, "#settings/instance/storage/space", "#contents dl") },
   {
     name: "phone-drawer-dark",
     phone: true,
