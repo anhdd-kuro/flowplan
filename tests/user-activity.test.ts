@@ -85,3 +85,25 @@ test("activity: one ping per browser keeps who is here", async () => {
   await recordActivity(mia, { idleMs: 0 }, T + 3 * 60_000 + 1_000);
   assert.equal(activityState(await of(), T + 3 * 60_000 + 1_000), "active");
 });
+
+// Pins of the SQL's semantics: a ping without an idle time leaves the last
+// use alone; an account without pings falls back to its sessions' latest
+// request; demo accounts are not listed.
+test("activity: no idle time keeps the last use, sessions stand in for pings, demo accounts left out", async () => {
+  const admin = await person(true);
+  const mia = await person();
+  const of = async (userId: string) => (await userActivity(admin)).find((a) => a.id === userId);
+  await recordActivity(mia, { idleMs: 0 }, T);
+  await recordActivity(mia, {}, T + 60_000);
+  assert.deepEqual([(await of(mia.id))!.openAt, (await of(mia.id))!.activeAt], [T + 60_000, T]);
+  await recordActivity(mia, { idleMs: -5 }, T + 120_000);
+  assert.equal((await of(mia.id))!.activeAt, T, "a negative idle time counts as none");
+  const leo = await person();
+  assert.deepEqual([(await of(leo.id))!.openAt, (await of(leo.id))!.activeAt], [null, null]);
+  for (const [token, seen] of [[id(), T - 5_000], [id(), T - 1_000], [id(), null]] as const)
+    await run("INSERT INTO sessions(token,user_id,groups_json,expires,last_seen) VALUES(?,?,?,?,?)", token, leo.id, "[]", T + 86_400_000, seen);
+  assert.deepEqual([(await of(leo.id))!.openAt, (await of(leo.id))!.activeAt], [null, T - 1_000]);
+  const demo = await person();
+  await run("UPDATE users SET demo_until=? WHERE id=?", T + 3_600_000, demo.id);
+  assert.equal(await of(demo.id), undefined);
+});

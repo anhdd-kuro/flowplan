@@ -11,7 +11,13 @@
 // samples, the hourly request rows, 30 days of storage rows, 14 days of AI
 // counts) – a few milliseconds every 15 minutes.
 import { z } from "zod";
-import { all, one, run } from "@/modules/platform/db";
+import { count, desc, eq, gte, like, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
+import { searchDirtyTable } from "@/modules/platform/db-schema/search-dirty";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
+import { metricsDayTable } from "./db-schema/metrics-day";
+import { metricsHourTable } from "./db-schema/metrics-hour";
 import { database } from "@/modules/platform/db-driver";
 import { COMMAND_ROUTE, activeRecently, decodeHist, errorsDay, metricsSetting, percentile, routeStats } from "./metrics";
 import { serverDays, serverNow } from "@/modules/platform/server-metrics";
@@ -46,7 +52,8 @@ const holder = globalThis as unknown as { flowplanRecommendations?: { at: number
 export async function recommendationState(): Promise<Stored> {
   let raw: Record<string, unknown> = {};
   try {
-    raw = JSON.parse((await one<{ value: string }>("SELECT value FROM instance_settings WHERE key=?", KEY))?.value || "{}") || {};
+    const s = instanceSettingsTable;
+    raw = JSON.parse((await orm.select({ value: s.value }).from(s).where(eq(s.key, KEY)).limit(1))[0]?.value || "{}") || {};
   } catch {}
   const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is RecommendationId => idSchema.safeParse(x).success) : []);
   const times = (v: unknown) =>
@@ -54,7 +61,11 @@ export async function recommendationState(): Promise<Stored> {
   return { thresholds: cleanThresholds(raw.thresholds), off: ids(raw.off), hidden: times(raw.hidden), snoozed: times(raw.snoozed) };
 }
 async function saveState(state: Stored) {
-  await run("INSERT INTO instance_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", KEY, JSON.stringify(state));
+  const s = instanceSettingsTable;
+  await orm
+    .insert(s)
+    .values({ key: KEY, value: JSON.stringify(state) })
+    .onConflictDoUpdate({ target: s.key, set: { value: sql`excluded.value` } });
 }
 
 export const recommendationAction = z.discriminatedUnion("action", [
@@ -84,7 +95,8 @@ export async function applyRecommendationAction(input: z.infer<typeof recommenda
 export async function recommendationInput(now = Date.now()): Promise<RecommendationInput> {
   const days = await serverDays(now, 7);
   // p95 and the most people per (UTC) day, from the hourly rows.
-  const hours = await all<{ at: number; hist: string; active: number }>("SELECT at,hist,active FROM metrics_hour WHERE at>=?", Math.floor(now / DAY) * DAY - 6 * DAY);
+  const mh = metricsHourTable;
+  const hours = await orm.select({ at: mh.at, hist: mh.hist, active: mh.active }).from(mh).where(gte(mh.at, Math.floor(now / DAY) * DAY - 6 * DAY));
   const perDay = new Map<number, { hist: number[]; active: number }>();
   for (const h of hours) {
     const day = Math.floor(h.at / DAY) * DAY;
@@ -99,7 +111,8 @@ export async function recommendationInput(now = Date.now()): Promise<Recommendat
   // storage rows of up to 30 days – not the disk's free space, which also
   // falls with Docker images, build caches and other apps on the same disk
   // (a day with several deployments looked like 15 GB a day).
-  const storage = await all<{ database_bytes: number; upload_bytes: number; at: number }>("SELECT database_bytes,upload_bytes,at FROM metrics_day ORDER BY day DESC LIMIT 30");
+  const md = metricsDayTable;
+  const storage = await orm.select({ database_bytes: md.database_bytes, upload_bytes: md.upload_bytes, at: md.at }).from(md).orderBy(desc(md.day)).limit(30);
   const growthPerDay = dataGrowthPerDay(storage.map((r) => ({ at: Number(r.at), bytes: Number(r.database_bytes) + Number(r.upload_bytes) })));
   const metrics = await instanceMetrics().catch(() => null);
   const routes = await routeStats(now, 24, 50).catch(() => []);
@@ -122,7 +135,7 @@ export async function recommendationInput(now = Date.now()): Promise<Recommendat
   const errors = await errorsDay(now).catch(() => ({ requests: 0, errors: 0, previous: null }));
   let searchBacklog = 0;
   try {
-    searchBacklog = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM search_dirty"))?.n || 0);
+    searchBacklog = Number((await orm.select({ n: count() }).from(searchDirtyTable))[0]?.n || 0);
   } catch {}
   const tx = transactionTimes();
   return {
@@ -215,7 +228,8 @@ export async function recommendations(now = Date.now(), force = false) {
 // workspace (an opt-in feature, workspaces.modules_on).
 async function callsSwitchedOn() {
   if ((await modulesOff()).includes("calls")) return false;
-  return !!(await one("SELECT 1 x FROM workspaces WHERE modules_on LIKE ? LIMIT 1", '%"calls"%'));
+  const w = workspacesTable;
+  return !!(await orm.select({ x: sql`1` }).from(w).where(like(w.modules_on, '%"calls"%')).limit(1))[0];
 }
 
 export type Recommendations = Awaited<ReturnType<typeof recommendations>>;

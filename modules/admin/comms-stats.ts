@@ -43,7 +43,18 @@
 // Collected only while the usage statistics are on (modules/admin/metrics.ts – the
 // switch under Überwachung → Statistik, FLOWPLAN_METRICS=off); deleting them
 // deletes these too. The live numbers and the health show either way.
-import { all, one, run, sql } from "@/modules/platform/db";
+import { and, asc, count, eq, gte, inArray, isNotNull, lt, max, min, notExists, sql as q, type SQL } from "drizzle-orm";
+import { run, sql } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { callMembersTable } from "@/modules/platform/db-schema/call-members";
+import { callRecordingsTable } from "@/modules/platform/db-schema/call-recordings";
+import { callsTable } from "@/modules/platform/db-schema/calls";
+import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
+import { chatMessagesTable } from "@/modules/platform/db-schema/chat-messages";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { schedGuestsTable } from "@/modules/platform/db-schema/sched-guests";
+import { metricsCallsOpenTable } from "./db-schema/metrics-calls-open";
+import { metricsCommsDayTable } from "./db-schema/metrics-comms-day";
 import { localDay, metricsEnabled, metricsSetting } from "./metrics";
 import type { Identity } from "@/modules/shared/types";
 
@@ -69,18 +80,23 @@ const COUNTERS = [
 ] as const;
 type Counter = (typeof COUNTERS)[number];
 type Counts = Partial<Record<Counter, number>>;
+const cd = metricsCommsDayTable,
+  open = metricsCallsOpenTable,
+  calls = callsTable;
+// The first number of a one-row read (COUNT, SUM), 0 for none or NULL.
+const firstNumber = async (rows: Promise<{ n: unknown }[]>) => Number((await rows)[0]?.n || 0);
 
 // Adds to the day's counters (one statement, created when missing).
 async function add(day: string, counts: Counts) {
   const keys = COUNTERS.filter((k) => Number(counts[k]) > 0);
   if (!keys.length) return;
-  await run(
-    `INSERT INTO metrics_comms_day(day,${keys.join(",")}) VALUES(?,${keys.map(() => "?").join(",")}) ON CONFLICT(day) DO UPDATE SET ${keys.map((k) => `${k}=metrics_comms_day.${k}+excluded.${k}`).join(",")}`,
-    day,
-    ...keys.map((k) => Math.round(Number(counts[k]))),
-  );
+  await orm
+    .insert(cd)
+    .values({ day, ...Object.fromEntries(keys.map((k) => [k, Math.round(Number(counts[k]))])) })
+    .onConflictDoUpdate({ target: cd.day, set: Object.fromEntries(keys.map((k) => [k, q`${cd[k]} + excluded.${q.identifier(k)}`])) as Record<Counter, SQL> });
 }
 // Raises the day's maxima (peaks, recordings refreshed from their table).
+// Raw: sql.greatest is dialect SQL (MAX on SQLite, greatest on PostgreSQL).
 async function raise(day: string, values: Partial<Record<"peak_calls" | "peak_people" | "recordings" | "recording_bytes" | "last_relay_at", number>>) {
   const keys = Object.keys(values).filter((k) => Number.isFinite(values[k as keyof typeof values])) as (keyof typeof values)[];
   if (!keys.length) return;
@@ -100,9 +116,10 @@ type OpenRow = { call_id: string; started_at: number; seen_at: number; peak_peop
 export async function noteCallChanged(row: { id: string; started_at: number; captions?: string | null }, ended: boolean, now = Date.now()) {
   if (!metricsEnabled()) return;
   if (ended) return void (await finishCall(row.id, now));
-  const members = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM call_members WHERE call_id=?", row.id))?.n || 0);
+  const members = await firstNumber(orm.select({ n: count() }).from(callMembersTable).where(eq(callMembersTable.call_id, row.id)));
   const { extraParticipants } = await import("@/modules/calls/extras");
   const guests = (await extraParticipants(row.id).catch(() => [])).length;
+  // Raw: sql.greatest is dialect SQL (MAX on SQLite, greatest on PostgreSQL).
   await run(
     `INSERT INTO metrics_calls_open(call_id,started_at,seen_at,peak_people,peak_guests,captions) VALUES(?,?,?,?,?,?) ON CONFLICT(call_id) DO UPDATE SET seen_at=excluded.seen_at,peak_people=${sql.greatest("metrics_calls_open.peak_people", "excluded.peak_people")},peak_guests=${sql.greatest("metrics_calls_open.peak_guests", "excluded.peak_guests")},captions=${sql.greatest("metrics_calls_open.captions", "excluded.captions")}`,
     row.id,
@@ -118,21 +135,21 @@ export async function noteCallChanged(row: { id: string; started_at: number; cap
 // A call without one (the statistics were switched on while it ran) is
 // left out.
 export async function finishCall(callId: string, end = Date.now()) {
-  const open = await one<OpenRow>("SELECT * FROM metrics_calls_open WHERE call_id=?", callId);
-  if (!open) return false;
-  if (!(await run("DELETE FROM metrics_calls_open WHERE call_id=?", callId)).changes) return false;
+  const [row] = (await orm.select().from(open).where(eq(open.call_id, callId)).limit(1)) as OpenRow[];
+  if (!row) return false;
+  if (!(await changes(orm.delete(open).where(eq(open.call_id, callId))))) return false;
   if (!metricsEnabled()) return false;
   const { mediaServerConfigured } = await import("@/modules/instance/media-config");
-  const mediaServer = open.media_server === null || open.media_server === undefined ? (mediaServerConfigured() ? 1 : 0) : Number(open.media_server) ? 1 : 0;
+  const mediaServer = row.media_server === null || row.media_server === undefined ? (mediaServerConfigured() ? 1 : 0) : Number(row.media_server) ? 1 : 0;
   await add(localDay(end), {
     calls: 1,
-    call_seconds: Math.max(0, Math.round((end - Number(open.started_at)) / 1000)),
-    call_people: Math.max(1, Number(open.peak_people) || 0),
-    call_guests: Number(open.peak_guests) || 0,
+    call_seconds: Math.max(0, Math.round((end - Number(row.started_at)) / 1000)),
+    call_people: Math.max(1, Number(row.peak_people) || 0),
+    call_guests: Number(row.peak_guests) || 0,
     calls_media_server: mediaServer,
-    calls_captions: Number(open.captions) ? 1 : 0,
-    calls_ice: Number(open.ice) ? 1 : 0,
-    calls_relay: Number(open.relay) ? 1 : 0,
+    calls_captions: Number(row.captions) ? 1 : 0,
+    calls_ice: Number(row.ice) ? 1 : 0,
+    calls_relay: Number(row.relay) ? 1 : 0,
   });
   return true;
 }
@@ -143,9 +160,10 @@ export async function finishCall(callId: string, end = Date.now()) {
 export type IceReport = { relay: boolean; transport: "mesh" | "livekit" };
 export async function noteIceReport(callId: string, report: IceReport, now = Date.now()) {
   if (!metricsEnabled()) return false;
-  const call = await one<{ started_at: number }>("SELECT started_at FROM calls WHERE id=?", callId);
+  const [call] = await orm.select({ started_at: calls.started_at }).from(calls).where(eq(calls.id, callId)).limit(1);
   if (!call) return false;
   const server = report.transport === "livekit" ? 1 : 0;
+  // Raw: sql.greatest is dialect SQL (MAX on SQLite, greatest on PostgreSQL).
   await run(
     `INSERT INTO metrics_calls_open(call_id,started_at,seen_at,ice,relay,media_server) VALUES(?,?,?,1,?,?) ON CONFLICT(call_id) DO UPDATE SET ice=1,relay=${sql.greatest("metrics_calls_open.relay", "excluded.relay")},media_server=${sql.greatest("COALESCE(metrics_calls_open.media_server,0)", "excluded.media_server")}`,
     callId,
@@ -184,7 +202,7 @@ const startOfDay = (ms: number) => {
 const runtime = globalThis as { flowplanCommsSwept?: number };
 
 export async function sweepComms(now = Date.now()) {
-  await run("DELETE FROM metrics_comms_day WHERE day<?", localDay(now - COMMS_KEEP_DAYS * DAY));
+  await orm.delete(cd).where(lt(cd.day, localDay(now - COMMS_KEEP_DAYS * DAY)));
 }
 
 // The worker's minute (modules/admin/metrics-worker.ts): peaks, recordings, calls
@@ -195,24 +213,30 @@ export async function sampleComms(now = Date.now()) {
     runtime.flowplanCommsSwept = now;
   }
   if (!metricsEnabled()) {
-    await run("DELETE FROM metrics_calls_open");
+    await orm.delete(open);
     return;
   }
   const live = await liveCalls(now);
   await raise(localDay(now), { peak_calls: live.calls, peak_people: live.people });
   // Calls whose end nobody announced (the server stopped, a stale call
   // removed on the next join): counted at their last change.
-  const orphans = await all<{ call_id: string; seen_at: number }>("SELECT o.call_id,o.seen_at FROM metrics_calls_open o WHERE NOT EXISTS (SELECT 1 FROM calls c WHERE c.id=o.call_id)");
+  const orphans = await orm
+    .select({ call_id: open.call_id, seen_at: open.seen_at })
+    .from(open)
+    .where(notExists(orm.select({ x: q`1` }).from(calls).where(eq(calls.id, open.call_id))));
   for (const o of orphans) await finishCall(o.call_id, Number(o.seen_at));
   // Recordings asked for today and yesterday that recorded, and their files.
   for (const from of [startOfDay(now), startOfDay(startOfDay(now) - HOUR)]) {
     const to = startOfDay(from + DAY + 2 * HOUR);
-    const r = await one<{ n: number; bytes: number | null }>(
-      "SELECT COUNT(*) n,SUM(f.size) bytes FROM call_recordings r LEFT JOIN files f ON f.id=r.file_id WHERE r.requested_at>=? AND r.requested_at<? AND r.started_at IS NOT NULL",
-      from,
-      to,
-    );
-    if (Number(r?.n)) await raise(localDay(from), { recordings: Number(r?.n), recording_bytes: Number(r?.bytes) || 0 });
+    const r = callRecordingsTable,
+      f = filesTable;
+    const [rec] = await orm
+      // SUM as the driver gives it (Drizzle's sum() would make it text).
+      .select({ n: count(), bytes: q<number | null>`sum(${f.size})` })
+      .from(r)
+      .leftJoin(f, eq(f.id, r.file_id))
+      .where(and(gte(r.requested_at, from), lt(r.requested_at, to), isNotNull(r.started_at)));
+    if (Number(rec?.n)) await raise(localDay(from), { recordings: Number(rec?.n), recording_bytes: Number(rec?.bytes) || 0 });
   }
 }
 
@@ -221,37 +245,47 @@ export async function sampleComms(now = Date.now()) {
 // Running calls and the people in them (accounts on their main device and
 // guests seen within the call's stale time).
 async function liveCalls(now: number) {
-  const calls = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM calls"))?.n || 0);
-  if (!calls) return { calls: 0, people: 0, guests: 0 };
-  const members = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM call_members"))?.n || 0);
+  const running = await firstNumber(orm.select({ n: count() }).from(calls));
+  if (!running) return { calls: 0, people: 0, guests: 0 };
+  const members = await firstNumber(orm.select({ n: count() }).from(callMembersTable));
   const { STALE_MS } = await import("@/modules/calls/store");
-  const guests = Number(
-    (await one<{ n: number }>("SELECT COUNT(*) n FROM sched_guests g WHERE g.state='incall' AND g.seen_at>=? AND g.call_id IN (SELECT id FROM calls)", now - STALE_MS))?.n || 0,
+  const g = schedGuestsTable;
+  const guests = await firstNumber(
+    orm
+      .select({ n: count() })
+      .from(g)
+      .where(and(eq(g.state, "incall"), gte(g.seen_at, now - STALE_MS), inArray(g.call_id, orm.select({ id: calls.id }).from(calls)))),
   );
-  return { calls, people: members + guests, guests };
+  return { calls: running, people: members + guests, guests };
 }
 
 export async function commsLive(now = Date.now()) {
-  const { calls, people, guests } = await liveCalls(now);
+  const { calls: running, people, guests } = await liveCalls(now);
   const { mediaServerConfigured } = await import("@/modules/instance/media-config");
   // Through the media server: as the browsers reported it, else what the
   // instance offers.
-  const reported = await all<{ media_server: number | null }>("SELECT o.media_server FROM metrics_calls_open o WHERE o.media_server IS NOT NULL AND o.call_id IN (SELECT id FROM calls)");
-  const unknown = Math.max(0, calls - reported.length);
+  const reported = await orm
+    .select({ media_server: open.media_server })
+    .from(open)
+    .where(and(isNotNull(open.media_server), inArray(open.call_id, orm.select({ id: calls.id }).from(calls))));
+  const unknown = Math.max(0, running - reported.length);
   const viaServer = reported.filter((r) => Number(r.media_server)).length + (mediaServerConfigured() ? unknown : 0);
-  const count = async (q: string, ...p: (string | number)[]) => Number((await one<{ n: number | null }>(q, ...p))?.n || 0);
+  const r = callRecordingsTable,
+    f = filesTable,
+    m = chatMessagesTable,
+    c = chatChannelsTable;
   return {
-    calls,
+    calls: running,
     people,
     guests,
-    mediaServer: Math.min(calls, viaServer),
-    peerToPeer: Math.max(0, calls - viaServer),
-    recordings: await count("SELECT COUNT(*) n FROM call_recordings WHERE status IN ('recording','stopping')"),
-    captions: await count("SELECT COUNT(*) n FROM calls WHERE captions IS NOT NULL"),
+    mediaServer: Math.min(running, viaServer),
+    peerToPeer: Math.max(0, running - viaServer),
+    recordings: await firstNumber(orm.select({ n: count() }).from(r).where(inArray(r.status, ["recording", "stopping"]))),
+    captions: await firstNumber(orm.select({ n: count() }).from(calls).where(isNotNull(calls.captions))),
     // The files of recordings kept now (their retention removes them).
-    recordingBytes: await count("SELECT SUM(f.size) n FROM call_recordings r JOIN files f ON f.id=r.file_id"),
-    chatLastHour: await count("SELECT COUNT(*) n FROM chat_messages WHERE created_at>=?", now - HOUR),
-    activeChannelsToday: await count("SELECT COUNT(*) n FROM chat_channels WHERE last_message_at>=?", startOfDay(now)),
+    recordingBytes: await firstNumber(orm.select({ n: q`sum(${f.size})` }).from(r).innerJoin(f, eq(f.id, r.file_id))),
+    chatLastHour: await firstNumber(orm.select({ n: count() }).from(m).where(gte(m.created_at, now - HOUR))),
+    activeChannelsToday: await firstNumber(orm.select({ n: count() }).from(c).where(gte(c.last_message_at, startOfDay(now)))),
   };
 }
 export type CommsLive = Awaited<ReturnType<typeof commsLive>>;
@@ -288,7 +322,7 @@ export async function commsHealth(now = Date.now()) {
   const media = await mediaServerHealth((await instanceSettings()).callTranscription, now);
   const ice = iceConfig();
   const stun = ice.iceServers.flatMap((s) => s.urls).filter((u) => /^stuns?:/.test(u));
-  const lastRelay = await one<{ at: number | null }>("SELECT MAX(last_relay_at) at FROM metrics_comms_day");
+  const [lastRelay] = await orm.select({ at: max(cd.last_relay_at) }).from(cd);
   return {
     livekit: { configured: media.configured, reachable: media.reachable, ms: media.ms, version: media.version, rooms: media.rooms, recording: media.recording },
     turn: {
@@ -389,13 +423,14 @@ function bucket(key: string, rows: DayRow[]): CommsBucket {
 export async function commsHistory(range: CommsRange, now = Date.now()) {
   const { keys, of } = bucketsOf(range, now);
   const first = range === "month" ? `${keys[0]}-01` : keys[0];
-  const rows = await all<DayRow>(
-    `SELECT day,${[...COUNTERS, "peak_calls", "peak_people"].join(",")} FROM metrics_comms_day WHERE day>=? ORDER BY day`,
-    first,
-  );
+  const rows = (await orm
+    .select({ day: cd.day, ...Object.fromEntries([...COUNTERS, "peak_calls" as const, "peak_people" as const].map((k) => [k, cd[k]])) })
+    .from(cd)
+    .where(gte(cd.day, first))
+    .orderBy(asc(cd.day))) as DayRow[];
   const grouped = new Map<string, DayRow[]>(keys.map((k) => [k, []]));
   for (const r of rows) grouped.get(of(r.day))?.push(r);
-  const since = (await one<{ day: string | null }>("SELECT MIN(day) AS day FROM metrics_comms_day"))?.day ?? null;
+  const since = (await orm.select({ day: min(cd.day) }).from(cd))[0]?.day ?? null;
   return { range, keepDays: COMMS_KEEP_DAYS, since, buckets: keys.map((k) => bucket(k, grouped.get(k)!)), total: bucket("total", rows) };
 }
 
@@ -414,8 +449,8 @@ export type CommsStats = Awaited<ReturnType<typeof commsStatsFor>>;
 export async function commsPrometheus(now = Date.now()) {
   const live = await commsLive(now);
   const health = await commsHealth(now);
-  const today = await one<Record<string, number>>("SELECT * FROM metrics_comms_day WHERE day=?", localDay(now));
-  const n = (k: string) => Number(today?.[k]) || 0;
+  const [today] = await orm.select().from(cd).where(eq(cd.day, localDay(now))).limit(1);
+  const n = (k: keyof NonNullable<typeof today>) => Number(today?.[k]) || 0;
   type Family = { name: string; help: string; values: [Record<string, string>, number][] };
   const families: Family[] = [
     { name: "calls_running", help: "Calls running now, by transport (peer to peer or through the media server).", values: [[{ transport: "p2p" }, live.peerToPeer], [{ transport: "media_server" }, live.mediaServer]] },

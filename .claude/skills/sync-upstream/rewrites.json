@@ -5612,6 +5612,83 @@
         "modules/admin/run-lock.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (instance_state in modules/platform/db-schema); storedValue() (new) reads a key; the compare-and-set counts rows with changes(): UPDATE … WHERE value=read value, INSERT … ON CONFLICT DO NOTHING, progress UPDATE … WHERE value LIKE '{\"id\":…,%'. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/metrics.ts",
+      "names": [
+        "metricsSetting",
+        "saveMetricsSetting",
+        "clearMetrics",
+        "flushRoutes",
+        "routeStats",
+        "writeMinute",
+        "rollupHour",
+        "writeActive",
+        "flushAi",
+        "forgetAiPerson",
+        "snapshotStorage",
+        "sweepMetrics",
+        "minutesSince",
+        "collectingSince",
+        "requestSeries",
+        "activeSeries",
+        "liveNumbers",
+        "aiUsage",
+        "storageTrend",
+        "pushLast",
+        "flushPush",
+        "savePushLast",
+        "pushDeliveries"
+      ],
+      "to": [
+        "modules/admin/metrics.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (metrics_* in modules/admin/db-schema, the others in modules/platform/db-schema); the minute, hour, route, AI and push writes are upserts with excluded.*; forgetAiPerson's hand-over is insert().select() from metrics_ai_usage. Raw: writeActive's INSERT INTO metrics_hour with sql.greatest (dialect SQL: MAX on SQLite, greatest on PostgreSQL). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/comms-stats.ts",
+      "names": [
+        "add",
+        "noteCallChanged",
+        "finishCall",
+        "noteIceReport",
+        "sweepComms",
+        "sampleComms",
+        "liveCalls",
+        "commsLive",
+        "commsHealth",
+        "commsHistory",
+        "commsPrometheus"
+      ],
+      "to": [
+        "modules/admin/comms-stats.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (metrics_comms_day and metrics_calls_open in modules/admin/db-schema, the others in modules/platform/db-schema); commsLive's count() helper is gone (firstNumber, new); SUM(size) stays sql`sum(…)` so it keeps the driver's number. Raw: raise() and the metrics_calls_open upserts of noteCallChanged and noteIceReport (sql.greatest, dialect SQL). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/recommendations-data.ts",
+      "names": [
+        "recommendationState",
+        "saveState",
+        "recommendationInput",
+        "callsSwitchedOn"
+      ],
+      "to": [
+        "modules/admin/recommendations-data.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/user-activity.ts",
+      "names": [
+        "recordWorkspaceActivity",
+        "recordActivity",
+        "userActivity"
+      ],
+      "to": [
+        "modules/admin/user-activity.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); recordWorkspaceActivity is insert().select() with NOT EXISTS; recordActivity decides the idle CASE in TypeScript (last_active_at only moves forward). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

@@ -21,7 +21,21 @@
 // Überwachung → Statistik).
 import { statfsSync } from "node:fs";
 import { resolve } from "node:path";
-import { all, lockFor, one, run, sql, transaction } from "@/modules/platform/db";
+import { and, countDistinct, eq, gt, gte, lt, min, sql as q } from "drizzle-orm";
+import { lockFor, run, sql, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
+import { metricsAiUsageTable } from "@/modules/platform/db-schema/metrics-ai-usage";
+import { opsEventsTable } from "@/modules/platform/db-schema/ops-events";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { metricsAiTable } from "./db-schema/metrics-ai";
+import { metricsCallsOpenTable } from "./db-schema/metrics-calls-open";
+import { metricsCommsDayTable } from "./db-schema/metrics-comms-day";
+import { metricsDayTable } from "./db-schema/metrics-day";
+import { metricsHourTable } from "./db-schema/metrics-hour";
+import { metricsMinuteTable } from "./db-schema/metrics-minute";
+import { metricsPushTable } from "./db-schema/metrics-push";
+import { metricsRoutesTable } from "./db-schema/metrics-routes";
 
 const MINUTE = 60_000,
   HOUR = 3_600_000,
@@ -83,6 +97,19 @@ const envOff = () => /^(off|false|0|no)$/i.test(process.env.FLOWPLAN_METRICS?.tr
 const floorTo = (ms: number, step: number) => Math.floor(ms / step) * step;
 const emptyHist = () => new Array<number>(LATENCY_BUCKETS.length).fill(0);
 const SETTING_KEY = "metrics";
+const settings = instanceSettingsTable,
+  mm = metricsMinuteTable,
+  mh = metricsHourTable,
+  md = metricsDayTable,
+  ma = metricsAiTable,
+  mu = metricsAiUsageTable,
+  mr = metricsRoutesTable,
+  mp = metricsPushTable;
+// An instance setting's stored text (instance_settings).
+const settingValue = async (key: string) => (await orm.select({ value: settings.value }).from(settings).where(eq(settings.key, key)).limit(1))[0];
+// Stores an instance setting, replacing what was there.
+const saveSetting = (key: string, value: string) =>
+  orm.insert(settings).values({ key, value }).onConflictDoUpdate({ target: settings.key, set: { value: q`excluded.value` } });
 
 // Shared by every module instance (route handlers, instrumentation).
 const holder = globalThis as unknown as { flowplanMetrics?: State };
@@ -116,7 +143,7 @@ export async function metricsSetting(): Promise<{ enabled: boolean; locked: bool
   if (envOff()) return { enabled: false, locked: true };
   let enabled = true;
   try {
-    const row = await one<{ value: string }>("SELECT value FROM instance_settings WHERE key=?", SETTING_KEY);
+    const row = await settingValue(SETTING_KEY);
     if (row) enabled = JSON.parse(row.value)?.enabled !== false;
   } catch {}
   return { enabled, locked: false };
@@ -132,26 +159,16 @@ export async function refreshMetricsEnabled() {
   return s.enabled;
 }
 export async function saveMetricsSetting(enabled: boolean) {
-  await run(
-    "INSERT INTO instance_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-    SETTING_KEY,
-    JSON.stringify({ enabled }),
-  );
+  await saveSetting(SETTING_KEY, JSON.stringify({ enabled }));
   return await refreshMetricsEnabled();
 }
 // Removes everything collected so far (successful sign-ins included).
 export async function clearMetrics() {
-  await run("DELETE FROM metrics_minute");
-  await run("DELETE FROM metrics_hour");
-  await run("DELETE FROM metrics_day");
-  await run("DELETE FROM metrics_ai");
-  await run("DELETE FROM metrics_ai_usage");
-  await run("DELETE FROM metrics_routes");
-  await run("DELETE FROM metrics_push");
+  for (const table of [mm, mh, md, ma, mu, mr, mp]) await orm.delete(table);
   // Chat and calls (modules/admin/comms-stats.ts).
-  await run("DELETE FROM metrics_comms_day");
-  await run("DELETE FROM metrics_calls_open");
-  await run("DELETE FROM ops_events WHERE kind='login_success'");
+  await orm.delete(metricsCommsDayTable);
+  await orm.delete(metricsCallsOpenTable);
+  await orm.delete(opsEventsTable).where(eq(opsEventsTable.kind, "login_success"));
   forget(state());
 }
 
@@ -247,16 +264,25 @@ async function flushRoutes() {
     try {
       await transaction(async () => {
         await lockFor(`metrics-route:${at}:${route}`);
-        const existing = await one<{ requests: number; errors: number; ms_total: number; hist: string }>("SELECT requests,errors,ms_total,hist FROM metrics_routes WHERE at=? AND route=?", at, route);
-        await run(
-          "INSERT INTO metrics_routes(at,route,requests,errors,ms_total,hist) VALUES(?,?,?,?,?,?) ON CONFLICT(at,route) DO UPDATE SET requests=excluded.requests,errors=excluded.errors,ms_total=excluded.ms_total,hist=excluded.hist",
-          at,
-          route,
-          r.requests + (existing?.requests || 0),
-          r.errors + (existing?.errors || 0),
-          Math.round(r.ms) + (existing?.ms_total || 0),
-          encodeHist(existing ? addHist(decodeHist(existing.hist), r.hist) : r.hist),
-        );
+        const [existing] = await orm
+          .select({ requests: mr.requests, errors: mr.errors, ms_total: mr.ms_total, hist: mr.hist })
+          .from(mr)
+          .where(and(eq(mr.at, at), eq(mr.route, route)))
+          .limit(1);
+        await orm
+          .insert(mr)
+          .values({
+            at,
+            route,
+            requests: r.requests + (existing?.requests || 0),
+            errors: r.errors + (existing?.errors || 0),
+            ms_total: Math.round(r.ms) + (existing?.ms_total || 0),
+            hist: encodeHist(existing ? addHist(decodeHist(existing.hist), r.hist) : r.hist),
+          })
+          .onConflictDoUpdate({
+            target: [mr.at, mr.route],
+            set: { requests: q`excluded.requests`, errors: q`excluded.errors`, ms_total: q`excluded.ms_total`, hist: q`excluded.hist` },
+          });
       });
     } catch {}
   }
@@ -270,7 +296,7 @@ export async function routeStats(now = Date.now(), hours = 24, limit = 12): Prom
   await flushRoutes();
   const since = floorTo(now, HOUR) - (hours - 1) * HOUR;
   const by = new Map<string, RouteCount>();
-  for (const r of await all<{ route: string; requests: number; errors: number; ms_total: number; hist: string }>("SELECT route,requests,errors,ms_total,hist FROM metrics_routes WHERE at>=?", since)) {
+  for (const r of await orm.select({ route: mr.route, requests: mr.requests, errors: mr.errors, ms_total: mr.ms_total, hist: mr.hist }).from(mr).where(gte(mr.at, since))) {
     const b = by.get(r.route) || { requests: 0, errors: 0, ms: 0, hist: emptyHist() };
     b.requests += r.requests;
     b.errors += r.errors;
@@ -408,20 +434,31 @@ export function percentile(hist: number[], q: number): number | null {
 async function writeMinute(m: Minute) {
   await transaction(async () => {
     await lockFor(`metrics-minute:${m.at}`);
-    const existing = await one<{ requests: number; errors: number; client_errors: number; hist: string }>("SELECT requests,errors,client_errors,hist FROM metrics_minute WHERE at=?", m.at);
-    await run(
-      "INSERT INTO metrics_minute(at,requests,errors,client_errors,hist) VALUES(?,?,?,?,?) ON CONFLICT(at) DO UPDATE SET requests=excluded.requests,errors=excluded.errors,client_errors=excluded.client_errors,hist=excluded.hist",
-      m.at,
-      m.requests + (existing?.requests || 0),
-      m.errors + (existing?.errors || 0),
-      m.clientErrors + (existing?.client_errors || 0),
-      encodeHist(existing ? addHist(decodeHist(existing.hist), m.hist) : m.hist),
-    );
+    const [existing] = await orm
+      .select({ requests: mm.requests, errors: mm.errors, client_errors: mm.client_errors, hist: mm.hist })
+      .from(mm)
+      .where(eq(mm.at, m.at))
+      .limit(1);
+    await orm
+      .insert(mm)
+      .values({
+        at: m.at,
+        requests: m.requests + (existing?.requests || 0),
+        errors: m.errors + (existing?.errors || 0),
+        client_errors: m.clientErrors + (existing?.client_errors || 0),
+        hist: encodeHist(existing ? addHist(decodeHist(existing.hist), m.hist) : m.hist),
+      })
+      .onConflictDoUpdate({ target: mm.at, set: COUNTS_REPLACED });
   });
 }
+// An upsert of a minute or hour row: the counts as written.
+const COUNTS_REPLACED = { requests: q`excluded.requests`, errors: q`excluded.errors`, client_errors: q`excluded.client_errors`, hist: q`excluded.hist` };
 // The hour row from its minutes (exact: histograms add up).
 export async function rollupHour(at: number) {
-  const rows = await all<{ requests: number; errors: number; client_errors: number; hist: string }>("SELECT requests,errors,client_errors,hist FROM metrics_minute WHERE at>=? AND at<?", at, at + HOUR);
+  const rows = await orm
+    .select({ requests: mm.requests, errors: mm.errors, client_errors: mm.client_errors, hist: mm.hist })
+    .from(mm)
+    .where(and(gte(mm.at, at), lt(mm.at, at + HOUR)));
   if (!rows.length) return;
   let hist = emptyHist(),
     requests = 0,
@@ -433,24 +470,22 @@ export async function rollupHour(at: number) {
     clientErrors += r.client_errors || 0;
     hist = addHist(hist, decodeHist(r.hist));
   }
-  await run(
-    "INSERT INTO metrics_hour(at,requests,errors,client_errors,hist) VALUES(?,?,?,?,?) ON CONFLICT(at) DO UPDATE SET requests=excluded.requests,errors=excluded.errors,client_errors=excluded.client_errors,hist=excluded.hist",
-    at,
-    requests,
-    errors,
-    clientErrors,
-    encodeHist(hist),
-  );
+  await orm
+    .insert(mh)
+    .values({ at, requests, errors, client_errors: clientErrors, hist: encodeHist(hist) })
+    .onConflictDoUpdate({ target: mh.at, set: COUNTS_REPLACED });
 }
 // People active in an hour: what was counted in memory, at least those whose
 // session was last seen in it (after a restart the memory is empty).
 async function writeActive(at: number, people: number) {
   let seen = 0;
   try {
-    seen = Number((await one<{ n: number }>("SELECT COUNT(DISTINCT user_id) n FROM sessions WHERE last_seen>=? AND last_seen<?", at, at + HOUR))?.n || 0);
+    const se = sessionsTable;
+    seen = Number((await orm.select({ n: countDistinct(se.user_id) }).from(se).where(and(gte(se.last_seen, at), lt(se.last_seen, at + HOUR))))[0]?.n || 0);
   } catch {}
   const active = Math.max(people, seen);
-  if (!active && !(await one("SELECT 1 FROM metrics_hour WHERE at=?", at))) return;
+  if (!active && !(await orm.select({ x: q`1` }).from(mh).where(eq(mh.at, at)).limit(1))[0]) return;
+  // Raw: sql.greatest is dialect SQL (MAX on SQLite, greatest on PostgreSQL).
   await run(`INSERT INTO metrics_hour(at,active) VALUES(?,?) ON CONFLICT(at) DO UPDATE SET active=${sql.greatest("metrics_hour.active", "excluded.active")}`, at, active);
 }
 // AI counts: written by the worker and when read, so the chart includes
@@ -461,14 +496,13 @@ export async function flushAi() {
     s.ai.delete(key);
     const [day, feature] = key.split("|");
     try {
-      await run(
-        "INSERT INTO metrics_ai(day,feature,requests,tokens_in,tokens_out) VALUES(?,?,?,?,?) ON CONFLICT(day,feature) DO UPDATE SET requests=metrics_ai.requests+excluded.requests,tokens_in=metrics_ai.tokens_in+excluded.tokens_in,tokens_out=metrics_ai.tokens_out+excluded.tokens_out",
-        day,
-        feature,
-        c.requests,
-        c.tokensIn,
-        c.tokensOut,
-      );
+      await orm
+        .insert(ma)
+        .values({ day, feature, requests: c.requests, tokens_in: c.tokensIn, tokens_out: c.tokensOut })
+        .onConflictDoUpdate({
+          target: [ma.day, ma.feature],
+          set: { requests: q`${ma.requests} + excluded.requests`, tokens_in: q`${ma.tokens_in} + excluded.tokens_in`, tokens_out: q`${ma.tokens_out} + excluded.tokens_out` },
+        });
     } catch {}
   }
   // The details add to the day's row (histograms read and merged under a
@@ -479,35 +513,43 @@ export async function flushAi() {
     try {
       await transaction(async () => {
         await lockFor(`metrics-ai:${key}`);
-        const existing = await one<{ hist: string }>(
-          "SELECT hist FROM metrics_ai_usage WHERE day=? AND model=? AND source=? AND workspace_id=? AND user_id=? AND feature=?",
-          day,
-          model,
-          source,
-          workspaceId,
-          userId,
-          feature,
-        );
-        await run(
-          "INSERT INTO metrics_ai_usage(day,model,source,workspace_id,user_id,feature,requests,tokens_in,tokens_out,errors,timeouts,ms_total,hist) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(day,model,source,workspace_id,user_id,feature) DO UPDATE SET requests=metrics_ai_usage.requests+excluded.requests,tokens_in=metrics_ai_usage.tokens_in+excluded.tokens_in,tokens_out=metrics_ai_usage.tokens_out+excluded.tokens_out,errors=metrics_ai_usage.errors+excluded.errors,timeouts=metrics_ai_usage.timeouts+excluded.timeouts,ms_total=metrics_ai_usage.ms_total+excluded.ms_total,hist=excluded.hist",
-          day,
-          model,
-          source,
-          workspaceId,
-          userId,
-          feature,
-          c.requests,
-          c.tokensIn,
-          c.tokensOut,
-          c.errors,
-          c.timeouts,
-          Math.round(c.ms),
-          encodeHist(existing ? addHist(decodeHist(existing.hist), c.hist) : c.hist),
-        );
+        const [existing] = await orm
+          .select({ hist: mu.hist })
+          .from(mu)
+          .where(and(eq(mu.day, day), eq(mu.model, model), eq(mu.source, source), eq(mu.workspace_id, workspaceId), eq(mu.user_id, userId), eq(mu.feature, feature)))
+          .limit(1);
+        await orm
+          .insert(mu)
+          .values({
+            day,
+            model,
+            source,
+            workspace_id: workspaceId,
+            user_id: userId,
+            feature,
+            requests: c.requests,
+            tokens_in: c.tokensIn,
+            tokens_out: c.tokensOut,
+            errors: c.errors,
+            timeouts: c.timeouts,
+            ms_total: Math.round(c.ms),
+            hist: encodeHist(existing ? addHist(decodeHist(existing.hist), c.hist) : c.hist),
+          })
+          .onConflictDoUpdate({ target: AI_USAGE_KEY, set: { ...AI_USAGE_ADDED, hist: q`excluded.hist` } });
       });
     } catch {}
   }
 }
+// The key of an AI detail row, and its counts added on conflict.
+const AI_USAGE_KEY = [mu.day, mu.model, mu.source, mu.workspace_id, mu.user_id, mu.feature];
+const AI_USAGE_ADDED = {
+  requests: q`${mu.requests} + excluded.requests`,
+  tokens_in: q`${mu.tokens_in} + excluded.tokens_in`,
+  tokens_out: q`${mu.tokens_out} + excluded.tokens_out`,
+  errors: q`${mu.errors} + excluded.errors`,
+  timeouts: q`${mu.timeouts} + excluded.timeouts`,
+  ms_total: q`${mu.ms_total} + excluded.ms_total`,
+};
 // The person's AI details go with their account (modules/auth/account-deletion.ts):
 // their counts are added to the rows without a person, so the totals per
 // model and workspace stay.
@@ -527,11 +569,30 @@ export async function forgetAiPerson(userId: string) {
         : c,
     );
   }
-  await run(
-    "INSERT INTO metrics_ai_usage(day,model,source,workspace_id,user_id,feature,requests,tokens_in,tokens_out,errors,timeouts,ms_total,hist) SELECT day,model,source,workspace_id,'',feature,requests,tokens_in,tokens_out,errors,timeouts,ms_total,'' FROM metrics_ai_usage WHERE user_id=? ON CONFLICT(day,model,source,workspace_id,user_id,feature) DO UPDATE SET requests=metrics_ai_usage.requests+excluded.requests,tokens_in=metrics_ai_usage.tokens_in+excluded.tokens_in,tokens_out=metrics_ai_usage.tokens_out+excluded.tokens_out,errors=metrics_ai_usage.errors+excluded.errors,timeouts=metrics_ai_usage.timeouts+excluded.timeouts,ms_total=metrics_ai_usage.ms_total+excluded.ms_total",
-    userId,
-  );
-  await run("DELETE FROM metrics_ai_usage WHERE user_id=?", userId);
+  await orm
+    .insert(mu)
+    .select(
+      orm
+        .select({
+          day: mu.day,
+          model: mu.model,
+          source: mu.source,
+          workspace_id: mu.workspace_id,
+          user_id: q<string>`''`.as("user_id"),
+          feature: mu.feature,
+          requests: mu.requests,
+          tokens_in: mu.tokens_in,
+          tokens_out: mu.tokens_out,
+          errors: mu.errors,
+          timeouts: mu.timeouts,
+          ms_total: mu.ms_total,
+          hist: q<string>`''`.as("hist"),
+        })
+        .from(mu)
+        .where(eq(mu.user_id, userId)),
+    )
+    .onConflictDoUpdate({ target: AI_USAGE_KEY, set: AI_USAGE_ADDED });
+  await orm.delete(mu).where(eq(mu.user_id, userId));
   // The AI quota's counts and rule (#382) likewise.
   const { forgetQuotaPerson } = await import("@/modules/ai/quota");
   await forgetQuotaPerson(userId);
@@ -556,27 +617,31 @@ type Sizes = { databaseBytes: number; uploadBytes: number; files: number };
 // The sizes come from instanceMetrics() (modules/admin/instance-ops.ts).
 export async function snapshotStorage(m: Sizes, now = Date.now()) {
   const disk = diskUsage();
-  await run(
-    "INSERT INTO metrics_day(day,database_bytes,upload_bytes,files,disk_total,disk_free,at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(day) DO UPDATE SET database_bytes=excluded.database_bytes,upload_bytes=excluded.upload_bytes,files=excluded.files,disk_total=excluded.disk_total,disk_free=excluded.disk_free,at=excluded.at",
-    localDay(now),
-    m.databaseBytes,
-    m.uploadBytes,
-    m.files,
-    disk?.total ?? null,
-    disk?.free ?? null,
-    now,
-  );
+  await orm
+    .insert(md)
+    .values({ day: localDay(now), database_bytes: m.databaseBytes, upload_bytes: m.uploadBytes, files: m.files, disk_total: disk?.total ?? null, disk_free: disk?.free ?? null, at: now })
+    .onConflictDoUpdate({
+      target: md.day,
+      set: {
+        database_bytes: q`excluded.database_bytes`,
+        upload_bytes: q`excluded.upload_bytes`,
+        files: q`excluded.files`,
+        disk_total: q`excluded.disk_total`,
+        disk_free: q`excluded.disk_free`,
+        at: q`excluded.at`,
+      },
+    });
 }
 
 export async function sweepMetrics(now = Date.now()) {
-  await run("DELETE FROM metrics_minute WHERE at<?", now - METRICS_KEEP.minutesMs);
-  await run("DELETE FROM metrics_hour WHERE at<?", now - METRICS_KEEP.hoursMs);
-  await run("DELETE FROM metrics_push WHERE at<?", now - METRICS_KEEP.hoursMs);
+  await orm.delete(mm).where(lt(mm.at, now - METRICS_KEEP.minutesMs));
+  await orm.delete(mh).where(lt(mh.at, now - METRICS_KEEP.hoursMs));
+  await orm.delete(mp).where(lt(mp.at, now - METRICS_KEEP.hoursMs));
   const oldest = localDay(now - METRICS_KEEP.days * DAY);
-  await run("DELETE FROM metrics_day WHERE day<?", oldest);
-  await run("DELETE FROM metrics_ai WHERE day<?", oldest);
-  await run("DELETE FROM metrics_ai_usage WHERE day<?", localDay(now - METRICS_KEEP.aiDetailDays * DAY));
-  await run("DELETE FROM metrics_routes WHERE at<?", now - METRICS_KEEP.routesMs);
+  await orm.delete(md).where(lt(md.day, oldest));
+  await orm.delete(ma).where(lt(ma.day, oldest));
+  await orm.delete(mu).where(lt(mu.day, localDay(now - METRICS_KEEP.aiDetailDays * DAY)));
+  await orm.delete(mr).where(lt(mr.at, now - METRICS_KEEP.routesMs));
 }
 
 // Writes what is finished: minutes, their hours, the people of the last
@@ -639,7 +704,7 @@ export function metricsTimer(timer?: ReturnType<typeof setInterval>) {
 async function minutesSince(since: number) {
   const s = state();
   const byAt = new Map<number, Minute>();
-  for (const r of await all<{ at: number; requests: number; errors: number; client_errors: number; hist: string }>("SELECT at,requests,errors,client_errors,hist FROM metrics_minute WHERE at>=?", since))
+  for (const r of await orm.select({ at: mm.at, requests: mm.requests, errors: mm.errors, client_errors: mm.client_errors, hist: mm.hist }).from(mm).where(gte(mm.at, since)))
     byAt.set(r.at, { at: r.at, requests: r.requests, errors: r.errors, clientErrors: r.client_errors || 0, hist: decodeHist(r.hist) });
   for (const m of [...s.done, ...(s.current ? [s.current] : [])]) {
     if (m.at < since) continue;
@@ -657,8 +722,8 @@ async function minutesSince(since: number) {
 export async function collectingSince(): Promise<number | null> {
   const s = state();
   const values = [
-    (await one<{ at: number | null }>("SELECT MIN(at) at FROM metrics_minute"))?.at,
-    (await one<{ at: number | null }>("SELECT MIN(at) at FROM metrics_hour WHERE requests>0"))?.at,
+    (await orm.select({ at: min(mm.at) }).from(mm))[0]?.at,
+    (await orm.select({ at: min(mh.at) }).from(mh).where(gt(mh.requests, 0)))[0]?.at,
     s.done[0]?.at,
     s.current?.at,
   ].filter((x): x is number => typeof x === "number");
@@ -689,7 +754,10 @@ export async function requestSeries(range: RequestRange, now = Date.now()): Prom
   if (range === "7d") {
     // Finished hours from their rows, the running hour from its minutes.
     const running = floorTo(now, HOUR);
-    for (const r of await all<{ at: number; requests: number; errors: number; client_errors: number; hist: string }>("SELECT at,requests,errors,client_errors,hist FROM metrics_hour WHERE at>=? AND at<?", start, running))
+    for (const r of await orm
+      .select({ at: mh.at, requests: mh.requests, errors: mh.errors, client_errors: mh.client_errors, hist: mh.hist })
+      .from(mh)
+      .where(and(gte(mh.at, start), lt(mh.at, running))))
       add(r.at, r.requests, r.errors, r.client_errors || 0, decodeHist(r.hist));
     for (const m of (await minutesSince(running)).values()) add(m.at, m.requests, m.errors, m.clientErrors, m.hist);
   } else for (const m of (await minutesSince(start)).values()) add(m.at, m.requests, m.errors, m.clientErrors, m.hist);
@@ -740,7 +808,7 @@ export async function activeSeries(now = Date.now(), hours = 168): Promise<{ at:
   const s = state();
   const end = floorTo(now, HOUR);
   const start = end - (hours - 1) * HOUR;
-  const rows = new Map((await all<{ at: number; active: number }>("SELECT at,active FROM metrics_hour WHERE at>=?", start)).map((r) => [r.at, r.active]));
+  const rows = new Map((await orm.select({ at: mh.at, active: mh.active }).from(mh).where(gte(mh.at, start))).map((r) => [r.at, r.active]));
   if (s.enabled && s.hour.at === end) rows.set(end, Math.max(rows.get(end) || 0, s.hour.people.size));
   const first = rows.size ? Math.min(...rows.keys()) : null;
   const out: { at: number; people: number | null }[] = [];
@@ -765,7 +833,8 @@ export async function liveNumbers(now = Date.now()) {
   const recent = s.hour.at === floorTo(now, HOUR) ? [...s.hour.people.values()].filter((t) => t >= now - 5 * MINUTE).length : 0;
   let seen = 0;
   try {
-    seen = Number((await one<{ n: number }>("SELECT COUNT(DISTINCT user_id) n FROM sessions WHERE last_seen>=? AND expires>?", now - 5 * MINUTE, now))?.n || 0);
+    const se = sessionsTable;
+    seen = Number((await orm.select({ n: countDistinct(se.user_id) }).from(se).where(and(gte(se.last_seen, now - 5 * MINUTE), gt(se.expires, now))))[0]?.n || 0);
   } catch {}
   return {
     enabled: s.enabled,
@@ -795,10 +864,7 @@ const lastDays = (now: number, days: number) => {
 export async function aiUsage(now = Date.now(), days = 14) {
   await flushAi();
   const keys = lastDays(now, days);
-  const rows = await all<{ day: string; feature: string; requests: number; tokens_in: number; tokens_out: number }>(
-    "SELECT day,feature,requests,tokens_in,tokens_out FROM metrics_ai WHERE day>=?",
-    keys[0],
-  );
+  const rows = await orm.select({ day: ma.day, feature: ma.feature, requests: ma.requests, tokens_in: ma.tokens_in, tokens_out: ma.tokens_out }).from(ma).where(gte(ma.day, keys[0]));
   const perDay = new Map(keys.map((k) => [k, { day: k, tokensIn: 0, tokensOut: 0, requests: 0 }]));
   const perFeature = new Map<string, { feature: string; tokens: number; requests: number }>();
   for (const r of rows) {
@@ -819,7 +885,7 @@ export async function aiUsage(now = Date.now(), days = 14) {
 export async function storageTrend(now = Date.now(), days = 30) {
   const keys = lastDays(now, days);
   const rows = new Map(
-    (await all<{ day: string; database_bytes: number; upload_bytes: number }>("SELECT day,database_bytes,upload_bytes FROM metrics_day WHERE day>=?", keys[0])).map((r) => [r.day, r]),
+    (await orm.select({ day: md.day, database_bytes: md.database_bytes, upload_bytes: md.upload_bytes }).from(md).where(gte(md.day, keys[0]))).map((r) => [r.day, r]),
   );
   return keys.map((day) => {
     const r = rows.get(day);
@@ -875,7 +941,7 @@ async function pushLast(s: State): Promise<PushLast> {
   if (!s.pushLast) {
     let stored: Partial<PushLast> = {};
     try {
-      const row = await one<{ value: string }>("SELECT value FROM instance_settings WHERE key=?", PUSH_LAST_KEY);
+      const row = await settingValue(PUSH_LAST_KEY);
       if (row) stored = JSON.parse(row.value) || {};
     } catch {}
     const ok = (c: PushChannel) => (typeof stored.ok?.[c] === "number" ? stored.ok[c] : null);
@@ -910,13 +976,10 @@ async function flushPush() {
     s.push.delete(key);
     const [at, channel, result] = key.split("|");
     try {
-      await run(
-        "INSERT INTO metrics_push(at,channel,result,count) VALUES(?,?,?,?) ON CONFLICT(at,channel,result) DO UPDATE SET count=metrics_push.count+excluded.count",
-        Number(at),
-        channel,
-        result,
-        n,
-      );
+      await orm
+        .insert(mp)
+        .values({ at: Number(at), channel, result, count: n })
+        .onConflictDoUpdate({ target: [mp.at, mp.channel, mp.result], set: { count: q`${mp.count} + excluded.count` } });
     } catch {}
   }
 }
@@ -926,7 +989,7 @@ async function savePushLast() {
   const text = JSON.stringify(s.pushLast);
   if (text === s.pushLastSaved) return;
   try {
-    await run("INSERT INTO instance_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", PUSH_LAST_KEY, text);
+    await saveSetting(PUSH_LAST_KEY, text);
     s.pushLastSaved = text;
   } catch {}
 }
@@ -947,10 +1010,12 @@ export async function pushDeliveries(now = Date.now(), hours = 24) {
   const start = end - (hours - 1) * HOUR;
   const totals = emptyPushCounts();
   const perHour = new Map<number, { ok: number; failed: number }>();
-  for (const r of await all<{ at: number; channel: PushChannel; result: PushResult; count: number }>(
-    "SELECT at,channel,result,count FROM metrics_push WHERE at>=?",
-    start,
-  )) {
+  for (const r of (await orm.select({ at: mp.at, channel: mp.channel, result: mp.result, count: mp.count }).from(mp).where(gte(mp.at, start))) as {
+    at: number;
+    channel: PushChannel;
+    result: PushResult;
+    count: number;
+  }[]) {
     if (!totals[r.channel] || totals[r.channel][r.result] === undefined) continue;
     totals[r.channel][r.result] += r.count;
     const h = perHour.get(r.at) || { ok: 0, failed: 0 };

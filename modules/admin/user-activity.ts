@@ -11,7 +11,13 @@
 // recorded per workspace (workspace_activity, at most hourly) – what the
 // inactivity message "only this workspace" (#282, modules/auth/dead-man-switch.ts)
 // counts as a sign of life.
-import { all, run } from "@/modules/platform/db";
+import { and, eq, isNull, notExists, sql } from "drizzle-orm";
+import { changes, orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceActivityTable } from "@/modules/platform/db-schema/workspace-activity";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
 import type { UserActivity } from "./user-activity-state";
@@ -32,15 +38,27 @@ export async function recordWorkspaceActivity(userId: string, workspaceId: strin
   if ((workspaceWrites.get(key) ?? -Infinity) > at - WORKSPACE_EVERY_MS) return false;
   workspaceWrites.set(key, at);
   if (workspaceWrites.size > 10_000) workspaceWrites.clear();
-  const result = await run(
-    `INSERT INTO workspace_activity(user_id,workspace_id,at) SELECT m.user_id,m.workspace_id,? FROM members m
-     WHERE m.workspace_id=? AND m.user_id=? AND NOT EXISTS(SELECT 1 FROM workspace_guests g WHERE g.workspace_id=m.workspace_id AND g.user_id=m.user_id)
-     ON CONFLICT(user_id,workspace_id) DO UPDATE SET at=excluded.at WHERE workspace_activity.at<excluded.at`,
-    at,
-    workspaceId,
-    userId,
+  const m = membersTable,
+    g = workspaceGuestsTable,
+    wa = workspaceActivityTable;
+  const changed = await changes(
+    orm
+      .insert(wa)
+      .select(
+        orm
+          .select({ user_id: m.user_id, workspace_id: m.workspace_id, at: sql<number>`${at}`.as("at") })
+          .from(m)
+          .where(
+            and(
+              eq(m.workspace_id, workspaceId),
+              eq(m.user_id, userId),
+              notExists(orm.select({ x: sql`1` }).from(g).where(and(eq(g.workspace_id, m.workspace_id), eq(g.user_id, m.user_id)))),
+            ),
+          ),
+      )
+      .onConflictDoUpdate({ target: [wa.user_id, wa.workspace_id], set: { at: sql`excluded.at` }, setWhere: sql`${wa.at} < excluded.at` }),
   );
-  return result.changes > 0;
+  return changed > 0;
 }
 
 export async function recordActivity(
@@ -55,14 +73,17 @@ export async function recordActivity(
     Number.isFinite(idle) && idle >= 0
       ? now - Math.min(idle, MAX_IDLE_MS)
       : null;
-  await run(
-    "UPDATE users SET last_open_at=?,last_active_at=CASE WHEN ? IS NOT NULL AND (last_active_at IS NULL OR last_active_at<?) THEN ? ELSE last_active_at END WHERE id=?",
-    now,
-    activeAt,
-    activeAt,
-    activeAt,
-    user.id,
-  );
+  const u = usersTable;
+  // Without an idle time the last use stays; otherwise it only moves forward.
+  await orm
+    .update(u)
+    .set({
+      last_open_at: now,
+      ...(activeAt === null
+        ? {}
+        : { last_active_at: sql`case when ${u.last_active_at} is null or ${u.last_active_at} < ${activeAt} then ${activeAt} else ${u.last_active_at} end` }),
+    })
+    .where(eq(u.id, user.id));
   const workspaceId = (body as { workspaceId?: unknown } | null)?.workspaceId;
   if (activeAt !== null && now - activeAt <= WORKSPACE_USE_MS && typeof workspaceId === "string" && UUID.test(workspaceId))
     await recordWorkspaceActivity(user.id, workspaceId, activeAt);
@@ -72,14 +93,19 @@ export async function recordActivity(
 export async function userActivity(admin: Identity): Promise<UserActivity[]> {
   if (!admin.isAdmin)
     throw new HttpError(403, "Administrator-Gruppe erforderlich.");
-  return (await all<{
-    id: string;
-    open_at: number | null;
-    active_at: number | null;
-    seen: number | null;
-  }>(
-    "SELECT u.id,u.last_open_at open_at,u.last_active_at active_at,(SELECT max(s.last_seen) FROM sessions s WHERE s.user_id=u.id) seen FROM users u WHERE u.demo_until IS NULL",
-  )).map((r) => ({
+  const u = usersTable,
+    se = sessionsTable;
+  return (
+    await orm
+      .select({
+        id: u.id,
+        open_at: u.last_open_at,
+        active_at: u.last_active_at,
+        seen: sql<number | null>`(select max(${se.last_seen}) from ${se} where ${se.user_id} = ${u.id})`,
+      })
+      .from(u)
+      .where(isNull(u.demo_until))
+  ).map((r) => ({
     id: r.id,
     openAt: r.open_at,
     activeAt: r.active_at ?? r.seen,
