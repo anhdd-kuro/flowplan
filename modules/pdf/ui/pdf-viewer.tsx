@@ -13,27 +13,13 @@ import { ArrowsOut, SidebarSimple } from "@phosphor-icons/react";
 import { ContextMenu } from "@/modules/ui/ui/context-menu";
 import { LocaleProvider, useLocale, useT } from "@/modules/i18n/ui/i18n";
 import type { Locale } from "@/modules/i18n/i18n";
-import { EVENT, PdfInline, loadPdf, openPdf, renderPage } from "@/modules/ui/ui/pdf-loader";
-import { fileLink } from "@/modules/shared/file-url";
+import { EVENT, PANEL_EVENT, PdfInline, loadPdf, openPdf, openPdfPanel, pdfPanelAvailable, renderPage } from "@/modules/ui/ui/pdf-loader";
+import { fileLink, isPdfName } from "@/modules/shared/file-url";
 
 // The viewer itself (pages, zoom, annotating) loads on first use, as does
 // the side panel (pdf-panel.tsx, #392).
 const PdfViewerDialog = lazy(() => loadView(() => import("./pdf-viewer-dialog"), { viewer: true }));
 const PdfPanel = lazy(() => loadView(() => import("./pdf-panel"), { viewer: true }));
-// Sent with { src } when the annotations of a PDF were saved
-// (pdf-annotations.tsx): PDFs on whiteboards show them (#455).
-export const PDF_INK_EVENT = "flowplan:pdf-ink";
-const PANEL_EVENT = "flowplan:pdf-panel";
-
-// "Im Seitenfenster öffnen": the PDF beside the page (in the app's shell;
-// elsewhere the viewer opens), at `page` when given.
-export function openPdfPanel(src: string, title: string, page?: number) {
-  window.dispatchEvent(new CustomEvent(PANEL_EVENT, { detail: { src, title, page } }));
-}
-// Whether the side panel can open here (the app's shell has its place).
-export const pdfPanelAvailable = () => typeof document !== "undefined" && !!document.getElementById("side-dock-root");
-// A link or file name that points at a PDF in Flowplan.
-export const isPdfName = (name: string) => /\.pdf$/i.test(name.trim());
 // The inline viewers of static PDF blocks at full width, by their element;
 // unmounted once the element has left the page.
 const inlineRoots = new Map<HTMLElement, Root>();

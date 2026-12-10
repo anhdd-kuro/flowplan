@@ -45,7 +45,7 @@ const RUNTIME: [string, string[], string][] = [
   ["modules/files/image-view-dom.ts", ["--fp-view-x", "--fp-view-y", "--fp-view-w", "--fp-view-h", "--fp-view-rotate", "--fp-view-sx", "--fp-view-sy", "--fp-view-aspect", "--fp-view-width"], "a cropped or turned picture's placement (#804)"],
   ["modules/document-model/ui/cover-frame.tsx", ["--fp-cover-y"], "a cropped cover's vertical position (#804)"],
   ["modules/calls/ui/call-stage.tsx", ["--call-pointer-x", "--call-pointer-y", "--call-zoom", "--call-pan-x", "--call-pan-y", "--call-cols"], "a pointer on a shared screen in a call (#952), its zoom, the gallery's columns"],
-  ["modules/pdf/ui/pdf-links.tsx", ["--pdf-link-x", "--pdf-link-y", "--pdf-link-w", "--pdf-link-h"], "a PDF link's area on its page (#813)"],
+  ["modules/ui/ui/pdf-links.tsx", ["--pdf-link-x", "--pdf-link-y", "--pdf-link-w", "--pdf-link-h"], "a PDF link's area on its page (#813)"],
   ["modules/notebooks/ui/sheet-tapes.tsx", ["--tape-x", "--tape-y", "--tape-w", "--tape-h"], "a tape strip's box on its sheet (#814)"],
   ["modules/comments/ui/comment-popover.tsx", ["--comment-sheet-room", "--popover-left", "--popover-top", "--popover-max-height", "--sheet-bottom", "--sheet-height"], "the comment popover and sheet"],
   ["modules/documents/ui/code-block-static.ts", ["--code-collapsed-lines", "--code-gutter"], "a code block's line count and gutter"],

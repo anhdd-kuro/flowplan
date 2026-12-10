@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { linkedPdf } from "../helpers/pdf-links";
 
 // Links and the outline of imported PDFs (#813, modules/shared/pdf-links.ts,
-// modules/pdf/ui/pdf-links.tsx), with a PDF made at test time
+// modules/ui/ui/pdf-links.tsx), with a PDF made at test time
 // (tests/helpers/pdf-links.ts): in the PDF viewer an internal link jumps
 // to its page, an external one asks first, the contents list jumps; a
 // notebook made from the PDF takes the outline into its contents and its

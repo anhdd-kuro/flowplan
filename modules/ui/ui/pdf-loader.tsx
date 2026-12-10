@@ -2,7 +2,8 @@
 // The pdf.js loader of the PDF viewer (modules/pdf/ui/pdf-viewer.tsx), which
 // previews and the viewer share: loading a document, drawing a page, the
 // first page as a thumbnail, a PDF block at full width (PdfInline), and
-// openPdf(), which asks the viewer host to open a PDF.
+// the requests to the viewer host: openPdf() and openPdfPanel(), with the
+// event the annotations send when they were saved.
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ArrowsOut, CaretLeft, CaretRight, FilePdf } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -12,9 +13,21 @@ import { canvasSize } from "@/modules/shared/ink/coords";
 export type PdfDocument = import("pdfjs-dist").PDFDocumentProxy;
 export const EVENT = "flowplan:pdf";
 
+// Sent with { src } when the annotations of a PDF were saved
+// (pdf-annotations.tsx): PDFs on whiteboards show them (#455).
+export const PDF_INK_EVENT = "flowplan:pdf-ink";
+export const PANEL_EVENT = "flowplan:pdf-panel";
+
 export function openPdf(src: string, title: string, page?: number) {
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { src, title, page } }));
 }
+// "Im Seitenfenster öffnen": the PDF beside the page (in the app's shell;
+// elsewhere the viewer opens), at `page` when given.
+export function openPdfPanel(src: string, title: string, page?: number) {
+  window.dispatchEvent(new CustomEvent(PANEL_EVENT, { detail: { src, title, page } }));
+}
+// Whether the side panel can open here (the app's shell has its place).
+export const pdfPanelAvailable = () => typeof document !== "undefined" && !!document.getElementById("side-dock-root");
 
 let library: Promise<typeof import("pdfjs-dist")> | null = null;
 function pdfjs() {

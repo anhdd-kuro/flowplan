@@ -26,7 +26,7 @@ import { copyPageInk, deleteSurface, mayEditInk, pageInkDocs, writeSurface } fro
 import { emptyInk, hasInk, inkText, mapInkFiles, parseInk, serializeInk, type InkDoc } from "@/modules/shared/ink/model";
 import { resolvePaperImage } from "./notebook-library";
 import { cleanRecognizedText } from "@/modules/shared/ink/recognized";
-import { isPdfFile } from "@/modules/pdf/ink-store";
+import { isPdfFile } from "@/modules/shared/file-url";
 import type { Identity, Page } from "@/modules/shared/types";
 import { forEachAsync } from "@/modules/shared/each-async";
 import { copyRecordings, recordingsArchive, recordingsArchiveSchema, restoreRecordings } from "./notebook-audio";

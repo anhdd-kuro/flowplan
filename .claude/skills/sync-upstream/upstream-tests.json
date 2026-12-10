@@ -478,7 +478,7 @@
     "tests/browser/pages-files.spec.ts": "92fc2a0ad77c56e2b9f55357ce3e0960b757319d",
     "tests/browser/pages-to-records.spec.ts": "5793b303c7a79d36e94ecf16bc1f61919c454617",
     "tests/browser/pdf-annotate.spec.ts": "a63b9d004d8be8a0e8fbd6cf4a797b0d071abdec",
-    "tests/browser/pdf-links.spec.ts": "8f9ee11a8f7ba7853a32b07a6c19e5dfc83113fe",
+    "tests/browser/pdf-links.spec.ts": "683a433d8b989be096500a2480757547a8122bcc",
     "tests/browser/pdf-viewer.spec.ts": "eb13e615cba0120ace65861f7084304b22b21f2d",
     "tests/browser/person-multi.spec.ts": "e9c6cbf3e4401edb0a864158a8f222efb27d6f36",
     "tests/browser/personal-look.spec.ts": "319b63446b9173f285ca4f487e0a1e39d1dd714e",
@@ -844,7 +844,7 @@
     "tests/covers.test.ts": "65f1b4723799635ffb9b241eb2ba0f7a498f95d5",
     "tests/created-time-formulas.test.ts": "dcd63bd69dbb105ea934c8f6fcf304a6b9002232",
     "tests/cross-records.test.ts": "967d6895a2215b51ea098fd6e3f5fc325fdc3019",
-    "tests/css-tokens.test.ts": "b28439e55a2119d88f6aedcd864238c4fcb771f7",
+    "tests/css-tokens.test.ts": "b5cdb19763aa6b003fcec174eb5b98999178ce9e",
     "tests/csv-round-trip.test.ts": "0ad587d31cf0783fd4136d6f0598b2ea39d09a9e",
     "tests/cursors.test.ts": "786d61736721b3a54f7180d023284f0e7c1beb64",
     "tests/custom-domains.test.ts": "dfe484cfdef2ef7207edc44921e9a1eca800b7c1",
@@ -2069,8 +2069,8 @@
       "fork": "10b9d54bcea796012b655b193b58903182db4e86"
     },
     "tests/css-tokens.test.ts": {
-      "upstream": "b28439e55a2119d88f6aedcd864238c4fcb771f7",
-      "fork": "8fa3309208bda248caa24edd05f538930e485bca"
+      "upstream": "b5cdb19763aa6b003fcec174eb5b98999178ce9e",
+      "fork": "287cd474669fcf72c6af1d6718173503834a9d56"
     },
     "tests/custom-domains.test.ts": {
       "upstream": "dfe484cfdef2ef7207edc44921e9a1eca800b7c1",

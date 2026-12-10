@@ -10227,18 +10227,6 @@
       "note": "Tailwind (U4+): the PDF side panel's styles (modes, zoom, hint, pages, lasso, region and its bar) are utilities in pdf-panel.tsx (MODE); a page and a notice inside the panel → [.pdf-panel_&]: variants in pdf-annotations.tsx; .is-annotating/.is-clipping → select-none on the pages. The --accent-strong mixes are tokens (accent-strong-line, -soft, -faint). Kept: .side-panel-pdf .side-panel-body, .pdf-panel .ink-toolbar (the app shell's and the notebooks' elements), .pdf-card, .media-thumb[data-pdf], .notebook-attachment. Hooks kept: pdf-panel, pdf-region, is-ready, chip, active. Scale: 14px → text-base, 13px → text-md, 12.5px → text-sm-plus, 12px → text-sm; radius 10px → rounded-md, 8px and 3px → rem; @media (max-width: 600px) → phone-sheet: (≤ 37.5rem, inclusive)."
     },
     {
-      "from": "modules/pdf/ui/pdf-links.css",
-      "names": [
-        "*"
-      ],
-      "to": [
-        "modules/pdf/ui/pdf-links.tsx",
-        "modules/pdf/ui/pdf-viewer-dialog.tsx",
-        "modules/pdf/ui/pdf-panel.tsx"
-      ],
-      "note": "Tailwind (U4+): the links and the outline of a PDF are utilities in pdf-links.tsx (the contents beside the pages as PDF_CONTENTS, also used by the viewer and the panel; an outline item's indent by level as OUTLINE_INDENT; the current item without the hover); the file and its import are gone. A link area takes taps and its hover only while active (classes by `active`, not `.pdf-links.is-active .pdf-link`); the unguarded :hover → hover: plus touch-hover:. Hooks kept: pdf-links, pdf-link, is-active, is-external, ink-ui. Scale: 14px → text-base, 12px → text-sm; 3px radius → rem, 320px/48px → rem."
-    },
-    {
       "from": "app/globals.css",
       "names": [
         ".ai-ask",
@@ -13100,6 +13088,108 @@
         "modules/documents/code-preview.ts"
       ],
       "note": "Untangle math: the LaTeX and Markdown previews load KaTeX with loadMath() (modules/ui/math-render-lazy.ts) instead of their own import(), so formulas elsewhere see it loaded and a failed load is logged."
+    },
+    {
+      "from": "modules/ui/ui/pdf-links.css",
+      "names": [
+        "*"
+      ],
+      "to": [
+        "modules/ui/ui/pdf-links.tsx",
+        "modules/pdf/ui/pdf-viewer-dialog.tsx",
+        "modules/pdf/ui/pdf-panel.tsx"
+      ],
+      "note": "Tailwind (U4+): the links and the outline of a PDF are utilities in pdf-links.tsx (the contents beside the pages as PDF_CONTENTS, also used by the viewer and the panel; an outline item's indent by level as OUTLINE_INDENT; the current item without the hover); the file and its import are gone. A link area takes taps and its hover only while active (classes by `active`, not `.pdf-links.is-active .pdf-link`); the unguarded :hover → hover: plus touch-hover:. Hooks kept: pdf-links, pdf-link, is-active, is-external, ink-ui. Scale: 14px → text-base, 12px → text-sm; 3px radius → rem, 320px/48px → rem."
+    },
+    {
+      "from": "modules/pdf/ink-store.ts",
+      "names": [
+        "readableFile",
+        "mayEdit",
+        "readFileInk",
+        "publicFileInk",
+        "saveFileInk",
+        "saveFileRecognized"
+      ],
+      "to": [
+        "modules/pdf/ink-store.ts"
+      ],
+      "note": "Untangle (pdf): the PDF check is requirePdf, the write preamble of both saves (encrypted 409, requirePage write, locked 409) is writableFile, the recognised-text merge is mergeRecognized, the encrypted empty state is noInk(); saveFileRecognized's and mayEdit's read-token checks are gone (requirePage(…, true) refuses read tokens), mayEdit no longer asks isEncryptedPage (readFileInk, its only caller, answered encrypted pages already), and mayEdit answers false only on an HttpError, rethrowing other failures."
+    },
+    {
+      "from": "modules/files/file-hashes.ts",
+      "names": [
+        "isPdf"
+      ],
+      "to": [
+        "modules/shared/file-url.ts"
+      ],
+      "note": "Untangle (pdf): the copy of isPdfFile is gone; hashPendingFiles uses isPdfFile of modules/shared/file-url.ts."
+    },
+    {
+      "from": "modules/pdf/ui/pdf-annotations.tsx",
+      "names": [
+        "ViewerPage",
+        "currentPageOf",
+        "scrollToPage",
+        "scrollToPlace"
+      ],
+      "to": [
+        "modules/pdf/ui/pdf-annotations.tsx"
+      ],
+      "note": "Untangle (pdf): pages are found through PAGE_SELECTOR (\".pdf-page-wrap\", ViewerPage's class) and pageElement, the jump margin is PAGE_MARGIN; scrollToPlace (moved here from pdf-links, see redirects.json) uses them; ViewerPage's size effect lists ink.onSize (stable) instead of disabling exhaustive-deps."
+    },
+    {
+      "from": "modules/pdf/ui/pdf-viewer-dialog.tsx",
+      "names": [
+        "flashcardsAvailable",
+        "PdfViewerDialog"
+      ],
+      "to": [
+        "modules/pdf/ui/pdf-viewer-dialog.tsx",
+        "modules/ui/ui/flashcards-ai.ts"
+      ],
+      "note": "Untangle (pdf): the flashcards probe and request are flashcardsAiAvailable/openFlashcardsAi of modules/ui/ui/flashcards-ai.ts; usePinchZoom's sheetSelector is PAGE_SELECTOR of pdf-annotations.tsx."
+    },
+    {
+      "from": "modules/pdf/ui/pdf-panel.tsx",
+      "names": [
+        "PdfPanelDocument"
+      ],
+      "to": [
+        "modules/pdf/ui/pdf-panel.tsx"
+      ],
+      "note": "Untangle (pdf): usePinchZoom's sheetSelector is PAGE_SELECTOR of pdf-annotations.tsx."
+    },
+    {
+      "from": "modules/study/ui/database-study.tsx",
+      "names": [
+        "DatabaseStudy"
+      ],
+      "to": [
+        "modules/study/ui/database-study.tsx"
+      ],
+      "note": "Untangle (pdf): \"Mit KI erstellen\" calls openFlashcardsAi of modules/ui/ui/flashcards-ai.ts instead of dispatching \"flowplan:flashcards-ai\" itself."
+    },
+    {
+      "from": "modules/screens/ui/editor.tsx",
+      "names": [
+        "DocumentEditor"
+      ],
+      "to": [
+        "modules/screens/ui/editor.tsx"
+      ],
+      "note": "Untangle (pdf): the text menu's onCards calls openFlashcardsAi of modules/ui/ui/flashcards-ai.ts instead of dispatching \"flowplan:flashcards-ai\" itself."
+    },
+    {
+      "from": "modules/app-shell/ui/workspace-app.tsx",
+      "names": [
+        "WorkspaceApp"
+      ],
+      "to": [
+        "modules/app-shell/ui/workspace-app.tsx"
+      ],
+      "note": "Untangle (pdf): listens to FLASHCARDS_AI_EVENT and FLASHCARDS_AI_PROBE_EVENT of modules/ui/ui/flashcards-ai.ts instead of the string literals."
     }
   ]
 }

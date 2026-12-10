@@ -21,10 +21,9 @@ import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { withUploadFile } from "@/modules/platform/storage";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import type { Identity, Page } from "@/modules/shared/types";
+import { isPdfFile } from "@/modules/shared/file-url";
 import type { LinkedFile } from "./file-links";
 
-// As modules/pdf/ink-store.ts isPdfFile (not imported: it reaches modules/publishing/publication.ts).
-const isPdf = (file: Pick<LinkedFile, "name" | "mime">) => file.mime === "application/pdf" || /\.pdf$/i.test(file.name || "");
 
 export const sha256Buffer = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
 
@@ -111,7 +110,7 @@ export async function reusableFile(
   const { readableFile } = await import("./file-access");
   for (const file of candidates) {
     if ((file.name || "").toLocaleLowerCase() !== upload.name.toLocaleLowerCase()) continue;
-    if (isPdf(file)) continue;
+    if (isPdfFile(file)) continue;
     // Raw: read as a Page.
     const owner = await one<Page>("SELECT * FROM pages WHERE id=?", file.page_id);
     if (!owner || (await isEncryptedPage(owner))) continue;

@@ -1495,9 +1495,6 @@
    "pdf",
    "shared"
   ],
-  "modules/pdf/ui/pdf-links.tsx": [
-   "pdf"
-  ],
   "modules/pdf/ui/pdf-panel.tsx": [
    "pdf",
    "shared"
@@ -2179,6 +2176,9 @@
   ],
   "modules/ui/ui/icon-library-picker.tsx": [
    "shared",
+   "ui"
+  ],
+  "modules/ui/ui/pdf-links.tsx": [
    "ui"
   ],
   "modules/ui/ui/reactions.tsx": [
@@ -25072,7 +25072,6 @@
    "Mark up with pen, highlighter and text – everyone with access sees it",
    "No saved version yet.",
    "Open a page or notebook beside it that you can edit.",
-   "Open link: {0}",
    "PDF “{0}” in the side panel",
    "Select a region on page {0}",
    "Selected region – drag it into the page beside",
@@ -25083,7 +25082,6 @@
    "The region could not be inserted.",
    "The region could not be taken.",
    "This PDF is protected; it can only be downloaded without annotations.",
-   "To page {0}",
    "Version {0} loaded. Saving restores it.",
    "annotated",
    "p. {0}/{1}",
@@ -31338,6 +31336,7 @@
    "No icon found.",
    "No skin tone",
    "Objects",
+   "Open link: {0}",
    "People & body",
    "Please enter a formula.",
    "QR code with the form link",
@@ -31352,6 +31351,7 @@
    "Symbols",
    "The formula can be at most {0} characters long.",
    "This address is too long for a QR code: {0} characters, a code holds at most {1}. A shorter address of the instance (APP_URL) helps.",
+   "To page {0}",
    "Travel & places",
    "emojis found",
    "reaction",

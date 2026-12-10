@@ -553,6 +553,44 @@
       "names": [
         "mathActionResult"
       ]
+    },
+    {
+      "from": "modules/pdf/ui/pdf-viewer.tsx",
+      "to": "modules/ui/ui/pdf-loader.tsx",
+      "names": [
+        "PDF_INK_EVENT",
+        "PANEL_EVENT",
+        "openPdfPanel",
+        "pdfPanelAvailable"
+      ]
+    },
+    {
+      "from": "modules/pdf/ui/pdf-viewer.tsx",
+      "to": "modules/shared/file-url.ts",
+      "names": [
+        "isPdfName"
+      ]
+    },
+    {
+      "from": "modules/pdf/ink-store.ts",
+      "to": "modules/shared/file-url.ts",
+      "names": [
+        "isPdfFile"
+      ]
+    },
+    {
+      "from": "modules/ui/ui/pdf-links.tsx",
+      "to": "modules/pdf/ui/pdf-annotations.tsx",
+      "names": [
+        "scrollToPlace"
+      ]
+    },
+    {
+      "from": "modules/study/ui/ai-cards.tsx",
+      "to": "modules/ui/ui/flashcards-ai.ts",
+      "names": [
+        "AiCardsStart"
+      ]
     }
   ],
   "packages": [

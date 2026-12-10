@@ -1,6 +1,6 @@
 "use client";
 // "Link öffnen: example.com?" – the question before a link leaves for
-// another site: from a PDF (#813, modules/pdf/ui/pdf-links.tsx) and on public
+// another site: from a PDF (#813, modules/ui/ui/pdf-links.tsx) and on public
 // pages (#819, modules/publishing/ui/external-link-guard.tsx). Over everything (also
 // the viewer); Escape and a click beside it cancel, the focus starts on
 // "Abbrechen" and stays inside, and returns where it was. The link opens
@@ -8,7 +8,7 @@
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { ArrowSquareOut } from "@phosphor-icons/react";
-import "@/modules/publishing/ui/link-question.css";
+import "@/modules/ui/ui/link-question.css";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { linkLabel } from "@/modules/shared/pdf-links";
 

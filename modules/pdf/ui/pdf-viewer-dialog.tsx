@@ -20,25 +20,19 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { cn } from "@/modules/ui/cn";
 import { useInkShortcuts } from "@/modules/notebooks/ui/ink/use-ink-editor";
 import { loadPdf, type PdfDocument } from "@/modules/ui/ui/pdf-loader";
-import { AnnotateBar, currentPageOf, PdfNotice, scrollToPage, useFirstPageSize, usePdfAnnotations, ViewerPage } from "./pdf-annotations";
+import { AnnotateBar, currentPageOf, PAGE_SELECTOR, PdfNotice, scrollToPage, scrollToPlace, useFirstPageSize, usePdfAnnotations, ViewerPage } from "./pdf-annotations";
 import { useViewerDialog } from "@/modules/viewers/ui/use-viewer-dialog";
-import { PDF_CONTENTS, PdfOutlineList, PdfPageLinks, scrollToPlace, usePdfOutline } from "./pdf-links";
+import { PDF_CONTENTS, PdfOutlineList, PdfPageLinks, usePdfOutline } from "@/modules/ui/ui/pdf-links";
 import type { PdfPlace } from "@/modules/shared/pdf-links";
 import { stepZoom } from "@/modules/shared/pinch-zoom";
 import { usePinchZoom } from "@/modules/notebooks/ui/use-pinch-zoom";
 import { shortcutLetter } from "@/modules/ui/keymap";
+import { flashcardsAiAvailable, openFlashcardsAi } from "@/modules/ui/ui/flashcards-ai";
 
-// "Lernkarten erstellen" (#342): the AI flashcards dialog of the workspace
-// (modules/study/ui/ai-cards.tsx, opened by its event) with this PDF and
-// the page shown as the source – the range can be changed there. Offered
-// when the workspace says the feature is usable (it answers the probe
-// event synchronously) and the PDF is a file of the workspace (not a
-// shared link's).
-function flashcardsAvailable() {
-  const probe = { available: false };
-  window.dispatchEvent(new CustomEvent("flowplan:flashcards-ai-probe", { detail: probe }));
-  return probe.available;
-}
+// "Lernkarten erstellen" (#342, modules/ui/ui/flashcards-ai.ts): this PDF
+// and the page shown as the source – the range can be changed there.
+// Offered when the workspace says the feature is usable and the PDF is a
+// file of the workspace (not a shared link's).
 const fileIdOf = (src: string) => /^\/api\/files\/([\w-]+)$/.exec(src)?.[1] || null;
 
 // Zoom of the pages, relative to the window width: buttons and keys step,
@@ -68,7 +62,7 @@ export default function PdfViewerDialog({ src, title, page: startPage, onClose }
   const ann = usePdfAnnotations(src, title, annotating);
   const { editor, ink, save, notice, setNotice } = ann;
   const [cards, setCards] = useState(false);
-  useEffect(() => setCards(!!fileIdOf(src) && flashcardsAvailable()), [src]);
+  useEffect(() => setCards(!!fileIdOf(src) && flashcardsAiAvailable()), [src]);
   useInkShortcuts(editor, annotating);
   async function finish() {
     if (editor.dirty && !(await save())) return;
@@ -87,7 +81,7 @@ export default function PdfViewerDialog({ src, title, page: startPage, onClose }
     if (annotating && editor.dirty && !(await save())) return;
     const pages = { from: current, to: current };
     onClose();
-    window.dispatchEvent(new CustomEvent("flowplan:flashcards-ai", { detail: { file: { id: fileId, name: title || "PDF", pages } } }));
+    openFlashcardsAi({ file: { id: fileId, name: title || "PDF", pages } });
   }
   useEffect(() => {
     let alive = true;
@@ -144,7 +138,7 @@ export default function PdfViewerDialog({ src, title, page: startPage, onClose }
   // Two fingers (also while the pen draws, pen-only or not) and trackpads
   // zoom anchored where they pinch, and two fingers pan (use-pinch-zoom.ts).
   const pagesBox = useRef<HTMLDivElement>(null);
-  usePinchZoom({ scroller, content: pagesBox, sheetSelector: ".pdf-page-wrap", zoom, setZoom, limits: ZOOMS });
+  usePinchZoom({ scroller, content: pagesBox, sheetSelector: PAGE_SELECTOR, zoom, setZoom, limits: ZOOMS });
   const width = Math.round(fitWidth * zoom);
   const { annotated, exporting, pageInk } = ann;
   // Links and contents (#813): a link jumps while not annotating (the pen

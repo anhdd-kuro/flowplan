@@ -1,7 +1,7 @@
 // Links and the outline of a PDF (#813), read with pdf.js in the browser:
 // the link annotations of a page (page.getAnnotations) and the document's
 // outline (doc.getOutline). Used by the PDF viewer and side panel
-// (modules/pdf/ui/pdf-links.tsx) and by notebooks made from a PDF – their
+// (modules/ui/ui/pdf-links.tsx) and by notebooks made from a PDF – their
 // sheets keep the PDF page as background, so a link to page n jumps to the
 // sheet made from page n (pdfPageSheet), and the outline is taken into the
 // notebook's contents when the PDF is imported (modules/notebooks/notebook-organize-model.ts

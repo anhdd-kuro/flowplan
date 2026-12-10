@@ -1,4 +1,4 @@
-/* "Link öffnen: example.com?" (modules/publishing/ui/link-question.tsx): before a link
+/* "Link öffnen: example.com?" (modules/ui/ui/link-question.tsx): before a link
    leaves for another site from a PDF (#813) or a public page (#819) – over
    everything, the viewer too. */
 .link-question-scrim {

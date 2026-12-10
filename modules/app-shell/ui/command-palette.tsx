@@ -36,7 +36,8 @@ import { Modal, PageIcon, api, deviceOffline } from "@/modules/ui/ui/ui";
 import { ago } from "@/modules/ui/ui/format";
 import { Select } from "@/modules/ui/ui/select";
 import { SearchTagFilter, useTagSuggest } from "@/modules/documents/ui/tag-suggestions";
-import { isPdfName, openPdfPanel } from "@/modules/pdf/ui/pdf-viewer";
+import { isPdfName } from "@/modules/shared/file-url";
+import { openPdfPanel } from "@/modules/ui/ui/pdf-loader";
 import { prefetchPage, prefetchRecord, INTENT_DELAY } from "./prefetch";
 import { ListSkeleton } from "@/modules/ui/ui/skeleton";
 

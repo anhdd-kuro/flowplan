@@ -1,6 +1,6 @@
 "use client";
 // A PDF in the docked side panel (#392, modules/app-shell/ui/side-panel.tsx), opened
-// with "Im Seitenfenster öffnen" (pdf-viewer.tsx openPdfPanel): it keeps its
+// with "Im Seitenfenster öffnen" (openPdfPanel, modules/ui/ui/pdf-loader.tsx): it keeps its
 // page and zoom while the page or notebook beside it is written in. The
 // annotations are those of the viewer's "Anmerken" (pdf-annotations.tsx):
 // they belong to the PDF, everyone with access sees them, the pen is ready
@@ -28,9 +28,9 @@ import { cn } from "@/modules/ui/cn";
 import { SidePanel } from "@/modules/app-shell/ui/side-panel";
 import { useInkShortcuts, setPanelInkFocus } from "@/modules/notebooks/ui/ink/use-ink-editor";
 import { loadPdf, openPdf, type PdfDocument } from "@/modules/ui/ui/pdf-loader";
-import { AnnotateBar, currentPageOf, PdfNotice, scrollToPage, useFirstPageSize, usePdfAnnotations, ViewerPage } from "./pdf-annotations";
+import { AnnotateBar, currentPageOf, PAGE_SELECTOR, PdfNotice, scrollToPage, scrollToPlace, useFirstPageSize, usePdfAnnotations, ViewerPage } from "./pdf-annotations";
 import { usePinchZoom } from "@/modules/notebooks/ui/use-pinch-zoom";
-import { PDF_CONTENTS, PdfOutlineList, PdfPageLinks, scrollToPlace, usePdfOutline } from "./pdf-links";
+import { PDF_CONTENTS, PdfOutlineList, PdfPageLinks, usePdfOutline } from "@/modules/ui/ui/pdf-links";
 import type { PdfPlace } from "@/modules/shared/pdf-links";
 import { clientToPage, type PageSize } from "@/modules/shared/ink/coords";
 import { stepZoom } from "@/modules/shared/pinch-zoom";
@@ -269,7 +269,7 @@ function PdfPanelDocument({ src, title, page, request }: { src: string; title: s
     return () => observer.disconnect();
   }, []);
   const onScroll = useCallback(() => setCurrent(currentPageOf(scroller.current)), []);
-  usePinchZoom({ scroller, content: pagesBox, sheetSelector: ".pdf-page-wrap", zoom, setZoom, limits: ZOOMS });
+  usePinchZoom({ scroller, content: pagesBox, sheetSelector: PAGE_SELECTOR, zoom, setZoom, limits: ZOOMS });
   const width = Math.round(fitWidth * zoom);
   // Links and contents (#813): links jump in "read" mode only – with the
   // pen or the lasso in hand the page takes them.

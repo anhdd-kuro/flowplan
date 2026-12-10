@@ -101,7 +101,7 @@ import { proposalPayload, type DatabaseProposal } from "@/modules/ai/ui/ai-datab
 import { AiProvider, useAiRoute } from "@/modules/ai/ui/ai-context";
 import type { AiSummaryTarget } from "@/modules/ai/ui/ai-summary";
 import { aiUsable } from "@/modules/ai/client";
-import type { AiCardsStart } from "@/modules/study/ui/ai-cards";
+import { FLASHCARDS_AI_EVENT, FLASHCARDS_AI_PROBE_EVENT, type AiCardsStart } from "@/modules/ui/ui/flashcards-ai";
 import { CommandPalette, type CommandAction, type CommandPaletteProps, type PaletteDeck, type PaletteHandle, type PaletteOpenOptions } from "./command-palette";
 import { PageIconPicker } from "@/modules/documents/ui/page-icon-picker";
 import { VersionChanges } from "@/modules/documents/ui/version-changes";
@@ -1714,19 +1714,18 @@ export default function WorkspaceApp({
   useEffect(() => {
     const open = () => setOnboarding(true);
     const keys = () => setShortcuts(true);
-    // "flowplan:flashcards-ai" (the study view, the editor's text menu, the
-    // PDF viewer).
+    // The study view, the editor's text menu, the PDF viewer (openFlashcardsAi).
     const cards = (event: Event) => setAiCards((event as CustomEvent<AiCardsStart>).detail || {});
     // Settings → Arbeitsbereich: the content manager of the workspace (#806).
     const upkeep = (event: Event) => setContentManager((event as CustomEvent<ContentManagerOpen>).detail || {});
     window.addEventListener("flowplan:onboarding", open);
     window.addEventListener("flowplan:shortcuts", keys);
-    window.addEventListener("flowplan:flashcards-ai", cards);
+    window.addEventListener(FLASHCARDS_AI_EVENT, cards);
     window.addEventListener("flowplan:content-manager", upkeep);
     return () => {
       window.removeEventListener("flowplan:onboarding", open);
       window.removeEventListener("flowplan:shortcuts", keys);
-      window.removeEventListener("flowplan:flashcards-ai", cards);
+      window.removeEventListener(FLASHCARDS_AI_EVENT, cards);
       window.removeEventListener("flowplan:content-manager", upkeep);
     };
   }, []);
@@ -1738,8 +1737,8 @@ export default function WorkspaceApp({
       const detail = (event as CustomEvent<{ available?: boolean }>).detail;
       if (detail) detail.available = flashcardsUsable;
     };
-    window.addEventListener("flowplan:flashcards-ai-probe", probe);
-    return () => window.removeEventListener("flowplan:flashcards-ai-probe", probe);
+    window.addEventListener(FLASHCARDS_AI_PROBE_EVENT, probe);
+    return () => window.removeEventListener(FLASHCARDS_AI_PROBE_EVENT, probe);
   }, [flashcardsUsable]);
   // Runs a command: its result shows at once where it is known in advance
   // (modules/app-shell/optimistic-commands.ts) and stays until the reloaded state is

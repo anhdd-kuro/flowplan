@@ -58,7 +58,7 @@
     "modules/offline/ui/offline-queue.tsx",
     "modules/pdf/ui/pdf-annotations.tsx",
     "modules/pdf/ui/pdf-viewer-dialog.tsx",
-    "modules/publishing/ui/link-question.tsx",
+    "modules/ui/ui/link-question.tsx",
     "modules/publishing/ui/public-calendar-grid.tsx",
     "modules/screens/ui/database-calendar.tsx",
     "modules/settings/ui/member-rename.tsx",

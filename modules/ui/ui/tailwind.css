@@ -1237,6 +1237,7 @@
 @source "../../study/ui";
 /* PDF: viewer, side panel, links and contents (unit U4+). */
 @source "../../pdf/ui";
+@source "pdf-links.tsx";
 /* Meetings: the meeting block (unit U4+). */
 @source "../../meetings/ui";
 /* Workflows (unit U4+). */

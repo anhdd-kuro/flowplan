@@ -20,9 +20,10 @@ import { addAiFlashcards, proposeAiFlashcards } from "@/modules/ai/client";
 import { AI_CARDS_MAX, AI_CARD_TYPES, type AiCardType, type CardSuggestion, type FlashcardSourceInput, type ProposeCardsResult } from "@/modules/shared/flashcards-shared";
 import { parseClozeText } from "@/modules/study/study-cloze";
 import type { Space } from "@/modules/shared/types";
-import { isPdfName } from "@/modules/pdf/ui/pdf-viewer";
+import { isPdfName } from "@/modules/shared/file-url";
 import { IMPORT_BODY, IMPORT_TEXT, IMPORT_TEXTAREA } from "./import-parts";
 import { pdfPageCount, pdfPagesText } from "@/modules/ui/ui/pdf-loader";
+import type { AiCardsStart } from "@/modules/ui/ui/flashcards-ai";
 
 // The dialog's groups (unit U4+, study part 4; were .study-ai-* of app/study.css):
 // a source, the pages of a PDF or the card types as a fieldset without a frame, its
@@ -31,16 +32,6 @@ const AI_FIELDSET = "[border:0] m-0 p-0 flex flex-wrap items-center gap-x-4.5 ga
 const AI_LEGEND = "p-0 mb-1 font-semibold";
 const AI_OPTIONS = "flex flex-wrap items-end gap-x-4 gap-y-2";
 const AI_OPTION = "display-grid gap-1 flex-[0_1_16.25rem] min-w-0";
-// Where the dialog was opened from. `file`: a PDF or other attachment (the
-// PDF viewer's "Lernkarten erstellen", with the pages to take).
-export type AiCardsStart = {
-  pageId?: string | null;
-  rowId?: string | null;
-  pageTitle?: string;
-  text?: string;
-  deckId?: string | null;
-  file?: { id: string; name: string; pages?: { from: number; to: number } };
-};
 type SourceKind = FlashcardSourceInput["kind"];
 type Deck = { pageId: string; title: string };
 type FileItem = { id: string; name: string; pageTitle: string; pageId: string };

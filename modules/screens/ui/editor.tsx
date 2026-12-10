@@ -335,6 +335,7 @@ import { fileBlock } from "@/modules/files/file-blocks";
 import { useDatabaseEntries } from "@/modules/database-model/ui/database-picker";
 import { useMedia } from "@/modules/ui/ui/use-media";
 import { TOUCH_PHONE_MEDIA } from "@/modules/ui/phone-media";
+import { openFlashcardsAi } from "@/modules/ui/ui/flashcards-ai";
 // Blocks of the toolbar (#292) that go in at the caret, not in a block of
 // their own: they belong in the sentence.
 // Delay of a save after a change: with others in the document, and alone (#515).
@@ -4374,7 +4375,7 @@ export default function DocumentEditor({
           onAi={() => openAi.current()}
           cards={aiCards}
           comments={commentsShown}
-          onCards={(text) => window.dispatchEvent(new CustomEvent("flowplan:flashcards-ai", { detail: { pageId, rowId: rowId || null, text } }))}
+          onCards={(text) => openFlashcardsAi({ pageId, rowId: rowId || null, text })}
           tools={{
             inlineMath: openInlineMath,
             suggesting,

@@ -877,7 +877,7 @@
         ]
       }
     },
-    // modules/pdf/ui (unit U4+): the PDF viewer, side panel, links and contents.
+    // modules/pdf/ui (unit U4+): the PDF viewer and side panel; modules/ui/ui/pdf-links.tsx: its links and contents.
     // no-unknown-classes: the shared classes of unconverted code (icon-button, button, chip, active,
     // no-select, the ink toolbar's ink-* of modules/notebooks), the hooks other code finds
     // (pdf-viewer, pdf-panel: `.pdf-viewer .ink-toolbar`, `.pdf-panel .ink-toolbar` and the
@@ -896,7 +896,7 @@
     //   [.pdf-panel_&]:*           a page and a notice in the side panel (the old
     //                              `.pdf-panel-pages .pdf-page`, `.pdf-panel .pdf-viewer-notice`)
     {
-      "files": ["modules/pdf/ui/**"],
+      "files": ["modules/pdf/ui/**", "modules/ui/ui/pdf-links.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": [
           "error",

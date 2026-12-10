@@ -7,7 +7,7 @@
 // the panel at that page.
 import { FilePdf, SidebarSimple, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { openPdfPanel } from "@/modules/pdf/ui/pdf-viewer";
+import { openPdfPanel } from "@/modules/ui/ui/pdf-loader";
 import { clipHref } from "@/modules/ui/pdf-clip";
 import type { PageSize } from "@/modules/shared/ink/coords";
 import type { InkItem } from "@/modules/shared/ink/model";

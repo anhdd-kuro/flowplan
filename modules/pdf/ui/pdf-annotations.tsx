@@ -17,10 +17,10 @@ import { InkToolbar } from "@/modules/notebooks/ui/ink/ink-toolbar";
 import { useMenuPlacement } from "@/modules/notebooks/ui/ink/menu-placement";
 import { useInkEditor, type InkEditor } from "@/modules/notebooks/ui/ink/use-ink-editor";
 import { convertSelection } from "@/modules/notebooks/ui/ink/convert";
-import { PDF_INK_EVENT } from "./pdf-viewer";
-import { renderPage, type PdfDocument } from "@/modules/ui/ui/pdf-loader";
+import { PDF_INK_EVENT, renderPage, type PdfDocument } from "@/modules/ui/ui/pdf-loader";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import type { PageSize } from "@/modules/shared/ink/coords";
+import type { PdfPlace } from "@/modules/shared/pdf-links";
 import { emptyInk, hasInk, parseInk, type InkDoc } from "@/modules/shared/ink/model";
 import { moduleShown } from "@/modules/feature-modules/feature-modules-client";
 import { recognitionAvailable, recognitionId, recognitionRequest, recognizeInk } from "@/modules/notebooks/ink/recognition";
@@ -114,6 +114,7 @@ export function ViewerPage({
   }, [doc, number, width, visible]);
   // The page size (for the ink) once the page comes near: large PDFs do
   // not load every page up front.
+  const { onSize } = ink;
   useEffect(() => {
     if (!visible) return;
     let alive = true;
@@ -123,15 +124,14 @@ export function ViewerPage({
         const { width: w, height: h } = page.getViewport({ scale: 1 });
         if (alive) {
           setSize({ width: w, height: h });
-          ink.onSize(String(number), { width: w, height: h });
+          onSize(String(number), { width: w, height: h });
         }
       })
       .catch(() => {});
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, number, visible]);
+  }, [doc, number, visible, onSize]);
   return (
     <div className="pdf-page-wrap relative max-w-none shrink-0 leading-[0]" data-page={number} style={{ width }}>
       <canvas
@@ -393,18 +393,43 @@ export function PdfNotice({ notice, onDismiss }: { notice: PdfNoticeText | null;
   );
 }
 
+// A page of the viewer (ViewerPage's class) as the pages area finds it:
+// for the page in view, jumps, and two-finger zoom (usePinchZoom's
+// sheetSelector).
+export const PAGE_SELECTOR = ".pdf-page-wrap";
+const pageElement = (scroller: HTMLElement | null, number: number) =>
+  scroller?.querySelector<HTMLElement>(`${PAGE_SELECTOR}[data-page="${number}"]`) ?? null;
+// Where a page's top lands when jumped to: a little below the area's top.
+const PAGE_MARGIN = 12;
+
 // The page of `scroller` a third down from its top.
 export function currentPageOf(scroller: HTMLElement | null) {
   if (!scroller) return 1;
-  const pages = [...scroller.querySelectorAll<HTMLElement>(".pdf-page-wrap")];
+  const pages = [...scroller.querySelectorAll<HTMLElement>(PAGE_SELECTOR)];
   const middle = scroller.scrollTop + scroller.clientHeight / 3;
   const page = pages.findLast((p) => p.offsetTop <= middle);
   return Number(page?.dataset.page || 1);
 }
 // Scrolls `scroller` to the top of page `number` once it is laid out.
 export function scrollToPage(scroller: HTMLElement | null, number: number, behavior: ScrollBehavior = "auto") {
-  const page = scroller?.querySelector<HTMLElement>(`.pdf-page-wrap[data-page="${number}"]`);
+  const page = pageElement(scroller, number);
   if (!scroller || !page) return false;
-  scroller.scrollTo({ top: Math.max(0, page.offsetTop - 12), behavior });
+  scroller.scrollTo({ top: Math.max(0, page.offsetTop - PAGE_MARGIN), behavior });
+  return true;
+}
+// Scrolls to a place a link names: the page, and the height on it (in
+// points, as a share of the page's height); the page's top when its
+// height cannot be read.
+export async function scrollToPlace(scroller: HTMLElement | null, doc: PdfDocument, place: PdfPlace) {
+  let share = 0;
+  if (place.y)
+    try {
+      const { height } = (await doc.getPage(place.page)).getViewport({ scale: 1 });
+      share = height > 0 ? Math.min(1, place.y / height) : 0;
+    } catch {}
+  const page = pageElement(scroller, place.page);
+  if (!scroller || !page) return false;
+  const offset = share ? share * page.clientHeight - 40 : 0;
+  scroller.scrollTo({ top: Math.max(0, page.offsetTop - PAGE_MARGIN + Math.max(0, offset)), behavior: "auto" });
   return true;
 }

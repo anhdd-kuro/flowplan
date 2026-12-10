@@ -38,6 +38,7 @@ import { deriveCards, needsDocument } from "@/modules/study/study-content";
 import { filterCount, effectiveFilterGroup } from "@/modules/database-model/database-filters";
 import { DECK_OPTION_KEYS, STUDY_FIELD_TYPES, cardTypes, deckOptions, suggestStudySettings, studySettingsSchema, typeOfOption, type CardType, type DeckOptions, type StudySettings } from "@/modules/shared/study-schema";
 import type { Database, Page, Row, View } from "@/modules/shared/types";
+import { openFlashcardsAi } from "@/modules/ui/ui/flashcards-ai";
 
 // "Parameter optimieren" with its Web Worker (modules/study/ui/optimize.tsx):
 // loaded when opened.
@@ -304,7 +305,7 @@ export default function DatabaseStudy({
               </button>
             )}
             {editable && aiCards !== "hidden" && (
-              <button className="button compact" onClick={() => window.dispatchEvent(new CustomEvent("flowplan:flashcards-ai", { detail: { deckId: page.id } }))}>
+              <button className="button compact" onClick={() => openFlashcardsAi({ deckId: page.id })}>
                 <Sparkle aria-hidden /> {t("Mit KI erstellen", "Create with AI")}
               </button>
             )}

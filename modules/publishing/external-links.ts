@@ -1,5 +1,5 @@
 // Links to other sites on public pages (#819): a click asks first where it
-// leads (modules/publishing/ui/external-link-guard.tsx, modules/publishing/ui/link-question.tsx).
+// leads (modules/publishing/ui/external-link-guard.tsx, modules/ui/ui/link-question.tsx).
 // Pure helpers, and the way for code that opens addresses itself
 // (window.open, e.g. a whiteboard's link card) to ask too.
 

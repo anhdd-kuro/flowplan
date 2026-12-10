@@ -2,8 +2,8 @@
 // Clickable links and the outline of a PDF (#813, modules/shared/pdf-links.ts): the
 // link areas over a page – transparent, placed from the annotations'
 // rectangles through custom properties – and the contents list. Used by
-// the PDF viewer and side panel (pdf-viewer-dialog.tsx, pdf-panel.tsx) and
-// by notebooks made from a PDF (notebook/notebook-view.tsx). An internal
+// the PDF viewer and side panel (modules/pdf/ui) and by notebooks made
+// from a PDF (modules/notebooks/ui/notebook-view.tsx). An internal
 // link jumps (`onPlace`); an external one asks first ("Link öffnen:
 // example.com?") and opens in a new tab without the opener or referrer.
 // Loaded with the viewer, the side panel and the notebook view.
@@ -11,7 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { cn } from "@/modules/ui/cn";
 import { loadPdf, type PdfDocument } from "@/modules/ui/ui/pdf-loader";
-import { LinkQuestion } from "@/modules/publishing/ui/link-question";
+import { LinkQuestion } from "@/modules/ui/ui/link-question";
 import { isPlace, linkLabel, pageLinks, pdfOutline, type PdfDocLike, type PdfLink, type PdfOutlineItem, type PdfPlace } from "@/modules/shared/pdf-links";
 
 const asDoc = (doc: PdfDocument) => doc as unknown as PdfDocLike;
@@ -203,21 +203,4 @@ export function PdfOutlineList({ items, current, onPick, label }: { items: PdfOu
       </ul>
     </nav>
   );
-}
-
-// Scrolls a viewer's pages (pdf-annotations.tsx's .pdf-page-wrap) to a
-// place: the page, and the height on it the link names (in points, as a
-// share of the page's height).
-export async function scrollToPlace(scroller: HTMLElement | null, doc: PdfDocument, place: PdfPlace) {
-  let share = 0;
-  if (place.y)
-    try {
-      const { height } = (await doc.getPage(place.page)).getViewport({ scale: 1 });
-      share = height > 0 ? Math.min(1, place.y / height) : 0;
-    } catch {}
-  const page = scroller?.querySelector<HTMLElement>(`.pdf-page-wrap[data-page="${place.page}"]`);
-  if (!scroller || !page) return false;
-  const offset = share ? share * page.clientHeight - 40 : 0;
-  scroller.scrollTo({ top: Math.max(0, page.offsetTop - 12 + Math.max(0, offset)), behavior: "auto" });
-  return true;
 }

@@ -21,6 +21,7 @@ import { INK_LIMITS, inkItemCount, inkText, parseInk, serializeInk, type InkDoc 
 import { keepShapes } from "@/modules/notebooks/ink/merge";
 import { cleanRecognizedMap, parseRecognizedMap } from "@/modules/shared/ink/recognized";
 import type { Identity, Page } from "@/modules/shared/types";
+import { isPdfFile } from "@/modules/shared/file-url";
 import { moduleOffWhere, requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 
 // Whether ink on this PDF may change (#836): not while PDF annotation is off
@@ -46,8 +47,6 @@ export type InkState = {
   recognized: Record<string, string>;
 };
 
-export const isPdfFile = (file: Pick<FileRow, "name" | "mime">) => file.mime === "application/pdf" || /\.pdf$/i.test(file.name || "");
-
 async function userName(userId: string | null) {
   return userId ? ((await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, userId)).limit(1))[0]?.name ?? null) : null;
 }
@@ -61,16 +60,32 @@ async function readableFile(user: Identity, fileId: string): Promise<{ file: Fil
   const page = await requirePage(user, file.page_id);
   await requireUnlocked(user, page);
   if ((await hiddenFileIds(user, page)).has(file.id)) throw new HttpError(404, "Datei fehlt.");
-  if (!isPdfFile(file)) throw new HttpError(400, "Anmerkungen gibt es nur für PDFs.");
+  requirePdf(file);
   return { file, page };
 }
+function requirePdf(file: Pick<FileRow, "name" | "mime">) {
+  if (!isPdfFile(file)) throw new HttpError(400, "Anmerkungen gibt es nur für PDFs.");
+}
+// A file whose ink this person may change: not on encrypted or locked
+// pages, only with write access (read-only API tokens have none).
+async function writableFile(user: Identity, fileId: string) {
+  const found = await readableFile(user, fileId);
+  if (await isEncryptedPage(found.page)) throw new HttpError(409, "Für verschlüsselte Seiten nicht verfügbar.");
+  await requirePage(user, found.page.id, true);
+  if (found.page.locked) throw new HttpError(409, "Seite ist gesperrt");
+  return found;
+}
+// Read access is checked already and the page is not encrypted
+// (readFileInk); a refusal of write access means read-only, any other
+// failure is not an answer.
 async function mayEdit(user: Identity, page: Page) {
-  if (page.locked || await isEncryptedPage(page) || user.apiScope === "read") return false;
+  if (page.locked) return false;
   try {
     await requirePage(user, page.id, true);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    if (error instanceof HttpError) return false;
+    throw error;
   }
 }
 const INK_ROW = {
@@ -82,6 +97,15 @@ const INK_ROW = {
 };
 const stored = async (fileId: string): Promise<InkRow | undefined> =>
   (await orm.select(INK_ROW).from(fileInkTable).where(eq(fileInkTable.file_id, fileId)).limit(1))[0];
+// Recognised text of pages that still have ink: `incoming` replaces a
+// page's text, the stored text of other pages stays.
+function mergeRecognized(storedJson: string | undefined, incoming: unknown, doc: InkDoc) {
+  const merged = { ...parseRecognizedMap(storedJson), ...cleanRecognizedMap(incoming) };
+  for (const key of Object.keys(merged)) if (!doc.pages[key]?.length) delete merged[key];
+  return JSON.stringify(cleanRecognizedMap(merged));
+}
+// Pages of encrypted spaces hold no plaintext on the server.
+const noInk = (): InkState => ({ doc: parseInk(null), version: 0, canEdit: false, updatedAt: null, updatedBy: null, recognized: {} });
 async function state(fileId: string, canEdit: boolean): Promise<InkState> {
   const row = await stored(fileId);
   return {
@@ -96,15 +120,14 @@ async function state(fileId: string, canEdit: boolean): Promise<InkState> {
 
 export async function readFileInk(user: Identity, fileId: string): Promise<InkState> {
   const { page } = await readableFile(user, fileId);
-  // Pages of encrypted spaces hold no plaintext on the server.
-  if (await isEncryptedPage(page)) return { doc: parseInk(null), version: 0, canEdit: false, updatedAt: null, updatedBy: null, recognized: {} };
+  if (await isEncryptedPage(page)) return noInk();
   return await state(fileId, (await mayEdit(user, page)) && (await mayAnnotate(fileId, page.workspace_id)));
 }
 
 // Read-only through a share link or publication.
 export async function publicFileInk(token: string, fileId: string): Promise<InkState> {
   const file = await publicFile(token, fileId);
-  if (!isPdfFile(file)) throw new HttpError(400, "Anmerkungen gibt es nur für PDFs.");
+  requirePdf(file);
   return await state(file.id, false);
 }
 
@@ -113,10 +136,7 @@ export async function saveFileInk(user: Identity, fileId: string, input: unknown
   const body = (input && typeof input === "object" ? input : {}) as { base?: unknown; doc?: unknown; recognized?: unknown };
   const base = Number(body.base);
   if (!Number.isInteger(base) || base < 0 || !body.doc || typeof body.doc !== "object") throw new HttpError(400, "Ungültige Eingabe.");
-  const { file, page } = await readableFile(user, fileId);
-  if (await isEncryptedPage(page)) throw new HttpError(409, "Für verschlüsselte Seiten nicht verfügbar.");
-  await requirePage(user, page.id, true);
-  if (page.locked) throw new HttpError(409, "Seite ist gesperrt");
+  const { file, page } = await writableFile(user, fileId);
   // PDF annotation (#836): off for the instance, no ink changes; off for
   // the workspace, no PDF gets its first annotations – existing ones stay
   // editable.
@@ -134,18 +154,15 @@ export async function saveFileInk(user: Identity, fileId: string, input: unknown
     // a version, this one wins.
     const conflict =
       current && current.version !== base ? { by: await userName(current.updated_by), at: current.updated_at, version: current.version } : null;
-    // Recognised text of pages that still have ink; sent along it replaces
-    // that page's text, otherwise the earlier text stays until the device
-    // recognises the new state.
-    const recognized = { ...parseRecognizedMap(current?.recognized), ...cleanRecognizedMap(body.recognized) };
-    for (const key of Object.keys(recognized)) if (!doc.pages[key]?.length) delete recognized[key];
+    // Text not sent along stays until the device recognises the new state.
+    const recognized = mergeRecognized(current?.recognized, body.recognized, doc);
     await orm
       .insert(fileInkTable)
       .values({
         file_id: file.id,
         data,
         text: inkText(doc).slice(0, 100000),
-        recognized: JSON.stringify(cleanRecognizedMap(recognized)),
+        recognized,
         version,
         updated_by: user.id,
         updated_at: now,
@@ -177,20 +194,13 @@ export async function saveFileRecognized(user: Identity, fileId: string, input: 
   const body = (input && typeof input === "object" ? input : {}) as { version?: unknown; recognized?: unknown };
   const version = Number(body.version);
   if (!Number.isInteger(version) || version < 1) throw new HttpError(400, "Ungültige Eingabe.");
-  const { file, page } = await readableFile(user, fileId);
-  if (await isEncryptedPage(page)) throw new HttpError(409, "Für verschlüsselte Seiten nicht verfügbar.");
-  await requirePage(user, page.id, true);
-  if (user.apiScope === "read") throw new HttpError(403, "Dieses API-Token darf nur lesen.");
-  if (page.locked) throw new HttpError(409, "Seite ist gesperrt");
+  const { file } = await writableFile(user, fileId);
   return await transaction(async () => {
     const current = await stored(file.id);
     if (!current || current.version !== version) return { saved: false };
-    const doc = parseInk(current.data);
-    const next = { ...parseRecognizedMap(current.recognized), ...cleanRecognizedMap(body.recognized) };
-    for (const key of Object.keys(next)) if (!doc.pages[key]?.length) delete next[key];
     await orm
       .update(fileInkTable)
-      .set({ recognized: JSON.stringify(cleanRecognizedMap(next)) })
+      .set({ recognized: mergeRecognized(current.recognized, body.recognized, parseInk(current.data)) })
       .where(and(eq(fileInkTable.file_id, file.id), eq(fileInkTable.version, version)));
     return { saved: true };
   });

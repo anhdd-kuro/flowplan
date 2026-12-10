@@ -1,13 +1,13 @@
 "use client";
 // Public pages (#819: published and shared pages, records, whiteboards,
 // public forms): a click on a link to another site shows where it leads
-// before it opens (modules/publishing/ui/link-question.tsx). Links on this origin,
+// before it opens (modules/ui/ui/link-question.tsx). Links on this origin,
 // mailto: and tel: open as before; so do links marked
 // data-link-checked (the operator's legal links, the question's own
 // "Öffnen"). Mounted once per page.
 import { useCallback, useEffect, useState } from "react";
 import { ASK_LINK_EVENT, externalTarget, setLinkGuard } from "@/modules/publishing/external-links";
-import { LinkQuestion } from "./link-question";
+import { LinkQuestion } from "@/modules/ui/ui/link-question";
 
 export function ExternalLinkGuard() {
   const [asking, setAsking] = useState<string | null>(null);
