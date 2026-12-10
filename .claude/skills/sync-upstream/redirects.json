@@ -642,6 +642,43 @@
       "names": [
         "CONTACT_FIELDS"
       ]
+    },
+    {
+      "from": "modules/meetings/meetings.ts",
+      "to": "modules/meetings/meeting-store.ts",
+      "names": [
+        "MEETING_COPY",
+        "findMeeting",
+        "partOf",
+        "segmentsOf",
+        "activeMembers"
+      ]
+    },
+    {
+      "from": "modules/meetings/meeting-recorder.ts",
+      "to": "modules/meetings/meeting-fetch.ts",
+      "names": [
+        "call",
+        "getJson",
+        "postJson"
+      ]
+    },
+    {
+      "from": "modules/meetings/ui/meeting-block.tsx",
+      "to": "modules/meetings/ui/meeting-pickers.tsx",
+      "names": [
+        "DayEvent",
+        "AttendeePicker",
+        "EVENT_OPTION",
+        "EventPicker"
+      ]
+    },
+    {
+      "from": "modules/meetings/meetings.ts",
+      "to": "modules/meetings/meeting-core.ts",
+      "names": [
+        "audioMime"
+      ]
     }
   ],
   "packages": [

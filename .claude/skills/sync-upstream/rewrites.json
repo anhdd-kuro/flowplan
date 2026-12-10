@@ -1039,7 +1039,7 @@
       "to": [
         "tests/meetings.test.ts"
       ],
-      "note": "Layout: the citation helpers moved from meeting-core to modules/shared/meeting-cites.ts (redirects.json); redirect-imports.mjs re-points named imports only, not a namespace import's member (core.circled → cites.circled). Japanese default: the test pins German."
+      "note": "Layout: the citation helpers moved from meeting-core to modules/shared/meeting-cites.ts (redirects.json); redirect-imports.mjs re-points named imports only, not a namespace import's member (core.circled → cites.circled). Japanese default: the test pins German. Untangle (meetings): MEETING_COPY is read from modules/meetings/meeting-store.ts; the ask prompt's transcript has the summary's times (S1 [00:02], promptTranscript), not 0:02."
     },
     {
       "from": "tests/member-rename.test.ts",
@@ -3807,9 +3807,10 @@
         "createMeetingFromUpload"
       ],
       "to": [
-        "modules/meetings/meetings.ts"
+        "modules/meetings/meetings.ts",
+        "modules/meetings/meeting-store.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: meetings stays in platform, databases/row-files.ts and feature-modules/feature-content.ts read it too); setMeeting (new) is every UPDATE meetings … WHERE id=?, activeMembers (new) the members-join-users read of readers and createMeetingFromUpload, filesOf (new) the files read of the audio sweep and deletion, sameTask (new) the doc_tasks predicate of untoldAssignees and confirmMeetingAssignees; startMeetingSession's COALESCE(?,consent_by/consent_at) is a conditional set. Raw: SELECT * FROM pages (read as a Page) and SELECT * FROM rows (the whole row ensureRowDocument takes). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: meetings stays in platform, databases/row-files.ts and feature-modules/feature-content.ts read it too); setMeeting (new) is every UPDATE meetings … WHERE id=?, activeMembers (new) the members-join-users read of readers and createMeetingFromUpload, filesOf (new) the files read of the audio sweep and deletion, sameTask (new) the doc_tasks predicate of untoldAssignees and confirmMeetingAssignees; startMeetingSession's COALESCE(?,consent_by/consent_at) is a conditional set. Raw: SELECT * FROM pages (read as a Page) and SELECT * FROM rows (the whole row ensureRowDocument takes). Port an upstream SQL change into the query; the column names are the SQL's. Untangle (meetings): the members read (activeMembers, was members() of meeting-notes.ts) is in meeting-store.ts."
     },
     {
       "from": "modules/meetings/meeting-notes.ts",
@@ -3819,9 +3820,10 @@
         "createMeetingNote"
       ],
       "to": [
-        "modules/meetings/meeting-notes.ts"
+        "modules/meetings/meeting-notes.ts",
+        "modules/meetings/meeting-store.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); meeting_notes stays in platform (journal and mobile read it). Raw: SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); meeting_notes stays in platform (journal and mobile read it). Raw: SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's. Untangle (meetings): the members read (activeMembers, was members() of meeting-notes.ts) is in meeting-store.ts."
     },
     {
       "from": "modules/meetings/meeting-reminders.ts",
@@ -3833,9 +3835,10 @@
         "processMeetingReminders"
       ],
       "to": [
-        "modules/meetings/meeting-reminders.ts"
+        "modules/meetings/meeting-reminders.ts",
+        "modules/meetings/meeting-store.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (meeting_reminders in modules/meetings/db-schema, the others in modules/platform/db-schema); the upsert's fired_at CASE is an sql`` fragment; Due allows the null users.disabled the schema has. Raw: processMeetingReminders' SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (meeting_reminders in modules/meetings/db-schema, the others in modules/platform/db-schema); the upsert's fired_at CASE is an sql`` fragment; Due allows the null users.disabled the schema has. Raw: processMeetingReminders' SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's. Untangle (meetings): storedMeeting finds the block with meeting-store.ts."
     },
     {
       "from": "modules/feature-modules/feature-content.ts",
@@ -13386,6 +13389,213 @@
         "modules/record-access/contact-writable.ts"
       ],
       "note": "Untangle contacts: keptFields is the one read of an LDAP source's kept-field list (contactsPageData of contacts.ts uses it too; a parse error is logged), ContactCells the cells type contacts.ts shares."
+    },
+    {
+      "from": "modules/meetings/meetings.ts",
+      "names": [
+        "meetingSettingsSchema",
+        "regenerateInput",
+        "TRACKS",
+        "trackSchema",
+        "readDocument",
+        "storedDocument",
+        "segmentsOf",
+        "startMeetingSession",
+        "storeMeetingChunk",
+        "finishMeetingSession",
+        "readStaged",
+        "liveStep",
+        "trackTranscript",
+        "keepOrDropAudio",
+        "extension",
+        "AUDIO_TYPES",
+        "audioMime",
+        "writeSummary",
+        "askMeeting",
+        "regenerateSummary",
+        "retranscribeMeeting",
+        "fillRecordProperties",
+        "sweepMeetingAudio",
+        "processMeeting",
+        "editPart",
+        "createMeetingFromUpload",
+        "(module scope)",
+        "DEFAULT_CONSENT_TEXT",
+        "MeetingSettings",
+        "WhisperHints",
+        "whisperHints",
+        "MeetingSession",
+        "ensureMeeting",
+        "MeetingDetails",
+        "sessionSegments",
+        "textSegments",
+        "replaceSessionSegments",
+        "readState",
+        "fillRecordLogged",
+        "AUDIO_EXTENSIONS"
+      ],
+      "to": [
+        "modules/meetings/meetings.ts",
+        "modules/meetings/meeting-core.ts",
+        "modules/meetings/meeting-store.ts"
+      ],
+      "note": "Untangle (meetings): the tracks are MEETING_TRACKS and the presets MEETING_PRESETS of meeting-core.ts (z.enum of both); the statuses that block a step are meetingBusy/meetingProcessing; the document read is storedDocument (stays; a page's document through storedPageDocument) + documentNode of meeting-store.ts, which also has findMeeting, partOf, segmentsOf (MEETING_TRACKS) and MEETING_COPY (redirects.json); askMeeting builds its prompt with askPrompt of meeting-core.ts (the transcript through promptTranscript: 00:02, not 0:02) and checks the caller with requireMeetingCaller; promptSegments/agendaText (new) are what summary and ask give the model; the attendees attribute is meetingAttendees of meeting-core.ts. The audio table AUDIO_TYPES, audioExtension (was extension(); fix: flac, wave, x-aac were named .webm), AUDIO_EXTENSIONS and audioMime moved to meeting-core.ts (redirects.json), which the browser upload uses too. keepOrDropAudio writes to uploadsDir() of platform/storage and logs failures other than the quota; readStaged still throws; readState (new) reads the live and transcript state files, logs a storage failure and answers \"\" (the callers' .catch(() => \"\") went); fillRecordProperties rethrows what is not a refused value, fillRecordLogged (new) logs its failure after the transcript, so the meeting's status stays as it is; pageOf (new) is the raw page read; repeated messages are constants (PROCESSING, NO_AUDIO, BLOCK_GONE, INCOMPLETE, NO_TRANSCRIPTION, CONSENT_FIRST, tooLong). Module scope: export { liveEnabled } removed (no importer). Not exported any more (used only here): DEFAULT_CONSENT_TEXT, meetingSettingsSchema, MeetingSettings, WhisperHints, whisperHints, MeetingSession, ensureMeeting, MeetingDetails, sessionSegments, textSegments, replaceSessionSegments, fillRecordProperties. New: MeetingStatusAnswer, MeetingSettingsAnswer (the browser's types)."
+    },
+    {
+      "from": "modules/meetings/meeting-core.ts",
+      "names": [
+        "MeetingTrack",
+        "MAX_SOURCES",
+        "promptTranscript",
+        "matchMember",
+        "ECHO_DEFAULTS",
+        "SILENT_LEVEL"
+      ],
+      "to": [
+        "modules/meetings/meeting-core.ts"
+      ],
+      "note": "Untangle (meetings): MeetingTrack is derived from MEETING_TRACKS (new); MAX_SOURCES, promptTranscript, matchMember, ECHO_DEFAULTS and SILENT_LEVEL are not exported (used only here). New here: meetingProcessing, meetingBusy, meetingEventKey, MeetingAttendee/meetingAttendees (was the block's parseAttendees), askPrompt (was inline in meetings.ts askMeeting). Also new here: MEETING_COPY_CODE (the route's code \"copy\", read by the block) and the audio helpers AUDIO_TYPES, audioExtension, AUDIO_EXTENSIONS, audioMime (from meetings.ts)."
+    },
+    {
+      "from": "modules/meetings/meeting-reminders.ts",
+      "names": [
+        "storedMeeting",
+        "linkMeetingEvent",
+        "MEETING_REMINDER_MINUTES"
+      ],
+      "to": [
+        "modules/meetings/meeting-reminders.ts",
+        "modules/meetings/meeting-store.ts"
+      ],
+      "note": "Untangle (meetings): storedMeeting reads a record's stored state as before and a page's through storedPageDocument of meeting-store.ts and finds the block with documentNode/findMeeting of meeting-store.ts; linkMeetingEvent refuses a copy with MEETING_COPY (the route's code \"copy\" matched only while the texts were equal); MEETING_REMINDER_MINUTES is not exported."
+    },
+    {
+      "from": "modules/meetings/meeting-notes.ts",
+      "names": [
+        "meetingEventKey",
+        "members",
+        "people",
+        "noteTitle",
+        "meetingNoteInput",
+        "meetingNoteHtml",
+        "createMeetingNote",
+        "withMeetingNotes"
+      ],
+      "to": [
+        "modules/meetings/meeting-notes.ts",
+        "modules/meetings/meeting-core.ts",
+        "modules/meetings/meeting-store.ts"
+      ],
+      "note": "Untangle (meetings): meetingEventKey is noteEventKey here (hashes a missing UID) over meetingEventKey of meeting-core.ts, the grammar the block's event picker uses too; members() is activeMembers of meeting-store.ts; untitled() (new) is the fallback title; meetingNoteInput, meetingNoteHtml and noteTitle are not exported."
+    },
+    {
+      "from": "modules/meetings/meeting-ui.ts",
+      "names": [
+        "errorDetail",
+        "canRetranscribe",
+        "glossaryOf",
+        "withGlossaryEntry",
+        "transcriptEditableByDefault",
+        "calmState",
+        "normalizeLevels",
+        "silentSourceOf",
+        "PickerMember",
+        "PickerEvent",
+        "EventGroup",
+        "CalmState"
+      ],
+      "to": [
+        "modules/meetings/meeting-ui.ts"
+      ],
+      "note": "Untangle (meetings): the block reads the server's own types (MeetingStatusAnswer, MeetingSettingsAnswer), so errorDetail reads errorDetail only, glossaryOf/withGlossaryEntry the glossary string the server keeps, and transcriptEditableByDefault is gone (no server sends transcriptEditable/transcriptLocked; always false); canRetranscribe and calmState ask meetingBusy/meetingProcessing, normalizeLevels MEETING_TRACKS; silentSourceOf is removed (RecorderState has no silentSource, so it only ever returned null); the picker and state types are not exported."
+    },
+    {
+      "from": "modules/meetings/meeting-recorder.ts",
+      "names": [
+        "SystemAudio",
+        "browserCapture",
+        "recorderMime",
+        "uploadMeetingFiles"
+      ],
+      "to": [
+        "modules/meetings/meeting-recorder.ts"
+      ],
+      "note": "Untangle (meetings): not exported (used only here); call/getJson/postJson moved to meeting-fetch.ts (redirects.json). uploadMeetingFiles sends audioMime(type, name) of meeting-core.ts, as the API reads an upload (fix: an empty or video/webm type was sent as is)."
+    },
+    {
+      "from": "modules/meetings/meeting-transcript-edit.ts",
+      "names": [
+        "transcriptEditKey"
+      ],
+      "to": [
+        "modules/meetings/meeting-transcript-edit.ts"
+      ],
+      "note": "Untangle (meetings): not exported (used only here)."
+    },
+    {
+      "from": "modules/meetings/ui/meeting-block.tsx",
+      "names": [
+        "Status",
+        "Settings",
+        "Attendee",
+        "parseAttendees",
+        "BUSY",
+        "MeetingView",
+        "todayIso"
+      ],
+      "to": [
+        "modules/meetings/ui/meeting-block.tsx",
+        "modules/meetings/meeting-core.ts",
+        "modules/meetings/meetings.ts"
+      ],
+      "note": "Untangle (meetings): Status and Settings are the server's MeetingStatusAnswer/MeetingSettingsAnswer (type imports of meetings.ts); Attendee is MeetingAttendee and parseAttendees is meetingAttendees of meeting-core.ts; BUSY is meetingProcessing; MeetingView builds the event key with meetingEventKey, checks ids with validMeetingId (new), no longer applies transcriptEditableByDefault (always false) and logs a failed settings load. The pickers moved to ui/meeting-pickers.tsx (redirects.json). todayIso is localDate of modules/shared/journal-links.ts; the copy code is MEETING_COPY_CODE of meeting-core.ts; a failed status load is logged; quiet no longer asks silentSourceOf (removed, always null)."
+    },
+    {
+      "from": "modules/settings/ui/user/meetings.tsx",
+      "names": [
+        "Settings",
+        "MeetingsSection"
+      ],
+      "to": [
+        "modules/settings/ui/user/meetings.tsx"
+      ],
+      "note": "Untangle (meetings): Settings is MeetingSettingsAnswer of modules/meetings/meetings.ts (type import), so the instructions select casts to MeetingPreset; getJson/postJson come from modules/meetings/meeting-fetch.ts, not the recorder."
+    },
+    {
+      "from": "tests/meeting-ui.test.ts",
+      "names": [],
+      "to": [
+        "tests/meeting-ui.test.ts"
+      ],
+      "note": "Untangle (meetings): the adapters read the server's own shapes: errorDetail without error_detail, the glossary as a string (no list), transcriptEditableByDefault removed (no server field); canRetranscribe also refuses while recording. silentSourceOf is removed (its assertions went)."
+    },
+    {
+      "from": "tests/clock.test.ts",
+      "names": [],
+      "to": [
+        "tests/clock.test.ts"
+      ],
+      "note": "Untangle (meetings): the event picker (with clockOptions) moved from meeting-block.tsx to modules/meetings/ui/meeting-pickers.tsx."
+    },
+    {
+      "from": "app/api/meetings/[[...path]]/handler.ts",
+      "names": [
+        "(module scope)"
+      ],
+      "to": [
+        "app/api/meetings/[[...path]]/handler.ts"
+      ],
+      "note": "Untangle (meetings): MEETING_COPY comes from modules/meetings/meeting-store.ts, audioMime and MEETING_COPY_CODE (the code \"copy\") from modules/meetings/meeting-core.ts."
+    },
+    {
+      "from": "modules/mcp/mcp.ts",
+      "names": [
+        "createMeetingNote"
+      ],
+      "to": [
+        "modules/mcp/mcp.ts"
+      ],
+      "note": "Untangle (meetings): audioMime is imported (dynamically) from modules/meetings/meeting-core.ts, createMeetingFromUpload still from meetings.ts."
     }
   ]
 }

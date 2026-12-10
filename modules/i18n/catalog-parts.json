@@ -1271,6 +1271,10 @@
    "meetings",
    "shared"
   ],
+  "modules/meetings/ui/meeting-pickers.tsx": [
+   "meetings",
+   "shared"
+  ],
   "modules/mobile/ui/app-offline-offer.tsx": [
    "mobile",
    "shared"

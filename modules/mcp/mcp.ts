@@ -1539,7 +1539,8 @@ async function createMeetingNote(
   user: Identity,
   args: { pageId?: string; databaseId?: string; title?: string; date?: string; attendees?: string[]; instructions?: string; prompt?: string; audio?: string; me?: string; others?: string; mime?: string; transcript?: string; consent?: boolean },
 ) {
-  const { audioMime, createMeetingFromUpload } = await import("@/modules/meetings/meetings");
+  const { createMeetingFromUpload } = await import("@/modules/meetings/meetings");
+  const { audioMime } = await import("@/modules/meetings/meeting-core");
   const tracks = (["audio", "me", "others"] as const).filter((t) => args[t]);
   const mime = tracks.length ? audioMime(args.mime || "audio/webm", "") : null;
   if (tracks.length && !mime) throw new HttpError(415, "Dieses Audioformat wird nicht unterstützt.");

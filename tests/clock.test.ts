@@ -153,7 +153,7 @@ test("the journal's completed list and the other times of day use the helper", (
   const completed = read("modules/journal/ui/journal-completed.tsx");
   assert.match(completed, /formatTimeOfDay\(item\.at, LOCALE_TAG\)/);
   assert.doesNotMatch(completed, /hour: "2-digit"/);
-  for (const file of ["modules/tasks/ui/my-tasks.tsx", "modules/chat/ui/chat-message.tsx", "modules/scheduling/ui/meeting-format.ts", "modules/meetings/ui/meeting-block.tsx", "modules/ui/ui/format.ts", "modules/document-model/date-chip-show.ts"])
+  for (const file of ["modules/tasks/ui/my-tasks.tsx", "modules/chat/ui/chat-message.tsx", "modules/scheduling/ui/meeting-format.ts", "modules/meetings/ui/meeting-pickers.tsx", "modules/ui/ui/format.ts", "modules/document-model/date-chip-show.ts"])
     assert.match(read(file), /clockOptions|formatTimeOfDay|currentClockHours/, file);
 });
 

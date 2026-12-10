@@ -24,7 +24,8 @@
 // warning when one source stays silent for 30 s while the other has sound
 // (onSilentSource) are there for the block to show.
 import { serverMessage } from "@/modules/i18n/server-message";
-import { MEETING_CHUNK_SECONDS, SilenceWatch, browserCaptureSupport, rmsLevel, type BrowserCapture, type MeetingTrack } from "./meeting-core";
+import { call, getJson, postJson } from "./meeting-fetch";
+import { MEETING_CHUNK_SECONDS, SilenceWatch, audioMime, browserCaptureSupport, rmsLevel, type BrowserCapture, type MeetingTrack } from "./meeting-core";
 
 type Bridge = {
   version?: string;
@@ -36,7 +37,7 @@ const bridge = () => (typeof window === "undefined" ? null : ((window as unknown
 // "browser": no desktop app; "update": an older desktop app; "permission",
 // "os-version", "platform", "no-sound-server" (Linux without PulseAudio or
 // PipeWire) and others from the desktop app.
-export type SystemAudio = { supported: boolean; reason?: string; browser?: BrowserCapture };
+type SystemAudio = { supported: boolean; reason?: string; browser?: BrowserCapture };
 export function systemAudioSupport(): SystemAudio {
   const d = bridge();
   // In a browser: whether "record all participants" (capture "browser") works.
@@ -47,7 +48,7 @@ export function systemAudioSupport(): SystemAudio {
 }
 
 // Tab or system sound through the browser's screen sharing.
-export function browserCapture(): BrowserCapture {
+function browserCapture(): BrowserCapture {
   if (typeof navigator === "undefined") return { supported: false, reason: "unsupported" };
   const data = (navigator as Navigator & { userAgentData?: { brands?: { brand: string }[]; mobile?: boolean } }).userAgentData;
   return browserCaptureSupport({
@@ -58,25 +59,11 @@ export function browserCapture(): BrowserCapture {
   });
 }
 
-export function recorderMime() {
+function recorderMime() {
   if (typeof MediaRecorder === "undefined") return "";
   for (const type of ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"]) if (MediaRecorder.isTypeSupported(type)) return type;
   return "";
 }
-
-async function call<T>(url: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(url, init);
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(serverMessage(String(data?.error || "Die Anfrage ist fehlgeschlagen."))) as Error & { status?: number; code?: string };
-    error.status = response.status;
-    error.code = data?.code;
-    throw error;
-  }
-  return data as T;
-}
-export const postJson = <T>(url: string, body: unknown) => call<T>(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-export const getJson = <T>(url: string) => call<T>(url, { cache: "no-store" });
 
 // A tab's or the system's sound in Chrome/Edge: the person picks what to
 // share; without "share audio" there is no audio track ("no-audio"),
@@ -435,7 +422,10 @@ export async function uploadMeetingFiles(
   onProgress?: (share: number) => void,
 ) {
   const tracks = (Object.keys(input.files) as MeetingTrack[]).filter((t) => input.files[t]);
-  const mime = input.files[tracks[0]]!.type || "audio/mpeg";
+  const first = input.files[tracks[0]]!;
+  // As the API reads an upload: a type the browser leaves empty (or names
+  // video/…) comes from the file name.
+  const mime = audioMime(first.type, first.name) || "audio/mpeg";
   const started = await postJson<{ session: number }>(`/api/meetings/${input.meetingId}/start`, {
     pageId: input.pageId,
     rowId: input.rowId || null,

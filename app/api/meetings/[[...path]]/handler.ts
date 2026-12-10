@@ -34,7 +34,6 @@ import { databaseEvents } from "@/modules/journal/journal-extras";
 import { transcribeMaxBytes } from "@/modules/transcription/transcribe";
 import {
   askMeeting,
-  audioMime,
   createMeetingFromUpload,
   deleteMeetingAudio,
   finishMeetingSession,
@@ -42,7 +41,6 @@ import {
   meetingStatus,
   meetingStatusOrNew,
   MEETING_CHUNK_BYTES,
-  MEETING_COPY,
   readMeetingSettings,
   regenerateSummary,
   confirmMeetingAssignees,
@@ -53,8 +51,9 @@ import {
   storeMeetingChunk,
   type MeetingUpload,
 } from "@/modules/meetings/meetings";
-import type { MeetingTrack } from "@/modules/meetings/meeting-core";
+import { MEETING_COPY_CODE, audioMime, type MeetingTrack } from "@/modules/meetings/meeting-core";
 import { linkMeetingEvent } from "@/modules/meetings/meeting-reminders";
+import { MEETING_COPY } from "@/modules/meetings/meeting-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -68,7 +67,7 @@ function error(e: unknown) {
     {
       error: e instanceof HttpError ? e.message : "Die Anfrage konnte nicht verarbeitet werden.",
       // A copied block: the editor gives it its own id and tries again.
-      ...(e instanceof HttpError && e.message === MEETING_COPY ? { code: "copy" } : {}),
+      ...(e instanceof HttpError && e.message === MEETING_COPY ? { code: MEETING_COPY_CODE } : {}),
     },
     { status },
   );

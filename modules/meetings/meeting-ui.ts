@@ -1,14 +1,12 @@
 // Pure helpers of the meeting block's interface (modules/meetings/ui/meeting-block.tsx,
 // #229): the pickers' lists, the quiet status line after a recording, and
-// small adapters to what the processing side reports (modules/meetings/meetings.ts,
-// modules/meetings/meeting-recorder.ts). The adapters accept what is there and answer
-// "not available" otherwise, so the block shows a feature only when the
-// server or recorder offers it.
-import type { MeetingTrack } from "./meeting-core";
+// small readers of what the server (modules/meetings/meetings.ts) and the
+// recorder (modules/meetings/meeting-recorder.ts) report.
+import { MEETING_TRACKS, meetingBusy, meetingProcessing, type MeetingTrack } from "./meeting-core";
 
 // ---- Attendee picker ----
 
-export type PickerMember = { id: string; name: string; email?: string | null };
+type PickerMember = { id: string; name: string; email?: string | null };
 const fold = (s: string) =>
   s
     .normalize("NFD")
@@ -46,8 +44,8 @@ export function guestName(query: string, members: PickerMember[]): string {
 
 // ---- Event picker ----
 
-export type PickerEvent = { title: string; start: string; timed: boolean; source?: string; calendar?: boolean };
-export type EventGroup<T> = { source: string; events: T[] };
+type PickerEvent = { title: string; start: string; timed: boolean; source?: string; calendar?: boolean };
+type EventGroup<T> = { source: string; events: T[] };
 // Calendar appointments grouped by their calendar (in order of the first
 // appointment), each group by time – all-day ones first. Dated records of
 // other databases (sync logs, tasks) come apart as `others`. An event
@@ -77,7 +75,7 @@ export type MeetingStatusLike = {
   summarizedAt?: number | null;
   [key: string]: unknown;
 };
-export type CalmState =
+type CalmState =
   | { kind: "new" }
   | { kind: "busy" }
   | { kind: "failed"; error: string }
@@ -91,7 +89,7 @@ export type CalmState =
 // state, of which only "failed" carries a prominent action.
 export function calmState(status: MeetingStatusLike | null, o: { userId: string; transcript: boolean; summary: boolean; recordingHere: boolean }): CalmState {
   if (!status || !status.sessions.length || status.status === "new") return { kind: "new" };
-  if (status.status === "transcribing" || status.status === "summarizing") return { kind: "busy" };
+  if (meetingProcessing(status.status)) return { kind: "busy" };
   if (status.status === "failed") return { kind: "failed", error: status.error || "" };
   const open = status.sessions.filter((s) => s.state === "recording");
   if (status.status === "recording" && open.length && !o.recordingHere) {
@@ -109,40 +107,26 @@ export function calmState(status: MeetingStatusLike | null, o: { userId: string;
   };
 }
 
-// ---- Adapters to the processing side ----
+// ---- What the server and the recorder report ----
 
 // The technical cause of an error; the server sends it to administrators only.
-export function errorDetail(status: Record<string, unknown> | null): string {
-  const value = status?.errorDetail ?? status?.error_detail;
-  return typeof value === "string" ? value.trim() : "";
-}
+export const errorDetail = (status: { errorDetail?: string | null } | null) => status?.errorDetail?.trim() || "";
 // Whether "Transcribe again" is offered: while the audio is kept
 // (POST /api/meetings/{id}/retranscribe), not while it is processed.
-export function canRetranscribe(status: Record<string, unknown> | null): boolean {
-  if (!status || !Array.isArray(status.audio) || !status.audio.length) return false;
-  return !["recording", "transcribing", "summarizing"].includes(String(status.status));
-}
-// The workspace's glossary (names and terms for the speech recognition),
-// when the server has one: a list, or text with one entry per line or comma.
-export function glossaryOf(settings: Record<string, unknown> | null): string[] | null {
-  const value = settings?.glossary;
-  if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean);
-  if (typeof value === "string")
-    return value
-      .split(/[\n,]/)
-      .map((v) => v.trim())
-      .filter(Boolean);
-  return null;
+export const canRetranscribe = (status: { status: string; audio: unknown[] } | null) => !!status && status.audio.length > 0 && !meetingBusy(status.status);
+// The workspace's glossary (names and terms for the speech recognition):
+// one entry per line or comma.
+export function glossaryOf(settings: { glossary: string } | null): string[] | null {
+  if (!settings) return null;
+  return settings.glossary
+    .split(/[\n,]/)
+    .map((v) => v.trim())
+    .filter(Boolean);
 }
 // The glossary with one more entry, in the shape the server keeps it.
-export function withGlossaryEntry(settings: Record<string, unknown>, entry: string): string[] | string {
+export function withGlossaryEntry(settings: { glossary: string }, entry: string): string {
   const list = glossaryOf(settings) || [];
-  const next = list.some((v) => v.toLowerCase() === entry.trim().toLowerCase()) ? list : [...list, entry.trim()];
-  return typeof settings.glossary === "string" ? next.join("\n") : next;
-}
-// Whether new transcripts open unlocked (an optional workspace default).
-export function transcriptEditableByDefault(settings: Record<string, unknown> | null): boolean {
-  return settings?.transcriptEditable === true || settings?.transcriptLocked === false;
+  return (list.some((v) => v.toLowerCase() === entry.trim().toLowerCase()) ? list : [...list, entry.trim()]).join("\n");
 }
 
 // Levels per source, 0…1, from whatever the recorder reports: an object
@@ -155,18 +139,8 @@ export function normalizeLevels(...args: unknown[]): Levels {
   if (first && typeof first === "object") {
     const out: Levels = {};
     const source = ((first as { levels?: unknown }).levels as Record<string, unknown>) || (first as Record<string, unknown>);
-    for (const track of ["me", "others", "mixed"] as MeetingTrack[]) if (track in source) out[track] = clamp(source[track]);
+    for (const track of MEETING_TRACKS) if (track in source) out[track] = clamp(source[track]);
     return out;
   }
   return {};
-}
-// The source that stays silent while the other has sound, if the recorder
-// says so (its state's `silentSource`, or the level report's `silent`).
-export function silentSourceOf(...reports: unknown[]): MeetingTrack | null {
-  for (const report of reports) {
-    if (!report || typeof report !== "object") continue;
-    const value = (report as { silentSource?: unknown; silent?: unknown }).silentSource ?? (report as { silent?: unknown }).silent;
-    if (value === "me" || value === "others" || value === "mixed") return value;
-  }
-  return null;
 }

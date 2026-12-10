@@ -11,23 +11,12 @@ import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { SettingGroup, SettingRow, SwitchRow } from "@/modules/settings-kit/ui/settings-ui";
 import { Select } from "@/modules/ui/ui/select";
 import { useUserSettings } from "../user-context";
-import { MEETING_LANGUAGE_NAMES, MEETING_PRESETS, MEETING_PRESET_LABELS, type MeetingLanguage } from "@/modules/meetings/meeting-core";
+import { MEETING_LANGUAGE_NAMES, MEETING_PRESETS, MEETING_PRESET_LABELS, type MeetingLanguage, type MeetingPreset } from "@/modules/meetings/meeting-core";
 import { MEETING_LANGUAGES } from "@/modules/shared/meeting-languages";
-import { getJson, postJson } from "@/modules/meetings/meeting-recorder";
+import { getJson, postJson } from "@/modules/meetings/meeting-fetch";
+import type { MeetingSettingsAnswer } from "@/modules/meetings/meetings";
 
-type Settings = {
-  instructions: string;
-  prompt: string;
-  retention: "delete" | "keep" | "days";
-  retentionDays: number;
-  consentRequired: boolean;
-  consentText: string;
-  glossary: string;
-  languages: MeetingLanguage[];
-  defaultConsentText: string;
-  transcription: boolean;
-  transcriptionLanguageFixed?: boolean;
-};
+type Settings = MeetingSettingsAnswer;
 
 export default function MeetingsSection() {
   const t = useT();
@@ -88,7 +77,7 @@ export default function MeetingsSection() {
         description={t("Womit neue Besprechungsblöcke zusammengefasst werden; jeder Block kann sie ändern.", "How new meeting blocks are summarised; each block can change it.")}
       >
         <SettingRow label={t("Standard", "Default")} id="meeting-instructions">
-          <Select id="meeting-instructions" value={settings.instructions} disabled={!owner} onChange={(e) => void save({ instructions: e.target.value })}>
+          <Select id="meeting-instructions" value={settings.instructions} disabled={!owner} onChange={(e) => void save({ instructions: e.target.value as MeetingPreset })}>
             {MEETING_PRESETS.map((p) => (
               <option key={p} value={p}>
                 {t(MEETING_PRESET_LABELS[p][0], MEETING_PRESET_LABELS[p][1])}

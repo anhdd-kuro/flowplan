@@ -107,25 +107,20 @@ test("calm state: one quiet line after processing, the error with its action, an
 
 test("adapters: error detail, re-transcription, glossary, levels and the silent source", () => {
   assert.equal(ui.errorDetail({ errorDetail: " RangeError: x " }), "RangeError: x");
-  assert.equal(ui.errorDetail({ error_detail: "ECONNREFUSED" }), "ECONNREFUSED");
   assert.equal(ui.errorDetail({}), "");
+  assert.equal(ui.errorDetail({ errorDetail: null }), "");
   assert.equal(ui.canRetranscribe({ status: "done", audio: [{}] }), true);
   assert.equal(ui.canRetranscribe({ status: "transcribing", audio: [{}] }), false);
+  assert.equal(ui.canRetranscribe({ status: "recording", audio: [{}] }), false);
   assert.equal(ui.canRetranscribe({ status: "done", audio: [] }), false);
-  assert.equal(ui.errorDetail({ errorDetail: null }), "");
-  assert.equal(ui.glossaryOf({}), null);
+  assert.equal(ui.glossaryOf(null), null);
+  assert.deepEqual(ui.glossaryOf({ glossary: "" }), []);
   assert.deepEqual(ui.glossaryOf({ glossary: "BANF, Ariba\nVIM" }), ["BANF", "Ariba", "VIM"]);
-  assert.deepEqual(ui.withGlossaryEntry({ glossary: ["Maier"] }, "maier"), ["Maier"]);
-  assert.deepEqual(ui.withGlossaryEntry({ glossary: ["BANF"] }, " Maier "), ["BANF", "Maier"]);
-  assert.equal(ui.withGlossaryEntry({ glossary: "BANF" }, "Maier"), "BANF\nMaier");
-  assert.equal(ui.transcriptEditableByDefault({ transcriptEditable: true }), true);
-  assert.equal(ui.transcriptEditableByDefault({}), false);
+  assert.equal(ui.withGlossaryEntry({ glossary: "Maier" }, "maier"), "Maier");
+  assert.equal(ui.withGlossaryEntry({ glossary: "BANF" }, " Maier "), "BANF\nMaier");
   assert.deepEqual(ui.normalizeLevels({ me: 0.5, others: 3 }), { me: 0.5, others: 1 });
   assert.deepEqual(ui.normalizeLevels({ levels: { mixed: -1 } }), { mixed: 0 });
   assert.deepEqual(ui.normalizeLevels("others", 0.25), { others: 0.25 });
-  assert.equal(ui.silentSourceOf({ silentSource: "others" }), "others");
-  assert.equal(ui.silentSourceOf(null, { silent: "me" }), "me");
-  assert.equal(ui.silentSourceOf({ silentSource: "x" }), null);
 });
 
 test("the segment flags and the meeting's language survive HTML", () => {

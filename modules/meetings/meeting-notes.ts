@@ -11,6 +11,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { meetingHtml } from "../document-model/meeting-schema";
 import { setMeetingReminder } from "./meeting-reminders";
+import { activeMembers } from "./meeting-store";
+import { meetingEventKey } from "./meeting-core";
 import { newBlockId } from "@/modules/document-model/block-ids";
 import { z } from "zod";
 import { Temporal } from "@js-temporal/polyfill";
@@ -20,9 +22,7 @@ import { orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { meetingNotesTable } from "@/modules/platform/db-schema/meeting-notes";
-import { membersTable } from "@/modules/platform/db-schema/members";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
-import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/record-access/require-row";
@@ -43,10 +43,10 @@ import { mapAsync } from "@/modules/shared/each-async";
 
 // The appointment on a given day: records by id (a repeating record has a
 // note per occurrence), calendar events by UID.
-export function meetingEventKey(event: Pick<DayEvent, "rowId" | "uid" | "title" | "start">, date: string) {
-  if (event.rowId) return `row:${event.rowId}@${date}`;
+// An appointment without UID: a hash of its title and start.
+function noteEventKey(event: Pick<DayEvent, "rowId" | "uid" | "title" | "start">, date: string) {
   const uid = event.uid || createHash("sha256").update(`${event.title}\u0000${event.start}`).digest("hex").slice(0, 32);
-  return `ics:${uid.slice(0, 300)}@${date}`;
+  return meetingEventKey({ rowId: event.rowId, uid: uid.slice(0, 300) }, date);
 }
 
 // The notes this person can open, for the appointments of a journal day.
@@ -59,7 +59,7 @@ export async function withMeetingNotes<E extends DayEvent>(user: Identity, day: 
   );
   if (!notes.size) return events;
   return await mapAsync(events, async (event) => {
-    const noteId = notes.get(meetingEventKey(event, day.journal_date!));
+    const noteId = notes.get(noteEventKey(event, day.journal_date!));
     if (!noteId) return event;
     // Raw: the whole page row, read as a Page.
     const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", noteId);
@@ -68,7 +68,7 @@ export async function withMeetingNotes<E extends DayEvent>(user: Identity, day: 
 }
 
 const attendeeSchema = z.object({ email: z.string().max(254), name: z.string().max(200).default("") });
-export const meetingNoteInput = z.object({
+const meetingNoteInput = z.object({
   pageId: z.uuid(),
   zone: z.string().max(100).optional(),
   event: z.object({
@@ -84,16 +84,9 @@ export const meetingNoteInput = z.object({
 });
 
 type Person = { userId?: string; name: string; email?: string };
-async function members(workspaceId: string) {
-  return await orm
-    .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email })
-    .from(membersTable)
-    .innerJoin(usersTable, eq(usersTable.id, membersTable.user_id))
-    .where(and(eq(membersTable.workspace_id, workspaceId), eq(usersTable.disabled, 0)));
-}
 // Attendees as people: members (by e-mail or id) become mentions.
 async function people(workspaceId: string, attendees: Attendee[], userIds: string[]): Promise<Person[]> {
-  const team = await members(workspaceId);
+  const team = await activeMembers(workspaceId);
   const byMail = new Map(team.filter((m) => m.email).map((m) => [m.email.toLowerCase(), m]));
   const out: Person[] = [];
   const seen = new Set<string>();
@@ -135,11 +128,12 @@ function whenText(start: string, end: string, timed: boolean, date: string, zone
     return day;
   }
 }
-export const noteTitle = (title: string, date: string) =>
-  `${title || ct("Besprechung", "Meeting")} – ${new Intl.DateTimeFormat(localeTag(contentLocale()), { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))}`;
+const untitled = () => ct("Besprechung", "Meeting");
+const noteTitle = (title: string, date: string) =>
+  `${title || untitled()} – ${new Intl.DateTimeFormat(localeTag(contentLocale()), { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))}`;
 
 // The note's content, in the sections of the "Besprechungsnotiz" template.
-export function meetingNoteHtml(o: { when: string; attendees: Person[]; link?: { href: string; label: string } }) {
+function meetingNoteHtml(o: { when: string; attendees: Person[]; link?: { href: string; label: string } }) {
   const person = (p: Person) =>
     p.userId ? `<span data-mention="${escaped(p.userId)}" class="mention">@${escaped(p.name)}</span>` : escaped(p.name ? `${p.name} <${p.email}>` : p.email || "");
   const list = o.attendees.length ? `<ul>${o.attendees.map((p) => `<li><p>${person(p)}</p></li>`).join("")}</ul>` : "<ul><li><p></p></li></ul>";
@@ -182,7 +176,7 @@ export async function createMeetingNote(user: Identity, input: unknown) {
     attendees = await syncedAttendees(row.id);
     link = { href: `/#page=${page.id}&row=${row.id}`, label: ct("Eintrag öffnen", "Open record") };
   }
-  const key = meetingEventKey({ rowId: b.event.rowId, uid: b.event.uid, title, start }, date);
+  const key = noteEventKey({ rowId: b.event.rowId, uid: b.event.uid, title, start }, date);
   const [existing] = await orm
     .select({ page_id: meetingNotesTable.page_id })
     .from(meetingNotesTable)
@@ -202,7 +196,7 @@ export async function createMeetingNote(user: Identity, input: unknown) {
     meetingHtml({
       meetingId,
       blockId: newBlockId(),
-      title: title || ct("Besprechung", "Meeting"),
+      title: title || untitled(),
       date,
       attendees: persons.map((p) => (p.userId ? { id: p.userId, name: p.name } : { name: p.name || p.email || "" })),
       event: key,

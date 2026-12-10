@@ -13,7 +13,7 @@ import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/p
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { ySyncPluginKey } from "@tiptap/y-tiptap";
 
-export const transcriptEditKey = new PluginKey("meetingTranscriptEdit");
+const transcriptEditKey = new PluginKey("meetingTranscriptEdit");
 
 // ---- Locks (per meeting, in this window) ----
 

@@ -17,25 +17,20 @@
 // and the inbox hide the text while it is locked). Paused with the other
 // workers while the instance moves or is read-only.
 import { z } from "zod";
-import * as Y from "yjs";
-import { Node as PMNode } from "@tiptap/pm/model";
-import { yDocToProsemirrorJSON } from "y-prosemirror";
 import { and, asc, eq, isNull, lte, sql } from "drizzle-orm";
 import { id as newId, one, transaction } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
-import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { notificationsTable } from "@/modules/platform/db-schema/notifications";
 import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { meetingRemindersTable } from "./db-schema/meeting-reminders";
+import { MEETING_COPY, documentNode, findMeeting, storedPageDocument, type StoredDocument } from "./meeting-store";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/record-access/require-row";
 import { rowRole } from "@/modules/record-access/row-access";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { htmlState } from "@/modules/document-model/document-server";
-import { rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { validBlockId } from "@/modules/document-model/block-ids";
 import { reminderTarget } from "@/modules/database-model/date-reminder-options";
 import { validZone } from "@/modules/shared/date-values";
@@ -45,7 +40,7 @@ import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import type { Identity, Page } from "@/modules/shared/types";
 
 // Minutes before a timed event (one of the date reminders' offsets).
-export const MEETING_REMINDER_MINUTES = 5;
+const MEETING_REMINDER_MINUTES = 5;
 // A reminder whose moment passed longer ago than this (server down) is
 // not sent any more: the meeting is over.
 const STALE_MS = 2 * 60 * 60_000;
@@ -59,7 +54,6 @@ export function meetingReminderAt(start: string, timed: boolean, zone: string) {
   return Number.isFinite(parsed) ? parsed - (timed ? MEETING_REMINDER_MINUTES * 60_000 : 0) : null;
 }
 
-// Stores (or replaces) the block's reminder for `user`.
 export async function setMeetingReminder(
   user: Pick<Identity, "id">,
   input: { meetingId: string; pageId: string; rowId: string | null; eventKey: string; title: string; start: string; timed: boolean; zone: string },
@@ -121,7 +115,7 @@ export async function linkMeetingEvent(user: Identity, meetingId: string, raw: u
     .where(eq(meetingRemindersTable.meeting_id, id))
     .limit(1);
   // A block id belongs to one page (a copy gets its own in the editor).
-  if (existing && (existing.page_id !== page.id || (existing.row_id || null) !== rowId)) throw new HttpError(409, "Dieser Besprechungsblock ist eine Kopie und bekommt eine eigene Aufnahme.");
+  if (existing && (existing.page_id !== page.id || (existing.row_id || null) !== rowId)) throw new HttpError(409, MEETING_COPY);
   if (!b.event || !b.start) {
     await orm.delete(meetingRemindersTable).where(eq(meetingRemindersTable.meeting_id, id));
     return { reminder: null };
@@ -132,25 +126,13 @@ export async function linkMeetingEvent(user: Identity, meetingId: string, raw: u
 
 type Due = { meeting_id: string; user_id: string; page_id: string; row_id: string | null; event_key: string; title: string; remind_at: number; disabled: number | null };
 
-// The meeting block in the stored document (page or record), or null.
+// The meeting block in the stored document (page or record), or null;
+// a record without a document is not given one here.
 async function storedMeeting(pageId: string, rowId: string | null, meetingId: string) {
-  const [stored] = (rowId
-    ? await orm.select({ state: rowDocumentsTable.state, html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, rowId)).limit(1)
-    : await orm.select({ state: documentsTable.state, html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, pageId)).limit(1)) as { state: Uint8Array | null; html: string }[];
-  if (!stored) return null;
-  const ydoc = new Y.Doc();
-  try {
-    Y.applyUpdate(ydoc, stored.state || htmlState(stored.html));
-    let found: PMNode | null = null;
-    PMNode.fromJSON(rewriteSchema(), yDocToProsemirrorJSON(ydoc, "default")).descendants((node) => {
-      if (found) return false;
-      if (node.type.name === "meeting" && node.attrs.meetingId === meetingId) found = node;
-      return !found;
-    });
-    return found as PMNode | null;
-  } finally {
-    ydoc.destroy();
-  }
+  const stored = rowId
+    ? ((await orm.select({ state: rowDocumentsTable.state, html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, rowId)).limit(1)) as StoredDocument[])[0]
+    : await storedPageDocument(pageId);
+  return stored ? (findMeeting(documentNode(stored), meetingId)?.node ?? null) : null;
 }
 
 export async function processMeetingReminders(now = Date.now()) {

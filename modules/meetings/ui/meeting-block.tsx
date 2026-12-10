@@ -14,8 +14,7 @@
 // modules/ui/ui/meeting-popover.tsx) – nothing pushes the block down. One
 // prominent action per state: before = start, during = stop, after = none
 // (a failure: process again); "continue recording" lives in the menu.
-import { clockOptions } from "@/modules/ui/clock";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, Fragment, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { createPortal } from "react-dom";
 import { NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
 import {
@@ -25,7 +24,6 @@ import {
   ArrowsOut,
   CalendarBlank,
   CaretDown,
-  CaretRight,
   ChatCircleText,
   Eye,
   EyeSlash,
@@ -45,7 +43,6 @@ import {
   Stop,
   Trash,
   UploadSimple,
-  UserPlus,
   UsersThree,
   Warning,
   Waveform,
@@ -57,21 +54,31 @@ import { confirmAsk, confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { useEditorEditable } from "@/modules/editor-kit/ui/editor-editable";
 import { Meeting, MeetingCite, MeetingTranscript } from "@/modules/document-model/meeting-schema";
-import { BROWSER_CAPTURE_HINT, MEETING_LANGUAGE_NAMES, MEETING_PRESETS, MEETING_PRESET_LABELS, type MeetingLanguage, type MeetingPreset, type MeetingTrack } from "@/modules/meetings/meeting-core";
+import {
+  BROWSER_CAPTURE_HINT,
+  MEETING_COPY_CODE,
+  MEETING_LANGUAGE_NAMES,
+  MEETING_PRESETS,
+  MEETING_PRESET_LABELS,
+  meetingAttendees,
+  meetingEventKey,
+  meetingProcessing,
+  type MeetingAttendee,
+  type MeetingLanguage,
+  type MeetingPreset,
+  type MeetingTrack,
+} from "@/modules/meetings/meeting-core";
 import { citeAria, citeLabel, meetingSegmentIndex, type CitedSegment } from "@/modules/shared/meeting-cites";
 import { MEETING_LANGUAGES } from "@/modules/shared/meeting-languages";
-import { MeetingRecorder, activeRecorder, getJson, postJson, systemAudioSupport, uploadMeetingFiles, type RecorderState } from "@/modules/meetings/meeting-recorder";
+import { localDate } from "@/modules/shared/journal-links";
+import { MeetingRecorder, activeRecorder, systemAudioSupport, uploadMeetingFiles, type RecorderState } from "@/modules/meetings/meeting-recorder";
+import { getJson, postJson } from "@/modules/meetings/meeting-fetch";
 import {
   calmState,
   canRetranscribe,
   errorDetail,
   glossaryOf,
-  groupEvents,
-  guestName,
-  matchMembers,
   normalizeLevels,
-  silentSourceOf,
-  transcriptEditableByDefault,
   withGlossaryEntry,
   type Levels,
 } from "@/modules/meetings/meeting-ui";
@@ -85,7 +92,7 @@ import {
   transcriptMatches,
   transcriptUnlocked,
 } from "@/modules/meetings/meeting-transcript-edit";
-import { minutesLeftText, minutesUsedUp, type TranscriptionQuotaInfo } from "@/modules/transcription/transcription-quota-text";
+import { minutesLeftText, minutesUsedUp } from "@/modules/transcription/transcription-quota-text";
 import { formatTimestamp } from "@/modules/shared/format-timestamp";
 import { tr } from "@/modules/i18n/locale-tag";
 import { localeTag, textLocale } from "@/modules/i18n/i18n";
@@ -94,11 +101,13 @@ import { streamAiFrom } from "@/modules/ai/client";
 import { BlockMenu, type BlockMenuClose, type BlockMenuItem, type BlockMenuView } from "@/modules/documents/ui/block-menu";
 import { AnchoredPopover } from "@/modules/ui/ui/meeting-popover";
 import { layerHost } from "@/modules/ui/ui/layer-host";
-import { Avatar, Modal } from "@/modules/ui/ui/ui";
+import { Modal } from "@/modules/ui/ui/ui";
 import { AiMarkdown } from "@/modules/ai/ui/ai-markdown";
 import { cn } from "@/modules/ui/cn";
 import { CAPTURE_HINT } from "@/modules/meetings/ui/meeting-parts";
 import type { User } from "@/modules/shared/types";
+import { AttendeePicker, EventPicker, type DayEvent } from "@/modules/meetings/ui/meeting-pickers";
+import type { MeetingSettingsAnswer, MeetingStatusAnswer } from "@/modules/meetings/meetings";
 
 export type MeetingContext = {
   userId: string;
@@ -111,58 +120,12 @@ export type MeetingContext = {
   // "Link zur Besprechung kopieren": the block's link (modules/screens/ui/editor.tsx).
   copyLink?: (pos: number) => void;
 };
-type Status = {
-  status: string;
-  error: string | null;
-  durationMs: number;
-  sessions: { n: number; offsetMs: number; state: string; by?: string; byName: string }[];
-  audio: { session: number; track: MeetingTrack; url: string }[];
-  audioUntil: number | null;
-  summarizedAt?: number | null;
-  // People the AI summary gave a task to who are not told yet.
-  pendingAssignees?: { id: string; name: string }[];
-  consentRequired: boolean;
-  transcription: boolean;
-  [key: string]: unknown;
-};
-type Settings = {
-  consentRequired: boolean;
-  consentText: string;
-  defaultConsentText: string;
-  transcription: boolean;
-  languages?: MeetingLanguage[];
-  // The reader's transcription minutes (#817).
-  transcriptionQuota?: TranscriptionQuotaInfo;
-  [key: string]: unknown;
-};
-type Attendee = { id?: string; name: string };
+type Status = MeetingStatusAnswer;
+type Settings = MeetingSettingsAnswer;
+type Attendee = MeetingAttendee;
 type Tab = "summary" | "agenda" | "transcript";
-type DayEvent = {
-  title: string;
-  start: string;
-  end?: string;
-  timed: boolean;
-  source?: string;
-  calendar?: boolean;
-  rowId?: string;
-  pageId?: string;
-  uid?: string;
-  attendees?: { email: string; name: string }[];
-};
 
-const parseAttendees = (raw: unknown): Attendee[] => {
-  try {
-    const list = JSON.parse(String(raw || "[]"));
-    return Array.isArray(list) ? list.filter((a) => a && typeof a.name === "string") : [];
-  } catch {
-    return [];
-  }
-};
-const todayIso = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-const BUSY = new Set(["transcribing", "summarizing"]);
+const validMeetingId = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 // The separators of a menu level without empty groups.
 const tidy = (items: (BlockMenuItem | false | null | undefined)[]): BlockMenuItem[] => {
   const out: BlockMenuItem[] = [];
@@ -208,7 +171,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
   const hostEditable = useEditorEditable(editor);
   const canEdit = hostEditable && context.editable;
   const meetingId = String(node.attrs.meetingId || "");
-  const attendees = parseAttendees(node.attrs.attendees);
+  const attendees = meetingAttendees(node.attrs.attendees);
   const [tab, setTab] = useState<Tab>("summary");
   const [expanded, setExpanded] = useState(false);
   const [status, setStatus] = useState<Status | null>(null);
@@ -255,15 +218,16 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
   // A block without id (old paste) or a copy of another block: its own id.
   const renew = useCallback(() => updateAttributes({ meetingId: crypto.randomUUID() }), [updateAttributes]);
   useEffect(() => {
-    if (!/^[0-9a-f-]{36}$/i.test(meetingId) && canEdit) renew();
+    if (!validMeetingId(meetingId) && canEdit) renew();
   }, [meetingId, canEdit, renew]);
 
   const load = useCallback(async () => {
-    if (!/^[0-9a-f-]{36}$/i.test(meetingId)) return;
+    if (!validMeetingId(meetingId)) return;
     try {
       // A block nobody recorded with yet answers an empty status ("new").
       setStatus(await getJson<Status>(`/api/meetings/${meetingId}`));
-    } catch {
+    } catch (error) {
+      console.warn("Besprechung: Status nicht geladen", meetingId, (error as Error)?.message);
       setStatus(null);
     }
   }, [meetingId]);
@@ -272,20 +236,13 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
     () =>
       void getJson<Settings>(`/api/meetings/settings?workspaceId=${context.workspaceId}`)
         .then(setSettings)
-        .catch(() => {}),
+        .catch((error) => console.warn("Besprechung: Einstellungen nicht geladen", context.workspaceId, (error as Error)?.message)),
     [context.workspaceId],
   );
   useEffect(loadSettings, [loadSettings]);
-  // The workspace may open transcripts for editing by default.
-  const defaulted = useRef(false);
-  useEffect(() => {
-    if (!settings || defaulted.current) return;
-    defaulted.current = true;
-    if (transcriptEditableByDefault(settings)) setTranscriptUnlocked(meetingId, true);
-  }, [settings, meetingId]);
   // While the server works: ask again every few seconds.
   useEffect(() => {
-    if (!status || !BUSY.has(status.status)) return;
+    if (!status || !meetingProcessing(status.status)) return;
     const timer = setInterval(() => void load(), 3000);
     return () => clearInterval(timer);
   }, [status, load]);
@@ -384,7 +341,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
   const mayChangeWorkspace = owner === undefined || owner === "owner";
   const handle = (error: unknown) => {
     const e = error as Error & { code?: string };
-    if (e.code === "copy") {
+    if (e.code === MEETING_COPY_CODE) {
       renew();
       context.onError(t("Dieser Block war eine Kopie und hat eine eigene Aufnahme bekommen. Bitte erneut starten.", "This block was a copy and got a recording of its own. Please start again."));
       return;
@@ -643,7 +600,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
     setEvents(null);
     try {
       const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      setEvents((await getJson<{ events: DayEvent[] }>(`/api/meetings/events?workspaceId=${context.workspaceId}&date=${date || todayIso()}&zone=${encodeURIComponent(zone)}`)).events);
+      setEvents((await getJson<{ events: DayEvent[] }>(`/api/meetings/events?workspaceId=${context.workspaceId}&date=${date || localDate()}&zone=${encodeURIComponent(zone)}`)).events);
     } catch (error) {
       setEvents([]);
       handle(error);
@@ -657,7 +614,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
       const entry = member ? { id: member.id, name: member.name } : { name: a.name || a.email };
       if (!people.some((p) => (entry.id ? p.id === entry.id : p.name === entry.name))) people.push(entry);
     }
-    const key = event.rowId ? `row:${event.rowId}@${event.start.slice(0, 10)}` : `ics:${event.uid || event.title}@${event.start.slice(0, 10)}`;
+    const key = meetingEventKey({ rowId: event.rowId, uid: event.uid || event.title }, event.start.slice(0, 10));
     updateAttributes({
       title: event.title || node.attrs.title,
       date: event.start.slice(0, 10) || date,
@@ -685,7 +642,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
   const removeAttendee = (index: number) => updateAttributes({ attendees: JSON.stringify(attendees.filter((_, i) => i !== index)) });
 
   const live = !!recording && recording.phase !== "done";
-  const busy = !!status && BUSY.has(status.status);
+  const busy = !!status && meetingProcessing(status.status);
   const dateLabel = date
     ? new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))
     : t("Ohne Datum", "No date");
@@ -826,7 +783,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
 
   const trackLabel = (track: MeetingTrack) => (track === "others" ? t("Systemton", "System sound") : track === "mixed" ? t("Alle", "Everyone") : t("Mikrofon", "Microphone"));
   const levelTracks = (Object.keys(levels) as MeetingTrack[]).filter((k) => recorder?.tracks.includes(k) ?? true);
-  const quiet = silent || silentSourceOf(recording);
+  const quiet = silent;
 
   return (
     <NodeViewWrapper
@@ -1265,174 +1222,6 @@ function ConsentText({ value, placeholder, label, onSave }: { value: string; pla
       onChange={(e) => setText(e.target.value)}
       onBlur={() => text !== value && onSave(text)}
     />
-  );
-}
-
-// #229 C: a combobox – search on top, members with their picture, the
-// typed text as a guest in the last row. Arrow keys move, Enter adds; the
-// picker stays open for the next person.
-function AttendeePicker({ members, taken, onPick }: { members: User[]; taken: Attendee[]; onPick: (a: Attendee) => void }) {
-  const t = useT();
-  const id = useId();
-  const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
-  const found = matchMembers(members, query, taken);
-  const guest = guestName(query, members);
-  const options: { key: string; attendee: Attendee; label: ReactNode }[] = [
-    ...found.map((m) => ({
-      key: m.id,
-      attendee: { id: m.id, name: m.name },
-      label: (
-        <>
-          <Avatar name={m.name} userId={m.id} small />
-          <span className="display-grid min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
-            <span>{m.name}</span>
-            {m.email && <span className="muted overflow-hidden text-xs-plus font-normal text-ellipsis">{m.email}</span>}
-          </span>
-        </>
-      ),
-    })),
-    ...(guest
-      ? [
-          {
-            key: "guest",
-            attendee: { name: guest },
-            label: (
-              <>
-                <span className="inline-flex h-6 w-6 flex-none items-center justify-center rounded-[50%] border border-dashed border-border text-secondary-text" aria-hidden>
-                  <UserPlus size={15} />
-                </span>
-                <span className="display-grid min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">{t(`Gast „${guest}“ hinzufügen`, `Add guest “${guest}”`)}</span>
-              </>
-            ),
-          },
-        ]
-      : []),
-  ];
-  const current = Math.min(active, options.length - 1);
-  const pick = (index: number) => {
-    const option = options[index];
-    if (!option) return;
-    onPick(option.attendee);
-    setQuery("");
-    setActive(0);
-  };
-  return (
-    <div className="display-grid gap-0.5">
-      <input
-        className="mx-0 mt-0 mb-1 box-border h-8 w-full rounded-[0.4375rem] border border-border focus:border-ring [background:var(--bg)] px-2.25 py-0 font-ui text-md [line-height:normal] font-normal text-foreground [font-feature-settings:normal] [font-variant-ligatures:normal] [.meeting-popover-sheet_&]:h-10 [.meeting-popover-sheet_&]:text-[1rem]"
-        role="combobox"
-        aria-expanded
-        aria-controls={`${id}-list`}
-        aria-autocomplete="list"
-        aria-activedescendant={current >= 0 ? `${id}-${current}` : undefined}
-        aria-label={t("Person suchen oder Gast eingeben", "Search for a person or type a guest")}
-        placeholder={t("Person suchen oder Gast eingeben …", "Search for a person or type a guest …")}
-        value={query}
-        autoFocus
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setActive(0);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowDown") {
-            e.preventDefault();
-            setActive((current + 1) % Math.max(1, options.length));
-          } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            setActive((current - 1 + options.length) % Math.max(1, options.length));
-          } else if (e.key === "Enter") {
-            e.preventDefault();
-            pick(current);
-          }
-        }}
-      />
-      <div className="display-grid gap-px" role="listbox" id={`${id}-list`} aria-label={t("Personen", "People")}>
-        {options.map((option, index) => (
-          <div
-            key={option.key}
-            id={`${id}-${index}`}
-            role="option"
-            aria-selected={index === current}
-            className={cn("box-border flex min-h-8.5 w-full cursor-pointer items-center justify-start gap-2.25 rounded-[0.375rem] px-2 py-1 text-start font-ui text-md [line-height:normal] font-normal [font-feature-settings:normal] [font-variant-ligatures:normal] focus-visible:[background:var(--hover)] focus-visible:[outline:none] [.meeting-popover-sheet_&]:min-h-11.5 [.meeting-popover-sheet_&]:text-lg", index === current ? "[background:var(--hover)] [outline:none]" : "[background:none] hover:[background:var(--hover)] hover:[outline:none] touch-hover:[background:var(--hover)] touch-hover:[outline:none]", option.key === "guest" ? "text-secondary-text" : "text-foreground")}
-            onMouseDown={(e) => e.preventDefault()}
-            onMouseMove={() => index !== current && setActive(index)}
-            onClick={() => pick(index)}
-          >
-            {option.label}
-          </div>
-        ))}
-        {!options.length && <p className="muted mx-2 my-1.5 text-sm-plus [.modal_&]:text-md">{t("Alle Mitglieder sind schon dabei – tippe einen Namen für einen Gast.", "Every member is already in – type a name for a guest.")}</p>}
-      </div>
-    </div>
-  );
-}
-
-// A row of the event picker (#229 C), as an attendee option.
-const EVENT_OPTION = cn("box-border flex min-h-8.5 w-full cursor-pointer items-center justify-start gap-2.25 rounded-[0.375rem] px-2 py-1 text-start font-ui text-md [line-height:normal] font-normal [font-feature-settings:normal] [font-variant-ligatures:normal] focus-visible:[background:var(--hover)] focus-visible:[outline:none] [.meeting-popover-sheet_&]:min-h-11.5 [.meeting-popover-sheet_&]:text-lg text-foreground", "[background:none] hover:[background:var(--hover)] hover:[outline:none] touch-hover:[background:var(--hover)] touch-hover:[outline:none]");
-
-// #229 C: the day's appointments – of calendars only, grouped by calendar,
-// the time on the left; dated records of other databases under a closed
-// "Weitere Einträge dieses Tages".
-function EventPicker({ events, dateLabel, onPick }: { events: DayEvent[] | null; dateLabel: string; onPick: (event: DayEvent) => void }) {
-  const t = useT();
-  const locale = useLocale();
-  const [others, setOthers] = useState(false);
-  const list = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (events) list.current?.querySelector<HTMLElement>("[role=option], .meeting-more")?.focus({ preventScroll: true });
-  }, [events]);
-  if (!events) return <p className="muted mx-2 my-1.5 text-sm-plus [.modal_&]:text-md">{t("Wird geladen …", "Loading …")}</p>;
-  const { calendars, others: rest } = groupEvents(events);
-  const time = (e: DayEvent) => (e.timed ? new Date(e.start).toLocaleTimeString(locale, clockOptions({ hour: "2-digit", minute: "2-digit" })) : t("Ganztägig", "All day"));
-  const row = (e: DayEvent, i: number) => (
-    <button key={`${e.start}-${e.title}-${i}`} type="button" role="option" aria-selected={false} className={EVENT_OPTION} onClick={() => onPick(e)}>
-      <span className="w-14.5 flex-none text-sm text-secondary-text tabular-nums">{time(e)}</span>
-      <strong className="display-grid min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">{e.title || t("Ohne Titel", "Untitled")}</strong>
-    </button>
-  );
-  return (
-    <div
-      ref={list}
-      className="display-grid gap-0.5"
-      onKeyDown={(e) => {
-        if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-        const all = [...(list.current?.querySelectorAll<HTMLElement>("[role=option], .meeting-more") || [])];
-        const i = all.indexOf(document.activeElement as HTMLElement);
-        e.preventDefault();
-        all[(i + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length]?.focus();
-      }}
-    >
-      <p className="mx-2 mt-1 mb-0.5 text-xs-plus font-semibold text-secondary-text">{t(`Termine am ${dateLabel}`, `Events on ${dateLabel}`)}</p>
-      {!calendars.length && <p className="muted mx-2 my-1.5 text-sm-plus [.modal_&]:text-md">{t("An diesem Tag gibt es keine Termine.", "There are no events on this day.")}</p>}
-      {calendars.map((group) => (
-        <div key={group.source} role="listbox" aria-label={group.source || t("Kalender", "Calendar")} className="display-grid gap-px">
-          {calendars.length > 1 || group.source ? <p className="mx-2 mt-1 mb-0.5 text-xs-plus font-semibold text-muted-foreground">{group.source || t("Kalender", "Calendar")}</p> : null}
-          {group.events.map(row)}
-        </div>
-      ))}
-      {rest.length > 0 && (
-        <>
-          <button type="button" className="meeting-more mt-1 box-border flex min-h-7.5 w-full cursor-pointer items-center justify-start gap-1.5 rounded-none border-t border-t-border [background:none] px-2 py-1 text-start font-ui text-sm-plus [line-height:normal] font-normal text-secondary-text [font-feature-settings:normal] [font-variant-ligatures:normal] hover:[background:var(--hover)] hover:text-foreground hover:[outline:none] touch-hover:[background:var(--hover)] touch-hover:text-foreground touch-hover:[outline:none] focus-visible:[background:var(--hover)] focus-visible:text-foreground focus-visible:[outline:none]" aria-expanded={others} onClick={() => setOthers(!others)}>
-            {others ? <CaretDown size={12} aria-hidden /> : <CaretRight size={12} aria-hidden />}
-            {t(`Weitere Einträge dieses Tages (${rest.length})`, `Other entries of this day (${rest.length})`)}
-          </button>
-          {others && (
-            <div role="listbox" aria-label={t("Weitere Einträge dieses Tages", "Other entries of this day")} className="display-grid gap-px">
-              {rest.map((e, i) => (
-                <button key={`${e.start}-${e.title}-${i}`} type="button" role="option" aria-selected={false} className={EVENT_OPTION} onClick={() => onPick(e)}>
-                  <span className="w-14.5 flex-none text-sm text-secondary-text tabular-nums">{time(e)}</span>
-                  <span className="display-grid min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
-                    <strong>{e.title || t("Ohne Titel", "Untitled")}</strong>
-                    {e.source && <span className="muted overflow-hidden text-xs-plus font-normal text-ellipsis">{e.source}</span>}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-        </>
-      )}
-    </div>
   );
 }
 
