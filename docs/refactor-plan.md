@@ -26,7 +26,7 @@ CI của fork chạy từ 2026-12-08 (Actions bật tay; `browser.yml` cần `gh
 - [x] GitHub CI xanh (`ci.yml`, `browser.yml`): `ci.yml` 9/9 trên `64dc2e22` (run 48003230413, cả test PostgreSQL và `postgres-standalone`), `browser.yml` 8/8 shard (run 48003204233).
 - [x] `docker build .` chạy hết, kể cả các dòng COPY vào `/app/modules/platform/db-driver/`.
 - [x] Chạy thử image trên SQLite: `/api/health` và `/login` trả 200.
-- [ ] Chạy thử image trên PostgreSQL.
+- [x] Chạy thử image trên PostgreSQL (2026-12-10, image `980a444`, PostgreSQL 16 rỗng): server khởi động, schema và data steps chạy, `/api/health`, `/login` trả 200; đăng ký, đăng nhập, tạo trang, database và dòng, upload, tìm kiếm qua HTTP API đều chạy, dữ liệu còn sau khi restart app và PostgreSQL. Sửa `930685d` (opening steps chạy lại khi PostgreSQL chưa nhận kết nối lúc app khởi động) và `980a444` (lỗi `flowplan_meta` ở lần khởi động đầu).
 - [x] Browser specs `calls*`, `meetings` đỏ từ upstream `a81666e6`: xanh sau sync `cca7948e` (2026-12-10, fix `a93c5d3c` của upstream).
 
 Xong khi: CI xanh và image khởi động được.
