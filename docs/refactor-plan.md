@@ -308,13 +308,13 @@ Làm theo từng module, mỗi module một commit.
   - Sync: `redirects.json` có mục `packages`; `import * as Dropdown from "@radix-ui/react-dropdown-menu"` của upstream được đổi sang facade lúc sync. `tests/no-radix.test.ts` đỏ khi file nào import `@radix-ui` hoặc `package.json` có lại `@radix-ui/*`.
   - JS gzip mỗi trang +24,5 KB, đo cùng máy so với `b84ac2b8`: login 257,6 → 282,0, document 1417,0 → 1439,8, database 1076,1 → 1100,8, home 891,2 → 915,8 KB; ngân sách nâng trong `scripts/quality-check.mjs`.
   - Browser spec (cả bộ, hai lần): mọi spec còn fail trên Mac cũng fail trên `b84ac2b8` cùng máy; các spec từng fail chỉ ở bản mới (focus, phím, đóng, bấm ngoài) đã được sửa trong các commit `fix(ui)`.
-- [ ] **Drizzle**: viết schema cho toàn bộ bảng trước; pilot trên `study`; sau đó từng module. Chỉ PostgreSQL (quyết định 2026-12-08, xem "Quyết định còn mở").
+- [x] **Drizzle**: viết schema cho toàn bộ bảng trước; pilot trên `study`; sau đó từng module. Chỉ PostgreSQL (quyết định 2026-12-08, xem "Quyết định còn mở").
   - [x] Schema toàn bộ bảng, cầu nối SQLite (`modules/platform/orm.ts`), pilot `study`.
   - [x] Đã đổi (2026-12-09): app-shell, appearance, calendar, capture, comments, contacts, database-model, databases, editor-kit, feature-modules, files, forms, home, instance, issues, journal, marketplace, mcp, meetings, notebooks, notifications, offline, onboarding, page-locks, pdf, record-access, scheduling, search, settings, study, tasks, templates, timetracking, transcription, viewers, whiteboards, workflows. Query còn raw có lý do ghi trong `rewrites.json`.
   - [x] `chat`, `publishing`, `mobile` (2026-12-09).
   - [x] `workspaces`, `import-export`, `document-model` (2026-12-10).
   - [x] `calls`, `ai`, `admin` (2026-12-10).
-  - [ ] Còn: `documents`, `api`, `auth`, `platform` (module lớn tách nhiều unit).
+  - [x] `documents`, `api`, `auth` (2 unit + chuyển 11 bảng), `platform` (2026-12-10). Mọi module đã đổi; query còn raw có lý do trong `rewrites.json` (DDL/migration, `SELECT *` trả nguyên dòng, FTS, `WITH RECURSIVE`, tên bảng động, bulk/backup).
   - [ ] Bỏ cầu nối SQLite: tạm giữ (owner, 2026-12-10); tests vẫn chạy SQLite qua cầu nối.
 - [ ] **Tailwind v4**: `app/globals.css` 46k dòng. Cài Tailwind song song với CSS cũ, đổi theo từng `modules/<m>/ui/`, xoá rule cũ khi module xong. Thiết kế: `docs/research/tailwind-v4.md` (plan theo unit ở §8). Quyết định của owner (2026-12-09):
   - CSS cũ được bọc vào `@layer legacy` bằng một plugin PostCSS của fork lúc build; file CSS của upstream không sửa. Chứng minh bằng computed-style diff toàn app.
