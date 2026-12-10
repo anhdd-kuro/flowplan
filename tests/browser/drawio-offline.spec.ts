@@ -5,7 +5,7 @@ import { test, expect, type Page } from "@playwright/test";
 // own Content Security Policy; with offline use on, a page with a diagram
 // keeps draw.io on the device, and the editor opens, edits and saves
 // without a connection. Skipped when the build has no shipped copy
-// (node scripts/drawio-fetch.mjs before npm run build:e2e).
+// (node scripts/drawio-fetch.mjs before pnpm run build:e2e).
 test.use({ actionTimeout: 20_000 });
 const origin = () => process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 

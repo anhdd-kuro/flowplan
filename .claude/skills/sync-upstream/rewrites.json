@@ -154,6 +154,14 @@
       "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
     },
     {
+      "from": "tests/attempt-limits-parallel.test.ts",
+      "names": [],
+      "to": [
+        "tests/attempt-limits-parallel.test.ts"
+      ],
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
+    },
+    {
       "from": "tests/automations.test.ts",
       "names": [],
       "to": [
@@ -186,12 +194,28 @@
       "note": "Fork fix (edfcbae7a): the entry goes on a day that is not today, because a phone's month lists today's entries below the grid and the drag handle is found twice. Fork-added tests or assertions (upstream's stay): edfcbae7a fix(tests): calendar-touch puts the entry on a day that is not today."
     },
     {
+      "from": "tests/browser/drawio-offline.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/drawio-offline.spec.ts"
+      ],
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
+    },
+    {
       "from": "tests/browser/error-details.spec.ts",
       "names": [],
       "to": [
         "tests/browser/error-details.spec.ts"
       ],
       "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan."
+    },
+    {
+      "from": "tests/browser/feature-media.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/feature-media.spec.ts"
+      ],
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
     },
     {
       "from": "tests/browser/feedback.spec.ts",
@@ -226,12 +250,36 @@
       "note": "Japanese default (627db4d93): the languages checked are the offered ja and en instead of pl, pt, ru and zh."
     },
     {
+      "from": "tests/browser/offline-app.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/offline-app.spec.ts"
+      ],
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
+    },
+    {
+      "from": "tests/browser/offline.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/offline.spec.ts"
+      ],
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
+    },
+    {
       "from": "tests/browser/subspaces.spec.ts",
       "names": [],
       "to": [
         "tests/browser/subspaces.spec.ts"
       ],
       "note": "Fork fix (flaky spec): the drawer and the add-sub-space dialog are opened until they are, because a click before hydration is lost. Fork-added tests or assertions (upstream's stay): 2b6e97824 fix(tests): subspaces opens the drawer and the dialog once the shell reacts."
+    },
+    {
+      "from": "tests/browser/test-servers.ts",
+      "names": [],
+      "to": [
+        "tests/browser/test-servers.ts"
+      ],
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
     },
     {
       "from": "tests/build-info.test.ts",
@@ -328,6 +376,14 @@
         "tests/cluster-storage.test.ts"
       ],
       "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is)."
+    },
+    {
+      "from": "tests/code-blocks.test.ts",
+      "names": [],
+      "to": [
+        "tests/code-blocks.test.ts"
+      ],
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): the Dockerfile sample of detectLanguage installs with pnpm instead of npm ci."
     },
     {
       "from": "tests/colour-tokens.test.ts",
@@ -551,7 +607,23 @@
       "to": [
         "tests/facts.test.ts"
       ],
-      "note": "Japanese default (627db4d93): every catalogue stays (CATALOG_LOCALES), though only ja and en are offered (LOCALES)."
+      "note": "Japanese default (627db4d93): every catalogue stays (CATALOG_LOCALES), though only ja and en are offered (LOCALES). Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
+    },
+    {
+      "from": "tests/feature-assistant.test.ts",
+      "names": [],
+      "to": [
+        "tests/feature-assistant.test.ts"
+      ],
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
+    },
+    {
+      "from": "tests/feature-media.test.ts",
+      "names": [],
+      "to": [
+        "tests/feature-media.test.ts"
+      ],
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
     },
     {
       "from": "tests/feed-compact.test.ts",
@@ -570,12 +642,20 @@
       "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan."
     },
     {
+      "from": "tests/fuzz-api.test.ts",
+      "names": [],
+      "to": [
+        "tests/fuzz-api.test.ts"
+      ],
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
+    },
+    {
       "from": "tests/gallery-coverage.test.ts",
       "names": [],
       "to": [
         "tests/gallery-coverage.test.ts"
       ],
-      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is)."
+      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is). Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
     },
     {
       "from": "tests/helpers/affine-large-run.ts",
@@ -607,7 +687,7 @@
       "to": [
         "tests/helpers/fuzz.ts"
       ],
-      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is); server code is modules/ without modules/<m>/ui/; HttpError moved to modules/platform/http-error.ts (ad8ee60c7) and is no longer on the auth module object."
+      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is); server code is modules/ without modules/<m>/ui/; HttpError moved to modules/platform/http-error.ts (ad8ee60c7) and is no longer on the auth module object. Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
     },
     {
       "from": "tests/helpers/migrate-fixture.ts",
@@ -616,6 +696,14 @@
         "tests/helpers/migrate-fixture.ts"
       ],
       "note": "Fork-added tests or assertions (upstream's stay): 2b8939f45 test(db): migration fixture seeds its example pages in German."
+    },
+    {
+      "from": "tests/helpers/postgres-backend.ts",
+      "names": [],
+      "to": [
+        "tests/helpers/postgres-backend.ts"
+      ],
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
     },
     {
       "from": "tests/helpers/process-worker.ts",
@@ -679,7 +767,7 @@
       "to": [
         "tests/i18n.test.ts"
       ],
-      "note": "Japanese default (3c60a0169, 627db4d93): pickLocale falls back to Japanese and only ja and en are offered (offeredLocalesOnly), Russian keeps its catalogue but is not offered. Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is); server code is modules/ without modules/<m>/ui/."
+      "note": "Japanese default (3c60a0169, 627db4d93): pickLocale falls back to Japanese and only ja and en are offered (offeredLocalesOnly), Russian keeps its catalogue but is not offered. Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is); server code is modules/ without modules/<m>/ui/. Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
     },
     {
       "from": "tests/icon-weights.test.ts",
@@ -986,6 +1074,14 @@
       "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
     },
     {
+      "from": "tests/migration-glossary.test.ts",
+      "names": [],
+      "to": [
+        "tests/migration-glossary.test.ts"
+      ],
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
+    },
+    {
       "from": "tests/mobile-intents.test.ts",
       "names": [],
       "to": [
@@ -1144,6 +1240,14 @@
         "tests/oidc-linking.test.ts"
       ],
       "note": "Fork-added tests or assertions (upstream's stay): 527f77c68 refactor(auth): two-factor sign-in, sign-in identities, e-mail change, account creation and member renaming use the Drizzle query builder; b7cddb362 refactor(auth): account deletion and account merge use the Drizzle query builder."
+    },
+    {
+      "from": "tests/openapi.test.ts",
+      "names": [],
+      "to": [
+        "tests/openapi.test.ts"
+      ],
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
     },
     {
       "from": "tests/option-colors.test.ts",
@@ -1354,6 +1458,14 @@
       "note": "Fork-added tests or assertions (upstream's stay): 661bfe159 fix(search): a file without a name no longer stops the search index."
     },
     {
+      "from": "tests/server-metrics.test.ts",
+      "names": [],
+      "to": [
+        "tests/server-metrics.test.ts"
+      ],
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
+    },
+    {
       "from": "tests/service-desk.test.ts",
       "names": [],
       "to": [
@@ -1495,7 +1607,7 @@
       "to": [
         "tests/study-templates.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
     },
     {
       "from": "tests/study.test.ts",
@@ -1602,6 +1714,14 @@
       "note": "Fork-added tests or assertions (upstream's stay): 86f6cce1c refactor(admin): usage statistics, call statistics, recommendations and user activity use the Drizzle query builder."
     },
     {
+      "from": "tests/visual/screens.spec.ts",
+      "names": [],
+      "to": [
+        "tests/visual/screens.spec.ts"
+      ],
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
+    },
+    {
       "from": "tests/whiteboard-ai.test.ts",
       "names": [],
       "to": [
@@ -1648,6 +1768,14 @@
         "tests/workflows-ai.test.ts"
       ],
       "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/workflows-docs.test.ts",
+      "names": [],
+      "to": [
+        "tests/workflows-docs.test.ts"
+      ],
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
     },
     {
       "from": "tests/workflows-journal-midnight.test.ts",

@@ -6,9 +6,9 @@ import { CATALOG_LOCALES, IN_TRANSLATION, LOCALES, textLocale } from "../modules
 
 const root = new URL("..", import.meta.url);
 
-test("facts.json matches the counts in the code (run `npm run facts` after a change)", () => {
+test("facts.json matches the counts in the code (run `pnpm run facts` after a change)", () => {
   const stored = readFileSync(new URL("facts.json", root), "utf8");
-  assert.equal(stored, factsJson(), "facts.json is out of date – run `npm run facts` and commit the result.");
+  assert.equal(stored, factsJson(), "facts.json is out of date – run `pnpm run facts` and commit the result.");
 });
 
 test("the counted lists are complete and free of duplicates", () => {

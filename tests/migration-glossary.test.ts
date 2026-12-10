@@ -59,7 +59,7 @@ test("Flowplan's names are the interface's: each one is a translated text of the
     ...MIGRATION_SOURCES.flatMap((s) => [...s.steps, s.file]),
   ];
   for (const text of texts) {
-    assert.ok(text!.en in en, `not in locales/en.json: ${text!.en} (npm run i18n)`);
+    assert.ok(text!.en in en, `not in locales/en.json: ${text!.en} (pnpm run i18n)`);
     assert.ok(fr[text!.en], `French missing: ${text!.en}`);
     assert.ok(zh[text!.en], `Chinese missing: ${text!.en}`);
   }

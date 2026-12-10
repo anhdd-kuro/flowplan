@@ -4,7 +4,7 @@
 // table of modules/platform/db-driver/postgres-schema.json, dropped when the process
 // ends. Loaded by tests/helpers/cleanup.mjs before each test file:
 //
-//   DATABASE_URL=postgres://postgres@localhost:55432/flowplan_test npm test
+//   DATABASE_URL=postgres://postgres@localhost:55432/flowplan_test pnpm test
 //
 // Leftovers of aborted runs: node --import tsx tests/helpers/postgres-backend.ts --drop-all
 import { randomBytes } from "node:crypto";

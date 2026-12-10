@@ -5,8 +5,8 @@
 // JSON and multipart bodies.
 // Every answer must be a deliberate one (2xx/4xx), no write the role
 // forbids, nothing left behind by a refused upload. Locally only, never the
-// network. The long round on demand: `npm run fuzz` (scripts/fuzz-api.ts),
-// e.g. `npm run fuzz -- --seed 42 --per-action 50`.
+// network. The long round on demand: `pnpm run fuzz` (scripts/fuzz-api.ts),
+// e.g. `pnpm run fuzz --seed 42 --per-action 50`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
