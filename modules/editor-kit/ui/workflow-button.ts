@@ -9,6 +9,7 @@
 // the workspace that have a manual trigger.
 import { WorkflowButton } from "@/modules/document-model/workflow-button-node";
 import { onEditableChange } from "./editor-editable";
+import { cn } from "@/modules/ui/cn";
 import { tr } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";
 
@@ -39,9 +40,9 @@ async function request<T>(url: string, body?: unknown): Promise<T> {
 
 // The button's parts (unit U4+, Tailwind); the block keeps .workflow-button-block
 // of app/globals.css (exports draw it too, workflow-button-node.ts).
-const NOTE = "text-secondary-text text-md [&_.text-button]:text-md";
-const FORM = "flex flex-wrap gap-2 items-center [&_input]:min-w-0 [&_input]:max-w-55";
-const CONFIG = "flex flex-wrap gap-1.5 items-center p-2 border border-dashed border-border rounded-[0.5rem]";
+const NOTE = cn("text-secondary-text text-md [&_.text-button]:text-md");
+const FORM = cn("flex flex-wrap gap-2 items-center [&_input]:min-w-0 [&_input]:max-w-55");
+const CONFIG = cn("flex flex-wrap gap-1.5 items-center p-2 border border-dashed border-border rounded-[0.5rem]");
 
 export function mountWorkflowButton(element: HTMLElement, options: MountOptions) {
   let alive = true;
@@ -59,7 +60,7 @@ export function mountWorkflowButton(element: HTMLElement, options: MountOptions)
     select.append(el("option", { value: "" }, tr("Workflow wählen …", "Choose a workflow …")));
     const label = el("input", { type: "text", value: options.label, placeholder: tr("Beschriftung", "Label"), maxLength: 80 });
     label.setAttribute("aria-label", tr("Beschriftung", "Label"));
-    const save = el("button", { type: "button", className: "button compact primary" }, tr("Übernehmen", "Apply"));
+    const save = el("button", { type: "button", className: cn("button compact primary") }, tr("Übernehmen", "Apply"));
     const note = el("small", { className: NOTE });
     try {
       const { workflows } = await request<{ workflows: { pageId: string; title: string; manual: boolean; status: string }[] }>(`/api/workflows?workspaceId=${encodeURIComponent(workspaceId)}`);
@@ -95,7 +96,7 @@ export function mountWorkflowButton(element: HTMLElement, options: MountOptions)
     }
     if (!alive) return;
     const text = options.label || info.title || tr("Workflow starten", "Start the workflow");
-    const button = el("button", { type: "button", className: "button primary" }, text);
+    const button = el("button", { type: "button", className: cn("button primary") }, text);
     const status = el("span", { className: NOTE });
     status.setAttribute("role", "status");
     const fields = info.inputs.map((f) => {
@@ -128,7 +129,7 @@ export function mountWorkflowButton(element: HTMLElement, options: MountOptions)
         await request("/api/command", { action: "workflow.run", pageId: info.pageId, inputs, source: "block", host: options.hostPageId });
         status.replaceChildren(tr("Gestartet.", "Started."));
         if (info.canEdit) {
-          const runs = el("button", { type: "button", className: "text-button" }, tr("Läufe ansehen", "View the runs"));
+          const runs = el("button", { type: "button", className: cn("text-button") }, tr("Läufe ansehen", "View the runs"));
           runs.onclick = () => (window.location.hash = `page=${info.pageId}`);
           status.append(" ", runs);
         }
@@ -142,7 +143,7 @@ export function mountWorkflowButton(element: HTMLElement, options: MountOptions)
     element.dataset.state = "ready";
     const row = el("div", { className: FORM }, ...fields, button);
     if (options.editable && info.canEdit) {
-      const change = el("button", { type: "button", className: "text-button ml-1" }, tr("Ändern", "Change"));
+      const change = el("button", { type: "button", className: cn("text-button ml-1") }, tr("Ändern", "Change"));
       change.onclick = () => void configure();
       row.append(change);
     }

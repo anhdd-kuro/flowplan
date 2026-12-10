@@ -8,6 +8,7 @@
 // signed-in reader (never on published pages).
 import { PluginBlock } from "@/modules/document-model/plugin-node";
 import { onEditableChange } from "./editor-editable";
+import { cn } from "@/modules/ui/cn";
 import { tr, PAGE_LOCALE } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";
 import {
@@ -77,7 +78,7 @@ const RATE = 60;
 
 // The block's parts (unit U4+, Tailwind); the block keeps .plugin-block of
 // app/globals.css (exports draw it too, plugin-node.ts).
-const NOTE = "flex flex-wrap gap-2 items-baseline px-3.5 py-3 border border-dashed border-border rounded-md text-muted-foreground text-base [&_strong]:text-foreground";
+const NOTE = cn("flex flex-wrap gap-2 items-baseline px-3.5 py-3 border border-dashed border-border rounded-md text-muted-foreground text-base [&_strong]:text-foreground");
 
 export function mountPluginBlock(element: HTMLElement, options: MountOptions) {
   let data = options.data || "null";
@@ -129,7 +130,7 @@ export function mountPluginBlock(element: HTMLElement, options: MountOptions) {
     frame.setAttribute("allow", "");
     frame.setAttribute("loading", "lazy");
     frame.title = `${plugin.name}: ${block.label}`;
-    frame.className = "block w-full [border:0] [background:transparent]";
+    frame.className = cn("block w-full [border:0] [background:transparent]");
     frame.style.height = `${clampFrameHeight(plugin.size.height, plugin.size.maxHeight)}px`;
     frame.src = block.entry;
     frame.addEventListener("load", () =>
@@ -199,9 +200,9 @@ export function mountPluginBlock(element: HTMLElement, options: MountOptions) {
     };
     window.addEventListener("message", listener);
     const wrapper = document.createElement("div");
-    wrapper.className = "border border-border rounded-md overflow-hidden bg-background";
+    wrapper.className = cn("border border-border rounded-md overflow-hidden bg-background");
     const caption = document.createElement("div");
-    caption.className = "px-2.5 py-1 border-t border-t-border text-sm text-muted-foreground";
+    caption.className = cn("px-2.5 py-1 border-t border-t-border text-sm text-muted-foreground");
     caption.textContent = `${block.icon ? block.icon + " " : ""}${block.label} · ${plugin.name}`;
     wrapper.append(frame, caption);
     element.replaceChildren(wrapper);

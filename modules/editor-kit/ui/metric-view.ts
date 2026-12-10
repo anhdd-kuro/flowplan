@@ -4,6 +4,7 @@
 // only for people who can read the database – and refreshed every minute.
 import { MetricBlock } from "@/modules/document-model/metric-node";
 import { onEditableChange } from "./editor-editable";
+import { cn } from "@/modules/ui/cn";
 import { tr } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";
 
@@ -35,17 +36,17 @@ const aggregates: [NonNullable<MetricConfig["aggregate"]>, string, string][] = [
 
 // The card's parts (unit U4+, Tailwind). The block itself keeps .metric-block
 // of app/globals.css: exports draw it too (metric-node.ts).
-const CARD = "relative px-4 pt-3.5 pb-3";
+const CARD = cn("relative px-4 pt-3.5 pb-3");
 // metric-label, metric-value: hooks of tests/browser/dashboard-metric.spec.ts.
-const LABEL = "metric-label pr-7 text-secondary-text font-ui text-sm-plus font-semibold leading-[normal] tracking-[0.01em] [font-variant-ligatures:normal] [font-feature-settings:normal]";
-const VALUE = "metric-value mt-1 text-foreground font-display text-[2.5rem] font-normal leading-[1.05] [font-variant-ligatures:normal] [font-feature-settings:normal] tabular-nums wrap-anywhere";
-const CAPTION = "mt-1.5 min-h-[1.2em] text-muted-foreground text-sm";
+const LABEL = cn("metric-label pr-7 text-secondary-text font-ui text-sm-plus font-semibold leading-[normal] tracking-[0.01em] [font-variant-ligatures:normal] [font-feature-settings:normal]");
+const VALUE = cn("metric-value mt-1 text-foreground font-display text-[2.5rem] font-normal leading-[1.05] [font-variant-ligatures:normal] [font-feature-settings:normal] tabular-nums wrap-anywhere");
+const CAPTION = cn("mt-1.5 min-h-[1.2em] text-muted-foreground text-sm");
 const GEAR =
-  "absolute top-2 right-2 w-6.5 h-6.5 p-0 rounded-[0.4375rem] text-muted-foreground text-base opacity-0 [transition:opacity_0.15s] group-hover:opacity-100 focus-visible:opacity-100 [.ProseMirror-selectednode_&]:opacity-100 hover:bg-hover hover:text-foreground hover-none:opacity-100";
+  cn("absolute top-2 right-2 w-6.5 h-6.5 p-0 rounded-[0.4375rem] text-muted-foreground text-base opacity-0 [transition:opacity_0.15s] group-hover:opacity-100 focus-visible:opacity-100 [.ProseMirror-selectednode_&]:opacity-100 hover:bg-hover hover:text-foreground hover-none:opacity-100");
 const SETTINGS =
-  "display-grid gap-2 px-4 pt-3 pb-3.5 border-t border-t-border bg-surface rounded-b-[0.75rem] text-md text-secondary-text [&[hidden]]:hidden";
-const FIELD = "display-grid gap-0.75 [&_span]:font-semibold [&_span]:text-sm [&_select]:w-full [&_select]:min-w-0 [&_input]:w-full [&_input]:min-w-0";
-const DONE = "[justify-self:start] px-3 py-1.25 rounded-[0.5rem] [background:var(--blue)] text-primary-foreground font-semibold";
+  cn("display-grid gap-2 px-4 pt-3 pb-3.5 border-t border-t-border bg-surface rounded-b-[0.75rem] text-md text-secondary-text [&[hidden]]:hidden");
+const FIELD = cn("display-grid gap-0.75 [&_span]:font-semibold [&_span]:text-sm [&_select]:w-full [&_select]:min-w-0 [&_input]:w-full [&_input]:min-w-0");
+const DONE = cn("[justify-self:start] px-3 py-1.25 rounded-[0.5rem] [background:var(--blue)] text-primary-foreground font-semibold");
 
 // Draws the card into `element`. `pageId` is the page the card is on (for
 // choosing a source); `onChange` saves settings in the editor.

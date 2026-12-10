@@ -52,8 +52,8 @@ import type { Bootstrap } from "@/modules/shared/types";
 const FIELD = "display-grid gap-1.25 min-w-0 text-md text-secondary-text";
 const INPUT = "w-full min-w-0";
 const TEXTAREA = "w-full min-w-0 resize-y min-h-0 h-auto";
-// marketplace-error: [class$="-error"] of app/globals.css keeps the text selectable.
-const ERROR = "marketplace-error m-0 text-md text-marketplace-error dark:text-marketplace-error-dark";
+// marketplace-error, last: [class$="-error"] of app/globals.css keeps the text selectable.
+const ERROR = "m-0 text-md text-marketplace-error dark:text-marketplace-error-dark marketplace-error";
 const STATUS = "m-0 text-md text-secondary-text";
 const STATUS_OK = "m-0 text-md text-foreground font-medium";
 const NOTES = "m-0 py-2.5 pr-3 pl-7 rounded-[0.5rem] bg-surface text-md display-grid gap-1";

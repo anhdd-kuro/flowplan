@@ -95,7 +95,9 @@
 // checkbox-label, modal-actions, text-button) and hooks for tests and code
 // (slash-menu, slash-menu-list, slash-menu-heading, flow-toggle, flow-editor,
 // metric-label, metric-value, marketplace-thumbs, marketplace-add-picture;
-// marketplace-error for the [class$="-error"] rule of app/globals.css).
+// marketplace-error for the [class$="-error"] rule of app/globals.css, last in the attribute).
+// The rules read only JSX className and cn(...) calls: the node-view .ts files keep
+// their class strings in cn(...) so these rules see them.
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
