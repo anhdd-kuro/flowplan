@@ -2491,6 +2491,222 @@ const automationTask = async (page, ctx) => {
   await settle(page);
   return dialog;
 };
+// Meetings (Tailwind unit U4+, modules/scheduling/ui): the meetings screen,
+// one meeting, editing it, "Meeting planen" and the pages without an account
+// (the guest link and the invitation's answer). meetingsSeed (the first
+// meetings state's prepare) switches meetings, calls and guest links on and
+// makes four meetings around FIXED_TIME – one running at 09:30 (live in the
+// list), two later that day and the next, a poll – with people invited by
+// e-mail (each answer), two guests let in, and one meeting in March 2027 for
+// the guest link (a link of a past meeting has ended). scheduling.create
+// refuses a past start: the meetings are made in March 2027 and moved back
+// in the database. The invitation links are signed here with the server's
+// key (secrets.key in its data directory). meetingsPurge (the empty screen's
+// prepare) deletes the meetings with everything that hangs on them, and
+// meetingsOff (the last meetings state's prepare) switches the features back
+// off and deletes the audit rows and notices made since meetingsSeed: the
+// states after them see the seed as before.
+const MEETINGS = { ids: [], weekly: "", poll: "", office: "", guest: "", invite: "", invitePoll: "", off: [], audit: null, notices: null, command: null, api: null };
+const BERLIN = (local) => Date.parse(`${local}:00+02:00`);
+const meetingsSeed = async (command, ids, admin) => {
+  const { api } = admin;
+  MEETINGS.command = command;
+  MEETINGS.api = api;
+  inDatabase(admin, (db) => {
+    MEETINGS.audit = db.prepare("SELECT id FROM audit").all().map((r) => r.id);
+    MEETINGS.notices = db.prepare("SELECT id FROM notifications").all().map((r) => r.id);
+  });
+  const boot = await (await api.get("/api/bootstrap")).json();
+  const wanted = ["scheduling", "calls", "guestlinks"];
+  MEETINGS.off = wanted.filter((m) => (boot.modules?.workspaceOff ?? []).includes(m));
+  await command({ action: "workspace.modules", workspaceId: ids.workspaceId, turnOn: wanted });
+  const create = async (data, local) => {
+    const { id } = await command({ action: "scheduling.create", workspaceId: ids.workspaceId, spaceId: null, timeZone: "Europe/Berlin", remindMin: 10, ...data });
+    MEETINGS.ids.push(id);
+    if (local)
+      inDatabase(admin, (db) => {
+        const row = db.prepare("SELECT starts_at FROM sched_meetings WHERE id=?").get(id);
+        const delta = BERLIN(local) - row.starts_at;
+        // No end: the server's clock is not the browser's fixed one, and its housekeeping
+        // (purgeEnded, every reminder round) forgets the invited addresses of meetings
+        // that ended 30 days before the server's today, in the middle of the run.
+        db.prepare("UPDATE sched_meetings SET start_local=?, starts_at=starts_at+?, ends_at=NULL WHERE id=?").run(local, delta, id);
+        for (const slot of db.prepare("SELECT id, starts_at FROM sched_poll_slots WHERE meeting_id=?").all(id)) {
+          const at = slot.starts_at + delta;
+          const shifted = new Date(at + 2 * 3_600_000).toISOString().slice(0, 16);
+          db.prepare("UPDATE sched_poll_slots SET start_local=?, starts_at=? WHERE id=?").run(shifted, at, slot.id);
+        }
+      });
+    return id;
+  };
+  const weekly = await create({ title: "Wochenplanung", start: "2027-03-01T11:00", duration: 45, agenda: "Rückblick\nPlanung der Woche\nOffene Fragen", guestLink: true }, "2026-10-15T11:00");
+  await create({ title: "Daily Stand-up", start: "2027-03-01T09:00", duration: 60 }, "2026-10-15T09:00");
+  await create({ title: "Retrospektive mit dem ganzen Team und den Gästen aus dem Vertrieb", start: "2027-03-02T14:00", duration: 30 }, "2026-10-16T14:00");
+  const poll = await create({ title: "Kundentermin", start: "2027-03-08T10:00", duration: 60, poll: ["2027-03-08T10:00", "2027-03-09T14:00", "2027-03-10T09:30"] }, "2026-10-19T10:00");
+  const office = await create({ title: "Sprechstunde", start: "2027-03-04T10:00", duration: 30, guestLink: true }, null);
+  // People invited by e-mail with each answer, two guests let in; the minutes page.
+  const { signToken } = await import("../modules/calls/tokens.ts");
+  const dataDir = process.env.FLOWPLAN_DATA_DIR;
+  process.env.FLOWPLAN_DATA_DIR = admin.data;
+  try {
+    inDatabase(admin, (db) => {
+      db.prepare("UPDATE sched_meetings SET page_id=? WHERE id=?").run(ids.documentId, weekly);
+      const invite = db.prepare("INSERT INTO sched_attendees(id,meeting_id,email,name,response,nonce,created_at) VALUES(?,?,?,?,?,?,?)");
+      const people = [
+        ["ben@example.test", "Ben Becker", "accepted"],
+        ["clara@example.test", "Clara Conrad", "declined"],
+        ["dirk@example.test", "Dirk Dahl", "tentative"],
+        ["eva@example.test", "Eva Ernst", "needs"],
+      ];
+      for (const [email, name, response] of people) {
+        const id = crypto.randomUUID();
+        const nonce = `snapshot-nonce-${email}`;
+        invite.run(id, weekly, email, name, response, nonce, Date.now());
+        if (name === "Eva Ernst") MEETINGS.invite = signToken({ scope: "respond", meeting: weekly, attendee: id, nonce, expires: Date.parse("2100-01-01T00:00:00Z") });
+      }
+      const pollId = crypto.randomUUID();
+      invite.run(pollId, poll, "eva@example.test", "Eva Ernst", "needs", "snapshot-nonce-poll", Date.now());
+      const first = db.prepare("SELECT id FROM sched_poll_slots WHERE meeting_id=? ORDER BY position LIMIT 1").get(poll);
+      db.prepare("INSERT INTO sched_poll_votes(slot_id,attendee_id,vote) VALUES(?,?,?)").run(first.id, pollId, "yes");
+      MEETINGS.invitePoll = signToken({ scope: "respond", meeting: poll, attendee: pollId, nonce: "snapshot-nonce-poll", expires: Date.parse("2100-01-01T00:00:00Z") });
+      const guest = db.prepare("INSERT INTO sched_guests(id,meeting_id,name,state,created_at,seen_at) VALUES(?,?,?,?,?,?)");
+      guest.run(crypto.randomUUID(), weekly, "Gina Gast", "admitted", Date.now(), Date.now());
+      guest.run(crypto.randomUUID(), weekly, "Hugo Hahn", "incall", Date.now(), Date.now());
+    });
+  } finally {
+    if (dataDir === undefined) delete process.env.FLOWPLAN_DATA_DIR;
+    else process.env.FLOWPLAN_DATA_DIR = dataDir;
+  }
+  const detail = await (await api.get(`/api/scheduling/meeting?id=${office}`)).json();
+  if (!detail.guest?.url) throw new Error(`meetings: no guest link (${JSON.stringify(detail).slice(0, 200)})`);
+  MEETINGS.guest = new URL(detail.guest.url).pathname;
+  MEETINGS.weekly = weekly;
+  MEETINGS.poll = poll;
+  MEETINGS.office = office;
+};
+// Each step on its own: one that fails leaves the others done; the state then fails with every error.
+const meetingsSteps = async (steps) => {
+  const errors = [];
+  for (const [what, run] of steps)
+    try {
+      await run();
+    } catch (e) {
+      errors.push(`${what}: ${e?.message || e}`);
+    }
+  if (errors.length) throw new Error(`meetings not purged: ${errors.join(" | ")}`);
+};
+// The meetings and all that hangs on them (attendees, votes, guests: ON DELETE CASCADE).
+const meetingsPurge = (command, ids, admin) =>
+  meetingsSteps(
+    [...MEETINGS.ids].map((id) => [
+      id,
+      async () => {
+        inDatabase(admin, (db) => db.prepare("DELETE FROM sched_meetings WHERE id=?").run(id));
+        MEETINGS.ids.splice(MEETINGS.ids.indexOf(id), 1);
+      },
+    ]),
+  );
+// The features off again, then the audit rows and notices made since meetingsSeed.
+const meetingsOff = (command, ids, admin) =>
+  meetingsSteps([
+    ["features off", async () => MEETINGS.off.length && (await command({ action: "workspace.modules", workspaceId: ids.workspaceId, turnOff: MEETINGS.off }))],
+    [
+      "audit and notices",
+      async () =>
+        inDatabase(admin, (db) => {
+          for (const [table, before] of [["audit", MEETINGS.audit], ["notifications", MEETINGS.notices]]) {
+            if (!before) continue;
+            const old = new Set(before);
+            for (const { id } of db.prepare(`SELECT id FROM ${table}`).all()) if (!old.has(id)) db.prepare(`DELETE FROM ${table} WHERE id=?`).run(id);
+          }
+        }),
+    ],
+  ]);
+const meetingsScreen = async (page, ctx, hash = "#meetings") => {
+  await go(page, ctx, hash);
+  await visible(page.locator(".meetings-screen"));
+  await settle(page);
+};
+const meetingsList = async (page, ctx) => {
+  await meetingsScreen(page, ctx);
+  await visible(page.locator(".meetings-list .meetings-item-open"));
+  await settle(page);
+};
+const meetingView = async (page, ctx, id = MEETINGS.weekly) => {
+  await meetingsScreen(page, ctx, `#meeting/${id}`);
+  await visible(page.locator(".mv-top h1"));
+  await settle(page);
+};
+const meetingFull = async (page, ctx) => {
+  await meetingView(page, ctx);
+  await visible(page.locator(".mv-link-field"));
+  await visible(page.locator(".mv-footer"));
+  await settle(page);
+};
+const meetingEdit = async (page, ctx) => {
+  await meetingFull(page, ctx);
+  await page.locator(".mv-footer button").first().click();
+  await visible(page.locator(".meeting-dialog form"));
+  await settle(page);
+};
+const meetingEditMore = async (page, ctx) => {
+  await meetingEdit(page, ctx);
+  const dialog = page.locator(".meeting-dialog");
+  await dialog.locator(`select[aria-label="${ja("Repeat")}"]`).selectOption("weekly", { force: true });
+  await dialog.locator("details > summary").click();
+  await visible(dialog.locator("details textarea"));
+  await settle(page);
+};
+const meetingWizard = async (page, ctx) => {
+  await meetingsList(page, ctx);
+  await page.locator(".meetings-screen header .button.primary").click();
+  await visible(page.locator(".meeting-wizard .assistant-tile"));
+  await settle(page);
+};
+// The wizard at step n (1 = Was … 5 = Übersicht); `poll`: a poll with an agenda.
+const meetingWizardAt = async (page, ctx, n, poll = false) => {
+  await meetingWizard(page, ctx);
+  const dialog = page.locator(".meeting-wizard");
+  await dialog.locator(".step-dialog-step input").first().fill("Projektstart");
+  if (poll) await dialog.locator('.assistant-tile[data-kind="poll"]').click();
+  for (let i = 1; i < n; i++) {
+    const footer = dialog.locator(".step-dialog-actions");
+    await (i === 1 ? footer.getByRole("button", { name: ja("Continue setting up") }) : footer.getByRole("button", { name: ja("Next"), exact: true })).click();
+  }
+  if (n === 2 && !poll) await dialog.locator(`select[aria-label="${ja("Repeat")}"]`).selectOption("weekly", { force: true });
+  if (n === 4) await dialog.locator(".step-dialog-step textarea").fill("Ziele\nRollen\nNächste Schritte");
+  await settle(page);
+};
+const guestPage = async (page, ctx) => {
+  await page.goto(`${ctx.origin}${MEETINGS.guest}`);
+  await visible(page.locator(".meet-join"));
+  await settle(page);
+};
+const guestWaiting = async (page, ctx, name = "Gina Gast") => {
+  await guestPage(page, ctx);
+  await page.locator(".meet-name input").fill(name);
+  await page.locator(".meet-join button[type=submit]").click();
+  await visible(page.locator(".meet-pulse"));
+  await visible(page.locator('[role="status"] p').nth(1));
+  await settle(page);
+};
+// The guest let in or refused by the organiser (the signed-in requests of meetingsSeed).
+const guestDecided = async (page, ctx, allow) => {
+  const name = allow ? "Ida Imhof" : "Jan Jung";
+  await guestWaiting(page, ctx, name);
+  const office = MEETINGS.office;
+  const detail = await (await MEETINGS.api.get(`/api/scheduling/meeting?id=${office}`)).json();
+  const waiting = (detail.waiting ?? []).find((g) => g.state === "waiting" && g.name === name);
+  if (!waiting) throw new Error(`meetings: ${name} not waiting`);
+  await MEETINGS.command({ action: "scheduling.guest", meetingId: office, guestId: waiting.id, allow });
+  await visible(page.locator(`[data-tone="${allow ? "ok" : "stop"}"]`));
+  await settle(page);
+};
+const invitation = async (page, ctx, token) => {
+  await page.goto(`${ctx.origin}/meet/r/${token}`);
+  await visible(page.locator("main h1").filter({ hasNotText: ja("Invitation") }));
+  await settle(page);
+};
 export const STATES = [
   // The visual tests' screens.
   { name: "home", open: (p, c) => go(p, c, "#home") },
@@ -4397,6 +4613,110 @@ export const STATES = [
     open: async (p, c) => {
       await go(p, c, "#study");
       await visible(p.getByRole("heading", { name: ja("No flashcards yet") }));
+    },
+  },
+  // Meetings (unit U4+): the screen, one meeting, editing, "Meeting planen", the
+  // guest link's and the invitation's pages; the meetings only for these states.
+  { name: "meetings-list", prepare: meetingsSeed, open: meetingsList },
+  { name: "meetings-list-dark", dark: true, open: meetingsList },
+  { name: "phone-meetings-list", phone: true, open: meetingsList },
+  {
+    name: "meetings-list-hover",
+    open: async (p, c) => {
+      await meetingsList(p, c);
+      await p.locator(".meetings-list .meetings-item-open").nth(1).hover();
+    },
+  },
+  { name: "meeting-view", open: meetingFull },
+  { name: "meeting-view-dark", dark: true, open: meetingFull },
+  { name: "phone-meeting-view", phone: true, open: meetingFull },
+  { name: "phone-meeting-view-dark", phone: true, dark: true, open: meetingFull },
+  { name: "meeting-view-narrow", width: 700, open: meetingFull },
+  { name: "meeting-view-poll", open: (p, c) => meetingView(p, c, MEETINGS.poll) },
+  { name: "phone-meeting-view-poll", phone: true, open: (p, c) => meetingView(p, c, MEETINGS.poll) },
+  { name: "meeting-edit", open: meetingEdit },
+  { name: "meeting-edit-dark", dark: true, open: meetingEdit },
+  { name: "phone-meeting-edit", phone: true, open: meetingEdit },
+  { name: "meeting-edit-more", open: meetingEditMore },
+  { name: "phone-meeting-edit-more", phone: true, open: meetingEditMore },
+  {
+    name: "meeting-edit-summary-hover",
+    open: async (p, c) => {
+      await meetingEdit(p, c);
+      await p.locator(".meeting-dialog details > summary").hover();
+    },
+  },
+  {
+    name: "meeting-edit-summary-focus",
+    open: async (p, c) => {
+      await meetingEdit(p, c);
+      await p.keyboard.press("Shift");
+      await p.locator(".meeting-dialog details > summary").focus();
+    },
+  },
+  {
+    name: "meeting-edit-untitled",
+    open: async (p, c) => {
+      await meetingEdit(p, c);
+      await p.locator(".meeting-dialog form > input").first().fill("");
+      await p.locator('.meeting-dialog input[type="date"]').first().focus();
+    },
+  },
+  { name: "meeting-wizard", open: (p, c) => meetingWizardAt(p, c, 1) },
+  { name: "meeting-wizard-dark", dark: true, open: (p, c) => meetingWizardAt(p, c, 1) },
+  { name: "phone-meeting-wizard", phone: true, open: (p, c) => meetingWizardAt(p, c, 1) },
+  { name: "meeting-wizard-when", open: (p, c) => meetingWizardAt(p, c, 2) },
+  { name: "phone-meeting-wizard-when", phone: true, open: (p, c) => meetingWizardAt(p, c, 2) },
+  { name: "meeting-wizard-poll-when", open: (p, c) => meetingWizardAt(p, c, 2, true) },
+  { name: "meeting-wizard-who", open: (p, c) => meetingWizardAt(p, c, 3) },
+  { name: "phone-meeting-wizard-who", phone: true, open: (p, c) => meetingWizardAt(p, c, 3) },
+  { name: "meeting-wizard-extras", open: (p, c) => meetingWizardAt(p, c, 4) },
+  { name: "meeting-wizard-summary", open: (p, c) => meetingWizardAt(p, c, 5, true) },
+  { name: "meeting-wizard-summary-dark", dark: true, open: (p, c) => meetingWizardAt(p, c, 5, true) },
+  { name: "phone-meeting-wizard-summary", phone: true, open: (p, c) => meetingWizardAt(p, c, 5, true) },
+  { name: "meet-guest", signedOut: true, open: guestPage },
+  { name: "meet-guest-dark", signedOut: true, dark: true, open: guestPage },
+  { name: "phone-meet-guest", signedOut: true, phone: true, open: guestPage },
+  { name: "meet-guest-waiting", signedOut: true, open: guestWaiting },
+  { name: "phone-meet-guest-waiting", signedOut: true, phone: true, open: guestWaiting },
+  { name: "meet-guest-admitted", signedOut: true, open: (p, c) => guestDecided(p, c, true) },
+  {
+    name: "meet-guest-refused",
+    signedOut: true,
+    alert: { dialog: null, text: `${ja("You were not let in.")}${ja("If that was a mistake, ask the person who invited you.")}` },
+    open: (p, c) => guestDecided(p, c, false),
+  },
+  { name: "meet-invitation", signedOut: true, open: (p, c) => invitation(p, c, MEETINGS.invite) },
+  { name: "meet-invitation-dark", signedOut: true, dark: true, open: (p, c) => invitation(p, c, MEETINGS.invite) },
+  { name: "phone-meet-invitation", signedOut: true, phone: true, open: (p, c) => invitation(p, c, MEETINGS.invite) },
+  { name: "meet-invitation-poll", signedOut: true, open: (p, c) => invitation(p, c, MEETINGS.invitePoll) },
+  { name: "phone-meet-invitation-poll", signedOut: true, phone: true, open: (p, c) => invitation(p, c, MEETINGS.invitePoll) },
+  {
+    name: "meetings-empty",
+    prepare: meetingsPurge,
+    open: async (p, c) => {
+      await meetingsScreen(p, c);
+      await visible(p.locator(".meetings-empty"));
+    },
+  },
+  {
+    name: "phone-meetings-empty",
+    phone: true,
+    open: async (p, c) => {
+      await meetingsScreen(p, c);
+      await visible(p.locator(".meetings-empty"));
+    },
+  },
+  {
+    name: "meet-guest-gone",
+    signedOut: true,
+    prepare: meetingsOff,
+    // The server's message is German (an API error, not translated).
+    alert: { dialog: null, text: `${ja("This link no longer works")}Dieser Gastlink ist ungültig oder abgelaufen.` },
+    open: async (p, c) => {
+      await p.goto(`${c.origin}${MEETINGS.guest}`);
+      await visible(p.locator('[data-tone="stop"]'));
+      await settle(p);
     },
   },
   // What changes every later state, undone by workspace-look's prepare: banners to click away and
