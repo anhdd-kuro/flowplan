@@ -151,7 +151,7 @@ async function snap(opts) {
     const signedIn = await api.storageState();
     signedIn.origins = [{ origin: server.origin, localStorage: [{ name: "flowplan-offline-offer", value: "never" }] }];
     for (const state of STATES) {
-      const prepared = state.prepare ? await state.prepare(command, ids).then(() => null, (e) => String(e?.message || e)) : null;
+      const prepared = state.prepare ? await state.prepare(command, ids, { api, origin: server.origin, data: server.data }).then(() => null, (e) => String(e?.message || e)) : null;
       if (only && !only.has(state.name)) continue;
       const started = Date.now();
       result.states[state.name] = prepared

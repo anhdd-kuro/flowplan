@@ -3,7 +3,7 @@
 // a whiteboard, Mermaid, KaTeX, the workflow canvas, dark mode, a workspace
 // look and a personal font. Fork-owned (Tailwind step, docs/research/tailwind-v4.md).
 //
-// Each state: { name, signedOut?, phone?, width?, dark?, locale?, alert?, open(page, ctx) }
+// Each state: { name, signedOut?, phone?, width?, dark?, locale?, alert?, prepare?(command, ids, { api, origin, data }), open(page, ctx) }
 // (width: a desktop window of that many pixels instead of 1280).
 // open() leaves the page as it should be recorded; it waits for what it
 // needs – a viewer for its content (the PDF's drawn pages, the HTML file in
@@ -886,6 +886,59 @@ const issueSettings = async (page, ctx) => {
   if (await anyway.isVisible().catch(() => false)) await anyway.click();
   await visible(page.locator(".issue-sync-connection"));
   await settle(page);
+};
+
+// Administration (Tailwind unit U4+, modules/admin/ui). `admin` is the third
+// argument of prepare(): { api, origin, data } – the signed-in request
+// context, the server's address and its data directory.
+const adminOps = async ({ api, origin }, data) => {
+  const response = await api.post("/api/admin/operations", { headers: { origin }, data });
+  if (!response.ok()) throw new Error(`${data.action}: ${response.status()} ${await response.text()}`);
+  return response.json();
+};
+// Straight in the database, for what no request may do while it is shown:
+// the instance read-only (a move), no account yet (the setup screen).
+const inDatabase = ({ data }, run) => {
+  const db = new DatabaseSync(join(data, "flowplan.sqlite"));
+  try {
+    db.exec("PRAGMA busy_timeout = 15000");
+    run(db);
+  } finally {
+    db.close();
+  }
+};
+// Fixed times (not "now"), so the banner's text is the same on every run.
+const MAINTENANCE = { message: "Das Update auf die neue Version.", start: Date.parse("2027-03-04T08:00:00Z"), end: Date.parse("2027-03-04T10:00:00Z") };
+const BANNERS = [
+  { title: "Neu", message: "Die App für Android ist da.", linkUrl: "https://example.test/app", linkLabel: "Zur App", tone: "promo" },
+  { title: "", message: "Heute Abend wird die Instanz kurz neu gestartet.", tone: "warning" },
+  { title: "Danke", message: "Die Umfrage ist abgeschlossen.", linkUrl: "/#home", tone: "success" },
+];
+const settingsSection = async (page, ctx, hash, ready) => {
+  await go(page, ctx, hash);
+  await visible(page.locator(ready));
+  await settle(page);
+};
+const whatsNew = async (page, ctx) => {
+  await go(page, ctx, "#settings/about");
+  await page.getByRole("button", { name: ja("Show what’s new"), exact: true }).click();
+  await visible(page.getByRole("dialog", { name: ja("New in Flowplan") }).locator("details[open] li"));
+};
+const signInPage = async (page, ctx) => {
+  await page.goto(`${ctx.origin}/login`);
+  await visible(page.locator(".login-ways:not([data-pending])"));
+};
+const setupRestore = async (page, ctx, tab) => {
+  await page.goto(`${ctx.origin}/login`);
+  await page.getByRole("button", { name: ja("Restore from a backup"), exact: true }).click();
+  await visible(page.getByRole("tablist"));
+  if (tab) await page.getByRole("tab", { name: tab, exact: true }).click();
+  await settle(page);
+};
+const setupRestoreSftp = async (page, ctx) => {
+  await setupRestore(page, ctx, "SFTP");
+  await page.getByText(ja("With a private key instead"), { exact: true }).click();
+  await visible(page.locator("textarea[name=privateKey]"));
 };
 
 // ---- the states ----
@@ -2051,10 +2104,144 @@ export const STATES = [
       await visible(p.getByRole("listbox", { name: ja("Add block") }));
     },
   },
+  // Administration (Tailwind unit U4+, modules/admin/ui): "Neu in Flowplan",
+  // the storage usage and counts, the alerts by webhook, encryption, the
+  // setup link's message.
+  { name: "whats-new", open: whatsNew },
+  { name: "whats-new-dark", dark: true, open: whatsNew },
+  { name: "phone-whats-new", phone: true, open: whatsNew },
+  {
+    name: "whats-new-hover",
+    open: async (p, c) => {
+      await whatsNew(p, c);
+      await p.getByRole("dialog", { name: ja("New in Flowplan") }).locator("details > summary").nth(1).hover();
+    },
+  },
+  { name: "admin-storage", open: (p, c) => settingsSection(p, c, "#settings/instance/storage/space", "dl.admin-counts") },
+  { name: "phone-admin-storage", phone: true, open: (p, c) => settingsSection(p, c, "#settings/instance/storage/space", "dl.admin-counts") },
+  {
+    name: "admin-alerts",
+    async prepare(command, ids, admin) {
+      await adminOps(admin, { action: "alerts.save", url: "https://alerts.example.test/hook", events: ["backup_failed", "worker_error", "security"] });
+    },
+    open: (p, c) => settingsSection(p, c, "#settings/instance/monitoring/operations", "#alerts fieldset"),
+  },
+  { name: "phone-admin-alerts", phone: true, open: (p, c) => settingsSection(p, c, "#settings/instance/monitoring/operations", "#alerts fieldset") },
+  { name: "admin-encryption", open: (p, c) => settingsSection(p, c, "#settings/instance/security", ".encryption-settings") },
+  {
+    name: "setup-link-invalid",
+    alert: { dialog: ja("Setup link"), text: ja("This setup link is damaged – perhaps it was cut off when it was copied.") },
+    open: async (p, c) => {
+      await go(p, c, "#setup?config=v1.!!!");
+      await visible(p.getByRole("dialog", { name: ja("Setup link") }));
+    },
+  },
+  {
+    name: "phone-setup-link-invalid",
+    phone: true,
+    alert: { dialog: ja("Setup link"), text: ja("This setup link is damaged – perhaps it was cut off when it was copied.") },
+    open: async (p, c) => {
+      await go(p, c, "#setup?config=v1.!!!");
+      await visible(p.getByRole("dialog", { name: ja("Setup link") }));
+    },
+  },
+  // What changes every later state, undone by workspace-look's prepare: banners to click away and
+  // an announced maintenance (above the page), the instance moving (read-only),
+  // no account yet (the setup screen and its restore).
+  {
+    name: "instance-banners",
+    async prepare(command, ids, admin) {
+      for (const banner of BANNERS) await adminOps(admin, { action: "banners.save", banner });
+      await adminOps(admin, { action: "maintenance.save", notice: MAINTENANCE });
+    },
+    open: async (p, c) => {
+      await go(p, c, "#home");
+      await visible(p.locator(".instance-banners .instance-banner"));
+      await visible(p.locator(".maintenance-banner"));
+    },
+  },
+  {
+    name: "instance-banners-dark",
+    dark: true,
+    open: async (p, c) => {
+      await go(p, c, "#home");
+      await visible(p.locator(".instance-banners .instance-banner"));
+    },
+  },
+  {
+    name: "phone-instance-banners",
+    phone: true,
+    open: async (p, c) => {
+      await go(p, c, "#home");
+      await visible(p.locator(".instance-banners .instance-banner"));
+    },
+  },
+  {
+    name: "instance-banners-hover",
+    open: async (p, c) => {
+      await go(p, c, "#home");
+      await p.getByRole("button", { name: ja("Close notice") }).first().hover();
+    },
+  },
+  {
+    name: "maintenance-banner-hover",
+    open: async (p, c) => {
+      await go(p, c, "#home");
+      await p.locator(".maintenance-banner").getByRole("button").hover();
+    },
+  },
+  {
+    name: "admin-banner-preview",
+    open: async (p, c) => {
+      await go(p, c, "#settings/instance/maintenance");
+      await p.getByRole("button", { name: ja("New banner"), exact: true }).click();
+      await visible(p.locator(".admin-banner-preview .instance-banner"));
+    },
+  },
+  {
+    name: "move-banner",
+    async prepare(command, ids, admin) {
+      inDatabase(admin, (db) => db.prepare("INSERT INTO instance_settings (key, value) VALUES ('instanceMove', ?)").run(JSON.stringify({ readOnlyAt: 1 })));
+    },
+    open: async (p, c) => {
+      await go(p, c, "#home");
+      await visible(p.locator(".move-banner"));
+    },
+  },
+  { name: "move-banner-dark", dark: true, signedOut: true, open: signInPage },
+  {
+    name: "move-banner-moved",
+    phone: true,
+    signedOut: true,
+    async prepare(command, ids, admin) {
+      inDatabase(admin, (db) => db.prepare("UPDATE instance_settings SET value=? WHERE key='instanceMove'").run(JSON.stringify({ readOnlyAt: 1, movedTo: "https://flowplan.example.test" })));
+    },
+    open: signInPage,
+  },
+  {
+    name: "setup-restore",
+    signedOut: true,
+    async prepare(command, ids, admin) {
+      // No account counts (demo accounts do not): the setup screen.
+      inDatabase(admin, (db) => {
+        db.prepare("DELETE FROM instance_settings WHERE key='instanceMove'").run();
+        db.prepare("UPDATE users SET demo_until=?").run(Date.parse("2030-01-01T00:00:00Z"));
+      });
+    },
+    open: (p, c) => setupRestore(p, c),
+  },
+  { name: "setup-restore-s3", signedOut: true, open: (p, c) => setupRestore(p, c, "S3") },
+  { name: "setup-restore-sftp", signedOut: true, open: setupRestoreSftp },
+  { name: "setup-restore-dark", signedOut: true, dark: true, open: setupRestoreSftp },
+  { name: "phone-setup-restore", signedOut: true, phone: true, open: (p, c) => setupRestore(p, c, "S3") },
   // The account's look last: they change what every later state sees.
   {
     name: "workspace-look",
-    async prepare(command, ids) {
+    async prepare(command, ids, admin) {
+      // The administration's states above undone: the account back, banners and maintenance gone.
+      inDatabase(admin, (db) => db.prepare("UPDATE users SET demo_until=NULL").run());
+      for (const banner of (await adminOps(admin, { action: "banners.list" })).banners) await adminOps(admin, { action: "banners.delete", id: banner.id });
+      await adminOps(admin, { action: "maintenance.save", notice: null });
       await command({ action: "workspace.theme", workspaceId: ids.workspaceId, theme: { accent: "#be123c", background: "sepia", fonts: { ui: "ibm-plex-sans", display: "lora", mono: "fira-code" } } });
     },
     open: (p, c) => openDocument(p, c),
