@@ -1,7 +1,17 @@
 // Who looked at a page and when, what changed since one's own last visit,
 // and following pages: followers get one notification per page until they
 // look again (and, with e-mail on, it lands in the e-mail summary).
+import { and, count, desc, eq, gt, isNull, ne, sql } from "drizzle-orm";
 import { all, id, one, run, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { pageEditsTable } from "@/modules/platform/db-schema/page-edits";
+import { pageFollowsTable } from "@/modules/platform/db-schema/page-follows";
+import { pageVisitsTable } from "@/modules/platform/db-schema/page-visits";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { compareParagraphs, type TextChange } from "@/modules/document-model/text-diff";
@@ -14,6 +24,10 @@ import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } fr
 
 const BASELINE_LIMIT = 300_000;
 const now = () => Date.now();
+const pv = pageVisitsTable;
+const pe = pageEditsTable;
+const pf = pageFollowsTable;
+const visitOf = (userId: string, pageId: string) => and(eq(pv.user_id, userId), eq(pv.page_id, pageId));
 
 export type SinceVisit = {
   seenAt: number;
@@ -26,20 +40,18 @@ export type SinceVisit = {
 // (by others), then the visit is recorded with the current text.
 export async function visitPage(user: Identity, page: Page, html: string | null): Promise<SinceVisit | null> {
   if (user.apiScope) return null;
-  const visit = await one<{ seen_at: number; html: string | null }>(
-    "SELECT seen_at,html FROM page_visits WHERE user_id=? AND page_id=?",
-    user.id,
-    page.id,
-  );
+  const [visit] = await orm.select({ seen_at: pv.seen_at, html: pv.html }).from(pv).where(visitOf(user.id, page.id)).limit(1);
   let since: SinceVisit | null = null;
   if (visit) {
-    const editors = (await all<{ name: string }>(
-      `SELECT u.name FROM page_edits e JOIN users u ON u.id=e.user_id
-       WHERE e.page_id=? AND e.user_id!=? AND e.at>? ORDER BY e.at DESC LIMIT 10`,
-      page.id,
-      user.id,
-      visit.seen_at,
-    )).map((e) => e.name);
+    const editors = (
+      await orm
+        .select({ name: usersTable.name })
+        .from(pe)
+        .innerJoin(usersTable, eq(usersTable.id, pe.user_id))
+        .where(and(eq(pe.page_id, page.id), ne(pe.user_id, user.id), gt(pe.at, visit.seen_at)))
+        .orderBy(desc(pe.at))
+        .limit(10)
+    ).map((e) => e.name);
     if (editors.length) {
       let changes: TextChange[] | null = null;
       if (html !== null && visit.html !== null && visit.html !== html) {
@@ -50,12 +62,16 @@ export async function visitPage(user: Identity, page: Page, html: string | null)
       // Only records this person may see (modules/record-access/row-access.ts).
       let rows = 0;
       if (page.kind === "database") {
-        const changed = await all<{ id: string }>(
-          "SELECT id FROM rows WHERE page_id=? AND updated_by!=? AND updated_at>?",
-          page.id,
-          user.id,
-          new Date(visit.seen_at).toISOString().replace("T", " ").slice(0, 19),
-        );
+        const changed = await orm
+          .select({ id: rowsTable.id })
+          .from(rowsTable)
+          .where(
+            and(
+              eq(rowsTable.page_id, page.id),
+              ne(rowsTable.updated_by, user.id),
+              gt(rowsTable.updated_at, new Date(visit.seen_at).toISOString().replace("T", " ").slice(0, 19)),
+            ),
+          );
         const hidden = changed.length ? await hiddenRowIds(user, page) : new Set<string>();
         rows = changed.filter((r) => !hidden.has(r.id)).length;
       }
@@ -63,22 +79,18 @@ export async function visitPage(user: Identity, page: Page, html: string | null)
     }
   }
   const baseline = html !== null && html.length <= BASELINE_LIMIT ? html : null;
-  await run(
-    `INSERT INTO page_visits(user_id,page_id,seen_at,html) VALUES(?,?,?,?)
-     ON CONFLICT(user_id,page_id) DO UPDATE SET seen_at=excluded.seen_at,html=excluded.html`,
-    user.id,
-    page.id,
-    now(),
-    baseline,
-  );
+  await orm
+    .insert(pv)
+    .values({ user_id: user.id, page_id: page.id, seen_at: now(), html: baseline })
+    .onConflictDoUpdate({ target: [pv.user_id, pv.page_id], set: { seen_at: sql`excluded.seen_at`, html: sql`excluded.html` } });
   // The quick search's own history of this person (#243).
   await recordSearchVisit(user, page.id);
   // Looking at the page answers its change notification.
-  await run(
-    "UPDATE notifications SET read_at=? WHERE user_id=? AND page_id=? AND kind='change' AND read_at IS NULL", nowText(),
-    user.id,
-    page.id,
-  );
+  const n = notificationsTable;
+  await orm
+    .update(n)
+    .set({ read_at: nowText() })
+    .where(and(eq(n.user_id, user.id), eq(n.page_id, page.id), eq(n.kind, "change"), isNull(n.read_at)));
   return since;
 }
 function trimContext(changes: TextChange[]) {
@@ -102,8 +114,9 @@ function trimContext(changes: TextChange[]) {
 // People who opened the page, newest first; whether they saw the latest state.
 export async function pageReaders(user: Identity, page: Page) {
   const lastEdit = Number(
-    (await one<{ at: number }>("SELECT MAX(at) at FROM page_edits WHERE page_id=?", page.id))?.at || 0,
+    (await orm.select({ at: sql<number | null>`max(${pe.at})` }).from(pe).where(eq(pe.page_id, page.id)))[0]?.at || 0,
   );
+  // Raw: whole users, they go to pageRole as an Identity.
   return (await filterAsync(await all<Identity & { seen_at: number }>(
     `SELECT u.*,v.seen_at FROM page_visits v JOIN users u ON u.id=v.user_id
      WHERE v.page_id=? AND u.disabled=0 ORDER BY v.seen_at DESC LIMIT 50`,
@@ -119,36 +132,31 @@ export async function pageReaders(user: Identity, page: Page) {
     }));
 }
 async function groupsOf(userId: string) {
-  return (await all<{ group_id: string }>("SELECT group_id FROM group_members WHERE user_id=?", userId)).map(
-    (g) => g.group_id,
-  );
+  return (await orm.select({ group_id: groupMembersTable.group_id }).from(groupMembersTable).where(eq(groupMembersTable.user_id, userId))).map((g) => g.group_id);
 }
 
 // Content changes: remembered per editor, followers are told.
 export async function recordPageEdit(user: Identity, pageId: string) {
+  // Raw: a whole page, it goes to pageRole.
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", pageId);
   if (!page) return;
   const at = now();
-  const recent = await one<{ at: number }>(
-    "SELECT at FROM page_edits WHERE page_id=? AND user_id=?",
-    page.id,
-    user.id,
-  );
+  const editOf = and(eq(pe.page_id, page.id), eq(pe.user_id, user.id));
+  const [recent] = await orm.select({ at: pe.at }).from(pe).where(editOf).limit(1);
   // Typing sends many small changes; followers were told at the first one.
   if (recent && recent.at > at - 60_000) {
-    await run("UPDATE page_edits SET at=? WHERE page_id=? AND user_id=?", at, page.id, user.id);
-    await run("UPDATE page_visits SET seen_at=? WHERE user_id=? AND page_id=?", at, user.id, page.id);
+    await orm.update(pe).set({ at }).where(editOf);
+    await orm.update(pv).set({ seen_at: at }).where(visitOf(user.id, page.id));
     return;
   }
-  await run(
-    `INSERT INTO page_edits(page_id,user_id,at) VALUES(?,?,?)
-     ON CONFLICT(page_id,user_id) DO UPDATE SET at=excluded.at`,
-    page.id,
-    user.id,
-    at,
-  );
+  await orm
+    .insert(pe)
+    .values({ page_id: page.id, user_id: user.id, at })
+    .onConflictDoUpdate({ target: [pe.page_id, pe.user_id], set: { at: sql`excluded.at` } });
   // The editor has seen their own change.
-  await run("UPDATE page_visits SET seen_at=? WHERE user_id=? AND page_id=?", at, user.id, page.id);
+  await orm.update(pv).set({ seen_at: at }).where(visitOf(user.id, page.id));
+  // Raw: whole users (they go to pageRole) and notificationOn(), a raw
+  // fragment; the notification's columns come from notification-fields.
   const followers = await all<Identity>(
     `SELECT u.* FROM page_follows f JOIN users u ON u.id=f.user_id
      WHERE f.page_id=? AND f.user_id!=? AND u.disabled=0
@@ -171,30 +179,27 @@ export async function recordPageEdit(user: Identity, pageId: string) {
 }
 
 export async function isFollowing(user: Identity, pageId: string) {
-  return !!(await one("SELECT 1 FROM page_follows WHERE user_id=? AND page_id=?", user.id, pageId));
+  return (await orm.select({ x: sql`1` }).from(pf).where(and(eq(pf.user_id, user.id), eq(pf.page_id, pageId))).limit(1)).length > 0;
 }
 export async function setFollowing(user: Identity, pageId: string, follow: boolean) {
   if (follow)
-    await run(
-      "INSERT INTO page_follows(user_id,page_id,created_at) VALUES(?,?,?) ON CONFLICT DO NOTHING",
-      user.id,
-      pageId,
-      now(),
-    );
-  else await run("DELETE FROM page_follows WHERE user_id=? AND page_id=?", user.id, pageId);
+    await orm.insert(pf).values({ user_id: user.id, page_id: pageId, created_at: now() }).onConflictDoNothing();
+  else await orm.delete(pf).where(and(eq(pf.user_id, user.id), eq(pf.page_id, pageId)));
 }
 export async function followerCount(pageId: string) {
-  return Number((await one<{ n: number }>("SELECT COUNT(*) n FROM page_follows WHERE page_id=?", pageId))?.n || 0);
+  return Number((await orm.select({ n: count() }).from(pf).where(eq(pf.page_id, pageId)))[0]?.n || 0);
 }
 // Pages the person opened lately, for the start page.
 export async function recentVisits(user: Identity, workspaceId: string, limit = 8) {
-  return (await all<{ page_id: string; seen_at: number }>(
-    `SELECT v.page_id,v.seen_at FROM page_visits v JOIN pages p ON p.id=v.page_id
-     WHERE v.user_id=? AND p.workspace_id=? AND p.deleted_at IS NULL ORDER BY v.seen_at DESC LIMIT ?`,
-    user.id,
-    workspaceId,
-    limit,
-  )).map((v) => ({ pageId: v.page_id, seenAt: v.seen_at }));
+  return (
+    await orm
+      .select({ page_id: pv.page_id, seen_at: pv.seen_at })
+      .from(pv)
+      .innerJoin(pagesTable, eq(pagesTable.id, pv.page_id))
+      .where(and(eq(pv.user_id, user.id), eq(pagesTable.workspace_id, workspaceId), isNull(pagesTable.deleted_at)))
+      .orderBy(desc(pv.seen_at))
+      .limit(limit)
+  ).map((v) => ({ pageId: v.page_id, seenAt: v.seen_at }));
 }
 
 // Page data as a person opens it: plus what changed since their last visit,

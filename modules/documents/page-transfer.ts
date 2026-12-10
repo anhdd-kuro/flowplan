@@ -1,7 +1,25 @@
 // Moving pages into another workspace. The pages keep their ids (links keep
 // working); everything tied to the old workspace is checked or cleaned up.
 // Runs inside the command transaction.
-import { all, audit, one, run } from "@/modules/platform/db";
+import { and, eq, inArray, isNotNull, ne, notInArray, or, sql } from "drizzle-orm";
+import { audit } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { aiAccessRulesTable } from "@/modules/platform/db-schema/ai-access-rules";
+import { aiBlocksTable } from "@/modules/platform/db-schema/ai-blocks";
+import { aiEmbeddingsTable } from "@/modules/platform/db-schema/ai-embeddings";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { docTasksTable } from "@/modules/platform/db-schema/doc-tasks";
+import { favoritesTable } from "@/modules/platform/db-schema/favorites";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { grantsTable } from "@/modules/platform/db-schema/grants";
+import { groupsTable } from "@/modules/platform/db-schema/groups";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowFavoritesTable } from "@/modules/platform/db-schema/row-favorites";
+import { rowGrantsTable } from "@/modules/platform/db-schema/row-grants";
+import { rowTrashTable } from "@/modules/platform/db-schema/row-trash";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { todayFavoritesTable } from "@/modules/platform/db-schema/today-favorites";
 import { HttpError } from "@/modules/platform/http-error";
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import type { Field, Identity } from "@/modules/shared/types";
@@ -13,18 +31,18 @@ export async function transferPages(
   toWorkspace: string,
 ) {
   const moving = new Set(ids);
-  const placeholders = ids.map(() => "?").join(",");
   // Relations would point across workspaces: refuse instead of losing them.
-  for (const db of await all<{ page_id: string; title: string; fields: string }>(
-    "SELECT d.page_id,p.title,d.fields FROM databases d JOIN pages p ON p.id=d.page_id WHERE p.workspace_id=?",
-    fromWorkspace,
-  )) {
+  for (const db of await orm
+    .select({ page_id: databasesTable.page_id, title: pagesTable.title, fields: databasesTable.fields })
+    .from(databasesTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, databasesTable.page_id))
+    .where(eq(pagesTable.workspace_id, fromWorkspace))) {
     for (const field of JSON.parse(db.fields) as Field[]) {
       if (field.type !== "relation" || !field.relationPage) continue;
       if (moving.has(db.page_id) !== moving.has(field.relationPage)) {
         const inside = moving.has(db.page_id)
           ? db.title
-          : (await one<{ title: string }>("SELECT title FROM pages WHERE id=?", field.relationPage))?.title;
+          : (await orm.select({ title: pagesTable.title }).from(pagesTable).where(eq(pagesTable.id, field.relationPage)).limit(1))[0]?.title;
         throw new HttpError(
           409,
           `„${inside || "Datenbank"}“ ist über die Eigenschaft „${field.name}“ mit einer Datenbank verknüpft, die nicht mitverschoben wird. Löse die Relation, bevor du in einen anderen Arbeitsbereich verschiebst.`,
@@ -34,87 +52,56 @@ export async function transferPages(
   }
   // The files come along into the other workspace's quota.
   const bytes = Number(
-    (await one<{ n: number }>(
-      `SELECT COALESCE(SUM(size),0) n FROM files WHERE page_id IN (${placeholders})`,
-      ...ids,
-    ))?.n || 0,
+    (await orm
+      .select({ n: sql<number>`coalesce(sum(${filesTable.size}),0)` })
+      .from(filesTable)
+      .where(inArray(filesTable.page_id, ids)))[0]?.n || 0,
   );
   await enforceQuota(toWorkspace, bytes);
 
-  const member = `SELECT user_id FROM members WHERE workspace_id=?`;
+  const member = () => orm.select({ user_id: membersTable.user_id }).from(membersTable).where(eq(membersTable.workspace_id, toWorkspace));
+  const group = () => orm.select({ id: groupsTable.id }).from(groupsTable).where(eq(groupsTable.workspace_id, toWorkspace));
   // Rights for groups of the old workspace and for people who are not in
   // the new one no longer apply.
-  await run(
-    `DELETE FROM grants WHERE resource_id IN (${placeholders}) AND (
-       (group_id IS NOT NULL AND group_id!='' AND group_id NOT IN (SELECT id FROM groups WHERE workspace_id=?))
-       OR (user_id IS NOT NULL AND user_id!='' AND user_id NOT IN (${member})))`,
-    ...ids,
-    toWorkspace,
-    toWorkspace,
-  );
-  await run(
-    `DELETE FROM row_grants WHERE row_id IN (SELECT id FROM rows WHERE page_id IN (${placeholders})) AND (
-       (group_id!='' AND group_id NOT IN (SELECT id FROM groups WHERE workspace_id=?))
-       OR (user_id!='' AND user_id NOT IN (${member})))`,
-    ...ids,
-    toWorkspace,
-    toWorkspace,
-  );
-  await run(
-    `DELETE FROM favorites WHERE page_id IN (${placeholders}) AND user_id NOT IN (${member})`,
-    ...ids,
-    toWorkspace,
-  );
-  await run(
-    `DELETE FROM row_favorites WHERE page_id IN (${placeholders}) AND user_id NOT IN (${member})`,
-    ...ids,
-    toWorkspace,
-  );
-  await run(
-    `DELETE FROM today_favorites WHERE page_id IN (${placeholders}) AND user_id NOT IN (${member})`,
-    ...ids,
-    toWorkspace,
-  );
-  await run(
-    `UPDATE pages SET workspace_id=? WHERE id IN (${placeholders})`,
-    toWorkspace,
-    ...ids,
-  );
+  const g = grantsTable;
+  await orm
+    .delete(g)
+    .where(
+      and(
+        inArray(g.resource_id, ids),
+        or(
+          and(isNotNull(g.group_id), ne(g.group_id, ""), notInArray(g.group_id, group())),
+          and(isNotNull(g.user_id), ne(g.user_id, ""), notInArray(g.user_id, member())),
+        ),
+      ),
+    );
+  const rg = rowGrantsTable;
+  await orm
+    .delete(rg)
+    .where(
+      and(
+        inArray(rg.row_id, orm.select({ id: rowsTable.id }).from(rowsTable).where(inArray(rowsTable.page_id, ids))),
+        or(and(ne(rg.group_id, ""), notInArray(rg.group_id, group())), and(ne(rg.user_id, ""), notInArray(rg.user_id, member()))),
+      ),
+    );
+  await orm.delete(favoritesTable).where(and(inArray(favoritesTable.page_id, ids), notInArray(favoritesTable.user_id, member())));
+  await orm.delete(rowFavoritesTable).where(and(inArray(rowFavoritesTable.page_id, ids), notInArray(rowFavoritesTable.user_id, member())));
+  await orm.delete(todayFavoritesTable).where(and(inArray(todayFavoritesTable.page_id, ids), notInArray(todayFavoritesTable.user_id, member())));
+  await orm.update(pagesTable).set({ workspace_id: toWorkspace }).where(inArray(pagesTable.id, ids));
   // The rights that remain belong to the pages in their new workspace.
-  await run(
-    `UPDATE grants SET workspace_id=? WHERE resource_kind='page' AND resource_id IN (${placeholders})`,
-    toWorkspace,
-    ...ids,
-  );
+  await orm
+    .update(g)
+    .set({ workspace_id: toWorkspace })
+    .where(and(eq(g.resource_kind, "page"), inArray(g.resource_id, ids)));
   // Stored vectors of the pages and their records (semantic search) follow.
-  await run(
-    `UPDATE ai_embeddings SET workspace_id=? WHERE page_id IN (${placeholders})`,
-    toWorkspace,
-    ...ids,
-  );
+  await orm.update(aiEmbeddingsTable).set({ workspace_id: toWorkspace }).where(inArray(aiEmbeddingsTable.page_id, ids));
   // "Für KI gesperrt" and personal AI rules on the moved pages keep applying
   // in the new workspace (modules/ai/access.ts lists them per workspace).
-  await run(
-    `UPDATE ai_blocks SET workspace_id=? WHERE target_id IN (${placeholders})`,
-    toWorkspace,
-    ...ids,
-  );
-  await run(
-    `UPDATE ai_access_rules SET workspace_id=? WHERE target_id IN (${placeholders})`,
-    toWorkspace,
-    ...ids,
-  );
+  await orm.update(aiBlocksTable).set({ workspace_id: toWorkspace }).where(inArray(aiBlocksTable.target_id, ids));
+  await orm.update(aiAccessRulesTable).set({ workspace_id: toWorkspace }).where(inArray(aiAccessRulesTable.target_id, ids));
   // Tasks of the documents ("Meine Aufgaben") and trashed records of the
   // databases are listed per workspace as well.
-  await run(
-    `UPDATE doc_tasks SET workspace_id=? WHERE page_id IN (${placeholders})`,
-    toWorkspace,
-    ...ids,
-  );
-  await run(
-    `UPDATE row_trash SET workspace_id=? WHERE page_id IN (${placeholders})`,
-    toWorkspace,
-    ...ids,
-  );
+  await orm.update(docTasksTable).set({ workspace_id: toWorkspace }).where(inArray(docTasksTable.page_id, ids));
+  await orm.update(rowTrashTable).set({ workspace_id: toWorkspace }).where(inArray(rowTrashTable.page_id, ids));
   await audit(user.id, "page.transfer", ids[0], toWorkspace);
 }

@@ -7190,6 +7190,47 @@
         "modules/documents/page-graph.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: SELECT * FROM pages in readableRecords and unlinkedMentions, p.* in pageGraph and unlinkedMentions (whole pages go to pageRole and rowRoleResolver) and the instr() searches of unlinkedMentions (dialect SQL). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/page-transfer.ts",
+      "names": [
+        "transferPages"
+      ],
+      "to": [
+        "modules/documents/page-transfer.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/trash.ts",
+      "names": [
+        "restoreTrashedPage",
+        "emptyTrash",
+        "trashedTemplates",
+        "purgeTemplate",
+        "expireTrash"
+      ],
+      "to": [
+        "modules/documents/trash.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: the WITH RECURSIVE tree of trashedTree and whole pages and spaces that go to pageRole, canManageSpace, purgePages and purgeSpace (restoreTrashedPage's sub-pages, purgeTrashedPage, emptyTrash, trashCounts, expireTrash). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/page-activity.ts",
+      "names": [
+        "visitPage",
+        "pageReaders",
+        "groupsOf",
+        "recordPageEdit",
+        "isFollowing",
+        "setFollowing",
+        "followerCount",
+        "recentVisits"
+      ],
+      "to": [
+        "modules/documents/page-activity.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: u.* in pageReaders; in recordPageEdit SELECT * FROM pages, the followers' u.* with notificationOn() and the notification insert whose columns come from notification-fields (NOTIFICATION_FIELDS). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

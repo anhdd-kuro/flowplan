@@ -146,3 +146,30 @@ test("moving needs write access in the target workspace", async () => {
   );
   assert.equal((await page(mine)).workspace_id, from);
 });
+
+test("record rights, record favourites and today favourites of people and groups outside the new workspace go", async () => {
+  const orders = await create("Aufträge", "database");
+  const rowId = ((await command(owner, { action: "row.create", pageId: orders, cells: { title: "Lieferung" } })) as { id: string }).id;
+  const oldGroup = id(),
+    newGroup = id();
+  await run("INSERT INTO groups(id,workspace_id,name) VALUES(?,?,?)", oldGroup, from, "Team Alt 2");
+  await run("INSERT INTO groups(id,workspace_id,name) VALUES(?,?,?)", newGroup, to, "Team Neu");
+  for (const [userId, groupId] of [
+    [stranger.id, ""],
+    [colleague.id, ""],
+    ["", oldGroup],
+    ["", newGroup],
+  ])
+    await run("INSERT INTO row_grants(row_id,user_id,group_id,role) VALUES(?,?,?,?)", rowId, userId, groupId, "viewer");
+  for (const who of [stranger, colleague]) {
+    await run("INSERT INTO row_favorites(user_id,row_id,page_id) VALUES(?,?,?)", who.id, rowId, orders);
+    await run("INSERT INTO today_favorites(user_id,page_id,created_at) VALUES(?,?,?)", who.id, orders, 1);
+  }
+  await command(owner, { action: "page.move", workspaceId: from, pageId: orders, spaceId: toSpace, parentId: null });
+  assert.deepEqual(
+    new Set((await all<{ user_id: string; group_id: string }>("SELECT user_id,group_id FROM row_grants WHERE row_id=?", rowId)).map((g) => g.user_id || g.group_id)),
+    new Set([colleague.id, newGroup]),
+  );
+  assert.deepEqual((await all<{ user_id: string }>("SELECT user_id FROM row_favorites WHERE row_id=?", rowId)).map((f) => f.user_id), [colleague.id]);
+  assert.deepEqual((await all<{ user_id: string }>("SELECT user_id FROM today_favorites WHERE page_id=?", orders)).map((f) => f.user_id), [colleague.id]);
+});

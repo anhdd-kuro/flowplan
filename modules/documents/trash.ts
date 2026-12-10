@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { purgeRecordInk } from "@/modules/notebooks/page-ink-store";
-import { all, audit, one, run, transaction, daysAgoText } from "@/modules/platform/db";
+import { and, eq, isNotNull, lt, sql } from "drizzle-orm";
+import { all, audit, one, transaction, daysAgoText } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowTrashTable } from "@/modules/platform/db-schema/row-trash";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { templatesTable } from "@/modules/platform/db-schema/templates";
 import { HttpError } from "@/modules/platform/http-error";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
@@ -37,6 +43,7 @@ async function purgeable(user: Identity, page: Page) {
 // The page with its trashed sub-pages – those this person may delete. Others
 // (e.g. sub-pages shared with someone else only) stay in the trash on their own.
 async function trashedTree(user: Identity, root: Page) {
+  // Raw: WITH RECURSIVE, whole pages (they go to pageRole and purgePages).
   const pages = await all<Page>(
     "WITH RECURSIVE tree(id) AS (SELECT id FROM pages WHERE id=? UNION ALL SELECT p.id FROM pages p JOIN tree t ON p.parent_id=t.id WHERE p.deleted_at IS NOT NULL) SELECT p.* FROM pages p JOIN tree t ON t.id=p.id",
     root.id,
@@ -53,23 +60,27 @@ async function trashedTree(user: Identity, root: Page) {
 export async function restoreTrashedPage(user: Identity, input: Record<string, unknown>) {
   const page = await requirePage(user, uuid.parse(input.pageId), true, true);
   await requireUnlocked(user, page);
+  const toTop = () => orm.update(pagesTable).set({ parent_id: null, parent_row_id: null }).where(eq(pagesTable.id, page.id));
   if (
     page.parent_id &&
-    (await one<Page>("SELECT * FROM pages WHERE id=?", page.parent_id))?.deleted_at
+    (await orm.select({ deleted_at: pagesTable.deleted_at }).from(pagesTable).where(eq(pagesTable.id, page.parent_id)).limit(1))[0]?.deleted_at
   )
-    await run("UPDATE pages SET parent_id=NULL,parent_row_id=NULL WHERE id=?", page.id);
+    await toTop();
   // Below a record that is not there (in the trash itself): to the top of
   // the space, as below a trashed page. Restoring the record later leaves
   // it there (modules/databases/record-pages.ts).
   else if (
     page.parent_row_id &&
-    !(await one("SELECT 1 FROM rows WHERE id=? AND page_id=?", page.parent_row_id, page.parent_id))
+    // (page_id=NULL matched nothing: no parent page, no record there.)
+    (!page.parent_id ||
+      !(await orm.select({ x: sql`1` }).from(rowsTable).where(and(eq(rowsTable.id, page.parent_row_id), eq(rowsTable.page_id, page.parent_id))).limit(1)).length)
   )
-    await run("UPDATE pages SET parent_id=NULL,parent_row_id=NULL WHERE id=?", page.id);
+    await toTop();
   if (!page.deleted_at) return { ok: true };
   const restored = new Set([page.id]);
   let level = [page.id];
   while (level.length) {
+    // Raw: whole pages, they go to pageRole.
     const children = await all<Page>(
       `SELECT * FROM pages WHERE parent_id IN (${level.map(() => "?").join(",")}) AND deleted_at IS NOT NULL AND deleted_at>=?`,
       ...level,
@@ -81,7 +92,7 @@ export async function restoreTrashedPage(user: Identity, input: Record<string, u
     )).map((p) => p.id);
     for (const id of level) restored.add(id);
   }
-  for (const id of restored) await run("UPDATE pages SET deleted_at=NULL WHERE id=?", id);
+  for (const id of restored) await orm.update(pagesTable).set({ deleted_at: null }).where(eq(pagesTable.id, id));
   // A prefix taken meanwhile by another database: a new one (WEB2).
   for (const id of restored) await claimTicketPrefix(id);
   return { ok: true };
@@ -90,6 +101,7 @@ export async function restoreTrashedPage(user: Identity, input: Record<string, u
 // page.purge: one trashed page with its trashed sub-pages. Inside the command
 // transaction; uploads are removed once it commits (modules/platform/db.ts).
 export async function purgeTrashedPage(user: Identity, input: Record<string, unknown>) {
+  // Raw: a whole page, it goes to pageRole and purgePages.
   const page = await one<Page>("SELECT * FROM pages WHERE id=?", uuid.parse(input.pageId));
   if (!page || !(await pageRole(user, page))) throw new HttpError(404, "Seite nicht gefunden.");
   if (!page.deleted_at)
@@ -113,12 +125,14 @@ export async function emptyTrash(user: Identity, input: Record<string, unknown>)
   if (scope === "templates") {
     const templates = await trashedTemplates(user, workspaceId);
     for (const t of templates) {
-      await run("DELETE FROM templates WHERE id=?", t.id);
+      await orm.delete(templatesTable).where(eq(templatesTable.id, t.id));
       await purgeTemplateDrafts(t.id);
     }
     await audit(user.id, "trash.emptied", workspaceId, `${templates.length} templates`);
     return { ok: true, templates: templates.length };
   }
+  // Raw: whole spaces and pages, they go to canManageSpace, purgeSpace,
+  // pageRole and purgePages (here and in trashCounts).
   const spaces = await filterAsync(await all<Space>(
     "SELECT * FROM spaces WHERE workspace_id=? AND deleted_at IS NOT NULL",
     workspaceId,
@@ -171,6 +185,14 @@ export async function trashCounts(user: Identity, workspaceId: string) {
 // Templates: the same rights as moving one to the template trash
 // (modules/templates/page-templates.ts managePageTemplate).
 type TemplateRow = { id: string; workspace_id: string; visibility: string; created_by: string; deleted_at: string | null; version: number };
+const TEMPLATE_ROW = {
+  id: templatesTable.id,
+  workspace_id: templatesTable.workspace_id,
+  visibility: templatesTable.visibility,
+  created_by: templatesTable.created_by,
+  deleted_at: templatesTable.deleted_at,
+  version: templatesTable.version,
+};
 function mayManageTemplate(user: Identity, role: string | null, t: TemplateRow) {
   if (!role || role === "viewer") return false;
   if (t.created_by !== user.id && role !== "owner") return false;
@@ -179,20 +201,20 @@ function mayManageTemplate(user: Identity, role: string | null, t: TemplateRow) 
 }
 async function trashedTemplates(user: Identity, workspaceId: string) {
   const role = await requireMember(user, workspaceId, "editor");
-  return (await all<TemplateRow>(
-    "SELECT id,workspace_id,visibility,created_by,deleted_at,version FROM templates WHERE workspace_id=? AND deleted_at IS NOT NULL",
-    workspaceId,
-  )).filter((t) => mayManageTemplate(user, role, t));
+  return ((await orm
+    .select(TEMPLATE_ROW)
+    .from(templatesTable)
+    .where(and(eq(templatesTable.workspace_id, workspaceId), isNotNull(templatesTable.deleted_at)))) as TemplateRow[]).filter((t) => mayManageTemplate(user, role, t));
 }
 // template.purge: one template from the template trash, with its stored files.
 export async function purgeTemplate(user: Identity, input: Record<string, unknown>) {
   const workspaceId = uuid.parse(input.workspaceId);
   const role = await requireMember(user, workspaceId, "editor");
-  const template = await one<TemplateRow>(
-    "SELECT id,workspace_id,visibility,created_by,deleted_at,version FROM templates WHERE id=? AND workspace_id=?",
-    uuid.parse(input.templateId),
-    workspaceId,
-  );
+  const [template] = (await orm
+    .select(TEMPLATE_ROW)
+    .from(templatesTable)
+    .where(and(eq(templatesTable.id, uuid.parse(input.templateId)), eq(templatesTable.workspace_id, workspaceId)))
+    .limit(1)) as TemplateRow[];
   if (!template || (template.visibility === "private" && template.created_by !== user.id))
     throw new HttpError(404, "Vorlage fehlt.");
   if (!mayManageTemplate(user, role, template))
@@ -201,7 +223,7 @@ export async function purgeTemplate(user: Identity, input: Record<string, unknow
     throw new HttpError(409, "Die Vorlage zuerst in den Papierkorb verschieben.");
   if (input.version !== undefined && input.version !== template.version)
     throw new HttpError(409, "Vorlage wurde zwischenzeitlich geändert. Bitte neu laden.");
-  await run("DELETE FROM templates WHERE id=?", template.id);
+  await orm.delete(templatesTable).where(eq(templatesTable.id, template.id));
   // Drafts of its content (#461) go with it.
   await purgeTemplateDrafts(template.id);
   return { ok: true };
@@ -215,6 +237,7 @@ export async function expireTrash(days?: number) {
   const result = { pages: 0, spaces: 0, records: 0, templates: 0, files: 0 };
   if (!(days > 0)) return result;
   const cutoff = daysAgoText(days);
+  // Raw: whole spaces and pages, they go to purgeSpace and purgePages.
   for (const space of await all<Space>(
     "SELECT * FROM spaces WHERE deleted_at IS NOT NULL AND deleted_at<?",
     cutoff,
@@ -241,17 +264,10 @@ export async function expireTrash(days?: number) {
   await transaction(async () => {
     result.files = await expireTrashedFiles(cutoff);
     if (result.files) await audit("", "files.expired", "", `${result.files} files older than ${days} days`);
-    result.records = Number(
-      (await run("DELETE FROM row_trash WHERE deleted_at<?", cutoff)).changes,
-    );
+    result.records = await changes(orm.delete(rowTrashTable).where(lt(rowTrashTable.deleted_at, cutoff)));
     // The handwriting of records gone for good (#812), however they went.
     await purgeRecordInk();
-    result.templates = Number(
-      (await run(
-        "DELETE FROM templates WHERE deleted_at IS NOT NULL AND deleted_at<?",
-        cutoff,
-      )).changes,
-    );
+    result.templates = await changes(orm.delete(templatesTable).where(and(isNotNull(templatesTable.deleted_at), lt(templatesTable.deleted_at, cutoff))));
   });
   return result;
 }
