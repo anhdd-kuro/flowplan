@@ -3,7 +3,7 @@
 // named for --only that does not exist is refused before the run.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { diffSnapshots as diffUntyped, unexpectedErrors, unknownStates } from "../scripts/style-snapshot.mjs";
+import { diffSnapshots as diffUntyped, load, pinLiveAdmin, save, unexpectedErrors, unknownStates } from "../scripts/style-snapshot.mjs";
 
 type Diff = { total: number; error?: string; states: Record<string, { error?: string; changes: { prop: string; paths: string[] }[] }> };
 const diffSnapshots = (a: unknown, b: unknown) => diffUntyped(a as never, b as never) as Diff;
@@ -91,4 +91,33 @@ test("a list item's ::marker is recorded, so a marker colour change shows in the
   } finally {
     await browser.close();
   }
+});
+
+test("the administration's live measurements are the same on every run, times are kept", () => {
+  const summary = (requests: number, bytes: number) => ({ charts: { requests24h: [null, requests], errors24h: [null, 0] }, push: { hourly: [requests] }, storage: { bytes, databaseBytes: bytes, uploadBytes: 0, backup: { lastAt: 5 } } });
+  assert.deepEqual(pinLiveAdmin("/api/admin/summary", summary(3, 100)), pinLiveAdmin("/api/admin/summary", summary(70, 2000)));
+  const monitoring = (cpu: number | null, rss: number) => ({ at: 9, server: { series: { bucketMs: 300000, points: [{ at: 1, cpu, rss }] } }, system: { instances: [{ seenAt: 7, rssMb: rss }] } });
+  const a = pinLiveAdmin("/api/admin/monitoring", monitoring(null, 5)) as ReturnType<typeof monitoring>;
+  assert.deepEqual(a, pinLiveAdmin("/api/admin/monitoring", monitoring(0.4, 900)));
+  assert.equal(a.server.series.bucketMs, 300000);
+  assert.equal(a.server.series.points[0].at, 1);
+  assert.equal(a.system.instances[0].seenAt, 7);
+  assert.equal(typeof a.server.series.points[0].cpu, "number");
+  const storage = (bytes: number) => ({ checkedAt: "x", local: { database: [{ name: "db", bytes }] } });
+  assert.deepEqual(pinLiveAdmin("/api/admin/storage", storage(1)), pinLiveAdmin("/api/admin/storage", storage(2)));
+  // Other answers pass unchanged.
+  assert.deepEqual(pinLiveAdmin("/api/admin/operations", { workers: [{ lastRun: 3 }] }), { workers: [{ lastRun: 3 }] });
+});
+
+test("a snapshot is saved as lines and loads again, also in the old one-object form", async () => {
+  const { mkdtempSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { gzipSync } = await import("node:zlib");
+  const dir = mkdtempSync(join(tmpdir(), "style-snapshot-"));
+  const result = { meta: { commit: "abc" }, states: { one: state, two: { ...state, error: "x" } } };
+  await save(join(dir, "new.json.gz"), result);
+  assert.deepEqual(await load(join(dir, "new.json.gz")), result);
+  writeFileSync(join(dir, "old.json.gz"), gzipSync(JSON.stringify(result)));
+  assert.deepEqual(await load(join(dir, "old.json.gz")), result);
 });

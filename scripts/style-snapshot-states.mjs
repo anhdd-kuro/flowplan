@@ -2127,15 +2127,18 @@ const studyDecksSeed = async (command, ids, { api }) => {
   // An emoji icon: the deck name's rule also clipped its span.
   await command({ action: "page.update", pageId: spanish, patch: { icon: "🇪🇸" } });
   await deck("Leerer Stapel");
+  // Fixed ids of the records and the ratings: FSRS seeds a card's fuzz with
+  // its record's id (modules/study/fsrs, fsrsCardId), so random ids gave
+  // other due days – another "Cards due per day" chart – on every run.
   const rows = [];
-  for (const [title, answer] of [["hola", "hallo"], ["perro", "Hund"], ["gato", "Katze"], ["casa", "Haus"], ["libro", "Buch"], ["agua", "Wasser"]])
-    rows.push((await command({ action: "row.create", pageId: spanish, cells: { title, answer } })).id);
+  for (const [n, [title, answer]] of [["hola", "hallo"], ["perro", "Hund"], ["gato", "Katze"], ["casa", "Haus"], ["libro", "Buch"], ["agua", "Wasser"]].entries())
+    rows.push((await command({ action: "row.create", pageId: spanish, rowId: `00000000-0000-4000-8000-0000005700${String(n).padStart(2, "0")}`, cells: { title, answer } })).id);
   const day = 86_400_000;
   const reviews = [];
   for (let d = 4; d >= 0; d--)
     for (const [i, rowId] of rows.slice(0, 4).entries())
       if ((i + d) % 3 !== 0)
-        reviews.push({ pageId: spanish, rowId, sub: "", rating: (i + d) % 4 === 0 ? 1 : 3, id: crypto.randomUUID(), zone: "Europe/Berlin", reviewedAt: Date.now() - d * day - i * 1000 });
+        reviews.push({ pageId: spanish, rowId, sub: "", rating: (i + d) % 4 === 0 ? 1 : 3, id: `00000000-0000-4000-8000-0000005701${d}${i}`, zone: "Europe/Berlin", reviewedAt: Date.now() - d * day - i * 1000 });
   await command({ action: "study.reviews", reviews });
 };
 const studyDecksPurge = async (command, ids, admin) => {
@@ -3156,6 +3159,8 @@ export const STATES = [
       await openDocument(p, c);
       await p.getByRole("button", { name: ja("Add block"), exact: true }).first().click();
       await visible(p.locator(".slash-menu"));
+      // The new block is saved: the cloud's arrow (saving) became the quiet check.
+      await p.waitForFunction(() => !document.querySelector(".topbar .save-status:not(.save-status-quiet)"), null, { timeout: 30_000 });
     },
   },
   {
