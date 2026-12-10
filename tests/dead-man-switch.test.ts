@@ -91,6 +91,8 @@ test("arming: validated, limited, listed back; guests, tokens and demos refused"
   await assert.rejects(arm(alice, await createWorkspace(alice.id, "Viertes")), /Höchstens 3 Nachrichten/);
   await act(alice, { action: "deadman.remove", workspaceId: wid });
   assert.equal(await one("SELECT 1 FROM deadman_switches WHERE id=?", switchId), undefined);
+  // Only that workspace's switch: the other two stay.
+  assert.equal((await all("SELECT id FROM deadman_switches WHERE user_id=? AND enabled=1", alice.id)).length, 2);
   assert.deepEqual(await auditOf(switchId), ["deadman.arm", "deadman.recipients", "deadman.disarm", "deadman.disarm"]);
   // Guests and outsiders cannot; API tokens and demos never.
   const guest = await user("gast");

@@ -50,7 +50,16 @@
 // Every step is in the activity log and a security event (deadman.*; going
 // off and a change of recipients are warnings). Times are UTC milliseconds.
 import { z } from "zod";
-import { all, audit, id, lockFor, nowText, one, run, transaction } from "@/modules/platform/db";
+import { and, asc, eq, notExists, sql } from "drizzle-orm";
+import { audit, id, lockFor, nowText, transaction } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceActivityTable } from "@/modules/platform/db-schema/workspace-activity";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
+import { deadmanSwitchesTable } from "./db-schema/deadman-switches";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { instanceSettings } from "@/modules/instance/instance-settings";
@@ -107,9 +116,22 @@ export type SwitchRow = {
 type Person = { id: string; name: string; email: string; disabled: number };
 
 const uuid = z.string().uuid();
-const person = async (userId: string) => await one<Person>("SELECT id,name,email,disabled FROM users WHERE id=?", userId);
-const switchRow = async (switchId: string) => await one<SwitchRow>("SELECT * FROM deadman_switches WHERE id=?", switchId);
-const workspaceName = async (workspaceId: string) => (await one<{ name: string }>("SELECT name FROM workspaces WHERE id=?", workspaceId))?.name || "";
+const ds = deadmanSwitchesTable,
+  u = usersTable,
+  m = membersTable,
+  g = workspaceGuestsTable,
+  w = workspacesTable;
+const person = async (userId: string) =>
+  ((await orm.select({ id: u.id, name: u.name, email: u.email, disabled: u.disabled }).from(u).where(eq(u.id, userId)).limit(1)) as Person[])[0];
+// Every column of the switch: the rows stay inside this module (SwitchRow).
+const switches = async (where: ReturnType<typeof and>, order?: "updated") => {
+  const query = orm.select().from(ds).where(where);
+  return (await (order ? query.orderBy(asc(ds.updated_at), asc(ds.id)) : query)) as unknown as SwitchRow[];
+};
+const switchRow = async (switchId: string) => (await switches(eq(ds.id, switchId)))[0];
+const workspaceName = async (workspaceId: string) => (await orm.select({ name: w.name }).from(w).where(eq(w.id, workspaceId)).limit(1))[0]?.name || "";
+// Not a guest of the member row's workspace.
+const noGuest = () => notExists(orm.select({ one: sql`1` }).from(g).where(and(eq(g.workspace_id, m.workspace_id), eq(g.user_id, m.user_id))));
 const list = (json: string | null) => {
   try {
     const value = JSON.parse(json || "[]");
@@ -148,21 +170,28 @@ async function requireAvailable() {
 }
 // A full member of the workspace: no guest.
 async function fullMember(userId: string, workspaceId: string) {
-  return !!(await one(
-    "SELECT 1 FROM members m WHERE m.workspace_id=? AND m.user_id=? AND NOT EXISTS(SELECT 1 FROM workspace_guests g WHERE g.workspace_id=m.workspace_id AND g.user_id=m.user_id)",
-    workspaceId,
-    userId,
-  ));
+  return !!(await orm
+    .select({ one: sql`1` })
+    .from(m)
+    .where(and(eq(m.workspace_id, workspaceId), eq(m.user_id, userId), noGuest()))
+    .limit(1)).length;
 }
 
 // ---- Time ----
 
 // The last use that counts for the switch (without explicit check-ins).
 export async function lastUse(row: Pick<SwitchRow, "user_id" | "workspace_id" | "source">) {
-  if (row.source === "workspace")
-    return Number((await one<{ at: number }>("SELECT at FROM workspace_activity WHERE user_id=? AND workspace_id=?", row.user_id, row.workspace_id))?.at || 0);
-  const u = await one<{ login: number | null; active: number | null }>("SELECT last_login_at login,last_active_at active FROM users WHERE id=?", row.user_id);
-  return Math.max(Number(u?.login || 0), Number(u?.active || 0));
+  if (row.source === "workspace") {
+    const wa = workspaceActivityTable;
+    const [activity] = await orm
+      .select({ at: wa.at })
+      .from(wa)
+      .where(and(eq(wa.user_id, row.user_id), eq(wa.workspace_id, row.workspace_id)))
+      .limit(1);
+    return Number(activity?.at || 0);
+  }
+  const [use] = await orm.select({ login: u.last_login_at, active: u.last_active_at }).from(u).where(eq(u.id, row.user_id)).limit(1);
+  return Math.max(Number(use?.login || 0), Number(use?.active || 0));
 }
 
 // Where an armed switch stands at `now`, given its last sign of life:
@@ -210,15 +239,16 @@ export async function deadmanOverview(user: Identity, now = Date.now()): Promise
   const enabled = await deadmanEnabled();
   const mail = !!mailConfig();
   // Coming back re-arms what went off (the holder is here, after all).
-  for (const row of await all<SwitchRow>("SELECT * FROM deadman_switches WHERE user_id=? AND enabled=1", user.id))
+  for (const row of await switches(and(eq(ds.user_id, user.id), eq(ds.enabled, 1))))
     await transaction(async () => await settleSignOfLife(row.id, now));
   const { emergencyEnabled, acceptedContacts } = await import("./emergency-access");
-  const workspaces = await all<{ id: string; name: string; icon: string | null }>(
-    `SELECT w.id,w.name,w.icon FROM workspaces w JOIN members m ON m.workspace_id=w.id AND m.user_id=?
-     WHERE NOT EXISTS(SELECT 1 FROM workspace_guests g WHERE g.workspace_id=w.id AND g.user_id=m.user_id) ORDER BY w.name,w.id`,
-    user.id,
-  );
-  const rows = new Map((await all<SwitchRow>("SELECT * FROM deadman_switches WHERE user_id=?", user.id)).map((r) => [r.workspace_id, r]));
+  const workspaces = await orm
+    .select({ id: w.id, name: w.name, icon: w.icon })
+    .from(w)
+    .innerJoin(m, and(eq(m.workspace_id, w.id), eq(m.user_id, user.id)))
+    .where(noGuest())
+    .orderBy(asc(w.name), asc(w.id));
+  const rows = new Map((await switches(eq(ds.user_id, user.id))).map((r) => [r.workspace_id, r]));
   const out: DeadmanOverview["workspaces"] = [];
   for (const w of workspaces) {
     const row = rows.get(w.id);
@@ -277,18 +307,15 @@ export async function deadmanCommand(user: Identity, action: string, b: Record<s
     case "deadman.remove": {
       const workspaceId = uuid.parse(b.workspaceId);
       await lockFor(`deadman-user:${user.id}`);
-      const row = await one<SwitchRow>("SELECT * FROM deadman_switches WHERE user_id=? AND workspace_id=?", user.id, workspaceId);
+      const [row] = await switches(and(eq(ds.user_id, user.id), eq(ds.workspace_id, workspaceId)));
       if (!row) return { ok: true };
-      await run("DELETE FROM deadman_switches WHERE id=?", row.id);
+      await orm.delete(ds).where(eq(ds.id, row.id));
       await audit(user.id, "deadman.disarm", row.id, `workspace:${workspaceId} removed`);
       return { ok: true };
     }
     case "deadman.checkin": {
       const workspaceId = b.workspaceId === undefined ? null : uuid.parse(b.workspaceId);
-      const rows = await all<SwitchRow>(
-        `SELECT * FROM deadman_switches WHERE user_id=? AND enabled=1${workspaceId ? " AND workspace_id=?" : ""}`,
-        ...(workspaceId ? [user.id, workspaceId] : [user.id]),
-      );
+      const rows = await switches(and(eq(ds.user_id, user.id), eq(ds.enabled, 1), workspaceId ? eq(ds.workspace_id, workspaceId) : undefined));
       for (const row of rows) await checkIn(row, now, "button");
       return { ok: true, count: rows.length };
     }
@@ -311,9 +338,9 @@ async function save(user: Identity, b: Record<string, unknown>, now: number) {
   await lockFor(`deadman-user:${user.id}`);
   if (!(await fullMember(user.id, data.workspaceId)))
     throw new HttpError(403, "Nur Mitglieder eines Arbeitsbereichs (keine Gäste) können eine Nachricht bei Inaktivität einrichten.");
-  const before = await one<SwitchRow>("SELECT * FROM deadman_switches WHERE user_id=? AND workspace_id=?", user.id, data.workspaceId);
+  const [before] = await switches(and(eq(ds.user_id, user.id), eq(ds.workspace_id, data.workspaceId)));
   if (!before) {
-    const count = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM deadman_switches WHERE user_id=?", user.id))?.n || 0);
+    const count = Number((await orm.select({ n: sql<number>`COUNT(*)` }).from(ds).where(eq(ds.user_id, user.id)))[0]?.n || 0);
     if (count >= DEADMAN_MAX_SWITCHES) throw new HttpError(409, `Höchstens ${DEADMAN_MAX_SWITCHES} Nachrichten bei Inaktivität.`);
   }
   const recipients = JSON.stringify(data.recipients);
@@ -321,34 +348,38 @@ async function save(user: Identity, b: Record<string, unknown>, now: number) {
   // Saving is a sign of life: the period starts again, a message that went
   // out is armed again.
   if (before)
-    await run(
-      "UPDATE deadman_switches SET enabled=?,period_days=?,note=?,recipients=?,source=?,grant_emergency=?,state='armed',checkin_at=?,warned=0,warned_at=NULL,updated_at=? WHERE id=?",
-      data.enabled ? 1 : 0,
-      data.periodDays,
-      data.note,
-      recipients,
-      data.source,
-      data.grantEmergency ? 1 : 0,
-      now,
-      now,
-      switchId,
-    );
+    await orm
+      .update(ds)
+      .set({
+        enabled: data.enabled ? 1 : 0,
+        period_days: data.periodDays,
+        note: data.note,
+        recipients,
+        source: data.source,
+        grant_emergency: data.grantEmergency ? 1 : 0,
+        state: "armed",
+        checkin_at: now,
+        warned: 0,
+        warned_at: null,
+        updated_at: now,
+      })
+      .where(eq(ds.id, switchId));
   else
-    await run(
-      "INSERT INTO deadman_switches(id,user_id,workspace_id,enabled,period_days,note,recipients,source,grant_emergency,state,checkin_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'armed',?,?,?)",
-      switchId,
-      user.id,
-      data.workspaceId,
-      data.enabled ? 1 : 0,
-      data.periodDays,
-      data.note,
+    await orm.insert(ds).values({
+      id: switchId,
+      user_id: user.id,
+      workspace_id: data.workspaceId,
+      enabled: data.enabled ? 1 : 0,
+      period_days: data.periodDays,
+      note: data.note,
       recipients,
-      data.source,
-      data.grantEmergency ? 1 : 0,
-      now,
-      now,
-      now,
-    );
+      source: data.source,
+      grant_emergency: data.grantEmergency ? 1 : 0,
+      state: "armed",
+      checkin_at: now,
+      created_at: now,
+      updated_at: now,
+    });
   const old = list(before?.recipients ?? "[]");
   const recipientsChanged = [...old].sort().join() !== [...data.recipients].sort().join();
   const noteChanged = (before?.note ?? "") !== data.note;
@@ -378,18 +409,21 @@ async function save(user: Identity, b: Record<string, unknown>, now: number) {
 async function checkIn(row: SwitchRow, now: number, how: string) {
   await lockFor(`deadman:${row.id}`);
   if (row.state === "fired") return await rearm(row, now, how);
-  await run("UPDATE deadman_switches SET checkin_at=?,warned=0,warned_at=NULL WHERE id=? AND state='armed'", now, row.id);
+  await orm
+    .update(ds)
+    .set({ checkin_at: now, warned: 0, warned_at: null })
+    .where(and(eq(ds.id, row.id), eq(ds.state, "armed")));
   await audit(row.user_id, "deadman.checkin", row.id, `workspace:${row.workspace_id} ${how}`);
   return true;
 }
 async function rearm(row: SwitchRow, now: number, how: string) {
-  const changed = await run(
-    "UPDATE deadman_switches SET state='armed',checkin_at=?,warned=0,warned_at=NULL,updated_at=? WHERE id=? AND state='fired'",
-    now,
-    now,
-    row.id,
+  const changed = await changes(
+    orm
+      .update(ds)
+      .set({ state: "armed", checkin_at: now, warned: 0, warned_at: null, updated_at: now })
+      .where(and(eq(ds.id, row.id), eq(ds.state, "fired"))),
   );
-  if (!changed.changes) return false;
+  if (!changed) return false;
   await audit(row.user_id, "deadman.rearm", row.id, `workspace:${row.workspace_id} ${how}`);
   const to = list(row.fired_to).join(", ");
   await notify(
@@ -408,19 +442,19 @@ async function settleSignOfLife(switchId: string, now: number) {
   const use = await lastUse(row);
   if (row.state === "fired") return row.fired_at !== null && use > row.fired_at ? await rearm(row, now, "use") : false;
   if (row.warned && schedule(row, Math.max(row.checkin_at, use), now).warned === 0) {
-    const changed = await run("UPDATE deadman_switches SET warned=0,warned_at=NULL WHERE id=? AND warned=?", row.id, row.warned);
-    if (changed.changes) await audit(row.user_id, "deadman.checkin", row.id, `workspace:${row.workspace_id} use`);
-    return !!changed.changes;
+    const changed = await changes(orm.update(ds).set({ warned: 0, warned_at: null }).where(and(eq(ds.id, row.id), eq(ds.warned, row.warned))));
+    if (changed) await audit(row.user_id, "deadman.checkin", row.id, `workspace:${row.workspace_id} use`);
+    return !!changed;
   }
   return false;
 }
 
 async function notify(userId: string, body: string) {
   const nid = id();
-  await run("INSERT INTO notifications(id,user_id,body,kind,link) VALUES(?,?,?,'security',?)", nid, userId, body, DEADMAN_LINK);
+  await orm.insert(notificationsTable).values({ id: nid, user_id: userId, body, kind: "security", link: DEADMAN_LINK });
   return nid;
 }
-const markEmailed = async (nid: string) => await run("UPDATE notifications SET emailed_at=? WHERE id=?", nowText(), nid);
+const markEmailed = async (nid: string) => await orm.update(notificationsTable).set({ emailed_at: nowText() }).where(eq(notificationsTable.id, nid));
 
 // ---- The "Ich bin da" link (no sign-in needed) ----
 
@@ -530,7 +564,7 @@ export async function processDeadman(now = Date.now(), options: { maxFires?: num
   if (!(await deadmanAvailable())) return 0;
   const round: Round = { fires: 0, maxFires: options.maxFires ?? DEADMAN_FIRES_PER_ROUND };
   let changed = 0;
-  for (const { id: switchId } of await all<{ id: string }>("SELECT id FROM deadman_switches WHERE enabled=1 ORDER BY updated_at,id"))
+  for (const { id: switchId } of await orm.select({ id: ds.id }).from(ds).where(eq(ds.enabled, 1)).orderBy(asc(ds.updated_at), asc(ds.id)))
     if (await transaction(async () => await step(switchId, now, round))) changed++;
   return changed;
 }
@@ -552,8 +586,13 @@ async function step(switchId: string, now: number, round: Round) {
 
 async function warn(row: SwitchRow, s: ReturnType<typeof schedule>, now: number) {
   const warned = s.warned | s.due;
-  const marked = await run("UPDATE deadman_switches SET warned=?,warned_at=? WHERE id=? AND state='armed' AND warned=?", warned, now, row.id, row.warned);
-  if (!marked.changes) return false;
+  const marked = await changes(
+    orm
+      .update(ds)
+      .set({ warned, warned_at: now })
+      .where(and(eq(ds.id, row.id), eq(ds.state, "armed"), eq(ds.warned, row.warned))),
+  );
+  if (!marked) return false;
   const holder = await person(row.user_id);
   if (!holder) return false;
   const fireAt = s.due & LAST_WARNING ? Math.max(s.deadline, now + DAY) : s.deadline;
@@ -599,16 +638,13 @@ async function warn(row: SwitchRow, s: ReturnType<typeof schedule>, now: number)
 async function fire(row: SwitchRow, now: number, reason: "inactive" | "deletion") {
   await lockFor(`deadman:${row.id}`);
   const recipients = list(row.recipients);
-  const changed = await run(
-    "UPDATE deadman_switches SET state='fired',fired_at=?,fired_to=?,updated_at=? WHERE id=? AND state='armed' AND enabled=1 AND checkin_at=? AND warned=?",
-    now,
-    JSON.stringify(recipients),
-    now,
-    row.id,
-    row.checkin_at,
-    row.warned,
+  const changed = await changes(
+    orm
+      .update(ds)
+      .set({ state: "fired", fired_at: now, fired_to: JSON.stringify(recipients), updated_at: now })
+      .where(and(eq(ds.id, row.id), eq(ds.state, "armed"), eq(ds.enabled, 1), eq(ds.checkin_at, row.checkin_at), eq(ds.warned, row.warned))),
   );
-  if (!changed.changes) return false;
+  if (!changed) return false;
   const holder = await person(row.user_id);
   if (!holder) return false;
   const locale = await userLocale(holder.id);
@@ -649,7 +685,7 @@ async function fire(row: SwitchRow, now: number, reason: "inactive" | "deletion"
 export async function fireBeforeDeletion(userId: string, now = Date.now()) {
   if (!(await deadmanAvailable())) return 0;
   let n = 0;
-  for (const row of await all<SwitchRow>("SELECT * FROM deadman_switches WHERE user_id=? AND enabled=1 AND state='armed'", userId))
+  for (const row of await switches(and(eq(ds.user_id, userId), eq(ds.enabled, 1), eq(ds.state, "armed"))))
     if (await fire(row, now, "deletion")) n++;
   return n;
 }

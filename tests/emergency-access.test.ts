@@ -398,6 +398,13 @@ test("encrypted spaces: keys sealed in the holder's browser, released to the con
   await assert.rejects(act(w.alice, { action: "emergency.keys", linkId, publicKey: b.identity.publicKey, keys: [{ spaceId: w.mine, version: 1, sealed }] }), /Kein Zugriff/);
   await assert.rejects(act(w.alice, { action: "emergency.keys", linkId, publicKey: b.identity.publicKey, keys: [{ spaceId, version: 1, sealed: { ...sealed, raw: e2ee.toBase64(v1.raw) } }] }));
   await act(w.alice, { action: "emergency.keys", linkId, publicKey: b.identity.publicKey, keys: [{ spaceId, version: 1, sealed }] });
+  // Sealing the same version again replaces the row.
+  await run("UPDATE emergency_keys SET sealed='{}',created_at=1 WHERE link_id=?", linkId);
+  await act(w.alice, { action: "emergency.keys", linkId, publicKey: b.identity.publicKey, keys: [{ spaceId, version: 1, sealed }] });
+  const resealed = await all<{ sealed: string; created_at: number }>("SELECT sealed,created_at FROM emergency_keys WHERE link_id=?", linkId);
+  assert.equal(resealed.length, 1);
+  assert.notEqual(resealed[0].sealed, "{}");
+  assert.ok(Number(resealed[0].created_at) > 1);
   assert.deepEqual((await em.emergencyOverview(w.alice)).rewrap, []);
   const stored = (await all<{ sealed: string }>("SELECT sealed FROM emergency_keys WHERE link_id=?", linkId)).map((k) => k.sealed).join();
   assert.ok(!stored.includes(e2ee.toBase64(v1.raw)));
@@ -470,4 +477,37 @@ test("emergency export: no relation, rollup or formula values from other databas
   const { exportMarkdown } = await import("../modules/import-export/markdown-export");
   const own = await exportMarkdown(w.alice, { pageId: privDb, format: "markdown", includeSubpages: false });
   assert.match(own.bytes.toString("utf8"), new RegExp(REL));
+});
+
+// Exactly which rows ending and removing touch: only the link's own spaces
+// get a new key, a revoke keeps the last denial, and removing one link
+// leaves the holder's and the contact's other links as they were.
+test("ending and removing change exactly the link's own rows", async () => {
+  const w = await world();
+  const linkId = await granted(w);
+  const other = String((await act(w.alice, { action: "emergency.designate", email: w.dora.email })).id);
+  await act(w.dora, { action: "emergency.accept", linkId: other });
+  const third = String((await act(w.dora, { action: "emergency.designate", email: w.bob.email })).id);
+  await run("UPDATE spaces SET encrypted=1,rotate_pending=0 WHERE id IN (?,?)", w.mine, w.doras);
+  await run("UPDATE emergency_contacts SET keys_released=1,denied_at=? WHERE id=?", 1234, linkId);
+  await run("UPDATE emergency_contacts SET keys_released=1 WHERE id=?", other);
+  for (const [l, s] of [[linkId, w.mine], [other, w.doras], [third, w.doras]])
+    await run("INSERT INTO emergency_keys(link_id,space_id,key_version,sealed,public_key,created_at) VALUES(?,?,1,'{}','pk',1)", l, s);
+  await act(w.alice, { action: "emergency.revoke", linkId });
+  const rotate = async (s: string) => Number((await one<{ r: number }>("SELECT rotate_pending r FROM spaces WHERE id=?", s))!.r);
+  assert.deepEqual([await rotate(w.mine), await rotate(w.doras)], [1, 0]);
+  const row = async (l: string) =>
+    await one<{ status: string; keys_released: number; denied_at: number | null; requested_at: number | null; expires_at: number | null; reminded: number }>(
+      "SELECT status,keys_released,denied_at,requested_at,expires_at,reminded FROM emergency_contacts WHERE id=?",
+      l,
+    );
+  assert.deepEqual({ ...(await row(linkId)) }, { status: "accepted", keys_released: 0, denied_at: 1234, requested_at: null, expires_at: null, reminded: 0 });
+  assert.equal(Number((await row(other))!.keys_released), 1);
+  await act(w.alice, { action: "emergency.remove", linkId });
+  assert.equal(await row(linkId), undefined);
+  const keys = (await all<{ link_id: string }>("SELECT link_id FROM emergency_keys WHERE link_id IN (?,?,?) ORDER BY link_id", linkId, other, third)).map((k) => k.link_id);
+  assert.deepEqual(keys, [other, third].sort());
+  assert.deepEqual([(await row(other))?.status, (await row(third))?.status], ["accepted", "invited"]);
+  assert.equal(await em.acceptedContacts(w.alice.id), 1);
+  assert.equal(await em.acceptedContacts(w.dora.id), 0);
 });

@@ -26,7 +26,16 @@
 // when anything reads the link (settle) as well as by the worker every few
 // minutes, so a restart never loses or delays a grant.
 import { z } from "zod";
-import { all, audit, id, lockFor, nowText, one, run, transaction } from "@/modules/platform/db";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, ne, notLike, or, sql } from "drizzle-orm";
+import { all, audit, id, lockFor, nowText, one, transaction } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { e2eeIdentitiesTable } from "@/modules/platform/db-schema/e2ee-identities";
+import { e2eeSpaceKeysTable } from "@/modules/platform/db-schema/e2ee-space-keys";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { emergencyContactsTable } from "./db-schema/emergency-contacts";
+import { emergencyKeysTable } from "./db-schema/emergency-keys";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { instanceSettings } from "@/modules/instance/instance-settings";
@@ -77,9 +86,21 @@ export type EmergencyLink = {
 };
 type Person = { id: string; name: string; email: string; disabled: number; created_at: string };
 
+const ec = emergencyContactsTable,
+  ek = emergencyKeysTable,
+  sk = e2eeSpaceKeysTable,
+  u = usersTable,
+  ident = e2eeIdentitiesTable;
+const personColumns = { id: u.id, name: u.name, email: u.email, disabled: u.disabled, created_at: u.created_at };
 const uuid = z.string().uuid();
-const person = async (userId: string) => await one<Person>("SELECT id,name,email,disabled,created_at FROM users WHERE id=?", userId);
-const linkRow = async (linkId: string) => await one<EmergencyLink>("SELECT * FROM emergency_contacts WHERE id=?", linkId);
+const person = async (userId: string) => ((await orm.select(personColumns).from(u).where(eq(u.id, userId)).limit(1)) as Person[])[0];
+// Every column of the link: the rows stay inside this module (EmergencyLink).
+const links = async (where: ReturnType<typeof and>, ordered = false) => {
+  const query = orm.select().from(ec).where(where);
+  return (await (ordered ? query.orderBy(asc(ec.created_at), asc(ec.id)) : query)) as unknown as EmergencyLink[];
+};
+const linkRow = async (linkId: string) => (await links(eq(ec.id, linkId)))[0];
+const publicKeyOf = async (userId: string) => (await orm.select({ public_key: ident.public_key }).from(ident).where(eq(ident.user_id, userId)).limit(1))[0];
 const when = (ms: number) => `${new Date(ms).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
 // ---- The switch ----
@@ -114,14 +135,13 @@ export async function settle(link: EmergencyLink, now = Date.now()): Promise<Eme
   if (link.status === "requested" && link.grant_at !== null && link.grant_at <= now) {
     const grantedAt = link.grant_at;
     const expiresAt = link.access_days ? grantedAt + link.access_days * DAY : null;
-    const changed = await run(
-      "UPDATE emergency_contacts SET status='granted',granted_at=?,expires_at=? WHERE id=? AND status='requested' AND grant_at<=?",
-      grantedAt,
-      expiresAt,
-      link.id,
-      now,
+    const changed = await changes(
+      orm
+        .update(ec)
+        .set({ status: "granted", granted_at: grantedAt, expires_at: expiresAt })
+        .where(and(eq(ec.id, link.id), eq(ec.status, "requested"), lte(ec.grant_at, now))),
     );
-    if (changed.changes) {
+    if (changed) {
       const [holder, contact] = [await person(link.holder_id), await person(link.contact_id)];
       await record(link.contact_id, "grant", link, `waited ${link.wait_days}d`);
       if (holder && contact) {
@@ -135,12 +155,13 @@ export async function settle(link: EmergencyLink, now = Date.now()): Promise<Eme
     link = (await linkRow(link.id)) || link;
   }
   if (link.status === "granted" && link.expires_at !== null && link.expires_at <= now) {
-    const changed = await run(
-      "UPDATE emergency_contacts SET status='accepted',requested_at=NULL,grant_at=NULL,granted_at=NULL,expires_at=NULL,reminded=0 WHERE id=? AND status='granted' AND expires_at<=?",
-      link.id,
-      now,
+    const changed = await changes(
+      orm
+        .update(ec)
+        .set({ status: "accepted", requested_at: null, grant_at: null, granted_at: null, expires_at: null, reminded: 0 })
+        .where(and(eq(ec.id, link.id), eq(ec.status, "granted"), lte(ec.expires_at, now))),
     );
-    if (changed.changes) {
+    if (changed) {
       await endedAccess(link);
       await record(link.holder_id, "expire", link);
       const [holder, contact] = [await person(link.holder_id), await person(link.contact_id)];
@@ -161,9 +182,11 @@ async function record(actor: string, verb: string, link: Pick<EmergencyLink, "id
 }
 async function notify(userId: string, body: string) {
   const nid = id();
-  await run("INSERT INTO notifications(id,user_id,body,kind,link) VALUES(?,?,?,'security',?)", nid, userId, body, EMERGENCY_LINK);
+  await orm.insert(notificationsTable).values({ id: nid, user_id: userId, body, kind: "security", link: EMERGENCY_LINK });
   return nid;
 }
+const markEmailed = async (nid: string) => await orm.update(notificationsTable).set({ emailed_at: nowText() }).where(eq(notificationsTable.id, nid));
+const linkCount = async (where: ReturnType<typeof and>) => Number((await orm.select({ n: sql<number>`COUNT(*)` }).from(ec).where(where))[0]?.n || 0);
 
 // Access that ended (revoked, removed, expired): space keys the contact
 // may have opened are replaced at the holder's next visit (the same
@@ -171,15 +194,16 @@ async function notify(userId: string, body: string) {
 // before stays read – as for a removed member.
 async function endedAccess(link: EmergencyLink) {
   if (!link.keys_released) return;
-  await run(
-    "UPDATE spaces SET rotate_pending=1 WHERE encrypted=1 AND id IN (SELECT DISTINCT space_id FROM emergency_keys WHERE link_id=?)",
-    link.id,
-  );
-  await run("UPDATE emergency_contacts SET keys_released=0 WHERE id=?", link.id);
+  await orm
+    .update(spacesTable)
+    .set({ rotate_pending: 1 })
+    .where(and(eq(spacesTable.encrypted, 1), inArray(spacesTable.id, orm.selectDistinct({ space_id: ek.space_id }).from(ek).where(eq(ek.link_id, link.id)))));
+  await orm.update(ec).set({ keys_released: 0 }).where(eq(ec.id, link.id));
 }
 
 // ---- What a contact may read: the holder's own private spaces ----
 
+// Kept raw: s.* reaches the API (emergencyContent) and other modules.
 // Private spaces the holder owns, in workspaces they are still a full
 // member of. Team spaces and spaces of others shared with the holder are
 // not theirs to hand on.
@@ -206,6 +230,7 @@ async function emergencyPages(holder: Person, spaces: Awaited<ReturnType<typeof 
   for (const space of spaces) {
     if (!pinned.has(space.workspace_id)) pinned.set(space.workspace_id, await pinJournalPageIds(space.workspace_id));
     const locked = pinned.get(space.workspace_id)!;
+    // Kept raw: whole page rows reach the API response.
     for (const page of await all<Page & { title_cipher?: string | null }>(
       "SELECT * FROM pages WHERE space_id=? AND deleted_at IS NULL ORDER BY position,id",
       space.id,
@@ -228,6 +253,7 @@ async function requireGranted(user: Identity, linkId: string) {
   return { link, holder };
 }
 async function requireScopedPage(holder: Person, pageId: string) {
+  // Kept raw: the whole page row goes to pageRole and the API.
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", uuid.parse(pageId));
   const spaces = await emergencySpaces(holder.id);
   const space = page && spaces.find((s) => s.id === page.space_id);
@@ -320,18 +346,20 @@ export async function emergencyLog(user: Identity, linkId: string, pageId: strin
 // and only those sealed for the contact's current public key.
 export async function emergencyKeys(user: Identity, linkId: string) {
   const { link } = await requireGranted(user, linkId);
-  const identity = await one<{ public_key: string }>("SELECT public_key FROM e2ee_identities WHERE user_id=?", user.id);
+  const identity = await publicKeyOf(user.id);
   const spaces = new Set((await emergencySpaces(link.holder_id)).filter((s) => s.encrypted).map((s) => s.id));
   const keys = identity
-    ? (await all<{ space_id: string; key_version: number; sealed: string }>(
-        "SELECT space_id,key_version,sealed FROM emergency_keys WHERE link_id=? AND public_key=? ORDER BY space_id,key_version",
-        link.id,
-        identity.public_key,
-      )).filter((k) => spaces.has(k.space_id))
+    ? (
+        await orm
+          .select({ space_id: ek.space_id, key_version: ek.key_version, sealed: ek.sealed })
+          .from(ek)
+          .where(and(eq(ek.link_id, link.id), eq(ek.public_key, identity.public_key)))
+          .orderBy(asc(ek.space_id), asc(ek.key_version))
+      ).filter((k) => spaces.has(k.space_id))
     : [];
   if (keys.length)
     await transaction(async () => {
-      await run("UPDATE emergency_contacts SET keys_released=1 WHERE id=?", link.id);
+      await orm.update(ec).set({ keys_released: 1 }).where(eq(ec.id, link.id));
       await record(user.id, "view", link, `keys:${keys.length}`);
     });
   return {
@@ -348,19 +376,21 @@ export async function emergencyOverview(user: Identity, now = Date.now()): Promi
   const enabled = await emergencyEnabled();
   if (enabled)
     await transaction(async () => {
-      for (const link of await all<EmergencyLink>("SELECT * FROM emergency_contacts WHERE holder_id=? OR contact_id=?", user.id, user.id)) await settle(link, now);
+      for (const link of await links(or(eq(ec.holder_id, user.id), eq(ec.contact_id, user.id)))) await settle(link, now);
     });
-  const links = await all<EmergencyLink>("SELECT * FROM emergency_contacts WHERE holder_id=? OR contact_id=? ORDER BY created_at,id", user.id, user.id);
+  const mineOrForMe = await links(or(eq(ec.holder_id, user.id), eq(ec.contact_id, user.id)), true);
   const spaces = (await emergencySpaces(user.id)).filter((s) => s.encrypted);
   const rewrap = await rewrapNeeded(user.id, spaces);
   const people = new Map<string, Person & { public_key: string | null }>();
-  for (const l of links)
+  for (const l of mineOrForMe)
     for (const uid of [l.holder_id, l.contact_id])
       if (!people.has(uid)) {
-        const p = await one<Person & { public_key: string | null }>(
-          "SELECT u.id,u.name,u.email,u.disabled,u.created_at,i.public_key FROM users u LEFT JOIN e2ee_identities i ON i.user_id=u.id WHERE u.id=?",
-          uid,
-        );
+        const [p] = (await orm
+          .select({ ...personColumns, public_key: ident.public_key })
+          .from(u)
+          .leftJoin(ident, eq(ident.user_id, u.id))
+          .where(eq(u.id, uid))
+          .limit(1)) as (Person & { public_key: string | null })[];
         if (p) people.set(uid, p);
       }
   const common = (l: EmergencyLink) => {
@@ -381,14 +411,14 @@ export async function emergencyOverview(user: Identity, now = Date.now()): Promi
     enabled,
     forcedOff: emergencyForcedOff(),
     encryptedSpaces: spaces.length,
-    mine: links
+    mine: mineOrForMe
       .filter((l) => l.holder_id === user.id)
       .map((l) => ({
         ...common(l),
         contact: { ...brief(people.get(l.contact_id)), hasKeys: !!people.get(l.contact_id)?.public_key },
         keysMissing: rewrap.filter((r) => r.linkId === l.id).reduce((n, r) => n + r.versions.length, 0),
       })),
-    forMe: links
+    forMe: mineOrForMe
       .filter((l) => l.contact_id === user.id)
       .map((l) => ({
         ...common(l),
@@ -405,20 +435,28 @@ export async function emergencyOverview(user: Identity, now = Date.now()): Promi
 // rotation is sealed too).
 async function rewrapNeeded(holderId: string, spaces: SpaceFlags[]): Promise<EmergencyRewrap[]> {
   if (!spaces.length) return [];
-  const contacts = await all<{ id: string; contact_id: string; public_key: string }>(
-    "SELECT e.id,e.contact_id,i.public_key FROM emergency_contacts e JOIN e2ee_identities i ON i.user_id=e.contact_id WHERE e.holder_id=?",
-    holderId,
-  );
+  const contacts = await orm
+    .select({ id: ec.id, contact_id: ec.contact_id, public_key: ident.public_key })
+    .from(ec)
+    .innerJoin(ident, eq(ident.user_id, ec.contact_id))
+    .where(eq(ec.holder_id, holderId));
   const out: EmergencyRewrap[] = [];
   for (const c of contacts)
     for (const space of spaces) {
-      const held = (await all<{ key_version: number }>("SELECT key_version FROM e2ee_space_keys WHERE space_id=? AND user_id=? ORDER BY key_version", space.id, holderId)).map(
-        (r) => r.key_version,
-      );
+      const held = (
+        await orm
+          .select({ key_version: sk.key_version })
+          .from(sk)
+          .where(and(eq(sk.space_id, space.id), eq(sk.user_id, holderId)))
+          .orderBy(asc(sk.key_version))
+      ).map((r) => r.key_version);
       const sealed = new Set(
-        (await all<{ key_version: number }>("SELECT key_version FROM emergency_keys WHERE link_id=? AND space_id=? AND public_key=?", c.id, space.id, c.public_key)).map(
-          (r) => r.key_version,
-        ),
+        (
+          await orm
+            .select({ key_version: ek.key_version })
+            .from(ek)
+            .where(and(eq(ek.link_id, c.id), eq(ek.space_id, space.id), eq(ek.public_key, c.public_key)))
+        ).map((r) => r.key_version),
       );
       const versions = held.filter((v) => !sealed.has(v));
       if (versions.length) out.push({ linkId: c.id, contactId: c.contact_id, publicKey: c.public_key, spaceId: space.id, versions });
@@ -474,7 +512,10 @@ export async function emergencyCommand(user: Identity, action: string, b: Record
   switch (action) {
     case "emergency.accept": {
       if (asHolder || link.status !== "invited") throw new HttpError(409, "Diese Einladung gibt es so nicht mehr.");
-      await run("UPDATE emergency_contacts SET status='accepted',accepted_at=? WHERE id=? AND status='invited'", now, link.id);
+      await orm
+        .update(ec)
+        .set({ status: "accepted", accepted_at: now })
+        .where(and(eq(ec.id, link.id), eq(ec.status, "invited")));
       await record(user.id, "accept", link);
       await notify(holder.id, `${contact.name} ist jetzt deine Vertrauensperson für den Notfallzugriff.`);
       return { ok: true };
@@ -483,7 +524,7 @@ export async function emergencyCommand(user: Identity, action: string, b: Record
     case "emergency.leave": {
       if (asHolder) throw new HttpError(403, "Nicht erlaubt.");
       await endedAccess(link);
-      await run("DELETE FROM emergency_contacts WHERE id=?", link.id);
+      await orm.delete(ec).where(eq(ec.id, link.id));
       await record(user.id, "leave", link, link.status);
       await notify(
         holder.id,
@@ -496,7 +537,7 @@ export async function emergencyCommand(user: Identity, action: string, b: Record
     case "emergency.remove": {
       if (!asHolder) throw new HttpError(403, "Nicht erlaubt.");
       await endedAccess(link);
-      await run("DELETE FROM emergency_contacts WHERE id=?", link.id);
+      await orm.delete(ec).where(eq(ec.id, link.id));
       await record(user.id, "remove", link, link.status);
       await notify(contact.id, `${holder.name} hat dich als Vertrauensperson entfernt.`);
       return { ok: true };
@@ -509,25 +550,26 @@ export async function emergencyCommand(user: Identity, action: string, b: Record
         throw new HttpError(429, "Die letzte Anfrage wurde abgelehnt. Eine neue ist frühestens nach 24 Stunden möglich.");
       if (!allow(`emergency-request:${user.id}`, 5, DAY)) throw new HttpError(429, "Zu viele Anfragen in kurzer Zeit. Bitte später erneut versuchen.");
       const grantAt = now + link.wait_days * DAY;
-      await run(
-        "UPDATE emergency_contacts SET status='requested',requested_at=?,grant_at=?,granted_at=NULL,expires_at=NULL,reminded=0 WHERE id=? AND status='accepted'",
-        now,
-        grantAt,
-        link.id,
-      );
+      await orm
+        .update(ec)
+        .set({ status: "requested", requested_at: now, grant_at: grantAt, granted_at: null, expires_at: null, reminded: 0 })
+        .where(and(eq(ec.id, link.id), eq(ec.status, "accepted")));
       await record(user.id, "request", link, `until ${new Date(grantAt).toISOString()}`);
       const requested = { ...link, status: "requested" as const, requested_at: now, grant_at: grantAt };
       const nid = await notify(
         holder.id,
         `${contact.name} hat Notfallzugriff auf deine Inhalte angefragt. Ohne Ablehnung bekommt ${contact.name} am ${when(grantAt)} Lesezugriff. Ablehnen unter Einstellungen → Konto & Sicherheit → Notfallzugriff.`,
       );
-      if (await mailHolder(requested, holder, contact, "request")) await run("UPDATE notifications SET emailed_at=? WHERE id=?", nowText(), nid);
+      if (await mailHolder(requested, holder, contact, "request")) await markEmailed(nid);
       return { ok: true, grantAt };
     }
     case "emergency.cancel": {
       if (asHolder) throw new HttpError(403, "Nicht erlaubt.");
       if (link.status !== "requested") throw new HttpError(409, "Es läuft keine Anfrage.");
-      await run("UPDATE emergency_contacts SET status='accepted',requested_at=NULL,grant_at=NULL,reminded=0 WHERE id=? AND status='requested'", link.id);
+      await orm
+        .update(ec)
+        .set({ status: "accepted", requested_at: null, grant_at: null, reminded: 0 })
+        .where(and(eq(ec.id, link.id), eq(ec.status, "requested")));
       await record(user.id, "cancel", link);
       await notify(holder.id, `${contact.name} hat die Anfrage auf Notfallzugriff zurückgezogen.`);
       return { ok: true };
@@ -551,28 +593,29 @@ async function designate(user: Identity, b: Record<string, unknown>, now: number
   const data = designateInput.parse(b);
   if (!allow(`emergency-designate:${user.id}`, 10, HOUR)) throw new HttpError(429, "Zu viele Anfragen in kurzer Zeit. Bitte später erneut versuchen.");
   await lockFor(`emergency-holder:${user.id}`);
-  const matches = await all<Person>(
-    "SELECT id,name,email,disabled,created_at FROM users WHERE lower(email)=lower(?) AND disabled=0 AND demo_until IS NULL AND subject NOT LIKE 'deleted:%' LIMIT 2",
-    data.email,
-  );
+  const matches = (await orm
+    .select(personColumns)
+    .from(u)
+    .where(and(sql`lower(${u.email}) = lower(${data.email})`, eq(u.disabled, 0), isNull(u.demo_until), notLike(u.subject, "deleted:%")))
+    .limit(2)) as Person[];
   // Several accounts with one address: none of them is meant for sure.
   if (matches.length !== 1) throw new HttpError(404, "Auf dieser Instanz gibt es kein Konto mit dieser E-Mail-Adresse.");
   const contact = matches[0];
   if (contact.id === user.id) throw new HttpError(400, "Du kannst dich nicht selbst als Vertrauensperson eintragen.");
-  if (await one("SELECT 1 FROM emergency_contacts WHERE holder_id=? AND contact_id=?", user.id, contact.id))
+  if ((await orm.select({ one: sql`1` }).from(ec).where(and(eq(ec.holder_id, user.id), eq(ec.contact_id, contact.id))).limit(1)).length)
     throw new HttpError(409, "Diese Person ist bereits deine Vertrauensperson.");
-  const count = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM emergency_contacts WHERE holder_id=?", user.id))?.n || 0);
+  const count = await linkCount(eq(ec.holder_id, user.id));
   if (count >= EMERGENCY_MAX_CONTACTS) throw new HttpError(409, `Höchstens ${EMERGENCY_MAX_CONTACTS} Vertrauenspersonen.`);
   const linkId = id();
-  await run(
-    "INSERT INTO emergency_contacts(id,holder_id,contact_id,wait_days,access_days,status,created_at) VALUES(?,?,?,?,?,'invited',?)",
-    linkId,
-    user.id,
-    contact.id,
-    data.waitDays,
-    data.accessDays,
-    now,
-  );
+  await orm.insert(ec).values({
+    id: linkId,
+    holder_id: user.id,
+    contact_id: contact.id,
+    wait_days: data.waitDays,
+    access_days: data.accessDays,
+    status: "invited",
+    created_at: now,
+  });
   const link = { id: linkId, holder_id: user.id, contact_id: contact.id };
   await record(user.id, "designate", link, `wait ${data.waitDays}d${data.accessDays ? ` access ${data.accessDays}d` : ""}`);
   await notify(
@@ -585,11 +628,10 @@ async function designate(user: Identity, b: Record<string, unknown>, now: number
 async function endRequest(link: EmergencyLink, holder: Person, contact: Person, now: number, viaLink = false) {
   const granted = link.status === "granted";
   await endedAccess(link);
-  await run(
-    "UPDATE emergency_contacts SET status='accepted',requested_at=NULL,grant_at=NULL,granted_at=NULL,expires_at=NULL,reminded=0,denied_at=? WHERE id=?",
-    granted ? link.denied_at : now,
-    link.id,
-  );
+  await orm
+    .update(ec)
+    .set({ status: "accepted", requested_at: null, grant_at: null, granted_at: null, expires_at: null, reminded: 0, denied_at: granted ? link.denied_at : now })
+    .where(eq(ec.id, link.id));
   await record(holder.id, granted ? "revoke" : "deny", link, viaLink ? "e-mail link" : "");
   await notify(contact.id, granted ? `${holder.name} hat deinen Notfallzugriff beendet.` : `${holder.name} hat deine Anfrage auf Notfallzugriff abgelehnt.`);
   return { ok: true, ended: granted ? "access" : "request" };
@@ -606,25 +648,28 @@ const keysInput = z.object({
 });
 async function storeKeys(user: Identity, link: EmergencyLink, b: Record<string, unknown>, now: number) {
   const data = keysInput.parse(b);
-  const identity = await one<{ public_key: string }>("SELECT public_key FROM e2ee_identities WHERE user_id=?", link.contact_id);
+  const identity = await publicKeyOf(link.contact_id);
   if (!identity) throw new HttpError(409, "Diese Person hat die Verschlüsselung noch nicht eingerichtet.");
   if (identity.public_key !== data.publicKey) throw new HttpError(409, "Die Schlüssel der Vertrauensperson haben sich geändert. Bitte neu laden.");
   const spaces = new Set((await emergencySpaces(user.id)).filter((s) => s.encrypted).map((s) => s.id));
   for (const key of data.keys) {
     if (!spaces.has(key.spaceId)) throw new HttpError(403, "Kein Zugriff auf Bereich.");
-    if (!(await one("SELECT 1 FROM e2ee_space_keys WHERE space_id=? AND user_id=? AND key_version=?", key.spaceId, user.id, key.version)))
+    const held = await orm
+      .select({ one: sql`1` })
+      .from(sk)
+      .where(and(eq(sk.space_id, key.spaceId), eq(sk.user_id, user.id), eq(sk.key_version, key.version)))
+      .limit(1);
+    if (!held.length)
       throw new HttpError(409, "Die Schlüssel des Bereichs wurden inzwischen geändert. Bitte neu laden.");
   }
   for (const key of data.keys)
-    await run(
-      "INSERT INTO emergency_keys(link_id,space_id,key_version,sealed,public_key,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(link_id,space_id,key_version) DO UPDATE SET sealed=excluded.sealed,public_key=excluded.public_key,created_at=excluded.created_at",
-      link.id,
-      key.spaceId,
-      key.version,
-      JSON.stringify(key.sealed),
-      data.publicKey,
-      now,
-    );
+    await orm
+      .insert(ek)
+      .values({ link_id: link.id, space_id: key.spaceId, key_version: key.version, sealed: JSON.stringify(key.sealed), public_key: data.publicKey, created_at: now })
+      .onConflictDoUpdate({
+        target: [ek.link_id, ek.space_id, ek.key_version],
+        set: { sealed: sql`excluded.sealed`, public_key: sql`excluded.public_key`, created_at: sql`excluded.created_at` },
+      });
   // In the activity log only: the keys stay closed until access is granted.
   await audit(user.id, "emergency.keys", link.id, `holder:${link.holder_id} contact:${link.contact_id} ${data.keys.length}`);
   return { ok: true, stored: data.keys.length };
@@ -645,21 +690,23 @@ export async function grantForInactivity(holderId: string, switchId: string, now
   const holder = await person(holderId);
   if (!holder) return [];
   const names: string[] = [];
-  for (const link of await all<EmergencyLink>(
-    "SELECT * FROM emergency_contacts WHERE holder_id=? AND status IN ('accepted','requested') ORDER BY created_at,id",
-    holderId,
-  )) {
+  for (const link of await links(and(eq(ec.holder_id, holderId), inArray(ec.status, ["accepted", "requested"])), true)) {
     if (link.accepted_at === null || link.accepted_at > now - link.wait_days * DAY) continue;
     await lockFor(`emergency:${link.id}`);
-    const changed = await run(
-      "UPDATE emergency_contacts SET status='granted',requested_at=COALESCE(requested_at,?),grant_at=?,granted_at=?,expires_at=?,reminded=0 WHERE id=? AND status IN ('accepted','requested')",
-      now,
-      now,
-      now,
-      link.access_days ? now + link.access_days * DAY : null,
-      link.id,
+    const changed = await changes(
+      orm
+        .update(ec)
+        .set({
+          status: "granted",
+          requested_at: sql`COALESCE(${ec.requested_at},${now})`,
+          grant_at: now,
+          granted_at: now,
+          expires_at: link.access_days ? now + link.access_days * DAY : null,
+          reminded: 0,
+        })
+        .where(and(eq(ec.id, link.id), inArray(ec.status, ["accepted", "requested"]))),
     );
-    if (!changed.changes) continue;
+    if (!changed) continue;
     const contact = await person(link.contact_id);
     await record(holderId, "grant", link, `deadman:${switchId}`);
     if (!contact) continue;
@@ -674,7 +721,7 @@ export async function grantForInactivity(holderId: string, switchId: string, now
 }
 // Trusted contacts who accepted the role (for the settings of #282).
 export async function acceptedContacts(holderId: string) {
-  return Number((await one<{ n: number }>("SELECT COUNT(*) n FROM emergency_contacts WHERE holder_id=? AND status<>'invited'", holderId))?.n || 0);
+  return await linkCount(and(eq(ec.holder_id, holderId), ne(ec.status, "invited")));
 }
 
 // ---- Denying from the e-mail (no sign-in needed) ----
@@ -747,10 +794,8 @@ async function mailHolder(link: EmergencyLink, holder: Person, contact: Person, 
 export async function processEmergency(now = Date.now()) {
   if (!(await emergencyEnabled())) return 0;
   let changed = 0;
-  for (const link of await all<EmergencyLink>(
-    "SELECT * FROM emergency_contacts WHERE (status='requested' AND grant_at<=?) OR (status='granted' AND expires_at IS NOT NULL AND expires_at<=?)",
-    now,
-    now,
+  for (const link of await links(
+    or(and(eq(ec.status, "requested"), lte(ec.grant_at, now)), and(eq(ec.status, "granted"), isNotNull(ec.expires_at), lte(ec.expires_at, now))),
   ))
     await transaction(async () => {
       await lockFor(`emergency:${link.id}`);
@@ -763,7 +808,7 @@ export async function processEmergency(now = Date.now()) {
   // Reminders: halfway through the waiting period and a day before its end
   // (bit 1 and bit 2 of `reminded`); one that would come within an hour of
   // the request or of the other is left out.
-  for (const link of await all<EmergencyLink>("SELECT * FROM emergency_contacts WHERE status='requested' AND grant_at>?", now)) {
+  for (const link of await links(and(eq(ec.status, "requested"), gt(ec.grant_at, now)))) {
     const start = link.requested_at!,
       end = link.grant_at!;
     const half = start + (end - start) / 2,
@@ -773,8 +818,13 @@ export async function processEmergency(now = Date.now()) {
     if (now >= dayBefore && dayBefore - start >= HOUR && Math.abs(dayBefore - half) >= HOUR && !(link.reminded & 2)) due |= 2;
     if (!due) continue;
     await transaction(async () => {
-      const marked = await run("UPDATE emergency_contacts SET reminded=? WHERE id=? AND status='requested' AND reminded=?", link.reminded | due, link.id, link.reminded);
-      if (!marked.changes) return;
+      const marked = await changes(
+        orm
+          .update(ec)
+          .set({ reminded: link.reminded | due })
+          .where(and(eq(ec.id, link.id), eq(ec.status, "requested"), eq(ec.reminded, link.reminded))),
+      );
+      if (!marked) return;
       const holder = await person(link.holder_id),
         contact = await person(link.contact_id);
       if (!holder || !contact) return;
@@ -783,7 +833,7 @@ export async function processEmergency(now = Date.now()) {
         holder.id,
         `Erinnerung: ${contact.name} bekommt am ${when(end)} Lesezugriff auf deine Inhalte (Notfallzugriff), wenn du nicht ablehnst.`,
       );
-      if (await mailHolder(link, holder, contact, "reminder")) await run("UPDATE notifications SET emailed_at=? WHERE id=?", nowText(), nid);
+      if (await mailHolder(link, holder, contact, "reminder")) await markEmailed(nid);
       changed++;
     });
   }

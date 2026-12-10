@@ -6492,6 +6492,56 @@
         "modules/auth/unconfirmed-deletion.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (unconfirmed_deletions in modules/auth/db-schema, the others in modules/platform/db-schema); the conditional upsert of mark() is onConflictDoUpdate with setWhere, cancel() and dropKeepTokens() are shared, sharedContent's EXISTS are Drizzle subqueries (members o aliased). Raw: candidates() (the dialect's textMs()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/emergency-access.ts",
+      "names": [
+        "person",
+        "linkRow",
+        "settle",
+        "notify",
+        "endedAccess",
+        "emergencyKeys",
+        "emergencyOverview",
+        "rewrapNeeded",
+        "emergencyCommand",
+        "designate",
+        "endRequest",
+        "storeKeys",
+        "grantForInactivity",
+        "acceptedContacts",
+        "processEmergency"
+      ],
+      "to": [
+        "modules/auth/emergency-access.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (emergency_contacts and emergency_keys in modules/auth/db-schema, the others in modules/platform/db-schema); link rows are orm.select() of every schema column (links(), linkRow), the conditional updates read changes(), the key upsert is onConflictDoUpdate with excluded.*, endedAccess's IN subquery is a Drizzle selectDistinct; markEmailed, linkCount, links and publicKeyOf are new local helpers. Raw: emergencySpaces (s.* reaches the API), the SELECT * of pages in emergencyPages and requireScopedPage (whole page rows reach the API). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/dead-man-switch.ts",
+      "names": [
+        "person",
+        "switchRow",
+        "workspaceName",
+        "fullMember",
+        "lastUse",
+        "deadmanOverview",
+        "deadmanCommand",
+        "save",
+        "checkIn",
+        "rearm",
+        "settleSignOfLife",
+        "notify",
+        "markEmailed",
+        "processDeadman",
+        "warn",
+        "fire",
+        "fireBeforeDeletion"
+      ],
+      "to": [
+        "modules/auth/dead-man-switch.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (deadman_switches in modules/auth/db-schema, the others in modules/platform/db-schema); switch rows are orm.select() of every schema column (switches(), switchRow), the NOT EXISTS on workspace_guests is a Drizzle notExists (noGuest), the conditional updates read changes(). Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
