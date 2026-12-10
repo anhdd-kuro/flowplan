@@ -153,6 +153,7 @@ export async function seedSnapshot(api, origin, dataDir) {
   const forms = await seedForms(api, command, where);
   const comments = await seedComments(command, where, dataDir, writeDocument, side);
   const editorKit = await seedEditorKit(command, where, writeDocument, ids);
+  const templates = await seedTemplates(api, command, where, writeDocument);
 
   const issues = await seedIssues(api, command, where, dataDir);
   fixEditTimes(dataDir, forms.surveyId);
@@ -160,7 +161,7 @@ export async function seedSnapshot(api, origin, dataDir) {
   const notifications = await seedNotifications(api, origin, command, { ...ids, side }, dataDir);
   const db = await (await api.get(`/api/pages/${ids.databaseId}`)).json();
   const row = (db.rows ?? db.database?.rows ?? []).find((r) => JSON.stringify(r).includes("Release vorbereiten"));
-  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications, comments, ...issues, ...editorKit };
+  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications, comments, ...issues, ...editorKit, templates };
 }
 
 // Issues (Tailwind unit U4+, modules/issues/ui): a service desk database
@@ -396,6 +397,23 @@ async function seedEditorKit(command, where, writeDocument, ids) {
   return { blocksId: blocks.id };
 }
 
+// Saved templates (Tailwind unit U4+, modules/templates/ui): two templates
+// of a document – one of the space with a category, one private of the whole
+// workspace – and one in the template trash; a draft of the first (#461),
+// which only its creator sees, for the draft's bar.
+async function seedTemplates(api, command, where, writeDocument) {
+  const source = await command({ action: "page.create", ...where, title: "Vorlagenquelle", kind: "document" });
+  await writeDocument(source.id, "<h2>Tagesordnung</h2><p>Punkt eins</p>");
+  const meeting = await command({ action: "template.save", pageId: source.id, name: "Protokoll", category: "meetings" });
+  await command({ action: "template.save", pageId: source.id, name: "Wochenplan", private: true, spaceId: null });
+  const old = await command({ action: "template.save", pageId: source.id, name: "Altes Protokoll" });
+  const saved = await (await api.get(`/api/templates?workspace=${where.workspaceId}`)).json();
+  const stored = saved.find((t) => t.id === old.id);
+  await command({ action: "template.delete", workspaceId: where.workspaceId, templateId: old.id, version: stored.version, name: stored.name, visibility: stored.visibility, category: stored.category || "" });
+  const draft = await command({ action: "template.draft", workspaceId: where.workspaceId, templateId: meeting.id });
+  return { draftId: draft.id };
+}
+
 // Forms and surveys (Tailwind unit U4): a form with every question style, a
 // text block, a page break, a condition, a fixed suggestion list and a
 // customer portal, public and anonymous (spam protection); a survey with
@@ -556,7 +574,7 @@ async function fillBoard(api, command, pageId) {
 // As tests/visual/global-setup.ts: fixed edit times, so the start page's
 // "Zuletzt bearbeitet" comes in the same order on every run – here for
 // every page, the snapshot's own pages too.
-const EDIT_ORDER = ["Projektbriefing", "Projekte", "Willkommen bei Flowplan", "Team-Handbuch", "Diagramme und Formeln", "Dateien", "Planung", "Projektseiten verlinken", "Viewer", "Menüs", "Seitenpanel", "Formular", "Umfrage", "Kommentare", "Bausteine"];
+const EDIT_ORDER = ["Projektbriefing", "Projekte", "Willkommen bei Flowplan", "Team-Handbuch", "Diagramme und Formeln", "Dateien", "Planung", "Projektseiten verlinken", "Viewer", "Menüs", "Seitenpanel", "Formular", "Umfrage", "Kommentare", "Bausteine", "Vorlagenquelle"];
 // And the survey's answers on three days before that moment, for its results' timeline.
 function fixEditTimes(dataDir, surveyId) {
   const db = new DatabaseSync(join(dataDir, "flowplan.sqlite"));
@@ -1216,6 +1234,47 @@ const mathNew = async (page, ctx) => {
   await visible(dialog.locator(".math-preview .katex"));
   await settle(page);
   return dialog;
+};
+// Saved templates (unit U4+): "My templates" of the template gallery, found
+// by their Japanese labels (ja) as the forms' states.
+const savedTemplates = async (page, ctx) => {
+  await go(page, ctx, "#home");
+  // On a phone the tools sit in the drawer's "More" sheet.
+  if (page.viewportSize().width < 768) {
+    await page.locator(".mobile-tab-bar").getByRole("button", { name: ja("Open navigation"), exact: true }).click();
+    await page.locator("aside.sidebar .sidebar-more").click();
+    await page.locator(".sidebar-more-sheet").getByRole("button", { name: ja("Templates") }).click();
+  } else await page.locator(".sidebar-tools").getByRole("button", { name: ja("Templates") }).click();
+  const dialog = page.getByRole("dialog", { name: ja("Templates") });
+  await dialog.getByRole("button", { name: ja("My templates"), exact: true }).click();
+  await visible(dialog.locator(".saved-template-row"));
+  await settle(page);
+  return dialog;
+};
+const savedTemplateEdit = async (page, ctx) => {
+  const dialog = await savedTemplates(page, ctx);
+  await dialog.locator(".saved-template-row", { hasText: "Wochenplan" }).getByRole("button", { name: ja("Edit {0}", "Wochenplan") }).click();
+  const edit = page.getByRole("dialog", { name: ja("Edit template") });
+  await visible(edit.getByRole("button", { name: ja("Edit content") }));
+  await settle(page);
+  return edit;
+};
+const savedTemplatesTrash = async (page, ctx) => {
+  const dialog = await savedTemplates(page, ctx);
+  await dialog.getByRole("checkbox", { name: ja("Template trash (") }).check();
+  await visible(dialog.getByRole("button", { name: ja("Empty template trash") }));
+  await settle(page);
+};
+const templateDraft = async (page, ctx) => {
+  await openDocument(page, ctx, ctx.ids.templates.draftId);
+  await visible(page.locator(".template-draft-bar"));
+  await settle(page);
+};
+const placeholderMenu = async (page, ctx) => {
+  await go(page, ctx, `#page=${ctx.ids.databaseId}&row=${ctx.ids.rowId}`);
+  await page.locator(".placeholder-menu-button").first().click();
+  await visible(page.getByRole("menu"));
+  await settle(page);
 };
 export const STATES = [
   // The visual tests' screens.
@@ -2065,6 +2124,69 @@ export const STATES = [
       await issueSettings(p, c);
       await p.locator(".issue-sync-connection").first().getByRole("button", { name: ja("Edit") }).click();
       await visible(p.getByRole("group", { name: ja("Edit connection") }));
+    },
+  },
+  // Saved templates, a template's draft, the placeholder menu (unit U4+).
+  { name: "saved-templates", open: savedTemplates },
+  { name: "saved-templates-dark", dark: true, open: savedTemplates },
+  { name: "phone-saved-templates", phone: true, open: savedTemplates },
+  {
+    name: "saved-templates-hover",
+    open: async (p, c) => {
+      const dialog = await savedTemplates(p, c);
+      await dialog.getByRole("button", { name: ja("Edit {0}", "Protokoll") }).hover();
+    },
+  },
+  {
+    name: "saved-templates-search",
+    open: async (p, c) => {
+      const dialog = await savedTemplates(p, c);
+      await dialog.getByRole("searchbox", { name: ja("Search templates") }).fill("Woche");
+      await settle(p);
+    },
+  },
+  { name: "saved-templates-trash", open: savedTemplatesTrash },
+  { name: "phone-saved-templates-trash", phone: true, open: savedTemplatesTrash },
+  { name: "saved-template-edit", open: savedTemplateEdit },
+  { name: "saved-template-edit-dark", dark: true, open: savedTemplateEdit },
+  { name: "phone-saved-template-edit", phone: true, open: savedTemplateEdit },
+  {
+    name: "saved-template-copy",
+    open: async (p, c) => {
+      const dialog = await savedTemplates(p, c);
+      await dialog.getByRole("button", { name: ja("Copy {0} to a space", "Protokoll") }).click();
+      await visible(p.getByRole("dialog", { name: ja("Copy template") }));
+      await settle(p);
+    },
+  },
+  {
+    name: "saved-template-replace",
+    open: async (p, c) => {
+      const edit = await savedTemplateEdit(p, c);
+      await edit.getByRole("button", { name: ja("Replace from page …") }).click();
+      await visible(p.getByRole("dialog", { name: ja("Replace content from page") }));
+      await settle(p);
+    },
+  },
+  { name: "template-draft", open: templateDraft },
+  { name: "template-draft-dark", dark: true, open: templateDraft },
+  { name: "phone-template-draft", phone: true, open: templateDraft },
+  {
+    name: "template-draft-placeholders",
+    open: async (p, c) => {
+      await templateDraft(p, c);
+      await p.locator(".template-draft-bar .placeholder-menu-button").click();
+      await visible(p.getByRole("menu"));
+      await settle(p);
+    },
+  },
+  { name: "placeholder-menu", open: placeholderMenu },
+  { name: "placeholder-menu-dark", dark: true, open: placeholderMenu },
+  {
+    name: "placeholder-menu-hover",
+    open: async (p, c) => {
+      await placeholderMenu(p, c);
+      await p.getByRole("menuitem").nth(1).hover();
     },
   },
   // Whiteboard, diagrams, formulas, workflow canvas.
