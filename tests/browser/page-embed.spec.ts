@@ -49,6 +49,11 @@ test("an embed from the slash menu shows a section; ![[Title]] embeds a page tha
   await expect(tab.getByLabel("Dokumentinhalt", { exact: true })).toBeVisible({ timeout: 30_000 });
   await append(tab, `<h2>Einrichtung</h2><p>Schritt eins ${mark}</p><h2>Fragen</h2><p>Antwort ${mark}</p>`);
   await expect.poll(() => storedHtml(page, source), { timeout: 20_000 }).toContain(`Antwort ${mark}`);
+  // The picker lists only headings with a block id. The editor names the new
+  // blocks after the typing and sends the text before that change, in a save
+  // of its own (modules/screens/ui/editor.tsx): the ids come with the next
+  // save, up to 2 s later.
+  await expect.poll(() => storedHtml(page, source), { timeout: 20_000 }).toMatch(/<h2 data-block-id="[^"]+">Einrichtung<\/h2>/);
 
   const host = await create(`Gastgeber ${mark}`);
   await page.goto(`/#page=${host}`);

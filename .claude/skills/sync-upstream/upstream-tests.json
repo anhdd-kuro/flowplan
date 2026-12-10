@@ -1924,6 +1924,10 @@
       "upstream": "5f6d3ca6163e89af29045ce9a698ef6d4bd289e0",
       "fork": "15036f5642e8878b425a23002150bcc10c75b98e"
     },
+    "tests/browser/meeting-block-ui.spec.ts": {
+      "upstream": "e53afbee6a9987fe74075195ca6cdc51fea0d31e",
+      "fork": "d2604f54fdafce08a8e5757bab59921a23158768"
+    },
     "tests/browser/offline-app.spec.ts": {
       "upstream": "6436006d6183422fee92f9ea33afd6e79457ad20",
       "fork": "3984d1f67ebdf7ab31c777c9cf78854c1afe997a"
@@ -1931,6 +1935,10 @@
     "tests/browser/offline.spec.ts": {
       "upstream": "30ee5fd759ec9b0646880e892180df48e2900bb6",
       "fork": "495b556baffecc823b4ce0c8055d8790003ff764"
+    },
+    "tests/browser/page-embed.spec.ts": {
+      "upstream": "9017129b27dd23129f67248a19d2e246d349f3e6",
+      "fork": "8028cae4492f1bbd9acd3e06eba6e7c56252c6ed"
     },
     "tests/browser/subspaces.spec.ts": {
       "upstream": "5709faa00c7ab6a5a400736b4eec5cabbc12ce33",

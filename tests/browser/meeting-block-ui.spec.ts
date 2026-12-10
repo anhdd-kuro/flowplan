@@ -140,10 +140,21 @@ test("date, attendee chips and + share one centre line (#228)", async ({ page })
     }),
   );
   expect(centres.length).toBe(3);
-  for (const [box, inner] of centres) {
-    expect(Math.abs(box - centres[0][0])).toBeLessThanOrEqual(1);
-    expect(Math.abs(inner - centres[0][1])).toBeLessThanOrEqual(1.5);
+  // On a phone the type is larger (15 px, app/globals.css) and "+" may wrap
+  // to a line of its own: each item is compared with the first of its line.
+  const rows: number[][][] = [];
+  for (const centre of centres) {
+    const row = rows.find((r) => Math.abs(r[0][0] - centre[0]) < 12);
+    if (row) row.push(centre);
+    else rows.push([centre]);
   }
+  // The date and the attendee always share the first line.
+  expect(rows[0].length).toBeGreaterThanOrEqual(2);
+  for (const row of rows)
+    for (const [box, inner] of row) {
+      expect(Math.abs(box - row[0][0])).toBeLessThanOrEqual(1);
+      expect(Math.abs(inner - row[0][1])).toBeLessThanOrEqual(1.5);
+    }
 });
 
 test("a failed meeting shows the error with its one action and the admin detail", async ({ page }, testInfo) => {

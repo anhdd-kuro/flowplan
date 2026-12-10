@@ -11662,6 +11662,22 @@
         "modules/issues/issue-connections.ts"
       ],
       "note": "Untangle: the dialog's types are the server's (IssueSyncConfig of issue-sync-config.ts, MapState of issue-connections.ts, type imports)."
+    },
+    {
+      "from": "tests/browser/meeting-block-ui.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/meeting-block-ui.spec.ts"
+      ],
+      "note": "Tailwind (U4+) meetings (bf2a3dba1): the date, attendee and \"+\" chips take the phone type scale (text-md, 15 px on a phone instead of upstream's fixed 13 px), so on a 390 px phone \"+\" wraps to a second line. \"date, attendee chips and + share one centre line (#228)\" compares each chip with the first chip of its own line; the date and the attendee must still share the first line."
+    },
+    {
+      "from": "tests/browser/page-embed.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/page-embed.spec.ts"
+      ],
+      "note": "Fork fix (spec race): the picker lists only headings with a block id, and the editor sends the typed text before the block-id change in a save of its own (modules/screens/ui/editor.tsx), so the ids are stored up to 2 s after the text. The first test also waits until the stored <h2> of \"Einrichtung\" has its data-block-id before it opens the picker."
     }
   ]
 }
