@@ -190,6 +190,15 @@
   --color-heat: color-mix(in srgb, var(--blue) calc(var(--heat, 0) * 45%), transparent);
 }
 
+/* Comments (unit U4+, modules/comments/ui): a thread's colour line (from the
+ * [data-comment-color] properties of app/comment-margin.css, yellow without
+ * one); the panel's padding on a phone, at 600px and below as the old CSS
+ * (inclusive). */
+@theme inline reference {
+  --color-comment-line: var(--comment-line, #dab234);
+}
+@custom-variant phone-sheet (@media (width <= 37.5rem));
+
 /* What Tailwind's utilities cannot write as the old CSS does.
  * - `fixed`, `sticky` and `grid` are classes of the old CSS (below), so
  *   position: fixed, position: sticky and display: grid have names of their own.
@@ -270,6 +279,15 @@
   background:
     radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--surface) 40%, var(--bg)) 0%, var(--bg) 70%),
     var(--bg);
+}
+
+/* The comment popover's bottom sheet rising on a phone (keyframes sheet-in of
+ * app/mobile-ux.css; unit U4+). */
+@utility animate-sheet-in {
+  animation-name: sheet-in;
+  animation-duration: var(--motion-slow, 0.25s);
+  animation-timing-function: var(--ease-standard, ease);
+  animation-fill-mode: backwards;
 }
 
 /* A survey's colour (Survey["accent"], modules/forms/ui/survey-accents.ts):
@@ -469,6 +487,8 @@
 @source "../../forms/ui";
 /* Notifications (unit U4+). */
 @source "../../notifications/ui";
+/* Comments (unit U4+). */
+@source "../../comments/ui";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

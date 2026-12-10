@@ -52,6 +52,16 @@
 // webhook-actions, webhook-editor-head, webhook-editor-actions for the a.button
 // rule, push-test-summary, -results, -diagnostics, notif-kind and the inbox's
 // hooks for tests and touch-press.ts), the shared classes of unconverted modules.
+// and in modules/comments/ui (unit U4+) also:
+//   *-[var(--*]                a size from a property the script sets (the popover's max height)
+//   *:[animation:none]         no animation, the whole shorthand as the old CSS (reduced motion)
+//   *:content-['']             the empty content of a drawn part (the sheet's grab handle)
+//   [font-size:inherit], rounded-[inherit]  inherited as the old CSS writes it (a margin card's summary)
+//   [background:var(--blue-light)]  as in modules/forms/ui: the active filter chip's background position
+//   and its no-unknown-classes list: the hooks of tests, of code (closest) and of the old
+//   rules kept because they also style other modules' parts (comment, comment-text,
+//   inline-comment-*, comment-margin-card, comment-popover-body, page-comment-form, …),
+//   and the classes shared with modules/whiteboards (comment-preview*, comment-color-*).
 // Its no-unknown-classes list: the shared classes of unconverted modules
 // (muted, button, icon-button, checkbox-label, fp-select-*, …) and the
 // forms' hooks for tests and code (form-preview, form-heading,
@@ -298,6 +308,84 @@
               { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
               { "pattern": "^Modal$", "allow": ["layout"] },
               { "pattern": "^Trigger$", "allow": ["layout", "icon-button", "inbox-more"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/comments/ui/**"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "muted",
+              "small",
+              "button",
+              "primary",
+              "compact",
+              "danger",
+              "icon-button",
+              "text-button",
+              "empty-state",
+              "reaction-button",
+              "no-select",
+              "chip",
+              "active",
+              "comment",
+              "comment-text",
+              "comment-hub",
+              "comment-hub-filters",
+              "comment-hub-replies",
+              "inline-comment-tools",
+              "inline-comment-panel",
+              "inline-comment-hint",
+              "inline-comment-new",
+              "inline-comment-message",
+              "inline-comment-actions",
+              "inline-comment-error",
+              "inline-thread-link",
+              "comment-margin",
+              "comment-margin-card",
+              "comment-margin-author",
+              "comment-margin-text",
+              "comment-popover",
+              "comment-popover-sheet",
+              "comment-popover-body",
+              "page-comment-form",
+              "page-comment-actions",
+              "comment-color-picker",
+              "comment-color-toggle",
+              "comment-color-swatch",
+              "comment-color-choices",
+              "comment-color-choice",
+              "comment-preview",
+              "comment-preview-author",
+              "comment-preview-resolved",
+              "comment-preview-text",
+              "comment-preview-replies"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": ["error", { "allow": ["text-button"] }],
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": ["*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*-[var(--*]", "*:[transition:*]", "*:[animation:none]", "*:content-['']", "leading-[1.*]", "[justify-self:start]", "[font-size:inherit]", "rounded-[inherit]", "[background:var(--blue-light)]"]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] },
               { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
               { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
               { "pattern": "^Separator$", "allow": ["dropdown-separator"] }

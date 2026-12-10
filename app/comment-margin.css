@@ -18,114 +18,16 @@
 .page-content:has(.editor-wrapper.with-comment-margin) {
   --comment-margin-room: 296px;
 }
-/* The outline's button keeps its place just right of the text; the cards
-   start beyond it. */
-.comment-margin {
-  position: relative;
-  width: 244px;
-  height: var(--margin-extent, 0px);
-  margin-left: calc(100% + 48px);
-}
-.comment-margin-card {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  translate: 0 var(--card-top, 0px);
-  visibility: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg);
-  font-size: 13px;
-  line-height: 1.45;
-}
-.comment-margin-card[data-placed]:not([data-hidden]) {
-  visibility: visible;
-  transition: translate var(--motion-base, 0.2s) var(--ease-standard, ease);
-}
-.comment-margin-card:not(.active):hover {
-  border-color: var(--comment-line, #dab234);
-}
-.comment-margin-card.active {
-  z-index: 2;
-  padding: 10px 12px 12px;
-  border-color: var(--comment-line, #dab234);
-  box-shadow: var(--shadow);
-}
-.comment-margin-summary {
-  display: grid;
-  gap: 4px;
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: inherit;
-  color: var(--text);
-  font-size: inherit;
-  text-align: left;
-}
-.comment-margin-author {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-.comment-margin-author strong {
-  overflow: hidden;
-  font-size: 12.5px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.comment-margin-text {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  color: var(--secondary);
-  overflow-wrap: anywhere;
-}
-.comment-margin-replies {
-  color: var(--muted);
-  font-size: 12px;
-}
-.comment-margin-collapse {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 26px;
-  height: 26px;
-  color: var(--muted);
-}
 /* The thread inside the open card and the popover (#450): tighter than in
-   the panel. */
-:is(.comment-margin-card, .comment-popover-body) > .inline-comment-actions:first-of-type {
-  min-height: 26px;
-  padding-right: 28px;
-  gap: 6px;
-}
-:is(.comment-margin-card, .comment-popover-body) .inline-comment-message {
-  gap: 8px;
-  padding: 10px 0;
-}
+   the panel (the rest: modules/comments/ui, Tailwind). */
 :is(.comment-margin-card, .comment-popover-body) .inline-comment-message p {
   margin: 4px 0;
-}
-:is(.comment-margin-card, .comment-popover-body) .inline-comment-actions .button.compact {
-  font-size: 12.5px;
 }
 :is(.comment-margin-card, .comment-popover-body) .comment-composer {
   margin: 8px 0;
 }
-:is(.comment-margin-card, .comment-popover-body) .inline-comment-new {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
 :is(.comment-margin-card, .comment-popover-body) .inline-comment-error {
   margin: 0 28px 8px 0;
-}
-:is(.comment-margin-card, .comment-popover-body) form > .button {
-  margin-top: 2px;
 }
 /* The passage of the open card or popover, more strongly than the others. */
 .editor-wrapper.with-comment-margin .inline-comment-active,
@@ -323,97 +225,6 @@
 .comment-color-choice[aria-checked="true"] > .comment-color-swatch {
   --comment-line: currentColor;
 }
-/* ===== The thread beside its passage without the margin's room (#450,
-   modules/comments/ui/comment-popover.tsx): placed by script with --popover-left /
-   --popover-top (CSSOM). On phones a bottom sheet on the keyboard
-   (--sheet-bottom). ===== */
-.comment-popover {
-  position: fixed;
-  top: var(--popover-top, 0px);
-  left: var(--popover-left, 0px);
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  width: min(340px, calc(100vw - 16px));
-  max-height: var(--popover-max-height, 70vh);
-  overflow: hidden;
-  padding: 10px 2px 2px 12px;
-  border: 1px solid var(--comment-line, #dab234);
-  border-radius: var(--radius);
-  background: var(--bg);
-  box-shadow: var(--shadow);
-  color: var(--text);
-  font-size: 13px;
-  line-height: 1.45;
-  text-align: left;
-}
-/* The thread scrolls; the close button stays in its corner. */
-.comment-popover-body {
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0 10px 10px 0;
-}
-.comment-popover:not([data-side]):not(.comment-popover-sheet),
-.comment-popover[data-detached]:not(.comment-popover-sheet) {
-  visibility: hidden;
-}
-.comment-popover-close {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  z-index: 2;
-  width: 26px;
-  height: 26px;
-  color: var(--muted);
-}
-.comment-popover-sheet {
-  top: auto;
-  right: 0;
-  bottom: var(--sheet-bottom, 0px);
-  left: 0;
-  width: auto;
-  max-height: min(60dvh, calc(var(--sheet-height, 100dvh) - 56px));
-  padding: 0 calc(6px + var(--safe-right, 0px)) calc(4px + var(--safe-bottom, 0px)) calc(16px + var(--safe-left, 0px));
-  border-width: 1px 0 0;
-  border-color: var(--border);
-  border-radius: 16px 16px 0 0;
-  font-size: 14px;
-  animation: sheet-in var(--motion-slow, 0.25s) var(--ease-standard, ease) backwards;
-}
-.comment-popover-sheet > .sheet-handle {
-  display: block;
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  flex: none;
-  height: 18px;
-  margin: 0 -6px 0 -16px;
-  background: var(--bg);
-  touch-action: none;
-  cursor: grab;
-}
-.comment-popover-sheet > .sheet-handle::before {
-  content: "";
-  position: absolute;
-  top: 7px;
-  left: 50%;
-  width: 36px;
-  height: 5px;
-  margin-left: -18px;
-  border-radius: 3px;
-  background: var(--muted);
-  opacity: 0.45;
-}
-.comment-popover-sheet > .comment-popover-close {
-  top: 20px;
-  width: 40px;
-  height: 40px;
-}
-.comment-popover-sheet .comment-popover-body > .inline-comment-actions:first-of-type {
-  padding-right: 44px;
-  min-height: 40px;
-}
 /* The passage stays in sight above the sheet (scrolled into view with the
    sheet's height as its margin); the document keeps room below its end for
    a passage in its last lines. */
@@ -498,15 +309,7 @@
   color: var(--muted);
   font-size: 12px;
 }
-/* A thread opened from a highlight below the document scrolls into view
-   with some room above it (the toolbar, the window's top). */
-.inline-comment-panel {
-  scroll-margin-top: 72px;
-}
 @media (prefers-reduced-motion: reduce) {
-  .comment-margin-card[data-placed]:not([data-hidden]) {
-    transition: none;
-  }
   .comment-preview[data-placed],
   .comment-popover-sheet {
     animation: none;

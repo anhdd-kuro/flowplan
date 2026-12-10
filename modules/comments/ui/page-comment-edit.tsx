@@ -31,7 +31,7 @@ export default function PageCommentEdit({
   const ready = commentReady(draft.body, draft.content);
   return (
     <form
-      className="page-comment-form page-comment-edit"
+      className="page-comment-form [.comments-panel_&]:mt-1.5 [.row-detail_.settings-section_&]:block"
       onSubmit={async (e) => {
         e.preventDefault();
         if (busy || !ready) return;
@@ -58,7 +58,7 @@ export default function PageCommentEdit({
         autoFocus
         onChange={(body, content) => setDraft({ body, content })}
       />
-      <div className="inline-comment-actions">
+      <div className="inline-comment-actions mt-1.5">
         <button className="button compact" disabled={busy || !ready}>
           {t("Änderung speichern", "Save change")}
         </button>

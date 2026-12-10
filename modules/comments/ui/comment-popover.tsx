@@ -25,8 +25,26 @@ import { addBackCloser } from "@/modules/settings-kit/app-back";
 import { prefersReducedMotion } from "@/modules/ui/motion";
 import { SHEET_HANDLE, useSheetDrag } from "@/modules/ui/ui/sheet-drag";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { cn } from "@/modules/ui/cn";
+import { COMPACT_FIRST_ACTIONS } from "./comment-parts";
 
 const SHEET_MEDIA = `(max-width: ${COMMENT_SHEET_MAX_WIDTH}px)`;
+
+// The popover beside the passage, placed with --popover-left/--popover-top;
+// hidden until placed (data-side) and while its passage is out of sight
+// (data-detached). Never printed.
+const POPOVER =
+  "comment-popover position-fixed top-[var(--popover-top,0rem)] left-[var(--popover-left,0rem)] z-60 flex max-h-[var(--popover-max-height,70vh)] w-[min(21.25rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-md border border-comment-line bg-background pt-2.5 pr-0.5 pb-0.5 pl-3 text-left text-md leading-[1.45] text-foreground shadow-raised print:hidden";
+// On phones a bottom sheet on the keyboard (--sheet-bottom). cn drops the
+// popover's leading for text-base, so the sheet repeats it.
+const SHEET =
+  "comment-popover-sheet top-auto right-0 bottom-[var(--sheet-bottom,0rem)] left-0 max-h-[min(60dvh,calc(var(--sheet-height,100dvh)-3.5rem))] w-auto rounded-t-[1rem] rounded-b-none border-0 border-t border-border pt-0 pr-[calc(0.375rem+var(--safe-right,0rem))] pb-[calc(0.25rem+var(--safe-bottom,0rem))] pl-[calc(1rem+var(--safe-left,0rem))] text-base leading-[1.45] animate-sheet-in motion-reduce:[animation:none]";
+// The sheet's grab handle, at the top while the thread scrolls.
+const HANDLE =
+  "position-sticky top-0 z-3 mt-0 mb-0 -ml-4 -mr-1.5 block h-4.5 flex-none cursor-grab touch-none bg-background before:absolute before:top-1.75 before:left-1/2 before:-ml-4.5 before:h-1.25 before:w-9 before:rounded-[0.1875rem] before:bg-muted-foreground before:opacity-45 before:content-['']";
+// The thread scrolls; the close button stays in its corner.
+const BODY = cn("comment-popover-body min-h-0 overflow-y-auto overscroll-contain pt-0 pr-2.5 pb-2.5 pl-0", COMPACT_FIRST_ACTIONS);
+const SHEET_FIRST_ACTIONS = "[&>div:first-of-type]:min-h-10 [&>div:first-of-type]:pr-11";
 
 // The boxes of a thread's highlight in the editor.
 export function passageBox(editor: Editor, id: string) {
@@ -198,7 +216,7 @@ export default function CommentPopover({
         root.current = node;
         setElement(node);
       }}
-      className={`comment-popover${sheet ? " comment-popover-sheet" : ""}`}
+      className={cn(POPOVER, sheet ? SHEET : "[&:not([data-side])]:invisible [&[data-detached]]:invisible")}
       data-comment-color={color}
       role="dialog"
       aria-modal={false}
@@ -212,11 +230,11 @@ export default function CommentPopover({
         onClose();
       }}
     >
-      {sheet && <div className={SHEET_HANDLE} aria-hidden />}
-      <button type="button" className="icon-button comment-popover-close" aria-label={t("Kommentar schließen", "Close comment")} title={t("Kommentar schließen", "Close comment")} onClick={onClose}>
+      {sheet && <div className={cn(SHEET_HANDLE, HANDLE)} aria-hidden />}
+      <button type="button" className={cn("icon-button absolute top-1.5 right-1.5 z-2 size-6.5 text-muted-foreground", sheet && "top-5 size-10")} aria-label={t("Kommentar schließen", "Close comment")} title={t("Kommentar schließen", "Close comment")} onClick={onClose}>
         <X size={14} />
       </button>
-      <div className="comment-popover-body">{children}</div>
+      <div className={cn(BODY, sheet && SHEET_FIRST_ACTIONS)}>{children}</div>
     </section>
   );
 }

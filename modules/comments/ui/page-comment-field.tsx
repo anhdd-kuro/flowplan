@@ -38,10 +38,11 @@ export function PageCommentField({
     setStart({ text: "", files: takeDropped(event.dataTransfer) });
   };
   return (
-    <div className="page-comment-field">
+    <div className="mt-3 [.comments-panel_&]:mt-5">
       <textarea
         aria-label={t("Kommentar", "Comment||noun")}
         placeholder={placeholder}
+        className="block min-h-16 w-full resize-none"
         rows={2}
         value=""
         onPointerDown={() => setStart({ text: "", files: [] })}

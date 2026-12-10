@@ -25,8 +25,18 @@ import { prefersReducedMotion } from "@/modules/ui/motion";
 import { commentColorOf } from "@/modules/document-model/comment-colors";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar } from "@/modules/ui/ui/ui";
+import { cn } from "@/modules/ui/cn";
+import { COMPACT_FIRST_ACTIONS } from "./comment-parts";
 
 const GAP = 8;
+// A card: placed by script (--card-top), shown once placed; the open one
+// lifts above the others with its thread.
+const CARD = cn(
+  "comment-margin-card invisible absolute top-0 left-0 w-full translate-y-[var(--card-top,0rem)] rounded-md border border-border bg-background text-md leading-[1.45]",
+  "[&[data-placed]:not([data-hidden])]:visible [&[data-placed]:not([data-hidden])]:[transition:translate_var(--motion-base,0.2s)_var(--ease-standard,ease)] motion-reduce:[&[data-placed]:not([data-hidden])]:[transition:none]",
+  COMPACT_FIRST_ACTIONS,
+);
+const CARD_OPEN = "active z-2 border-comment-line px-3 pt-2.5 pb-3 shadow-raised";
 
 export default function CommentMargin({
   editor,
@@ -167,12 +177,12 @@ export default function CommentMargin({
   }, [reveal, editor]);
 
   const draftCard = draft && (
-    <section key={`draft:${draft.id}`} data-margin-card={draft.id} data-comment-color={draft.color || "yellow"} className="comment-margin-card active" aria-label={t("Neuer Textkommentar", "New text comment")}>
+    <section key={`draft:${draft.id}`} data-margin-card={draft.id} data-comment-color={draft.color || "yellow"} className={cn(CARD, CARD_OPEN)} aria-label={t("Neuer Textkommentar", "New text comment")}>
       {renderDraft()}
     </section>
   );
   return (
-    <div ref={root} className="comment-margin" role="region" aria-label={t("Textkommentare am Rand", "Text comments in the margin")}>
+    <div ref={root} className="comment-margin relative ml-[calc(100%+3rem)] h-[var(--margin-extent,0rem)] w-61" role="region" aria-label={t("Textkommentare am Rand", "Text comments in the margin")}>
       {draft && draft.index <= 0 && draftCard}
       {threads.map((thread, index) => {
         const open = thread.id === active && !draft;
@@ -185,7 +195,7 @@ export default function CommentMargin({
             key={thread.id}
             data-margin-card={thread.id}
             data-comment-color={commentColorOf(thread.color)}
-            className={`comment-margin-card${open ? " active" : ""}`}
+            className={cn(CARD, open ? CARD_OPEN : "[&:hover]:border-comment-line")}
             aria-label={t(`Textkommentar von ${first?.name || "?"}`, `Text comment by ${first?.name || "?"}`)}
             // Before the comment fields see it (their editor takes Escape);
             // an open list of people to mention closes first.
@@ -202,20 +212,20 @@ export default function CommentMargin({
           >
             {open ? (
               <>
-                <button type="button" className="icon-button comment-margin-collapse" aria-label={t("Kommentar zuklappen", "Collapse comment")} title={t("Kommentar zuklappen", "Collapse comment")} onClick={() => onActivate(null)}>
+                <button type="button" className="icon-button absolute top-1.5 right-1.5 size-6.5 text-muted-foreground" aria-label={t("Kommentar zuklappen", "Collapse comment")} title={t("Kommentar zuklappen", "Collapse comment")} onClick={() => onActivate(null)}>
                   <CaretUp size={14} />
                 </button>
                 {renderThread(thread)}
               </>
             ) : (
-              <button type="button" className="comment-margin-summary" aria-expanded={false} onClick={() => onActivate(thread.id)}>
-                <span className="comment-margin-author">
+              <button type="button" className="display-grid w-full gap-1 rounded-[inherit] px-3 py-2.5 text-left [font-size:inherit] text-foreground" aria-expanded={false} onClick={() => onActivate(thread.id)}>
+                <span className="comment-margin-author flex min-w-0 items-center gap-1.5">
                   <Avatar name={first?.name || "?"} small />
-                  <strong>{first?.name}</strong>
+                  <strong className="truncate text-sm-plus font-semibold">{first?.name}</strong>
                 </span>
-                <span className="comment-margin-text">{first && !first.deleted ? first.body : t("Kommentar gelöscht", "Comment deleted")}</span>
+                <span className="comment-margin-text line-clamp-3 wrap-anywhere text-secondary-text">{first && !first.deleted ? first.body : t("Kommentar gelöscht", "Comment deleted")}</span>
                 {replies > 0 && (
-                  <small className="comment-margin-replies">{replies === 1 ? t("1 Antwort", "1 reply") : t(`${replies} Antworten`, `${replies} replies`)}</small>
+                  <small className="text-sm text-muted-foreground">{replies === 1 ? t("1 Antwort", "1 reply") : t(`${replies} Antworten`, `${replies} replies`)}</small>
                 )}
               </button>
             )}

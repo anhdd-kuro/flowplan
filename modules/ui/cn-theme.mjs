@@ -27,6 +27,8 @@ export const UTILITY_GROUPS = {
   "font-field": ["font-field"],
   // background-image and its colour, as the background shorthand of the old CSS.
   "bg-image": ["bg-viewer-stage"],
+  // The comment popover's phone sheet (comments, unit U4+): its own group, as no other animation meets it.
+  "animate-sheet": ["animate-sheet-in"],
 };
 
 export default {

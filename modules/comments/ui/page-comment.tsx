@@ -15,6 +15,8 @@ import { Reactions } from "@/modules/ui/ui/reactions";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar, Modal } from "@/modules/ui/ui/ui";
 import { loadView } from "@/modules/ui/ui/view-fallback";
+import { cn } from "@/modules/ui/cn";
+import { COMMENT, COMMENT_MAIN } from "./comment-parts";
 
 const PageCommentEdit = dynamic(() => loadView(() => import("./page-comment-edit")), { ssr: false });
 
@@ -44,9 +46,9 @@ export function PageComment({
   const mine = !!userId && comment.author_id === userId && !comment.id.startsWith("pending-");
   const edited = !!comment.edited_at;
   return (
-    <div className={`comment ${comment.resolved ? "resolved" : ""}`}>
+    <div className={cn(COMMENT, comment.resolved && "opacity-55")}>
       <Avatar name={comment.name} small />
-      <div>
+      <div className={COMMENT_MAIN}>
         <strong>{comment.name}</strong>
         {(time || edited) && (
           <small>
@@ -60,7 +62,7 @@ export function PageComment({
           <CommentBody content={comment.content} body={comment.body} />
         )}
         {!editing && (comment.author_id || mine) && (
-          <div className="page-comment-actions">
+          <div className="page-comment-actions flex flex-wrap items-center gap-x-1 gap-y-0.5">
             {comment.author_id && (
               <Reactions
                 reactions={comment.reactions || []}
@@ -79,7 +81,7 @@ export function PageComment({
               <>
                 <button
                   type="button"
-                  className="icon-button"
+                  className="icon-button size-6.5 text-muted-foreground"
                   aria-label={t("Kommentar bearbeiten", "Edit comment")}
                   disabled={busy}
                   onClick={() => setEditing(true)}
@@ -88,7 +90,7 @@ export function PageComment({
                 </button>
                 <button
                   type="button"
-                  className="icon-button"
+                  className="icon-button size-6.5 text-muted-foreground"
                   aria-label={t("Kommentar löschen", "Delete comment")}
                   disabled={busy}
                   onClick={() => setDeleting(true)}

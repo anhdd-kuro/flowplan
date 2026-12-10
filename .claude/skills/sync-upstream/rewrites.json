@@ -2430,7 +2430,7 @@
       "to": [
         "tests/css-tokens.test.ts"
       ],
-      "note": "Tailwind: \"the runtime list is current\" also counts a property as read when converted code (the @source files of modules/ui/ui/tailwind.css) reads it in its classes (convertedReads): the viewers' --viewcube-transform, --viewer3d-menu-x, --dimension-x/-y, --sheet-before/-after/-width and --w are no longer read by a style sheet. Port an upstream edit of that test keeping convertedReads."
+      "note": "Tailwind: \"the runtime list is current\" also counts a property as read when converted code (the @source files of modules/ui/ui/tailwind.css) reads it in its classes (convertedReads): the viewers' --viewcube-transform, --viewer3d-menu-x, --dimension-x/-y, --sheet-before/-after/-width and --w are no longer read by a style sheet. Unit U4+ (comments): a folder @source counts its .ts/.tsx files too (the comment margin's --card-top, --margin-extent and the popover's --popover-left/-top, --popover-max-height, --sheet-bottom, --sheet-height). Port an upstream edit of that test keeping convertedReads."
     },
     {
       "from": "modules/workflows/engine.ts",
@@ -6226,6 +6226,112 @@
         "modules/forms/ui/survey-accents.ts"
       ],
       "note": "Tailwind (U4): the styles of forms and surveys (.form-*, .survey-*, .question-*, .result-*, .nps-split, .success and the builder modal) are utilities in modules/forms/ui; the parts shared by the runner, forms and their thank-you screen are class constants in survey-parts.ts, a survey's colour the @utility survey-accent-* of modules/ui/ui/tailwind.css (survey-accents.ts), with the tokens --color-survey, survey-soft, survey-deep, star, nps-high, success and heat. Specificity kept: rules on descendants (.survey-editor label, .survey-settings fieldset, .form-question input) are ancestor variants ([&_label]:…) on the container. Scale: 15px → text-lg, 14px → text-base, 13.5px → text-md-plus, 13px → text-md, 12.5px → text-sm-plus, 12px → text-sm, 11.5px → text-xs-plus, 10.5px → text-2xs; radius 10px → rounded-md, others rem; @media (max-width: 640px) → survey-narrow:, (max-width: 820px) → builder-narrow: (both inclusive, @custom-variant), (hover: none) → hover-none:, (max-width: 767.98px) → max-phone:, @container main (max-width: 767.98px) → @max-[48rem]/main:. Hooks kept as class names: form-preview, form-heading, form-description, form-question, form-field-design, form-suggest-design, form-hp, question-title, question-description, survey-question, survey-rank, survey-outline, survey-results, result-summary, survey-save-status and its is-*. @keyframes survey-save-pulse stays in globals.css (animate-save-pulse)."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".comment",
+        ".comment > div",
+        ".comment.resolved",
+        ".inline-comment-tools",
+        ".inline-comment-panel",
+        ".inline-comment-panel header",
+        ".inline-comment-panel h3",
+        ".inline-comment-header-actions",
+        ".inline-comment-hint",
+        ".inline-comment-new",
+        ".comment-quote-object",
+        ".inline-comment-message",
+        ".inline-comment-message > div:last-child",
+        ".inline-thread-link",
+        ".inline-thread-link > span",
+        "@media (max-width: 600px) › .inline-comment-panel",
+        ".comment-hub-filters",
+        ".comment-hub-filters .chips",
+        ".comment-text blockquote[data-comment-color]:not([data-comment-color=\"yellow\"])",
+        ".comment-text-actions",
+        ".comment-hub-reply",
+        ".comment-hub-reply > .text-button",
+        ".comment-hub-replies",
+        ".comment-hub-replies strong",
+        ".comment-hub-reply form",
+        ".comment-hub-reply form > .button",
+        ".comment-hub-filters .chip",
+        ".comment-hub-filters .chip.active"
+      ],
+      "to": [
+        "modules/comments/ui/comment-hub.tsx",
+        "modules/comments/ui/comment-hub-reply.tsx",
+        "modules/comments/ui/comment-quote.tsx",
+        "modules/comments/ui/inline-comment-thread.tsx",
+        "modules/comments/ui/inline-comments.tsx",
+        "modules/comments/ui/page-comment.tsx",
+        "modules/comments/ui/comment-parts.ts"
+      ],
+      "note": "Tailwind (U4+): the comments UI rules of globals.css (a comment row, the text comments panel and its thread list, a thread message, the page comments hub, its filters and replies) are utilities in modules/comments/ui; the comment row is COMMENT in comment-parts.ts. Scale: 12.5px → text-sm-plus, 12px → text-sm; 8px radius → 0.5rem, 4px → 0.25rem; 999px → rounded-full; @media (max-width: 600px) → phone-sheet: (≤ 37.5rem). Kept in the sheets, as they also style the parts of other modules (the comment body and composer of modules/editor-kit, the reactions and Select of modules/ui, the whiteboard comments): .comment p/strong/small/.text-button, .comment .comment-rich-body strong, .comment-text blockquote, .comment-hub-replies p, .comment-hub-filters :is(select, .fp-select), .inline-comment-panel blockquote/textarea/label/button, .inline-comment-message p/small, .inline-comment-error, .inline-comment-tools, .inline-comment-actions, the :is(.comment-margin-card, .comment-popover-body) rules for p, .comment-composer and .inline-comment-error, .page-comment-form .comment-composer, .page-comment-actions .reactions, the comment-preview* and comment-color-* rules, the highlight, colour and count rules of the document content and the grouped print and reduced-motion rules; the classes they name stay on the markup as hooks."
+    },
+    {
+      "from": "app/comment-margin.css",
+      "names": [
+        ".comment-margin",
+        ".comment-margin-card",
+        ".comment-margin-card[data-placed]:not([data-hidden])",
+        ".comment-margin-card:not(.active):hover",
+        ".comment-margin-card.active",
+        ".comment-margin-summary",
+        ".comment-margin-author",
+        ".comment-margin-author strong",
+        ".comment-margin-text",
+        ".comment-margin-replies",
+        ".comment-margin-collapse",
+        ":is(.comment-margin-card, .comment-popover-body) > .inline-comment-actions:first-of-type",
+        ":is(.comment-margin-card, .comment-popover-body) .inline-comment-message",
+        ":is(.comment-margin-card, .comment-popover-body) .inline-comment-actions .button.compact",
+        ":is(.comment-margin-card, .comment-popover-body) .inline-comment-new",
+        ":is(.comment-margin-card, .comment-popover-body) form > .button",
+        ".comment-popover",
+        ".comment-popover-body",
+        ".comment-popover:not([data-side]):not(.comment-popover-sheet), .comment-popover[data-detached]:not(.comment-popover-sheet)",
+        ".comment-popover-close",
+        ".comment-popover-sheet",
+        ".comment-popover-sheet > .sheet-handle",
+        ".comment-popover-sheet > .sheet-handle::before",
+        ".comment-popover-sheet > .comment-popover-close",
+        ".comment-popover-sheet .comment-popover-body > .inline-comment-actions:first-of-type",
+        ".inline-comment-panel",
+        "@media (prefers-reduced-motion: reduce) › .comment-margin-card[data-placed]:not([data-hidden])"
+      ],
+      "to": [
+        "modules/comments/ui/comment-margin.tsx",
+        "modules/comments/ui/comment-popover.tsx",
+        "modules/comments/ui/inline-comment-thread.tsx",
+        "modules/comments/ui/inline-comments.tsx",
+        "modules/comments/ui/comment-parts.ts"
+      ],
+      "note": "Tailwind (U4+): the margin cards, the popover and its phone sheet are utilities in comment-margin.tsx and comment-popover.tsx (CARD, POPOVER, SHEET, HANDLE, BODY); the tighter thread of a card or popover is the compact prop of inline-comment-thread.tsx and COMPACT_FIRST_ACTIONS; .inline-comment-panel scroll margin in inline-comments.tsx. The colour token comment-line and animate-sheet-in are in modules/ui/ui/tailwind.css. Scale: 13px → text-md, 12.5px → text-sm-plus, 14px → text-base; 16px radius → 1rem, 3px → 0.1875rem. Kept in the sheets, as they also style the parts of other modules (the comment body and composer of modules/editor-kit, the reactions and Select of modules/ui, the whiteboard comments): .comment p/strong/small/.text-button, .comment .comment-rich-body strong, .comment-text blockquote, .comment-hub-replies p, .comment-hub-filters :is(select, .fp-select), .inline-comment-panel blockquote/textarea/label/button, .inline-comment-message p/small, .inline-comment-error, .inline-comment-tools, .inline-comment-actions, the :is(.comment-margin-card, .comment-popover-body) rules for p, .comment-composer and .inline-comment-error, .page-comment-form .comment-composer, .page-comment-actions .reactions, the comment-preview* and comment-color-* rules, the highlight, colour and count rules of the document content and the grouped print and reduced-motion rules; the classes they name stay on the markup as hooks."
+    },
+    {
+      "from": "app/comment-content.css",
+      "names": [
+        ".comment-file-count",
+        ".page-comment-field",
+        ".page-comment-field textarea",
+        ".comments-panel .page-comment-field",
+        ".row-detail .settings-section form.page-comment-form",
+        ".page-comment-form > .button",
+        ".page-comment-actions",
+        ".page-comment-actions > .icon-button",
+        ".page-comment-edit .inline-comment-actions",
+        ".comments-panel .page-comment-edit"
+      ],
+      "to": [
+        "modules/comments/ui/comment-hub.tsx",
+        "modules/comments/ui/page-comment.tsx",
+        "modules/comments/ui/page-comment-edit.tsx",
+        "modules/comments/ui/page-comment-field.tsx",
+        "modules/comments/ui/page-comment-form.tsx"
+      ],
+      "note": "Tailwind (U4+): the page comment field, form, edit form and actions are utilities in modules/comments/ui ([.comments-panel_&] and [.row-detail_.settings-section_&] variants for the contexts of the side panel and a record). Kept in the sheets, as they also style the parts of other modules (the comment body and composer of modules/editor-kit, the reactions and Select of modules/ui, the whiteboard comments): .comment p/strong/small/.text-button, .comment .comment-rich-body strong, .comment-text blockquote, .comment-hub-replies p, .comment-hub-filters :is(select, .fp-select), .inline-comment-panel blockquote/textarea/label/button, .inline-comment-message p/small, .inline-comment-error, .inline-comment-tools, .inline-comment-actions, the :is(.comment-margin-card, .comment-popover-body) rules for p, .comment-composer and .inline-comment-error, .page-comment-form .comment-composer, .page-comment-actions .reactions, the comment-preview* and comment-color-* rules, the highlight, colour and count rules of the document content and the grouped print and reduced-motion rules; the classes they name stay on the markup as hooks."
     },
     {
       "from": "modules/api/row-window.ts",

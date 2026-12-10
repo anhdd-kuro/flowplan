@@ -11,6 +11,8 @@ import type { Comment } from "@/modules/shared/types";
 import type { InlineThread } from "@/modules/document-model/inline-comment-types";
 import { liveOpenFor, THREADS_EVENT, threadsKey } from "@/modules/editor-kit/live-state";
 import { commentColorOf } from "@/modules/document-model/comment-colors";
+import { cn } from "@/modules/ui/cn";
+import { COMMENT, COMMENT_MAIN } from "./comment-parts";
 import dynamic from "next/dynamic";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 
@@ -99,8 +101,8 @@ export function CommentHub({
   };
   return (
     <div className="comment-hub">
-      <div className="comment-hub-filters">
-        <div role="group" aria-label={t("Art der Kommentare", "Kind of comments")} className="chips">
+      <div className="comment-hub-filters mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label={t("Art der Kommentare", "Kind of comments")} className="flex flex-wrap gap-1">
           {(
             [
               ["all", t(`Alle (${open.page + open.text})`, `All (${open.page + open.text})`)],
@@ -110,7 +112,10 @@ export function CommentHub({
           ).map(([value, label]) => (
             <button
               key={value}
-              className={`chip${kind === value ? " active" : ""}`}
+              className={cn(
+                "chip rounded-full border border-border bg-transparent px-2.5 py-0.75 text-sm text-secondary-text",
+                kind === value && "border-transparent [background:var(--blue-light)] text-primary",
+              )}
               aria-pressed={kind === value}
               onClick={() => setKind(value)}
             >
@@ -163,26 +168,26 @@ export function CommentHub({
           </PageComment>
         ) : (
           <div
-            className={`comment comment-text ${item.thread.resolved ? "resolved" : ""}`}
+            className={cn(COMMENT, "comment-text", item.thread.resolved && "opacity-55")}
             key={item.thread.id}
             aria-label={t(`Textkommentar zu „${item.thread.anchor.quote.slice(0, 60)}“`, `Text comment on “${item.thread.anchor.quote.slice(0, 60)}”`)}
             role="group"
           >
             <Avatar name={item.thread.messages[0]?.name || "?"} small />
-            <div>
+            <div className={COMMENT_MAIN}>
               <strong>{item.thread.messages[0]?.name || t("Unbekannt", "Unknown")}</strong>
               <small>{time(item.thread.created_at)}</small>
-              <blockquote data-comment-color={commentColorOf(item.thread.color)}>
+              <blockquote data-comment-color={commentColorOf(item.thread.color)} className="[&:not([data-comment-color=yellow])]:border-l-comment-line">
                 <Quotes size={12} />{" "}
                 <CommentQuote quote={item.thread.anchor.quote} />
               </blockquote>
               <p>
                 {item.thread.messages[0]?.body}
                 {!!item.thread.messages[0]?.attachmentCount && (
-                  <span className="comment-file-count"> 📎 {item.thread.messages[0].attachmentCount}</span>
+                  <span className="text-sm text-secondary-text"> 📎 {item.thread.messages[0].attachmentCount}</span>
                 )}
               </p>
-              <span className="comment-text-actions">
+              <span className="no-select flex flex-wrap gap-x-3 gap-y-1">
                 <a
                   className="text-button"
                   href={pageLocationHash({ pageId, threadId: item.thread.id })}

@@ -13,7 +13,7 @@ export function CommentQuote({ quote }: { quote: string }) {
       {quote.split("￼").map((part, i) => (
         <Fragment key={i}>
           {i > 0 && (
-            <span className="comment-quote-object">
+            <span className="mx-0.5 my-0 inline-block rounded-[0.25rem] bg-hover px-1.5 py-0 text-[0.85em] whitespace-nowrap text-secondary-text italic">
               {t("Medienblock", "media block")}
             </span>
           )}

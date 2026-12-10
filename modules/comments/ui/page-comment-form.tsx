@@ -37,7 +37,7 @@ export default function PageCommentForm({
   const ready = commentReady(draft.body, draft.content);
   return (
     <form
-      className="page-comment-form"
+      className="page-comment-form [.row-detail_.settings-section_&]:block"
       onSubmit={async (e) => {
         e.preventDefault();
         if (!ready) return;
@@ -65,7 +65,7 @@ export default function PageCommentForm({
         autoFocus
         initialFiles={initialFiles}
       />
-      <button className="button primary compact" disabled={!ready}>
+      <button className="button primary compact mt-1" disabled={!ready}>
         {submitLabel || t("Kommentieren", "Comment")}
       </button>
     </form>

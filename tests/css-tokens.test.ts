@@ -109,7 +109,13 @@ test("every custom property read in app/*.css is defined in the style sheets or 
 // a property in its classes, `top-(--y)` or `w-[calc(var(--x)*2)]`, where a style sheet did.
 const convertedReads = () => {
   const entry = "modules/ui/ui/tailwind.css";
-  const files = [...readFileSync(entry, "utf8").matchAll(/@source\s+"([^"]+\.tsx?)"/g)].map((m) => join("modules/ui/ui", m[1]));
+  // A file, or a folder (its .ts/.tsx files, at any depth).
+  const files = [...readFileSync(entry, "utf8").matchAll(/@source\s+"([^"]+)"/g)].flatMap((m) => {
+    const path = join("modules/ui/ui", m[1]);
+    if (/\.tsx?$/.test(path)) return [path];
+    if (!existsSync(path)) return [];
+    return readdirSync(path, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f)).map((f) => join(path, f));
+  });
   return files.flatMap((file) => [...readFileSync(file, "utf8").matchAll(/(?:var\(|-\()\s*(--[\w-]+)/g)].map((m) => m[1]));
 };
 

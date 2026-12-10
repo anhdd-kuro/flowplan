@@ -731,7 +731,7 @@ export function InlineComments({
     <>
       {/* One button, one panel (#314): the threads, and "New" in the
           panel for a comment on the selection. */}
-      <div className="inline-comment-tools">
+      <div className="inline-comment-tools my-4">
         <button
           className="button compact"
           aria-expanded={open}
@@ -744,12 +744,12 @@ export function InlineComments({
       {open && (
         <section
           ref={panel}
-          className="inline-comment-panel"
+          className="inline-comment-panel max-w-175 scroll-mt-18 rounded-md border border-border bg-surface p-4.5 phone-sheet:p-3"
           aria-label={t("Textkommentare", "Text comments")}
         >
-          <header>
-            <h3>{t("Textkommentare", "Text comments")}</h3>
-            <span className="inline-comment-header-actions">
+          <header className="flex items-center justify-between">
+            <h3 className="mx-0 mt-0 mb-3">{t("Textkommentare", "Text comments")}</h3>
+            <span className="no-select mb-3 flex items-center gap-2">
               <button
                 className="button compact"
                 aria-label={t("Neuer Textkommentar", "New text comment")}
@@ -770,7 +770,7 @@ export function InlineComments({
             </span>
           </header>
           {hint && (
-            <p className="inline-comment-hint" role="status">
+            <p className="inline-comment-hint mx-0 mt-0 mb-3 rounded-[0.5rem] bg-hover px-3 py-2 text-secondary-text" role="status">
               {t("Markiere zuerst im Text die Stelle oder den Block, den du kommentieren willst, und klicke dann auf „Neu“.", "First select the passage or block you want to comment on, then click “New”.")}
             </p>
           )}
@@ -813,7 +813,7 @@ export function InlineComments({
                 )
                 .map((thread) => (
                   <button
-                    className="inline-thread-link"
+                    className="inline-thread-link block w-full border-t border-t-border p-3 text-left"
                     key={thread.id}
                     aria-current={thread.id === active ? "true" : undefined}
                     onClick={() => navigate(thread.id)}
@@ -821,7 +821,7 @@ export function InlineComments({
                     <blockquote data-comment-color={commentColorOf(thread.color)}>
                       <CommentQuote quote={thread.anchor.quote} />
                     </blockquote>
-                    <span>
+                    <span className="block truncate">
                       {thread.messages.find((m) => !m.deleted)?.body ||
                         t("Kommentar gelöscht", "Comment deleted")}
                     </span>

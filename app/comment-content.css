@@ -227,10 +227,6 @@
 .page-comment-form .comment-composer {
   margin-top: 8px;
 }
-.comment-file-count {
-  color: var(--secondary);
-  font-size: 12px;
-}
 @media (max-width: 700px) {
   .comment-file-remove {
     width: 32px;
@@ -239,44 +235,6 @@
     right: -12px;
   }
 }
-/* The field until it is used (modules/comments/ui/page-comment-field.tsx). */
-.page-comment-field {
-  margin-top: 12px;
-}
-.page-comment-field textarea {
-  display: block;
-  width: 100%;
-  min-height: 64px;
-  resize: none;
-}
-.comments-panel .page-comment-field {
-  margin-top: 20px;
-}
-.row-detail .settings-section form.page-comment-form {
-  display: block;
-}
-.page-comment-form > .button {
-  margin-top: 4px;
-}
-/* A page or record comment's reactions and, for its author, edit and delete
-   (modules/comments/ui/page-comment.tsx). */
-.page-comment-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 4px;
-}
 .page-comment-actions .reactions {
   margin: 4px 0;
-}
-.page-comment-actions > .icon-button {
-  width: 26px;
-  height: 26px;
-  color: var(--muted);
-}
-.page-comment-edit .inline-comment-actions {
-  margin-top: 6px;
-}
-.comments-panel .page-comment-edit {
-  margin-top: 6px;
 }

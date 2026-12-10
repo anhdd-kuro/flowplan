@@ -18,6 +18,8 @@ import { CommentComposer, CommentBody } from "@/modules/editor-kit/ui/comment-co
 import { CommentQuote } from "./comment-quote";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar } from "@/modules/ui/ui/ui";
+import { cn } from "@/modules/ui/cn";
+import { COMMENT_MAIN } from "./comment-parts";
 
 export type ThreadEditing = { message: InlineMessage; body: string; content?: CommentNode | null };
 export type ThreadReply = { id: string; body: string; content?: CommentNode | null };
@@ -105,7 +107,7 @@ export default function InlineCommentThread({
         {!compact && !passage && <span className="muted">{t("Textstelle nicht mehr verfügbar", "Passage no longer available")}</span>}
         {thread.canResolve && (
           <button
-            className="button compact"
+            className={cn("button compact", compact && "text-sm-plus")}
             disabled={busy}
             onClick={() =>
               void act("thread.resolve", {
@@ -128,9 +130,9 @@ export default function InlineCommentThread({
         )}
       </div>
       {thread.messages.map((m) => (
-        <article className="inline-comment-message" key={m.id}>
+        <article className={cn("inline-comment-message flex border-t border-t-border", compact ? "gap-2 py-2.5" : "gap-2.5 py-4")} key={m.id}>
           <Avatar name={m.name} small />
-          <div>
+          <div className={COMMENT_MAIN}>
             <strong>{m.name}</strong>
             <small>
               {formatDateTime(new Date(m.created_at.replace(" ", "T") + "Z"), LOCALE_TAG)}
@@ -164,7 +166,7 @@ export default function InlineCommentThread({
                   autoFocus
                   onChange={(body, content) => setEditing({ ...editing, body, content })}
                 />
-                <button className="button" disabled={busy || !commentReady(editing.body, editing.content)}>
+                <button className={cn("button", compact && "mt-0.5")} disabled={busy || !commentReady(editing.body, editing.content)}>
                   {t("Änderung speichern", "Save change")}
                 </button>
                 <button type="button" className="text-button" onClick={() => setEditing(null)}>
@@ -247,7 +249,7 @@ export default function InlineCommentThread({
             disabled={busy}
             onChange={onReply}
           />
-          <button className="button primary" disabled={busy || !commentReady(replyBody, reply?.content)}>
+          <button className={cn("button primary", compact && "mt-0.5")} disabled={busy || !commentReady(replyBody, reply?.content)}>
             {t("Antwort senden", "Send reply")}
           </button>
         </form>
@@ -289,7 +291,7 @@ export function InlineCommentDraft({
   const t = useT();
   return (
     <form
-      className="inline-comment-new"
+      className={cn("inline-comment-new", compact ? "m-0 p-0" : "mb-1 border-b border-b-border pb-3")}
       onSubmit={(e: FormEvent) => {
         e.preventDefault();
         onSubmit();

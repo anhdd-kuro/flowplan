@@ -44,24 +44,25 @@ export default function CommentHubReply({
     }
   }
   return (
-    <div className="comment-hub-reply">
+    <div className="mt-1.5 display-grid gap-1.5">
       {count > 0 &&
         (replies ? (
-          <ul className="comment-hub-replies" aria-label={t("Antworten", "Replies")}>
+          <ul className="comment-hub-replies m-0 display-grid list-none gap-1.5 border-l-2 border-l-border py-0 pr-0 pl-2.5" aria-label={t("Antworten", "Replies")}>
             {replies.map((m) => (
               <li key={m.id}>
-                <strong>{m.name}</strong>
+                <strong className="text-sm-plus">{m.name}</strong>
                 {m.deleted ? <p>{t("Kommentar gelöscht", "Comment deleted")}</p> : <CommentBody content={m.content} body={m.body} />}
               </li>
             ))}
           </ul>
         ) : (
-          <button type="button" className="text-button" aria-expanded={false} disabled={loading} onClick={() => void loadReplies()}>
+          <button type="button" className="text-button [justify-self:start]" aria-expanded={false} disabled={loading} onClick={() => void loadReplies()}>
             {count === 1 ? t("1 Antwort zeigen", "Show 1 reply") : t(`${count} Antworten zeigen`, `Show ${count} replies`)}
           </button>
         ))}
       {thread.resolved ? null : (
         <form
+          className="display-grid gap-1.5"
           onSubmit={async (e) => {
             e.preventDefault();
             if (busy || !commentReady(body, content)) return;
@@ -94,7 +95,7 @@ export default function CommentHubReply({
               setContent(next ?? null);
             }}
           />
-          <button className="button primary compact" disabled={busy || !commentReady(body, content)}>
+          <button className="button primary compact [justify-self:start]" disabled={busy || !commentReady(body, content)}>
             {t("Antwort senden", "Send reply")}
           </button>
         </form>

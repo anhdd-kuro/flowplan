@@ -3016,15 +3016,6 @@ aside[data-callout][data-callout-color="red"] { --callout: #e03131; }
 .comments-panel form button {
   margin-top: 8px;
 }
-.comment {
-  display: flex;
-  gap: 9px;
-  margin-bottom: 22px;
-}
-.comment > div {
-  flex: 1;
-  min-width: 0;
-}
 .comment strong {
   font-size: 12px;
 }
@@ -3042,9 +3033,6 @@ aside[data-callout][data-callout-color="red"] { --callout: #e03131; }
 .comment .text-button {
   font-size: 10px;
   color: var(--muted);
-}
-.comment.resolved {
-  opacity: 0.55;
 }
 .database-tabs {
   display: flex;
@@ -13566,56 +13554,6 @@ img.inline-comment-mark {
   flex-wrap: wrap;
   gap: 8px;
 }
-.inline-comment-tools {
-  margin: 16px 0;
-}
-.inline-comment-panel {
-  padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  max-width: 700px;
-}
-.inline-comment-panel header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.inline-comment-panel h3 {
-  margin: 0 0 12px;
-}
-/* "New" and the X share the header's right end (#314). */
-.inline-comment-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.inline-comment-hint {
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--hover);
-  color: var(--secondary);
-}
-/* The new comment sits above the list of threads. */
-.inline-comment-new {
-  padding-bottom: 12px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid var(--border);
-}
-/* Embedded media in a quoted passage (modules/comments/ui/comment-quote.tsx). */
-.comment-quote-object {
-  display: inline-block;
-  margin: 0 2px;
-  padding: 0 6px;
-  border-radius: 4px;
-  background: var(--hover);
-  color: var(--secondary);
-  font-size: 0.85em;
-  font-style: italic;
-  white-space: nowrap;
-}
 .inline-comment-panel blockquote {
   margin: 12px 0;
   padding: 8px 12px;
@@ -13635,16 +13573,6 @@ img.inline-comment-mark {
   gap: 6px;
   margin: 12px 0;
 }
-.inline-comment-message {
-  display: flex;
-  gap: 10px;
-  border-top: 1px solid var(--border);
-  padding: 16px 0;
-}
-.inline-comment-message > div:last-child {
-  flex: 1;
-  min-width: 0;
-}
 .inline-comment-message p {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -13653,19 +13581,6 @@ img.inline-comment-mark {
 .inline-thread-link small {
   display: block;
   color: var(--secondary);
-}
-.inline-thread-link {
-  display: block;
-  text-align: left;
-  width: 100%;
-  padding: 12px;
-  border-top: 1px solid var(--border);
-}
-.inline-thread-link > span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .reaction-button {
   border: 1px solid var(--border);
@@ -13738,9 +13653,6 @@ img.inline-comment-mark {
   color: #b42335;
 }
 @media (max-width: 600px) {
-  .inline-comment-panel {
-    padding: 12px;
-  }
   .inline-comment-panel button {
     min-height: 44px;
   }
@@ -14053,19 +13965,6 @@ body:not(.print-view) .row-detail[data-narrow] .row-columns.properties-side .row
 .board-card-section.database-group-level-3 {
   padding-left: 0;
 }
-.comment-hub-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-.comment-hub-filters .chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
 .comment-hub-filters :is(select, .fp-select) {
   width: auto;
 }
@@ -14078,58 +13977,8 @@ body:not(.print-view) .row-detail[data-narrow] .row-columns.properties-side .row
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
-.comment-text-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-/* A chosen thread colour (#450) marks its quote; yellow keeps the accent. */
-.comment-text blockquote[data-comment-color]:not([data-comment-color="yellow"]) {
-  border-left-color: var(--comment-line);
-}
-/* Replies to a text comment right in the panel (#450,
-   modules/comments/ui/comment-hub-reply.tsx). */
-.comment-hub-reply {
-  display: grid;
-  gap: 6px;
-  margin-top: 6px;
-}
-.comment-hub-reply > .text-button {
-  justify-self: start;
-}
-.comment-hub-replies {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0 0 0 10px;
-  border-left: 2px solid var(--border);
-  list-style: none;
-}
-.comment-hub-replies strong {
-  font-size: 12.5px;
-}
 .comment-hub-replies p {
   margin: 2px 0;
-}
-.comment-hub-reply form {
-  display: grid;
-  gap: 6px;
-}
-.comment-hub-reply form > .button {
-  justify-self: start;
-}
-.comment-hub-filters .chip {
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 3px 10px;
-  font-size: 12px;
-  color: var(--secondary);
-  background: none;
-}
-.comment-hub-filters .chip.active {
-  background: var(--blue-light);
-  color: var(--blue);
-  border-color: transparent;
 }
 .offline-pending {
   margin: 0 0 8px;
