@@ -17,7 +17,7 @@ const { id, run, one } = await import("../modules/platform/db");
 const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { studyDue, studyStats } = await import("../modules/study/study-stats");
-const { studyExport } = await import("../modules/study/study");
+const { studyExport } = await import("../modules/study/study-export");
 const { completedOn } = await import("../modules/journal/journal-completed");
 const { completedLine } = await import("../modules/ai/journal-completed");
 const { homeData } = await import("../modules/home/home-widgets");
@@ -152,16 +152,18 @@ test("multiple choice: own options, or distractors only from cards the person ma
 test("“Früher zeigen”: learning cards due later today come with ahead", async () => {
   const pageId = await deck("Später", { learningSteps: [40] });
   await card(pageId, "tarde", "spät");
-  const [c] = (await queue(owner, pageId)).cards;
+  // A zone where it is about noon now, so the 40-minute step stays on
+  // today's study day (it ends at 04:00).
+  const noon = { zone: `Etc/GMT${12 - new Date().getUTCHours() > 0 ? "-" : "+"}${Math.abs(12 - new Date().getUTCHours())}` };
+  const [c] = (await queue(owner, pageId, noon)).cards;
   // Again: the first step, 40 minutes – later than the 20 minutes ahead.
-  await rate(owner, pageId, c, 1);
-  const waiting = await queue(owner, pageId);
-  // Close to the end of the study day the step falls on the next one.
-  if (waiting.dayEnd - Date.now() < 45 * 60_000) return;
+  await rate(owner, pageId, c, 1, noon);
+  const waiting = await queue(owner, pageId, noon);
+  assert.ok(waiting.dayEnd - Date.now() > 45 * 60_000);
   assert.equal(waiting.counts.learning, 1);
   assert.equal(waiting.cards.length, 0);
   assert.ok(waiting.nextDue > Date.now() + 30 * 60_000);
-  const ahead = await queue(owner, pageId, { ahead: true });
+  const ahead = await queue(owner, pageId, { ...noon, ahead: true });
   assert.equal(ahead.cards.length, 1);
   assert.equal(ahead.cards[0].rowId, c.rowId);
 });

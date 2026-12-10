@@ -14,7 +14,9 @@ import { cn } from "@/modules/ui/cn";
 import { BarChart, ChartTable } from "@/modules/ui/ui/charts";
 import { formatNumber } from "@/modules/database-model/field-format";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import { studyZoneNow, type StudyModel } from "./focus";
+import type { StudyModel } from "./focus-core";
+import { localZone } from "@/modules/ui/ui/format";
+import type { studyStats } from "@/modules/study/study-stats";
 
 // Tailwind (unit U4+): the statistics' parts. study-stats, study-heatmap and
 // study-stats-model stay as hooks (scripts/gallery/scenes.ts, the
@@ -36,36 +38,21 @@ const HEAT = [
   "[background:var(--study-review)]",
 ];
 
-export type StudyStatsData = {
-  day: string;
-  scope: "deck" | "all";
-  decks: number;
-  today: { reviews: number; new: number; minutes: number; correct: number | null };
-  streak: number;
-  studiedDays: number;
-  heatmap: { day: string; reviews: number; minutes: number }[];
-  forecast: { day: string; due: number }[];
-  overdue: number;
-  retention: { days: number; reviews: number; rate: number | null }[];
-  target: number | null;
-  states: { new: number; learning: number; young: number; mature: number; suspended: number };
-  // One deck: the FSRS parameters it uses for the person.
-  model?: StudyModel | null;
-};
+type StudyStatsData = Awaited<ReturnType<typeof studyStats>>;
 
 const utc = (day: string) => new Date(`${day}T00:00:00Z`);
 const shift = (day: string, n: number) => new Date(utc(day).getTime() + n * 86_400_000).toISOString().slice(0, 10);
 const percent = (rate: number | null) => (rate === null ? "–" : `${Math.round(rate * 100)} %`);
 // Below this many reviews a retention rate says little ("0 %" after three
 // reviews looks like an error): the tile shows a hint instead of a number.
-export const RETENTION_MIN_REVIEWS = 20;
+const RETENTION_MIN_REVIEWS = 20;
 
-export function useStudyStats(query: { pageId?: string; workspaceId?: string }, version = 0) {
+function useStudyStats(query: { pageId?: string; workspaceId?: string }, version = 0) {
   const [stats, setStats] = useState<StudyStatsData | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     let live = true;
-    const params = new URLSearchParams({ zone: studyZoneNow() });
+    const params = new URLSearchParams({ zone: localZone() });
     if (query.pageId) params.set("page", query.pageId);
     if (query.workspaceId) params.set("workspace", query.workspaceId);
     api<StudyStatsData>(`/api/study/stats?${params}`)
@@ -118,7 +105,7 @@ function Heatmap({ stats }: { stats: StudyStatsData }) {
   );
 }
 
-export function StudyStats({ stats }: { stats: StudyStatsData }) {
+function StudyStats({ stats }: { stats: StudyStatsData }) {
   const t = useT();
   const short = new Intl.DateTimeFormat(LOCALE_TAG, { day: "numeric", month: "numeric", timeZone: "UTC" });
   const long = new Intl.DateTimeFormat(LOCALE_TAG, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });

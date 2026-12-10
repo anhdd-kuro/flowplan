@@ -35,7 +35,8 @@ if (studyClockOffset) {
 const { id, run, all } = await import("../modules/platform/db");
 const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { selectCustom, sessionRate, sessionStart, reschedules, cardKey, PRACTICE_GAP } = await import("../modules/study/study-custom");
+const { selectCustom, sessionRate, sessionStart, reschedules, PRACTICE_GAP } = await import("../modules/study/study-custom");
+const { cardKey } = await import("../modules/study/study-queue");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -114,7 +115,7 @@ test("the practice queue keeps each card's memory as it was", async () => {
   const { cards } = await custom(owner, pageId, { mode: "cram", query: "is:review" });
   assert.equal(cards.length, 2);
   const memories = JSON.stringify(cards.map((c: any) => c.memory));
-  const keyOf = (c: { rowId: string; sub: string }) => cardKey(c);
+  const keyOf = (c: { rowId: string; sub: string }) => cardKey(c.rowId, c.sub);
   let state = sessionStart(cards as { rowId: string; sub: string; memory: unknown }[]);
   // Again: back after the others (here: at the end); Hard too; Good/Easy: done.
   state = sessionRate(state, keyOf(cards[0]), keyOf, 1, { reschedule: false });
@@ -196,10 +197,10 @@ test("selectCustom (pure): modes, order and limits", () => {
   assert.equal(ids(selectCustom(cards, { ...input, mode: "ahead" })), "b", "due after today, within 3 days");
   assert.equal(ids(selectCustom(cards, { ...input, mode: "ahead", days: 10 })), "ba");
   assert.equal(ids(selectCustom(cards, { ...input, mode: "preview" })), "c", "buried new cards wait");
-  assert.equal(ids(selectCustom(cards, { ...input, mode: "forgotten", forgotten: new Set([cardKey({ rowId: "f", sub: "" }), cardKey({ rowId: "c", sub: "" })]) })), "f", "a new card is never forgotten");
+  assert.equal(ids(selectCustom(cards, { ...input, mode: "forgotten", forgotten: new Set([cardKey("f", ""), cardKey("c", "")]) })), "f", "a new card is never forgotten");
   assert.equal(selectCustom(cards, { ...input, mode: "cram", query: "is:review" }).length, 3);
   assert.equal(selectCustom(cards, { ...input, mode: "cram", query: "" }).length, 6, "cram takes buried cards");
-  assert.equal(ids(selectCustom(cards, { ...input, mode: "cram", query: "is:review" })), ids(selectCustom(cards, { ...input, mode: "cram", query: "is:review" })), "a random order that is the same all day");
+  assert.equal(ids(selectCustom([...cards].reverse(), { ...input, mode: "cram", query: "is:review" })), ids(selectCustom(cards, { ...input, mode: "cram", query: "is:review" })), "a random order that is the same all day, whatever order the cards come in");
   assert.equal(selectCustom(cards, { ...input, mode: "cram", query: "", limit: 2 }).length, 2);
   assert.equal(reschedules("cram", true), false);
   assert.equal(reschedules("preview", true), false);

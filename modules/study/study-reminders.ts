@@ -32,12 +32,13 @@ import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { DEFAULT_DAY_START, REMIND_AT, reminderMoment, studyDay, studyZone } from "./study-day";
 import type { Identity, User } from "@/modules/shared/types";
 import { studyPrefsTable } from "./db-schema/study-prefs";
+import { studyDueEverywhere } from "./study-stats";
 
-export const REMINDER_PAUSE_DAYS = 30;
+const REMINDER_PAUSE_DAYS = 30;
 const PAUSE_MS = REMINDER_PAUSE_DAYS * 86_400_000;
-export const REMINDER_INTERVAL_MS = 5 * 60_000;
+const REMINDER_INTERVAL_MS = 5 * 60_000;
 
-export type ReminderState = {
+type ReminderState = {
   now: number;
   zone: string;
   dayStart: number;
@@ -181,7 +182,6 @@ export async function processStudyReminders(now = Date.now()) {
     }
     const user = await asIdentity(p.user_id);
     if (!user) continue;
-    const { studyDueEverywhere } = await import("./study-stats");
     const due = await studyDueEverywhere(user, zone);
     if (!due.due) {
       await markDay(p.user_id, state.day);

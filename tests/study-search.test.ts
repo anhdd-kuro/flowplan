@@ -116,7 +116,8 @@ test("asks for suspended cards only with a positive is:suspended", () => {
 
 test("long queries are capped", () => {
   const query = parseCardQuery(Array.from({ length: 100 }, (_, i) => `w${i}`).join(" "));
-  assert.ok(query.terms.length <= 30);
+  assert.equal(query.terms.length, 30);
+  assert.deepEqual(query.terms.at(-1), parseCardQuery("w29").terms[0]);
 });
 
 test("sorting by a state column keeps cards without a value last", () => {

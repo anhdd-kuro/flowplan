@@ -14,8 +14,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal, api, needsConnection } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { AiProviderFooter } from "@/modules/ai/ui/ai-context";
-import { studyZoneNow } from "./focus";
-import { browserZone } from "@/modules/shared/date-values";
+
 import { addAiFlashcards, proposeAiFlashcards } from "@/modules/ai/client";
 import { AI_CARDS_MAX, AI_CARD_TYPES, type AiCardType, type CardSuggestion, type FlashcardSourceInput, type ProposeCardsResult } from "@/modules/shared/flashcards-shared";
 import { parseClozeText } from "@/modules/study/study-cloze";
@@ -24,6 +23,7 @@ import { isPdfName } from "@/modules/shared/file-url";
 import { IMPORT_BODY, IMPORT_TEXT, IMPORT_TEXTAREA } from "./import-parts";
 import { pdfPageCount, pdfPagesText } from "@/modules/ui/ui/pdf-loader";
 import type { AiCardsStart } from "@/modules/ui/ui/flashcards-ai";
+import { localZone } from "@/modules/ui/ui/format";
 
 // The dialog's groups (unit U4+, study part 4; were .study-ai-* of app/study.css):
 // a source, the pages of a PDF or the card types as a fieldset without a frame, its
@@ -83,7 +83,7 @@ export function StudyAiCards({
   // The decks the person may study (the server checks write access when adding).
   useEffect(() => {
     if (!open) return;
-    void api<{ decks: Deck[] }>(`/api/study/due?${new URLSearchParams({ workspace: workspaceId, zone: studyZoneNow() })}`)
+    void api<{ decks: Deck[] }>(`/api/study/due?${new URLSearchParams({ workspace: workspaceId, zone: localZone() })}`)
       .then((d) => {
         setDecks(d.decks);
         setDeck((current) => current || d.decks[0]?.pageId || NEW_DECK);
@@ -115,7 +115,6 @@ export function StudyAiCards({
   const file = files?.find((f) => f.id === fileId);
   const pdf = kind === "file" && !!file && isPdfName(file.name);
   const fileSrc = `/api/files/${fileId}`;
-  // A PDF's page count (for the range), once a PDF is chosen.
   useEffect(() => {
     setPageCount(null);
     if (!open || !pdf) return;
@@ -220,7 +219,7 @@ export function StudyAiCards({
           .map((s) => s.trim())
           .filter(Boolean)
           .slice(0, 5),
-        timeZone: browserZone(),
+        timeZone: localZone(),
       });
       setAdded(done);
       // An open study view of the deck counts again.

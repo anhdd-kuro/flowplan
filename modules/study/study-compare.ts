@@ -27,7 +27,6 @@ export function normalizeAnswer(text: string, options: Partial<TypedCompare> = {
   if (options.ignorePunctuation ?? true) value = value.replace(PUNCTUATION, "").replace(/\s+/g, " ").trim();
   return value;
 }
-// The accepted answers of a back.
 export const acceptedAnswers = (back: string) =>
   back
     .split("|")

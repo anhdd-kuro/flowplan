@@ -1,7 +1,7 @@
 // Studying flashcards without a connection (docs/specs/flashcards.md §10.4).
 //
 // - The deck comes from the offline copy: GET /api/pages/{id}/study
-//   ?offline=1 (modules/study/study.ts studyOffline), stored for the decks studied in
+//   ?offline=1 (modules/study/study-session.ts studyOffline), stored for the decks studied in
 //   the last 14 days (modules/offline/offline-plan.ts planStudy). It holds every card
 //   with its content and the person's state, today's ratings and the
 //   limits.
@@ -14,7 +14,7 @@
 //   and has no conflicts. They are sent as study.reviews (up to 500 at a
 //   time, in the order made) once the connection is back; the server keeps
 //   them idempotent by their id and replays a card's log when one arrives
-//   late (modules/study/study.ts studyReviews).
+//   late (modules/study/study-review.ts studyReviews).
 // Client-safe: the IndexedDB part runs in the browser only; the rest is
 // pure and tested (tests/study-offline.test.ts).
 import { fsrsCardId, schedule, type FsrsParams, type Memory, type StudyRating } from "./fsrs";
@@ -67,7 +67,7 @@ export type OfflineDeck<Card extends { rowId: string; sub: string; memory: Memor
 export const isOfflineDeck = (value: unknown): value is OfflineDeck =>
   !!value && typeof value === "object" && (value as { offline?: unknown }).offline === true && (value as { configured?: unknown }).configured === true && Array.isArray((value as { cards?: unknown }).cards);
 
-export type LocalOptions = { now: number; zone: string; viewId?: string; limit: number; ahead?: boolean };
+type LocalOptions = { now: number; zone: string; viewId?: string; limit: number; ahead?: boolean };
 // The deck as the server would answer study.queue, built on the device:
 // the stored state with the waiting ratings of this deck applied in the
 // order made, counts and limits of the study day now (a new day starts
@@ -142,6 +142,8 @@ export function localQueue<Card extends { rowId: string; sub: string; memory: Me
 
 // Batches for study.reviews, in the order made.
 export const REVIEWS_PER_CALL = 500;
+// A rating's time counts up to a minute.
+export const MAX_DURATION_MS = 60_000;
 export function reviewBatches(pending: PendingReview[], userId: string) {
   const mine = pending.filter((p) => p.userId === userId).sort((a, b) => a.reviewedAt - b.reviewedAt || (a.id < b.id ? -1 : 1));
   const out: PendingReview[][] = [];
@@ -154,7 +156,6 @@ export function reviewBatches(pending: PendingReview[], userId: string) {
 const DB_NAME = "flowplan-study";
 const STORE = "reviews";
 // Fired on window when the waiting ratings changed (detail: none).
-export { STUDY_PENDING };
 let opening: Promise<IDBDatabase> | null = null;
 function database(): Promise<IDBDatabase> {
   if (typeof indexedDB === "undefined") return Promise.reject(new Error("IndexedDB is not available."));
@@ -181,13 +182,19 @@ function done<T>(request: IDBRequest<T>) {
 const changed = () => {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(STUDY_PENDING));
 };
-// The person's waiting ratings (all decks, or one).
+// The person's waiting ratings (all decks, or one); throws when the
+// device's store cannot be read.
+export async function storedReviews(userId: string, pageId?: string): Promise<PendingReview[]> {
+  const db = await database();
+  const list = (await done(db.transaction(STORE).objectStore(STORE).index("user").getAll(userId))) as PendingReview[];
+  return pageId ? list.filter((r) => r.pageId === pageId) : list;
+}
+// storedReviews, none when the store cannot be read (for counts and sends).
 export async function pendingReviews(userId: string, pageId?: string): Promise<PendingReview[]> {
   try {
-    const db = await database();
-    const list = (await done(db.transaction(STORE).objectStore(STORE).index("user").getAll(userId))) as PendingReview[];
-    return pageId ? list.filter((r) => r.pageId === pageId) : list;
-  } catch {
+    return await storedReviews(userId, pageId);
+  } catch (error) {
+    console.warn("study: offline ratings unreadable", error);
     return [];
   }
 }

@@ -1551,7 +1551,7 @@
       "to": [
         "tests/study-anki.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Untangle (study, 2026-12-10): the study.ts imports point at study-session.ts and study-export.ts."
     },
     {
       "from": "tests/study-occlusion.test.ts",
@@ -1559,7 +1559,7 @@
       "to": [
         "tests/study-occlusion.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Untangle (study, 2026-12-10): the study.ts imports point at study-session.ts and study-export.ts."
     },
     {
       "from": "tests/study-phase2.test.ts",
@@ -1567,7 +1567,7 @@
       "to": [
         "tests/study-phase2.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Untangle (study, 2026-12-10): the study.ts import points at study-export.ts; the “Früher zeigen” test uses a zone where it is about noon instead of returning early near the day's end."
     },
     {
       "from": "tests/study-templates.test.ts",
@@ -1583,7 +1583,7 @@
       "to": [
         "tests/study.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): 8af17a24c fix(study): a page without a workspace finds no resting learning state."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): 8af17a24c fix(study): a page without a workspace finds no resting learning state. Untangle (study, 2026-12-10): the study.ts imports point at the files it was cut into; added tests for the card kind in the index, the dirty marks after a failed drain, an imported suspended card with only future reviews, the read budget, private records in the statistics and the review_log fields."
     },
     {
       "from": "tests/survey.test.ts",
@@ -1995,12 +1995,31 @@
         "studyPrefs",
         "saveStudySettings",
         "studyExport",
-        "studyAnkiExport"
+        "studyAnkiExport",
+        "studyQueue",
+        "studyOffline",
+        "studyParams",
+        "studyCommand",
+        "effective",
+        "cardParams",
+        "contentOf",
+        "hashOf",
+        "ShownSide",
+        "ShownCard"
       ],
       "to": [
-        "modules/study/study.ts"
+        "modules/study/study.ts",
+        "modules/study/study-deck.ts",
+        "modules/study/study-personal.ts",
+        "modules/study/study-session.ts",
+        "modules/study/study-state.ts",
+        "modules/study/study-review.ts",
+        "modules/study/study-optimize.ts",
+        "modules/study/study-export.ts",
+        "modules/study/study-params.ts",
+        "modules/study/study-content.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (study tables in modules/study/db-schema but review_log, which offline/offline-changes.ts reads too, the others in modules/platform/db-schema); PrefsRow and LogRow are gone (inferred rows), StoredRow allows the null page_id and position the schema has. Raw: studyReviews' SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (study tables in modules/study/db-schema but review_log, which offline/offline-changes.ts reads too, the others in modules/platform/db-schema); PrefsRow and LogRow are gone (inferred rows), StoredRow allows the null page_id and position the schema has. Raw: studyReviews' SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's. Untangle (study, 2026-12-10): study.ts was cut into study-state (card_states, ratings, card_events), study-deck (deck, card index, saveStudySettings), study-personal (study_prefs: clockOf, dailyLimits, effective), study-session (queue: studyQueue = allowSessionRead + queueOf, overviewOf without the rate limit for commands that changed state), study-review (ratings, undo, offline ratings, Anki history; the batch cap is study-offline.ts REVIEWS_PER_CALL and the time cap MAX_DURATION_MS), study-optimize (history, params, server optimiser, recomputeMemory), study-export, with the reoptimise note in study-params (optimizerNote) and the shown card types in study-content; suspendNew is ensureRow(…, 1) in study-state; the card key is study-queue's cardKey(rowId, sub). Fixes: drainStudyCards puts the claimed dirty marks back when the rebuild fails and also compares the card kind; recomputeMemory skips the ratings before the last reset; importStudyHistory keeps a suspended card suspended when no review was logged."
     },
     {
       "from": "modules/study/study-cards.ts",
@@ -2015,12 +2034,15 @@
         "markLeech",
         "undoLeech",
         "studyCardUndo",
-        "studyCardInfo"
+        "studyCardInfo",
+        "cardOf",
+        "StudyDeck"
       ],
       "to": [
-        "modules/study/study-cards.ts"
+        "modules/study/study-cards.ts",
+        "modules/study/study-state.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); COLUMNS and MARKED are Drizzle objects, d.forUpdate() is .for(\"update\"). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); COLUMNS and MARKED are Drizzle objects, d.forUpdate() is .for(\"update\"). Port an upstream SQL change into the query. Untangle (study, 2026-12-10): COLUMNS (STATE_COLUMNS), MARKED, stateOf, snapshot, ensureRow, tidy, VERSION_UP, logEvent, markLeech and undoLeech are study-state.ts's (one copy with study.ts's); cardOf is theCard; StudyDeck is study-deck.ts's Deck."
     },
     {
       "from": "modules/study/study-reminders.ts",
@@ -2047,12 +2069,16 @@
         "studyStats",
         "targetRetention",
         "studiedOn",
-        "placeholders"
+        "placeholders",
+        "studyStreak"
       ],
       "to": [
-        "modules/study/study-stats.ts"
+        "modules/study/study-stats.ts",
+        "modules/study/study-personal.ts",
+        "modules/study/study-state.ts",
+        "modules/study/study-deck.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: studiedOn's SELECT * FROM pages (read as a Page for pageRole()). placeholders is gone (inArray() builds the lists). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: studiedOn's SELECT * FROM pages (read as a Page for pageRole()). placeholders is gone (inArray() builds the lists). Port an upstream SQL change into the query. Untangle (study, 2026-12-10): clockOf is study-personal.ts's (shared with the queue), studyDue takes its limits from dailyLimits and deck settings from study-deck.ts deckSettings; studyStreak (was streakOf behind a wrapper) is study-state.ts's; chunks is study-deck.ts's; studyStats counts through one tally(scope, sign) and takes off the cards of others' private records from every count (states and forecast)."
     },
     {
       "from": "modules/study/study-params.ts",
@@ -13607,6 +13633,260 @@
         "modules/i18n/i18n-catalogs.ts"
       ],
       "note": "Patterns are tried by the length of their fixed text, not of their regex source (which counts the placeholder groups), so \"{0} {1} of {2}\" no longer wins over \"Open preview of “{0}”\" and garbles it."
+    },
+    {
+      "from": "modules/study/study-custom.ts",
+      "names": [
+        "cardKey"
+      ],
+      "to": [
+        "modules/study/study-queue.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): cardKey is study-queue.ts's cardKey(rowId, sub), the one key of a card; callers pass rowId and sub."
+    },
+    {
+      "from": "modules/study/public-study-progress.ts",
+      "names": [
+        "cardKey",
+        "progressStore",
+        "(module scope)"
+      ],
+      "to": [
+        "modules/study/study-queue.ts",
+        "modules/study/public-study-progress.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): cardKey is study-queue.ts's cardKey(rowId, sub); progressStore reads the memory copy after a refused write (unsaved) instead of the older stored progress. The re-export of hasProgress and progressKey is gone (import public-study-key.ts)."
+    },
+    {
+      "from": "modules/study/study-speech.ts",
+      "names": [
+        "SpeechSide"
+      ],
+      "to": [
+        "modules/study/study-content.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): SpeechSide is study-content.ts's ShownSide, the one type of a shown side."
+    },
+    {
+      "from": "modules/study/ui/card-parts.tsx",
+      "names": [
+        "StudySide"
+      ],
+      "to": [
+        "modules/study/study-content.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): StudySide is study-content.ts's ShownSide."
+    },
+    {
+      "from": "modules/study/ui/focus-core.tsx",
+      "names": [
+        "studyZoneNow",
+        "StudyCard",
+        "FLAG_COLOR",
+        "StudyFit",
+        "StudyModel",
+        "MAX_DURATION"
+      ],
+      "to": [
+        "modules/ui/ui/format.ts",
+        "modules/study/study-content.ts",
+        "modules/study/ui/flag-color.ts",
+        "modules/study/fsrs/optimize.ts",
+        "modules/study/study-params.ts",
+        "modules/study/study-offline.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): studyZoneNow is modules/ui/ui/format.ts localZone, StudyCard is study-content.ts's ShownCard, StudyFit is fsrs/optimize.ts Fit, StudyModel is study-params.ts ModelInfo (import type), FLAG_COLOR is ui/flag-color.ts's, MAX_DURATION is study-offline.ts MAX_DURATION_MS (shared with the server); the wait uses LEARN_AHEAD_MS and the day start DEFAULT_DAY_START."
+    },
+    {
+      "from": "modules/study/ui/card-menu.tsx",
+      "names": [
+        "FLAG_COLOR"
+      ],
+      "to": [
+        "modules/study/ui/flag-color.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): FLAG_COLOR is ui/flag-color.ts's, one copy instead of four."
+    },
+    {
+      "from": "modules/study/ui/card-dialogs.tsx",
+      "names": [
+        "FLAG_COLOR"
+      ],
+      "to": [
+        "modules/study/ui/flag-color.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): FLAG_COLOR is ui/flag-color.ts's, one copy instead of four."
+    },
+    {
+      "from": "modules/study/ui/card-list.tsx",
+      "names": [
+        "FLAG_COLOR"
+      ],
+      "to": [
+        "modules/study/ui/flag-color.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): FLAG_COLOR is ui/flag-color.ts's, one copy instead of four."
+    },
+    {
+      "from": "modules/study/ui/focus.tsx",
+      "names": [
+        "(module scope)"
+      ],
+      "to": [
+        "modules/study/ui/focus-core.tsx",
+        "modules/ui/ui/format.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): the re-exports of focus-core are gone: the types are imported from focus-core (redirects.json), studyZoneNow is modules/ui/ui/format.ts localZone, StudySide is study-content.ts's ShownSide."
+    },
+    {
+      "from": "tests/study-phase5.test.ts",
+      "names": [],
+      "to": [
+        "tests/study-phase5.test.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): the study.ts import points at study-session.ts."
+    },
+    {
+      "from": "tests/study-phase8.test.ts",
+      "names": [],
+      "to": [
+        "tests/study-phase8.test.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): the study.ts imports point at study-session.ts and study-optimize.ts."
+    },
+    {
+      "from": "tests/study-export-access.test.ts",
+      "names": [],
+      "to": [
+        "tests/study-export-access.test.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): the study.ts import points at study-export.ts."
+    },
+    {
+      "from": "tests/study-custom.test.ts",
+      "names": [],
+      "to": [
+        "tests/study-custom.test.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): cardKey is study-queue.ts's cardKey(rowId, sub); the cram order is checked against reversed input instead of a repeated call."
+    },
+    {
+      "from": "tests/study-card-actions.test.ts",
+      "names": [],
+      "to": [
+        "tests/study-card-actions.test.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): the permissions test leaves the workspace before checking the marks are gone; added a test that the memory recompute skips the ratings before a reset."
+    },
+    {
+      "from": "tests/study-search.test.ts",
+      "names": [],
+      "to": [
+        "tests/study-search.test.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): the query cap is checked as exactly 30 terms, the last being w29."
+    },
+    {
+      "from": "tests/public-study.test.ts",
+      "names": [],
+      "to": [
+        "tests/public-study.test.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): added a refused write after the start (storage full): the ratings since stay readable. progressKey is imported from public-study-key.ts."
+    },
+    {
+      "from": "modules/study/study-content.ts",
+      "names": [
+        "sideText"
+      ],
+      "to": [
+        "modules/study/study-content.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): sideText is gone (nothing used it), and so is the re-export of HANDWRITING_MARK and handwritingText (callers import modules/study/study-handwriting.ts); the file also owns ShownSide and ShownCard, the card as study.queue shows it."
+    },
+    {
+      "from": "modules/study/study-offline.ts",
+      "names": [
+        "pendingReviews",
+        "REVIEWS_PER_CALL",
+        "(module scope)"
+      ],
+      "to": [
+        "modules/study/study-offline.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): pendingReviews wraps storedReviews (throws when the store cannot be read) and warns; REVIEWS_PER_CALL and MAX_DURATION_MS are exported for the server's limits; the STUDY_PENDING re-export is gone (import study-pending-flag.ts)."
+    },
+    {
+      "from": "modules/study/ui/sync.ts",
+      "names": [
+        "syncStudyReviews"
+      ],
+      "to": [
+        "modules/study/ui/sync.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): the pending flag is cleared only when the stored ratings could be read (storedReviews) and none are left."
+    },
+    {
+      "from": "modules/study/study-params.ts",
+      "names": [
+        "GROUP_KEY",
+        "parseGroups",
+        "parseParams"
+      ],
+      "to": [
+        "modules/study/study-params.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): GROUP_KEY is built from shared/study-schema cardTypes; unreadable stored weights are logged; the file also holds optimizerNote and ALL_DECKS."
+    },
+    {
+      "from": "modules/study/study-search.ts",
+      "names": [
+        "TYPES"
+      ],
+      "to": [
+        "modules/study/study-search.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): TYPES is shared/study-schema cardTypes."
+    },
+    {
+      "from": "modules/study/ui/screen.tsx",
+      "names": [
+        "DueDeck"
+      ],
+      "to": [
+        "modules/study/study-stats.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): DueDeck is study-stats.ts's (import type)."
+    },
+    {
+      "from": "modules/study/ui/stats.tsx",
+      "names": [
+        "StudyStatsData"
+      ],
+      "to": [
+        "modules/study/study-stats.ts"
+      ],
+      "note": "Untangle (study, 2026-12-10): StudyStatsData is the type of study-stats.ts studyStats' result (import type)."
+    },
+    {
+      "from": "modules/study/ui/ai-cards.tsx",
+      "names": [
+        "StudyAiCards"
+      ],
+      "to": [
+        "modules/study/ui/ai-cards.tsx"
+      ],
+      "note": "Untangle (study, 2026-12-10): the time zone is modules/ui/ui/format.ts localZone instead of shared/date-values browserZone."
+    },
+    {
+      "from": "modules/study/ui/speak.tsx",
+      "names": [
+        "useAudios"
+      ],
+      "to": [
+        "modules/study/ui/speak.tsx"
+      ],
+      "note": "Untangle (study, 2026-12-10): the observer for a side's <audio> runs until the card changes instead of stopping after 5 s, so audio rendered later still gets its button."
     }
   ]
 }

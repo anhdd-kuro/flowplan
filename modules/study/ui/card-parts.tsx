@@ -5,7 +5,7 @@
 // with its comparison and the options of a multiple choice card (the
 // picture of an image occlusion card: ./occlusion-image.tsx).
 // Nothing from a cell is ever rendered as HTML; documents come sanitized
-// from the server (modules/study/study.ts), their gaps already rewritten.
+// from the server (modules/study/study-session.ts), their gaps already rewritten.
 import { Fragment, useMemo } from "react";
 import { Check, X as Cross } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -14,8 +14,8 @@ import { ReadOnlyDocument } from "@/modules/documents/ui/read-only-document";
 import { parseClozeText } from "@/modules/study/study-cloze";
 import { seededRank } from "@/modules/study/study-queue";
 import type { DiffPart, TypedResult } from "@/modules/study/study-compare";
+import type { ShownSide } from "@/modules/study/study-content";
 
-export type StudySide = { text: string; formatted?: boolean; cloze?: { n: number; reveal: boolean } } | { html: string };
 
 // Tailwind (unit U4+): class names kept as hooks of tests and scenes:
 // study-text (sized by the side it sits in, ./focus-core.tsx,
@@ -58,9 +58,9 @@ function ClozeText({ text, formatted, n, reveal }: { text: string; formatted?: b
   );
 }
 
-// Handwriting comes drawn from the server (modules/study/study.ts withCardInk); a
+// Handwriting comes drawn from the server (modules/study/study-session.ts withCardInk); a
 // block without its picture is fetched through its record (`rowId`).
-export function Side({ side, pageId, rowId, shareToken }: { side: StudySide; pageId: string; rowId?: string; shareToken?: string }) {
+export function Side({ side, pageId, rowId, shareToken }: { side: ShownSide; pageId: string; rowId?: string; shareToken?: string }) {
   if ("html" in side) return <ReadOnlyDocument html={side.html} pageId={pageId} rowId={rowId} shareToken={shareToken} className="text-left [&_img]:max-w-full [&_img]:h-auto" />;
   return (
     <p className="study-text m-0 whitespace-pre-wrap">
@@ -71,7 +71,7 @@ export function Side({ side, pageId, rowId, shareToken }: { side: StudySide; pag
 
 // The typed text against the expected answer: removed (typed, not
 // expected) and added (expected, not typed) characters.
-export function AnswerDiff({ parts }: { parts: DiffPart[] }) {
+function AnswerDiff({ parts }: { parts: DiffPart[] }) {
   return (
     <span className="study-diff [font-family:var(--font-mono)] text-[1.0625rem] wrap-anywhere">
       {parts.map((p, i) =>

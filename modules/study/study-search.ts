@@ -19,8 +19,9 @@
 // eig:, and the states neu, lernen, wiederholung, fällig, ausgesetzt,
 // zurückgestellt, markiert, lernbremse).
 // A term that is not understood is searched as text, so nothing is lost.
+import { cardTypes } from "@/modules/shared/study-schema";
 
-export type CardStateName = "new" | "learning" | "review" | "relearning";
+type CardStateName = "new" | "learning" | "review" | "relearning";
 // What a query looks at: the card list's row (study.cards).
 export type SearchableCard = {
   front: string;
@@ -42,19 +43,19 @@ export type SearchableCard = {
   tags?: string[];
 };
 
-export const SEARCH_PROPS = ["due", "ivl", "lapses", "reps", "s", "d"] as const;
-export type SearchProp = (typeof SEARCH_PROPS)[number];
-export const SEARCH_STATES = ["new", "learning", "review", "relearning", "due", "suspended", "buried", "flagged", "leech"] as const;
-export type SearchState = (typeof SEARCH_STATES)[number];
+const SEARCH_PROPS = ["due", "ivl", "lapses", "reps", "s", "d"] as const;
+type SearchProp = (typeof SEARCH_PROPS)[number];
+const SEARCH_STATES = ["new", "learning", "review", "relearning", "due", "suspended", "buried", "flagged", "leech"] as const;
+type SearchState = (typeof SEARCH_STATES)[number];
 type Op = "=" | "!=" | "<" | "<=" | ">" | ">=";
-export type SearchTerm =
+type SearchTerm =
   | { kind: "text"; text: string; not: boolean }
   | { kind: "is"; state: SearchState; not: boolean }
   | { kind: "flag"; flag: number; not: boolean }
   | { kind: "tag"; tag: string; prefix: boolean; not: boolean }
   | { kind: "type"; type: string; not: boolean }
   | { kind: "prop"; prop: SearchProp; op: Op; value: number; not: boolean };
-export type CardQuery = { terms: SearchTerm[] };
+type CardQuery = { terms: SearchTerm[] };
 
 export const MAX_QUERY = 500;
 const MAX_TERMS = 30;
@@ -114,7 +115,7 @@ const KEYS: Record<string, "is" | "flag" | "tag" | "type" | "prop"> = {
   prop: "prop",
   eig: "prop",
 };
-const TYPES = new Set(["basic", "cloze", "typed", "choice", "occlusion"]);
+const TYPES: ReadonlySet<string> = new Set(cardTypes);
 
 // The query's words: spaces separate, "…" keeps a phrase together (also
 // after a key: tag:"two words").
@@ -200,7 +201,7 @@ const compare = (a: number, op: Op, b: number) => {
 };
 // The value of a property; null when the card has none (a new card has no
 // due date, interval, stability or difficulty) – then only != matches.
-export function propValue(card: SearchableCard, prop: SearchProp): number | null {
+function propValue(card: SearchableCard, prop: SearchProp): number | null {
   switch (prop) {
     case "due":
       return card.dueIn;
@@ -216,7 +217,7 @@ export function propValue(card: SearchableCard, prop: SearchProp): number | null
       return card.difficulty;
   }
 }
-export function isState(card: SearchableCard, state: SearchState): boolean {
+function isState(card: SearchableCard, state: SearchState): boolean {
   switch (state) {
     case "new":
       return card.state === "new";
@@ -269,7 +270,7 @@ export const asksForSuspended = (query: CardQuery) => query.terms.some((t) => t.
 
 // Sorting the card list by a column (the "virtual columns" of the learning
 // state): cards without a value (new cards) always last.
-export const SORT_COLUMNS = ["position", "due", "interval", "stability", "difficulty", "reps", "lapses"] as const;
+const SORT_COLUMNS = ["position", "due", "interval", "stability", "difficulty", "reps", "lapses"] as const;
 export type SortColumn = (typeof SORT_COLUMNS)[number];
 export function sortCards<T extends SearchableCard>(cards: T[], column: SortColumn, descending = false): T[] {
   if (column === "position") return descending ? [...cards].reverse() : [...cards];

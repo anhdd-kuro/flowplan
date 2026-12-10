@@ -34,7 +34,7 @@ import {
 } from "@/modules/shared/pinch-zoom";
 
 export type ZoomGate = { claimed: boolean };
-export const OCCLUSION_ZOOM: ZoomLimits = { min: 1, max: 5 };
+const OCCLUSION_ZOOM: ZoomLimits = { min: 1, max: 5 };
 // Movement of one finger (screen pixels) before a zoomed picture pans – less
 // than the card's 8 px before it starts a swipe.
 const PAN_START = 4;

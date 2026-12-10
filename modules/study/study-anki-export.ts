@@ -18,13 +18,13 @@ import { DatabaseSync } from "node:sqlite";
 import sanitize from "sanitize-html";
 import { writeZip } from "@/modules/import-export/archive";
 
-export type AnkiModelKind = "basic" | "reversed" | "typed" | "cloze" | "occlusion";
+type AnkiModelKind = "basic" | "reversed" | "typed" | "cloze" | "occlusion";
 // One note: its fields as Anki HTML (Front/Text, Back/Back Extra, Hint,
 // Extra; Image Occlusion: Occlusion, Image, Header, Back Extra, Comments),
 // the template ordinals of its cards (cloze N → N-1), its tags and sub-deck
 // ("Teil::Kapitel" below the deck).
 export type AnkiExportNote = { kind: AnkiModelKind; fields: string[]; ords: number[]; tags: string[]; subdeck?: string };
-export type AnkiExportMedia = { name: string; data: Buffer };
+type AnkiExportMedia = { name: string; data: Buffer };
 
 const CSS = ".card { font-family: arial; font-size: 20px; text-align: center; color: black; background-color: white; }\n.cloze { font-weight: bold; color: blue; }\n.nightMode .cloze { color: lightblue; }";
 const HINT = "{{#Hint}}<br>{{hint:Hint}}{{/Hint}}";
@@ -183,7 +183,6 @@ const DCONF = {
   },
 };
 
-// The .apkg of a deck.
 export async function buildAnkiPackage(deckName: string, notes: AnkiExportNote[], media: AnkiExportMedia[], now = Date.now()) {
   const dir = mkdtempSync(join(tmpdir(), "flowplan-anki-export-"));
   const path = join(dir, "collection.anki2");

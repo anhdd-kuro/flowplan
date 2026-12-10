@@ -50,9 +50,10 @@ import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { ArrowCounterClockwise, DotsThree, Fire, Flag, Hourglass, Lightbulb, NotePencil, X } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { localeTag } from "@/modules/i18n/i18n";
-import { CHOICE_KEYS, ChoiceOptions, Side, TypedVerdict, choiceOrder, type StudySide } from "./card-parts";
+import { CHOICE_KEYS, ChoiceOptions, Side, TypedVerdict, choiceOrder } from "./card-parts";
+import { FLAG_COLOR } from "./flag-color";
 import { OcclusionImage } from "./occlusion-image";
-import type { OcclusionCard } from "@/modules/study/study-content";
+import type { ShownCard, ShownSide } from "@/modules/study/study-content";
 import { compareTyped, type TypedResult } from "@/modules/study/study-compare";
 import { fsrsCardId, intervalOf, preview, type FsrsParams, type Memory, type StudyRating } from "@/modules/study/fsrs";
 import { intervalText, minutesText } from "@/modules/study/study-interval";
@@ -62,6 +63,12 @@ import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { CardMenuItems, type CardOpRequest } from "./card-menu";
 import { SideTools, speak, stopSpeaking } from "./speak";
 import { speaksAuto, speechLang, speechText } from "@/modules/study/study-speech";
+import { localZone } from "@/modules/ui/ui/format";
+import { DEFAULT_DAY_START } from "@/modules/study/study-day";
+import { LEARN_AHEAD_MS } from "@/modules/study/study-queue";
+import { MAX_DURATION_MS } from "@/modules/study/study-offline";
+import type { Fit } from "@/modules/study/fsrs/optimize";
+import type { ModelInfo } from "@/modules/study/study-params";
 
 // The scratchpad brings the ink engine: loaded when it is first opened.
 const Scratchpad = dynamic(() => import("./scratchpad"), { ssr: false });
@@ -83,7 +90,6 @@ const DueDateDialog = dynamic(() => import("./card-dialogs").then((m) => m.DueDa
 // a rule of app/study.css (also the notebooks'); study-notice is a hook.
 const COUNT_COLOR = { new: "text-study-new", learning: "text-study-learning", review: "text-study-review" } as const;
 const RATING_BORDER = { 1: "border-study-again", 2: "border-study-hard", 3: "border-study-good", 4: "border-study-easy" } as const;
-const FLAG_COLOR: Record<number, string> = { 1: "text-study-again", 2: "text-study-hard", 3: "text-study-good", 4: "text-study-easy" };
 // The sizes of a side's text by where it sits (front, back, an example under the answer).
 const FRONT_TEXT = "[&>.study-text]:text-[1.625rem] [&>.study-text]:leading-[1.35] study-phone:[&>.study-text]:text-[1.375rem]";
 const SIDE = "outline-none text-center wrap-anywhere focus-visible:[outline:0.125rem_solid_var(--blue)] focus-visible:outline-offset-4 focus-visible:rounded-[0.5rem]";
@@ -104,35 +110,13 @@ const SUMMARY_WORD = "text-md text-secondary-text";
 const SUMMARY_TITLE = "font-display font-normal text-[2.125rem] m-0";
 const MAIN = "study-focus-main flex-1 min-h-0 flex flex-col items-center gap-4.5 pt-4.5 px-4 pb-5 overflow-auto";
 
-export type { StudySide } from "./card-parts";
-export type StudyCard = {
-  rowId: string;
-  sub: string;
-  kind: string;
-  memory: Memory | null;
-  front: StudySide;
-  back: StudySide;
-  hint?: StudySide;
-  extra?: StudySide;
-  // Cloze cards: the other side – above (context) or after revealing (note).
-  context?: StudySide;
-  note?: StudySide;
-  typed?: { answer: string };
-  choice?: { options: string[]; correct: number };
-  // Image occlusion: the picture, its masks and the ones asked.
-  occlusion?: OcclusionCard;
-  // The weights of the card's part of the deck (#344), if it has its own.
-  weights?: number[];
-  // The person's flag (1–4) and leech mark (#811).
-  flag?: number;
-  leech?: boolean;
-};
+export type StudyCard = ShownCard;
 type Counts = { new: number; learning: number; review: number };
 // `offline`: built on the device (modules/study/ui/offline.ts), `pending`:
 // ratings of the deck waiting for the connection.
 type Base = { pageId: string; title: string; userId?: string; zone: string; dayStart: number; day: string; dayEnd: number; now: number; offline?: boolean; pending?: number };
-export type StudyFit = { logLoss: number; rmse: number; items: number };
-export type StudyModel = { source: "default" | "deck" | "all"; at: number | null; reviews: number | null; fit: { before: StudyFit; after: StudyFit } | null; groups?: number };
+export type StudyFit = Fit;
+export type StudyModel = ModelInfo & { groups?: number };
 export type StudyOverview =
   | (Base & { configured: false })
   | (Base & {
@@ -162,15 +146,7 @@ export type StudyOverview =
     });
 export type Ready = Extract<StudyOverview, { configured: true }>;
 
-export const studyZoneNow = () => {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  } catch {
-    return "UTC";
-  }
-};
 const EDGE = 24;
-const MAX_DURATION = 60_000;
 const UNDO_DEPTH = 20;
 
 // The interval on a button: short ("10 Tage") and long ("in 10 Tagen"),
@@ -180,7 +156,7 @@ function useNumberFormat() {
   return (n: number) => format.format(n);
 }
 
-const sidePlain = (side: StudySide) => ("html" in side ? new DOMParser().parseFromString(side.html, "text/html").body.textContent || "" : side.text);
+const sidePlain = (side: ShownSide) => ("html" in side ? new DOMParser().parseFromString(side.html, "text/html").body.textContent || "" : side.text);
 const sameText = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toLowerCase() === b.replace(/\s+/g, " ").trim().toLowerCase();
 // A typed or multiple choice card: the back says nothing beyond the
 // expected answer shown already (the comparison, the marked option).
@@ -188,7 +164,6 @@ const backRepeats = (card: StudyCard) => {
   const expected = card.typed?.answer ?? (card.choice ? card.choice.options[card.choice.correct] : undefined);
   return expected !== undefined && sameText(sidePlain(card.back), expected);
 };
-// The kind of a card in the counts: new, in the learning phase, due.
 const kindOf = (card: StudyCard): keyof Counts => (!card.memory ? "new" : card.memory.state === 2 ? "review" : "learning");
 
 type Shown = {
@@ -205,7 +180,7 @@ type Shown = {
 };
 // `offline`: the rating waits on the device (undone there). `action`: a
 // card action (#811) instead of a rating – undone by its id.
-export type FocusDone = { reviewId: string; card: StudyCard; rating: StudyRating; wasNew: boolean; durationMs: number; offline?: boolean; action?: { id: string; op: CardOp } };
+type FocusDone = { reviewId: string; card: StudyCard; rating: StudyRating; wasNew: boolean; durationMs: number; offline?: boolean; action?: { id: string; op: CardOp } };
 // The session's ratings for its summary (not capped like the undo history).
 type Rated = { key: string; rating: StudyRating; wasNew: boolean };
 // Where a session's cards come from and its ratings go. `load`: the next
@@ -288,7 +263,7 @@ export function FocusSession({
     // The answer time: visible time since the card was shown.
     timer = useRef<{ spent: number; since: number | null }>({ spent: 0, since: null });
   closeRef.current = onClose;
-  const zone = useMemo(studyZoneNow, []);
+  const zone = useMemo(localZone, []);
   const startTimer = () => (timer.current = { spent: 0, since: document.visibilityState === "visible" ? performance.now() : null });
   const show = useCallback((card: StudyCard | undefined, waiting = false) => {
     if (!card) {
@@ -322,7 +297,7 @@ export function FocusSession({
   useEffect(() => {
     if (phase !== "wait" || !deck?.nextDue) return;
     const tick = setInterval(() => setClockNow(Date.now()), 15_000);
-    const due = setTimeout(() => void load().catch((e) => setError((e as Error).message)), Math.max(1000, deck.nextDue - 20 * 60_000 - Date.now()));
+    const due = setTimeout(() => void load().catch((e) => setError((e as Error).message)), Math.max(1000, deck.nextDue - LEARN_AHEAD_MS - Date.now()));
     return () => {
       clearInterval(tick);
       clearTimeout(due);
@@ -369,7 +344,6 @@ export function FocusSession({
     });
   }, []);
   const order = useMemo(() => (shown?.card.choice ? choiceOrder(shown.card.choice.options, shown.reviewId) : []), [shown?.card.choice, shown?.reviewId]);
-  // A typed card's field has the focus when the card comes.
   useEffect(() => {
     if (shown && !shown.revealed && shown.card.typed) typedRef.current?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -386,7 +360,7 @@ export function FocusSession({
   // Reading aloud (#815, ./speak.tsx): each side in its language; the deck
   // options say whether the question and the answer are read by themselves.
   const uiLang = localeTag(locale);
-  const speechOf = (side: StudySide) => speechText(side, (html) => new DOMParser().parseFromString(html, "text/html").body.textContent || "");
+  const speechOf = (side: ShownSide) => speechText(side, (html) => new DOMParser().parseFromString(html, "text/html").body.textContent || "");
   useEffect(() => {
     if (!shown || !deck) return;
     const side = shown.revealed ? "back" : "front";
@@ -394,7 +368,7 @@ export function FocusSession({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown?.reviewId, shown?.revealed]);
   useEffect(() => () => stopSpeaking(), []);
-  const sideTools = (which: "front" | "back", side: StudySide, holder: React.RefObject<HTMLDivElement | null>) =>
+  const sideTools = (which: "front" | "back", side: ShownSide, holder: React.RefObject<HTMLDivElement | null>) =>
     deck && shown ? (
       <SideTools
         text={speechOf(side)}
@@ -405,7 +379,7 @@ export function FocusSession({
         label={which === "front" ? t("Vorderseite", "the front") : t("Rückseite", "the back")}
       />
     ) : null;
-  const clock = deck ? { zone: deck.zone, dayStart: deck.dayStart } : { zone, dayStart: 4 };
+  const clock = deck ? { zone: deck.zone, dayStart: deck.dayStart } : { zone, dayStart: DEFAULT_DAY_START };
   const outcomes = useMemo(
     // A card of a part of the deck with weights of its own (#344): its intervals.
     () => (deck && shown && !backendRef.current.custom?.practice ? preview(shown.card.memory, Date.now(), shown.card.weights ? { ...deck.params, weights: shown.card.weights } : deck.params, clock, fsrsCardId(shown.card.rowId, shown.card.sub)) : null),
@@ -417,7 +391,7 @@ export function FocusSession({
       if (!shown?.revealed || busy.current || !deck) return;
       busy.current = true;
       const state = timer.current;
-      const durationMs = Math.min(MAX_DURATION, Math.round(state.spent + (state.since === null ? 0 : performance.now() - state.since)));
+      const durationMs = Math.min(MAX_DURATION_MS, Math.round(state.spent + (state.since === null ? 0 : performance.now() - state.since)));
       try {
         const { deck: answer, offline } = await backendRef.current.rate({ card: shown.card, rating, reviewId: shown.reviewId, durationMs });
         if (answer) {
@@ -1008,7 +982,6 @@ export function FocusSession({
               </button>
             ) : (
               <>
-                {/* Touch screens: which way rates what. */}
                 <p className="hidden mt-0 mx-0 mb-2 text-center text-sm text-secondary-text study-touch:block" aria-hidden>
                   {t("← Nochmal · ↑ Leicht · ↓ Schwer · Gut →", "← Again · ↑ Easy · ↓ Hard · Good →")}
                 </p>

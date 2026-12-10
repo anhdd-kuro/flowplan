@@ -32,7 +32,7 @@ if (studyClockOffset) {
   }
   globalThis.Date = StudyDate as DateConstructor;
 }
-const { id, run, one, all } = await import("../modules/platform/db");
+const { id, run, one } = await import("../modules/platform/db");
 const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { isLeech, isBuried, foldCard, withDueDay, dueDayOf } = await import("../modules/study/study-actions");
@@ -564,7 +564,12 @@ test("permissions: own state only, cards the person may see, actions of others n
   assert.equal(await one("SELECT 1 FROM audit WHERE action LIKE 'study.card%' LIMIT 1"), undefined);
   // Leaving the workspace removes the marks with the learning state.
   assert.ok(await stateOf(reader, a));
-  assert.ok((await all("SELECT 1 FROM card_events WHERE user_id=?", reader.id)).length);
+  await run("DELETE FROM members WHERE workspace_id=? AND user_id=?", wid, reader.id);
+  try {
+    assert.equal(await stateOf(reader, a), undefined);
+  } finally {
+    await run("INSERT INTO members(workspace_id,user_id,role) VALUES(?,?,?)", wid, reader.id, "viewer");
+  }
 });
 
 test("offline: a card buried until today waits on the device too", () => {
@@ -613,4 +618,28 @@ test("offline: a card buried until today waits on the device too", () => {
     tomorrow.cards.map((c) => c.rowId),
     ["a", "b"],
   );
+});
+
+// New weights recompute each card's memory from its log; a reset (not
+// undone) starts the card anew there too, as in the fold.
+test("recomputing the memory for new weights skips the ratings before a reset", async () => {
+  const { DEFAULT_WEIGHTS } = await import("../modules/study/fsrs/optimize");
+  const pageId = await deck("Neu berechnen");
+  const a = await card(pageId, "ocho", "acht");
+  const b = await card(pageId, "nueve", "neun");
+  await rate(owner, pageId, a, 1);
+  await rate(owner, pageId, a, 1);
+  await cardAct(owner, pageId, "reset", [a]);
+  for (const rowId of [a, b]) {
+    await rate(owner, pageId, rowId, 3);
+    await rate(owner, pageId, rowId, 4);
+  }
+  const weights = DEFAULT_WEIGHTS.map((w, i) => (i === 0 ? w * 2 : w));
+  await act({ action: "study.params", pageId, zone, weights });
+  const memory = async (rowId: string) => {
+    const s = (await one<{ stability: number; difficulty: number }>("SELECT stability, difficulty FROM card_states WHERE user_id=? AND row_id=?", owner.id, rowId))!;
+    return { stability: Number(s.stability), difficulty: Number(s.difficulty) };
+  };
+  assert.ok((await memory(b)).stability > 0);
+  assert.deepEqual(await memory(a), await memory(b));
 });

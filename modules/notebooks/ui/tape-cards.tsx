@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal, api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { studyZoneNow } from "@/modules/study/ui/focus-core";
+
 import { loadPdf, renderPage } from "@/modules/ui/ui/pdf-loader";
 import { uploadToPage } from "./notebook-media";
 import { inkFiles, type InkItem } from "@/modules/shared/ink/model";
@@ -19,6 +19,7 @@ import { paperSvg, type PaperLayout } from "@/modules/shared/notebook-paper";
 import { tapeMasks, type NotebookTape } from "@/modules/notebooks/notebook-organize-model";
 import type { PageSize } from "@/modules/shared/ink/coords";
 import type { NotebookBackground } from "@/modules/notebooks/notebook";
+import { localZone } from "@/modules/ui/ui/format";
 
 // The longest side of the picture in pixels.
 const MAX_PIXELS = 2400;
@@ -118,7 +119,7 @@ export function TapeCardsDialog({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   useEffect(() => {
-    void api<{ decks: Deck[] }>(`/api/study/due?${new URLSearchParams({ workspace: workspaceId, zone: studyZoneNow() })}`)
+    void api<{ decks: Deck[] }>(`/api/study/due?${new URLSearchParams({ workspace: workspaceId, zone: localZone() })}`)
       .then((answer) => {
         setDecks(answer.decks);
         setDeck((current) => current || answer.decks[0]?.pageId || "");
@@ -145,7 +146,7 @@ export function TapeCardsDialog({
               mode,
               title: cardTitle.trim(),
               alt: cardTitle.trim(),
-              timeZone: studyZoneNow(),
+              timeZone: localZone(),
             });
             onDone(answer);
           } catch (e) {

@@ -34,7 +34,7 @@ import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { studyDecks } from "@/modules/study/study-stats";
-import { studyOptimize } from "@/modules/study/study";
+import { studyOptimize } from "@/modules/study/study-optimize";
 import { command, database } from "@/modules/api/api";
 import { relatedData } from "@/modules/database-model/related-data";
 import { computedCells } from "@/modules/database-model/database";
@@ -1237,7 +1237,7 @@ const tools: Tool[] = [
       return { decks: (await studyDecks(user, args.workspaceId, args.timeZone)).map((d) => ({ ...d, link: pageLink(d.pageId) })) };
     }) as Tool["run"],
   },
-  // FSRS parameters (#344, modules/study/study.ts study.optimize / study.params):
+  // FSRS parameters (#344, modules/study/study-optimize.ts study.optimize / study.params):
   // fitting only reads (the person's own ratings); storing is a separate
   // tool, so a client can show the result before it applies.
   {

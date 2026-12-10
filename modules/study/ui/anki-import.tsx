@@ -176,7 +176,6 @@ export function StudyAnkiImport({
   const notes = (n: number) => (n === 1 ? t("1 Notiz", "1 note") : t(`${n} Notizen`, `${n} notes`));
   const anki = preview?.anki;
   const cards = useMemo(() => anki?.decks.reduce((n, d) => n + d.notes, 0) || 0, [anki]);
-  // Sub-decks as databases of their own: offered when there are any.
   const hasSubdecks = !!anki?.decks.some((d) => d.subdecks.length);
   const tooMany = !!anki && anki.databases > ANKI_MAX_DATABASES;
   const separate = hasSubdecks && !tooMany && subdecks === "databases";

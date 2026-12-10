@@ -12,10 +12,12 @@ import { useMemo, useRef, useState } from "react";
 import { Info } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal, api } from "@/modules/ui/ui/ui";
-import { FocusSession, studyZoneNow, type FocusBackend, type Ready, type StudyCard } from "./focus-core";
+import { FocusSession, type FocusBackend, type Ready, type StudyCard } from "./focus-core";
 import { StudySearchHelp } from "./search-help";
-import { CUSTOM_LIMITS, cardKey, reschedules, sessionRate, sessionStart, type CustomMode, type SessionQueue } from "@/modules/study/study-custom";
+import { CUSTOM_LIMITS, reschedules, sessionRate, sessionStart, type CustomMode, type SessionQueue } from "@/modules/study/study-custom";
+import { cardKey } from "@/modules/study/study-queue";
 import type { Memory } from "@/modules/study/fsrs";
+import { localZone } from "@/modules/ui/ui/format";
 
 // Tailwind (unit U4+): the dialog's fields (a label over its field) and the
 // kinds of session as choices with a frame, blue when chosen.
@@ -114,8 +116,8 @@ export function CustomStudyDialog({ onClose, onStart }: { onClose: () => void; o
 }
 
 type CustomAnswer = Ready & { custom: { mode: CustomMode; days: number; reschedule: boolean; query?: string } };
-const keyOf = (card: StudyCard) => cardKey(card);
-// The counts of what is left (each card once).
+const keyOf = (card: StudyCard) => cardKey(card.rowId, card.sub);
+// Each card counted once.
 function countsOf(queue: StudyCard[]) {
   const counts = { new: 0, learning: 0, review: 0 };
   const seen = new Set<string>();
@@ -129,7 +131,7 @@ function countsOf(queue: StudyCard[]) {
 
 export function CustomStudyFocus({ pageId, viewId, title, choice, onClose }: { pageId: string; viewId?: string; title: string; choice: CustomStudyChoice; onClose: () => void }) {
   const t = useT();
-  const zone = useMemo(studyZoneNow, []);
+  const zone = useMemo(localZone, []);
   const session = useRef<{ base: CustomAnswer | null; queue: SessionQueue<StudyCard>; before: SessionQueue<StudyCard>[]; reschedule: boolean }>({ base: null, queue: sessionStart([]), before: [], reschedule: false });
   const [practice, setPractice] = useState(!reschedules(choice.mode, choice.reschedule));
   const backend = useMemo<FocusBackend>(() => {

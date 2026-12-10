@@ -15,7 +15,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-study-acces
 const { id, run } = await import("../modules/platform/db");
 const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { studyExport, studyAnkiExport } = await import("../modules/study/study");
+const { studyExport, studyAnkiExport } = await import("../modules/study/study-export");
 const { writeUpload } = await import("../modules/platform/storage");
 
 async function user(name: string): Promise<Identity> {

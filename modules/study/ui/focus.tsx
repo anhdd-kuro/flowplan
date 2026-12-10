@@ -21,10 +21,8 @@ import { NotOffline, refreshStoredDeck, studyLoad, studyRateOffline, useStudyPen
 import { dropReviews, pendingReviews } from "@/modules/study/study-offline";
 import { StudyPendingNote } from "./pending";
 import type { Memory } from "@/modules/study/fsrs";
-import { FocusSession, studyZoneNow, type FocusBackend, type Ready, type StudyCard, type StudyOverview } from "./focus-core";
-
-export { studyZoneNow } from "./focus-core";
-export type { StudyCard, StudyModel, StudyFit, StudyOverview, StudySide } from "./focus-core";
+import { FocusSession, type FocusBackend, type Ready, type StudyCard, type StudyOverview } from "./focus-core";
+import { localZone } from "@/modules/ui/ui/format";
 
 export function StudyFocus({
   pageId,
@@ -45,7 +43,7 @@ export function StudyFocus({
   const t = useT();
   const tRef = useRef(t);
   tRef.current = t;
-  const zone = useMemo(studyZoneNow, []);
+  const zone = useMemo(localZone, []);
   // The person (from the first answer), for the ratings kept offline.
   const userRef = useRef<string | undefined>(undefined),
     offlineRef = useRef(false);

@@ -12,13 +12,13 @@ import { SpeakerHigh, SpeakerSlash, ArrowClockwise } from "@phosphor-icons/react
 import { useT } from "@/modules/i18n/ui/i18n";
 import { pickVoice } from "@/modules/study/study-speech";
 
-export const speechAvailable = () => typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+const speechAvailable = () => typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
 
 let current: SpeechSynthesisUtterance | null = null;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 
-// Reads `text` in `lang` (stops whatever was read before).
+// Stops whatever was read before.
 export function speak(text: string, lang: string) {
   if (!speechAvailable() || !text.trim()) return;
   const synth = window.speechSynthesis;
@@ -68,11 +68,7 @@ function useAudios(holder: RefObject<HTMLElement | null>, key: string) {
     read();
     const observer = new MutationObserver(read);
     observer.observe(el, { childList: true, subtree: true });
-    const stop = setTimeout(() => observer.disconnect(), 5000);
-    return () => {
-      observer.disconnect();
-      clearTimeout(stop);
-    };
+    return () => observer.disconnect();
   }, [holder, key]);
   return audios;
 }

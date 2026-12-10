@@ -22,7 +22,7 @@
 //   decided per database and side.
 // - Tags → the multi-select "Tags", the note type's kind → "Kartentyp".
 // - The learning state (opt-in, only for the person importing): Anki's
-//   review log replayed through FSRS (modules/study/study.ts importStudyHistory);
+//   review log replayed through FSRS (modules/study/study-review.ts importStudyHistory);
 //   suspended cards stay suspended, new ones as suspended new cards.
 // The databases are written by modules/import-export/importers/write.ts like every importer's
 // (rights, quotas, files, the import report), in one transaction.
@@ -43,7 +43,7 @@ import { parseClozeText } from "@/modules/study/study-cloze";
 import { fromAnkiOcclusion, type Occlusion } from "@/modules/document-model/study-occlusion";
 import { imageSize } from "../export-docx";
 import { studySettingsSchema } from "@/modules/shared/study-schema";
-import { importStudyHistory } from "@/modules/study/study";
+import { importStudyHistory } from "@/modules/study/study-review";
 import { studyZone } from "@/modules/study/study-day";
 import { ARCHIVE_LIMIT } from "../archive";
 import type { Field, Identity, View } from "@/modules/shared/types";

@@ -16,8 +16,8 @@ import { localQueue, type OfflineDeck, type PendingReview } from "./study-offlin
 import { DEFAULT_DAY_START, studyClock, studyDay } from "./study-day";
 import type { StudySettings } from "@/modules/shared/study-schema";
 import { progressKey } from "./public-study-key";
+import { cardKey } from "./study-queue";
 
-export { hasProgress, progressKey } from "./public-study-key";
 // The ratings of one day kept per deck at most (more is not studied in a day).
 export const MAX_DAY_REVIEWS = 5000;
 
@@ -30,7 +30,7 @@ export type DeckProgress = {
   more: Record<string, number>;
 };
 export type Progress = { v: 1; noted?: boolean; decks: Record<string, DeckProgress> };
-export const emptyProgress = (): Progress => ({ v: 1, decks: {} });
+const emptyProgress = (): Progress => ({ v: 1, decks: {} });
 
 const isMemory = (m: unknown): m is Memory =>
   !!m && typeof m === "object" && [1, 2, 3].includes((m as Memory).state) && Number.isFinite((m as Memory).due) && Number.isFinite((m as Memory).stability);
@@ -54,7 +54,6 @@ export function parseProgress(raw: string | null | undefined): Progress {
   }
 }
 
-export const cardKey = (rowId: string, sub: string) => `${rowId}\u0000${sub}`;
 export type PracticeSettings = Pick<StudySettings, "newPerDay" | "reviewsPerDay" | "retention" | "learningSteps" | "relearningSteps" | "maxInterval" | "buryNew" | "buryReviews" | "typedCompare">;
 export const practiceParams = (s: PracticeSettings): FsrsParams => ({ retention: s.retention, learningSteps: s.learningSteps, relearningSteps: s.relearningSteps, maxInterval: s.maxInterval });
 
@@ -118,6 +117,9 @@ export function progressStore(token: string, storage: Pick<Storage, "getItem" | 
   const key = progressKey(token);
   let memory = emptyProgress();
   let persistent = false;
+  // A write the storage refused (full): reads take the memory until a write
+  // is stored again.
+  let unsaved = false;
   if (storage)
     try {
       const probe = `${key}:probe`;
@@ -128,7 +130,7 @@ export function progressStore(token: string, storage: Pick<Storage, "getItem" | 
   return {
     persistent,
     read: () => {
-      if (!persistent) return memory;
+      if (!persistent || unsaved) return memory;
       try {
         return parseProgress(storage!.getItem(key));
       } catch {
@@ -140,12 +142,15 @@ export function progressStore(token: string, storage: Pick<Storage, "getItem" | 
       if (!persistent) return;
       try {
         storage!.setItem(key, JSON.stringify(progress));
+        unsaved = false;
       } catch {
         // Full: this session goes on in memory.
+        unsaved = true;
       }
     },
     clear: () => {
       memory = emptyProgress();
+      unsaved = false;
       try {
         storage?.removeItem(key);
       } catch {}

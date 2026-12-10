@@ -3,7 +3,7 @@
 // retention from the fitted model, and the memory state of a card under
 // given weights. Pure TypeScript without dependencies of its own – it runs
 // in a Web Worker in the person's browser (modules/study/ui/optimize-
-// worker.ts), on the server for the API and MCP (modules/study/study.ts
+// worker.ts), on the server for the API and MCP (modules/study/study-optimize.ts
 // study.optimize, optimizeAsync: pausing between mini-batches, with a
 // deadline) and in the tests.
 //
@@ -40,7 +40,7 @@
 //   workload) – cards and minutes per day, and the recommended retention.
 import { FSRS6_DEFAULT_WEIGHTS, FSRS6_MODEL_BOUNDS, clipFSRS6Parameters } from "ts-fsrs/models/fsrs-6";
 
-export const WEIGHT_COUNT = 21;
+const WEIGHT_COUNT = 21;
 // Phase 8 asks for this many ratings before optimising (§16).
 export const MIN_REVIEWS = 1000;
 // Fewer reviews a day or more apart than this: only w0–w3 are initialised
@@ -298,11 +298,11 @@ export const trainingItems = (cards: TrainingCard[]) => cards.reduce((n, card) =
 // more later ("the first long-term review") say how stable a card is after
 // that first rating: per rating, the stability whose forgetting curve
 // (FSRS-6's default decay) fits those outcomes best is the start of w0–w3.
-export type InitialReview = { rating: number; delta: number; recalled: boolean };
+type InitialReview = { rating: number; delta: number; recalled: boolean };
 const INIT_S_MAX = 100;
 const DEFAULT_DECAY = DEFAULT_WEIGHTS[20];
 // The first long-term review of a card (null: none yet).
-export function firstLongTerm(card: TrainingCard): InitialReview | null {
+function firstLongTerm(card: TrainingCard): InitialReview | null {
   for (let i = 1; i < card.r.length; i++) if (card.t[i] > 0) return { rating: card.r[0], delta: card.t[i], recalled: card.r[i] > 1 };
   return null;
 }
@@ -504,7 +504,7 @@ export function prepareTraining(cards: TrainingCard[]) {
 
 // ---- Fitting ----
 
-export const REGULARIZATION = 32;
+const REGULARIZATION = 32;
 const LR = 0.04,
   BETA1 = 0.9,
   BETA2 = 0.999,
@@ -526,7 +526,7 @@ export function seeded(seed: number) {
   };
 }
 const LOG_SPACE = 4;
-export type OptimizeOptions = {
+type OptimizeOptions = {
   // The weights to start from (else FSRS-6's defaults with w0–w3 from the
   // initialisation); `before` is the fit of these.
   start?: readonly number[];
@@ -536,7 +536,7 @@ export type OptimizeOptions = {
   prepare?: boolean;
   onProgress?: (done: number) => void;
 };
-export type OptimizeResult = { weights: number[]; before: Fit; after: Fit; removed: number };
+type OptimizeResult = { weights: number[]; before: Fit; after: Fit; removed: number };
 // The fit as steps: yields its progress (0–1) after every mini-batch, so
 // optimizeAsync can pause between them; optimize runs it at once.
 function* fitting(cards: TrainingCard[], options: OptimizeOptions): Generator<number, OptimizeResult> {
@@ -631,7 +631,7 @@ export function optimize(cards: TrainingCard[], options: OptimizeOptions = {}): 
   }
 }
 // The same, pausing every `sliceMs` so the server's event loop stays free
-// (modules/study/study.ts study.optimize); past `deadline` (ms since the epoch) it
+// (modules/study/study-optimize.ts study.optimize); past `deadline` (ms since the epoch) it
 // stops with a TimeoutError.
 export class OptimizeTimeout extends Error {}
 export const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -664,7 +664,7 @@ export function memoryOf(card: TrainingCard, weights: readonly number[]): { stab
 // ---- Recommended retention ----
 
 // Seconds per kind of review and the shares of the ratings, from the
-// person's log (modules/study/study.ts studyHistory) or these defaults.
+// person's log (modules/study/study-optimize.ts studyHistory) or these defaults.
 export type ReviewCosts = {
   learn: number;
   recall: number;
@@ -680,7 +680,7 @@ const SIM_DAYS = 365,
   SIM_CARDS = 2000;
 // A forgotten card counts this many times its time (loss aversion: without
 // it, the lowest retention always looks cheapest per remembered card).
-export const LOSS_AVERSION = 2.5;
+const LOSS_AVERSION = 2.5;
 const pick = (shares: readonly number[], x: number) => {
   const total = shares.reduce((a, b) => a + b, 0) || 1;
   let sum = 0;
@@ -694,7 +694,7 @@ const pick = (shares: readonly number[], x: number) => {
 // for SIM_CARDS cards, one introduced every few days over a year, studied
 // at `retention`: interval I(r, S), recalled with probability R, a lapse
 // followed by one relearning step on the same day.
-export function simulate(weights: readonly number[], retention: number, costs: ReviewCosts = DEFAULT_COSTS, maxInterval = S_MAX) {
+function simulate(weights: readonly number[], retention: number, costs: ReviewCosts = DEFAULT_COSTS, maxInterval = S_MAX) {
   const m = constants(clampWeights(weights));
   const decay = m.decay.v,
     factor = m.factor.v;
@@ -761,7 +761,7 @@ export function recommendRetention(weights: readonly number[], costs: ReviewCost
 // time budget – reviews due first (overdue ones stay due), then new cards.
 // Per retention: cards and minutes per day, and the knowledge at the end
 // (sum of the retrievability of every card studied).
-export type SimCard = { s: number; d: number; elapsed: number; due: number };
+type SimCard = { s: number; d: number; elapsed: number; due: number };
 export type SimDeck = {
   cards: SimCard[];
   newCards: number;
@@ -771,10 +771,10 @@ export type SimDeck = {
   budget?: number | null;
 };
 export type WorkloadPoint = { retention: number; cardsPerDay: number; minutesPerDay: number; knowledge: number; cost: number };
-export const SIM_DECK_DAYS = 365;
+const SIM_DECK_DAYS = 365;
 // More cards than this are sampled (every k-th card, limits divided by k,
 // counts multiplied by k).
-export const SIM_MAX_CARDS = 20_000;
+const SIM_MAX_CARDS = 20_000;
 export function simulateDeck(weights: readonly number[], retention: number, deck: SimDeck, costs: ReviewCosts = DEFAULT_COSTS, maxInterval = S_MAX) {
   const m = constants(clampWeights(weights));
   const decay = m.decay.v,
@@ -899,7 +899,7 @@ export async function workload(
   }
   return { curve, recommended: recommendFrom(curve) };
 }
-export function recommendFrom(curve: Pick<WorkloadPoint, "retention" | "cost">[]) {
+function recommendFrom(curve: Pick<WorkloadPoint, "retention" | "cost">[]) {
   let best = { retention: 0.9, cost: Infinity };
   curve.forEach((point, i) => {
     const near = curve.slice(Math.max(0, i - 2), i + 3);

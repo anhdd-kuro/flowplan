@@ -42,7 +42,7 @@ import {
   type OcclusionText,
 } from "@/modules/document-model/study-occlusion";
 
-export type OcclusionEditResult = { occlusion: string | null; alt: string };
+type OcclusionEditResult = { occlusion: string | null; alt: string };
 type Tool = "select" | "rect" | "ellipse" | "polygon";
 type Box = { x: number; y: number; w: number; h: number };
 type Drag = { pointer: number; kind: "move" | "resize"; corner: number; start: OcclusionPoint; before: OcclusionMask[]; moved: boolean };
@@ -192,7 +192,6 @@ export function OcclusionEditor({ src, alt, value, onSave, onClose }: { src: str
     change(masks.map((m) => (selected.includes(m.id) ? (({ group: _g, ...rest }) => rest)(m) : m)));
     setStatus(t("Gruppe gelöst: jede Maske eine Karte.", "Group removed: each mask is a card."));
   };
-  // Moves (or with `resize` sizes) the selected masks by a step.
   const nudge = (dx: number, dy: number, resize: boolean) => {
     if (!chosen.length) return;
     const box = boundsOf(chosen.flatMap((m) => corners(m)));

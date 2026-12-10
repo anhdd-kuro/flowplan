@@ -219,7 +219,8 @@ import { emergencyDenied, emergencyDenyPage } from "@/modules/auth/emergency-den
 import { deadmanForcedOff, deadmanOverview } from "@/modules/auth/dead-man-switch";
 import { deadmanHere, deadmanHerePage } from "@/modules/auth/dead-man-page";
 import { ssoGroupReports } from "@/modules/auth/sso-group-report";
-import { studyAnkiExport, studyExport, studyOffline, studyQueue } from "@/modules/study/study";
+import { studyAnkiExport, studyExport } from "@/modules/study/study-export";
+import { studyOffline, studyQueue } from "@/modules/study/study-session";
 import { studyDue, studyStats } from "@/modules/study/study-stats";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -657,7 +658,7 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
       const part = z.enum(["peers", "trash"]).parse(url.searchParams.get("part"));
       return NextResponse.json(part === "peers" ? await notebookPeers(user, page) : { trash: await sheetTrash(page) }, { headers: { "Cache-Control": "no-store" } });
     }
-    // Flashcards (modules/study/study.ts): the person's own counts and next cards of a
+    // Flashcards (modules/study/study-session.ts): the person's own counts and next cards of a
     // deck – the command study.queue as a read, for read tokens too. With
     // offline=1 the whole deck for the offline copy (modules/offline/offline-plan.ts).
     if (path.length === 3 && path[0] === "pages" && path[2] === "study") {

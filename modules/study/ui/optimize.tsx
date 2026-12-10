@@ -19,11 +19,12 @@ import { Modal, api } from "@/modules/ui/ui/ui";
 import { DialogFooter, SettingsDisclosure } from "@/modules/settings-kit/ui/settings-dialog";
 import { Select } from "@/modules/ui/ui/select";
 import { ChartTable, LineChart } from "@/modules/ui/ui/charts";
-import { studyZoneNow, type StudyFit, type StudyModel, type StudyOverview } from "./focus";
+import type { StudyFit, StudyModel, StudyOverview } from "./focus-core";
 import { formatNumber } from "@/modules/database-model/field-format";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { ReviewCosts, SimDeck, TrainingCard, WorkloadPoint } from "@/modules/study/fsrs/optimize";
 import type { OptimizeJob, OptimizeMessage } from "./optimize-worker";
+import { localZone } from "@/modules/ui/ui/format";
 
 // Tailwind (unit U4+). The result: its tables' captions above them, their
 // cells on one line (also the workload's table, ChartTable); the measures'
@@ -93,7 +94,7 @@ export default function StudyOptimize({
     setWork(null);
     setError("");
     if (scope === "group" && !group) return;
-    api<History>("/api/command", { action: "study.history", pageId, scope: scope === "all" ? "all" : "deck", ...(scope === "group" ? { group } : {}), zone: studyZoneNow() })
+    api<History>("/api/command", { action: "study.history", pageId, scope: scope === "all" ? "all" : "deck", ...(scope === "group" ? { group } : {}), zone: localZone() })
       .then((h) => {
         if (!live) return;
         setHistory(h);
@@ -151,7 +152,7 @@ export default function StudyOptimize({
   const send = async (body: Record<string, unknown>, notice: string) => {
     setBusy(true);
     try {
-      const overview = await api<Ready>("/api/command", { pageId, zone: studyZoneNow(), ...body });
+      const overview = await api<Ready>("/api/command", { pageId, zone: localZone(), ...body });
       onApplied(overview, notice);
     } catch (e) {
       setError((e as Error).message);

@@ -679,6 +679,129 @@
       "names": [
         "audioMime"
       ]
+    },
+    {
+      "from": "modules/study/study.ts",
+      "to": "modules/study/study-personal.ts",
+      "names": [
+        "zoneFor",
+        "effective",
+        "cardParams"
+      ]
+    },
+    {
+      "from": "modules/study/study.ts",
+      "to": "modules/study/study-session.ts",
+      "names": [
+        "todayOf",
+        "withCardInk",
+        "Candidate",
+        "poolRows",
+        "choiceCandidates",
+        "present",
+        "contentOf",
+        "studyQueue",
+        "OFFLINE_CARDS",
+        "studyOffline"
+      ]
+    },
+    {
+      "from": "modules/study/study.ts",
+      "to": "modules/study/study-state.ts",
+      "names": [
+        "UNDO_WINDOW",
+        "memoryOf",
+        "storeState",
+        "foldEvents"
+      ]
+    },
+    {
+      "from": "modules/study/study.ts",
+      "to": "modules/study/study-deck.ts",
+      "names": [
+        "Deck",
+        "deckOf",
+        "requireDeck",
+        "documentHtml",
+        "rowsOf",
+        "cardsOfRows",
+        "drainStudyCards",
+        "invisibleRows",
+        "StudyableCard",
+        "studyable",
+        "requireCard",
+        "saveStudySettings"
+      ]
+    },
+    {
+      "from": "modules/study/study.ts",
+      "to": "modules/study/study-content.ts",
+      "names": [
+        "ShownSide",
+        "ShownCard"
+      ]
+    },
+    {
+      "from": "modules/study/study.ts",
+      "to": "modules/study/study-review.ts",
+      "names": [
+        "ImportedHistory",
+        "importStudyHistory",
+        "studyReview",
+        "MAX_OFFLINE_REVIEWS",
+        "OfflineReviewResult",
+        "studyReviews",
+        "studyUndo"
+      ]
+    },
+    {
+      "from": "modules/study/study.ts",
+      "to": "modules/study/study-optimize.ts",
+      "names": [
+        "MAX_HISTORY_REVIEWS",
+        "trainingCards",
+        "reviewCosts",
+        "DeckGroup",
+        "studyHistory",
+        "studyParams",
+        "SERVER_MAX_REVIEWS",
+        "SERVER_TIME_MS",
+        "studyOptimize"
+      ]
+    },
+    {
+      "from": "modules/study/study.ts",
+      "to": "modules/study/study-export.ts",
+      "names": [
+        "studyExport",
+        "ANKI_EXPORT_MEDIA_BYTES",
+        "studyAnkiExport"
+      ]
+    },
+    {
+      "from": "modules/study/study-cards.ts",
+      "to": "modules/study/study-state.ts",
+      "names": [
+        "markLeech",
+        "undoLeech"
+      ]
+    },
+    {
+      "from": "modules/study/ui/focus.tsx",
+      "to": "modules/study/ui/focus-core.tsx",
+      "names": [
+        "StudyCard",
+        "StudyModel",
+        "StudyFit",
+        "StudyOverview"
+      ]
+    },
+    {
+      "from": "modules/study/study-stats.ts",
+      "to": "modules/study/study-state.ts",
+      "names": [
+        "studyStreak"
+      ]
     }
   ],
   "packages": [

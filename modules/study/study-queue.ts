@@ -1,5 +1,5 @@
 // Which cards a study session shows, in which order (docs/specs/flashcards.md
-// §4.6, §4.7). Pure: the server builds the queue (modules/study/study.ts), the client
+// §4.6, §4.7). Pure: the server builds the queue (modules/study/study-session.ts), the client
 // orders its batch with the same functions.
 // 1. Learning and relearning cards due within the learn-ahead limit (20 min),
 //    by due time – they never count against a limit and are never buried.
@@ -15,6 +15,8 @@ import type { StudyViewConfig } from "@/modules/shared/study-schema";
 
 export const LEARN_AHEAD_MS = 20 * 60_000;
 export type QueueCard = { rowId: string; sub: string; position: number; memory: Memory | null };
+// One card of a deck as a map key: a record and the card's sub.
+export const cardKey = (rowId: string, sub: string) => `${rowId}\u0000${sub}`;
 export type QueueInput = {
   cards: QueueCard[];
   now: number;

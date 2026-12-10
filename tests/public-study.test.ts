@@ -15,12 +15,11 @@ import {
   parseProgress,
   practiceParams,
   practiceQueue,
-  progressKey,
   progressStore,
   type DeckProgress,
   type PracticeSettings,
 } from "../modules/study/public-study-progress";
-import { hasProgress } from "../modules/study/public-study-key";
+import { hasProgress, progressKey } from "../modules/study/public-study-key";
 import { studyDay } from "../modules/study/study-day";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-public-study-"));
@@ -198,6 +197,13 @@ test("practice storage: localStorage under flowplan-study:<token>, memory withou
   once.write({ v: 1, decks: { p: deck } });
   assert.equal(once.read().decks.p.reviews.length, 1);
   assert.equal(progressStore("tok", null).persistent, false);
+  // Storage full after the start: the ratings made since stay in memory.
+  const full = memoryStorage();
+  const filling = progressStore("tok", full);
+  filling.write({ v: 1, decks: {} });
+  full.setItem = () => { throw new Error("QuotaExceededError"); };
+  filling.write({ v: 1, decks: { p: deck } });
+  assert.equal(filling.read().decks.p.reviews.length, 1);
   // Anything else stored there is no progress.
   assert.deepEqual(parseProgress("{nope"), { v: 1, decks: {} });
   assert.deepEqual(parseProgress(JSON.stringify({ v: 2, decks: {} })), { v: 1, decks: {} });

@@ -33,7 +33,7 @@ export const MAX_IMPORT_VALUE = 10_000;
 export const IMPORT_BATCH = 1000;
 
 export type Delimiters = { column: string; row: string };
-export type ImportRole = "front" | "back" | "hint" | "extra" | "tags" | "type" | "choices";
+type ImportRole = "front" | "back" | "hint" | "extra" | "tags" | "type" | "choices";
 
 // Tab, semicolon or comma between the columns; a new line between cards –
 // or, for text on a single line with semicolons (Quizlet's "between
@@ -49,7 +49,6 @@ export function detectDelimiters(text: string): Delimiters {
   return { column: "\t", row: "\n" };
 }
 
-// The text as rows of cells.
 export function splitRows(text: string, d: Delimiters): string[][] {
   const source = text.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
   if (!d.column) return [];
@@ -93,7 +92,7 @@ const fold = (text: string) => foldName(text).normalize("NFD").replace(/\p{M}/gu
 
 // The role a column's name stands for, by the deck's own property names
 // first, then the usual names.
-export function roleOfName(name: string, settings: StudySettings, fields: Field[]): ImportRole | null {
+function roleOfName(name: string, settings: StudySettings, fields: Field[]): ImportRole | null {
   const key = fold(name);
   if (!key) return null;
   for (const [role, id] of roleFields(settings, fields)) if (id && fold(fields.find((f) => f.id === id)?.name || "") === key) return role;
@@ -142,8 +141,8 @@ export function suggestMapping(columns: number, header: string[] | null, setting
 }
 export const IMPORTABLE: ReadonlySet<string> = new Set(["text", "url", "email", "phone", "select", "multiselect", "number"]);
 
-export type ImportError = { line: number; message: string };
-export type ImportPlan = { records: Record<string, unknown>[]; errors: ImportError[]; duplicates: number; lines: number };
+type ImportError = { line: number; message: string };
+type ImportPlan = { records: Record<string, unknown>[]; errors: ImportError[]; duplicates: number; lines: number };
 // Tags of one cell: separated by commas or semicolons, else (Anki) by spaces.
 export const splitTags = (text: string) =>
   [...new Set((/[,;]/.test(text) ? text.split(/[,;]/) : text.split(/\s+/)).map((t) => t.trim()).filter(Boolean))].slice(0, 50);

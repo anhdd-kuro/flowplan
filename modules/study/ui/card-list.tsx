@@ -22,9 +22,11 @@ import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { FLAGS, FLAG_NAMES } from "@/modules/study/study-actions";
 import { CardMenuItems, type CardOpRequest } from "./card-menu";
 import { CardInfoDialog, DueDateDialog, dueText, useStateNames } from "./card-dialogs";
-import { studyZoneNow, type StudyOverview } from "./focus-core";
+import { type StudyOverview } from "./focus-core";
 import { StudySearchHelp } from "./search-help";
 import { matchesCardQuery, parseCardQuery, sortCards, type SortColumn } from "@/modules/study/study-search";
+import { localZone } from "@/modules/ui/ui/format";
+import { FLAG_COLOR } from "./flag-color";
 
 type ListedCard = {
   rowId: string;
@@ -84,8 +86,6 @@ const BADGE_LEECH = `${BADGE} border-current text-study-again`;
 const EXTRA_COLUMNS = ["stability", "difficulty", "reps", "tags"] as const;
 type ExtraColumn = (typeof EXTRA_COLUMNS)[number];
 const COLUMNS_KEY = "flowplan-study-list-columns";
-// A flag's colour next to its word (were .study-flag.flag-1…4 of app/study.css; the classes stay as hooks).
-const FLAG_COLOR: Record<number, string> = { 1: "text-study-again", 2: "text-study-hard", 3: "text-study-good", 4: "text-study-easy" };
 function storedColumns(): Set<ExtraColumn> {
   try {
     const raw = JSON.parse(localStorage.getItem(COLUMNS_KEY) || "[]");
@@ -135,7 +135,7 @@ export default function StudyCardList({
       const answer = await api<Listing>("/api/command", {
         action: "study.cards",
         pageId,
-        zone: studyZoneNow(),
+        zone: localZone(),
         ...(viewId ? { viewId } : {}),
       });
       // Handwritten sides as "[Handschrift]" in the person's language (#812).
@@ -209,7 +209,7 @@ export default function StudyCardList({
         cards: cards.slice(0, 500).map((c) => ({ rowId: c.rowId, sub: c.sub })),
         ...(request.flag !== undefined ? { flag: request.flag } : {}),
         ...(request.due ? { due: request.due } : {}),
-        zone: studyZoneNow(),
+        zone: localZone(),
         ...(viewId ? { viewId } : {}),
       });
       onChanged(answer);
@@ -230,7 +230,7 @@ export default function StudyCardList({
           action: "study.card.undo",
           pageId,
           id: last.id,
-          zone: studyZoneNow(),
+          zone: localZone(),
           ...(viewId ? { viewId } : {}),
         }),
       );

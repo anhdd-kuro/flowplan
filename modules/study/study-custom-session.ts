@@ -13,12 +13,13 @@ import { z } from "zod";
 import { and, eq, gte, isNull } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { reviewLogTable } from "@/modules/platform/db-schema/review-log";
-import { HttpError } from "@/modules/platform/http-error";
-import { allow } from "@/modules/platform/action-limits";
 import { studyClock } from "./study-day";
-import { CUSTOM_LIMITS, CUSTOM_MODES, cardKey, reschedules, selectCustom } from "./study-custom";
+import { CUSTOM_LIMITS, CUSTOM_MODES, reschedules, selectCustom } from "./study-custom";
+import { cardKey } from "./study-queue";
 import { MAX_QUERY, parseCardQuery } from "./study-search";
-import { contentOf, deckOf, drainStudyCards, effective, requireDeck, zoneFor } from "./study";
+import { deckOf, drainStudyCards, requireDeck } from "./study-deck";
+import { effective, zoneFor, zoneInput } from "./study-personal";
+import { allowSessionRead, contentOf } from "./study-session";
 import { listedCards } from "./study-cards";
 import type { Identity } from "@/modules/shared/types";
 
@@ -26,7 +27,7 @@ const DAY = 86_400_000;
 const customInput = z.object({
   pageId: z.string().uuid(),
   viewId: z.string().max(100).optional(),
-  zone: z.string().max(100).optional(),
+  zone: zoneInput,
   mode: z.enum(CUSTOM_MODES),
   days: z.number().int().min(CUSTOM_LIMITS.days.min).max(CUSTOM_LIMITS.days.max).optional(),
   limit: z.number().int().min(CUSTOM_LIMITS.cards.min).max(CUSTOM_LIMITS.cards.max).optional(),
@@ -36,7 +37,7 @@ const customInput = z.object({
 
 export async function studyCustom(user: Identity, raw: unknown) {
   const input = customInput.parse(raw);
-  if (!allow(`study-queue:${user.id}`, 120, 60_000)) throw new HttpError(429, "Zu viele Anfragen in kurzer Zeit. Bitte später erneut versuchen.");
+  allowSessionRead(user);
   const deck = await deckOf(user, input.pageId);
   const settings = requireDeck(deck);
   await drainStudyCards(deck.page.id);
@@ -63,7 +64,7 @@ export async function studyCustom(user: Identity, raw: unknown) {
                   gte(reviewLogTable.reviewed_at, now - days * DAY),
                 ),
               )
-          ).map((r) => cardKey({ rowId: r.row_id, sub: r.sub })),
+          ).map((r) => cardKey(r.row_id, r.sub)),
         )
       : undefined;
   // The content of the cards (text, tags, type) only when the search looks at it.

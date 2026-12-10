@@ -51,7 +51,7 @@ import { keepLoggedDue } from "./balance";
 export const ratings = [1, 2, 3, 4] as const;
 export type StudyRating = (typeof ratings)[number];
 // 0 new (no stored state), 1 learning, 2 review, 3 relearning.
-export type MemoryState = 1 | 2 | 3;
+type MemoryState = 1 | 2 | 3;
 export type Memory = {
   state: MemoryState;
   step: number;
@@ -75,7 +75,7 @@ export type FsrsParams = {
   // Fuzz of intervals from 2.5 days on; only tests turn it off.
   fuzz?: boolean;
 };
-export type StudyClockInput = { zone: string; dayStart?: number };
+type StudyClockInput = { zone: string; dayStart?: number };
 export type Scheduled = { memory: Memory; elapsedDays: number; scheduledDays: number };
 
 // The FSRS-6 default weights of the pinned version (tests/fsrs.test.ts compares them).

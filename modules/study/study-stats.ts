@@ -16,7 +16,7 @@
 // - SQL stays portable (SQLite and PostgreSQL): COUNT/SUM(CASE …), no
 //   FILTER, numbers read through Number().
 import { z } from "zod";
-import { and, asc, count, countDistinct, eq, gt, gte, inArray, isNull, like, lt, lte, max, ne, notExists, or, sql } from "drizzle-orm";
+import { and, asc, count, countDistinct, eq, gt, gte, inArray, isNull, like, lt, lte, max, ne, notExists, or, sql, type SQL } from "drizzle-orm";
 import { one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { activeCardStates } from "./study-indexes";
@@ -27,12 +27,13 @@ import { reviewLogTable } from "@/modules/platform/db-schema/review-log";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
-import { databaseSettings } from "@/modules/databases/database-settings";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
-import { drainStudyCards } from "./study";
+import { chunks, deckSettings, drainStudyCards, isMember } from "./study-deck";
+import { studyStreak } from "./study-state";
+import { clockOf, dailyLimits, zoneInput } from "./study-personal";
 import { studyFieldIds } from "./study-content";
-import { DEFAULT_DAY_START, addDays, studyClock, studyZone } from "./study-day";
+import { addDays, studyClock } from "./study-day";
 import { STUDY_DEFAULTS, type StudySettings } from "@/modules/shared/study-schema";
 import { personalWeights } from "./study-params";
 import { cardStatesTable } from "./db-schema/card-states";
@@ -41,24 +42,12 @@ import { studyDirtyTable } from "./db-schema/study-dirty";
 import { studyPrefsTable } from "./db-schema/study-prefs";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
-const chunks = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size));
 type Deck = { page: Page; settings: StudySettings; hidden: Set<string> };
 // A database of the workspace with a card mapping (its settings name "study").
 const studyDatabases = (workspaceId: string) =>
   and(eq(pagesTable.workspace_id, workspaceId), isNull(pagesTable.deleted_at), eq(pagesTable.kind, "database"), like(databasesTable.settings, '%"study"%'));
 // The card of a card state (card_states JOIN study_cards).
 const stateCard = and(eq(studyCardsTable.page_id, cardStatesTable.page_id), eq(studyCardsTable.row_id, cardStatesTable.row_id), eq(studyCardsTable.sub, cardStatesTable.sub));
-
-// The zone of the request, else the one the person's study settings
-// remember, else UTC; and their day start.
-async function clockOf(user: Identity, zone: unknown) {
-  const [prefs] = await orm
-    .select({ time_zone: studyPrefsTable.time_zone, day_start: studyPrefsTable.day_start })
-    .from(studyPrefsTable)
-    .where(and(eq(studyPrefsTable.user_id, user.id), eq(studyPrefsTable.page_id, "")))
-    .limit(1);
-  return { zone: studyZone(zone, prefs?.time_zone), dayStart: prefs?.day_start ?? DEFAULT_DAY_START };
-}
 
 // The daily reminder (modules/study/study-reminders.ts), a setting of the person.
 async function remindAtOf(user: Identity) {
@@ -93,7 +82,7 @@ export async function readableDecks(user: Identity, workspaceId: string, only?: 
       if (error instanceof HttpError) continue;
       throw error;
     }
-    const settings = (await databaseSettings(id)).study;
+    const settings = await deckSettings(id);
     if (!settings) continue;
     const [raw] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, id)).limit(1);
     const fields = JSON.parse(raw?.fields || "[]") as Field[];
@@ -141,12 +130,12 @@ async function hiddenCounts(user: Identity, decks: Deck[], dayEnd: number, day: 
 }
 
 export type DueDeck = { pageId: string; title: string; icon: string; new: number; learning: number; review: number; total: number };
-const dueInput = z.object({ workspaceId: z.uuid(), zone: z.string().max(100).optional(), pageIds: z.array(z.uuid()).max(50).optional() });
+const dueInput = z.object({ workspaceId: z.uuid(), zone: zoneInput, pageIds: z.array(z.uuid()).max(50).optional() });
 
 // What is left today in each deck of a workspace, within the limits.
 export async function studyDue(user: Identity, raw: unknown) {
   const input = dueInput.parse(raw);
-  const clock = await clockOf(user, input.zone);
+  const clock = await clockOf(user.id, input.zone);
   const now = Date.now();
   const today = studyClock(now, clock.zone, clock.dayStart);
   const decks = await readableDecks(user, input.workspaceId, input.pageIds);
@@ -222,38 +211,31 @@ export async function studyDue(user: Identity, raw: unknown) {
     const c = entry(deck.page.id);
     const h = hidden.get(deck.page.id);
     const own = prefs.get(deck.page.id);
-    let more: { new?: number; review?: number } = {};
-    try {
-      more = (JSON.parse(own?.extra || "{}") as Record<string, { new?: number; review?: number }>)[today.day] || {};
-    } catch {
-      more = {};
-    }
-    const limitNew = (own?.new_per_day ?? deck.settings.newPerDay ?? STUDY_DEFAULTS.newPerDay) + (more.new || 0);
-    const limitReview = (own?.reviews_per_day ?? deck.settings.reviewsPerDay ?? STUDY_DEFAULTS.reviewsPerDay) + (more.review || 0);
+    const { limits } = dailyLimits(own, deck.settings, today.day);
     const fresh = Math.max(0, c.new - (h?.new || 0)),
       review = Math.max(0, c.review - (h?.review || 0));
     return {
       pageId: deck.page.id,
       title: deck.page.title,
       icon: deck.page.icon,
-      new: Math.min(fresh, Math.max(0, limitNew - c.doneNew)),
+      new: Math.min(fresh, Math.max(0, limits.new - c.doneNew)),
       learning: Math.max(0, c.learning - (h?.learning || 0)),
-      review: Math.min(review, Math.max(0, limitReview - c.doneReview)),
+      review: Math.min(review, Math.max(0, limits.review - c.doneReview)),
       total: Math.max(0, c.total - (h?.total || 0)),
     };
   });
   out.sort((a, b) => b.review + b.learning + b.new - (a.review + a.learning + a.new) || (a.title < b.title ? -1 : a.title > b.title ? 1 : 0));
   const reminder = await remindAtOf(user);
-  return { day: today.day, zone: clock.zone, decks: out, streak: await streakOf(user, input.workspaceId, today.day), reminder };
+  return { day: today.day, zone: clock.zone, decks: out, streak: await studyStreak(user, input.workspaceId, today.day), reminder };
 }
 
 // What is due in every workspace of the person (the app's summary and
 // widget, the study reminder – modules/study/study-reminders.ts): the decks of all
 // workspaces with their counts, the totals and the streak across them.
 // `only`: these decks only (the app widget's choice).
-export type DueEverywhere = { day: string; zone: string; decks: (DueDeck & { workspaceId: string })[]; due: number; new: number; streak: number; remindAt: string | null };
+type DueEverywhere = { day: string; zone: string; decks: (DueDeck & { workspaceId: string })[]; due: number; new: number; streak: number; remindAt: string | null };
 export async function studyDueEverywhere(user: Identity, zone?: string, only?: string[]): Promise<DueEverywhere> {
-  const clock = await clockOf(user, zone);
+  const clock = await clockOf(user.id, zone);
   const today = studyClock(Date.now(), clock.zone, clock.dayStart);
   const workspaces = await orm.select({ workspace_id: membersTable.workspace_id }).from(membersTable).where(eq(membersTable.user_id, user.id)).orderBy(asc(membersTable.workspace_id));
   const decks: (DueDeck & { workspaceId: string })[] = [];
@@ -272,7 +254,7 @@ export async function studyDueEverywhere(user: Identity, zone?: string, only?: s
     decks,
     due: decks.reduce((sum, d) => sum + d.new + d.learning + d.review, 0),
     new: decks.reduce((sum, d) => sum + d.new, 0),
-    streak: decks.length ? await streakOf(user, null, today.day) : 0,
+    streak: decks.length ? await studyStreak(user, null, today.day) : 0,
     remindAt: await remindAtOf(user),
   };
 }
@@ -282,39 +264,9 @@ export async function studyDecks(user: Identity, workspaceId: string, zone?: str
   return (await studyDue(user, { workspaceId, zone })).decks.map(({ icon: _icon, ...d }) => d);
 }
 
-// The streak of a workspace for the end of a focus session (modules/study/study.ts
-// studyQueue): the same as #study's "Serie".
-export const studyStreak = (user: Identity, workspaceId: string, today: string) => streakOf(user, workspaceId, today);
-
-// Consecutive study days with a rating up to today – today counts once
-// studied; studied yesterday but not yet today keeps the streak.
-// Without a workspace: across all of the person's workspaces.
-async function streakOf(user: Identity, workspaceId: string | null, today: string, pageId?: string) {
-  const rows = await orm
-    .selectDistinct({ day: reviewLogTable.day })
-    .from(reviewLogTable)
-    .where(
-      and(
-        eq(reviewLogTable.user_id, user.id),
-        workspaceId ? eq(reviewLogTable.workspace_id, workspaceId) : undefined,
-        isNull(reviewLogTable.undone_at),
-        gte(reviewLogTable.day, addDays(today, -800)),
-        pageId ? eq(reviewLogTable.page_id, pageId) : undefined,
-      ),
-    );
-  const days = new Set(rows.map((d) => d.day));
-  let day = days.has(today) ? today : addDays(today, -1);
-  let streak = 0;
-  while (days.has(day)) {
-    streak++;
-    day = addDays(day, -1);
-  }
-  return streak;
-}
-
-const statsInput = z.object({ workspaceId: z.uuid().optional(), pageId: z.uuid().optional(), zone: z.string().max(100).optional() });
-export const HEATMAP_DAYS = 365;
-export const FORECAST_DAYS = 30;
+const statsInput = z.object({ workspaceId: z.uuid().optional(), pageId: z.uuid().optional(), zone: zoneInput });
+const HEATMAP_DAYS = 365;
+const FORECAST_DAYS = 30;
 const MATURE_DAYS = 21;
 
 // The statistics of one deck (pageId) or of all decks of a workspace:
@@ -332,15 +284,10 @@ export async function studyStats(user: Identity, raw: unknown) {
     decks = await readableDecks(user, workspaceId, [page.id]);
   } else {
     if (!workspaceId) throw new HttpError(400, "Arbeitsbereich fehlt.");
-    const [member] = await orm
-      .select({ one: sql`1` })
-      .from(membersTable)
-      .where(and(eq(membersTable.workspace_id, workspaceId), eq(membersTable.user_id, user.id)))
-      .limit(1);
-    if (!member) throw new HttpError(404, "Arbeitsbereich nicht gefunden.");
+    if (!(await isMember(workspaceId, user.id))) throw new HttpError(404, "Arbeitsbereich nicht gefunden.");
     decks = await readableDecks(user, workspaceId);
   }
-  const clock = await clockOf(user, input.zone);
+  const clock = await clockOf(user.id, input.zone);
   const now = Date.now();
   const today = studyClock(now, clock.zone, clock.dayStart);
   const from = addDays(today.day, -(HEATMAP_DAYS - 1));
@@ -382,35 +329,35 @@ export async function studyStats(user: Identity, raw: unknown) {
   const forecast = new Map<string, number>();
   let overdue = 0;
   const last = addDays(today.day, FORECAST_DAYS - 1);
-  for (const part of chunks(ids, 400)) {
-    if (!part.length) continue;
-    const started = orm
-      .select({ one: sql`1` })
-      .from(cardStatesTable)
-      .where(
-        and(
-          eq(cardStatesTable.user_id, user.id),
-          eq(cardStatesTable.row_id, studyCardsTable.row_id),
-          eq(cardStatesTable.sub, studyCardsTable.sub),
-          or(gt(cardStatesTable.state, 0), eq(cardStatesTable.suspended, 1)),
-        ),
-      );
+  const started = orm
+    .select({ one: sql`1` })
+    .from(cardStatesTable)
+    .where(
+      and(
+        eq(cardStatesTable.user_id, user.id),
+        eq(cardStatesTable.row_id, studyCardsTable.row_id),
+        eq(cardStatesTable.sub, studyCardsTable.sub),
+        or(gt(cardStatesTable.state, 0), eq(cardStatesTable.suspended, 1)),
+      ),
+    );
+  // The threshold is written into the SQL, not bound: PostgreSQL groups by
+  // the same expression as the select only when its text is the same.
+  const mature = sql<number>`case when ${cardStatesTable.stability} >= ${sql.raw(String(MATURE_DAYS))} then 1 else 0 end`;
+  // Adds (sign 1) or takes off (-1) the cards of `scope` (study_cards).
+  const tally = async (scope: SQL, sign: 1 | -1) => {
     const [fresh] = await orm
       .select({ n: count() })
       .from(studyCardsTable)
-      .where(and(inArray(studyCardsTable.page_id, part), notExists(started)))
+      .where(and(scope, notExists(started)))
       .limit(1);
-    states.new += Number(fresh?.n || 0);
-    // The threshold is written into the SQL, not bound: PostgreSQL groups by
-    // the same expression as the select only when its text is the same.
-    const mature = sql<number>`case when ${cardStatesTable.stability} >= ${sql.raw(String(MATURE_DAYS))} then 1 else 0 end`;
+    states.new += sign * Number(fresh?.n || 0);
     for (const r of await orm
       .select({ state: cardStatesTable.state, suspended: cardStatesTable.suspended, mature, n: count() })
       .from(cardStatesTable)
       .innerJoin(studyCardsTable, stateCard)
-      .where(and(eq(cardStatesTable.user_id, user.id), inArray(cardStatesTable.page_id, part), isNull(cardStatesTable.orphaned_at)))
+      .where(and(eq(cardStatesTable.user_id, user.id), scope, isNull(cardStatesTable.orphaned_at)))
       .groupBy(cardStatesTable.state, cardStatesTable.suspended, mature)) {
-      const n = Number(r.n);
+      const n = sign * Number(r.n);
       if (Number(r.suspended)) states.suspended += n;
       // A new card with a flag or burial (#811): counted as new above.
       else if (Number(r.state) === 0) continue;
@@ -429,25 +376,30 @@ export async function studyStats(user: Identity, raw: unknown) {
       .where(
         and(
           eq(cardStatesTable.user_id, user.id),
-          inArray(cardStatesTable.page_id, part),
+          scope,
           activeCardStates(),
           gt(cardStatesTable.state, 0),
           or(ne(cardStatesTable.state, 2), lte(cardStatesTable.due_day, last)),
         ),
       )
       .groupBy(cardStatesTable.due_day, cardStatesTable.state)) {
-      const n = Number(r.n);
+      const n = sign * Number(r.n);
       // Learning cards: due today (or tomorrow when a step passes the day).
       if (Number(r.state) !== 2) {
-        forecast.set(today.day, (forecast.get(today.day) || 0) + Number(r.early || 0));
+        forecast.set(today.day, (forecast.get(today.day) || 0) + sign * Number(r.early || 0));
         continue;
       }
       const day = r.due_day || today.day;
       if (day < today.day) overdue += n;
       forecast.set(day < today.day ? today.day : day, (forecast.get(day < today.day ? today.day : day) || 0) + n);
     }
-  }
-  const streak = await streakOf(user, workspaceId!, today.day, input.pageId);
+  };
+  for (const part of chunks(ids, 400)) if (part.length) await tally(inArray(studyCardsTable.page_id, part), 1);
+  // Not the cards of records the person may not see (others' private
+  // records), as in studyDue.
+  for (const deck of decks)
+    for (const rows of chunks([...deck.hidden], 400)) await tally(and(eq(studyCardsTable.page_id, deck.page.id), inArray(studyCardsTable.row_id, rows))!, -1);
+  const streak = await studyStreak(user, workspaceId!, today.day, input.pageId);
   const [studiedDays] = await orm.select({ n: countDistinct(reviewLogTable.day) }).from(reviewLogTable).where(ownLog).limit(1);
   const target = input.pageId && decks[0] ? await targetRetention(user, decks[0]) : null;
   return {

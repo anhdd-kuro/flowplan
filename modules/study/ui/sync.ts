@@ -5,12 +5,14 @@
 // device is online, so the queue and FSRS stay out of its first bundle and
 // a missing chunk offline never breaks the app.
 import { setStudyPendingFlag } from "@/modules/study/study-pending-flag";
-import { pendingReviews } from "@/modules/study/study-offline";
+import { storedReviews } from "@/modules/study/study-offline";
 import { flushStudyReviews } from "./offline";
 
 export async function syncStudyReviews(userId: string) {
   await flushStudyReviews(userId).catch(() => 0);
   // Nothing of this person left: the flag goes until the next
-  // rating made offline.
-  if (!(await pendingReviews(userId)).length) setStudyPendingFlag(false);
+  // rating made offline. An unreadable store keeps it, so the next start
+  // tries again.
+  const left = await storedReviews(userId).catch(() => null);
+  if (left && !left.length) setStudyPendingFlag(false);
 }

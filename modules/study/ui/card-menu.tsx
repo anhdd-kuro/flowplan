@@ -8,16 +8,15 @@ import { ArrowCounterClockwise, CalendarBlank, Flag, Info, PauseCircle, PencilSi
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { FLAGS, FLAG_NAMES, type CardOp } from "@/modules/study/study-actions";
+import { FLAG_COLOR } from "./flag-color";
 
-// A flag's colour next to its word (were .study-flag.flag-1…4 of app/study.css; the classes stay as hooks).
-const FLAG_COLOR: Record<number, string> = { 1: "text-study-again", 2: "text-study-hard", 3: "text-study-good", 4: "text-study-easy" };
 
 export type CardOpRequest = {
   op: CardOp;
   flag?: number;
   due?: { days: number } | { date: string };
 };
-export type MenuCard = {
+type MenuCard = {
   studied: boolean;
   flag: number;
   suspended?: boolean;

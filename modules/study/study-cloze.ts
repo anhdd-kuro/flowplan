@@ -14,11 +14,10 @@
 // Pure and client-safe (htmlparser2 only).
 import { Parser } from "htmlparser2";
 
-export const MAX_CLOZE = 99;
-export type ClozeSegment = { type: "text"; text: string } | { type: "cloze"; n: number; answer: string; hint?: string };
+const MAX_CLOZE = 99;
+type ClozeSegment = { type: "text"; text: string } | { type: "cloze"; n: number; answer: string; hint?: string };
 
 const OPEN = /\{\{c(\d{1,2})::/y;
-// The text split into plain runs and clozes.
 export function parseClozeText(text: string): ClozeSegment[] {
   const out: ClozeSegment[] = [];
   let plain = "";
@@ -129,7 +128,7 @@ const gapHtml = (hint: string) => `<span class="cloze-gap">[${hint ? escapeHtml(
 
 // The HTML of card N: its gaps hidden, or (revealed) their answers marked;
 // the other clozes as plain content. The result is to be sanitized again
-// by the caller (modules/study/study.ts cleans every side it sends).
+// by the caller (modules/study/study-session.ts cleans every side it sends).
 export function clozeHtml(html: string, n: number, revealed: boolean): string {
   type Edit = { start: number; end: number; text: string; whole?: boolean };
   const edits: Edit[] = [];

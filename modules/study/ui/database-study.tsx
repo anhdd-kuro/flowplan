@@ -27,7 +27,8 @@ import { Select } from "@/modules/ui/ui/select";
 import { SettingsBlock, SettingsDialog, SettingsFooter, SettingsGroup, SettingsRow, SettingsSection, SettingsToggle, type SettingsSectionItem } from "@/modules/settings-kit/ui/settings-dialog";
 import { useAiAvailability } from "@/modules/ai/ui/ai-context";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
-import { StudyFocus, studyZoneNow, type StudyOverview } from "./focus";
+import { StudyFocus } from "./focus";
+import type { StudyOverview } from "./focus-core";
 import { NotOffline, studyLoad, useStudyPending } from "./offline";
 import { StudyPendingNote } from "./pending";
 import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
@@ -39,6 +40,7 @@ import { filterCount, effectiveFilterGroup } from "@/modules/database-model/data
 import { DECK_OPTION_KEYS, STUDY_FIELD_TYPES, cardTypes, deckOptions, suggestStudySettings, studySettingsSchema, typeOfOption, type CardType, type DeckOptions, type StudySettings } from "@/modules/shared/study-schema";
 import type { Database, Page, Row, View } from "@/modules/shared/types";
 import { openFlashcardsAi } from "@/modules/ui/ui/flashcards-ai";
+import { localZone } from "@/modules/ui/ui/format";
 
 // "Parameter optimieren" with its Web Worker (modules/study/ui/optimize.tsx):
 // loaded when opened.
@@ -68,9 +70,9 @@ const NUMBER = "w-[6.875rem]";
 
 // From the server, or offline from the device's copy of the deck
 // (modules/study/ui/offline.ts).
-export async function loadStudy(pageId: string, viewId: string | undefined, limit: number, userId?: string) {
+async function loadStudy(pageId: string, viewId: string | undefined, limit: number, userId?: string) {
   try {
-    return await studyLoad<StudyOverview>(pageId, { viewId, limit, zone: studyZoneNow(), userId });
+    return await studyLoad<StudyOverview>(pageId, { viewId, limit, zone: localZone(), userId });
   } catch (error) {
     if (error instanceof NotOffline) throw new Error(tr("Dieser Stapel ist auf diesem Gerät nicht offline verfügbar.", "This deck is not available offline on this device."));
     throw error;
@@ -159,7 +161,7 @@ export default function DatabaseStudy({
   }, [mapping, editable]);
   const more = async (b: { new?: number; review?: number }) => {
     try {
-      setOverview(await api<StudyOverview>("/api/command", { action: "study.prefs", pageId: page.id, zone: studyZoneNow(), more: b }));
+      setOverview(await api<StudyOverview>("/api/command", { action: "study.prefs", pageId: page.id, zone: localZone(), more: b }));
     } catch (e) {
       setError((e as Error).message);
     }
@@ -318,17 +320,17 @@ export default function DatabaseStudy({
               <Dropdown.Portal>
                 <Dropdown.Content collisionPadding={safeCollisionPadding()} className="dropdown" align="start" sideOffset={4}>
                   <Dropdown.Item asChild className="dropdown-item">
-                    <a href={`/api/pages/${page.id}/study/export?${new URLSearchParams({ zone: studyZoneNow(), view: view.id })}`} download onClick={(e) => needsConnection() && e.preventDefault()}>
+                    <a href={`/api/pages/${page.id}/study/export?${new URLSearchParams({ zone: localZone(), view: view.id })}`} download onClick={(e) => needsConnection() && e.preventDefault()}>
                       <span>{t("Karten als CSV", "Cards as CSV")}</span>
                     </a>
                   </Dropdown.Item>
                   <Dropdown.Item asChild className="dropdown-item">
-                    <a href={`/api/pages/${page.id}/study/export?${new URLSearchParams({ zone: studyZoneNow(), view: view.id, state: "1" })}`} download onClick={(e) => needsConnection() && e.preventDefault()}>
+                    <a href={`/api/pages/${page.id}/study/export?${new URLSearchParams({ zone: localZone(), view: view.id, state: "1" })}`} download onClick={(e) => needsConnection() && e.preventDefault()}>
                       <span>{t("Karten mit meinem Lernstand als CSV", "Cards with my learning state as CSV")}</span>
                     </a>
                   </Dropdown.Item>
                   <Dropdown.Item asChild className="dropdown-item">
-                    <a href={`/api/pages/${page.id}/study/export?${new URLSearchParams({ zone: studyZoneNow(), view: view.id, format: "apkg" })}`} download onClick={(e) => needsConnection() && e.preventDefault()}>
+                    <a href={`/api/pages/${page.id}/study/export?${new URLSearchParams({ zone: localZone(), view: view.id, format: "apkg" })}`} download onClick={(e) => needsConnection() && e.preventDefault()}>
                       <span>{t("Als Anki-Paket (.apkg, ohne Lernstand)", "As an Anki package (.apkg, without learning state)")}</span>
                     </a>
                   </Dropdown.Item>
@@ -371,7 +373,7 @@ export default function DatabaseStudy({
           overview={overview}
           onSave={async (b) => {
             try {
-              setOverview(await api<StudyOverview>("/api/command", { action: "study.prefs", pageId: page.id, zone: studyZoneNow(), ...b }));
+              setOverview(await api<StudyOverview>("/api/command", { action: "study.prefs", pageId: page.id, zone: localZone(), ...b }));
               setPrefs(false);
             } catch (e) {
               setError((e as Error).message);
@@ -465,14 +467,13 @@ export default function DatabaseStudy({
 }
 
 type SideChoice = string;
-// A side as the value of a choice: "field:<id>" or "document:<part>".
 const sideValue = (side: StudySettings["front"] | StudySettings["back"]) => ("field" in side ? `field:${side.field}` : `document:${side.document}`);
 const sideOf = (value: SideChoice) => (value.startsWith("field:") ? { field: value.slice(6) } : { document: value.slice(9) });
 
 type SetupSection = "fields" | "type" | "answers" | "limits" | "options";
 // "Karten einrichten" (§2.2): front and back from properties or the record's
 // document, hint and extra, the reverse card and the deck's defaults.
-export function StudySetup({ open, onClose, database, rows, onSave }: { open: boolean; onClose: () => void; database: Database; rows: Row[]; onSave: (settings: StudySettings) => Promise<void> }) {
+function StudySetup({ open, onClose, database, rows, onSave }: { open: boolean; onClose: () => void; database: Database; rows: Row[]; onSave: (settings: StudySettings) => Promise<void> }) {
   const t = useT();
   // The cloze shortcut only where it can be pressed, written for this system.
   const keyHints = useKeyboardHints();
@@ -486,7 +487,6 @@ export function StudySetup({ open, onClose, database, rows, onSave }: { open: bo
   useEffect(() => {
     if (open) setDraft(database.settings?.study || suggestStudySettings(database.fields));
   }, [open, database.settings?.study, database.fields]);
-  // Every opening starts with the fields.
   useEffect(() => {
     if (open) setSection("fields");
   }, [open]);

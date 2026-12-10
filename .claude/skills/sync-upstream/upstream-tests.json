@@ -2592,6 +2592,10 @@
       "upstream": "77bcc238d539be1152ece4466597f2f6cb1568f8",
       "fork": "f4832957f5834e4fb00fe337e8c80441d954f40e"
     },
+    "tests/public-study.test.ts": {
+      "upstream": "4b18cf6c016f2a7bdc43f02d80610d47e37903a5",
+      "fork": "f6bf9bec9ec1aefd34c3489eafcb8343357b6a24"
+    },
     "tests/publication-copy.test.ts": {
       "upstream": "761ec891acc59510fb70c164b91f5976d0c44ce6",
       "fork": "3b3d634cd6a31da8b5dab4021fecedb4c3dc862f"
@@ -2698,15 +2702,39 @@
     },
     "tests/study-anki.test.ts": {
       "upstream": "f65c2aae847a24aafd11abd4b9f2ff34e5d1fa1c",
-      "fork": "d7da8093baf18e5f0831a0f86f0de38f9b136032"
+      "fork": "665830bc0228eb7306a5847b20fb5d7e912f5f8d"
+    },
+    "tests/study-card-actions.test.ts": {
+      "upstream": "6ad8d08972d0ba4da341da070f1de1a43da8a8d2",
+      "fork": "499621b7560571da06c23e70c7535ea5398d9c7e"
+    },
+    "tests/study-custom.test.ts": {
+      "upstream": "24f6efdb47c32dc6d7eb768965c27a38a3256bc0",
+      "fork": "1b80ed0c0c6f2b61ec7296914928ebb97a43e097"
+    },
+    "tests/study-export-access.test.ts": {
+      "upstream": "2eabb2e9afad9aea074da0ca565010e6ab2e2975",
+      "fork": "60ebed2e2b0b003505855564dfdf79ee3b5e7345"
     },
     "tests/study-occlusion.test.ts": {
       "upstream": "c0b2191d75cdbeb0adc76a9b767a0ece0b2c74ea",
-      "fork": "4ba0a7f0ca315a5816efaead79f3c499f92f52ad"
+      "fork": "66138fdb5fe3a28d99814fc204af6dac80ad6476"
     },
     "tests/study-phase2.test.ts": {
       "upstream": "9b68d84c56bcba2288030fbbc702468e4bfccbbc",
-      "fork": "2a91ef69f2978cf2adaf6e9d637895e8025474ef"
+      "fork": "b858a14f03dd2370c21caa17b69a10d68a447c81"
+    },
+    "tests/study-phase5.test.ts": {
+      "upstream": "3c7564400374bbe6384217a4e8dec745ae556253",
+      "fork": "8213a08a107ea67712d6ac3a0619d97a30c40e90"
+    },
+    "tests/study-phase8.test.ts": {
+      "upstream": "a4be1d401d6a868bb2feb45adeec878fc5009e1e",
+      "fork": "110d3aeab35f392f8d8e30cf653184105b215a4a"
+    },
+    "tests/study-search.test.ts": {
+      "upstream": "1249877755d11aff3613feaf47f7ae89ec5b34e3",
+      "fork": "55b32d11238ac942974dbcfa14eb70bdfbe4d19e"
     },
     "tests/study-templates.test.ts": {
       "upstream": "40e8d388969cfd7ec6c3feba7158c1306e661bce",
@@ -2714,7 +2742,7 @@
     },
     "tests/study.test.ts": {
       "upstream": "fd94265398c71aa2aa4ec859b70eb01ccbaf2d37",
-      "fork": "b73e6069cf71b1182da707606bceb627788e928d"
+      "fork": "d57b4083039faa3ed8f88ca32bd5a8fdd8253ed0"
     },
     "tests/survey.test.ts": {
       "upstream": "7f291da5333eafacf5f4a53e2ab4f136b73c9034",

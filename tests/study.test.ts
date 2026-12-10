@@ -300,7 +300,7 @@ test("a session's last batch carries the streak for the summary (#346)", async (
 // A page without a workspace matches no learning state when its cards are
 // indexed (`workspace_id = NULL` matched nothing before the query builder).
 test("a page without a workspace takes no orphaned state of workspace ''", async () => {
-  const { drainStudyCards } = await import("../modules/study/study");
+  const { drainStudyCards } = await import("../modules/study/study-deck");
   const pageId = await deck("Ohne Arbeitsbereich");
   const elsewhere = await deck("Anderswo");
   const rowId = await card(pageId, "nube", "Wolke");
@@ -320,4 +320,101 @@ test("a page without a workspace takes no orphaned state of workspace ''", async
   } finally {
     await run("UPDATE pages SET workspace_id=? WHERE id=?", wid, pageId);
   }
+});
+
+// A new card type with the same sides reaches the index (the hash holds
+// only the sides).
+test("a changed card type updates the indexed kind", async () => {
+  const pageId = await deck("Kartentyp");
+  const rowId = await card(pageId, "sol", "Sonne");
+  await queue(owner, pageId);
+  const kind = async () => (await one<{ kind: string }>("SELECT kind FROM study_cards WHERE page_id=? AND row_id=? AND sub=''", pageId, rowId))!.kind;
+  assert.equal(await kind(), "basic");
+  await act({ action: "study.settings", pageId, settings: { version: 1, front: { field: "title" }, back: { field: "back" }, type: { fixed: "typed" } } });
+  await queue(owner, pageId);
+  assert.equal(await kind(), "typed");
+});
+
+// When the index update fails, the records stay
+// marked and the next read tries again.
+test("a failed index update keeps the dirty marks", async () => {
+  const { drainStudyCards } = await import("../modules/study/study-deck");
+  const pageId = await deck("Fehler im Index");
+  const rowId = await card(pageId, "luna", "Mond");
+  await queue(owner, pageId);
+  const fields = (await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))!.fields;
+  await run("INSERT INTO study_dirty(page_id,row_id) VALUES(?,?) ON CONFLICT DO NOTHING", pageId, rowId);
+  await run("UPDATE databases SET fields='{' WHERE page_id=?", pageId);
+  try {
+    await assert.rejects(drainStudyCards(pageId));
+    assert.equal(Number((await one<{ n: number }>("SELECT COUNT(*) n FROM study_dirty WHERE page_id=?", pageId))!.n), 1);
+  } finally {
+    await run("UPDATE databases SET fields=? WHERE page_id=?", fields, pageId);
+  }
+  assert.equal(await drainStudyCards(pageId), 1);
+});
+
+// An imported suspended card whose reviews all lie in the future (none
+// logged) stays suspended, as a suspended new card.
+test("an imported suspended card with only future reviews stays suspended", async () => {
+  const { importStudyHistory } = await import("../modules/study/study-review");
+  const pageId = await deck("Import Zukunft");
+  const rowId = await card(pageId, "mar", "Meer");
+  const logged = await importStudyHistory(owner, pageId, [{ rowId, sub: "", reviews: [{ at: Date.now() + 86_400_000, rating: 3 }], suspended: true }], zone);
+  assert.equal(logged, 0);
+  const state = await one<{ state: number; suspended: number }>("SELECT state, suspended FROM card_states WHERE user_id=? AND row_id=?", owner.id, rowId);
+  assert.deepEqual({ state: Number(state?.state), suspended: Number(state?.suspended) }, { state: 0, suspended: 1 });
+});
+
+// Commands that change the person's state answer with the overview without
+// counting as reads: many ratings or settings in a minute leave the
+// session's read budget (120 a minute) for the queue.
+test("changes answered with the overview do not use up the queue's read budget", async () => {
+  const pageId = await deck("Lesebudget");
+  await card(pageId, "rio", "Fluss");
+  for (let i = 0; i < 125; i++) await act({ action: "study.prefs", pageId, zone, newPerDay: i % 2 ? 5 : null });
+  assert.equal((await queue(owner, pageId)).total, 1);
+});
+
+// The statistics count no cards in others' private records (as the queue
+// and the deck list).
+test("the statistics leave out new cards of others' private records", async () => {
+  const { studyStats } = await import("../modules/study/study-stats");
+  const pageId = await deck("Privat Statistik");
+  const mine = await card(pageId, "secreto", "geheim");
+  await card(pageId, "abierto", "offen");
+  await run("UPDATE rows SET access='private' WHERE id=?", mine);
+  assert.equal((await queue(reader, pageId)).total, 1);
+  const stats = (await studyStats(reader, { pageId, zone })) as { states: { new: number } };
+  assert.equal(stats.states.new, 1);
+  assert.equal(((await studyStats(owner, { pageId, zone })) as { states: { new: number } }).states.new, 2);
+  // A card the reader studied, then made private by its owner: in no count.
+  const [open] = (await queue(reader, pageId)).cards;
+  await rate(reader, pageId, open, 3);
+  await run("UPDATE rows SET access='private' WHERE id=?", open.rowId);
+  const after = (await studyStats(reader, { pageId, zone })) as { states: Record<string, number>; forecast: { due: number }[] };
+  assert.deepEqual(after.states, { new: 0, learning: 0, young: 0, mature: 0, suspended: 0 });
+  assert.equal(after.forecast.reduce((sum, d) => sum + d.due, 0), 0);
+});
+
+// What a rating writes to the person's log (review_log): the source of the
+// statistics and the optimiser.
+test("a rating logs its state before, day, zone, source and a time capped at a minute", async () => {
+  const pageId = await deck("Protokoll");
+  await card(pageId, "sal", "Salz");
+  const [c] = (await queue(owner, pageId)).cards;
+  const first = await rate(owner, pageId, c, 3, { durationMs: 90_000 });
+  const second = await rate(owner, pageId, c, 4, { durationMs: 4_000 });
+  const row = async (reviewId: string) =>
+    (await one<Record<string, unknown>>("SELECT user_id, page_id, row_id, sub, rating, state_before, day, zone, duration_ms, source, stability, due, undone_at FROM review_log WHERE id=?", reviewId))!;
+  const a = await row(first.review.id);
+  assert.deepEqual(
+    { ...a, rating: Number(a.rating), state_before: Number(a.state_before), duration_ms: Number(a.duration_ms), stability: undefined, due: undefined },
+    { user_id: owner.id, page_id: pageId, row_id: c.rowId, sub: "", rating: 3, state_before: 0, day: first.day, zone, duration_ms: 60_000, source: "web", stability: undefined, due: undefined, undone_at: null },
+  );
+  assert.equal(Number(a.stability), first.review.memory.stability);
+  assert.equal(Number(a.due), first.review.memory.due);
+  const b = await row(second.review.id);
+  assert.equal(Number(b.state_before), 1);
+  assert.equal(Number(b.duration_ms), 4_000);
 });

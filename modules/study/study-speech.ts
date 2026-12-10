@@ -7,12 +7,12 @@ import { parseClozeText } from "./study-cloze";
 import { toPlain } from "@/modules/shared/inline-markdown";
 import type { DeckOptions } from "@/modules/shared/study-schema";
 
-export type SpeechSide = { text: string; formatted?: boolean; cloze?: { n: number; reveal: boolean } } | { html: string };
+import type { ShownSide } from "./study-content";
 
 // The text of a side as it is read: inline formatting dropped, the gaps of
 // the card asked as "…" (or their hint) until revealed. A document side
 // needs the page's text (`htmlText`, the browser's DOM).
-export function speechText(side: SpeechSide, htmlText: (html: string) => string = () => ""): string {
+export function speechText(side: ShownSide, htmlText: (html: string) => string = () => ""): string {
   if ("html" in side) return clean(htmlText(side.html));
   const plain = (s: string) => (side.formatted ? toPlain(s) : s);
   if (!side.cloze) return clean(plain(side.text));

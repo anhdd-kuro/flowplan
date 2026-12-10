@@ -18,7 +18,7 @@ import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { filesTable } from "@/modules/platform/db-schema/files";
 import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/api/api";
-import { databaseSettings } from "@/modules/databases/database-settings";
+import { deckSettings } from "./study-deck";
 import { escaped } from "@/modules/document-model/document-server";
 import { OCCLUSION_MODES, MAX_MASKS, occlusionAttribute } from "../document-model/study-occlusion";
 import { typeOfOption, type StudySettings } from "@/modules/shared/study-schema";
@@ -59,7 +59,7 @@ export function occlusionRecord(settings: StudySettings, fields: Field[], card: 
 export async function createTapeCards(user: Identity, deck: Page, raw: unknown) {
   const data = input.parse(raw);
   if (deck.kind !== "database") throw new HttpError(400, "Keine Datenbank.");
-  const settings = (await databaseSettings(deck.id)).study;
+  const settings = await deckSettings(deck.id);
   if (!settings) throw new HttpError(409, "Für diese Datenbank sind noch keine Lernkarten eingerichtet.");
   // The picture: a file of the deck's page (uploaded there just before).
   const [picture] = await orm

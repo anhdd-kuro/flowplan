@@ -16,7 +16,9 @@ import { Modal, api } from "@/modules/ui/ui/ui";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { addDays } from "@/modules/study/study-day";
 import { FLAG_NAMES } from "@/modules/study/study-actions";
-import { studyZoneNow } from "./focus-core";
+import { localZone } from "@/modules/ui/ui/format";
+import { FLAG_COLOR } from "./flag-color";
+
 
 // Tailwind (unit U4+). A mark of the card (suspended, buried, leech) as a
 // pill; `no-select` as the old class (study-badge) took the chrome rule
@@ -72,12 +74,10 @@ export function useStateNames() {
     relearning: t("Wiederlernen", "Relearning"),
   } as Record<string, string>;
 }
-export function useFlagName() {
+function useFlagName() {
   const t = useT();
   return (flag: number) => (flag >= 1 && flag <= 4 ? t(FLAG_NAMES[flag as 1].de, FLAG_NAMES[flag as 1].en) : t("Keine", "None"));
 }
-// A flag's colour next to its word (were .study-flag.flag-1…4 of app/study.css; the classes stay as hooks).
-const FLAG_COLOR: Record<number, string> = { 1: "text-study-again", 2: "text-study-hard", 3: "text-study-good", 4: "text-study-easy" };
 const dateText = (ms: number) =>
   new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({
     day: "numeric",
@@ -109,7 +109,7 @@ export function CardInfoDialog({ pageId, rowId, sub, onClose }: { pageId: string
       pageId,
       rowId,
       sub,
-      zone: studyZoneNow(),
+      zone: localZone(),
     })
       .then((i) => live && setInfo(i))
       .catch((e) => live && setError((e as Error).message));

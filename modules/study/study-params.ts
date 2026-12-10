@@ -7,21 +7,25 @@
 // card type, in study_prefs.group_params of the deck's row – a card uses
 // its sub-deck's, else its card type's, else the deck's. Kept apart from
 // `params`, so a deck's own weights read as before.
-import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
+import { reviewLogTable } from "@/modules/platform/db-schema/review-log";
 import { studyPrefsTable } from "./db-schema/study-prefs";
-import { clampWeights, validWeights, type Fit } from "./fsrs/optimize";
+import { MIN_REVIEWS, clampWeights, validWeights, type Fit } from "./fsrs/optimize";
+import { cardTypes } from "@/modules/shared/study-schema";
 
 export type ParamsScope = "deck" | "all";
+// The study_prefs row of a person's settings for all their decks.
+export const ALL_DECKS = "";
 // What study_prefs.params holds (JSON).
-export type StoredParams = { version: 1; w: number[]; reviews: number; fit?: { before: Fit; after: Fit } };
+type StoredParams = { version: 1; w: number[]; reviews: number; fit?: { before: Fit; after: Fit } };
 export type ModelInfo = { source: "default" | ParamsScope; at: number | null; reviews: number | null; fit: StoredParams["fit"] | null };
 
 // A part of a deck: "subdeck:<value>" or "type:<card type>".
-export const GROUP_KEY = /^(subdeck:[^\u0000]{1,100}|type:(basic|cloze|typed|choice|occlusion))$/;
+export const GROUP_KEY = new RegExp(`^(subdeck:[^\\u0000]{1,100}|type:(${cardTypes.join("|")}))$`);
 export const MAX_GROUPS = 100;
 export type StoredGroup = StoredParams & { at: number };
-export function parseGroups(raw: string | null | undefined): Map<string, StoredGroup> {
+function parseGroups(raw: string | null | undefined): Map<string, StoredGroup> {
   const out = new Map<string, StoredGroup>();
   if (!raw) return out;
   try {
@@ -30,12 +34,12 @@ export function parseGroups(raw: string | null | undefined): Map<string, StoredG
       const stored = GROUP_KEY.test(key) ? parseParams(JSON.stringify(entry)) : null;
       if (stored) out.set(key, { ...stored, at: Number(entry.at) || 0 });
     }
-  } catch {
+  } catch (error) {
     // Unreadable: no weights of parts.
+    console.warn("study: unreadable study_prefs.group_params", error);
   }
   return out;
 }
-// The weights of the parts of a deck for the person.
 export async function groupParams(userId: string, pageId: string) {
   const [row] = await orm
     .select({ group_params: studyPrefsTable.group_params })
@@ -64,7 +68,8 @@ export function parseParams(raw: string | null | undefined): StoredParams | null
     const value = JSON.parse(raw) as Partial<StoredParams>;
     if (!value || !validWeights(value.w)) return null;
     return { version: 1, w: clampWeights(value.w), reviews: Number(value.reviews) || 0, ...(value.fit ? { fit: value.fit } : {}) };
-  } catch {
+  } catch (error) {
+    console.warn("study: unreadable stored weights", error);
     return null;
   }
 }
@@ -81,14 +86,14 @@ export async function personalWeights(userId: string, pageId: string) {
   const rows = await orm
     .select(ROW)
     .from(studyPrefsTable)
-    .where(and(eq(studyPrefsTable.user_id, userId), inArray(studyPrefsTable.page_id, [pageId, ""]), isNotNull(studyPrefsTable.params)));
+    .where(and(eq(studyPrefsTable.user_id, userId), inArray(studyPrefsTable.page_id, [pageId, ALL_DECKS]), isNotNull(studyPrefsTable.params)));
   return (
     info(
-      rows.find((r) => r.page_id === pageId && pageId !== ""),
+      rows.find((r) => r.page_id === pageId && pageId !== ALL_DECKS),
       "deck",
     ) ??
     info(
-      rows.find((r) => r.page_id === ""),
+      rows.find((r) => r.page_id === ALL_DECKS),
       "all",
     ) ??
     DEFAULT_INFO
@@ -99,7 +104,7 @@ export async function storedWeights(userId: string, pageId: string, scope: Param
   const [row] = await orm
     .select(ROW)
     .from(studyPrefsTable)
-    .where(and(eq(studyPrefsTable.user_id, userId), eq(studyPrefsTable.page_id, scope === "all" ? "" : pageId)))
+    .where(and(eq(studyPrefsTable.user_id, userId), eq(studyPrefsTable.page_id, scope === "all" ? ALL_DECKS : pageId)))
     .limit(1);
   return info(row, scope);
 }
@@ -108,6 +113,32 @@ export async function decksWithWeights(userId: string) {
   const rows = await orm
     .select({ page_id: studyPrefsTable.page_id })
     .from(studyPrefsTable)
-    .where(and(eq(studyPrefsTable.user_id, userId), ne(studyPrefsTable.page_id, ""), isNotNull(studyPrefsTable.params)));
+    .where(and(eq(studyPrefsTable.user_id, userId), ne(studyPrefsTable.page_id, ALL_DECKS), isNotNull(studyPrefsTable.params)));
   return new Set(rows.map((r) => r.page_id));
+}
+
+// ---- When to optimise (again) ----
+
+// The gentle note in "Meine Einstellungen": optimise again after this many
+// new reviews, or after a month with some. Here, next to the weights it
+// judges, because both the queue (study-session.ts) and the optimiser
+// (study-optimize.ts) answer with it.
+const REOPTIMIZE_REVIEWS = 1000,
+  REOPTIMIZE_DAYS = 30,
+  REOPTIMIZE_SOME = 200;
+// The ratings of a scope that count: a deck's, or all decks' (no condition).
+export const scopeFilter = (scope: ParamsScope, pageId: string) => (scope === "deck" ? eq(reviewLogTable.page_id, pageId) : undefined);
+export async function reviewCount(userId: string, scope: ParamsScope, pageId: string, after?: number) {
+  const [r] = await orm
+    .select({ n: sql<number>`count(*)` })
+    .from(reviewLogTable)
+    .where(and(eq(reviewLogTable.user_id, userId), isNull(reviewLogTable.undone_at), scopeFilter(scope, pageId), after === undefined ? undefined : gt(reviewLogTable.reviewed_at, after)));
+  return Number(r?.n || 0);
+}
+export async function optimizerNote(userId: string, pageId: string, model: Pick<ModelInfo, "source" | "at">, now: number) {
+  const reviews = await reviewCount(userId, "deck", pageId);
+  if (model.source === "default" || model.at === null) return { reviews, since: null, suggest: reviews >= MIN_REVIEWS ? ("first" as const) : null };
+  const since = await reviewCount(userId, model.source, pageId, model.at);
+  const due = since >= REOPTIMIZE_REVIEWS || (now - model.at >= REOPTIMIZE_DAYS * 86_400_000 && since >= REOPTIMIZE_SOME);
+  return { reviews, since, suggest: due ? ("again" as const) : null };
 }

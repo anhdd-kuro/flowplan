@@ -22,8 +22,8 @@ import { DATA_CACHE, offlineStore } from "@/modules/ui/offline-store";
 import { studyUrl } from "@/modules/offline/offline-plan";
 import { nativeApp } from "@/modules/ui/native-app";
 import { IDEMPOTENCY_HEADER, newIdempotencyKey } from "@/modules/platform/idempotency-key";
+import { STUDY_PENDING } from "@/modules/study/study-pending-flag";
 import {
-  STUDY_PENDING,
   dropReviews,
   isOfflineDeck,
   localQueue,
@@ -34,7 +34,6 @@ import {
   type PendingReview,
 } from "@/modules/study/study-offline";
 
-// The stored deck of the offline copy, if there is one.
 async function storedDeck(pageId: string): Promise<OfflineDeck | null> {
   try {
     const store = offlineStore();

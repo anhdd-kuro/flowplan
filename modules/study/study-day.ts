@@ -17,7 +17,6 @@ export function studyZone(zone: unknown, fallback?: string | null) {
 }
 const hourOf = (dayStart: number) => (Number.isInteger(dayStart) && dayStart >= 0 && dayStart <= 23 ? dayStart : DEFAULT_DAY_START);
 
-// The study day of an instant.
 export function studyDay(ms: number, zone: string, dayStart = DEFAULT_DAY_START): string {
   const local = Temporal.Instant.fromEpochMilliseconds(Math.floor(ms)).toZonedDateTimeISO(zone).toPlainDateTime();
   return local.subtract({ hours: hourOf(dayStart) }).toPlainDate().toString();
@@ -52,7 +51,6 @@ export function virtualTime(ms: number, zone: string, dayStart = DEFAULT_DAY_STA
   const [y, m, d] = day.split("-").map(Number);
   return Date.UTC(y, m - 1, d) + Math.min(Math.max(ms - start, 0), 86_400_000 - 1);
 }
-// The study day a virtual instant falls on.
 export const virtualDay = (virtual: number) => new Date(virtual).toISOString().slice(0, 10);
 
 // The daily study reminder (docs/specs/flashcards.md §10.3,

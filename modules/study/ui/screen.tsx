@@ -14,16 +14,17 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { PageIcon, api } from "@/modules/ui/ui/ui";
 import { Switch } from "@/modules/ui/ui/form-primitives";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
-import { StudyFocus, studyZoneNow } from "./focus";
+import { StudyFocus } from "./focus";
 import { StudyStatsPanel } from "./stats";
 import { useStudyPending } from "./offline";
 import { StudyPendingNote } from "./pending";
 import { cn } from "@/modules/ui/cn";
 import type { Space } from "@/modules/shared/types";
+import { localZone } from "@/modules/ui/ui/format";
+import type { DueDeck } from "@/modules/study/study-stats";
 
 const StudyAnkiImport = dynamic(() => import("./anki-import"), { ssr: false });
 
-type DueDeck = { pageId: string; title: string; icon: string; new: number; learning: number; review: number; total: number };
 type Due = { day: string; zone: string; decks: DueDeck[]; streak: number; reminder?: string | null };
 const left = (d: DueDeck) => d.new + d.learning + d.review;
 const DEFAULT_REMINDER = "18:00";
@@ -37,7 +38,7 @@ function StudyReminder({ value, onSaved }: { value: string | null; onSaved: (val
   const save = async (next: string | null) => {
     setBusy(true);
     try {
-      await api("/api/command", { action: "study.reminder", remindAt: next, zone: studyZoneNow() });
+      await api("/api/command", { action: "study.reminder", remindAt: next, zone: localZone() });
       onSaved(next);
       setError("");
     } catch (e) {
@@ -126,7 +127,7 @@ export function StudyScreen({ workspaceId, userId, spaces = [], onOpenPage }: { 
     [anki, setAnki] = useState(false);
   const load = useCallback(async () => {
     try {
-      setDue(await api<Due>(`/api/study/due?${new URLSearchParams({ workspace: workspaceId, zone: studyZoneNow() })}`));
+      setDue(await api<Due>(`/api/study/due?${new URLSearchParams({ workspace: workspaceId, zone: localZone() })}`));
       setError("");
     } catch (e) {
       setError((e as Error).message);

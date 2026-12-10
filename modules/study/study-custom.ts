@@ -18,23 +18,23 @@
 // few others, Good and Easy finish it for this session. Pure and
 // client-safe (tests/study-custom.test.ts).
 import { asksForSuspended, matchesCardQuery, parseCardQuery, type SearchableCard } from "./study-search";
-import { seededRank } from "./study-queue";
+import { cardKey, seededRank } from "./study-queue";
 
 export const CUSTOM_MODES = ["forgotten", "ahead", "preview", "cram"] as const;
 export type CustomMode = (typeof CUSTOM_MODES)[number];
 export const CUSTOM_LIMITS = { days: { min: 1, max: 365, default: { forgotten: 1, ahead: 1 } }, cards: { min: 1, max: 200, default: 50 } } as const;
 // Modes whose ratings may reschedule (on request; on by default).
-export const MAY_RESCHEDULE: ReadonlySet<CustomMode> = new Set(["forgotten", "ahead"]);
+const MAY_RESCHEDULE: ReadonlySet<CustomMode> = new Set(["forgotten", "ahead"]);
 export const reschedules = (mode: CustomMode, requested?: boolean) => MAY_RESCHEDULE.has(mode) && requested !== false;
 
-export type CustomCandidate = SearchableCard & {
+type CustomCandidate = SearchableCard & {
   rowId: string;
   sub: string;
   position: number;
   // The study day a card in review is due on.
   dueDay: string | null;
 };
-export type CustomInput = {
+type CustomInput = {
   mode: CustomMode;
   // forgotten: the last N days; ahead: the next N days.
   days: number;
@@ -46,9 +46,7 @@ export type CustomInput = {
   // For a random order that is the same all day.
   day: string;
 };
-export const cardKey = (c: { rowId: string; sub: string }) => `${c.rowId}\u0000${c.sub}`;
 
-// The cards of a custom session, in the order they come.
 export function selectCustom<T extends CustomCandidate>(cards: T[], input: CustomInput): T[] {
   const limit = Math.max(0, Math.min(CUSTOM_LIMITS.cards.max, Math.floor(input.limit)));
   const days = Math.max(CUSTOM_LIMITS.days.min, Math.min(CUSTOM_LIMITS.days.max, Math.floor(input.days)));
@@ -57,7 +55,7 @@ export function selectCustom<T extends CustomCandidate>(cards: T[], input: Custo
   let out: T[];
   switch (input.mode) {
     case "forgotten":
-      out = cards.filter((c) => active(c) && c.state !== "new" && input.forgotten?.has(cardKey(c))).sort((a, b) => (a.dueIn ?? 0) - (b.dueIn ?? 0) || byPosition(a, b));
+      out = cards.filter((c) => active(c) && c.state !== "new" && input.forgotten?.has(cardKey(c.rowId, c.sub))).sort((a, b) => (a.dueIn ?? 0) - (b.dueIn ?? 0) || byPosition(a, b));
       break;
     case "ahead":
       // Due after today, within the next `days` days; soonest first.
@@ -72,7 +70,7 @@ export function selectCustom<T extends CustomCandidate>(cards: T[], input: Custo
       // are fine to practise (nothing is rescheduled).
       const withSuspended = asksForSuspended(query);
       const seed = `${input.day}\u0000${input.query || ""}`;
-      out = cards.filter((c) => (withSuspended || !c.suspended) && matchesCardQuery(c, query)).sort((a, b) => seededRank(seed, cardKey(a)) - seededRank(seed, cardKey(b)));
+      out = cards.filter((c) => (withSuspended || !c.suspended) && matchesCardQuery(c, query)).sort((a, b) => seededRank(seed, cardKey(a.rowId, a.sub)) - seededRank(seed, cardKey(b.rowId, b.sub)));
       break;
     }
   }

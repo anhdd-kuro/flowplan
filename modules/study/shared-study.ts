@@ -24,11 +24,12 @@ import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { publicFile, publicPage, publishedHtml } from "@/modules/publishing/publication";
 import { publicFieldIds } from "@/modules/publishing/shared-content";
-import { databaseSettings } from "@/modules/databases/database-settings";
 import { effectiveFilterGroup, filterCount, matchesFilterGroup } from "@/modules/database-model/database-filters";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { deriveCards, needsDocument, studyFieldIds, type DerivedCard } from "./study-content";
-import { choiceCandidates, documentHtml, poolRows, present, withCardInk, type ShownCard } from "./study";
+import { deckSettings, documentHtml } from "./study-deck";
+import { choiceCandidates, poolRows, present, withCardInk } from "./study-session";
+import type { ShownCard } from "./study-content";
 import { mapAsync } from "@/modules/shared/each-async";
 import type { StudySettings } from "@/modules/shared/study-schema";
 import type { Field, Page, View } from "@/modules/shared/types";
@@ -53,7 +54,7 @@ export async function publicStudyDeck(token: string, pageId?: string): Promise<D
   const [raw] = await orm.select({ fields: databasesTable.fields, views: databasesTable.views }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1);
   if (!raw) return null;
   const fields: Field[] = JSON.parse(raw.fields);
-  const settings = (await databaseSettings(page.id)).study;
+  const settings = await deckSettings(page.id);
   if (!publicStudyMapping(settings, fields)) return null;
   return { page, pages, fields, views: JSON.parse(raw.views), settings };
 }
@@ -178,7 +179,7 @@ export async function sharedStudyCards(token: string, input: { pageId?: string; 
     (html) => publishedHtml(html, token, deck.pages, undefined, served),
   );
   // Choice options come from the backs of the deck's other public cards,
-  // the same records all day (as in the app, modules/study/study.ts).
+  // the same records all day (as in the app, modules/study/study-session.ts).
   const day = new Date().toISOString().slice(0, 10);
   const pool = poolRows(rows.map((r) => r.id), day);
   const candidates = part.some((c) => published.get(c.rowId)?.some((d) => d.sub === c.sub && d.kind === "choice"))

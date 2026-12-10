@@ -19,146 +19,42 @@
 // - Study data is private: only `user_id = the person` is ever read.
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, not, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { fsrsCardId, retrievability, type Memory, type StudyRating } from "./fsrs";
-import { CARD_OPS, dueDayOf, foldCard, isBuried, isLeech, withDueDay } from "./study-actions";
+import { CARD_OPS, dueDayOf, foldCard, isBuried, withDueDay } from "./study-actions";
 import { addDays, daysBetween, studyClock, studyDay } from "./study-day";
 import { MAX_QUERY, matchesCardQuery, parseCardQuery, type SearchableCard } from "./study-search";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { sidePlain } from "./study-content";
-import type { DeckOptions } from "@/modules/shared/study-schema";
+import { cardKey } from "./study-queue";
 import type { Identity, Page } from "@/modules/shared/types";
-import { UNDO_WINDOW, cardParams, cardsOfRows, deckOf, effective, foldEvents, memoryOf, requireCard, requireDeck, rowsOf, storeState, studyQueue, studyable, zoneFor, drainStudyCards } from "./study";
+import { cardsOfRows, deckOf, drainStudyCards, requireCard, requireDeck, rowsOf, studyable, type Deck } from "./study-deck";
+import { cardParams, effective, zoneFor, zoneInput } from "./study-personal";
+import { STATE_COLUMNS, UNDO_WINDOW, VERSION_UP, ensureRow, foldEvents, logEvent, memoryOf, snapshot, stateOf, storeState, theCard, tidy, type Snapshot } from "./study-state";
+import { overviewOf } from "./study-session";
 import { cardEventsTable } from "./db-schema/card-events";
 import { cardStatesTable } from "./db-schema/card-states";
 import { reviewLogTable } from "@/modules/platform/db-schema/review-log";
 import { studyCardsTable } from "./db-schema/study-cards";
 
 const uuid = z.string().uuid();
-const zoneInput = z.string().max(100).optional();
 const cardRef = z.object({ rowId: uuid, sub: z.string().max(40) });
-export const MAX_CARD_ACTION = 500;
+const MAX_CARD_ACTION = 500;
 // At most this many cards in the list (like the offline copy).
-export const MAX_CARD_LIST = 5000;
+const MAX_CARD_LIST = 5000;
 
-type StateRow = {
-  state: number;
-  step: number;
-  due: number;
-  due_day: string | null;
-  stability: number;
-  difficulty: number;
-  reps: number;
-  lapses: number;
-  last_review: number;
-  suspended: number;
-  buried_day: string | null;
-  flag: number;
-  leech: number;
-  orphaned_at: number | null;
-};
-const COLUMNS = {
-  state: cardStatesTable.state,
-  step: cardStatesTable.step,
-  due: cardStatesTable.due,
-  due_day: cardStatesTable.due_day,
-  stability: cardStatesTable.stability,
-  difficulty: cardStatesTable.difficulty,
-  reps: cardStatesTable.reps,
-  lapses: cardStatesTable.lapses,
-  last_review: cardStatesTable.last_review,
-  suspended: cardStatesTable.suspended,
-  buried_day: cardStatesTable.buried_day,
-  flag: cardStatesTable.flag,
-  leech: cardStatesTable.leech,
-  orphaned_at: cardStatesTable.orphaned_at,
-};
-// or() of fixed conditions is never undefined.
-const MARKED = or(eq(cardStatesTable.suspended, 1), ne(cardStatesTable.flag, 0), ne(cardStatesTable.leech, 0), isNotNull(cardStatesTable.buried_day))!;
-// The person's row of one card.
-const cardOf = (userId: string, rowId: string, sub: string) => and(eq(cardStatesTable.user_id, userId), eq(cardStatesTable.row_id, rowId), eq(cardStatesTable.sub, sub));
-const stateOf = async (userId: string, rowId: string, sub: string): Promise<StateRow | null> => {
-  const [row] = await orm.select(COLUMNS).from(cardStatesTable).where(cardOf(userId, rowId, sub)).limit(1).for("update");
-  return row ?? null;
-};
-// A plain copy of the row (numbers as numbers) for card_events.before.
-const snapshot = (s: StateRow | null) =>
-  s
-    ? {
-        state: Number(s.state),
-        step: Number(s.step),
-        due: Number(s.due),
-        due_day: s.due_day,
-        stability: Number(s.stability),
-        difficulty: Number(s.difficulty),
-        reps: Number(s.reps),
-        lapses: Number(s.lapses),
-        last_review: Number(s.last_review),
-        suspended: Number(s.suspended),
-        buried_day: s.buried_day,
-        flag: Number(s.flag || 0),
-        leech: Number(s.leech || 0),
-      }
-    : null;
-type Snapshot = ReturnType<typeof snapshot>;
-
-// A row of state 0 (a new card) so a mark has a place.
-async function ensureRow(user: Identity, page: Page, rowId: string, sub: string) {
-  await orm
-    .insert(cardStatesTable)
-    .values({
-      user_id: user.id,
-      workspace_id: page.workspace_id,
-      page_id: page.id,
-      row_id: rowId,
-      sub,
-      state: 0,
-      step: 0,
-      due: 0,
-      due_day: null,
-      stability: 0,
-      difficulty: 0,
-      reps: 0,
-      lapses: 0,
-      last_review: 0,
-      suspended: 0,
-      updated_at: Date.now(),
-    })
-    .onConflictDoNothing({ target: [cardStatesTable.user_id, cardStatesTable.row_id, cardStatesTable.sub] });
-}
-// A new card without any mark needs no row ("no row = new").
-const tidy = async (userId: string, rowId: string, sub: string) =>
-  await orm.delete(cardStatesTable).where(and(cardOf(userId, rowId, sub), eq(cardStatesTable.state, 0), not(MARKED)));
-const VERSION_UP = sql`${cardStatesTable.version} + 1`;
 async function setMark(user: Identity, page: Page, rowId: string, sub: string, column: "suspended" | "buried_day" | "flag" | "leech", value: number | string | null) {
   await ensureRow(user, page, rowId, sub);
   const mark = { [column]: value } as Partial<typeof cardStatesTable.$inferInsert>;
   await orm
     .update(cardStatesTable)
     .set({ ...mark, version: VERSION_UP, updated_at: Date.now() })
-    .where(cardOf(user.id, rowId, sub));
+    .where(theCard(user.id, rowId, sub));
   await tidy(user.id, rowId, sub);
 }
-async function logEvent(user: Identity, page: Page, rowId: string, sub: string, batch: string, kind: string, value: unknown, before: Snapshot, day: string) {
-  await orm.insert(cardEventsTable).values({
-    id: randomUUID(),
-    user_id: user.id,
-    workspace_id: page.workspace_id,
-    page_id: page.id,
-    row_id: rowId,
-    sub,
-    batch,
-    kind,
-    value: value === undefined || value === null ? null : typeof value === "string" ? value : JSON.stringify(value),
-    before: JSON.stringify(before),
-    at: Date.now(),
-    day,
-  });
-}
-
 // ---- The list ----
 
 const listInput = z.object({
@@ -180,15 +76,14 @@ export type ListedCard = SearchableCard & {
   tags: string[];
   memory: Memory | null;
 };
-type StudyDeck = Awaited<ReturnType<typeof deckOf>>;
 // The cards of the deck (or view) the person may study – suspended ones
 // too – with their front and back as plain text, their tags and the
 // person's own state as the card list and the search see it (#811, #814).
 // `text: false` leaves out the content (custom sessions that need none).
 export async function listedCards(
   user: Identity,
-  deck: StudyDeck,
-  settings: NonNullable<StudyDeck["settings"]>,
+  deck: Deck,
+  settings: NonNullable<Deck["settings"]>,
   options: { viewId?: string; today: { day: string; end: number }; clock: { zone: string; dayStart: number }; limit?: number; text?: boolean },
 ) {
   const { cards, blocked } = await studyable(user, deck, settings, options.viewId, true);
@@ -283,9 +178,9 @@ export async function studyCardAction(user: Identity, raw: unknown) {
   const today = studyClock(Date.now(), clock.zone, clock.dayStart);
   // Only cards the person may study (readable records, no hidden sides).
   const { cards } = await studyable(user, deck, settings, undefined, true);
-  const known = new Set(cards.map((c) => `${c.rowId}\u0000${c.sub}`));
-  const wanted = [...new Map(input.cards.map((c) => [`${c.rowId}\u0000${c.sub}`, c])).values()];
-  if (wanted.some((c) => !known.has(`${c.rowId}\u0000${c.sub}`))) throw new HttpError(404, "Karte nicht gefunden.");
+  const known = new Set(cards.map((c) => cardKey(c.rowId, c.sub)));
+  const wanted = [...new Map(input.cards.map((c) => [cardKey(c.rowId, c.sub), c])).values()];
+  if (wanted.some((c) => !known.has(cardKey(c.rowId, c.sub)))) throw new HttpError(404, "Karte nicht gefunden.");
   let dueDay: string | null = null;
   if (input.op === "due") {
     dueDay = dueDayOf(input.due!, today.day);
@@ -355,47 +250,11 @@ export async function studyCardAction(user: Identity, raw: unknown) {
     await logEvent(user, deck.page, c.rowId, c.sub, batch, kind, value, snap, today.day);
     changed++;
   }
-  const overview = await studyQueue(user, {
-    pageId: input.pageId,
-    viewId: input.viewId,
-    zone: input.zone,
-    limit: 0,
-  });
+  const overview = await overviewOf(user, { pageId: input.pageId, viewId: input.viewId, zone: input.zone });
   return {
     ...overview,
     action: { id: changed ? batch : null, op: input.op, changed, skipped },
   };
-}
-
-// ---- Leeches ----
-
-// After a lapse: a leech by the options' rule – marked, and suspended with
-// the action "suspend". Logged with the rating's id (undone with it).
-export async function markLeech(user: Identity, page: Page, rowId: string, sub: string, lapses: number, options: DeckOptions, reviewId: string, day: string) {
-  if (!isLeech(lapses, options.leechThreshold)) return null;
-  const before = await stateOf(user.id, rowId, sub);
-  if (!before) return null;
-  const suspend = options.leechAction === "suspend";
-  await orm
-    .update(cardStatesTable)
-    .set({ leech: 1, ...(suspend ? { suspended: 1 } : {}), version: VERSION_UP, updated_at: Date.now() })
-    .where(cardOf(user.id, rowId, sub));
-  await logEvent(user, page, rowId, sub, reviewId, "leech", options.leechAction, snapshot(before), day);
-  return { action: options.leechAction, suspended: suspend };
-}
-export async function undoLeech(user: Identity, reviewId: string) {
-  for (const e of await orm
-    .select({ id: cardEventsTable.id, row_id: cardEventsTable.row_id, sub: cardEventsTable.sub, before: cardEventsTable.before })
-    .from(cardEventsTable)
-    .where(and(eq(cardEventsTable.user_id, user.id), eq(cardEventsTable.batch, reviewId), eq(cardEventsTable.kind, "leech"), isNull(cardEventsTable.undone_at)))) {
-    const before = JSON.parse(e.before || "null") as Snapshot;
-    await orm
-      .update(cardStatesTable)
-      .set({ leech: before?.leech ?? 0, suspended: before?.suspended ?? 0, updated_at: Date.now() })
-      .where(cardOf(user.id, e.row_id, e.sub));
-    await tidy(user.id, e.row_id, e.sub);
-    await orm.update(cardEventsTable).set({ undone_at: Date.now() }).where(eq(cardEventsTable.id, e.id));
-  }
 }
 
 // ---- Undo ----
@@ -501,12 +360,7 @@ export async function studyCardUndo(user: Identity, raw: unknown) {
       await storeState(user, deck.page, e.row_id, e.sub, memory);
     }
   }
-  const overview = await studyQueue(user, {
-    pageId: input.pageId,
-    viewId: input.viewId,
-    zone: input.zone,
-    limit: 0,
-  });
+  const overview = await overviewOf(user, { pageId: input.pageId, viewId: input.viewId, zone: input.zone });
   return { ...overview, undone: input.id, cards };
 }
 
@@ -532,7 +386,7 @@ export async function studyCardInfo(user: Identity, raw: unknown) {
   const now = Date.now();
   const today = studyClock(now, clock.zone, clock.dayStart);
   const [card] = (await cardsOfRows(settings, deck.fields, await rowsOf(deck.page.id, [input.rowId]))).get(input.rowId)?.filter((d) => d.sub === input.sub) ?? [];
-  const [state] = await orm.select(COLUMNS).from(cardStatesTable).where(cardOf(user.id, input.rowId, input.sub)).limit(1);
+  const [state] = await orm.select(STATE_COLUMNS).from(cardStatesTable).where(theCard(user.id, input.rowId, input.sub)).limit(1);
   const memory = state ? memoryOf(state) : null;
   const [added] = await orm
     .select({ created_at: studyCardsTable.created_at })

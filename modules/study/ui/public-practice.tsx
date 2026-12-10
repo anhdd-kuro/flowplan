@@ -8,9 +8,10 @@
 import { useMemo, useRef, useState } from "react";
 import { Info } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { FocusSession, studyZoneNow, type FocusBackend, type StudyCard, type StudyOverview } from "./focus-core";
+import { FocusSession, type FocusBackend, type StudyCard, type StudyOverview } from "./focus-core";
 import { currentDeck, practiceParams, practiceQueue, progressStore, MAX_DAY_REVIEWS, type ProgressStore } from "@/modules/study/public-study-progress";
 import type { PublicStudyAnswer, PublicStudyCard } from "@/modules/study/shared-study";
+import { localZone } from "@/modules/ui/ui/format";
 
 // At most this many parts of 2000 cards are fetched.
 const MAX_PARTS = 10;
@@ -56,7 +57,7 @@ export default function PublicPractice({
   onCleared: () => void;
 }) {
   const t = useT();
-  const zone = useMemo(studyZoneNow, []);
+  const zone = useMemo(localZone, []);
   const store = useRef<ProgressStore | null>(null);
   store.current ??= progressStore(token, localStore());
   const [noted, setNoted] = useState(() => !!store.current!.read().noted);

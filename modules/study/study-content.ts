@@ -2,7 +2,7 @@
 // the sides come from properties or the record's document, the document
 // split at its first top-level horizontal rule (`---` in the editor, as a
 // slide break in modules/documents/slides.ts). Pure functions for the card index
-// (modules/study/study.ts) and the setup dialog's preview; HTML is never built here
+// (modules/study/study-deck.ts) and the setup dialog's preview; HTML is never built here
 // from cells – a property side stays text (inline Markdown, shown as React
 // text), a document side is the record's sanitized HTML.
 import { Parser } from "htmlparser2";
@@ -13,14 +13,40 @@ import { typeOfOption, type CardType, type StudySettings } from "@/modules/share
 import { occludedImages, occlusionTargets, withoutOccludedImages, type OcclusionMask, type OcclusionMode, type OcclusionText } from "../document-model/study-occlusion";
 import type { Field } from "@/modules/shared/types";
 import { HANDWRITING_MARK } from "./study-handwriting";
+import type { Memory } from "./fsrs";
 
 export type CardSide = { text: string; formatted?: boolean } | { html: string };
-export type DerivedKind = CardType;
+type DerivedKind = CardType;
 // An image occlusion card (modules/document-model/study-occlusion.ts): the picture with all its
 // masks, the ones asked (a mask or a group) and the card's place among the
 // record's ("Bereich 3 von 7").
 // `texts`: shown on the picture, never asked (Anki's text shapes).
 export type OcclusionCard = { src: string; alt: string; mode: OcclusionMode; masks: OcclusionMask[]; texts?: OcclusionText[]; target: string[]; index: number; total: number };
+// A card as study.queue shows it (modules/study/study-session.ts present):
+// a side is plain text, with the gap asked on cloze cards, or a document's HTML.
+export type ShownSide = { text: string; formatted?: boolean; cloze?: { n: number; reveal: boolean } } | { html: string };
+export type ShownCard = {
+  rowId: string;
+  sub: string;
+  kind: DerivedCard["kind"];
+  memory: Memory | null;
+  front: ShownSide;
+  back: ShownSide;
+  hint?: ShownSide;
+  extra?: ShownSide;
+  // Cloze cards: the other side – above (context) or after revealing (note).
+  context?: ShownSide;
+  note?: ShownSide;
+  typed?: { answer: string };
+  choice?: { options: string[]; correct: number };
+  occlusion?: OcclusionCard;
+  // The weights of the card's part of the deck (#344), when it has its own.
+  weights?: number[];
+  group?: string;
+  // The person's flag (1–4) and leech mark (#811).
+  flag?: number;
+  leech?: boolean;
+};
 export type DerivedCard = {
   sub: string;
   kind: DerivedKind;
@@ -36,7 +62,7 @@ export type DerivedCard = {
   occlusion?: OcclusionCard;
   tags?: string[];
 };
-export type DocumentPart = "above" | "below" | "all";
+type DocumentPart = "above" | "below" | "all";
 
 // The part of a document above or below its first top-level <hr>; without
 // one, "above" is empty and "below" is the whole document (a document
@@ -70,9 +96,6 @@ const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input"
 // Media and formulas count as content even without text; so does a
 // drawing block (#812: a handwritten side).
 const CONTENT_TAGS = new Set(["img", "video", "audio", "iframe", "svg", "canvas", "math"]);
-// A drawing block where only text can be shown: HANDWRITING_MARK
-// (modules/study/study-handwriting.ts).
-export { HANDWRITING_MARK, handwritingText } from "./study-handwriting";
 export const hasHandwriting = (side: CardSide) => "html" in side && side.html.includes("data-ink-block");
 export function htmlHasContent(html: string) {
   if (!html) return false;
@@ -93,8 +116,6 @@ export function htmlHasContent(html: string) {
   return found;
 }
 export const sideIsEmpty = (side: CardSide) => ("html" in side ? !htmlHasContent(side.html) : !toPlain(side.text).trim());
-// A side as text, for hashes and the preview.
-export const sideText = (side: CardSide) => ("html" in side ? side.html : side.text);
 
 function fieldSide(fields: Field[], cells: Record<string, unknown>, id: string): CardSide {
   const field = fields.find((f) => f.id === id);
@@ -178,7 +199,7 @@ export const foldChoice = (text: string) => text.normalize("NFC").replace(/\s+/g
 // The wrong options of a multiple choice record's own property: a
 // multi-select's values, or text with one option per line (on a single
 // line: separated by ";" or "|").
-export function ownChoices(value: unknown, correct: string): string[] {
+function ownChoices(value: unknown, correct: string): string[] {
   let raw: string[];
   if (Array.isArray(value)) raw = value.map((v) => cellText(v));
   else {
