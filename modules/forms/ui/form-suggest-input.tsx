@@ -13,6 +13,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { useT } from "@/modules/i18n/ui/i18n";
 import { matchSuggestionList, mergeSuggestions, SUGGESTION_BROWSE } from "@/modules/database-model/form-suggestion-list";
 import type { Field } from "@/modules/shared/types";
+import { formApiPath } from "@/modules/forms/form-paths";
 
 export type SuggestSource = (fieldId: string, query: string) => Promise<string[]>;
 const MIN_CHARS = 2;
@@ -72,7 +73,6 @@ export function FormSuggestInput({
       return;
     }
     let live = true;
-    // A short pause after typing before asking the server.
     const timer = setTimeout(() => {
       suggest(field.id, query).then(
         (list) => {
@@ -220,7 +220,7 @@ export function FormSuggestInput({
 // just show none.
 export function formSuggestSource(token: string): SuggestSource {
   return async (fieldId, query) => {
-    const response = await fetch(`/api/forms/${encodeURIComponent(token)}/suggestions?${new URLSearchParams({ field: fieldId, q: query })}`, { cache: "no-store" });
+    const response = await fetch(`${formApiPath(token, "/suggestions")}?${new URLSearchParams({ field: fieldId, q: query })}`, { cache: "no-store" });
     if (!response.ok) return [];
     const data = (await response.json().catch(() => ({}))) as { suggestions?: unknown };
     return Array.isArray(data.suggestions) ? data.suggestions.filter((s): s is string => typeof s === "string") : [];

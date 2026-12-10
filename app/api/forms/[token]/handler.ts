@@ -8,6 +8,8 @@ import { activeUserFromRequest, checkOrigin, hash, refuseReadToken } from "@/mod
 import { HttpError } from "@/modules/platform/http-error";
 import { confirmFormAnswer, deleteFormDraft, formDraft, getForm, saveFormDraft, saveFormSubmission } from "@/modules/forms/forms";
 import {
+  FORM_ANSWERS_PER_HOUR,
+  protectedForm,
   FORM_FILE_BYTES,
   FORM_FILES_PER_QUESTION,
   FORM_TOTAL_BYTES,
@@ -27,9 +29,7 @@ import { publishUpload } from "@/modules/platform/storage";
 import {
   BlockedAnswer,
   checkAnonymousAnswer,
-  FORM_ANSWERS_PER_HOUR,
   FORM_BUSY,
-  protectedForm,
   recordBlocked,
   takeAnonymousAnswer,
   type AnswerGuard,

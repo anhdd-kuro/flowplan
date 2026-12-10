@@ -2168,6 +2168,10 @@
       "upstream": "2d9072a7be3d0ec0c3ad0a2b668839f3f76134de",
       "fork": "7dfb2e5f81a8ff426ba4043402caff2145d629be"
     },
+    "tests/form-protection.test.ts": {
+      "upstream": "5618ccb9042d6236153c66c06d6477bd658197e9",
+      "fork": "0b0e08b8f4334f51c226b8b0780912030c1a7ed2"
+    },
     "tests/fuzz-api.test.ts": {
       "upstream": "054e7b94b75ef0ded96c4322a48278c411c47789",
       "fork": "a2570962c3c135eaca0f4055d096449aa4c173ab"

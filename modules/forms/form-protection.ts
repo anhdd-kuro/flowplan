@@ -16,11 +16,12 @@
 //                   challenge was issued is refused (the form page waits
 //                   out the rest itself, so only scripts see the refusal).
 //   per sender      a few answers per form and ten minutes from one
-//                   address (default 5, per form in its settings). Kept as
+//                   address (ANSWER_LIMITS in
+//                   modules/database-model/form-settings.ts). Kept as
 //                   keyed hashes (ipKey()) for the ten minutes, never the
 //                   address itself.
-//   per hour        answers per form and hour: 200 by default instead of
-//                   the 1000 of other forms, per form up to 1000.
+//   per hour        answers per form and hour: ANSWER_LIMITS instead of
+//                   the FORM_ANSWERS_PER_HOUR of other forms.
 //
 // Refused answers are counted per form, reason and day (form_blocked, kept
 // eight days); the form's share settings show the last seven days.
@@ -35,23 +36,17 @@ import { leadingZeroBits, NONCE_PATTERN, powInput } from "./form-pow";
 import { formBlockedTable } from "./db-schema/form-blocked";
 import { formChallengesTable } from "./db-schema/form-challenges";
 import { formSendersTable } from "./db-schema/form-senders";
+import { protectedForm } from "@/modules/database-model/form-settings";
 
 export const FORM_POW_BITS = 16;
 export const CHALLENGE_TTL_MS = 10 * 60_000;
 export const MIN_ANSWER_MS = 3_000;
-export const SENDER_WINDOW_MS = 10 * 60_000;
-export const ANONYMOUS_PER_SENDER = 5;
-export const ANONYMOUS_PER_HOUR = 200;
-export const FORM_ANSWERS_PER_HOUR = 1000;
+const SENDER_WINDOW_MS = 10 * 60_000;
 const BLOCKED_DAYS = 7;
 const DAY = 86_400_000;
 
 export const blockReasons = ["pow", "honeypot", "fast", "rate"] as const;
 export type BlockReason = (typeof blockReasons)[number];
-
-// The protection applies to forms that take answers without an account.
-export const protectedForm = (form: { anonymous?: number | boolean | null; internal?: number | boolean | null }) =>
-  !!form.anonymous && !form.internal;
 
 // A refusal that counts for the form's blocked answers.
 export class BlockedAnswer extends HttpError {
@@ -114,7 +109,6 @@ export function readChallenge(challenge: unknown, token: string, now = Date.now(
   return payload;
 }
 
-// Whether the nonce solves the challenge.
 export function solves(challenge: string, nonce: unknown, bits: number) {
   if (typeof nonce !== "string" || !NONCE_PATTERN.test(nonce)) return false;
   return leadingZeroBits(createHash("sha256").update(powInput(challenge, nonce), "utf8").digest()) >= bits;
@@ -188,6 +182,7 @@ export async function recordBlocked(token: string, reason: BlockReason, now = Da
     });
 }
 
+export type BlockedAnswers = Awaited<ReturnType<typeof blockedAnswers>>;
 // Blocked answers of the last seven days (today included), per reason.
 export async function blockedAnswers(token: string, now = Date.now()) {
   const counts: Record<BlockReason, number> = { pow: 0, honeypot: 0, fast: 0, rate: 0 };
@@ -214,7 +209,7 @@ export async function sweepFormProtection(now = Date.now()) {
 export async function withBlockedAnswers<T extends { token: string; anonymous: number; internal: number }>(
   form: T | null,
   role: string | null | undefined,
-): Promise<(T & { blocked?: Awaited<ReturnType<typeof blockedAnswers>> }) | null> {
+): Promise<(T & { blocked?: BlockedAnswers }) | null> {
   if (!form || !role || role === "viewer" || !protectedForm(form)) return form;
   return { ...form, blocked: await blockedAnswers(form.token) };
 }

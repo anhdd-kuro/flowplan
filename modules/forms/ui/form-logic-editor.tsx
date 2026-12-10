@@ -16,10 +16,10 @@ const FOLLOW_UP = "mx-0 my-3 display-grid min-w-0 gap-2 border-0 border-none bor
 // What a condition can look at: an earlier question and how its answer
 // compares.
 export type ConditionTarget = { field: string; label: string; options: string[]; kind: "choice" | "multi" | "number" | "text" | "flag" };
-export function fieldTarget(f: Field, label = f.name): ConditionTarget | null {
+export function fieldTarget(f: Field): ConditionTarget | null {
   if (["person", "relation", "files", "checklist", "created_by", "updated_by", "created_at", "updated_at", "id", "formula", "rollup"].includes(f.type)) return null;
   const kind = f.type === "select" ? "choice" : f.type === "multiselect" ? "multi" : f.type === "number" ? "number" : f.type === "checkbox" ? "flag" : "text";
-  return { field: f.id, label, options: kind === "choice" || kind === "multi" ? f.options || [] : [], kind };
+  return { field: f.id, label: f.name, options: kind === "choice" || kind === "multi" ? f.options || [] : [], kind };
 }
 const opsFor: Record<ConditionTarget["kind"], ConditionOp[]> = {
   choice: ["is", "isNot", "answered", "notAnswered"],

@@ -5,10 +5,11 @@ import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { formSuggestSource } from "./form-suggest-input";
 import { Article, ChartBar, Copy, Info, ListBullets, QrCode, Rows, SlidersHorizontal, Trash } from "@phosphor-icons/react";
 import { FormQrDialog } from "@/modules/ui/ui/form-qr";
-import { clientPublicBase } from "@/modules/publishing/public-pages";
+import { formLink } from "@/modules/forms/form-paths";
 import { PublicSharingNote, usePublicSharing } from "@/modules/publishing/ui/public-sharing-note";
 import { Modal, requireConnection } from "@/modules/ui/ui/ui";
 import { FormFlow, FormThanks } from "./form-flow";
+import { holdsFiles } from "./form-draft";
 import { FormConditionEditor, FormFollowUpSettings, fieldTarget, type ConditionTarget } from "./form-logic-editor";
 import { validRedirect } from "@/modules/database-model/form-logic";
 import {
@@ -18,6 +19,7 @@ import {
   suggestionListProblem,
 } from "@/modules/database-model/form-suggestion-list";
 import {
+  byFieldOrder,
   formConfigSchema,
   formRedirect,
   localizedFormTexts,
@@ -27,17 +29,22 @@ import {
   questionStyles,
   type QuestionStyle,
   formSuggestionsAllowed,
+  portalVisible,
+  protectedForm,
   suggestible,
   type SuggestionScope,
   withRequiredProperties,
 } from "@/modules/database-model/form-settings";
 import { isRequired } from "@/modules/database-model/field-required";
+import { newItemId } from "@/modules/database-model/survey";
 import type { Field, Page, Row } from "@/modules/shared/types";
 import { SurveyBuilder } from "./survey-builder";
 import { SurveyRunner } from "./survey-runner";
 import { FormText } from "@/modules/ui/ui/inline-text";
 import { FormTextInput } from "./form-text-input";
-import { FormSpamSettings, type BlockedAnswers } from "./form-spam-settings";
+import { FormSpamSettings } from "./form-spam-settings";
+import type { FormSettings } from "@/modules/forms/forms";
+import type { BlockedAnswers } from "@/modules/forms/form-protection";
 import { cn } from "@/modules/ui/cn";
 import { FORM_CARD, FORM_HEADING, FORM_HEADING_TEXT, TEXT_LABEL } from "./survey-parts";
 
@@ -49,15 +56,9 @@ const HEADING_ACTION = "button m-0 inline-flex items-center gap-2";
 const FIELD_DESIGN = "form-field-design border-b border-b-border px-0 py-3.5 [&_label]:text-sm";
 // A label beside its selection ("Fragetyp", "Vorschläge aus"), on the line of the switches.
 const INLINE_LABEL = "m-0 flex flex-row items-center gap-2 [&_:is(select,.fp-select)]:w-auto";
-type Form = {
-  token: string;
-  enabled: number;
-  internal: number;
-  anonymous: number;
-  config: FormConfig;
-  // Refused anonymous answers of the last seven days (#847).
-  blocked?: BlockedAnswers;
-} | null;
+// Refused anonymous answers of the last seven days (#847) come along for
+// those who may change the form (modules/forms/form-protection.ts, withBlockedAnswers).
+type Form = (FormSettings & { blocked?: BlockedAnswers }) | null;
 export default function DatabaseForm({
   page,
   fields,
@@ -118,10 +119,7 @@ export default function DatabaseForm({
       setSharingPending(null);
     }
   }
-  // Properties a customer may see: no people, relations or files.
-  const portalCandidates = fields.filter(
-    (f) => !["person", "relation", "created_by", "updated_by", "files"].includes(f.type),
-  );
+  const portalCandidates = fields.filter(portalVisible);
   const [portalBusy, setPortalBusy] = useState(false);
   async function updatePortal(change: Partial<FormConfig>) {
     const next = { ...config, ...change };
@@ -138,11 +136,7 @@ export default function DatabaseForm({
       setPortalBusy(false);
     }
   }
-  const designFields = [...publicFormFields(fields, !!form?.internal)].sort(
-    (a, b) =>
-      (draft.fieldOrder.includes(a.id) ? draft.fieldOrder.indexOf(a.id) : 999) -
-      (draft.fieldOrder.includes(b.id) ? draft.fieldOrder.indexOf(b.id) : 999),
-  );
+  const designFields = [...publicFormFields(fields, !!form?.internal)].sort(byFieldOrder(draft.fieldOrder));
   function moveField(index: number, delta: number) {
     const order = designFields.map((f) => f.id);
     [order[index], order[index + delta]] = [order[index + delta], order[index]];
@@ -158,7 +152,7 @@ export default function DatabaseForm({
   const addBlock = (kind: "text" | "page", before: string) =>
     setDraft({
       ...draft,
-      blocks: [...draft.blocks, { id: Math.random().toString(36).slice(2, 10), kind, before, title: kind === "text" ? t("Abschnitt", "Section") : "", body: "" }].slice(0, 100),
+      blocks: [...draft.blocks, { id: newItemId(), kind, before, title: kind === "text" ? t("Abschnitt", "Section") : "", body: "" }].slice(0, 100),
     });
   const updateBlock = (id: string, patch: Partial<FormBlock>) => setDraft({ ...draft, blocks: draft.blocks.map((b) => (b.id === id ? { ...b, ...patch } : b)) });
   const removeBlock = (id: string) => setDraft({ ...draft, blocks: draft.blocks.filter((b) => b.id !== id) });
@@ -207,8 +201,7 @@ export default function DatabaseForm({
           fields={fields}
           texts={{ title: config.title || page.title, description: config.description, ...texts }}
           onSubmit={async (answers) => {
-            const files = Object.values(answers).some((v) => Array.isArray(v) && v.some((x) => x instanceof File));
-            if (files) throw new Error(t("Dateien lassen sich nur über den Link der Umfrage hochladen.", "Files can only be uploaded through the survey link."));
+            if (Object.values(answers).some(holdsFiles)) throw new Error(t("Dateien lassen sich nur über den Link der Umfrage hochladen.", "Files can only be uploaded through the survey link."));
             // An answer is checked by the server (#333): offline the note.
             requireConnection();
             if (!(await act({ action: "form.submit", cells: answers }))) throw new Error(t("Antwort konnte nicht gespeichert werden.", "The answer could not be saved."));
@@ -305,8 +298,7 @@ export default function DatabaseForm({
             />
             {t("Anonyme Antworten", "Anonymous answers")}
           </label>
-          {/* Anonymous public forms: limits and blocked answers (#847). */}
-          {!!form?.anonymous && form.internal === 0 && (
+          {!!form && protectedForm(form) && (
             <FormSpamSettings
               limits={config.answerLimits}
               blocked={form.blocked}
@@ -356,9 +348,7 @@ export default function DatabaseForm({
               <button
                 className="button"
                 onClick={() =>
-                  navigator.clipboard.writeText(
-                    `${form.internal ? location.origin : clientPublicBase()}/forms/${form.token}`,
-                  )
+                  navigator.clipboard.writeText(formLink(form.token, !form.internal))
                 }
               >
                 <Copy />
@@ -372,7 +362,7 @@ export default function DatabaseForm({
                 <FormQrDialog
                   open
                   onClose={() => setQr(false)}
-                  url={`${form.internal ? location.origin : clientPublicBase()}/forms/${form.token}`}
+                  url={formLink(form.token, !form.internal)}
                   title={config.title || page.title}
                 />
               )}

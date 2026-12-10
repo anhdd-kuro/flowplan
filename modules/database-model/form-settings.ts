@@ -36,6 +36,16 @@ export const formFollowUpSchema = z.object({
   // Members told about each new answer (notification kind "guest").
   notifyMembers: z.array(z.string().max(60)).max(50).default([]),
 });
+// Answers per hour of a form that is not anonymous and public; such a form
+// may raise its own limit up to this.
+export const FORM_ANSWERS_PER_HOUR = 1000;
+// Limits of anonymous public forms (#847, modules/forms/form-protection.ts):
+// answers per sender (keyed address) and ten minutes, answers per hour for
+// the whole form. The share settings offer 1 up to `max`.
+export const ANSWER_LIMITS = {
+  perSender: { default: 5, max: 100 },
+  perHour: { default: 200, max: FORM_ANSWERS_PER_HOUR },
+} as const;
 export const formConfigSchema = z.object({
   title: z.string().max(200).default(""),
   description: z.string().max(3000).default(""),
@@ -87,15 +97,12 @@ export const formConfigSchema = z.object({
     .transform((lists) => Object.fromEntries(Object.entries(lists).filter(([, list]) => list.length)))
     .default({}),
   ...formFollowUpSchema.shape,
-  // Limits of anonymous public forms (#847, modules/forms/form-protection.ts):
-  // answers per sender (keyed address) and ten minutes, answers per hour
-  // for the whole form. Other forms keep 1000 per hour.
   answerLimits: z
     .object({
-      perSender: z.number().int().min(1).max(100).default(5),
-      perHour: z.number().int().min(1).max(1000).default(200),
+      perSender: z.number().int().min(1).max(ANSWER_LIMITS.perSender.max).default(ANSWER_LIMITS.perSender.default),
+      perHour: z.number().int().min(1).max(ANSWER_LIMITS.perHour.max).default(ANSWER_LIMITS.perHour.default),
     })
-    .default({ perSender: 5, perHour: 200 }),
+    .default({ perSender: ANSWER_LIMITS.perSender.default, perHour: ANSWER_LIMITS.perHour.default }),
   // Survey mode (modules/database-model/survey.ts): question types, pages, conditions …
   survey: surveySchema.optional(),
 });
@@ -153,6 +160,13 @@ export function suggestionList(field: Field, config: FormConfig): string[] | und
 // signed-in members that record who answered offer them.
 export const formSuggestionsAllowed = (form: { internal?: number | boolean | null; anonymous?: number | boolean | null } | null | undefined) =>
   !!form?.internal && !form?.anonymous;
+// Properties a customer sees in the customer portal (modules/forms/service-desk.ts):
+// no people, relations or files.
+export const portalVisible = (f: Pick<Field, "type">) => !["person", "relation", "created_by", "updated_by", "files"].includes(f.type);
+// Forms that take answers without an account: the spam protection of
+// modules/forms/form-protection.ts applies to them.
+export const protectedForm = (form: { anonymous?: number | boolean | null; internal?: number | boolean | null }) =>
+  !!form.anonymous && !form.internal;
 const PHONE = /^\+?[0-9 ()/.-]{3,30}$/;
 export type FormConfig = z.infer<typeof formConfigSchema>;
 export const FORM_FILES_PER_QUESTION = 5;
@@ -200,19 +214,19 @@ export function publicFormFields(fields: Field[], internal = false) {
       ].includes(f.type),
   );
 }
+// Sorts properties by the form's question order; those not in it come last.
+export const byFieldOrder = (order: string[]) => {
+  const place = (f: Field) => (order.includes(f.id) ? order.indexOf(f.id) : 999);
+  return (a: Field, b: Field) => place(a) - place(b);
+};
 export function orderedFormFields(
   fields: Field[],
   config: FormConfig,
   internal = false,
 ) {
-  const order = config.fieldOrder;
   return publicFormFields(fields, internal)
     .filter((f) => !config.hiddenFields.includes(f.id))
-    .sort(
-      (a, b) =>
-        (order.includes(a.id) ? order.indexOf(a.id) : 999) -
-        (order.includes(b.id) ? order.indexOf(b.id) : 999),
-    );
+    .sort(byFieldOrder(config.fieldOrder));
 }
 // An ordinary form in order: questions with the text blocks and page
 // breaks placed before them; blocks at the end (or before a question that

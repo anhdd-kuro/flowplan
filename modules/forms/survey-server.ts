@@ -14,8 +14,7 @@ import { field as fieldSchema } from "@/modules/databases/database-schema";
 import { formConfigSchema, formFollowUpSchema, publicFormFields } from "@/modules/database-model/form-settings";
 import { formSettings } from "./forms";
 import { cleanFormConfigTexts, cleanSurveyTexts } from "./form-text";
-import { isQuestion, questionFields, storageType, surveySchema, type Survey, type SurveyItem } from "@/modules/database-model/survey";
-import { newQuestion } from "@/modules/database-model/survey";
+import { isQuestion, newQuestion, optionTypes, questionFields, storageType, surveySchema, type Survey, type SurveyItem } from "@/modules/database-model/survey";
 import { colorOptions } from "@/modules/database-model/option-colors";
 import type { Field, Page } from "@/modules/shared/types";
 
@@ -72,7 +71,7 @@ export async function saveSurvey(page: Pick<Page, "id">, raw: unknown) {
       for (const row of item.rows) want(row.field, `${text.title} – ${row.label}`.slice(0, 300), "select", item.columns);
       continue;
     }
-    const choice = ["single", "dropdown", "multiple", "ranking", "yesno"].includes(item.type);
+    const choice = optionTypes.has(item.type);
     if (choice && !text.options?.length) throw new HttpError(400, `„${text.title}“: Bitte mindestens eine Antwort angeben.`);
     want(item.field, text.title, storageType[item.type], choice ? text.options : undefined);
   }

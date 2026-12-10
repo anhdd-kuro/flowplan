@@ -1,11 +1,12 @@
 "use client";
 // An ordinary form for the person answering it: questions with conditions,
 // text blocks, pages with a progress bar, and – for signed-in people – a
-// draft to continue later. Also the shared thank-you screen (placeholders,
-// redirect) and the draft hook used by forms and surveys.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+// draft to continue later (form-draft.tsx). Also the parts surveys share:
+// the thank-you screen (placeholders, redirect), the page flow and the
+// buttons under a page.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { DraftControls, type Draft } from "./form-draft";
 import { ArrowLeft, ArrowRight, Check } from "@phosphor-icons/react";
-import { serverMessage } from "@/modules/i18n/server-message";
 import { useT } from "@/modules/i18n/ui/i18n";
 import FormQuestions from "./form-questions";
 import type { SuggestSource } from "./form-suggest-input";
@@ -18,7 +19,7 @@ import { DONE_CHECK, NAV, PROGRESS, PROGRESS_BAR, STEP, SURVEY_TEXT, SURVEY_TEXT
 // After a failed check (#716): the first invalid question is scrolled into
 // view and its first control takes the focus (the group itself when it has
 // none), so the message is not missed at the bottom of a long page.
-export function focusFirstError(root: HTMLElement | null) {
+function focusFirstError(root: HTMLElement | null) {
   const group = root?.querySelector<HTMLElement>('fieldset[aria-invalid="true"]');
   if (!group) return;
   const control = group.querySelector<HTMLElement>(
@@ -32,7 +33,6 @@ export function focusFirstError(root: HTMLElement | null) {
   }
 }
 
-// Runs focusFirstError once the errors of a failed check are rendered.
 export function useFocusFirstError() {
   const root = useRef<HTMLFormElement>(null);
   const [attempt, setAttempt] = useState(0);
@@ -40,56 +40,6 @@ export function useFocusFirstError() {
     if (attempt) focusFirstError(root.current);
   }, [attempt]);
   return { root, failed: () => setAttempt((n) => n + 1) };
-}
-
-export type Draft = { cells: Record<string, unknown>; page: number } | null;
-
-// Save and continue later: loads the person's draft once and saves it on
-// request. `enabled` is false for anonymous forms and previews.
-export function useFormDraft(token: string, enabled: boolean) {
-  const t = useT();
-  const [state, setState] = useState<{ loaded: boolean; draft: Draft }>({ loaded: !enabled, draft: null });
-  const [status, setStatus] = useState<"" | "saving" | "saved" | "failed">("");
-  useEffect(() => {
-    if (!enabled) return;
-    let live = true;
-    fetch(`/api/forms/${token}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : { draft: null }))
-      .catch(() => ({ draft: null }))
-      .then((data: { draft: Draft }) => live && setState({ loaded: true, draft: data.draft || null }));
-    return () => {
-      live = false;
-    };
-  }, [token, enabled]);
-  const save = useCallback(
-    async (values: Record<string, unknown>, page: number) => {
-      setStatus("saving");
-      // Files stay in the browser; they are chosen again on sending.
-      const cells = Object.fromEntries(Object.entries(values).filter(([, v]) => !(Array.isArray(v) && v.some((x) => typeof File !== "undefined" && x instanceof File))));
-      const response = await fetch(`/api/forms/${token}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ cells, page }) }).catch(() => null);
-      setStatus(response?.ok ? "saved" : "failed");
-      if (!response?.ok) {
-        const data = await response?.json().catch(() => ({}));
-        throw new Error(serverMessage(data?.error) || t("Entwurf konnte nicht gespeichert werden.", "The draft could not be saved."));
-      }
-    },
-    [token, t],
-  );
-  return { enabled, ...state, status, save };
-}
-
-// The note and button for drafts below a form.
-export function DraftControls({ status, disabled, onSave }: { status: string; disabled: boolean; onSave: () => void }) {
-  const t = useT();
-  return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      <button type="button" className="button" disabled={disabled || status === "saving"} onClick={onSave}>
-        {t("Speichern und später weitermachen", "Save and continue later")}
-      </button>
-      {status === "saved" && <span className="muted small" role="status">{t("Entwurf gespeichert – du kannst später hier weitermachen.", "Draft saved – you can continue here later.")}</span>}
-      {status === "failed" && <span className="error small" role="alert">{t("Entwurf konnte nicht gespeichert werden.", "The draft could not be saved.")}</span>}
-    </span>
-  );
 }
 
 // The thank-you screen: {Question} placeholders filled from the answers,
@@ -151,8 +101,71 @@ export function FormThanks({
   );
 }
 
-// Pages of an ordinary form for these answers.
-export function useFormPages(fields: Field[], config: FormConfig, values: Record<string, unknown>, internal: boolean) {
+// The page shown of a form or survey with several pages, held by its key so
+// that a condition adding or removing an earlier page does not move the
+// person to another one.
+export function usePageFlow(pages: { key: string }[], initialPage = 0) {
+  const [pageKey, setPageKey] = useState(() => pages[Math.min(initialPage, pages.length - 1)]?.key ?? "");
+  const at = Math.max(0, pages.findIndex((p) => p.key === pageKey));
+  const go = (index: number) => {
+    setPageKey(pages[index].key);
+    window.scrollTo?.({ top: 0, behavior: "smooth" });
+  };
+  return { at, last: at === pages.length - 1, progress: pages.length > 1 ? Math.round((at / pages.length) * 100) : 0, go };
+}
+
+export function FlowProgress({ progress, className }: { progress: number; className?: string }) {
+  const t = useT();
+  return (
+    <div className={cn(PROGRESS, className)} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-label={t("Fortschritt", "Progress")}>
+      <span className={PROGRESS_BAR} style={{ width: `${progress}%` }} />
+    </div>
+  );
+}
+
+// Back, Next or Send, the draft button and "Page x of y" below the questions.
+export function FlowNav({
+  at,
+  pageCount,
+  last,
+  busy,
+  disabled = false,
+  submitLabel,
+  primaryClassName,
+  onBack,
+  draft,
+  onSaveDraft,
+}: {
+  at: number;
+  pageCount: number;
+  last: boolean;
+  busy: boolean;
+  disabled?: boolean;
+  submitLabel: string;
+  primaryClassName?: string;
+  onBack: () => void;
+  draft?: { status: string };
+  onSaveDraft: () => void;
+}) {
+  const t = useT();
+  return (
+    <div className={NAV}>
+      {at > 0 && (
+        <button type="button" className="button" disabled={busy} onClick={onBack}>
+          <ArrowLeft /> {t("Zurück", "Back")}
+        </button>
+      )}
+      <button className={cn("button primary", primaryClassName)} disabled={disabled || busy}>
+        {busy ? t("Wird gesendet …", "Sending …") : last ? submitLabel : t("Weiter", "Next")}
+        {!last && <ArrowRight />}
+      </button>
+      {draft && <DraftControls status={draft.status} disabled={disabled || busy} onSave={onSaveDraft} />}
+      {pageCount > 1 && <span className={cn("muted", STEP)}>{t(`Seite ${at + 1} von ${pageCount}`, `Page ${at + 1} of ${pageCount}`)}</span>}
+    </div>
+  );
+}
+
+function useFormPages(fields: Field[], config: FormConfig, values: Record<string, unknown>, internal: boolean) {
   const items = useMemo(() => formItems(fields, config, internal), [fields, config, internal]);
   const logic = evaluateLogic(formLogicItems(items), values);
   const pages = logicPages(items, logic).map((p) => ({ key: p.brk?.id ?? "", title: p.brk?.kind === "page" ? p.brk.title : "", items: p.shown }));
@@ -187,17 +200,14 @@ export function FormFlow({
   initial?: Draft;
   draft?: { status: string; save: (values: Record<string, unknown>, page: number) => Promise<void> };
 }) {
-  const t = useT();
   const [values, setValues] = useState<Record<string, unknown>>(initial?.cells || {});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const { logic, pages } = useFormPages(fields, config, values, internal);
   const invalid = useFocusFirstError();
-  const [pageKey, setPageKey] = useState(() => pages[Math.min(initial?.page ?? 0, pages.length - 1)]?.key ?? "");
-  const at = Math.max(0, pages.findIndex((p) => p.key === pageKey));
+  const { at, last, progress, go } = usePageFlow(pages, initial?.page);
   const page = pages[at];
-  const last = at === pages.length - 1;
   // Checks the questions of this page (the server checks everything).
   const check = () => {
     const result = validateFormValues(fields, config, values, internal);
@@ -207,11 +217,6 @@ export function FormFlow({
     if (Object.keys(mine).length) invalid.failed();
     return !Object.keys(mine).length;
   };
-  const go = (index: number) => {
-    setPageKey(pages[index].key);
-    window.scrollTo?.({ top: 0, behavior: "smooth" });
-  };
-  const progress = pages.length > 1 ? Math.round((at / pages.length) * 100) : 0;
   const questions = (list: FormItem[]) =>
     list.map((item) =>
       item.kind === "question" ? (
@@ -266,7 +271,6 @@ export function FormFlow({
         if (!last) return go(at + 1);
         setBusy(true);
         try {
-          // Answers of questions hidden by conditions are not sent.
           await onSubmit(Object.fromEntries(Object.entries(values).filter(([key]) => !logic.hiddenFields.has(key))));
         } catch (err) {
           setError((err as Error).message);
@@ -275,11 +279,7 @@ export function FormFlow({
         }
       }}
     >
-      {config.progress && pages.length > 1 && (
-        <div className={cn(PROGRESS, "mb-4")} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-label={t("Fortschritt", "Progress")}>
-          <span className={PROGRESS_BAR} style={{ width: `${progress}%` }} />
-        </div>
-      )}
+      {config.progress && pages.length > 1 && <FlowProgress progress={progress} className="mb-4" />}
       {page?.title && <h2 className="mx-0 mt-0 mb-3 text-[1.1875rem]">{page.title}</h2>}
       {questions(page?.items || [])}
       {error && (
@@ -287,19 +287,17 @@ export function FormFlow({
           {error}
         </p>
       )}
-      <div className={NAV}>
-        {at > 0 && (
-          <button type="button" className="button" disabled={busy} onClick={() => go(at - 1)}>
-            <ArrowLeft /> {t("Zurück", "Back")}
-          </button>
-        )}
-        <button className="button primary" disabled={disabled || busy}>
-          {busy ? t("Wird gesendet …", "Sending …") : last ? submitLabel : t("Weiter", "Next")}
-          {!last && <ArrowRight />}
-        </button>
-        {draft && <DraftControls status={draft.status} disabled={disabled || busy} onSave={() => void draft.save(values, at).catch(() => {})} />}
-        {pages.length > 1 && <span className={cn("muted", STEP)}>{t(`Seite ${at + 1} von ${pages.length}`, `Page ${at + 1} of ${pages.length}`)}</span>}
-      </div>
+      <FlowNav
+        at={at}
+        pageCount={pages.length}
+        last={last}
+        busy={busy}
+        disabled={disabled}
+        submitLabel={submitLabel}
+        onBack={() => go(at - 1)}
+        draft={draft}
+        onSaveDraft={() => void draft?.save(values, at).catch(() => {})}
+      />
     </form>
   );
 }

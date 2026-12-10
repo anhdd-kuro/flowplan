@@ -8,44 +8,39 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { and, asc, count, eq, getTableColumns, gt, isNotNull, isNull } from "drizzle-orm";
 import { id, one } from "@/modules/platform/db";
+import { appUrl } from "@/modules/platform/app-url";
 import { orm } from "@/modules/platform/orm";
-import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { formsTable } from "@/modules/platform/db-schema/forms";
-import { notificationsTable } from "@/modules/platform/db-schema/notifications";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { ticketsTable } from "@/modules/platform/db-schema/tickets";
 import { ticketMessagesTable } from "./db-schema/ticket-messages";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { requireRow } from "@/modules/record-access/require-row";
 import { cellText } from "@/modules/shared/cell-text";
-import { formConfigSchema, orderedFormFields } from "@/modules/database-model/form-settings";
+import { formConfigSchema, orderedFormFields, portalVisible } from "@/modules/database-model/form-settings";
 import { contentLocale } from "@/modules/platform/content-locale";
 import { DEFAULT_LOCALE, translate, isLocale, type Locale } from "@/modules/i18n/i18n";
 import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
 import { queueCustomerMail } from "@/modules/notifications/mail";
+import { answeredEmail, databaseFields, fileCountText, notifyRecordReaders } from "./forms";
+import { ticketPath } from "./form-paths";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
 type Ticket = { token: string; row_id: string; page_id: string; email: string | null; locale: string; created_at: number };
 type Message = { id: string; author_id: string | null; author_name: string; body: string; created_at: number };
 
-const appUrl = () => (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
-const ticketUrl = (token: string) => `${appUrl()}/ticket/${token}`;
-export const messageBody = z.string().trim().min(1).max(5000);
-const fieldsOf = async (pageId: string): Promise<Field[]> =>
-  JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]?.fields || "[]");
+const ticketUrl = (token: string) => `${appUrl().replace(/\/$/, "")}${ticketPath(token)}`;
+const messageBody = z.string().trim().min(1).max(5000);
+const fieldsOf = async (pageId: string) => (await databaseFields(pageId)) ?? [];
 // The record's title: its first property.
 const rowTitle = (fields: Field[], cells: Record<string, unknown>) => cellText(cells[fields[0]?.id || "title"]).slice(0, 200);
 function display(field: Field, value: unknown, locale: Locale) {
   if (field.type === "checkbox") return value ? "✓" : "–";
   if (field.type === "checklist" && Array.isArray(value))
     return value.map((item: { text?: string; done?: boolean }) => `${item.done ? "☑" : "☐"} ${item.text || ""}`).join("\n");
-  if (field.type === "files") {
-    const count = Array.isArray(value) ? value.length : 0;
-    return count === 1 ? translate(locale)("1 Datei", "1 file") : count ? translate(locale)(`${count} Dateien`, `${count} files`) : "";
-  }
+  if (field.type === "files") return fileCountText(translate(locale), Array.isArray(value) ? value.length : 0);
   return cellText(value);
 }
 
@@ -54,12 +49,7 @@ function display(field: Field, value: unknown, locale: Locale) {
 export async function createTicket(input: { pageId: string; rowId: string; title: string; fields: Field[]; cells: Record<string, unknown>; mail?: boolean }) {
   const token = randomBytes(24).toString("base64url");
   const locale = contentLocale();
-  // The first e-mail question answered is where the link goes.
-  const email =
-    input.fields
-      .filter((f) => f.type === "email")
-      .map((f) => String(input.cells[f.id] || "").trim())
-      .find((v) => /^[^\s@]+@[^\s@]+$/.test(v)) || null;
+  const email = answeredEmail(input.fields, input.cells) ?? null;
   await orm.insert(ticketsTable).values({ token, row_id: input.rowId, page_id: input.pageId, email, locale, created_at: Date.now() });
   const mailed = !!email && input.mail !== false && await mailTicketLink({ token, email, title: input.title, locale });
   return { token, mailed, email, url: ticketUrl(token) };
@@ -130,7 +120,7 @@ export async function customerTicket(token: string) {
   // Only public property types; people and relations stay inside.
   const status = config.portalFields
     .map((fid) => fields.find((f) => f.id === fid))
-    .filter((f): f is Field => !!f && !["person", "relation", "created_by", "updated_by", "files"].includes(f.type))
+    .filter((f): f is Field => !!f && portalVisible(f))
     .map(show);
   return {
     title: config.title || ticket.title,
@@ -177,24 +167,16 @@ export async function customerReply(token: string, input: unknown) {
       .where(and(eq(ticketMessagesTable.row_id, ticket.row_id), isNotNull(ticketMessagesTable.author_id)))
   ).map((m) => m.author_id as string);
   const subject = rowTitle(fields, cells) || page.title;
+  const members: Identity[] = [];
   for (const uid of new Set([...people, ...answered, page.created_by].filter(Boolean) as string[])) {
     // Raw: the whole user row, read as an Identity.
     const member = await one<Identity>("SELECT * FROM users WHERE id=? AND disabled=0", uid);
-    if (!member || !(await pageRole({ ...member, groups: [], isAdmin: false } as Identity, page))) continue;
-    if ((await hiddenRowIds({ ...member, groups: [], isAdmin: false } as Identity, page)).has(ticket.row_id)) continue;
-    await orm.insert(notificationsTable).values({
-      id: id(),
-      user_id: uid,
-      body: `Neue Kundenantwort zu „${subject}“`,
-      page_id: page.id,
-      row_id: ticket.row_id,
-      kind: "guest",
-    });
+    if (member) members.push(member);
   }
+  await notifyRecordReaders(page, ticket.row_id, members, `Neue Kundenantwort zu „${subject}“`);
   return await customerTicket(token);
 }
 
-// The record's request, if it has one.
 const ticketOf = async (rowId: string, pageId: string): Promise<Ticket | undefined> =>
   (await orm.select().from(ticketsTable).where(and(eq(ticketsTable.row_id, rowId), eq(ticketsTable.page_id, pageId))).limit(1))[0] as Ticket | undefined;
 
@@ -204,7 +186,8 @@ export async function teamThread(user: Identity, pageId: string, rowId: string) 
   const ticket = await ticketOf(rowId, pageId);
   if (!ticket) return { ticket: null, messages: [] };
   const page = await requirePage(user, pageId);
-  const canWrite = (await pageRole(user, page)) === "owner" || (await pageRole(user, page)) === "editor";
+  const role = await pageRole(user, page);
+  const canWrite = role === "owner" || role === "editor";
   return {
     ticket: {
       email: ticket.email,

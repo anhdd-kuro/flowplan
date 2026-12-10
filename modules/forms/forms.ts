@@ -50,6 +50,8 @@ export async function formSettings(pageId: string) {
     ? { ...raw, config: formConfigSchema.parse(JSON.parse(raw.config)) }
     : null;
 }
+// A database's form as stored, with its settings read.
+export type FormSettings = NonNullable<Awaited<ReturnType<typeof formSettings>>>;
 export async function getForm(token: string, user: Identity | null) {
   // Forms switched off for the instance (#386): every form is closed – the
   // public page, its answers, drafts, suggestions and fonts.
@@ -82,7 +84,7 @@ export async function getForm(token: string, user: Identity | null) {
   }
   if (!f.anonymous && !user)
     throw new HttpError(401, "Dieses Formular erfordert eine Anmeldung.");
-  const fields: Field[] = JSON.parse((await databaseRow(f.page_id))!.fields),
+  const fields = await requireDatabaseFields(f.page_id),
     config = formConfigSchema.parse(JSON.parse(f.config));
   const internal = !!f.internal && !!user;
   const guest = internal && await isGuest(user!, f.workspace_id);
@@ -117,18 +119,19 @@ export async function getForm(token: string, user: Identity | null) {
     related: internal ? (await relationChoices(user!, questions)) : {},
   };
 }
-// Whether a row matching `where` exists.
 async function exists(table: PgTable, where: SQL | undefined) {
   return (await orm.select({ one: sql`1` }).from(table).where(where).limit(1)).length > 0;
 }
-// The database row of a page (its properties as stored JSON), or undefined without one.
-async function databaseRow(pageId: string) {
+// The properties of a page's database, or undefined without a database.
+export async function databaseFields(pageId: string): Promise<Field[] | undefined> {
   const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
-  return db;
+  return db && (JSON.parse(db.fields) as Field[]);
 }
-// The properties of a database as stored (JSON), or undefined without one.
-async function databaseFields(pageId: string) {
-  return (await databaseRow(pageId))?.fields;
+// A form whose database is gone is a server error (500), not a bad answer.
+async function requireDatabaseFields(pageId: string) {
+  const fields = await databaseFields(pageId);
+  if (!fields) throw new Error(`The database of form page ${pageId} is missing.`);
+  return fields;
 }
 async function relationChoices(user: Identity, fields: Field[]) {
   const related: Record<string, { id: string; cells: { title: string } }[]> =
@@ -142,10 +145,7 @@ async function relationChoices(user: Identity, fields: Field[]) {
       f.relationPage,
     );
     if (!target || !(await pageRole(user, target)) || await journalLocked(user, target)) continue;
-    const title =
-      (
-        JSON.parse((await databaseFields(target.id)) || "[]") as Field[]
-      )[0]?.id || "title";
+    const title = (await databaseFields(target.id))?.[0]?.id || "title";
     related[target.id] = (await visibleRows(
       user,
       target,
@@ -184,7 +184,7 @@ export async function saveFormSubmission(
   const form = await formSettings(pageId),
     config = form?.config || formConfigSchema.parse({});
   const internal = memberSubmission || (!!form?.internal && !!user);
-  const fields: Field[] = JSON.parse((await databaseRow(pageId))!.fields);
+  const fields = await requireDatabaseFields(pageId);
   for (const key of Object.keys(values)) {
     const f = fields.find((f) => f.id === key);
     if (f && !publicWritable(f, fields))
@@ -285,6 +285,7 @@ export async function saveFormSubmission(
 async function notifyTeam(page: Page, config: FormConfig, rowId: string) {
   if (!config.notifyMembers.length) return;
   const title = config.title || page.title;
+  const members: Identity[] = [];
   for (const uid of new Set(config.notifyMembers)) {
     // Raw: the whole user row, read as an Identity.
     const member = await one<Identity>(
@@ -292,18 +293,33 @@ async function notifyTeam(page: Page, config: FormConfig, rowId: string) {
       page.workspace_id,
       uid,
     );
-    if (!member) continue;
-    const who = { ...member, groups: [], isAdmin: false } as Identity;
-    if (!(await pageRole(who, page)) || (await hiddenRowIds(who, page)).has(rowId)) continue;
-    await orm.insert(notificationsTable).values({
-      id: id(),
-      user_id: uid,
-      body: `Neue Antwort über „${title.slice(0, 200)}“`,
-      page_id: page.id,
-      row_id: rowId,
-      kind: "guest",
-    });
+    if (member) members.push(member);
   }
+  await notifyRecordReaders(page, rowId, members, `Neue Antwort über „${title.slice(0, 200)}“`);
+}
+
+// A notification of kind "guest" about the record for each of these people
+// who may see it.
+export async function notifyRecordReaders(page: Page, rowId: string, people: Identity[], body: string) {
+  for (const person of people) {
+    const who = { ...person, groups: [], isAdmin: false } as Identity;
+    if (!(await pageRole(who, page)) || (await hiddenRowIds(who, page)).has(rowId)) continue;
+    await orm.insert(notificationsTable).values({ id: id(), user_id: person.id, body, page_id: page.id, row_id: rowId, kind: "guest" });
+  }
+}
+
+// "1 file" or "<n> files" in the language of `t`; empty for none.
+export function fileCountText(t: ReturnType<typeof translate>, count: number) {
+  return count === 1 ? t("1 Datei", "1 file") : count ? t(`${count} Dateien`, `${count} files`) : "";
+}
+
+// The first e-mail question answered with an address that has a domain with
+// a dot: where the confirmation and the customer portal link go.
+export function answeredEmail(fields: Field[], cells: Record<string, unknown>): string | undefined {
+  return fields
+    .filter((f) => f.type === "email")
+    .map((f) => String(cells[f.id] ?? "").trim())
+    .find((v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v));
 }
 
 const HOUR = 3_600_000;
@@ -325,13 +341,10 @@ export async function confirmFormAnswer(
   // Raw: the whole row, read as a Page.
   const page = await one<Page>("SELECT * FROM pages WHERE id=?", pageId);
   if (!page) return false;
-  const fields: Field[] = JSON.parse((await databaseFields(pageId)) || "[]");
+  const fields = (await databaseFields(pageId)) ?? [];
   // People and relations never appear; they are internal.
   const questions = orderedFormFields(fields, config, false);
-  const typed = questions
-    .filter((f) => f.type === "email")
-    .map((f) => String(cells[f.id] ?? "").trim())
-    .find((v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v));
+  const typed = answeredEmail(questions, cells);
   const anonymous = options.anonymous ?? !!form?.anonymous;
   const to = typed || (!anonymous && user?.email ? user.email : "");
   if (!to) return false;
@@ -346,8 +359,8 @@ export async function confirmFormAnswer(
   const answers = questions.flatMap((f) => {
     const value = cells[f.id];
     if (f.type === "files") {
-      const count = Array.isArray(value) ? value.length : 0;
-      return count ? [{ question: f.name, answer: count === 1 ? t("1 Datei", "1 file") : t(`${count} Dateien`, `${count} files`) }] : [];
+      const files = fileCountText(t, Array.isArray(value) ? value.length : 0);
+      return files ? [{ question: f.name, answer: files }] : [];
     }
     const text = answerText(value);
     return text ? [{ question: f.name, answer: text.slice(0, 2000) }] : [];

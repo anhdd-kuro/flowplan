@@ -57,6 +57,10 @@ export const storageType: Record<SurveyType, FieldType> = {
   ranking: "multiselect",
 };
 export const choiceTypes = new Set<SurveyType>(["single", "dropdown", "multiple", "ranking"]);
+// Types answered from the question's own list of answers.
+export const optionTypes = new Set<SurveyType>([...choiceTypes, "yesno"]);
+// Types answered with a number.
+export const numberTypes = new Set<SurveyType>(["rating", "nps", "scale", "slider", "number"]);
 
 const fid = z.string().min(1).max(500);
 // Conditions are shared with ordinary forms (modules/database-model/form-logic.ts).
@@ -144,18 +148,20 @@ export const surveyLogic = (survey: Survey, values: Record<string, unknown>) => 
 
 // Pages: groups of items between page breaks (the first page has no break).
 // With answers, pages whose break is hidden or that show nothing are left
-// out, and `items` holds the shown items only.
+// out, and `items` holds the shown items only; `key` is the id of the
+// page's break ("" for the first page).
 export function surveyPages(survey: Survey, values?: Record<string, unknown>) {
   if (values) {
     const byId = new Map(survey.items.map((i) => [i.id, i]));
     return logicPages(surveyLogicItems(survey), surveyLogic(survey, values)).map((p) => ({
+      key: p.brk?.id ?? "",
       title: p.brk ? (byId.get(p.brk.id) as { title: string }).title : "",
       items: p.shown.map((i) => byId.get(i.id)!),
     }));
   }
-  const pages: { title: string; items: SurveyItem[] }[] = [{ title: "", items: [] }];
+  const pages: { key: string; title: string; items: SurveyItem[] }[] = [{ key: "", title: "", items: [] }];
   for (const item of survey.items) {
-    if (item.kind === "page") pages.push({ title: item.title, items: [] });
+    if (item.kind === "page") pages.push({ key: item.id, title: item.title, items: [] });
     else pages.at(-1)!.items.push(item);
   }
   return pages.filter((p, i) => i === 0 || p.items.length || p.title);
@@ -220,7 +226,7 @@ export function validateSurvey(survey: Survey, fields: Field[], values: Record<s
       else if (q.minChoices && list.length < q.minChoices) bad(`Bitte mindestens ${q.minChoices} wählen.`, `Please choose at least ${q.minChoices}.`);
       else if (q.maxChoices && list.length > q.maxChoices) bad(`Bitte höchstens ${q.maxChoices} wählen.`, `Please choose at most ${q.maxChoices}.`);
       else cells[q.field] = list;
-    } else if (["rating", "nps", "scale", "slider", "number"].includes(q.type)) {
+    } else if (numberTypes.has(q.type)) {
       const n = typeof v === "number" ? v : Number(String(v).replace(",", "."));
       const r = range(q);
       if (!Number.isFinite(n)) bad("Bitte eine Zahl angeben.", "Please enter a number.");
@@ -248,10 +254,13 @@ export function validateSurvey(survey: Survey, fields: Field[], values: Record<s
   return { cells, errors };
 }
 
+// The id of a new item of a survey or form (question, text block, page break).
+export const newItemId = () => Math.random().toString(36).slice(2, 10);
+
 // A new question of a type with sensible defaults (options in the reader's
 // language; the property is created when the survey is saved).
 export function newQuestion(type: SurveyType, locale: Locale): { question: SurveyQuestion; title: string; options?: string[] } {
-  const id = Math.random().toString(36).slice(2, 10);
+  const id = newItemId();
   const base = { kind: "question" as const, id, type, field: `new:${id}`, title: "", description: "", placeholder: "", required: false, other: false, randomize: false, minLabel: "", maxLabel: "", rows: [], columns: [] };
   const t = translate(locale);
   switch (type) {

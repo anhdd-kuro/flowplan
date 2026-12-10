@@ -1,7 +1,7 @@
 // The analysis of a survey from its records: per question counts, shares,
 // averages, the NPS score, matrix tables, average ranks and the latest
 // text answers. Client-safe; computed from the rows the viewer may see.
-import { isQuestion, range, type Survey, type SurveyQuestion } from "@/modules/database-model/survey";
+import { isQuestion, numberTypes, range, type Survey, type SurveyQuestion } from "@/modules/database-model/survey";
 import type { Field, Row } from "@/modules/shared/types";
 
 export type Bar = { label: string; count: number; share: number };
@@ -60,7 +60,7 @@ export function surveyResults(survey: Survey, fields: Field[], rows: Row[]) {
       results.push({ kind: "ranking", q, answered: values.length, items });
       continue;
     }
-    if (["rating", "nps", "scale", "slider", "number"].includes(q.type)) {
+    if (numberTypes.has(q.type)) {
       const numbers = values.map(Number).filter(Number.isFinite);
       const r = range(q);
       const discrete = ["rating", "nps", "scale"].includes(q.type) && r.min !== undefined && r.max !== undefined;

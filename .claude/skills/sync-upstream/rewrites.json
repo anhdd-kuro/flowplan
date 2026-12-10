@@ -11883,6 +11883,263 @@
         "modules/comments/comment-margin-layout.ts"
       ],
       "note": "Untangle: MarginPlacement is no longer exported."
+    },
+    {
+      "from": "modules/forms/form-protection.ts",
+      "names": [
+        "ANONYMOUS_PER_SENDER",
+        "ANONYMOUS_PER_HOUR",
+        "SENDER_WINDOW_MS",
+        "blockedAnswers",
+        "withBlockedAnswers",
+        "(module scope)"
+      ],
+      "to": [
+        "modules/forms/form-protection.ts",
+        "modules/database-model/form-settings.ts"
+      ],
+      "note": "Untangle (forms): ANONYMOUS_PER_SENDER and ANONYMOUS_PER_HOUR (read nowhere) are gone: the defaults and maxima of answerLimits are ANSWER_LIMITS in modules/database-model/form-settings.ts, which formConfigSchema and the share settings read; FORM_ANSWERS_PER_HOUR and protectedForm moved there (redirects.json). SENDER_WINDOW_MS is no longer exported. blockedAnswers has the exported type BlockedAnswers, which the share settings use instead of a copy. Port an upstream change of these values into ANSWER_LIMITS."
+    },
+    {
+      "from": "modules/forms/forms.ts",
+      "names": [
+        "getForm",
+        "relationChoices",
+        "saveFormSubmission",
+        "notifyTeam",
+        "confirmFormAnswer"
+      ],
+      "to": [
+        "modules/forms/forms.ts"
+      ],
+      "note": "Untangle (forms): databaseFields() (exported, parsed Field[] or undefined) replaces databaseRow() and the JSON.parse at each caller; getForm and saveFormSubmission take requireDatabaseFields(), which throws a plain Error (500) without a database row. notifyTeam loads the members and hands them to notifyRecordReaders() (also customerReply's), confirmFormAnswer's file count is fileCountText() (also the customer portal's). New export FormSettings (the type of formSettings), used by the database form and the survey builder. confirmFormAnswer's address is answeredEmail(), shared with createTicket."
+    },
+    {
+      "from": "modules/forms/service-desk.ts",
+      "names": [
+        "appUrl",
+        "ticketUrl",
+        "messageBody",
+        "fieldsOf",
+        "display",
+        "customerTicket",
+        "customerReply",
+        "teamThread",
+        "createTicket"
+      ],
+      "to": [
+        "modules/forms/service-desk.ts",
+        "modules/forms/forms.ts",
+        "modules/forms/form-paths.ts",
+        "modules/database-model/form-settings.ts"
+      ],
+      "note": "Untangle (forms): ticketUrl is appUrl() of modules/platform/app-url.ts without its trailing slash plus ticketPath() (modules/forms/form-paths.ts); the local appUrl is gone. messageBody is no longer exported. fieldsOf is databaseFields() of forms.ts; display's file count is fileCountText(); customerTicket's portal types are portalVisible() of form-settings.ts (shared with the database form); customerReply notifies through notifyRecordReaders(); teamThread asks pageRole once. createTicket takes the address from answeredEmail() of forms.ts, the rule confirmFormAnswer uses (a dot in the domain; owner decision 2026-12-10), so user@localhost gets no link."
+    },
+    {
+      "from": "modules/forms/form-suggestions.ts",
+      "names": [
+        "SUGGESTION_MIN_CHARS",
+        "SUGGESTION_LIMIT",
+        "SUGGESTION_MAX_LENGTH",
+        "formSuggestions"
+      ],
+      "to": [
+        "modules/forms/form-suggestions.ts"
+      ],
+      "note": "Untangle (forms): the three constants are no longer exported (read only here); formSuggestions reads the fields with databaseFields() of forms.ts."
+    },
+    {
+      "from": "modules/forms/survey-server.ts",
+      "names": [
+        "saveSurvey"
+      ],
+      "to": [
+        "modules/forms/survey-server.ts"
+      ],
+      "note": "Untangle (forms): the choice types with options are optionTypes of modules/database-model/survey.ts."
+    },
+    {
+      "from": "modules/forms/survey-results.ts",
+      "names": [
+        "surveyResults"
+      ],
+      "to": [
+        "modules/forms/survey-results.ts"
+      ],
+      "note": "Untangle (forms): the number types are numberTypes of modules/database-model/survey.ts."
+    },
+    {
+      "from": "modules/forms/form-pow.ts",
+      "names": [
+        "solveSlice"
+      ],
+      "to": [
+        "modules/forms/form-pow.ts"
+      ],
+      "note": "Untangle (forms): new export solveTries(bits), the give-up bound that the worker and the page's fallback solver both had as 2 ** Math.min(bits + 8, 30)."
+    },
+    {
+      "from": "modules/database-model/form-settings.ts",
+      "names": [
+        "formConfigSchema",
+        "orderedFormFields"
+      ],
+      "to": [
+        "modules/database-model/form-settings.ts"
+      ],
+      "note": "Untangle (forms): answerLimits takes its defaults and maxima from ANSWER_LIMITS (new, with FORM_ANSWERS_PER_HOUR and protectedForm from form-protection.ts); orderedFormFields sorts with byFieldOrder() (new), which the database form and the survey builder use instead of copies; new portalVisible() is the customer portal's rule of visible property types."
+    },
+    {
+      "from": "modules/database-model/survey.ts",
+      "names": [
+        "validateSurvey",
+        "surveyPages",
+        "newQuestion"
+      ],
+      "to": [
+        "modules/database-model/survey.ts"
+      ],
+      "note": "Untangle (forms): new optionTypes and numberTypes (the type lists the builder, the results and the server had as copies) and newItemId(); surveyPages gives each page its break's id as `key`, so the survey runner uses it instead of a copy."
+    },
+    {
+      "from": "modules/forms/ui/form-flow.tsx",
+      "names": [
+        "focusFirstError",
+        "useFormPages",
+        "FormFlow"
+      ],
+      "to": [
+        "modules/forms/ui/form-flow.tsx",
+        "modules/forms/ui/form-draft.tsx"
+      ],
+      "note": "Untangle (forms): the draft (Draft, useFormDraft, DraftControls) is form-draft.tsx (redirects.json), with holdsFiles(); useFormDraft returns `controls` (undefined when drafts are off or the stored draft could not be read) instead of `enabled`. The page flow both runners had is usePageFlow(), FlowProgress and FlowNav here; focusFirstError and useFormPages are no longer exported."
+    },
+    {
+      "from": "modules/forms/ui/survey-runner.tsx",
+      "names": [
+        "SurveyRunner",
+        "SurveyTitle"
+      ],
+      "to": [
+        "modules/forms/ui/survey-runner.tsx"
+      ],
+      "note": "Untangle (forms): pages from surveyPages(survey, values); page state, progress bar and the buttons under a page are usePageFlow, FlowProgress and FlowNav of form-flow.tsx (Back now scrolls to the top as in forms)."
+    },
+    {
+      "from": "modules/forms/ui/survey-builder.tsx",
+      "names": [
+        "typeInfo",
+        "surveyFromForm",
+        "SurveyBuilder",
+        "QuestionEditor",
+        "ConditionEditor",
+        "storageCompatible"
+      ],
+      "to": [
+        "modules/forms/ui/survey-builder.tsx"
+      ],
+      "note": "Untangle (forms): typeInfo and surveyFromForm are no longer exported; type lists are optionTypes, numberTypes, choiceTypes of survey.ts, field order byFieldOrder(), the empty config formConfigSchema.parse({}), the scale SCALE_MIN/SCALE_MAX, the form type FormSettings of forms.ts, the link formLink() of form-paths.ts, ids newItemId(); QuestionEditor and ConditionEditor lost their unused `fields`. Copying the link uses copyToClipboard()/copyRefusedText() and no longer says \"Kopiert\" when the browser refused; the preview remounts on any change (key = the survey's JSON, not its length)."
+    },
+    {
+      "from": "modules/forms/ui/database-form.tsx",
+      "names": [
+        "DatabaseForm"
+      ],
+      "to": [
+        "modules/forms/ui/database-form.tsx"
+      ],
+      "note": "Untangle (forms): Form is FormSettings of forms.ts with BlockedAnswers of form-protection.ts; field order byFieldOrder(), portal types portalVisible(), the spam settings' condition protectedForm(), the link formLink(), block ids newItemId(), file answers holdsFiles()."
+    },
+    {
+      "from": "modules/forms/ui/form-client.tsx",
+      "names": [
+        "FormClient"
+      ],
+      "to": [
+        "modules/forms/ui/form-client.tsx"
+      ],
+      "note": "Untangle (forms): URLs from form-paths.ts, protectedForm() of form-settings.ts, the draft's `controls` (form-draft.tsx), and the page frame and heading both branches had are FormPage and FormHeading."
+    },
+    {
+      "from": "modules/forms/ui/form-proof.tsx",
+      "names": [
+        "solve",
+        "useFormProof"
+      ],
+      "to": [
+        "modules/forms/ui/form-proof.tsx"
+      ],
+      "note": "Untangle (forms): the challenge answer is typed from issueChallenge (form-protection.ts) and read without the fallback defaults 16 bits, 10 minutes and 3 s (the server always sends them); the give-up bound is solveTries(); the URL is formApiPath()."
+    },
+    {
+      "from": "modules/forms/ui/form-pow-worker.ts",
+      "names": [
+        "(module scope)"
+      ],
+      "to": [
+        "modules/forms/ui/form-pow-worker.ts"
+      ],
+      "note": "Untangle (forms): the give-up bound is solveTries() of form-pow.ts."
+    },
+    {
+      "from": "modules/forms/ui/form-spam-settings.tsx",
+      "names": [
+        "BlockedAnswers",
+        "FormSpamSettings"
+      ],
+      "to": [
+        "modules/forms/ui/form-spam-settings.tsx",
+        "modules/forms/form-protection.ts"
+      ],
+      "note": "Untangle (forms): BlockedAnswers is the type of blockedAnswers() in form-protection.ts, not a copy; the bounds of the two limits are ANSWER_LIMITS of form-settings.ts."
+    },
+    {
+      "from": "modules/forms/ui/form-questions.tsx",
+      "names": [
+        "FormQuestions"
+      ],
+      "to": [
+        "modules/forms/ui/form-questions.tsx"
+      ],
+      "note": "Untangle (forms): `only` is required (the one caller always passes it)."
+    },
+    {
+      "from": "modules/forms/ui/form-logic-editor.tsx",
+      "names": [
+        "fieldTarget"
+      ],
+      "to": [
+        "modules/forms/ui/form-logic-editor.tsx"
+      ],
+      "note": "Untangle (forms): the `label` parameter is gone (no caller passed it); the label is the property's name."
+    },
+    {
+      "from": "modules/forms/ui/form-suggest-input.tsx",
+      "names": [
+        "formSuggestSource"
+      ],
+      "to": [
+        "modules/forms/ui/form-suggest-input.tsx"
+      ],
+      "note": "Untangle (forms): the URL is formApiPath() of modules/forms/form-paths.ts."
+    },
+    {
+      "from": "tests/form-protection.test.ts",
+      "names": [],
+      "to": [
+        "tests/form-protection.test.ts"
+      ],
+      "note": "Untangle (forms): \"each challenge is taken once\" no longer reads form_challenges: the check that a refused answer leaves its challenge unused is the next answer with the same proof (200), and the stored expiry is checked as behaviour – after a sweep at the moment the challenge's validity ends, takeAnonymousAnswer still refuses it."
+    },
+    {
+      "from": "modules/forms/ui/form-draft.tsx",
+      "names": [
+        "useFormDraft"
+      ],
+      "to": [
+        "modules/forms/ui/form-draft.tsx"
+      ],
+      "note": "Untangle (forms): returns controls; a failed load is logged and leaves controls undefined."
     }
   ]
 }

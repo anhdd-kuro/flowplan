@@ -6,11 +6,13 @@ import { formSuggestSource } from "./form-suggest-input";
 import { api } from "@/modules/ui/ui/ui";
 import { SurveyRunner } from "./survey-runner";
 import { FormText } from "@/modules/ui/ui/inline-text";
-import { FormFlow, FormThanks, useFormDraft } from "./form-flow";
+import { FormFlow, FormThanks } from "./form-flow";
+import { holdsFiles, useFormDraft } from "./form-draft";
 import { FormHoneypot, useFormProof } from "./form-proof";
-import { formRedirect, formSuggestionsAllowed, localizedFormTexts, type FormConfig } from "@/modules/database-model/form-settings";
+import { formRedirect, formSuggestionsAllowed, localizedFormTexts, protectedForm, type FormConfig } from "@/modules/database-model/form-settings";
 import type { Field } from "@/modules/shared/types";
 import { cn } from "@/modules/ui/cn";
+import { formApiPath, ticketPath } from "@/modules/forms/form-paths";
 import { FORM_CARD, FORM_HEADING, FORM_HEADING_TEXT, FORM_TITLE, WELCOME } from "./survey-parts";
 export default function FormClient({
   token,
@@ -55,23 +57,23 @@ export default function FormClient({
   );
   // Anonymous public forms (#847): a proof-of-work solved in the
   // background and a honeypot field go with each answer.
-  const guarded = anonymous && !internal;
+  const guarded = protectedForm({ anonymous, internal });
   const spam = useFormProof(token, guarded && !closed);
   const honeypot = useRef<HTMLInputElement>(null);
   // Sends the answers (with files as multipart) and returns the reply.
   const send = async (answers: Record<string, unknown>) => {
     const proof = guarded ? await spam.proof() : null;
     const extra = guarded ? { proof: proof ?? undefined, honeypot: honeypot.current?.value || "" } : {};
-    const files = Object.entries(answers).filter(([, v]) => Array.isArray(v) && v.some((x) => x instanceof File));
+    const files = Object.entries(answers).filter(([, v]) => holdsFiles(v));
     if (!files.length) {
-      const result = await api<{ ticket?: string; mailed?: boolean }>(`/api/forms/${token}`, { cells: answers, ...extra });
+      const result = await api<{ ticket?: string; mailed?: boolean }>(formApiPath(token), { cells: answers, ...extra });
       if (result) spam.done(proof);
       return result;
     }
     const body = new FormData();
     body.set("payload", JSON.stringify({ cells: Object.fromEntries(Object.entries(answers).filter(([key]) => !files.some(([id]) => id === key))), ...extra }));
     for (const [key, list] of files) for (const file of list as File[]) body.append(`file:${key}`, file);
-    const response = await fetch(`/api/forms/${token}`, { method: "POST", body });
+    const response = await fetch(formApiPath(token), { method: "POST", body });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(serverMessage(data.error) || t("Antwort konnte nicht gespeichert werden.", "The answer could not be saved."));
     spam.done(proof);
@@ -80,7 +82,7 @@ export default function FormClient({
   const submit = async (answers: Record<string, unknown>) => {
     const result = await send(answers);
     if (!result) throw new Error(t("Antwort konnte nicht gespeichert werden.", "The answer could not be saved."));
-    if (result.ticket) setTicket({ url: `/ticket/${result.ticket}`, mailed: !!result.mailed });
+    if (result.ticket) setTicket({ url: ticketPath(result.ticket), mailed: !!result.mailed });
     setDone(answers);
   };
   const ticketLink = ticket && (
@@ -101,93 +103,96 @@ export default function FormClient({
       </a>
     </div>
   );
-  // Surveys: their own flow (pages, conditions, welcome and thank-you).
   if (config.survey?.enabled)
     return (
-      <main className="public-page">
-        <a href="/" className="public-brand">
-          flowplan
-        </a>
-        <div className={cn(FORM_CARD, "mt-5 max-w-180")}>
-          {closed ? (
-            <div className={WELCOME}>
-              <h1>{title}</h1>
-              <p>{closed}</p>
-            </div>
-          ) : (
-            <>
-              {!config.survey.welcome.enabled && (
-                <div className={FORM_HEADING}>
-                  <h1 className={FORM_TITLE}>{title}</h1>
-                  {config.description && <p className={cn("form-description", FORM_HEADING_TEXT)}><FormText value={config.description} /></p>}
-                </div>
-              )}
-              {guarded && <FormHoneypot inputRef={honeypot} />}
-              {draft.loaded ? (
-                <SurveyRunner
-                  titled
-                  survey={config.survey}
-                  fields={fields}
-                  texts={{ title, description: config.description, ...texts }}
-                  after={ticketLink}
-                  redirect={redirect}
-                  initial={initial}
-                  draft={draft.enabled ? draft : undefined}
-                  onSubmit={async (answers) => {
-                    const result = await send(answers);
-                    if (result?.ticket) setTicket({ url: `/ticket/${result.ticket}`, mailed: !!result.mailed });
-                  }}
-                />
-              ) : (
-                <p className="muted">{t("Wird geladen …", "Loading …")}</p>
-              )}
-              <p className="muted small mt-4.5">
-                {anonymous
-                  ? t("Diese Umfrage erfasst keine Benutzeridentität.", "This survey does not record who you are.")
-                  : t("Deine Antwort wird deinem angemeldeten Konto zugeordnet.", "Your answer is linked to your signed-in account.")}
-              </p>
-            </>
-          )}
-        </div>
-      </main>
+      <FormPage className="max-w-180">
+        {closed ? (
+          <div className={WELCOME}>
+            <h1>{title}</h1>
+            <p>{closed}</p>
+          </div>
+        ) : (
+          <>
+            {!config.survey.welcome.enabled && <FormHeading title={title} description={config.description} />}
+            {guarded && <FormHoneypot inputRef={honeypot} />}
+            {draft.loaded ? (
+              <SurveyRunner
+                titled
+                survey={config.survey}
+                fields={fields}
+                texts={{ title, description: config.description, ...texts }}
+                after={ticketLink}
+                redirect={redirect}
+                initial={initial}
+                draft={draft.controls}
+                onSubmit={async (answers) => {
+                  const result = await send(answers);
+                  if (result?.ticket) setTicket({ url: ticketPath(result.ticket), mailed: !!result.mailed });
+                }}
+              />
+            ) : (
+              <p className="muted">{t("Wird geladen …", "Loading …")}</p>
+            )}
+            <p className="muted small mt-4.5">
+              {anonymous
+                ? t("Diese Umfrage erfasst keine Benutzeridentität.", "This survey does not record who you are.")
+                : t("Deine Antwort wird deinem angemeldeten Konto zugeordnet.", "Your answer is linked to your signed-in account.")}
+            </p>
+          </>
+        )}
+      </FormPage>
     );
+  return (
+    <FormPage>
+      <FormHeading title={title} description={config.description}>
+        <p className={cn("muted", FORM_HEADING_TEXT)}>
+          {anonymous
+            ? t("Dieses Formular erfasst keine Benutzeridentität.", "This form does not record who you are.")
+            : t("Deine Antwort wird deinem angemeldeten Konto zugeordnet.", "Your answer is linked to your signed-in account.")}
+        </p>
+      </FormHeading>
+      {guarded && !done && <FormHoneypot inputRef={honeypot} />}
+      {done ? (
+        <FormThanks title={texts.successTitle} message={texts.successMessage} fields={fields} values={done} redirect={redirect}>
+          {ticketLink}
+        </FormThanks>
+      ) : draft.loaded ? (
+        <FormFlow
+          fields={fields}
+          config={config}
+          internal={internal}
+          members={members}
+          related={related}
+          submitLabel={texts.submitLabel}
+          initial={initial}
+          draft={draft.controls}
+          suggest={suggest}
+          onSubmit={submit}
+        />
+      ) : (
+        <p className="muted">{t("Wird geladen …", "Loading …")}</p>
+      )}
+    </FormPage>
+  );
+}
+
+function FormPage({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
     <main className="public-page">
       <a href="/" className="public-brand">
         flowplan
       </a>
-      <div className={cn(FORM_CARD, "mt-5")}>
-        <div className={FORM_HEADING}>
-          <h1 className={FORM_TITLE}>{title}</h1>
-          {config.description && <p className={cn("form-description", FORM_HEADING_TEXT)}><FormText value={config.description} /></p>}
-          <p className={cn("muted", FORM_HEADING_TEXT)}>
-            {anonymous
-              ? t("Dieses Formular erfasst keine Benutzeridentität.", "This form does not record who you are.")
-              : t("Deine Antwort wird deinem angemeldeten Konto zugeordnet.", "Your answer is linked to your signed-in account.")}
-          </p>
-        </div>
-        {guarded && !done && <FormHoneypot inputRef={honeypot} />}
-        {done ? (
-          <FormThanks title={texts.successTitle} message={texts.successMessage} fields={fields} values={done} redirect={redirect}>
-            {ticketLink}
-          </FormThanks>
-        ) : draft.loaded ? (
-          <FormFlow
-            fields={fields}
-            config={config}
-            internal={internal}
-            members={members}
-            related={related}
-            submitLabel={texts.submitLabel}
-            initial={initial}
-            draft={draft.enabled ? draft : undefined}
-            suggest={suggest}
-            onSubmit={submit}
-          />
-        ) : (
-          <p className="muted">{t("Wird geladen …", "Loading …")}</p>
-        )}
-      </div>
+      <div className={cn(FORM_CARD, "mt-5", className)}>{children}</div>
     </main>
+  );
+}
+
+function FormHeading({ title, description, children }: { title: string; description: string; children?: React.ReactNode }) {
+  return (
+    <div className={FORM_HEADING}>
+      <h1 className={FORM_TITLE}>{title}</h1>
+      {description && <p className={cn("form-description", FORM_HEADING_TEXT)}><FormText value={description} /></p>}
+      {children}
+    </div>
   );
 }

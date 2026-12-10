@@ -450,6 +450,23 @@
       "names": [
         "CommentPageChoice"
       ]
+    },
+    {
+      "from": "modules/forms/form-protection.ts",
+      "to": "modules/database-model/form-settings.ts",
+      "names": [
+        "FORM_ANSWERS_PER_HOUR",
+        "protectedForm"
+      ]
+    },
+    {
+      "from": "modules/forms/ui/form-flow.tsx",
+      "to": "modules/forms/ui/form-draft.tsx",
+      "names": [
+        "Draft",
+        "useFormDraft",
+        "DraftControls"
+      ]
     }
   ],
   "packages": [

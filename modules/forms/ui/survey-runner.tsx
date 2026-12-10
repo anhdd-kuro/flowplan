@@ -1,12 +1,12 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Star } from "@phosphor-icons/react";
+import { ArrowDown, ArrowRight, ArrowUp, Star } from "@phosphor-icons/react";
 import { useT, useLocale } from "@/modules/i18n/ui/i18n";
 import { FormFiles } from "./form-questions";
 import { FormText } from "@/modules/ui/ui/inline-text";
-import { DraftControls, FormThanks, useFocusFirstError, type Draft } from "./form-flow";
-import { logicPages } from "@/modules/database-model/form-logic";
-import { isQuestion, questionFields, range, surveyLogic, surveyLogicItems, validateSurvey, type Survey, type SurveyItem, type SurveyQuestion } from "@/modules/database-model/survey";
+import { FlowNav, FlowProgress, FormThanks, useFocusFirstError, usePageFlow } from "./form-flow";
+import type { Draft } from "./form-draft";
+import { isQuestion, questionFields, range, surveyLogic, surveyPages, validateSurvey, type Survey, type SurveyItem, type SurveyQuestion } from "@/modules/database-model/survey";
 import type { Field } from "@/modules/shared/types";
 import { cn } from "@/modules/ui/cn";
 import { SURVEY_ACCENTS } from "./survey-accents";
@@ -18,17 +18,14 @@ import {
   CHOICES,
   DROPDOWN,
   FIELD_WIDTH,
+  FORM_HEADING,
   FORM_TITLE,
-  NAV,
   PRIMARY,
-  PROGRESS,
-  PROGRESS_BAR,
   QUESTION,
   QUESTION_DESCRIPTION,
   QUESTION_LEGEND,
   REQUIRED,
   SCALE_LABELS,
-  STEP,
   SURVEY_TEXT,
   SURVEY_TEXT_BODY,
   WELCOME,
@@ -113,18 +110,10 @@ export function SurveyRunner({
   useEffect(() => {
     if (welcomed) heading.current?.focus();
   }, [welcomed]);
-  // Pages whose break is hidden or that show nothing are skipped.
   const logic = surveyLogic(survey, values);
-  const byId = new Map(survey.items.map((i) => [i.id, i]));
-  const pages = logicPages(surveyLogicItems(survey), logic).map((p) => ({
-    key: p.brk?.id ?? "",
-    title: p.brk ? ((byId.get(p.brk.id) as { title?: string })?.title ?? "") : "",
-    items: p.shown.map((i) => byId.get(i.id)!),
-  }));
-  const [pageKey, setPageKey] = useState(() => pages[Math.min(initial?.page ?? 0, pages.length - 1)]?.key ?? "");
-  const at = Math.max(0, pages.findIndex((p) => p.key === pageKey));
+  const pages = surveyPages(survey, values);
+  const { at, last, progress, go } = usePageFlow(pages, initial?.page);
   const current = pages[at];
-  const last = at === pages.length - 1;
   const set = (field: string, value: unknown) => {
     setValues((v) => ({ ...v, [field]: value }));
     setErrors((e) => ({ ...e, [field]: "" }));
@@ -145,15 +134,10 @@ export function SurveyRunner({
   };
   const next = async () => {
     if (!check()) return;
-    if (!last) {
-      setPageKey(pages[at + 1].key);
-      window.scrollTo?.({ top: 0, behavior: "smooth" });
-      return;
-    }
+    if (!last) return go(at + 1);
     setBusy(true);
     setError("");
     try {
-      // Answers of questions hidden by conditions are not sent.
       const answers = Object.fromEntries(Object.entries(values).filter(([k]) => !logic.hiddenFields.has(k)));
       await onSubmit(answers);
       setDone(answers);
@@ -163,7 +147,6 @@ export function SurveyRunner({
       setBusy(false);
     }
   };
-  const progress = pages.length > 1 ? Math.round((at / pages.length) * 100) : 0;
   return (
     <div className={cn("display-grid gap-4.5", SURVEY_ACCENTS[survey.accent])}>
       {!started ? (
@@ -191,11 +174,7 @@ export function SurveyRunner({
               {texts.title}
             </SurveyTitle>
           )}
-          {survey.progress && pages.length > 1 && (
-            <div className={PROGRESS} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-label={t("Fortschritt", "Progress")}>
-              <span className={PROGRESS_BAR} style={{ width: `${progress}%` }} />
-            </div>
-          )}
+          {survey.progress && pages.length > 1 && <FlowProgress progress={progress} />}
           {current?.title && <h2 className="m-0 text-[1.1875rem]">{current.title}</h2>}
           <form
             className="display-grid gap-5.5"
@@ -214,23 +193,17 @@ export function SurveyRunner({
                 {error}
               </p>
             )}
-            <div className={NAV}>
-              {at > 0 && (
-                <button type="button" className="button" disabled={busy} onClick={() => setPageKey(pages[at - 1].key)}>
-                  <ArrowLeft /> {t("Zurück", "Back")}
-                </button>
-              )}
-              <button className={cn("button primary", PRIMARY)} disabled={busy}>
-                {busy ? t("Wird gesendet …", "Sending …") : last ? texts.submitLabel : t("Weiter", "Next")}
-                {!last && <ArrowRight />}
-              </button>
-              {draft && !preview && <DraftControls status={draft.status} disabled={busy} onSave={() => void draft.save(values, at).catch(() => {})} />}
-              {pages.length > 1 && (
-                <span className={cn("muted", STEP)}>
-                  {t(`Seite ${at + 1} von ${pages.length}`, `Page ${at + 1} of ${pages.length}`)}
-                </span>
-              )}
-            </div>
+            <FlowNav
+              at={at}
+              pageCount={pages.length}
+              last={last}
+              busy={busy}
+              submitLabel={texts.submitLabel}
+              primaryClassName={PRIMARY}
+              onBack={() => go(at - 1)}
+              draft={preview ? undefined : draft}
+              onSaveDraft={() => void draft?.save(values, at).catch(() => {})}
+            />
           </form>
         </>
       )}
@@ -242,7 +215,7 @@ export function SurveyRunner({
 function SurveyTitle({ level, ref, children }: { level: "h1" | "h2"; ref: React.Ref<HTMLHeadingElement>; children: React.ReactNode }) {
   const Heading = level;
   return (
-    <div className="form-heading mb-7.5">
+    <div className={FORM_HEADING}>
       <Heading ref={ref} tabIndex={-1} className={cn(level === "h1" && FORM_TITLE, "focus:[outline:none]")}>
         {children}
       </Heading>

@@ -8,9 +8,12 @@
 // honeypot: a field people never see or reach.
 import { useCallback, useEffect, useRef } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { solveSlice, type PowJob, type PowResult } from "@/modules/forms/form-pow";
+import { solveSlice, solveTries, type PowJob, type PowResult } from "@/modules/forms/form-pow";
+import type { issueChallenge } from "@/modules/forms/form-protection";
+import { formApiPath } from "@/modules/forms/form-paths";
 
-type Issued = { challenge: string | null; difficulty?: number; expiresIn?: number; minDelay?: number };
+// What GET /api/forms/<token>/challenge answers.
+type Issued = { challenge: null } | ReturnType<typeof issueChallenge>;
 type Solved = { challenge: string; nonce: string; at: number; until: number; minDelay: number };
 export type FormProof = { challenge: string; nonce: string };
 
@@ -28,7 +31,7 @@ function solve(challenge: string, bits: number): Promise<string> {
         const nonce = solveSlice(challenge, bits, from, 5_000);
         if (nonce !== null) return resolve(nonce);
         from += 5_000;
-        if (from > 2 ** Math.min(bits + 8, 30)) return reject(new Error("unsolved"));
+        if (from > solveTries(bits)) return reject(new Error("unsolved"));
         setTimeout(step, 0);
       };
       step();
@@ -67,7 +70,7 @@ export function useFormProof(token: string, enabled: boolean) {
   const fetchOne = useCallback((): Promise<Solved | null> => {
     if (pending.current) return pending.current;
     const run = (async () => {
-      const response = await fetch(`/api/forms/${encodeURIComponent(token)}/challenge`, { cache: "no-store" });
+      const response = await fetch(formApiPath(token, "/challenge"), { cache: "no-store" });
       if (!response.ok) return null;
       const issued = (await response.json()) as Issued;
       if (!issued.challenge) {
@@ -75,13 +78,13 @@ export function useFormProof(token: string, enabled: boolean) {
         return null;
       }
       const at = Date.now();
-      const nonce = await solve(issued.challenge, issued.difficulty || 16);
+      const nonce = await solve(issued.challenge, issued.difficulty);
       const entry: Solved = {
         challenge: issued.challenge,
         nonce,
         at,
-        until: at + (issued.expiresIn || 600_000) - MARGIN_MS,
-        minDelay: issued.minDelay ?? 3_000,
+        until: at + issued.expiresIn - MARGIN_MS,
+        minDelay: issued.minDelay,
       };
       // The newest last; at most two kept.
       solved.current = [...solved.current.filter((s) => s.until > Date.now()), entry].slice(-2);

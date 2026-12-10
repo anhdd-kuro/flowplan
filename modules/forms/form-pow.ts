@@ -19,7 +19,6 @@ const K = new Uint32Array([
 ]);
 const W = new Uint32Array(64);
 
-// SHA-256 of the bytes.
 export function sha256(data: Uint8Array): Uint8Array {
   const length = data.length,
     blocks = ((length + 9 + 63) >> 6) << 6;
@@ -83,7 +82,6 @@ export function sha256(data: Uint8Array): Uint8Array {
   return out;
 }
 
-// How many zero bits the hash starts with.
 export function leadingZeroBits(hash: Uint8Array) {
   let bits = 0;
   for (const byte of hash) {
@@ -110,6 +108,9 @@ export function solveSlice(challenge: string, bits: number, from: number, count:
   }
   return null;
 }
+// How many nonces a solver tries before it gives up: 2^bits on average,
+// far more means something is wrong.
+export const solveTries = (bits: number) => 2 ** Math.min(bits + 8, 30);
 // Messages between the page and modules/forms/ui/form-pow-worker.ts.
 export type PowJob = { challenge: string; bits: number };
 export type PowResult = { nonce: string } | { error: string };

@@ -36,8 +36,8 @@ export default function FormQuestions({
 }: {
   // Earlier answers for text questions that have them switched on (#374).
   suggest?: SuggestSource;
-  // Just this question (forms with text blocks and pages render one by one).
-  only?: string;
+  // The question shown (forms with text blocks and pages render one by one).
+  only: string;
   internal?: boolean;
   members?: { id: string; name: string }[];
   related?: Record<string, { id: string; cells: { title: string } }[]>;
@@ -53,7 +53,7 @@ export default function FormQuestions({
   const t = useT();
   return (
     <>
-      {orderedFormFields(fields, config, internal).filter((f) => !only || f.id === only).map((f) => (
+      {orderedFormFields(fields, config, internal).filter((f) => f.id === only).map((f) => (
         // The error is tied to the question like in surveys (#716): the
         // group is marked invalid and described by its message.
         <fieldset

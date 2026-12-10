@@ -8,7 +8,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
-import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
@@ -16,14 +15,14 @@ import { journalLocked } from "@/modules/page-locks/page-locks";
 import { visibleRows } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
 import { isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
-import { getForm } from "./forms";
+import { databaseFields, getForm } from "./forms";
 import { formSuggestionsAllowed, suggestionScope } from "@/modules/database-model/form-settings";
-import type { Field, Identity, Page } from "@/modules/shared/types";
+import type { Identity, Page } from "@/modules/shared/types";
 
-export const SUGGESTION_MIN_CHARS = 2;
-export const SUGGESTION_LIMIT = 8;
+const SUGGESTION_MIN_CHARS = 2;
+const SUGGESTION_LIMIT = 8;
 // Longer values are not suggested; the query is cut to this length too.
-export const SUGGESTION_MAX_LENGTH = 200;
+const SUGGESTION_MAX_LENGTH = 200;
 // The most recent records looked at.
 const SCAN_ROWS = 5000;
 // Requests per person and minute (typing sends one after a short pause).
@@ -81,8 +80,7 @@ export async function formSuggestions(token: string, user: Identity | null, fiel
   // Records the person may not see drop out, hidden properties lose their
   // cells (the asked property has no read rule, but the schema may change).
   const readable = await visibleRows(user, page, rows);
-  const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1);
-  const fields: Field[] = JSON.parse(db?.fields || "[]");
+  const fields = (await databaseFields(page.id)) ?? [];
   const stored = fields.find((f) => f.id === field.id);
   if (!stored || stored.type !== "text") return [];
   const formatted = isFormattedText(stored, fields);

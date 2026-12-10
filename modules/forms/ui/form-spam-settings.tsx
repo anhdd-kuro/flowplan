@@ -4,9 +4,8 @@
 // answers refused in the last seven days, per reason.
 import { useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import type { FormConfig } from "@/modules/database-model/form-settings";
-
-export type BlockedAnswers = { pow: number; honeypot: number; fast: number; rate: number; total: number };
+import { ANSWER_LIMITS, type FormConfig } from "@/modules/database-model/form-settings";
+import type { BlockedAnswers, BlockReason } from "@/modules/forms/form-protection";
 type Limits = FormConfig["answerLimits"];
 
 export function FormSpamSettings({
@@ -24,7 +23,7 @@ export function FormSpamSettings({
   // Typed values; saved when a field is left with a valid number.
   const [draft, setDraft] = useState<{ perSender: string; perHour: string } | null>(null);
   const shown = draft ?? { perSender: String(limits.perSender), perHour: String(limits.perHour) };
-  const bounds = { perSender: [1, 100], perHour: [1, 1000] } as const;
+  const bounds = { perSender: [1, ANSWER_LIMITS.perSender.max], perHour: [1, ANSWER_LIMITS.perHour.max] } as const;
   const save = async () => {
     if (!draft) return;
     const next = { ...limits };
@@ -56,7 +55,7 @@ export function FormSpamSettings({
       />
     </label>
   );
-  const reasons: [keyof Omit<BlockedAnswers, "total">, string][] = [
+  const reasons: [BlockReason, string][] = [
     ["pow", t("Sicherheitsprüfung nicht bestanden", "Failed security check")],
     ["honeypot", t("Verstecktes Feld", "Hidden field")],
     ["fast", t("Zu schnell", "Too fast")],

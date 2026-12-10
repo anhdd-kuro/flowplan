@@ -33,8 +33,8 @@ import { useT, useLocale } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { SurveyRunner } from "./survey-runner";
 import { SurveyResults } from "./survey-results";
-import { choiceTypes, isQuestion, newQuestion, surveySchema, type Condition, type Survey, type SurveyItem, type SurveyQuestion, type SurveyType } from "@/modules/database-model/survey";
-import { formRedirect, type FormConfig } from "@/modules/database-model/form-settings";
+import { choiceTypes, isQuestion, newItemId, newQuestion, numberTypes, optionTypes, questionFields, range, surveySchema, type Condition, type Survey, type SurveyItem, type SurveyQuestion, type SurveyType } from "@/modules/database-model/survey";
+import { byFieldOrder, formConfigSchema, formRedirect, SCALE_MAX, SCALE_MIN, type FormConfig } from "@/modules/database-model/form-settings";
 import { validRedirect } from "@/modules/database-model/form-logic";
 import { FormConditionEditor, FormFollowUpSettings, type ConditionTarget } from "./form-logic-editor";
 import type { Field, Row } from "@/modules/shared/types";
@@ -42,7 +42,9 @@ import { cn } from "@/modules/ui/cn";
 import { SURVEY_ACCENTS } from "./survey-accents";
 import { BOX, BOX_LEGEND, REQUIRED, ROW, TEXT_LABEL } from "./survey-parts";
 import { FormTextInput } from "./form-text-input";
-import { clientPublicBase } from "@/modules/publishing/public-pages";
+import { formLink } from "@/modules/forms/form-paths";
+import { copyRefusedText, copyToClipboard } from "@/modules/ui/ui/clipboard-fallback";
+import type { FormSettings } from "@/modules/forms/forms";
 import { PublicSharingNote, usePublicSharing } from "@/modules/publishing/ui/public-sharing-note";
 
 // Labels in the editor and the settings stack their text over the field.
@@ -63,9 +65,9 @@ const EYEBROW = "m-0 flex items-center gap-1.5 text-sm font-semibold text-muted-
 const OPTION = "flex gap-1.5 [&_input]:min-w-0 [&_input]:flex-1";
 
 type Texts = Record<string, { title: string; options?: string[] }>;
-type Form = { token: string; enabled: number; internal: number; anonymous: number; config: FormConfig } | null;
+type Form = FormSettings | null;
 
-export const typeInfo: Record<SurveyType, { icon: typeof TextT; de: string; en: string }> = {
+const typeInfo: Record<SurveyType, { icon: typeof TextT; de: string; en: string }> = {
   short: { icon: TextT, de: "Kurze Antwort", en: "Short answer" },
   long: { icon: TextAlignLeft, de: "Langer Text", en: "Long text" },
   single: { icon: RadioButton, de: "Einfachauswahl", en: "Single choice" },
@@ -88,7 +90,7 @@ export const typeInfo: Record<SurveyType, { icon: typeof TextT; de: string; en: 
 };
 
 // A survey made from an existing form: its questions as survey questions.
-export function surveyFromForm(fields: Field[], config: FormConfig, de: Locale): { survey: Survey; texts: Texts } {
+function surveyFromForm(fields: Field[], config: FormConfig, de: Locale): { survey: Survey; texts: Texts } {
   if (config.survey?.items.length) {
     const texts: Texts = {};
     for (const item of config.survey.items)
@@ -100,10 +102,9 @@ export function surveyFromForm(fields: Field[], config: FormConfig, de: Locale):
   }
   const survey = surveySchema.parse({ enabled: true });
   const texts: Texts = {};
-  const order = config.fieldOrder;
   const asked = fields
     .filter((f) => !config.hiddenFields.includes(f.id) && ["text", "number", "select", "multiselect", "email", "phone", "url", "date", "files"].includes(f.type))
-    .sort((a, b) => (order.includes(a.id) ? order.indexOf(a.id) : 999) - (order.includes(b.id) ? order.indexOf(b.id) : 999));
+    .sort(byFieldOrder(config.fieldOrder));
   for (const f of asked) {
     const style = config.questionStyles?.[f.id];
     const type: SurveyType =
@@ -125,7 +126,7 @@ export function surveyFromForm(fields: Field[], config: FormConfig, de: Locale):
                 ? "file"
                 : (f.type as SurveyType);
     const { question } = newQuestion(type, de);
-    const q: SurveyQuestion = { ...question, field: f.id, title: f.name, required: config.requiredFields.includes(f.id), description: config.descriptions[f.id] || "", ...(type === "scale" ? { min: 1, max: 10, minLabel: "", maxLabel: "" } : {}) };
+    const q: SurveyQuestion = { ...question, field: f.id, title: f.name, required: config.requiredFields.includes(f.id), description: config.descriptions[f.id] || "", ...(type === "scale" ? { min: SCALE_MIN, max: SCALE_MAX, minLabel: "", maxLabel: "" } : {}) };
     survey.items.push(q);
     texts[q.id] = { title: f.name, options: f.options };
   }
@@ -157,7 +158,7 @@ export function SurveyBuilder({
   const t = useT();
   const de = useLocale();
   const config = form?.config;
-  const initial = useMemo(() => surveyFromForm(fields, config || ({ fieldOrder: [], hiddenFields: [], requiredFields: [], descriptions: {}, questionStyles: {} } as unknown as FormConfig), de), [fields, config, de]);
+  const initial = useMemo(() => surveyFromForm(fields, config ?? formConfigSchema.parse({}), de), [fields, config, de]);
   const [survey, setSurvey] = useState<Survey>({ ...initial.survey, enabled: true });
   const [texts, setTexts] = useState<Texts>(initial.texts);
   const [formTexts, setFormTexts] = useState({
@@ -192,6 +193,7 @@ export function SurveyBuilder({
     setDirtyState(on);
   };
   const [copied, setCopied] = useState(false);
+  const [copyRefused, setCopyRefused] = useState(false);
   // Sharing switches answer at once and fall back when saving fails.
   const [share, setShare] = useState({ enabled: !!form?.enabled, public: form ? form.internal === 0 : false, anonymous: !!form?.anonymous });
   // Who may share publicly (#819): asked while the survey is not public yet.
@@ -216,8 +218,8 @@ export function SurveyBuilder({
   const add = (type: SurveyType | "text" | "page") => {
     const at = item ? items.indexOf(item) + 1 : items.length;
     let created: SurveyItem;
-    if (type === "text") created = { kind: "text", id: Math.random().toString(36).slice(2, 10), title: t("Abschnitt", "Section"), body: "" };
-    else if (type === "page") created = { kind: "page", id: Math.random().toString(36).slice(2, 10), title: "" };
+    if (type === "text") created = { kind: "text", id: newItemId(), title: t("Abschnitt", "Section"), body: "" };
+    else if (type === "page") created = { kind: "page", id: newItemId(), title: "" };
     else {
       const made = newQuestion(type, de);
       created = made.question;
@@ -236,8 +238,7 @@ export function SurveyBuilder({
   };
   const remove = (id: string) => {
     const q = items.find((x) => x.id === id);
-    // Conditions that depended on the question are dropped.
-    const fieldsOf = q && isQuestion(q) ? (q.type === "matrix" ? q.rows.map((r) => r.field) : [q.field]) : [];
+    const fieldsOf = q && isQuestion(q) ? questionFields(q) : [];
     change(items.filter((x) => x.id !== id).map((x) => (x.showIf && fieldsOf.includes(x.showIf.field) ? { ...x, showIf: undefined } : x)));
     setSelected(null);
   };
@@ -248,14 +249,14 @@ export function SurveyBuilder({
       const text = texts[q.id];
       const name = text?.title.trim();
       if (!name) return t("Eine Frage hat noch keinen Text.", "A question has no text yet.");
-      if (["single", "dropdown", "multiple", "ranking", "yesno"].includes(q.type)) {
+      if (optionTypes.has(q.type)) {
         const options = text.options || [];
         if (!options.length) return t(`„${name}“ braucht mindestens eine Antwort.`, `“${name}” needs at least one answer.`);
         if (options.some((o) => !o.trim())) return t(`„${name}“ hat eine leere Antwort.`, `“${name}” has an empty answer.`);
       }
       if (q.type === "matrix" && (!q.rows.length || q.columns.length < 2 || q.rows.some((r) => !r.label.trim()) || q.columns.some((c) => !c.trim())))
         return t(`„${name}“: Jede Zeile und Spalte braucht einen Text.`, `“${name}”: every row and column needs a text.`);
-      if (q.type === "scale" && (q.min ?? 1) >= (q.max ?? 5)) return t(`„${name}“: „Bis“ muss größer sein als „Von“.`, `“${name}”: “To” must be larger than “From”.`);
+      if (scaleReversed(q)) return t(`„${name}“: „Bis“ muss größer sein als „Von“.`, `“${name}”: “To” must be larger than “From”.`);
     }
     if (!followUpValid) return t("Die Weiterleitung braucht eine Adresse mit https://.", "The redirect needs an address starting with https://.");
     return "";
@@ -325,7 +326,7 @@ export function SurveyBuilder({
   }, [fields, items, texts]);
   const previewSurvey = { ...survey, items: items.map((i) => (isQuestion(i) ? { ...i, title: texts[i.id]?.title || "" } : i)) };
   // A public survey on the address for public pages (#819, modules/publishing/public-pages.ts).
-  const link = form?.token ? `${typeof location === "undefined" ? "" : share.public ? clientPublicBase() : location.origin}/forms/${form.token}` : "";
+  const link = form?.token ? formLink(form.token, share.public) : "";
   const questionsBefore = (id: string) => items.slice(0, items.findIndex((x) => x.id === id)).filter(isQuestion);
   return (
     <div className="display-grid min-w-0 grid-cols-1 gap-4">
@@ -484,7 +485,7 @@ export function SurveyBuilder({
                   {t("Titel der neuen Seite (optional)", "Title of the new page (optional)")}
                   <input disabled={!editable} value={item.title} maxLength={300} onChange={(e) => update(item.id, { title: e.target.value })} />
                 </label>
-                <ConditionEditor page condition={item.showIf} before={questionsBefore(item.id)} texts={texts} fields={previewFields} disabled={!editable} onChange={(c) => update(item.id, { showIf: c })} />
+                <ConditionEditor page condition={item.showIf} before={questionsBefore(item.id)} texts={texts} disabled={!editable} onChange={(c) => update(item.id, { showIf: c })} />
               </div>
             ) : item.kind === "text" ? (
               <div className="display-grid max-w-180 gap-3.5">
@@ -499,7 +500,7 @@ export function SurveyBuilder({
                   {t("Text", "Text")}
                   <textarea disabled={!editable} rows={5} value={item.body} maxLength={5000} onChange={(e) => update(item.id, { body: e.target.value })} />
                 </label>
-                <ConditionEditor condition={item.showIf} before={questionsBefore(item.id)} texts={texts} fields={previewFields} disabled={!editable} onChange={(c) => update(item.id, { showIf: c })} />
+                <ConditionEditor condition={item.showIf} before={questionsBefore(item.id)} texts={texts} disabled={!editable} onChange={(c) => update(item.id, { showIf: c })} />
               </div>
             ) : (
               <div className="display-grid max-w-180 gap-3.5">
@@ -513,7 +514,6 @@ export function SurveyBuilder({
                 <QuestionEditor
                   q={item}
                   text={texts[item.id] || { title: "" }}
-                  fields={previewFields}
                   before={questionsBefore(item.id)}
                   texts={texts}
                   disabled={!editable}
@@ -529,7 +529,7 @@ export function SurveyBuilder({
         <div className="max-w-170">
           <p className="muted">{t("So sieht die Umfrage für Teilnehmende aus. Antworten aus der Vorschau werden nicht gespeichert.", "This is how people see the survey. Answers in the preview are not saved.")}</p>
           <SurveyRunner
-            key={JSON.stringify(previewSurvey).length}
+            key={JSON.stringify(previewSurvey)}
             survey={previewSurvey}
             fields={previewFields}
             texts={{ ...formTexts, title: formTexts.title || pageTitle }}
@@ -646,10 +646,16 @@ export function SurveyBuilder({
               <button
                 type="button"
                 className="button compact"
-                onClick={async () => {
-                  await navigator.clipboard.writeText(link).catch(() => {});
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1500);
+                onClick={async (e) => {
+                  const field = e.currentTarget.previousElementSibling as HTMLInputElement | null;
+                  if (await copyToClipboard(link)) {
+                    setCopyRefused(false);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1500);
+                  } else {
+                    field?.focus();
+                    setCopyRefused(true);
+                  }
                 }}
               >
                 <Copy /> {copied ? t("Kopiert", "Copied") : t("Kopieren", "Copy")}
@@ -657,6 +663,7 @@ export function SurveyBuilder({
               <a className="button compact" href={link} target="_blank" rel="noreferrer">
                 {t("Öffnen", "Open")}
               </a>
+              {copyRefused && <small role="status">{copyRefusedText(t)}</small>}
             </div>
           ) : (
             <p className="muted">{t("Öffne die Umfrage, um den Link zu bekommen.", "Open the survey to get the link.")}</p>
@@ -724,7 +731,6 @@ const toLocal = (iso: string) => {
 function QuestionEditor({
   q,
   text,
-  fields,
   before,
   texts,
   disabled,
@@ -733,7 +739,6 @@ function QuestionEditor({
 }: {
   q: SurveyQuestion;
   text: { title: string; options?: string[] };
-  fields: Field[];
   before: SurveyQuestion[];
   texts: Texts;
   disabled: boolean;
@@ -798,7 +803,7 @@ function QuestionEditor({
           {t("Pflichtfrage", "Required")}
         </label>
       </div>
-      {["single", "dropdown", "multiple", "ranking"].includes(q.type) && (
+      {choiceTypes.has(q.type) && (
         <fieldset className={BOX}>
           <legend className={BOX_LEGEND}>{t("Antworten", "Answers")}</legend>
           {options.map((o, i) => (
@@ -892,7 +897,7 @@ function QuestionEditor({
           )}
         </div>
       )}
-      {q.type === "scale" && (q.min ?? 1) >= (q.max ?? 5) && <p className="error">{t("„Bis“ muss größer sein als „Von“.", "“To” must be larger than “From”.")}</p>}
+      {scaleReversed(q) && <p className="error">{t("„Bis“ muss größer sein als „Von“.", "“To” must be larger than “From”.")}</p>}
       {["scale", "slider", "nps"].includes(q.type) && (
         <div className={ROW}>
           <label>
@@ -943,7 +948,7 @@ function QuestionEditor({
           </fieldset>
         </div>
       )}
-      <ConditionEditor condition={q.showIf} before={before} texts={texts} fields={fields} disabled={disabled} onChange={(c) => onChange({ showIf: c })} />
+      <ConditionEditor condition={q.showIf} before={before} texts={texts} disabled={disabled} onChange={(c) => onChange({ showIf: c })} />
     </div>
   );
 }
@@ -953,7 +958,6 @@ function ConditionEditor({
   condition,
   before,
   texts,
-  fields,
   disabled,
   onChange,
   page = false,
@@ -961,28 +965,32 @@ function ConditionEditor({
   condition?: Condition;
   before: SurveyQuestion[];
   texts: Texts;
-  fields: Field[];
   disabled: boolean;
   onChange: (c: Condition | undefined) => void;
   page?: boolean;
 }) {
   const t = useT();
   const kind = (q: SurveyQuestion): ConditionTarget["kind"] =>
-    ["multiple", "ranking"].includes(q.type) ? "multi" : ["single", "dropdown", "yesno", "matrix"].includes(q.type) ? "choice" : ["rating", "nps", "scale", "slider", "number"].includes(q.type) ? "number" : "text";
+    ["multiple", "ranking"].includes(q.type) ? "multi" : ["single", "dropdown", "yesno", "matrix"].includes(q.type) ? "choice" : numberTypes.has(q.type) ? "number" : "text";
   const targets: ConditionTarget[] = before.flatMap((q) =>
     q.type === "matrix"
       ? q.rows.map((r) => ({ field: r.field, label: `${texts[q.id]?.title} – ${r.label}`, options: q.columns, kind: "choice" as const }))
       : q.type === "file"
         ? []
-        : [{ field: q.field, label: texts[q.id]?.title || "", options: ["single", "dropdown", "yesno", "multiple", "ranking"].includes(q.type) ? texts[q.id]?.options || [] : [], kind: kind(q) }],
+        : [{ field: q.field, label: texts[q.id]?.title || "", options: optionTypes.has(q.type) ? texts[q.id]?.options || [] : [], kind: kind(q) }],
   );
-  void fields;
   return <FormConditionEditor condition={condition} targets={targets} disabled={disabled} label={page ? t("Seite nur zeigen, wenn …", "Only show this page if …") : undefined} onChange={onChange} />;
+}
+
+// A scale whose "To" is not above its "From".
+function scaleReversed(q: SurveyQuestion) {
+  const r = range(q);
+  return q.type === "scale" && r.min! >= r.max!;
 }
 
 // Changing between these keeps the same property (same stored type).
 function storageCompatible(a: SurveyType, b: SurveyType) {
   const group = (x: SurveyType) =>
-    ["short", "long", "time"].includes(x) ? "text" : ["single", "dropdown", "yesno"].includes(x) ? "select" : ["multiple", "ranking"].includes(x) ? "multi" : ["rating", "nps", "scale", "slider", "number"].includes(x) ? "number" : x;
+    ["short", "long", "time"].includes(x) ? "text" : ["single", "dropdown", "yesno"].includes(x) ? "select" : ["multiple", "ranking"].includes(x) ? "multi" : numberTypes.has(x) ? "number" : x;
   return group(a) === group(b);
 }

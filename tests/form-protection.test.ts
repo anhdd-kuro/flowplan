@@ -203,7 +203,6 @@ test("each challenge is taken once; an answer refused for its content keeps it",
   assert.equal(missing.status, 400);
   assert.notEqual(await errorOf(missing), POW_FAILED);
   assert.equal(await rowCount(form.pageId), 0);
-  assert.equal(await one("SELECT 1 FROM form_challenges WHERE id=?", readChallenge(proof.challenge, form.token)!.i), undefined);
   assert.equal((await post(form.token, { cells: { title: "mit Notiz", note: "da" }, proof })).status, 200);
   // Sent again: refused, as is a parallel second use.
   const again = await post(form.token, { cells: { title: "nochmal", note: "da" }, proof });
@@ -213,9 +212,12 @@ test("each challenge is taken once; an answer refused for its content keeps it",
   const both = await Promise.all([post(form.token, { cells: { title: "A", note: "x" }, proof: twin }), post(form.token, { cells: { title: "B", note: "x" }, proof: twin })]);
   assert.deepEqual(both.map((r) => r.status).sort(), [200, 400]);
   assert.equal(await rowCount(form.pageId), 2);
-  const used = await all<{ id: string; expires: number }>("SELECT id,expires FROM form_challenges");
-  const ids = [proof, twin].map((p) => readChallenge(p.challenge, form.token)!);
-  for (const c of ids) assert.equal(Number(used.find((u) => u.id === c.i)?.expires), c.t + CHALLENGE_TTL_MS);
+  // A used challenge is remembered until its validity ends: a sweep at that
+  // moment keeps it, so it is still refused.
+  for (const c of [proof, twin].map((p) => readChallenge(p.challenge, form.token)!)) {
+    await sweepFormProtection(c.t + CHALLENGE_TTL_MS);
+    await assert.rejects(protection.takeAnonymousAnswer(form.token, { challenge: c, sender: "" }), (e: { reason?: string }) => e.reason === "pow");
+  }
 });
 
 test("multipart answers carry the solution in their payload", async () => {
