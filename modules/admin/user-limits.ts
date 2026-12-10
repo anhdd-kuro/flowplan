@@ -86,8 +86,10 @@ export type StorageMode = (typeof STORAGE_MODES)[number];
 export const groupLimitsSchema = userLimitsSchema.extend({ storageMode: z.enum(STORAGE_MODES).nullable().optional() });
 export type GroupLimits = z.infer<typeof groupLimitsSchema>;
 
+// Prepared once, like userFigures below: read by every command of a limited person.
+const ownLimits = orm.select({ limits: usersTable.limits }).from(usersTable).where(eq(usersTable.id, sql.placeholder("userId"))).limit(1).prepare("user_limits");
 export async function storedUserLimits(userId: string): Promise<UserLimits> {
-  const raw = (await orm.select({ limits: usersTable.limits }).from(usersTable).where(eq(usersTable.id, userId)).limit(1))[0]?.limits;
+  const raw = (await ownLimits.execute({ userId }))[0]?.limits;
   try {
     const parsed = userLimitsSchema.safeParse(JSON.parse(raw || "{}"));
     return parsed.success ? parsed.data : {};
@@ -145,10 +147,11 @@ const parseGroupLimits = (raw: string | null | undefined): GroupLimits => {
   }
 };
 const isAddon = (l: GroupLimits) => l.storageMode === "add" && typeof l.storageMb === "number" && l.storageMb > 0;
+// Prepared once, like ownLimits.
+const groupLimitRows = orm.select({ target: groupLimitsTable.target, limits: groupLimitsTable.limits }).from(groupLimitsTable).orderBy(asc(groupLimitsTable.target)).prepare("group_limits");
 export async function groupLimitRules(): Promise<GroupLimitRule[]> {
   try {
-    const gl = groupLimitsTable;
-    return (await orm.select({ target: gl.target, limits: gl.limits }).from(gl).orderBy(asc(gl.target))).map((r) => ({ target: r.target, limits: parseGroupLimits(r.limits) }));
+    return (await groupLimitRows.execute()).map((r) => ({ target: r.target, limits: parseGroupLimits(r.limits) }));
   } catch {
     return [];
   }
@@ -228,13 +231,25 @@ export async function setUserLimits(userId: string, input: unknown) {
 
 // SUM as the database gives it (Drizzle's sum() would map it to text).
 const total = async (query: Promise<{ n: number | null }[]>) => Number((await query)[0]?.n || 0);
-export const userBytes = async (userId: string) =>
-  (await total(orm.select({ n: sql<number | null>`sum(${filesTable.size})` }).from(filesTable).where(eq(filesTable.created_by, userId)))) +
-  // Own stickers and paper templates of notebooks (modules/notebooks/notebook-library.ts).
-  (await total(orm.select({ n: sql<number | null>`sum(coalesce(length(${notebookStickersTable.data}),0))` }).from(notebookStickersTable).where(eq(notebookStickersTable.user_id, userId)))) +
-  (await total(orm.select({ n: sql<number | null>`sum(length(${notebookTemplatesTable.data}))` }).from(notebookTemplatesTable).where(eq(notebookTemplatesTable.created_by, userId)))) +
-  // Faces uploaded for a workspace's look (modules/appearance/workspace-fonts.ts).
-  (await total(orm.select({ n: sql<number | null>`sum(length(${workspaceFontsTable.data}))` }).from(workspaceFontsTable).where(eq(workspaceFontsTable.created_by, userId))));
+// Prepared once: every command of a limited person measures these before
+// and after (userStorageCheckpoint), and building their SQL each time cost
+// more than running it (#675, a duplicated selection runs one per page).
+const userFigures = (() => {
+  const userId = sql.placeholder("userId");
+  return [
+    orm.select({ n: sql<number | null>`sum(${filesTable.size})` }).from(filesTable).where(eq(filesTable.created_by, userId)),
+    // Own stickers and paper templates of notebooks (modules/notebooks/notebook-library.ts).
+    orm.select({ n: sql<number | null>`sum(coalesce(length(${notebookStickersTable.data}),0))` }).from(notebookStickersTable).where(eq(notebookStickersTable.user_id, userId)),
+    orm.select({ n: sql<number | null>`sum(length(${notebookTemplatesTable.data}))` }).from(notebookTemplatesTable).where(eq(notebookTemplatesTable.created_by, userId)),
+    // Faces uploaded for a workspace's look (modules/appearance/workspace-fonts.ts).
+    orm.select({ n: sql<number | null>`sum(length(${workspaceFontsTable.data}))` }).from(workspaceFontsTable).where(eq(workspaceFontsTable.created_by, userId)),
+  ].map((query, i) => query.prepare(`user_bytes_${i}`));
+})();
+export const userBytes = async (userId: string) => {
+  let bytes = 0;
+  for (const query of userFigures) bytes += await total(query.execute({ userId }));
+  return bytes;
+};
 export const ownedWorkspaces = async (userId: string) =>
   Number((await orm.select({ n: count() }).from(membersTable).where(and(eq(membersTable.user_id, userId), eq(membersTable.role, "owner"))))[0]?.n || 0);
 // German, as the message: modules/i18n/i18n-errors.ts writes the numbers again in the

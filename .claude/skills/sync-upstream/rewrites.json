@@ -833,7 +833,7 @@
       "to": [
         "modules/instance/instance-settings.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query. instanceSettings reads through storedSettings, prepared once (a hot path, #675)."
     },
     {
       "from": "modules/settings/user-settings-level.ts",
@@ -4750,7 +4750,7 @@
       "to": [
         "modules/workspaces/permissions.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); groupsOf() (new) is the subquery of the person's groups, r.access<>'inherit' is restrictedRows() of workspaces-indexes.ts (partial index rows_restricted), the rows below pages are a below() subquery; every membership, guest and grant predicate is the same. Raw: spaceRow's, pageRow's and computeWorkspaceRoles' SELECT * FROM spaces and pages (read as Spaces and Pages). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); groupsOf() (new) is the subquery of the person's groups, r.access<>'inherit' is restrictedRows() of workspaces-indexes.ts (partial index rows_restricted), the rows below pages are a below() subquery; every membership, guest and grant predicate is the same. Raw: spaceRow's, pageRow's and computeWorkspaceRoles' SELECT * FROM spaces and pages (read as Spaces and Pages). Port an upstream SQL change into the query; the column names are the SQL's. grantRole runs grantRoles, prepared once with placeholders (a hot path, #675)."
     },
     {
       "from": "modules/workspaces/bootstrap-pages.ts",
@@ -5703,7 +5703,7 @@
       "to": [
         "modules/admin/instance-ops.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); figure() (new) reads one number; sum and length(bytea) aggregates stay in sql`` so the driver's types are unchanged. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); figure() (new) reads one number; sum and length(bytea) aggregates stay in sql`` so the driver's types are unchanged. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. workspaceBytes and workspaceQuotaMb run workspaceFigures and ownQuota, prepared once with placeholders (a hot path, #675)."
     },
     {
       "from": "modules/admin/admin-ops.ts",
@@ -5872,7 +5872,7 @@
       "to": [
         "modules/admin/user-limits.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); SUMs stay sql`sum(…)` (numbers, not Drizzle's text). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); SUMs stay sql`sum(…)` (numbers, not Drizzle's text). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. userBytes, storedUserLimits and groupLimitRules run userFigures, ownLimits and groupLimitRows, prepared once (a hot path, #675)."
     },
     {
       "from": "modules/admin/limits-file.ts",
@@ -7008,7 +7008,7 @@
       "to": [
         "modules/auth/e2ee-server.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: the SELECT * reads of spaces in encryptedSpace and of pages in metadataOnly, afterEncryptedPageCreate and encryptedArchive (rows handed on); identityOf, requireIdentity and the e2ee_snapshots reads name their columns. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: the SELECT * reads of spaces in encryptedSpace and of pages in metadataOnly, afterEncryptedPageCreate and encryptedArchive (rows handed on); identityOf, requireIdentity and the e2ee_snapshots reads name their columns. Port an upstream SQL change into the query; the column names are the SQL's. guardEncryptedCommand reads the pages’ spaces in one IN query per 500 ids instead of one per id."
     },
     {
       "from": "modules/documents/user-done-strike.ts",
@@ -7337,7 +7337,7 @@
       "to": [
         "modules/documents/page-tree.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: the WITH RECURSIVE tree of duplicatePageTree and SELECT * FROM rows in duplicatePages (copied by column). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: the WITH RECURSIVE tree of duplicatePageTree and SELECT * FROM rows in duplicatePages (copied by column). Port an upstream SQL change into the query; the column names are the SQL's. duplicatePages and placeCopies run pageFileIds, pageFiles, documentHtml, setDocument and setPosition, prepared once with placeholders (a hot path, #675)."
     },
     {
       "from": "modules/documents/query-block-server.ts",

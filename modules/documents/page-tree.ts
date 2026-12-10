@@ -39,6 +39,23 @@ import { readableTemplateCells } from "@/modules/record-access/template-cells";
 import type { Identity, Page, Field, Row } from "@/modules/shared/types";
 import { flatMapAsync, forEachAsync } from "@/modules/shared/each-async";
 import { localUpload, publishUpload } from "@/modules/platform/storage";
+// Prepared once: run for every copied page (#675, a duplicated selection
+// copies a thousand), where building their SQL each time cost more than
+// running it.
+const pageId = sql.placeholder("pageId");
+const pageFileIds = orm.select({ id: filesTable.id }).from(filesTable).where(eq(filesTable.page_id, pageId)).prepare("page_file_ids");
+const pageFiles = orm
+  .select({ id: filesTable.id, name: filesTable.name, mime: filesTable.mime, size: filesTable.size })
+  .from(filesTable)
+  .where(eq(filesTable.page_id, pageId))
+  .prepare("page_files");
+const documentHtml = orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, pageId)).limit(1).prepare("document_html");
+const setDocument = orm
+  .update(documentsTable)
+  .set({ html: sql`${sql.placeholder("html")}`, state: sql`${sql.placeholder("state")}` })
+  .where(eq(documentsTable.page_id, pageId))
+  .prepare("document_set");
+const setPosition = orm.update(pagesTable).set({ position: sql`${sql.placeholder("position")}` }).where(eq(pagesTable.id, sql.placeholder("id"))).prepare("page_position");
 // Called inside the command transaction. Permission-check the complete source
 // tree before copying anything; never silently copy a restricted descendant.
 export async function duplicatePageTree(user: Identity, root: Page) {
@@ -101,7 +118,7 @@ async function placeCopies(placements: CopyPlacement[]) {
     siblings.push(...copies.values());
     // Only the positions that change are written.
     await forEachAsync(siblings, async (sibling, i) => {
-      if (positionOf.get(sibling) !== i) await orm.update(pagesTable).set({ position: i }).where(eq(pagesTable.id, sibling));
+      if (positionOf.get(sibling) !== i) await setPosition.execute({ position: i, id: sibling });
     });
   }
 }
@@ -168,7 +185,7 @@ export async function duplicatePages(
       const [d] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, p.id)).limit(1);
       if (d) sourceFields.set(p.id, JSON.parse(d.fields));
     }
-    for (const f of await orm.select({ id: filesTable.id }).from(filesTable).where(eq(filesTable.page_id, p.id)))
+    for (const f of await pageFileIds.execute({ pageId: p.id }))
       if (!hiddenFiles.has(f.id)) fileIds.set(f.id, id());
   }
   const rewrite = (value: string) =>
@@ -237,10 +254,7 @@ export async function duplicatePages(
           icon_size: p.icon_size || "",
         })
         .where(eq(pagesTable.id, target));
-      for (const f of await orm
-        .select({ id: filesTable.id, name: filesTable.name, mime: filesTable.mime, size: filesTable.size })
-        .from(filesTable)
-        .where(eq(filesTable.page_id, p.id))) {
+      for (const f of await pageFiles.execute({ pageId: p.id })) {
         if (hiddenFiles.has(f.id)) continue;
         const fid = fileIds.get(f.id)!,
           dir = resolve(process.env.FLOWPLAN_DATA_DIR || "./data", "uploads");
@@ -269,9 +283,9 @@ export async function duplicatePages(
         // Sheets, paper and ink; PDF backgrounds point to the copied files.
         await copyNotebook(p.id, target, fileIds, owner.id);
       } else if (p.kind === "document" || p.kind === "journal") {
-        const [source] = await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, p.id)).limit(1);
+        const [source] = await documentHtml.execute({ pageId: p.id });
         const html = rewriteHtml(source?.html || "");
-        await orm.update(documentsTable).set({ html, state: htmlState(html) }).where(eq(documentsTable.page_id, target));
+        await setDocument.execute({ html, state: htmlState(html), pageId: target });
         // Drawing blocks keep their ids: the copy gets their ink.
         await copyPageInk(p.id, target, undefined, owner.id, fileIds);
       } else {

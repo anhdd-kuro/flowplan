@@ -7,7 +7,7 @@
 // share links, publications, webhooks with content, MCP). The triggers in
 // modules/platform/db.ts catch what a forgotten code path might still try.
 import { z } from "zod";
-import { and, asc, count as countRows, eq, gt, lte, sql } from "drizzle-orm";
+import { and, asc, count as countRows, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import { all, audit, one, nowText, lockMembership } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { e2eeIdentitiesTable } from "@/modules/auth/db-schema/e2ee-identities";
@@ -163,11 +163,13 @@ const SPACE_KEYS = ["spaceId", "resourceId", "targetSpaceId"];
 export async function guardEncryptedCommand(action: string, b: Record<string, unknown>) {
   const ids = (keys: string[]) => keys.map((key) => b[key]).filter((value): value is string => typeof value === "string" && value.length <= 100);
   const pageIds = [...ids(PAGE_KEYS), ...(Array.isArray(b.pageIds) ? b.pageIds.filter((v): v is string => typeof v === "string") : [])];
-  const touched: string[] = [];
-  for (const pid of pageIds) {
-    const [page] = await orm.select({ space_id: pagesTable.space_id }).from(pagesTable).where(eq(pagesTable.id, pid)).limit(1);
-    if (page) touched.push(page.space_id as string);
-  }
+  // One read per 500 pages, not one per page (pages.bulk names up to 1000).
+  const spaceOf = new Map<string, string>();
+  const unique = [...new Set(pageIds)];
+  for (let i = 0; i < unique.length; i += 500)
+    for (const page of await orm.select({ id: pagesTable.id, space_id: pagesTable.space_id }).from(pagesTable).where(inArray(pagesTable.id, unique.slice(i, i + 500))))
+      spaceOf.set(page.id, page.space_id as string);
+  const touched: string[] = pageIds.flatMap((pid) => (spaceOf.has(pid) ? [spaceOf.get(pid)!] : []));
   for (const sid of ids(SPACE_KEYS))
     if ((await orm.select({ one: sql`1` }).from(spacesTable).where(eq(spacesTable.id, sid)).limit(1)).length) touched.push(sid);
   const encrypted = (await mapAsync(touched, async (sid) => await encryptedSpace(sid))).filter((s): s is SpaceFlags => !!s);

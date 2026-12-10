@@ -61,14 +61,29 @@ export async function requireMember(
 // encrypted space chooses its own), so the id alone does not say which.
 async function grantRole(user: Identity, kind: "page" | "space", resource: string, workspace: string): Promise<Role | null> {
   return await memoized(`grant:${kind}:${workspace}:${resource}:${user.id}`, async () => {
-    const g = grantsTable;
-    const grants = (await orm
-      .select({ role: g.role })
-      .from(g)
-      .where(and(eq(g.resource_id, resource), eq(g.resource_kind, kind), eq(g.workspace_id, workspace), or(eq(g.user_id, user.id), inArray(g.group_id, groupsOf(user.id)))))) as { role: Role }[];
+    const grants = (await grantRoles.execute({ resource, kind, workspace, userId: user.id })) as { role: Role }[];
     return grants.sort((a, b) => rank[b.role] - rank[a.role])[0]?.role || null;
   });
 }
+// Prepared once: asked for every page a command checks (a duplicated
+// selection, #675, checks thousands), where building the SQL each time
+// cost more than running it.
+const grantRoles = (() => {
+  const g = grantsTable,
+    userId = sql.placeholder("userId");
+  return orm
+    .select({ role: g.role })
+    .from(g)
+    .where(
+      and(
+        eq(g.resource_id, sql.placeholder("resource")),
+        eq(g.resource_kind, sql.placeholder("kind")),
+        eq(g.workspace_id, sql.placeholder("workspace")),
+        or(eq(g.user_id, userId), inArray(g.group_id, orm.select({ group_id: groupMembersTable.group_id }).from(groupMembersTable).where(eq(groupMembersTable.user_id, userId)))),
+      ),
+    )
+    .prepare("grant_roles");
+})();
 export async function spaceRole(user: Identity, space: Space, depth = 0): Promise<Role | null> {
   if (space.deleted_at) return null;
   const membership = await memberRole(user, space.workspace_id);

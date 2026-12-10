@@ -222,11 +222,13 @@ const defaults: InstanceSettings = {
 };
 // Read on every use: route handlers and pages run as separate module
 // instances, so an in-memory cache would go stale.
+// Prepared once: read several times by every command (limits, quotas).
+const storedSettings = orm.select({ key: instanceSettingsTable.key, value: instanceSettingsTable.value }).from(instanceSettingsTable).prepare("instance_settings");
 export async function instanceSettings(): Promise<InstanceSettings> {
   let stored: Record<string, unknown> = {};
   try {
     stored = Object.fromEntries(
-      (await orm.select({ key: instanceSettingsTable.key, value: instanceSettingsTable.value }).from(instanceSettingsTable)).map((row) => [row.key, JSON.parse(row.value)]),
+      (await storedSettings.execute()).map((row) => [row.key, JSON.parse(row.value)]),
     );
   } catch {}
   const parsed = instanceSettingsSchema.safeParse({ ...defaults, ...stored });

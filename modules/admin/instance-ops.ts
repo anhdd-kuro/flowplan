@@ -48,7 +48,10 @@ export async function defaultQuotaMb() {
 }
 // The one figure `n` a query reads (null without rows), as a number.
 const figure = async (query: PromiseLike<{ n: unknown }[]>) => Number((await query)[0]?.n || 0);
-export async function workspaceBytes(workspaceId: string) {
+// Prepared once: every copy (each page of a duplicated selection, #675)
+// reads the quota and these sums before and after, and building their SQL
+// each time cost more than running it.
+const workspaceFigures = (() => {
   const f = filesTable,
     p = pagesTable,
     tf = templateFilesTable,
@@ -56,28 +59,37 @@ export async function workspaceBytes(workspaceId: string) {
     ns = notebookStickersTable,
     nt = notebookTemplatesTable,
     wf = workspaceFontsTable,
-    c = chatChannelsTable;
-  return (
-    (await figure(orm.select({ n: sql`sum(${f.size})` }).from(f).innerJoin(p, eq(p.id, f.page_id)).where(eq(p.workspace_id, workspaceId)))) +
-    (await figure(orm.select({ n: sql`sum(length(${tf.data}))` }).from(tf).innerJoin(t, eq(t.id, tf.template_id)).where(eq(t.workspace_id, workspaceId)))) +
+    c = chatChannelsTable,
+    workspaceId = sql.placeholder("workspaceId");
+  return [
+    orm.select({ n: sql`sum(${f.size})` }).from(f).innerJoin(p, eq(p.id, f.page_id)).where(eq(p.workspace_id, workspaceId)),
+    orm.select({ n: sql`sum(length(${tf.data}))` }).from(tf).innerJoin(t, eq(t.id, tf.template_id)).where(eq(t.workspace_id, workspaceId)),
     // Notebook stickers and paper templates (modules/notebooks/notebook-library.ts).
-    (await figure(orm.select({ n: sql`sum(coalesce(length(${ns.data}),0))` }).from(ns).where(eq(ns.workspace_id, workspaceId)))) +
-    (await figure(orm.select({ n: sql`sum(length(${nt.data}))` }).from(nt).where(eq(nt.workspace_id, workspaceId)))) +
+    orm.select({ n: sql`sum(coalesce(length(${ns.data}),0))` }).from(ns).where(eq(ns.workspace_id, workspaceId)),
+    orm.select({ n: sql`sum(length(${nt.data}))` }).from(nt).where(eq(nt.workspace_id, workspaceId)),
     // Faces uploaded for the workspace's look (modules/appearance/workspace-fonts.ts).
-    (await figure(orm.select({ n: sql`sum(length(${wf.data}))` }).from(wf).where(eq(wf.workspace_id, workspaceId)))) +
+    orm.select({ n: sql`sum(length(${wf.data}))` }).from(wf).where(eq(wf.workspace_id, workspaceId)),
     // Files uploaded into chat conversations (#951, modules/chat/chat-files.ts).
-    (await figure(
-      orm
-        .select({ n: sql`sum(${f.size})` })
-        .from(f)
-        .innerJoin(c, eq(c.id, f.chat_channel_id))
-        .where(and(isNull(f.page_id), eq(c.workspace_id, workspaceId))),
-    ))
-  );
+    orm
+      .select({ n: sql`sum(${f.size})` })
+      .from(f)
+      .innerJoin(c, eq(c.id, f.chat_channel_id))
+      .where(and(isNull(f.page_id), eq(c.workspace_id, workspaceId))),
+  ].map((query, i) => query.prepare(`workspace_bytes_${i}`));
+})();
+export async function workspaceBytes(workspaceId: string) {
+  let bytes = 0;
+  for (const query of workspaceFigures) bytes += await figure(query.execute({ workspaceId }));
+  return bytes;
 }
+const ownQuota = orm
+  .select({ quota_mb: workspacesTable.quota_mb })
+  .from(workspacesTable)
+  .where(eq(workspacesTable.id, sql.placeholder("workspaceId")))
+  .limit(1)
+  .prepare("workspace_quota");
 export async function workspaceQuotaMb(workspaceId: string) {
-  const w = workspacesTable;
-  const own = (await orm.select({ quota_mb: w.quota_mb }).from(w).where(eq(w.id, workspaceId)).limit(1))[0]?.quota_mb;
+  const own = (await ownQuota.execute({ workspaceId }))[0]?.quota_mb;
   return own ?? await defaultQuotaMb();
 }
 // Throws before a write that would exceed the workspace quota.
