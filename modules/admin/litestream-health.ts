@@ -40,7 +40,10 @@
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { resolve } from "node:path";
-import { audit, one, run } from "@/modules/platform/db";
+import { eq, sql } from "drizzle-orm";
+import { audit } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { instanceStateTable } from "@/modules/platform/db-schema/instance-state";
 import { postgresUrl } from "@/modules/platform/db-driver/context";
 import { bucketFetch, storageConfig } from "@/modules/platform/storage";
 import { waitingContainer } from "@/modules/platform/cluster/data-dir-lock";
@@ -183,7 +186,8 @@ export type LitestreamIncident = {
 type Stored = { incident: LitestreamIncident | null; lastCheck: { at: number; error: string | null } | null };
 
 async function stored(): Promise<Stored> {
-  const row = await one<{ value: string }>("SELECT value FROM instance_state WHERE key=?", STATE_KEY);
+  const st = instanceStateTable;
+  const [row] = await orm.select({ value: st.value }).from(st).where(eq(st.key, STATE_KEY)).limit(1);
   try {
     return row ? { incident: null, lastCheck: null, ...(JSON.parse(row.value) as Partial<Stored>) } : { incident: null, lastCheck: null };
   } catch {
@@ -191,11 +195,10 @@ async function stored(): Promise<Stored> {
   }
 }
 async function store(value: Stored) {
-  await run(
-    "INSERT INTO instance_state(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-    STATE_KEY,
-    JSON.stringify(value),
-  );
+  await orm
+    .insert(instanceStateTable)
+    .values({ key: STATE_KEY, value: JSON.stringify(value) })
+    .onConflictDoUpdate({ target: instanceStateTable.key, set: { value: sql`excluded.value` } });
 }
 
 // The backup before the replica goes: a scheduled backup when they are on

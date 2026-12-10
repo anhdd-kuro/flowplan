@@ -5549,6 +5549,69 @@
         "modules/ai/capture-suggest.ts"
       ],
       "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts); COALESCE(u.disabled,0)=0 is an sql fragment. Raw: candidates' SELECT * FROM pages (read as a Page for propertiesOf()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/scheduled-backup.ts",
+      "names": [
+        "lastRun",
+        "backupRuns",
+        "remember",
+        "purgeDeleted"
+      ],
+      "to": [
+        "modules/admin/scheduled-backup.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (instance_state, files, storage_queue in modules/platform/db-schema); stateValue() and storeState() (new) read and upsert an instance_state key (ON CONFLICT DO UPDATE SET value=excluded.value). Raw: nothing; the copy itself is backup-copy.ts (VACUUM INTO, pg_dump). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/instance-move.ts",
+      "names": [
+        "readSetting",
+        "writeSetting",
+        "instanceContent",
+        "stepUpKind",
+        "requireStepUp"
+      ],
+      "to": [
+        "modules/admin/instance-move.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); instanceContent counts with count() per table; hasLdapAccount() (new) is the ldap_accounts check of the step-up. Raw: createSnapshot's DELETE on the snapshot file (node:sqlite, not the instance's database); instance-move-pull.ts stays raw (the incoming snapshot, table names from a list). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/sftp-backup.ts",
+      "names": [
+        "readJson",
+        "writeJson",
+        "removeSftpBackup",
+        "mirrorUploads"
+      ],
+      "to": [
+        "modules/admin/sftp-backup.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); readJson/writeJson pick instance_settings or instance_state from KEY_VALUE (new) instead of writing the name into the SQL. Raw: nothing; the copy itself is backup-copy.ts. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/litestream-health.ts",
+      "names": [
+        "stored",
+        "store"
+      ],
+      "to": [
+        "modules/admin/litestream-health.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (instance_state in modules/platform/db-schema); the upsert sets value=excluded.value. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/run-lock.ts",
+      "names": [
+        "readRun",
+        "acquireRun",
+        "handle"
+      ],
+      "to": [
+        "modules/admin/run-lock.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (instance_state in modules/platform/db-schema); storedValue() (new) reads a key; the compare-and-set counts rows with changes(): UPDATE … WHERE value=read value, INSERT … ON CONFLICT DO NOTHING, progress UPDATE … WHERE value LIKE '{\"id\":…,%'. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

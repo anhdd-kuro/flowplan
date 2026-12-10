@@ -11,8 +11,15 @@
 // alike: INSERT … ON CONFLICT DO NOTHING when there is none, otherwise an
 // UPDATE that only applies to the exact value just read. Later writes of
 // the run only touch the row while it still carries the run's id.
-import { id, one, run } from "@/modules/platform/db";
+import { and, eq, like } from "drizzle-orm";
+import { id } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { instanceStateTable } from "@/modules/platform/db-schema/instance-state";
 import { HttpError } from "@/modules/platform/http-error";
+
+const st = instanceStateTable;
+// The stored value of a key.
+const storedValue = async (key: string) => (await orm.select({ value: st.value }).from(st).where(eq(st.key, key)).limit(1))[0];
 
 export const STALE_MS = 120_000;
 const HEARTBEAT_MS = 15_000;
@@ -51,7 +58,7 @@ export const isStale = (state: RunBase, now = Date.now()) => state.running && no
 
 // The run as stored; one whose heartbeat stopped reads as ended.
 export async function readRun<P>(key: string, now = Date.now()): Promise<RunState<P> | null> {
-  const state = parse<P>((await one<{ value: string }>("SELECT value FROM instance_state WHERE key=?", key))?.value);
+  const state = parse<P>((await storedValue(key))?.value);
   if (!state || !isStale(state, now)) return state;
   return { ...state, running: false, finishedAt: state.heartbeat, error: state.error || "Abgebrochen (keine Rückmeldung mehr)." };
 }
@@ -77,13 +84,13 @@ export async function acquireRun<P extends object>(key: string, initial: P, mess
     // id first: the later writes find the row by its beginning.
     const state = { id: id(), running: true, startedAt: now, heartbeat: now, finishedAt: null, error: null, ...initial } as RunState<P>;
     const value = JSON.stringify(state);
-    const row = await one<{ value: string }>("SELECT value FROM instance_state WHERE key=?", key);
+    const row = await storedValue(key);
     const before = parse<P>(row?.value);
     if (before?.running && !isStale(before, now)) throw new RunBusyError(message);
     const taken = row
-      ? await run("UPDATE instance_state SET value=? WHERE key=? AND value=?", value, key, row.value)
-      : await run("INSERT INTO instance_state(key,value) VALUES(?,?) ON CONFLICT(key) DO NOTHING", key, value);
-    if (taken.changes !== 1) throw new RunBusyError(message);
+      ? await changes(orm.update(st).set({ value }).where(and(eq(st.key, key), eq(st.value, row.value))))
+      : await changes(orm.insert(st).values({ key, value }).onConflictDoNothing());
+    if (taken !== 1) throw new RunBusyError(message);
     if (before?.running) console.warn(`${key}: took over a run without a heartbeat since ${new Date(before.heartbeat).toISOString()}`);
     return handle(key, state);
   } catch (error) {
@@ -106,10 +113,10 @@ function handle<P>(key: string, state: RunState<P>): RunHandle<P> {
     lastWrite = state.heartbeat;
     const value = JSON.stringify(state);
     queue = queue
-      .then(() => run("UPDATE instance_state SET value=? WHERE key=? AND value LIKE ?", value, key, mine))
-      .then((r) => {
+      .then(() => changes(orm.update(st).set({ value }).where(and(eq(st.key, key), like(st.value, mine)))))
+      .then((n) => {
         // Taken over (this run was thought dead): stop writing.
-        if (r.changes !== 1) lost = true;
+        if (n !== 1) lost = true;
       })
       .catch((error) => console.error(`${key}: progress not saved`, (error as Error)?.message));
     return queue;

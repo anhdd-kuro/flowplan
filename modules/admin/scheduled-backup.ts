@@ -14,7 +14,11 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { moveFile } from "./move-file";
 import { resolve } from "node:path";
-import { one, run } from "@/modules/platform/db";
+import { eq, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { instanceStateTable } from "@/modules/platform/db-schema/instance-state";
+import { storageQueueTable } from "@/modules/platform/db-schema/storage-queue";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { bucketFetch, storageConfig } from "@/modules/platform/storage";
 import { lastMarkdownExport, runMarkdownExports } from "./scheduled-markdown-export";
@@ -37,15 +41,22 @@ const BACKUP_NAME = /flowplan-[\d-]+\.(sqlite|dump)(\.enc)?$/;
 
 export type BackupRun = { at: number; target: "s3" | "local"; name: string; bytes: number; error: string | null };
 
+const st = instanceStateTable;
+// The value stored under an instance_state key.
+const stateValue = async (key: string) => (await orm.select({ value: st.value }).from(st).where(eq(st.key, key)).limit(1))[0];
+// Stores a value under an instance_state key.
+const storeState = (key: string, value: string) =>
+  orm.insert(st).values({ key, value }).onConflictDoUpdate({ target: st.key, set: { value: sql`excluded.value` } });
+
 async function lastRun(): Promise<BackupRun | null> {
-  const row = await one<{ value: string }>("SELECT value FROM instance_state WHERE key='scheduledBackup'");
+  const row = await stateValue("scheduledBackup");
   return row ? (JSON.parse(row.value) as BackupRun) : null;
 }
 // The last runs, newest last (the start page's backup chart): the outcome
 // and size of each, no more – kept next to the last run in instance_state.
 export const BACKUP_RUNS_KEEP = 30;
 export async function backupRuns(): Promise<BackupRun[]> {
-  const row = await one<{ value: string }>("SELECT value FROM instance_state WHERE key='scheduledBackupRuns'");
+  const row = await stateValue("scheduledBackupRuns");
   try {
     const runs = row ? (JSON.parse(row.value) as BackupRun[]) : [];
     if (Array.isArray(runs) && runs.length) return runs;
@@ -56,14 +67,8 @@ export async function backupRuns(): Promise<BackupRun[]> {
 }
 async function remember(result: BackupRun) {
   const runs = [...(await backupRuns()).filter((r) => r.at !== result.at), result].sort((a, b) => a.at - b.at).slice(-BACKUP_RUNS_KEEP);
-  await run(
-    "INSERT INTO instance_state(key,value) VALUES('scheduledBackup',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-    JSON.stringify(result),
-  );
-  await run(
-    "INSERT INTO instance_state(key,value) VALUES('scheduledBackupRuns',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-    JSON.stringify(runs.map(({ at, target, name, bytes, error }) => ({ at, target, name, bytes, error }))),
-  );
+  await storeState("scheduledBackup", JSON.stringify(result));
+  await storeState("scheduledBackupRuns", JSON.stringify(runs.map(({ at, target, name, bytes, error }) => ({ at, target, name, bytes, error }))));
 }
 
 // All keys under a prefix (1000 per page).
@@ -93,7 +98,9 @@ async function purgeDeleted(prefix: string, oldest: number | null, now: number) 
   for (const key of await listBucket(`${prefix}${DELETED_UPLOADS}/`)) {
     const copy = parseDeleted(key.slice(`${prefix}${DELETED_UPLOADS}/`.length));
     if (!copy) continue;
-    const back = !!(await one("SELECT 1 FROM files WHERE id=?", copy.file)) && !(await one("SELECT 1 FROM storage_queue WHERE key=?", copy.file));
+    const back =
+      (await orm.select({ one: sql`1` }).from(filesTable).where(eq(filesTable.id, copy.file)).limit(1)).length > 0 &&
+      !(await orm.select({ one: sql`1` }).from(storageQueueTable).where(eq(storageQueueTable.key, copy.file)).limit(1)).length;
     if (!back && !(purgeable(copy, oldest) && copy.at < now - DAY_MS)) continue;
     const response = await bucketFetch(key.slice(prefix.length), { method: "DELETE" });
     if (response.ok || response.status === 404) purged++;

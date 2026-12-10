@@ -22,7 +22,12 @@ import { createReadStream, existsSync, readdirSync, rmSync, statSync } from "nod
 import { resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { z } from "zod";
-import { all, audit, one, run } from "@/modules/platform/db";
+import { eq, inArray, sql } from "drizzle-orm";
+import { audit } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
+import { instanceStateTable } from "@/modules/platform/db-schema/instance-state";
 import { HttpError } from "@/modules/platform/http-error";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 import { encryptionEnabled, sealStream } from "@/modules/platform/encryption";
@@ -95,8 +100,11 @@ export type SftpSpace = { at: number; total: number | null; free: number | null;
 type Report = (patch: Partial<SftpProgress>, now?: boolean) => void;
 const BUSY = "Eine Sicherung läuft schon.";
 
+// The two key-value tables (same columns).
+const KEY_VALUE = { instance_settings: instanceSettingsTable, instance_state: instanceStateTable } as const;
 async function readJson<T>(table: "instance_settings" | "instance_state", key: string): Promise<T | null> {
-  const row = await one<{ value: string }>(`SELECT value FROM ${table} WHERE key=?`, key);
+  const t = KEY_VALUE[table] as typeof instanceSettingsTable;
+  const [row] = await orm.select({ value: t.value }).from(t).where(eq(t.key, key)).limit(1);
   try {
     return row ? (JSON.parse(row.value) as T) : null;
   } catch {
@@ -104,7 +112,11 @@ async function readJson<T>(table: "instance_settings" | "instance_state", key: s
   }
 }
 async function writeJson(table: "instance_settings" | "instance_state", key: string, value: unknown) {
-  await run(`INSERT INTO ${table}(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, key, JSON.stringify(value));
+  const t = KEY_VALUE[table] as typeof instanceSettingsTable;
+  await orm
+    .insert(t)
+    .values({ key, value: JSON.stringify(value) })
+    .onConflictDoUpdate({ target: t.key, set: { value: sql`excluded.value` } });
 }
 const stored = async () => await readJson<Stored>("instance_settings", SETTING);
 const AAD = { password: "sftp-backup:password", privateKey: "sftp-backup:private-key", passphrase: "sftp-backup:passphrase" } as const;
@@ -215,8 +227,8 @@ export async function saveSftpBackup(actor: string, input: unknown) {
   return await sftpBackupSettings();
 }
 export async function removeSftpBackup(actor: string) {
-  await run("DELETE FROM instance_settings WHERE key=?", SETTING);
-  await run("DELETE FROM instance_state WHERE key IN (?,?,?)", LAST, SEEN, SPACE);
+  await orm.delete(instanceSettingsTable).where(eq(instanceSettingsTable.key, SETTING));
+  await orm.delete(instanceStateTable).where(inArray(instanceStateTable.key, [LAST, SEEN, SPACE]));
   await audit(actor, "backup.sftp.removed", "");
   return await sftpBackupSettings();
 }
@@ -281,7 +293,7 @@ async function mirrorUploads(session: SftpSession, folder: string, now: number, 
   // lacks are read from the bucket below, without filling the cache.
   const cached = localCacheMode();
   const mine = cached ? await localUploadNames() : existsSync(local) ? readdirSync(local).filter((n) => UPLOAD.test(n)) : [];
-  const listed = new Set((await all<{ id: string }>("SELECT id FROM files")).map((r) => String(r.id)));
+  const listed = new Set((await orm.select({ id: filesTable.id }).from(filesTable)).map((r) => String(r.id)));
   if (!mine.length && listed.size)
     return { files: 0, removed: 0, purged: 0, error: "Dateien nicht gespiegelt: Der Ordner uploads fehlt oder ist leer, obwohl die Datenbank Dateien verzeichnet." };
   const remoteDir = remotePath(folder, "uploads");

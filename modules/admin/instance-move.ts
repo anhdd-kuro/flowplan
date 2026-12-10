@@ -24,7 +24,16 @@ import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import nodemailer from "nodemailer";
-import { audit, one, run, schemaVersion } from "@/modules/platform/db";
+import { count, eq, sql } from "drizzle-orm";
+import { audit, schemaVersion } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
+import { ldapAccountsTable } from "@/modules/platform/db-schema/ldap-accounts";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { cookieName, hash } from "@/modules/auth/auth";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
@@ -69,8 +78,9 @@ export const MOVE_TOKEN_HOURS = 24;
 const dataDir = () => resolve(/* turbopackIgnore: true */ process.env.FLOWPLAN_DATA_DIR || "./data");
 export const movePrivateAllowed = () => process.env.FLOWPLAN_MOVE_ALLOW_PRIVATE === "true";
 
+const settings = instanceSettingsTable;
 async function readSetting<T>(key: string): Promise<T | null> {
-  const row = await one<{ value: string }>("SELECT value FROM instance_settings WHERE key=?", key);
+  const [row] = await orm.select({ value: settings.value }).from(settings).where(eq(settings.key, key)).limit(1);
   try {
     return row ? (JSON.parse(row.value) as T) : null;
   } catch {
@@ -78,8 +88,12 @@ async function readSetting<T>(key: string): Promise<T | null> {
   }
 }
 async function writeSetting(key: string, value: unknown) {
-  if (value === null) await run("DELETE FROM instance_settings WHERE key=?", key);
-  else await run("INSERT INTO instance_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", key, JSON.stringify(value));
+  if (value === null) await orm.delete(settings).where(eq(settings.key, key));
+  else
+    await orm
+      .insert(settings)
+      .values({ key, value: JSON.stringify(value) })
+      .onConflictDoUpdate({ target: settings.key, set: { value: sql`excluded.value` } });
 }
 
 /* ---------- Source: the move token ---------- */
@@ -237,6 +251,7 @@ export async function createSnapshot() {
   await snapshotDatabase(path);
   const copy = new DatabaseSync(path);
   try {
+    // Raw: a step on the snapshot file (node:sqlite), not on the instance's database.
     copy.prepare("DELETE FROM instance_settings WHERE key IN (?,?)").run(MOVE_KEY, INCOMING_KEY);
   } finally {
     copy.close();
@@ -570,11 +585,12 @@ const stagingDir = () => resolve(dataDir(), INCOMING_DIR);
 
 // "Fresh": nothing besides the first admin and the example workspace.
 export async function instanceContent() {
-  const count = async (sql: string) => Number((await one<{ n: number }>(sql))?.n || 0);
-  const users = await count("SELECT count(*) n FROM users"),
-    workspaces = await count("SELECT count(*) n FROM workspaces"),
-    pages = await count("SELECT count(*) n FROM pages"),
-    files = await count("SELECT count(*) n FROM files");
+  const rows = async (table: typeof usersTable | typeof workspacesTable | typeof pagesTable | typeof filesTable) =>
+    Number((await orm.select({ n: count() }).from(table))[0]?.n || 0);
+  const users = await rows(usersTable),
+    workspaces = await rows(workspacesTable),
+    pages = await rows(pagesTable),
+    files = await rows(filesTable);
   return { users, workspaces, pages, files, fresh: users <= 1 && workspaces <= 1 && files === 0 && pages <= 12 };
 }
 
@@ -753,8 +769,11 @@ export const moveJobDone = () => jobs.flowplanMoveJob?.promise ?? Promise.resolv
 // Accounts with a password (local or LDAP) confirm with it; SSO accounts
 // must have signed in within the last 15 minutes. API tokens never may.
 export const STEP_UP_MINUTES = 15;
+// Whether the person signs in through LDAP.
+const hasLdapAccount = async (userId: string) =>
+  (await orm.select({ one: sql`1` }).from(ldapAccountsTable).where(eq(ldapAccountsTable.user_id, userId)).limit(1)).length > 0;
 export async function stepUpKind(user: Identity): Promise<"password" | "recent-sign-in"> {
-  return await confirmsWithPassword(user.id) || await one("SELECT 1 FROM ldap_accounts WHERE user_id=?", user.id) ? "password" : "recent-sign-in";
+  return await confirmsWithPassword(user.id) || await hasLdapAccount(user.id) ? "password" : "recent-sign-in";
 }
 export async function requireStepUp(user: Identity, req: Request, password: unknown, locale: Locale) {
   if (user.apiScope) throw new HttpError(403, "Mit einem API-Token nicht erlaubt.");
@@ -762,12 +781,12 @@ export async function requireStepUp(user: Identity, req: Request, password: unkn
   const pass = typeof password === "string" ? password : "";
   if (await confirmsWithPassword(user.id)) {
     if (!pass) throw new HttpError(403, "Bitte bestätige mit deinem Passwort.");
-    const email = (await one<{ email: string }>("SELECT email FROM local_accounts WHERE user_id=?", user.id))!.email;
+    const email = (await orm.select({ email: localAccountsTable.email }).from(localAccountsTable).where(eq(localAccountsTable.user_id, user.id)).limit(1))[0]!.email;
     const { userId } = await passwordLogin({ email, password: pass }, clientAddress(req.headers), locale);
     if (userId !== user.id) throw new HttpError(403, "E-Mail-Adresse oder Passwort stimmt nicht.");
     return "password";
   }
-  if (await one("SELECT 1 FROM ldap_accounts WHERE user_id=?", user.id)) {
+  if (await hasLdapAccount(user.id)) {
     if (!pass) throw new HttpError(403, "Bitte bestätige mit deinem Passwort.");
     if (!(await verifyLdapPassword(user.id, pass))) throw new HttpError(403, "Das Passwort stimmt nicht.");
     return "ldap";
