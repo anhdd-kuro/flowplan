@@ -7,7 +7,28 @@
 // data – name, e-mail, password, passkeys, sessions, settings – is removed.
 import { storedDescendants } from "@/modules/workspaces/subspaces";
 import { z } from "zod";
-import { all, audit, lockFor, one, run, inSavepoint, lockMembership } from "@/modules/platform/db";
+import { and, asc, eq, isNull, ne, or, sql } from "drizzle-orm";
+import { all, audit, lockFor, run, inSavepoint, lockMembership } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { accessRequestsTable } from "@/modules/platform/db-schema/access-requests";
+import { callAttendanceTable } from "@/modules/platform/db-schema/call-attendance";
+import { chatMessagesTable } from "@/modules/platform/db-schema/chat-messages";
+import { collectionsTable } from "@/modules/platform/db-schema/collections";
+import { grantsTable } from "@/modules/platform/db-schema/grants";
+import { inviteLinksTable } from "@/modules/platform/db-schema/invite-links";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { oidcFlowsTable } from "@/modules/platform/db-schema/oidc-flows";
+import { recordSharesTable } from "@/modules/platform/db-schema/record-shares";
+import { rowStatusLogTable } from "@/modules/platform/db-schema/row-status-log";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceActivityTable } from "@/modules/platform/db-schema/workspace-activity";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
+import { deadmanSwitchesTable } from "./db-schema/deadman-switches";
+import { emergencyContactsTable } from "./db-schema/emergency-contacts";
 import { HttpError } from "@/modules/platform/http-error";
 import { ADMINS_LOCK, localLoginEnabled } from "./local-auth";
 import { ssoOnlyAccount } from "./identities";
@@ -192,44 +213,64 @@ const PERSONAL = [
 // until an administrator (or SCIM, the directory) enables it – unlike a
 // dormant account (modules/auth/dormant-accounts.ts), it never wakes up by a
 // sign-in. Enabling clears the flag and its reason.
+const u = usersTable,
+  m = membersTable,
+  la = localAccountsTable,
+  sp = spacesTable;
+const any = async (query: PromiseLike<unknown[]>) => (await query).length > 0;
+// Active members first, then owners, editors, the rest; the oldest account first.
+const successorOrder = () => [
+  asc(u.disabled),
+  asc(sql`CASE ${m.role} WHEN 'owner' THEN 0 WHEN 'editor' THEN 1 ELSE 2 END`),
+  asc(u.created_at),
+];
+
 export async function setUserDisabled(userId: string, disabled: boolean) {
-  await run("UPDATE users SET disabled=?,disabled_reason=? WHERE id=?", disabled ? 1 : 0, disabled ? "admin" : null, userId);
-  if (disabled) await run("DELETE FROM sessions WHERE user_id=?", userId);
+  await orm.update(u).set({ disabled: disabled ? 1 : 0, disabled_reason: disabled ? "admin" : null }).where(eq(u.id, userId));
+  if (disabled) await orm.delete(sessionsTable).where(eq(sessionsTable.user_id, userId));
   // Enabled again by an admin: the account is wanted, a pending deletion
   // ends and the days without use count from now (modules/auth/inactive-accounts.ts).
-  else await run("UPDATE users SET last_active_at=?,deletion_notice_at=NULL,deletion_reminder_at=NULL,deletion_due_at=NULL WHERE id=?", Date.now(), userId);
+  else
+    await orm
+      .update(u)
+      .set({ last_active_at: Date.now(), deletion_notice_at: null, deletion_reminder_at: null, deletion_due_at: null })
+      .where(eq(u.id, userId));
 }
 
 export async function deletionPlan(userId: string): Promise<Plan> {
-  const user = await one<{ name: string }>("SELECT name FROM users WHERE id=?", userId);
+  const [user] = await orm.select({ name: u.name }).from(u).where(eq(u.id, userId)).limit(1);
   if (!user) throw new HttpError(404, "Benutzer nicht gefunden.");
   const removed: Plan["removed"] = [],
     handedOver: Plan["handedOver"] = [],
     kept: Plan["kept"] = [];
-  for (const w of await all<{ id: string; name: string; role: string }>(
-    "SELECT w.id,w.name,m.role FROM workspaces w JOIN members m ON m.workspace_id=w.id WHERE m.user_id=?",
-    userId,
-  )) {
+  for (const w of await orm
+    .select({ id: workspacesTable.id, name: workspacesTable.name, role: m.role })
+    .from(workspacesTable)
+    .innerJoin(m, eq(m.workspace_id, workspacesTable.id))
+    .where(eq(m.user_id, userId))) {
     // Active members first, so the longest-standing active owner/editor
     // takes over; deactivated ones only count as members who come back.
-    const others = await all<{ user_id: string; role: string; name: string; disabled: number }>(
-      "SELECT m.user_id,m.role,u.name,u.disabled FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND m.user_id<>? ORDER BY u.disabled, CASE m.role WHEN 'owner' THEN 0 WHEN 'editor' THEN 1 ELSE 2 END, u.created_at",
-      w.id,
-      userId,
-    );
+    const others = await orm
+      .select({ user_id: m.user_id, role: m.role, name: u.name, disabled: u.disabled })
+      .from(m)
+      .innerJoin(u, eq(u.id, m.user_id))
+      .where(and(eq(m.workspace_id, w.id), ne(m.user_id, userId)))
+      .orderBy(...successorOrder());
     const active = others.filter((o) => !o.disabled);
     if (!others.length) removed.push({ id: w.id, name: w.name });
     else if (!active.length) kept.push({ id: w.id, name: w.name, disabled: others.length });
     else if (w.role === "owner" && !active.some((o) => o.role === "owner")) handedOver.push({ id: w.id, name: w.name, to: active[0].name });
   }
-  const privateSpaces = Number((await one<{ n: number }>("SELECT count(*) n FROM spaces WHERE owner_id=? AND visibility='private' AND parent_id IS NULL", userId))?.n || 0);
+  const privateSpaces = Number(
+    (await orm.select({ n: sql<number>`count(*)` }).from(sp).where(and(eq(sp.owner_id, userId), eq(sp.visibility, "private"), isNull(sp.parent_id))))[0]?.n || 0,
+  );
   return { name: user.name, removed, handedOver, kept, privateSpaces };
 }
 
 // Inside the command's transaction.
 export async function deleteAccount(admin: Identity, userId: string) {
   if (userId === admin.id) throw new HttpError(400, "Das eigene Konto lässt sich hier nicht löschen.");
-  const target = await one<{ disabled: number; demo_until: number | null }>("SELECT disabled,demo_until FROM users WHERE id=?", userId);
+  const [target] = await orm.select({ disabled: u.disabled, demo_until: u.demo_until }).from(u).where(eq(u.id, userId)).limit(1);
   if (!target) throw new HttpError(404, "Benutzer nicht gefunden.");
   if (!target.disabled) throw new HttpError(409, "Bitte das Konto zuerst deaktivieren.");
   if (await lastAdmin(userId)) throw new HttpError(409, "Das letzte Admin-Konto lässt sich nicht löschen.");
@@ -252,8 +293,15 @@ export async function lastAdmin(userId: string) {
   // Checked before a deletion writes: one at a time (modules/auth/local-auth.ts).
   await lockFor(ADMINS_LOCK);
   return (
-    !!(await one("SELECT 1 FROM local_accounts WHERE user_id=? AND is_admin=1", userId)) &&
-    !(await one("SELECT 1 FROM local_accounts a JOIN users u ON u.id=a.user_id WHERE a.is_admin=1 AND a.user_id<>? AND u.disabled=0", userId))
+    (await any(orm.select({ one: sql`1` }).from(la).where(and(eq(la.user_id, userId), eq(la.is_admin, 1))).limit(1))) &&
+    !(await any(
+      orm
+        .select({ one: sql`1` })
+        .from(la)
+        .innerJoin(u, eq(u.id, la.user_id))
+        .where(and(eq(la.is_admin, 1), ne(la.user_id, userId), eq(u.disabled, 0)))
+        .limit(1),
+    ))
   );
 }
 
@@ -273,14 +321,15 @@ export async function ownDeletionPlan(user: Identity): Promise<OwnPlan> {
   const plan = await deletionPlan(user.id);
   const blocked: OwnPlan["blocked"] = plan.kept.map((w) => ({ id: w.id, name: w.name }));
   const handedOver = await mapAsync(plan.handedOver, async (w) => {
-    const candidates = await all<{ id: string; name: string }>(
-      "SELECT u.id,u.name FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND m.user_id<>? AND u.disabled=0 ORDER BY CASE m.role WHEN 'editor' THEN 0 ELSE 1 END, u.created_at",
-      w.id,
-      user.id,
-    );
+    const candidates = await orm
+      .select({ id: u.id, name: u.name })
+      .from(m)
+      .innerJoin(u, eq(u.id, m.user_id))
+      .where(and(eq(m.workspace_id, w.id), ne(m.user_id, user.id), eq(u.disabled, 0)))
+      .orderBy(asc(sql`CASE ${m.role} WHEN 'editor' THEN 0 ELSE 1 END`), asc(u.created_at));
     return { ...w, toId: candidates[0].id, to: candidates[0].name, candidates };
   });
-  const row = await one<{ email: string; demo_until: number | null }>("SELECT email,demo_until FROM users WHERE id=?", user.id);
+  const [row] = await orm.select({ email: u.email, demo_until: u.demo_until }).from(u).where(eq(u.id, user.id)).limit(1);
   const local = await confirmsWithPassword(user.id);
   const refusal =
     user.demo || row?.demo_until
@@ -302,7 +351,9 @@ export async function ownDeletionPlan(user: Identity): Promise<OwnPlan> {
 // Only an account that still has a password (#101: it can be removed once
 // SSO is connected) and may use it (OIDC_LINKED_SSO_ONLY).
 export const confirmsWithPassword = async (userId: string) =>
-  localLoginEnabled() && !!(await one("SELECT 1 FROM local_accounts WHERE user_id=? AND password_hash<>''", userId)) && !(await ssoOnlyAccount(userId));
+  localLoginEnabled() &&
+  (await any(orm.select({ one: sql`1` }).from(la).where(and(eq(la.user_id, userId), ne(la.password_hash, ""))).limit(1))) &&
+  !(await ssoOnlyAccount(userId));
 
 // The person deletes their own account (command "account.delete"). The
 // confirmation is the account's e-mail address (or name without one); the
@@ -318,7 +369,7 @@ export async function deleteOwnAccount(user: Identity, input: unknown, passwordC
     .parse(input);
   const plan = await ownDeletionPlan(user);
   if (plan.refusal) throw new HttpError(409, plan.refusal);
-  const expected = (await one<{ email: string }>("SELECT email FROM users WHERE id=?", user.id))?.email || plan.name;
+  const expected = (await orm.select({ email: u.email }).from(u).where(eq(u.id, user.id)).limit(1))[0]?.email || plan.name;
   if (confirm.trim().toLowerCase() !== expected.trim().toLowerCase())
     throw new HttpError(400, "Die Bestätigung stimmt nicht mit deinem Konto überein.");
   const chosen: Record<string, string> = {};
@@ -337,74 +388,79 @@ export async function deleteOwnAccount(user: Identity, input: unknown, passwordC
 // kept for deactivated accounts only passes to one of them.
 async function removeAccount(userId: string, removed: { id: string }[], successors: Record<string, string>) {
   for (const w of removed) await purgeWorkspace(w.id);
-  for (const w of await all<{ id: string }>("SELECT workspace_id id FROM members WHERE user_id=? AND role='owner' ORDER BY workspace_id", userId)) {
+  for (const w of await orm
+    .select({ id: m.workspace_id })
+    .from(m)
+    .where(and(eq(m.user_id, userId), eq(m.role, "owner")))
+    .orderBy(asc(m.workspace_id))) {
     // Not counted while another owner leaves or is demoted at the same time.
     await lockMembership(w.id);
-    if (await one("SELECT 1 FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND m.user_id<>? AND m.role='owner' AND u.disabled=0", w.id, userId)) continue;
+    const others = and(eq(m.workspace_id, w.id), ne(m.user_id, userId));
+    if (await any(orm.select({ one: sql`1` }).from(m).innerJoin(u, eq(u.id, m.user_id)).where(and(others, eq(m.role, "owner"), eq(u.disabled, 0))).limit(1))) continue;
     const next =
       successors[w.id] ||
-      (await one<{ user_id: string }>(
-        "SELECT m.user_id FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND m.user_id<>? ORDER BY u.disabled, CASE m.role WHEN 'owner' THEN 0 WHEN 'editor' THEN 1 ELSE 2 END, u.created_at LIMIT 1",
-        w.id,
-        userId,
-      ))?.user_id;
-    if (next) await run("UPDATE members SET role='owner' WHERE workspace_id=? AND user_id=?", w.id, next);
+      (await orm.select({ user_id: m.user_id }).from(m).innerJoin(u, eq(u.id, m.user_id)).where(others).orderBy(...successorOrder()).limit(1))[0]?.user_id;
+    if (next) await orm.update(m).set({ role: "owner" }).where(and(eq(m.workspace_id, w.id), eq(m.user_id, next)));
   }
   // Private spaces: nobody else can see them, so they go too – with their
   // sub-spaces (#818), the deepest first. A sub-space with access of its
   // own sits in a space of others: it stays, without an owner.
-  for (const top of await all<{ id: string; workspace_id: string }>("SELECT id,workspace_id FROM spaces WHERE owner_id=? AND visibility='private' AND parent_id IS NULL", userId)) {
+  for (const top of await orm
+    .select({ id: sp.id, workspace_id: sp.workspace_id })
+    .from(sp)
+    .where(and(eq(sp.owner_id, userId), eq(sp.visibility, "private"), isNull(sp.parent_id)))) {
     for (const space of [...(await storedDescendants(top.id)).reverse(), top]) {
-      await purgePages(space.workspace_id, await all<Page>("SELECT * FROM pages WHERE space_id=?", space.id));
-      await run("DELETE FROM grants WHERE resource_id=?", space.id);
+      // Kept raw: whole page rows go to purgePages (workspaces).
+      await purgePages(space.workspace_id!, await all<Page>("SELECT * FROM pages WHERE space_id=?", space.id));
+      await orm.delete(grantsTable).where(eq(grantsTable.resource_id, space.id));
       await keepSpaceTemplates(space.id);
-      await run("DELETE FROM spaces WHERE id=?", space.id);
+      await orm.delete(sp).where(eq(sp.id, space.id));
     }
   }
+  // Kept raw: a list of table names.
   for (const table of PERSONAL)
     try {
       await inSavepoint(async () => await run(`DELETE FROM ${table} WHERE user_id=?`, userId));
     } catch {}
   // Their stays in calls (attendance, the call log – schema 190).
-  await run("DELETE FROM call_attendance WHERE person_id=?", userId);
+  await orm.delete(callAttendanceTable).where(eq(callAttendanceTable.person_id, userId));
   // Own collections (#86), shared ones too: they are queries of this person.
-  await run("DELETE FROM collections WHERE owner_id=?", userId);
-  await run("DELETE FROM grants WHERE user_id=?", userId);
+  await orm.delete(collectionsTable).where(eq(collectionsTable.owner_id, userId));
+  await orm.delete(grantsTable).where(eq(grantsTable.user_id, userId));
   // Open requests for someone (#528): nobody asks any more.
-  await run("DELETE FROM access_requests WHERE requested_by=?", userId);
+  await orm.delete(accessRequestsTable).where(eq(accessRequestsTable.requested_by, userId));
   // Emergency access (#281): of and for this account – also when the
   // account stays as an empty shell below.
-  await run("DELETE FROM emergency_contacts WHERE holder_id=? OR contact_id=?", userId, userId);
+  await orm.delete(emergencyContactsTable).where(or(eq(emergencyContactsTable.holder_id, userId), eq(emergencyContactsTable.contact_id, userId)));
   // The inactivity message (#282) and the use per workspace behind it.
-  await run("DELETE FROM deadman_switches WHERE user_id=?", userId);
-  await run("DELETE FROM workspace_activity WHERE user_id=?", userId);
+  await orm.delete(deadmanSwitchesTable).where(eq(deadmanSwitchesTable.user_id, userId));
+  await orm.delete(workspaceActivityTable).where(eq(workspaceActivityTable.user_id, userId));
   // AI counts per person (modules/admin/metrics.ts): added to the rows without one.
   await forgetAiPerson(userId);
-  await run("DELETE FROM members WHERE user_id=?", userId);
-  await run("UPDATE spaces SET owner_id=NULL WHERE owner_id=?", userId);
+  await orm.delete(m).where(eq(m.user_id, userId));
+  await orm.update(sp).set({ owner_id: null }).where(eq(sp.owner_id, userId));
   // Who made records done (schema 96): nobody any more.
-  await run("UPDATE row_status_log SET user_id=NULL WHERE user_id=?", userId);
+  await orm.update(rowStatusLogTable).set({ user_id: null }).where(eq(rowStatusLogTable.user_id, userId));
   // Share links keep working for those who have them; who created one is
   // no reason to keep the account as a shell.
-  await run("UPDATE share_links SET created_by=NULL WHERE created_by=?", userId);
-  await run("UPDATE record_shares SET created_by=NULL WHERE created_by=?", userId);
-  await run("UPDATE invite_links SET created_by=NULL WHERE created_by=?", userId);
+  await orm.update(shareLinksTable).set({ created_by: null }).where(eq(shareLinksTable.created_by, userId));
+  await orm.update(recordSharesTable).set({ created_by: null }).where(eq(recordSharesTable.created_by, userId));
+  await orm.update(inviteLinksTable).set({ created_by: null }).where(eq(inviteLinksTable.created_by, userId));
   // Pinned chat messages stay pinned, without who pinned them (#951).
-  await run("UPDATE chat_messages SET pinned_by=NULL WHERE pinned_by=?", userId);
+  await orm.update(chatMessagesTable).set({ pinned_by: null }).where(eq(chatMessagesTable.pinned_by, userId));
   // Tracked time stays with the records (reports, billing); a timer still
   // running stops now (after the devices went: no push to them).
   await stopRunning(userId);
   try {
-    await inSavepoint(async () => await run("DELETE FROM oidc_flows WHERE link_user_id=?", userId));
+    await inSavepoint(async () => await orm.delete(oidcFlowsTable).where(eq(oidcFlowsTable.link_user_id, userId)));
   } catch {}
   try {
-    await inSavepoint(async () => await run("DELETE FROM users WHERE id=?", userId));
+    await inSavepoint(async () => await orm.delete(u).where(eq(u.id, userId)));
   } catch {
     // Still named as author somewhere: the account stays as an empty shell.
-    await run(
-      "UPDATE users SET name='Gelöschtes Konto',email='',subject=?,disabled=1,disabled_reason='admin',locale=NULL,language=NULL,limits=NULL WHERE id=?",
-      `deleted:${userId}`,
-      userId,
-    );
+    await orm
+      .update(u)
+      .set({ name: "Gelöschtes Konto", email: "", subject: `deleted:${userId}`, disabled: 1, disabled_reason: "admin", locale: null, language: null, limits: null })
+      .where(eq(u.id, userId));
   }
 }

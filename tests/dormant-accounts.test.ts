@@ -114,7 +114,7 @@ test("the inactivity check marks the account dormant, an administrator locked", 
   }
   // The demo and the deleted placeholder lock for good.
   const demo = readFileSync(join(import.meta.dirname, "../modules/auth/demo.ts"), "utf8");
-  assert.match(demo, /disabled=1,disabled_reason='admin'/);
+  assert.match(demo, /disabled: 1, disabled_reason: "admin"/);
 });
 
 test("a dormant account: the right password sends a link, never a session; a wrong one reveals nothing", async () => {

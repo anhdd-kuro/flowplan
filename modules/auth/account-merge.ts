@@ -24,7 +24,19 @@
 // User ids inside content – person properties of records, mentions in
 // comments and documents, filters of views – are replaced as well.
 import { forgetAiPerson } from "@/modules/admin/metrics";
+import { and, eq, inArray, like as likeOp, sql as dsql } from "drizzle-orm";
 import { all, audit, foreignKeyColumns, one, run, tableColumns, tableNames, updateIgnoringConflicts, inSavepoint, sql } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { aiUserSettingsTable } from "@/modules/platform/db-schema/ai-user-settings";
+import { e2eeIdentitiesTable } from "@/modules/platform/db-schema/e2ee-identities";
+import { e2eeSpaceKeysTable } from "@/modules/platform/db-schema/e2ee-space-keys";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { recoveryCodesTable } from "@/modules/platform/db-schema/recovery-codes";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { userTotpTable } from "@/modules/platform/db-schema/user-totp";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
 import { HttpError } from "@/modules/platform/http-error";
 import { securityEvent } from "./security-events";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
@@ -390,7 +402,12 @@ const like = (id: string) => `%${id}%`;
 
 type Person = { id: string; name: string; email: string; disabled: number; demo_until: number | null; subject: string };
 async function person(id: string) {
-  const row = await one<Person>("SELECT id,name,email,disabled,demo_until,subject FROM users WHERE id=?", id);
+  const u = usersTable;
+  const [row] = (await orm
+    .select({ id: u.id, name: u.name, email: u.email, disabled: u.disabled, demo_until: u.demo_until, subject: u.subject })
+    .from(u)
+    .where(eq(u.id, id))
+    .limit(1)) as Person[];
   if (!row || row.subject.startsWith("deleted:")) throw new HttpError(404, "Benutzer nicht gefunden.");
   if (row.demo_until) throw new HttpError(400, "Demo-Konten lassen sich nicht zusammenführen.");
   return row;
@@ -462,22 +479,26 @@ async function move(table: string, column: string, from: string, to: string) {
 }
 
 async function mergeMemberships(from: string, to: string) {
-  const guestOf = async (user: string) => new Set((await all<{ workspace_id: string }>("SELECT workspace_id FROM workspace_guests WHERE user_id=?", user)).map((g) => g.workspace_id));
-  const memberOf = async (user: string) => new Map((await all<{ workspace_id: string; role: string }>("SELECT workspace_id,role FROM members WHERE user_id=?", user)).map((m) => [m.workspace_id, m.role]));
+  const g = workspaceGuestsTable,
+    m = membersTable;
+  const guestOf = async (user: string) => new Set((await orm.select({ workspace_id: g.workspace_id }).from(g).where(eq(g.user_id, user))).map((r) => r.workspace_id));
+  const memberOf = async (user: string) =>
+    new Map((await orm.select({ workspace_id: m.workspace_id, role: m.role }).from(m).where(eq(m.user_id, user))).map((r) => [r.workspace_id, r.role]));
   const [fromGuest, toGuest, fromMember, toMember] = [await guestOf(from), await guestOf(to), await memberOf(from), await memberOf(to)];
   for (const [ws, role] of fromMember) {
     const mine = toMember.get(ws);
-    if (mine) await run("UPDATE members SET role=? WHERE workspace_id=? AND user_id=?", higher(role, mine), ws, to);
-    else await run("INSERT INTO members(workspace_id,user_id,role) VALUES(?,?,?)", ws, to, role);
+    if (mine) await orm.update(m).set({ role: higher(role, mine) }).where(and(eq(m.workspace_id, ws), eq(m.user_id, to)));
+    else await orm.insert(m).values({ workspace_id: ws, user_id: to, role });
   }
-  await run("DELETE FROM members WHERE user_id=?", from);
+  await orm.delete(m).where(eq(m.user_id, from));
   // A guest only where the person was a guest on every side they were in.
   for (const ws of new Set([...fromMember.keys(), ...fromGuest])) {
     const guest = (!fromMember.has(ws) || fromGuest.has(ws)) && (!toMember.has(ws) || toGuest.has(ws));
-    await run("DELETE FROM workspace_guests WHERE workspace_id=? AND user_id IN (?,?)", ws, from, to);
-    if (guest) await run("INSERT INTO workspace_guests(workspace_id,user_id) VALUES(?,?) ON CONFLICT DO NOTHING", ws, to);
+    await orm.delete(g).where(and(eq(g.workspace_id, ws), inArray(g.user_id, [from, to])));
+    if (guest) await orm.insert(g).values({ workspace_id: ws, user_id: to }).onConflictDoNothing();
   }
-  await run("DELETE FROM workspace_guests WHERE user_id=?", from);
+  await orm.delete(g).where(eq(g.user_id, from));
+  // Kept raw: the same statements over two tables named in a list.
   for (const table of ["grants", "row_grants"]) {
     const key = table === "grants" ? "resource_id" : "row_id";
     for (const g of await all<{ res: string; group_id: string; role: string }>(`SELECT ${key} res,group_id,role FROM ${table} WHERE user_id=?`, from)) {
@@ -491,19 +512,21 @@ async function mergeMemberships(from: string, to: string) {
 
 // One row per account: the source's moves only into an empty place.
 async function mergeSingles(from: string, to: string) {
+  // Kept raw: the table is a parameter (a list of names below too).
   const has = async (table: string, user: string, extra = "") => !!(await one(`SELECT 1 FROM ${table} WHERE user_id=?${extra}`, user));
+  const la = localAccountsTable;
   // Password (and admin flag) of an account with e-mail and password.
   if (await has("local_accounts", from)) {
-    if (!(await has("local_accounts", to))) await run("UPDATE local_accounts SET user_id=? WHERE user_id=?", to, from);
+    if (!(await has("local_accounts", to))) await orm.update(la).set({ user_id: to }).where(eq(la.user_id, from));
     else {
-      if (await one("SELECT 1 FROM local_accounts WHERE user_id=? AND is_admin=1", from)) await run("UPDATE local_accounts SET is_admin=1 WHERE user_id=?", to);
+      if ((await orm.select({ one: dsql`1` }).from(la).where(and(eq(la.user_id, from), eq(la.is_admin, 1))).limit(1)).length)
+        await orm.update(la).set({ is_admin: 1 }).where(eq(la.user_id, to));
       // The target without a password takes the source's.
-      await run(
-        "UPDATE local_accounts SET password_hash=(SELECT password_hash FROM local_accounts WHERE user_id=?) WHERE user_id=? AND password_hash=''",
-        from,
-        to,
-      );
-      await run("DELETE FROM local_accounts WHERE user_id=?", from);
+      await orm
+        .update(la)
+        .set({ password_hash: dsql`(SELECT ${la.password_hash} FROM ${la} WHERE ${la.user_id} = ${from})` })
+        .where(and(eq(la.user_id, to), eq(la.password_hash, "")));
+      await orm.delete(la).where(eq(la.user_id, from));
     }
   }
   for (const table of ["ldap_accounts", "scim_users"]) {
@@ -513,50 +536,58 @@ async function mergeSingles(from: string, to: string) {
   // The authenticator app is sealed to its account: re-sealed for the target
   // when it has none. Recovery codes are hashed with the account and cannot
   // move – a new set is made in the settings.
-  const totp = await one<{ secret: string; enabled: number }>("SELECT secret,enabled FROM user_totp WHERE user_id=?", from);
+  const tt = userTotpTable,
+    ei = e2eeIdentitiesTable,
+    ai_ = aiUserSettingsTable;
+  const [totp] = await orm.select({ secret: tt.secret, enabled: tt.enabled }).from(tt).where(eq(tt.user_id, from)).limit(1);
   if (totp?.enabled && !(await has("user_totp", to))) {
     try {
       const secret = openSecret(totp.secret, `totp:${from}`);
-      await inSavepoint(async () => await run("UPDATE user_totp SET user_id=?,secret=? WHERE user_id=?", to, sealSecret(secret, `totp:${to}`), from));
+      await inSavepoint(async () => await orm.update(tt).set({ user_id: to, secret: sealSecret(secret, `totp:${to}`) }).where(eq(tt.user_id, from)));
     } catch {}
   }
-  await run("DELETE FROM user_totp WHERE user_id=?", from);
-  await run("DELETE FROM recovery_codes WHERE user_id=?", from);
+  await orm.delete(tt).where(eq(tt.user_id, from));
+  await orm.delete(recoveryCodesTable).where(eq(recoveryCodesTable.user_id, from));
   // End-to-end encryption: the source's keys only when the target has none.
   if (!(await has("e2ee_identities", to))) {
-    await run("UPDATE e2ee_identities SET user_id=? WHERE user_id=?", to, from);
+    await orm.update(ei).set({ user_id: to }).where(eq(ei.user_id, from));
     await move("e2ee_space_keys", "user_id", from, to);
   }
-  await run("DELETE FROM e2ee_identities WHERE user_id=?", from);
-  await run("DELETE FROM e2ee_space_keys WHERE user_id=?", from);
+  await orm.delete(ei).where(eq(ei.user_id, from));
+  await orm.delete(e2eeSpaceKeysTable).where(eq(e2eeSpaceKeysTable.user_id, from));
   // Own AI provider key, sealed to the account.
-  const ai = await one<{ key_cipher: string | null }>("SELECT key_cipher FROM ai_user_settings WHERE user_id=?", from);
+  const [ai] = await orm.select({ key_cipher: ai_.key_cipher }).from(ai_).where(eq(ai_.user_id, from)).limit(1);
   if (ai && !(await has("ai_user_settings", to))) {
     let cipher: string | null = null;
     try {
       cipher = ai.key_cipher ? sealSecret(openSecret(ai.key_cipher, userAiKeyAad(from)), userAiKeyAad(to)) : null;
     } catch {}
-    await run("UPDATE ai_user_settings SET user_id=?,key_cipher=?,key_hint=CASE WHEN ? IS NULL THEN '' ELSE key_hint END WHERE user_id=?", to, cipher, cipher, from);
+    await orm
+      .update(ai_)
+      .set({ user_id: to, key_cipher: cipher, ...(cipher === null ? { key_hint: "" } : {}) })
+      .where(eq(ai_.user_id, from));
   }
-  await run("DELETE FROM ai_user_settings WHERE user_id=?", from);
+  await orm.delete(ai_).where(eq(ai_.user_id, from));
   // Transcription minutes (#817): summed per month into the target.
+  // Kept raw: an INSERT … SELECT upsert that sums into existing rows.
   await run(
     "INSERT INTO transcription_usage(user_id,month,seconds,requests) SELECT ?,month,seconds,requests FROM transcription_usage WHERE user_id=? ON CONFLICT(user_id,month) DO UPDATE SET seconds=transcription_usage.seconds+excluded.seconds,requests=transcription_usage.requests+excluded.requests",
     to,
     from,
   );
-  await run("DELETE FROM transcription_usage WHERE user_id=?", from);
+  await run("DELETE FROM transcription_usage WHERE user_id=?", from); // with the raw upsert above
 }
 
 // Account ids inside content: person properties, view filters, comments.
 async function mergeContent(from: string, to: string) {
+  // Kept raw: the columns come from a list of table names.
   for (const key of CONTENT_COLUMNS) {
     const [table, column] = split(key);
     if (!(await columnsOf(table)).has(column)) continue;
     await run(`UPDATE "${table}" SET "${column}"=REPLACE("${column}",?,?) WHERE "${column}" LIKE ?`, from, to, like(from));
   }
   // A record with both accounts in one person property names the target once.
-  for (const row of await all<{ id: string; cells: string }>("SELECT id,cells FROM rows WHERE cells LIKE ?", like(to))) {
+  for (const row of await orm.select({ id: rowsTable.id, cells: rowsTable.cells }).from(rowsTable).where(likeOp(rowsTable.cells, like(to)))) {
     try {
       const cells = JSON.parse(row.cells) as Record<string, unknown>;
       let changed = false;
@@ -565,7 +596,7 @@ async function mergeContent(from: string, to: string) {
           cells[k] = [...new Set(v)];
           changed = true;
         }
-      if (changed) await run("UPDATE rows SET cells=? WHERE id=?", JSON.stringify(cells), row.id);
+      if (changed) await orm.update(rowsTable).set({ cells: JSON.stringify(cells) }).where(eq(rowsTable.id, row.id));
     } catch {}
   }
   // Mentions and assigned tasks in documents (versions keep what they had).
@@ -602,12 +633,13 @@ export async function mergeAccounts(admin: Identity, sourceId: string, targetId:
   // Direct conversations of the merged account (#951).
   await rekeyDirectConversations(to);
   // The target is the one that stays: active if either was in use.
+  // Kept raw: the dialect's greatest().
   await run(`UPDATE users SET last_login_at=${sql.greatest("COALESCE(last_login_at,0)", "COALESCE((SELECT last_login_at FROM users WHERE id=?),0)")} WHERE id=?`, from, to);
   // AI counts of the merged account (modules/admin/metrics.ts): kept without a person.
   await forgetAiPerson(from);
   // A reference this list does not know makes the delete fail and the whole
   // merge roll back – nothing is lost half-way.
-  await run("DELETE FROM users WHERE id=?", from);
+  await orm.delete(usersTable).where(eq(usersTable.id, from));
   await audit(admin.id, "admin.mergeUsers", to, `${preview.source.email || preview.source.name} → ${preview.target.email || preview.target.name}`);
   securityEvent("admin.merge", { actorId: admin.id, detail: `${from} → ${to}` });
   return { preview, publish };

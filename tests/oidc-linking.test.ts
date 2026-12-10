@@ -414,3 +414,41 @@ test("an SSO sign-in writes the address together with the provider's confirmatio
   await link.knownAccount(sso("eve-addr", "victim-addr@example.test", true), "de");
   assert.deepEqual(await row(), { email: "victim-addr@example.test", email_verified: 1 });
 });
+
+// One-row-per-account data when both accounts have some: the target keeps
+// its own, takes the admin flag and a missing password, sums the
+// transcription minutes; the source's keys move only into an empty place.
+test("merge: single rows of both accounts – exactly what moves and what stays", async () => {
+  const boss = await localAccount("boss3");
+  const source = await localAccount("one-src");
+  const target = await localAccount("one-tgt");
+  const at = Date.now();
+  await run("UPDATE local_accounts SET is_admin=1 WHERE user_id=?", source.id);
+  await run("UPDATE local_accounts SET password_hash='' WHERE user_id=?", target.id);
+  const sourceHash = (await one<{ password_hash: string }>("SELECT password_hash FROM local_accounts WHERE user_id=?", source.id))!.password_hash;
+  const ws = await createWorkspace(source.id, "Schlüssel");
+  const space = (await one<{ id: string }>("SELECT id FROM spaces WHERE workspace_id=? LIMIT 1", ws))!.id;
+  await run("INSERT INTO e2ee_identities(user_id,public_key,wrapped_private,recovery_wrapped,created_at,updated_at) VALUES(?,?,?,?,?,?)", source.id, "pk-src", "wp", "rw", at, at);
+  await run("INSERT INTO e2ee_space_keys(space_id,user_id,key_version,sealed,sealed_by,created_at) VALUES(?,?,?,?,?,?)", space, source.id, 1, "sealed-src", source.id, at);
+  await run("INSERT INTO ai_user_settings(user_id,config,key_cipher,key_hint) VALUES(?,?,NULL,'hint')", source.id, '{"a":1}');
+  await run("INSERT INTO recovery_codes(user_id,code_hash) VALUES(?,?)", source.id, "code");
+  for (const [who, month, s, r] of [[source.id, "2026-11", 60, 1], [source.id, "2026-12", 30, 2], [target.id, "2026-12", 10, 5]] as const)
+    await run("INSERT INTO transcription_usage(user_id,month,seconds,requests) VALUES(?,?,?,?)", who, month, s, r);
+  // Someone else's rows stay untouched.
+  const other = await localAccount("one-other");
+  await run("INSERT INTO transcription_usage(user_id,month,seconds,requests) VALUES(?,?,?,?)", other.id, "2026-12", 7, 7);
+  await command(await admin(boss.id), { action: "admin.mergeUsers", sourceId: source.id, targetId: target.id });
+  const local = (await one<{ is_admin: number; password_hash: string }>("SELECT is_admin,password_hash FROM local_accounts WHERE user_id=?", target.id))!;
+  assert.deepEqual([Number(local.is_admin), local.password_hash], [1, sourceHash]);
+  assert.equal(await one("SELECT 1 FROM local_accounts WHERE user_id=?", source.id), undefined);
+  assert.equal((await one<{ public_key: string }>("SELECT public_key FROM e2ee_identities WHERE user_id=?", target.id))?.public_key, "pk-src");
+  // Space keys go with the source's membership (trigger e2ee_member_removed),
+  // before the keys would move: the target is sealed new keys.
+  assert.deepEqual(await all("SELECT 1 FROM e2ee_space_keys WHERE user_id IN (?,?)", source.id, target.id), []);
+  const ai = await one<{ config: string; key_cipher: string | null; key_hint: string }>("SELECT config,key_cipher,key_hint FROM ai_user_settings WHERE user_id=?", target.id);
+  assert.deepEqual({ ...ai }, { config: '{"a":1}', key_cipher: null, key_hint: "" });
+  assert.equal(await one("SELECT 1 FROM recovery_codes WHERE user_id IN (?,?)", source.id, target.id), undefined);
+  const usage = await all<{ month: string; seconds: number; requests: number }>("SELECT month,seconds,requests FROM transcription_usage WHERE user_id=? ORDER BY month", target.id);
+  assert.deepEqual(usage.map((u) => [u.month, Number(u.seconds), Number(u.requests)]), [["2026-11", 60, 1], ["2026-12", 40, 7]]);
+  assert.deepEqual({ ...(await one<{ seconds: number }>("SELECT seconds FROM transcription_usage WHERE user_id=?", other.id)) }, { seconds: 7 });
+});

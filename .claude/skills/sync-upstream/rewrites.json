@@ -6568,6 +6568,37 @@
         "modules/auth/demo-content.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema in modules/platform/db-schema; the page updates go through setPage, a new local helper. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/account-deletion.ts",
+      "names": [
+        "setUserDisabled",
+        "deletionPlan",
+        "deleteAccount",
+        "lastAdmin",
+        "ownDeletionPlan",
+        "confirmsWithPassword",
+        "deleteOwnAccount",
+        "removeAccount"
+      ],
+      "to": [
+        "modules/auth/account-deletion.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (emergency_contacts and deadman_switches in modules/auth/db-schema, the others in modules/platform/db-schema); the successor order is a sql CASE in orderBy (successorOrder), existence checks go through any(); successorOrder and any are new local helpers. Raw: the DELETE over the PERSONAL list of table names, and the SELECT * of pages handed to purgePages. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/account-merge.ts",
+      "names": [
+        "person",
+        "mergeMemberships",
+        "mergeSingles",
+        "mergeContent",
+        "mergeAccounts"
+      ],
+      "to": [
+        "modules/auth/account-merge.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema in modules/platform/db-schema; the target's missing password is a correlated sql subquery, the AI key hint is cleared in the set() when no key moves. Raw: everything over lists or parameters of table names (USER_REFERENCES, CONTENT_COLUMNS, grants/row_grants, ldap_accounts/scim_users, has(), count(), move(), the preview counts), the transcription_usage INSERT … SELECT upsert and its delete, and last_login_at (the dialect's greatest()). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
