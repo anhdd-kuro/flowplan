@@ -2020,9 +2020,29 @@
       "upstream": "cf86ebafdd5310c7a1e939caec80768c9336083c",
       "fork": "8fd6af88d3980c17b9ba3c82883da4060cc65e4f"
     },
+    "tests/comment-attachments.test.ts": {
+      "upstream": "dcd9af8bf9e4bb6e67d822e2d1d9d4f44e60a03c",
+      "fork": "74527db6c2af9f0b29346ebb61b55948ce232d8d"
+    },
+    "tests/comment-edit.test.ts": {
+      "upstream": "48ecf4cef1c6c9010c688aff3e64d593e24488b4",
+      "fork": "2f29233600f58451f21adc5431213e2be81aa776"
+    },
+    "tests/comment-margin.test.ts": {
+      "upstream": "8afdbffef98f70bd05b846d8661462dab131ce92",
+      "fork": "5a73867597033eebac57e6060cbbe9ee5acb3c4a"
+    },
     "tests/comment-mentions.test.ts": {
       "upstream": "153f441abb9169390ea59af32a49ebc569d5e090",
       "fork": "da9ce61fba643152d38bb461f1711c80c0c44a29"
+    },
+    "tests/comment-move.test.ts": {
+      "upstream": "a6ed576dedbf40c1d20868f0fb8891a5b80e159a",
+      "fork": "8fa037bef5a48391dfc4a879b8724d427a0f7cbf"
+    },
+    "tests/comment-popover-layout.test.ts": {
+      "upstream": "d398351d9ddeeb94d2ed7cfd40037ed8ba6d902e",
+      "fork": "f61440b5ba4fe0f64eb2d881f7cdd48215099874"
     },
     "tests/confluence-macros.test.ts": {
       "upstream": "7066282860957239f4715d48d91c2cea324358ba",
@@ -2238,7 +2258,7 @@
     },
     "tests/inline-comments.test.ts": {
       "upstream": "0b2c141907bc9ce0013abd2f38d38a4c8949603f",
-      "fork": "158d2243be59bbf51d4b42a2f6b2d832cf3b8741"
+      "fork": "16890a5a7d74041901ba6328695ab3de39065c0d"
     },
     "tests/instance-alerts.test.ts": {
       "upstream": "d97ec21e7c4085438c3ac6efeee108f18de85a3c",
@@ -2422,7 +2442,7 @@
     },
     "tests/notification-templates.test.ts": {
       "upstream": "def6cbe815e6464a119a1eb78d4e6977c7c11360",
-      "fork": "90080a34f3f5900bae583a0df779b5f8dc2b8497"
+      "fork": "7f12f09e800c0a7104e5a930c3d206093b5a3130"
     },
     "tests/notion-api-import.test.ts": {
       "upstream": "8c6fa287075d09af28e2083bf1afd1cfb97adba2",

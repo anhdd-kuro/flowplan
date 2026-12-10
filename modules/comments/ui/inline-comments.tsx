@@ -13,19 +13,21 @@ import { parsePageLocation, pageLocationHash } from "@/modules/ui/page-location"
 import { leaveTo } from "@/modules/settings-kit/history-nav";
 import { api, Modal } from "@/modules/ui/ui/ui";
 import EmojiPicker from "@/modules/ui/ui/emoji-picker";
-import { readCommentDrafts, saveCommentDrafts } from "@/modules/comments/comment-drafts";
+import { commentDraftKey, readCommentDrafts, saveCommentDrafts } from "@/modules/comments/comment-drafts";
 import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { CommentQuote } from "./comment-quote";
-import { BLOCK_MOVE_META } from "@/modules/documents/document-blocks";
 import { prefersReducedMotion } from "@/modules/ui/motion";
 import {
+  COMMENT_CREATE_EVENT,
+  COMMENT_OPEN_EVENT,
+  commentMarkSelector,
   editorCommentBinding,
   relocatedCommentAnchors,
   selectedCommentAnchor,
   setCommentHighlights,
 } from "@/modules/comments/inline-comment-plugin";
-import { commentRange } from "@/modules/document-model/comment-positions";
-import { liveOpenFor, THREADS_EVENT, threadsKey } from "@/modules/editor-kit/live-state";
+import { BLOCK_MOVE_META, commentRange } from "@/modules/document-model/comment-positions";
+import { threadsUrl, watchThreads } from "./thread-feed";
 import { useCommentMargin } from "@/modules/comments/comment-margin-pref-client";
 import { COMMENT_MARGIN_MIN_ROOM } from "@/modules/comments/comment-margin-pref";
 import { loadView } from "@/modules/ui/ui/view-fallback";
@@ -59,6 +61,12 @@ const PREVIEW_DELAY = 300,
 // page layout's width without side panels (the page comments, the AI
 // summary), measured again when the window or a panel changes. Never in a
 // dialog (a record opened as a dialog) – there the panel stays.
+// The thread the address links to, when it is one of this page or record.
+function linkedThreadId(pageId: string, rowId: string | undefined) {
+  const target = parsePageLocation(location.hash);
+  return target?.pageId === pageId && (target.rowId || undefined) === rowId ? target.threadId || null : null;
+}
+
 function useMarginRoom(editor: Editor | null) {
   const [room, setRoom] = useState(false);
   useLayoutEffect(() => {
@@ -116,7 +124,8 @@ export function InlineComments({
   const [loadedActive, setLoadedActive] = useState<string | null | undefined>(
     undefined,
   );
-  const draftKey = `flowplan-comment-drafts:${userId}:${pageId}:${rowId || "page"}`;
+  const draftKey = commentDraftKey(userId, pageId, rowId);
+  const [stored] = useState(() => readCommentDrafts(draftKey));
   const [threads, setThreads] = useState<InlineThread[]>([]),
     [active, setActive] = useState<string | null>(null),
     [open, setOpen] = useState(false),
@@ -129,13 +138,9 @@ export function InlineComments({
       // Started with "New" in the panel: the form stays there (no margin).
       inPanel?: boolean;
     } | null>(null),
-    [body, setBody] = useState(() => readCommentDrafts(draftKey).body);
-  const [bodyContent, setBodyContent] = useState<CommentNode | null>(
-    () => readCommentDrafts(draftKey).content || null,
-  );
-  const [replyDrafts, setReplyDrafts] = useState<Record<string, ThreadReply>>(
-    () => readCommentDrafts(draftKey).replies,
-  );
+    [body, setBody] = useState(stored.body);
+  const [bodyContent, setBodyContent] = useState<CommentNode | null>(stored.content || null);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, ThreadReply>>(stored.replies);
   const [draftStorageFailed, setDraftStorageFailed] = useState(false);
   useEffect(() => {
     setDraftStorageFailed(
@@ -182,7 +187,7 @@ export function InlineComments({
       const timeout = setTimeout(() => controller.abort(), 8000);
       try {
         const response = await fetch(
-          `/api/threads?page=${pageId}${rowId ? `&row=${rowId}` : ""}${active ? `&thread=${active}` : ""}`,
+          threadsUrl(pageId, rowId, active),
           { cache: "no-store", signal: controller.signal },
         );
         const data = await response.json();
@@ -213,26 +218,11 @@ export function InlineComments({
   useEffect(() => {
     mounted.current = true;
     void refresh(true);
-    // With the document's live channel open, a written thread arrives as a
-    // signal; then only a full check every minute, else every 5 s.
-    let last = Date.now();
-    const interval = setInterval(() => {
-      if (!navigator.onLine || document.hidden) return;
-      if (liveOpenFor(pageId, rowId) && Date.now() - last < 60_000) return;
-      last = Date.now();
-      void refresh();
-    }, 5000);
-    const signal = (event: Event) => {
-      if ((event as CustomEvent<string>).detail !== threadsKey(pageId, rowId)) return;
-      last = Date.now();
-      void refresh(true);
-    };
-    window.addEventListener(THREADS_EVENT, signal);
+    const stop = watchThreads(pageId, rowId, (signalled) => void refresh(signalled));
     return () => {
       mounted.current = false;
       inflight.current?.abort();
-      clearInterval(interval);
-      window.removeEventListener(THREADS_EVENT, signal);
+      stop();
     };
   }, [refresh, pageId, rowId]);
   // The passages: in the margin the active one (or the new comment's
@@ -250,15 +240,11 @@ export function InlineComments({
   }, [editor, threads, active, open, marginMode, popoverMode, floating, draft]);
   useEffect(() => {
     const navigate = () => {
-      const target = parsePageLocation(location.hash);
-      if (
-        target?.pageId === pageId &&
-        (target.rowId || undefined) === rowId &&
-        target.threadId
-      ) {
-        linkedThread.current = target.threadId;
+      const threadId = linkedThreadId(pageId, rowId);
+      if (threadId) {
+        linkedThread.current = threadId;
         scrolledThread.current = null;
-        setActive(target.threadId);
+        setActive(threadId);
         setFloating(false);
         setOpen(true);
         setDraft(null);
@@ -274,7 +260,7 @@ export function InlineComments({
     window.addEventListener("hashchange", navigate);
     return () => window.removeEventListener("hashchange", navigate);
   }, [pageId, rowId]);
-  function range(t: InlineThread) {
+  function range(t: { anchor: CommentAnchor }) {
     const binding = editor && editorCommentBinding(editor);
     return binding ? commentRange(binding, t.anchor, generation) : null;
   }
@@ -296,10 +282,11 @@ export function InlineComments({
     }
   marginThreads.sort((a, b) => positions.get(a.id)! - positions.get(b.id)!);
   const inMargin = (id: string | null) => !!id && positions.has(id);
+  // Scrolls the margin to a card's passage (again, for the same card too).
+  const revealCard = (id: string) => setReveal((r) => ({ id, n: (r?.n || 0) + 1 }));
   const marginDraft = (() => {
     if (!marginMode || !draft) return null;
-    const binding = editor && editorCommentBinding(editor);
-    const from = binding ? commentRange(binding, draft.anchor, generation)?.from : undefined;
+    const from = range(draft)?.from;
     // A passage that cannot be placed: the form stays in the panel.
     if (from === undefined) return null;
     return { id: draft.threadId, color: draft.color, index: marginThreads.filter((t) => positions.get(t.id)! < from).length };
@@ -307,8 +294,7 @@ export function InlineComments({
   // Without the margin's room: the new comment's form at its passage.
   const popoverDraft = (() => {
     if (!popoverMode || !draft || draft.inPanel) return false;
-    const binding = editor && editorCommentBinding(editor);
-    return !!binding && !!commentRange(binding, draft.anchor, generation);
+    return !!range(draft);
   })();
   const draftInPanel = !!draft && !marginDraft && !popoverDraft;
   useEffect(() => {
@@ -335,13 +321,13 @@ export function InlineComments({
     if (marginMode && marginIds.split(",").includes(active)) {
       scrolledThread.current = active;
       setOpen(false);
-      setReveal((r) => ({ id: active, n: (r?.n || 0) + 1 }));
+      revealCard(active);
     } else if (popoverMode && popoverable(active)) {
       // No room for the margin: the thread opens at its passage.
       scrolledThread.current = active;
       setOpen(false);
       setFloating(true);
-      const mark = editor?.view.dom.querySelector<HTMLElement>(`[data-comment-thread="${CSS.escape(active)}"]`);
+      const mark = editor?.view.dom.querySelector<HTMLElement>(commentMarkSelector(active));
       mark?.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
     } else if (!open) setOpen(true);
     else if (panel.current) {
@@ -349,7 +335,6 @@ export function InlineComments({
       scrolledThread.current = active;
     }
   }, [open, active, loadedActive, marginMode, marginIds, popoverMode, threads]);
-  // A highlight clicked while the panel is used: its thread into view.
   useEffect(() => {
     if (!open || !active || panelReveal.current !== active || !panel.current) return;
     panelReveal.current = null;
@@ -372,12 +357,7 @@ export function InlineComments({
     setFloating(false);
     setEditing(null);
     setError("");
-    const target = parsePageLocation(location.hash);
-    if (
-      target?.pageId === pageId &&
-      (target.rowId || undefined) === rowId &&
-      target.threadId
-    ) {
+    if (linkedThreadId(pageId, rowId)) {
       linkedThread.current = null;
       // Back to the entry the thread was opened from, or in place (modules/settings-kit/history-nav.ts).
       leaveTo(pageLocationHash({ pageId, rowId }), "replace");
@@ -457,8 +437,9 @@ export function InlineComments({
             threadId: m.id,
             anchor: m.anchor,
           });
-      } catch {
+      } catch (error) {
         // The next refresh shows what the server kept.
+        console.warn(`Text comments: ${moved.length} passages could not be moved on the server.`, (error as Error).message);
       }
       void refresh(true);
     })();
@@ -469,7 +450,6 @@ export function InlineComments({
   beginRef.current = begin;
   const showRef = useRef((id: string) => void id);
   showRef.current = (id: string) => {
-    // The new comment's own highlight.
     if (draft && id === draft.threadId) return;
     setActive(id);
     setDraft(null);
@@ -500,12 +480,12 @@ export function InlineComments({
         relocateRef.current(transaction);
       };
     const dom = editor.view.dom;
-    dom.addEventListener("comment-create", create);
-    dom.addEventListener("comment-open", show);
+    dom.addEventListener(COMMENT_CREATE_EVENT, create);
+    dom.addEventListener(COMMENT_OPEN_EVENT, show);
     editor.on("transaction", update);
     return () => {
-      dom.removeEventListener("comment-create", create);
-      dom.removeEventListener("comment-open", show);
+      dom.removeEventListener(COMMENT_CREATE_EVENT, create);
+      dom.removeEventListener(COMMENT_OPEN_EVENT, show);
       editor.off("transaction", update);
     };
   }, [editor]);
@@ -612,7 +592,7 @@ export function InlineComments({
     setDraft(null);
     setEditing(null);
     setError("");
-    if (inMargin(id)) setReveal((r) => ({ id, n: (r?.n || 0) + 1 }));
+    if (inMargin(id)) revealCard(id);
   }
   function goToText(t: InlineThread) {
     const r = range(t);
@@ -634,7 +614,7 @@ export function InlineComments({
       if (
         await act("thread.create", {
           ...draft,
-          color: draft.color && draft.color !== DEFAULT_COMMENT_COLOR ? draft.color : null,
+          color: draft.color ?? null,
           body,
           content: bodyContent,
         })
@@ -652,6 +632,7 @@ export function InlineComments({
       setBusy(false);
     }
   }
+  const loadingThread = <p role="status">{t("Thread wird geladen …", "Loading thread …")}</p>;
   const errorLine = error && (
     <p className="inline-comment-error" role="alert">
       {error}
@@ -789,7 +770,7 @@ export function InlineComments({
                 : t("Thread wird geladen …", "Loading thread …")}
             </p>
           ) : panelThread && !panelThread.complete ? (
-            <p role="status">{t("Thread wird geladen …", "Loading thread …")}</p>
+            loadingThread
           ) : panelThread ? (
             renderThread(panelThread, false)
           ) : (
@@ -866,7 +847,7 @@ export function InlineComments({
                 {renderThread(shown, true)}
               </>
             ) : (
-              <p role="status">{t("Thread wird geladen …", "Loading thread …")}</p>
+              loadingThread
             )
           }
         />
@@ -886,7 +867,7 @@ export function InlineComments({
               {renderThread(popoverThread, true)}
             </>
           ) : (
-            <p role="status">{t("Thread wird geladen …", "Loading thread …")}</p>
+            loadingThread
           )}
         </CommentPopover>
       )}

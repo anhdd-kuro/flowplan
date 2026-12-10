@@ -1,4 +1,5 @@
-// Class lists the comments' parts share (Tailwind unit U4+). `comment` stays
+// What the comments' parts share: class lists (Tailwind unit U4+) and what
+// counts as a click outside an open card. `comment` stays
 // on a comment: tests find it, and the rules of app/globals.css for its
 // text (.comment p, .comment strong, .comment small …) also style the
 // comment body of modules/editor-kit, so they are not converted.
@@ -13,3 +14,14 @@ export const COMMENT_MAIN = "min-w-0 flex-1";
 // no text selection, default cursor) for the whole card.
 export const COMPACT_FIRST_ACTIONS =
   "[&>div:first-of-type]:min-h-6.5 [&>div:first-of-type]:gap-1.5 [&>div:first-of-type]:pr-7";
+
+// Whether a pointer down on `target` leaves the open margin card or popover
+// `card`: not inside it, a highlight (which opens its own thread), a dialog
+// or list of the card (the emoji picker, people to mention, a menu) or the
+// text comments' own panel, button and preview.
+export function outsideCard(card: Element, target: Element): boolean {
+  return (
+    !card.contains(target) &&
+    !target.closest("[data-comment-thread], .modal, [role=dialog], [role=listbox], [role=menu], .inline-comment-panel, .inline-comment-tools, .comment-preview")
+  );
+}

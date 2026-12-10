@@ -2,28 +2,16 @@
 // finds for the typed text (titles first, as the quick search ranks them),
 // or with nothing typed the person's recently visited pages – only what the
 // author may read (both leave out everything else, modules/search/search-index.ts).
-import { z } from "zod";
-import { requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { requireRow } from "@/modules/record-access/require-row";
+import { commentTarget, mentionQuery } from "./inline-comments";
 import { recentlyVisited, searchWorkspace } from "@/modules/search/search-index";
 import type { Identity } from "@/modules/shared/types";
+import type { CommentPageChoice } from "@/modules/document-model/comment-content";
 
-export type CommentPageChoice = {
-  pageId: string;
-  rowId?: string;
-  title: string;
-  icon: string;
-  kind: string;
-  pageTitle?: string;
-};
-export const COMMENT_PAGE_CHOICES = 8;
+const COMMENT_PAGE_CHOICES = 8;
 
 export async function commentPageCandidates(user: Identity, pageId: string, rowId: string | undefined, query: string): Promise<CommentPageChoice[]> {
-  const page = await requirePage(user, pageId);
-  await requireUnlocked(user, page);
-  if (rowId) await requireRow(user, pageId, rowId);
-  const q = z.string().max(100).parse(query).trim();
+  const page = await commentTarget(user, pageId, rowId);
+  const q = mentionQuery(query);
   const hits = q
     ? await searchWorkspace(user, page.workspace_id, q, { kind: "all" })
     : await recentlyVisited(user, page.workspace_id, { limit: COMMENT_PAGE_CHOICES * 2 });

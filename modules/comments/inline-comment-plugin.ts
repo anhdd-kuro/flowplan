@@ -6,6 +6,7 @@ import { commentColorOf } from "@/modules/document-model/comment-colors";
 import { ySyncPluginKey, isStructuralTransaction } from "@tiptap/y-tiptap";
 import type { InlineThread } from "@/modules/document-model/inline-comment-types";
 import {
+  BLOCK_MOVE_META,
   commentRange,
   commentAnchor,
   commentQuote,
@@ -13,10 +14,9 @@ import {
   type BlockMove,
   type CommentBinding,
 } from "@/modules/document-model/comment-positions";
-import { BLOCK_MOVE_META } from "@/modules/documents/document-blocks";
 // Passages of threads that moved with blocks (see movedCommentRange), in
 // the document after `source` and the transactions appended to it.
-export type RelocatedComments = {
+type RelocatedComments = {
   source: Transaction;
   ranges: { id: string; from: number; to: number; quote: string }[];
 };
@@ -30,16 +30,19 @@ type CommentState = {
   stale?: boolean;
 };
 const key = new PluginKey<CommentState>("inlineComments");
+// The editor asks the text comments (modules/comments/ui/inline-comments.tsx)
+// for a new comment (⌘⌥M) or to open a thread (a click on a highlight,
+// detail: the thread id), as DOM events on its view.
+export const COMMENT_CREATE_EVENT = "comment-create";
+export const COMMENT_OPEN_EVENT = "comment-open";
+// The highlight of a thread's passage (its pieces, or the marked block).
+export const commentMarkSelector = (id: string) => `[data-comment-thread="${CSS.escape(id)}"]`;
+// Yjs and the ProseMirror document `content`, once Yjs maps them.
+function syncBinding(sync: ReturnType<typeof ySyncPluginKey.getState>, content: ProseMirrorNode): CommentBinding | null {
+  return sync?.binding?.mapping.size ? { doc: sync.doc, type: sync.type, mapping: sync.binding.mapping, content } : null;
+}
 export function editorCommentBinding(editor: Editor): CommentBinding | null {
-  const state = ySyncPluginKey.getState(editor.state);
-  return state?.binding?.mapping.size
-    ? {
-        doc: state.doc,
-        type: state.type,
-        mapping: state.binding.mapping,
-        content: editor.state.doc,
-      }
-    : null;
+  return syncBinding(ySyncPluginKey.getState(editor.state), editor.state.doc);
 }
 export function selectedCommentAnchor(editor: Editor, generation: string) {
   const binding = editorCommentBinding(editor);
@@ -71,7 +74,10 @@ export function relocatedCommentAnchors(
         back = commentRange(binding, anchor, generation);
       if (back?.from === r.from && back.to === r.to)
         result.push({ id: r.id, anchor });
-    } catch {}
+    } catch (error) {
+      // The thread keeps its old anchor; the server's copy shows on the next refresh.
+      console.warn(`Text comment ${r.id}: no anchor for its moved passage.`, error);
+    }
   }
   return result;
 }
@@ -175,7 +181,7 @@ export function inlineCommentExtension(generation: string) {
     addKeyboardShortcuts() {
       return {
         "Mod-Alt-m": () => {
-          this.editor.view.dom.dispatchEvent(new CustomEvent("comment-create"));
+          this.editor.view.dom.dispatchEvent(new CustomEvent(COMMENT_CREATE_EVENT));
           return true;
         },
       };
@@ -198,16 +204,11 @@ export function inlineCommentExtension(generation: string) {
               const sync = ySyncPluginKey.getState(state),
                 remote = sync?.isChangeOrigin;
               const move = tr.getMeta(BLOCK_MOVE_META) as BlockMove | undefined;
+              // Yjs and its mapping still describe the document before
+              // this transaction: where the passages were.
+              const before = move && !remote ? syncBinding(sync, old.doc) : null;
               let relocated: RelocatedComments | null = null;
-              if (move && !remote && sync?.binding?.mapping.size) {
-                // Yjs and its mapping still describe the document before
-                // this transaction: where the passages were.
-                const before: CommentBinding = {
-                  doc: sync.doc,
-                  type: sync.type,
-                  mapping: sync.binding.mapping,
-                  content: old.doc,
-                };
+              if (move && before) {
                 const ranges: RelocatedComments["ranges"] = [];
                 for (const t of threads) {
                   const range = commentRange(before, t.anchor, generation),
@@ -248,19 +249,11 @@ export function inlineCommentExtension(generation: string) {
                   relocated,
                 };
               const marks: Decoration[] = [];
-              if (sync?.binding?.mapping.size)
+              const binding = syncBinding(sync, state.doc);
+              if (binding)
                 for (const t of threads) {
                   if (t.resolved && t.id !== active) continue;
-                  const range = commentRange(
-                    {
-                      doc: sync.doc,
-                      type: sync.type,
-                      mapping: sync.binding.mapping,
-                      content: state.doc,
-                    },
-                    t.anchor,
-                    generation,
-                  );
+                  const range = commentRange(binding, t.anchor, generation);
                   if (range) {
                     const node = state.doc.nodeAt(range.from);
                     const count = commentCount(t);
@@ -346,7 +339,7 @@ export function inlineCommentExtension(generation: string) {
               );
               if (!target) return false;
               view.dom.dispatchEvent(
-                new CustomEvent("comment-open", {
+                new CustomEvent(COMMENT_OPEN_EVENT, {
                   detail: target.dataset.commentThread,
                 }),
               );

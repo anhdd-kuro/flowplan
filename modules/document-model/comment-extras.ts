@@ -39,6 +39,7 @@ import {
   commentPageMentions,
   commentText,
   mapCommentNodes,
+  MAX_COMMENT_TEXT,
   type CommentAttachment,
   type CommentNode,
 } from "./comment-content";
@@ -205,7 +206,7 @@ export function commentPresenter(user: Identity, workspaceId: string) {
     });
     return {
       content: shown,
-      body: commentPageMentions(shown).length ? commentText(shown).trim().slice(0, 5000) : body,
+      body: commentPageMentions(shown).length ? commentText(shown).trim().slice(0, MAX_COMMENT_TEXT) : body,
     };
   };
 }

@@ -232,7 +232,7 @@ test("emoji reactions are distinct per member and reject arbitrary text; summari
   reaction = (await inlineThreads(f.owner, f.pageId))[0].messages[0].reactions[0];
   assert.equal(reaction.count, 1);
   assert.equal(reaction.mine, false);
-  await assert.rejects(async () => await f.act({ ...base, emoji: "<script>" }));
+  await assert.rejects(async () => await f.act({ ...base, emoji: "<script>" }), /Bitte ein Emoji auswählen/);
   const summary = (await inlineThreads(f.owner, f.pageId, undefined, true))[0];
   assert.equal(summary.complete, false);
   assert.equal(summary.messages[0].body.length, 160);
@@ -1110,7 +1110,7 @@ test("thread colours (#450): chosen at creation, changed by the author or editor
   const plain = await f.create();
   assert.equal((await inlineThreads(f.owner, f.pageId))[0].color, null);
   // Refused: a colour value instead of a palette name.
-  await assert.rejects(f.create(f.owner, { color: "#ff0000" }));
+  await assert.rejects(f.create(f.owner, { color: "#ff0000" }), /Invalid option/);
   const green = await f.create(f.viewer, { color: "green" });
   // The retry of the same create is still idempotent.
   await f.act(green, f.viewer);
@@ -1129,7 +1129,7 @@ test("thread colours (#450): chosen at creation, changed by the author or editor
   );
   await f.act({ action: "thread.color", pageId: f.pageId, threadId: green.threadId, color: "blue" });
   assert.equal((await byId(green.threadId)).color, "blue");
-  await assert.rejects(f.act({ action: "thread.color", pageId: f.pageId, threadId: green.threadId, color: "magenta" }));
+  await assert.rejects(f.act({ action: "thread.color", pageId: f.pageId, threadId: green.threadId, color: "magenta" }), /Invalid option/);
   // Back to the default: NULL again.
   await f.act({ action: "thread.color", pageId: f.pageId, threadId: green.threadId, color: null });
   assert.equal((await byId(green.threadId)).color, null);

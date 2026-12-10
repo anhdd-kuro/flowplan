@@ -99,7 +99,7 @@ test("an edit replaces text and content, keeps body in sync, marks the comment e
   await command(owner, { action: "comment.edit", pageId: docPage, commentId: cid, version: 2, body: "  Plain again  " });
   assert.deepEqual({ ...(await stored(cid))!, edited_at: null }, { body: "Plain again", rich_body: null, version: 3, edited_at: null });
   // Empty is refused, as on create.
-  await assert.rejects(() => command(owner, { action: "comment.edit", pageId: docPage, commentId: cid, version: 3, body: "", content: doc("") }));
+  await assert.rejects(() => command(owner, { action: "comment.edit", pageId: docPage, commentId: cid, version: 3, body: "", content: doc("") }), (e: unknown) => (e as { issues?: { code: string }[] }).issues?.[0]?.code === "too_small");
 });
 
 test("files removed in an edit or by deleting go to the file trash unless used elsewhere; kept ones stay", async () => {
@@ -182,7 +182,7 @@ test("a private record's comments: only with access to the record; the search an
   // Private to the owner: the editor wrote the comment but no longer sees the record.
   await command(owner, { action: "row.access", pageId: db, rowId: row, access: "private", grants: [] });
   await assert.rejects(() => command(editor, { action: "comment.edit", pageId: db, commentId: cid, version: 1, body: "changed" }), /nicht gefunden|Berechtigung|Zugriff/);
-  await assert.rejects(() => command(editor, { action: "comment.delete", pageId: db, commentId: cid, version: 1 }));
+  await assert.rejects(() => command(editor, { action: "comment.delete", pageId: db, commentId: cid, version: 1 }), /Datensatz nicht gefunden/);
   assert.equal((await stored(cid))!.body, "okapi estimate");
   // Back for the editor: edits work, the reader still sees nothing of it.
   await command(owner, { action: "row.access", pageId: db, rowId: row, access: "private", grants: [{ userId: editor.id, role: "editor" }] });

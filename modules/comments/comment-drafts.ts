@@ -1,28 +1,34 @@
 "use client";
-import { commentReady, richCommentSchema, type CommentNode } from "@/modules/document-model/comment-content";
+import { commentReady, MAX_COMMENT_TEXT, richCommentSchema, type CommentNode } from "@/modules/document-model/comment-content";
 import { z } from "zod";
+// The unsent text comment and replies of a document or record, per person,
+// kept in this tab (sessionStorage) for a day.
+const MAX_AGE_MS = 86400000;
 const schema = z.object({
   time: z.number(),
-  body: z.string().max(5000),
+  body: z.string().max(MAX_COMMENT_TEXT),
   content: richCommentSchema.nullable().optional(),
   replies: z.record(
     z.uuid(),
     z.object({
       id: z.uuid(),
-      body: z.string().max(5000),
+      body: z.string().max(MAX_COMMENT_TEXT),
       content: richCommentSchema.nullable().optional(),
     }),
   ),
 });
+export const commentDraftKey = (userId: string, pageId: string, rowId?: string) =>
+  `flowplan-comment-drafts:${userId}:${pageId}:${rowId || "page"}`;
 export function readCommentDrafts(key: string): z.infer<typeof schema> {
   const empty = { time: Date.now(), body: "", replies: {} };
   try {
-    if (typeof sessionStorage === "undefined") return empty;
-    const data = schema.parse(
-      JSON.parse(sessionStorage.getItem(key) || "null"),
-    );
-    return Date.now() - data.time < 86400000 ? data : empty;
-  } catch {
+    const stored = typeof sessionStorage === "undefined" ? null : sessionStorage.getItem(key);
+    if (stored === null) return empty;
+    const data = schema.parse(JSON.parse(stored));
+    return Date.now() - data.time < MAX_AGE_MS ? data : empty;
+  } catch (error) {
+    // Unreadable (storage blocked, or written by another version): no draft.
+    console.warn("Comment drafts could not be read.", (error as Error).name);
     return empty;
   }
 }
@@ -45,7 +51,7 @@ export function saveCommentDrafts(
       );
     return true;
   } catch {
-    /* A storage quota must never discard the live in-memory draft. */
+    // A full or blocked storage: the caller says the draft stays only in the open editor.
     return false;
   }
 }

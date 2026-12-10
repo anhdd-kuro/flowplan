@@ -41,6 +41,8 @@ import {
   type CommentAttachment,
   type CommentLinkPreview,
   type CommentNode,
+  type CommentPageChoice,
+  type CommentPersonChoice,
 } from "@/modules/document-model/comment-content";
 import { idempotencyHeaders } from "@/modules/platform/idempotency-key";
 import { CommentFiles, CommentPreviews } from "./comment-body";
@@ -105,8 +107,8 @@ const PageMention = Node.create({
     node.attrs.noAccess ? "🔒" : node.attrs.label || "…",
   ],
 });
-type PersonChoice = { id: string; name: string; email: string };
-type PageChoice = { pageId: string; rowId?: string; title: string; icon: string; kind: string; pageTitle?: string };
+type PersonChoice = CommentPersonChoice;
+type PageChoice = CommentPageChoice;
 type MentionChoice = ({ kind: "person" } & PersonChoice) | ({ kind: "page"; id: string; pageKind: string } & Omit<PageChoice, "kind">);
 // The http(s) links of a comment, in order (for the previews).
 function contentLinks(node: CommentNode, out: string[] = []) {

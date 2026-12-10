@@ -9,7 +9,9 @@ import {
   mapCommentMentions,
   commentContentIdentity,
   commentAttachments,
+  MAX_COMMENT_TEXT,
   type CommentNode,
+  type CommentPersonChoice,
 } from "@/modules/document-model/comment-content";
 import {
   attachmentNote,
@@ -53,7 +55,7 @@ import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 const commentColorSchema = z.enum(COMMENT_COLORS).nullable().optional();
 // The emojis a reaction may be (the picker's, with every skin tone).
 const emojis = new Set((english as { emoji: string; skins?: { emoji: string }[] }[]).flatMap((e) => [e.emoji, ...(e.skins || []).map((s) => s.emoji)]));
-const bodySchema = z.string().trim().min(1).max(5000);
+const bodySchema = z.string().trim().min(1).max(MAX_COMMENT_TEXT);
 const versionSchema = z.number().int().positive();
 // The threads of a document, or of one record's document (row_id NULL: the
 // page's own).
@@ -63,13 +65,25 @@ const messageCount = async (threadId: string) =>
   Number((await orm.select({ n: count() }).from(inlineMessagesTable).where(eq(inlineMessagesTable.thread_id, threadId)))[0]?.n || 0);
 const bumpVersion = (threadId: string) =>
   orm.update(inlineThreadsTable).set({ version: sql`${inlineThreadsTable.version} + 1` }).where(eq(inlineThreadsTable.id, threadId));
-async function scope(user: Identity, pageId: string, rowId?: string) {
+// The page (unlocked) and, for a record, the record the person may read:
+// what every comment request of a page or record checks first.
+export async function commentTarget(user: Identity, pageId: string, rowId?: string) {
   const page = await requirePage(user, pageId);
   await requireUnlocked(user, page);
   if (rowId) await requireRow(user, pageId, rowId);
-  else if (page.kind !== "document")
+  return page;
+}
+// What someone typed after "@" in a comment.
+export const mentionQuery = (query: unknown) => z.string().max(100).parse(query).trim();
+// Text comments: a page's own threads exist only on a document.
+async function scope(user: Identity, pageId: string, rowId?: string) {
+  const page = await commentTarget(user, pageId, rowId);
+  if (!rowId && page.kind !== "document")
     throw new HttpError(400, "Bitte einen Datensatz auswählen.");
   return page;
+}
+async function requireAuthorOrEditor(user: Identity, page: Page, thread: { author_id: string | null }, refusal: string) {
+  if (thread.author_id !== user.id && (await pageRole(user, page)) === "viewer") throw new HttpError(403, refusal);
 }
 export async function inlineThreads(
   user: Identity,
@@ -85,80 +99,62 @@ export async function inlineThreads(
     .select()
     .from(inlineThreadsTable)
     .where(threadsOf(pageId, rowId))
-    .orderBy(asc(inlineThreadsTable.created_at), asc(inlineThreadsTable.id)), async (t) => ({
-    ...t,
-    // Set by the column's default, never NULL.
-    created_at: t.created_at as string,
-    color: storedCommentColor(t.color),
-    anchor: {
-      ...JSON.parse(t.anchor),
-      quote: JSON.parse(t.anchor).quote.slice(
-        0,
-        summaries && t.id !== detailId ? 240 : 4000,
-      ),
-    },
-    messageCount: await messageCount(t.id),
-    complete: !summaries || t.id === detailId,
-    canResolve: canEdit || t.author_id === user.id,
-    messages: await mapAsync(await threadMessages(t.id, summaries && t.id !== detailId), async (m) => {
-      const reactions =
-        summaries && t.id !== detailId
+    .orderBy(asc(inlineThreadsTable.created_at), asc(inlineThreadsTable.id)), async (t) => {
+    // A summary: the first message, shortened, without reactions.
+    const brief = summaries && t.id !== detailId;
+    const anchor = JSON.parse(t.anchor);
+    return {
+      ...t,
+      // Set by the column's default, never NULL.
+      created_at: t.created_at as string,
+      color: storedCommentColor(t.color),
+      anchor: { ...anchor, quote: anchor.quote.slice(0, brief ? 240 : 4000) },
+      messageCount: await messageCount(t.id),
+      complete: !brief,
+      canResolve: canEdit || t.author_id === user.id,
+      messages: await mapAsync(await threadMessages(t.id, brief), async (m) => {
+        const reactions = brief
           ? []
-          : (await orm
+          : await orm
               .select({ emoji: inlineReactionsTable.emoji, user_id: inlineReactionsTable.user_id, name: usersTable.name })
               .from(inlineReactionsTable)
               .innerJoin(usersTable, eq(usersTable.id, inlineReactionsTable.user_id))
               .where(eq(inlineReactionsTable.message_id, m.id))
-              .orderBy(asc(inlineReactionsTable.emoji), asc(usersTable.name)));
-      const imported: { emoji: string; names: string[] }[] = (
-        summaries && t.id !== detailId
-          ? []
-          : (JSON.parse(m.imported_reactions) as {
-              emoji: string;
-              names: string[];
-            }[])
-      ).map((r) => ({ ...r, emoji: emojiPresentation(r.emoji) }));
-      // Page mentions with the titles this reader may see (#450): also the
-      // plain text of a summary.
-      const shown = m.deleted
-        ? { content: null, body: "" }
-        : await present(m.rich_body ? richCommentSchema.parse(JSON.parse(m.rich_body)) : null, m.body);
-      return {
-        id: m.id,
-        content: summaries && t.id !== detailId ? null : shown.content,
-        ...(summaries && t.id !== detailId && shown.content?.attrs?.attachments?.length
-          ? { attachmentCount: shown.content.attrs.attachments.length }
-          : {}),
-        author_id: m.author_id,
-        name: m.name,
-        body: shown.body.slice(0, summaries && t.id !== detailId ? 160 : 5000),
-        version: m.version,
-        deleted: m.deleted,
-        created_at: m.created_at as string,
-        edited_at: m.edited_at,
-        reactions: Array.from(
-          new Set([
-            ...reactions.map((r) => r.emoji),
-            ...imported.map((r) => r.emoji),
-          ]),
-        ).map((emoji) => {
-          const members = reactions.filter((r) => r.emoji === emoji);
-          const historic = imported
-            .filter((r) => r.emoji === emoji)
-            .flatMap((r) => r.names);
-          return {
-            emoji,
-            count: members.length + historic.length,
-            mine: members.some((r) => r.user_id === user.id),
-            names: [
-              ...members.map((r) => r.name),
-              ...historic.map((n) => `Import · ${n}`),
-            ].slice(0, 30),
-          };
-        }),
-      };
-    }),
-  }));
+              .orderBy(asc(inlineReactionsTable.emoji), asc(usersTable.name));
+        const imported = (brief ? [] : (JSON.parse(m.imported_reactions) as { emoji: string; names: string[] }[])).map((r) => ({
+          ...r,
+          emoji: emojiPresentation(r.emoji),
+        }));
+        // Page mentions with the titles this reader may see (#450): also the
+        // plain text of a summary.
+        const shown = m.deleted
+          ? { content: null, body: "" }
+          : await present(m.rich_body ? richCommentSchema.parse(JSON.parse(m.rich_body)) : null, m.body);
+        return {
+          id: m.id,
+          content: brief ? null : shown.content,
+          ...(brief && shown.content?.attrs?.attachments?.length ? { attachmentCount: shown.content.attrs.attachments.length } : {}),
+          author_id: m.author_id,
+          name: m.name,
+          body: shown.body.slice(0, brief ? 160 : MAX_COMMENT_TEXT),
+          version: m.version,
+          deleted: m.deleted,
+          created_at: m.created_at as string,
+          edited_at: m.edited_at,
+          reactions: Array.from(new Set([...reactions.map((r) => r.emoji), ...imported.map((r) => r.emoji)])).map((emoji) => {
+            const members = reactions.filter((r) => r.emoji === emoji);
+            const historic = imported.filter((r) => r.emoji === emoji).flatMap((r) => r.names);
+            return {
+              emoji,
+              count: members.length + historic.length,
+              mine: members.some((r) => r.user_id === user.id),
+              names: [...members.map((r) => r.name), ...historic.map((n) => `Import · ${n}`)].slice(0, 30),
+            };
+          }),
+        };
+      }),
+    };
+  });
 }
 // A thread's messages with the author's current name (the stored one for a
 // deleted account), oldest first; only the first for a summary.
@@ -179,11 +175,9 @@ export async function inlineMentionCandidates(
   query = "",
 ) {
   // Also for page comments of a database (#450): any kind of page.
-  const page = await requirePage(user, pageId);
-  await requireUnlocked(user, page);
-  if (rowId) await requireRow(user, pageId, rowId);
-  const search = z.string().max(100).parse(query).trim().toLocaleLowerCase();
-  const matches: { id: string; name: string; email: string }[] = [];
+  const page = await commentTarget(user, pageId, rowId);
+  const search = mentionQuery(query).toLocaleLowerCase();
+  const matches: CommentPersonChoice[] = [];
   // Guests see nobody of the workspace but themselves (like bootstrap and
   // the share dialog), so they get no names or addresses here either.
   const guest = await isGuest(user, page.workspace_id);
@@ -282,10 +276,11 @@ async function notify(
   const encrypted = await isEncryptedPage(page);
   for (const uid of new Set([...recipients, ...mentions]))
     if (uid !== user.id && await mayHearComment(uid, page, rowId)) {
-      if (mentions.includes(uid)) await mentionWebhook(page.workspace_id, page.id, rowId, uid, user.name, user.id);
+      const mentioned = mentions.includes(uid);
+      if (mentioned) await mentionWebhook(page.workspace_id, page.id, rowId, uid, user.name, user.id);
       const [actor_id, subtype, severity, params, excerpt] = notificationFields({
         actorId: user.id,
-        subtype: mentions.includes(uid) ? "comment_mention" : first ? "comment_text" : "comment_reply",
+        subtype: mentioned ? "comment_mention" : first ? "comment_text" : "comment_reply",
         params: { actor: user.name, page: page.title },
         excerpt: encrypted ? null : text,
       });
@@ -293,13 +288,13 @@ async function notify(
         id: id(),
         user_id: uid,
         body:
-          (mentions.includes(uid)
+          (mentioned
             ? `${user.name} hat dich in einem Kommentar in „${page.title}“ erwähnt`
             : `${user.name} ${first ? "kommentiert eine Textstelle in" : "antwortet auf einen Kommentar in"} „${page.title}“`) + note,
         page_id: page.id,
-        row_id: target?.row_id || null,
+        row_id: rowId,
         thread_id: threadId,
-        kind: mentions.includes(uid) ? "mention" : "comment",
+        kind: mentioned ? "mention" : "comment",
         actor_id,
         subtype,
         severity,
@@ -307,6 +302,28 @@ async function notify(
         excerpt,
       });
     }
+}
+// A thread's first message or a reply: stored, then the people it concerns
+// notified and the automations of the page or record told.
+async function addMessage(
+  user: Identity,
+  page: Page,
+  thread: { id: string; row_id: string | null },
+  messageId: string,
+  message: Awaited<ReturnType<typeof messageInput>>,
+  first: boolean,
+) {
+  await orm.insert(inlineMessagesTable).values({
+    id: messageId,
+    thread_id: thread.id,
+    author_id: user.id,
+    author_name: user.name,
+    body: message.body,
+    rich_body: message.serialized,
+  });
+  if (!first) await bumpVersion(thread.id);
+  await notify(user, page, thread.id, first, commentMentions(message.content), false, attachmentNote(message.content), message.body);
+  await commentEvent(page.id, thread.row_id, user.id, { id: messageId, text: message.body, inline: true, attachments: commentAttachments(message.content).length });
 }
 export async function inlineCommentCommand(
   user: Identity,
@@ -320,7 +337,6 @@ export async function inlineCommentCommand(
     const threadId = z.uuid().parse(input.threadId),
       messageId = z.uuid().parse(input.messageId),
       messageInputValue = await messageInput(input, page, user),
-      { body } = messageInputValue,
       anchor = commentAnchorSchema.parse(input.anchor),
       color = storedCommentColor(commentColorSchema.parse(input.color));
     const [existing] = await orm.select().from(inlineThreadsTable).where(eq(inlineThreadsTable.id, threadId));
@@ -365,25 +381,7 @@ export async function inlineCommentCommand(
       anchor: JSON.stringify(anchor),
       color,
     });
-    await orm.insert(inlineMessagesTable).values({
-      id: messageId,
-      thread_id: threadId,
-      author_id: user.id,
-      author_name: user.name,
-      body,
-      rich_body: messageInputValue.serialized,
-    });
-    await notify(
-      user,
-      page,
-      threadId,
-      true,
-      commentMentions(messageInputValue.content),
-      false,
-      attachmentNote(messageInputValue.content),
-      body,
-    );
-    await commentEvent(page.id, rowId || null, user.id, { id: messageId, text: body, inline: true, attachments: commentAttachments(messageInputValue.content).length });
+    await addMessage(user, page, { id: threadId, row_id: rowId || null }, messageId, messageInputValue, true);
     return { id: threadId };
   }
   const threadId = z.uuid().parse(input.threadId),
@@ -393,11 +391,7 @@ export async function inlineCommentCommand(
       .where(and(eq(inlineThreadsTable.id, threadId), threadsOf(pageId, rowId)));
   if (!thread) throw new HttpError(404, "Kommentar nicht gefunden.");
   if (action === "thread.resolve") {
-    if (thread.author_id !== user.id && (await pageRole(user, page)) === "viewer")
-      throw new HttpError(
-        403,
-        "Nur Verfasser oder Bearbeiter können diesen Thread abschließen.",
-      );
+    await requireAuthorOrEditor(user, page, thread, "Nur Verfasser oder Bearbeiter können diesen Thread abschließen.");
     if (thread.version !== versionSchema.parse(input.version))
       throw new HttpError(
         409,
@@ -411,11 +405,7 @@ export async function inlineCommentCommand(
     // The highlight colour (#450): who may resolve the thread – its author
     // or an editor – may recolour it. Not a change of the discussion, so
     // the version stays (an open reply or resolve is not refused for it).
-    if (thread.author_id !== user.id && (await pageRole(user, page)) === "viewer")
-      throw new HttpError(
-        403,
-        "Nur Verfasser oder Bearbeiter können die Farbe dieses Threads ändern.",
-      );
+    await requireAuthorOrEditor(user, page, thread, "Nur Verfasser oder Bearbeiter können die Farbe dieses Threads ändern.");
     await orm
       .update(inlineThreadsTable)
       .set({ color: storedCommentColor(commentColorSchema.parse(input.color)) })
@@ -447,8 +437,7 @@ export async function inlineCommentCommand(
     await orm.update(inlineThreadsTable).set({ anchor: JSON.stringify(anchor) }).where(eq(inlineThreadsTable.id, thread.id));
   } else if (action === "thread.reply") {
     const messageId = z.uuid().parse(input.messageId),
-      messageInputValue = await messageInput(input, page, user),
-      { body } = messageInputValue;
+      messageInputValue = await messageInput(input, page, user);
     const [old] = await orm.select().from(inlineMessagesTable).where(eq(inlineMessagesTable.id, messageId));
     if (old) {
       if (
@@ -466,26 +455,7 @@ export async function inlineCommentCommand(
       throw new HttpError(409, "Bitte den Thread zuerst wieder öffnen.");
     if ((await messageCount(thread.id)) >= 500)
       throw new HttpError(409, "Maximal 500 Antworten pro Thread.");
-    await orm.insert(inlineMessagesTable).values({
-      id: messageId,
-      thread_id: thread.id,
-      author_id: user.id,
-      author_name: user.name,
-      body,
-      rich_body: messageInputValue.serialized,
-    });
-    await bumpVersion(thread.id);
-    await notify(
-      user,
-      page,
-      thread.id,
-      false,
-      commentMentions(messageInputValue.content),
-      false,
-      attachmentNote(messageInputValue.content),
-      body,
-    );
-    await commentEvent(page.id, thread.row_id || null, user.id, { id: messageId, text: body, inline: true, attachments: commentAttachments(messageInputValue.content).length });
+    await addMessage(user, page, thread, messageId, messageInputValue, false);
   } else {
     const messageId = z.uuid().parse(input.messageId),
       [message] = await orm

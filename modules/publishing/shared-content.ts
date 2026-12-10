@@ -34,6 +34,7 @@ import { moduleOff, moduleOffError } from "@/modules/feature-modules/instance-mo
 import { publicPage, publicFile, publishedHtml } from "./publication";
 import { cleanHtml, cleanHtmlAsync, htmlState, stateHtml } from "@/modules/document-model/document-server";
 import { ensureRowDocument } from "@/modules/document-model/row-document";
+import { MAX_COMMENT_TEXT } from "@/modules/document-model/comment-content";
 import type { Field, Row } from "@/modules/shared/types";
 import { formulaReferences } from "@/modules/shared/formula";
 import { publicHiddenFieldIds, readRestricted, stripCells, writeRestricted } from "@/modules/record-access/field-access";
@@ -667,7 +668,7 @@ export async function mutateSharedContent(token: string, input: unknown) {
     }
     if (b.action === "comment") {
       const name = z.string().trim().min(1).max(80).parse(b.name);
-      const body = z.string().trim().min(1).max(5000).parse(b.body);
+      const body = z.string().trim().min(1).max(MAX_COMMENT_TEXT).parse(b.body);
       await orm.insert(sharedCommentsTable).values({ id: id(), page_id: s.page.id, row_id: b.rowId || null, name, body });
       await guestNotice(s.page.created_by, `Neuer Gastkommentar auf „${s.page.title}“`, s.page.id);
       await audit("guest", "share.comment", s.page.id);

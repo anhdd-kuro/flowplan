@@ -74,7 +74,6 @@ import * as pmView from "@tiptap/pm/view";
 import type { ResolvedPos, Slice } from "@tiptap/pm/model";
 import {
   BLOCK_SELECTION_META,
-  BLOCK_MOVE_META,
   adjacentBlockTarget,
   blockRange,
   changeBlocks,
@@ -86,6 +85,7 @@ import {
   MAX_COLUMNS,
   type DocumentBlock,
 } from "@/modules/documents/document-blocks";
+import { BLOCK_MOVE_META } from "@/modules/document-model/comment-positions";
 import {
   captureBlockSelection,
   mapBlockSelection,

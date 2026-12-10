@@ -11,7 +11,7 @@ import { useLayoutEffect, useRef } from "react";
 import { Check } from "@phosphor-icons/react";
 import type { InlineThread } from "@/modules/document-model/inline-comment-types";
 import { commentColorOf } from "@/modules/document-model/comment-colors";
-import { placeCommentPopover, placeFixed, shortComment, type Box } from "@/modules/document-model/comment-popover-layout";
+import { placeCommentPopover, placeFixed, shortComment, visibleViewport, type Box } from "@/modules/document-model/comment-popover-layout";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar } from "@/modules/ui/ui/ui";
 
@@ -34,12 +34,10 @@ export default function CommentPreview({
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
-    const vv = window.visualViewport;
-    const top = vv?.offsetTop ?? 0;
     const p = placeCommentPopover({
       passage: anchor,
       size: { width: el.offsetWidth, height: el.offsetHeight },
-      viewport: { left: 0, top, right: vv?.width ?? window.innerWidth, bottom: top + (vv?.height ?? window.innerHeight) },
+      viewport: visibleViewport(),
       gap: 6,
       beside: false,
     });

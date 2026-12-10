@@ -9,7 +9,7 @@ import { CommentQuote } from "./comment-quote";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import type { Comment } from "@/modules/shared/types";
 import type { InlineThread } from "@/modules/document-model/inline-comment-types";
-import { liveOpenFor, THREADS_EVENT, threadsKey } from "@/modules/editor-kit/live-state";
+import { threadsUrl, watchThreads } from "./thread-feed";
 import { commentColorOf } from "@/modules/document-model/comment-colors";
 import { cn } from "@/modules/ui/cn";
 import { COMMENT, COMMENT_MAIN } from "./comment-parts";
@@ -52,31 +52,16 @@ export function CommentHub({
   const load = useCallback(async () => {
     if (!textComments) return setThreads([]);
     try {
-      setThreads(await api<InlineThread[]>(`/api/threads?page=${pageId}`));
+      setThreads(await api<InlineThread[]>(threadsUrl(pageId)));
     } catch (e) {
       setError((e as Error).message);
     }
   }, [pageId, textComments]);
   useEffect(() => {
     void load();
-    // Like the inline threads: by the live channel's signal, else every 5 s.
-    let last = Date.now();
-    const timer = setInterval(() => {
-      if (liveOpenFor(pageId) && Date.now() - last < 60_000) return;
-      last = Date.now();
-      void load();
-    }, 5000);
-    const signal = (event: Event) => {
-      if ((event as CustomEvent<string>).detail !== threadsKey(pageId)) return;
-      last = Date.now();
-      void load();
-    };
-    window.addEventListener(THREADS_EVENT, signal);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener(THREADS_EVENT, signal);
-    };
-  }, [load, pageId]);
+    if (!textComments) return;
+    return watchThreads(pageId, undefined, () => void load());
+  }, [load, pageId, textComments]);
   const items: Item[] = [
     ...comments
       .filter((c) => !c.row_id)

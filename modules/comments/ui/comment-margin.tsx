@@ -21,12 +21,13 @@ import type { Editor } from "@tiptap/core";
 import { CaretUp } from "@phosphor-icons/react";
 import type { InlineThread } from "@/modules/document-model/inline-comment-types";
 import { layoutMarginCards, marginExtent, type MarginItem } from "@/modules/comments/comment-margin-layout";
+import { commentMarkSelector } from "@/modules/comments/inline-comment-plugin";
 import { prefersReducedMotion } from "@/modules/ui/motion";
 import { commentColorOf } from "@/modules/document-model/comment-colors";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar } from "@/modules/ui/ui/ui";
 import { cn } from "@/modules/ui/cn";
-import { COMPACT_FIRST_ACTIONS } from "./comment-parts";
+import { COMPACT_FIRST_ACTIONS, outsideCard } from "./comment-parts";
 
 const GAP = 8;
 // A card: placed by script (--card-top), shown once placed; the open one
@@ -70,7 +71,6 @@ export default function CommentMargin({
   const ids = [...threads.map((thread) => thread.id), ...(draft ? [draft.id] : [])];
   const key = ids.join(",");
 
-  // Measures the passages and cards and places the cards.
   const place = useRef(() => {});
   place.current = () => {
     const margin = root.current;
@@ -83,7 +83,7 @@ export default function CommentMargin({
     for (const card of margin.querySelectorAll<HTMLElement>(":scope > [data-margin-card]")) {
       const id = card.dataset.marginCard!;
       let top = Infinity;
-      for (const mark of dom.querySelectorAll<HTMLElement>(`[data-comment-thread="${CSS.escape(id)}"]`))
+      for (const mark of dom.querySelectorAll<HTMLElement>(commentMarkSelector(id)))
         for (const rect of mark.getClientRects()) if (rect.height || rect.width) top = Math.min(top, rect.top);
       // A passage in a folded section, or not drawn yet: no card.
       card.toggleAttribute("data-hidden", top === Infinity);
@@ -145,9 +145,7 @@ export default function CommentMargin({
     if (!active) return;
     const down = (event: PointerEvent) => {
       const target = event.target as Element | null;
-      if (!target?.closest || !root.current) return;
-      if (root.current.contains(target) || target.closest("[data-comment-thread], .modal, [role=dialog], [role=listbox], .inline-comment-panel, .inline-comment-tools, .comment-preview"))
-        return;
+      if (!target?.closest || !root.current || !outsideCard(root.current, target)) return;
       live.current.onActivate(null);
     };
     // Escape with the focus in the card or nowhere (a sent reply's button
@@ -170,14 +168,14 @@ export default function CommentMargin({
   useEffect(() => {
     if (!reveal) return;
     const go = requestAnimationFrame(() => {
-      const mark = editor.view.dom.querySelector<HTMLElement>(`[data-comment-thread="${CSS.escape(reveal.id)}"]`);
+      const mark = editor.view.dom.querySelector<HTMLElement>(commentMarkSelector(reveal.id));
       mark?.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
     });
     return () => cancelAnimationFrame(go);
   }, [reveal, editor]);
 
   const draftCard = draft && (
-    <section key={`draft:${draft.id}`} data-margin-card={draft.id} data-comment-color={draft.color || "yellow"} className={cn(CARD, CARD_OPEN)} aria-label={t("Neuer Textkommentar", "New text comment")}>
+    <section key={`draft:${draft.id}`} data-margin-card={draft.id} data-comment-color={commentColorOf(draft.color)} className={cn(CARD, CARD_OPEN)} aria-label={t("Neuer Textkommentar", "New text comment")}>
       {renderDraft()}
     </section>
   );

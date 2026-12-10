@@ -7,11 +7,11 @@ import { updateYFragment } from "@tiptap/y-tiptap";
 import { documentSchema } from "../modules/document-model/document-schema";
 import {
   adjacentBlockTarget,
-  BLOCK_MOVE_META,
   changeBlocks,
   documentBlocks,
 } from "../modules/documents/document-blocks";
 import {
+  BLOCK_MOVE_META,
   commentAnchor,
   commentQuote,
   commentRange,

@@ -11,6 +11,7 @@ import type { InlineMessage, InlineThread } from "@/modules/document-model/inlin
 import { CommentBody, CommentComposer } from "@/modules/editor-kit/ui/comment-composer";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
+import { threadsUrl } from "./thread-feed";
 
 export default function CommentHubReply({
   pageId,
@@ -35,7 +36,7 @@ export default function CommentHubReply({
     setLoading(true);
     setError("");
     try {
-      const all = await api<InlineThread[]>(`/api/threads?page=${pageId}&thread=${thread.id}`);
+      const all = await api<InlineThread[]>(threadsUrl(pageId, undefined, thread.id));
       setReplies(all.find((x) => x.id === thread.id)?.messages.slice(1) || []);
     } catch (e) {
       setError((e as Error).message);

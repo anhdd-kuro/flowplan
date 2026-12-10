@@ -74,11 +74,10 @@ test("the union of a passage's lines; empty boxes do not count", () => {
 
 test("the preview shortens the first comment at a word", () => {
   assert.equal(shortComment("  short\n text "), "short text");
-  const long = "word ".repeat(60);
-  const short = shortComment(long, 40);
-  assert.ok(short.length <= 40);
-  assert.ok(short.endsWith("…"));
-  assert.ok(!short.includes("wor…"));
+  // The cut at 30 falls inside "consectetur": the preview ends before it.
+  assert.equal(shortComment("Lorem ipsum dolor sit amet consectetur adipiscing elit", 30), "Lorem ipsum dolor sit amet…");
+  // One long word: cut inside it rather than showing nothing.
+  assert.equal(shortComment("x".repeat(50), 20), `${"x".repeat(19)}…`);
 });
 
 test("the count after a passage: every message, none for a new comment; on the last letter", () => {

@@ -9,7 +9,7 @@ import { formatDateTime } from "@/modules/ui/clock";
 import { useState, type FormEvent } from "react";
 import { ArrowCounterClockwise, Check, Link, PencilSimple, Smiley, Trash } from "@phosphor-icons/react";
 import { blockColorLabels } from "@/modules/document-model/block-colors";
-import { COMMENT_COLORS, commentColorOf, DEFAULT_COMMENT_COLOR, type CommentColor } from "@/modules/document-model/comment-colors";
+import { COMMENT_COLORS, commentColorOf, type CommentColor } from "@/modules/document-model/comment-colors";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import { commentReady, type CommentNode } from "@/modules/document-model/comment-content";
@@ -24,7 +24,7 @@ import { COMMENT_MAIN } from "./comment-parts";
 export type ThreadEditing = { message: InlineMessage; body: string; content?: CommentNode | null };
 export type ThreadReply = { id: string; body: string; content?: CommentNode | null };
 
-export type ThreadProps = {
+type ThreadProps = {
   thread: InlineThread;
   pageId: string;
   rowId?: string;
@@ -125,7 +125,7 @@ export default function InlineCommentThread({
           <CommentColorPicker
             value={commentColorOf(thread.color)}
             disabled={busy}
-            onChange={(color) => void act("thread.color", { color: color === DEFAULT_COMMENT_COLOR ? null : color })}
+            onChange={(color) => void act("thread.color", { color })}
           />
         )}
       </div>
@@ -268,7 +268,7 @@ export function InlineCommentDraft({
   content,
   busy,
   compact = false,
-  color = DEFAULT_COMMENT_COLOR,
+  color,
   onColor,
   onChange,
   onSubmit,
@@ -282,8 +282,8 @@ export function InlineCommentDraft({
   busy: boolean;
   compact?: boolean;
   // The highlight colour the new thread gets (#450).
-  color?: CommentColor;
-  onColor?: (color: CommentColor) => void;
+  color: CommentColor;
+  onColor: (color: CommentColor) => void;
   onChange: (body: string, content: CommentNode | null) => void;
   onSubmit: () => void;
   onCancel: () => void;
@@ -319,7 +319,7 @@ export function InlineCommentDraft({
         <button type="button" className="button" disabled={busy} onClick={onCancel}>
           {t("Abbrechen", "Cancel")}
         </button>
-        {onColor && <CommentColorPicker value={color} disabled={busy} onChange={onColor} />}
+        <CommentColorPicker value={color} disabled={busy} onChange={onColor} />
       </div>
       {!compact && (
         <p className="muted">
@@ -332,7 +332,7 @@ export function InlineCommentDraft({
 
 // The highlight colour of a thread (#450): a swatch that opens the nine
 // text background colours (modules/document-model/comment-colors.ts) as a row of choices.
-export function CommentColorPicker({
+function CommentColorPicker({
   value,
   disabled,
   onChange,

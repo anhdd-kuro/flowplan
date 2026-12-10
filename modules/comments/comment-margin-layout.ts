@@ -10,7 +10,7 @@
 // it without a browser.
 
 export type MarginItem = { id: string; anchor: number; height: number };
-export type MarginPlacement = { id: string; top: number };
+type MarginPlacement = { id: string; top: number };
 
 export function layoutMarginCards(
   items: readonly MarginItem[],

@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { refuseWhileReadOnly } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { transaction } from "@/modules/platform/db";
-import { receiveSlackEvent } from "@/modules/comments/slack-replies";
+import { receiveSlackEvent } from "@/modules/api/slack-replies";
 
 // Slack Event Subscriptions of a Slack webhook (no session: the signing
 // secret proves the sender); thread replies become record comments.

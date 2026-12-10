@@ -810,14 +810,6 @@
       "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
     },
     {
-      "from": "tests/inline-comments.test.ts",
-      "names": [],
-      "to": [
-        "tests/inline-comments.test.ts"
-      ],
-      "note": "Fork-added tests or assertions (upstream's stay): 67ea9b3b8 refactor(comments): inline comments, Slack replies and the comment margin preference use the Drizzle query builder."
-    },
-    {
       "from": "tests/instance-alerts.test.ts",
       "names": [],
       "to": [
@@ -1168,14 +1160,6 @@
         "tests/notification-feed.test.ts"
       ],
       "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
-    },
-    {
-      "from": "tests/notification-templates.test.ts",
-      "names": [],
-      "to": [
-        "tests/notification-templates.test.ts"
-      ],
-      "note": "Japanese default (3c60a0169): templates render in ja too, and the German digest and webhooks name language de in their config, because the default language is no longer German."
     },
     {
       "from": "tests/notion-api-import.test.ts",
@@ -3455,16 +3439,6 @@
         "modules/comments/inline-comments.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over modules/platform/db-schema (inline_threads, inline_messages and inline_reactions stay in platform: document-model reads them); StoredThread and StoredMessage are gone (inferred rows; created_at read as text), the notification insert names the fields of notificationFields() instead of NOTIFICATION_FIELDS. Raw: none. Port an upstream SQL change into the query."
-    },
-    {
-      "from": "modules/comments/slack-replies.ts",
-      "names": [
-        "receiveSlackEvent"
-      ],
-      "to": [
-        "modules/comments/slack-replies.ts"
-      ],
-      "note": "Drizzle: the SQL of receiveSlackEvent is the query builder (modules/platform/orm.ts). Raw: the author SELECT * FROM users (read as an Identity). Port an upstream SQL change into the query."
     },
     {
       "from": "modules/comments/user-comment-margin.ts",
@@ -11678,6 +11652,237 @@
         "tests/browser/page-embed.spec.ts"
       ],
       "note": "Fork fix (spec race): the picker lists only headings with a block id, and the editor sends the typed text before the block-id change in a save of its own (modules/screens/ui/editor.tsx), so the ids are stored up to 2 s after the text. The first test also waits until the stored <h2> of \"Einrichtung\" has its data-block-id before it opens the picker."
+    },
+    {
+      "from": "tests/inline-comments.test.ts",
+      "names": [],
+      "to": [
+        "tests/inline-comments.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 67ea9b3b8 refactor(comments): inline comments, Slack replies and the comment margin preference use the Drizzle query builder. Untangle comments: the rejections of a non-emoji reaction and of colour values that are not palette names name the expected error, so an unrelated failure no longer passes."
+    },
+    {
+      "from": "tests/notification-templates.test.ts",
+      "names": [],
+      "to": [
+        "tests/notification-templates.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): templates render in ja too, and the German digest and webhooks name language de in their config, because the default language is no longer German. Untangle comments: Slack replies are modules/api/slack-replies.ts (the import); the signature test checks Slack's published example signature instead of one computed the way the code computes it."
+    },
+    {
+      "from": "modules/api/slack-replies.ts",
+      "names": [
+        "receiveSlackEvent"
+      ],
+      "to": [
+        "modules/api/slack-replies.ts"
+      ],
+      "note": "Drizzle: the SQL of receiveSlackEvent is the query builder (modules/platform/orm.ts). Raw: the author SELECT * FROM users (read as an Identity). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "tests/comment-attachments.test.ts",
+      "names": [],
+      "to": [
+        "tests/comment-attachments.test.ts"
+      ],
+      "note": "Untangle comments: a comment with neither text nor files is refused as too short (the expected error is named)."
+    },
+    {
+      "from": "tests/comment-edit.test.ts",
+      "names": [],
+      "to": [
+        "tests/comment-edit.test.ts"
+      ],
+      "note": "Untangle comments: an empty edit is refused as too short and the delete of a comment on a record the author no longer sees as 'Datensatz nicht gefunden' (the expected errors are named)."
+    },
+    {
+      "from": "tests/comment-margin.test.ts",
+      "names": [],
+      "to": [
+        "tests/comment-margin.test.ts"
+      ],
+      "note": "Untangle comments: dropped the checks of the DEFAULT_COMMENT_MARGIN constant and of the raw users.comment_margin column; the choice is read back through bootstrap, as the rest of the test does."
+    },
+    {
+      "from": "tests/comment-move.test.ts",
+      "names": [],
+      "to": [
+        "tests/comment-move.test.ts"
+      ],
+      "note": "Untangle comments: BLOCK_MOVE_META comes from modules/document-model/comment-positions.ts, next to BlockMove (redirects.json)."
+    },
+    {
+      "from": "tests/comment-popover-layout.test.ts",
+      "names": [],
+      "to": [
+        "tests/comment-popover-layout.test.ts"
+      ],
+      "note": "Untangle comments: the preview's cut at a word is checked on text whose cut falls inside a word, with the exact result, and on one long word."
+    },
+    {
+      "from": "modules/comments/inline-comments.ts",
+      "names": [
+        "inlineThreads",
+        "inlineMentionCandidates",
+        "notify",
+        "inlineCommentCommand"
+      ],
+      "to": [
+        "modules/comments/inline-comments.ts",
+        "modules/comments/comment-page-mentions.ts"
+      ],
+      "note": "Untangle: the access checks of a comment request are commentTarget (also comment-page-mentions.ts), the author-or-editor check of resolve and colour is requireAuthorOrEditor, a thread's first message and a reply are stored, notified and sent to the automations by addMessage; inlineThreads decides `brief` (a summary) once; the text limit is MAX_COMMENT_TEXT (modules/document-model/comment-content.ts)."
+    },
+    {
+      "from": "modules/comments/comment-page-mentions.ts",
+      "names": [
+        "commentPageCandidates"
+      ],
+      "to": [
+        "modules/comments/comment-page-mentions.ts"
+      ],
+      "note": "Untangle: the access checks are commentTarget, the typed text is mentionQuery, both of inline-comments.ts; CommentPageChoice is in modules/document-model/comment-content.ts (redirects.json), next to CommentPersonChoice, which the composer uses too; COMMENT_PAGE_CHOICES is no longer exported."
+    },
+    {
+      "from": "modules/comments/inline-comment-plugin.ts",
+      "names": [
+        "editorCommentBinding",
+        "relocatedCommentAnchors",
+        "inlineCommentExtension"
+      ],
+      "to": [
+        "modules/comments/inline-comment-plugin.ts"
+      ],
+      "note": "Untangle: the Yjs binding is syncBinding (built once, not three times); the editor's events are COMMENT_CREATE_EVENT and COMMENT_OPEN_EVENT, a highlight's selector commentMarkSelector (the UI imports them); a passage that cannot be re-anchored after a block move is logged; BLOCK_MOVE_META comes from modules/document-model/comment-positions.ts."
+    },
+    {
+      "from": "modules/comments/comment-drafts.ts",
+      "names": [
+        "readCommentDrafts"
+      ],
+      "to": [
+        "modules/comments/comment-drafts.ts"
+      ],
+      "note": "Untangle: the storage key is commentDraftKey (was built in ui/inline-comments.tsx); no stored draft is no longer an exception, an unreadable one is logged; the text limit is MAX_COMMENT_TEXT."
+    },
+    {
+      "from": "modules/comments/ui/inline-comments.tsx",
+      "names": [
+        "InlineComments"
+      ],
+      "to": [
+        "modules/comments/ui/inline-comments.tsx",
+        "modules/comments/ui/thread-feed.ts",
+        "modules/comments/comment-drafts.ts"
+      ],
+      "note": "Untangle: the threads URL and the refresh loop (5 s, a minute with the live channel, at once on its signal) are threadsUrl and watchThreads of ui/thread-feed.ts, shared with comment-hub.tsx; the drafts are read once, their key is commentDraftKey; a new thread's colour is sent as chosen (the server stores the default as NULL); a failed re-anchor is logged; the editor's event names and a highlight's selector come from inline-comment-plugin.ts. The linked thread of the address is linkedThreadId; the draft's passage is found with range() like a thread's."
+    },
+    {
+      "from": "modules/comments/ui/comment-hub.tsx",
+      "names": [
+        "CommentHub"
+      ],
+      "to": [
+        "modules/comments/ui/comment-hub.tsx",
+        "modules/comments/ui/thread-feed.ts"
+      ],
+      "note": "Untangle: the threads URL and the refresh loop are threadsUrl and watchThreads of ui/thread-feed.ts; the loop now skips its regular check offline and in a hidden tab, as the panel below the document always did. Without text comments it does not watch at all."
+    },
+    {
+      "from": "modules/comments/ui/comment-hub-reply.tsx",
+      "names": [
+        "CommentHubReply"
+      ],
+      "to": [
+        "modules/comments/ui/comment-hub-reply.tsx"
+      ],
+      "note": "Untangle: the threads URL is threadsUrl of ui/thread-feed.ts."
+    },
+    {
+      "from": "modules/comments/ui/comment-margin.tsx",
+      "names": [
+        "CommentMargin"
+      ],
+      "to": [
+        "modules/comments/ui/comment-margin.tsx",
+        "modules/comments/ui/comment-parts.ts"
+      ],
+      "note": "Untangle: a click outside the open card is outsideCard of ui/comment-parts.ts, shared with the popover (a click in a menu no longer closes the card); a highlight's selector is commentMarkSelector; the new comment's default colour is commentColorOf."
+    },
+    {
+      "from": "modules/comments/ui/comment-popover.tsx",
+      "names": [
+        "CommentPopover",
+        "passageBox"
+      ],
+      "to": [
+        "modules/comments/ui/comment-popover.tsx",
+        "modules/comments/ui/comment-parts.ts"
+      ],
+      "note": "Untangle: a click outside is outsideCard of ui/comment-parts.ts; a highlight's selector is commentMarkSelector of inline-comment-plugin.ts. passageBox is no longer exported."
+    },
+    {
+      "from": "modules/comments/ui/inline-comment-thread.tsx",
+      "names": [
+        "InlineCommentThread",
+        "InlineCommentDraft",
+        "CommentColorPicker",
+        "ThreadProps"
+      ],
+      "to": [
+        "modules/comments/ui/inline-comment-thread.tsx"
+      ],
+      "note": "Untangle: the chosen colour is sent as is (the server stores the default as NULL). InlineCommentDraft's color and onColor are required (its one caller passes both); CommentColorPicker and ThreadProps are no longer exported."
+    },
+    {
+      "from": "modules/comments/ui/page-comment-form.tsx",
+      "names": [
+        "PageCommentForm"
+      ],
+      "to": [
+        "modules/comments/ui/page-comment-form.tsx"
+      ],
+      "note": "Untangle: the label prop is gone (no caller passed it). The idempotency scope is commentSendScope of comment-content.ts (also database-view.tsx)."
+    },
+    {
+      "from": "modules/api/slack-replies.ts",
+      "names": [
+        "receiveSlackEvent"
+      ],
+      "to": [
+        "modules/api/slack-replies.ts"
+      ],
+      "note": "Untangle: the file moved from comments to api (modules.json; it runs command()); unreadable stored credentials are logged with the webhook id."
+    },
+    {
+      "from": "modules/comments/ui/comment-preview.tsx",
+      "names": [
+        "CommentPreview"
+      ],
+      "to": [
+        "modules/comments/ui/comment-preview.tsx"
+      ],
+      "note": "Untangle: the viewport is visibleViewport() of comment-popover-layout.ts, as for the popover (it counts the visual viewport's left offset)."
+    },
+    {
+      "from": "modules/comments/inline-comment-plugin.ts",
+      "names": [
+        "RelocatedComments"
+      ],
+      "to": [
+        "modules/comments/inline-comment-plugin.ts"
+      ],
+      "note": "Untangle: RelocatedComments is no longer exported."
+    },
+    {
+      "from": "modules/comments/comment-margin-layout.ts",
+      "names": [
+        "MarginPlacement"
+      ],
+      "to": [
+        "modules/comments/comment-margin-layout.ts"
+      ],
+      "note": "Untangle: MarginPlacement is no longer exported."
     }
   ]
 }

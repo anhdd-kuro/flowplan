@@ -1837,7 +1837,7 @@
   "lib/sign-in-ways.ts": "auth",
   "lib/sign-out.ts": "auth",
   "lib/size-text.ts": "shared",
-  "lib/slack-replies.ts": "comments",
+  "lib/slack-replies.ts": "api",
   "lib/slash-commands.ts": "editor-kit",
   "lib/slides.ts": "documents",
   "lib/soft-keyboard.ts": "app-shell",

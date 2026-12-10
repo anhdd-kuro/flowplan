@@ -340,6 +340,7 @@ import type {
 } from "@/modules/shared/types";
 import type { RelationPair } from "@/modules/database-model/relation-sync";
 import { draftKey, draftSent, idempotencyHeaders, idempotencyKeyOf, keyed } from "@/modules/platform/idempotency-key";
+import { commentSendScope } from "@/modules/document-model/comment-content";
 import {
   ARM_GRACE_MS,
   reminderLabel,
@@ -5965,7 +5966,7 @@ function DatabaseViewBody({
           }
           onComment={async (r, body) => {
             // A double submit of the same draft posts it once.
-            const draft = `comment:${r.id}`;
+            const draft = commentSendScope(page.id, r.id);
             const result = await act(keyed({ action: "comment.create", rowId: r.id, body }, draftKey(draft, body)));
             if (result) draftSent(draft);
             return result;

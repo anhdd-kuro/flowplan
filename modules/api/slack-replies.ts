@@ -11,7 +11,7 @@ import { webhooksTable } from "@/modules/platform/db-schema/webhooks";
 import { webhookMessagesTable } from "@/modules/platform/db-schema/webhook-messages";
 import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
 import { HttpError } from "@/modules/platform/http-error";
-import { command } from "@/modules/api/api";
+import { command } from "./api";
 import { openSecret } from "@/modules/platform/secrets";
 import { quietly } from "@/modules/notifications/webhooks";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
@@ -50,7 +50,9 @@ export async function receiveSlackEvent(hookId: string, headers: Headers, body: 
   let secret = "";
   try {
     secret = (JSON.parse(openSecret(hook.credentials, `webhook:${hook.id}`)) as { signingSecret?: string }).signingSecret || "";
-  } catch {}
+  } catch (error) {
+    console.warn(`Slack webhook ${hook.id}: its stored credentials cannot be read (${(error as Error).name}).`);
+  }
   if (!secret) throw new HttpError(404, "Unbekannter Webhook.");
   if (!verifySlackSignature(secret, headers.get("x-slack-request-timestamp"), headers.get("x-slack-signature"), body))
     throw new HttpError(401, "Ungültige Signatur.");

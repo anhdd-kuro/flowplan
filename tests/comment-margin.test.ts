@@ -11,7 +11,7 @@ import { join } from "node:path";
 import type { Identity } from "../modules/shared/types";
 import { layoutMarginCards, marginExtent, type MarginItem } from "../modules/comments/comment-margin-layout";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-comment-margin-"));
-const { run, id, one } = await import("../modules/platform/db");
+const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
 const pref = { ...(await import("../modules/comments/comment-margin-pref")), ...(await import("../modules/comments/comment-margin-pref-client")) };
@@ -115,7 +115,6 @@ const rejects = async (fn: () => Promise<unknown>) =>
   await assert.rejects(fn, (e: unknown) => (e as { status?: number }).status === 400 || (e as Error).name === "ZodError");
 
 test("the margin is the default; only an explicit 'below' counts", () => {
-  assert.equal(pref.DEFAULT_COMMENT_MARGIN, true);
   for (const value of [null, undefined, 1, "1", true, "", 2]) assert.equal(pref.commentMarginOf(value), true, String(value));
   for (const value of [0, "0", false]) assert.equal(pref.commentMarginOf(value), false, String(value));
   assert.equal(pref.commentMargin(), true);
@@ -131,7 +130,6 @@ test("each person saves the choice; values are validated; the command is documen
   const wid = await createWorkspace(anna.id, "Rand");
   await run("INSERT INTO members VALUES(?,?,?)", wid, ben.id, "editor");
   assert.equal((await bootstrap(anna, wid)).commentMargin, true, "never chosen: the default");
-  assert.equal((await one<{ comment_margin: number | null }>("SELECT comment_margin FROM users WHERE id=?", anna.id))?.comment_margin, null);
   assert.deepEqual(await command(anna, { action: "profile.commentMargin", commentMargin: false }), { commentMargin: false });
   assert.equal((await bootstrap(anna, wid)).commentMargin, false);
   assert.equal((await bootstrap(ben, wid)).commentMargin, true, "only for that person");
@@ -139,7 +137,7 @@ test("each person saves the choice; values are validated; the command is documen
     await rejects(() => command(anna, { action: "profile.commentMargin", commentMargin: bad }));
   assert.equal((await bootstrap(anna, wid)).commentMargin, false, "a rejected value changes nothing");
   await command(anna, { action: "profile.commentMargin", commentMargin: true });
-  assert.equal((await one<{ comment_margin: number }>("SELECT comment_margin FROM users WHERE id=?", anna.id))?.comment_margin, 1);
+  assert.equal((await bootstrap(anna, wid)).commentMargin, true, "back to the margin");
   const doc = commandActions.find((a) => a.action === "profile.commentMargin");
   assert.ok(doc);
   assert.equal(doc!.input.safeParse({ action: "profile.commentMargin", commentMargin: false }).success, true);

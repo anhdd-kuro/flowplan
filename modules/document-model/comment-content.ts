@@ -44,6 +44,15 @@ export type CommentNode = {
   marks?: CommentMark[];
   content?: CommentNode[];
 };
+// Who and what "@" in a comment offers (GET /api/threads/mentions and
+// /api/threads/pages): people who may read the page, and pages and records.
+export type CommentPersonChoice = { id: string; name: string; email: string };
+export type CommentPageChoice = { pageId: string; rowId?: string; title: string; icon: string; kind: string; pageTitle?: string };
+// The idempotency scope of sending a page or record comment
+// (modules/platform/idempotency-key.ts draftKey): a double submit posts once.
+export const commentSendScope = (pageId: string, rowId?: string) => `comment:${rowId || pageId}`;
+// The longest text of a comment (page, record, text and whiteboard comments).
+export const MAX_COMMENT_TEXT = 5000;
 export const MAX_COMMENT_ATTACHMENTS = 10;
 export const MAX_COMMENT_PREVIEWS = 2;
 const FILE_SRC = /^\/api\/files\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
@@ -243,7 +252,7 @@ export function normalizeCommentContent(input: unknown): CommentNode {
     return result;
   }
   const result = node(input, 0);
-  if (result.type !== "doc" || commentText(result).length > 5000)
+  if (result.type !== "doc" || commentText(result).length > MAX_COMMENT_TEXT)
     throw new Error("Kommentare dürfen maximal 5.000 Zeichen enthalten.");
   return result;
 }

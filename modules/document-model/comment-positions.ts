@@ -159,6 +159,9 @@ export function commentRange(
 // Where blocks moved by changeBlocks (modules/documents/document-blocks.ts) came from
 // (from–to, before the transaction) and where they are now (start–end).
 export type BlockMove = { from: number; to: number; start?: number; end?: number };
+// The transaction meta that carries a BlockMove: for the slide animation
+// and so comment anchors follow the moved blocks.
+export const BLOCK_MOVE_META = "flowplanBlockMove";
 type Range = { from: number; to: number };
 function textblocksIn(doc: ProseMirrorNode, from: number, to: number) {
   const blocks: { pos: number; node: ProseMirrorNode }[] = [];

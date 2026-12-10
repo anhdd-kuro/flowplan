@@ -4,11 +4,11 @@ import { Plugin, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { Extension, type Editor } from "@tiptap/core";
 import {
   adjacentBlockTarget,
-  BLOCK_MOVE_META,
   BLOCK_SELECTION_META,
   changeBlocks,
   selectedDocumentBlock,
 } from "./document-blocks";
+import { BLOCK_MOVE_META } from "@/modules/document-model/comment-positions";
 import { foldedBlockPositions } from "@/modules/editor-kit/heading-folds-plugin";
 export function applyBlockChange(editor: Editor, transaction: Transaction) {
   const undo = yUndoPluginKey.getState(editor.state)?.undoManager;

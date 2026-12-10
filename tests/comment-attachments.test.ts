@@ -74,7 +74,7 @@ test("a page comment stores its attachments with the stored file's name, type an
   assert.equal(second.body, "");
   assert.equal(second.content.attrs.attachments.length, 1);
   // Neither text nor files: refused.
-  await assert.rejects(() => command(owner, { action: "comment.create", pageId: docPage, body: "", content: doc("") }));
+  await assert.rejects(() => command(owner, { action: "comment.create", pageId: docPage, body: "", content: doc("") }), (e: unknown) => (e as { issues?: { code: string }[] }).issues?.[0]?.code === "too_small");
   // At most 10.
   const many = await Promise.all(Array.from({ length: 11 }, () => upload(owner, docPage, "x.txt", "text/plain", 1)));
   await assert.rejects(() => command(owner, { action: "comment.create", pageId: docPage, body: "", content: doc("many", { attachments: files(...many) }) }), /Höchstens 10 Anhänge/);

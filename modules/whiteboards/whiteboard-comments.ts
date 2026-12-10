@@ -34,6 +34,7 @@ import {
   attachmentFileId,
   commentAttachments,
   commentText,
+  MAX_COMMENT_TEXT,
   normalizeCommentContent,
   type CommentNode,
 } from "@/modules/document-model/comment-content";
@@ -88,7 +89,7 @@ export function storedBoardMessage(content: CommentNode): { content: CommentNode
     return next;
   };
   const stored = normalizeCommentContent(strip(content));
-  return { content: stored, text: commentText(stored).trim().slice(0, 5000) };
+  return { content: stored, text: commentText(stored).trim().slice(0, MAX_COMMENT_TEXT) };
 }
 
 // "<page>" or "<page>:<record>" of the pages a message mentions.
@@ -145,7 +146,7 @@ export const mayChangeBoardMessage = (message: Pick<WhiteboardMessage, "author" 
 // The message after its author edited it.
 export function editedBoardMessage(message: WhiteboardMessage, text: string, content: CommentNode | null, now = Date.now()): WhiteboardMessage {
   const { content: _old, ...rest } = message;
-  return { ...rest, text: text.trim().slice(0, 5000), ...(content ? { content } : {}), edited: now };
+  return { ...rest, text: text.trim().slice(0, MAX_COMMENT_TEXT), ...(content ? { content } : {}), edited: now };
 }
 
 // What deleting a message leaves: the list without it – the first message

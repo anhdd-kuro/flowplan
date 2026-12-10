@@ -1,6 +1,7 @@
 import {
   richCommentSchema,
   commentText,
+  MAX_COMMENT_TEXT,
 } from "./comment-content";
 import { z } from "zod";
 import { asc, eq } from "drizzle-orm";
@@ -38,7 +39,7 @@ export const archivedThreadsSchema = z
           z
             .object({
               name: z.string().max(500),
-              body: z.string().max(5000),
+              body: z.string().max(MAX_COMMENT_TEXT),
               content: richCommentSchema.nullable().optional(),
               deleted: z.number().int().min(0).max(1),
               created_at: z.string().max(100),

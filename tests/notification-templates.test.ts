@@ -14,7 +14,7 @@ const { identityFromToken } = await import("../modules/auth/auth");
 const { command } = await import("../modules/api/api");
 const templates = await import("../modules/notifications/notification-templates");
 const { createWebhook, updateWebhook, listWebhooks, flushWebhooks, processDigests, testWebhook } = await import("../modules/notifications/webhooks");
-const { receiveSlackEvent, verifySlackSignature, slackToPlain } = await import("../modules/comments/slack-replies");
+const { receiveSlackEvent, verifySlackSignature, slackToPlain } = await import("../modules/api/slack-replies");
 const { localClock } = await import("../modules/notifications/notification-events");
 const { enterContentLocale } = await import("../modules/platform/content-locale");
 // German texts expected: content outside of a request in German, not in the default language.
@@ -386,11 +386,13 @@ test("Slack thread replies become comments when the signature is valid", async (
 });
 
 test("Slack signatures and mrkdwn are read correctly", () => {
-  const body = "token=x&team_id=T1";
+  // The example from Slack's documentation ("Verifying requests from Slack"),
+  // with the signature Slack published for it.
+  const body =
+    "token=xyzz0WbapA4vBCDEFasx0q6G&team_id=T1DC2JH3J&team_domain=testteamnow&channel_id=G8PSS9T3V&channel_name=foobar&user_id=U2CERLKJA&user_name=roadrunner&command=%2Fwebhook-collect&text=&response_url=https%3A%2F%2Fhooks.slack.com%2Fcommands%2FT1DC2JH3J%2F397700885554%2F96rGlfmibIGlgcZRskXaIFfN&trigger_id=398738663015.47445629121.803a0bc887a14d10d2c447fce8b6703c";
   const ts = "1531420618";
-  // The example from Slack's documentation.
   const secret = "8f742231b10e8888abcd99yyyzzz85a5";
-  const signature = "v0=" + createHmac("sha256", secret).update(`v0:${ts}:${body}`).digest("hex");
+  const signature = "v0=a2114d57b48eac39b9ad189dd8316235a7b4a8d21a10bd27519666489c69b503";
   assert.equal(verifySlackSignature(secret, ts, signature, body, Number(ts) * 1000 + 60_000), true);
   assert.equal(verifySlackSignature(secret, ts, signature, body + "x", Number(ts) * 1000), false);
   assert.equal(verifySlackSignature(secret, ts, signature, body, Number(ts) * 1000 + 301_000), false);

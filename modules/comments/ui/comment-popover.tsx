@@ -22,11 +22,12 @@ import type { Editor } from "@tiptap/core";
 import { X } from "@phosphor-icons/react";
 import { COMMENT_SHEET_MAX_WIDTH, placeCommentPopover, placeFixed, unionBox, visibleViewport } from "@/modules/document-model/comment-popover-layout";
 import { addBackCloser } from "@/modules/settings-kit/app-back";
+import { commentMarkSelector } from "@/modules/comments/inline-comment-plugin";
 import { prefersReducedMotion } from "@/modules/ui/motion";
 import { SHEET_HANDLE, useSheetDrag } from "@/modules/ui/ui/sheet-drag";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { cn } from "@/modules/ui/cn";
-import { COMPACT_FIRST_ACTIONS } from "./comment-parts";
+import { COMPACT_FIRST_ACTIONS, outsideCard } from "./comment-parts";
 
 const SHEET_MEDIA = `(max-width: ${COMMENT_SHEET_MAX_WIDTH}px)`;
 
@@ -46,10 +47,9 @@ const HANDLE =
 const BODY = cn("comment-popover-body min-h-0 overflow-y-auto overscroll-contain pt-0 pr-2.5 pb-2.5 pl-0", COMPACT_FIRST_ACTIONS);
 const SHEET_FIRST_ACTIONS = "[&>div:first-of-type]:min-h-10 [&>div:first-of-type]:pr-11";
 
-// The boxes of a thread's highlight in the editor.
-export function passageBox(editor: Editor, id: string) {
+function passageBox(editor: Editor, id: string) {
   const rects: DOMRect[] = [];
-  for (const mark of editor.view.dom.querySelectorAll<HTMLElement>(`[data-comment-thread="${CSS.escape(id)}"]`))
+  for (const mark of editor.view.dom.querySelectorAll<HTMLElement>(commentMarkSelector(id)))
     rects.push(...mark.getClientRects());
   return unionBox(rects);
 }
@@ -162,7 +162,7 @@ export default function CommentPopover({
         if (Math.abs(el.offsetHeight - height) < 8) return;
         height = el.offsetHeight;
         html.style.setProperty("--comment-sheet-room", `${Math.round(height + 16)}px`);
-        const mark = editor.view.dom.querySelector<HTMLElement>(`.inline-comment-active[data-comment-thread="${CSS.escape(id)}"], [data-comment-thread="${CSS.escape(id)}"]`);
+        const mark = editor.view.dom.querySelector<HTMLElement>(`.inline-comment-active${commentMarkSelector(id)}, ${commentMarkSelector(id)}`);
         const box = mark?.getBoundingClientRect();
         const top = el.getBoundingClientRect().top;
         if (mark && box && (box.bottom > Math.min(top, window.innerHeight - height) - 8 || box.top < 0))
@@ -189,9 +189,7 @@ export default function CommentPopover({
   useEffect(() => {
     const down = (event: PointerEvent) => {
       const target = event.target as Element | null;
-      if (!outside.current || !target?.closest || !root.current) return;
-      if (root.current.contains(target) || target.closest("[data-comment-thread], .modal, [role=dialog], [role=listbox], [role=menu], .inline-comment-panel, .inline-comment-tools, .comment-preview"))
-        return;
+      if (!outside.current || !target?.closest || !root.current || !outsideCard(root.current, target)) return;
       close.current();
     };
     const key = (event: KeyboardEvent) => {

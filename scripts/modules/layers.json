@@ -88,7 +88,7 @@
     {
       "name": "api",
       "modules": {
-        "api": "the command API (api.ts: command, bootstrap, the page and record actions) and its OpenAPI document (openapi.ts) compose every feature and import app-shell files, so they sit above the shell; what the record view shows around a record in one request (record-context.ts: recordContext asks databases, documents, issues and forms) and setting up a starter template with its survey (starter-templates.ts, which the demo content and the sample space call: upward edges); the lower files that call command() back are upward edges"
+        "api": "the command API (api.ts: command, bootstrap, the page and record actions) and its OpenAPI document (openapi.ts) compose every feature and import app-shell files, so they sit above the shell; what the record view shows around a record in one request (record-context.ts: recordContext asks databases, documents, issues and forms) and setting up a starter template with its survey (starter-templates.ts, which the demo content and the sample space call: upward edges), Slack thread replies that become comments (slack-replies.ts, an inbound webhook that runs command()); the lower files that call command() back are upward edges"
       }
     }
   ]

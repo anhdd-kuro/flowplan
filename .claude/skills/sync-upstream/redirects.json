@@ -436,6 +436,20 @@
         "decorateIssueStates",
         "IssueCardBody"
       ]
+    },
+    {
+      "from": "modules/documents/document-blocks.ts",
+      "to": "modules/document-model/comment-positions.ts",
+      "names": [
+        "BLOCK_MOVE_META"
+      ]
+    },
+    {
+      "from": "modules/comments/comment-page-mentions.ts",
+      "to": "modules/document-model/comment-content.ts",
+      "names": [
+        "CommentPageChoice"
+      ]
     }
   ],
   "packages": [

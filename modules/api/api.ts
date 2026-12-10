@@ -4051,7 +4051,7 @@ async function runCommand(
         // Plain text, or formatted like text comments (#450): people and
         // pages mentioned, attachments, link previews (modules/document-model/comment-extras.ts).
         const formatted = b.content == null ? null : await messageInput(b, p, user);
-        const body = formatted ? formatted.body : z.string().trim().min(1).max(5000).parse(b.body);
+        const body = formatted ? formatted.body : z.string().trim().min(1).max(MAX_COMMENT_TEXT).parse(b.body);
         const commentId = id();
         await orm.insert(commentsTable).values({
           id: commentId,
@@ -4133,7 +4133,7 @@ async function runCommand(
         const stored = comment.rich_body ? richCommentSchema.parse(JSON.parse(comment.rich_body)) : null;
         if (b.action === "comment.edit") {
           const formatted = b.content == null ? null : await messageInput(b, p, user, stored);
-          const body = formatted ? formatted.body : z.string().trim().min(1).max(5000).parse(b.body);
+          const body = formatted ? formatted.body : z.string().trim().min(1).max(MAX_COMMENT_TEXT).parse(b.body);
           await orm
             .update(c)
             .set({ body, rich_body: formatted?.serialized ?? null, version: dsql`${c.version} + 1`, edited_at: nowText() })
@@ -5489,7 +5489,7 @@ async function createWorkspaceInner(user: string, name: string) {
   return wid;
 }
 import { inlineCommentCommand, messageInput } from "@/modules/comments/inline-comments";
-import { commentAttachments, commentMentions, richCommentSchema } from "@/modules/document-model/comment-content";
+import { commentAttachments, commentMentions, MAX_COMMENT_TEXT, richCommentSchema } from "@/modules/document-model/comment-content";
 import { attachmentNote, commentPresenter, trashDroppedAttachments } from "@/modules/document-model/comment-extras";
 import { gettingStarted, gettingStartedAfterCommand, gettingStartedCommand } from "@/modules/onboarding/getting-started";
 import { sampleSpaceCommand, sampleSpaceOf } from "@/modules/workspaces/sample-space";

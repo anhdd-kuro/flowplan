@@ -11,14 +11,13 @@ import { useState } from "react";
 import { CommentComposer } from "@/modules/editor-kit/ui/comment-composer";
 import { useT } from "@/modules/i18n/ui/i18n";
 import type { Dropped } from "@/modules/files/dropped-files";
-import { commentReady, plainCommentContent, type CommentNode } from "@/modules/document-model/comment-content";
+import { commentReady, commentSendScope, plainCommentContent, type CommentNode } from "@/modules/document-model/comment-content";
 import { draftKey, draftSent, keyed } from "@/modules/platform/idempotency-key";
 
 export default function PageCommentForm({
   pageId,
   rowId,
   act,
-  label,
   submitLabel,
   initialText = "",
   initialFiles,
@@ -26,7 +25,6 @@ export default function PageCommentForm({
   pageId: string;
   rowId?: string;
   act: (body: Record<string, unknown>) => Promise<unknown>;
-  label?: string;
   submitLabel?: string;
   // What was typed, dropped or pasted into the field before.
   initialText?: string;
@@ -42,7 +40,7 @@ export default function PageCommentForm({
         e.preventDefault();
         if (!ready) return;
         const sent = draft;
-        const scope = `comment:${rowId || pageId}`;
+        const scope = commentSendScope(pageId, rowId);
         const content = sent.content || plainCommentContent(sent.body);
         setDraft({ body: "", content: null });
         const result = await act(
@@ -56,7 +54,7 @@ export default function PageCommentForm({
       }}
     >
       <CommentComposer
-        label={label || t("Kommentar", "Comment||noun")}
+        label={t("Kommentar", "Comment||noun")}
         pageId={pageId}
         rowId={rowId}
         body={draft.body}
