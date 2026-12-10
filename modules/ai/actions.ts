@@ -27,7 +27,12 @@ import { z } from "zod";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { updateYFragment, yDocToProsemirrorJSON } from "y-prosemirror";
 import { HttpError } from "@/modules/platform/http-error";
+import { and, asc, eq } from "drizzle-orm";
 import { all, audit, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { command, database } from "@/modules/api/api";
 import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -128,7 +133,12 @@ export type ActionResult = {
 
 export type Member = { id: string; name: string; email: string };
 export const members = async (workspaceId: string) =>
-  await all<Member>("SELECT u.id,u.name,u.email FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND u.disabled=0 ORDER BY u.name", workspaceId);
+  (await orm
+    .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email })
+    .from(membersTable)
+    .innerJoin(usersTable, eq(usersTable.id, membersTable.user_id))
+    .where(and(eq(membersTable.workspace_id, workspaceId), eq(usersTable.disabled, 0)))
+    .orderBy(asc(usersTable.name))) as Member[];
 
 // Property types the AI may fill: plain values a person types.
 const FILLABLE: Field["type"][] = ["text", "number", "date", "select", "multiselect", "checkbox", "url", "email", "phone", "person", "checklist"];
@@ -150,6 +160,7 @@ export type ActionContextInput = {
 // The catalogue the model chooses from: only places the person may write
 // to and the AI may read.
 export async function actionCatalog(user: Identity, input: ActionContextInput) {
+  // Raw: whole space and page rows, read as Spaces and Pages.
   const spaces = await filterAsync(await all<Space>("SELECT * FROM spaces WHERE workspace_id=? AND deleted_at IS NULL ORDER BY name", input.workspaceId), async (s) =>
     editable(await spaceRole(user, s)),
   );
@@ -276,7 +287,7 @@ export async function proposeActions(user: Identity, raw: ProposeInput, signal?:
 // and the AI may read it.
 async function openDocument(user: Identity, pageId: string) {
   if (!(await aiMayRead(user, pageId))) return null;
-  return (await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", pageId))?.html || null;
+  return (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, pageId)).limit(1))[0]?.html || null;
 }
 
 // ---- Checking and normalizing ----
@@ -466,7 +477,12 @@ export async function tasksHtml(tasks: { text: string; assignee?: string | null;
 // and webhooks behave the same. `change` gets the document and returns the
 // new one (null: nothing to change). Also for plans (modules/ai/plan.ts).
 export async function syncDocument(user: Identity, pageId: string, change: (doc: PMNode, schema: ReturnType<typeof documentSchema>) => PMNode | null) {
-  const stored = await one<{ state: Uint8Array | null; html: string; generation: string }>("SELECT state,html,generation FROM documents WHERE page_id=?", pageId);
+  const d = documentsTable;
+  const [stored] = (await orm.select({ state: d.state, html: d.html, generation: d.generation }).from(d).where(eq(d.page_id, pageId)).limit(1)) as {
+    state: Uint8Array | null;
+    html: string;
+    generation: string;
+  }[];
   if (!stored) throw new HttpError(404, "Dokument nicht gefunden.");
   const schema = documentSchema();
   const ydoc = new Y.Doc();

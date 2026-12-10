@@ -28,7 +28,13 @@ import { z } from "zod";
 import { EditorState } from "@tiptap/pm/state";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { HttpError } from "@/modules/platform/http-error";
+import { and, desc, eq, isNull, lte, ne, sql } from "drizzle-orm";
 import { audit, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { command, database } from "@/modules/api/api";
 import { requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -145,6 +151,7 @@ function virtual(ctx: Ctx, value: string, kinds: Virtual["kind"][], needs: numbe
 }
 
 async function writableSpace(ctx: Ctx, spaceId: string) {
+  // Raw: the whole space row, read as a Space for spaceRole().
   const space = await one<Space & { encrypted?: number }>("SELECT * FROM spaces WHERE id=? AND workspace_id=? AND deleted_at IS NULL", spaceId, ctx.workspaceId);
   if (!space || !editable(await spaceRole(ctx.user, space))) throw new HttpError(403, "Kein Zugriff auf Bereich.");
   if (space.encrypted) throw new HttpError(409, ENCRYPTED);
@@ -189,7 +196,7 @@ async function ancestors(ctx: Ctx, start: string | null) {
     chain.push(current);
     if (ctx.parents.has(current)) current = ctx.parents.get(current)!;
     else if (isRef(current)) current = ctx.refs.get(current)?.parentId ?? null;
-    else current = (await one<{ parent_id: string | null }>("SELECT parent_id FROM pages WHERE id=?", current))?.parent_id ?? null;
+    else current = (await orm.select({ parent_id: pagesTable.parent_id }).from(pagesTable).where(eq(pagesTable.id, current)).limit(1))[0]?.parent_id ?? null;
   }
   return chain;
 }
@@ -300,7 +307,7 @@ async function checkStep(ctx: Ctx, step: PlanStep): Promise<Checked> {
       const heading = step.heading?.trim() || null;
       if (heading) {
         if (!doc.page) bad("Die Überschrift gibt es in der Seite nicht.");
-        const html = (await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", doc.page!.id))?.html || "";
+        const html = (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, doc.page!.id)).limit(1))[0]?.html || "";
         const headings = [...html.matchAll(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/gi)].map((m) => foldName(m[1].replace(/<[^>]+>/g, "")));
         if (!headings.includes(foldName(heading))) bad("Die Überschrift gibt es in der Seite nicht.");
       }
@@ -353,6 +360,7 @@ async function checkStep(ctx: Ctx, step: PlanStep): Promise<Checked> {
       const page = await writablePage(ctx, step.pageId);
       touches.push(page);
       if (page.synced) bad("Ungültiges Verschieben.");
+      // Raw: whole space and page rows, read as a Space and a Page.
       const fromSpace = await one<Space>("SELECT * FROM spaces WHERE id=?", page.space_id);
       const fromParent = page.parent_id ? (await one<Page>("SELECT * FROM pages WHERE id=?", page.parent_id)) : null;
       // Into a page (existing or new) or to the top of a space.
@@ -608,7 +616,7 @@ const linkHtml = (title: string, pageId: string, rowId?: string | null) => {
 };
 
 async function personName(user: Identity) {
-  return (await one<{ name: string }>("SELECT name FROM users WHERE id=?", user.id))?.name || ct("Jemand", "Someone");
+  return (await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, user.id)).limit(1))[0]?.name || ct("Jemand", "Someone");
 }
 
 // Executes one checked step; returns what was done and how to undo it.
@@ -650,7 +658,7 @@ async function execute(user: Identity, workspaceId: string, step: PlanStep, view
     case "insert_link": {
       const target = step.targetRowId
         ? view.link?.to || ""
-        : (await one<{ title: string }>("SELECT title FROM pages WHERE id=?", step.targetPageId))?.title || ct("Ohne Titel", "Untitled");
+        : (await orm.select({ title: pagesTable.title }).from(pagesTable).where(eq(pagesTable.id, step.targetPageId)).limit(1))[0]?.title || ct("Ohne Titel", "Untitled");
       const blockIds = await insertBlocks(user, step.pageId, linkHtml(target, step.targetPageId, step.targetRowId), step.heading);
       return { pageId: step.pageId, undo: { kind: "remove_blocks", pageId: step.pageId, blockIds } };
     }
@@ -668,13 +676,22 @@ async function execute(user: Identity, workspaceId: string, step: PlanStep, view
     }
     case "move_page": {
       const page = await requirePage(user, step.pageId, true);
-      const before = await one<{ id: string }>(
-        "SELECT id FROM pages WHERE space_id=? AND parent_id IS NOT DISTINCT FROM ? AND parent_row_id IS NULL AND deleted_at IS NULL AND id!=? AND position<=? ORDER BY position DESC,id DESC LIMIT 1",
-        page.space_id,
-        page.parent_id,
-        page.id,
-        page.position ?? 0,
-      );
+      const p = pagesTable;
+      const [before] = await orm
+        .select({ id: p.id })
+        .from(p)
+        .where(
+          and(
+            eq(p.space_id, page.space_id),
+            sql`${p.parent_id} is not distinct from ${page.parent_id}`,
+            isNull(p.parent_row_id),
+            isNull(p.deleted_at),
+            ne(p.id, page.id),
+            lte(p.position, page.position ?? 0),
+          ),
+        )
+        .orderBy(desc(p.position), desc(p.id))
+        .limit(1);
       await command(user, { action: "page.move", pageId: page.id, ...(step.parentId ? { parentId: step.parentId } : { spaceId: step.spaceId }), meta: "auto" });
       return { pageId: page.id, title: page.title, undo: { kind: "move", pageId: page.id, spaceId: page.space_id, parentId: page.parent_id, afterId: before?.id ?? null } };
     }
@@ -778,7 +795,7 @@ async function undoOne(user: Identity, workspaceId: string, op: PlanUndo) {
       if (!page.deleted_at) await command(user, { action: "page.delete", pageId: page.id });
       return;
     case "trash_row":
-      if (await one("SELECT 1 FROM rows WHERE id=? AND page_id=?", op.rowId, page.id)) await command(user, { action: "row.delete", pageId: page.id, rowId: op.rowId });
+      if ((await orm.select({ one: sql`1` }).from(rowsTable).where(and(eq(rowsTable.id, op.rowId), eq(rowsTable.page_id, page.id))).limit(1)).length) await command(user, { action: "row.delete", pageId: page.id, rowId: op.rowId });
       return;
     case "rename":
       await command(user, { action: "page.update", pageId: page.id, patch: { title: op.title } });
@@ -786,7 +803,7 @@ async function undoOne(user: Identity, workspaceId: string, op: PlanUndo) {
     case "move": {
       const back = op.parentId ? { parentId: op.parentId } : { spaceId: op.spaceId };
       // Next to the page it followed, else at the end of its old place.
-      if (op.afterId && (await one("SELECT 1 FROM pages WHERE id=? AND deleted_at IS NULL", op.afterId)))
+      if (op.afterId && (await orm.select({ one: sql`1` }).from(pagesTable).where(and(eq(pagesTable.id, op.afterId), isNull(pagesTable.deleted_at))).limit(1)).length)
         try {
           await command(user, { action: "page.move", pageId: page.id, targetId: op.afterId, placement: "after", meta: "auto" });
           return;

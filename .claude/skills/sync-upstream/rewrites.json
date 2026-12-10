@@ -5379,6 +5379,45 @@
         "modules/ai/database-context.ts"
       ],
       "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Raw: databaseRecords' SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/plan.ts",
+      "names": [
+        "ancestors",
+        "checkStep",
+        "personName",
+        "execute",
+        "undoOne"
+      ],
+      "to": [
+        "modules/ai/plan.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the IS NOT DISTINCT FROM of move_page's neighbour is an sql fragment. Raw: the whole-row reads of spaces and pages (read as a Space or Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/actions.ts",
+      "names": [
+        "members",
+        "openDocument",
+        "syncDocument"
+      ],
+      "to": [
+        "modules/ai/actions.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: the whole-row reads of spaces and pages in actionCatalog and checkAction (read as Spaces and Pages). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/ask.ts",
+      "names": [
+        "scopePages",
+        "askWorkspaces",
+        "textCandidates",
+        "prepareAsk"
+      ],
+      "to": [
+        "modules/ai/ask.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); ORDER BY lower(w.name) is an sql fragment. Raw: the whole-row reads of spaces and pages (read as a Space or Page for spaceRole and pageRole) and journalDayOf (JOURNAL_DAY_SQL is an SQL text of the journal module). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

@@ -31,7 +31,12 @@
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { limitAi } from "@/modules/platform/action-limits";
-import { all, one } from "@/modules/platform/db";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { pageRole, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { JOURNAL_DAY_SQL, refreshSearchIndex, termMatches } from "@/modules/search/search-index";
@@ -147,9 +152,10 @@ async function scopePages(user: Identity, workspaceId: string, scope: z.infer<ty
     return { pages: new Set(await pageSubtree(page.id)) };
   }
   if (scope.kind === "space") {
+    // Raw: the whole space row, read as a Space for spaceRole().
     const space = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=?", scope.spaceId, workspaceId);
     if (!space || !(await spaceRole(user, space))) throw new HttpError(403, "Keine Berechtigung für diesen Bereich.");
-    return { pages: new Set((await all<{ id: string }>("SELECT id FROM pages WHERE space_id=? AND deleted_at IS NULL", space.id)).map((r) => r.id)), spaceId: space.id };
+    return { pages: new Set((await orm.select({ id: pagesTable.id }).from(pagesTable).where(and(eq(pagesTable.space_id, space.id), isNull(pagesTable.deleted_at)))).map((r) => r.id)), spaceId: space.id };
   }
   return { pages: null };
 }
@@ -157,10 +163,13 @@ async function scopePages(user: Identity, workspaceId: string, scope: z.infer<ty
 // The workspaces a question across workspaces looks at: the current one
 // first, then every other one where "ask" resolves for the person.
 export async function askWorkspaces(user: Identity, current: string): Promise<{ id: string; name: string }[]> {
-  const list = await all<{ id: string; name: string }>(
-    "SELECT w.id,w.name FROM workspaces w JOIN members m ON m.workspace_id=w.id WHERE m.user_id=? ORDER BY lower(w.name)",
-    user.id,
-  );
+  const w = workspacesTable;
+  const list = await orm
+    .select({ id: w.id, name: w.name })
+    .from(w)
+    .innerJoin(membersTable, eq(membersTable.workspace_id, w.id))
+    .where(eq(membersTable.user_id, user.id))
+    .orderBy(sql`lower(${w.name})`);
   return (await filterAsync([...list.filter((w) => w.id === current), ...list.filter((w) => w.id !== current)], async (w) => (await resolveAi(user, "ask", { workspaceId: w.id })).ok))
     .slice(0, ASK_MAX_WORKSPACES);
 }
@@ -183,7 +192,7 @@ export async function textCandidates(
   const databases = new Set<string>();
   if (options.files) {
     const pages = [...new Set(rows.filter((r) => r.row_id.startsWith("f:")).map((r) => r.page_id))];
-    for (const pageId of pages) if ((await one<{ kind: string }>("SELECT kind FROM pages WHERE id=?", pageId))?.kind === "database") databases.add(pageId);
+    for (const pageId of pages) if ((await orm.select({ kind: pagesTable.kind }).from(pagesTable).where(eq(pagesTable.id, pageId)).limit(1))[0]?.kind === "database") databases.add(pageId);
   }
   return rows
     .map((r) => (options.files && r.row_id.startsWith("f:") && !databases.has(r.page_id) ? { ...r, row_id: "" } : r))
@@ -193,6 +202,7 @@ export async function textCandidates(
 // The journal day of a page: its own date, or that of the day it lies
 // directly below (a notebook of the day).
 export async function journalDayOf(pageId: string): Promise<string | null> {
+  // Raw: JOURNAL_DAY_SQL is an SQL text of the journal module.
   return (await one<{ day: string | null }>(`SELECT ${JOURNAL_DAY_SQL} AS day FROM pages p WHERE p.id=?`, pageId))?.day || null;
 }
 
@@ -360,6 +370,7 @@ export async function prepareAsk(user: Identity, raw: AskInput, signal?: AbortSi
     let linkPage = c.pageId,
       title = source.title;
     if (!c.rowId) {
+      // Raw: whole page rows, read as Pages for pageRole().
       const page = await one<Page>("SELECT * FROM pages WHERE id=?", c.pageId);
       if (page?.synced && page.parent_id) {
         const origin = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", page.parent_id);
@@ -368,7 +379,7 @@ export async function prepareAsk(user: Identity, raw: AskInput, signal?: AbortSi
         title = origin.title;
       }
     }
-    const workspaceId = across ? (await one<{ workspace_id: string }>("SELECT workspace_id FROM pages WHERE id=?", linkPage))?.workspace_id : undefined;
+    const workspaceId = across ? ((await orm.select({ workspace_id: pagesTable.workspace_id }).from(pagesTable).where(eq(pagesTable.id, linkPage)).limit(1))[0]?.workspace_id as string | undefined) : undefined;
     meta.set(k, {
       pageId: linkPage,
       ...(c.rowId ? { rowId: c.rowId } : {}),
