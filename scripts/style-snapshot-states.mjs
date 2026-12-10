@@ -941,6 +941,43 @@ const setupRestoreSftp = async (page, ctx) => {
   await visible(page.locator("textarea[name=privateKey]"));
 };
 
+// "In der App öffnen" (modules/mobile/ui/open-in-app.tsx) shows only on an
+// https page in a browser that used the app, which the snapshot server is
+// not: its markup (the banner, or the notice of "always") is put into the
+// workspace, after the banners or as the first child of .main.
+const openInApp = async (page, ctx, { notice = false, first = false } = {}) => {
+  await go(page, ctx, "#home");
+  await visible(page.locator(".main"));
+  const texts = {
+    text: ja(notice ? "This page stays in the browser." : "You use the desktop app – open this page there?"),
+    open: ja(notice ? "Stop opening automatically" : "Open in the app"),
+    always: ja("Always open in the app"),
+    close: ja("Close notice"),
+  };
+  await page.evaluate(
+    ({ texts, notice, first }) => {
+      const icon = (size) =>
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Z"></path></svg>`;
+      const html =
+        `<div class="instance-banner${notice ? "" : " tone-promo"}" role="note">${icon(16)}` +
+        `<span class="instance-banner-text">${texts.text}</span>` +
+        `<button type="button" class="instance-banner-link">${texts.open}</button>` +
+        (notice ? "" : `<button type="button" class="instance-banner-link open-in-app-always">${texts.always}</button>`) +
+        `<button type="button" class="instance-banner-close" aria-label="${texts.close}">${icon(14)}</button></div>`;
+      const main = document.querySelector(".main");
+      const box = document.createElement("div");
+      box.className = "instance-banners open-in-app";
+      box.innerHTML = html;
+      const after = [...main.children].filter((el) => el.matches(".maintenance-banner, .instance-banners")).pop();
+      if (first || !after) main.prepend(box);
+      else after.after(box);
+    },
+    { texts, notice, first },
+  );
+  await visible(page.locator(".open-in-app .instance-banner"));
+  await settle(page);
+};
+
 // ---- the states ----
 
 // Comments (unit U4+): the document with text comments, its margin, panel,
@@ -2189,6 +2226,39 @@ export const STATES = [
       await go(p, c, "#home");
       await p.locator(".maintenance-banner").getByRole("button").hover();
     },
+  },
+  {
+    name: "open-in-app",
+    open: (p, c) => openInApp(p, c),
+  },
+  {
+    name: "open-in-app-dark",
+    dark: true,
+    open: (p, c) => openInApp(p, c),
+  },
+  {
+    name: "phone-open-in-app",
+    phone: true,
+    open: (p, c) => openInApp(p, c),
+  },
+  {
+    name: "open-in-app-hover",
+    open: async (p, c) => {
+      await openInApp(p, c);
+      await p.locator(".open-in-app .instance-banner-link").first().hover();
+    },
+  },
+  {
+    name: "open-in-app-close-hover",
+    open: async (p, c) => {
+      await openInApp(p, c);
+      await p.locator(".open-in-app .instance-banner-close").hover();
+    },
+  },
+  {
+    name: "phone-open-in-app-notice",
+    phone: true,
+    open: (p, c) => openInApp(p, c, { notice: true, first: true }),
   },
   {
     name: "admin-banner-preview",

@@ -39960,6 +39960,84 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
   color: var(--find-current-fg);
 }
 
+/* "In der App öffnen" (modules/mobile/ui/open-in-app.tsx) wears the classes
+   of the banners to click away. The administration's own banners are
+   Tailwind (modules/admin/ui/admin-parts.ts, unit U4+); these rules keep the
+   old look for the mobile one only. :where() keeps the old specificity. */
+.instance-banners:where(.open-in-app) {
+  display: grid;
+}
+:where(.open-in-app) .instance-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px 7px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--blue-light);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+:where(.open-in-app) .instance-banner > svg {
+  flex: none;
+  color: var(--blue);
+}
+:where(.open-in-app) .instance-banner.tone-promo {
+  background: color-mix(in srgb, var(--blue) 14%, var(--bg));
+}
+:where(.open-in-app) .instance-banner-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:where(.open-in-app) .instance-banner-link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+:where(.open-in-app) .instance-banner-link:hover {
+  border-color: var(--blue);
+}
+:where(.open-in-app) .instance-banner-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+@media (hover: hover) {
+  :where(.open-in-app) .instance-banner-close:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+}
+@media (max-width: 600px) {
+  :where(.open-in-app) .instance-banner {
+    flex-wrap: wrap;
+    padding-left: 12px;
+  }
+  :where(.open-in-app) .instance-banner-text {
+    flex-basis: calc(100% - 70px);
+  }
+  :where(.open-in-app) .instance-banner-link {
+    margin-left: 26px;
+  }
+}
+.main > .instance-banners:where(.open-in-app):first-child .instance-banner:first-child {
+  padding-top: calc(7px + var(--safe-top, 0px));
+}
+
 /* Administration: the banners to click away (settings/admin/banners.tsx). */
 .admin-banner-list {
   display: grid;
