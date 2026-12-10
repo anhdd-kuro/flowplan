@@ -4,7 +4,13 @@
 // of a database view as a compact list of their properties.
 import { visibleFields } from "@/modules/record-access/field-access";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, one } from "@/modules/platform/db";
+import { and, eq, inArray } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { exportMarkdown, computedTypes } from "@/modules/import-export/markdown-export";
 import { database, rows as databaseRows } from "@/modules/api/api";
 import { visibleRows } from "@/modules/record-access/row-access";
@@ -100,10 +106,11 @@ export async function aiDatabaseText(
     asked.map((row) => ({ pageId: page.id, rowId: row.id, row })),
   )).map((item) => item.row);
   const members = new Map(
-    (await all<{ id: string; name: string }>(
-      "SELECT u.id,u.name FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=?",
-      page.workspace_id,
-    )).map((m) => [m.id, m.name]),
+    (await orm
+      .select({ id: usersTable.id, name: usersTable.name })
+      .from(usersTable)
+      .innerJoin(membersTable, eq(membersTable.user_id, usersTable.id))
+      .where(eq(membersTable.workspace_id, page.workspace_id))).map((m) => [m.id, m.name]),
   );
   const titleField = fields[0];
   const shown = fields.filter((field, i) => i > 0 && !computedTypes.includes(field.type) && field.type !== "files" && field.type !== "sprint");
@@ -117,8 +124,8 @@ export async function aiDatabaseText(
   const relatedTitles = new Map<string, string>();
   for (const ref of await aiFilter(user, references.slice(0, 5000))) {
     if (relatedTitles.has(ref.rowId)) continue;
-    const target = await one<{ cells: string }>("SELECT cells FROM rows WHERE id=? AND page_id=?", ref.rowId, ref.pageId);
-    const targetFields = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", ref.pageId);
+    const [target] = await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(and(eq(rowsTable.id, ref.rowId), eq(rowsTable.page_id, ref.pageId))).limit(1);
+    const [targetFields] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, ref.pageId)).limit(1);
     if (!target || !targetFields) continue;
     const first = (JSON.parse(targetFields.fields) as Field[])[0];
     relatedTitles.set(ref.rowId, cellText(JSON.parse(target.cells)[first?.id || "title"]) || "–");
@@ -135,10 +142,7 @@ export async function aiDatabaseText(
   const ids = readable.slice(0, limits.maxRecords).map((row) => row.id);
   for (let i = 0; i < ids.length; i += 500) {
     const chunk = ids.slice(i, i + 500);
-    for (const doc of await all<{ row_id: string; html: string }>(
-      `SELECT row_id,html FROM row_documents WHERE row_id IN (${chunk.map(() => "?").join(",")})`,
-      ...chunk,
-    ))
+    for (const doc of await orm.select({ row_id: rowDocumentsTable.row_id, html: rowDocumentsTable.html }).from(rowDocumentsTable).where(inArray(rowDocumentsTable.row_id, chunk)))
       documents.set(doc.row_id, doc.html);
   }
   const parts: string[] = [];

@@ -13,7 +13,10 @@ import * as Y from "yjs";
 import { yDocToProsemirrorJSON } from "y-prosemirror";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { HttpError } from "@/modules/platform/http-error";
-import { one } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { cleanHtml, htmlState, htmlJson } from "@/modules/document-model/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { ct } from "@/modules/platform/content-locale";
@@ -94,7 +97,10 @@ export function pageEditPrompt(input: { title: string; outline: string; truncate
 
 // The stored document as it is now (its Yjs state, else the HTML).
 export async function storedDocument(pageId: string) {
-  const stored = await one<{ state: Uint8Array | null; html: string }>("SELECT state,html FROM documents WHERE page_id=?", pageId);
+  const [stored] = (await orm.select({ state: documentsTable.state, html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, pageId)).limit(1)) as {
+    state: Uint8Array | null;
+    html: string;
+  }[];
   if (!stored) throw new HttpError(404, "Dokument nicht gefunden.");
   const ydoc = new Y.Doc();
   try {
@@ -136,7 +142,7 @@ export async function suggestPageEdits(user: Identity, raw: unknown, signal?: Ab
   const offered = new Set(outline.blocks.map((b) => b.handle));
   const edits = parsePageEdits(answer).filter((e) => offered.has(e.handle));
   if (!edits.length) return { proposed: 0, applied: 0, failed: 0, reasons: [] };
-  const name = (await one<{ name: string }>("SELECT name FROM users WHERE id=?", user.id))?.name || ct("Jemand", "Someone");
+  const name = (await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, user.id)).limit(1))[0]?.name || ct("Jemand", "Someone");
   let result: Awaited<ReturnType<typeof applyPageEdits>> | null = null;
   const change = await rewriteDocument(page.id, null, user.id, (doc) => {
     result = applyPageEdits(doc, edits, outline.blocks.map(snapshotOf), {

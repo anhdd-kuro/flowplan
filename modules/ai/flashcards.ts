@@ -24,7 +24,14 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, audit, one } from "@/modules/platform/db";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { audit } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { fileTextsTable } from "@/modules/files/db-schema/file-texts";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { command } from "@/modules/api/api";
 import { requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -122,7 +129,11 @@ async function loadSource(user: Identity, workspaceId: string, source: Flashcard
       const page = await samePage(user, workspaceId, source.pageId);
       if (page.kind === "database" && !source.rowId) throw new HttpError(400, "Wähle einen Eintrag der Datenbank, eine Seite oder einen Text.");
       if (source.rowId) {
-        const row = await one<{ id: string; access: string; created_by: string | null }>("SELECT id,access,created_by FROM rows WHERE id=? AND page_id=?", source.rowId, page.id);
+        const [row] = await orm
+          .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by })
+          .from(rowsTable)
+          .where(and(eq(rowsTable.id, source.rowId), eq(rowsTable.page_id, page.id)))
+          .limit(1);
         if (!row || !(await rowRoleResolver(user, page))(row as never)) throw new HttpError(404, "Datensatz fehlt.");
       }
       // aiPageMarkdown checks the AI read access itself.
@@ -134,7 +145,11 @@ async function loadSource(user: Identity, workspaceId: string, source: Flashcard
       return { text: source.text, title: page.title, options: { workspaceId, pageId: page.id, rowId: source.rowId } };
     }
     case "file": {
-      const file = await one<{ id: string; page_id: string; name: string; deleted_at: string | null }>("SELECT id,page_id,name,deleted_at FROM files WHERE id=?", source.fileId);
+      const [file] = (await orm
+        .select({ id: filesTable.id, page_id: filesTable.page_id, name: filesTable.name, deleted_at: filesTable.deleted_at })
+        .from(filesTable)
+        .where(eq(filesTable.id, source.fileId))
+        .limit(1)) as { id: string; page_id: string; name: string; deleted_at: string | null }[];
       if (!file || file.deleted_at) throw new HttpError(404, "Datei nicht gefunden.");
       const page = await samePage(user, workspaceId, file.page_id).catch(() => {
         throw new HttpError(404, "Datei nicht gefunden.");
@@ -143,7 +158,7 @@ async function loadSource(user: Identity, workspaceId: string, source: Flashcard
       if ((await hiddenFileIds(user, page)).has(file.id)) throw new HttpError(404, "Datei nicht gefunden.");
       await requireAiRead(user, page.id);
       if (source.text) return { text: source.text, title: file.name, options: { workspaceId, pageId: page.id } };
-      const extracted = await one<{ text: string | null; status: string }>("SELECT text,status FROM file_texts WHERE file_id=?", file.id);
+      const [extracted] = await orm.select({ text: fileTextsTable.text, status: fileTextsTable.status }).from(fileTextsTable).where(eq(fileTextsTable.file_id, file.id)).limit(1);
       if (!extracted) throw new HttpError(409, "Der Text dieser Datei wird noch gelesen – versuche es gleich noch einmal.");
       if (!extracted.text?.trim()) throw new HttpError(400, "In dieser Datei wurde kein Text gefunden.");
       return { text: extracted.text, title: file.name, options: { workspaceId, pageId: page.id } };
@@ -161,7 +176,7 @@ async function deckFor(user: Identity, workspaceId: string, deckId: string, writ
   await requireUnlocked(user, page);
   const settings = (await databaseSettings(page.id)).study;
   if (!settings) throw new HttpError(409, "Für diese Datenbank sind noch keine Lernkarten eingerichtet.");
-  const raw = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id);
+  const [raw] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1);
   return { page, fields: JSON.parse(raw?.fields || "[]"), settings };
 }
 // The fronts of the deck's cards the person may see – for the prompt (only
@@ -173,10 +188,12 @@ async function existingFronts(user: Identity, deck: Deck) {
   if ("field" in front && (await hiddenFieldsFor(user, deck.page, deck.fields)).has(front.field)) return [];
   const resolve = await rowRoleResolver(user, deck.page);
   const rows = (
-    await all<{ id: string; access: string; created_by: string | null; cells: string; content: string | null }>(
-      "SELECT id,access,created_by,cells,content FROM rows WHERE page_id=? ORDER BY position DESC LIMIT 5000",
-      deck.page.id,
-    )
+    await orm
+      .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by, cells: rowsTable.cells, content: rowsTable.content })
+      .from(rowsTable)
+      .where(eq(rowsTable.page_id, deck.page.id))
+      .orderBy(desc(rowsTable.position))
+      .limit(5000)
   ).filter((r) => resolve(r as never));
   const plain = (text: string) => text.replace(/\s+/g, " ").trim();
   if ("field" in front) return rows.map((r) => plain(toPlain(cellText(JSON.parse(r.cells || "{}")[front.field])))).filter(Boolean);
@@ -184,7 +201,7 @@ async function existingFronts(user: Identity, deck: Deck) {
   for (let i = 0; i < rows.length; i += 500) {
     const ids = rows.slice(i, i + 500).map((r) => r.id);
     if (!ids.length) continue;
-    for (const d of await all<{ row_id: string; html: string }>(`SELECT row_id,html FROM row_documents WHERE row_id IN (${ids.map(() => "?").join(",")})`, ...ids))
+    for (const d of await orm.select({ row_id: rowDocumentsTable.row_id, html: rowDocumentsTable.html }).from(rowDocumentsTable).where(inArray(rowDocumentsTable.row_id, ids)))
       documents.set(d.row_id, d.html);
   }
   return rows.map((r) => plain(htmlPlain(splitCardHtml(documentHtml(r, documents.get(r.id)), front.document)))).filter(Boolean);

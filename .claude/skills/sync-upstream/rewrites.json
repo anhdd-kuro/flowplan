@@ -5418,6 +5418,73 @@
         "modules/ai/ask.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); ORDER BY lower(w.name) is an sql fragment. Raw: the whole-row reads of spaces and pages (read as a Space or Page for spaceRole and pageRole) and journalDayOf (JOURNAL_DAY_SQL is an SQL text of the journal module). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/sources.ts",
+      "names": [
+        "nameLookup",
+        "databaseFields",
+        "pageFileText",
+        "sourceText",
+        "recordContent"
+      ],
+      "to": [
+        "modules/ai/sources.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (file_texts in modules/files/db-schema, the others in modules/platform/db-schema); sourceText's local count is now records (count is Drizzle's). Raw: pageSubtree (WITH RECURSIVE). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/content.ts",
+      "names": [
+        "aiDatabaseText"
+      ],
+      "to": [
+        "modules/ai/content.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/flashcards.ts",
+      "names": [
+        "loadSource",
+        "deckFor",
+        "existingFronts"
+      ],
+      "to": [
+        "modules/ai/flashcards.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (file_texts in modules/files/db-schema, the others in modules/platform/db-schema). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/write.ts",
+      "names": [
+        "storedHtml"
+      ],
+      "to": [
+        "modules/ai/write.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/page-edit.ts",
+      "names": [
+        "storedDocument",
+        "suggestPageEdits"
+      ],
+      "to": [
+        "modules/ai/page-edit.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/titles.ts",
+      "names": [
+        "recordTitle"
+      ],
+      "to": [
+        "modules/ai/titles.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

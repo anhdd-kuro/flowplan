@@ -19,7 +19,9 @@ import { DEFAULT_LOCALE, offeredOr } from "@/modules/i18n/i18n";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
-import { one } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/record-access/require-row";
@@ -55,7 +57,7 @@ async function target(user: Identity, pageId: string, rowId?: string) {
 }
 // A record's title: the text of its first property.
 async function recordTitle(page: Page, cells: unknown) {
-  const schema = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id);
+  const [schema] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1);
   const first = (JSON.parse(schema?.fields || "[]") as { id: string }[])[0]?.id || "title";
   const values = (typeof cells === "string" ? JSON.parse(cells || "{}") : cells || {}) as Record<string, unknown>;
   return typeof values[first] === "string" ? (values[first] as string) : "";

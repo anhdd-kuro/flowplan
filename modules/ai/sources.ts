@@ -6,7 +6,18 @@ import { pageMetaSearchText } from "@/modules/documents/page-properties-server";
 import { notebookText } from "@/modules/notebooks/notebook";
 import { pageInkSearchText } from "@/modules/notebooks/page-ink-store";
 import { parseRecognizedMap } from "@/modules/shared/ink/recognized";
-import { all, one } from "@/modules/platform/db";
+import { and, asc, count, eq, isNull } from "drizzle-orm";
+import { all } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { fileTextsTable } from "@/modules/files/db-schema/file-texts";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { fileInkTable } from "@/modules/platform/db-schema/file-ink";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
 import { ct } from "@/modules/platform/content-locale";
 import { ticketId } from "@/modules/database-model/ticket-ids";
@@ -70,7 +81,7 @@ export async function cellPlain(
 export function nameLookup() {
   const cache = new Map<string, string>();
   return async (id: string) => {
-    if (!cache.has(id)) cache.set(id, (await one<{ name: string }>("SELECT name FROM users WHERE id=?", id))?.name || "");
+    if (!cache.has(id)) cache.set(id, (await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, id)).limit(1))[0]?.name || "");
     return cache.get(id)!;
   };
 }
@@ -97,7 +108,7 @@ const fieldsCache = new Map<string, { at: number; fields: Field[] }>();
 async function databaseFields(pageId: string): Promise<Field[]> {
   const hit = fieldsCache.get(pageId);
   if (hit && Date.now() - hit.at < 2000) return hit.fields;
-  const stored = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId);
+  const [stored] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
   const every = stored ? (JSON.parse(stored.fields) as Field[]) : [];
   // The index is shared by everyone: properties with a read rule (and what
   // is derived from them) never go in (modules/record-access/field-access.ts).
@@ -115,10 +126,14 @@ async function databaseFields(pageId: string): Promise<Field[]> {
 // belong to records with their own access).
 export const FILE_TEXT_LIMIT = 20_000;
 export async function pageFileText(pageId: string, max = FILE_TEXT_LIMIT): Promise<string> {
-  const files = await all<{ name: string; text: string | null; ink: string | null; recognized: string | null }>(
-    "SELECT f.name,t.text,i.text ink,i.recognized FROM files f LEFT JOIN file_texts t ON t.file_id=f.id LEFT JOIN file_ink i ON i.file_id=f.id WHERE f.page_id=? AND f.deleted_at IS NULL ORDER BY f.created_at,f.id",
-    pageId,
-  );
+  const f = filesTable;
+  const files = await orm
+    .select({ name: f.name, text: fileTextsTable.text, ink: fileInkTable.text, recognized: fileInkTable.recognized })
+    .from(f)
+    .leftJoin(fileTextsTable, eq(fileTextsTable.file_id, f.id))
+    .leftJoin(fileInkTable, eq(fileInkTable.file_id, f.id))
+    .where(and(eq(f.page_id, pageId), isNull(f.deleted_at)))
+    .orderBy(asc(f.created_at), asc(f.id));
   const parts: string[] = [];
   let used = 0;
   for (const f of files) {
@@ -135,18 +150,24 @@ export async function pageFileText(pageId: string, max = FILE_TEXT_LIMIT): Promi
 // Text chunks of a page (rowId empty) or of one record, or null when it is
 // gone. Whiteboards contribute their title only.
 export async function sourceText(pageId: string, rowId?: string | null, names = nameLookup()): Promise<SourceText | null> {
-  const page = await one<{ id: string; title: string; kind: SourceText["kind"] | "notebook" | "dashboard"; deleted_at: string | null }>("SELECT id,title,kind,deleted_at FROM pages WHERE id=?", pageId);
+  const p = pagesTable;
+  const [page] = (await orm.select({ id: p.id, title: p.title, kind: p.kind, deleted_at: p.deleted_at }).from(p).where(eq(p.id, pageId)).limit(1)) as {
+    id: string;
+    title: string;
+    kind: SourceText["kind"] | "notebook" | "dashboard";
+    deleted_at: string | null;
+  }[];
   if (!page || page.deleted_at) return null;
   if (!rowId) {
     if (page.kind === "database") {
       const fields = await databaseFields(pageId);
-      const count = Number((await one<{ n: number }>("SELECT count(*) n FROM rows WHERE page_id=?", pageId))?.n || 0);
+      const records = Number((await orm.select({ n: count() }).from(rowsTable).where(eq(rowsTable.page_id, pageId)))[0]?.n || 0);
       return {
         pageId,
         rowId: null,
         title: page.title,
         kind: "database",
-        chunks: [`Datenbank „${page.title}“ mit ${count} Einträgen und den Eigenschaften: ${fields.map((f) => f.name).join(", ")}`],
+        chunks: [`Datenbank „${page.title}“ mit ${records} Einträgen und den Eigenschaften: ${fields.map((f) => f.name).join(", ")}`],
       };
     }
     // Whiteboards: their racks, devices, ports and cables (#90) as text.
@@ -160,7 +181,7 @@ export async function sourceText(pageId: string, rowId?: string | null, names = 
     const fileChunks = files ? chunkPlain(files) : [];
     if (page.kind === "notebook")
       return { pageId, rowId: null, title: page.title, kind: "document", chunks: [...(await notebookText(page.id)).map((text) => text.slice(0, 4000)), ...fileChunks] };
-    const html = (await one<{ html: string | null }>("SELECT html FROM documents WHERE page_id=?", pageId))?.html || "";
+    const html = (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, pageId)).limit(1))[0]?.html || "";
     // Tags and property values (#70) as one short chunk before the text.
     const meta = (await pageMetaSearchText(pageId)).slice(0, 1000);
     // Drawing blocks still in the document: typed and recognised handwriting.
@@ -173,11 +194,24 @@ export async function sourceText(pageId: string, rowId?: string | null, names = 
       chunks: [...(meta ? [meta] : []), ...chunkHtml(html), ...(ink ? chunkPlain(ink) : []), ...fileChunks],
     };
   }
-  const row = await one<RowData>(
-    "SELECT r.id,r.page_id,r.cells,r.content,r.number,r.created_at,r.updated_at,r.created_by,r.updated_by,d.html FROM rows r LEFT JOIN row_documents d ON d.row_id=r.id WHERE r.id=? AND r.page_id=?",
-    rowId,
-    pageId,
-  );
+  const r = rowsTable;
+  const [row] = (await orm
+    .select({
+      id: r.id,
+      page_id: r.page_id,
+      cells: r.cells,
+      content: r.content,
+      number: r.number,
+      created_at: r.created_at,
+      updated_at: r.updated_at,
+      created_by: r.created_by,
+      updated_by: r.updated_by,
+      html: rowDocumentsTable.html,
+    })
+    .from(r)
+    .leftJoin(rowDocumentsTable, eq(rowDocumentsTable.row_id, r.id))
+    .where(and(eq(r.id, rowId), eq(r.page_id, pageId)))
+    .limit(1)) as RowData[];
   if (!row) return null;
   const fields = await databaseFields(pageId);
   let cells: Record<string, unknown> = {};
@@ -199,13 +233,19 @@ export async function sourceText(pageId: string, rowId?: string | null, names = 
 
 // The record document's plain text (for prompts of AI properties).
 export async function recordContent(rowId: string, max = 6000): Promise<string> {
-  const row = await one<{ content: string | null; html: string | null }>("SELECT r.content,d.html FROM rows r LEFT JOIN row_documents d ON d.row_id=r.id WHERE r.id=?", rowId);
+  const [row] = await orm
+    .select({ content: rowsTable.content, html: rowDocumentsTable.html })
+    .from(rowsTable)
+    .leftJoin(rowDocumentsTable, eq(rowDocumentsTable.row_id, rowsTable.id))
+    .where(eq(rowsTable.id, rowId))
+    .limit(1);
   const content = row?.html ?? row?.content ?? "";
   return (content.startsWith("<") ? htmlText(content) : content.trim()).slice(0, max);
 }
 
 // All pages below (and including) a page.
 export async function pageSubtree(pageId: string, limit = 5000): Promise<string[]> {
+  // Raw: WITH RECURSIVE, which the builder has no form for.
   return (await all<{ id: string }>(
     "WITH RECURSIVE tree(id,depth) AS (SELECT id,0 FROM pages WHERE id=? UNION ALL SELECT p.id,t.depth+1 FROM pages p JOIN tree t ON p.parent_id=t.id WHERE t.depth<64) SELECT id FROM tree LIMIT ?",
     pageId,

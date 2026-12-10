@@ -13,7 +13,10 @@
 import { DEFAULT_LOCALE, offeredOr } from "@/modules/i18n/i18n";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { one } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/record-access/require-row";
 import type { Identity } from "@/modules/shared/types";
@@ -126,6 +129,6 @@ export async function aiWriteResponse(user: Identity, raw: unknown, signal: Abor
 // The open page's or record's stored document (its links to databases).
 async function storedHtml(pageId: string, rowId?: string) {
   return rowId
-    ? (await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", rowId))?.html || null
-    : (await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", pageId))?.html || null;
+    ? (await orm.select({ html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, rowId)).limit(1))[0]?.html || null
+    : (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, pageId)).limit(1))[0]?.html || null;
 }
