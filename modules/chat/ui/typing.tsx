@@ -88,7 +88,7 @@ export function TypingLine({ ids, people }: { ids: readonly string[]; people: Re
   const t = useT();
   const names = ids.map((id) => people.get(id) ?? t("Jemand", "Someone"));
   return (
-    <p className="chat-typing muted" aria-live="polite" data-chat-typing>
+    <p className="muted m-0 min-h-[1.4em] truncate px-5 py-0 text-xs leading-[1.4]" aria-live="polite" data-chat-typing>
       {typingLine(names, t)}
     </p>
   );

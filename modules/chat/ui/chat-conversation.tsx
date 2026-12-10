@@ -31,6 +31,14 @@ import type { MediaPick } from "@/modules/files/ui/media-picker";
 import { CallAnnounce, CallBanner, CallStartButton, startConversationCall, useConversationCall, VoiceRoomBar } from "./chat-call";
 import { PresenceDot, usePresence, usePresenceWords } from "./presence";
 import { uploadToChat } from "./chat-upload";
+import { cn } from "@/modules/ui/cn";
+
+// The day and "new" separators: a label between two lines.
+const SEPARATOR = "mx-4 mt-3 mb-1 flex items-center gap-2 text-xs before:flex-1 before:border-t after:flex-1 after:border-t";
+const CONVERSATION = "flex h-full min-h-0 flex-1";
+const MESSAGES = "min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2 pb-3";
+const LOADING = "muted px-5 py-4";
+const READONLY = "border-t border-t-border px-5 py-3 text-sm";
 
 const ChannelSettingsDialog = dynamic(() => import("./channel-settings").then((m) => ({ default: m.ChannelSettingsDialog })), { ssr: false });
 const MessageToDialog = dynamic(() => import("./chat-dialogs").then((m) => ({ default: m.MessageToDialog })), { ssr: false });
@@ -39,7 +47,7 @@ const E2eeUnlockDialog = dynamic(() => import("@/modules/auth/ui/e2ee").then((m)
 
 let pendingCounter = 0;
 
-export function ChatConversation({ ctx, channelId, messageId, pane, onBack }: { ctx: ChatContext; channelId: string; messageId: string | null; pane: boolean; onBack: (() => void) | null }) {
+export function ChatConversation({ ctx, channelId, messageId, onBack }: { ctx: ChatContext; channelId: string; messageId: string | null; pane: boolean; onBack: (() => void) | null }) {
   const t = useT();
   const me = ctx.me.id;
   // A message's link: its number (to load the messages around it) and its thread.
@@ -381,12 +389,12 @@ export function ChatConversation({ ctx, channelId, messageId, pane, onBack }: { 
       return (
         <Fragment key={m.id}>
           {dayBreak && (
-            <div className="chat-day" role="separator">
+            <div className={cn(SEPARATOR, "text-muted-foreground before:border-t-border after:border-t-border")} role="separator">
               <span>{new Date(m.createdAt).toLocaleDateString(LOCALE_TAG, { weekday: "long", day: "numeric", month: "long" })}</span>
             </div>
           )}
           {!inThread && newSince === m.id && (
-            <div className="chat-new-line" role="separator" aria-label={t("Neue Nachrichten", "New messages")}>
+            <div className={cn(SEPARATOR, "font-semibold text-danger before:border-danger-border after:border-danger-border")} role="separator" aria-label={t("Neue Nachrichten", "New messages")}>
               <span>{t("Neu", "New")}</span>
             </div>
           )}
@@ -412,7 +420,7 @@ export function ChatConversation({ ctx, channelId, messageId, pane, onBack }: { 
 
   if (conv.error)
     return (
-      <div className="chat-conversation chat-missing">
+      <div className={cn(CONVERSATION, "flex-col items-center justify-center gap-3 px-4 py-10")}>
         <p>{conv.error}</p>
         {onBack && (
           <button type="button" className="button" onClick={onBack}>
@@ -429,30 +437,30 @@ export function ChatConversation({ ctx, channelId, messageId, pane, onBack }: { 
       ? channel.receipts.filter((r) => r.seq >= lastStored.seq).map((r) => people.get(r.userId) ?? "")
       : [];
   return (
-    <div className={`chat-conversation${thread ? " with-thread" : ""}${pane ? " in-pane" : ""}`} data-chat-channel={channelId}>
-      <section className="chat-main" aria-label={title}>
-        <header className="chat-header">
+    <div className={CONVERSATION} data-chat-channel={channelId}>
+      <section className={cn("flex min-h-0 min-w-0 flex-1 flex-col", thread && "chat-narrow:hidden")} aria-label={title}>
+        <header className="chat-header relative flex min-h-13 items-center gap-2 border-b border-b-border px-4 py-2.5">
           {onBack && (
-            <button type="button" className="icon-button chat-back" aria-label={t("Zu allen Unterhaltungen", "To all conversations")} onClick={onBack}>
+            <button type="button" className="icon-button hidden chat-narrow:inline-flex" aria-label={t("Zu allen Unterhaltungen", "To all conversations")} onClick={onBack}>
               <ArrowLeft size={18} />
             </button>
           )}
-          <span className="chat-header-icon" aria-hidden="true">
-            {channel?.kind === "direct" ? <UsersThree size={18} /> : channel?.icon ? <span className="chat-header-emoji">{channel.icon}</span> : channel?.private ? <Lock size={18} /> : <Hash size={18} />}
+          <span className="inline-flex text-muted-foreground" aria-hidden="true">
+            {channel?.kind === "direct" ? <UsersThree size={18} /> : channel?.icon ? <span className="text-[1.125rem] leading-none">{channel.icon}</span> : channel?.private ? <Lock size={18} /> : <Hash size={18} />}
           </span>
-          <div className="chat-header-title">
-            <h1>
-              {partner.length === 1 && <PresenceDot presence={presence[partner[0].id]} />}
+          <div className="min-w-0 flex-1">
+            <h1 className="m-0 truncate text-base">
+              {partner.length === 1 && <PresenceDot presence={presence[partner[0].id]} className="me-1.5" />}
               {title || "…"}
             </h1>
-            {channel?.topic && <p className="chat-topic">{channel.topic}</p>}
-            {partner.length === 1 && presence[partner[0].id] && <p className="chat-topic">{presenceWords(presence[partner[0].id])}</p>}
+            {channel?.topic && <p className="m-0 truncate text-sm text-muted-foreground">{channel.topic}</p>}
+            {partner.length === 1 && presence[partner[0].id] && <p className="m-0 truncate text-sm text-muted-foreground">{presenceWords(presence[partner[0].id])}</p>}
           </div>
           {channel?.linkedPage && (
             // The linked page (schema 185): only sent to who may read it.
             <button
               type="button"
-              className="chat-bookmark"
+              className="chat-bookmark inline-flex max-w-55 flex-none items-center gap-1.5 rounded-full border border-border [background:var(--bg)] px-2.5 py-1 text-sm-plus text-secondary-text hover:[background:var(--hover)] hover:text-foreground chat-narrow:p-1.5 [&_span]:truncate chat-narrow:[&_span]:hidden"
               title={t("Verknüpfte Seite öffnen", "Open the linked page")}
               onClick={() => ctx.onOpenPage(channel.linkedPage!.id, null)}
             >
@@ -462,7 +470,7 @@ export function ChatConversation({ ctx, channelId, messageId, pane, onBack }: { 
           )}
           {channel?.archived && <span className="chip">{t("Archiviert", "Archived")}</span>}
           {conv.pinned.length > 0 && (
-            <button type="button" className="icon-button chat-pins-button" aria-expanded={showPins} aria-label={t(`${conv.pinned.length} angeheftet`, `${conv.pinned.length} pinned`)} title={t("Angeheftete Nachrichten", "Pinned messages")} onClick={() => setShowPins(!showPins)}>
+            <button type="button" className="icon-button w-auto gap-0.5 px-1.5 py-0 text-xs" aria-expanded={showPins} aria-label={t(`${conv.pinned.length} angeheftet`, `${conv.pinned.length} pinned`)} title={t("Angeheftete Nachrichten", "Pinned messages")} onClick={() => setShowPins(!showPins)}>
               <PushPin size={17} />
               <span>{conv.pinned.length}</span>
             </button>
@@ -510,16 +518,16 @@ export function ChatConversation({ ctx, channelId, messageId, pane, onBack }: { 
         {/* A voice room (schema 187): its call always open, one click in. */}
         {channel && channel.rules.voice && !channel.archived && <VoiceRoomBar ctx={ctx} channelId={channelId} mayStart={channel.mayCall} call={call} />}
         {showPins && pinnedMessages.length > 0 && (
-          <div className="chat-pins" aria-label={t("Angeheftete Nachrichten", "Pinned messages")}>
+          <div className="flex max-h-40 flex-col gap-0.5 overflow-auto border-b border-b-border bg-surface px-4 py-1.5" aria-label={t("Angeheftete Nachrichten", "Pinned messages")}>
             {pinnedMessages.map((m) => (
-              <a key={m.id} href={`#${chatHash(channelId, m.id)}`} className="chat-pin">
+              <a key={m.id} href={`#${chatHash(channelId, m.id)}`} className="flex items-baseline gap-1.5 truncate text-sm text-secondary-text no-underline">
                 <PushPin size={12} aria-hidden="true" /> <strong>{m.author?.name}</strong> <span>{(textOf(m) ?? "").slice(0, 120)}</span>
               </a>
             ))}
           </div>
         )}
         {encrypted && !keyOpen && (
-          <div className="chat-locked" role="status">
+          <div className="flex items-center gap-2 bg-locked-note px-4 py-2 text-sm text-locked-note-fg" role="status">
             <Lock size={14} aria-hidden="true" />
             <span>{t("Die Nachrichten dieses Bereichs sind Ende-zu-Ende verschlüsselt.", "This space's messages are end-to-end encrypted.")}</span>
             <button type="button" className="button compact" onClick={() => setUnlock(true)}>
@@ -528,7 +536,7 @@ export function ChatConversation({ ctx, channelId, messageId, pane, onBack }: { 
           </div>
         )}
         <div
-          className="chat-messages"
+          className={MESSAGES}
           ref={list}
           role="log"
           aria-live="polite"
@@ -540,30 +548,30 @@ export function ChatConversation({ ctx, channelId, messageId, pane, onBack }: { 
             if (atEnd.current) markRead();
           }}
         >
-          <div ref={top} className="chat-top">
+          <div ref={top} className="min-h-px">
             {conv.loaded && !conv.hasOlder && (
-              <p className="chat-start">
+              <p className="mx-5 mt-6 mb-3 text-sm text-muted-foreground">
                 {channel?.kind === "direct"
                   ? t(`Der Anfang eurer Unterhaltung mit ${title}.`, `The beginning of your conversation with ${title}.`)
                   : t(`Der Anfang von #${title}.`, `The beginning of #${title}.`)}
               </p>
             )}
           </div>
-          {!conv.loaded ? <p className="chat-loading muted">{t("Lädt …", "Loading…")}</p> : renderList(conv.messages, false)}
+          {!conv.loaded ? <p className={LOADING}>{t("Lädt …", "Loading…")}</p> : renderList(conv.messages, false)}
           {seenBy.length > 0 && (
-            <p className="chat-seen muted" data-chat-seen="">
+            <p className="muted mt-0.5 mr-5 mb-0 ml-15.5 text-xs" data-chat-seen="">
               {(channel?.members?.length ?? 0) <= 2 ? t("Gesehen", "Seen") : t(`Gesehen von ${seenBy.join(", ")}`, `Seen by ${seenBy.join(", ")}`)}
             </p>
           )}
         </div>
         {scheduled.length > 0 && (
-          <details className="chat-scheduled">
-            <summary>{scheduled.length === 1 ? t("1 Nachricht geplant", "1 message scheduled") : t(`${scheduled.length} Nachrichten geplant`, `${scheduled.length} messages scheduled`)}</summary>
-            <ul>
+          <details className="mx-4 mt-0 mb-1.5 text-sm text-secondary-text">
+            <summary className="cursor-pointer">{scheduled.length === 1 ? t("1 Nachricht geplant", "1 message scheduled") : t(`${scheduled.length} Nachrichten geplant`, `${scheduled.length} messages scheduled`)}</summary>
+            <ul className="mx-0 mt-1 mb-0 list-none p-0">
               {scheduled.map((s) => (
-                <li key={s.id}>
+                <li key={s.id} className="flex items-center gap-2 px-0 py-0.5">
                   <time>{new Date(s.sendAt).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }))}</time>
-                  <span>{s.text ?? t("Verschlüsselte Nachricht", "Encrypted message")}</span>
+                  <span className="min-w-0 flex-1 truncate">{s.text ?? t("Verschlüsselte Nachricht", "Encrypted message")}</span>
                   <button
                     type="button"
                     className="button compact"
@@ -578,11 +586,11 @@ export function ChatConversation({ ctx, channelId, messageId, pane, onBack }: { 
         )}
         <TypingLine ids={typers} people={people} />
         {channel && !channel.mayPost ? (
-          <p className="chat-readonly muted">{channel.archived ? t("Diese Unterhaltung ist archiviert.", "This conversation is archived.") : t("Du kannst hier nur lesen.", "You can only read here.")}</p>
+          <p className={cn(READONLY, "muted")}>{channel.archived ? t("Diese Unterhaltung ist archiviert.", "This conversation is archived.") : t("Du kannst hier nur lesen.", "You can only read here.")}</p>
         ) : channel && !channel.mayPostTop ? (
           // The channel's post rule (modules/chat/chat-rules.ts): new messages only
           // from editors or channel admins; with "threads only" one replies.
-          <p className="chat-readonly chat-rule-hint" data-chat-rule="">
+          <p className={cn(READONLY, "text-secondary-text")} data-chat-rule="">
             {channel.rules.post === "admins"
               ? t("Neue Beiträge schreiben hier nur Kanal-Admins.", "Only channel admins write new posts here.")
               : t("Neue Beiträge schreiben hier nur Bearbeiter und Kanal-Admins.", "Only editors and channel admins write new posts here.")}{" "}
@@ -591,7 +599,7 @@ export function ChatConversation({ ctx, channelId, messageId, pane, onBack }: { 
         ) : (
           <>
           {channel?.rules.slowMode && !channel.mayAdmin && (
-            <p className="chat-rule-note" data-chat-slow="">
+            <p className="mx-4 mt-0 mb-1 text-sm text-muted-foreground" data-chat-slow="">
               {channel.rules.slowMode === 60
                 ? t("Langsamer Modus: eine Nachricht pro Minute.", "Slow mode: one message per minute.")
                 : channel.rules.slowMode < 60
@@ -621,15 +629,15 @@ export function ChatConversation({ ctx, channelId, messageId, pane, onBack }: { 
         )}
       </section>
       {thread && (
-        <aside className="chat-thread" aria-label={t("Thread", "Thread")}>
-          <header className="chat-header">
-            <h2>{t("Thread", "Thread")}</h2>
+        <aside className="flex min-h-0 w-[min(26.25rem,42%)] flex-col border-l border-l-border bg-background chat-narrow:w-full chat-narrow:[border-left:0]" aria-label={t("Thread", "Thread")}>
+          <header className="chat-header relative flex min-h-13 items-center gap-2 border-b border-b-border px-4 py-2.5">
+            <h2 className="m-0 flex-1 truncate text-base">{t("Thread", "Thread")}</h2>
             <button type="button" className="icon-button" aria-label={t("Thread schließen", "Close thread")} onClick={() => setThread(null)}>
               <X size={18} />
             </button>
           </header>
-          <div className="chat-messages chat-thread-messages" role="log" aria-label={t("Antworten", "Replies")}>
-            {threadState.parent ? renderList([threadState.parent, ...threadState.replies], true) : <p className="chat-loading muted">{t("Lädt …", "Loading…")}</p>}
+          <div className={MESSAGES} role="log" aria-label={t("Antworten", "Replies")}>
+            {threadState.parent ? renderList([threadState.parent, ...threadState.replies], true) : <p className={LOADING}>{t("Lädt …", "Loading…")}</p>}
           </div>
           <TypingLine ids={threadTypers} people={people} />
           {mayPost && channel?.mayReply !== false && (
@@ -722,8 +730,8 @@ function ThreadComposer({
         return ok;
       }}
       extra={
-        alsoChannel && <label className="chat-also">
-          <input type="checkbox" checked={also} onChange={(e) => setAlso(e.target.checked)} />
+        alsoChannel && <label className="order-2 flex flex-[1_0_100%] flex-row items-center gap-1.5 px-1.5 py-0 text-sm whitespace-nowrap text-secondary-text">
+          <input type="checkbox" className="m-0 w-4 flex-none" checked={also} onChange={(e) => setAlso(e.target.checked)} />
           {t("Auch in den Kanal senden", "Also send to channel")}
         </label>
       }

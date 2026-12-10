@@ -1185,6 +1185,41 @@
 }
 @custom-variant occlusion-narrow (@media (width <= 47.5rem));
 
+/* Chat (unit U4+, modules/chat/ui: the sidebar section, the overview, a
+ * conversation, its dialogs and settings, the people picker and presence).
+ * chat-narrow: 760px and below (a conversation fills the screen, its thread
+ * covers it); inclusive, as max-width of the old CSS. message-hover and
+ * message-focus: a message ([data-chat-message]) hovered or holding the
+ * focus, for its time and its tools (no `group`, whose hover other parts
+ * of the page would share). A highlighted message's yellow (--mark-bg); a
+ * pinned message's blue edge; the chips' green and yellow (--chip-*) under names
+ * without "-chip", which the chrome rule of app/globals.css would match
+ * (user-select, cursor); the presence dot's ring in the page colour
+ * (with the red of "do not disturb"); a field's focus ring around a box. */
+@custom-variant chat-narrow (@media (width <= 47.5rem));
+@custom-variant message-hover (&:is(:where([data-chat-message]):hover *));
+@custom-variant message-focus (&:is(:where([data-chat-message]):focus-within *));
+@theme inline reference {
+  --color-mark-bg: var(--mark-bg);
+  --color-voice-on: var(--chip-green-fg);
+  --color-locked-note: var(--chip-yellow-bg);
+  --color-locked-note-fg: var(--chip-yellow-fg);
+}
+@utility shadow-chat-pinned {
+  box-shadow: inset 0.1875rem 0 0 var(--blue);
+}
+@utility shadow-presence-ring {
+  box-shadow: 0 0 0 0.125rem var(--bg);
+}
+@utility shadow-presence-dnd {
+  box-shadow:
+    0 0 0 0.125rem var(--bg),
+    0 0 0 0.21875rem var(--danger);
+}
+@utility shadow-field-focus {
+  box-shadow: 0 0 0 0.1875rem var(--focus-ring);
+}
+
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
  * shadcn/ui components (U3). */
@@ -1247,6 +1282,8 @@
 @source "../../scheduling/ui";
 /* Calls (unit U4+). */
 @source "../../calls/ui";
+/* Chat (unit U4+). */
+@source "../../chat/ui";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

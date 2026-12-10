@@ -21,6 +21,12 @@ import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { OwnStatus } from "@/modules/chat/chat-presence";
 import { refreshPresence } from "./presence";
 
+// Waiting for input: a quiet button, not a pale, see-through primary.
+const PRIMARY = "button primary disabled:border-border disabled:[background:var(--hover)] disabled:text-muted-foreground disabled:opacity-100";
+const FORM_LABEL = "m-0 flex flex-col gap-1";
+// Side by side, aligned at the fields' bottom edge.
+const STATUS_ROW = "flex gap-2 [align-items:end]";
+
 const DIRECT_OTHERS = 8;
 // How many people one request may invite to a new private channel or add
 // to one (the server's limits for chat.channel.create / chat.channel.members).
@@ -64,15 +70,15 @@ export function NewChannelDialog({ ctx, onClose }: { ctx: ChatContext; onClose: 
     }
   };
   return (
-    <Modal open onClose={onClose} title={t("Neuer Kanal", "New channel")} sheet className="chat-dialog">
+    <Modal open onClose={onClose} title={t("Neuer Kanal", "New channel")} sheet>
       <form
-        className="chat-form"
+        className="flex flex-col gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           void create();
         }}
       >
-        <label>
+        <label className={FORM_LABEL}>
           <span>{t("Bereich", "Space")}</span>
           <Select value={spaceId} onChange={(e) => setSpaceId(e.target.value)}>
             {spaces.map((s) => (
@@ -82,11 +88,11 @@ export function NewChannelDialog({ ctx, onClose }: { ctx: ChatContext; onClose: 
             ))}
           </Select>
         </label>
-        <label>
+        <label className={FORM_LABEL}>
           <span>{t("Name", "Name")}</span>
           <input className="input" value={name} maxLength={80} required autoFocus onChange={(e) => setName(e.target.value)} placeholder={t("z. B. projekt-alpha", "e.g. project-alpha")} />
         </label>
-        <label>
+        <label className={FORM_LABEL}>
           <span>{t("Thema (optional)", "Topic (optional)")}</span>
           <input className="input" value={topic} maxLength={250} onChange={(e) => setTopic(e.target.value)} />
         </label>
@@ -115,7 +121,7 @@ export function NewChannelDialog({ ctx, onClose }: { ctx: ChatContext; onClose: 
           <button type="button" className="button" onClick={onClose}>
             {t("Abbrechen", "Cancel")}
           </button>
-          <button type="submit" className="button primary" disabled={busy || !name.trim() || !spaceId}>
+          <button type="submit" className={PRIMARY} disabled={busy || !name.trim() || !spaceId}>
             {t("Kanal anlegen", "Create channel")}
           </button>
         </div>
@@ -153,16 +159,16 @@ export function NewDirectDialog({ ctx, onClose }: { ctx: ChatContext; onClose: (
     }
   };
   return (
-    <Modal open onClose={onClose} title={t("Neue Direktnachricht", "New direct message")} sheet className="chat-dialog">
+    <Modal open onClose={onClose} title={t("Neue Direktnachricht", "New direct message")} sheet>
       {fullMembers(ctx).length === 0 ? (
         // Nobody else in the workspace yet: an explanation instead of an
         // empty search.
-        <div className="sd-empty chat-direct-empty">
+        <div className="sd-empty mb-4">
           <UsersThree size={28} aria-hidden="true" />
           <p>
             <strong>{t("Noch niemand zum Schreiben da", "Nobody to write to yet")}</strong>
           </p>
-          <p className="muted">{t("Sobald weitere Mitglieder im Arbeitsbereich sind, schreibst du ihnen hier – einer Person oder einer Gruppe.", "Once other members are in the workspace, you write to them here – one person or a group.")}</p>
+          <p className="muted text-sm text-secondary-text">{t("Sobald weitere Mitglieder im Arbeitsbereich sind, schreibst du ihnen hier – einer Person oder einer Gruppe.", "Once other members are in the workspace, you write to them here – one person or a group.")}</p>
         </div>
       ) : (
       <PeoplePicker
@@ -181,7 +187,7 @@ export function NewDirectDialog({ ctx, onClose }: { ctx: ChatContext; onClose: (
         <button type="button" className="button" onClick={onClose}>
           {t("Abbrechen", "Cancel")}
         </button>
-        <button type="button" className="button primary" disabled={busy || !people.length} onClick={() => void open()}>
+        <button type="button" className={PRIMARY} disabled={busy || !people.length} onClick={() => void open()}>
           {existing ? t("Unterhaltung öffnen", "Open conversation") : t("Unterhaltung starten", "Start conversation")}
         </button>
       </div>
@@ -217,8 +223,8 @@ export function MessageToDialog({ ctx, message, kind, spaceId, onClose }: { ctx:
   };
   const options = kind === "task" ? databases.map((d) => ({ id: d.id, name: d.title || t("Ohne Titel", "Untitled") })) : spaces;
   return (
-    <Modal open onClose={onClose} title={kind === "task" ? t("Als Aufgabe anlegen", "Create as a task") : t("Als Seite anlegen", "Create as a page")} sheet className="chat-dialog">
-      <label className="chat-form">
+    <Modal open onClose={onClose} title={kind === "task" ? t("Als Aufgabe anlegen", "Create as a task") : t("Als Seite anlegen", "Create as a page")} sheet>
+      <label className="flex flex-col gap-3">
         <span>{kind === "task" ? t("Datenbank", "Database") : t("Bereich", "Space")}</span>
         <Select value={target} onChange={(e) => setTarget(e.target.value)}>
           {options.map((o) => (
@@ -233,7 +239,7 @@ export function MessageToDialog({ ctx, message, kind, spaceId, onClose }: { ctx:
         <button type="button" className="button" onClick={onClose}>
           {t("Abbrechen", "Cancel")}
         </button>
-        <button type="button" className="button primary" disabled={busy || !target} onClick={() => void make()}>
+        <button type="button" className={PRIMARY} disabled={busy || !target} onClick={() => void make()}>
           {t("Anlegen", "Create")}
         </button>
       </div>
@@ -275,8 +281,8 @@ export function RemindDialog({ message, onClose }: { message: ChatMessage; onClo
     }
   };
   return (
-    <Modal open onClose={onClose} title={t("Später erinnern", "Remind me later")} sheet className="chat-dialog">
-      <div className="chat-remind">
+    <Modal open onClose={onClose} title={t("Später erinnern", "Remind me later")} sheet>
+      <div className="display-grid gap-2">
         {choices.map((c) => (
           <button key={c.label} type="button" className="button" disabled={busy} onClick={() => void remind(c.at)}>
             {c.label}
@@ -400,19 +406,19 @@ export function StatusDialog({ workspaceId, onClose }: { workspaceId: string; on
   ];
   const when = (ms: number) => new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }));
   return (
-    <Modal open onClose={onClose} title={t("Status", "Status")} sheet className="chat-dialog chat-status-dialog">
-      <div className="chat-status-form">
-        <p className="muted">{t("Sehen alle Mitglieder deiner Arbeitsbereiche neben deinem Namen.", "Everyone in your workspaces sees it next to your name.")}</p>
-        <div className="chat-status-row">
-          <input className="input chat-status-emoji-input" value={emoji} maxLength={16} placeholder="🙂" aria-label={t("Emoji", "Emoji")} onChange={(e) => setEmoji(e.target.value)} />
-          <input className="input" value={text} maxLength={100} placeholder={t("Was machst du gerade?", "What are you up to?")} aria-label={t("Status", "Status")} onChange={(e) => setText(e.target.value)} />
+    <Modal open onClose={onClose} title={t("Status", "Status")} sheet>
+      <div className="display-grid gap-3">
+        <p className="muted m-0">{t("Sehen alle Mitglieder deiner Arbeitsbereiche neben deinem Namen.", "Everyone in your workspaces sees it next to your name.")}</p>
+        <div className={STATUS_ROW}>
+          <input className="input w-[4em] text-center" value={emoji} maxLength={16} placeholder="🙂" aria-label={t("Emoji", "Emoji")} onChange={(e) => setEmoji(e.target.value)} />
+          <input className="input min-w-0 flex-1" value={text} maxLength={100} placeholder={t("Was machst du gerade?", "What are you up to?")} aria-label={t("Status", "Status")} onChange={(e) => setText(e.target.value)} />
         </div>
-        <div className="chat-status-presets" role="group" aria-label={t("Vorschläge", "Suggestions")}>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Vorschläge", "Suggestions")}>
           {STATUS_PRESETS.map((p) => (
             <button
               key={p.emoji}
               type="button"
-              className="chip"
+              className="chip cursor-pointer"
               onClick={() => {
                 setEmoji(p.emoji);
                 setText(t(p.de, p.en));
@@ -422,7 +428,7 @@ export function StatusDialog({ workspaceId, onClose }: { workspaceId: string; on
             </button>
           ))}
         </div>
-        <label className="chat-status-field">
+        <label className="display-grid gap-1 text-sm">
           <span>{t("Löschen", "Clear after")}</span>
           <Select value={ends} onChange={(e) => setEnds(e.target.value)}>
             {own?.expiresAt && <option value="keep">{t(`Am ${when(own.expiresAt)}`, `On ${when(own.expiresAt)}`)}</option>}
@@ -433,15 +439,15 @@ export function StatusDialog({ workspaceId, onClose }: { workspaceId: string; on
             ))}
           </Select>
         </label>
-        <fieldset className="chat-status-dnd">
-          <legend>{t("Bitte nicht stören", "Do not disturb")}</legend>
-          <p className="muted">
+        <fieldset className="m-0 display-grid gap-2 rounded-md border border-border px-3 py-2.5">
+          <legend className="px-1 py-0 text-sm font-semibold">{t("Bitte nicht stören", "Do not disturb")}</legend>
+          <p className="muted m-0">
             {t(
               "Keine Push-Benachrichtigungen, Anrufe klingeln ohne Ton. Der Posteingang sammelt weiter.",
               "No push notifications, calls ring without a sound. Your inbox still collects everything.",
             )}
           </p>
-          <label className="chat-status-field">
+          <label className="display-grid gap-1 text-sm">
             <span>{t("Pausieren", "Pause")}</span>
             <Select value={dnd} onChange={(e) => setDnd(e.target.value)}>
               {own?.dndUntil && <option value="keep">{t(`Bis ${when(own.dndUntil)}`, `Until ${when(own.dndUntil)}`)}</option>}
@@ -452,29 +458,29 @@ export function StatusDialog({ workspaceId, onClose }: { workspaceId: string; on
               ))}
             </Select>
           </label>
-          <label className="chat-status-check">
+          <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={quietOn} onChange={(e) => setQuietOn(e.target.checked)} />
             {t("Ruhezeit jeden Tag", "Quiet hours every day")}
           </label>
           {quietOn && (
-            <div className="chat-status-row">
-              <label className="chat-status-field">
+            <div className={STATUS_ROW}>
+              <label className="display-grid gap-1 text-sm">
                 <span>{t("Von", "From")}</span>
                 <input type="time" className="input" value={quietFrom} onChange={(e) => setQuietFrom(e.target.value)} />
               </label>
-              <label className="chat-status-field">
+              <label className="display-grid gap-1 text-sm">
                 <span>{t("Bis", "To")}</span>
                 <input type="time" className="input" value={quietTo} onChange={(e) => setQuietTo(e.target.value)} />
               </label>
             </div>
           )}
-          {own?.silenced && <p className="chat-status-now">{t("Gerade aktiv.", "Active right now.")}</p>}
+          {own?.silenced && <p className="m-0 text-sm text-danger">{t("Gerade aktiv.", "Active right now.")}</p>}
         </fieldset>
         <div className="modal-actions">
           <button type="button" className="button" onClick={onClose}>
             {t("Abbrechen", "Cancel")}
           </button>
-          <button type="button" className="button primary" disabled={busy || !own} onClick={() => void save()}>
+          <button type="button" className={PRIMARY} disabled={busy || !own} onClick={() => void save()}>
             {t("Speichern", "Save")}
           </button>
         </div>

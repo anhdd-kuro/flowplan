@@ -18,6 +18,7 @@ import { pageLocationHash } from "@/modules/ui/page-location";
 import { ChatText, type ChatRefs } from "./chat-text";
 import { ChatComposer, type ComposerPage } from "./chat-composer";
 import { toComposer, type ChatMessage, type ComposerRef } from "@/modules/chat/chat-client";
+import { cn } from "@/modules/ui/cn";
 
 export type MessageActions = {
   react: (m: ChatMessage, emoji: string, on: boolean) => void;
@@ -77,27 +78,33 @@ export function ChatMessageItem({
   const readable = text !== null;
   return (
     <article
-      className={`chat-message${runOn ? " run-on" : ""}${highlight ? " flash" : ""}${m.pending ? " pending" : ""}${m.failed ? " failed" : ""}${m.deleted ? " deleted" : ""}${pinned ? " pinned" : ""}`}
+      className={cn(
+        "chat-message relative flex gap-2.5 px-5 py-1.5 outline-none chat-narrow:px-3",
+        runOn && "py-px",
+        highlight ? "bg-mark-bg [transition:background_var(--motion-slow)_var(--ease-standard)]" : "hover-any:bg-hover focus-within:bg-hover",
+        m.pending && "opacity-60",
+        pinned && "shadow-chat-pinned",
+      )}
       data-chat-message={m.id}
       aria-label={t(`${name}, ${full}`, `${name}, ${full}`)}
       tabIndex={-1}
     >
-      <div className="chat-message-gutter">{runOn ? <time dateTime={when.toISOString()}>{timeOf(m.createdAt)}</time> : <Avatar name={name} userId={m.author?.id} />}</div>
-      <div className="chat-message-main">
+      <div className="flex w-8 flex-none justify-center">{runOn ? <time dateTime={when.toISOString()} className="invisible text-2xs leading-5.5 text-muted-foreground message-hover:visible message-focus:visible">{timeOf(m.createdAt)}</time> : <Avatar name={name} userId={m.author?.id} />}</div>
+      <div className="min-w-0 flex-1">
         {!runOn && (
-          <header className="chat-message-head">
+          <header className="flex items-baseline gap-2">
             <strong>{name}</strong>
-            <time dateTime={when.toISOString()} title={full}>
+            <time dateTime={when.toISOString()} title={full} className="text-xs text-muted-foreground">
               {timeOf(m.createdAt)}
             </time>
             {pinned && (
-              <span className="chat-message-pin" title={t("Angeheftet", "Pinned")}>
+              <span className="text-primary" title={t("Angeheftet", "Pinned")}>
                 <PushPin size={12} weight="fill" aria-label={t("Angeheftet", "Pinned")} />
               </span>
             )}
           </header>
         )}
-        {m.threadId && m.alsoChannel && <div className="chat-message-thread-note">{t("Antwort in einem Thread", "Replied in a thread")}</div>}
+        {m.threadId && m.alsoChannel && <div className="text-xs text-muted-foreground">{t("Antwort in einem Thread", "Replied in a thread")}</div>}
         {editing ? (
           <ChatComposer
             label={t("Nachricht bearbeiten", "Edit message")}
@@ -110,6 +117,7 @@ export function ChatMessageItem({
             attach={false}
             autoFocus
             submitLabel={t("Speichern", "Save")}
+            place="message"
             onCancel={() => setEditing(null)}
             onSend={async (value) => {
               const ok = await actions.edit(m, value);
@@ -118,28 +126,28 @@ export function ChatMessageItem({
             }}
           />
         ) : m.deleted ? (
-          <p className="chat-message-text muted">{t("Diese Nachricht wurde gelöscht.", "This message was deleted.")}</p>
+          <p className="chat-message-text muted wrap-anywhere">{t("Diese Nachricht wurde gelöscht.", "This message was deleted.")}</p>
         ) : readable ? (
-          <div className="chat-message-text">
+          <div className="chat-message-text wrap-anywhere">
             {m.callId && (
-              <p className="chat-call-note">
+              <p className="m-0 flex items-center gap-1.5 text-sm text-muted-foreground">
                 <PhoneCall size={14} aria-hidden="true" /> {t("hat einen Anruf gestartet", "started a call")}
               </p>
             )}
             {text && <ChatText text={text} refs={refs} me={me} people={people} pages={pages} />}
             {m.editedAt && (
-              <span className="chat-edited" title={formatDateTime(new Date(m.editedAt), LOCALE_TAG)}>
+              <span className="ml-1 text-xs text-muted-foreground" title={formatDateTime(new Date(m.editedAt), LOCALE_TAG)}>
                 {t("(bearbeitet)", "(edited)")}
               </span>
             )}
           </div>
         ) : (
-          <p className="chat-message-text muted">
+          <p className="chat-message-text muted wrap-anywhere">
             <Lock size={12} aria-hidden="true" /> {encrypted ? t("Verschlüsselte Nachricht – entsperre den Bereich, um sie zu lesen.", "Encrypted message – unlock the space to read it.") : ""}
           </p>
         )}
         {m.attachments.length > 0 && (
-          <ul className="chat-files">
+          <ul className="chat-files mx-0 mt-1.5 mb-0 flex list-none flex-wrap gap-1.5 p-0">
             {m.attachments.map((f) =>
               f.clip ? (
                 // A video clip (modules/calls/clips.ts): the player with speeds and transcript.
@@ -148,14 +156,14 @@ export function ChatMessageItem({
                 </li>
               ) : attachmentKind(f) === "image" ? (
                 <li key={f.id}>
-                  <a href={f.url} target="_blank" rel="noopener noreferrer" className="chat-file-image">
+                  <a href={f.url} target="_blank" rel="noopener noreferrer" >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={f.url} alt={f.name} loading="lazy" />
+                    <img src={f.url} alt={f.name} loading="lazy" className="block max-h-60 max-w-[min(20rem,100%)] rounded-md border border-border" />
                   </a>
                 </li>
               ) : (
                 <li key={f.id}>
-                  <a href={f.url} target="_blank" rel="noopener noreferrer" className="chip chat-file">
+                  <a href={f.url} target="_blank" rel="noopener noreferrer" className="chip gap-1.5 no-underline">
                     <FileIcon size={14} aria-hidden="true" />
                     <span>{f.name}</span>
                     <small>{fileSizeText(f.size)}</small>
@@ -166,9 +174,9 @@ export function ChatMessageItem({
           </ul>
         )}
         {m.links.length > 0 && (
-          <div className="chat-made">
+          <div className="mt-1 flex flex-wrap gap-1.5">
             {m.links.map((l) => (
-              <a key={`${l.pageId}:${l.rowId}`} className="chip chat-made-link" href={pageLocationHash({ pageId: l.pageId, rowId: l.rowId ?? undefined })}>
+              <a key={`${l.pageId}:${l.rowId}`} className="chip gap-1 no-underline" href={pageLocationHash({ pageId: l.pageId, rowId: l.rowId ?? undefined })}>
                 {l.rowId ? <CheckSquare size={12} aria-hidden="true" /> : <FileIcon size={12} aria-hidden="true" />}
                 {pages.get(l.pageId)?.title || (l.rowId ? t("Aufgabe", "Task") : t("Seite", "Page"))}
               </a>
@@ -179,13 +187,13 @@ export function ChatMessageItem({
           <Reactions reactions={m.reactions.map((r) => ({ ...r, names: [] }))} disabled={!mayPost} onToggle={(emoji, on) => actions.react(m, emoji, on)} />
         )}
         {m.replyCount > 0 && !m.threadId && actions.thread && (
-          <button type="button" className="chat-thread-link" onClick={() => actions.thread!(m)}>
+          <button type="button" className="mt-1 rounded-md [background:none] px-1.5 py-0.5 text-sm font-semibold text-primary hover-any:[background:var(--blue-light)]" onClick={() => actions.thread!(m)}>
             {m.replyCount === 1 ? t("1 Antwort", "1 reply") : t(`${m.replyCount} Antworten`, `${m.replyCount} replies`)}
             {m.lastReplyAt && <small> · {new Date(m.lastReplyAt).toLocaleString(locale === "de" ? "de-DE" : LOCALE_TAG, clockOptions({ dateStyle: "short", timeStyle: "short" }))}</small>}
           </button>
         )}
         {m.failed && (
-          <p className="chat-message-failed" role="alert">
+          <p className="mx-0 mt-1 mb-0 text-sm text-danger" role="alert">
             {t("Nicht gesendet.", "Not sent.")}{" "}
             <button type="button" className="link-button" onClick={() => actions.retry(m)}>
               {t("Erneut senden", "Send again")}
@@ -194,14 +202,14 @@ export function ChatMessageItem({
         )}
       </div>
       {live && !editing && (
-        <div className="chat-message-tools" role="toolbar" aria-label={t("Aktionen der Nachricht", "Message actions")}>
+        <div className="absolute -top-3.5 right-4 hidden gap-0.5 rounded-md border border-border bg-popover p-0.5 shadow-raised chat-narrow:right-2 hover-hover:message-hover:flex message-focus:flex has-[[data-state=open]]:flex" role="toolbar" aria-label={t("Aktionen der Nachricht", "Message actions")}>
           {mayPost && (
-            <span className="chat-react">
+            <span className="relative">
               <button type="button" className="icon-button" aria-label={t("Reagieren", "React")} title={t("Reagieren", "React")} aria-expanded={reacting} onClick={() => setReacting(!reacting)}>
                 <Smiley size={16} />
               </button>
               {reacting && (
-                <span className="reaction-picker chat-reaction-picker" role="group" aria-label={t("Emoji wählen", "Choose emoji")} onKeyDown={(e) => e.key === "Escape" && setReacting(false)}>
+                <span className="reaction-picker absolute top-full right-0 z-2" role="group" aria-label={t("Emoji wählen", "Choose emoji")} onKeyDown={(e) => e.key === "Escape" && setReacting(false)}>
                   {quickReactions.map((emoji) => (
                     <button
                       type="button"

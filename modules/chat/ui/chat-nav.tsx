@@ -11,6 +11,8 @@
 // below (live: the list is fetched again when its call changes,
 // modules/chat/ui/chat-store.ts).
 import "@/modules/chat/ui/chat.css";
+import { cn } from "@/modules/ui/cn";
+import { AVATAR_DOT, AVATAR_PRESENCE, NAV_EMOJI, NAV_ICON, STATUS_EMOJI } from "./chat-classes";
 import { useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
@@ -31,6 +33,9 @@ import { enterVoiceRoom } from "./voice-room";
 const StatusDialog = dynamic(() => import("./chat-dialogs").then((m) => ({ default: m.StatusDialog })), { ssr: false });
 // The call log with the badge of missed calls (modules/calls/history.ts).
 const CallLogButton = dynamic(() => import("@/modules/calls/ui/call-history-views").then((m) => ({ default: m.CallLogButton })), { ssr: false });
+
+// "Lädt …" and "Alle 12 Direktnachrichten" under the rows.
+const NAV_NOTE = cn("mx-5.5 my-0.5 block text-left text-sm text-muted-foreground");
 
 // Direct conversations shown without unread messages.
 const DIRECT_SHOWN = 8;
@@ -86,7 +91,8 @@ export default function ChatNav({
     (a, b) => (spaces.findIndex((s) => s.id === a[0]) + 1 || 1e6) - (spaces.findIndex((s) => s.id === b[0]) + 1 || 1e6),
   );
   const words = useChatWords(channels);
-  const row = (c: ChannelSummary) => {
+  // `voice`: the row of a voice room (beside its "Beitreten"); `busy`: people are in it.
+  const row = (c: ChannelSummary, voice?: { busy: boolean }) => {
     const title = conversationTitle(c, userId, words);
     const badge = badgeOf(c);
     const others = (c.members ?? []).filter((m) => m.id !== userId);
@@ -102,7 +108,7 @@ export default function ChatNav({
       <a
         key={c.id}
         href={`#${chatHash(c.id)}`}
-        className={`favorite-nav chat-nav-row${current === c.id ? " selected" : ""}${badge.count || badge.dot ? " unread" : ""}${c.notify === "muted" ? " muted" : ""}`}
+        className={cn("favorite-nav items-center no-underline", current === c.id && "selected", voice && "min-w-0 flex-1")}
         aria-current={current === c.id ? "page" : undefined}
         aria-label={unreadText ? `${title}, ${unreadText}` : title}
         data-chat-conversation={c.id}
@@ -117,12 +123,12 @@ export default function ChatNav({
           onOpen(chatHash(c.id), e);
         }}
       >
-        <span className="chat-nav-icon" aria-hidden="true">
+        <span className={cn(NAV_ICON, voice?.busy && "text-voice-on")} aria-hidden="true">
           {c.kind === "direct" ? (
             others.length === 1 ? (
-              <span className="chat-avatar-presence">
+              <span className={AVATAR_PRESENCE}>
                 <Avatar name={others[0].name} userId={others[0].id} small />
-                <PresenceDot presence={presence[others[0].id]} />
+                <PresenceDot presence={presence[others[0].id]} className={AVATAR_DOT} />
               </span>
             ) : (
               <UsersThree size={16} />
@@ -130,25 +136,25 @@ export default function ChatNav({
           ) : c.rules?.voice ? (
             <SpeakerHigh size={15} />
           ) : c.icon ? (
-            <span className="chat-nav-emoji">{c.icon}</span>
+            <span className={NAV_EMOJI}>{c.icon}</span>
           ) : c.private ? (
             <Lock size={15} />
           ) : (
             <Hash size={15} />
           )}
         </span>
-        <span className="chat-nav-title">{title}</span>
+        <span className={cn("min-w-0 flex-1", (badge.count || badge.dot) && "font-semibold text-foreground", c.notify === "muted" && "text-muted-foreground")}>{title}</span>
         {c.kind === "direct" && others.length === 1 && presence[others[0].id]?.status?.emoji && (
-          <span className="chat-status-emoji" aria-hidden="true">
+          <span className={STATUS_EMOJI} aria-hidden="true">
             {presence[others[0].id].status!.emoji}
           </span>
         )}
         {badge.count > 0 ? (
-          <span className={`notification-count chat-nav-count${badge.strong ? "" : " quiet"}`} aria-hidden="true">
+          <span className={cn("notification-count chat-nav-count ml-auto flex-none", !badge.strong && "bg-hover text-secondary-text")} aria-hidden="true">
             {badge.count > 99 ? "99+" : badge.count}
           </span>
         ) : badge.dot ? (
-          <span className="chat-nav-dot" aria-hidden="true" />
+          <span className="ml-auto size-1.75 flex-none rounded-[50%] bg-primary" aria-hidden="true" />
         ) : null}
       </a>
     );
@@ -156,18 +162,23 @@ export default function ChatNav({
   // A voice room: the row, "Beitreten" beside it and who is in it below.
   const channelRow = (c: ChannelSummary) => {
     if (!c.rules?.voice || !callsShown) return row(c);
+    const busy = (c.voicePeople ?? []).length > 0;
     const people = c.voicePeople ?? [];
     const mine = active?.key === callKey({ kind: "channel", id: c.id });
     const title = conversationTitle(c, userId, words);
     const may = mine || people.length > 0 || c.mayCall;
     return (
-      <div key={c.id} className={`chat-voice-room${people.length ? " busy" : ""}${mine ? " mine" : ""}`} data-voice-room={c.id}>
-        <div className="chat-voice-row">
-          {row(c)}
+      <div key={c.id} data-voice-room={c.id}>
+        <div className="group flex items-center">
+          {row(c, { busy })}
           {may && (
             <button
               type="button"
-              className="icon-button chat-voice-join"
+              className={cn(
+                "icon-button mr-2 flex-none text-muted-foreground opacity-0 group-hover-any:opacity-100 group-focus-within:opacity-100 hover-none:opacity-100",
+                (busy || mine) && "opacity-100",
+                mine && "text-voice-on",
+              )}
               aria-label={mine ? t(`Zum Sprachraum ${title}`, `Go to the voice room ${title}`) : t(`Sprachraum ${title} beitreten`, `Join the voice room ${title}`)}
               title={mine ? t("Zum Sprachraum", "Go to the voice room") : t("Beitreten", "Join")}
               onClick={() => void enterVoiceRoom(c.id, { id: userId, name: userName })}
@@ -177,9 +188,9 @@ export default function ChatNav({
           )}
         </div>
         {people.length > 0 && (
-          <ul className="chat-voice-people" aria-label={t(`Im Sprachraum ${title}`, `In the voice room ${title}`)}>
+          <ul className="chat-voice-people m-0 mr-3 mb-1 list-none p-0 pl-10" aria-label={t(`Im Sprachraum ${title}`, `In the voice room ${title}`)}>
             {people.map((p) => (
-              <li key={p.id}>
+              <li key={p.id} className="flex items-center gap-1.5 px-0 py-0.5 text-sm text-secondary-text [&>span]:min-w-0 [&>span]:truncate">
                 <Avatar name={p.name} userId={p.id} small />
                 <span>{p.name}</span>
               </li>
@@ -196,7 +207,7 @@ export default function ChatNav({
           <CaretRight size={10} className="space-caret" aria-hidden="true" />
           <span className="space-name">{t("Chat", "Chat")}</span>
           {folded && total.count > 0 && (
-            <span className="notification-count chat-nav-count" aria-label={t(`${total.count} ungelesen`, `${total.count} unread`)}>
+            <span className="notification-count chat-nav-count ml-auto flex-none" aria-label={t(`${total.count} ungelesen`, `${total.count} unread`)}>
               {total.count > 99 ? "99+" : total.count}
             </span>
           )}
@@ -204,7 +215,7 @@ export default function ChatNav({
         <span className="nav-section-tools">
           <a
             href={`#${chatHash()}`}
-            className={`icon-button chat-nav-overview${current === "" ? " selected" : ""}`}
+            className={cn("icon-button", current === "" && "selected text-primary")}
             aria-label={t("Alle Unterhaltungen", "All conversations")}
             title={t("Alle Unterhaltungen", "All conversations")}
             data-open-place=""
@@ -241,19 +252,19 @@ export default function ChatNav({
       <Collapse open={!folded} className="space-tree">
         {!folded ? (
           <div id="chat-nav-list">
-            {!list && <div className="sidebar-empty chat-nav-loading">{t("Lädt …", "Loading…")}</div>}
+            {!list && <div className={cn("sidebar-empty", NAV_NOTE)}>{t("Lädt …", "Loading…")}</div>}
             {groups.map(([spaceId, items]) => (
-              <div key={spaceId} className="chat-nav-group" role="group" aria-label={groups.length > 1 ? spaceName(spaceId) : t("Kanäle", "Channels")}>
-                {groups.length > 1 && <div className="collection-nav-heading chat-nav-heading">{spaceName(spaceId)}</div>}
+              <div key={spaceId} role="group" aria-label={groups.length > 1 ? spaceName(spaceId) : t("Kanäle", "Channels")}>
+                {groups.length > 1 && <div className="collection-nav-heading mt-1.5">{spaceName(spaceId)}</div>}
                 {items.map(channelRow)}
               </div>
             ))}
             {list && (
-              <div className="chat-nav-group" role="group" aria-label={t("Direktnachrichten", "Direct messages")}>
-                <div className="collection-nav-heading chat-nav-heading">{t("Direktnachrichten", "Direct messages")}</div>
-                {shownDirect.map(row)}
+              <div role="group" aria-label={t("Direktnachrichten", "Direct messages")}>
+                <div className="collection-nav-heading mt-1.5">{t("Direktnachrichten", "Direct messages")}</div>
+                {shownDirect.map((c) => row(c))}
                 {!direct.length && (
-                  <button type="button" className="favorite-nav chat-nav-row chat-nav-add" onClick={onNewDirect}>
+                  <button type="button" className="favorite-nav w-full items-center text-left text-muted-foreground no-underline [border:0] [background:none] font-inherit hover-any:text-foreground focus-visible:text-foreground" onClick={onNewDirect}>
                     <Plus size={16} aria-hidden="true" />
                     <span>{t("Jemandem direkt schreiben", "Write to someone directly")}</span>
                   </button>
@@ -261,7 +272,7 @@ export default function ChatNav({
                 {direct.length > shownDirect.length && (
                   <a
                     href={`#${chatHash()}`}
-                    className="sidebar-empty chat-nav-more"
+                    className={cn("sidebar-empty", NAV_NOTE)}
                     onClick={(e) => {
                       e.preventDefault();
                       onOpen(chatHash(), e);

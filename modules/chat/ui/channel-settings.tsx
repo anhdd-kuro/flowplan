@@ -28,6 +28,11 @@ import { conversationTitle } from "@/modules/chat/chat-client";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { SLOW_MODE_CHOICES, snoozeEnd, type CallRule, type MentionRule, type PostRule } from "@/modules/chat/chat-rules";
 import type { ChannelSummary, NotifyLevel } from "@/modules/chat/chat";
+import { cn } from "@/modules/ui/cn";
+
+// A member's actions: quieter and smaller than the dialog's buttons.
+const PERSON_BUTTON = "button compact px-2.5 py-1 text-sm-plus text-secondary-text";
+const BUTTONS = "inline-flex flex-wrap gap-2";
 import type { ChannelPerson } from "@/modules/chat/chat-settings";
 
 const EmojiPicker = dynamic(() => import("@/modules/ui/ui/emoji-picker"), { ssr: false });
@@ -106,7 +111,6 @@ export function ChannelSettingsDialog({
       sections={sections}
       section={section}
       onSection={setSection}
-      className="chat-settings-dialog"
     >
       {section === "general" && <GeneralSection ctx={ctx} channel={channel} title={title} status={status} update={update} onLeft={onLeft} onClose={onClose} />}
       {section === "members" && <MembersSection ctx={ctx} channel={channel} status={status} save={save} refresh={refresh} onLeft={onLeft} />}
@@ -183,20 +187,20 @@ function GeneralSection({
         }}
       >
         <Row label={t("Name", "Name")} htmlFor={`${id}-name`} hint={channel.general ? t("„Allgemein“ hat jeder Bereich – sein Name bleibt.", "Every space has “General” – its name stays.") : undefined} wide>
-          <div className="cs-name">
+          <div className="flex gap-2">
             <button
               type="button"
-              className="cs-icon-button"
+              className="inline-flex w-10 flex-none items-center justify-center rounded-[0.375rem] border border-border [background:var(--bg)] text-muted-foreground hover:enabled:[background:var(--hover)]"
               disabled={!manage || encrypted}
               aria-label={channel.icon ? t(`Symbol: ${channel.icon}. Ändern`, `Icon: ${channel.icon}. Change`) : t("Symbol wählen", "Choose an icon")}
               title={encrypted ? t("In verschlüsselten Bereichen haben Kanäle kein Symbol.", "In encrypted spaces channels have no icon.") : t("Symbol", "Icon")}
               onClick={() => setPicking(true)}
             >
-              {channel.icon ? <span className="cs-icon-emoji">{channel.icon}</span> : channel.private ? <Lock size={18} aria-hidden="true" /> : <Hash size={18} aria-hidden="true" />}
+              {channel.icon ? <span className="text-[1.25rem] leading-none">{channel.icon}</span> : channel.private ? <Lock size={18} aria-hidden="true" /> : <Hash size={18} aria-hidden="true" />}
             </button>
             <input
               id={`${id}-name`}
-              className="input"
+              className="input min-w-0 flex-1"
               value={channel.general ? title : name}
               maxLength={80}
               required={!channel.general}
@@ -211,7 +215,7 @@ function GeneralSection({
               <input id={`${id}-topic`} className="input" value={topic} maxLength={250} disabled={!manage} onChange={(e) => setTopic(e.target.value)} placeholder={manage ? t("z. B. Launch am 12. März", "e.g. Launch on 12 March") : ""} />
             </Row>
             <Row label={t("Beschreibung", "Description")} htmlFor={`${id}-description`} hint={t("Wofür der Kanal da ist – für alle, die neu dazukommen.", "What the channel is for – for everyone who joins.")} wide>
-              <textarea id={`${id}-description`} className="input cs-textarea" value={description} maxLength={1000} rows={3} disabled={!manage} onChange={(e) => setDescription(e.target.value)} />
+              <textarea id={`${id}-description`} className="input min-h-18 resize-y leading-normal" value={description} maxLength={1000} rows={3} disabled={!manage} onChange={(e) => setDescription(e.target.value)} />
             </Row>
           </>
         ) : (
@@ -309,9 +313,9 @@ function GeneralSection({
         </SettingsGroup>
       ) : null}
       {picking && (
-        <Modal open sheet title={t("Symbol des Kanals", "Channel icon")} onClose={() => setPicking(false)} className="cs-emoji-dialog">
+        <Modal open sheet title={t("Symbol des Kanals", "Channel icon")} onClose={() => setPicking(false)}>
           {channel.icon && (
-            <div className="cs-emoji-remove">
+            <div className="mb-2 flex justify-end">
               <button
                 type="button"
                 className="button compact"
@@ -358,11 +362,11 @@ function LinkedPage({ ctx, channel, update }: { ctx: ChatContext; channel: Chann
         hint={t("Erscheint oben im Kanal als Lesezeichen – nur für alle, die die Seite lesen dürfen.", "Shows at the top of the channel as a bookmark – only for people who may read the page.")}
         wide
       >
-        <div className="cs-linked">
+        <div className="display-grid gap-2">
           {linked ? (
-            <div className="cs-linked-page">
+            <div className="cs-linked-page flex items-center gap-2 rounded-[0.5rem] border border-border bg-hover py-1.5 pr-1.5 pl-3">
               <PageIcon name={known?.icon || linked.icon || (linked.kind === "database" ? "table" : "file")} size={16} />
-              <button type="button" className="text-button cs-linked-title" onClick={() => ctx.onOpenPage(linked.id, null)}>
+              <button type="button" className="text-button min-w-0 flex-1 truncate text-left font-medium text-foreground" onClick={() => ctx.onOpenPage(linked.id, null)}>
                 {linkedTitle}
               </button>
               {channel.mayManage && (
@@ -372,13 +376,13 @@ function LinkedPage({ ctx, channel, update }: { ctx: ChatContext; channel: Chann
               )}
             </div>
           ) : (
-            !channel.mayManage && <p className="cs-empty">{t("Keine Seite verknüpft.", "No page linked.")}</p>
+            !channel.mayManage && <p className="m-0 text-muted-foreground">{t("Keine Seite verknüpft.", "No page linked.")}</p>
           )}
           {channel.mayManage && (
-            <div className="cs-page-search">
-              <LinkSimple size={15} aria-hidden="true" className="cs-page-search-icon" />
+            <div className="relative">
+              <LinkSimple size={15} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 [transform:translateY(-50%)] text-muted-foreground" />
               <input
-                className="input"
+                className="input w-full pl-8.5"
                 type="search"
                 role="combobox"
                 aria-expanded={open && matches.length > 0}
@@ -393,11 +397,12 @@ function LinkedPage({ ctx, channel, update }: { ctx: ChatContext; channel: Chann
                 }}
               />
               {open && matches.length > 0 && (
-                <ul className="cs-page-results" id={`${id}-pages`} role="listbox" aria-label={t("Seiten", "Pages")}>
+                <ul className="mx-0 mt-1 mb-0 list-none rounded-[0.5rem] border border-border bg-background p-1" id={`${id}-pages`} role="listbox" aria-label={t("Seiten", "Pages")}>
                   {matches.map((p) => (
                     <li key={p.id} role="option" aria-selected={false}>
                       <button
                         type="button"
+                        className="flex w-full items-center gap-2 rounded-[0.375rem] [border:0] [background:none] p-2 text-left text-foreground hover:[background:var(--hover)]"
                         onClick={() =>
                           void update({ linkedPageId: p.id }).then(() => {
                             setQuery("");
@@ -526,7 +531,7 @@ function MembersSection({
         </Row>
       </SettingsGroup>
       {membersEditable && channel.mayPost && (
-        <SettingsGroup className="cs-add">
+        <SettingsGroup className="gap-2 px-4 py-3">
           <PeoplePicker
             people={candidates}
             chosen={adding}
@@ -536,7 +541,7 @@ function MembersSection({
             full={t(`Höchstens ${MEMBERS_ADDED} auf einmal.`, `At most ${MEMBERS_ADDED} at once.`)}
             workspaceId={ctx.workspaceId}
           />
-          <div className="cs-add-actions">
+          <div className="no-select flex justify-end">
             <button
               type="button"
               className="button primary"
@@ -563,38 +568,38 @@ function MembersSection({
             : t("Lädt …", "Loading…")
         }
       >
-        <ul className="cs-people" aria-label={t("Mitglieder", "Members")}>
-          {(people ?? []).map((p) => {
+        <ul className="m-0 list-none px-0 py-1" aria-label={t("Mitglieder", "Members")}>
+          {(people ?? []).map((p, i) => {
             const why = reason(p);
             return (
-              <li key={p.id} className="cs-person">
+              <li key={p.id} className={cn("flex items-center gap-3 px-4 py-2 at-sheet:flex-wrap", i > 0 && "border-t border-t-border")}>
                 <Avatar name={p.name} userId={p.id} />
-                <span className="cs-person-text">
-                  <span className="cs-person-name">
+                <span className="display-grid min-w-0 flex-1 gap-0.5">
+                  <span className="truncate font-medium">
                     {p.name}
                     {p.id === ctx.me.id && <span className="muted"> {t("(du)", "(you)")}</span>}
                   </span>
                   {why && (
-                    <span className="cs-person-role">
+                    <span className="inline-flex items-center gap-1 text-sm text-primary">
                       <ShieldCheck size={12} aria-hidden="true" /> {p.admin === "promoted" ? why : `${t("Kanal-Admin", "Channel admin")} · ${why}`}
                     </span>
                   )}
                 </span>
-                <span className="cs-person-actions">
+                <span className="no-select flex flex-wrap justify-end gap-2 at-sheet:ml-auto">
                   {isChannel && channel.mayAdmin && p.admin === null && (
-                    <button type="button" className="button compact" onClick={() => void act({ action: "chat.channel.admins", channelId: channel.id, add: [p.id] })}>
+                    <button type="button" className={PERSON_BUTTON} onClick={() => void act({ action: "chat.channel.admins", channelId: channel.id, add: [p.id] })}>
                       {t("Zum Admin machen", "Make admin")}
                     </button>
                   )}
                   {isChannel && channel.mayAdmin && p.admin === "promoted" && (
-                    <button type="button" className="button compact" onClick={() => void act({ action: "chat.channel.admins", channelId: channel.id, remove: [p.id] })}>
+                    <button type="button" className={PERSON_BUTTON} onClick={() => void act({ action: "chat.channel.admins", channelId: channel.id, remove: [p.id] })}>
                       {t("Admin entfernen", "Remove admin")}
                     </button>
                   )}
                   {membersEditable && channel.mayManage && p.id !== ctx.me.id && (
                     <button
                       type="button"
-                      className="button compact"
+                      className={PERSON_BUTTON}
                       aria-label={t(`${p.name} aus dem Kanal entfernen`, `Remove ${p.name} from the channel`)}
                       onClick={() =>
                         void confirmDanger(t(`${p.name} aus dem Kanal entfernen?`, `Remove ${p.name} from the channel?`), t("Entfernen", "Remove")).then((ok) =>
@@ -611,7 +616,7 @@ function MembersSection({
           })}
         </ul>
         {isChannel && (
-          <p className="cs-foot-note">
+          <p className="m-0 border-t border-t-border px-4 py-3 text-sm leading-normal text-muted-foreground">
             {t(
               "Kanal-Admins sind, wer den Bereich verwaltet, wer den Kanal angelegt hat, und wen ein Kanal-Admin dazu macht. Sie legen die Rechte fest.",
               "Channel admins are the people who manage the space, whoever created the channel and anyone a channel admin promotes. They set the permissions.",
@@ -728,7 +733,7 @@ function NotifySection({ ctx, channel, status, save, showTyping }: { ctx: ChatCo
   return (
     <Section title={t("Benachrichtigungen", "Notifications")} hint={t("Nur für dich – die anderen merken davon nichts.", "Just for you – nobody else notices.")} status={status}>
       <SettingsGroup title={t("Benachrichtige mich bei", "Notify me about")}>
-        <div className="cs-block">
+        <div className="display-grid gap-2 px-4 pt-2 pb-4">
           <ChoiceCards<NotifyLevel>
             name={`${id}-level`}
             label={t("Benachrichtige mich bei", "Notify me about")}
@@ -741,14 +746,15 @@ function NotifySection({ ctx, channel, status, save, showTyping }: { ctx: ChatCo
             ]}
           />
           {channel.notifyOwn ? (
-            <button type="button" className="text-button cs-reset" onClick={() => void notify({ level: null })}>
+            <button type="button" className="text-button justify-self-start" onClick={() => void notify({ level: null })}>
               {t("Auf Standard zurücksetzen", "Reset to default")}
             </button>
           ) : (
-            <small>{t("Gerade der Standard dieser Unterhaltung.", "Currently this conversation's default.")}</small>
+            <small className="text-sm-plus text-muted-foreground">{t("Gerade der Standard dieser Unterhaltung.", "Currently this conversation's default.")}</small>
           )}
         </div>
         <Row
+          className="border-t border-t-border"
           label={t("Eine Weile stumm", "Mute for a while")}
           hint={until ? t(`Stumm bis ${untilText}. Danach wieder wie oben eingestellt.`, `Muted until ${untilText}. Then as set above again.`) : t("Danach meldet sich die Unterhaltung wieder wie oben eingestellt.", "Afterwards the conversation notifies you as set above again.")}
         >
@@ -757,7 +763,7 @@ function NotifySection({ ctx, channel, status, save, showTyping }: { ctx: ChatCo
               {t("Aufheben", "Unmute")}
             </button>
           ) : (
-            <span className="cs-buttons">
+            <span className={BUTTONS}>
               <button type="button" className="button" onClick={() => void notify({ mutedUntil: snoozeEnd("hour", new Date()) })}>
                 {t("1 Stunde", "1 hour")}
               </button>
@@ -835,12 +841,12 @@ function HistorySection({ channel, status, update, workspaceDays }: { channel: C
           }
         >
           {!channel.encrypted && (
-            <span className="cs-buttons">
-              <a className="button" href={exportHref("md")} download>
+            <span className={BUTTONS}>
+              <a className="button text-foreground" href={exportHref("md")} download>
                 <FileText size={15} aria-hidden="true" />
                 Markdown
               </a>
-              <a className="button" href={exportHref("json")} download>
+              <a className="button text-foreground" href={exportHref("json")} download>
                 <FileText size={15} aria-hidden="true" />
                 JSON
               </a>

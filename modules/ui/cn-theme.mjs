@@ -63,6 +63,10 @@ export const UTILITY_GROUPS = {
   "text-shadow-call": ["text-shadow-call"],
   "filter-call": ["drop-shadow-call", "brightness-call"],
   "backdrop-call": ["backdrop-call"],
+  // Chat (unit U4+): a pinned message's edge, the presence dot's rings (on an
+  // avatar the page-coloured ring wins over the red of "do not disturb", as
+  // in the old CSS) and a box's focus ring.
+  "shadow-chat": ["shadow-chat-pinned", "shadow-presence-ring", "shadow-presence-dnd", "shadow-field-focus"],
 };
 
 export default {

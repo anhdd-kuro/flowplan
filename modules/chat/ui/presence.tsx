@@ -7,9 +7,10 @@
 // what makes one "online" for the others. Loaded with the chat and with the
 // people picker (modules/chat/ui/people-picker.tsx).
 import { useEffect, useSyncExternalStore } from "react";
-import "@/modules/chat/ui/presence.css";
 import type { PersonPresence } from "@/modules/chat/chat-presence";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { cn } from "@/modules/ui/cn";
+import { STATUS_EMOJI } from "./chat-classes";
 
 const POLL_MS = 60_000;
 const ACTIVE_MS = 60_000;
@@ -120,15 +121,28 @@ export function usePresenceWords() {
 }
 
 // The dot next to a name (and the status's emoji, when there is one).
-export function PresenceDot({ presence, withStatus = false }: { presence: PersonPresence | undefined; withStatus?: boolean }) {
+// `className`: its place (AVATAR_DOT on a picture, a margin beside a name).
+export function PresenceDot({ presence, withStatus = false, className }: { presence: PersonPresence | undefined; withStatus?: boolean; className?: string }) {
   const words = usePresenceWords();
   const state = presence?.call || presence?.meeting ? "busy" : (presence?.state ?? "offline");
   const label = words(presence);
   return (
     <>
-      <span className={`chat-presence ${state}${presence?.dnd ? " dnd" : ""}`} role="img" aria-label={label} title={label} />
+      <span
+        className={cn(
+          "inline-block size-2 flex-none rounded-[50%] border-[0.09375rem] border-muted-foreground bg-transparent align-middle",
+          state === "online" && "border-ok bg-ok",
+          state === "away" && "border-warn",
+          state === "busy" && "border-danger bg-danger",
+          presence?.dnd && "shadow-presence-dnd",
+          className,
+        )}
+        role="img"
+        aria-label={label}
+        title={label}
+      />
       {withStatus && presence?.status?.emoji && (
-        <span className="chat-status-emoji" title={label} aria-hidden="true">
+        <span className={STATUS_EMOJI} title={label} aria-hidden="true">
           {presence.status.emoji}
         </span>
       )}

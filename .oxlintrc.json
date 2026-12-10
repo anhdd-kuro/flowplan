@@ -305,6 +305,22 @@
 // call-share-banner, call-network, call-talking, call-strokes, call-audio, call-promoted,
 // call-log*, call-running*, call-start, call-pip-picture, dc-video, dc-toggle, dc-meter,
 // dc-devices, dc-row, pre-join, waiting-banner, topbar-phone-hidden).
+// and in modules/chat/ui (unit U4+) also:
+//   leading-[1.*], *-[min(*], *-[calc(*], flex-[1_1_*], flex-[1_0_100%]  the old CSS's unitless line heights,
+//                              sizes from the screen and the flex shorthands
+//   [border:0], *:[border-left:0], [background:*], *:[background:*], [align-items:end], [transform:*],
+//   [transition:*]             as in the other units: the old shorthands (style none) and CSS's end
+//   [&>span]:min-w-0, [&>span]:truncate  a voice room's people: the avatar's span too, as the old
+//                              `li > span`
+//   *:[&_span]:*, [&_span]:truncate, has-[[data-state=open]]:flex  the bookmark's text (its icon may be
+//                              a span too), the message tools while their menu is open
+// Its no-unknown-classes list: the shared classes of unconverted modules (button, input, chip,
+// favorite-nav, notification-count, collection-nav-heading, utility-content, sd-empty, nav-section,
+// space-*, reaction-picker …) and the hooks of tests/browser, scripts/site-media, scripts/gallery,
+// modules/calls/ui and chat-call.tsx (chat-message, chat-message-text for .ai-md, chat-mention,
+// chat-page-link, chat-header, chat-call-start, chat-bookmark, chat-composer, chat-composer-files,
+// chat-files, chat-file-clip, chat-nav-count, chat-status-emoji, chat-voice-bar, chat-voice-people,
+// cs-linked-page, chat-section).
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
@@ -971,6 +987,53 @@
               { "pattern": "^Modal$", "allow": ["layout", "meeting-dialog"] },
               { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
               { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/chat/ui/**"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "muted", "button", "primary", "compact", "input", "chip", "icon-button", "text-button", "link-button", "no-select", "sr-only", "danger",
+              "dropdown", "dropdown-item", "menu-label", "modal-actions", "sd-empty", "sd-danger-button", "control-md", "selected", "quiet",
+              "favorite-nav", "notification-count", "collection-nav-heading", "utility-content", "nav-section", "space-collapsed", "space-toggle",
+              "space-caret", "reaction-picker", "call-running", "mine", "call-running-dot", "avatar", "small",
+              "chat-message", "chat-message-text", "chat-mention", "chat-page-link", "chat-header", "chat-call-start", "chat-bookmark", "chat-composer",
+              "chat-composer-files", "chat-files", "chat-file-clip", "chat-nav-count", "chat-status-emoji", "chat-voice-bar", "chat-voice-people",
+              "cs-linked-page", "chat-section", "self", "channel", "locked", "nav-section-title", "nav-section-tools", "space-name", "space-tree", "sidebar-empty"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": ["error", { "allow": ["text-button"] }],
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": [
+              "*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*-[*vh]", "*:*-[*rem]", "*:*-[*rem*]", "leading-[1.*]", "*:leading-[1.*]",
+              "*-[min(*", "*:*-[min(*", "*-[calc(*", "*:*-[calc(*", "flex-[1_1_*", "flex-[1_0_100%]",
+              "[border:0]", "*:[border:0]", "[background:*", "*:[background:*", "[align-items:end]", "[transform:*", "[transition:*",
+              "[&_span]:truncate", "*:[&_span]:*", "[&>span]:min-w-0", "[&>span]:truncate", "*:[border-left:0]", "has-[[data-state=open]]:flex", "*:[&_.avatar.small]:*", "[&_.avatar.small]:*", "[&[hidden]]:hidden"
+            ]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] },
+              { "pattern": "^Trigger$", "allow": ["layout", "icon-button"] },
+              { "pattern": "^Label$", "allow": ["menu-label"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item", "danger"] },
               { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
             ]
           }

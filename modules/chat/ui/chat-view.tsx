@@ -5,6 +5,8 @@
 // the main area or the split view (modules/app-shell/ui/workspace-app.tsx). Loaded
 // only when the chat opens: the document page's code stays as it was.
 import "@/modules/chat/ui/chat.css";
+import { cn } from "@/modules/ui/cn";
+import { AVATAR_DOT, AVATAR_PRESENCE, NAV_EMOJI, NAV_ICON } from "./chat-classes";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { At, Hash, Lock, Plus, Smiley, UsersThree } from "@phosphor-icons/react";
@@ -24,6 +26,10 @@ const NewChannelDialog = dynamic(() => import("./chat-dialogs").then((m) => ({ d
 const NewDirectDialog = dynamic(() => import("./chat-dialogs").then((m) => ({ default: m.NewDirectDialog })), { ssr: false });
 const StatusDialog = dynamic(() => import("./chat-dialogs").then((m) => ({ default: m.StatusDialog })), { ssr: false });
 
+// A group of the overview: a space's channels, the direct messages.
+const GROUP_HEADING = cn("mx-0 mt-5 mb-1.5 text-sm text-muted-foreground");
+const GROUP_LIST = cn("m-0 list-none p-0");
+
 export type ChatContext = {
   workspaceId: string;
   me: { id: string; name: string };
@@ -42,12 +48,12 @@ export type ChatContext = {
 export default function ChatView({ ctx, place, pane = false }: { ctx: ChatContext; place: ChatPlace; pane?: boolean }) {
   if (place.channelId)
     return (
-      <div className="chat-screen">
+      <div className="flex h-full min-h-0 flex-col">
         <ChatConversation key={place.channelId} ctx={ctx} channelId={place.channelId} messageId={place.messageId} pane={pane} onBack={() => ctx.navigate(chatHash())} />
       </div>
     );
   return (
-    <div className="chat-screen">
+    <div className="flex h-full min-h-0 flex-col">
       <ChatOverview ctx={ctx} />
     </div>
   );
@@ -65,29 +71,29 @@ export function ChatOverview({ ctx }: { ctx: ChatContext }) {
     const others = (c.members ?? []).filter((m) => m.id !== ctx.me.id);
     return (
       <li key={c.id}>
-        <a href={`#${chatHash(c.id)}`} className={`chat-overview-row${badge.count || badge.dot ? " unread" : ""}`}>
-          <span className="chat-nav-icon" aria-hidden="true">
+        <a href={`#${chatHash(c.id)}`} className={cn("flex items-center gap-2.5 rounded-md px-2.5 py-2 text-secondary-text no-underline hover-any:bg-hover focus-visible:bg-hover", (badge.count || badge.dot) && "font-semibold text-foreground")}>
+          <span className={NAV_ICON} aria-hidden="true">
             {c.kind === "direct" ? (
               others.length === 1 ? (
-                <span className="chat-avatar-presence">
+                <span className={AVATAR_PRESENCE}>
                   <Avatar name={others[0].name} userId={others[0].id} small />
                 </span>
               ) : (
                 <UsersThree size={16} />
               )
             ) : c.icon ? (
-              <span className="chat-nav-emoji">{c.icon}</span>
+              <span className={NAV_EMOJI}>{c.icon}</span>
             ) : c.private ? (
               <Lock size={15} />
             ) : (
               <Hash size={15} />
             )}
           </span>
-          <span className="chat-overview-name">{conversationTitle(c, ctx.me.id, words)}</span>
+          <span className="min-w-0 flex-1 truncate">{conversationTitle(c, ctx.me.id, words)}</span>
           {c.joined === false && <span className="chip">{t("Nicht beigetreten", "Not joined")}</span>}
-          {c.kind === "direct" && others.length === 1 && <PresenceDot presence={presence[others[0].id]} withStatus />}
+          {c.kind === "direct" && others.length === 1 && <PresenceDot presence={presence[others[0].id]} withStatus className="ms-auto" />}
           {c.archived && <span className="chip">{t("Archiviert", "Archived")}</span>}
-          {badge.count > 0 && <span className={`notification-count${badge.strong ? "" : " quiet"}`}>{badge.count}</span>}
+          {badge.count > 0 && <span className={cn("notification-count", !badge.strong && "bg-hover text-secondary-text")}>{badge.count}</span>}
         </a>
       </li>
     );
@@ -97,10 +103,10 @@ export function ChatOverview({ ctx }: { ctx: ChatContext }) {
     .map((s) => ({ space: s, channels: (list?.channels ?? []).filter((c) => c.spaceId === s.id) }))
     .filter((g) => g.channels.length);
   return (
-    <div className="chat-overview utility-content">
-      <header className="chat-overview-head">
-        <h1>{t("Chat", "Chat")}</h1>
-        <span className="chat-overview-actions">
+    <div className="utility-content w-full chat-narrow:px-4 chat-narrow:pt-6 chat-narrow:pb-20">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="m-0 text-lg">{t("Chat", "Chat")}</h1>
+        <span className="no-select flex flex-wrap gap-2">
           {mayCreate && (
             <button type="button" className="button" onClick={() => setDialog("channel")}>
               <Plus size={15} aria-hidden="true" /> {t("Neuer Kanal", "New channel")}
@@ -117,14 +123,14 @@ export function ChatOverview({ ctx }: { ctx: ChatContext }) {
       {error && <p className="muted">{error}</p>}
       {list && !list.enabled && <p className="muted">{t("Der Chat ist in diesem Arbeitsbereich ausgeschaltet.", "Chat is switched off in this workspace.")}</p>}
       {bySpace.map((g) => (
-        <section key={g.space.id} className="chat-overview-group">
-          <h2>{g.space.name}</h2>
-          <ul>{g.channels.map(row)}</ul>
+        <section key={g.space.id}>
+          <h2 className={GROUP_HEADING}>{g.space.name}</h2>
+          <ul className={GROUP_LIST}>{g.channels.map(row)}</ul>
         </section>
       ))}
-      <section className="chat-overview-group">
-        <h2>{t("Direktnachrichten", "Direct messages")}</h2>
-        {list && !list.direct.length ? <p className="muted">{t("Noch keine Direktnachrichten.", "No direct messages yet.")}</p> : <ul>{(list?.direct ?? []).map(row)}</ul>}
+      <section>
+        <h2 className={GROUP_HEADING}>{t("Direktnachrichten", "Direct messages")}</h2>
+        {list && !list.direct.length ? <p className="muted">{t("Noch keine Direktnachrichten.", "No direct messages yet.")}</p> : <ul className={GROUP_LIST}>{(list?.direct ?? []).map(row)}</ul>}
       </section>
       {dialog === "channel" && <NewChannelDialog ctx={ctx} onClose={() => setDialog(null)} />}
       {dialog === "direct" && <NewDirectDialog ctx={ctx} onClose={() => setDialog(null)} />}

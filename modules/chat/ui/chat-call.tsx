@@ -131,9 +131,9 @@ export function CallBanner({ ctx, kind, channelId, call }: { ctx: ChatContext; k
   if (!call.shown || !running || call.mine) return null;
   const names = running.people.map((p) => p.name).join(", ");
   return (
-    <div className="chat-call-banner" role="status">
+    <div className="flex items-center gap-2 border-b border-b-border px-3 py-1.5 text-sm text-foreground bg-blue-light" role="status">
       <PhoneCall size={16} aria-hidden="true" />
-      <span className="chat-call-banner-text" title={names}>
+      <span className="min-w-0 flex-1 truncate" title={names}>
         {t(`Anruf läuft · ${running.people.length}`, `Call running · ${running.people.length}`)}
         <span className="muted"> – {names}</span>
       </span>
@@ -186,7 +186,7 @@ export function CallAnnounce({
     <section
       ref={box}
       id={id}
-      className="chat-call-announce"
+      className="absolute top-[calc(100%+0.375rem)] right-3 z-30 display-grid w-[min(27.5rem,calc(100%-1.5rem))] origin-top-right animate-ask-menu-in gap-2.5 rounded-md border border-border bg-background px-4 pt-3.5 pb-4 text-foreground shadow-raised at-sheet:left-3 at-sheet:w-auto"
       role="dialog"
       aria-labelledby={titleId}
       aria-describedby={hintId}
@@ -196,16 +196,16 @@ export function CallAnnounce({
         dismiss(true);
       }}
     >
-      <header>
-        <span className="chat-call-announce-icon" aria-hidden="true">
+      <header className="-mt-1 -mr-2 mb-0 ml-0 flex items-center gap-2">
+        <span className="inline-flex text-secondary-text" aria-hidden="true">
           <PhoneCall size={16} />
         </span>
-        <h2 id={titleId}>{t("Anruf im Kanal starten", "Start a call in the channel")}</h2>
+        <h2 id={titleId} className="m-0 min-w-0 flex-1 overflow-hidden text-base font-semibold text-ellipsis whitespace-normal">{t("Anruf im Kanal starten", "Start a call in the channel")}</h2>
         <button type="button" className="icon-button" aria-label={t("Schließen", "Close")} title={t("Schließen", "Close")} onClick={() => dismiss(true)}>
           <X size={16} />
         </button>
       </header>
-      <p id={hintId} className="chat-call-announce-hint">
+      <p id={hintId} className="m-0 text-sm text-secondary-text">
         {t("Im Kanal klingelt es nur bei Personen, die du mit @ erwähnst.", "In a channel, only people you @mention get a ring.")}
       </p>
       <ChatComposer
@@ -219,6 +219,7 @@ export function CallAnnounce({
         attach={false}
         allowEmpty
         tools="mention"
+        place="call"
         submitLabel={t("Anruf starten", "Start the call")}
         autoFocus
         onCancel={() => dismiss(true)}
@@ -242,9 +243,9 @@ export function VoiceRoomBar({ ctx, channelId, mayStart, call }: { ctx: ChatCont
   const names = people.map((p) => p.name).join(", ");
   const may = call.mine || !!call.state.call || mayStart;
   return (
-    <div className="chat-call-banner chat-voice-bar" role="status" data-voice-room="">
+    <div className="chat-voice-bar flex items-center gap-2 border-b border-b-border px-3 py-1.5 text-sm text-foreground bg-hover" role="status" data-voice-room="">
       <SpeakerHigh size={16} aria-hidden="true" />
-      <span className="chat-call-banner-text" title={names}>
+      <span className="min-w-0 flex-1 truncate" title={names}>
         {people.length
           ? t(`Sprachraum · ${people.length} drin`, `Voice room · ${people.length} in it`)
           : t("Sprachraum · gerade niemand drin", "Voice room · nobody in it right now")}

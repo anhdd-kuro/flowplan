@@ -15,6 +15,13 @@ import { applyChoice, matchPeople, refsIn, toTokens, triggerAt, wrapSelection, t
 import type { MediaPick } from "@/modules/files/ui/media-picker";
 import type { PersonPresence } from "@/modules/chat/chat-presence";
 import { PresenceDot } from "./presence";
+import { cn } from "@/modules/ui/cn";
+
+// Where the composer sits: below a conversation or a thread, in a message
+// being edited, or in the card that starts a channel's call (one bordered
+// field there, the "@" list below it).
+export type ComposerPlace = "conversation" | "message" | "call";
+const BOX = "rounded-md border border-border bg-surface focus-within:border-ring focus-within:shadow-field-focus";
 
 const MediaPickerDialog = dynamic(() => import("@/modules/files/ui/media-picker"), { ssr: false });
 const ClipRecorder = dynamic(() => import("@/modules/files/ui/clip-recorder").then((m) => ({ default: m.ClipRecorder })), { ssr: false });
@@ -45,6 +52,7 @@ export function ChatComposer({
   tools = "all",
   onTyping,
   clips,
+  place = "conversation",
 }: {
   label: string;
   placeholder: string;
@@ -79,6 +87,7 @@ export function ChatComposer({
   // "Clip aufnehmen": a video recorded here, uploaded like a file (needs
   // `upload`) and attached as a clip.
   clips?: boolean;
+  place?: ComposerPlace;
 }) {
   const t = useT();
   const [text, setText] = useState(initial?.text ?? (draftKey ? (drafts.get(draftKey) ?? "") : ""));
@@ -212,11 +221,18 @@ export function ChatComposer({
     }
   };
   return (
-    <div className={`chat-composer${disabled ? " disabled" : ""}${tools === "all" ? "" : " compact"}`}>
+    <div
+      className={cn(
+        "chat-composer",
+        place === "conversation" && cn(BOX, "mx-4 mt-0 mb-3 chat-narrow:mx-2 chat-narrow:mb-2"),
+        place === "message" && cn(BOX, "mx-0 my-1"),
+        place === "call" && "m-0 rounded-none [border:0] [background:none]",
+      )}
+    >
       {files.length > 0 && (
-        <ul className="chat-composer-files" aria-label={t("Angehängte Dateien", "Attached files")}>
+        <ul className="chat-composer-files m-0 flex list-none flex-wrap gap-1 px-2 pt-2 pb-0" aria-label={t("Angehängte Dateien", "Attached files")}>
           {files.map((f) => (
-            <li key={f.id} className="chip">
+            <li key={f.id} className="chip gap-1">
               {clipIds.has(f.id) ? <FilmStrip size={12} aria-hidden="true" /> : <Paperclip size={12} aria-hidden="true" />}
               <span>{f.name}</span>
               <button type="button" className="icon-button" aria-label={t(`${f.name} entfernen`, `Remove ${f.name}`)} onClick={() => setFiles((all) => all.filter((x) => x.id !== f.id))}>
@@ -226,8 +242,12 @@ export function ChatComposer({
           ))}
         </ul>
       )}
-      <div className="chat-composer-field">
+      <div className={cn("relative", place === "call" && "rounded-[0.375rem] border border-border bg-background focus-within:border-ring focus-within:shadow-field-focus")}>
         <textarea
+          className={cn(
+            "block max-h-[40vh] min-h-10 w-full resize-none [border:0] [background:transparent] px-3 pt-2.5 pb-1 font-inherit text-foreground outline-none field-sizing-content focus:shadow-off",
+            place === "call" && "min-h-9.5 px-2.75 py-2",
+          )}
           ref={field}
           rows={1}
           value={text}
@@ -288,32 +308,37 @@ export function ChatComposer({
           }}
         />
         {open && (
-          <ul className="chat-suggest" id={listId} role="listbox" aria-label={trigger?.kind === "@" ? t("Personen", "People") : t("Seiten", "Pages")}>
+          <ul
+            className={cn(
+              "absolute bottom-full left-2 z-5 mx-0 mt-0 mb-1 max-h-65 max-w-[calc(100%-1rem)] min-w-60 list-none overflow-auto rounded-md border border-border bg-popover p-1 shadow-raised",
+              place === "call" && "top-full bottom-auto mt-1 mb-0",
+            )}
+           id={listId} role="listbox" aria-label={trigger?.kind === "@" ? t("Personen", "People") : t("Seiten", "Pages")}>
             {options.map((o, i) => (
               <li
                 key={o.key}
                 id={`${listId}-${i}`}
                 role="option"
                 aria-selected={i === active}
-                className={i === active ? "active" : ""}
+                className={cn("flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5", i === active && "bg-hover")}
                 onMouseDown={(e) => {
                   e.preventDefault();
                   choose(o);
                 }}
                 onMouseMove={() => setActive(i)}
               >
-                <span className="chat-suggest-icon" aria-hidden="true">
+                <span aria-hidden="true">
                   {o.icon}
                 </span>
-                <span className="chat-suggest-label">{o.label}</span>
-                {o.hint && <span className="chat-suggest-hint">{o.hint}</span>}
+                <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                {o.hint && <span className="text-xs text-muted-foreground">{o.hint}</span>}
               </li>
             ))}
           </ul>
         )}
       </div>
-      <div className="chat-composer-bar">
-        <span className="chat-composer-tools" role="group" aria-label={t("Formatieren und einfügen", "Format and insert")}>
+      <div className={cn("flex flex-wrap items-center gap-1.5 px-1.5 pt-0.5 pb-1.5", place === "call" && "gap-2 px-0 pt-3 pb-0")}>
+        <span className={cn("flex flex-1 gap-0.5", place === "call" && "-ms-1.5")} role="group" aria-label={t("Formatieren und einfügen", "Format and insert")}>
           {tools === "all" && (
             <>
               <button type="button" className="icon-button" disabled={disabled} aria-label={t("Fett", "Bold")} title={t("Fett", "Bold")} onClick={() => wrap("**")}>
@@ -349,12 +374,14 @@ export function ChatComposer({
         </span>
         {extra}
         {schedule && later !== null && (
-          <label className="chat-later">
+          <label className="flex flex-row items-center gap-1.5 text-sm text-secondary-text">
             <span>{t("Senden am", "Send on")}</span>
-            <input type="datetime-local" value={later} min={localInput(Date.now() + 60_000)} onChange={(e) => setLater(e.target.value)} />
+            <input
+              className="w-auto rounded-md border border-border [background:var(--bg)] px-1 py-0.5 font-inherit text-foreground"
+             type="datetime-local" value={later} min={localInput(Date.now() + 60_000)} onChange={(e) => setLater(e.target.value)} />
           </label>
         )}
-        <span className="chat-composer-send">
+        <span className="order-1 ml-auto flex items-center gap-1.5">
           {schedule && (
             <button
               type="button"

@@ -17,7 +17,21 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar } from "@/modules/ui/ui/ui";
 import { matchPeople } from "@/modules/chat/chat-client";
 import { PresenceDot, usePresence } from "./presence";
-import "@/modules/chat/ui/people-picker.css";
+import { cn } from "@/modules/ui/cn";
+import { AVATAR_DOT, AVATAR_PRESENCE, STATUS_EMOJI } from "./chat-classes";
+
+// A chosen person: picture or envelope, name, "extern", ×. no-select: the old
+// classes (people-picker-chip…) matched the chrome rule [class*="-chip"].
+const CHIP = cn("no-select inline-flex h-7 max-w-full min-w-0 items-center gap-1.25 rounded-[0.875rem] bg-hover py-0 pr-0.5 pl-0.75 text-sm [&_.avatar.small]:size-5.5");
+const CHIP_NAME = cn("no-select min-w-0 truncate");
+const CHIP_REMOVE = cn("no-select size-5.5 flex-none rounded-[50%] p-0 text-secondary-text hover:[background:var(--border)] hover:text-foreground");
+// A row of the list.
+const OPTION = cn("flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[0.375rem] px-1.5 py-1.25 aria-disabled:cursor-not-allowed aria-disabled:opacity-50");
+const TEXT = cn("display-grid min-w-0 flex-1 leading-[1.3]");
+const NAME = cn("flex min-w-0 items-center gap-1.5 [&>span:first-child]:truncate");
+const SUB = cn("truncate text-sm text-muted-foreground");
+const SUB_WARN = cn("overflow-hidden text-sm text-ellipsis text-danger");
+const CHECK = cn("inline-flex w-4.5 flex-none text-primary");
 
 export type PickerPerson = { id: string; name: string; email?: string };
 export type ExternalInvitee = { email: string; name?: string };
@@ -104,7 +118,8 @@ export function PeoplePicker({
   const reached = chosen.length >= max;
   const picked = chosen.map((c) => people.find((p) => p.id === c)).filter((p): p is PickerPerson => !!p);
   useEffect(() => {
-    list.current?.querySelector(".active")?.scrollIntoView?.({ block: "nearest" });
+    // The highlighted option is found by its id: its class list holds only utilities.
+    document.getElementById(`${id}-${current}`)?.scrollIntoView?.({ block: "nearest" });
   }, [current]);
   const clear = () => {
     setQuery("");
@@ -174,36 +189,36 @@ export function PeoplePicker({
   return (
     <div
       ref={box}
-      className="people-picker"
+      className="flex min-w-0 flex-col gap-1.5"
       onFocus={() => setFocused(true)}
       onBlur={(e) => {
         if (!box.current?.contains(e.relatedTarget as Node | null)) setFocused(false);
       }}
     >
-      <label className={hideLabel ? "sr-only" : "people-picker-label"} htmlFor={`${id}-q`}>
+      <label className={hideLabel ? "sr-only" : "m-0 block text-sm font-semibold text-secondary-text"} htmlFor={`${id}-q`}>
         {label}
       </label>
       {/* A click beside the chips puts the caret into the search. */}
-      <div className="people-picker-field" onMouseDown={(e) => {
+      <div className="flex min-h-10 cursor-text flex-wrap items-center gap-1 rounded-[0.375rem] border border-border bg-background px-1.5 py-1 focus-within:border-ring focus-within:shadow-field-focus" onMouseDown={(e) => {
           if (e.target !== e.currentTarget) return;
           e.preventDefault();
           input.current?.focus();
         }}>
         {picked.map((p) => (
-          <span key={p.id} className="people-picker-chip">
+          <span key={p.id} className={CHIP}>
             <Avatar name={p.name} userId={p.id} small />
-            <span className="people-picker-chip-name">{p.name}</span>
-            <button type="button" className="people-picker-chip-remove" aria-label={t(`${p.name} entfernen`, `Remove ${p.name}`)} onClick={() => remove(p)}>
+            <span className={CHIP_NAME}>{p.name}</span>
+            <button type="button" className={CHIP_REMOVE} aria-label={t(`${p.name} entfernen`, `Remove ${p.name}`)} onClick={() => remove(p)}>
               <X size={12} weight="bold" aria-hidden />
             </button>
           </span>
         ))}
         {external.map((e) => (
-          <span key={e.email} className={`people-picker-chip external${externals?.allowed ? "" : " off"}`} title={externals?.allowed ? e.email : externals?.reason}>
+          <span key={e.email} className={cn(CHIP, "[&>svg]:ms-1 [&>svg]:flex-none [&>svg]:text-secondary-text", !externals?.allowed && "opacity-60")} title={externals?.allowed ? e.email : externals?.reason}>
             <EnvelopeSimple size={16} aria-hidden />
-            <span className="people-picker-chip-name">{e.name || e.email}</span>
-            <span className="people-picker-tag">{t("extern", "external")}</span>
-            <button type="button" className="people-picker-chip-remove" aria-label={t(`${e.name || e.email} entfernen`, `Remove ${e.name || e.email}`)} onClick={() => removeExternal(e)}>
+            <span className={CHIP_NAME}>{e.name || e.email}</span>
+            <span className="flex-none rounded-full bg-background px-1.5 text-xs leading-4.5 text-muted-foreground">{t("extern", "external")}</span>
+            <button type="button" className={CHIP_REMOVE} aria-label={t(`${e.name || e.email} entfernen`, `Remove ${e.name || e.email}`)} onClick={() => removeExternal(e)}>
               <X size={12} weight="bold" aria-hidden />
             </button>
           </span>
@@ -211,6 +226,7 @@ export function PeoplePicker({
         <input
           ref={input}
           id={`${id}-q`}
+          className="min-w-[8em] flex-[1_1_8em] rounded-none [border:0] [background:transparent] px-1.25 py-1 focus:shadow-off"
           type="text"
           role="combobox"
           aria-expanded={open}
@@ -250,10 +266,10 @@ export function PeoplePicker({
           }}
         />
       </div>
-      <p id={`${id}-hint`} className={`people-picker-hint${reached ? " full" : ""}`} aria-live="polite">
+      <p id={`${id}-hint`} className={cn("m-0 text-sm text-muted-foreground empty:hidden", reached && "text-foreground")} aria-live="polite">
         {reached ? full : hint}
       </p>
-      <ul ref={list} id={`${id}-list`} className="people-picker-list" role="listbox" aria-multiselectable aria-label={label} hidden={!shown.length}>
+      <ul ref={list} id={`${id}-list`} className="-mx-1.5 my-0 display-grid max-h-[min(20rem,42dvh)] list-none gap-px overflow-auto overscroll-contain p-0 [&[hidden]]:hidden" role="listbox" aria-multiselectable aria-label={label} hidden={!shown.length}>
         {shown.map((option, index) => {
           if (option.kind === "external") {
             const e = option.invitee;
@@ -264,7 +280,7 @@ export function PeoplePicker({
                 role="option"
                 aria-selected={false}
                 aria-disabled={offerBlocked || undefined}
-                className={`people-picker-option${index === current ? " active" : ""}`}
+                className={cn(OPTION, index === current && "bg-hover")}
                 onMouseDown={(ev) => ev.preventDefault()}
                 onMouseMove={() => index !== current && setActive(index)}
                 onClick={() => {
@@ -273,14 +289,14 @@ export function PeoplePicker({
                   input.current?.focus();
                 }}
               >
-                <span className="people-picker-mail" aria-hidden="true">
+                <span className={cn("inline-flex size-7.5 flex-none items-center justify-center rounded-[50%] bg-hover text-secondary-text", index === current && "bg-background")} aria-hidden="true">
                   <EnvelopeSimple size={16} />
                 </span>
-                <span className="people-picker-text">
-                  <span className="people-picker-name">
+                <span className={TEXT}>
+                  <span className={NAME}>
                     <span>{e.name ? `${e.name} <${e.email}>` : e.email}</span>
                   </span>
-                  <span className={`people-picker-sub${offerBlocked ? " warn" : ""}`}>
+                  <span className={offerBlocked ? SUB_WARN : SUB}>
                     {!externals?.allowed
                       ? t("Geht erst, wenn die Instanz E-Mails verschicken kann (SMTP).", "Needs the instance to send e-mail (SMTP).")
                       : externalsFull
@@ -288,7 +304,7 @@ export function PeoplePicker({
                         : t("Per E-Mail einladen (extern) – Enter oder Komma", "Invite by e-mail (external) – Enter or comma")}
                   </span>
                 </span>
-                <span className="people-picker-check" aria-hidden="true" />
+                <span className={CHECK} aria-hidden="true" />
               </li>
             );
           }
@@ -303,7 +319,7 @@ export function PeoplePicker({
               role="option"
               aria-selected={on}
               aria-disabled={blocked || undefined}
-              className={`people-picker-option${index === current ? " active" : ""}`}
+              className={cn(OPTION, index === current && "bg-hover")}
               onMouseDown={(e) => e.preventDefault()}
               onMouseMove={() => index !== current && setActive(index)}
               onClick={() => {
@@ -312,29 +328,29 @@ export function PeoplePicker({
                 input.current?.focus();
               }}
             >
-              <span className="chat-avatar-presence">
+              <span className={AVATAR_PRESENCE}>
                 <Avatar name={p.name} userId={p.id} />
-                {workspaceId && <PresenceDot presence={presence[p.id]} />}
+                {workspaceId && <PresenceDot presence={presence[p.id]} className={AVATAR_DOT} />}
               </span>
-              <span className="people-picker-text">
-                <span className="people-picker-name">
+              <span className={TEXT}>
+                <span className={NAME}>
                   <span>{p.name}</span>
                   {status && (
-                    <span className="chat-status-emoji" aria-hidden="true">
+                    <span className={STATUS_EMOJI} aria-hidden="true">
                       {status}
                     </span>
                   )}
                 </span>
-                {p.email && <span className="people-picker-sub">{p.email}</span>}
+                {p.email && <span className={SUB}>{p.email}</span>}
               </span>
-              <span className="people-picker-check" aria-hidden="true">
+              <span className={CHECK} aria-hidden="true">
                 {on && <Check size={16} weight="bold" />}
               </span>
             </li>
           );
         })}
       </ul>
-      {open && !shown.length && <p className="people-picker-empty">{emptyText()}</p>}
+      {open && !shown.length && <p className="m-0 px-0 pt-3.5 pb-1.5 text-center text-muted-foreground">{emptyText()}</p>}
     </div>
   );
 }
