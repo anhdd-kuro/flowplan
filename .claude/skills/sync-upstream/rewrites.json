@@ -5856,6 +5856,75 @@
         "modules/admin/user-update-notes.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/user-limits.ts",
+      "names": [
+        "storedUserLimits",
+        "groupLimitRules",
+        "setUserLimits",
+        "userBytes",
+        "ownedWorkspaces",
+        "usersUsage",
+        "setGroupLimits",
+        "limitGroupNames"
+      ],
+      "to": [
+        "modules/admin/user-limits.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); SUMs stay sql`sum(…)` (numbers, not Drizzle's text). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/limits-file.ts",
+      "names": [
+        "parseGroup",
+        "storedConversion",
+        "currentState",
+        "plan",
+        "importLimitsFile",
+        "saveConversion",
+        "exportLimitsFile"
+      ],
+      "to": [
+        "modules/admin/limits-file.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the import upserts of group_limits, ai_quota_rules and ai_model_rules keep excluded.* in sql``. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/settings-file.ts",
+      "names": [
+        "applyAi"
+      ],
+      "to": [
+        "modules/admin/settings-file.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the rule read selects scope and target only. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/scheduled-markdown-export.ts",
+      "names": [
+        "state",
+        "store",
+        "setMarkdownExport",
+        "exportablePages",
+        "markdownExportStatus",
+        "runMarkdownExports"
+      ],
+      "to": [
+        "modules/admin/scheduled-markdown-export.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: SELECT * FROM pages in exportablePages (whole rows go to pageRole) and SELECT * FROM users in exporter (the row becomes an Identity). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/feedback-target.ts",
+      "names": [
+        "resolveForm",
+        "feedbackStatus"
+      ],
+      "to": [
+        "modules/admin/feedback-target.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: SELECT * FROM pages in resolveForm (a whole Page is returned) and p.* in feedbackFormChoices (goes to pageRole). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

@@ -17,7 +17,12 @@
 // (a public form: everyone signed in; a members-only one: the members of
 // its workspace). Otherwise the menu says so instead of opening a 404.
 import { HttpError } from "@/modules/platform/http-error";
+import { eq } from "drizzle-orm";
 import { all, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { formsTable } from "@/modules/platform/db-schema/forms";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import type { FeedbackView } from "@/modules/app-shell/feedback";
 import { instanceSettings, type InstanceSettings } from "@/modules/instance/instance-settings";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
@@ -34,9 +39,10 @@ type Resolved = { page: Page; view: View; form: FormRow } | { problem: FeedbackF
 // The chosen form as it stands now.
 async function resolveForm(ref: FeedbackFormRef | null): Promise<Resolved> {
   if (!ref) return { problem: "page gone" };
+  // The whole page row is returned and goes to inPinJournal's callers: raw, so no column is left out.
   const page = await one<Page>("SELECT * FROM pages WHERE id=?", ref.pageId);
   if (!page || page.deleted_at || page.kind !== "database") return { problem: "page gone" };
-  const db = await one<{ views: string }>("SELECT views FROM databases WHERE page_id=?", page.id);
+  const [db] = await orm.select({ views: databasesTable.views }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1);
   let views: View[] = [];
   try {
     views = db ? (JSON.parse(db.views) as View[]) : [];
@@ -44,7 +50,8 @@ async function resolveForm(ref: FeedbackFormRef | null): Promise<Resolved> {
   const view = Array.isArray(views) ? views.find((v) => v?.id === ref.viewId) : undefined;
   if (!view || view.type !== "form") return { problem: "not a form", page };
   if (await moduleOff("forms")) return { problem: "forms off", page };
-  const form = await one<FormRow>("SELECT token,enabled,internal FROM forms WHERE page_id=?", page.id);
+  const f = formsTable;
+  const form = (await orm.select({ token: f.token, enabled: f.enabled, internal: f.internal }).from(f).where(eq(f.page_id, page.id)).limit(1))[0] as FormRow | undefined;
   if (!form?.token || !form.enabled || (!form.internal && (await inPinJournal({ id: page.id })))) return { problem: "form disabled", page };
   return { page, view, form };
 }
@@ -56,7 +63,7 @@ export async function feedbackStatus(settings?: InstanceSettings) {
   if (s.feedback !== "form") return { target: s.feedback, effective: s.feedback, form: null, problem: null };
   const resolved = await resolveForm(s.feedbackForm);
   const workspace = async (page?: Page) =>
-    page ? ((await one<{ name: string }>("SELECT name FROM workspaces WHERE id=?", page.workspace_id))?.name ?? "") : "";
+    page ? ((await orm.select({ name: workspacesTable.name }).from(workspacesTable).where(eq(workspacesTable.id, page.workspace_id)).limit(1))[0]?.name ?? "") : "";
   if ("problem" in resolved)
     return {
       target: s.feedback,
@@ -87,6 +94,7 @@ export async function feedbackFor(user: Identity, settings?: InstanceSettings): 
 // The forms an administrator may choose: form views of databases they can
 // read, whose form is enabled. One entry per form view.
 export async function feedbackFormChoices(admin: Identity) {
+  // p.* goes to pageRole as a whole page: raw, so no column is left out.
   const rows = await all<Page & { views: string; workspace_name: string }>(
     `SELECT p.*,d.views,w.name workspace_name FROM pages p
      JOIN databases d ON d.page_id=p.id

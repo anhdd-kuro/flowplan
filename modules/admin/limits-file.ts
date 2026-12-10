@@ -89,7 +89,16 @@
 // current settings in this format; what it cannot represent is listed
 // under "_skipped". Administrators only (admin.limitsExport,
 // admin.limitsImport); API tokens never (modules/api/api.ts refuses admin.*).
-import { all, audit, one, run, transaction } from "@/modules/platform/db";
+import { and, count as countRows, eq, sql } from "drizzle-orm";
+import { audit, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { aiModelRulesTable } from "@/modules/platform/db-schema/ai-model-rules";
+import { aiQuotaRulesTable } from "@/modules/platform/db-schema/ai-quota-rules";
+import { groupLimitsTable } from "@/modules/platform/db-schema/group-limits";
+import { groupsTable } from "@/modules/platform/db-schema/groups";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
@@ -254,7 +263,12 @@ async function parseGroup(raw: unknown, path: string, plan: boolean, errors: Fil
     if (!isObj(wg) || typeof wg.workspace !== "string" || typeof wg.group !== "string" || !wg.workspace.trim() || !wg.group.trim()) errors.push({ path: `${path}.workspaceGroup`, code: "invalid" });
     else {
       unknownKeys(wg, new Set(["workspace", "group"]), `${path}.workspaceGroup.`, errors);
-      const found = await all<{ id: string }>("SELECT g.id FROM groups g JOIN workspaces w ON w.id=g.workspace_id WHERE w.name=? AND g.name=? LIMIT 2", wg.workspace.trim(), wg.group.trim());
+      const found = await orm
+        .select({ id: groupsTable.id })
+        .from(groupsTable)
+        .innerJoin(workspacesTable, eq(workspacesTable.id, groupsTable.workspace_id))
+        .where(and(eq(workspacesTable.name, wg.workspace.trim()), eq(groupsTable.name, wg.group.trim())))
+        .limit(2);
       if (!found.length) errors.push({ path: `${path}.workspaceGroup`, code: "not_found" });
       else if (found.length > 1) errors.push({ path: `${path}.workspaceGroup`, code: "ambiguous" });
       else {
@@ -469,7 +483,7 @@ type State = {
 async function storedConversion() {
   const out = { period: "month" as QuotaPeriod, tokensPerAction: DEFAULT_TOKENS_PER_ACTION, costPerAction: DEFAULT_COST_PER_ACTION };
   try {
-    const row = await one<{ value: string }>("SELECT value FROM instance_settings WHERE key=?", STATE_KEY);
+    const [row] = await settingRow(STATE_KEY);
     const v = row ? (JSON.parse(row.value) as Obj) : {};
     if ((QUOTA_PERIODS as readonly string[]).includes(v.period as string)) out.period = v.period as QuotaPeriod;
     if (typeof v.tokensPerAction === "number" && v.tokensPerAction >= 1) out.tokensPerAction = v.tokensPerAction;
@@ -487,7 +501,11 @@ async function currentState(): Promise<State> {
   const models = new Map<string, { model: string; kind: string; choice: boolean; smallest: boolean }>();
   for (const r of await modelRules()) if (r.scope === "group") models.set(r.target, { model: r.model, kind: r.kind, choice: !!r.choice, smallest: r.defaultModel === "smallest" });
   const names = new Map<string, string>();
-  for (const g of await all<{ id: string; name: string; workspace: string | null }>("SELECT g.id,g.name,w.name workspace FROM groups g LEFT JOIN workspaces w ON w.id=g.workspace_id")) names.set(g.id, `${g.workspace ?? "–"} · ${g.name}`);
+  const groups = await orm
+    .select({ id: groupsTable.id, name: groupsTable.name, workspace: workspacesTable.name })
+    .from(groupsTable)
+    .leftJoin(workspacesTable, eq(workspacesTable.id, groupsTable.workspace_id));
+  for (const g of groups) names.set(g.id, `${g.workspace ?? "–"} · ${g.name}`);
   return {
     settings: { defaultUserStorageMb: s.defaultUserStorageMb ?? null, maxUploadMb: s.maxUploadMb, defaultUserWorkspaces: s.defaultUserWorkspaces ?? null, moreLimitsUrl: s.moreLimitsUrl },
     limits: new Map((await groupLimitRules()).map((r) => [r.target, r.limits])),
@@ -768,7 +786,7 @@ async function plan(desired: Desired, state: State, errors: FileIssue[], notes: 
       if (written.has(key) || !QUOTA_PERIODS.some((p) => typeof rule.limits[p] === "number" || typeof rule.afterLimits?.[p] === "number")) continue;
       const [scope, target] = [key.slice(0, key.indexOf("|")), key.slice(key.indexOf("|") + 1)];
       const next = { ...rule, limits: {}, afterLimits: null };
-      changes.push({ area: "quota", scope: scope as "group", target, name: scope === "group" ? nameOf(state, target) : scope === "user" ? ((await one<{ name: string }>("SELECT name FROM users WHERE id=?", target))?.name ?? target) : target, before: side(rule, conversion.period, stateFactor, state.unit), after: side(next, conversion.period, factor, unit), unit, currency: state.currency });
+      changes.push({ area: "quota", scope: scope as "group", target, name: scope === "group" ? nameOf(state, target) : scope === "user" ? ((await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, target)).limit(1))[0]?.name ?? target) : target, before: side(rule, conversion.period, stateFactor, state.unit), after: side(next, conversion.period, factor, unit), unit, currency: state.currency });
       writes.quota.push({ scope, target, rule: next });
     }
   }
@@ -811,46 +829,57 @@ export async function importLimitsFile(user: Identity, input: { file?: unknown; 
     if (Object.keys(w.settings).length) await saveInstanceSettings(w.settings);
     if (w.unit) {
       const q = await quotaSettings();
-      await run("INSERT INTO instance_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", "aiQuota", JSON.stringify({ ...q, unit: w.unit }));
+      await saveSetting("aiQuota", JSON.stringify({ ...q, unit: w.unit }));
     }
     const now = Date.now();
     for (const l of w.limits) {
-      if (l.limits === null) await run("DELETE FROM group_limits WHERE target=?", l.target);
+      const gl = groupLimitsTable;
+      if (l.limits === null) await orm.delete(gl).where(eq(gl.target, l.target));
       else
-        await run(
-          "INSERT INTO group_limits(target,limits,updated_at) VALUES(?,?,?) ON CONFLICT(target) DO UPDATE SET limits=excluded.limits,updated_at=excluded.updated_at",
-          l.target,
-          JSON.stringify(normLimits(l.limits)),
-          now,
-        );
+        await orm
+          .insert(gl)
+          .values({ target: l.target, limits: JSON.stringify(normLimits(l.limits)), updated_at: now })
+          .onConflictDoUpdate({ target: gl.target, set: { limits: sql`excluded.limits`, updated_at: sql`excluded.updated_at` } });
     }
     for (const q of w.quota) {
-      if (q.rule === null) await run("DELETE FROM ai_quota_rules WHERE scope=? AND target=?", q.scope, q.target);
+      const qr = aiQuotaRulesTable;
+      if (q.rule === null) await orm.delete(qr).where(and(eq(qr.scope, q.scope), eq(qr.target, q.target)));
       else
-        await run(
-          "INSERT INTO ai_quota_rules(scope,target,exempt,limits,after_model,after_kind,after_limits,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(scope,target) DO UPDATE SET exempt=excluded.exempt,limits=excluded.limits,after_model=excluded.after_model,after_kind=excluded.after_kind,after_limits=excluded.after_limits,updated_at=excluded.updated_at",
-          q.scope,
-          q.target,
-          q.rule.exempt ? 1 : 0,
-          JSON.stringify(q.rule.limits),
-          q.rule.after,
-          q.rule.after ? q.rule.afterKind : null,
-          q.rule.after && q.rule.afterLimits && Object.keys(q.rule.afterLimits).length ? JSON.stringify(q.rule.afterLimits) : null,
-          now,
-        );
+        await orm
+          .insert(qr)
+          .values({
+            scope: q.scope,
+            target: q.target,
+            exempt: q.rule.exempt ? 1 : 0,
+            limits: JSON.stringify(q.rule.limits),
+            after_model: q.rule.after,
+            after_kind: q.rule.after ? q.rule.afterKind : null,
+            after_limits: q.rule.after && q.rule.afterLimits && Object.keys(q.rule.afterLimits).length ? JSON.stringify(q.rule.afterLimits) : null,
+            updated_at: now,
+          })
+          .onConflictDoUpdate({
+            target: [qr.scope, qr.target],
+            set: {
+              exempt: sql`excluded.exempt`,
+              limits: sql`excluded.limits`,
+              after_model: sql`excluded.after_model`,
+              after_kind: sql`excluded.after_kind`,
+              after_limits: sql`excluded.after_limits`,
+              updated_at: sql`excluded.updated_at`,
+            },
+          });
     }
     for (const m of w.models) {
-      if (m.model === null) await run("DELETE FROM ai_model_rules WHERE scope='group' AND target=?", m.target);
+      const mr = aiModelRulesTable;
+      if (m.model === null) await orm.delete(mr).where(and(eq(mr.scope, "group"), eq(mr.target, m.target)));
       else
-        await run(
-          "INSERT INTO ai_model_rules(scope,target,model,kind,choice,default_model,updated_at) VALUES('group',?,?,?,?,?,?) ON CONFLICT(scope,target) DO UPDATE SET model=excluded.model,kind=excluded.kind,choice=excluded.choice,default_model=excluded.default_model,updated_at=excluded.updated_at",
-          m.target,
-          m.model,
-          m.kind,
-          m.choice ? 1 : 0,
-          m.choice && m.smallest ? "smallest" : null,
-          now,
-        );
+        await orm
+          .insert(mr)
+          .values({ scope: "group", target: m.target, model: m.model, kind: m.kind, choice: m.choice ? 1 : 0, default_model: m.choice && m.smallest ? "smallest" : null, updated_at: now })
+          .onConflictDoUpdate({
+            target: [mr.scope, mr.target],
+            set: { model: sql`excluded.model`, kind: sql`excluded.kind`, choice: sql`excluded.choice`, default_model: sql`excluded.default_model`, updated_at: sql`excluded.updated_at` },
+          });
     }
     await saveConversion(w.conversion);
     // Every change in the activity log.
@@ -860,9 +889,13 @@ export async function importLimitsFile(user: Identity, input: { file?: unknown; 
 }
 async function saveConversion(c: Plan["writes"]["conversion"]) {
   const value = JSON.stringify(c);
-  const row = await one<{ value: string }>("SELECT value FROM instance_settings WHERE key=?", STATE_KEY);
-  if (row?.value !== value) await run("INSERT INTO instance_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", STATE_KEY, value);
+  const [row] = await settingRow(STATE_KEY);
+  if (row?.value !== value) await saveSetting(STATE_KEY, value);
 }
+// One row of instance_settings, and its upsert.
+const settingRow = (key: string) => orm.select({ value: instanceSettingsTable.value }).from(instanceSettingsTable).where(eq(instanceSettingsTable.key, key)).limit(1);
+const saveSetting = (key: string, value: string) =>
+  orm.insert(instanceSettingsTable).values({ key, value }).onConflictDoUpdate({ target: instanceSettingsTable.key, set: { value: sql`excluded.value` } });
 
 // ---- Export ----
 
@@ -946,12 +979,21 @@ export async function exportLimitsFile(user: Identity) {
       continue;
     }
     // A workspace group: by its workspace's and its own name, if unique.
-    const g = await one<{ name: string; workspace: string | null }>("SELECT g.name,w.name workspace FROM groups g LEFT JOIN workspaces w ON w.id=g.workspace_id WHERE g.id=?", target);
+    const [g] = await orm
+      .select({ name: groupsTable.name, workspace: workspacesTable.name })
+      .from(groupsTable)
+      .leftJoin(workspacesTable, eq(workspacesTable.id, groupsTable.workspace_id))
+      .where(eq(groupsTable.id, target))
+      .limit(1);
     if (!g || !g.workspace) {
       skipped.push(`${target}: deleted group`);
       continue;
     }
-    const same = await one<{ n: number }>("SELECT COUNT(*) n FROM groups g JOIN workspaces w ON w.id=g.workspace_id WHERE w.name=? AND g.name=?", g.workspace, g.name);
+    const [same] = await orm
+      .select({ n: countRows() })
+      .from(groupsTable)
+      .innerJoin(workspacesTable, eq(workspacesTable.id, groupsTable.workspace_id))
+      .where(and(eq(workspacesTable.name, g.workspace), eq(groupsTable.name, g.name)));
     if (Number(same?.n) > 1) {
       skipped.push(`${g.workspace} · ${g.name}: workspace group name not unique`);
       continue;

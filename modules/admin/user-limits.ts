@@ -44,7 +44,18 @@
 // 24 hours (0 = unlimited). Instance defaults: publicMinAgeDays and
 // publicDailyLimit in the instance settings. No add-on mode.
 import { z } from "zod";
-import { all, audit, lockFor, one, run } from "@/modules/platform/db";
+import { and, asc, count, eq, isNotNull, isNull, notLike, sql } from "drizzle-orm";
+import { audit, lockFor } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { groupLimitsTable } from "@/modules/platform/db-schema/group-limits";
+import { groupsTable } from "@/modules/platform/db-schema/groups";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { notebookStickersTable } from "@/modules/platform/db-schema/notebook-stickers";
+import { notebookTemplatesTable } from "@/modules/platform/db-schema/notebook-templates";
+import { transcriptionUsageTable } from "@/modules/platform/db-schema/transcription-usage";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceFontsTable } from "@/modules/platform/db-schema/workspace-fonts";
 import { HttpError } from "@/modules/platform/http-error";
 import { instanceSettings, type InstanceSettings } from "@/modules/instance/instance-settings";
 import type { Identity } from "@/modules/shared/types";
@@ -76,7 +87,7 @@ export const groupLimitsSchema = userLimitsSchema.extend({ storageMode: z.enum(S
 export type GroupLimits = z.infer<typeof groupLimitsSchema>;
 
 export async function storedUserLimits(userId: string): Promise<UserLimits> {
-  const raw = (await one<{ limits: string | null }>("SELECT limits FROM users WHERE id=?", userId))?.limits;
+  const raw = (await orm.select({ limits: usersTable.limits }).from(usersTable).where(eq(usersTable.id, userId)).limit(1))[0]?.limits;
   try {
     const parsed = userLimitsSchema.safeParse(JSON.parse(raw || "{}"));
     return parsed.success ? parsed.data : {};
@@ -136,7 +147,8 @@ const parseGroupLimits = (raw: string | null | undefined): GroupLimits => {
 const isAddon = (l: GroupLimits) => l.storageMode === "add" && typeof l.storageMb === "number" && l.storageMb > 0;
 export async function groupLimitRules(): Promise<GroupLimitRule[]> {
   try {
-    return (await all<{ target: string; limits: string }>("SELECT target,limits FROM group_limits ORDER BY target")).map((r) => ({ target: r.target, limits: parseGroupLimits(r.limits) }));
+    const gl = groupLimitsTable;
+    return (await orm.select({ target: gl.target, limits: gl.limits }).from(gl).orderBy(asc(gl.target))).map((r) => ({ target: r.target, limits: parseGroupLimits(r.limits) }));
   } catch {
     return [];
   }
@@ -209,19 +221,22 @@ export async function effectiveUserLimits(userId: string): Promise<EffectiveLimi
 export async function setUserLimits(userId: string, input: unknown) {
   const limits = userLimitsSchema.parse(input);
   const clean = Object.fromEntries(Object.entries(limits).filter(([, v]) => v !== null && v !== undefined));
-  if (!(await run("UPDATE users SET limits=? WHERE id=?", Object.keys(clean).length ? JSON.stringify(clean) : null, userId)).changes)
+  if (!(await changes(orm.update(usersTable).set({ limits: Object.keys(clean).length ? JSON.stringify(clean) : null }).where(eq(usersTable.id, userId)))))
     throw new HttpError(404, "Benutzer nicht gefunden.");
   return { limits: clean, effective: await effectiveUserLimits(userId) };
 }
 
+// SUM as the database gives it (Drizzle's sum() would map it to text).
+const total = async (query: Promise<{ n: number | null }[]>) => Number((await query)[0]?.n || 0);
 export const userBytes = async (userId: string) =>
-  Number((await one<{ n: number | null }>("SELECT SUM(size) n FROM files WHERE created_by=?", userId))?.n || 0) +
+  (await total(orm.select({ n: sql<number | null>`sum(${filesTable.size})` }).from(filesTable).where(eq(filesTable.created_by, userId)))) +
   // Own stickers and paper templates of notebooks (modules/notebooks/notebook-library.ts).
-  Number((await one<{ n: number | null }>("SELECT SUM(COALESCE(length(data),0)) n FROM notebook_stickers WHERE user_id=?", userId))?.n || 0) +
-  Number((await one<{ n: number | null }>("SELECT SUM(length(data)) n FROM notebook_templates WHERE created_by=?", userId))?.n || 0) +
+  (await total(orm.select({ n: sql<number | null>`sum(coalesce(length(${notebookStickersTable.data}),0))` }).from(notebookStickersTable).where(eq(notebookStickersTable.user_id, userId)))) +
+  (await total(orm.select({ n: sql<number | null>`sum(length(${notebookTemplatesTable.data}))` }).from(notebookTemplatesTable).where(eq(notebookTemplatesTable.created_by, userId)))) +
   // Faces uploaded for a workspace's look (modules/appearance/workspace-fonts.ts).
-  Number((await one<{ n: number | null }>("SELECT SUM(length(data)) n FROM workspace_fonts WHERE created_by=?", userId))?.n || 0);
-export const ownedWorkspaces = async (userId: string) => Number((await one<{ n: number }>("SELECT count(*) n FROM members WHERE user_id=? AND role='owner'", userId))?.n || 0);
+  (await total(orm.select({ n: sql<number | null>`sum(length(${workspaceFontsTable.data}))` }).from(workspaceFontsTable).where(eq(workspaceFontsTable.created_by, userId))));
+export const ownedWorkspaces = async (userId: string) =>
+  Number((await orm.select({ n: count() }).from(membersTable).where(and(eq(membersTable.user_id, userId), eq(membersTable.role, "owner"))))[0]?.n || 0);
 // German, as the message: modules/i18n/i18n-errors.ts writes the numbers again in the
 // reader's notation (#769).
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toLocaleString("de-DE", { maximumFractionDigits: 1 })} MB`;
@@ -269,12 +284,21 @@ export async function assertMayCreateWorkspace(user: Pick<Identity, "id" | "isAd
 }
 // For the administration: usage and limits of every account.
 export async function usersUsage() {
-  const bytes = new Map((await all<{ id: string; n: number }>("SELECT created_by id, SUM(size) n FROM files WHERE created_by IS NOT NULL GROUP BY created_by")).map((r) => [r.id, Number(r.n)]));
-  const owned = new Map((await all<{ id: string; n: number }>("SELECT user_id id, count(*) n FROM members WHERE role='owner' GROUP BY user_id")).map((r) => [r.id, Number(r.n)]));
+  const f = filesTable,
+    m = membersTable,
+    u = usersTable,
+    tu = transcriptionUsageTable;
+  const fileBytes = await orm
+    .select({ id: f.created_by, n: sql<number | null>`sum(${f.size})` })
+    .from(f)
+    .where(isNotNull(f.created_by))
+    .groupBy(f.created_by);
+  const bytes = new Map(fileBytes.map((r) => [r.id as string, Number(r.n)]));
+  const owned = new Map((await orm.select({ id: m.user_id, n: count() }).from(m).where(eq(m.role, "owner")).groupBy(m.user_id)).map((r) => [r.id, Number(r.n)]));
   // Every workspace the person belongs to, in any role (the list shows the
   // count, the account's panel the names).
   const memberOf = new Map<string, string[]>();
-  for (const r of await all<{ id: string; w: string }>("SELECT user_id id, workspace_id w FROM members ORDER BY user_id, workspace_id")) {
+  for (const r of await orm.select({ id: m.user_id, w: m.workspace_id }).from(m).orderBy(asc(m.user_id), asc(m.workspace_id))) {
     const list = memberOf.get(r.id);
     if (list) list.push(r.w);
     else memberOf.set(r.id, [r.w]);
@@ -284,8 +308,9 @@ export async function usersUsage() {
   const groupsOf = rules.length ? await allGroupKeys() : new Map<string, string[]>();
   // Transcription minutes of this month (#817, modules/transcription/transcription-quota.ts).
   const month = new Date().toISOString().slice(0, 7);
-  const transcribed = new Map((await all<{ id: string; n: number }>("SELECT user_id id, seconds n FROM transcription_usage WHERE month=?", month)).map((r) => [r.id, Number(r.n)]));
-  return await mapAsync(await all<{ id: string; limits: string | null }>("SELECT id,limits FROM users WHERE demo_until IS NULL AND subject NOT LIKE 'deleted:%'"), async ({ id, limits }) => {
+  const transcribed = new Map((await orm.select({ id: tu.user_id, n: tu.seconds }).from(tu).where(eq(tu.month, month))).map((r) => [r.id, Number(r.n)]));
+  const accounts = await orm.select({ id: u.id, limits: u.limits }).from(u).where(and(isNull(u.demo_until), notLike(u.subject, "deleted:%")));
+  return await mapAsync(accounts, async ({ id, limits }) => {
     const own = parseLimits(limits);
     const resolved = resolveUserLimits(own, rules, groupsOf.get(id) || [], settings);
     return {
@@ -305,6 +330,11 @@ export async function usersUsage() {
 
 const groupTarget = z.string().min(1).max(MAX_DIRECTORY_NAME + 10);
 const groupLimitInput = z.object({ target: groupTarget, limits: groupLimitsSchema.nullable() });
+const upsertGroupLimits = (target: string, limits: string, at: number) =>
+  orm
+    .insert(groupLimitsTable)
+    .values({ target, limits, updated_at: at })
+    .onConflictDoUpdate({ target: groupLimitsTable.target, set: { limits: sql`excluded.limits`, updated_at: sql`excluded.updated_at` } });
 // admin.groupLimits: the limits of one group; null removes the row ({}: a
 // row without values yet – the group's members get what they would anyway).
 export async function setGroupLimits(actorId: string, raw: unknown) {
@@ -313,15 +343,10 @@ export async function setGroupLimits(actorId: string, raw: unknown) {
   if (b.limits?.storageMode === "add" && b.limits.storageMb === 0) throw new HttpError(400, "Ein Add-on braucht mindestens 1 MB.");
   // "limit" is the default: stored rows only carry storageMode "add".
   const clean: GroupLimits = Object.fromEntries(Object.entries(b.limits || {}).filter(([k, v]) => v !== null && v !== undefined && !(k === "storageMode" && v !== "add")));
-  if (b.limits === null) await run("DELETE FROM group_limits WHERE target=?", b.target);
+  if (b.limits === null) await orm.delete(groupLimitsTable).where(eq(groupLimitsTable.target, b.target));
   else {
     if (!(await validGroupKey(b.target))) throw new HttpError(404, "Gruppe nicht gefunden.");
-    await run(
-      "INSERT INTO group_limits(target,limits,updated_at) VALUES(?,?,?) ON CONFLICT(target) DO UPDATE SET limits=excluded.limits,updated_at=excluded.updated_at",
-      b.target,
-      JSON.stringify(clean),
-      Date.now(),
-    );
+    await upsertGroupLimits(b.target, JSON.stringify(clean), Date.now());
   }
   await audit(actorId, "admin.groupLimits", b.target, b.limits === null ? "removed" : JSON.stringify(clean));
   return await groupLimitsView();
@@ -349,7 +374,7 @@ export async function limitGroupNames(keys: string[]) {
   for (const key of new Set(keys)) {
     if (key.startsWith("dir:")) out[key] = key.slice(4);
     else {
-      const g = await one<{ name: string }>("SELECT name FROM groups WHERE id=?", key);
+      const [g] = await orm.select({ name: groupsTable.name }).from(groupsTable).where(eq(groupsTable.id, key)).limit(1);
       if (g) out[key] = g.name;
     }
   }

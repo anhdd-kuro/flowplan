@@ -53,7 +53,12 @@
 // audit entry per import. Administrators only (admin.settingsExport,
 // admin.settingsImport); API tokens never (modules/api/api.ts refuses admin.*).
 import { z } from "zod";
-import { all, audit, run, transaction } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { audit, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { aiModelRulesTable } from "@/modules/platform/db-schema/ai-model-rules";
+import { aiQuotaRulesTable } from "@/modules/platform/db-schema/ai-quota-rules";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
@@ -456,7 +461,13 @@ async function applyAi(user: Identity, file: Obj, now: Obj, errors: SettingsIssu
     return;
   }
   const unitChanged = next.unit !== current.unit;
-  if (!same(next, current)) await run("INSERT INTO instance_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", "aiQuota", JSON.stringify(next));
+  if (!same(next, current))
+    await orm
+      .insert(instanceSettingsTable)
+      .values({ key: "aiQuota", value: JSON.stringify(next) })
+      .onConflictDoUpdate({ target: instanceSettingsTable.key, set: { value: sql`excluded.value` } });
+  const mr = aiModelRulesTable,
+    qr = aiQuotaRulesTable;
   // Model rules first: their models count as known for "after" below.
   if (has(file, "modelRules") && !same(file.modelRules, now.modelRules)) {
     const list = file.modelRules as ModelRuleFile[];
@@ -464,19 +475,17 @@ async function applyAi(user: Identity, file: Obj, now: Obj, errors: SettingsIssu
     else {
       const keep = new Set(list.map((r) => `${r.scope}|${ruleTarget(r)}`));
       for (const r of await modelRules())
-        if ((r.scope === "role" || (r.scope === "group" && isDirectoryKey(r.target))) && r.kind === kind && !keep.has(`${r.scope}|${r.target}`)) await run("DELETE FROM ai_model_rules WHERE scope=? AND target=?", r.scope, r.target);
+        if ((r.scope === "role" || (r.scope === "group" && isDirectoryKey(r.target))) && r.kind === kind && !keep.has(`${r.scope}|${r.target}`)) await orm.delete(mr).where(and(eq(mr.scope, r.scope), eq(mr.target, r.target)));
       const at = Date.now();
       for (const r of list)
-        await run(
-          "INSERT INTO ai_model_rules(scope,target,model,kind,choice,default_model,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(scope,target) DO UPDATE SET model=excluded.model,kind=excluded.kind,choice=excluded.choice,default_model=excluded.default_model,updated_at=excluded.updated_at",
-          r.scope,
-          ruleTarget(r),
-          r.model,
-          kind,
-          r.choice ? 1 : 0,
-          r.choice && r.default === "smallest" ? "smallest" : null,
-          at,
-        );
+        // kind is set: a non-empty list without a provider is refused above.
+        await orm
+          .insert(mr)
+          .values({ scope: r.scope, target: ruleTarget(r), model: r.model, kind: kind as string, choice: r.choice ? 1 : 0, default_model: r.choice && r.default === "smallest" ? "smallest" : null, updated_at: at })
+          .onConflictDoUpdate({
+            target: [mr.scope, mr.target],
+            set: { model: sql`excluded.model`, kind: sql`excluded.kind`, choice: sql`excluded.choice`, default_model: sql`excluded.default_model`, updated_at: sql`excluded.updated_at` },
+          });
     }
   }
   // Quota rules: the file's replace those of its scopes. Another unit
@@ -501,26 +510,26 @@ async function applyAi(user: Identity, file: Obj, now: Obj, errors: SettingsIssu
     rows.push({ scope: r.scope, target: ruleTarget(r), exempt, limits: cleanLimits(exempt ? {} : r.limits, next.unit), after, afterLimits: after ? cleanLimits(r.afterLimits ?? {}, next.unit) : {} });
   }
   if (errors.length) return;
-  const stored = await all<{ scope: string; target: string; exempt: number; limits: string; after_model: string | null; after_kind: string | null; after_limits: string | null }>("SELECT scope,target,exempt,limits,after_model,after_kind,after_limits FROM ai_quota_rules");
+  const stored = await orm.select({ scope: qr.scope, target: qr.target }).from(qr);
   const at = Date.now();
   for (const r of stored) {
-    if (given && portable(r.scope, r.target)) await run("DELETE FROM ai_quota_rules WHERE scope=? AND target=?", r.scope, r.target);
-    else if (unitChanged) await run("UPDATE ai_quota_rules SET limits='{}',after_limits=NULL,updated_at=? WHERE scope=? AND target=?", at, r.scope, r.target);
+    const rule = and(eq(qr.scope, r.scope), eq(qr.target, r.target));
+    if (given && portable(r.scope, r.target)) await orm.delete(qr).where(rule);
+    else if (unitChanged) await orm.update(qr).set({ limits: "{}", after_limits: null, updated_at: at }).where(rule);
   }
   for (const r of rows) {
     // Nothing to say: no row (instance and default without numbers).
     if (!r.exempt && !hasLimit(r.limits) && (r.scope === "instance" || r.scope === "default")) continue;
-    await run(
-      "INSERT INTO ai_quota_rules(scope,target,exempt,limits,after_model,after_kind,after_limits,updated_at) VALUES(?,?,?,?,?,?,?,?)",
-      r.scope,
-      r.target,
-      r.exempt ? 1 : 0,
-      JSON.stringify(r.limits),
-      r.after?.model ?? null,
-      r.after?.kind ?? null,
-      hasLimit(r.afterLimits) ? JSON.stringify(r.afterLimits) : null,
-      at,
-    );
+    await orm.insert(qr).values({
+      scope: r.scope,
+      target: r.target,
+      exempt: r.exempt ? 1 : 0,
+      limits: JSON.stringify(r.limits),
+      after_model: r.after?.model ?? null,
+      after_kind: r.after?.kind ?? null,
+      after_limits: hasLimit(r.afterLimits) ? JSON.stringify(r.afterLimits) : null,
+      updated_at: at,
+    });
   }
 }
 async function afterOptions() {

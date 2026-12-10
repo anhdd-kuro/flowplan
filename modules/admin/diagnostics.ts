@@ -57,6 +57,7 @@ const defaultProbe: Probe = {
     (pgMajor ??= (async () => {
       try {
         const { one } = await import("@/modules/platform/db");
+        // A server setting, no table: raw (PostgreSQL only).
         const row = await one<{ v: string | number }>("SELECT current_setting('server_version_num') AS v");
         const major = Math.floor(Number(row?.v) / 10000);
         return Number.isFinite(major) && major > 0 ? major : null;

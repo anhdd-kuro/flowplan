@@ -9,7 +9,13 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
-import { all, one, run } from "@/modules/platform/db";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { all, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { instanceStateTable } from "@/modules/platform/db-schema/instance-state";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
@@ -29,15 +35,14 @@ type Config = { userId: string; pageIds: string[] };
 export type ExportRun = { pageId: string; name: string; at: number; bytes: number; error: string | null };
 
 async function state<T>(key: string): Promise<T | null> {
-  const row = await one<{ value: string }>("SELECT value FROM instance_state WHERE key=?", key);
+  const [row] = await orm.select({ value: instanceStateTable.value }).from(instanceStateTable).where(eq(instanceStateTable.key, key)).limit(1);
   return row ? (JSON.parse(row.value) as T) : null;
 }
 async function store(key: string, value: unknown) {
-  await run(
-    "INSERT INTO instance_state(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-    key,
-    JSON.stringify(value),
-  );
+  await orm
+    .insert(instanceStateTable)
+    .values({ key, value: JSON.stringify(value) })
+    .onConflictDoUpdate({ target: instanceStateTable.key, set: { value: sql`excluded.value` } });
 }
 
 // The administrator who saves the choice is the one the export reads as.
@@ -48,20 +53,21 @@ export async function setMarkdownExport(admin: Identity, input: unknown) {
   // (a page restored later has to be chosen again); the rest still has to
   // be readable by the administrator.
   const pageIds = await filterAsync([...new Set(z.array(z.uuid()).max(50).parse(input))], async (pageId) =>
-    await one("SELECT 1 FROM pages WHERE id=? AND deleted_at IS NULL", pageId),
+    (await orm.select({ id: pagesTable.id }).from(pagesTable).where(and(eq(pagesTable.id, pageId), isNull(pagesTable.deleted_at))).limit(1)).length > 0,
   );
   for (const pageId of pageIds) await requirePage(admin, pageId);
   if (pageIds.length) await store("markdownExport", { userId: admin.id, pageIds } satisfies Config);
-  else await run("DELETE FROM instance_state WHERE key='markdownExport'");
+  else await orm.delete(instanceStateTable).where(eq(instanceStateTable.key, "markdownExport"));
   return await markdownExportStatus();
 }
 
 // Pages the administrator may choose: everything they may read.
 export async function exportablePages(admin: Identity) {
-  const workspaces = await all<{ id: string; name: string }>("SELECT id,name FROM workspaces");
+  const workspaces = await orm.select({ id: workspacesTable.id, name: workspacesTable.name }).from(workspacesTable);
   const result: { id: string; title: string; kind: string; workspace: string; parent: string }[] = [];
   for (const workspace of workspaces) {
     const locked = await lockedPageIds(admin, workspace.id);
+    // Whole page rows go to pageRole: raw, so no column is left out.
     const pages = await filterAsync(await all<Page>(
       "SELECT * FROM pages WHERE workspace_id=? AND deleted_at IS NULL AND synced=0 AND journal_date IS NULL ORDER BY position",
       workspace.id,
@@ -77,9 +83,9 @@ export async function exportablePages(admin: Identity) {
 
 export async function markdownExportStatus() {
   const config = await state<Config>("markdownExport");
-  const owner = config ? (await one<{ name: string }>("SELECT name FROM users WHERE id=?", config.userId)) : null;
+  const owner = config ? (await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, config.userId)).limit(1))[0] : null;
   const titles = new Map(
-    await mapAsync((config?.pageIds || []), async (pid) => [pid, (await one<{ title: string }>("SELECT title FROM pages WHERE id=? AND deleted_at IS NULL", pid))?.title ?? null]),
+    await mapAsync((config?.pageIds || []), async (pid) => [pid, (await orm.select({ title: pagesTable.title }).from(pagesTable).where(and(eq(pagesTable.id, pid), isNull(pagesTable.deleted_at))).limit(1))[0]?.title ?? null]),
   );
   return {
     pages: (config?.pageIds || []).map((pid) => ({ id: pid, title: titles.get(pid) })),
@@ -109,6 +115,7 @@ async function gitStatus() {
 // The stored administrator as they would be signed in, without SSO groups:
 // reading pages depends on memberships and grants, not on groups.
 async function exporter(userId: string): Promise<Identity | null> {
+  // The whole user row becomes an Identity: raw, so no column is left out.
   const user = await one<User>("SELECT * FROM users WHERE id=? AND disabled=0", userId);
   return user ? { ...user, groups: [], isAdmin: false } : null;
 }
@@ -139,7 +146,7 @@ export async function runMarkdownExports(now = Date.now(), busy: { attempts?: nu
   const runs: ExportRun[] = [];
   const done: { pageId: string; folder: string; bytes: Buffer }[] = [];
   for (const pageId of config.pageIds) {
-    const title = (await one<{ title: string }>("SELECT title FROM pages WHERE id=?", pageId))?.title || pageId;
+    const title = (await orm.select({ title: pagesTable.title }).from(pagesTable).where(eq(pagesTable.id, pageId)).limit(1))[0]?.title || pageId;
     // Stable per page (the id), readable (the title), sortable (the date).
     const base = exportFolder({ id: pageId, title });
     let name = `${base}-${stamp}.zip`;
