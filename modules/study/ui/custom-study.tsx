@@ -17,6 +17,12 @@ import { StudySearchHelp } from "./search-help";
 import { CUSTOM_LIMITS, cardKey, reschedules, sessionRate, sessionStart, type CustomMode, type SessionQueue } from "@/modules/study/study-custom";
 import type { Memory } from "@/modules/study/fsrs";
 
+// Tailwind (unit U4+): the dialog's fields (a label over its field) and the
+// kinds of session as choices with a frame, blue when chosen.
+const FIELD = "display-grid gap-1";
+const MODE =
+  "flex cursor-pointer items-start gap-2.5 rounded-[0.5625rem] border border-border px-2.5 py-2 has-[input:checked]:border-primary has-[input:checked]:[background:var(--blue-light)]";
+
 export type CustomStudyChoice = { mode: CustomMode; days: number; limit: number; query: string; reschedule: boolean };
 
 export function CustomStudyDialog({ onClose, onStart }: { onClose: () => void; onStart: (choice: CustomStudyChoice) => void }) {
@@ -39,20 +45,21 @@ export function CustomStudyDialog({ onClose, onStart }: { onClose: () => void; o
   ];
   const rescheduled = reschedules(mode, !practiceOnly);
   return (
-    <Modal open onClose={onClose} title={t("Benutzerdefiniert lernen", "Custom study")} sheet className="study-custom-dialog">
+    <Modal open onClose={onClose} title={t("Benutzerdefiniert lernen", "Custom study")} sheet>
       <form
+        className="display-grid gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (!validDays || !validLimit) return;
           onStart({ mode, days: withDays ? n : 1, limit: max, query: query.trim(), reschedule: rescheduled });
         }}
       >
-        <fieldset className="study-custom-modes">
+        <fieldset className="display-grid m-0 gap-1.5 p-0 [border:0]">
           <legend className="sr-only">{t("Art der Sitzung", "Kind of session")}</legend>
           {modes.map(([value, label, hint]) => (
-            <label key={value} className="study-custom-mode">
-              <input type="radio" name="study-custom-mode" value={value} checked={mode === value} onChange={() => setMode(value)} />
-              <span>
+            <label key={value} className={MODE}>
+              <input type="radio" name="study-custom-mode" className="mt-0.75" value={value} checked={mode === value} onChange={() => setMode(value)} />
+              <span className="display-grid gap-0.5">
                 <strong>{label}</strong>
                 <small className="muted">{hint}</small>
               </span>
@@ -60,21 +67,21 @@ export function CustomStudyDialog({ onClose, onStart }: { onClose: () => void; o
           ))}
         </fieldset>
         {withDays && (
-          <label>
+          <label className={FIELD}>
             {mode === "forgotten" ? t("In den letzten … Tagen", "In the last … days") : t("Fällig in den nächsten … Tagen", "Due in the next … days")}
             <input type="number" min={CUSTOM_LIMITS.days.min} max={CUSTOM_LIMITS.days.max} value={days} onChange={(e) => setDays(e.target.value)} />
           </label>
         )}
         {mode === "cram" && (
           <>
-            <label>
+            <label className={FIELD}>
               {t("Welche Karten", "Which cards")}
               <input type="search" value={query} placeholder={t("z. B. tag:biologie is:review", "e.g. tag:biology is:review")} onChange={(e) => setQuery(e.target.value)} spellCheck={false} autoCapitalize="off" />
             </label>
             <StudySearchHelp />
           </>
         )}
-        <label>
+        <label className={FIELD}>
           {t("Höchstens … Karten", "At most … cards")}
           <input type="number" min={CUSTOM_LIMITS.cards.min} max={CUSTOM_LIMITS.cards.max} value={limit} onChange={(e) => setLimit(e.target.value)} />
         </label>
@@ -84,8 +91,8 @@ export function CustomStudyDialog({ onClose, onStart }: { onClose: () => void; o
             {t("Nur üben – Karten nicht neu planen", "Practice only – don't reschedule cards")}
           </label>
         )}
-        <p className="study-custom-note muted">
-          <Info aria-hidden size={16} />{" "}
+        <p className="muted m-0 flex items-start gap-1.5 text-md">
+          <Info aria-hidden size={16} className="mt-0.5 flex-none" />{" "}
           {rescheduled
             ? t(
                 "Deine Wertungen planen die Karten neu, wie beim normalen Lernen, und zählen zu den heutigen Wiederholungen. FSRS berücksichtigt, dass du früher wiederholst.",
@@ -200,7 +207,7 @@ export function CustomStudyFocus({ pageId, viewId, title, choice, onClose }: { p
       backend={backend}
       notice={
         practice ? (
-          <p className="study-notice study-custom-practice" role="note">
+          <p className="study-notice mx-auto mt-2 mb-0 text-center" role="note">
             {t("Nur Übung – dein Lernstand bleibt unverändert.", "Practice only – your learning state stays unchanged.")}
           </p>
         ) : null

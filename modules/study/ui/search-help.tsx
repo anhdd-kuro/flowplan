@@ -3,6 +3,10 @@
 // fold-out list of what the card list's search field and "Pauken" take.
 import { useT } from "@/modules/i18n/ui/i18n";
 
+// Tailwind (unit U4+): a term and its meaning side by side, stacked at 560px
+// and below (study-search-narrow).
+const TERM = "display-grid grid-cols-[minmax(0,15em)_minmax(0,1fr)] gap-2 study-search-narrow:grid-cols-[minmax(0,1fr)] study-search-narrow:gap-0";
+
 export function StudySearchHelp() {
   const t = useT();
   const rows: [string, string][] = [
@@ -19,21 +23,21 @@ export function StudySearchHelp() {
     ["-is:new", t("ein Minus davor schließt aus", "a minus in front excludes")],
   ];
   return (
-    <details className="study-search-help">
-      <summary>{t("Suche nach Lernstand", "Search by learning state")}</summary>
-      <p className="muted">
+    <details className="mx-0 mt-1.5 mb-0 text-md">
+      <summary className="cursor-pointer text-secondary-text">{t("Suche nach Lernstand", "Search by learning state")}</summary>
+      <p className="muted mx-0 my-1.5">
         {t(
           "Wörter suchen in Vorder- und Rückseite. Mehrere Angaben gelten zusammen; Anführungszeichen halten Wörter zusammen.",
           "Words search the front and back. Several terms apply together; quotes keep words together.",
         )}
       </p>
-      <dl>
+      <dl className="display-grid m-0 gap-1">
         {rows.map(([code, text]) => (
-          <div key={code}>
-            <dt>
+          <div key={code} className={TERM}>
+            <dt className="m-0 wrap-anywhere">
               <code>{code}</code>
             </dt>
-            <dd>{text}</dd>
+            <dd className="m-0 wrap-anywhere">{text}</dd>
           </div>
         ))}
       </dl>

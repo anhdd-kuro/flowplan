@@ -156,7 +156,7 @@
 //   [background:color-mix(in_srgb,var(--study-review)*], [background:var(--study-review)]  the
 //                              heatmap's levels, as the journal heatmap's `background` shorthand
 // Its no-unknown-classes list: the shared rules still used by the unconverted study files
-// (study-error, study-empty, study-streak, study-today, study-actions, study-stats-table), the
+// (study-error, study-empty, study-streak, study-today, study-actions), the
 // journal's heatmap (journal-heatmap, future) and hooks of tests, the gallery and the
 // style-snapshot states (study-screen, study-deck-list, study-deck-count with new/learning/review,
 // study-reminder, study-stats, study-heatmap, study-stats-model).
@@ -207,6 +207,25 @@
 // study-menu-offline, cloze-gap, cloze-answer, rating-*) and the hooks of tests, scenes and the
 // style-snapshot states (see rewrites.json). no-restyle lets the menu's Label keep menu-label
 // and study-menu-offline; no-raw-colors allows text-button.
+// and in its part 3 (database-study.tsx, card-list.tsx, card-dialogs.tsx, deck-options.tsx,
+// custom-study.tsx, search-help.tsx, optimize.tsx) also:
+//   *-[*em]                    sizes the old CSS gave in em (the setup's typed `---`, the optimiser's
+//                              time budget field, the search help's term column)
+//   [border:0], *:[border:0], [background:none], [background:var(--surface)],
+//   *:[background:var(--blue-light)], *:[background:var(--hover)]  the old `border`/`background` shorthands (a fieldset's
+//                              border style, background-position)
+//   *:[clip-path:inset(50%)]   the deck options' legend in "Karten einrichten" and the card
+//                              list's head on a phone, read only by screen readers
+//   *:content-[attr(data-label)_':']  a card list cell's label on a phone
+//   *:grid-cols-[minmax(0,1fr)], grid-cols-[minmax(0,15em)_minmax(0,1fr)]  the search help's
+//                              columns
+// Its no-unknown-classes list: shared rules of app/study.css still used by part 2's files
+// (study-error, study-notice, study-over, study-flag with flag-1…4, rating-1…4) or by part 1
+// (study-empty, study-today, study-actions), the facade's and the old shared classes, and hooks
+// of the browser specs, the gallery and the style-snapshot states (study-overview, study-count,
+// study-deck, study-model, study-model-note, study-deck-options, study-list-table,
+// study-list-notice, study-info-table, study-optimize…). no-restyle: Modal takes its study-*
+// class (study-over for its layer, the rest hooks).
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
@@ -744,7 +763,7 @@
           "error",
           {
             "allow": [
-              "muted", "button", "primary", "compact", "journal-heatmap", "future", "study-error", "study-empty", "study-streak", "study-today", "study-actions", "study-stats-table",
+              "muted", "button", "primary", "compact", "journal-heatmap", "future", "study-error", "study-empty", "study-streak", "study-today", "study-actions",
               "study-screen", "study-deck-list", "study-deck-count", "new", "learning", "review", "study-reminder", "study-stats", "study-heatmap", "study-stats-model"
             ]
           }
@@ -1086,6 +1105,51 @@
             "contracts": [
               { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
               { "pattern": "^Modal$", "allow": ["layout", "meeting-menu"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "modules/study/ui/database-study.tsx",
+        "modules/study/ui/card-list.tsx",
+        "modules/study/ui/card-dialogs.tsx",
+        "modules/study/ui/deck-options.tsx",
+        "modules/study/ui/custom-study.tsx",
+        "modules/study/ui/search-help.tsx",
+        "modules/study/ui/optimize.tsx"
+      ],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "muted", "button", "primary", "compact", "icon-button", "checkbox-label", "modal-actions", "segmented", "selected", "sd-embed", "dropdown", "dropdown-item", "no-select", "sr-only",
+              "study-error", "study-empty", "study-today", "study-actions", "study-notice", "study-over", "study-flag", "flag-1", "flag-2", "flag-3", "flag-4", "rating-1", "rating-2", "rating-3", "rating-4", "is-suspended",
+              "study-overview", "study-count", "new", "learning", "review", "study-deck", "study-setup", "study-model", "study-model-note", "study-deck-options", "study-card-list", "study-card-info", "study-due-dialog",
+              "study-list-table", "study-list-notice", "study-info-table", "study-optimize", "study-optimize-status", "study-optimize-result", "study-optimize-retention", "study-optimize-workload"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": ["*-[*rem]", "*-[*rem*]", "*-[*em]", "[border:0]", "[background:none]", "*:[background:var(--blue-light)]", "*:[background:var(--hover)]", "[background:var(--surface)]", "*:[clip-path:inset(50%)]", "*:content-[attr(data-label)_':']", "*:grid-cols-[minmax(0,1fr)]", "grid-cols-[minmax(0,15em)_minmax(0,1fr)]", "*:[border:0]"]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout", "study-*"] },
               { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
               { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
               { "pattern": "^Separator$", "allow": ["dropdown-separator"] }

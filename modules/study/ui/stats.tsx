@@ -18,9 +18,11 @@ import { studyZoneNow, type StudyModel } from "./focus";
 
 // Tailwind (unit U4+): the statistics' parts. study-stats, study-heatmap and
 // study-stats-model stay as hooks (scripts/gallery/scenes.ts, the
-// style-snapshot states, tests/browser/study-optimize.spec.ts); study-stats-table
-// is a rule shared with optimize.tsx.
+// style-snapshot states, tests/browser/study-optimize.spec.ts).
 const BLOCK_TITLE = "mx-0 mt-0 mb-2 text-sm font-semibold text-secondary-text normal-case";
+// The true retention's table: a line under each cell (as the optimiser's measures, ./optimize.tsx).
+const TABLE =
+  "w-full border-collapse text-md tabular-nums [&_:is(th,td)]:border-b [&_:is(th,td)]:border-b-border [&_:is(th,td)]:px-1.5 [&_:is(th,td)]:py-1 [&_:is(th,td)]:text-left";
 const TILE = "display-grid min-w-0 gap-0.5 rounded-md border border-border px-3 py-2.5";
 const TILE_TITLE = "m-0 text-sm font-semibold text-secondary-text normal-case";
 const TILE_NUMBER = "inline-flex items-center gap-1 text-[1.5rem] font-semibold tabular-nums";
@@ -203,7 +205,7 @@ export function StudyStats({ stats }: { stats: StudyStatsData }) {
       <div className="display-grid grid-cols-2 gap-5 study-phone:grid-cols-[1fr]">
         <section aria-labelledby="study-retention-title">
           <h4 id="study-retention-title" className={BLOCK_TITLE}>{t("Wahre Behaltensrate", "True retention")}</h4>
-          <table className="study-stats-table">
+          <table className={TABLE}>
             <thead>
               <tr>
                 <th scope="col">{t("Zeitraum", "Period")}</th>

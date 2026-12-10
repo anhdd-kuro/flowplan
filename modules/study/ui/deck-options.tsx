@@ -19,6 +19,17 @@ import { SPEAK_AUTO, formatSteps, parseSteps, type DeckOptions } from "@/modules
 // Languages offered for reading aloud (any BCP 47 tag is accepted by the API).
 const SPEECH_LANGUAGES = ["de", "en", "fr", "es", "it", "pt", "nl", "pl", "sv", "da", "no", "fi", "cs", "tr", "ru", "uk", "el", "ar", "he", "ja", "ko", "zh", "la"];
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
+// Tailwind (unit U4+): in "Karten einrichten" (.study-setup, the settings
+// dialog's layout) the fields of a row as columns, and the legend only for
+// screen readers, as the section has its own heading.
+const ROW = "[.study-setup_&]:display-grid [.study-setup_&]:grid-cols-[repeat(auto-fit,minmax(11.25rem,1fr))] [.study-setup_&]:gap-3";
+// Embedded in the setup's group (.sd-embed > .sd-block, app/settings-dialog.css),
+// the frame goes and the legend reads like a row's label, as the group's rules
+// won there by specificity.
+const FRAME =
+  "study-deck-options mx-0 my-3 min-w-0 rounded-[0.5625rem] border border-border px-3 py-2.5 [.sd-embed>.sd-block>&]:m-0 [.sd-embed>.sd-block>&]:rounded-none [.sd-embed>.sd-block>&]:p-0 [.sd-embed>.sd-block>&]:[border:0]";
+const LEGEND =
+  "px-1 py-0 font-semibold [.sd-embed>.sd-block>fieldset>&]:p-0 [.sd-embed>.sd-block>fieldset>&]:font-medium [.study-setup_&]:absolute [.study-setup_&]:h-px [.study-setup_&]:w-px [.study-setup_&]:overflow-hidden [.study-setup_&]:whitespace-nowrap [.study-setup_&]:[clip-path:inset(50%)]";
 
 type Props = {
   value: Partial<DeckOptions>;
@@ -180,9 +191,9 @@ export default function DeckOptionsFields({ value, onChange, defaults }: Props) 
     suspend: t("Markieren und aussetzen", "Tag and suspend"),
   };
   return (
-    <fieldset className="study-deck-options">
-      <legend>{t("Lernschritte und Optionen", "Learning steps and options")}</legend>
-      <div className="form-row">
+    <fieldset className={FRAME}>
+      <legend className={LEGEND}>{t("Lernschritte und Optionen", "Learning steps and options")}</legend>
+      <div className={ROW}>
         {stepField("learningSteps", t("Lernschritte", "Learning steps"))}
         {stepField("relearningSteps", t("Wiederlernschritte", "Relearning steps"))}
         {number("maxInterval", t("Maximales Intervall (Tage)", "Maximum interval (days)"), 1, 36500)}
@@ -198,11 +209,11 @@ export default function DeckOptionsFields({ value, onChange, defaults }: Props) 
           {t("Schritte bitte als Zahlen mit m, h oder d schreiben, höchstens 10 und je bis 7 Tage.", "Write steps as numbers with m, h or d – at most 10, each up to 7 days.")}
         </p>
       )}
-      <div className="form-row">
+      <div className={ROW}>
         {toggle("buryNew", t("Neue Geschwisterkarten zurückstellen", "Bury new siblings"))}
         {toggle("buryReviews", t("Geschwister-Wiederholungen zurückstellen", "Bury review siblings"))}
       </div>
-      <div className="form-row">
+      <div className={ROW}>
         {number("leechThreshold", t("Lernbremse ab … Mal vergessen (0 = aus)", "Leech after … lapses (0 = off)"), 0, 99)}
         <label>
           {t("Bei einer Lernbremse", "For a leech")}
@@ -228,10 +239,10 @@ export default function DeckOptionsFields({ value, onChange, defaults }: Props) 
           "A leech is a card you keep forgetting: it is marked in the card list so you can rephrase or split it. Only your learning state – the record stays as it is.",
         )}
       </p>
-      <div className="form-row">{toggle("loadBalance", t("Wiederholungen gleichmäßig verteilen", "Balance the review load"))}</div>
-      <fieldset className="study-easy-days">
-        <legend>{t("Leichte Tage", "Easy days")}</legend>
-        <div className="study-easy-days-list">
+      <div className={ROW}>{toggle("loadBalance", t("Wiederholungen gleichmäßig verteilen", "Balance the review load"))}</div>
+      <fieldset className="mx-0 mt-2.5 mb-0 min-w-0 p-0 [border:0]">
+        <legend className="p-0 font-medium">{t("Leichte Tage", "Easy days")}</legend>
+        <div className="mx-0 my-1.5 flex flex-wrap gap-x-3.5 gap-y-1">
           {WEEKDAYS.map((day) => (
             <label key={day} className="checkbox-label">
               <input
@@ -266,7 +277,7 @@ export default function DeckOptionsFields({ value, onChange, defaults }: Props) 
           "New due dates move by a few days towards days with fewer reviews; fewer cards fall due on easy days. Your memory model stays the same.",
         )}
       </p>
-      <div className="form-row">
+      <div className={ROW}>
         {language("speakFront", t("Vorlesen: Sprache der Vorderseite", "Read aloud: front language"))}
         {language("speakBack", t("Vorlesen: Sprache der Rückseite", "Read aloud: back language"))}
         <label>
@@ -290,7 +301,7 @@ export default function DeckOptionsFields({ value, onChange, defaults }: Props) 
           </Select>
         </label>
       </div>
-      <div className="form-row">{toggle("audioAutoplay", t("Ton auf Karten von selbst abspielen", "Play sound on cards automatically"))}</div>
+      <div className={ROW}>{toggle("audioAutoplay", t("Ton auf Karten von selbst abspielen", "Play sound on cards automatically"))}</div>
     </fieldset>
   );
 }

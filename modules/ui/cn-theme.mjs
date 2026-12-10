@@ -44,6 +44,8 @@ export const UTILITY_GROUPS = {
   // of a recording and of a level, as the background shorthand of the old CSS.
   "animate-meeting": ["animate-meeting-pulse", "animate-meeting-spin"],
   "meeting-fill": ["meeting-rec", "meeting-level-fill"],
+  // …and a sorting column heading of the card list (part 3).
+  "font-study": ["font-deck-name", "font-time", "font-list-sort"],
 };
 
 export default {

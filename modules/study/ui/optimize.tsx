@@ -25,6 +25,17 @@ import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { ReviewCosts, SimDeck, TrainingCard, WorkloadPoint } from "@/modules/study/fsrs/optimize";
 import type { OptimizeJob, OptimizeMessage } from "./optimize-worker";
 
+// Tailwind (unit U4+). The result: its tables' captions above them, their
+// cells on one line (also the workload's table, ChartTable); the measures'
+// table as the statistics' (./stats.tsx), smaller. study-optimize,
+// study-optimize-status, -retention, -workload and -result stay as hooks
+// (tests/browser/study-optimize.spec.ts, scripts/gallery/scenes.ts).
+const RESULT =
+  "study-optimize-result mt-2.5 display-grid gap-2.5 [&_caption]:caption-top [&_caption]:pb-1.5 [&_caption]:text-left [&_caption]:text-sm [&_caption]:text-secondary-text [&_td]:whitespace-nowrap";
+const MEASURES =
+  "w-full border-collapse text-sm tabular-nums [&_:is(th,td)]:border-b [&_:is(th,td)]:border-b-border [&_:is(th,td)]:px-1.5 [&_:is(th,td)]:py-1 [&_:is(th,td)]:text-left";
+const SCOPE_BUTTON = "inline-flex items-center px-3.5 py-1.5 text-md";
+
 type Scope = "deck" | "group" | "all";
 type Group = { key: string; kind: "subdeck" | "type"; value: string; cards: number; stored: boolean };
 type History = {
@@ -204,13 +215,13 @@ export default function StudyOptimize({
           "Flowplan fits the memory model (FSRS) to your own ratings. The calculation runs in your browser; only the 21 parameters are stored.",
         )}
       </p>
-      <div className="segmented study-optimize-scope" role="group" aria-label={t("Wertungen", "Ratings")}>
+      <div className="segmented max-w-full flex-wrap" role="group" aria-label={t("Wertungen", "Ratings")}>
         {scopes.map(([key, label]) => (
           <button
             key={key}
             type="button"
             aria-pressed={scope === key}
-            className={scope === key ? "selected" : ""}
+            className={scope === key ? `selected ${SCOPE_BUTTON}` : SCOPE_BUTTON}
             disabled={progress !== null}
             onClick={() => {
               if (key === "group" && !group) setGroup(groups[0]?.key || "");
@@ -222,7 +233,7 @@ export default function StudyOptimize({
         ))}
       </div>
       {scope === "group" && (
-        <label className="study-optimize-group">
+        <label className="mx-0 mt-2.5 mb-0 max-w-[22.5rem]">
           {t("Teil", "Part")}
           <Select value={group} disabled={progress !== null} onChange={(e) => setGroup(e.target.value)}>
             {groups.map((g) => (
@@ -240,7 +251,7 @@ export default function StudyOptimize({
       )}
       {!history && !error && <p className="muted">{t("Wertungen werden geladen …", "Loading ratings …")}</p>}
       {history && (
-        <p className="study-optimize-status">
+        <p className="study-optimize-status mx-0 mt-3 mb-2">
           {scope === "group"
             ? storedHere?.at
               ? t(`Dieser Teil nutzt deine Parameter vom ${date(storedHere.at)}.`, `This part uses your parameters of ${date(storedHere.at)}.`)
@@ -256,7 +267,7 @@ export default function StudyOptimize({
         </p>
       )}
       {history && !enough && (
-        <p className="study-optimize-few" role="status">
+        <p className="rounded-[0.5rem] px-2.5 py-2 text-foreground [background:var(--surface)]" role="status">
           {t(
             `Zum Optimieren braucht es mindestens ${formatNumber(history.minimum)} Wertungen – hier sind es ${formatNumber(history.reviews)}. Lerne weiter; bis dahin passen die Standardparameter gut.`,
             `Optimising needs at least ${formatNumber(history.minimum)} ratings – there are ${formatNumber(history.reviews)} here. Keep studying; until then the default parameters work well.`,
@@ -265,17 +276,17 @@ export default function StudyOptimize({
       )}
       {history?.truncated && <p className="muted">{t("Es zählen die 200 000 Wertungen der am längsten gelernten Karten.", "The 200,000 ratings of the cards studied longest count.")}</p>}
       {progress !== null && (
-        <div className="study-optimize-progress" role="status">
+        <div className="mx-0 my-2.5 display-grid gap-1 text-md text-secondary-text [&_progress]:w-full" role="status">
           <progress max={1} value={progress} aria-label={t("Fortschritt", "Progress")} />
           <span>{t(`Berechne … ${Math.round(progress * 100)} %`, `Calculating … ${Math.round(progress * 100)} %`)}</span>
         </div>
       )}
       {result && fits && history && (
-        <section className="study-optimize-result" aria-label={t("Ergebnis", "Result")}>
-          <p className="study-optimize-verdict" role="status">
+        <section className={RESULT} aria-label={t("Ergebnis", "Result")}>
+          <p className="m-0 text-base leading-normal" role="status">
             {better ? (
               <>
-                <strong className="better">{t("Die neuen Parameter passen besser zu dir.", "The new parameters fit you better.")}</strong>{" "}
+                <strong className="text-study-good">{t("Die neuen Parameter passen besser zu dir.", "The new parameters fit you better.")}</strong>{" "}
                 {t(
                   `Flowplan sagt damit genauer voraus, wann du eine Karte vergisst – ausgewertet aus ${formatNumber(fits.fitted.items)} Wiederholungen nach mindestens einem Tag.`,
                   `With them Flowplan predicts more accurately when you forget a card – based on ${formatNumber(fits.fitted.items)} reviews after a day or more.`,
@@ -289,7 +300,7 @@ export default function StudyOptimize({
             )}
           </p>
           {work && recommended !== null && now !== null && (
-            <div className="study-optimize-retention">
+            <div className="study-optimize-retention display-grid justify-items-start gap-2 rounded-md border border-border px-3 py-2.5 [&_p]:m-0">
               <p>
                 <strong>{t(`Empfohlene Behaltensrate: ${recommended} %`, `Recommended retention: ${recommended} %`)}</strong>{" "}
                 <span className="muted">
@@ -317,7 +328,7 @@ export default function StudyOptimize({
                       )}
                 </p>
               )}
-              <div className="study-optimize-workload">
+              <div className="study-optimize-workload w-full min-w-0">
                 <LineChart
                   title={t("Karten pro Tag je Behaltensrate", "Cards per day by retention")}
                   description={t("Simuliert über ein Jahr mit deinen Karten und Tagesgrenzen", "Simulated over a year with your cards and daily limits")}
@@ -339,10 +350,10 @@ export default function StudyOptimize({
                   rows={work.curve.map((p) => [`${Math.round(p.retention * 100)} %`, formatNumber(p.cardsPerDay, "", 1), formatNumber(p.minutesPerDay, "", 1)])}
                 />
               </div>
-              <div className="study-optimize-budget">
-                <label>
+              <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+                <label className="m-0 gap-1 text-md">
                   {t("Zeit pro Tag (Minuten, optional)", "Time per day (minutes, optional)")}
-                  <input type="number" min={1} max={1440} inputMode="numeric" placeholder={t("ohne", "none")} value={budget} onChange={(e) => setBudget(e.target.value)} />
+                  <input type="number" className="w-[9em]" min={1} max={1440} inputMode="numeric" placeholder={t("ohne", "none")} value={budget} onChange={(e) => setBudget(e.target.value)} />
                 </label>
                 <button type="button" className="button compact" disabled={progress !== null} onClick={simulateAgain}>
                   {t("Neu berechnen", "Recalculate")}
@@ -355,8 +366,8 @@ export default function StudyOptimize({
               )}
             </div>
           )}
-          <SettingsDisclosure className="study-optimize-details" label={t("Details zur Berechnung", "Calculation details")}>
-            <table className="study-stats-table">
+          <SettingsDisclosure label={t("Details zur Berechnung", "Calculation details")}>
+            <table className={MEASURES}>
               <caption>
                 {t(
                   "Wie weit die Vorhersagen des Modells von deinen tatsächlichen Wertungen abweichen – kleiner ist besser. Log-Loss bewertet jede einzelne Vorhersage, RMSE die Abweichung in Gruppen ähnlicher Wiederholungen.",
@@ -391,7 +402,7 @@ export default function StudyOptimize({
           </SettingsDisclosure>
         </section>
       )}
-      <DialogFooter className="study-optimize-actions">
+      <DialogFooter className="no-select [&_.sd-footer]:flex-wrap">
         {storedHere?.at && (
           <button type="button" className="button" disabled={busy || progress !== null} onClick={reset}>
             {scope === "group" ? t("Parameter des Stapels nutzen", "Use the deck's parameters") : t("Auf Vorgabe zurücksetzen", "Reset to defaults")}

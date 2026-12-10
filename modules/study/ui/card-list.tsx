@@ -54,6 +54,32 @@ type Listing = {
 };
 type Filter = "all" | "new" | "learning" | "review" | "suspended" | "buried" | "flagged" | "leech";
 const PAGE = 200;
+
+// Tailwind (unit U4+). The table: a line under each cell, the head muted; on a
+// phone (study-phone) each card a block of its own, the columns as labelled
+// lines, the checkbox and the menu at its corners. The phone's rules sit on
+// each cell, not on the table, so a cell's own (the checkbox's) wins as in
+// app/study.css. `no-select` where the old class took a chrome rule of
+// app/globals.css ([class*="-actions"], [class*="badge"]). A sorting heading takes the
+// old reset's hover colour (`button:hover` beat `.study-list-sort { background: none }`).
+const CELL = "border-b border-b-border px-2 py-1.5 text-left align-top";
+const HEAD = `${CELL} whitespace-nowrap font-medium text-muted-foreground`;
+const FLAT = "study-phone:w-full study-phone:[border:0] study-phone:px-0 study-phone:py-px";
+const TD = `${CELL} study-phone:block ${FLAT}`;
+const LABELLED = `${CELL} study-phone:flex study-phone:gap-1.5 study-phone:text-sm study-phone:before:text-muted-foreground study-phone:before:content-[attr(data-label)_':'] ${FLAT}`;
+const CORNER = "study-phone:absolute study-phone:block study-phone:w-auto study-phone:[border:0] study-phone:px-0 study-phone:py-px";
+const CHECK_TD = `${CELL} w-8 ${CORNER} study-phone:top-2 study-phone:left-1.5`;
+// Left-aligned, as `.study-list-table td` beat the old `.study-list-actions { text-align: right }`.
+const ACTIONS_TD = `${CELL} no-select w-10 ${CORNER} study-phone:top-1 study-phone:right-1`;
+const ROW = "study-phone:relative study-phone:block study-phone:w-full study-phone:border-b study-phone:border-b-border study-phone:pt-2 study-phone:pr-11 study-phone:pb-2 study-phone:pl-9";
+const BLOCK = "study-phone:block study-phone:w-full";
+const HIDDEN_HEAD = "study-phone:absolute study-phone:h-px study-phone:w-px study-phone:overflow-hidden study-phone:[clip-path:inset(50%)]";
+const SORT =
+  "inline-flex cursor-pointer items-center gap-1 p-0 font-list-sort [background:none] [border:0] [&:hover]:text-foreground hover:[background:var(--hover)] focus-visible:rounded-[0.25rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+// A mark of the card as a pill (as in ./card-dialogs.tsx).
+const BADGE = "no-select inline-block rounded-full border px-1.75 py-px text-sm";
+const BADGE_PLAIN = `${BADGE} border-border text-muted-foreground`;
+const BADGE_LEECH = `${BADGE} border-current text-study-again`;
 // Columns a person may add (the others are always there).
 const EXTRA_COLUMNS = ["stability", "difficulty", "reps", "tags"] as const;
 type ExtraColumn = (typeof EXTRA_COLUMNS)[number];
@@ -245,10 +271,10 @@ export default function StudyCardList({
   const sortHead = (column: SortColumn, label: string) => {
     const active = sort.column === column;
     return (
-      <th scope="col" aria-sort={active ? (sort.descending ? "descending" : "ascending") : "none"}>
+      <th scope="col" className={HEAD} aria-sort={active ? (sort.descending ? "descending" : "ascending") : "none"}>
         <button
           type="button"
-          className={`study-list-sort${active ? " is-active" : ""}`}
+          className={`${SORT} ${active ? "text-foreground" : "text-inherit"}`}
           onClick={() => setSort(!active ? { column, descending: false } : !sort.descending ? { column, descending: true } : { column: "position", descending: false })}
         >
           {label}
@@ -259,8 +285,8 @@ export default function StudyCardList({
   };
   return (
     <Modal open onClose={onClose} title={t("Kartenliste", "Card list")} wide sheet className="study-card-list">
-      <div className="study-list-tools">
-        <label className="study-list-filter">
+      <div className="flex flex-wrap items-center gap-2">
+        <label>
           <span className="sr-only">{t("Zeigen", "Show")}</span>
           <Select aria-label={t("Zeigen", "Show")} value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
             {filters.map(([value, label]) => (
@@ -272,7 +298,7 @@ export default function StudyCardList({
         </label>
         <input
           type="search"
-          className="study-list-search"
+          className="min-w-0 flex-[1_1_12.5rem]"
           placeholder={t("Suchen, z. B. is:due tag:bio prop:lapses>2", "Search, e.g. is:due tag:bio prop:lapses>2")}
           aria-label={t("Karten durchsuchen", "Search cards")}
           value={search}
@@ -305,7 +331,7 @@ export default function StudyCardList({
                   }
                 >
                   <span>{columnNames[column]}</span>
-                  <Dropdown.ItemIndicator className="study-list-column-check">
+                  <Dropdown.ItemIndicator className="ml-auto inline-flex">
                     <Check size={14} aria-hidden />
                   </Dropdown.ItemIndicator>
                 </Dropdown.CheckboxItem>
@@ -321,7 +347,7 @@ export default function StudyCardList({
         </p>
       )}
       {last && (
-        <p className="study-notice study-list-notice" role="status">
+        <p className="study-notice study-list-notice flex flex-wrap items-center gap-2" role="status">
           {last.text}{" "}
           {last.id && (
             <button className="button compact" onClick={() => void undo()} disabled={busy}>
@@ -331,8 +357,8 @@ export default function StudyCardList({
         </p>
       )}
       {chosen.length > 0 && (
-        <div className="study-list-bulk" role="toolbar" aria-label={t("Ausgewählte Karten", "Selected cards")}>
-          <span className="study-list-count">{chosen.length === 1 ? t("1 ausgewählt", "1 selected") : t(`${chosen.length} ausgewählt`, `${chosen.length} selected`)}</span>
+        <div className="mx-0 mt-2.5 mb-0 flex flex-wrap items-center gap-1.5 rounded-[0.5625rem] border border-border p-2 [background:var(--surface)]" role="toolbar" aria-label={t("Ausgewählte Karten", "Selected cards")}>
+          <span className="mr-1.5 font-semibold">{chosen.length === 1 ? t("1 ausgewählt", "1 selected") : t(`${chosen.length} ausgewählt`, `${chosen.length} selected`)}</span>
           <button className="button compact" disabled={busy} onClick={() => void run(chosen, { op: "suspend" })}>
             {t("Aussetzen", "Suspend")}
           </button>
@@ -375,7 +401,7 @@ export default function StudyCardList({
       {!listing && !error && <p className="muted">{t("Wird geladen …", "Loading …")}</p>}
       {listing && (
         <>
-          <div className="study-list-summary">
+          <div className="mx-0 mt-2.5 mb-1">
             {/* Above the table, so a phone (no table head) has it too. */}
             <label className="checkbox-label">
               <input
@@ -393,35 +419,43 @@ export default function StudyCardList({
               </span>
             </label>
           </div>
-          <div className="study-list-scroll">
-            <table className="study-list-table">
-              <thead>
-                <tr>
-                  <th scope="col" className="study-list-check">
+          <div className="max-w-full overflow-x-auto">
+            <table className={`study-list-table w-full border-collapse text-md ${BLOCK}`}>
+              <thead className={HIDDEN_HEAD}>
+                <tr className={ROW}>
+                  <th scope="col" className={`${HEAD} w-8`}>
                     <span className="sr-only">{t("Auswahl", "Selection")}</span>
                   </th>
-                  <th scope="col">{t("Karte", "Card")}</th>
-                  <th scope="col">{t("Zustand", "State")}</th>
+                  <th scope="col" className={HEAD}>
+                    {t("Karte", "Card")}
+                  </th>
+                  <th scope="col" className={HEAD}>
+                    {t("Zustand", "State")}
+                  </th>
                   {sortHead("due", t("Fällig", "Due"))}
                   {sortHead("interval", t("Intervall", "Interval"))}
                   {sortHead("lapses", t("Vergessen", "Lapses"))}
                   {extra.has("stability") && sortHead("stability", columnNames.stability)}
                   {extra.has("difficulty") && sortHead("difficulty", columnNames.difficulty)}
                   {extra.has("reps") && sortHead("reps", columnNames.reps)}
-                  {extra.has("tags") && <th scope="col">{columnNames.tags}</th>}
-                  <th scope="col">
+                  {extra.has("tags") && (
+                    <th scope="col" className={HEAD}>
+                      {columnNames.tags}
+                    </th>
+                  )}
+                  <th scope="col" className={HEAD}>
                     <span className="sr-only">{t("Aktionen", "Actions")}</span>
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className={BLOCK}>
                 {visible.slice(0, shownCount).map((c) => (
-                  <tr key={keyOf(c)} className={c.suspended ? "is-suspended" : undefined}>
-                    <td className="study-list-check">
+                  <tr key={keyOf(c)} className={c.suspended ? `is-suspended ${ROW}` : ROW}>
+                    <td className={CHECK_TD}>
                       <input type="checkbox" aria-label={t(`„${cardName(c)}“ auswählen`, `Select “${cardName(c)}”`)} checked={selected.has(keyOf(c))} onChange={() => toggle(c)} />
                     </td>
-                    <td className="study-list-card">
-                      <span className="study-list-front">
+                    <td className={`${TD} min-w-[12.5rem] study-phone:min-w-0`}>
+                      <span className="inline-flex items-center gap-1 wrap-anywhere [tr.is-suspended_&]:text-muted-foreground">
                         {c.flag > 0 && (
                           <Flag
                             weight="fill"
@@ -431,24 +465,24 @@ export default function StudyCardList({
                         )}{" "}
                         {cardName(c) || "–"}
                       </span>
-                      {c.back && <span className="muted study-list-back">{c.back}</span>}
+                      {c.back && <span className="muted block text-sm wrap-anywhere">{c.back}</span>}
                       {(c.suspended || c.buried || c.leech) && (
-                        <span className="study-marks">
-                          {c.suspended && <span className="study-badge">{t("Ausgesetzt", "Suspended")}</span>}
-                          {c.buried && <span className="study-badge">{t("Zurückgestellt", "Buried")}</span>}
-                          {c.leech && <span className="study-badge leech">{t("Lernbremse", "Leech")}</span>}
+                        <span className="mx-0 mt-1 mb-0 inline-flex flex-wrap gap-1">
+                          {c.suspended && <span className={BADGE_PLAIN}>{t("Ausgesetzt", "Suspended")}</span>}
+                          {c.buried && <span className={BADGE_PLAIN}>{t("Zurückgestellt", "Buried")}</span>}
+                          {c.leech && <span className={BADGE_LEECH}>{t("Lernbremse", "Leech")}</span>}
                         </span>
                       )}
                     </td>
-                    <td data-label={t("Zustand", "State")}>{states[c.state]}</td>
-                    <td data-label={t("Fällig", "Due")}>{dueText(c.due)}</td>
-                    <td data-label={t("Intervall", "Interval")}>{c.interval === null ? "–" : days(c.interval)}</td>
-                    <td data-label={t("Vergessen", "Lapses")}>{c.lapses}</td>
-                    {extra.has("stability") && <td data-label={columnNames.stability}>{c.stability === null ? "–" : days(Math.round(c.stability))}</td>}
-                    {extra.has("difficulty") && <td data-label={columnNames.difficulty}>{number(c.difficulty)}</td>}
-                    {extra.has("reps") && <td data-label={columnNames.reps}>{c.reps}</td>}
-                    {extra.has("tags") && <td data-label={columnNames.tags}>{c.tags?.length ? c.tags.join(", ") : "–"}</td>}
-                    <td className="study-list-actions">
+                    <td className={LABELLED} data-label={t("Zustand", "State")}>{states[c.state]}</td>
+                    <td className={LABELLED} data-label={t("Fällig", "Due")}>{dueText(c.due)}</td>
+                    <td className={LABELLED} data-label={t("Intervall", "Interval")}>{c.interval === null ? "–" : days(c.interval)}</td>
+                    <td className={LABELLED} data-label={t("Vergessen", "Lapses")}>{c.lapses}</td>
+                    {extra.has("stability") && <td className={LABELLED} data-label={columnNames.stability}>{c.stability === null ? "–" : days(Math.round(c.stability))}</td>}
+                    {extra.has("difficulty") && <td className={LABELLED} data-label={columnNames.difficulty}>{number(c.difficulty)}</td>}
+                    {extra.has("reps") && <td className={LABELLED} data-label={columnNames.reps}>{c.reps}</td>}
+                    {extra.has("tags") && <td className={LABELLED} data-label={columnNames.tags}>{c.tags?.length ? c.tags.join(", ") : "–"}</td>}
+                    <td className={ACTIONS_TD}>
                       <Dropdown.Root>
                         <Dropdown.Trigger asChild>
                           <button className="icon-button" aria-label={t(`Aktionen für „${cardName(c)}“`, `Actions for “${cardName(c)}”`)}>
@@ -479,7 +513,7 @@ export default function StudyCardList({
             </table>
           </div>
           {visible.length > shownCount && (
-            <button className="button compact study-list-more" onClick={() => setShownCount((n) => n + PAGE)}>
+            <button className="button compact mt-2.5" onClick={() => setShownCount((n) => n + PAGE)}>
               {t(`${Math.min(PAGE, visible.length - shownCount)} weitere zeigen`, `Show ${Math.min(PAGE, visible.length - shownCount)} more`)}
             </button>
           )}

@@ -49,6 +49,19 @@ const DeckOptionsFields = dynamic(() => import("./deck-options"), { ssr: false }
 const CustomStudyDialog = dynamic(() => import("./custom-study").then((m) => m.CustomStudyDialog), { ssr: false });
 const CustomStudyFocus = dynamic(() => import("./custom-study").then((m) => m.CustomStudyFocus), { ssr: false });
 
+// Tailwind (unit U4+). The overview: a column, less room above it in a
+// narrow main area (study-main-narrow, the view "Lernen" of a database).
+// study-overview, study-count with new/learning/review, study-deck,
+// study-model and study-model-note stay as hooks of the browser specs;
+// study-today, study-actions, study-empty, study-error and study-notice are
+// rules of app/study.css shared with other study files.
+const OVERVIEW = "study-overview flex flex-col gap-5.5 px-1 pt-4.5 pb-10 study-main-narrow:[.database.study-view_&]:pt-2";
+const COUNT = "flex items-baseline gap-1.75 text-secondary-text";
+const COUNT_NUMBER = "text-[1.75rem] font-semibold tabular-nums study-phone:text-[1.5rem]";
+const DECK_LINE = "muted mx-0 mt-0 mb-2";
+// "Karten einrichten" (the settings dialog's layout): a limit as a small number field.
+const NUMBER = "w-[6.875rem]";
+
 // From the server, or offline from the device's copy of the deck
 // (modules/study/ui/offline.ts).
 export async function loadStudy(pageId: string, viewId: string | undefined, limit: number, userId?: string) {
@@ -164,7 +177,7 @@ export default function DatabaseStudy({
   );
   if (!mapping || (overview && !overview.configured))
     return (
-      <div className="study-overview study-empty">
+      <div className={`${OVERVIEW} study-empty`}>
         <Cards size={32} aria-hidden />
         <h3>{t("Lernkarten aus dieser Datenbank", "Flashcards from this database")}</h3>
         <p className="muted">
@@ -187,7 +200,7 @@ export default function DatabaseStudy({
   const left = counts ? counts.new + counts.learning + counts.review : 0;
   const filters = filterCount(effectiveFilterGroup(view));
   return (
-    <div className="study-overview">
+    <div className={`${OVERVIEW} max-w-[47.5rem]`}>
       <section className="study-today" aria-labelledby={`study-today-${view.id}`}>
         <h3 id={`study-today-${view.id}`}>{t("Heute", "Today")}</h3>
         {error && <p className="study-error" role="alert">{error}</p>}
@@ -195,15 +208,15 @@ export default function DatabaseStudy({
         {overview?.blocked === "hidden" && (
           <p className="muted">{t("Eine Kartenseite ist eine Eigenschaft, die du nicht sehen darfst – hier gibt es für dich keine Karten.", "A side of the cards is a property you may not see – there are no cards for you here.")}</p>
         )}
-        <ul className="study-counts" aria-live="polite">
-          <li className="study-count new">
-            <strong>{counts?.new ?? "–"}</strong> {t("neu", "new")}
+        <ul className="mx-0 mt-0 mb-4 flex list-none flex-wrap gap-x-6.5 gap-y-2.5 p-0 study-phone:gap-x-4.5 study-phone:gap-y-2" aria-live="polite">
+          <li className={`study-count new ${COUNT}`}>
+            <strong className={`${COUNT_NUMBER} text-study-new`}>{counts?.new ?? "–"}</strong> {t("neu", "new")}
           </li>
-          <li className="study-count learning">
-            <strong>{counts?.learning ?? "–"}</strong> {t("in der Lernphase", "learning")}
+          <li className={`study-count learning ${COUNT}`}>
+            <strong className={`${COUNT_NUMBER} text-study-learning`}>{counts?.learning ?? "–"}</strong> {t("in der Lernphase", "learning")}
           </li>
-          <li className="study-count review">
-            <strong>{counts?.review ?? "–"}</strong> {t("fällig", "due")}
+          <li className={`study-count review ${COUNT}`}>
+            <strong className={`${COUNT_NUMBER} text-study-review`}>{counts?.review ?? "–"}</strong> {t("fällig", "due")}
           </li>
         </ul>
         <div className="study-actions">
@@ -237,26 +250,26 @@ export default function DatabaseStudy({
           </p>
         )}
         {overview && left === 0 && overview.total > 0 && (
-          <p className="muted study-done-line">
+          <p className="muted mx-0 mt-3 mb-0">
             {overview.nextDue
               ? t(`Für jetzt geschafft – die nächste Karte ist um ${new Date(overview.nextDue).toLocaleTimeString([], clockOptions({ hour: "2-digit", minute: "2-digit" }))} dran.`, `Done for now – the next card is up at ${new Date(overview.nextDue).toLocaleTimeString([], clockOptions({ hour: "2-digit", minute: "2-digit" }))}.`)
               : t("Für heute geschafft.", "Done for today.")}
           </p>
         )}
         {overview && overview.total === 0 && overview.blocked !== "hidden" && (
-          <p className="muted study-done-line">
+          <p className="muted mx-0 mt-3 mb-0">
             {t("Noch keine Karten: Lege Einträge mit Vorder- und Rückseite an.", "No cards yet: add records with a front and a back.")}
           </p>
         )}
       </section>
       {overview?.configured && (
-        <section className="study-deck" aria-label={t("Stapel", "Deck")}>
-          <p className="muted">
+        <section className="study-deck border-t border-t-border pt-3.5" aria-label={t("Stapel", "Deck")}>
+          <p className={DECK_LINE}>
             {t(`${overview.total} Karten`, `${overview.total} cards`)} · {t(`${overview.states.new} neu`, `${overview.states.new} new`)} ·{" "}
             {t(`${overview.states.learning} in der Lernphase`, `${overview.states.learning} learning`)} · {t(`${overview.states.review} in Wiederholung`, `${overview.states.review} in review`)}
           </p>
           {(!!overview.states.suspended || !!overview.states.buried) && (
-            <p className="muted">
+            <p className={DECK_LINE}>
               {[
                 overview.states.suspended ? t(`${overview.states.suspended} ausgesetzt`, `${overview.states.suspended} suspended`) : "",
                 overview.states.buried ? t(`${overview.states.buried} bis morgen zurückgestellt`, `${overview.states.buried} buried until tomorrow`) : "",
@@ -265,14 +278,14 @@ export default function DatabaseStudy({
                 .join(" · ")}
             </p>
           )}
-          <p className="muted">
+          <p className={DECK_LINE}>
             {t(
               `Pro Tag: ${overview.limits.new} neue, ${overview.limits.review} Wiederholungen · Behaltensrate ${Math.round(overview.params.retention * 100)} %`,
               `Per day: ${overview.limits.new} new, ${overview.limits.review} reviews · retention ${Math.round(overview.params.retention * 100)} %`,
             )}
           </p>
-          {filters > 0 && <p className="muted">{t(`Diese Ansicht lernt nur Karten, die zu ihren ${filters} Filtern passen.`, `This view studies only cards that match its ${filters} filters.`)}</p>}
-          <div className="study-deck-buttons">
+          {filters > 0 && <p className={DECK_LINE}>{t(`Diese Ansicht lernt nur Karten, die zu ihren ${filters} Filtern passen.`, `This view studies only cards that match its ${filters} filters.`)}</p>}
+          <div className="flex flex-wrap gap-2.25">
             <button className="button compact" aria-expanded={stats} onClick={() => setStats((s) => !s)}>
               <ChartBar aria-hidden /> {t("Statistik", "Statistics")}
             </button>
@@ -327,8 +340,8 @@ export default function DatabaseStudy({
         </section>
       )}
       {overview?.configured && stats && (
-        <section className="study-stats-panel" aria-label={t("Statistik", "Statistics")}>
-          <h3>{t("Statistik", "Statistics")}</h3>
+        <section aria-label={t("Statistik", "Statistics")}>
+          <h3 className="mx-0 mt-0 mb-3 flex items-center gap-1.5 text-lg">{t("Statistik", "Statistics")}</h3>
           <StudyStatsPanel pageId={page.id} version={statsVersion} />
         </section>
       )}
@@ -573,7 +586,7 @@ export function StudySetup({ open, onClose, database, rows, onSave }: { open: bo
                 "Jeder Eintrag wird zur Karte. Eine Linie im Dokument teilt es in Frage oben und Antwort unten – für die Linie tippst du",
                 "Every record becomes a card. A line in the document splits it into the question above and the answer below – for the line, type",
               )}{" "}
-              <code className="study-code">---</code>
+              <code className="font-code text-[0.92em] whitespace-nowrap">---</code>
             </>
           }
         >
@@ -672,7 +685,7 @@ export function StudySetup({ open, onClose, database, rows, onSave }: { open: bo
             <SettingsRow label={t("Neue Karten pro Tag", "New cards per day")} htmlFor={`${formId}-new`} inline>
               <input
                 id={`${formId}-new`}
-                className="study-number"
+                className={NUMBER}
                 type="number"
                 min={0}
                 max={9999}
@@ -683,7 +696,7 @@ export function StudySetup({ open, onClose, database, rows, onSave }: { open: bo
             <SettingsRow label={t("Wiederholungen pro Tag", "Reviews per day")} htmlFor={`${formId}-reviews`} inline>
               <input
                 id={`${formId}-reviews`}
-                className="study-number"
+                className={NUMBER}
                 type="number"
                 min={0}
                 max={99999}
@@ -694,7 +707,7 @@ export function StudySetup({ open, onClose, database, rows, onSave }: { open: bo
             <SettingsRow label={t("Behaltensrate (%)", "Retention (%)")} htmlFor={`${formId}-retention`} inline>
               <input
                 id={`${formId}-retention`}
-                className="study-number"
+                className={NUMBER}
                 type="number"
                 min={70}
                 max={99}
@@ -772,7 +785,7 @@ function CardTypeSetting({ draft, setDraft, database }: { draft: StudySettings; 
       </SettingsRow>
       {fromField && field && (field.options || []).length > 0 && (
         <SettingsBlock>
-          <div className="study-type-map" role="group" aria-label={t("Optionen zuordnen", "Map the options")}>
+          <div className="mx-0 mt-1 mb-2 display-grid grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))] gap-x-3.5 gap-y-2 [&_label]:display-grid [&_label]:gap-0.75" role="group" aria-label={t("Optionen zuordnen", "Map the options")}>
             {(field.options || []).map((option) => (
               <label key={option}>
                 <span>{option}</span>
@@ -804,7 +817,7 @@ function CardTypeSetting({ draft, setDraft, database }: { draft: StudySettings; 
       )}
       {occlusion && (
         <SettingsBlock>
-          <p className="muted study-occlusion-hint">
+          <p className="muted">
             {t(
               "Bildverdeckung: Füge im Dokument des Eintrags ein Bild ein und wähle bei den Bildwerkzeugen unter „…“ „Bildverdeckung bearbeiten“. Jede Maske oder Gruppe wird eine eigene Karte; die Vorderseite steht über dem Bild, die Rückseite kommt beim Aufdecken. Gib dem Bild einen Alternativtext, damit Screenreader es beschreiben.",
               "Image occlusion: add a picture to the record's document and choose “Edit image occlusion” under “…” in the image tools. Every mask or group becomes a card of its own; the front shows above the picture, the back when revealing. Give the picture an alternative text so screen readers can describe it.",
@@ -903,8 +916,8 @@ function StudyPrefs({
             }}
           />
         )}
-        <section className="study-model" aria-labelledby="study-model-title">
-          <h4 id="study-model-title">{t("Gedächtnismodell (FSRS)", "Memory model (FSRS)")}</h4>
+        <section className="study-model mt-3.5 display-grid justify-items-start gap-1.5 border-t border-t-border pt-3 [&_p]:m-0" aria-labelledby="study-model-title">
+          <h4 id="study-model-title" className="m-0 text-md">{t("Gedächtnismodell (FSRS)", "Memory model (FSRS)")}</h4>
           <p className="muted">
             {model?.source === "deck"
               ? t(`Deine optimierten Parameter für diesen Stapel, vom ${modelDate}.`, `Your optimised parameters for this deck, of ${modelDate}.`)
@@ -915,7 +928,7 @@ function StudyPrefs({
               ` ${model.groups === 1 ? t("Ein Teil des Stapels hat eigene Parameter.", "One part of the deck has parameters of its own.") : t(`${model.groups} Teile des Stapels haben eigene Parameter.`, `${model.groups} parts of the deck have parameters of their own.`)}`}
           </p>
           {note?.suggest && (
-            <p className="study-model-note">
+            <p className="study-model-note rounded-[0.5rem] px-2.5 py-2 text-foreground [background:var(--surface)]">
               {note.suggest === "first"
                 ? t(
                     `Du hast hier ${formatNumber(note.reviews)} Wertungen – genug, um die Parameter an dein Gedächtnis anzupassen.`,

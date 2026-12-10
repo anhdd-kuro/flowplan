@@ -18,6 +18,17 @@ import { addDays } from "@/modules/study/study-day";
 import { FLAG_NAMES } from "@/modules/study/study-actions";
 import { studyZoneNow } from "./focus-core";
 
+// Tailwind (unit U4+). A mark of the card (suspended, buried, leech) as a
+// pill; `no-select` as the old class (study-badge) took the chrome rule
+// [class*="badge"] of app/globals.css. The same in ./card-list.tsx.
+const MARKS = "mx-0 mt-1 mb-0 inline-flex flex-wrap gap-1";
+const BADGE = "no-select inline-block rounded-full border px-1.75 py-px text-sm";
+const BADGE_PLAIN = `${BADGE} border-border text-muted-foreground`;
+const BADGE_LEECH = `${BADGE} border-current text-study-again`;
+// The history's table: a line under each cell, the head muted.
+const INFO_TABLE =
+  "study-info-table w-full border-collapse text-md [&_:is(th,td)]:border-b [&_:is(th,td)]:border-b-border [&_:is(th,td)]:px-2 [&_:is(th,td)]:py-1.5 [&_:is(th,td)]:text-left [&_:is(th,td)]:align-top [&_th]:font-medium [&_th]:whitespace-nowrap [&_th]:text-muted-foreground";
+
 type Info = {
   front: string;
   back: string;
@@ -146,9 +157,9 @@ export function CardInfoDialog({ pageId, rowId, sub, onClose }: { pageId: string
       {!info && !error && <p className="muted">{t("Wird geladen …", "Loading …")}</p>}
       {info && (
         <>
-          <p className="study-info-front">{handwritingText(info.front, t("[Handschrift]", "[Handwriting]")) || "–"}</p>
-          {info.back && <p className="muted study-info-back">{handwritingText(info.back, t("[Handschrift]", "[Handwriting]"))}</p>}
-          <dl className="study-info-grid">
+          <p className="m-0 font-semibold wrap-anywhere">{handwritingText(info.front, t("[Handschrift]", "[Handwriting]")) || "–"}</p>
+          {info.back && <p className="muted mx-0 mt-1 mb-0 wrap-anywhere">{handwritingText(info.back, t("[Handschrift]", "[Handwriting]"))}</p>}
+          <dl className="mx-0 mt-4 mb-2 display-grid grid-cols-[repeat(auto-fill,minmax(9.375rem,1fr))] gap-x-4 gap-y-2.5 [&_dd]:mx-0 [&_dd]:mt-0.5 [&_dd]:mb-0 [&_dd]:flex [&_dd]:items-center [&_dd]:gap-1 [&_dt]:text-sm [&_dt]:text-muted-foreground">
             <div>
               <dt>{t("Zustand", "State")}</dt>
               <dd>{states[info.state]}</dd>
@@ -193,18 +204,18 @@ export function CardInfoDialog({ pageId, rowId, sub, onClose }: { pageId: string
             </div>
           </dl>
           {(info.suspended || info.buried || info.leech) && (
-            <p className="study-marks">
-              {info.suspended && <span className="study-badge">{t("Ausgesetzt", "Suspended")}</span>}
-              {info.buried && <span className="study-badge">{t("Bis morgen zurückgestellt", "Buried until tomorrow")}</span>}
-              {info.leech && <span className="study-badge leech">{t("Lernbremse", "Leech")}</span>}
+            <p className={MARKS}>
+              {info.suspended && <span className={BADGE_PLAIN}>{t("Ausgesetzt", "Suspended")}</span>}
+              {info.buried && <span className={BADGE_PLAIN}>{t("Bis morgen zurückgestellt", "Buried until tomorrow")}</span>}
+              {info.leech && <span className={BADGE_LEECH}>{t("Lernbremse", "Leech")}</span>}
             </p>
           )}
-          <h3 className="study-info-heading">{t("Verlauf", "History")}</h3>
+          <h3 className="mx-0 mt-4.5 mb-1.5 text-md">{t("Verlauf", "History")}</h3>
           {info.reviews.length === 0 ? (
             <p className="muted">{t("Noch nicht gelernt.", "Not studied yet.")}</p>
           ) : (
-            <div className="study-info-table-wrap">
-              <table className="study-info-table">
+            <div className="max-w-full overflow-x-auto">
+              <table className={INFO_TABLE}>
                 <thead>
                   <tr>
                     <th scope="col">{t("Datum", "Date")}</th>
@@ -221,7 +232,7 @@ export function CardInfoDialog({ pageId, rowId, sub, onClose }: { pageId: string
                     <tr key={r.id}>
                       <td>{dateText(r.at)}</td>
                       <td>
-                        <span className={`study-rating-tag rating-${r.rating}`}>{ratings[r.rating]}</span>
+                        <span className={`rating-${r.rating} font-semibold text-(color:--rating)`}>{ratings[r.rating]}</span>
                       </td>
                       <td>{states[r.stateBefore] ?? r.stateBefore}</td>
                       <td>{interval(r.interval)}</td>
@@ -236,8 +247,8 @@ export function CardInfoDialog({ pageId, rowId, sub, onClose }: { pageId: string
           )}
           {info.events.length > 0 && (
             <>
-              <h3 className="study-info-heading">{t("Änderungen", "Changes")}</h3>
-              <ul className="study-info-events">
+              <h3 className="mx-0 mt-4.5 mb-1.5 text-md">{t("Änderungen", "Changes")}</h3>
+              <ul className="m-0 display-grid list-none gap-1 p-0">
                 {info.events.map((e, i) => (
                   <li key={i}>
                     <span className="muted">{dateText(e.at)}</span> {eventText(e)}
@@ -280,7 +291,7 @@ export function DueDateDialog({ count, today, onClose, onSubmit }: { count: numb
             ? t("Die Karte kommt an diesem Tag zur Wiederholung. Neue Karten lernst du zuerst.", "The card comes up for review on that day. New cards are studied first.")
             : t(`${count} Karten kommen an diesem Tag zur Wiederholung. Neue Karten lernst du zuerst.`, `${count} cards come up for review on that day. New cards are studied first.`)}
         </p>
-        <fieldset className="study-due-modes">
+        <fieldset className="mx-0 my-2 flex flex-wrap gap-4 p-0 [border:0]">
           <legend className="sr-only">{t("Fälligkeit", "Due date")}</legend>
           <label className="checkbox-label">
             <input type="radio" name="study-due-mode" checked={mode === "days"} onChange={() => setMode("days")} />

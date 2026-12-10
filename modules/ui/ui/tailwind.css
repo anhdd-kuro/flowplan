@@ -852,6 +852,22 @@
   animation-iteration-count: infinite;
 }
 
+/* Flashcards, part 3 (unit U4+: the view "Lernen", the card list, the card
+ * and deck dialogs). The ratings' colours (app/study.css :root and dark) for
+ * the flags' words, a leech and the optimiser's verdict; study-main-narrow:
+ * the main area at 767.98px and below (@container main of the old CSS);
+ * study-search-narrow: 560px and below (the search help's terms stack); a
+ * sorting column heading keeps the font of the table head (`font: inherit`). */
+@theme inline reference {
+  --color-study-again: var(--study-again);
+  --color-study-good: var(--study-good);
+}
+@custom-variant study-main-narrow (@container main (width <= 47.99875rem));
+@custom-variant study-search-narrow (@media (width <= 35rem));
+@utility font-list-sort {
+  font: inherit;
+}
+
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
  * shadcn/ui components (U3). */
@@ -915,6 +931,15 @@
 @source "../../study/ui/pending.tsx";
 @source "../../study/ui/public-study.tsx";
 @source "../../study/ui/public-practice.tsx";
+/* Flashcards, part 3 (unit U4+): the view "Lernen" of a database, the card
+ * list and the card and deck dialogs. */
+@source "../../study/ui/database-study.tsx";
+@source "../../study/ui/card-list.tsx";
+@source "../../study/ui/card-dialogs.tsx";
+@source "../../study/ui/deck-options.tsx";
+@source "../../study/ui/custom-study.tsx";
+@source "../../study/ui/search-help.tsx";
+@source "../../study/ui/optimize.tsx";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 
