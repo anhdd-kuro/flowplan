@@ -25,7 +25,15 @@
 //   a connected SSO identity of a local account keeps its own address.
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { all, one, run } from "@/modules/platform/db";
+import { and, eq, gte, inArray, isNull, lt, ne, notLike, or, sql } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { authTokensTable } from "@/modules/platform/db-schema/auth-tokens";
+import { inboundAddressesTable } from "@/modules/platform/db-schema/inbound-addresses";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { scimUsersTable } from "@/modules/platform/db-schema/scim-users";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { db } from "@/modules/platform/db-driver";
 import { acceptInvites, hash } from "./auth";
 import { appUrl } from "@/modules/platform/app-url";
@@ -55,7 +63,12 @@ const tooMany = (locale: Locale) => translate(locale)("Zu viele Versuche. Bitte 
 
 // The change this account waits for (null without one).
 export async function pendingEmailChange(userId: string, now = Date.now()): Promise<PendingEmailChange | null> {
-  const row = await one<{ email: string; expires: number }>("SELECT email,expires FROM auth_tokens WHERE user_id=? AND kind='email-change' AND expires>=?", userId, now);
+  const at = authTokensTable;
+  const [row] = (await orm
+    .select({ email: at.email, expires: at.expires })
+    .from(at)
+    .where(and(eq(at.user_id, userId), eq(at.kind, "email-change"), gte(at.expires, now)))
+    .limit(1)) as { email: string; expires: number }[];
   return row ? { email: row.email, expires: Number(row.expires) } : null;
 }
 // What the profile shows: whether the address can be changed here, and how.
@@ -71,9 +84,17 @@ export async function emailChangeStatus(userId: string) {
 }
 
 async function localAddress(userId: string) {
-  return (await one<{ email: string }>("SELECT a.email FROM local_accounts a JOIN users u ON u.id=a.user_id WHERE a.user_id=? AND u.demo_until IS NULL", userId))?.email ?? null;
+  const a = localAccountsTable, u = usersTable;
+  const [row] = await orm
+    .select({ email: a.email })
+    .from(a)
+    .innerJoin(u, eq(u.id, a.user_id))
+    .where(and(eq(a.user_id, userId), isNull(u.demo_until)))
+    .limit(1);
+  return row?.email ?? null;
 }
-const scimManaged = async (userId: string) => !!(await one("SELECT 1 FROM scim_users WHERE user_id=?", userId));
+const scimManaged = async (userId: string) =>
+  !!(await orm.select({ one: sql`1` }).from(scimUsersTable).where(eq(scimUsersTable.user_id, userId)).limit(1)).length;
 async function changeable(userId: string, locale: Locale) {
   const t = translate(locale);
   const email = await localAddress(userId);
@@ -92,10 +113,24 @@ function parseAddress(input: unknown, current: string, locale: Locale) {
 // Another account has the address (any way of signing in), or waits for a
 // change to it.
 export async function addressTaken(email: string, userId: string, now = Date.now()) {
+  const a = localAccountsTable, u = usersTable, at = authTokensTable;
+  const same = (column: typeof a.email | typeof u.email | typeof at.email) => sql`lower(${column}) = lower(${email})`;
   return (
-    !!(await one("SELECT 1 FROM local_accounts WHERE lower(email)=lower(?) AND user_id<>?", email, userId)) ||
-    !!(await one("SELECT 1 FROM users WHERE lower(email)=lower(?) AND id<>? AND email<>'' AND subject NOT LIKE 'deleted:%'", email, userId)) ||
-    !!(await one("SELECT 1 FROM auth_tokens WHERE kind='email-change' AND lower(email)=lower(?) AND user_id<>? AND expires>=?", email, userId, now))
+    !!(await orm.select({ one: sql`1` }).from(a).where(and(same(a.email), ne(a.user_id, userId))).limit(1)).length ||
+    !!(
+      await orm
+        .select({ one: sql`1` })
+        .from(u)
+        .where(and(same(u.email), ne(u.id, userId), ne(u.email, ""), notLike(u.subject, "deleted:%")))
+        .limit(1)
+    ).length ||
+    !!(
+      await orm
+        .select({ one: sql`1` })
+        .from(at)
+        .where(and(eq(at.kind, "email-change"), same(at.email), ne(at.user_id, userId), gte(at.expires, now)))
+        .limit(1)
+    ).length
   );
 }
 
@@ -110,6 +145,7 @@ export async function requestEmailChange(userId: string, input: unknown, locale:
   const email = parseAddress(input, current, locale);
   if (!allow(`email-change:${userId}`, EMAIL_CHANGE_LIMITS.account.max, EMAIL_CHANGE_LIMITS.account.windowMs, now))
     throw new HttpError(429, t("Gerade ist schon ein Link unterwegs. Bitte warte ein paar Minuten.", "A link is on its way already. Please wait a few minutes."));
+  // Raw: a whole-row read of users.
   const user = (await one<User>("SELECT * FROM users WHERE id=?", userId))!;
   const pending = { email, expires: now + LINK_MS };
   const taken = await addressTaken(email, userId, now);
@@ -119,9 +155,10 @@ export async function requestEmailChange(userId: string, input: unknown, locale:
   // same either way; its link never goes out (and could change nothing).
   await db.tx(async () => {
     // A new request replaces the one before (its links stop working).
-    await run("DELETE FROM auth_tokens WHERE (user_id=? AND kind IN ('email-change','email-cancel')) OR expires<?", userId, now);
-    await run("INSERT INTO auth_tokens(id,user_id,kind,expires,email) VALUES(?,?,'email-change',?,?)", hash(confirm), userId, pending.expires, email);
-    await run("INSERT INTO auth_tokens(id,user_id,kind,expires,email) VALUES(?,?,'email-cancel',?,?)", hash(cancel), userId, pending.expires, email);
+    const at = authTokensTable;
+    await orm.delete(at).where(or(and(eq(at.user_id, userId), inArray(at.kind, ["email-change", "email-cancel"])), lt(at.expires, now)));
+    await orm.insert(at).values({ id: hash(confirm), user_id: userId, kind: "email-change", expires: pending.expires, email });
+    await orm.insert(at).values({ id: hash(cancel), user_id: userId, kind: "email-cancel", expires: pending.expires, email });
   });
   if (taken)
     // The address's owner learns why nothing changes.
@@ -182,10 +219,15 @@ export async function confirmEmailChange(token: unknown, locale: Locale, now = D
   const t = translate(locale);
   const expired = new HttpError(400, t("Der Link ist abgelaufen oder wurde schon benutzt.", "The link has expired or was used already."));
   if (typeof token !== "string" || !token || token.length > 200) throw expired;
-  const row = await one<{ user_id: string; email: string; expires: number }>("SELECT user_id,email,expires FROM auth_tokens WHERE id=? AND kind='email-change'", hash(token));
+  const at = authTokensTable;
+  const [row] = (await orm
+    .select({ user_id: at.user_id, email: at.email, expires: at.expires })
+    .from(at)
+    .where(and(eq(at.id, hash(token)), eq(at.kind, "email-change")))
+    .limit(1)) as { user_id: string; email: string; expires: number }[];
   if (!row || Number(row.expires) < now) throw expired;
   // Once: of two requests at the same moment, only the one that deletes it.
-  if (!(await run("DELETE FROM auth_tokens WHERE id=? AND kind='email-change'", hash(token))).changes) throw expired;
+  if (!(await changes(orm.delete(at).where(and(eq(at.id, hash(token)), eq(at.kind, "email-change")))))) throw expired;
   await applyEmailChange(row.user_id, row.email, row.user_id, locale);
   return { userId: row.user_id, email: row.email };
 }
@@ -193,14 +235,20 @@ export async function confirmEmailChange(token: unknown, locale: Locale, now = D
 // The link to the old address: the pending change is cancelled.
 export async function cancelEmailChangeByLink(token: unknown, now = Date.now()) {
   if (typeof token !== "string" || !token || token.length > 200) return false;
-  const row = await one<{ user_id: string; expires: number }>("SELECT user_id,expires FROM auth_tokens WHERE id=? AND kind='email-cancel'", hash(token));
+  const at = authTokensTable;
+  const [row] = await orm
+    .select({ user_id: at.user_id, expires: at.expires })
+    .from(at)
+    .where(and(eq(at.id, hash(token)), eq(at.kind, "email-cancel")))
+    .limit(1);
   if (!row || Number(row.expires) < now) return false;
   await cancelEmailChange(row.user_id);
   return true;
 }
 // "Abbrechen" in the profile, or the link above.
 export async function cancelEmailChange(userId: string) {
-  const removed = (await run("DELETE FROM auth_tokens WHERE user_id=? AND kind IN ('email-change','email-cancel')", userId)).changes;
+  const at = authTokensTable;
+  const removed = await changes(orm.delete(at).where(and(eq(at.user_id, userId), inArray(at.kind, ["email-change", "email-cancel"]))));
   if (removed) securityEvent("account.email_change_cancelled", { actorId: userId });
   return removed > 0;
 }
@@ -230,23 +278,30 @@ async function applyEmailChange(userId: string, email: string, actorId: string, 
       if (await addressTaken(email, userId))
         throw new HttpError(409, t("Diese E-Mail-Adresse gehört inzwischen zu einem anderen Konto.", "This e-mail address belongs to another account by now."));
       // Opened from the new address (or set by an administrator): confirmed.
-      await run("UPDATE local_accounts SET email=?,email_verified=1 WHERE user_id=?", email, userId);
-      await run("UPDATE users SET email=?,email_verified=1 WHERE id=?", email, userId);
+      await orm.update(localAccountsTable).set({ email, email_verified: 1 }).where(eq(localAccountsTable.user_id, userId));
+      await orm.update(usersTable).set({ email, email_verified: 1 }).where(eq(usersTable.id, userId));
       // Links sent to the old address stop working: whoever reads that
       // mailbox no longer resets the password.
-      await run("DELETE FROM auth_tokens WHERE user_id=? AND kind IN ('email-change','email-cancel','reset','verify','welcome')", userId);
+      const at = authTokensTable;
+      await orm.delete(at).where(and(eq(at.user_id, userId), inArray(at.kind, ["email-change", "email-cancel", "reset", "verify", "welcome"])));
       // Confirmed now: a pending deletion for an unconfirmed address ends (#436).
       await (await import("./unconfirmed-deletion")).keepConfirmed(userId);
       // E-mail inboxes of the person's workspaces that let the old address
       // in let the new one in instead.
       const oldLower = old.toLowerCase();
-      for (const inbox of await all<{ id: string; senders: string }>(
-        "SELECT i.id,i.senders FROM inbound_addresses i JOIN members m ON m.workspace_id=i.workspace_id WHERE m.user_id=?",
-        userId,
-      )) {
+      const ia = inboundAddressesTable, m = membersTable;
+      const inboxes = await orm
+        .select({ id: ia.id, senders: ia.senders })
+        .from(ia)
+        .innerJoin(m, eq(m.workspace_id, ia.workspace_id))
+        .where(eq(m.user_id, userId));
+      for (const inbox of inboxes) {
         const senders = JSON.parse(inbox.senders) as string[];
         if (!senders.includes(oldLower)) continue;
-        await run("UPDATE inbound_addresses SET senders=? WHERE id=?", JSON.stringify([...new Set(senders.map((s) => (s === oldLower ? email : s)))]), inbox.id);
+        await orm
+          .update(ia)
+          .set({ senders: JSON.stringify([...new Set(senders.map((s) => (s === oldLower ? email : s)))]) })
+          .where(eq(ia.id, inbox.id));
       }
       await auditAsync(actorId, actorId === userId ? "account.email" : "admin.changeEmail", userId, `${old} → ${email}`);
       return old;
@@ -255,6 +310,7 @@ async function applyEmailChange(userId: string, email: string, actorId: string, 
   );
   securityEvent("account.email_changed", { actorId: userId, detail: actorId === userId ? "" : "by an administrator" });
   // Invitations waiting for the new address, as at sign-in.
+  // Raw: a whole-row read of users.
   const user = await one<User>("SELECT * FROM users WHERE id=?", userId);
   if (user) await acceptInvites(user, true);
   return previous;

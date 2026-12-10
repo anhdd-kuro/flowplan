@@ -21,7 +21,14 @@
 //   security events.
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { id as newId, one, run } from "@/modules/platform/db";
+import { and, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { id as newId, one } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { authTokensTable } from "@/modules/platform/db-schema/auth-tokens";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { passkeysTable } from "@/modules/platform/db-schema/passkeys";
+import { userIdentitiesTable } from "@/modules/platform/db-schema/user-identities";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { db } from "@/modules/platform/db-driver";
 import { hash } from "./auth";
 import { appUrl } from "@/modules/platform/app-url";
@@ -54,14 +61,16 @@ const createSchema = z.object({
   workspace: z.string().trim().max(100).optional().nullable(),
 });
 
+const WELCOME_KINDS: Kind[] = ["welcome", "welcome-link"];
 const base = () => appUrl().replace(/\/$/, "");
 const linkOf = (token: string) => `${base()}/welcome?token=${token}`;
 
 async function issue(userId: string, kind: Kind, now = Date.now()) {
   const token = randomBytes(32).toString("base64url");
   // One link per account: a new one replaces the previous one of either kind.
-  await run("DELETE FROM auth_tokens WHERE (user_id=? AND kind IN ('welcome','welcome-link')) OR expires<?", userId, now);
-  await run("INSERT INTO auth_tokens(id,user_id,kind,expires) VALUES(?,?,?,?)", hash(token), userId, kind, now + WELCOME_MS);
+  const at = authTokensTable;
+  await orm.delete(at).where(or(and(eq(at.user_id, userId), inArray(at.kind, WELCOME_KINDS)), lt(at.expires, now)));
+  await orm.insert(at).values({ id: hash(token), user_id: userId, kind, expires: now + WELCOME_MS });
   return token;
 }
 
@@ -88,10 +97,24 @@ async function sendWelcome(user: Pick<User, "id" | "name" | "email">, inviter: s
 // An account that has never signed in and has no password: created by an
 // administrator and waiting for its link.
 async function waiting(userId: string) {
-  return !!(await one(
-    "SELECT 1 FROM local_accounts a JOIN users u ON u.id=a.user_id WHERE a.user_id=? AND a.password_hash='' AND u.last_login_at IS NULL AND u.disabled=0 AND NOT EXISTS(SELECT 1 FROM user_identities i WHERE i.user_id=a.user_id) AND NOT EXISTS(SELECT 1 FROM passkeys p WHERE p.user_id=a.user_id)",
-    userId,
-  ));
+  const a = localAccountsTable, u = usersTable, i = userIdentitiesTable, p = passkeysTable;
+  return !!(
+    await orm
+      .select({ one: sql`1` })
+      .from(a)
+      .innerJoin(u, eq(u.id, a.user_id))
+      .where(
+        and(
+          eq(a.user_id, userId),
+          eq(a.password_hash, ""),
+          isNull(u.last_login_at),
+          eq(u.disabled, 0),
+          sql`not exists ${orm.select({ one: sql`1` }).from(i).where(eq(i.user_id, a.user_id))}`,
+          sql`not exists ${orm.select({ one: sql`1` }).from(p).where(eq(p.user_id, a.user_id))}`,
+        ),
+      )
+      .limit(1)
+  ).length;
 }
 
 export type CreatedAccount = { userId: string; email: string; mailed: boolean; url?: string; workspaceId?: string; expires: number };
@@ -116,16 +139,18 @@ export async function adminCreateAccount(admin: Identity, input: unknown, locale
       if (await addressTaken(email, ""))
         throw new HttpError(409, t("Für diese E-Mail-Adresse gibt es schon ein Konto.", "There already is an account for this e-mail address."));
       const uid = newId();
-      await db.run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, `local:${uid}`, name, email);
+      await orm.insert(usersTable).values({ id: uid, subject: `local:${uid}`, name, email });
       // No password yet, nothing to confirm before the first sign-in: the
       // link (by e-mail) confirms the address, or it stays unconfirmed.
-      await db.run(
-        "INSERT INTO local_accounts(user_id,email,password_hash,is_admin,email_verified,verify_required,created_at) VALUES(?,?,'',?,0,0,?)",
-        uid,
+      await orm.insert(localAccountsTable).values({
+        user_id: uid,
         email,
-        role === "admin" ? 1 : 0,
-        now,
-      );
+        password_hash: "",
+        is_admin: role === "admin" ? 1 : 0,
+        email_verified: 0,
+        verify_required: 0,
+        created_at: now,
+      });
       await auditAsync(admin.id, "admin.createAccount", uid, email);
       return uid;
     },
@@ -154,6 +179,7 @@ export async function adminResendWelcome(admin: Identity, userId: string, locale
   const t = translate(locale);
   if (!admin.isAdmin) throw new HttpError(403, t("Nur Admins legen Konten an.", "Only administrators create accounts."));
   if (!localLoginEnabled()) throw new HttpError(409, t("Anmeldung mit Passwort ist ausgeschaltet.", "Password sign-in is turned off."));
+  // Raw: a whole-row read of users.
   const user = await one<User>("SELECT * FROM users WHERE id=?", userId);
   if (!user || !(await waiting(userId)))
     throw new HttpError(409, t("Dieses Konto hat schon ein Passwort oder war schon angemeldet – nimm den Link zum Zurücksetzen.", "This account already has a password or has signed in – use the reset link."));
@@ -166,13 +192,15 @@ export async function adminResendWelcome(admin: Identity, userId: string, locale
 // The page behind the link (app/welcome): who it is for, without using it up.
 export async function welcomeAccount(token: unknown, now = Date.now()) {
   if (typeof token !== "string" || !token || token.length > 200 || !localLoginEnabled()) return null;
-  return (
-    (await one<{ name: string; email: string }>(
-      "SELECT u.name,u.email FROM auth_tokens t JOIN users u ON u.id=t.user_id JOIN local_accounts a ON a.user_id=u.id WHERE t.id=? AND t.kind IN ('welcome','welcome-link') AND t.expires>=? AND u.disabled=0 AND a.password_hash=''",
-      hash(token),
-      now,
-    )) ?? null
-  );
+  const t = authTokensTable, u = usersTable, a = localAccountsTable;
+  const [row] = await orm
+    .select({ name: u.name, email: u.email })
+    .from(t)
+    .innerJoin(u, eq(u.id, t.user_id))
+    .innerJoin(a, eq(a.user_id, u.id))
+    .where(and(eq(t.id, hash(token)), inArray(t.kind, WELCOME_KINDS), gte(t.expires, now), eq(u.disabled, 0), eq(a.password_hash, "")))
+    .limit(1);
+  return row ?? null;
 }
 
 // The password from the link: set once, then the route signs the person in.
@@ -186,17 +214,25 @@ export async function acceptWelcome(input: unknown, locale: Locale, now = Date.n
   const password = passwordSchema(t).safeParse(parsed.data.password);
   if (!password.success) throw new HttpError(400, password.error.issues[0].message);
   const id = hash(parsed.data.token);
-  const row = await one<{ user_id: string; kind: Kind; expires: number }>("SELECT user_id,kind,expires FROM auth_tokens WHERE id=? AND kind IN ('welcome','welcome-link')", id);
+  const at = authTokensTable;
+  const [row] = (await orm
+    .select({ user_id: at.user_id, kind: at.kind, expires: at.expires })
+    .from(at)
+    .where(and(eq(at.id, id), inArray(at.kind, WELCOME_KINDS)))
+    .limit(1)) as { user_id: string; kind: Kind; expires: number }[];
   if (!row || Number(row.expires) < now) throw expired;
   const passwordHash = await hashPassword(password.data);
   // Once: of two requests at the same moment, only the one that deletes it.
-  if (!(await run("DELETE FROM auth_tokens WHERE id=? AND kind=?", id, row.kind)).changes) throw expired;
-  const account = await one<{ disabled: number; password_hash: string }>(
-    "SELECT u.disabled,a.password_hash FROM local_accounts a JOIN users u ON u.id=a.user_id WHERE a.user_id=?",
-    row.user_id,
-  );
+  if (!(await changes(orm.delete(at).where(and(eq(at.id, id), eq(at.kind, row.kind)))))) throw expired;
+  const a = localAccountsTable, u = usersTable;
+  const [account] = await orm
+    .select({ disabled: u.disabled, password_hash: a.password_hash })
+    .from(a)
+    .innerJoin(u, eq(u.id, a.user_id))
+    .where(eq(a.user_id, row.user_id))
+    .limit(1);
   if (!account || account.disabled || account.password_hash) throw expired;
-  await run("UPDATE local_accounts SET password_hash=? WHERE user_id=?", passwordHash, row.user_id);
+  await orm.update(a).set({ password_hash: passwordHash }).where(eq(a.user_id, row.user_id));
   // Only a link that came by e-mail proves the address.
   if (row.kind === "welcome") await confirmAddress(row.user_id);
   securityEvent("account.password", { actorId: row.user_id, detail: "set with the account link" });

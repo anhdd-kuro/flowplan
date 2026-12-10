@@ -19,7 +19,16 @@
 //   sensitive steps.
 // LDAP accounts keep their own link (ldap_accounts, by DN): they count as a
 // sign-in method here and can connect SSO like accounts with a password.
-import { all, audit, id, one, run } from "@/modules/platform/db";
+import { and, count as countRows, eq, isNotNull, isNull, ne, notLike, or, sql } from "drizzle-orm";
+import { all, audit, id, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { authTokensTable } from "@/modules/platform/db-schema/auth-tokens";
+import { ldapAccountsTable } from "@/modules/platform/db-schema/ldap-accounts";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { passkeysTable } from "@/modules/platform/db-schema/passkeys";
+import { userIdentitiesTable } from "@/modules/platform/db-schema/user-identities";
+import { userTotpTable } from "@/modules/platform/db-schema/user-totp";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { securityEvent } from "./security-events";
 import { translate, type Locale } from "@/modules/i18n/i18n";
@@ -39,31 +48,30 @@ export const ssoNewAccounts = () => process.env.OIDC_NEW_ACCOUNTS !== "false";
 // schema 88, or a subject set by SCIM) by users.subject – then the identity
 // is recorded so the next lookup finds it directly.
 export async function identityOwner(issuer: string, subject: string): Promise<string | null> {
-  const row = await one<{ user_id: string }>("SELECT user_id FROM user_identities WHERE issuer=? AND subject=?", issuer, subject);
+  const i = userIdentitiesTable, u = usersTable;
+  const [row] = await orm.select({ user_id: i.user_id }).from(i).where(and(eq(i.issuer, issuer), eq(i.subject, subject))).limit(1);
   if (row) return row.user_id;
-  const legacy = await one<{ id: string; email: string }>("SELECT id,email FROM users WHERE subject=?", subjectKey(issuer, subject));
+  const [legacy] = await orm.select({ id: u.id, email: u.email }).from(u).where(eq(u.subject, subjectKey(issuer, subject))).limit(1);
   if (!legacy) return null;
-  await run(
-    "INSERT INTO user_identities(id,user_id,provider,issuer,subject,email,created_at) VALUES(?,?,'oidc',?,?,?,?) ON CONFLICT DO NOTHING",
-    id(),
-    legacy.id,
-    issuer,
-    subject,
-    legacy.email,
-    Date.now(),
-  );
+  await orm
+    .insert(i)
+    .values({ id: id(), user_id: legacy.id, provider: "oidc", issuer, subject, email: legacy.email, created_at: Date.now() })
+    .onConflictDoNothing();
   return legacy.id;
 }
 
 export async function listIdentities(userId: string) {
+  // Raw: a whole-row read (SELECT *) that callers hand on.
   return await all<IdentityRow>("SELECT * FROM user_identities WHERE user_id=? ORDER BY created_at", userId);
 }
-export const identityCount = async (userId: string) => Number((await one<{ n: number }>("SELECT COUNT(*) n FROM user_identities WHERE user_id=?", userId))?.n || 0);
+export const identityCount = async (userId: string) =>
+  Number((await orm.select({ n: countRows() }).from(userIdentitiesTable).where(eq(userIdentitiesTable.user_id, userId)))[0]?.n || 0);
 export const hasIdentity = async (userId: string) => (await identityCount(userId)) > 0;
 
 // Noted at every SSO sign-in with the address the provider sent.
 export async function touchIdentity(issuer: string, subject: string, email: string, now = Date.now()) {
-  await run("UPDATE user_identities SET last_used_at=?,email=? WHERE issuer=? AND subject=?", now, email, issuer, subject);
+  const i = userIdentitiesTable;
+  await orm.update(i).set({ last_used_at: now, email }).where(and(eq(i.issuer, issuer), eq(i.subject, subject)));
 }
 
 export class IdentityTaken extends HttpError {
@@ -84,30 +92,22 @@ export async function attachIdentity(userId: string, issuer: string, subject: st
   const owner = await identityOwner(issuer, subject);
   if (owner && owner !== userId) throw new IdentityTaken(locale);
   if (owner === userId) return false;
-  await run(
-    "INSERT INTO user_identities(id,user_id,provider,issuer,subject,email,created_at,last_used_at) VALUES(?,?,'oidc',?,?,?,?,?)",
-    id(),
-    userId,
-    issuer,
-    subject,
-    email,
-    now,
-    now,
-  );
+  await orm.insert(userIdentitiesTable).values({ id: id(), user_id: userId, provider: "oidc", issuer, subject, email, created_at: now, last_used_at: now });
   return true;
 }
 
 // The ways an account can sign in (for the settings and the unlink rules).
 export async function signInMethods(userId: string) {
-  const local = await one<{ password_hash: string; email: string }>("SELECT password_hash,email FROM local_accounts WHERE user_id=?", userId);
+  const a = localAccountsTable, l = ldapAccountsTable, p = passkeysTable, t = userTotpTable;
+  const [local] = await orm.select({ password_hash: a.password_hash, email: a.email }).from(a).where(eq(a.user_id, userId)).limit(1);
   return {
     // An account with e-mail and password (also one whose password was removed).
     local: !!local,
     password: !!local?.password_hash,
-    ldap: !!(await one("SELECT 1 FROM ldap_accounts WHERE user_id=?", userId)),
+    ldap: !!(await orm.select({ one: sql`1` }).from(l).where(eq(l.user_id, userId)).limit(1)).length,
     identities: await identityCount(userId),
-    passkeys: Number((await one<{ n: number }>("SELECT COUNT(*) n FROM passkeys WHERE user_id=?", userId))?.n || 0),
-    totp: !!(await one("SELECT 1 FROM user_totp WHERE user_id=? AND enabled=1", userId)),
+    passkeys: Number((await orm.select({ n: countRows() }).from(p).where(eq(p.user_id, userId)))[0]?.n || 0),
+    totp: !!(await orm.select({ one: sql`1` }).from(t).where(and(eq(t.user_id, userId), eq(t.enabled, 1))).limit(1)).length,
   };
 }
 
@@ -158,6 +158,7 @@ export async function refuseSsoOnly(userId: string, locale: Locale) {
 // Disconnecting one identity: only while another way in remains.
 export async function removeIdentity(userId: string, identityId: string, locale: Locale) {
   const t = translate(locale);
+  // Raw: a whole-row read (SELECT *) that is returned.
   const row = await one<IdentityRow>("SELECT * FROM user_identities WHERE id=? AND user_id=?", identityId, userId);
   if (!row) throw new HttpError(404, t("Diese Verbindung gibt es nicht mehr.", "This connection no longer exists."));
   const methods = await signInMethods(userId);
@@ -169,10 +170,14 @@ export async function removeIdentity(userId: string, identityId: string, locale:
         "This is your only way to sign in. Set a password or connect another SSO identity first.",
       ),
     );
-  await run("DELETE FROM user_identities WHERE id=?", row.id);
+  await orm.delete(userIdentitiesTable).where(eq(userIdentitiesTable.id, row.id));
   // The account's key no longer names this identity: a later sign-in with
   // it starts fresh instead of finding this account again.
-  await run("UPDATE users SET subject=? WHERE id=? AND subject=?", `user:${userId}`, userId, subjectKey(row.issuer, row.subject));
+  const u = usersTable;
+  await orm
+    .update(u)
+    .set({ subject: `user:${userId}` })
+    .where(and(eq(u.id, userId), eq(u.subject, subjectKey(row.issuer, row.subject))));
   await audit(userId, "account.sso.unlink", userId, row.issuer);
   securityEvent("account.sso_unlinked", { actorId: userId, detail: hostOf(row.issuer) });
   return row;
@@ -185,8 +190,8 @@ export async function removePassword(userId: string, locale: Locale) {
   if (!methods.password) throw new HttpError(400, t("Dieses Konto hat kein Passwort.", "This account has no password."));
   if (!methods.identities)
     throw new HttpError(409, t("Verbinde zuerst ein SSO-Konto – sonst kannst du dich nicht mehr anmelden.", "Connect an SSO identity first – otherwise you could no longer sign in."));
-  await run("UPDATE local_accounts SET password_hash='' WHERE user_id=?", userId);
-  await run("DELETE FROM auth_tokens WHERE user_id=? AND kind='reset'", userId);
+  await orm.update(localAccountsTable).set({ password_hash: "" }).where(eq(localAccountsTable.user_id, userId));
+  await orm.delete(authTokensTable).where(and(eq(authTokensTable.user_id, userId), eq(authTokensTable.kind, "reset")));
   await audit(userId, "account.password.remove", userId);
   securityEvent("account.password_removed", { actorId: userId });
 }
@@ -198,14 +203,29 @@ export async function removePassword(userId: string, locale: Locale) {
 export async function linkCandidate(email: string) {
   const address = email.trim();
   if (!address) return null;
-  const rows = await all<{ id: string; disabled: number; disabled_reason: string | null }>(
-    `SELECT DISTINCT u.id,u.disabled,u.disabled_reason FROM users u
-       LEFT JOIN local_accounts a ON a.user_id=u.id
-       WHERE u.demo_until IS NULL AND u.subject NOT LIKE 'deleted:%' AND u.subject<>'local-development'
-         AND ((a.user_id IS NOT NULL AND lower(a.email)=lower(?) AND (a.password_hash<>'' OR EXISTS(SELECT 1 FROM passkeys p WHERE p.user_id=u.id)))
-           OR (EXISTS(SELECT 1 FROM ldap_accounts l WHERE l.user_id=u.id) AND u.email<>'' AND lower(u.email)=lower(?)))`,
-    address,
-    address,
-  );
+  const u = usersTable, a = localAccountsTable, p = passkeysTable, l = ldapAccountsTable;
+  const rows = (await orm
+    .selectDistinct({ id: u.id, disabled: u.disabled, disabled_reason: u.disabled_reason })
+    .from(u)
+    .leftJoin(a, eq(a.user_id, u.id))
+    .where(
+      and(
+        isNull(u.demo_until),
+        notLike(u.subject, "deleted:%"),
+        ne(u.subject, "local-development"),
+        or(
+          and(
+            isNotNull(a.user_id),
+            sql`lower(${a.email}) = lower(${address})`,
+            or(ne(a.password_hash, ""), sql`exists ${orm.select({ one: sql`1` }).from(p).where(eq(p.user_id, u.id))}`),
+          ),
+          and(
+            sql`exists ${orm.select({ one: sql`1` }).from(l).where(eq(l.user_id, u.id))}`,
+            ne(u.email, ""),
+            sql`lower(${u.email}) = lower(${address})`,
+          ),
+        ),
+      ),
+    )) as { id: string; disabled: number; disabled_reason: string | null }[];
   return rows.length === 1 && !lockedOut(rows[0]) ? rows[0].id : null;
 }

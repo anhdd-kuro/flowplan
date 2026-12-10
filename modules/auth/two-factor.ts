@@ -13,7 +13,15 @@
 //   the person turns that on. SSO accounts and API tokens are not affected. The policy lives in modules/auth/two-factor-policy.ts.
 import { createHash, randomInt } from "node:crypto";
 import { z } from "zod";
-import { one, run } from "@/modules/platform/db";
+import { and, count as countRows, eq, isNull, lt, sql } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { ldapAccountsTable } from "@/modules/platform/db-schema/ldap-accounts";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { loginFailuresTable } from "@/modules/platform/db-schema/login-failures";
+import { recoveryCodesTable } from "@/modules/platform/db-schema/recovery-codes";
+import { userTotpTable } from "@/modules/platform/db-schema/user-totp";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { securityEvent } from "./security-events";
 import { adminUserIds } from "./auth";
 import { appUrl } from "@/modules/platform/app-url";
@@ -40,13 +48,18 @@ const tr = (locale: Locale): Tr => translate(locale);
 
 // Accounts with a password: e-mail and password, or an LDAP account (its
 // DN stands in for the password hash in the pending sign-in token).
-async function account(userId: string) {
+async function account(userId: string): Promise<{ email: string; password_hash: string; ldap?: number } | undefined> {
+  const la = localAccountsTable, l = ldapAccountsTable, u = usersTable;
   return (
-    await one<{ email: string; password_hash: string; ldap?: number }>("SELECT email,password_hash FROM local_accounts WHERE user_id=?", userId) ||
-    await one<{ email: string; password_hash: string; ldap?: number }>(
-      "SELECT u.email,'ldap:'||l.dn password_hash,1 ldap FROM ldap_accounts l JOIN users u ON u.id=l.user_id WHERE l.user_id=?",
-      userId,
-    )
+    (await orm.select({ email: la.email, password_hash: la.password_hash }).from(la).where(eq(la.user_id, userId)).limit(1))[0] ||
+    (
+      await orm
+        .select({ email: u.email, password_hash: sql<string>`'ldap:' || ${l.dn}`, ldap: sql<number>`1` })
+        .from(l)
+        .innerJoin(u, eq(u.id, l.user_id))
+        .where(eq(l.user_id, userId))
+        .limit(1)
+    )[0]
   );
 }
 // The groups a sign-in after the second step carries.
@@ -72,7 +85,8 @@ function openTotp(userId: string, sealed: string) {
   }
 }
 async function storedTotp(userId: string) {
-  return await one<{ secret: string; enabled: number; last_step: number }>("SELECT secret,enabled,last_step FROM user_totp WHERE user_id=?", userId);
+  const t = userTotpTable;
+  return (await orm.select({ secret: t.secret, enabled: t.enabled, last_step: t.last_step }).from(t).where(eq(t.user_id, userId)).limit(1))[0];
 }
 
 // ---- Status and setup ----
@@ -80,7 +94,9 @@ async function storedTotp(userId: string) {
 export async function twoFactorStatus(userId: string) {
   return {
     enabled: await totpEnabled(userId),
-    recoveryLeft: Number((await one<{ n: number }>("SELECT COUNT(*) n FROM recovery_codes WHERE user_id=? AND used_at IS NULL", userId))?.n || 0),
+    recoveryLeft: Number(
+      (await orm.select({ n: countRows() }).from(recoveryCodesTable).where(and(eq(recoveryCodesTable.user_id, userId), isNull(recoveryCodesTable.used_at))))[0]?.n || 0,
+    ),
     passkey: await hasPasskey(userId),
     afterPasskey: await codeAfterPasskey(userId),
     required: await twoFactorRequired(userId),
@@ -94,12 +110,14 @@ export async function startTotpSetup(user: Pick<User, "id">, locale: Locale) {
   const local = await requireLocal(user.id, t);
   if (await totpEnabled(user.id)) throw new HttpError(409, t("Die Zwei-Faktor-Anmeldung ist schon eingerichtet.", "Two-factor sign-in is already set up."));
   const secret = newTotpSecret();
-  await run(
-    "INSERT INTO user_totp(user_id,secret,enabled,last_step,created_at) VALUES(?,?,0,0,?) ON CONFLICT(user_id) DO UPDATE SET secret=excluded.secret,enabled=0,last_step=0,created_at=excluded.created_at,enabled_at=NULL",
-    user.id,
-    sealSecret(secret, aad(user.id)),
-    Date.now(),
-  );
+  const ut = userTotpTable;
+  await orm
+    .insert(ut)
+    .values({ user_id: user.id, secret: sealSecret(secret, aad(user.id)), enabled: 0, last_step: 0, created_at: Date.now() })
+    .onConflictDoUpdate({
+      target: ut.user_id,
+      set: { secret: sql`excluded.secret`, enabled: 0, last_step: 0, created_at: sql`excluded.created_at`, enabled_at: null },
+    });
   return { secret, ...setupQr(secret, local.email, (await instanceSettings()).name || "Flowplan") };
 }
 
@@ -126,7 +144,7 @@ export async function confirmTotpSetup(userId: string, input: unknown, locale: L
   if (!stored || stored.enabled) throw new HttpError(400, t("Bitte die Einrichtung neu beginnen.", "Please start the setup again."));
   const step = matchTotp(openTotp(userId, stored.secret), code, now);
   if (step === null) throw new HttpError(400, t("Der Code stimmt nicht. Bitte den aktuellen Code aus der App eingeben.", "The code is wrong. Please enter the current code from the app."));
-  await run("UPDATE user_totp SET enabled=1,last_step=?,enabled_at=? WHERE user_id=?", step, now, userId);
+  await orm.update(userTotpTable).set({ enabled: 1, last_step: step, enabled_at: now }).where(eq(userTotpTable.user_id, userId));
   securityEvent("account.2fa_on", { actorId: userId });
   return { recoveryCodes: await newRecoveryCodes(userId) };
 }
@@ -137,14 +155,15 @@ const RECOVERY_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 const normalizeRecovery = (code: string) => code.toLowerCase().replace(/[^a-z0-9]/g, "");
 const recoveryHash = (userId: string, code: string) => createHash("sha256").update(`flowplan-recovery\0${userId}\0${normalizeRecovery(code)}`).digest("hex");
 async function newRecoveryCodes(userId: string) {
-  await run("DELETE FROM recovery_codes WHERE user_id=?", userId);
+  const rc = recoveryCodesTable;
+  await orm.delete(rc).where(eq(rc.user_id, userId));
   const codes: string[] = [];
   while (codes.length < RECOVERY_CODES) {
     const raw = Array.from({ length: 10 }, () => RECOVERY_ALPHABET[randomInt(RECOVERY_ALPHABET.length)]).join("");
     const code = `${raw.slice(0, 5)}-${raw.slice(5)}`;
     if (codes.includes(code)) continue;
     codes.push(code);
-    await run("INSERT INTO recovery_codes(user_id,code_hash) VALUES(?,?)", userId, recoveryHash(userId, code));
+    await orm.insert(rc).values({ user_id: userId, code_hash: recoveryHash(userId, code) });
   }
   return codes;
 }
@@ -159,10 +178,19 @@ export async function useSecondFactor(userId: string, code: string, now = Date.n
   if (/^\d{6}$/.test(digits)) {
     const step = matchTotp(openTotp(userId, stored.secret), digits, now, stored.last_step);
     // Taken only if no one else took this step in the meantime.
-    return step !== null && (await run("UPDATE user_totp SET last_step=? WHERE user_id=? AND last_step<?", step, userId, step)).changes === 1;
+    const t = userTotpTable;
+    return step !== null && (await changes(orm.update(t).set({ last_step: step }).where(and(eq(t.user_id, userId), lt(t.last_step, step))))) === 1;
   }
   if (normalizeRecovery(code).length !== 10) return false;
-  return (await run("UPDATE recovery_codes SET used_at=? WHERE user_id=? AND code_hash=? AND used_at IS NULL", now, userId, recoveryHash(userId, code))).changes === 1;
+  const rc = recoveryCodesTable;
+  return (
+    (await changes(
+      orm
+        .update(rc)
+        .set({ used_at: now })
+        .where(and(eq(rc.user_id, userId), eq(rc.code_hash, recoveryHash(userId, code)), isNull(rc.used_at))),
+    )) === 1
+  );
 }
 // With the limits for failed attempts (per account and per address).
 async function checkSecondFactor(userId: string, code: string, address: string, t: Tr, now = Date.now()) {
@@ -178,7 +206,7 @@ async function checkSecondFactor(userId: string, code: string, address: string, 
 // (modules/auth/step-up.ts), with the same limits as at sign-in.
 export async function confirmSecondFactor(userId: string, code: string, address: string, locale: Locale, now = Date.now()) {
   await checkSecondFactor(userId, code, address, tr(locale), now);
-  await run("DELETE FROM login_failures WHERE key=?", `totp:${userId}`);
+  await orm.delete(loginFailuresTable).where(eq(loginFailuresTable.key, `totp:${userId}`));
 }
 // Confirms a change with the current password or a code from the app.
 async function confirmWithPasswordOrCode(userId: string, input: unknown, address: string, t: Tr) {
@@ -220,12 +248,12 @@ export async function setCodeAfterPasskey(userId: string, input: unknown, addres
   const { enabled } = z.object({ enabled: z.boolean() }).passthrough().parse(input);
   // Turning the extra check off weakens the account: confirm it.
   if (!enabled) await confirmWithPasswordOrCode(userId, input, address, t);
-  await run("UPDATE user_totp SET after_passkey=? WHERE user_id=?", enabled ? 1 : 0, userId);
+  await orm.update(userTotpTable).set({ after_passkey: enabled ? 1 : 0 }).where(eq(userTotpTable.user_id, userId));
   return await twoFactorStatus(userId);
 }
 async function removeTotp(userId: string) {
-  await run("DELETE FROM user_totp WHERE user_id=?", userId);
-  await run("DELETE FROM recovery_codes WHERE user_id=?", userId);
+  await orm.delete(userTotpTable).where(eq(userTotpTable.user_id, userId));
+  await orm.delete(recoveryCodesTable).where(eq(recoveryCodesTable.user_id, userId));
 }
 
 // ---- Signing in ----
@@ -275,10 +303,14 @@ export async function completeSignIn(token: string | undefined, input: unknown, 
   if (!pending) throw new HttpError(400, t("Die Anmeldung ist abgelaufen. Bitte erneut mit Passwort anmelden.", "The sign-in has expired. Please sign in with your password again."));
   const { code } = z.object({ code: z.string().max(40) }).parse(input);
   // A dormant account goes on to its reactivation link (modules/auth/dormant-accounts.ts).
-  const user = await one<{ disabled: number; disabled_reason: string | null }>("SELECT disabled,disabled_reason FROM users WHERE id=?", pending.userId);
+  const u = usersTable;
+  const [user] = (await orm.select({ disabled: u.disabled, disabled_reason: u.disabled_reason }).from(u).where(eq(u.id, pending.userId)).limit(1)) as {
+    disabled: number;
+    disabled_reason: string | null;
+  }[];
   if (lockedOut(user)) throw new HttpError(403, t("Dieses Konto ist deaktiviert.", "This account is disabled."));
   await checkSecondFactor(pending.userId, code, address, t, now);
-  await run("DELETE FROM login_failures WHERE key=?", `totp:${pending.userId}`);
+  await orm.delete(loginFailuresTable).where(eq(loginFailuresTable.key, `totp:${pending.userId}`));
   return { userId: pending.userId, groups: await signInGroups(pending.userId), remember: pending.remember };
 }
 
@@ -287,6 +319,7 @@ export async function completeSignIn(token: string | undefined, input: unknown, 
 // Lost phone: an administrator turns the app off for the account. Noted in
 // the activity log (by the command) and told to the person by e-mail.
 export async function adminResetTwoFactor(userId: string) {
+  // Raw: a whole-row read of users.
   const user = await one<User>("SELECT * FROM users WHERE id=?", userId);
   if (!user || !(await account(userId))) throw new HttpError(400, "Dieses Konto meldet sich über SSO an.");
   await removeTotp(userId);

@@ -6690,6 +6690,88 @@
         "modules/auth/avatars.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/two-factor.ts",
+      "names": [
+        "account",
+        "storedTotp",
+        "twoFactorStatus",
+        "startTotpSetup",
+        "confirmTotpSetup",
+        "newRecoveryCodes",
+        "useSecondFactor",
+        "confirmSecondFactor",
+        "setCodeAfterPasskey",
+        "removeTotp",
+        "completeSignIn"
+      ],
+      "to": [
+        "modules/auth/two-factor.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: adminResetTwoFactor's SELECT * FROM users (a whole-row read). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/member-name.ts",
+      "names": [
+        "nameManagedBy",
+        "managedNames",
+        "ownerRenameRefusals",
+        "renameMember"
+      ],
+      "to": [
+        "modules/auth/member-name.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/account-create.ts",
+      "names": [
+        "issue",
+        "waiting",
+        "adminCreateAccount",
+        "welcomeAccount",
+        "acceptWelcome"
+      ],
+      "to": [
+        "modules/auth/account-create.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: adminResendWelcome's SELECT * FROM users (a whole-row read). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/email-change.ts",
+      "names": [
+        "pendingEmailChange",
+        "localAddress",
+        "scimManaged",
+        "addressTaken",
+        "requestEmailChange",
+        "confirmEmailChange",
+        "cancelEmailChangeByLink",
+        "cancelEmailChange",
+        "applyEmailChange"
+      ],
+      "to": [
+        "modules/auth/email-change.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: the SELECT * FROM users of requestEmailChange and applyEmailChange (whole-row reads). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/identities.ts",
+      "names": [
+        "identityOwner",
+        "identityCount",
+        "touchIdentity",
+        "attachIdentity",
+        "signInMethods",
+        "removeIdentity",
+        "removePassword",
+        "linkCandidate"
+      ],
+      "to": [
+        "modules/auth/identities.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: the SELECT * FROM user_identities of listIdentities and removeIdentity (whole-row reads that are handed on). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

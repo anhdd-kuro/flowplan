@@ -133,6 +133,46 @@ test("first SSO sign-in: a verified matching address offers linking, nothing is 
   assert.equal(await ids.linkCandidate("nobody@example.test"), null);
 });
 
+test("link candidates: a password or a passkey, or an LDAP account by its address; one match only, not deleted or locked", async () => {
+  const user = async (email: string, extra: { subject?: string; disabled?: number; reason?: string | null } = {}) => {
+    const uid = id();
+    await run("INSERT INTO users(id,subject,name,email,disabled,disabled_reason) VALUES(?,?,?,?,?,?)", uid, extra.subject ?? `local:${uid}`, "C", email, extra.disabled ?? 0, extra.reason ?? null);
+    return uid;
+  };
+  const local = async (uid: string, email: string, password: string) =>
+    await run("INSERT INTO local_accounts(user_id,email,password_hash,created_at) VALUES(?,?,?,?)", uid, email, password, Date.now());
+  // A local account with a password: found by its address, in any case.
+  const pw = await user("cand-pw@example.test");
+  await local(pw, "Cand-PW@example.test", "hash");
+  assert.equal(await ids.linkCandidate("cand-pw@EXAMPLE.test"), pw);
+  // Without a password and without a passkey: nothing to prove itself with.
+  const bare = await user("cand-bare@example.test");
+  await local(bare, "cand-bare@example.test", "");
+  assert.equal(await ids.linkCandidate("cand-bare@example.test"), null);
+  // A passkey stands in for the password.
+  await run("INSERT INTO passkeys(id,user_id,public_key,created_at) VALUES(?,?,?,?)", id(), bare, new Uint8Array([1]), Date.now());
+  assert.equal(await ids.linkCandidate("cand-bare@example.test"), bare);
+  // LDAP: by the account's own address.
+  const dir = await user("Cand-LDAP@example.test");
+  await run("INSERT INTO ldap_accounts(user_id,dn,created_at) VALUES(?,?,?)", dir, `uid=${dir}`, Date.now());
+  assert.equal(await ids.linkCandidate("cand-ldap@example.test"), dir);
+  // Two matches: no offer.
+  const twin = await user("CAND-pw@example.test");
+  await run("INSERT INTO ldap_accounts(user_id,dn,created_at) VALUES(?,?,?)", twin, `uid=${twin}`, Date.now());
+  assert.equal(await ids.linkCandidate("cand-pw@example.test"), null);
+  // Deleted, demo and locked accounts are no candidates; a dormant one is.
+  const gone = await user("cand-gone@example.test", { subject: "deleted:x" });
+  await local(gone, "cand-gone@example.test", "hash");
+  assert.equal(await ids.linkCandidate("cand-gone@example.test"), null);
+  const locked = await user("cand-locked@example.test", { disabled: 1 });
+  await local(locked, "cand-locked@example.test", "hash");
+  assert.equal(await ids.linkCandidate("cand-locked@example.test"), null);
+  const resting = await user("cand-resting@example.test", { disabled: 1, reason: "inactive" });
+  await local(resting, "cand-resting@example.test", "hash");
+  assert.equal(await ids.linkCandidate("cand-resting@example.test"), resting);
+  assert.equal(await ids.linkCandidate("  "), null);
+});
+
 test("interstitial: wrong password counts as a failure, the right one links and signs in", async () => {
   const ben = await localAccount("ben");
   const token = await link.startPendingLink(ben.id, sso("ben-sub", "ben@example.test"), { remember: true, returnTo: "/p/1" });
