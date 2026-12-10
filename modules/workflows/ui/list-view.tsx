@@ -13,6 +13,7 @@ import { NodeIcon } from "./node-icon";
 import { stepStatus } from "./node-panel";
 import type { NodeStatus } from "./canvas";
 import { shortcutLetter } from "@/modules/ui/keymap";
+import { cn } from "@/modules/ui/cn";
 
 export function ListView({
   graph,
@@ -58,9 +59,9 @@ export function ListView({
     else return;
     e.preventDefault();
   };
-  if (!rows.length) return <p className="muted wf-empty">{t("Noch keine Knoten.", "No nodes yet.")}</p>;
+  if (!rows.length) return <p className="muted px-0 py-6">{t("Noch keine Knoten.", "No nodes yet.")}</p>;
   return (
-    <ol className="wf-list-view" ref={list} aria-label={t("Ablauf als Liste", "The flow as a list")}>
+    <ol className="m-0 flex list-none flex-col gap-1.5 p-3 [.wf-run-graph_&]:p-0 [.workflow-page.phone_&]:p-0" ref={list} aria-label={t("Ablauf als Liste", "The flow as a list")}>
       {rows.map(({ node, depth, port, via }) => {
         const level = worstLevel(issuesOf(issues, node.id));
         const st = statuses.get(node.id);
@@ -68,35 +69,41 @@ export function ListView({
         return (
           <li key={node.id} style={{ marginInlineStart: depth * 22 }}>
             {port && via && (
-              <span className="wf-list-branch muted">
+              <span className="muted mx-0 mt-0.5 mb-0.75 flex items-center gap-1.25 text-sm">
                 <ArrowElbowDownRight aria-hidden /> {`${labels.get(via)}: ${portLabel(port, t)}`}
               </span>
             )}
             <button
               type="button"
               data-node={node.id}
-              className={`wf-list-node${node.id === selected ? " selected" : ""}${st ? ` status-${st.status}` : ""}`}
+              className={cn(
+                "wf-list-node flex w-full items-center gap-2.5 rounded-[0.5625rem] border border-border [background:var(--bg)] px-3 py-2.25 text-start [&:hover]:[background:var(--hover)]",
+                // selected: the global .selected rule (app/globals.css) colours the text.
+                node.id === selected && "selected border-primary shadow-wf-ring [&:hover]:[background:var(--bg)]",
+                st?.status === "succeeded" && "border-wf-ok",
+                st?.status === "failed" && "border-wf-fail",
+              )}
               aria-current={node.id === selected || undefined}
               onClick={() => onSelect(node.id)}
               onKeyDown={(e) => key(e, node.id)}
             >
               <NodeIcon type={node.type} />
-              <span className="wf-list-text">
-                <strong>{node.label}</strong>
-                <span className="muted">
+              <span className="flex min-w-0 flex-1 flex-col">
+                <strong className="font-semibold wrap-anywhere">{node.label}</strong>
+                <span className="text-sm-plus wrap-anywhere text-secondary-text">
                   {typeName(node.type, t)}
                   {summary && ` · ${summary}`}
                   {node.disabled && ` · ${t("abgeschaltet", "switched off")}`}
                 </span>
               </span>
               {st && (
-                <span className="wf-list-status">
+                <span className="text-sm whitespace-nowrap text-secondary-text">
                   {stepStatus(st.status, t)}
                   {st.duration && ` · ${st.duration}`}
                 </span>
               )}
-              {level === "error" && <WarningCircle weight="fill" className="wf-card-error" aria-label={t("Fehler", "Error")} />}
-              {level === "warning" && <Warning className="wf-card-warning" aria-label={t("Warnung", "Warning")} />}
+              {level === "error" && <WarningCircle weight="fill" className="selectable text-wf-fail" aria-label={t("Fehler", "Error")} />}
+              {level === "warning" && <Warning className="text-wf-warn" aria-label={t("Warnung", "Warning")} />}
             </button>
           </li>
         );

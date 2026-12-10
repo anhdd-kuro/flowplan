@@ -35,7 +35,7 @@ export class PartBoundary extends Component<Props, { error: Error | null }> {
 function PartError({ message, onRetry }: { message: string; onRetry: () => void }) {
   const t = useStableT();
   return (
-    <div className="wf-part-error" role="alert">
+    <div className="selectable flex flex-wrap items-center gap-2 rounded-[0.5rem] border border-wf-fail px-3 py-2.5 text-md text-wf-fail [&_code]:wrap-anywhere" role="alert">
       <WarningCircle aria-hidden />
       <span>
         {t("Dieser Teil konnte nicht angezeigt werden.", "This part could not be shown.")} <code>{message}</code>

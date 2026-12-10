@@ -21,6 +21,15 @@ import { api, Modal } from "@/modules/ui/ui/ui";
 import type { DatabaseInfo } from "./use-databases";
 import { useLocale } from "@/modules/i18n/ui/i18n";
 import { DatabaseOptions, useDatabaseGroups } from "@/modules/database-model/ui/database-picker";
+import { cn } from "@/modules/ui/cn";
+import { CHECK, CHECKS, DIALOG, FIELD, FIELD_CAPTION, FIELD_ERROR, FIELD_LABEL, GROUP, INLINE, LIST_GROUP, STEP_ERROR, WARNING_BOX } from "./styles";
+
+// A bordered box of the form: a block, a case, a condition.
+const BOX = cn("flex gap-1.5 rounded-[0.5rem] border border-border p-2");
+const CHIPS = cn("no-select m-0 flex list-none flex-wrap gap-1.5 p-0");
+const CHIP = cn("inline-flex items-center gap-0.5 rounded-[62.4375rem] border border-border bg-surface py-px pr-0.5 pl-2.25 text-sm-plus");
+const CHIP_REMOVE = cn("icon-button h-5.5 w-5.5 p-0.75");
+const LIST_ITEM = cn("flex items-start gap-1.5 [&>:first-child]:min-w-0 [&>:first-child]:flex-1");
 
 type Schema = {
   type?: string | string[];
@@ -353,7 +362,7 @@ export function ConfigForm({ ctx, onChange }: { ctx: FormContext; onChange: (con
   const schema = configSchema(ctx.node.type);
   const config = ctx.node.config as Record<string, unknown>;
   return (
-    <div className="wf-form">
+    <div className="flex flex-col gap-3">
       {Object.entries(schema.properties || {}).map(([key, s]) =>
         HIDDEN.has(`${ctx.node.type}:${key}`) || !visible(ctx.node.type, key, config) ? null : (
           <Property key={key} name={key} schema={s} value={config[key]} ctx={ctx} config={config} required={schema.required?.includes(key)} t={t} onChange={(v) => onChange(v === undefined ? omit(config, key) : { ...config, [key]: v })} />
@@ -444,7 +453,7 @@ function Property({ name, schema, value, onChange, ctx, config, required, t }: {
       <>
         <Generic name={name} label={label} schema={schema} value={value} ctx={ctx} onChange={onChange} t={t} />
         {value === "token" && (
-          <p className="wf-warning small">
+          <p className={cn(WARNING_BOX, "flex items-start gap-1.75 text-sm-plus")}>
             <Warning aria-hidden /> {t("Wer die Adresse kennt, kann den Workflow starten. Nur wählen, wenn der Sender nicht signieren kann; höchstens 10 Aufrufe je Minute.", "Anyone who knows the address can start the workflow. Choose it only when the sender cannot sign; at most 10 calls a minute.")}
           </p>
         )}
@@ -509,7 +518,7 @@ function Property({ name, schema, value, onChange, ctx, config, required, t }: {
     const s = (value as { field?: string; direction?: string } | undefined) || undefined;
     return (
       <Labeled id={id} label={label}>
-        <div className="wf-inline">
+        <div className={INLINE}>
           <FieldSelect id={id} fields={info?.fields || []} value={s?.field || ""} disabled={ctx.disabled} empty={t("Nicht sortieren", "Do not sort")} onChange={(f) => onChange(f ? { field: f, direction: s?.direction || "asc" } : undefined)} t={t} />
           {s?.field && (
             <Select aria-label={keyLabel("direction", t)} value={s.direction || "asc"} disabled={ctx.disabled} onChange={(e) => onChange({ ...s, direction: e.target.value })}>
@@ -526,8 +535,8 @@ function Property({ name, schema, value, onChange, ctx, config, required, t }: {
 
 export function Labeled({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
-    <div className="wf-field">
-      <label className="wf-field-label" htmlFor={id}>
+    <div className={FIELD}>
+      <label className={FIELD_LABEL} htmlFor={id}>
         {label}
       </label>
       {children}
@@ -557,7 +566,7 @@ function Generic({ name, label, schema, value, ctx, onChange, t }: { name: strin
     );
   if (type === "boolean")
     return (
-      <label className="wf-check">
+      <label className={CHECK}>
         <input type="checkbox" checked={!!(value ?? schema.default)} disabled={ctx.disabled} onChange={(e) => onChange(e.target.checked)} />
         <span>{label}</span>
       </label>
@@ -568,7 +577,7 @@ function Generic({ name, label, schema, value, ctx, onChange, t }: { name: strin
         <input
           id={id}
           type="number"
-          className="wf-number"
+          className="max-w-30"
           min={schema.minimum}
           max={schema.maximum}
           value={value === undefined || value === null ? "" : String(value)}
@@ -594,12 +603,12 @@ function Generic({ name, label, schema, value, ctx, onChange, t }: { name: strin
       return <CheckList label={label} options={schema.items.enum.map((v) => [v, enumLabel(name, v, t)])} value={items as string[]} disabled={ctx.disabled} onChange={onChange} />;
     const item = schema.items;
     return (
-      <fieldset className="wf-list">
+      <fieldset className={LIST_GROUP}>
         <legend>{label}</legend>
         {items.map((v, i) => (
-          <div className="wf-list-item" key={i}>
+          <div className={LIST_ITEM} key={i}>
             {typeOf(item) === "object" ? (
-              <div className="wf-group">
+              <div className={GROUP}>
                 {Object.entries(item.properties || {}).map(([k, s]) => (
                   <Generic key={k} name={k} label={keyLabel(k, t, ctx.node.type)} schema={s} value={(v as Record<string, unknown>)?.[k]} ctx={ctx} onChange={(x) => onChange(items.map((y, j) => (j === i ? { ...(y as object), [k]: x } : y)))} t={t} />
                 ))}
@@ -624,7 +633,7 @@ function Generic({ name, label, schema, value, ctx, onChange, t }: { name: strin
   }
   if (type === "object" && schema.properties)
     return (
-      <fieldset className="wf-group">
+      <fieldset className={GROUP}>
         <legend>{label}</legend>
         {Object.entries(schema.properties).map(([k, s]) => (
           <Generic key={k} name={k} label={keyLabel(k, t)} schema={s} value={(value as Record<string, unknown>)?.[k]} ctx={ctx} onChange={(x) => onChange({ ...((value as object) || {}), [k]: x })} t={t} />
@@ -636,7 +645,7 @@ function Generic({ name, label, schema, value, ctx, onChange, t }: { name: strin
     <Labeled id={id} label={label}>
       <textarea
         id={id}
-        className="wf-json"
+        className="[font-family:var(--font-mono)] text-sm!"
         rows={3}
         defaultValue={JSON.stringify(value ?? null, null, 1)}
         disabled={ctx.disabled}
@@ -657,10 +666,10 @@ function defaults(s: Schema) {
 
 function CheckList({ label, options, value, disabled, onChange }: { label: string; options: [string, string][]; value: string[]; disabled: boolean; onChange: (v: string[]) => void }) {
   return (
-    <fieldset className="wf-checks">
+    <fieldset className={CHECKS}>
       <legend>{label}</legend>
       {options.map(([v, text]) => (
-        <label key={v} className="wf-check">
+        <label key={v} className={CHECK}>
           <input type="checkbox" checked={value.includes(v)} disabled={disabled} onChange={(e) => onChange(e.target.checked ? [...value, v] : value.filter((x) => x !== v))} />
           <span>{text}</span>
         </label>
@@ -696,7 +705,7 @@ function ScopeEditor({ value, ws, disabled, onChange, t }: { value: Scope | unde
   const id = useId();
   const v = value || { kind: "workspace" };
   return (
-    <fieldset className="wf-group">
+    <fieldset className={GROUP}>
       <legend>{keyLabel("scope", t)}</legend>
       <Select
         aria-label={keyLabel("scope", t)}
@@ -771,13 +780,13 @@ function PageRef({ label, value, ctx, onChange, t }: { label: string; value: str
   const [mode, setMode] = useState<"page" | "placeholder">(!value || isUuid(value) ? "page" : "placeholder");
   const chosen = mode === "page";
   return (
-    <fieldset className="wf-group wf-ref">
+    <fieldset className={GROUP}>
       <legend>{label}</legend>
-      <div className="wf-segmented" role="radiogroup" aria-label={label}>
-        <label>
+      <div className="flex flex-wrap gap-3 text-md" role="radiogroup" aria-label={label}>
+        <label className="inline-flex flex-row items-center gap-1.25 [&_input]:w-auto">
           <input type="radio" name={id} checked={chosen} disabled={ctx.disabled} onChange={() => (setMode("page"), onChange(""))} /> {t("Seite wählen", "Choose a page")}
         </label>
-        <label>
+        <label className="inline-flex flex-row items-center gap-1.25 [&_input]:w-auto">
           <input type="radio" name={id} checked={!chosen} disabled={ctx.disabled} onChange={() => (setMode("placeholder"), onChange(""))} /> {t("Aus Platzhalter", "From a placeholder")}
         </label>
       </div>
@@ -797,7 +806,7 @@ type Group = { kind: "group"; join: "and" | "or"; rules: (Condition | Group)[] }
 function ConditionEditor({ label, value, fields, ctx, onChange, t }: { label: string; value: Group | undefined; fields: Field[] | null; ctx: FormContext; onChange: (v: Group) => void; t: T }) {
   const g: Group = value || { kind: "group", join: "and", rules: [] };
   return (
-    <fieldset className="wf-group wf-conditions">
+    <fieldset className={GROUP}>
       <legend>{label}</legend>
       <GroupEditor group={g} depth={0} path={[]} fields={fields} ctx={ctx} onChange={onChange} t={t} />
     </fieldset>
@@ -807,9 +816,9 @@ function GroupEditor({ group: g, depth, path, fields, ctx, onChange, onRemove, t
   const set = (i: number, c: Condition | Group) => onChange({ ...g, rules: g.rules.map((r, j) => (j === i ? c : r)) });
   const name = (i: number) => [...path, i + 1].join(".");
   return (
-    <div className={`wf-cond-group depth-${depth}`}>
+    <div className={cn("wf-cond-group flex flex-col gap-2", `depth-${depth}`, (depth === 1 || depth === 2) && "border-s-2 border-s-primary py-2 pr-0 pl-2.5")}>
       {(g.rules.length > 1 || depth > 0) && (
-        <div className="wf-inline">
+        <div className={INLINE}>
           <Select aria-label={depth ? t(`Gruppe ${path.join(".")}: Verknüpfung`, `Group ${path.join(".")}: combination`) : t("Verknüpfung", "Combination")} value={g.join} disabled={ctx.disabled} onChange={(e) => onChange({ ...g, join: e.target.value as "and" | "or" })}>
             <option value="and">{enumLabel("join", "and", t)}</option>
             <option value="or">{enumLabel("join", "or", t)}</option>
@@ -825,7 +834,7 @@ function GroupEditor({ group: g, depth, path, fields, ctx, onChange, onRemove, t
         r.kind === "group" ? (
           <GroupEditor key={i} group={r} depth={depth + 1} path={[...path, i + 1]} fields={fields} ctx={ctx} onChange={(x) => set(i, x)} onRemove={() => onChange({ ...g, rules: g.rules.filter((_, j) => j !== i) })} t={t} />
         ) : (
-          <div key={i} className="wf-condition">
+          <div key={i} className={cn(BOX, "flex-wrap items-start [&>.wf-template]:flex-[1_1_100%]")}>
             {fields ? (
               <FieldSelect fields={fields} value={r.left} disabled={ctx.disabled} onChange={(left) => set(i, { ...r, left })} t={t} />
             ) : (
@@ -850,7 +859,7 @@ function GroupEditor({ group: g, depth, path, fields, ctx, onChange, onRemove, t
         ),
       )}
       {!ctx.disabled && (
-        <div className="wf-inline">
+        <div className={INLINE}>
           <button type="button" className="button compact" onClick={() => onChange({ ...g, rules: [...g.rules, { kind: "condition", left: "", op: "eq", value: "" }] })}>
             <Plus /> {t("Bedingung", "Condition")}
           </button>
@@ -869,18 +878,18 @@ function GroupEditor({ group: g, depth, path, fields, ctx, onChange, onRemove, t
 function ValuesEditor({ label, value, fields, ctx, onChange, t }: { label: string; value: Record<string, unknown>; fields: Field[]; ctx: FormContext; onChange: (v: Record<string, unknown>) => void; t: T }) {
   const free = fields.filter((f) => !(f.id in value) && !["formula", "rollup", "created_at", "updated_at", "created_by", "updated_by", "id"].includes(f.type));
   return (
-    <fieldset className="wf-group">
+    <fieldset className={GROUP}>
       <legend>{label}</legend>
       {!fields.length && <p className="muted">{t("Zuerst die Datenbank wählen.", "Choose the database first.")}</p>}
       {Object.entries(value).map(([fid, v]) => {
         const name = fields.find((f) => f.id === fid)?.name || fid;
         return (
-          <div key={fid} className="wf-list-item">
+          <div key={fid} className={LIST_ITEM}>
             {typeof v === "string" ? (
               <TemplateInput label={name} value={v} picker={ctx.picker} disabled={ctx.disabled} onChange={(x) => onChange({ ...value, [fid]: x })} />
             ) : (
-              <p className="wf-fixed">
-                <span className="wf-field-label">{name}</span> <code>{JSON.stringify(v)}</code>
+              <p className="m-0 text-md">
+                <span className={FIELD_CAPTION}>{name}</span> <code>{JSON.stringify(v)}</code>
               </p>
             )}
             {!ctx.disabled && (
@@ -906,11 +915,11 @@ function BlocksEditor({ label, value, ctx, onChange, t }: { label: string; value
   const set = (i: number, b: Block) => onChange(value.map((x, j) => (j === i ? b : x)));
   const types = ["paragraph", "heading", "bullet", "task", "link", "divider"];
   return (
-    <fieldset className="wf-group">
+    <fieldset className={GROUP}>
       <legend>{label}</legend>
       {value.map((b, i) => (
-        <div key={i} className="wf-block">
-          <div className="wf-inline">
+        <div key={i} className={cn(BOX, "flex-col [&_.wf-inline]:items-center [&_.wf-inline]:justify-between")}>
+          <div className={INLINE}>
             <Select aria-label={t(`Block ${i + 1}: Art`, `Block ${i + 1}: kind`)} value={b.type} disabled={ctx.disabled} onChange={(e) => set(i, { ...b, type: e.target.value })}>
               {types.map((x) => <option key={x} value={x}>{enumLabel("type", x, t)}</option>)}
             </Select>
@@ -951,14 +960,14 @@ function Recipients({ label, value, ctx, fields, onChange, t, addresses = false,
     ...ctx.ws.members.map((m): [string, string] => [m.id, m.name]),
   ];
   return (
-    <fieldset className="wf-group">
+    <fieldset className={GROUP}>
       <legend>{label}</legend>
-      <ul className="wf-chips">
+      <ul className={CHIPS}>
         {value.map((r) => (
-          <li key={r}>
+          <li key={r} className={CHIP}>
             <span>{options.find((o) => o[0] === r)?.[1] || recipientName(r, ctx.ws, dctx, t)}</span>
             {!ctx.disabled && (
-              <button type="button" className="icon-button" aria-label={t("Entfernen", "Remove")} onClick={() => onChange(value.filter((x) => x !== r))}>
+              <button type="button" className={CHIP_REMOVE} aria-label={t("Entfernen", "Remove")} onClick={() => onChange(value.filter((x) => x !== r))}>
                 <Trash />
               </button>
             )}
@@ -973,7 +982,7 @@ function Recipients({ label, value, ctx, fields, onChange, t, addresses = false,
       )}
       {adding && (
         // An address (e-mail) or a placeholder on people or addresses.
-        <div className="wf-inline">
+        <div className={INLINE}>
           <TemplateInput
             id={freeId}
             label={addresses ? t("Adresse oder Platzhalter", "Address or placeholder") : t("Oder aus Platzhalter", "Or from a placeholder")}
@@ -997,12 +1006,12 @@ type Case = { id: string; label: string; op: string; value: string };
 function CasesEditor({ label, value, ctx, onChange, t }: { label: string; value: Case[]; ctx: FormContext; onChange: (v: Case[]) => void; t: T }) {
   const set = (i: number, c: Case) => onChange(value.map((x, j) => (j === i ? c : x)));
   return (
-    <fieldset className="wf-group">
+    <fieldset className={GROUP}>
       <legend>{label}</legend>
       {value.map((c, i) => (
-        <div key={c.id} className="wf-case">
-          <div className="wf-inline">
-            <input aria-label={t(`Fall ${i + 1}: Bezeichnung`, `Case ${i + 1}: label`)} placeholder={t(`Fall ${i + 1}`, `Case ${i + 1}`)} value={c.label} maxLength={60} disabled={ctx.disabled} onChange={(e) => set(i, { ...c, label: e.target.value })} />
+        <div key={c.id} className={cn(BOX, "flex-col")}>
+          <div className={INLINE}>
+            <input className="flex-[1_1_6.25rem]" aria-label={t(`Fall ${i + 1}: Bezeichnung`, `Case ${i + 1}: label`)} placeholder={t(`Fall ${i + 1}`, `Case ${i + 1}`)} value={c.label} maxLength={60} disabled={ctx.disabled} onChange={(e) => set(i, { ...c, label: e.target.value })} />
             <Select aria-label={t(`Fall ${i + 1}: Vergleich`, `Case ${i + 1}: comparison`)} value={c.op} disabled={ctx.disabled} onChange={(e) => set(i, { ...c, op: e.target.value })}>
               {(Object.keys(operatorNames) as (keyof typeof operatorNames)[]).map((op) => (
                 <option key={op} value={op}>
@@ -1033,15 +1042,15 @@ type Deadline = { amount: number; unit: "minutes" | "hours" | "days" };
 function DeadlineEditor({ label, value, disabled, onChange, t }: { label: string; value: Deadline | undefined; disabled: boolean; onChange: (v: Deadline | undefined) => void; t: T }) {
   const id = useId();
   return (
-    <fieldset className="wf-group">
+    <fieldset className={GROUP}>
       <legend>{label}</legend>
-      <label className="wf-check">
+      <label className={CHECK}>
         <input type="checkbox" checked={!!value} disabled={disabled} onChange={(e) => onChange(e.target.checked ? { amount: 2, unit: "days" } : undefined)} />
         <span>{t("Mit Frist", "With a deadline")}</span>
       </label>
       {value && (
-        <div className="wf-inline">
-          <input id={id} aria-label={t("Frist: Dauer", "Deadline: duration")} type="number" className="wf-number" min={1} value={value.amount} disabled={disabled} onChange={(e) => onChange({ ...value, amount: Math.max(1, Number(e.target.value) || 1) })} />
+        <div className={INLINE}>
+          <input id={id} aria-label={t("Frist: Dauer", "Deadline: duration")} type="number" className="max-w-30" min={1} value={value.amount} disabled={disabled} onChange={(e) => onChange({ ...value, amount: Math.max(1, Number(e.target.value) || 1) })} />
           <Select aria-label={t("Frist: Einheit", "Deadline: unit")} value={value.unit} disabled={disabled} onChange={(e) => onChange({ ...value, unit: e.target.value as Deadline["unit"] })}>
             {["minutes", "hours", "days"].map((u) => <option key={u} value={u}>{enumLabel("unit", u, t)}</option>)}
           </Select>
@@ -1118,7 +1127,7 @@ function CredentialSelect({ id, label, value, url, ctx, onChange, t }: { id: str
   const chosen = list?.find((c) => c.id === value);
   return (
     <Labeled id={id} label={label}>
-      <div className="wf-inline">
+      <div className={INLINE}>
         <Select id={id} value={value} disabled={ctx.disabled} onChange={(e) => onChange(e.target.value)}>
           <option value="">{t("Keine", "None")}</option>
           {value && list && !chosen && <option value={value}>{t("Nicht (mehr) da", "Gone")}</option>}
@@ -1134,7 +1143,7 @@ function CredentialSelect({ id, label, value, url, ctx, onChange, t }: { id: str
           </button>
         )}
       </div>
-      {chosen && host && chosen.host !== host && <small className="wf-field-error">{t(`Diese Zugangsdaten gelten nur für ${chosen.host}.`, `This credential only applies to ${chosen.host}.`)}</small>}
+      {chosen && host && chosen.host !== host && <small className={FIELD_ERROR}>{t(`Diese Zugangsdaten gelten nur für ${chosen.host}.`, `This credential only applies to ${chosen.host}.`)}</small>}
       {editing && (
         <CredentialDialog
           pageId={ctx.pageId!}
@@ -1175,14 +1184,14 @@ function CredentialDialog({ pageId, credential, host: suggested, onClose, onSave
   };
   return (
     <Modal sheet open onClose={onClose} title={credential ? t("Zugangsdaten ändern", "Change the credential") : t("Neue Zugangsdaten", "New credential")}>
-      <div className="wf-dialog">
+      <div className={DIALOG}>
         <p className="muted small">{t("Wird versiegelt gespeichert und nur an diesen Host gesendet; niemand sieht das Geheimnis wieder. Ein neuer Host braucht das Geheimnis neu.", "Stored sealed and sent to this host only; nobody sees the secret again. A new host needs the secret again.")}</p>
-        <div className="wf-field">
-          <label className="wf-field-label" htmlFor={ids.name}>{t("Name", "Name")}</label>
+        <div className={FIELD}>
+          <label className={FIELD_LABEL} htmlFor={ids.name}>{t("Name", "Name")}</label>
           <input id={ids.name} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
         </div>
-        <div className="wf-field">
-          <label className="wf-field-label" htmlFor={ids.kind}>{t("Art", "Kind")}</label>
+        <div className={FIELD}>
+          <label className={FIELD_LABEL} htmlFor={ids.kind}>{t("Art", "Kind")}</label>
           <Select id={ids.kind} value={kind} onChange={(e) => setKind(e.target.value)}>
             <option value="bearer">{t("Bearer-Token", "Bearer token")}</option>
             <option value="basic">{t("Benutzer und Passwort (Basic)", "User and password (Basic)")}</option>
@@ -1190,21 +1199,21 @@ function CredentialDialog({ pageId, credential, host: suggested, onClose, onSave
             <option value="query">{t("Query-Parameter", "Query parameter")}</option>
           </Select>
         </div>
-        <div className="wf-field">
-          <label className="wf-field-label" htmlFor={ids.host}>{t("Host (z. B. api.github.com)", "Host (e.g. api.github.com)")}</label>
+        <div className={FIELD}>
+          <label className={FIELD_LABEL} htmlFor={ids.host}>{t("Host (z. B. api.github.com)", "Host (e.g. api.github.com)")}</label>
           <input id={ids.host} value={host} maxLength={260} autoComplete="off" onChange={(e) => setHost(e.target.value)} />
         </div>
-        <div className="wf-field">
-          <label className="wf-field-label" htmlFor={ids.a}>{kind === "bearer" ? t("Token", "Token") : kind === "basic" ? t("Benutzer", "User") : t("Name", "Name")}</label>
+        <div className={FIELD}>
+          <label className={FIELD_LABEL} htmlFor={ids.a}>{kind === "bearer" ? t("Token", "Token") : kind === "basic" ? t("Benutzer", "User") : t("Name", "Name")}</label>
           <input id={ids.a} type={kind === "bearer" ? "password" : "text"} value={a} autoComplete="off" placeholder={credential ? t("unverändert", "unchanged") : ""} onChange={(e) => setA(e.target.value)} />
         </div>
         {kind !== "bearer" && (
-          <div className="wf-field">
-            <label className="wf-field-label" htmlFor={ids.b}>{kind === "basic" ? t("Passwort", "Password") : t("Wert", "Value")}</label>
+          <div className={FIELD}>
+            <label className={FIELD_LABEL} htmlFor={ids.b}>{kind === "basic" ? t("Passwort", "Password") : t("Wert", "Value")}</label>
             <input id={ids.b} type="password" value={b} autoComplete="new-password" placeholder={credential ? t("unverändert", "unchanged") : ""} onChange={(e) => setB(e.target.value)} />
           </div>
         )}
-        {error && <p className="wf-step-error">{error}</p>}
+        {error && <p className={STEP_ERROR}>{error}</p>}
         <div className="modal-actions">
           {credential && (
             <button
@@ -1256,24 +1265,24 @@ function HookBox({ ctx, t, mode }: { ctx: FormContext; t: T; mode: "signed" | "t
   const copy = (v: string) => void navigator.clipboard?.writeText(v).catch(() => {});
   if (ctx.disabled) return null;
   return (
-    <div className="wf-hookbox">
-      {error && <p className="wf-step-error">{error}</p>}
+    <div className="flex flex-col gap-2 rounded-[0.5rem] border border-border bg-surface px-2.5 py-2.25">
+      {error && <p className={STEP_ERROR}>{error}</p>}
       {hook?.url && (
         <>
-          <div className="wf-field">
-            <span className="wf-field-label">{t("Adresse (POST)", "Address (POST)")}</span>
-            <div className="wf-copy">
-              <code>{hook.url}</code>
+          <div className={FIELD}>
+            <span className={FIELD_CAPTION}>{t("Adresse (POST)", "Address (POST)")}</span>
+            <div className="flex items-center gap-1.5">
+              <code className="min-w-0 flex-1 rounded-[0.3125rem] bg-background px-1.5 py-1 text-xs-plus wrap-anywhere">{hook.url}</code>
               <button type="button" className="icon-button" aria-label={t("Adresse kopieren", "Copy the address")} onClick={() => copy(hook.url!)}>
                 <Copy />
               </button>
             </div>
           </div>
           {mode === "signed" && hook.secret && (
-            <div className="wf-field">
-              <span className="wf-field-label">{t("Signiergeheimnis", "Signing secret")}</span>
-              <div className="wf-copy">
-                <code className="wf-secret">{hook.secret}</code>
+            <div className={FIELD}>
+              <span className={FIELD_CAPTION}>{t("Signiergeheimnis", "Signing secret")}</span>
+              <div className="flex items-center gap-1.5">
+                <code className="min-w-0 flex-1 rounded-[0.3125rem] bg-background px-1.5 py-1 text-xs-plus wrap-anywhere">{hook.secret}</code>
                 <button type="button" className="icon-button" aria-label={t("Geheimnis kopieren", "Copy the secret")} onClick={() => copy(hook.secret!)}>
                   <Copy />
                 </button>
@@ -1353,14 +1362,14 @@ function TagPicker({ label, value, ctx, onChange, t }: { label: string; value: s
   }, [workspaceId]);
   const name = (id: string) => tags.find((x) => x.id === id)?.name || t("Tag ohne Zugriff", "Tag without access");
   return (
-    <fieldset className="wf-group">
+    <fieldset className={GROUP}>
       <legend>{label}</legend>
-      <ul className="wf-chips">
+      <ul className={CHIPS}>
         {value.map((id) => (
-          <li key={id}>
+          <li key={id} className={CHIP}>
             <span>{name(id)}</span>
             {!ctx.disabled && (
-              <button type="button" className="icon-button" aria-label={t(`„${name(id)}“ entfernen`, `Remove “${name(id)}”`)} onClick={() => onChange(value.filter((x) => x !== id))}>
+              <button type="button" className={CHIP_REMOVE} aria-label={t(`„${name(id)}“ entfernen`, `Remove “${name(id)}”`)} onClick={() => onChange(value.filter((x) => x !== id))}>
                 <Trash />
               </button>
             )}

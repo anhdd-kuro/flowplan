@@ -30,6 +30,7 @@ import { useLocale } from "@/modules/i18n/ui/i18n";
 import { isTrigger } from "@/modules/workflows/catalog";
 import { nodePorts, outgoing, type WorkflowGraph } from "@/modules/workflows/graph";
 import { displayContext, issuesOf, nodeSummary, orderedNodes, portLabel, typeName, worstLevel, type Issue, type Workspace, useStableT } from "./model";
+import { cn } from "@/modules/ui/cn";
 import { NodeCard, inlineNodes, type CardNode } from "./node-card";
 import { DRAG_TYPE } from "./palette";
 import { stepStatus } from "./node-panel";
@@ -62,6 +63,13 @@ export type CanvasProps = {
 
 const nodeTypes = { wf: NodeCard };
 
+// "+" on a connection: shown while the pointer is over the canvas, the
+// connection or its label, or the canvas has the focus; always on touch.
+// String.raw keeps the escaped underscores of xyflow's class names.
+const EDGE_ADD = cn(
+  String.raw`nodrag nopan [pointer-events:all] absolute display-grid h-5.5 w-5.5 place-items-center rounded-[50%] border border-border [background:var(--bg)] text-secondary-text opacity-0 [transition:opacity_0.12s] hover-none:opacity-100 focus-visible:border-primary focus-visible:text-primary focus-visible:opacity-100 motion-reduce:[transition:none] [&_svg]:h-3 [&_svg]:w-3 [&:hover]:border-primary [&:hover]:text-primary [&:hover]:opacity-100 [.react-flow\_\_edge:hover~*_&]:opacity-100 [.react-flow\_\_edgelabel-renderer:hover_&]:opacity-100 [.wf-canvas:focus-within_&]:opacity-100 [.wf-canvas:hover_&]:opacity-100`,
+);
+
 // A connection with "+" to insert a node in between.
 function InsertEdge(props: EdgeProps<Edge<{ onInsert?: (id: string) => void; label: string }>>) {
   const [path, x, y] = getBezierPath(props);
@@ -72,7 +80,7 @@ function InsertEdge(props: EdgeProps<Edge<{ onInsert?: (id: string) => void; lab
         <EdgeLabelRenderer>
           <button
             type="button"
-            className="wf-edge-add nodrag nopan"
+            className={EDGE_ADD}
             style={{ transform: `translate(-50%, -50%) translate(${x}px,${y}px)` }}
             aria-label={props.data.label}
             title={props.data.label}
@@ -230,9 +238,9 @@ function Flow(props: CanvasProps) {
     void flow.fitView({ padding: 0.25, maxZoom: 1.1, duration: 0 });
   }, [nodes, flow]);
   return (
-    <div className="wf-canvas" ref={wrapper} onKeyDown={key}>
+    <div className="wf-canvas h-full min-h-[20rem] w-full" ref={wrapper} onKeyDown={key}>
       {pending && (
-        <div className="wf-tapbar" role="status">
+        <div className="wf-tapbar absolute inset-x-2.5 top-2.5 z-15 flex items-center justify-between gap-2.5 rounded-md border border-primary bg-background px-3 py-2 text-md-plus shadow-raised" role="status">
           <span>{t(`Ziel für „${graph.nodes.find((n) => n.id === pending.node)?.label || ""}“ (${portLabel(pending.port, t, graph.nodes.find((n) => n.id === pending.node))}) antippen …`, `Tap the target for “${graph.nodes.find((n) => n.id === pending.node)?.label || ""}” (${portLabel(pending.port, t, graph.nodes.find((n) => n.id === pending.node))}) …`)}</span>
           <button type="button" className="button compact" onClick={() => setPending(null)}>
             {t("Abbrechen", "Cancel")}
@@ -304,7 +312,7 @@ function Flow(props: CanvasProps) {
       >
         <Background gap={20} size={1} />
         <Controls showInteractive={false} position="bottom-left" />
-        <MiniMap pannable zoomable position="bottom-right" className="wf-minimap" nodeStrokeWidth={2} style={{ width: 160, height: 100 }} />
+        <MiniMap pannable zoomable position="bottom-right" nodeStrokeWidth={2} style={{ width: 160, height: 100 }} />
       </ReactFlow>
     </div>
   );

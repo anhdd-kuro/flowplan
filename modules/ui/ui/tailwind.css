@@ -868,6 +868,83 @@
   font: inherit;
 }
 
+/* Workflows (unit U4+, modules/workflows/ui): the builder, runs, approvals,
+ * versions, the start screen and the database automations.
+ * wf-tints: the status colours of a workflow page and its dialogs (--wf-*;
+ * the kept rule [aria-invalid="true"] of workflow.css reads --wf-error). */
+@theme inline reference {
+  --color-wf-ok: var(--wf-ok);
+  --color-wf-ok-bg: var(--wf-ok-bg);
+  --color-wf-fail: var(--wf-error);
+  --color-wf-fail-bg: var(--wf-error-bg);
+  --color-wf-warn: var(--wf-warn);
+  --color-wf-warn-bg: var(--wf-warn-bg);
+  --color-wf-run: var(--wf-run);
+}
+@utility wf-tints {
+  --wf-ok: #3f7a55;
+  --wf-ok-bg: #e8f3ec;
+  --wf-error: #b2393e;
+  --wf-error-bg: #fbecec;
+  --wf-warn: #7a6113;
+  --wf-warn-bg: #fbf1dc;
+  --wf-run: var(--blue);
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) & {
+      --wf-ok: #8fd0a8;
+      --wf-ok-bg: rgba(90, 170, 120, 0.18);
+      --wf-error: #f19b9e;
+      --wf-error-bg: rgba(220, 90, 95, 0.2);
+      --wf-warn: #e8c770;
+      --wf-warn-bg: rgba(220, 180, 70, 0.18);
+    }
+  }
+  [data-theme="dark"] & {
+    --wf-ok: #8fd0a8;
+    --wf-ok-bg: rgba(90, 170, 120, 0.18);
+    --wf-error: #f19b9e;
+    --wf-error-bg: rgba(220, 90, 95, 0.2);
+    --wf-warn: #e8c770;
+    --wf-warn-bg: rgba(220, 180, 70, 0.18);
+  }
+}
+/* One shadow each, as the old CSS: a node card's lift, the rings of a
+ * selected, added or run card. */
+@utility shadow-wf-card {
+  box-shadow: 0 0.0625rem 0.125rem #1d1a1410;
+}
+@utility shadow-wf-ring {
+  box-shadow: 0 0 0 0.0625rem var(--blue);
+}
+@utility shadow-wf-ring-inset {
+  box-shadow: inset 0 0 0 0.0625rem var(--blue);
+}
+@utility shadow-wf-ring-ok {
+  box-shadow: 0 0 0 0.0625rem var(--wf-ok);
+}
+@utility shadow-wf-ok {
+  box-shadow: 0 0 0 0.125rem var(--wf-ok);
+}
+@utility shadow-wf-fail {
+  box-shadow: 0 0 0 0.125rem var(--wf-error);
+}
+@utility shadow-wf-run {
+  box-shadow: 0 0 0 0.125rem var(--wf-run);
+}
+@utility shadow-wf-idle {
+  box-shadow: 0 0 0 0.125rem var(--muted);
+}
+/* A field of the builder: the inherited font at the size of the scale
+ * (a `font` shorthand). */
+@utility font-wf-field {
+  font: inherit;
+  font-size: var(--text-md-plus);
+}
+/* wf-tablet: 1100px and below (the panel over the canvas); wf-phone:
+ * 767.98px and below (no editor). Inclusive, as max-width of the old CSS. */
+@custom-variant wf-tablet (@media (width <= 68.75rem));
+@custom-variant wf-phone (@media (width <= 47.99875rem));
+
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
  * shadcn/ui components (U3). */
@@ -940,6 +1017,8 @@
 @source "../../study/ui/custom-study.tsx";
 @source "../../study/ui/search-help.tsx";
 @source "../../study/ui/optimize.tsx";
+/* Workflows (unit U4+). */
+@source "../../workflows/ui";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

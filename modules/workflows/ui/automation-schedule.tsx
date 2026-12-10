@@ -8,6 +8,8 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { dueSetting, guessDueField, type AutomationAction, type DatabaseSettings, type ScheduleTrigger } from "@/modules/database-model/database-settings-schema";
 import type { Field } from "@/modules/shared/types";
+import { cn } from "@/modules/ui/cn";
+import { RULE_CREATE, RULE_CREATE_HINT, RULE_CREATE_ROW, RULE_CREATE_TEXT, RULE_ROW } from "./styles";
 
 export type RowTemplateRef = { id: string; name: string; is_default?: number };
 type CreateAction = Extract<AutomationAction, { type: "create" }>;
@@ -60,7 +62,7 @@ const whole = (value: string, min: number, max: number) => {
 export function ScheduleFields({ trigger, onChange }: { trigger: ScheduleTrigger; onChange: (next: ScheduleTrigger) => void }) {
   const t = useT();
   return (
-    <div className="automation-schedule">
+    <div className="flex flex-wrap items-center gap-2 [&_input[type=number]]:w-17.5 [&_label]:inline-flex [&_label]:items-center [&_label]:gap-1.5 [&_label]:text-md [&_p]:m-0 [&_p]:basis-full [&_p]:text-sm [.modal_&_p.muted]:text-md">
       <Select aria-label={t("Rhythmus", "Frequency")} value={trigger.freq} onChange={(e) => onChange({ ...trigger, freq: e.target.value as ScheduleTrigger["freq"] })}>
         <option value="daily">{t("täglich / alle N Tage", "daily / every N days")}</option>
         <option value="weekly">{t("wöchentlich", "weekly")}</option>
@@ -133,8 +135,8 @@ export function CreateActionFields({
   const t = useT();
   const dates = fields.filter((f) => f.type === "date");
   return (
-    <div className="automation-create">
-      <div className="automation-row">
+    <div className={RULE_CREATE}>
+      <div className={RULE_ROW}>
         {typeSelect}
         <span className={typeSelect ? "automation-word" : undefined}>{typeSelect ? t("aus", "from") : t("Datensatz anlegen aus", "Create a record from")}</span>
         <Select aria-label={t("Datensatzvorlage", "Record template")} value={action.template} onChange={(e) => onChange({ ...action, template: e.target.value })}>
@@ -157,8 +159,8 @@ export function CreateActionFields({
       {dates.map((f) => {
         const days = action.dates[f.id];
         return (
-          <label key={f.id} className="automation-row">
-            <span>{f.name}</span>
+          <label key={f.id} className={RULE_CREATE_ROW}>
+            <span className={RULE_CREATE_TEXT}>{f.name}</span>
             <input
               type="number"
               min={-3650}
@@ -173,7 +175,7 @@ export function CreateActionFields({
                 onChange({ ...action, dates: next });
               }}
             />
-            <small className="muted">{t("Tage nach dem Termin (0 = am Tag selbst)", "days after the run (0 = the same day)")}</small>
+            <small className={cn("muted", RULE_CREATE_HINT)}>{t("Tage nach dem Termin (0 = am Tag selbst)", "days after the run (0 = the same day)")}</small>
           </label>
         );
       })}

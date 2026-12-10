@@ -53,10 +53,24 @@ import type { CanvasProps, NodeStatus } from "./canvas";
 import { shortcutLetter } from "@/modules/ui/keymap";
 import { useMedia } from "@/modules/ui/ui/use-media";
 import { PHONE_MEDIA } from "@/modules/ui/phone-media";
+import { cn } from "@/modules/ui/cn";
 
 const NO_STATUS = new Map<string, NodeStatus>();
 const NOOP = () => {};
-const Canvas = dynamic(() => import("./canvas"), { ssr: false, loading: () => <div className="wf-canvas wf-canvas-loading" aria-busy="true" /> });
+
+// A tab of the head (Editor, Runs, Approvals, Versions); a waiting approval
+// for the reader marks its tab bold with a dot.
+const TAB = cn(
+  "-mb-px rounded-t-[0.375rem] rounded-b-none border-b-2 border-b-transparent px-3 py-1.75 text-md-plus font-[550] text-secondary-text hover:bg-hover aria-selected:border-b-primary aria-selected:text-foreground",
+);
+const TAB_ATTENTION = cn(
+  "font-[650] after:ms-1.5 after:inline-block after:h-1.75 after:w-1.75 after:rounded-[50%] after:bg-primary after:align-middle after:content-['']",
+);
+// The canvas of a graph to look at; in a run and in a version, it fits their layout.
+const READONLY = cn(
+  "h-[calc(100dvh-15rem)] min-h-[23.75rem] overflow-hidden rounded-[0.75rem] border border-border [.wf-run-graph_&]:h-[calc(100dvh-18.75rem)] [.wf-version-graph_&]:h-[calc(100dvh-23.75rem)] [.wf-version-graph_&]:min-h-[18.75rem]",
+);
+const Canvas = dynamic(() => import("./canvas"), { ssr: false, loading: () => <div className="wf-canvas h-full min-h-[20rem] w-full bg-surface" aria-busy="true" /> });
 
 export type WorkflowViewProps = {
   pageId: string;
@@ -145,20 +159,20 @@ export default function WorkflowView(props: WorkflowViewProps) {
     ...(!phone ? [{ id: "versions" as const, label: t("Versionen", "Versions") }] : []),
   ];
   return (
-    <div className={`workflow-page${phone ? " phone" : ""}`}>
-      <header className="wf-head">
-        <div className="wf-state">
+    <div className={cn("workflow-page wf-tints flex flex-col gap-2.5", phone && "phone")}>
+      <header className="wf-head flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 text-md">
           <StatusBadge tone={status.tone}>{status.text}</StatusBadge>
           {(state.status === "auto_paused" || state.status === "paused") && state.pauseReason && <span className="muted">{localizedMessage(state.pauseReason, locale)}</span>}
           {state.runner && state.status !== "draft" && <span className="muted">{t(`läuft als ${state.runner.name}`, `runs as ${state.runner.name}`)}</span>}
           {state.active && <span className="muted">{t(`Version ${state.active.number}`, `Version ${state.active.number}`)}</span>}
         </div>
         {/* Export, publish and the on/off switch: one group at the right end. */}
-        <div className="wf-head-actions">
+        <div className="no-select ml-auto flex items-center gap-1.5">
           {(manage || state.active) && (
             <button
               type="button"
-              className="icon-button wf-export"
+              className="icon-button"
               aria-label={t("Als JSON exportieren", "Export as JSON")}
               title={t("Als JSON exportieren", "Export as JSON")}
               onClick={() => void downloadExport(pageId, onError)}
@@ -168,9 +182,9 @@ export default function WorkflowView(props: WorkflowViewProps) {
           )}
           {manage && props.workspaceId && <WorkflowPublish pageId={pageId} workspaceId={props.workspaceId} />}
           {manage && (
-            <div className="wf-switch">
+            <div className="empty:hidden">
               {phone ? (
-                <label className="wf-onoff">
+                <label className="inline-flex flex-row items-center gap-2 text-md">
                   <span>{t("Aktiv", "Active")}</span>
                   <button
                     type="button"
@@ -194,8 +208,8 @@ export default function WorkflowView(props: WorkflowViewProps) {
         </div>
       </header>
       {manage && state.status === "active" && state.active?.needsUntrustedSetting && (
-        <p className="wf-untrusted-note" role="note">
-          <Warning aria-hidden />
+        <p className="mx-0 mt-2 mb-0 flex items-start gap-2 rounded-[0.5rem] bg-wf-warn-bg px-2.5 py-2 text-md text-foreground" role="note">
+          <Warning aria-hidden className="mt-0.5 flex-none text-wf-warn" />
           <span>
             {t(
               "Die aktive Version lässt eine KI-Ausgabe oder Daten von außen bestimmen, wen der Workflow benachrichtigt oder was er ändert. Sie läuft weiter wie bisher. Zum nächsten Aktivieren lege Empfänger und Ziele fest – oder erlaube es in den Einstellungen des Workflows.",
@@ -204,7 +218,7 @@ export default function WorkflowView(props: WorkflowViewProps) {
           </span>
         </p>
       )}
-      <div className="wf-tabs" role="tablist" aria-label={t("Ansicht", "View")}>
+      <div className="no-select flex gap-0.5 border-b border-b-border" role="tablist" aria-label={t("Ansicht", "View")}>
         {tabs.map((x) => (
           <button
             key={x.id}
@@ -213,7 +227,7 @@ export default function WorkflowView(props: WorkflowViewProps) {
             id={`wf-tab-${x.id}-${pageId}`}
             aria-selected={tab === x.id}
             aria-controls={`wf-panel-${pageId}`}
-            className={x.id === "approvals" && waitingForMe ? "wf-tab-attention" : undefined}
+            className={cn(TAB, x.id === "approvals" && waitingForMe && TAB_ATTENTION)}
             onClick={() => {
               setTab(x.id);
               if (x.id === "runs") setRunId(null);
@@ -223,7 +237,7 @@ export default function WorkflowView(props: WorkflowViewProps) {
           </button>
         ))}
       </div>
-      <div className="wf-tab-panel" role="tabpanel" id={`wf-panel-${pageId}`} aria-labelledby={`wf-tab-${tab}-${pageId}`}>
+      <div role="tabpanel" id={`wf-panel-${pageId}`} aria-labelledby={`wf-tab-${tab}-${pageId}`}>
         {tab === "approvals" ? (
           <ApprovalList approvals={approvals || []} onDecided={() => void reloadApprovals()} onOpenRun={openRun} onError={onError} />
         ) : tab === "versions" ? (
@@ -246,7 +260,7 @@ export default function WorkflowView(props: WorkflowViewProps) {
           <Editor {...props} ws={ws} live={live} onActivate={() => setActivating(true)} onOpenRun={openRun} />
         ) : (
           <>
-            {phone && manage && <p className="wf-note muted">{t("Bearbeiten auf Tablet oder Computer.", "Edit on a tablet or computer.")}</p>}
+            {phone && manage && <p className="muted mx-0 mt-1 mb-0">{t("Bearbeiten auf Tablet oder Computer.", "Edit on a tablet or computer.")}</p>}
             {!manage && state.status === "draft" && <p className="muted">{t("Dieser Workflow wurde noch nicht aktiviert.", "This workflow has not been activated yet.")}</p>}
             {(manage ? shownGraph : state.active?.graph) && (
               <ReadOnlyGraph graph={(manage ? shownGraph : state.active?.graph)!} ws={ws} statuses={NO_STATUS} selected={null} onSelect={NOOP} list={phone} />
@@ -314,7 +328,7 @@ function ReadOnlyGraph({ graph, ws, statuses, selected, onSelect, list }: { grap
     onList: noop,
   };
   return (
-    <div className="wf-readonly">
+    <div className={READONLY}>
       <Canvas {...canvas} />
     </div>
   );
@@ -485,11 +499,11 @@ function Editor(props: EditorProps) {
   const saveText =
     draft.save === "saved" ? t("Gespeichert", "Saved") : draft.save === "failed" ? t("Speichern fehlgeschlagen", "Saving failed") : draft.save === "offline" ? t("Offline", "Offline") : t("Speichern …", "Saving …");
   return (
-    <div className="wf-editor" onKeyDown={key}>
-      <div className="wf-draftbar">
-        <div className="wf-draft-state">
+    <div onKeyDown={key}>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 py-2">
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-md">
           {changed ? (
-            <button type="button" className="text-button wf-changes-toggle" aria-pressed={showChanges} onClick={() => setShowChanges(!showChanges)}>
+            <button type="button" className="text-button aria-pressed:font-[650]" aria-pressed={showChanges} onClick={() => setShowChanges(!showChanges)}>
               {changed === 1
                 ? t(`Entwurf · 1 Änderung seit Version ${state.active!.number}`, `Draft · 1 change since version ${state.active!.number}`)
                 : t(`Entwurf · ${changed} Änderungen seit Version ${state.active!.number}`, `Draft · ${changed} changes since version ${state.active!.number}`)}
@@ -501,22 +515,22 @@ function Editor(props: EditorProps) {
             {saveText}
           </span>
           {draft.presence.length > 0 && (
-            <span className="wf-presence">
+            <span className="inline-flex items-center gap-1.25 text-secondary-text">
               <Users aria-hidden /> {t(`${draft.presence.map((p) => p.name).join(", ")} bearbeitet mit`, `${draft.presence.map((p) => p.name).join(", ")} editing too`)}
             </span>
           )}
-          <span className={`wf-check-state${errors ? " is-error" : warnings ? " is-warning" : ""}`}>
+          <span className={cn("wf-check-state font-[550]", errors ? "selectable text-wf-fail" : warnings ? "text-wf-warn" : "text-wf-ok")}>
             {errors ? (errors === 1 ? t("1 Fehler", "1 error") : t(`${errors} Fehler`, `${errors} errors`)) : warnings ? (warnings === 1 ? t("1 Warnung", "1 warning") : t(`${warnings} Warnungen`, `${warnings} warnings`)) : t("Keine Probleme", "No problems")}
           </span>
         </div>
-        <div className="wf-actions">
+        <div className="no-select flex flex-wrap items-center gap-1.5">
           <button type="button" className="icon-button" aria-label={t("Rückgängig", "Undo")} title={t("Rückgängig", "Undo")} disabled={!draft.canUndo} onClick={draft.undo}>
             <ArrowCounterClockwise />
           </button>
           <button type="button" className="icon-button" aria-label={t("Wiederholen", "Redo")} title={t("Wiederholen", "Redo")} disabled={!draft.canRedo} onClick={draft.redo}>
             <ArrowClockwise />
           </button>
-          <button type="button" className="button compact" aria-pressed={view === "list"} onClick={() => setView(view === "canvas" ? "list" : "canvas")}>
+          <button type="button" className="button compact aria-pressed:[background:var(--blue-light)] aria-pressed:border-primary aria-pressed:text-accent-strong" aria-pressed={view === "list"} onClick={() => setView(view === "canvas" ? "list" : "canvas")}>
             {view === "canvas" ? <ListBullets /> : <Graph />} {view === "canvas" ? t("Liste", "List") : t("Fläche", "Canvas")}
           </button>
           {view === "canvas" && (
@@ -558,7 +572,7 @@ function Editor(props: EditorProps) {
         </div>
       </div>
       {diff && (
-        <div className="wf-changesbar">
+        <div className="wf-changesbar flex max-h-45 items-start justify-between gap-2.5 overflow-y-auto border-b border-b-border bg-surface px-3.5 py-2">
           <DiffList diff={diff} t={t} />
           <button type="button" className="text-button" onClick={() => setShowChanges(false)}>
             {t("Ausblenden", "Hide")}
@@ -566,8 +580,8 @@ function Editor(props: EditorProps) {
         </div>
       )}
       {testRun && (
-        <div className={`wf-testbar status-${testRun.status}`} role="status">
-          <span>
+        <div className={cn("wf-testbar flex items-center gap-3 rounded-[0.5rem] border border-border bg-surface px-3 py-1.75 text-md", testRun.status === "succeeded" && "border-wf-ok", testRun.status === "failed" && "border-wf-fail")} role="status">
+          <span className="min-w-0 flex-1 wrap-anywhere">
             {testRun.mode === "dry" ? t("Probelauf", "Dry run") : t("Testlauf", "Test run")}: {statusWord(testRun.status, t)}
             {testRun.error ? ` – ${localizedMessage(testRun.error, locale)}` : ""}
           </span>
@@ -579,16 +593,16 @@ function Editor(props: EditorProps) {
           </button>
         </div>
       )}
-      <div className={`wf-workspace${palette ? " with-palette" : ""}${selectedNode ? " with-panel" : ""}`}>
+      <div className={cn("relative display-grid h-[max(30rem,calc(100dvh-25rem))] grid-cols-[auto_minmax(0,1fr)] overflow-hidden rounded-[0.75rem] border border-border bg-background", selectedNode && "grid-cols-[auto_minmax(0,1fr)_minmax(18.75rem,22.5rem)] wf-tablet:grid-cols-[auto_minmax(0,1fr)]")}>
         {props.editable && (
-          <div className={`wf-side${palette ? " open" : ""}`}>
-            <button type="button" className="icon-button wf-palette-toggle" aria-expanded={palette} aria-label={palette ? t("Knotenliste ausblenden", "Hide the node list") : t("Knotenliste zeigen", "Show the node list")} onClick={() => setPalette(!palette)}>
+          <div className={cn("wf-side relative flex min-h-0 flex-col border-e border-e-border bg-surface", palette && "w-58 wf-tablet:w-50")}>
+            <button type="button" className="icon-button m-1.5 self-end" aria-expanded={palette} aria-label={palette ? t("Knotenliste ausblenden", "Hide the node list") : t("Knotenliste zeigen", "Show the node list")} onClick={() => setPalette(!palette)}>
               <SidebarSimple />
             </button>
             {palette && <Palette onPick={(type) => addNode(type, undefined, appendAfter(selected))} compact={narrow} />}
           </div>
         )}
-        <div className="wf-main">
+        <div className="relative min-h-0 min-w-0 overflow-auto">
           {view === "canvas" ? (
             <Canvas {...canvasProps} />
           ) : (
@@ -609,7 +623,7 @@ function Editor(props: EditorProps) {
             (props.editable ? (
               <StartScreen pageId={pageId} ws={ws} timeZone={graph.settings?.timeZone || "UTC"} onBlank={() => setAppend({ after: null })} onApply={(g) => change(() => g)} onAi={() => setAiOpen(true)} onError={onError} />
             ) : (
-              <div className="wf-empty-canvas">
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center *:pointer-events-auto">
                 <p>{t("Noch keine Knoten.", "No nodes yet.")}</p>
               </div>
             ))}
@@ -692,7 +706,7 @@ function WorkflowPublish({ pageId, workspaceId }: { pageId: string; workspaceId:
     <>
       <button
         type="button"
-        className="icon-button wf-export"
+        className="icon-button"
         aria-label={t("Im Marketplace veröffentlichen …", "Publish to the marketplace …")}
         title={t("Im Marketplace veröffentlichen …", "Publish to the marketplace …")}
         onClick={() => setOpen(true)}

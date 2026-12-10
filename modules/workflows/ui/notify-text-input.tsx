@@ -35,8 +35,8 @@ export function NotifyTextInput({ value, onChange, label, members, maxLength, pl
     };
   }, [Editor]);
   return (
-    <span className="notify-text-input">
-      <span className="notify-text-row">
+    <span className="flex min-w-0 flex-col gap-1">
+      <span className="flex items-start gap-1 [&>:first-child]:min-w-0 [&>:first-child]:flex-1">
         {failed ? (
           <input aria-label={label} value={value} maxLength={maxLength} placeholder={placeholder} disabled={disabled} onChange={(e) => onChange(e.target.value)} />
         ) : Editor ? (

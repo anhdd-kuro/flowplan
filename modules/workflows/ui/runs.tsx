@@ -17,6 +17,16 @@ import type { WorkflowGraph } from "@/modules/workflows/graph";
 import { duration, OPEN_RUN, type RunDetail, type RunSummary, type TimelineStep, useStableT } from "./model";
 import { stepStatus } from "./node-panel";
 import type { NodeStatus } from "./canvas";
+import { cn } from "@/modules/ui/cn";
+import { IO_HEADING, IO_PRE, STEP_ERROR } from "./styles";
+
+// A step of the timeline: a stronger edge in the colour of its result.
+const TIMELINE_ITEM = cn("rounded-[0.5rem] border border-s-3 border-border px-2.5 py-1.75 text-md");
+const RUN_ICON: Record<string, string> = {
+  succeeded: "[background:var(--wf-ok-bg)] text-wf-ok",
+  failed: "[background:var(--wf-error-bg)] text-wf-fail",
+  cancelled: "text-muted-foreground",
+};
 
 export const runTone = (status: string): Tone => (status === "succeeded" ? "ok" : status === "failed" ? "error" : status === "cancelled" ? "off" : "info");
 const ICON: Record<string, typeof Check> = { succeeded: Check, failed: X, cancelled: MinusCircle };
@@ -91,42 +101,42 @@ export function RunList({ pageId, graph, onOpen, onError }: { pageId: string; gr
   const labels = new Map((graph?.nodes || []).map((n) => [n.id, n.label]));
   const time = new Intl.DateTimeFormat(LOCALE_TAG, clockOptions({ dateStyle: "short", timeStyle: "short" }));
   return (
-    <section className="wf-runs" aria-label={t("Läufe", "Runs")}>
-      <div className="wf-run-tools">
-        <div className="wf-filter" role="group" aria-label={t("Filter", "Filter")}>
+    <section aria-label={t("Läufe", "Runs")}>
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="mx-0 my-2.5 flex flex-wrap gap-1.5" role="group" aria-label={t("Filter", "Filter")}>
           {FILTERS.map(([v, de, en]) => (
-            <button key={v} type="button" className={`button compact${filter === v ? " chosen" : ""}`} aria-pressed={filter === v} onClick={() => setFilter(v)}>
+            <button key={v} type="button" className={cn("button compact aria-pressed:[background:var(--blue-light)] aria-pressed:border-primary aria-pressed:text-accent-strong", filter === v && "chosen")} aria-pressed={filter === v} onClick={() => setFilter(v)}>
               {t(de, en)}
             </button>
           ))}
         </div>
-        <label className="wf-run-search">
+        <label className="flex min-w-0 flex-[0_1_18.75rem] flex-row items-center gap-1.5 rounded-[0.5rem] border border-border bg-background px-2 py-0 wf-phone:flex-[1_1_100%]">
           <MagnifyingGlass aria-hidden />
-          <input type="search" value={search} placeholder={t("Läufe durchsuchen (Fehler, ID) …", "Search runs (error, id) …")} aria-label={t("Läufe durchsuchen", "Search runs")} onChange={(e) => setSearch(e.target.value)} />
+          <input className="w-auto min-w-0 flex-1 [border:0] [background:transparent] px-0 py-1.5" type="search" value={search} placeholder={t("Läufe durchsuchen (Fehler, ID) …", "Search runs (error, id) …")} aria-label={t("Läufe durchsuchen", "Search runs")} onChange={(e) => setSearch(e.target.value)} />
         </label>
       </div>
       {runs === null ? (
         <p className="muted">{t("Läufe werden geladen …", "Loading runs …")}</p>
       ) : !runs.length ? (
-        <p className="muted wf-empty">{filter || query ? t("Keine Läufe mit diesem Filter.", "No runs with this filter.") : t("Noch keine Läufe. Ein Testlauf oder das erste Ereignis erscheint hier.", "No runs yet. A test run or the first event shows up here.")}</p>
+        <p className="muted px-0 py-6">{filter || query ? t("Keine Läufe mit diesem Filter.", "No runs with this filter.") : t("Noch keine Läufe. Ein Testlauf oder das erste Ereignis erscheint hier.", "No runs yet. A test run or the first event shows up here.")}</p>
       ) : (
-        <ul className="wf-run-list">
+        <ul className="wf-run-list m-0 list-none overflow-hidden rounded-md border border-border p-0 [&_li+li]:border-t [&_li+li]:border-t-border">
           {runs.map((r) => {
             const I = ICON[r.status] || Clock;
             return (
               <li key={r.id}>
-                <button type="button" onClick={() => onOpen(r.id)}>
-                  <span className={`wf-run-icon status-${r.status}`}>
+                <button type="button" className="flex w-full items-center gap-3 [background:var(--bg)] px-3.5 py-2.5 text-start wf-phone:gap-2 wf-phone:p-2.5 [&:hover]:[background:var(--hover)]" onClick={() => onOpen(r.id)}>
+                  <span className={cn("display-grid h-6 w-6 flex-none place-items-center rounded-[50%] [background:var(--surface)] text-wf-run", RUN_ICON[r.status])}>
                     <I weight="bold" aria-hidden />
                   </span>
-                  <span className="wf-run-main">
+                  <span className="flex min-w-0 flex-1 flex-col">
                     <strong>{time.format(new Date(r.createdAt))}</strong>
-                    <span className="muted">
+                    <span className="muted truncate text-sm-plus">
                       {labels.get(r.triggerNodeId) || t("Auslöser", "Trigger")}
                       {r.error ? ` · ${localizedMessage(r.error, locale)}` : ""}
                     </span>
                   </span>
-                  <span className="wf-run-meta">
+                  <span className="flex flex-col items-end gap-0.5 text-sm wf-phone:max-w-[40%]">
                     <StatusBadge tone={runTone(r.status)}>{stepStatus(r.status, t)}</StatusBadge>
                     <span className="muted">
                       {r.mode === "test" ? t("Testlauf", "Test run") : r.mode === "dry" ? t("Probelauf", "Dry run") : r.version ? `v${r.version}` : ""}
@@ -170,8 +180,8 @@ export function RunView({
   const labels = new Map(run.graph.nodes.map((n) => [n.id, n.label]));
   const steps = selected ? run.timeline.filter((s) => s.nodeId === selected) : run.timeline;
   return (
-    <section className="wf-run" aria-label={t("Lauf", "Run")}>
-      <div className="wf-run-head">
+    <section aria-label={t("Lauf", "Run")}>
+      <div className="wf-run-head mx-0 my-2.5 flex flex-wrap items-center gap-2.5 text-md">
         <button type="button" className="button compact" onClick={onBack}>
           <ArrowLeft /> {t("Alle Läufe", "All runs")}
         </button>
@@ -219,9 +229,9 @@ export function RunView({
           </button>
         )}
       </div>
-      {run.error && <p className="wf-step-error">{localizedMessage(run.error, locale)}</p>}
+      {run.error && <p className={STEP_ERROR}>{localizedMessage(run.error, locale)}</p>}
       {run.approvals?.some((a) => !a.decision) && (
-        <p className="wf-note">
+        <p className="mx-0 mt-1 mb-0">
           {t("Eine Freigabe wartet.", "An approval is waiting.")}{" "}
           {onApprovals && (
             <button type="button" className="text-button" onClick={onApprovals}>
@@ -232,22 +242,22 @@ export function RunView({
       )}
       {run.origin && <p className="muted">{t(`Ausgelöst von einem Lauf in „${run.origin.title || "…"}“`, `Triggered by a run in “${run.origin.title || "…"}”`)}</p>}
       {!run.contentsVisible && <p className="muted">{t("Ein- und Ausgaben sieht nur, wer den Workflow bearbeiten darf.", "Only people who may edit the workflow see inputs and outputs.")}</p>}
-      <div className="wf-run-body">
+      <div className="display-grid grid-cols-[minmax(0,1fr)_minmax(17.5rem,23.75rem)] gap-3.5 wf-tablet:grid-cols-[minmax(0,1fr)]">
         <div className="wf-run-graph">{renderGraph(run.graph, statuses, selected, setSelected)}</div>
-        <ol className="wf-timeline" aria-label={t("Schritte", "Steps")}>
+        <ol className="wf-timeline m-0 flex max-h-[calc(100dvh-18.75rem)] list-none flex-col gap-1.5 overflow-y-auto p-0 wf-tablet:max-h-none" aria-label={t("Schritte", "Steps")}>
           {selected && (
-            <li>
+            <li className={TIMELINE_ITEM}>
               <button type="button" className="text-button" onClick={() => setSelected(null)}>
                 {t("Alle Schritte zeigen", "Show all steps")}
               </button>
             </li>
           )}
           {steps.map((s) => (
-            <li key={s.id} className={`status-${s.status}`}>
+            <li key={s.id} className={cn(TIMELINE_ITEM, s.status === "succeeded" && "border-s-wf-ok", s.status === "failed" && "border-s-wf-fail")}>
               <details>
-                <summary>
+                <summary className="cursor-pointer">
                   <strong>{labels.get(s.nodeId) || s.nodeId}</strong>
-                  {s.iteration && <span className="wf-iteration">#{s.iteration.split(".").map((x) => Number(x) + 1).join(".")}</span>}
+                  {s.iteration && <span className="ms-1.5 rounded-[0.3125rem] bg-surface px-1.25 py-0 text-xs-plus">#{s.iteration.split(".").map((x) => Number(x) + 1).join(".")}</span>}
                   <span className="muted">
                     {" "}
                     · {stepStatus(s.status, t)}
@@ -256,17 +266,17 @@ export function RunView({
                     {s.startedAt && s.finishedAt ? ` · ${duration(s.finishedAt - s.startedAt, locale)}` : ""}
                   </span>
                 </summary>
-                {s.error && <p className="wf-step-error">{localizedMessage(s.error, locale)}</p>}
+                {s.error && <p className={STEP_ERROR}>{localizedMessage(s.error, locale)}</p>}
                 {s.input?.config !== undefined && (
                   <>
-                    <h3>{t("Eingabe", "Input")}</h3>
-                    <pre>{JSON.stringify(s.input.config, null, 2)}</pre>
+                    <h3 className={IO_HEADING}>{t("Eingabe", "Input")}</h3>
+                    <pre className={IO_PRE}>{JSON.stringify(s.input.config, null, 2)}</pre>
                   </>
                 )}
                 {s.output !== null && s.output !== undefined && (
                   <>
-                    <h3>{t("Ausgabe", "Output")}</h3>
-                    <pre>{JSON.stringify(s.output, null, 2)}</pre>
+                    <h3 className={IO_HEADING}>{t("Ausgabe", "Output")}</h3>
+                    <pre className={IO_PRE}>{JSON.stringify(s.output, null, 2)}</pre>
                   </>
                 )}
               </details>

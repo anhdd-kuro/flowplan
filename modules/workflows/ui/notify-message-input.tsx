@@ -16,6 +16,8 @@ import { notifyPlain } from "@/modules/notifications/notify-text";
 import type { MentionPerson, RichTextHandle } from "@/modules/databases/ui/rich-text-editor";
 import { PlaceholderPicker, TemplateInput, type PickerContext } from "./template-input";
 import { displayContext, showText, useStableT } from "./model";
+import { cn } from "@/modules/ui/cn";
+import { FIELD_CAPTION, FIELD_ERROR, TEMPLATE, TEMPLATE_ROW } from "./styles";
 
 const load = () => import("@/modules/databases/ui/rich-text-editor");
 let loaded: Awaited<ReturnType<typeof load>>["default"] | null = null;
@@ -78,11 +80,11 @@ export function NotifyMessageInput({
   const chipLabel = (raw: string) => raw.replace(/^\{\{\s*|\s*\}\}$/g, "");
   const errorId = `${id}-error`;
   return (
-    <div className="wf-template wf-notify-message">
-      <span className="wf-field-label" id={`${id}-label`}>
+    <div className={cn(TEMPLATE, "[&_.rich-text-input]:min-h-18")}>
+      <span className={FIELD_CAPTION} id={`${id}-label`}>
         {label}
       </span>
-      <div className="wf-template-row">
+      <div className={TEMPLATE_ROW}>
         {Editor ? (
           <Editor
             value={shown}
@@ -108,7 +110,7 @@ export function NotifyMessageInput({
           </span>
         )}
         {!disabled && Editor && (
-          <span className="wf-notify-tools">
+          <span className="flex flex-col gap-0.5">
             {picker && template && (
               <button type="button" className="icon-button" aria-label={t(`Platzhalter einfügen in „${label}“`, `Insert a placeholder into “${label}”`)} aria-expanded={open} onClick={() => setOpen(!open)}>
                 <BracketsCurly />
@@ -122,19 +124,19 @@ export function NotifyMessageInput({
           </span>
         )}
       </div>
-      <small className="muted wf-notify-hint" id={`${id}-hint`}>
+      <small className="muted mt-0.75 block text-xs-plus" id={`${id}-hint`}>
         {t(
           "Text markieren zum Formatieren · @ erwähnt ein Mitglied (nur angezeigt, ohne Benachrichtigung) · $x^2$ wird eine Formel",
           "Select text to format · @ mentions a member (shown only, not notified) · $x^2$ becomes a formula",
         )}
       </small>
       {error && (
-        <small className="wf-field-error" id={errorId}>
+        <small className={FIELD_ERROR} id={errorId}>
           {error}
         </small>
       )}
       {value.length > maxLength && (
-        <small className="wf-field-error" role="alert">
+        <small className={FIELD_ERROR} role="alert">
           {t(`Höchstens ${maxLength} Zeichen (mit Formatierung).`, `At most ${maxLength} characters (including formatting).`)}
         </small>
       )}

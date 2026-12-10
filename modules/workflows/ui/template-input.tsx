@@ -12,6 +12,7 @@ import { BUILTIN_ROOTS, formatTemplate, fromDisplay, type PathKey } from "@/modu
 import { innermostLoops, upstreamNodes, type WorkflowGraph } from "@/modules/workflows/graph";
 import { ChipText } from "./chips";
 import { PickerList, type PickerItem } from "./placeholder-picker";
+import { FIELD_ERROR, FIELD_LABEL, TEMPLATE, TEMPLATE_ROW } from "./styles";
 import type { OutputField, OutputType } from "@/modules/workflows/catalog";
 import { displayContext, orderedNodes, outputTree, showText, type Workspace, useStableT } from "./model";
 
@@ -187,11 +188,11 @@ export function TemplateInput({
     },
   };
   return (
-    <div className="wf-template">
-      <label className="wf-field-label" htmlFor={inputId}>
+    <div className={TEMPLATE}>
+      <label className={FIELD_LABEL} htmlFor={inputId}>
         {label}
       </label>
-      <div className="wf-template-row">
+      <div className={TEMPLATE_ROW}>
         {multiline && picker && !editing && !open && !error && /(^|[^\\])\{\{/.test(value) ? (
           <ChipText
             value={value}
@@ -225,7 +226,7 @@ export function TemplateInput({
         )}
       </div>
       {error && (
-        <small className="wf-field-error" id={`${inputId}-error`}>
+        <small className={FIELD_ERROR} id={`${inputId}-error`}>
           {error}
         </small>
       )}

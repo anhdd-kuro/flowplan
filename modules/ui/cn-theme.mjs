@@ -18,7 +18,7 @@ export const TEXT_SIZES = ["2xs", "xs", "xs-plus", "sm", "sm-plus", "md", "md-pl
 export const UTILITY_GROUPS = {
   position: ["position-fixed", "position-sticky"],
   display: ["display-grid"],
-  shadow: ["shadow-sheet", "shadow-off", "shadow-raised", "shadow-hint", "shadow-panel", "shadow-page", "shadow-swatch", "shadow-swatch-on", "shadow-inset-muted", "shadow-chip", "shadow-bar-up", "shadow-menu-pop", "shadow-inset-border", "shadow-offline-note", "shadow-sync-float", "shadow-focus-ring", "shadow-ai-panel", "shadow-ask-box", "shadow-ask-box-focus"],
+  shadow: ["shadow-sheet", "shadow-off", "shadow-raised", "shadow-hint", "shadow-panel", "shadow-page", "shadow-swatch", "shadow-swatch-on", "shadow-inset-muted", "shadow-chip", "shadow-bar-up", "shadow-menu-pop", "shadow-inset-border", "shadow-offline-note", "shadow-sync-float", "shadow-focus-ring", "shadow-ai-panel", "shadow-ask-box", "shadow-ask-box-focus", "shadow-wf-card", "shadow-wf-ring", "shadow-wf-ring-inset", "shadow-wf-ring-ok", "shadow-wf-ok", "shadow-wf-fail", "shadow-wf-run", "shadow-wf-idle"],
   animate: ["animate-fade-in", "animate-fade-in-late", "animate-fade-in-quick", "animate-spinner", "animate-spinner-slow", "animate-save-pulse", "animate-menu-in", "animate-ask-menu-in", "animate-ai-panel-in", "animate-ai-pop-in", "animate-ai-shimmer", "animate-ai-caret", "animate-ask-pill-in", "animate-ask-pill-pulse"],
   // A survey's colour: --survey and --survey-soft (forms, unit U4).
   "survey-accent": ["survey-accent-blue", "survey-accent-violet", "survey-accent-green", "survey-accent-orange", "survey-accent-rose", "survey-accent-slate"],
@@ -46,6 +46,9 @@ export const UTILITY_GROUPS = {
   "meeting-fill": ["meeting-rec", "meeting-level-fill"],
   // …and a sorting column heading of the card list (part 3).
   "font-study": ["font-deck-name", "font-time", "font-list-sort"],
+  // Workflows (unit U4+): the status tints, a field's font (the rings join the shadow group).
+  "wf-tints": ["wf-tints"],
+  "font-wf": ["font-wf-field"],
 };
 
 export default {

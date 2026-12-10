@@ -11,6 +11,7 @@ import { FILTERS, formatTemplate, parseTemplate, renderText, type FilterArg, typ
 import { useLocale } from "@/modules/i18n/ui/i18n";
 import { displayContext, showText, useStableT, type T } from "./model";
 import type { PickerContext } from "./template-input";
+import { INLINE } from "./styles";
 
 // The arguments of each filter: kind and name [de, en].
 // i18n-table: 2 – [kind, German, English]
@@ -67,9 +68,9 @@ export function ChipText({ value, picker, disabled, onChange, onEdit, label }: {
   }
   const chipName = (p: Placeholder) => showText(formatTemplate([{ ...p, filters: [] }]), ctx).replace(/^\{\{|\}\}$/g, "");
   return (
-    <div className="wf-chiptext" role="group" aria-label={t(`${label} (mit Platzhaltern)`, `${label} (with placeholders)`)}>
+    <div className="no-select min-w-0 flex-1" role="group" aria-label={t(`${label} (mit Platzhaltern)`, `${label} (with placeholders)`)}>
       <div
-        className="wf-chiptext-body"
+        className="no-select box-border min-h-16 cursor-text rounded-[0.4375rem] border border-border bg-background px-2.25 py-1.5 text-md-plus leading-[1.75] whitespace-pre-wrap wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
         tabIndex={disabled ? -1 : 0}
         aria-label={t("Text bearbeiten", "Edit the text")}
         onClick={(e) => !disabled && !(e.target as HTMLElement).closest("button, .wf-filter-pop") && onEdit()}
@@ -84,10 +85,10 @@ export function ChipText({ value, picker, disabled, onChange, onEdit, label }: {
           typeof s === "string" ? (
             <span key={i}>{s}</span>
           ) : (
-            <span key={i} className="wf-chip-wrap">
+            <span key={i} className="no-select relative">
               <button type="button" className="wf-chip" aria-expanded={open === i} disabled={disabled} onClick={() => setOpen(open === i ? null : i)}>
                 {chipName(s)}
-                {s.filters.length > 0 && <span className="wf-chip-filters">{s.filters.map((f) => ` | ${filterName(f.name, locale)}`).join("")}</span>}
+                {s.filters.length > 0 && <span className="no-select text-muted-foreground">{s.filters.map((f) => ` | ${filterName(f.name, locale)}`).join("")}</span>}
               </button>
             </span>
           ),
@@ -152,7 +153,7 @@ function FilterPopover({ placeholder, title, picker, onChange, onRemove, onClose
   );
   return (
     <div
-      className="wf-filter-pop"
+      className="wf-filter-pop mt-1.5 flex cursor-default flex-col gap-2 rounded-md border border-border bg-background p-2.5 leading-[1.4] whitespace-normal shadow-raised"
       role="dialog"
       aria-label={t(`Filter von „${title}“`, `Filters of “${title}”`)}
       ref={box}
@@ -163,17 +164,17 @@ function FilterPopover({ placeholder, title, picker, onChange, onRemove, onClose
         }
       }}
     >
-      <div className="wf-filter-head">
+      <div className="flex items-center justify-between gap-2">
         <strong>{title}</strong>
         <button type="button" className="icon-button" aria-label={t("Schließen", "Close")} onClick={onClose}>
           <X />
         </button>
       </div>
       {placeholder.filters.length === 0 && <p className="muted small">{t("Keine Filter: der Wert, wie er ist.", "No filters: the value as it is.")}</p>}
-      <ol className="wf-filter-list">
+      <ol className="m-0 flex list-none flex-col gap-1.5 p-0 [&_input]:min-w-0 [&_input]:flex-[1_1_5.625rem]">
         {placeholder.filters.map((f, i) => (
-          <li key={i}>
-            <span className="wf-filter-name">{t(FILTER_TEXT[f.name]?.[0] || f.name, FILTER_TEXT[f.name]?.[1] || f.name)}</span>
+          <li key={i} className="flex flex-wrap items-center gap-1.5">
+            <span className="flex-[1_1_100%] text-sm-plus font-semibold">{t(FILTER_TEXT[f.name]?.[0] || f.name, FILTER_TEXT[f.name]?.[1] || f.name)}</span>
             {(FILTER_ARGS[f.name] || []).map(([kind, de, en], a) => argInput(i, a, kind, t(de, en), f.args[a]))}
             <button type="button" className="icon-button" aria-label={t(`Filter ${i + 1} entfernen`, `Remove filter ${i + 1}`)} onClick={() => set(placeholder.filters.filter((_, j) => j !== i))}>
               <Trash />
@@ -181,7 +182,7 @@ function FilterPopover({ placeholder, title, picker, onChange, onRemove, onClose
           </li>
         ))}
       </ol>
-      <div className="wf-inline">
+      <div className={INLINE}>
         <Select
           id={id}
           aria-label={t("Filter hinzufügen", "Add a filter")}
@@ -205,7 +206,7 @@ function FilterPopover({ placeholder, title, picker, onChange, onRemove, onClose
         </button>
       </div>
       {preview !== null && (
-        <p className="wf-filter-preview">
+        <p className="m-0 text-sm-plus wrap-anywhere">
           <span className="muted">{t("Ergebnis im letzten Test:", "Result in the last test:")}</span> <code>{preview || "∅"}</code>
         </p>
       )}

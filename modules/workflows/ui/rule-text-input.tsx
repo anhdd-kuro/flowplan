@@ -8,6 +8,7 @@ import { useMemo, useRef, useState } from "react";
 import { BracketsCurly } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { PickerList, type PickerItem } from "./placeholder-picker";
+import { RULE_CREATE_ROW, RULE_CREATE_TEXT } from "./styles";
 import { builtinLang, insertToken, opensPicker, rulePlaceholders } from "@/modules/workflows/automation-placeholders";
 import type { Builtin } from "@/modules/database-model/record-placeholders";
 import type { Field } from "@/modules/shared/types";
@@ -79,17 +80,18 @@ export function RuleTextInput({
   // A div, not a label: a label would pass taps on the {} button to the
   // text field (WebKit, see .field-group in app/globals.css).
   return (
-    <div className="automation-row automation-text">
-      <span>{label}</span>
+    <div className={RULE_CREATE_ROW}>
+      <span className={RULE_CREATE_TEXT}>{label}</span>
       <div
-        className="automation-text-field"
+        className="relative"
         onBlur={(e) => {
           // Leaving the field and its picker closes the picker.
           if (open && !e.currentTarget.contains(e.relatedTarget as Node | null)) close(false);
         }}
       >
-        <div className="automation-text-row">
+        <div className="flex items-center gap-1">
           <input
+            className="w-full min-w-0 flex-1"
             ref={input}
             aria-label={inputLabel}
             value={value}
@@ -123,6 +125,7 @@ export function RuleTextInput({
             onPick={insert}
             onClose={() => close()}
             empty={t("Nichts gefunden.", "Nothing found.")}
+            className="static mt-1.5 shadow-off"
             hint={
               scheduled
                 ? t("Eine geplante Regel hat keinen Eintrag: Nur Datum, Uhrzeit, deine Person und die Datenbank werden ausgefüllt.", "A scheduled rule has no record: only the date, the time, you and the database are filled in.")

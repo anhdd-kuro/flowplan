@@ -9340,22 +9340,6 @@ time.date-chip::before {
 .rich-text-mentions p {
   margin: 4px 6px;
 }
-.notify-text-input {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1;
-  min-width: 0;
-}
-.notify-text-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-}
-.notify-text-row > :first-child {
-  flex: 1;
-  min-width: 0;
-}
 .relation-picker {
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -25754,64 +25738,6 @@ h3 .block-reactions {
 }
 
 /* ---------- Database tools: automations and workflow ---------- */
-.automations > p.muted {
-  margin: 0 0 14px;
-}
-.automation-list {
-  display: grid;
-  gap: 6px;
-  margin: 0 0 16px;
-  padding: 0;
-  list-style: none;
-}
-.automation-list li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
-.automation-list li[data-enabled="false"] {
-  opacity: 0.6;
-}
-.automation-list li > svg {
-  flex: none;
-  color: var(--blue);
-}
-.automation-list li > div {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  gap: 2px;
-}
-.automation-list li span {
-  color: var(--secondary);
-  font-size: 12.5px;
-  overflow-wrap: anywhere;
-}
-.automation-add {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.automation-add p {
-  width: 100%;
-  margin: 0;
-}
-/* A long suggestion wraps inside the dialog instead of running past its
-   edge on a phone (#346). */
-.automation-add .button {
-  max-width: 100%;
-  white-space: normal;
-  text-align: left;
-  justify-content: flex-start;
-}
-.automation-add .button svg {
-  flex-shrink: 0;
-}
-.automation-editor,
 .workflow-settings {
   display: grid;
   gap: 14px;
@@ -25819,7 +25745,6 @@ h3 .block-reactions {
 /* Groups as in the settings dialogs (app/settings-dialog.css, .sd-group):
    a bordered box with its small uppercase label inside (the legend floats
    into the box; it still names the fieldset). */
-.automation-editor fieldset,
 .workflow-settings fieldset {
   display: grid;
   gap: 10px;
@@ -25830,7 +25755,6 @@ h3 .block-reactions {
   border-radius: 12px;
   background: var(--bg);
 }
-.automation-editor legend,
 .workflow-settings legend {
   float: left;
   width: 100%;
@@ -25842,22 +25766,8 @@ h3 .block-reactions {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.automation-editor legend + *,
 .workflow-settings legend + * {
   clear: both;
-}
-.automation-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.automation-row > * {
-  flex: 1 1 140px;
-  min-width: 0;
-}
-.automation-row > .icon-button {
-  flex: none;
 }
 .check-grid {
   display: flex;
@@ -30580,184 +30490,6 @@ tr:hover .row-open-mark,
   .my-task-repeat-form .record-repeat-days {
     justify-content: flex-start;
   }
-}
-.automation-schedule {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.automation-schedule label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-}
-.automation-schedule input[type="number"] {
-  width: 70px;
-}
-.automation-schedule p {
-  flex-basis: 100%;
-  margin: 0;
-  font-size: 12px;
-}
-.automation-create {
-  display: grid;
-  gap: 8px;
-}
-/* A label is a column elsewhere (label { … }); here text and field share a
-   line, the texts in a column of one width (the hint below the field). */
-.automation-create label.automation-row,
-.automation-create .automation-text {
-  display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
-  align-items: start;
-  gap: 4px 12px;
-  margin-bottom: 0;
-}
-/* The text centred on the field's first line (a picker may open below). */
-.automation-create label.automation-row > span:not(.fp-select),
-.automation-create .automation-text > span {
-  display: flex;
-  align-items: center;
-  min-height: 40px;
-  font-weight: 500;
-}
-.automation-create label.automation-row > small,
-.automation-task label.automation-row > small {
-  grid-column: 2;
-}
-@media (max-width: 600px) {
-  .automation-create label.automation-row,
-  .automation-create .automation-text {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .automation-create label.automation-row > small,
-  .automation-task label.automation-row > small {
-    grid-column: 1;
-  }
-  .automation-create label.automation-row > span:not(.fp-select),
-  .automation-create .automation-text > span {
-    min-height: 0;
-  }
-}
-.automation-create input[type="number"] {
-  max-width: 110px;
-}
-.automation-create p {
-  margin: 0;
-  font-size: 12px;
-}
-.automation-row > .automation-word {
-  flex: none;
-}
-/* The placeholder picker (modules/workflows/ui/placeholder-picker.tsx): workflows
-   and the database rules (#413). Options below a parent are indented. */
-.wf-picker {
-  position: absolute;
-  z-index: 20;
-  top: 100%;
-  inset-inline: 0;
-  margin-top: 4px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg);
-  box-shadow: var(--shadow);
-}
-.wf-picker input[type="search"] {
-  padding: 6px 9px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--bg);
-}
-.wf-picker ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-height: 260px;
-  overflow-y: auto;
-}
-.wf-picker-group {
-  padding: 8px 6px 3px;
-  font-size: 11.5px;
-  font-weight: 650;
-  color: var(--muted);
-}
-.wf-picker [role="option"] {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 5px 8px 5px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 13px;
-}
-.wf-picker [role="option"].wf-picker-depth-1 {
-  padding-inline-start: 24px;
-}
-.wf-picker [role="option"].wf-picker-depth-2 {
-  padding-inline-start: 38px;
-}
-.wf-picker [role="option"].active {
-  background: var(--blue-light);
-}
-.wf-picker-label {
-  flex: 1;
-  min-width: 0;
-}
-.wf-picker-type {
-  font-size: 11px;
-  color: var(--muted);
-}
-.wf-picker-example {
-  max-width: 40%;
-  font-size: 11.5px;
-  color: var(--secondary);
-  font-family: var(--font-mono);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.wf-picker-empty {
-  padding: 8px;
-  font-size: 13px;
-}
-.wf-picker-hint {
-  margin: 0;
-  font-size: 11.5px;
-}
-
-/* "Aufgabe erstellen" (#380): label and field on one line, the field
-   takes the rest; the hint below the number. */
-.automation-task > p.error {
-  margin: 0;
-}
-/* A rule's text with the placeholder picker (#413, modules/workflows/ui/rule-text-
-   input.tsx): like the labels above, the {} button beside the field, the
-   picker below it. */
-.automation-text-field {
-  position: relative;
-}
-/* In a rule the picker opens in the flow, below its field: laid over the
-   rows below it covered their labels, and the dialog's edge cut it off. */
-.automation-text-field > .wf-picker {
-  position: static;
-  margin-top: 6px;
-  box-shadow: none;
-}
-.automation-text-row {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-}
-.automation-text-row > input {
-  flex: 1;
-  min-width: 0;
-  width: 100%;
 }
 /* "Wiederkehrende Aufgabe": the choice, then the rule as one sentence
    ("alle [1] Wochen · Mo Di … · gerechnet ab [Start ▾]") that wraps as a

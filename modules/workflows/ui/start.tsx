@@ -28,6 +28,8 @@ import { gapDatabase, missingGaps, workflowTemplates, type Gap, type GapAnswers,
 import { DatabaseSelect, FieldSelect, Labeled, PageSelect, useResources } from "./config-form";
 import { useDatabases } from "./use-databases";
 import { typeName, type T, type Workspace, useStableT } from "./model";
+import { cn } from "@/modules/ui/cn";
+import { CHECK, DIALOG, GROUP, ISSUE, ISSUE_ERROR, ISSUES } from "./styles";
 
 const ICONS: Record<string, typeof ListPlus> = { ListPlus, CalendarCheck, ClipboardText, Newspaper, EnvelopeSimpleOpen, Broadcast };
 
@@ -59,10 +61,10 @@ export function StartScreen(props: Props) {
     }
   };
   return (
-    <div className="wf-start">
-      <div className="wf-start-head">
-        <h2>{t("Wie soll der Workflow beginnen?", "How should the workflow start?")}</h2>
-        <div className="wf-start-actions">
+    <div className="absolute inset-0 overflow-auto bg-background px-6 py-7 wf-phone:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="m-0 text-[1.125rem]">{t("Wie soll der Workflow beginnen?", "How should the workflow start?")}</h2>
+        <div className="no-select flex flex-wrap gap-2">
           <button type="button" className="button" onClick={props.onBlank}>
             <Plus aria-hidden /> {t("Leer beginnen", "Start blank")}
           </button>
@@ -85,8 +87,8 @@ export function StartScreen(props: Props) {
           />
         </div>
       </div>
-      <h3 className="wf-start-sub">{t("Vorlagen", "Templates")}</h3>
-      <div className="template-grid wf-templates" role="list">
+      <h3 className="mx-0 mt-6 mb-0 text-md font-semibold tracking-[0.04em] text-secondary-text uppercase">{t("Vorlagen", "Templates")}</h3>
+      <div className="template-grid mt-2.5 grid-cols-[repeat(auto-fill,minmax(16.25rem,1fr))] [&>button>svg]:text-secondary-text" role="list">
         {templates.map((x) => {
           const Icon = ICONS[x.icon] || MagicWand;
           return (
@@ -198,9 +200,9 @@ function GapAssistant({
   const set = (id: string, v: unknown) => setAnswers((a) => ({ ...a, [id]: v }));
   return (
     <Modal sheet open onClose={onClose} title={title} wide>
-      <div className="wf-dialog wf-assistant">
+      <div className={DIALOG}>
         <p className="muted">{intro}</p>
-        <div className="wf-form">
+        <div className="flex max-h-[min(60vh,35rem)] flex-col gap-3 overflow-auto">
           {gaps.map((g) => (
             <GapField key={g.id} gap={g} value={answers[g.id]} answers={answers} database={dbOf(g)} fields={fields} pageId={pageId} ws={ws} onChange={(v) => set(g.id, v)} t={t} />
           ))}
@@ -239,12 +241,12 @@ function GapField({ gap: g, value, answers, database, fields, pageId, ws, onChan
   if (g.kind === "toggle") {
     if (g.value === "info")
       return (
-        <p className="wf-gap-info">
-          <Warning aria-hidden /> {g.label}
+        <p className="m-0 flex items-start gap-1.5 text-md text-secondary-text">
+          <Warning aria-hidden className="mt-0.5 flex-none text-wf-warn" /> {g.label}
         </p>
       );
     return (
-      <label className="wf-check">
+      <label className={CHECK}>
         <input type="checkbox" checked={value !== false} onChange={(e) => onChange(e.target.checked)} />
         <span>{g.label}</span>
       </label>
@@ -286,11 +288,11 @@ function GapField({ gap: g, value, answers, database, fields, pageId, ws, onChan
     const field = own.find((f) => f.id === answers[g.of || ""]);
     const routes = (value && typeof value === "object" ? value : {}) as Record<string, string>;
     return (
-      <fieldset className="wf-group">
+      <fieldset className={GROUP}>
         <legend>{g.label}</legend>
         {!field && <small className="muted">{t("Erst die Kategorie wählen", "Choose the category first")}</small>}
         {(field?.options || []).slice(0, 20).map((o) => (
-          <div className="wf-route" key={o}>
+          <div className="mt-1.5 display-grid grid-cols-[minmax(5rem,1fr)_minmax(8.75rem,2fr)] items-center gap-2 wf-phone:grid-cols-[1fr]" key={o}>
             <span>{o}</span>
             <Select aria-label={t(`Zuständig für ${o}`, `Responsible for ${o}`)} value={routes[o] || ""} onChange={(e) => onChange({ ...routes, [o]: e.target.value })}>
               <option value="">{t("Teamleitung entscheidet", "Team lead decides")}</option>
@@ -340,8 +342,9 @@ function ResourceGap({ gap, id, label, value, pageId, ws, onChange, t }: { gap: 
       </Select>
       {res && !items.length && gap.kind === "chatHook" && <small className="muted">{t("Noch kein Webhook für Workflows freigegeben: Eigentümer tun das in den Einstellungen unter Webhooks.", "No webhook released for workflows yet: owners do that in the settings under Webhooks.")}</small>}
       {gap.kind === "address" && !value && (
-        <div className="wf-inline-create">
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
           <input
+            className="min-w-0 flex-[1_1_11.25rem]"
             type="text"
             aria-label={t("Erlaubter Absender (Adresse oder Domain)", "Allowed sender (address or domain)")}
             placeholder={t("Erlaubter Absender, z. B. example.com", "Allowed sender, e.g. example.com")}
@@ -367,7 +370,7 @@ function ResourceGap({ gap, id, label, value, pageId, ws, onChange, t }: { gap: 
           >
             {t("Adresse anlegen", "Create an address")}
           </button>
-          {error && <small className="wf-error-text" role="alert">{error}</small>}
+          {error && <small role="alert">{error}</small>}
         </div>
       )}
     </Labeled>
@@ -394,7 +397,7 @@ export function AiBuilderDialog({ open, pageId, replaces, onClose, onApply, onEr
   const gapNodes = new Set((result?.gaps || []).map((g) => g.nodeId));
   return (
     <Modal sheet open={open} onClose={onClose} title={t("Mit KI entwerfen", "Draft with AI")} wide>
-      <div className="wf-dialog wf-ai-builder">
+      <div className={cn(DIALOG, "[&_textarea]:resize-y")}>
         <Labeled id={id} label={t("Was soll der Workflow tun?", "What should the workflow do?")}>
           <textarea
             id={id}
@@ -405,36 +408,36 @@ export function AiBuilderDialog({ open, pageId, replaces, onClose, onApply, onEr
             onChange={(e) => setPrompt(e.target.value)}
           />
         </Labeled>
-        <p className="muted wf-hint">
+        <p className="muted">
           {t(
             "Die KI sieht nur Namen von Datenbanken, Eigenschaften, Bereichen und Seiten, die du sehen darfst – keine Inhalte. Das Ergebnis ist ein Entwurf: prüfen, ergänzen, dann selbst aktivieren. Kostet KI-Anfragen deines persönlichen Kontingents.",
             "The AI only sees names of databases, properties, spaces and pages you may see – no contents. The result is a draft: check it, complete it, then activate it yourself. Uses AI requests of your personal allowance.",
           )}
         </p>
         {result && (
-          <div className="wf-ai-result" aria-live="polite">
-            {result.title && <h3>{result.title}</h3>}
+          <div className="mt-2.5 rounded-[0.5rem] border border-border px-3.5 py-3" aria-live="polite">
+            {result.title && <h3 className="mt-0! mb-1! text-lg!">{result.title}</h3>}
             {result.explanation && <p>{result.explanation}</p>}
-            <ol className="wf-ai-nodes">
+            <ol className="wf-ai-nodes mx-0 my-2 pl-5">
               {result.graph.nodes.map((n) => (
-                <li key={n.id} className={gapNodes.has(n.id) ? "has-gap" : undefined}>
+                <li key={n.id}>
                   <strong>{n.label}</strong> <span className="muted">· {typeName(n.type, t)}</span>
-                  {gapNodes.has(n.id) && <span className="wf-gap-mark"> {t("– bitte ergänzen", "– please complete")}</span>}
+                  {gapNodes.has(n.id) && <span className="text-wf-warn"> {t("– bitte ergänzen", "– please complete")}</span>}
                 </li>
               ))}
             </ol>
             {result.dropped.length > 0 && <p className="muted">{t(`Weggelassen (gibt es nicht): ${result.dropped.join(", ")}`, `Left out (does not exist): ${result.dropped.join(", ")}`)}</p>}
             {issues.length > 0 && (
-              <ul className="wf-issues">
+              <ul className={ISSUES}>
                 {issues.slice(0, 8).map((i, k) => (
-                  <li key={k} className={`is-${i.level}`}>
+                  <li key={k} className={cn(ISSUE, i.level === "error" && ISSUE_ERROR)}>
                     {i.nodeId && labels.get(i.nodeId) ? <strong>{labels.get(i.nodeId)}: </strong> : null}
                     {i.message}
                   </li>
                 ))}
               </ul>
             )}
-            {replaces && <p className="wf-note">{t("Ersetzt den bisherigen Entwurf (mit Rückgängig zurückholbar).", "Replaces the current draft (undo brings it back).")}</p>}
+            {replaces && <p className="mx-0 mt-1 mb-0">{t("Ersetzt den bisherigen Entwurf (mit Rückgängig zurückholbar).", "Replaces the current draft (undo brings it back).")}</p>}
           </div>
         )}
         <div className="modal-actions">

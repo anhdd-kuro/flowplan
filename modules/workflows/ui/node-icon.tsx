@@ -87,5 +87,5 @@ const ICONS: Record<string, Icon> = {
 
 export function NodeIcon({ type, size = 18 }: { type: string; size?: number }) {
   const C = ICONS[nodeSpec(type)?.icon || ""] || Circle;
-  return <C size={size} className={`wf-icon wf-cat-${nodeSpec(type)?.category || "logic"}`} aria-hidden />;
+  return <C size={size} className={nodeSpec(type)?.category === "trigger" ? "text-primary" : undefined} aria-hidden />;
 }

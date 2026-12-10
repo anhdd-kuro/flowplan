@@ -14,6 +14,8 @@ import { RuleTextInput } from "./rule-text-input";
 import { dueField, type DatabaseSettings, type TaskAction } from "@/modules/database-model/database-settings-schema";
 import { serverMessage } from "@/modules/i18n/i18n-errors";
 import type { Database, Field, Page, User } from "@/modules/shared/types";
+import { cn } from "@/modules/ui/cn";
+import { RULE_CREATE, RULE_CREATE_HINT, RULE_CREATE_ROW, RULE_CREATE_TEXT, RULE_ROW } from "./styles";
 
 export type DatabaseRef = { id: string; title: string; space_id?: string | null; parent_id?: string | null };
 type T = (de: string, en: string) => string;
@@ -131,8 +133,8 @@ export function TaskActionFields({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [schema]);
   return (
-    <div className="automation-create automation-task">
-      <div className="automation-row">
+    <div className={cn(RULE_CREATE, "automation-task")}>
+      <div className={RULE_ROW}>
         {typeSelect}
         <Select
           aria-label={t("Wohin kommt die Aufgabe?", "Where does the task go?")}
@@ -163,8 +165,8 @@ export function TaskActionFields({
         scheduled={scheduled}
         onChange={(text) => onChange({ ...action, text })}
       />
-      <label className="automation-row">
-        <span>{t("Person", "Person")}</span>
+      <label className={RULE_CREATE_ROW}>
+        <span className={RULE_CREATE_TEXT}>{t("Person", "Person")}</span>
         <Select aria-label={t("Person der Aufgabe", "Person of the task")} value={action.assignee} onChange={(e) => onChange({ ...action, assignee: e.target.value })}>
           <option value="">{t("niemand", "nobody")}</option>
           {!scheduled &&
@@ -182,8 +184,8 @@ export function TaskActionFields({
           ))}
         </Select>
       </label>
-      <label className="automation-row">
-        <span>{t("Fällig", "Due")}</span>
+      <label className={RULE_CREATE_ROW}>
+        <span className={RULE_CREATE_TEXT}>{t("Fällig", "Due")}</span>
         <input
           aria-label={t("Fällig in Tagen", "Due in days")}
           type="number"
@@ -193,7 +195,7 @@ export function TaskActionFields({
           value={action.due ?? ""}
           onChange={(e) => onChange({ ...action, due: e.target.value === "" ? null : whole(e.target.value) })}
         />
-        <small className="muted">{scheduled ? t("Tage nach dem Termin (0 = am Tag selbst)", "days after the run (0 = the same day)") : t("Tage nach dem Auslösen (0 = am selben Tag)", "days after it triggers (0 = the same day)")}</small>
+        <small className={cn("muted", RULE_CREATE_HINT)}>{scheduled ? t("Tage nach dem Termin (0 = am Tag selbst)", "days after the run (0 = the same day)") : t("Tage nach dem Auslösen (0 = am selben Tag)", "days after it triggers (0 = the same day)")}</small>
       </label>
       {!intoDatabase ? (
         <RuleTextInput
@@ -208,8 +210,8 @@ export function TaskActionFields({
         />
       ) : (
         <>
-          <label className="automation-row">
-            <span>{t("Datenbank", "Database")}</span>
+          <label className={RULE_CREATE_ROW}>
+            <span className={RULE_CREATE_TEXT}>{t("Datenbank", "Database")}</span>
             <Select
               aria-label={t("Datenbank der Aufgabe", "Database of the task")}
               aria-invalid={!action.database || undefined}
@@ -228,8 +230,8 @@ export function TaskActionFields({
           {schema && !schema.problem && (
             <>
               {action.assignee && (
-                <label className="automation-row">
-                  <span>{t("Person kommt in", "Person goes into")}</span>
+                <label className={RULE_CREATE_ROW}>
+                  <span className={RULE_CREATE_TEXT}>{t("Person kommt in", "Person goes into")}</span>
                   <Select aria-label={t("Person kommt in", "Person goes into")} value={action.personField} onChange={(e) => onChange({ ...action, personField: e.target.value })}>
                     {!taskPeople.length && <option value="">{t("keine Personen-Eigenschaft", "no person property")}</option>}
                     {taskPeople.map((f) => (
@@ -241,8 +243,8 @@ export function TaskActionFields({
                 </label>
               )}
               {action.due !== null && (
-                <label className="automation-row">
-                  <span>{t("Fälligkeit kommt in", "Due date goes into")}</span>
+                <label className={RULE_CREATE_ROW}>
+                  <span className={RULE_CREATE_TEXT}>{t("Fälligkeit kommt in", "Due date goes into")}</span>
                   <Select aria-label={t("Fälligkeit kommt in", "Due date goes into")} value={action.dueField} onChange={(e) => onChange({ ...action, dueField: e.target.value })}>
                     {!taskDates.length && <option value="">{t("keine Datums-Eigenschaft", "no date property")}</option>}
                     {taskDates.map((f) => (
@@ -254,8 +256,8 @@ export function TaskActionFields({
                 </label>
               )}
               {choices.map((f) => (
-                <label key={f.id} className="automation-row">
-                  <span>{f.name}</span>
+                <label key={f.id} className={RULE_CREATE_ROW}>
+                  <span className={RULE_CREATE_TEXT}>{f.name}</span>
                   <Select
                     aria-label={f.name}
                     value={action.values[f.id] || ""}
@@ -276,8 +278,8 @@ export function TaskActionFields({
                 </label>
               ))}
               {backLinks.length > 0 && (
-                <label className="automation-row">
-                  <span>{t("Verknüpfen über", "Link through")}</span>
+                <label className={RULE_CREATE_ROW}>
+                  <span className={RULE_CREATE_TEXT}>{t("Verknüpfen über", "Link through")}</span>
                   <Select aria-label={t("Verknüpfen über", "Link through")} value={action.relation} onChange={(e) => onChange({ ...action, relation: e.target.value })}>
                     <option value="">{t("nicht verknüpfen", "do not link")}</option>
                     {backLinks.map((f) => (

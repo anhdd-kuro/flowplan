@@ -15,14 +15,19 @@ import { Palette } from "./palette";
 import { PageSelect } from "./config-form";
 import { inlineNodes } from "./node-card";
 import type { DatabaseInfo } from "./use-databases";
+import { cn } from "@/modules/ui/cn";
+import { CHECK, DIALOG, FIELD, FIELD_LABEL, INLINE_BADGE, ISSUE, ISSUE_ERROR, ISSUES, NOTE_BOX, WARNING_BOX } from "./styles";
+
+// What the activation will do, as a list.
+const SUMMARY = cn("m-0 flex flex-col gap-1 ps-4.5 text-md-plus");
 
 function IssueList({ issues, labels, onPick }: { issues: Issue[]; labels: Map<string, string>; onPick?: (nodeId: string) => void }) {
   const t = useStableT();
   if (!issues.length) return null;
   return (
-    <ul className="wf-issues">
+    <ul className={ISSUES}>
       {issues.map((i, n) => (
-        <li key={n} className={`is-${i.level}`}>
+        <li key={n} className={cn(ISSUE, i.level === "error" && ISSUE_ERROR)}>
           {i.level === "error" ? <WarningCircle weight="fill" aria-hidden /> : <Warning aria-hidden />}
           <span>
             <span className="sr-only">{i.level === "error" ? t("Fehler: ", "Error: ") : t("Warnung: ", "Warning: ")}</span>
@@ -111,7 +116,7 @@ export function ActivateDialog({
   const errors = (issues || []).filter((i) => i.level === "error");
   return (
     <Modal sheet open={open} onClose={onClose} title={t("Workflow aktivieren", "Activate the workflow")} wide>
-      <div className="wf-dialog">
+      <div className={DIALOG}>
         {issues === null && failed ? null : issues === null ? (
           <p className="muted" role="status">
             {t("Wird geprüft …", "Checking …")}
@@ -124,7 +129,7 @@ export function ActivateDialog({
         ) : (
           <>
             <h3>{t("Reagiert auf", "Reacts to")}</h3>
-            <ul className="wf-summary">
+            <ul className={SUMMARY}>
               {triggers.map((n) => (
                 <li key={n.id}>
                   <strong>{typeName(n.type, t)}</strong> {nodeSummary(n, ws, ctx, t)}
@@ -132,13 +137,13 @@ export function ActivateDialog({
               ))}
             </ul>
             <h3>{t("Tut dann", "Then does")}</h3>
-            <ul className="wf-summary">
+            <ul className={SUMMARY}>
               {writes.length ? (
                 writes.map((n) => (
                   <li key={n.id}>
                     <strong>{n.label}</strong> · {typeName(n.type, t)} {nodeSummary(n, ws, ctx, t)}
                     {inline.has(n.id) && (
-                      <span className="wf-inline-badge">
+                      <span className={cn(INLINE_BADGE, "ms-1.5")}>
                         <Lightning weight="fill" aria-hidden /> {t("sofort beim Speichern", "right when saved")}
                       </span>
                     )}
@@ -158,7 +163,7 @@ export function ActivateDialog({
               return (
                 <>
                   <h3>{t("Nach außen", "Outside")}</h3>
-                  <ul className="wf-summary">
+                  <ul className={SUMMARY}>
                     {hosts.length > 0 && <li>{t(`HTTP-Anfragen an ${hosts.join(", ")}`, `HTTP requests to ${hosts.join(", ")}`)}</li>}
                     {mails && <li>{t("E-Mails (höchstens 100 je Tag)", "E-mails (at most 100 a day)")}</li>}
                     {chat && <li>{t("Nachrichten in Chat-Webhooks", "Messages to chat webhooks")}</li>}
@@ -167,7 +172,7 @@ export function ActivateDialog({
                 </>
               );
             })()}
-            <p className="wf-runs-as">
+            <p className={NOTE_BOX}>
               {t(
                 `Läuft als du (${me.name}) – mit deinen Rechten. Er reagiert nur auf das, was du sehen darfst, und ändert nur, was du ändern darfst.`,
                 `Runs as you (${me.name}) – with your rights. It reacts only to what you may see and changes only what you may change.`,
@@ -180,8 +185,8 @@ export function ActivateDialog({
                 <IssueList issues={issues} labels={labels} onPick={(id) => (onPick(id), onClose())} />
               </>
             )}
-            <div className="wf-field">
-              <label className="wf-field-label" htmlFor={noteId}>
+            <div className={FIELD}>
+              <label className={FIELD_LABEL} htmlFor={noteId}>
                 {t("Notiz zur Version (optional)", "Note for this version (optional)")}
               </label>
               <input id={noteId} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
@@ -308,8 +313,8 @@ export function TestDialog({
   };
   return (
     <Modal sheet open={open} onClose={onClose} title={mode === "test" ? t("Testlauf", "Test run") : t("Probelauf", "Dry run")}>
-      <div className="wf-dialog">
-        <p className={mode === "test" ? "wf-warning" : "muted"}>
+      <div className={DIALOG}>
+        <p className={mode === "test" ? WARNING_BOX : "muted"}>
           {mode === "test"
             ? t("Ein Testlauf ändert echte Daten – als du, mit dem Entwurf.", "A test run changes real data – as you, with the draft.")
             : t("Ein Probelauf zeigt nur, was die Knoten täten: nichts wird geschrieben oder gesendet.", "A dry run only shows what the nodes would do: nothing is written or sent.")}
@@ -319,8 +324,8 @@ export function TestDialog({
         ) : (
           <>
             {triggers.length > 1 && (
-              <div className="wf-field">
-                <label className="wf-field-label" htmlFor={ids.trigger}>
+              <div className={FIELD}>
+                <label className={FIELD_LABEL} htmlFor={ids.trigger}>
                   {t("Auslöser", "Trigger")}
                 </label>
                 <Select id={ids.trigger} value={trigger?.id} onChange={(e) => setNodeId(e.target.value)}>
@@ -328,8 +333,8 @@ export function TestDialog({
                 </Select>
               </div>
             )}
-            <div className="wf-field">
-              <label className="wf-field-label" htmlFor={ids.source}>
+            <div className={FIELD}>
+              <label className={FIELD_LABEL} htmlFor={ids.source}>
                 {t("Daten des Auslösers", "Data of the trigger")}
               </label>
               <Select id={ids.source} value={source} onChange={(e) => setSource(e.target.value as Source)}>
@@ -341,16 +346,16 @@ export function TestDialog({
               </Select>
             </div>
             {source === "page" && (
-              <div className="wf-field">
-                <label className="wf-field-label" htmlFor={ids.target}>
+              <div className={FIELD}>
+                <label className={FIELD_LABEL} htmlFor={ids.target}>
                   {t("Seite", "Page")}
                 </label>
                 <PageSelect id={ids.target} value={target} ws={ws} disabled={false} onChange={setTarget} t={t} />
               </div>
             )}
             {source === "record" && (
-              <div className="wf-field">
-                <label className="wf-field-label" htmlFor={ids.target}>
+              <div className={FIELD}>
+                <label className={FIELD_LABEL} htmlFor={ids.target}>
                   {t("Eintrag", "Record")}
                 </label>
                 <Select id={ids.target} value={target} onChange={(e) => setTarget(e.target.value)}>
@@ -361,8 +366,8 @@ export function TestDialog({
             )}
             {source === "custom" && <CustomValues trigger={trigger!} form={form} setForm={setForm} json={json} setJson={setJson} jsonId={ids.json} t={t} />}
             {mode === "dry" && graph.nodes.some((n) => n.type === "logic.approval") && (
-              <div className="wf-field">
-                <label className="wf-field-label" htmlFor={`${ids.source}-assume`}>
+              <div className={FIELD}>
+                <label className={FIELD_LABEL} htmlFor={`${ids.source}-assume`}>
                   {t("Freigaben im Probelauf", "Approvals in the dry run")}
                 </label>
                 <Select id={`${ids.source}-assume`} value={assume} onChange={(e) => setAssume(e.target.value as "approved" | "rejected")}>
@@ -403,9 +408,9 @@ export function ConnectDialog({ graph, nodeId, onConnect, onRemove, onClose }: {
   const targets = graph.nodes.filter((n) => n.id !== nodeId && !isTrigger(n.type) && !outgoing(graph, nodeId || "", port).some((e) => e.to.node === n.id));
   return (
     <Modal sheet open={!!node} onClose={onClose} title={t(`„${node?.label || ""}“ verbinden`, `Connect “${node?.label || ""}”`)}>
-      <div className="wf-dialog">
+      <div className={DIALOG}>
         {node && outgoing(graph, node.id).length > 0 && (
-          <ul className="wf-summary">
+          <ul className={SUMMARY}>
             {outgoing(graph, node.id).map((e) => (
               <li key={e.id}>
                 {portLabel(e.from.port, t)} → <strong>{labels.get(e.to.node)}</strong>{" "}
@@ -417,8 +422,8 @@ export function ConnectDialog({ graph, nodeId, onConnect, onRemove, onClose }: {
           </ul>
         )}
         {ports.length > 1 && (
-          <div className="wf-field">
-            <label className="wf-field-label" htmlFor={ids.port}>
+          <div className={FIELD}>
+            <label className={FIELD_LABEL} htmlFor={ids.port}>
               {t("Ausgang", "Output")}
             </label>
             <Select id={ids.port} value={port} onChange={(e) => setPort(e.target.value)}>
@@ -426,8 +431,8 @@ export function ConnectDialog({ graph, nodeId, onConnect, onRemove, onClose }: {
             </Select>
           </div>
         )}
-        <div className="wf-field">
-          <label className="wf-field-label" htmlFor={ids.to}>
+        <div className={FIELD}>
+          <label className={FIELD_LABEL} htmlFor={ids.to}>
             {t("Verbinden mit", "Connect to")}
           </label>
           <Select id={ids.to} value={to} onChange={(e) => setTo(e.target.value)}>
@@ -462,8 +467,8 @@ export const writesData = (type: string) => !!nodeSpec(type) && (type.startsWith
 function CustomValues({ trigger, form, setForm, json, setJson, jsonId, t }: { trigger: WorkflowGraph["nodes"][number]; form: Record<string, string>; setForm: (f: Record<string, string>) => void; json: string; setJson: (v: string) => void; jsonId: string; t: (de: string, en: string) => string }) {
   const id = useId();
   const field = (key: string, label: string, type = "text") => (
-    <div className="wf-field" key={key}>
-      <label className="wf-field-label" htmlFor={`${id}-${key}`}>
+    <div className={FIELD} key={key}>
+      <label className={FIELD_LABEL} htmlFor={`${id}-${key}`}>
         {label}
       </label>
       {type === "textarea" ? (
@@ -484,8 +489,8 @@ function CustomValues({ trigger, form, setForm, json, setJson, jsonId, t }: { tr
         {field("from", t("Absender", "From"), "email")}
         {field("subject", t("Betreff", "Subject"))}
         {field("text", t("Text", "Text"), "textarea")}
-        <div className="wf-field">
-          <label className="wf-field-label" htmlFor={`${id}-auth`}>
+        <div className={FIELD}>
+          <label className={FIELD_LABEL} htmlFor={`${id}-auth`}>
             {t("Absender geprüft", "Sender verified")}
           </label>
           <Select id={`${id}-auth`} value={form.authenticated || "pass"} onChange={(e) => setForm({ ...form, authenticated: e.target.value })}>
@@ -498,11 +503,11 @@ function CustomValues({ trigger, form, setForm, json, setJson, jsonId, t }: { tr
     );
   if (trigger.type === "trigger.schedule") return field("date", t("Termin (Datum)", "Slot (date)"), "date");
   return (
-    <div className="wf-field">
-      <label className="wf-field-label" htmlFor={jsonId}>
+    <div className={FIELD}>
+      <label className={FIELD_LABEL} htmlFor={jsonId}>
         {trigger.type === "trigger.webhook" ? t("Inhalt des Aufrufs (JSON)", "Body of the call (JSON)") : t("Ausgabe des Auslösers", "Output of the trigger")}
       </label>
-      <textarea id={jsonId} className="wf-json" rows={6} value={json} onChange={(e) => setJson(e.target.value)} />
+      <textarea id={jsonId} className="[font-family:var(--font-mono)] text-sm!" rows={6} value={json} onChange={(e) => setJson(e.target.value)} />
     </div>
   );
 }
@@ -525,7 +530,7 @@ export function SettingsDialog({ open, graph, editable, onChange, onClose }: { o
   const zones = useMemo(() => [...new Set([browser, "UTC", zone, ...Intl.supportedValuesOf("timeZone")])], [browser, zone]);
   return (
     <Modal open={open} onClose={onClose} title={t("Einstellungen des Workflows", "Workflow settings")} sheet>
-      <div className="wf-dialog wf-settings-dialog">
+      <div className={DIALOG}>
         <SettingsGroup>
           <SettingsRow
             label={t("Zeitzone", "Time zone")}
@@ -565,7 +570,7 @@ export function SettingsDialog({ open, graph, editable, onChange, onClose }: { o
           />
           <SettingsBlock>
             <SettingsDisclosure label={t("Mehr dazu", "More about this")}>
-              <div id={`${id}-help`} className="wf-setting-help muted">
+              <div id={`${id}-help`} className="muted text-sm-plus leading-[1.5] [&_p]:mx-0 [&_p]:mt-0 [&_p]:mb-1.5">
                 <p>
                   {t(
                     "Aus (Standard): Wen der Workflow benachrichtigt, wem er E-Mails schickt, wer freigibt und welche Seite oder welchen Eintrag er ändert, darf nicht aus einer KI-Antwort, einer HTTP-Antwort oder aus Daten kommen, die der Auslöser von außen bringt – Formularantworten, Webhook-Inhalte, eingehende E-Mails, Kommentartexte. Wer solche Daten schickt, kann darin Anweisungen verstecken und so bestimmen, an wen der Workflow schreibt oder was er ändert.",
@@ -608,12 +613,12 @@ export function PauseDialog({ open, pageId, onClose, onDone, onError }: { open: 
   }, [open, pageId]);
   return (
     <Modal sheet open={open} onClose={onClose} title={t("Workflow pausieren", "Pause the workflow")}>
-      <div className="wf-dialog">
+      <div className={DIALOG}>
         <p>{t("Pausiert startet der Workflow keine neuen Läufe; Ereignisse in der Zwischenzeit werden nicht nachgeholt.", "While paused the workflow starts no new runs; events in the meantime are not made up for.")}</p>
         {openRuns !== null && openRuns > 0 && (
           <>
             <p>{openRuns === 1 ? t("1 Lauf ist noch offen. Er wird angehalten und läuft nach dem Aktivieren weiter.", "1 run is still open. It is held and goes on after activating.") : t(`${openRuns} Läufe sind noch offen. Sie werden angehalten und laufen nach dem Aktivieren weiter.`, `${openRuns} runs are still open. They are held and go on after activating.`)}</p>
-            <label className="wf-check">
+            <label className={CHECK}>
               <input type="checkbox" checked={cancel} onChange={(e) => setCancel(e.target.checked)} />
               <span>{t("Offene Läufe stattdessen abbrechen (auch wartende Freigaben)", "Cancel the open runs instead (waiting approvals too)")}</span>
             </label>

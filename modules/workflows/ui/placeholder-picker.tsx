@@ -2,11 +2,12 @@
 // The placeholder picker's list (#413): a search field and a list box –
 // arrows, Enter, Esc – shared by the workflow editor (modules/workflows/ui/
 // template-input.tsx) and the database rules (modules/workflows/ui/rule-text-
-// input.tsx). Its looks are the .wf-picker rules in app/globals.css. Inside
+// input.tsx), in Tailwind classes (PICKER, OPTION). Inside
 // a dialog it is a layer (data-layer): Escape closes the list, not the
 // dialog (modules/ui/ui/layer-host.ts).
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { cn } from "@/modules/ui/cn";
 
 export type PickerItem = {
   id: string;
@@ -20,6 +21,10 @@ export type PickerItem = {
   example?: string;
   depth?: number;
 };
+
+// The picker below its field (in a rule it stays in the flow: className).
+const PICKER = cn("absolute inset-x-0 top-full z-20 mt-1 flex flex-col gap-1.5 rounded-md border border-border bg-background p-2 shadow-raised");
+const OPTION = cn("flex cursor-pointer items-baseline gap-2 rounded-[0.375rem] py-1.25 pr-2 pl-2.5 text-md");
 
 export function PickerList({
   items,
@@ -63,7 +68,7 @@ export function PickerList({
   };
   let group = "";
   return (
-    <div className={`wf-picker ${className}`.trim()} role="dialog" aria-label={t("Platzhalter wählen", "Choose a placeholder")} data-layer="">
+    <div className={cn(PICKER, className)} role="dialog" aria-label={t("Platzhalter wählen", "Choose a placeholder")} data-layer="">
       <input
         ref={search}
         type="search"
@@ -76,8 +81,9 @@ export function PickerList({
         value={query}
         onChange={(e) => onQuery(e.target.value)}
         onKeyDown={key}
+        className="rounded-[0.4375rem] border border-border bg-background px-2.25 py-1.5"
       />
-      <ul id={list} role="listbox" aria-label={t("Platzhalter", "Placeholders")}>
+      <ul id={list} role="listbox" aria-label={t("Platzhalter", "Placeholders")} className="m-0 max-h-65 list-none overflow-y-auto p-0">
         {items.map((item, i) => {
           const head = item.group !== group;
           group = item.group;
@@ -85,7 +91,7 @@ export function PickerList({
           return (
             <li key={item.id} role="presentation">
               {head && (
-                <div className="wf-picker-group" aria-hidden>
+                <div className="px-1.5 pt-2 pb-0.75 text-xs-plus font-[650] text-muted-foreground" aria-hidden>
                   {item.group}
                 </div>
               )}
@@ -93,26 +99,26 @@ export function PickerList({
                 id={`${list}-${i}`}
                 role="option"
                 aria-selected={i === active}
-                className={[i === active ? "active" : "", depth ? `wf-picker-depth-${depth}` : ""].filter(Boolean).join(" ")}
+                className={cn(OPTION, depth === 1 && "pl-6", depth === 2 && "pl-9.5", i === active && "[background:var(--blue-light)]")}
                 onMouseDown={(e) => e.preventDefault()}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => onPick(item.stored)}
               >
-                <span className="wf-picker-label">{item.label}</span>
-                {item.detail && <span className="wf-picker-type">{item.detail}</span>}
-                {item.example && <span className="wf-picker-example">{item.example}</span>}
+                <span className="min-w-0 flex-1">{item.label}</span>
+                {item.detail && <span className="text-xs text-muted-foreground">{item.detail}</span>}
+                {item.example && <span className="max-w-[40%] overflow-hidden text-xs-plus text-ellipsis whitespace-nowrap text-secondary-text [font-family:var(--font-mono)]">{item.example}</span>}
                 <span className="sr-only">{` – ${item.group}`}</span>
               </div>
             </li>
           );
         })}
         {!items.length && (
-          <li role="presentation" className="muted wf-picker-empty">
+          <li role="presentation" className="muted p-2 text-md">
             {empty}
           </li>
         )}
       </ul>
-      {hint && <p className="wf-picker-hint muted">{hint}</p>}
+      {hint && <p className="muted m-0 text-xs-plus [.modal_&]:text-md">{hint}</p>}
     </div>
   );
 }

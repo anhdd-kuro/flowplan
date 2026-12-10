@@ -11,6 +11,12 @@ import { api } from "@/modules/ui/ui/ui";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { workflowGraphSchema, type WorkflowGraph } from "@/modules/workflows/graph";
 import { graphDiff, diffSize, typeName, type Person, useStableT, type T } from "./model";
+import { cn } from "@/modules/ui/cn";
+
+// A version in the list; the chosen one stays blue when hovered.
+const VERSION = cn("flex w-full flex-col gap-0.5 px-3 py-2.25 text-start text-md [background:var(--bg)] [&:hover]:[background:var(--hover)]");
+// The +, − or ~ before a changed step.
+const MARK = cn("inline-block w-4 font-bold");
 
 type Versions = {
   versions: { id: string; number: number; activatedBy: Person | null; activated_at: number; note: string }[];
@@ -88,24 +94,24 @@ export function VersionsView({
   const marks = useMemo(() => new Map<string, "added" | "changed">(), []);
   if (!data) return <p className="muted">{t("Versionen werden geladen …", "Loading versions …")}</p>;
   return (
-    <section className="wf-versions" aria-label={t("Versionen", "Versions")}>
-      <ol className="wf-version-list">
+    <section className="mt-2.5 display-grid grid-cols-[minmax(13.75rem,18.75rem)_minmax(0,1fr)] gap-3.5 wf-tablet:grid-cols-[minmax(0,1fr)]" aria-label={t("Versionen", "Versions")}>
+      <ol className="m-0 max-h-[calc(100dvh-15rem)] list-none [align-self:start] overflow-x-hidden overflow-y-auto rounded-md border border-border p-0 [&>li+li]:border-t [&>li+li]:border-t-border">
         {entries.map((e) => (
           <li key={e.id}>
-            <button type="button" className={open === e.id ? "chosen" : ""} aria-pressed={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)}>
+            <button type="button" className={cn(VERSION, open === e.id && "chosen [background:var(--blue-light)] [&:hover]:[background:var(--blue-light)]")} aria-pressed={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)}>
               <strong>{e.title}</strong>
               <span className="muted">
                 {Number.isFinite(e.at) ? time.format(new Date(e.at)) : ""}
                 {e.who ? ` · ${e.who}` : ""}
               </span>
-              {e.note && <span className="wf-version-note">{e.note}</span>}
+              {e.note && <span className="text-sm-plus italic">{e.note}</span>}
             </button>
           </li>
         ))}
         {!entries.length && <li className="muted">{t("Noch keine Versionen.", "No versions yet.")}</li>}
       </ol>
       {open && (
-        <div className="wf-version-detail">
+        <div className="flex min-w-0 flex-col gap-2.5 [&>.button]:self-start">
           {!graph ? (
             <p className="muted">{t("Wird geladen …", "Loading …")}</p>
           ) : (
@@ -146,10 +152,10 @@ export function DiffList({ diff, t }: { diff: ReturnType<typeof graphDiff>; t: T
   return (
     <div className="wf-diff">
       <p className="muted small">{t("Bis zum aktuellen Stand:", "Up to the current state:")}</p>
-      <ul>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0 text-md">
         {diff.added.map((n) => (
-          <li key={n.id} className="wf-diff-added">
-            <span className="wf-diff-mark" aria-hidden>
+          <li key={n.id}>
+            <span className={cn(MARK, "text-wf-ok")} aria-hidden>
               +
             </span>
             <span className="sr-only">{t("Hinzugefügt: ", "Added: ")}</span>
@@ -157,8 +163,8 @@ export function DiffList({ diff, t }: { diff: ReturnType<typeof graphDiff>; t: T
           </li>
         ))}
         {diff.removed.map((n) => (
-          <li key={n.id} className="wf-diff-removed">
-            <span className="wf-diff-mark" aria-hidden>
+          <li key={n.id}>
+            <span className={cn(MARK, "text-wf-fail")} aria-hidden>
               −
             </span>
             <span className="sr-only">{t("Entfernt: ", "Removed: ")}</span>
@@ -166,18 +172,18 @@ export function DiffList({ diff, t }: { diff: ReturnType<typeof graphDiff>; t: T
           </li>
         ))}
         {diff.changed.map((c) => (
-          <li key={c.node.id} className="wf-diff-changed">
-            <span className="wf-diff-mark" aria-hidden>
+          <li key={c.node.id}>
+            <span className={cn(MARK, "text-primary")} aria-hidden>
               ~
             </span>
             <span className="sr-only">{t("Geändert: ", "Changed: ")}</span>
             <strong>{c.node.label}</strong>
-            <dl>
+            <dl className="mt-0.5 mr-0 mb-0 ml-4 text-sm">
               {c.keys.slice(0, 8).map((k) => (
-                <div key={k.key}>
-                  <dt>{k.key}</dt>
-                  <dd>
-                    <del>{short(k.before)}</del> → <ins>{short(k.after)}</ins>
+                <div key={k.key} className="flex flex-wrap gap-1.5">
+                  <dt className="text-muted-foreground">{k.key}</dt>
+                  <dd className="m-0 wrap-anywhere">
+                    <del className="text-wf-fail">{short(k.before)}</del> → <ins className="text-wf-ok no-underline">{short(k.after)}</ins>
                   </dd>
                 </div>
               ))}

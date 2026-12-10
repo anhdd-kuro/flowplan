@@ -12,6 +12,7 @@ import { conditionTimeZone } from "@/modules/database-model/database-filters";
 import type { Field, User } from "@/modules/shared/types";
 import { ScheduleFields, CreateActionFields, scheduleLabel, scheduledTrigger, createAction, type RowTemplateRef } from "./automation-schedule";
 import { TaskActionFields, taskAction, taskLabel, taskProblems, type DatabaseRef } from "./automation-task";
+import { RULE_ROW } from "./styles";
 
 type Props = {
   fields: Field[];
@@ -157,17 +158,17 @@ export function DatabaseAutomations({ fields, settings, members, editable, save,
       />
     );
   return (
-    <div className="automations">
-      <p className="muted">
+    <div>
+      <p className="muted mx-0 mt-0 mb-3.5">
         {t(
           "Regeln erledigen wiederkehrende Handgriffe: Wenn etwas passiert und eine Bedingung zutrifft, setzt Flowplan Eigenschaften, benachrichtigt jemanden, wendet eine Datensatzvorlage an oder erstellt eine Aufgabe.",
           "Rules take care of recurring steps: when something happens and a condition holds, Flowplan sets properties, notifies someone, applies a record template or creates a task.",
         )}
       </p>
       {rules.length > 0 && (
-        <ul className="automation-list">
+        <ul className="automation-list mx-0 mt-0 mb-4 display-grid list-none gap-1.5 p-0">
           {rules.map((rule) => (
-            <li key={rule.id} data-enabled={rule.enabled}>
+            <li key={rule.id} data-enabled={rule.enabled} className="flex items-center gap-2.5 rounded-md border border-border px-3 py-2.5 data-[enabled=false]:opacity-60 [&_span]:text-sm-plus [&_span]:text-secondary-text [&_span]:wrap-anywhere [&>div]:display-grid [&>div]:min-w-0 [&>div]:flex-1 [&>div]:gap-0.5 [&>svg]:flex-none [&>svg]:text-primary">
               {rule.workflow ? <FlowArrow aria-hidden /> : <Lightning weight={rule.enabled ? "fill" : "regular"} aria-hidden />}
               <div>
                 <strong>{rule.name || t("Regel", "Rule")}</strong>
@@ -235,7 +236,7 @@ export function DatabaseAutomations({ fields, settings, members, editable, save,
         </ul>
       )}
       {editable && (
-        <div className="automation-add">
+        <div className="flex flex-wrap items-center gap-2 [&_.button]:max-w-full [&_.button]:justify-start [&_.button]:text-left [&_.button]:whitespace-normal [&_.button_svg]:shrink-0 [&_p]:m-0 [&_p]:w-full">
           <p className="muted">{rules.length ? t("Weitere Regel:", "Another rule:") : t("Vorschläge:", "Suggestions:")}</p>
           {suggestions.map((s) => (
             <button key={s.label} type="button" className="button compact" onClick={() => setDraft(s.rule())}>
@@ -382,7 +383,7 @@ function AutomationEditor({
   };
   return (
     <form
-      className="automation-editor"
+      className="automation-editor display-grid gap-3.5 [&_fieldset]:m-0 [&_fieldset]:display-grid [&_fieldset]:min-w-0 [&_fieldset]:gap-2.5 [&_fieldset]:rounded-[0.75rem] [&_fieldset]:border [&_fieldset]:border-border [&_fieldset]:bg-background [&_fieldset]:px-4 [&_fieldset]:pt-3 [&_fieldset]:pb-4 [&_legend]:float-left [&_legend]:m-0 [&_legend]:w-full [&_legend]:p-0 [&_legend]:text-xs-plus [&_legend]:font-semibold [&_legend]:tracking-[0.04em] [&_legend]:text-muted-foreground [&_legend]:uppercase [&_legend+*]:clear-both"
       onSubmit={(e) => {
         e.preventDefault();
         setTried(true);
@@ -471,7 +472,7 @@ function AutomationEditor({
         {r.conditions.map((c, i) => {
           const field = fields.find((f) => f.id === c.field) || fields[0];
           return (
-            <div className="automation-row" key={i}>
+            <div className={RULE_ROW} key={i}>
               <Select aria-label={t("Eigenschaft der Bedingung", "Condition property")} value={c.field} onChange={(e) => setCondition(i, { ...c, field: e.target.value, value: "" })}>
                 {fields.map((f) => (
                   <option key={f.id} value={f.id}>
@@ -529,7 +530,7 @@ function AutomationEditor({
               onRemove={removeAction(i)}
             />
           ) : (
-          <div className="automation-row" key={i}>
+          <div className={RULE_ROW} key={i}>
             {actionSelect(i, a)}
             {a.type === "template" ? (
               <>

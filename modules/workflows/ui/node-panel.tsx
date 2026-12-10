@@ -15,6 +15,8 @@ import { duration, issuesOf, specName, type Issue, type TimelineStep, type Works
 import { NodeIcon } from "./node-icon";
 import { runsInlineHere } from "./node-card";
 import type { DatabaseInfo } from "./use-databases";
+import { cn } from "@/modules/ui/cn";
+import { CHECK, FIELD, FIELD_ERROR, FIELD_LABEL, GROUP, INLINE, INLINE_BADGE, IO_HEADING, IO_PRE, ISSUE, ISSUE_ERROR, ISSUES, PANEL_FIELDS, STEP_ERROR } from "./styles";
 
 export function NodePanel({
   pageId,
@@ -58,15 +60,15 @@ export function NodePanel({
   const trigger = graph.nodes.find((n) => isTrigger(n.type) && typeof n.config.database === "string");
   const branch = !!spec && spec.ports(node.config).some((p) => p !== "out");
   return (
-    <aside className="wf-panel" aria-labelledby={`${labelId}-title`}>
-      <header className="wf-panel-head">
+    <aside className={cn("wf-panel flex min-h-0 flex-col border-s border-s-border bg-background wf-tablet:absolute wf-tablet:inset-y-0 wf-tablet:end-0 wf-tablet:z-10 wf-tablet:w-[min(22.5rem,92%)] wf-tablet:shadow-raised", PANEL_FIELDS)} aria-labelledby={`${labelId}-title`}>
+      <header className="flex items-start gap-2.5 border-b border-b-border pt-3 pr-3 pb-2.5 pl-3.5">
         <NodeIcon type={node.type} />
-        <div>
-          <h2 id={`${labelId}-title`}>{node.label}</h2>
-          <p className="muted">
+        <div className="min-w-0 flex-1">
+          <h2 id={`${labelId}-title`} className="m-0 text-lg wrap-anywhere">{node.label}</h2>
+          <p className="muted mx-0 mt-0.5 mb-0 flex flex-wrap items-center gap-2 text-sm-plus">
             {specName(spec, t)}
             {runsInlineHere(graph, node) && (
-              <span className="wf-inline-badge" title={t("Läuft sofort beim Speichern des Eintrags mit", "Runs right away when the record is saved")}>
+              <span className={INLINE_BADGE} title={t("Läuft sofort beim Speichern des Eintrags mit", "Runs right away when the record is saved")}>
                 <Lightning weight="fill" aria-hidden /> {t("Sofortteil", "Immediate")}
               </span>
             )}
@@ -76,12 +78,12 @@ export function NodePanel({
           <X />
         </button>
       </header>
-      <div className="wf-panel-body">
+      <div className="flex flex-col gap-3 overflow-y-auto px-3.5 pt-3 pb-5">
         {spec && <p className="muted small">{t(spec.description[0], spec.description[1])}</p>}
         {own.length > 0 && (
-          <ul className="wf-issues" aria-label={t("Prüfung", "Check")}>
+          <ul className={ISSUES} aria-label={t("Prüfung", "Check")}>
             {own.map((i, n) => (
-              <li key={n} className={`is-${i.level}`}>
+              <li key={n} className={cn(ISSUE, i.level === "error" && ISSUE_ERROR)}>
                 {i.level === "error" ? <WarningCircle weight="fill" aria-hidden /> : <Warning aria-hidden />}
                 <span>
                   <span className="sr-only">{i.level === "error" ? t("Fehler: ", "Error: ") : t("Warnung: ", "Warning: ")}</span>
@@ -91,8 +93,8 @@ export function NodePanel({
             ))}
           </ul>
         )}
-        <div className="wf-field">
-          <label className="wf-field-label" htmlFor={labelId}>
+        <div className={FIELD}>
+          <label className={FIELD_LABEL} htmlFor={labelId}>
             {t("Bezeichnung", "Label")}
           </label>
           <input
@@ -108,7 +110,7 @@ export function NodePanel({
             }}
           />
           {!labelOk && (
-            <small className="wf-field-error" id={`${labelId}-error`}>
+            <small className={FIELD_ERROR} id={`${labelId}-error`}>
               {t("1–60 Zeichen, ohne . | { } [ ]", "1–60 characters, without . | { } [ ]")}
             </small>
           )}
@@ -121,17 +123,17 @@ export function NodePanel({
           />
         </PartBoundary>
         {!isTrigger(node.type) && (
-          <fieldset className="wf-group">
+          <fieldset className={GROUP}>
             <legend>{t("Bei Fehler", "On error")}</legend>
-            <div className="wf-inline">
-              <div className="wf-field">
-                <label className="wf-field-label" htmlFor={retryId}>
+            <div className={INLINE}>
+              <div className={FIELD}>
+                <label className={FIELD_LABEL} htmlFor={retryId}>
                   {t("Wiederholen", "Retries")}
                 </label>
                 <input
                   id={retryId}
                   type="number"
-                  className="wf-number"
+                  className="max-w-30"
                   min={0}
                   max={5}
                   value={node.onError?.retry ?? 0}
@@ -139,8 +141,8 @@ export function NodePanel({
                   onChange={(e) => onChange({ ...node, onError: { then: node.onError?.then || "fail", retry: Math.max(0, Math.min(5, Number(e.target.value) || 0)) } })}
                 />
               </div>
-              <div className="wf-field">
-                <label className="wf-field-label" htmlFor={thenId}>
+              <div className={FIELD}>
+                <label className={FIELD_LABEL} htmlFor={thenId}>
                   {t("Danach", "Then")}
                 </label>
                 <Select
@@ -156,37 +158,37 @@ export function NodePanel({
               </div>
             </div>
             {!branch && (
-              <label className="wf-check">
+              <label className={CHECK}>
                 <input type="checkbox" checked={!!node.disabled} disabled={!editable} onChange={(e) => onChange({ ...node, disabled: e.target.checked })} />
                 <span>{t("Abgeschaltet (wird übersprungen)", "Switched off (skipped)")}</span>
               </label>
             )}
           </fieldset>
         )}
-        <div className="wf-field">
-          <label className="wf-field-label" htmlFor={noteId}>
+        <div className={FIELD}>
+          <label className={FIELD_LABEL} htmlFor={noteId}>
             {t("Notiz", "Note")}
           </label>
           <textarea id={noteId} rows={2} value={node.note || ""} maxLength={2000} disabled={!editable} onChange={(e) => onChange({ ...node, note: e.target.value })} />
         </div>
         {step && (
-          <details className="wf-io" open>
-            <summary>
+          <details className="rounded-[0.5rem] border border-border px-2.5 py-2 text-md" open>
+            <summary className="cursor-pointer font-[550]">
               {t("Ein- und Ausgabe des Laufs", "Input and output of the run")} · {stepStatus(step.status, t)}
               {step.startedAt && step.finishedAt ? ` · ${duration(step.finishedAt - step.startedAt, locale)}` : ""}
             </summary>
-            {step.error && <p className="wf-step-error">{localizedMessage(step.error, locale)}</p>}
+            {step.error && <p className={STEP_ERROR}>{localizedMessage(step.error, locale)}</p>}
             {step.input?.config !== undefined && (
               <>
-                <h3>{t("Eingabe", "Input")}</h3>
-                <pre>{JSON.stringify(step.input.config, null, 2)}</pre>
+                <h3 className={IO_HEADING}>{t("Eingabe", "Input")}</h3>
+                <pre className={IO_PRE}>{JSON.stringify(step.input.config, null, 2)}</pre>
               </>
             )}
             {step.input?.warnings?.length ? <p className="muted">{step.input.warnings.map((w) => localizedMessage(w, locale)).join(" · ")}</p> : null}
             {step.output !== null && step.output !== undefined && (
               <>
-                <h3>{t("Ausgabe", "Output")}</h3>
-                <pre>{JSON.stringify(step.output, null, 2)}</pre>
+                <h3 className={IO_HEADING}>{t("Ausgabe", "Output")}</h3>
+                <pre className={IO_PRE}>{JSON.stringify(step.output, null, 2)}</pre>
               </>
             )}
           </details>

@@ -106,6 +106,22 @@
 //   and the hooks of browser specs (saved-templates, saved-template-row,
 //   template-draft-bar, placeholder-menu-button, which no-raw-colors would read as a
 //   placeholder colour); the menu's Label keeps menu-label.
+// and in modules/workflows/ui (unit U4+) also:
+//   *-[*vh]                    a height from the window as the old CSS (the palette's list)
+//   [background:var(--*)], [background:transparent], *:[background:none]  the background shorthand
+//                              of the old CSS (bg-* leaves background-position as it was)
+//   [border:0], [transform:*], [font-family:var(--font-mono)], [align-items:start], [align-self:start]
+//                              as the old CSS writes them (items-start, self-start are flex-start)
+//   leading-[1.*], font-[550], font-[650], tracking-[0.04em]  the line heights, weights and spacing of the old CSS
+//   grid-cols-[*], flex-[*], max-w-[40%], rounded-[50%]  the columns, flex sizes, widths and round shapes of the old CSS
+//   *:content-['']             the empty content of a drawn part (a tab's dot, a card's category edge)
+//   no-raw-colors allows text-button, an old class Tailwind reads as a colour,
+//   and its no-unknown-classes list: the shared classes of unconverted modules (muted, button,
+//   icon-button, switch, rich-text-input, template-grid, selected for the global .selected rule, …), the hooks of tests, specs and code
+//   (workflow-page, wf-dialog, wf-inline, wf-card, wf-port, wf-chip, wf-run-list, wf-timeline, wf-diff,
+//   automation-editor, automation-task, …) and the classes the kept React Flow rules of
+//   workflow.css select (wf-canvas, wf-card, wf-port); wf-step-error last in its attribute for
+//   the [class$="-error"] rule of app/globals.css.
 // Its no-unknown-classes list: the shared classes of unconverted modules
 // (muted, button, icon-button, checkbox-label, fp-select-*, …) and the
 // forms' hooks for tests and code (form-preview, form-heading,
@@ -595,6 +611,51 @@
         "shadcn/no-unknown-classes": ["error", { "allow": ["muted", "button", "primary", "modal-actions", "math-validation", "math-popover", "math-preview"] }],
         "shadcn/no-raw-colors": "error",
         "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[*rem]", "*-[*rem*]", "*-[var(--*]", "leading-[1.*]", "[background:var(--bg)]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/workflows/ui/**"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "muted", "small", "error", "button", "primary", "compact", "danger", "icon-button", "link-button", "switch", "sr-only",
+              "selectable", "no-select", "loading", "multiline", "open", "chosen", "phone", "nodrag", "template-grid", "rich-text-input",
+              "selected", "wf-inline", "workflow-page", "wf-dialog", "wf-head", "wf-side", "wf-panel", "wf-palette", "wf-canvas", "wf-card", "wf-port", "wf-port-label",
+              "wf-handle-in", "wf-handle-out", "wf-mark-added", "wf-mark-changed", "wf-tapbar", "wf-template", "wf-group", "wf-cond-group",
+              "wf-chip", "wf-filter-pop", "wf-check-state", "wf-testbar", "wf-changesbar", "wf-list-node", "wf-step-error", "wf-run-list",
+              "wf-run-head", "wf-run-graph", "wf-timeline", "wf-approval", "wf-ai-nodes", "wf-version-graph", "wf-diff",
+              "automation-list", "automation-editor", "automation-task", "automation-word"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": ["error", { "allow": ["text-button"] }],
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": [
+              "*-[*rem]", "*-[*rem*]", "*-[*vh]", "[background:var(--*)]", "*:[background:var(--*)]", "[background:transparent]", "*:[background:none]",
+              "[border:0]", "[font-family:var(--font-mono)]", "[transform:*]", "[align-items:start]", "[align-self:start]", "leading-[1.*]", "font-[550]", "font-[650]", "*:font-[650]",
+              "tracking-[0.04em]", "*:tracking-[0.04em]", "grid-cols-[*]", "*:grid-cols-[*]", "flex-[*]", "*:flex-[*]",
+              "max-w-[40%]", "*:max-w-[40%]", "rounded-[50%]", "*:rounded-[50%]", "*:content-['']"
+            ]
+          }
+        ],
         "shadcn/require-static-classes": "error",
         "shadcn/no-restyle": [
           "error",
