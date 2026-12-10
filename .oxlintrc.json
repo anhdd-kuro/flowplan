@@ -1066,7 +1066,10 @@
               "my-task-workspace", "my-task-props", "my-task-title-edit", "my-task-menu", "my-task-menu-option", "my-task-menu-sub",
               "my-task-move-dialog", "my-task-repeat-dialog", "my-task-repeat-form", "my-task-repeat-summary", "my-record", "my-record-db",
               "my-record-editing", "my-record-status", "my-record-title", "my-reminders", "record-filters", "record-search", "record-view-name",
-              "chip-button", "chip-remove", "task-date-suggest", "tasks-to-database", "tasks-to-database-map", "selected", "dragging", "flash", "overdue", "over", "drop-only", "folded"
+              "chip-button", "chip-remove", "task-date-suggest", "tasks-to-database", "tasks-to-database-map", "selected", "dragging", "flash", "overdue", "over", "drop-only", "folded",
+              "my-reminder-note", "my-reminder-paused", "my-task-where", "my-task-where-sep", "my-task-record", "my-task-record-name", "my-task-more",
+              "my-tasks-date-chip", "my-tasks-target-search", "my-tasks-compact", "my-tasks-compact-empty", "my-tasks-compact-more", "my-tasks-widget-filter",
+              "my-task-move-modal", "task-dialog", "task-move-dialog", "dropdown-item-hint", "postpone-pick-dialog", "postpone-pick-form", "postpone-pick-hint"
             ]
           }
         ],
@@ -1093,7 +1096,7 @@
           {
             "allow": ["layout"],
             "contracts": [
-              { "pattern": "^Modal$", "allow": ["layout", "my-task-repeat-dialog"] },
+              { "pattern": "^Modal$", "allow": ["layout", "my-task-repeat-dialog", "my-task-move-modal", "task-dialog", "task-move-dialog", "postpone-pick-dialog"] },
               { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown", "task-status-menu", "my-task-menu", "my-task-bell-menu", "page-menu-sub", "my-task-menu-sub"] },
               { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item", "danger", "task-status-item", "my-task-menu-option", "page-menu-sub-trigger"] },
               { "pattern": "^ItemIndicator$", "allow": ["task-status-check"] },

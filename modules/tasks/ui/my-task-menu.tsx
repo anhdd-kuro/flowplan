@@ -20,8 +20,8 @@
 // #978: "Wiederholen …" (after "Erinnerung") sets, changes or removes the
 // repeat rule (modules/tasks/ui/my-task-repeat-dialog.tsx).
 import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type TouchEvent } from "react";
-import { ArrowSquareOut, ArrowsLeftRight, Bell, BellRinging, CaretRight, Check, CheckCircle, FolderSimpleDashed, PencilSimple, Repeat, Trash } from "@phosphor-icons/react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type TouchEvent } from "react";
+import { ArrowSquareOut, ArrowsLeftRight, Bell, BellRinging, BellSlash, CaretRight, Check, CheckCircle, FolderSimpleDashed, PencilSimple, Repeat, Trash } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { TaskStatusHint, TaskStatusItems } from "@/modules/editor-kit/ui/task-status-menu";
@@ -49,7 +49,8 @@ export type TaskMenuTarget = {
   // "Auswählen" (#971): starts a selection with this task.
   select?: () => void;
   // "Erinnerung" (#973): the bell's choices, as a submenu.
-  remind?: { on: boolean; choices: { key: string; label: string; checked?: boolean; run: () => void }[] };
+  // paused: the task is done, its reminder waits (#1025).
+  remind?: { on: boolean; paused?: boolean; choices: { key: string; label: string; checked?: boolean; run: () => void }[] };
   // "Wiederholen …" (#978): only where the person may set the rule.
   repeat?: () => void;
   remove?: { kind: "task" | "record"; run: () => void };
@@ -70,9 +71,16 @@ export type TaskMenuRow = {
   onClickCapture: (e: MouseEvent<HTMLElement>) => void;
 };
 
-export function useTaskMenu(): { row: (target: TaskMenuTarget) => TaskMenuRow; menu: ReactNode; openKey: string | null } {
+export function useTaskMenu(): {
+  row: (target: TaskMenuTarget) => TaskMenuRow;
+  // #1029: opened from a button ("⋯" of the start page's widget), below it.
+  openAt: (target: TaskMenuTarget, button: HTMLElement, keyboard: boolean) => void;
+  menu: ReactNode;
+  openKey: string | null;
+} {
   const t = useT();
-  const choicesOf = useMoveChoices();
+  // #1031: the person's postpone options, and the dialog of "Datum wählen …".
+  const { choicesOf, picker } = useMoveChoices();
   // `keyboard`: opened with a key – an item takes the focus.
   // `touch`: when a long press opened it.
   const [state, setState] = useState<{ id: number; target: TaskMenuTarget; anchor: Anchor; focus: HTMLElement | null; keyboard?: boolean; touch?: number } | null>(null);
@@ -227,10 +235,14 @@ export function useTaskMenu(): { row: (target: TaskMenuTarget) => TaskMenuRow; m
                     collisionPadding={safeCollisionPadding()}
                   >
                     {moves.map((choice) => (
-                      <Dropdown.Item key={choice.column} className="dropdown-item" onSelect={choice.run}>
-                        {choice.icon}
-                        {choice.label}
-                      </Dropdown.Item>
+                      <Fragment key={choice.column}>
+                        {choice.column === "pick" && <Dropdown.Separator className="dropdown-separator" />}
+                        <Dropdown.Item className="dropdown-item" onSelect={choice.run}>
+                          {choice.icon}
+                          <span>{choice.label}</span>
+                          {choice.hint && <span className="dropdown-item-hint">{choice.hint}</span>}
+                        </Dropdown.Item>
+                      </Fragment>
                     ))}
                   </Dropdown.SubContent>
                 </Dropdown.Portal>
@@ -251,12 +263,13 @@ export function useTaskMenu(): { row: (target: TaskMenuTarget) => TaskMenuRow; m
             {target.remind && (
               <Dropdown.Sub>
                 <Dropdown.SubTrigger className="dropdown-item page-menu-sub-trigger">
-                  {target.remind.on ? <BellRinging weight="fill" aria-hidden="true" /> : <Bell aria-hidden="true" />}
+                  {target.remind.paused ? <BellSlash aria-hidden="true" /> : target.remind.on ? <BellRinging weight="fill" aria-hidden="true" /> : <Bell aria-hidden="true" />}
                   {t("Erinnerung", "Reminder")}
                   <CaretRight className="page-menu-sub-caret" aria-hidden="true" />
                 </Dropdown.SubTrigger>
                 <Dropdown.Portal>
                   <Dropdown.SubContent className="dropdown page-menu-sub my-task-menu-sub pointer-coarse:[&_.dropdown-item]:min-h-11" aria-label={t("Erinnerung", "Reminder")} sideOffset={4} alignOffset={-4} collisionPadding={safeCollisionPadding()}>
+                    {target.remind.paused && <p className="dropdown-hint muted">{t("Erledigt – Erinnerung pausiert", "Done – reminder paused")}</p>}
                     {target.remind.choices.map((choice) => (
                       <Dropdown.Item key={choice.key} className={choice.key === "off" ? "dropdown-item danger" : "dropdown-item"} onSelect={choice.run}>
                         {choice.checked ? <Check aria-hidden="true" /> : <Bell aria-hidden="true" />}
@@ -303,5 +316,16 @@ export function useTaskMenu(): { row: (target: TaskMenuTarget) => TaskMenuRow; m
       </Dropdown.Root>
     );
   }
-  return { row, menu, openKey: state?.target.key ?? null };
+  const openAt = (target: TaskMenuTarget, button: HTMLElement, keyboard: boolean) => open(target, boxOf(button), button, { keyboard });
+  return {
+    row,
+    openAt,
+    menu: (
+      <>
+        {menu}
+        {picker}
+      </>
+    ),
+    openKey: state?.target.key ?? null,
+  };
 }

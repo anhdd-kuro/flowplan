@@ -1,14 +1,14 @@
 "use client";
 // Images of a Files property (#928): a click on the link to an uploaded
 // image (in the table's cell editor, the record panel, a record page, a
-// shared record) opens the in-app viewer (modules/ui/ui/image-viewer.tsx),
+// shared record) opens the in-app viewer (modules/editor-kit/ui/image-viewer.tsx),
 // which closes with Escape, its close button or a click beside it. The link
 // itself opened a tab before; in the desktop app that replaced the main
 // window with the bare image and there was no way back. Shift-, ⌘/Ctrl- and
 // middle clicks still open the file as before. Mounted once in the root
 // layout, like the PDF viewer's host (modules/pdf/ui/pdf-viewer.tsx).
 import { useCallback, useEffect, useState } from "react";
-import { ImageViewer } from "@/modules/ui/ui/image-viewer";
+import { ImageViewer } from "@/modules/editor-kit/ui/image-viewer";
 
 // Marks a link of a Files value that is an image the viewer can show.
 export const FILE_IMAGE_ATTRIBUTE = "data-file-image";

@@ -14,10 +14,11 @@
 // The same column changes nothing (undefined).
 //
 // The list of "Meine Aufgaben" (#864, modules/tasks/ui/my-tasks.tsx) moves its
-// rows between the same groups by the same rules: a row dragged to another
-// group, or "Verschieben nach …" (modules/tasks/ui/move-to-menu.tsx).
+// rows between the same groups by the same rules when a row is dragged to
+// another group. "Verschieben nach …" (modules/tasks/ui/move-to-menu.tsx) offers
+// the person's postpone options instead (#1031, modules/shared/postpone-options.ts).
 import { localToday } from "../document-model/task-due";
-import { addDays } from "./due-range";
+import { addDays } from "@/modules/shared/due-range";
 
 export const BOARD_COLUMNS = ["Überfällig", "Heute", "Nächste 7 Tage", "Später", "Ohne Datum"] as const;
 export type BoardColumn = (typeof BOARD_COLUMNS)[number];

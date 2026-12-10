@@ -42,8 +42,9 @@ import { pagePreview } from "@/modules/documents/page-preview";
 import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { htmlText } from "@/modules/search/search-index";
-import { sortTasks, type OrderedTask } from "@/modules/database-model/task-order";
+import { dueMinutes, sortTasks, type OrderedTask } from "@/modules/database-model/task-order";
 import { myTaskLists } from "@/modules/tasks/task-badges";
+import { widgetTaskFilters } from "@/modules/tasks/home-task-filters";
 import {
   calendarSourceList,
   habitDatabases,
@@ -138,20 +139,22 @@ const tasks: Builder<"tasks"> = async (ctx, scope, config) => {
     if (!config.pageId) return { unconfigured: true, items: [], total: 0 };
     await scope.need(config.pageId);
     // The phone's filters know "today", "overdue" and "open"; "due" is both.
-    const data = await widgetData(ctx, "tasks", { source: "view", pageId: config.pageId, viewId: config.viewId, filter: config.filter === "due" ? "open" : config.filter, max: 10 }, HOME_WIDGET_BYTES);
+    const data = await widgetData(ctx, "tasks", { source: "view", pageId: config.pageId, viewId: config.viewId, filter: config.filter === "due" ? "open" : config.filter, max: 10, details: false }, HOME_WIDGET_BYTES);
     const items = ((data.items as WidgetTask[] | undefined) || []).filter((t) => keep(t.due));
     return { ...data, items: items.slice(0, config.max), total: config.filter === "due" ? items.length : data.total };
   }
   // What My tasks lists (#1019): the tasks from documents and the open
-  // records of task databases given to the person, from the same lists.
+  // records of task databases given to the person, from the same lists –
+  // with the widget's own filters of My tasks (#1029). The browser shows
+  // this until the widget's list (modules/tasks/ui/my-tasks.tsx) has loaded.
   const canEdit = editableIn(ctx.user);
-  const range = config.filter === "open" ? "any" : config.filter === "overdue" ? "overdue" : "today";
-  const lists = await myTaskLists(ctx.user, scope.workspaceId, range, today);
+  const lists = await myTaskLists(ctx.user, scope.workspaceId, widgetTaskFilters(config), today);
   const readable = await shownRecords(lists.records);
   type Entry = OrderedTask & ({ doc: (typeof lists.tasks)[number] } | { record: (typeof lists.records)[number] });
   const entries: Entry[] = [
-    ...lists.tasks.filter((t) => keep(t.due)).map((t) => ({ due: t.due, page: t.title, pageId: t.pageId, rowId: t.rowId, index: t.index, doc: t })),
-    ...readable.filter((r) => keep(r.due)).map((r) => ({ due: r.due, priority: r.priority, page: r.database, pageId: r.pageId, rowId: r.rowId, record: r })),
+    ...lists.tasks.map((t) => ({ due: t.due, page: t.title, pageId: t.pageId, rowId: t.rowId, index: t.index, doc: t })),
+    // #1028: a record with a time on its day goes by that time (modules/database-model/task-order.ts).
+    ...readable.map((r) => ({ due: r.due, time: r.due ? dueMinutes(r.dueAt, ctx.zone, r.due) : null, priority: r.priority, page: r.database, pageId: r.pageId, rowId: r.rowId, record: r })),
   ];
   const sorted = sortTasks(entries, today);
   return {
@@ -166,7 +169,7 @@ const tasks: Builder<"tasks"> = async (ctx, scope, config) => {
           rowId: r.rowId,
           text: clip(r.title || untitled(), 200),
           due: r.due,
-          done: false,
+          done: !!r.done,
           page: clip(r.database || untitled(), 80),
           icon: r.icon,
           canEdit: r.doneEditable,
@@ -181,7 +184,7 @@ const tasks: Builder<"tasks"> = async (ctx, scope, config) => {
         key: taskKey(t.text),
         text: clip(t.text, 200),
         due: t.due,
-        done: false,
+        done: !!t.checked,
         page: clip(t.title || untitled(), 80),
         icon: t.icon,
         canEdit: await canEdit(t.pageId),
@@ -278,7 +281,7 @@ const focus: Builder<"focus"> = async (ctx, scope) => {
   // "Worauf buchen?" (#966): what is scheduled now, next today, tracked
   // recently – records of this workspace the person may track on.
   const suggestions = await timeSuggestions(scope.user, scope.workspaceId, { today: ctx.today, zone: ctx.zone, now: ctx.now, running: timer });
-  return { ...state, timer, today: time.today, week: time.week, recent: time.recent, suggestions };
+  return { ...state, timer, today: time.today, week: time.week, todaySeconds: time.todaySeconds, weekSeconds: time.weekSeconds, recent: time.recent, suggestions };
 };
 
 const habits: Builder<"habits"> = async (ctx, scope, config) => {
@@ -415,7 +418,8 @@ const stats: Builder<"stats"> = async (ctx, scope) => {
   // and the records of task databases given to the person.
   const lists = await myTaskLists(user, workspaceId, "any", ctx.today);
   const open = [...lists.tasks, ...lists.records];
-  const time = (await widgetData(ctx, "time", {}, HOME_WIDGET_BYTES)) as { week?: number };
+  // The same sum as the focus widget and the mobile widget (#1044).
+  const time = (await widgetData(ctx, "time", {}, HOME_WIDGET_BYTES)) as { week?: number; weekSeconds?: number };
   return {
     from: monday.toString(),
     pagesEdited: new Set(edits.map((e) => e.page_id)).size,
@@ -424,6 +428,7 @@ const stats: Builder<"stats"> = async (ctx, scope) => {
     openTasks: open.length,
     overdueTasks: open.filter((t) => t.due && t.due < ctx.today).length,
     hours: time.week ?? 0,
+    seconds: time.weekSeconds ?? 0,
   };
 };
 

@@ -16,7 +16,7 @@ import type { TaskPropertiesOfDatabase, TaskPropertyValue } from "@/modules/task
 import type { RecordStatuses } from "@/modules/tasks/cross-records";
 import type { TaskMenuRow } from "./my-task-menu";
 import { TaskTitleEdit } from "./task-title-edit";
-import { PEOPLE, PEOPLE_MORE, RECORD_ROW, ROW_CHECK, TASK_REPEAT } from "./task-classes";
+import { PEOPLE, PEOPLE_MORE, RECORD_ROW, RECORD_ROW_COMPACT, ROW_CHECK, TASK_REPEAT } from "./task-classes";
 import { parseTaskRepeat, taskRepeatText } from "@/modules/document-model/task-repeat";
 
 export type TaskRecord = {
@@ -31,11 +31,19 @@ export type TaskRecord = {
   // The status option's colour (#719); older servers send none.
   statusColor?: OptionColor | null;
   due: string | null;
+  // The due date with its time of day, null without one (#1028); older
+  // servers send none.
+  dueAt?: string | null;
   done: boolean;
   tracked: boolean;
+  // The "done" property and its value now (#1026, "Rückgängig" after
+  // ticking it off); older servers send none.
+  doneState?: { field: string; value: string | boolean } | null;
   people: { id: string; name: string }[];
   // For the board's moves (#564); older servers send neither.
   dueField?: string | null;
+  // Whether it takes a time of day (#1031); older servers send none.
+  dueTimes?: boolean;
   version?: number;
   // In "Alle Arbeitsbereiche" (#564).
   workspaceId?: string;
@@ -101,6 +109,7 @@ export function RecordRow({
   editTitle,
   onSource,
   bell,
+  compact = false,
   children,
 }: {
   record: TaskRecord;
@@ -127,6 +136,8 @@ export function RecordRow({
   onSource?: () => void;
   // Its reminder's bell (#973, modules/tasks/ui/task-bell.tsx).
   bell?: ReactNode;
+  // The start page's widget (#1029): the narrow arrangement at every width.
+  compact?: boolean;
   children?: ReactNode;
 }) {
   const t = useT();
@@ -203,7 +214,7 @@ export function RecordRow({
       {...menu}
       data-menu-open={menuOpen || undefined}
       data-task-key={taskKey}
-      className={`my-record ${RECORD_ROW}${checked ? " checked" : ""}${row?.className ? ` ${row.className}` : ""}`}
+      className={`my-record ${compact ? RECORD_ROW_COMPACT : RECORD_ROW}${checked ? " checked" : ""}${row?.className ? ` ${row.className}` : ""}`}
     >
       <input
         type="checkbox"
@@ -241,7 +252,7 @@ export function RecordRow({
           {where}
         </button>
       )}
-      <span className="flex items-center justify-end gap-2 min-w-0 records-narrow:col-2 records-narrow:flex-wrap">
+      <span className={`flex items-center justify-end gap-2 min-w-0 ${compact ? "col-2 flex-wrap" : "records-narrow:col-2 records-narrow:flex-wrap"}`}>
         {r.status && !settling && <span className={`${statusChipClass(r)} my-record-status max-w-40 overflow-hidden text-ellipsis`}>{r.status}</span>}
         {r.due && (
           <span className={`task-due task-due-${dueState(r.due, checked)} m-0`}>

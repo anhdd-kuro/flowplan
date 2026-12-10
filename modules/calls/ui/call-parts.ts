@@ -40,8 +40,8 @@ export const SETTINGS_TITLE = cn("m-0 text-sm font-semibold");
 export const SUBTLE = cn("text-muted-foreground");
 
 // A state icon on a tile or in the roster (call-badge: the hook of specs and scenes).
-export function badge(kind?: "hand" | "subtle" | "muted"): string {
-  return cn("call-badge inline-flex items-center", kind === "hand" && "hand text-warn", kind === "subtle" && "text-muted-foreground", kind === "muted" && "text-danger");
+export function badge(kind?: "hand" | "subtle" | "muted" | "stalled"): string {
+  return cn("call-badge inline-flex items-center", kind === "hand" && "hand text-warn", kind === "subtle" && "text-muted-foreground", kind === "muted" && "text-danger", kind === "stalled" && "call-stalled text-warn");
 }
 
 // A round control of the call (the bar, the small bar, picture-in-picture);

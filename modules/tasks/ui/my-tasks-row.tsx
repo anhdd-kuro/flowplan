@@ -3,7 +3,7 @@
 // (modules/tasks/ui/my-records.tsx) – and the tools both rows end with:
 // the drag handle and "Verschieben nach …" (#864).
 import type { LiHTMLAttributes, ReactNode } from "react";
-import { CalendarBlank, DotsSixVertical, X } from "@phosphor-icons/react";
+import { CalendarBlank, DotsSixVertical, DotsThree, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { PageIcon } from "@/modules/ui/ui/ui";
 import { dueLabel, dueState } from "@/modules/document-model/task-due";
@@ -15,7 +15,7 @@ import { MoveToButton } from "./move-to-menu";
 import { TaskTitleEdit } from "./task-title-edit";
 import type { TaskMenuRow } from "./my-task-menu";
 import type { TitleEditing } from "./my-records";
-import { ROW_CHECK, TASK_PAGE, TASK_PAGE_NAME, TASK_REPEAT, TASK_ROW, TASK_ROW_STATUS, TASK_SOURCE } from "./task-classes";
+import { ROW_CHECK, TASK_PAGE, TASK_PAGE_NAME, TASK_RECORD, TASK_REPEAT, TASK_ROW, TASK_ROW_COMPACT, TASK_ROW_STATUS, TASK_SOURCE, TASK_WHERE, TASK_WHERE_SEP } from "./task-classes";
 import type { Mover, Task } from "./my-tasks-data";
 
 // The drag handle left of a row (mouse and pen), shown while hovered or dragged.
@@ -27,6 +27,9 @@ const ROW_MOVE =
 
 // The handle (hover, mouse and pen only) and "Verschieben nach …" of a row.
 // `record`: in a record's row, whose "Verschieben nach …" stays in the first line.
+// `actions` (#1029, the start page's widget): "⋯" opens the row's menu – the
+// date, the destination, the reminder, deleting – instead of the handle and
+// the button.
 export function RowTools({
   m,
   title,
@@ -34,6 +37,7 @@ export function RowTools({
   phone,
   expanded,
   onMoveMenu,
+  actions,
 }: {
   m: Mover;
   title: string;
@@ -41,8 +45,23 @@ export function RowTools({
   phone: boolean;
   expanded: boolean;
   onMoveMenu: (button: HTMLElement) => void;
+  actions?: { open: boolean; onOpen: (button: HTMLElement, keyboard: boolean) => void };
 }) {
   const t = useT();
+  if (actions)
+    return (
+      <button
+        type="button"
+        className={`icon-button ${ROW_MOVE} my-task-more`}
+        aria-haspopup="menu"
+        aria-expanded={actions.open || undefined}
+        aria-label={t(`Aktionen für „${title}“`, `Actions for “${title}”`)}
+        title={t("Aktionen", "Actions")}
+        onClick={(e) => actions.onOpen(e.currentTarget, e.detail === 0)}
+      >
+        <DotsThree size={16} weight="bold" />
+      </button>
+    );
   return (
     <>
       {!phone && canDrag(m) && (
@@ -73,6 +92,7 @@ export function TaskRow({
   menuOpen,
   editTitle,
   bell,
+  compact = false,
   children,
 }: {
   task: Task;
@@ -93,32 +113,67 @@ export function TaskRow({
   // "Titel bearbeiten" (#962): only when the person may change the text.
   editTitle?: TitleEditing;
   bell?: ReactNode;
+  // The start page's widget (#1029): the narrow arrangement at every width, no "×" for the date.
+  compact?: boolean;
   children?: ReactNode;
 }) {
   const t = useT();
   const status: TaskStatus | null = task.status && task.status !== "open" && task.status !== "done" && !settling ? task.status : null;
   const rule = parseTaskRepeat(task.repeat);
   const repeat = rule ? taskRepeatText(rule, t) : "";
+  // #1027: a task in a record's document – its database, "›", the record (a
+  // click opens it); the database label alone otherwise.
+  const recordName = task.rowId && task.record ? task.record.title || t("Ohne Titel", "Untitled") : null;
+  // The page label's own place in the row – or the wrapper's, with the record.
+  const place = compact
+    ? "row-2 col-2 [justify-self:start] min-w-0 max-w-full"
+    : "tasks-narrow:row-2 tasks-narrow:col-[1/3] tasks-narrow:[justify-self:end] tasks-narrow:max-w-full";
+  // The label of a record is cut at 340px; in a narrow row it has the width of its column.
+  const whereWidth = compact ? "" : "max-w-[21.25rem]";
+  const touch = "tasks-touch:min-h-10 tasks-touch:-my-2.5";
+  const pageButton = (
+    <button
+      type="button"
+      className={`${TASK_PAGE}${onSource ? ` ${TASK_SOURCE}` : ""} ${recordName === null ? place : ""} ${touch}`}
+      // #969: the source label moves the task to another page (click or
+      // right click); read-only tasks keep opening their page.
+      title={onSource ? t("In Seite verschieben …", "Move to page …") : undefined}
+      aria-haspopup={onSource ? "dialog" : undefined}
+      onClick={() => (onSource ? onSource() : onOpen())}
+      onContextMenu={
+        onSource
+          ? (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onSource();
+            }
+          : undefined
+      }
+    >
+      <PageIcon name={task.icon} size={14} />
+      <span className={TASK_PAGE_NAME}>{task.title || t("Ohne Titel", "Untitled")}</span>
+    </button>
+  );
   return (
     <li
       data-task-key={key}
       {...menu}
       data-menu-open={menuOpen || undefined}
-      className={[status ? TASK_ROW_STATUS : TASK_ROW, checked && "checked", row?.className].filter(Boolean).join(" ")}
+      className={[compact ? TASK_ROW_COMPACT : status ? TASK_ROW_STATUS : TASK_ROW, checked && "checked", row?.className].filter(Boolean).join(" ")}
       draggable={row?.draggable}
       onDragStart={row?.onDragStart}
       onDragEnd={row?.onDragEnd}
     >
       <input
         type="checkbox"
-        className={`${ROW_CHECK} tasks-narrow:row-1 tasks-narrow:col-1 tasks-narrow:[align-self:start] tasks-narrow:mr-[0.4375rem]`}
+        className={`${ROW_CHECK} ${compact ? "row-1 col-1" : "tasks-narrow:row-1 tasks-narrow:col-1 tasks-narrow:[align-self:start] tasks-narrow:mr-[0.4375rem]"}`}
         aria-label={`${task.text} erledigt`}
         checked={checked}
         disabled={busy}
         onChange={(e) => onChange({ checked: e.target.checked })}
       />
       <span
-        className="my-task-text tasks-narrow:row-1 tasks-narrow:col-[2/-1] tasks-narrow:min-w-0 tasks-narrow:wrap-anywhere"
+        className={`my-task-text ${compact ? "row-1 col-[2/-2] min-w-0 wrap-anywhere" : "tasks-narrow:row-1 tasks-narrow:col-[2/-1] tasks-narrow:min-w-0 tasks-narrow:wrap-anywhere"}`}
         // #962: a double click edits it in place (mouse and pen).
         onDoubleClick={
           editTitle && !editTitle.editing
@@ -156,36 +211,29 @@ export function TaskRow({
       </span>
       {status && (
         <span
-          className="my-task-status inline-flex items-center gap-1.25 shrink-0 text-sm text-secondary-text [&_.task-status-icon]:size-3.25 [&_.task-status-icon::after]:size-3.25 tasks-narrow:row-2 tasks-narrow:col-[-6]"
+          className={`my-task-status inline-flex items-center gap-1.25 shrink-0 text-sm text-secondary-text [&_.task-status-icon]:size-3.25 [&_.task-status-icon::after]:size-3.25 ${compact ? "row-2 col-3" : "tasks-narrow:row-2 tasks-narrow:col-[-6]"}`}
           data-status={status}
         >
           <TaskStatusIcon status={status} />
           {statusName(t, status)}
         </span>
       )}
-      <button
-        type="button"
-        className={`${TASK_PAGE}${onSource ? ` ${TASK_SOURCE}` : ""} tasks-narrow:row-2 tasks-narrow:col-[1/3] tasks-narrow:[justify-self:end] tasks-narrow:max-w-full tasks-touch:min-h-10 tasks-touch:-my-2.5`}
-        // #969: the source label moves the task to another page (click or
-        // right click); read-only tasks keep opening their page.
-        title={onSource ? t("In Seite verschieben …", "Move to page …") : undefined}
-        aria-haspopup={onSource ? "dialog" : undefined}
-        onClick={() => (onSource ? onSource() : onOpen())}
-        onContextMenu={
-          onSource
-            ? (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onSource();
-              }
-            : undefined
-        }
-      >
-        <PageIcon name={task.icon} size={14} />
-        <span className={TASK_PAGE_NAME}>{task.title || t("Ohne Titel", "Untitled")}</span>
-      </button>
+      {recordName === null ? (
+        pageButton
+      ) : (
+        <span className={`${TASK_WHERE} ${whereWidth} ${place}`}>
+          {pageButton}
+          <span className={TASK_WHERE_SEP} aria-hidden="true">
+            ›
+          </span>
+          <button type="button" className={`${TASK_RECORD} ${touch}`} title={t(`Eintrag „${recordName}“ öffnen`, `Open the record “${recordName}”`)} onClick={onOpen}>
+            {task.record?.icon && <PageIcon name={task.record.icon} size={14} />}
+            <span className="my-task-record-name">{recordName}</span>
+          </button>
+        </span>
+      )}
       <label
-        className={`task-due ${task.due ? `task-due-${dueState(task.due, task.checked)}` : "task-due-add opacity-55 border-dashed hover-any:opacity-100"} relative m-0 tasks-narrow:row-2 tasks-narrow:col-[-5]`}
+        className={`task-due ${task.due ? `task-due-${dueState(task.due, task.checked)}` : "task-due-add opacity-55 border-dashed hover-any:opacity-100"} relative m-0 ${compact ? "row-2 col-[4/-1] justify-self-end" : "tasks-narrow:row-2 tasks-narrow:col-[-5]"}`}
       >
         {task.due ? (
           <>
@@ -215,7 +263,7 @@ export function TaskRow({
           onChange={(e) => onChange({ due: e.target.value || null })}
         />
       </label>
-      {task.due && (
+      {task.due && !compact && (
         <button
           type="button"
           className="icon-button col-[-4] tasks-narrow:row-2 tasks-touch:size-10 tasks-touch:-my-2.5"

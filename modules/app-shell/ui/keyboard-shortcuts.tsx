@@ -157,6 +157,17 @@ export function fixedShortcutGroups(t: T, ai: boolean, mac: boolean, map: Keymap
     chordsFor(map, action, mac).map((chord) => t(`${formatChord(chord, mac)} halten`, `Hold ${formatChord(chord, mac)}`));
   return [
     {
+      // The destination search of quick capture (the desktop app's window)
+      // and of "Aufgabe hinzufügen …" in My tasks (#1023,
+      // modules/capture/capture-target-keys.ts); next to the "Schnell erfassen" shortcut above.
+      title: t("Schnell erfassen und „Aufgabe hinzufügen …“", "Quick capture and “Add a task …”"),
+      items: [
+        { label: t("Ziel suchen (Seite, Datenbank, Journal)", "Search the destination (page, database, journal)"), keys: ["Tab"] },
+        { label: t("Nächstes / vorheriges Ziel", "Next / previous destination"), keys: [k("Alt+ArrowDown"), k("Alt+ArrowUp")] },
+        { label: t("In der Zielsuche: bewegen / übernehmen / zurück", "In the destination search: move / take / back"), keys: ["↑", "↓", "↵", "Tab", "Esc"] },
+      ],
+    },
+    {
       title: t("Seitenbaum", "Page tree"),
       items: [
         { label: t("Zwischen Seiten bewegen", "Move between pages"), keys: ["↑", "↓"] },
@@ -192,6 +203,17 @@ export function fixedShortcutGroups(t: T, ai: boolean, mac: boolean, map: Keymap
         { label: t("Seitenlink in neuem Tab öffnen", "Open a page link in a new tab"), keys: [mac ? t("⌘ + Klick", "⌘ + click") : t("Ctrl + Klick", "Ctrl + click")] },
         { label: t("Seitenlink in geteilter Ansicht öffnen", "Open a page link in split view"), keys: [mac ? t("⌘ ⇧ + Klick", "⌘ ⇧ + click") : t("Ctrl + Shift + Klick", "Ctrl + Shift + click")] },
         ...(ai ? [{ label: t("KI-Schreibassistent", "AI writing assistant"), keys: [k("Mod+J")] }] : []),
+      ],
+    },
+    {
+      // modules/tasks/ui/my-tasks.tsx: the search (#865), the selection (#971)
+      // and bringing back what was ticked off (#1026) – not while typing.
+      title: t("Meine Aufgaben", "My tasks"),
+      items: [
+        { label: t("Suchen", "Search"), keys: ["/"] },
+        { label: t("Aufgaben auswählen / einen Bereich auswählen", "Select tasks / select a range"), keys: [mac ? t("⌘ + Klick", "⌘ + click") : t("Ctrl + Klick", "Ctrl + click"), mac ? t("⇧ + Klick", "⇧ + click") : t("Shift + Klick", "Shift + click")] },
+        { label: t("Suche leeren oder Auswahl aufheben", "Clear the search or the selection"), keys: ["Esc"] },
+        { label: t("Zuletzt abgehakte Aufgabe zurückholen (nochmal: die davor)", "Bring back the task ticked off last (again: the one before)"), keys: [k("Mod+Z")] },
       ],
     },
     {

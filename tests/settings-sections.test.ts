@@ -125,6 +125,7 @@ test("search targets of the personal and connection sections exist in their pane
     "modules/settings/ui/user/toolbar-layout-editor.tsx",
     "modules/settings/ui/user/feature-modules.tsx",
     "modules/settings/ui/user/sidebar-tools-settings.tsx",
+    "modules/settings/ui/user/postpone-settings.tsx",
     "modules/settings/ui/user/usage.tsx",
   ]
     .map((file) => readFileSync(file, "utf8"))
@@ -141,5 +142,5 @@ test("search targets of the limits section exist in its panel", () => {
   const sources = ["modules/settings/ui/admin/limits.tsx", "modules/settings/ui/admin/workflow-limits.tsx", "modules/settings/ui/admin/limits-file.tsx"].map((file) => readFileSync(file, "utf8")).join("\n");
   const entries = findSection("admin", "limits")?.entries || [];
   assert.ok(entries.some((e) => e.anchor === "workflows"));
-  for (const entry of entries) if (entry.anchor) assert.match(sources, new RegExp(`id="${entry.anchor}"`), `admin/limits/${entry.anchor} has no target`);
+  for (const entry of entries) if (entry.anchor) assert.match(sources, new RegExp(`(?:id|anchor)="${entry.anchor}"`), `admin/limits/${entry.anchor} has no target`);
 });

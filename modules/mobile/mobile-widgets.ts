@@ -17,7 +17,7 @@ import { toPlain } from "@/modules/shared/inline-markdown";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { Temporal } from "@js-temporal/polyfill";
-import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql as dsql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, or, sql as dsql } from "drizzle-orm";
 import { all, one, sql } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { calendarSyncMappingsTable } from "@/modules/platform/db-schema/calendar-sync-mappings";
@@ -111,8 +111,9 @@ export async function widgetLocale(user: Pick<Identity, "id">, lang: string | nu
 }
 
 // Per person and minute: data refreshes of all widgets, option lists,
-// actions; uploads per hour (they may reach the transcription service).
-const LIMITS = { data: [60, 60_000], options: [60, 60_000], action: [30, 60_000], upload: [20, 3_600_000] } as const;
+// actions; uploads per hour (they may reach the transcription service);
+// the capture sheet's shorthand while typing (flowplan#1042).
+const LIMITS = { data: [60, 60_000], options: [60, 60_000], action: [30, 60_000], upload: [20, 3_600_000], parse: [120, 60_000] } as const;
 export function limitWidgets(user: Pick<Identity, "id">, what: keyof typeof LIMITS) {
   const [max, windowMs] = LIMITS[what];
   if (!allow(`widgets-${what}:${user.id}`, max, windowMs))
@@ -565,7 +566,29 @@ async function tasksData(ctx: Context, config: WidgetConfig<"tasks">) {
   ).map(({ item: { order: _order, ...item } }) => item);
   // Overdue among all of them, not only the ones sent ("24 offen · 10 überfällig").
   const overdue = sorted.filter((t) => !!t.due && t.due.slice(0, 10) < today).length;
-  return { title: heading, total: sorted.length, overdue, items: sorted.slice(0, config.max) };
+  const sent = sorted.slice(0, config.max);
+  if (!config.details) return { title: heading, total: sorted.length, overdue, items: sent };
+  return fitDetails({ title: heading, total: sorted.length, overdue, items: await withDetails(user, sent) });
+}
+
+// "Tags und Relationen zeigen" (#1033, modules/mobile/widget-task-context.ts): each
+// task with the record it belongs to and its tags.
+async function withDetails<T extends WidgetTask>(user: Identity, items: T[]) {
+  const { widgetTaskDetails } = await import("./widget-task-context");
+  const details = await widgetTaskDetails(user, items);
+  return items.map((item, i) => ({ ...item, ...details[i] }));
+}
+// A list too long with them keeps every task: from the last task up, a
+// task loses its tags, then its context, before capped() would drop tasks.
+export function fitDetails<T extends { items: (WidgetTask & { context?: unknown; tags?: unknown })[] }>(data: T, limit = LIST_WIDGET_BYTES): T {
+  const size = () => Buffer.byteLength(JSON.stringify(data));
+  for (let i = data.items.length - 1; i >= 0 && size() > limit; i--)
+    for (const key of ["tags", "context"] as const)
+      if (size() > limit && key in data.items[i]) {
+        const { [key]: _gone, ...rest } = data.items[i];
+        data.items[i] = rest as T["items"][number];
+      }
+  return data;
 }
 
 // ---- 3. Today / calendar and 11. Meeting now ----
@@ -1066,34 +1089,56 @@ export async function runningTimer(user: Identity) {
   // Still running, but no longer readable: the clock without a title.
   return { start: entry.start, pageId: entry.page_id, rowId: entry.row_id, fieldId: entry.field_id, title: view?.title || "", database: view?.database || "", url: view?.url || "/" };
 }
-async function timeData(ctx: Context) {
-  await finishFocus(ctx.user, ctx.now);
-  const monday = Temporal.PlainDate.from(ctx.today).subtract({ days: Temporal.PlainDate.from(ctx.today).dayOfWeek - 1 });
-  const days = Array.from({ length: 7 }, (_, i) => monday.add({ days: i }).toString());
-  const from = monday.toZonedDateTime({ timeZone: ctx.zone }).epochMilliseconds;
+// The week (Monday to Sunday) around `today` in the person's time zone.
+export function weekWindow(today: string, zone: string) {
+  const day = Temporal.PlainDate.from(today);
+  const monday = day.subtract({ days: day.dayOfWeek - 1 });
+  return {
+    days: Array.from({ length: 7 }, (_, i) => monday.add({ days: i }).toString()),
+    from: monday.toZonedDateTime({ timeZone: zone }).epochMilliseconds,
+    until: monday.add({ days: 7 }).toZonedDateTime({ timeZone: zone }).epochMilliseconds,
+  };
+}
+// Seconds tracked per day of the week in the person's time zone (#1044). A
+// finished entry counts in full, as in the time reports and on the record –
+// also time added by hand that ends later today (modules/timetracking/time-tracking.ts puts
+// it on its day), which used to count only up to now ("20 h + 3 h =
+// 22,6 h"). Only a running timer counts up to now. An entry over midnight
+// counts for both days.
+export function weekSeconds(entries: { start: number; end: number | null }[], today: string, zone: string, now: number) {
+  const { days, from, until } = weekWindow(today, zone);
   const seconds = new Map(days.map((d) => [d, 0]));
-  for (const e of await orm
-    .select({ start: te.start, end: te.end })
-    .from(te)
-    .where(and(eq(te.user_id, ctx.user.id), or(runningTimeEntries(), gte(te.end, from)), lt(te.start, ctx.now + 1)))) {
-    // Split at midnight, so a late session counts for both days.
+  for (const e of entries) {
     let at = Math.max(e.start, from);
-    const end = Math.min(e.end ?? ctx.now, ctx.now);
+    const end = Math.min(e.end ?? Math.max(now, e.start), until);
     while (at < end) {
-      const d = zonedDay(at, ctx.zone);
+      const d = zonedDay(at, zone);
       if (!seconds.has(d)) break;
-      const next = Temporal.PlainDate.from(d).add({ days: 1 }).toZonedDateTime({ timeZone: ctx.zone }).epochMilliseconds;
-      const until = Math.min(end, next);
-      seconds.set(d, seconds.get(d)! + (until - at) / 1000);
-      at = until;
+      const next = Temporal.PlainDate.from(d).add({ days: 1 }).toZonedDateTime({ timeZone: zone }).epochMilliseconds;
+      const stop = Math.min(end, next);
+      seconds.set(d, seconds.get(d)! + (stop - at) / 1000);
+      at = stop;
     }
   }
+  return { days, seconds };
+}
+async function timeData(ctx: Context) {
+  await finishFocus(ctx.user, ctx.now);
+  const { from, until } = weekWindow(ctx.today, ctx.zone);
+  const entries = await orm
+    .select({ start: te.start, end: te.end })
+    .from(te)
+    .where(and(eq(te.user_id, ctx.user.id), or(runningTimeEntries(), gt(te.end, from)), lt(te.start, until)));
+  const { days, seconds } = weekSeconds(entries, ctx.today, ctx.zone, ctx.now);
   const hours = (s: number) => Math.round((s / 3600) * 100) / 100;
   const week = [...seconds.values()].reduce((a, b) => a + b, 0);
   return {
     title: ct("Zeit diese Woche", "Time this week"),
     today: hours(seconds.get(ctx.today) || 0),
     week: hours(week),
+    // Exact seconds, shown as "23h" / "22h 36m" like time everywhere else.
+    todaySeconds: Math.round(seconds.get(ctx.today) || 0),
+    weekSeconds: Math.round(week),
     days: days.map((d) => ({ day: d, hours: hours(seconds.get(d) || 0) })),
     timer: await runningTimer(ctx.user),
     recent: await recentTimers(ctx.user, 3),

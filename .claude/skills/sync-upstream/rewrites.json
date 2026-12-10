@@ -2160,7 +2160,8 @@
         "timeCommand",
         "runningTimer",
         "recordTime",
-        "timeReport"
+        "timeReport",
+        "undoStart"
       ],
       "to": [
         "modules/timetracking/time-tracking.ts"
@@ -3216,7 +3217,8 @@
         "ensurePersonalTaskPage",
         "members",
         "remindOfNewTask",
-        "addToDatabase"
+        "addToDatabase",
+        "captureIntoDatabase"
       ],
       "to": [
         "modules/tasks/personal-tasks.ts"
@@ -4099,7 +4101,8 @@
       "from": "modules/database-model/repeat-records.ts",
       "names": [
         "setRowRepeat",
-        "spawnNextRecord"
+        "spawnNextRecord",
+        "moveDateReminders"
       ],
       "to": [
         "modules/database-model/repeat-records.ts"
@@ -4769,12 +4772,16 @@
         "deletePageReminder",
         "listPageReminders",
         "processPageReminders",
+        "reminderPaused",
+        "shiftTaskReminders",
+        "moveRecordReminders",
+        "resumePageReminders",
         "STORED"
       ],
       "to": [
         "modules/notifications/page-reminders.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); STORED (new) is the reminder's columns that SELECT * read; the row filter of the list stays IS NOT DISTINCT FROM in sql``; the notification insert names the columns of NOTIFICATION_FIELDS from notificationFields(). Raw: SELECT * FROM pages (the whole row goes to pageRole and mayHear). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); STORED (new) is the reminder's columns that SELECT * read, paused_at (#1025) included; reminderPaused reads doc_tasks, databases and rows through it; the row filter of the list stays IS NOT DISTINCT FROM in sql``; the notification insert names the columns of NOTIFICATION_FIELDS from notificationFields(). Raw: SELECT * FROM pages (the whole row goes to pageRole and mayHear). Port an upstream SQL change into the query."
     },
     {
       "from": "modules/notifications/weekly-digest.ts",
@@ -8429,7 +8436,9 @@
       "names": [
         "databaseOf",
         "moveMyTask",
-        "undoMoveMyTask"
+        "undoMoveMyTask",
+        "journalTargets",
+        "spaceLabels"
       ],
       "to": [
         "modules/api/my-task-move.ts"
@@ -14934,9 +14943,23 @@
         "modules/tasks/ui/my-tasks-filters.tsx",
         "modules/tasks/ui/my-tasks-bulk.tsx",
         "modules/tasks/ui/my-tasks-row.tsx",
-        "modules/tasks/ui/my-reminders.tsx"
+        "modules/tasks/ui/my-reminders.tsx",
+        "modules/tasks/ui/my-tasks-undo.ts"
       ],
       "note": "Untangle tasks: MyTasks keeps the list, its groups, the selection, dragging and the menus; the rest of its body is cut by feature: loading → my-tasks-data.ts useMyTasksData, device choices → my-tasks-prefs.ts useDeviceChoices, the row changes (change, renameTask, renameRecord, tick, moveRecord, removeTask, setRecordStatus, trashRecord, setTaskRepeat, setRecordRepeat, foldAway) → my-tasks-actions.ts useTaskActions, the add field → my-tasks-add.tsx, the search → my-tasks-search.tsx useTaskSearch, the filter row → my-tasks-filters.tsx, the bulk bar → my-tasks-bulk.tsx, a task's row → my-tasks-row.tsx, the reminders' loading → my-reminders.tsx usePageReminders."
+    },
+    {
+      "from": "modules/tasks/ui/my-tasks.tsx",
+      "names": [
+        "TickUndo",
+        "UNDO_KEEP",
+        "NOT_TYPED",
+        "lastTicker"
+      ],
+      "to": [
+        "modules/tasks/ui/my-tasks-undo.ts"
+      ],
+      "note": "Untangle tasks (#1026): the undo of a tick-off (useTickUndo, TickUndo, UNDO_KEEP, NOT_TYPED, lastTicker and the ⌘Z handler) is my-tasks-undo.ts; MyTasks calls the hook. The widget mode (#1029, MyTasksWidget) stays in my-tasks.tsx and useTaskSearch(phone, compact) skips the global \"/\" shortcut when compact."
     },
     {
       "from": "modules/tasks/ui/my-reminders.tsx",

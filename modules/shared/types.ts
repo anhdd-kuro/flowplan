@@ -465,6 +465,8 @@ export type Bootstrap = {
   clock?: import("./clock-pref").ClockPref;
   // The due groups folded in My tasks (#961, modules/shared/my-tasks-folded.ts).
   myTasksFolded?: import("./my-tasks-folded").FoldableGroup[];
+  // The postpone options of My tasks (#1031, modules/shared/postpone-options.ts).
+  postponeOptions?: import("@/modules/shared/postpone-options").PostponeOption[];
   // "Beim Öffnen auf dem Handy" (modules/shared/start-screen.ts).
   startScreen?: import("./start-screen").StartScreen;
   // "Neuigkeiten nach Updates" (#223, modules/admin/user-update-notes.ts).

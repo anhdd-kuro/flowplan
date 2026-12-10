@@ -39,7 +39,15 @@ const kindHints: Record<NotificationKind, [string, string]> = {
     "Someone asks you to give another person read access to a page you may share – and whether your own request was approved.",
   ],
   comment: ["Kommentare und Antworten in deinen Unterhaltungen.", "Comments and replies in your conversations."],
-  reminder: ["Fällige Aufgaben und Datums-Erinnerungen.", "Due tasks and date reminders."],
+  // #1040: "Heute fällig" comes without a reminder being set – say so.
+  task_due: [
+    "„Heute fällig“: am Morgen des Fälligkeitstags jede offene Aufgabe in einem Dokument, die dir zugewiesen ist – auch ohne eingestellte Erinnerung.",
+    "“Due today”: on the morning of the due date, every open task in a document assigned to you – also without a reminder set.",
+  ],
+  reminder: [
+    "Erinnerungen, die du an Datumseigenschaften gesetzt hast, fällige Prüfungen deiner Seiten und der Beginn verknüpfter Meetings.",
+    "Reminders you set on date properties, reviews of your pages that are due and the start of linked meetings.",
+  ],
   page_reminder: ["Was du dir mit „Erinnern …“ an einer Seite oder einem Eintrag vorgemerkt hast – zur gewählten Uhrzeit.", "What you set with “Remind me …” on a page or record – at the time you chose."],
   guest: ["Kommentare und Einträge über Freigabelinks und Formulare.", "Comments and records through share links and forms."],
   change: ["Jemand bearbeitet eine Seite, der du folgst – auch eigene Seiten, denen du beim Anlegen folgst.", "Someone edits a page you follow – also your own pages, which you follow when creating them."],
@@ -163,8 +171,8 @@ export function NotificationSettings({
       id="kinds"
       title={t("Benachrichtigungsarten", "Notification kinds")}
       description={`${t(
-        "Was dich direkt betrifft, kommt standardmäßig überall an; Änderungen an Seiten, denen du folgst, und Automationen nur im Posteingang. Per E-Mail kommt eine Zusammenfassung, wenn eine Benachrichtigung zehn Minuten ungelesen bleibt (geteilte Seiten sofort) – sofern die Instanz E-Mails versenden kann.",
-        "What concerns you directly arrives everywhere by default; changes on pages you follow and automations only in the inbox. By e-mail you get a summary when a notification stays unread for ten minutes (shared pages right away) – if the instance can send e-mail.",
+        "Was dich direkt betrifft, kommt standardmäßig überall an; fällige Aufgaben, Änderungen an Seiten, denen du folgst, und Automationen nur im Posteingang. Per E-Mail kommt eine Zusammenfassung, wenn eine Benachrichtigung zehn Minuten ungelesen bleibt (geteilte Seiten sofort) – sofern die Instanz E-Mails versenden kann.",
+        "What concerns you directly arrives everywhere by default; due tasks, changes on pages you follow and automations only in the inbox. By e-mail you get a summary when a notification stays unread for ten minutes (shared pages right away) – if the instance can send e-mail.",
       )}${messenger ? ` ${t("Chat-Apps bekommen sie sofort, sobald du unter „Kanäle“ eine verbunden hast.", "Chat apps get them right away once you connected one under “Channels”.")}` : ""}`}
       actions={
         <>
@@ -197,7 +205,12 @@ export function NotificationSettings({
           ))}
         </div>
         {kinds.map((kind) => (
-          <div className={cn("notif-kind", ROW, COLUMNS[channels.length as 3 | 4], channels.length === 4 ? "settings-narrow:grid-cols-2" : "settings-narrow:grid-cols-3")} key={kind}>
+          // id: the inbox's "Turn off …" leads to a kind's row (#1040).
+          <div
+            className={cn("notif-kind", ROW, COLUMNS[channels.length as 3 | 4], channels.length === 4 ? "settings-narrow:grid-cols-2" : "settings-narrow:grid-cols-3")}
+            key={kind}
+            id={`kind-${kind}`}
+          >
             <div className="setting-text settings-narrow:col-span-full">
               <span className="setting-label">{t(notificationKinds[kind])}</span>
               <small>{t(...kindHints[kind])}</small>

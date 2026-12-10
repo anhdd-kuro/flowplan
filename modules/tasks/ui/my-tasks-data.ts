@@ -37,15 +37,19 @@ export type Task = {
   workspaceId?: string;
   // May change it (#882); older servers send none.
   editable?: boolean;
+  // #1027: the record whose document holds it – null when its title is
+  // hidden from the person; older servers send none.
+  record?: { title: string; icon: string } | null;
 };
 export type Others = { workspaceId: string; name: string; tasks: Task[] }[];
 export type Personal = { pageId: string | null; canAdd: boolean; target?: TaskTarget };
 // One line of the list: a task in a document or a record of a database.
+// `time` (#1028): when on its day it starts, in minutes (records only).
 export type Entry =
-  | { kind: "task"; key: string; due: string | null; checked: boolean; task: Task }
-  | { kind: "record"; key: string; due: string | null; checked: boolean; record: TaskRecord };
+  | { kind: "task"; key: string; due: string | null; time: null; checked: boolean; task: Task }
+  | { kind: "record"; key: string; due: string | null; time: number | null; checked: boolean; record: TaskRecord };
 // What moving an entry needs – a card of the board and a row of the list (#864).
-export type Mover = Pick<BoardCard, "key" | "due" | "checked" | "busy" | "movable" | "onMove">;
+export type Mover = Pick<BoardCard, "key" | "due" | "dueAt" | "canTime" | "checked" | "busy" | "movable" | "onMove">;
 export type WorkspaceChoice = { id: string; name: string; icon?: string | null };
 type AllResult = {
   workspaces: { id: string; name: string }[];
@@ -69,7 +73,7 @@ export const today = () => localToday();
 // What the search (#865) and the similar tasks look at: the title, then the
 // name of the page or database.
 export const searchTexts = (entry: Entry) =>
-  entry.kind === "task" ? [entry.task.text, entry.task.title] : [entry.record.title, entry.record.database, entry.record.key];
+  entry.kind === "task" ? [entry.task.text, entry.task.title, entry.task.record?.title ?? ""] : [entry.record.title, entry.record.database, entry.record.key];
 
 export function useMyTasksData({
   ready,
@@ -80,6 +84,7 @@ export function useMyTasksData({
   recordFilter,
   query,
   chosenKey,
+  compact = false,
   onError,
   onSeen,
 }: {
@@ -92,6 +97,8 @@ export function useMyTasksData({
   recordFilter: object;
   query: string;
   chosenKey: string;
+  // The start page's widget (#1029): it does not count as opening My tasks.
+  compact?: boolean;
   onError: (message: string) => void;
   onSeen?: () => void;
 }) {
@@ -118,15 +125,16 @@ export function useMyTasksData({
       setUnassigned(unassignedNow === true);
       const now = shown.filter((task) => task.fresh).map(taskKey);
       if (now.length) setFresh((current) => new Set([...current, ...now]));
-      // Opened: what was new counts as seen from now on (once per opening).
-      if (!seen.current) {
+      // Opened: what was new counts as seen from now on (once per opening) –
+      // not by the start page's widget, which shows "Neu" as well (#1029).
+      if (!seen.current && !compact) {
         seen.current = true;
         void api("/api/command", { action: "tasks.seen" })
           .then(() => onSeen?.())
           .catch((e) => console.warn("tasks.seen failed", (e as Error).message));
       }
     },
-    [onSeen],
+    [onSeen, compact],
   );
   const loadTasks = useCallback(async () => {
     if (!ready) return;

@@ -49,7 +49,7 @@ import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { trashRow } from "@/modules/databases/row-trash";
 import { maintainRowOrders } from "@/modules/databases/row-order-server";
 import { syncDocTasks } from "./doc-tasks";
-import { isoDayOf } from "./due-range";
+import { isoDayOf } from "@/modules/shared/due-range";
 import { cleanTaskText } from "./task-line-edit";
 import { captureTargets } from "@/modules/capture/capture";
 import { newBlockId, validBlockId } from "@/modules/document-model/block-ids";

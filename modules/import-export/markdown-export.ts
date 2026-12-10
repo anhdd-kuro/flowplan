@@ -37,6 +37,7 @@ import { database, rows } from "@/modules/api/api";
 import { relatedData } from "@/modules/database-model/related-data";
 import { computedCells } from "@/modules/database-model/database";
 import { cellText } from "@/modules/shared/cell-text";
+import { formulaHref } from "@/modules/database-model/cell-links";
 import { sqlTimestampToIso } from "@/modules/shared/date-values";
 // Created and edited time (SQLite text, UTC) export as ISO 8601 instants.
 const timestampTypes = new Set<string>(["created_at", "updated_at"]);
@@ -647,7 +648,10 @@ async function collect(user: Identity, options: MarkdownExportOptions) {
         ? await ctx.url(plain)
         : field.type === "email" && plain
           ? await ctx.url(`mailto:${plain}`)
-          : null;
+          : // A formula with the format "Link" (#1047), like a URL property.
+            formulaHref(field, value)
+            ? await ctx.url(formulaHref(field, value)!)
+            : null;
     return {
       plain,
       md: url ? markdownLink(plain, url) : markdownText(plain),

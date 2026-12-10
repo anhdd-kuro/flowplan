@@ -128,6 +128,84 @@
       "en": "Large databases: from 10,000 records, tables and lists load only the records you scroll to – the count, column calculations, “Select all” and the CSV export still cover all of them. When someone changes something, open tabs fetch just the changed records instead of all.",
       "fr": "Grandes bases de données : à partir de 10 000 enregistrements, tableaux et listes ne chargent que ceux vers lesquels vous défilez – le nombre, les calculs de colonne, « Tout sélectionner » et l’export CSV portent toujours sur tous. Les onglets ouverts ne récupèrent ensuite que les modifications.",
       "zh": "大型数据库：超过 10,000 条记录时，表格和列表只加载你滚动到的记录——计数、列计算、“全选”和 CSV 导出仍涵盖全部记录。有人修改后，已打开的标签页只获取改动的记录，而不是全部。"
+    },
+    {
+      "de": "Datenbanken auf dem Handy: Die Ansichts-Chips einer Tabelle haben jetzt ihr Menü – tippe auf den aktiven Chip (⋯) oder halte einen Chip gedrückt, um umzubenennen, zu duplizieren, zu verschieben, als Standard festzulegen oder zu löschen. Tabs anderer Ansichten öffnen es per langem Drücken.",
+      "en": "Databases on phones: a table's view chips now have the view's menu – tap the active chip (⋯) or hold any chip to rename, duplicate, move, set as default or delete the view. The tabs of other views open it with a long press too.",
+      "fr": "Bases de données sur téléphone : les puces de vue d’un tableau ont désormais le menu de la vue – touchez la puce active (⋯) ou maintenez une puce pour renommer, dupliquer, déplacer, définir par défaut ou supprimer la vue. Les onglets des autres vues l’ouvrent aussi par appui long.",
+      "zh": "手机上的数据库：表格的视图标签现在有视图菜单——轻点当前标签（⋯）或长按任意标签，即可重命名、复制、移动、设为默认或删除视图。其他视图的标签页也可通过长按打开该菜单。"
+    },
+    {
+      "de": "Meine Aufgaben: In „Aufgabe hinzufügen …“ öffnet Tab wie beim Schnell erfassen die Zielsuche – tippen filtert, ↑ ↓ wählt, Enter oder Tab übernimmt, Esc zurück; Alt + ↑/↓ wechselt das Ziel direkt. Auch in der Übersicht der Tastenkürzel.",
+      "en": "My tasks: in “Add a task …”, Tab opens the destination search as in quick capture – typing filters, ↑ ↓ choose, Enter or Tab take it, Esc goes back; Alt + ↑/↓ switches the destination directly. Listed in the keyboard shortcut overview too.",
+      "fr": "Mes tâches : dans « Ajouter une tâche … », Tab ouvre la recherche de destination comme la capture rapide – la saisie filtre, ↑ ↓ choisit, Entrée ou Tab valide, Échap revient ; Alt + ↑/↓ change directement de destination. Aussi dans l’aperçu des raccourcis.",
+      "zh": "我的任务：在“添加任务 …”中按 Tab 会像快速捕获一样打开目标搜索——输入即筛选，↑ ↓ 选择，Enter 或 Tab 确认，Esc 返回；Alt + ↑/↓ 直接切换目标。键盘快捷键概览中也已列出。",
+      "issues": [
+        1023
+      ]
+    },
+    {
+      "de": "Erinnerungen erledigter Aufgaben kommen nicht mehr: Hakst du eine Aufgabe vorher ab – im Dokument, in Meine Aufgaben oder als Eintrag mit Status oder Häkchen –, wird ihre Erinnerung durchgestrichen und pausiert; wieder offen, gilt sie wieder. Wiederkehrende geben sie an die nächste weiter.",
+      "en": "Reminders of done tasks no longer arrive: tick a task off early – in a document, in My tasks or as a record with a status or checkbox – and its reminder is struck through and paused; open again, it applies again. Recurring tasks pass it on to the next one.",
+      "fr": "Les rappels des tâches terminées n’arrivent plus : cochez une tâche en avance – dans un document, dans Mes tâches ou un enregistrement avec statut ou case – et son rappel est barré et mis en pause ; rouverte, il revient. Les tâches récurrentes le passent à la suivante.",
+      "zh": "已完成任务的提醒不再发送：提前勾选任务（文档中、我的任务中，或带状态或复选框的记录）后，其提醒会显示为划线并暂停；重新打开后恢复生效。重复任务会把提醒转给下一次。",
+      "issues": [
+        1025
+      ]
+    },
+    {
+      "de": "Meine Aufgaben: Unter „Aufgabe hinzufügen …“ zeigt ein Chip jetzt auch das erkannte Datum, etwa „📅 Morgen, Fr. 11. Dez.“ – vor Wiederholung und Erinnerung. Bei „jeden Montag“ ohne Datum zeigt er den ersten Tag.",
+      "en": "My tasks: below “Add a task …”, a chip now also shows the date it recognised, e.g. “📅 Tomorrow, Fri, Dec 11” – before the repeat and reminder chips. For “every Monday” without a date it shows the first day.",
+      "fr": "Mes tâches : sous « Ajouter une tâche … », une puce affiche désormais aussi la date reconnue, p. ex. « 📅 Demain, ven. 11 déc. » – avant la répétition et le rappel. Pour « chaque lundi » sans date, elle montre le premier jour.",
+      "zh": "我的任务：在“添加任务 …”下方，现在也会用标签显示识别到的日期，例如“📅 明天，12月11日周五”——排在重复和提醒之前。对于没有日期的“每周一”，显示第一天。",
+      "issues": [
+        1024
+      ]
+    },
+    {
+      "de": "Meine Aufgaben: Nach dem Abhaken zeigt die Meldung „Rückgängig“, und ⌘Z bzw. Strg+Z holt die zuletzt abgehakte Aufgabe oder den Eintrag zurück – mehrmals gedrückt auch die davor, mit dem Status von vorher. Beim Tippen in Feldern bleibt die Tastenkombination beim Text.",
+      "en": "My tasks: after ticking something off, the message offers “Undo”, and ⌘Z or Ctrl+Z brings back the task or record ticked off last – pressed again, the ones before, with the status they had. While you type in a field the shortcut stays with the text.",
+      "fr": "Mes tâches : après avoir coché une tâche, le message propose « Annuler », et ⌘Z ou Ctrl+Z rétablit la dernière tâche ou entrée cochée – en appuyant encore, les précédentes, avec leur statut d’avant. Pendant la saisie dans un champ, le raccourci reste au texte.",
+      "zh": "我的任务：勾选完成后，提示中提供“撤销”，按 ⌘Z 或 Ctrl+Z 可恢复最近勾选的任务或条目——再按一次恢复更早的，并还原之前的状态。在输入框中打字时，该快捷键仍作用于文本。",
+      "issues": [
+        1026
+      ]
+    },
+    {
+      "de": "Meine Aufgaben: Aufgaben aus dem Dokument eines Datenbank-Eintrags zeigen neben der Datenbank auch den Eintrag, etwa „Projekte › Website-Relaunch“, mit seinem Symbol – ein Klick öffnet ihn. Wer den Titel des Eintrags nicht sehen darf, sieht nur die Datenbank.",
+      "en": "My tasks: tasks from a database record's document show the record next to the database, such as “Projects › Website relaunch”, with its icon – a click opens it. Whoever may not see the record's title sees the database only.",
+      "fr": "Mes tâches : les tâches du document d’un enregistrement affichent, à côté de la base de données, l’enregistrement lui-même, par ex. « Projets › Refonte du site », avec son icône – un clic l’ouvre. Qui ne peut pas voir son titre ne voit que la base.",
+      "zh": "我的任务：来自数据库条目文档中的任务，除数据库外还会显示所属条目及其图标，例如“项目 › 网站改版”——点击即可打开。无权查看条目标题的人只会看到数据库。",
+      "issues": [
+        1027
+      ]
+    },
+    {
+      "de": "Meine Aufgaben und das Startseiten-Widget „Meine Aufgaben“: Einträge mit Datum und Uhrzeit stehen innerhalb eines Tages in der Reihenfolge ihrer Uhrzeit (in deiner Zeitzone), nach denen ohne Uhrzeit – wie ganztägige Termine im Kalender – statt alphabetisch.",
+      "en": "My tasks and the home page's “My tasks” widget: records with a date and a time are listed within a day in the order of their time (in your time zone), after those without a time – like all-day events in the calendar – instead of alphabetically.",
+      "fr": "Mes tâches et le widget « Mes tâches » de l’accueil : les entrées avec date et heure apparaissent au sein d’une journée dans l’ordre de leur heure (dans votre fuseau horaire), après celles sans heure – comme les événements sur la journée – et non plus par ordre alphabétique.",
+      "zh": "我的任务和主页的“我的任务”小组件：同一天内带日期和时间的条目按时间顺序排列（按你的时区），排在没有时间的条目之后——与日历中的全天事件一样——而不再按字母顺序。",
+      "issues": [
+        1028
+      ]
+    },
+    {
+      "de": "Startseiten-Widget „Meine Aufgaben“: jetzt ein kompaktes Meine Aufgaben – Aufgaben in natürlicher Sprache erfassen, das Ziel per Tab wählen, filtern wie dort (je Widget gespeichert), abhaken mit Rückgängig und über ⋯ Datum, Erinnerung oder Ziel ändern oder löschen.",
+      "en": "Home page widget “My tasks”: now a compact My tasks – add tasks in natural language, pick the destination with Tab, filter as there (saved per widget), tick off with undo, and use ⋯ to change the date, reminder or destination, or to delete.",
+      "fr": "Widget « Mes tâches » de l’accueil : désormais un Mes tâches compact – ajoutez des tâches en langage naturel, choisissez la destination avec Tab, filtrez comme là-bas (enregistré par widget), cochez avec annulation et, via ⋯, changez date, rappel ou destination, ou supprimez.",
+      "zh": "主页小组件“我的任务”：现在是精简版的“我的任务”——用自然语言添加任务，按 Tab 选择目标，像那里一样筛选（每个小组件单独保存），勾选完成后可撤销，并可通过 ⋯ 更改日期、提醒或目标，或删除。",
+      "issues": [
+        1029
+      ]
+    },
+    {
+      "de": "Formeln: das neue Format „Link“ macht ein Ergebnis wie concat(\"https://…/\", prop(\"Name\"), \".pdf\") anklickbar – in Tabelle, Eintrag, Karten und Markdown-Export, wie eine URL-Eigenschaft. Was keine http(s)-Adresse ist, bleibt Text.",
+      "en": "Formulas: the new format “Link” makes a result such as concat(\"https://…/\", prop(\"Name\"), \".pdf\") clickable – in the table, the record, cards and the Markdown export, like a URL property. Anything that isn't an http(s) address stays text.",
+      "fr": "Formules : le nouveau format « Lien » rend cliquable un résultat comme concat(\"https://…/\", prop(\"Name\"), \".pdf\") – dans le tableau, la fiche, les cartes et l’export Markdown, comme une propriété URL. Ce qui n’est pas une adresse http(s) reste du texte.",
+      "zh": "公式：新的“链接”格式可让 concat(\"https://…/\", prop(\"Name\"), \".pdf\") 这类结果可点击——在表格、记录、卡片和 Markdown 导出中，与 URL 属性一样。不是 http(s) 地址的结果仍为文本。",
+      "issues": [
+        1047
+      ]
     }
   ],
   "fixes": [
@@ -202,6 +280,105 @@
       "zh": "平板上的绘图块：绘图时，任何触摸都不会再滚动页面——无论是搁在屏幕上的手（即使平板将其报告为指尖大小）、手指，还是触摸工具栏或块边缘。在块上用两根手指仍可滚动。",
       "issues": [
         441
+      ]
+    },
+    {
+      "de": "Anrufe ohne Medienserver: Kommt eine Verbindung nach 15 Sekunden nicht zustande, zeigt die Kachel statt „verbindet …“ eine Warnung, und der Anruf erklärt, dass in verschiedenen Netzen (etwa Handy im Mobilfunk) vermutlich ein TURN-Server fehlt.",
+      "en": "Calls without a media server: if a connection has not come about after 15 seconds, the tile shows a warning instead of “connecting …”, and the call explains that on different networks (such as a phone on mobile data) a TURN server is probably missing.",
+      "fr": "Appels sans serveur média : si une connexion ne s’établit pas en 15 secondes, la vignette affiche un avertissement au lieu de « connexion … », et l’appel explique que sur des réseaux différents (téléphone en données mobiles) il manque sans doute un serveur TURN.",
+      "zh": "无媒体服务器的通话：如果连接在 15 秒后仍未建立，画面会显示警告，而不再一直显示“正在连接 …”，通话中也会说明在不同网络中（例如使用移动数据的手机）可能缺少 TURN 服务器。",
+      "issues": [
+        1020
+      ]
+    },
+    {
+      "de": "Timeline: Auswahlfelder öffnen nur noch eine Liste, nicht zusätzlich die des Browsers. Der Zeitraum-Dialog fügt ein fehlendes Enddatum hinzu, die Einstellungen eine Meilenstein-Eigenschaft. Eigenschaften lassen sich unter „Spalten“ der Ansichtseinstellungen bearbeiten und löschen.",
+      "en": "Timeline: selects open one list again, not the browser's as well. The period dialog adds a missing end date, the settings a milestone property. Properties can be edited and deleted under “Columns” in the view settings.",
+      "fr": "Chronologie : les listes déroulantes n’ouvrent plus qu’une liste, sans celle du navigateur. La boîte Période ajoute une date de fin manquante, les réglages une propriété Jalon. Les propriétés se modifient et se suppriment sous « Colonnes » dans les réglages de la vue.",
+      "zh": "时间线：下拉框只打开一个列表，不再同时出现浏览器自带的列表。“编辑时间段”对话框可添加缺少的结束日期，设置中可添加里程碑属性。在视图设置的“列”中可编辑和删除属性。",
+      "issues": [
+        1021
+      ]
+    },
+    {
+      "de": "Zeichnen mit dem Stift von E-Ink-Tablets: Meldet das Tablet den Stift als Finger (auch nur beim Aufsetzen), zeichnet er trotzdem und gilt nicht als Handballen; legst du beim Schreiben die Hand ab, läuft der Strich weiter, statt die Seite zu scrollen.",
+      "en": "Drawing with an e-ink tablet's stylus: when the tablet reports the stylus as a finger (even only as it touches down), it still draws and isn't taken for the palm; resting your hand while writing keeps the stroke going instead of scrolling the page.",
+      "fr": "Dessin au stylet sur liseuse e-ink : si la tablette signale le stylet comme un doigt (même seulement au contact), il dessine quand même et n’est pas pris pour la paume ; poser la main en écrivant prolonge le trait au lieu de faire défiler la page.",
+      "zh": "使用墨水屏平板的手写笔绘图：即使平板将手写笔报告为手指（哪怕只在落笔时），它仍能绘图，不会被当作手掌；书写时放下手，笔画会继续，而不会滚动页面。",
+      "issues": [
+        1022
+      ]
+    },
+    {
+      "de": "Meine Aufgaben: Der Dialog „In Seite verschieben“ bleibt bei langen Aufgabentiteln aufgeräumt – der Titel nimmt höchstens zwei Zeilen ein (ganz im Tooltip), die Knöpfe stehen in einer Reihe darunter, auch auf dem Handy.",
+      "en": "My tasks: the “Move to page” dialog stays tidy with long task titles – the title takes at most two lines (in full as a tooltip) and the buttons sit in one row below it, on phones too.",
+      "fr": "Mes tâches : la boîte « Déplacer vers une page » reste ordonnée avec des titres de tâche longs – le titre tient sur deux lignes au plus (en entier dans l’infobulle) et les boutons restent sur une ligne en dessous, aussi sur téléphone.",
+      "zh": "我的任务：任务标题很长时，“移动到页面”对话框依然整齐——标题最多占两行（完整内容见工具提示），按钮在其下方排成一行，手机上也是如此。",
+      "issues": [
+        1036
+      ]
+    },
+    {
+      "de": "Schnellerfassung und „Aufgabe hinzufügen“: Ein Tag ohne Uhrzeit füllt in einer Datenbank, deren Kalender oder Zeitleiste ein Enddatum nutzt, auch das Ende (ist das Fälligkeitsdatum das Ende: den Beginn) mit demselben Tag – ein ganztägiger Eintrag, der so auch in den synchronisierten Kalender geht.",
+      "en": "Quick capture and “Add task”: a day without a time in a database whose calendar or timeline uses an end date now fills the end too (or the start, when the due date is the end) with the same day – an all-day record that reaches the synced calendar as an all-day event.",
+      "fr": "Saisie rapide et « Ajouter une tâche » : un jour sans heure, dans une base dont le calendrier ou la frise a une date de fin, remplit aussi la fin (ou le début, si l’échéance est la fin) avec ce jour – un élément sur la journée, envoyé ainsi au calendrier synchronisé.",
+      "zh": "快速记录和“我的任务”中的“添加任务”：在日历或时间线使用单独结束日期的数据库中，只填日期不填时间时，结束日期也会填为同一天——成为全天条目，并以全天事件同步到已连接的日历。如果截止日期是时间段的结束，开始日期也会填为这一天，条目不会再因缺少开始日期而被跳过。",
+      "issues": [
+        1038
+      ]
+    },
+    {
+      "de": "„In Seite verschieben …“ in Meine Aufgaben bietet oben „Heute (Journal)“: Die Aufgabe kommt in den heutigen Journal-Tag, der bei Bedarf angelegt wird. Die Liste zeigt nur noch, was du sehen darfst – keine privaten Bereiche anderer –, und gleichnamige Bereiche tragen den Namen ihres Besitzers.",
+      "en": "“Move to page …” in My tasks offers “Today (journal)” at the top: the task goes into today's journal day, created if needed. The list shows only what you can see – no one else's private spaces – and someone else's space sharing a name carries its owner's name.",
+      "fr": "« Déplacer vers une page … » dans Mes tâches propose en haut « Aujourd’hui (journal) » : la tâche va dans le jour du journal, créé si besoin. La liste n’affiche que ce que vous pouvez voir – plus les espaces privés des autres – et un espace homonyme porte le nom de son propriétaire.",
+      "zh": "“我的任务”中的“移到页面…”在顶部提供“今天（日记）”：任务会放入今天的日记，必要时自动创建这一天。列表只显示你能看到的内容——不再显示他人的私人空间——同名的他人空间会附上其所有者的名字。",
+      "issues": [
+        1037
+      ]
+    },
+    {
+      "de": "Zeiterfassung auf dem Board: Ziehst du eine Karte mit laufendem Timer, wandert die Zeitanzeige mit der Karte mit, statt an der alten Stelle stehen zu bleiben – auch in Galerien und Boards mit Zeilen.",
+      "en": "Time tracking on boards: dragging a card with a running timer now takes the timer along with the card instead of leaving it behind at the old place – in galleries and boards with swimlanes too.",
+      "fr": "Suivi du temps sur les tableaux : en déplaçant une carte dont le minuteur tourne, l’affichage du temps suit désormais la carte au lieu de rester à l’ancien emplacement – aussi dans les galeries et les tableaux à couloirs.",
+      "zh": "看板上的时间记录：拖动正在计时的卡片时，计时器现在会随卡片一起移动，而不再留在原来的位置——画廊和带泳道的看板也是如此。",
+      "issues": [
+        1039
+      ]
+    },
+    {
+      "de": "„Heute fällig“ ist keine Erinnerung mehr: eigene Einstellung „Fällige Aufgaben“, standardmäßig nur im Posteingang (angepasste Erinnerungs-Kanäle bleiben), Kalender-Symbol, Hinweis auf den Grund, Titel des Eintrags, ein Weg zum Ausschalten. Gleiche Aufgaben in zwei Einträgen melden sich beide.",
+      "en": "“Due today” is no longer a reminder: its own setting “Due tasks”, inbox only by default (changed reminder channels are kept), a calendar icon, a note on why it comes, the record's title and a way to turn it off. The same task in two records now notifies for both.",
+      "fr": "« À faire aujourd’hui » n’est plus un rappel : réglage à part « Tâches à échéance », par défaut seulement en boîte de réception (canaux de rappel modifiés gardés), icône de calendrier, raison indiquée, titre de l’entrée, moyen de la désactiver. Même tâche dans deux entrées : deux notifications.",
+      "zh": "“今天到期”不再是提醒：它有了单独的设置“到期任务”，默认只进入收件箱（你改过的提醒渠道会保留）；改用日历图标，说明发送原因，显示条目标题，并可直接关闭。两个条目中的相同任务现在都会各自通知。",
+      "issues": [
+        1040
+      ]
+    },
+    {
+      "de": "Meine Aufgaben: Beim Bearbeiten eines Titels erscheint markierter Text nicht mehr durchgestrichen, und das Feld ist nur so hoch wie der Titel.",
+      "en": "My tasks: when editing a title, selected text no longer appears struck through, and the field is only as tall as the title.",
+      "fr": "Mes tâches : en modifiant un titre, le texte sélectionné n’apparaît plus barré, et le champ n’est pas plus haut que le titre.",
+      "zh": "我的任务：编辑标题时，选中的文字不再显示删除线，输入框高度也与标题相符。",
+      "issues": [
+        1043
+      ]
+    },
+    {
+      "de": "iPhone- und Android-App: Schnell erfassen ist im Widget und in der App derselbe Dialog. Er versteht „morgen 15 Uhr“, „jeden Montag“ und „!1h“ wie „Aufgabe hinzufügen …“ und zeigt sie als Chips; „Speichern in“ hat eine Suche und merkt sich das letzte Ziel.",
+      "en": "iPhone and Android app: quick capture is the same dialog in the widget and in the app. It understands “tomorrow 3pm”, “every Monday” and “!1h” like “Add task …” and shows them as chips; “Save to” has a search and remembers the last target.",
+      "fr": "App iPhone et Android : la saisie rapide est la même fenêtre dans le widget et dans l’app. Elle comprend « demain 15h », « chaque lundi » et « !1h » comme « Ajouter une tâche … » et les affiche en puces ; « Enregistrer dans » a une recherche et retient la dernière cible.",
+      "zh": "iPhone 和 Android 应用：小组件和应用内的快速记录现在是同一个对话框。它像“添加任务 …”一样理解“明天下午3点”“每周一”和“!1h”，并以标签显示；“保存到”支持搜索，并会记住上次的目标。",
+      "issues": [
+        1042
+      ]
+    },
+    {
+      "de": "Startseite: „Zeit erfasst“ in „Diese Woche“ zählt nachgetragene Zeit wieder voll – vorher nur bis jetzt, sodass 20 h plus 3 h als 22,6 h erschienen. Nachgetragene Zeit landet in deiner Zeitzone auf dem gewählten Tag, und die Stunden stehen wie überall bei der Zeiterfassung als „23h“ oder „22h 36m“.",
+      "en": "Home page: “Time tracked” in “This week” counts time added by hand in full again – before, only up to now, so 20 h plus 3 h showed as 22.6 h. Time added by hand lands on the chosen day in your time zone, and the hours read “23h” or “22h 36m” as everywhere else in time tracking.",
+      "fr": "Page d’accueil : « Temps saisi » dans « Cette semaine » compte en entier le temps ajouté à la main – avant, seulement jusqu’à maintenant : 20 h plus 3 h donnaient 22,6 h. Il tombe sur le jour choisi dans votre fuseau horaire et s’affiche « 23h » ou « 22h 36m », comme ailleurs.",
+      "zh": "主页：“这周”中的“记录的时间”会再次完整计入手动补记的时间——此前只计到当前时刻，因此 20 小时加 3 小时显示为 22.6 小时。手动补记的时间按你的时区记在所选日期，时长也像时间跟踪的其他位置一样显示为“23h”或“22h 36m”。",
+      "issues": [
+        1044
       ]
     }
   ]

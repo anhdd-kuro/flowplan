@@ -29,7 +29,8 @@ import type { Field, Identity, Page } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
 import { hidesModule } from "@/modules/feature-modules/user-feature-modules";
 
-async function asRecipient(userId: string): Promise<Identity | null> {
+// The person as an identity for checks on their behalf (null: disabled or gone).
+export async function asRecipient(userId: string): Promise<Identity | null> {
   // Raw: the whole user row (SELECT *) becomes the Identity for pageRole().
   const user = await one<Identity>("SELECT * FROM users WHERE id=? AND disabled=0", userId);
   if (!user) return null;

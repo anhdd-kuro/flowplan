@@ -12,10 +12,14 @@
 // started or stopped anywhere in this tab (the record's timer, the home
 // widget, these buttons: TIMER_CHANGED), when the view's data reloads and
 // when the tab comes back to the front (another device).
+//
+// #1030: starting a timer – here or in the record (modules/timetracking/ui/record-time.tsx)
+// – shows "Timer gestartet: … · Rückgängig" (offerUndoStart).
 import { useCallback, useEffect, useState } from "react";
 import { Play, Stop } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "./ui";
+import { showToast, showUndo } from "./toast";
 import { clockText } from "@/modules/shared/durations";
 
 export type RunningTimer = { pageId: string; rowId: string; fieldId: string; start: number } | null;
@@ -23,6 +27,31 @@ export type RunningTimer = { pageId: string; rowId: string; fieldId: string; sta
 export const TIMER_CHANGED = "flowplan:timer-changed";
 // Started or stopped a timer: the buttons and records on screen follow.
 export const timerChanged = () => window.dispatchEvent(new CustomEvent(TIMER_CHANGED));
+
+// #1030: "Timer gestartet: <title> · Rückgängig" after starting a timer – the
+// app's undo toast (modules/ui/ui/toast.tsx: a few seconds, ⌘Z / Ctrl+Z while it
+// shows, not while typing in a field). Undo is time.undoStart
+// (modules/timetracking/time-tracking.ts): the timer stops, the entry it created goes, and the
+// timer that starting it stopped runs on as before. The server refuses after
+// two minutes, once the timer was stopped, or for anyone else.
+export function offerUndoStart(
+  t: ReturnType<typeof useT>,
+  started: { pageId: string; entryId?: string; title: string },
+  after?: () => void,
+) {
+  const { pageId, entryId, title } = started;
+  if (!entryId) return;
+  showUndo(t(`Timer gestartet: ${title}`, `Timer started: ${title}`), async () => {
+    try {
+      const result = await api<{ resumed: RunningTimer }>("/api/command", { action: "time.undoStart", pageId, entryId });
+      publish(result.resumed ?? null);
+      timerChanged();
+      after?.();
+    } catch (e) {
+      showToast({ text: (e as Error).message, tone: "error" });
+    }
+  });
+}
 
 let known: RunningTimer = null;
 let pending: Promise<void> | null = null;
@@ -99,17 +128,18 @@ export function RowTimerButton({
     async (action: "time.start" | "time.stop") => {
       setBusy(true);
       try {
-        const result = await api<{ running: number | null }>("/api/command", { action, pageId, rowId, fieldId });
+        const result = await api<{ running: number | null; entryId?: string }>("/api/command", { action, pageId, rowId, fieldId });
         publish(action === "time.start" && result.running ? { pageId, rowId, fieldId, start: result.running } : null);
         timerChanged();
         onChanged?.();
+        if (action === "time.start") offerUndoStart(t, { pageId, entryId: result.entryId, title }, onChanged);
       } catch (e) {
         onError((e as Error).message);
       } finally {
         setBusy(false);
       }
     },
-    [pageId, rowId, fieldId, onChanged, onError],
+    [pageId, rowId, fieldId, title, t, onChanged, onError],
   );
   return here && running ? (
     <button
@@ -143,4 +173,32 @@ export function RowTimerButton({
       <Play weight="fill" aria-hidden />
     </button>
   );
+}
+
+// #1039: the drag previews of a card copy only its face (.record-card); the
+// timer button sits beside it in .record-card-wrap (a button cannot sit in
+// the card's button). So the copy of the face gets a copy of the button at
+// the same place (CSS custom properties, app/globals.css), and its clock
+// follows the original's while the preview is shown. The original is hidden
+// in the placeholder left behind, so the button travels with the card.
+export function addTimerCopy(wrap: HTMLElement, face: HTMLElement) {
+  const pill = wrap.querySelector<HTMLElement>(":scope > .row-timer");
+  const card = wrap.querySelector<HTMLElement>(":scope > .record-card");
+  if (!pill || !card) return;
+  const copy = document.createElement("span");
+  copy.className = `${pill.className} row-timer-copy`;
+  copy.setAttribute("aria-hidden", "true");
+  for (const node of pill.childNodes) copy.appendChild(node.cloneNode(true));
+  const from = card.getBoundingClientRect(),
+    at = pill.getBoundingClientRect();
+  copy.style.setProperty("--timer-right", `${from.right - at.right}px`);
+  copy.style.setProperty("--timer-bottom", `${from.bottom - at.bottom}px`);
+  face.appendChild(copy);
+  const clock = copy.querySelector(".row-timer-clock");
+  if (!clock) return;
+  const tick = setInterval(() => {
+    if (!copy.isConnected) return clearInterval(tick);
+    const now = wrap.querySelector(":scope > .row-timer .row-timer-clock");
+    if (now && now.textContent !== clock.textContent) clock.textContent = now.textContent;
+  }, 250);
 }

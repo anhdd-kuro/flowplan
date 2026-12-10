@@ -9,8 +9,8 @@
 // only the tasks from documents counted.
 import { myTasks } from "./doc-tasks";
 import { crossRecords } from "./cross-records";
-import { BADGE_FILTERS, MY_TASKS_DEFAULTS, docTaskShown, recordsFilter, wantsRecords } from "./my-tasks-filter";
-import type { DueRange } from "./due-range";
+import { BADGE_FILTERS, MY_TASKS_DEFAULTS, docTaskShown, recordsFilter, wantsRecords, type MyTasksFilters } from "./my-tasks-filter";
+import type { DueRange } from "@/modules/shared/due-range";
 import type { Identity } from "@/modules/shared/types";
 import { localToday } from "@/modules/document-model/task-due";
 
@@ -40,8 +40,9 @@ export async function taskBadges(user: Identity, workspaceId: string, today = se
 // and the dashboard's tile (modules/home/dashboard.ts). #1019: both read only the
 // tasks from documents, so the records of a task database given to the
 // person – a new account's usual tasks – never showed there.
-export async function myTaskLists(user: Identity, workspaceId: string, range: DueRange, today = serverToday()) {
-  const f = { ...MY_TASKS_DEFAULTS, range };
+// #1029: the widget passes all of its filters (modules/tasks/home-task-filters.ts).
+export async function myTaskLists(user: Identity, workspaceId: string, range: DueRange | MyTasksFilters, today = serverToday()) {
+  const f: MyTasksFilters = typeof range === "string" ? { ...MY_TASKS_DEFAULTS, range } : range;
   return {
     tasks: (await myTasks(user, workspaceId, f.done)).filter((task) => docTaskShown(task, f, today)),
     records: wantsRecords(f) ? (await crossRecords(user, workspaceId, recordsFilter(f, today), undefined, { listDatabases: false })).records : [],

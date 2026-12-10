@@ -45,11 +45,11 @@ import { ct } from "@/modules/platform/content-locale";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { journalLocked } from "@/modules/page-locks/page-locks";
-import { instantOf, validZone } from "@/modules/shared/date-values";
+import { instantOf, localToInstant, validZone } from "@/modules/shared/date-values";
 import { quickReminder } from "./task-reminder-parse";
-import { findMember, parseCapture, type CaptureMember } from "@/modules/database-model/capture-parse";
+import { allDayRange, findMember, parseCapture, type CaptureMember } from "@/modules/database-model/capture-parse";
 import { repeatInText } from "./task-repeat-parse";
-import { ISO_DAY } from "./due-range";
+import { ISO_DAY } from "@/modules/shared/due-range";
 import { firstTaskDue, formatTaskRepeat } from "../document-model/task-repeat";
 import { syncDocTasks } from "./doc-tasks";
 import { TASK_TEXT_MAX } from "./task-text-max";
@@ -317,6 +317,9 @@ async function addToDatabase(user: Identity, databaseId: string, input: TaskInpu
   }
   // A recurring task without a date starts on the rule's first day.
   if (due && rule && cells[due.id] === undefined) cells[due.id] = firstTaskDue(rule, input.today);
+  // A day without a time in one end of a range: the other end the same day,
+  // an all-day item in the calendar and its sync (#1038).
+  Object.assign(cells, allDayRange(properties, cells));
   const found = taskFields(fields, await databaseSettings(db.id), db.id);
   const status = found.status;
   if (status?.type === "select" && found.openValue && cells[status.id] === undefined && status.defaultValue === undefined && properties.some((p) => p.id === status.id)) {
@@ -354,12 +357,19 @@ async function addToDatabase(user: Identity, databaseId: string, input: TaskInpu
   };
 }
 
-// Into the own page "Aufgaben".
-async function addToPage(user: Identity, input: TaskInput, afterCommit: (() => unknown)[]) {
-  const { page, created, spaceCreated } = await ensurePersonalTaskPage(user, input.workspaceId);
-  const people = await members(input.workspaceId);
+// ---- The shorthand for a target ----
+//
+// How a capture's text (without its repeat and reminder) is read for the
+// page it goes to – by saving (addToPage, captureIntoDatabase) and by the
+// mobile capture sheet's chips (flowplan#1034, modules/mobile/mobile-capture.ts
+// captureParse), so the chips say what is saved. "@name" only counts for
+// someone who may open the page; otherwise it stays in the text.
+type ShorthandContext = { today: string; locale?: "de" | "en" | "fr" };
+
+// A document: the task's due date and its assignee.
+async function pageShorthand(user: Identity, page: Page, written: string, input: ShorthandContext) {
+  const people = await members(page.workspace_id);
   const context = { today: input.today, locale: input.locale, task: true, members: people };
-  const { text: written, rule } = repeatInText(input.text);
   let parsed = parseCapture(written, context);
   // The member "@name" could not be given the task to (the client says why).
   let unassigned: string | null = null;
@@ -374,6 +384,39 @@ async function addToPage(user: Identity, input: TaskInput, afterCommit: (() => u
       unassigned = person.name || person.email;
     }
   }
+  return { parsed, assignee, unassigned };
+}
+
+// A database: its properties the person may write – the due date, #tags,
+// @person, !priority – and ">Title" for records of a relation the person
+// may read (modules/capture/capture-fields.ts relationProperties, as the desktop app's
+// capture, #821).
+async function databaseShorthand(user: Identity, db: Page, written: string, input: ShorthandContext) {
+  const { captureProperties } = await import("@/modules/capture/desktop-capture");
+  const { relationProperties } = await import("@/modules/capture/capture-fields");
+  const properties = await captureProperties(user, db);
+  const relations = await relationProperties(user, db, written);
+  const people = await members(db.workspace_id);
+  const context = { today: input.today, locale: input.locale, properties: [...properties, ...relations], members: people };
+  let parsed = parseCapture(written, context);
+  const personToken = parsed.chips.find((c) => c.kind === "person" && c.field);
+  if (personToken && personToken.cell !== user.id) {
+    const person = people.find((m) => m.id === personToken.cell);
+    if (person && !(await pageRole(asIdentity(person), db))) parsed = parseCapture(written, { ...context, literal: [personToken.id] });
+  }
+  return { parsed, properties };
+}
+
+export async function targetShorthand(user: Identity, page: Page, written: string, input: ShorthandContext) {
+  return page.kind === "database" ? (await databaseShorthand(user, page, written, input)).parsed : (await pageShorthand(user, page, written, input)).parsed;
+}
+
+// Into the own page "Aufgaben" – or, from the mobile apps' capture sheet
+// (flowplan#1042, captureWithShorthand), into the document chosen there.
+async function addToPage(user: Identity, input: TaskInput, afterCommit: (() => unknown)[], into?: Page) {
+  const { page, created, spaceCreated } = into ? { page: into, created: false, spaceCreated: false } : await ensurePersonalTaskPage(user, input.workspaceId);
+  const { text: written, rule } = repeatInText(input.text);
+  const { parsed, assignee, unassigned } = await pageShorthand(user, page, written, input);
   const text = (parsed.title || written).slice(0, TASK_TEXT_MAX);
   const due = input.due !== undefined ? input.due : parsed.due ? parsed.due.slice(0, 10) : rule ? firstTaskDue(rule, input.today) : null;
   const repeat = rule ? formatTaskRepeat(rule) : null;
@@ -393,4 +436,73 @@ async function addToPage(user: Identity, input: TaskInput, afterCommit: (() => u
     unassigned,
     unassignedReason: unassigned ? ("access" as const) : null,
   };
+}
+
+// ---- The mobile apps' capture sheet (flowplan#1042) ----
+//
+// "New task" / "New note" of flowplan-app (widgets, controls, Siri and the
+// app's own quick capture) with the shorthand of "Aufgabe hinzufügen …":
+// "!", "!1h" a reminder (#973), "jeden Montag" a repeat (#978), "morgen
+// 15 Uhr" the due date and quick capture's #tag, @name, !priority, >record (#1034) – read
+// as task.add reads them, into the target chosen in the sheet (already
+// checked with captureTarget by the caller). The sheet's chips come from
+// the same parse (modules/tasks/task-draft-due.ts captureDraft, targetShorthand). `due` is the sheet's
+// "Due today": it wins over a date in the text, as a picked date does in
+// My tasks. A database gets a record (capture.record, so the text goes into
+// its document), a document a task at its end; a note into a document stays
+// a sub page without shorthand (the caller's).
+export type ShorthandCapture = { text: string; body?: string; today: string; locale?: "de" | "en" | "fr"; zone?: string; due?: string | null };
+
+export async function captureWithShorthand(user: Identity, page: Page, input: ShorthandCapture, afterCommit: (() => unknown)[]) {
+  const wanted = quickReminder(input.text, { today: input.today, locale: input.locale, due: input.due });
+  const text = wanted ? wanted.text : input.text;
+  const task: TaskInput = { workspaceId: page.workspace_id, text, today: input.today, locale: input.locale, zone: input.zone, ...(input.due !== undefined ? { due: input.due } : {}) };
+  const added =
+    page.kind === "database"
+      ? await captureIntoDatabase(user, page, task, input.body || "")
+      : { ...(await addToPage(user, task, afterCommit, page)), rowId: null };
+  const reminder = wanted ? await remindOfNewTask(user, added, wanted.wall, input.zone) : undefined;
+  return { pageId: added.pageId, rowId: added.rowId, task: added.task, ...(reminder !== undefined ? { reminder } : {}) };
+}
+
+// A record as quick capture makes it (title, the text in its document)
+// with the shorthand in its properties (">Title" too, #1034): "@name" only for someone who may
+// open the database (else it stays in the text, as in addToDatabase), a
+// time as the instant it means in the person's zone, a repeat as the
+// record's rule on its due date.
+async function captureIntoDatabase(user: Identity, db: Page, input: TaskInput, body: string) {
+  const { command } = await api;
+  const { text: written, rule } = repeatInText(input.text);
+  const { parsed, properties } = await databaseShorthand(user, db, written, input);
+  const zone = input.zone && validZone(input.zone) ? input.zone : null;
+  const cells: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(parsed.cells)) {
+    if (typeof value === "string" && /T\d{2}:\d{2}$/.test(value)) {
+      try {
+        cells[key] = zone ? localToInstant(value, zone, "earlier") : value.slice(0, 10);
+      } catch {
+        cells[key] = value.slice(0, 10);
+      }
+    } else cells[key] = value;
+  }
+  const due = properties.find((p) => p.type === "date" && p.due);
+  if (due && input.due !== undefined) {
+    if (input.due) cells[due.id] = input.due;
+    else delete cells[due.id];
+  }
+  if (due && rule && cells[due.id] === undefined) cells[due.id] = firstTaskDue(rule, input.today);
+  Object.assign(cells, allDayRange(properties, cells));
+  const title = (parsed.title || written).slice(0, 300);
+  const text = [parsed.text, body.trim()].filter(Boolean).join("\n\n");
+  const created = (await command(user, { action: "capture.record", pageId: db.id, title, text }, true)) as { rowId: string };
+  const version = async () => Number((await orm.select({ version: rowsTable.version }).from(rowsTable).where(eq(rowsTable.id, created.rowId)).limit(1))[0]?.version || 1);
+  if (Object.keys(cells).length) await command(user, { action: "row.update", pageId: db.id, rowId: created.rowId, version: await version(), cells }, true);
+  if (due && rule)
+    await command(
+      user,
+      { action: "row.repeat", pageId: db.id, rowId: created.rowId, version: await version(), repeat: { freq: rule.freq, interval: rule.interval, weekdays: rule.weekdays, day: rule.day, field: due.id, ...(zone ? { timeZone: zone } : {}) } },
+      true,
+    );
+  const dueValue = due && typeof cells[due.id] === "string" ? String(cells[due.id]).slice(0, 10) : null;
+  return { pageId: db.id, rowId: created.rowId as string | null, target: "database" as const, task: { text: title, due: dueValue, assignee: null as string | null } };
 }

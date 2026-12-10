@@ -4,8 +4,15 @@
 
 // A row in a due group (.my-tasks-group li): the last three columns are
 // the remove-date "×", the bell and "Verschieben nach …", wider on touch.
-const ROW =
-  "relative display-grid items-center py-[0.5625rem] px-1 border-b border-b-border [--my-task-move:1.5rem] [--my-task-clear:1.5rem] [--my-task-bell:1.5rem] tasks-touch:[--my-task-move:2.75rem] tasks-touch:[--my-task-clear:2.5rem] tasks-touch:[--my-task-bell:2.5rem] data-menu-open:bg-hover pointer-coarse:[-webkit-touch-callout:none]";
+const ROW_BASE =
+  "relative display-grid items-center border-b border-b-border [--my-task-move:1.5rem] [--my-task-clear:1.5rem] [--my-task-bell:1.5rem] tasks-touch:[--my-task-move:2.75rem] tasks-touch:[--my-task-clear:2.5rem] tasks-touch:[--my-task-bell:2.5rem] data-menu-open:bg-hover pointer-coarse:[-webkit-touch-callout:none]";
+const ROW = `${ROW_BASE} py-[0.5625rem] px-1`;
+
+// In the start page's widget (#1029) the rows always take the narrow
+// arrangement – the text next to the box, below it the page or record, the
+// state and the date; "⋯" for the row's menu at the end of the first line.
+export const TASK_ROW_COMPACT = `${ROW_BASE} grid-cols-[auto_minmax(0,1fr)_auto_auto_var(--my-task-move)] gap-x-2 gap-y-0.5 py-1.5 px-0.5 last:border-b-0`;
+export const RECORD_ROW_COMPACT = `${ROW_BASE} grid-cols-[auto_minmax(0,1fr)_var(--my-task-move)] gap-x-2 gap-y-0.5 py-1.5 px-0.5 text-[length:inherit] last:border-b-0`;
 
 // A task: in two lines in a narrow main area (the text above, the rest below).
 export const TASK_ROW = `${ROW} grid-cols-[auto_1fr_auto_auto_var(--my-task-clear)_var(--my-task-bell)_var(--my-task-move)] gap-2.5 tasks-narrow:grid-cols-[auto_minmax(0,1fr)_auto_var(--my-task-clear)_var(--my-task-bell)_var(--my-task-move)] tasks-narrow:gap-x-1.5 tasks-narrow:gap-y-2`;
@@ -49,7 +56,16 @@ export const WORKSPACE_IN = {
 export const WORKSPACE_LETTER =
   "[&_.workspace-letter.small]:size-4.5 [&_.workspace-letter.small]:rounded-[0.3125rem] [&_.workspace-letter.small]:text-2xs [&_.workspace-letter.small]:flex-none [&_.workspace-letter.small_svg]:size-3";
 
-// The repeat and reminder a new task's text sets.
+// A task in a record's document (#1027): "Database › Record" in the place
+// of the page's label. Both names are cut with an ellipsis, the database
+// first: the record says more.
+export const TASK_WHERE =
+  "my-task-where inline-flex items-center gap-1 min-w-0 text-sm-plus text-secondary-text [&>.my-task-page]:flex-[0_3_auto] [&>.my-task-page]:min-w-[2.5em] [&>.my-task-page]:max-w-none";
+export const TASK_WHERE_SEP = "my-task-where-sep flex-none text-muted-foreground";
+export const TASK_RECORD =
+  "my-task-record inline-flex flex-[0_1_auto] items-center gap-1.25 min-w-0 text-foreground text-[length:inherit] whitespace-nowrap hover-any:text-primary hover-any:underline hover-any:underline-offset-2 [&>*]:shrink-0 [&>.my-task-record-name]:shrink [&>.my-task-record-name]:min-w-0 [&>.my-task-record-name]:overflow-hidden [&>.my-task-record-name]:text-ellipsis";
+
+// The repeat, reminder and due date a new task's text sets.
 export const DRAFT_CHIP =
   "inline-flex items-center gap-1 shrink-0 py-0.5 px-2 rounded-full bg-blue-light text-accent-strong text-sm whitespace-nowrap";
 

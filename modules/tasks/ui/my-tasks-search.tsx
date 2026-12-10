@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { MagnifyingGlass, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 
-export function useTaskSearch(phone: boolean) {
+// `compact`: the start page's widget (#1029) has no search, so "/" stays with the page.
+export function useTaskSearch(phone: boolean, compact = false) {
   const t = useT();
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -14,6 +15,7 @@ export function useTaskSearch(phone: boolean) {
   const searchToggle = useRef<HTMLButtonElement>(null);
   // "/" goes to the search – unless someone is typing or a dialog is open.
   useEffect(() => {
+    if (compact) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
       const el = e.target instanceof HTMLElement ? e.target : null;
@@ -25,7 +27,7 @@ export function useTaskSearch(phone: boolean) {
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  }, [compact]);
   const searching = search.trim() !== "";
   // Empties the search; `focus`: back into the field (or to the phone's
   // button, which stays when the field closes).

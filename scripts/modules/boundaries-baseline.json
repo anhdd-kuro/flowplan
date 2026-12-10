@@ -330,7 +330,7 @@
     "modules/documents/page-tree.ts -> modules/workflows/store.ts",
     "modules/documents/query-block-server.ts -> modules/search/collections.ts",
     "modules/documents/query-block-server.ts -> modules/tasks/cross-records.ts",
-    "modules/documents/query-block-server.ts -> modules/tasks/due-range.ts",
+    "modules/documents/query-block-server.ts -> modules/shared/due-range.ts",
     "modules/documents/related-pages.ts -> modules/ai/access.ts",
     "modules/documents/related-pages.ts -> modules/ai/chunks.ts",
     "modules/documents/related-pages.ts -> modules/ai/semantic.ts",

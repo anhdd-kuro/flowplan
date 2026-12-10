@@ -1,6 +1,7 @@
 import "@/modules/ui/ui/tailwind.css";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./expand-viewer.css";
 import "./mobile-ux.css";
 import "./whiteboard-diagrams.css";
 import "./whiteboard-board.css";
@@ -65,6 +66,8 @@ import "./group-access.css";
 import "./settings-dialog.css";
 import "./database-phone.css";
 import "./block-display.css";
+import "./home-tasks-widget.css";
+import "./postpone-options.css";
 import { requestLocale } from "@/modules/i18n/i18n-server";
 import { localeTag, translate } from "@/modules/i18n/i18n";
 import { siteUrl } from "@/modules/publishing/seo";
@@ -73,6 +76,7 @@ import { catalogHead } from "@/modules/i18n/catalog-parts-server";
 import { PATH_HEADER } from "@/modules/i18n/catalog-parts-client";
 import { PdfViewerHost } from "@/modules/pdf/ui/pdf-viewer";
 import { FileImageHost } from "@/modules/databases/ui/file-image-viewer";
+import { ExpandHost } from "@/modules/editor-kit/ui/expand-host";
 import { ModelViewerHost } from "@/modules/viewers/ui/model-viewer";
 import { HtmlViewerHost } from "@/modules/viewers/ui/html-viewer";
 import { SheetViewerHost } from "@/modules/viewers/ui/sheet-viewer";
@@ -194,6 +198,8 @@ export default async function RootLayout({
           <PdfViewerHost />
           {/* Images of a Files property (#928). */}
           <FileImageHost />
+          {/* Images and diagrams of documents, enlarged (#1046). */}
+          <ExpandHost />
           <ModelViewerHost />
           <HtmlViewerHost />
           <SheetViewerHost />

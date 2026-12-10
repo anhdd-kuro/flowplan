@@ -52,6 +52,9 @@ export const widgetConfigs = {
     viewId: viewId.optional(),
     filter: z.enum(["today", "overdue", "open"]).default("open"),
     max: z.number().int().min(1).max(MAX_ITEMS).default(5),
+    // "Tags und Relationen zeigen" (#1033): each task with `context` (the
+    // record it belongs to and its database) and `tags`.
+    details: z.boolean().default(true).describe("Each task with `context` ({ title, database }: the record it belongs to – the record of a task in a record's document, a record's first related record) and `tags` (at most 3 tag names), only where the person may read them; left out when empty"),
   }),
   calendar: z.object({
     sources: z.array(source).max(10).default([]),
@@ -150,9 +153,20 @@ export const widgetActions = [
 ] as const;
 export type WidgetAction = (typeof widgetActions)[number];
 
+const shorthand = {
+  parse: z.boolean().optional(),
+  today: day.optional(),
+  locale: z.enum(["de", "en", "fr"]).optional(),
+  zone: z.string().max(100).optional(),
+};
+
 export const actionSchemas = {
-  "capture.note": z.object({ targetId: uuid, title: z.string().trim().min(1).max(300), text: z.string().max(20_000).optional(), due: day.optional() }),
-  "capture.task": z.object({ targetId: uuid, title: z.string().trim().min(1).max(300), text: z.string().max(20_000).optional(), due: day.optional() }),
+  // `parse` (flowplan#1042): the title's shorthand ("morgen 15 Uhr", "jeden
+  // Montag", "!1h", #tag, @name) is read as "Aufgabe hinzufügen …" reads
+  // it (modules/tasks/personal-tasks.ts captureWithShorthand), with the device's
+  // `today`, `locale` and `zone` – also when the capture arrives later.
+  "capture.note": z.object({ targetId: uuid, title: z.string().trim().min(1).max(300), text: z.string().max(20_000).optional(), due: day.optional(), ...shorthand }),
+  "capture.task": z.object({ targetId: uuid, title: z.string().trim().min(1).max(300), text: z.string().max(20_000).optional(), due: day.optional(), ...shorthand }),
   "capture.upload": z.object({
     targetId: uuid,
     type: z.enum(["photo", "voice"]),

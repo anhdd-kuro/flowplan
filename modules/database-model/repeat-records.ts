@@ -8,6 +8,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { id, nowText } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { dateRemindersTable } from "@/modules/platform/db-schema/date-reminders";
 import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
 import { rowGrantsTable } from "@/modules/platform/db-schema/row-grants";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
@@ -53,6 +54,20 @@ export async function setRowRepeat(user: Identity, input: unknown) {
     .set({ repeat: stored, version: sql`${rowsTable.version} + 1`, updated_by: user.id, updated_at: nowText() })
     .where(eq(rowsTable.id, row.id));
   return { ok: true };
+}
+
+// The reminders of a record's dates (modules/databases/date-reminders.ts) moved to its
+// successor: armed from now, for the successor's dates.
+async function moveDateReminders(pageId: string, fromRowId: string, toRowId: string, cells: Cells) {
+  const t = dateRemindersTable;
+  const reminders = await orm.select({ user_id: t.user_id, field_id: t.field_id }).from(t).where(and(eq(t.row_id, fromRowId), eq(t.page_id, pageId)));
+  for (const r of reminders) {
+    const value = cells[r.field_id];
+    await orm
+      .update(t)
+      .set({ row_id: toRowId, observed_value: validDateValue(value) ? value : null, armed_at: Date.now(), fired_value: null })
+      .where(and(eq(t.user_id, r.user_id), eq(t.row_id, fromRowId), eq(t.field_id, r.field_id)));
+  }
 }
 
 // After a change: when a repeating record became done, creates its successor
@@ -112,6 +127,10 @@ export async function spawnNextRecord(
     .insert(g)
     .select(orm.select({ row_id: sql<string>`${rid}`.as("row_id"), user_id: g.user_id, group_id: g.group_id, role: g.role }).from(g).where(eq(g.row_id, rowId)));
   await orm.update(rowsTable).set({ repeat: "" }).where(eq(rowsTable.id, rowId));
+  // The reminders go with the rule (#1025): the done record's would not go
+  // out any more; the successor's remind of its own dates.
+  await moveDateReminders(pageId, rowId, rid, cells);
+  await (await import("@/modules/notifications/page-reminders")).moveRecordReminders(pageId, rowId, rid, days);
   const [doc] = await orm.select({ html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, rowId)).limit(1);
   const html = doc?.html;
   if (html) await replaceRowDocument(rid, html, author);

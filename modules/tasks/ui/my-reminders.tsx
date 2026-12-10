@@ -2,7 +2,8 @@
 // "Meine Erinnerungen" in My tasks (#810): the person's open reminders of
 // pages and records (modules/notifications/page-reminders.ts), soonest first – to open the
 // page, change the time or note (modules/notifications/ui/page-reminder.tsx) or delete
-// one. Only shown when there are some.
+// one. Only shown when there are some. One whose task is done (#1025) is
+// muted and its time struck through: it waits and does not go out.
 import { clockOptions } from "@/modules/ui/clock";
 import { useCallback, useEffect, useState } from "react";
 import { BellRinging, PencilSimple, Trash } from "@phosphor-icons/react";
@@ -10,6 +11,7 @@ import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { localeTag } from "@/modules/i18n/i18n";
 import { PageIcon, api } from "@/modules/ui/ui/ui";
 import { PAGE_REMINDERS_CHANGED, openPageReminder } from "@/modules/notifications/ui/page-reminder-open";
+import { pausedText } from "./task-bell";
 import type { PageReminder } from "@/modules/notifications/page-reminders";
 import { TASK_PAGE } from "./task-classes";
 
@@ -59,15 +61,19 @@ export function MyReminders({ workspaceId, onOpen, onError }: { workspaceId: str
       </h2>
       <ul className="m-0 p-0 list-none">
         {reminders.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-h-8.5 py-0.5 px-0 [li+&]:border-t [li+&]:border-t-border">
-            <time dateTime={r.at} className="text-sm font-semibold tabular-nums whitespace-nowrap">
+          <li
+            key={r.id}
+            className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 min-h-8.5 py-0.5 px-0 [li+&]:border-t [li+&]:border-t-border${r.paused ? " my-reminder-paused [&_:is(time,.my-task-page,.my-reminder-note)]:text-muted-foreground [&_:is(time,.my-task-page,.my-reminder-note)]:line-through" : ""}`}
+          >
+            <time dateTime={r.at} className="text-sm font-semibold tabular-nums whitespace-nowrap" title={r.paused ? pausedText(t) : undefined}>
               {when(r.at, tag)}
             </time>
+            {r.paused && <span className="sr-only">{pausedText(t)}</span>}
             <button type="button" className={TASK_PAGE} onClick={() => onOpen(r.pageId, r.rowId)}>
               <PageIcon name={r.icon} size={14} />
               {r.title || t("Ohne Titel", "Untitled")}
             </button>
-            {r.note && <span className="flex-[1_1_8.75rem] min-w-0 text-secondary-text text-sm wrap-anywhere">{r.note}</span>}
+            {r.note && <span className="my-reminder-note flex-[1_1_8.75rem] min-w-0 text-secondary-text text-sm wrap-anywhere">{r.note}</span>}
             <span className="no-select inline-flex gap-0.5 ml-auto">
               <button
                 type="button"

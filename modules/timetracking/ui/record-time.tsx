@@ -5,7 +5,8 @@ import { useT, useLocale } from "@/modules/i18n/ui/i18n";
 import { localeTag } from "@/modules/i18n/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { formatDuration, parseMinutes, timeEntryDay } from "@/modules/shared/durations";
-import { TIMER_CHANGED, timerChanged } from "@/modules/ui/ui/row-timer";
+import { TIMER_CHANGED, offerUndoStart, timerChanged } from "@/modules/ui/ui/row-timer";
+import { localZone } from "@/modules/ui/ui/format";
 import type { Field, Row } from "@/modules/shared/types";
 
 type Data = {
@@ -22,6 +23,7 @@ export function RecordTime({
   field,
   estimate,
   editable,
+  title,
   onChanged,
   onError,
 }: {
@@ -30,6 +32,8 @@ export function RecordTime({
   field: Field;
   estimate: number | null;
   editable: boolean;
+  // The record's title, for "Timer gestartet: …" (#1030).
+  title?: string;
   onChanged: () => void;
   onError: (message: string) => void;
 }) {
@@ -62,9 +66,12 @@ export function RecordTime({
   const send = async (body: Record<string, unknown>) => {
     setBusy(true);
     try {
-      setData(await api<Data>("/api/command", { pageId, rowId: row.id, fieldId: field.id, ...body }));
+      const result = await api<Data & { entryId?: string }>("/api/command", { pageId, rowId: row.id, fieldId: field.id, ...body });
+      setData(result);
       if (body.action === "time.start" || body.action === "time.stop") timerChanged();
       onChanged();
+      // #1030: "Timer gestartet: … · Rückgängig".
+      if (body.action === "time.start") offerUndoStart(t, { pageId, entryId: result.entryId, title: title || t("Ohne Titel", "Untitled") }, onChanged);
     } catch (e) {
       onError((e as Error).message);
     } finally {
@@ -117,7 +124,7 @@ export function RecordTime({
             e.preventDefault();
             const value = parseMinutes(manual.minutes);
             if (!value || value < 1 || value > 24 * 60) return onError(t("Bitte Minuten, h:mm oder z. B. 1,5h eingeben.", "Please enter minutes, h:mm or e.g. 1.5h."));
-            void send({ action: "time.add", minutes: value, date: timeEntryDay(manual.date), note: manual.note }).then(() =>
+            void send({ action: "time.add", minutes: value, date: timeEntryDay(manual.date), note: manual.note, zone: localZone() }).then(() =>
               setManual({ ...manual, minutes: "", note: "" }),
             );
           }}

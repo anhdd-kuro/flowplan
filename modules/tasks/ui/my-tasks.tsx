@@ -129,7 +129,48 @@
 // repeats shows 🔁 as a task does. A repeat in "Aufgabe hinzufügen …"
 // ("jeden Montag", "every 2 weeks", modules/tasks/task-repeat-parse.ts) shows as a
 // 🔁 chip below the field before saving.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+//
+// #1023: Tab in "Aufgabe hinzufügen …" searches the destination as quick
+// capture does (modules/capture/capture-target-keys.ts): the target chip's panel opens
+// with a search field; Alt+↓/↑ switch the destination directly
+// (modules/tasks/ui/my-tasks-add.tsx).
+//
+// #1024: the due date the text names ("morgen", "Freitag 15:00", or the
+// first day of a repeat) shows as a 📅 chip before the 🔁 and 🔔 ones
+// (modules/tasks/task-draft-due.ts).
+//
+// #1026: ticking a task or record off shows "… erledigt · Rückgängig";
+// ⌘Z / Ctrl+Z brings back the last one ticked off here
+// (modules/tasks/ui/my-tasks-undo.ts). "Erledigt" of a selection counts as one.
+//
+// #1027: a task in a record's document shows its database and, after "›",
+// the record (its icon and title; a click opens it) – where the person may
+// see the record's title (modules/tasks/task-record-context.ts).
+//
+// #1028: within a day, the records whose due date has a time come after
+// those without one, by their time in this device's time zone
+// (modules/database-model/task-order.ts dueMinutes) – the tasks from documents have a day only.
+//
+// #1029: with `widget`, this is the start page's "Meine Aufgaben" widget
+// (modules/home/ui/widgets.tsx, loaded when the widget shows) – the same
+// list, field and rows in a compact form: "Aufgabe hinzufügen …" with its
+// chips and destination, one filter chip next to the widget's title (the
+// same filters, kept in the widget's settings instead of on this device),
+// the rows without group headings up to the widget's number, each with
+// "⋯" for its menu. No search, board, selection, dragging, reminders list
+// or other workspaces; ⌘Z / Ctrl+Z brings back a tick-off while the focus
+// is in the widget (or nowhere, after its own tick-off).
+//
+// #1031: "Verschieben nach …" (the row's button, the card's, the submenu
+// of the task's menu – in the widget too) offers the person's postpone
+// options (modules/shared/postpone-options.ts, Settings → Darstellung & Sprache →
+// Editor → "Aufgaben verschieben") with where each moves the task, then
+// "Datum wählen …" and "Kein Datum". A record keeps or gets a time of day
+// by the options' rule (row.update with a date and time); a task in a
+// document changes its day only. On a selected card every selected task
+// moves, each by the same rule (tasks.batch with each item's own `due`).
+// Dragging to a group keeps the group's dates (modules/tasks/board-due.ts).
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { CaretRight, CheckSquare, MagnifyingGlass } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -146,9 +187,11 @@ import { matchesSearch } from "@/modules/tasks/task-search";
 import { menuSections, recordStatusChoices, titleEditable } from "@/modules/tasks/my-task-menu";
 import { foldGroup, useFoldedGroups } from "@/modules/tasks/my-tasks-folded-client";
 import { DROP_TARGETS, TASK_DRAG_TYPE, canDrag, dropDue, takesDrop, type BoardColumn } from "@/modules/tasks/board-due";
+import { compareTimes, dueMinutes } from "@/modules/database-model/task-order";
 import type { TaskPropertyField } from "@/modules/tasks/my-task-properties";
 import { dueGroupName, groupByDue } from "@/modules/tasks/due-groups";
-import { DUE_RANGES } from "@/modules/tasks/due-range";
+import { otherWidgetFilters } from "@/modules/tasks/home-task-filters";
+import { DUE_RANGES } from "@/modules/shared/due-range";
 import { docTaskShown, MY_TASKS_DEFAULTS, recordsFilter, wantsRecords, type MyTasksFilters } from "@/modules/tasks/my-tasks-filter";
 import type { TaskTarget } from "@/modules/tasks/my-task-target";
 import { repeatEditable } from "@/modules/tasks/my-task-repeat";
@@ -157,7 +200,7 @@ import type { BoardCard } from "./my-tasks-board";
 import { useMoveMenu } from "./move-to-menu";
 import { useTaskMenu, type TaskMenuRow, type TaskMenuTarget } from "./my-task-menu";
 import { GROUP_HEADING, ROW_DRAGGABLE, ROW_DRAGGING, ROW_FLASH, ROW_SELECTED, WORKSPACE_IN, WORKSPACE_LETTER } from "./task-classes";
-import { MyTaskMoveDialog, type TaskMoveResult, type TaskMoveSource } from "./my-task-move-dialog";
+import { journalDay, MyTaskMoveDialog, type TaskMoveResult, type TaskMoveSource } from "./my-task-move-dialog";
 import { TaskPropertyChips } from "./task-properties";
 import { RecordRow, RecordTools, RecordViews, type RecordView, type TaskRecord } from "./my-records";
 import { MyTaskRepeatDialog } from "./my-task-repeat-dialog";
@@ -168,7 +211,8 @@ import { useDeviceChoices, type Scope } from "./my-tasks-prefs";
 import { useTaskActions } from "./my-tasks-actions";
 import { MyTasksAdd, intoTarget, targetLinkName, type AddResult } from "./my-tasks-add";
 import { useTaskSearch } from "./my-tasks-search";
-import { MyTasksFilterRow } from "./my-tasks-filters";
+import { MyTasksFilterRow, MyTasksWidgetFilter } from "./my-tasks-filters";
+import { useTickUndo } from "./my-tasks-undo";
 import { MyTasksBulk, type BatchOp } from "./my-tasks-bulk";
 import { RowTools, TaskRow } from "./my-tasks-row";
 
@@ -204,6 +248,19 @@ function scrollerOf(el: HTMLElement): Element {
   return document.scrollingElement || document.documentElement;
 }
 
+// #1029: the start page's widget – its filters (kept in its settings), its
+// number of rows, its heading (given the filter chip and the count), what
+// shows while the lists load, and a number the start page counts up when
+// its widgets reload (the list loads again).
+export type MyTasksWidget = {
+  filters: MyTasksFilters;
+  onFilters: (next: MyTasksFilters) => void;
+  max: number;
+  heading: (tools: ReactNode, count: number | null) => ReactNode;
+  placeholder: ReactNode;
+  refresh: number;
+};
+
 export function MyTasks({
   workspaceId,
   onOpen,
@@ -211,7 +268,10 @@ export function MyTasks({
   onChanged,
   onSeen,
   workspaces = [],
+  widget,
 }: {
+  // #1029: the compact list of the start page's widget.
+  widget?: MyTasksWidget;
   workspaceId: string;
   // The person's workspaces (the bootstrap's), for "Alle Arbeitsbereiche"
   // and the labels' icons (#564).
@@ -224,8 +284,16 @@ export function MyTasks({
 }) {
   const t = useT();
   const phone = usePhoneLayout();
-  const choices = useDeviceChoices();
-  const { ready, filters, scope, layout, chosen } = choices;
+  const compact = !!widget;
+  const choices = useDeviceChoices(compact);
+  const { ready, scope, layout, chosen } = choices;
+  // #1029: the widget's filters come from its settings.
+  const filters = widget ? widget.filters : choices.filters;
+  const widgetFilters = useRef(filters);
+  widgetFilters.current = filters;
+  // Ids and radio groups of their own: a start page may hold two widgets.
+  const rid = useId();
+  const uid = (name: string) => (compact ? `${name}${rid}` : name);
   const { source, person, range, done } = filters;
   // Records only: which database, a search, the saved view shown. Not kept
   // on the device – a saved view is the way to keep them.
@@ -247,13 +315,39 @@ export function MyTasks({
   const chosenShown = useMemo(() => chosen.filter((id) => workspaces.some((w) => w.id === id)), [chosen, workspaces]);
   // As text: a new bootstrap (after every change) does not load the list again.
   const chosenKey = chosenShown.join(",");
-  const data = useMyTasksData({ ready, workspaceId, everywhere, filters, wantRecords, recordFilter, query, chosenKey, onError, onSeen });
+  const data = useMyTasksData({ ready, workspaceId, everywhere, filters, wantRecords, recordFilter, query, chosenKey, compact, onError, onSeen });
   const { tasks, setTasks, others, setOthers, personal, setPersonal, unassigned, setUnassigned, records, setRecords, allWorkspaces, allLimits, fresh, loadRecords, reloadTasks, reloadRecords } = data;
   const [unassignedBusy, setUnassignedBusy] = useState(false);
   const list = useRef<HTMLDivElement>(null);
-  const actions = useTaskActions({ done, list, setTasks, setOthers, setRecords, reloadTasks, reloadRecords, onChanged, onError });
+  // After a move, a batch or a tick-off brought back: both sources again.
+  const reloadBoth = async () => {
+    await reloadTasks();
+    if (!everywhere) await loadRecords();
+    onChanged();
+  };
+  // #1029: the start page reloaded its widgets (back on it, a change
+  // elsewhere, every few minutes) – the widget's list loads again.
+  const refresh = widget?.refresh ?? 0;
+  const lastRefresh = useRef(refresh);
+  useEffect(() => {
+    if (refresh === lastRefresh.current) return;
+    lastRefresh.current = refresh;
+    void reloadTasks();
+    void loadRecords();
+  }, [refresh, reloadTasks, loadRecords]);
+  const undo = useTickUndo({
+    list,
+    compact,
+    reload: async () => {
+      await reloadTasks();
+      if (!everywhere) await loadRecords();
+    },
+    onChanged,
+    onError,
+  });
+  const actions = useTaskActions({ done, list, setTasks, setOthers, setRecords, reloadTasks, reloadRecords, undo, onChanged, onError });
   const { busy, settling } = actions;
-  const search = useTaskSearch(phone);
+  const search = useTaskSearch(phone, compact);
   // A row shown on request (a similar task chosen): highlighted briefly.
   const [flash, setFlash] = useState<string | null>(null);
   const setScope = (next: Scope) => {
@@ -267,6 +361,13 @@ export function MyTasks({
   };
   const setFilters = (patch: Partial<MyTasksFilters>, keepView = false) => {
     if (!keepView) setView("");
+    if (widget) {
+      // Into the widget's settings; several changes in a row add up.
+      const next = { ...widgetFilters.current, ...patch };
+      widgetFilters.current = next;
+      widget.onFilters(next);
+      return;
+    }
     choices.setFilters(patch);
   };
   // #962: the row whose title is a field now (its key).
@@ -284,7 +385,13 @@ export function MyTasks({
     note: task.text,
     title: task.text || t("Ohne Text", "No text"),
     due: task.due,
-    reminder: reminders.find((r) => r.pageId === task.pageId && (r.rowId || null) === (task.rowId || null) && isTaskReminder(r, task.text)),
+    // A done task's reminder waits (#1025) – unless an open task with the
+    // same text has it (the next one of a recurring task).
+    reminder:
+      task.checked && tasks?.some((o) => !o.checked && o.pageId === task.pageId && (o.rowId || null) === (task.rowId || null) && o.text === task.text)
+        ? undefined
+        : reminders.find((r) => r.pageId === task.pageId && (r.rowId || null) === (task.rowId || null) && isTaskReminder(r, task.text)),
+    done: task.checked,
   });
   const bellOfRecord = (record: TaskRecord): BellTarget => ({
     pageId: record.pageId,
@@ -293,8 +400,9 @@ export function MyTasks({
     title: record.title || t("Ohne Titel", "Untitled"),
     due: record.due,
     reminder: reminders.find((r) => r.pageId === record.pageId && r.rowId === record.rowId),
+    done: !!record.done,
   });
-  const remindOf = (bell: BellTarget) => ({ on: !!bell.reminder, choices: bellChoices(bell) });
+  const remindOf = (bell: BellTarget) => ({ on: !!bell.reminder, paused: !!bell.reminder && !!bell.done, choices: bellChoices(bell) });
   // #971: the selection (entry keys), the touch screens' selection mode,
   // the row a Shift+click counts from, the bar's state.
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -417,12 +525,6 @@ export function MyTasks({
   // The tasks from documents are filtered here, records by the server.
   const day = today();
   const shown = (task: Task) => docTaskShown(task, filters, day);
-  // After a move or a batch: both sources again.
-  const reloadBoth = async () => {
-    await reloadTasks();
-    if (!everywhere) await loadRecords();
-    onChanged();
-  };
   // "In Seite verschieben …" (#969): the task or record went elsewhere;
   // "Rückgängig" puts it back exactly (task.move.undo).
   const moved = (title: string, result: TaskMoveResult) => {
@@ -507,19 +609,21 @@ export function MyTasks({
 
   // Both sources in one list: sorted by due date (undated last), so the
   // records fall in between the tasks of their group.
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const entries: Entry[] = [];
   for (const task of tasks || []) {
     if (!shown(task)) continue;
     const key = taskKey(task);
     // Tasks folding away keep their place until they are gone.
-    entries.push({ kind: "task", key, due: task.due, checked: task.checked && !settling.has(key), task });
+    entries.push({ kind: "task", key, due: task.due, time: null, checked: task.checked && !settling.has(key), task });
   }
   if (wantRecords)
     for (const record of records?.records || []) {
       const key = recordKey(record);
-      entries.push({ kind: "record", key, due: record.due, checked: record.done && !settling.has(key), record });
+      entries.push({ kind: "record", key, due: record.due, time: record.due ? dueMinutes(record.dueAt, zone, record.due) : null, checked: record.done && !settling.has(key), record });
     }
-  entries.sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"));
+  // #1028: within a day, those without a time first, then by their time.
+  entries.sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999") || (a.due ? compareTimes(a.time, b.time) : 0));
   // The search (#865): the title, or the name of the page or database.
   const found = search.searching ? entries.filter((entry) => matchesSearch(search.search, searchTexts(entry))) : entries;
   const otherShown = others
@@ -552,6 +656,8 @@ export function MyTasks({
     if (!e.shiftKey || !anchor) selectAnchor.current = key;
   };
   function withSelect(key: string, row: TaskMenuRow): TaskMenuRow {
+    // The widget (#1029) selects nothing.
+    if (compact) return row;
     return {
       ...row,
       onClickCapture: (e) => {
@@ -592,6 +698,8 @@ export function MyTasks({
               : t(`${n} Aufgaben nach „${targetTitle}“ verschoben`, `${n} tasks moved to “${targetTitle}”`);
       const skipped = r.skipped ? t(` – ${r.skipped} übersprungen`, ` – ${r.skipped} skipped`) : "";
       if (!n) onError(t(`Nichts geändert – ${r.skipped} übersprungen`, `Nothing changed – ${r.skipped} skipped`));
+      // #1026: "Erledigt" of a selection is one tick-off for ⌘Z / Ctrl+Z.
+      else if (op.kind === "done") undo.remember("", items.map((x) => x.entry.key), r.undo, what + skipped);
       else
         showUndo(what + skipped, async () => {
           try {
@@ -633,6 +741,9 @@ export function MyTasks({
       return {
         key: entry.key,
         due: task.due,
+        // A task in a document has a day only (#1031).
+        dueAt: null,
+        canTime: false,
         checked: task.checked || settlingNow,
         busy: busy === entry.key,
         movable: task.editable !== false,
@@ -643,6 +754,10 @@ export function MyTasks({
     return {
       key: entry.key,
       due: record.due,
+      // Its time of day, and whether its date property takes one (older
+      // servers do not say: then only where it has one) (#1031).
+      dueAt: record.dueAt ?? null,
+      canTime: record.dueTimes ?? !!record.dueAt,
       checked: record.done || settlingNow,
       busy: busy === entry.key,
       // Only with a due date property to write and a version to write it with.
@@ -665,7 +780,7 @@ export function MyTasks({
       // In the list only: the board's cards have no field for it.
       rename: layout === "list" && titleEditable({ kind: "task", editable: task.editable }) ? () => setEditing(key) : undefined,
       relocate: task.editable !== false ? () => moveTask(task) : undefined,
-      select: m ? () => startSelecting(key) : undefined,
+      select: m && !compact ? () => startSelecting(key) : undefined,
       remind: remindOf(bellOfTask(task)),
       repeat: repeatEditable({ kind: "task", editable: task.editable }) && !task.checked ? () => repeatTask(task) : undefined,
       remove: parts.remove ? { kind: "task", run: () => void actions.removeTask(task) } : undefined,
@@ -698,7 +813,7 @@ export function MyTasks({
       onOpen: () => onOpen(record.pageId, record.rowId),
       rename: layout === "list" && record.version !== undefined && titleEditable({ kind: "record", ...record }) ? () => setEditing(m.key) : undefined,
       relocate: record.editable === true ? () => moveRecordTo(record) : undefined,
-      select: () => startSelecting(m.key),
+      select: compact ? undefined : () => startSelecting(m.key),
       remind: remindOf(bellOfRecord(record)),
       repeat: repeatEditable({ kind: "record", ...record }) && !record.done ? () => repeatRecord(record) : undefined,
       remove: parts.remove ? { kind: "record", run: () => void actions.trashRecord(record) } : undefined,
@@ -715,7 +830,7 @@ export function MyTasks({
   // where it would fight the scrolling (as on the board).
   const rowDrag = (m: Mover) => {
     // Not while its title is a field: dragging there selects text.
-    const draggable = !phone && canDrag(m) && editing !== m.key;
+    const draggable = !compact && !phone && canDrag(m) && editing !== m.key;
     return {
       draggable: draggable || undefined,
       className:
@@ -743,8 +858,18 @@ export function MyTasks({
         : undefined,
     };
   };
-  const rowTools = (m: Mover, title: string, record = false) => (
-    <RowTools m={m} title={title} record={record} phone={phone} expanded={move.openKey === m.key} onMoveMenu={(button) => move.open(m, button)} />
+  // The widget (#1029): "⋯" opens the row's menu – the date, the destination,
+  // the reminder, deleting – instead of the handle and the button.
+  const rowTools = (m: Mover, title: string, menuTarget: () => TaskMenuTarget, record = false) => (
+    <RowTools
+      m={m}
+      title={title}
+      record={record}
+      phone={phone}
+      expanded={move.openKey === m.key}
+      onMoveMenu={(button) => move.open(m, button)}
+      actions={compact ? { open: taskMenu.openKey === m.key, onOpen: (button, keyboard) => taskMenu.openAt(menuTarget(), button, keyboard) } : undefined}
+    />
   );
   // "Titel bearbeiten" (#962) of a row: in place of its title.
   const editTitle = (key: string, save: (title: string) => Promise<void>) => ({
@@ -777,9 +902,10 @@ export function MyTasks({
         menu={m ? withSelect(key, menu) : menu}
         menuOpen={taskMenu.openKey === key}
         editTitle={titleEditable({ kind: "task", editable: task.editable }) ? editTitle(key, (text) => actions.renameTask(task, text)) : undefined}
-        bell={m && <TaskBell target={bellOfTask(task)} onError={onError} place="row" />}
+        bell={m && !compact && <TaskBell target={bellOfTask(task)} onError={onError} place="row" />}
+        compact={compact}
       >
-        {m && rowTools(m, task.text || t("Ohne Text", "No text"))}
+        {m && rowTools(m, task.text || t("Ohne Text", "No text"), () => taskMenuTarget(task, m))}
       </TaskRow>
     );
   };
@@ -797,19 +923,20 @@ export function MyTasks({
         onToggle={(checked) => void actions.tick(entry.record, checked)}
         onOpen={() => onOpen(entry.record.pageId, entry.record.rowId)}
         workspace={workspaceLabel(entry.record.workspaceId, "record")}
-        properties={recordProperties(entry.record)}
+        properties={compact ? null : recordProperties(entry.record)}
         row={rowDrag(mover(entry))}
         menu={menuOf(entry)}
         menuOpen={taskMenu.openKey === entry.key}
         onSource={entry.record.editable === true ? () => moveRecordTo(entry.record) : undefined}
-        bell={<TaskBell target={bellOfRecord(entry.record)} onError={onError} place="record" />}
+        bell={compact ? null : <TaskBell target={bellOfRecord(entry.record)} onError={onError} place="record" />}
+        compact={compact}
         editTitle={
           entry.record.version !== undefined && titleEditable({ kind: "record", ...entry.record })
             ? editTitle(entry.key, (title) => actions.renameRecord(entry.record, title))
             : undefined
         }
       >
-        {rowTools(mover(entry), entry.record.title || t("Ohne Titel", "Untitled"), true)}
+        {rowTools(mover(entry), entry.record.title || t("Ohne Titel", "Untitled"), () => recordMenuTarget(entry.record, mover(entry)), true)}
       </RecordRow>
     );
   // The same entries as cards of the board (#564).
@@ -817,7 +944,23 @@ export function MyTasks({
   const card = (entry: Entry): BoardCard => {
     const base = cardOf(entry);
     if (!selected.has(entry.key) || selected.size < 2) return { ...base, selected: selected.has(entry.key) };
-    return { ...base, selected: true, onMove: (due) => void runBatch({ kind: "due", due }, picked().filter((e) => !e.checked).map((e) => ({ entry: e }))) };
+    return {
+      ...base,
+      selected: true,
+      onMove: (due) => void runBatch({ kind: "due", due }, picked().filter((e) => !e.checked).map((e) => ({ entry: e }))),
+      // "Verschieben nach …" (#1031): each selected task with the value the
+      // choice gives it – its own day and time rule.
+      onMoveEach: (valueOf) =>
+        void runBatch(
+          { kind: "due" },
+          picked()
+            .filter((e) => !e.checked)
+            .map((e) => {
+              const m = mover(e);
+              return { entry: e, due: valueOf({ due: m.due, dueAt: m.dueAt ?? null, canTime: !!m.canTime }) };
+            }),
+        ),
+    };
   };
   const cardOf = (entry: Entry): BoardCard => {
     if (entry.kind === "task") {
@@ -826,7 +969,7 @@ export function MyTasks({
         ...mover(entry),
         flash: flash === entry.key,
         title: task.text,
-        source: { title: task.title, icon: task.icon },
+        source: { title: task.title, icon: task.icon, ...(task.rowId && task.record ? { record: task.record } : {}) },
         workspace: workspaceLabel(task.workspaceId, "card"),
         people: [],
         menu: menuOf(entry),
@@ -936,6 +1079,79 @@ export function MyTasks({
       </button>
     )
   );
+  // "Aufgabe hinzufügen …" with its chips and destination – on the page and in the widget (#1029).
+  const add = (
+    <MyTasksAdd workspaceId={workspaceId} personal={personal} entries={entries} compact={compact} uid={uid} onTarget={onTarget} onShow={showEntry} onAdded={added} onError={onError} />
+  );
+  // The dialogs and menus of the rows, on the page and in the widget.
+  const overlays = (
+    <>
+      {move.menu}
+      {taskMenu.menu}
+      {moving && (
+        <MyTaskMoveDialog
+          source={moving.source}
+          title={moving.title}
+          where={moving.where}
+          workspaceId={moving.workspaceId}
+          onClose={() => setMoving(null)}
+          onDone={(result) => moved(moving.title, result)}
+          onOpenSource={() => {
+            setMoving(null);
+            moving.open();
+          }}
+        />
+      )}
+      {repeating && (
+        <MyTaskRepeatDialog
+          kind={repeating.kind}
+          title={repeating.title}
+          rule={repeating.rule}
+          due={repeating.due}
+          onSave={repeating.save}
+          onClose={() => {
+            const key = repeating.key;
+            setRepeating(null);
+            // Back to the row (its box), as after the menu.
+            requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-task-key="${CSS.escape(key)}"] input[type="checkbox"]`)?.focus({ preventScroll: true }));
+          }}
+        />
+      )}
+    </>
+  );
+  if (widget) {
+    // #1029: the start page's widget. The filter chip goes next to its
+    // title: the due range on it, "+n" for the other filters set.
+    const moreFilters = otherWidgetFilters(filters);
+    // In the order of My tasks' groups (overdue first), up to the widget's number.
+    const rows = groupByDue(entries).flatMap(([, group]) => group);
+    const open = rows.filter((entry) => !entry.checked).length;
+    const emptyText =
+      range === "today" || range === "overdue" || range === "week"
+        ? t("Nichts fällig – schön!", "Nothing due – nice!")
+        : moreFilters
+          ? t("Nichts passt zu diesen Filtern.", "Nothing matches these filters.")
+          : t("Keine offenen Aufgaben.", "No open tasks.");
+    return (
+      <div className="my-tasks my-tasks-compact min-w-0" ref={list}>
+        {widget.heading(<MyTasksWidgetFilter phone={phone} filters={filters} onFilters={(patch) => setFilters(patch)} uid={uid} />, loading ? null : open)}
+        {add}
+        {loading ? (
+          widget.placeholder
+        ) : !rows.length ? (
+          <p className="my-tasks-compact-empty mt-0.5 mx-0 mb-2 text-md text-muted-foreground">{emptyText}</p>
+        ) : (
+          <section className="my-tasks-group" aria-label={t("Aufgaben", "Tasks")}>
+            <ul className="list-none m-0 p-0">{rows.slice(0, widget.max).map(item)}</ul>
+          </section>
+        )}
+        {!loading && rows.length > widget.max && (
+          <p className="my-tasks-compact-more mt-1.5 mx-0 mb-0 text-sm text-muted-foreground">{t(`${rows.length - widget.max} weitere`, `${rows.length - widget.max} more`)}</p>
+        )}
+        {overlays}
+      </div>
+    );
+  }
   return (
     <div className={`utility-content my-tasks ${layout === "board" ? " max-w-[90rem]" : ""}${dragging ? " pb-[calc(5rem+100vh)]" : ""}`} ref={list}>
       <div className="utility-title">
@@ -948,7 +1164,7 @@ export function MyTasks({
           )}
         </p>
       </div>
-      <MyTasksAdd workspaceId={workspaceId} personal={personal} entries={entries} onTarget={onTarget} onShow={showEntry} onAdded={added} onError={onError} />
+      {add}
       <MyTasksFilterRow
         phone={phone}
         everywhere={everywhere}
@@ -1011,9 +1227,9 @@ export function MyTasks({
           workspaceId={workspaceId}
           onClose={() => setBatchMove(false)}
           onDone={() => setBatchMove(false)}
-          onChoose={async (targetId, label) => {
+          onChoose={async (targetId, label, journal) => {
             const name = label || t("Ohne Titel", "Untitled");
-            await runBatch({ kind: "move", targetId }, picked().map((entry) => ({ entry })), name);
+            await runBatch({ kind: "move", targetId, ...(journal ? journalDay() : {}) }, picked().map((entry) => ({ entry })), name);
           }}
         />
       )}
@@ -1105,37 +1321,7 @@ export function MyTasks({
           );
         })
       )}
-      {move.menu}
-      {taskMenu.menu}
-      {moving && (
-        <MyTaskMoveDialog
-          source={moving.source}
-          title={moving.title}
-          where={moving.where}
-          workspaceId={moving.workspaceId}
-          onClose={() => setMoving(null)}
-          onDone={(result) => moved(moving.title, result)}
-          onOpenSource={() => {
-            setMoving(null);
-            moving.open();
-          }}
-        />
-      )}
-      {repeating && (
-        <MyTaskRepeatDialog
-          kind={repeating.kind}
-          title={repeating.title}
-          rule={repeating.rule}
-          due={repeating.due}
-          onSave={repeating.save}
-          onClose={() => {
-            const key = repeating.key;
-            setRepeating(null);
-            // Back to the row (its box), as after the menu.
-            requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-task-key="${CSS.escape(key)}"] input[type="checkbox"]`)?.focus({ preventScroll: true }));
-          }}
-        />
-      )}
+      {overlays}
       {wantRecords && records?.limited && (
         <p className="muted">{t("Die ersten 500 Einträge – grenze die Suche ein.", "The first 500 records – narrow the search.")}</p>
       )}

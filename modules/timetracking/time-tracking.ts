@@ -3,7 +3,9 @@
 // stops the first) or add time by hand; the property holds the total in
 // seconds, the entries keep who worked when (weekly report).
 import { z } from "zod";
-import { and, desc, eq, getTableColumns, gte, isNotNull, sql } from "drizzle-orm";
+import { Temporal } from "@js-temporal/polyfill";
+import { and, desc, eq, getTableColumns, gte, isNotNull, lte, ne, sql } from "drizzle-orm";
+import { validZone } from "@/modules/shared/date-values";
 import { id, one, nowText } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
@@ -21,7 +23,7 @@ import { cellText } from "@/modules/shared/cell-text";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { markLiveActivity } from "@/modules/notifications/live-activity-queue";
 
-type Entry = { id: string; page_id: string; row_id: string; field_id: string; user_id: string; start: number; end: number | null; note: string };
+type Entry = { id: string; page_id: string; row_id: string; field_id: string; user_id: string; start: number; end: number | null; note: string; billing?: string };
 
 const fieldsOf = async (pageId: string) => {
   const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
@@ -34,6 +36,23 @@ async function timeField(pageId: string, fieldId: string) {
 }
 // The local calendar day (weeks start on Monday in the server's time zone).
 const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+// Where time added by hand goes (#1044): on the chosen day in the person's
+// time zone (the server's when none is given), from 9:00 – earlier when it
+// would run past midnight, so the whole duration stays on that day (and in
+// that week).
+export function manualEntryStart(date: string, minutes: number, zone?: string) {
+  let day: Temporal.PlainDate;
+  try {
+    day = Temporal.PlainDate.from(date);
+  } catch {
+    return null;
+  }
+  const tz = zone && validZone(zone) ? zone : Temporal.Now.timeZoneId();
+  const midnight = day.toZonedDateTime({ timeZone: tz }).epochMilliseconds;
+  const nextMidnight = day.add({ days: 1 }).toZonedDateTime({ timeZone: tz }).epochMilliseconds;
+  const nine = day.toZonedDateTime({ timeZone: tz, plainTime: "09:00" }).epochMilliseconds;
+  return Math.max(midnight, Math.min(nine, nextMidnight - minutes * 60_000));
+}
 const seconds = (e: Pick<Entry, "start" | "end">, now = Date.now()) => Math.max(0, Math.round(((e.end ?? now) - e.start) / 1000));
 
 // The property's value: all finished entries of the record.
@@ -65,6 +84,10 @@ export async function stopRunning(userId: string, now = Date.now()) {
   if (running.length) await markLiveActivity(userId, "timer");
 }
 
+// #1030: "Timer gestartet · Rückgängig" – how long after starting a timer
+// time.undoStart still takes it back.
+export const UNDO_START_MS = 2 * 60_000;
+
 const target = z.object({ rowId: z.uuid(), fieldId: z.string().min(1).max(500) });
 // A time property can carry its own read and write rule (and is hidden
 // with the estimate it reads, modules/record-access/field-access.ts): its entries and total
@@ -79,11 +102,16 @@ export async function timeCommand(user: Identity, page: Page, action: string, in
     await requireRow(user, page.id, rowId, true);
     await timeField(page.id, fieldId);
     await assertTimeWritable(user, page, fieldId);
-    await stopRunning(user.id);
-    await orm.insert(timeEntriesTable).values({ id: id(), page_id: page.id, row_id: rowId, field_id: fieldId, user_id: user.id, start: Date.now() });
+    // The timer it stops ends exactly when the new one starts: that is how
+    // time.undoStart finds it again (#1030).
+    const now = Date.now();
+    await stopRunning(user.id, now);
+    const entryId = id();
+    await orm.insert(timeEntriesTable).values({ id: entryId, page_id: page.id, row_id: rowId, field_id: fieldId, user_id: user.id, start: now });
     await markLiveActivity(user.id, "timer");
-    return await recordTime(user, page, rowId, fieldId);
+    return { ...(await recordTime(user, page, rowId, fieldId)), entryId };
   }
+  if (action === "time.undoStart") return await undoStart(user, page, z.uuid().parse(input.entryId));
   if (action === "time.stop") {
     const { rowId, fieldId } = target.parse(input);
     await requireRow(user, page.id, rowId, true);
@@ -96,13 +124,15 @@ export async function timeCommand(user: Identity, page: Page, action: string, in
         minutes: z.number().int().min(1).max(24 * 60),
         date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
         note: z.string().trim().max(300).default(""),
+        // The person's time zone (IANA); without it the server's.
+        zone: z.string().max(100).optional(),
       })
       .parse(input);
     await requireRow(user, page.id, b.rowId, true);
     await timeField(page.id, b.fieldId);
     await assertTimeWritable(user, page, b.fieldId);
-    const start = new Date(`${b.date}T09:00:00`).getTime();
-    if (!Number.isFinite(start)) throw new HttpError(400, "Ungültiges Datum.");
+    const start = manualEntryStart(b.date, b.minutes, b.zone);
+    if (start === null) throw new HttpError(400, "Ungültiges Datum.");
     await orm
       .insert(timeEntriesTable)
       .values({ id: id(), page_id: page.id, row_id: b.rowId, field_id: b.fieldId, user_id: user.id, start, end: start + b.minutes * 60_000, note: b.note });
@@ -127,6 +157,58 @@ export async function timeCommand(user: Identity, page: Page, action: string, in
     return await recordTime(user, page, entry.row_id, entry.field_id);
   }
   throw new HttpError(400, "Unbekannte Aktion.");
+}
+
+// #1030: takes back a timer started by mistake – the entry it created goes
+// (it never counted: the total holds finished entries only), and the timer
+// that starting it stopped runs on as if it had never been stopped (its
+// entry is open again, so no time is lost). Only the person who started it,
+// only that entry, only while it still runs and within UNDO_START_MS;
+// anything else is refused and nothing changes.
+async function undoStart(user: Identity, page: Page, entryId: string, now = Date.now()) {
+  const t = timeEntriesTable;
+  const [entry] = await orm.select().from(t).where(and(eq(t.id, entryId), eq(t.page_id, page.id), eq(t.user_id, user.id))).limit(1);
+  if (!entry) throw new HttpError(404, "Zeiteintrag nicht gefunden.");
+  await requireRow(user, page.id, entry.row_id, true);
+  await assertTimeWritable(user, page, entry.field_id);
+  if (entry.end !== null) throw new HttpError(409, "Der Timer läuft nicht mehr – lösch den Zeiteintrag bei Bedarf im Eintrag.");
+  if (now - entry.start > UNDO_START_MS)
+    throw new HttpError(409, "Der Timer läuft schon zu lange, um ihn zurückzunehmen – stopp ihn und lösch den Zeiteintrag im Eintrag.");
+  // The timer it stopped: mine, ended at the moment this one started.
+  const [previous] = await orm
+    .select()
+    .from(t)
+    .where(and(eq(t.user_id, user.id), eq(t.end, entry.start), ne(t.id, entry.id), lte(t.start, entry.start)))
+    .orderBy(desc(t.start))
+    .limit(1);
+  await orm.delete(t).where(eq(t.id, entry.id));
+  let resumed: { pageId: string; rowId: string; fieldId: string; start: number } | null = null;
+  // Only while no other timer of mine runs (one per person), it was not
+  // marked billed meanwhile and I may still work on its record; otherwise it
+  // stays stopped at that moment (its time counted).
+  const [stillRunning] = await orm.select({ id: t.id }).from(t).where(and(eq(t.user_id, user.id), runningEntries())).limit(1);
+  if (previous && !stillRunning && (previous.billing ?? "open") === "open") {
+    // Raw: read as a Page for pageRole().
+    const prevPage = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", previous.page_id);
+    const allowed = prevPage && (await canTrack(user, prevPage, previous));
+    if (allowed) {
+      await orm.update(t).set({ end: null }).where(eq(t.id, previous.id));
+      await refreshTotal(previous.page_id, previous.row_id, previous.field_id);
+      resumed = { pageId: previous.page_id, rowId: previous.row_id, fieldId: previous.field_id, start: previous.start };
+    }
+  }
+  await markLiveActivity(user.id, "timer");
+  return { ...(await recordTime(user, page, entry.row_id, entry.field_id)), resumed };
+}
+async function canTrack(user: Identity, page: Page, entry: Entry) {
+  try {
+    await requireRow(user, page.id, entry.row_id, true);
+    await timeField(page.id, entry.field_id);
+    await assertTimeWritable(user, page, entry.field_id);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // My running timer, for the time tracking button of database views (#963):

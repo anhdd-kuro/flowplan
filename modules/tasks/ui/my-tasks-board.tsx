@@ -18,6 +18,7 @@ import { PEOPLE, PEOPLE_MORE, ROW_CHECK, ROW_DRAGGABLE, ROW_DRAGGING, ROW_FLASH,
 import type { TaskMenuRow } from "./my-task-menu";
 import { dueLabel, dueState, localToday } from "@/modules/document-model/task-due";
 import { dueGroupName } from "@/modules/tasks/due-groups";
+import type { PostponeItem } from "@/modules/shared/postpone-options";
 import { TASK_DRAG_TYPE, BOARD_COLUMNS, DROP_TARGETS, canDrag, columnOf, dropDue, type BoardColumn } from "@/modules/tasks/board-due";
 
 export type BoardCard = {
@@ -26,8 +27,9 @@ export type BoardCard = {
   checked: boolean;
   due: string | null;
   busy: boolean;
-  // Where it lives: the page or the database.
-  source: { title: string; icon: string };
+  // Where it lives: the page or the database – and the record of a task
+  // in a record's document (#1027).
+  source: { title: string; icon: string; record?: { title: string; icon: string } };
   // In "Alle Arbeitsbereiche": the workspace's label.
   workspace?: ReactNode;
   people: { id: string; name: string }[];
@@ -46,6 +48,12 @@ export type BoardCard = {
   onOpen: () => void;
   onToggle: (checked: boolean) => void;
   onMove: (due: string | null) => void;
+  // #1031 (the postpone options, modules/tasks/ui/move-to-menu.tsx): a record's
+  // date with its time of day and whether it can hold a time; a selected
+  // card moves the whole selection, each with its own value.
+  dueAt?: string | null;
+  canTime?: boolean;
+  onMoveEach?: (valueOf: (item: PostponeItem) => string | null) => void;
 };
 
 // The list's rows use the same type (#864, modules/tasks/board-due.ts).
@@ -178,9 +186,18 @@ export function MyTasksBoard({ cards, touch }: { cards: BoardCard[]; touch: bool
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1.25 mt-1.5 pl-6 text-sm text-secondary-text">
-                      <span className="my-task-card-source inline-flex items-center gap-1 min-w-0 max-w-full [&>span]:overflow-hidden [&>span]:text-ellipsis [&>span]:whitespace-nowrap [&>:is(svg,img,span:first-child)]:flex-none">
+                      <span className="my-task-card-source inline-flex items-center gap-1 min-w-0 max-w-full [&>span]:overflow-hidden [&>span]:text-ellipsis [&>span]:whitespace-nowrap [&>:is(svg,img,span:first-child,.my-task-where-sep)]:flex-none">
                         <PageIcon name={card.source.icon} size={13} />
                         <span>{card.source.title || t("Ohne Titel", "Untitled")}</span>
+                        {card.source.record && (
+                          <>
+                            <span className="my-task-where-sep" aria-hidden="true">
+                              ›
+                            </span>
+                            {card.source.record.icon && <PageIcon name={card.source.record.icon} size={13} />}
+                            <span>{card.source.record.title || t("Ohne Titel", "Untitled")}</span>
+                          </>
+                        )}
                       </span>
                       {card.due && (
                         <span className={`task-due task-due-${dueState(card.due, card.checked)}`}>

@@ -10,9 +10,10 @@ import { FunnelSimple, SlidersHorizontal, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
 import { ChipPopover } from "@/modules/ui/ui/chip-popover";
-import { DUE_RANGES, type DueRange } from "@/modules/tasks/due-range";
+import { DUE_RANGES, type DueRange } from "@/modules/shared/due-range";
 import { MY_TASKS_DEFAULTS, type MyTasksFilters, type TaskPerson, type TaskSource } from "@/modules/tasks/my-tasks-filter";
 import { activeTaskFilters, type TaskFilterKey } from "@/modules/tasks/task-filter-count";
+import { otherWidgetFilters } from "@/modules/tasks/home-task-filters";
 import type { TaskPropertiesOfDatabase } from "@/modules/tasks/my-task-properties";
 import { TaskPropertiesPicker } from "./task-properties";
 import { DONE_LABEL } from "./task-classes";
@@ -57,6 +58,29 @@ function Segmented<V extends string>({
       ))}
     </span>
   );
+}
+
+// The names and hints of the filters' choices.
+function filterTexts(t: (de: string, en: string) => string) {
+  const rangeNames: Record<DueRange, [string, string]> = {
+    any: [t("Beliebig", "Any date"), t("Mit und ohne Datum", "With or without a date")],
+    overdue: [t("Überfällig", "Overdue"), t("Fällig vor heute und noch offen", "Due before today and still open")],
+    today: [t("Heute", "Today"), t("Heute fällig, dazu alles Überfällige", "Due today, plus everything overdue")],
+    week: [t("Nächste 7 Tage", "Next 7 days"), t("Bis in 7 Tagen fällig, dazu alles Überfällige", "Due within 7 days, plus everything overdue")],
+    dated: [t("Mit Datum", "With a date"), t("Alles mit Fälligkeit", "Everything with a due date")],
+    undated: [t("Ohne Datum", "No date"), t("Alles ohne Fälligkeit", "Everything without a due date")],
+  };
+  const sourceOptions: [TaskSource, string, string][] = [
+    ["all", t("Alle", "All"), t("Aufgaben aus Dokumenten und Einträge aus Datenbanken", "Tasks from documents and records from databases")],
+    ["documents", t("Dokumente", "Documents"), t("Aufgaben mit Kästchen in Dokumenten, Journalen und deiner Seite „Aufgaben“", "Tasks with a checkbox in documents, journals and your page “Tasks”")],
+    ["databases", t("Datenbanken", "Databases"), t("Einträge aus Datenbanken mit Status oder Erledigt-Häkchen", "Records from databases with a status or a done checkbox")],
+  ];
+  const personOptions: [TaskPerson, string, string][] = [
+    ["mine", t("Mir zugewiesen", "Assigned to me"), t("Dir mit @ gegebene, eigene und Journal-Aufgaben; Einträge, in denen du in einer Personen-Eigenschaft stehst", "Tasks given to you with @, your own and journal tasks; records that list you in a person property")],
+    ["all", t("Alle", "All"), t("Dazu alle Einträge aus Datenbanken, die du sehen kannst", "Plus every record from databases you can see")],
+    ["own", t("Eigene", "My own||tasks"), t("Nur deine Seite „Aufgaben“", "Only your page “Tasks”")],
+  ];
+  return { rangeNames, sourceOptions, personOptions };
 }
 
 export function MyTasksFilterRow({
@@ -115,24 +139,7 @@ export function MyTasksFilterRow({
   // The row with "Filter" and the chips of the filters set, for the focus
   // after a chip is removed.
   const filterRow = useRef<HTMLDivElement>(null);
-  const rangeNames: Record<DueRange, [string, string]> = {
-    any: [t("Beliebig", "Any date"), t("Mit und ohne Datum", "With or without a date")],
-    overdue: [t("Überfällig", "Overdue"), t("Fällig vor heute und noch offen", "Due before today and still open")],
-    today: [t("Heute", "Today"), t("Heute fällig, dazu alles Überfällige", "Due today, plus everything overdue")],
-    week: [t("Nächste 7 Tage", "Next 7 days"), t("Bis in 7 Tagen fällig, dazu alles Überfällige", "Due within 7 days, plus everything overdue")],
-    dated: [t("Mit Datum", "With a date"), t("Alles mit Fälligkeit", "Everything with a due date")],
-    undated: [t("Ohne Datum", "No date"), t("Alles ohne Fälligkeit", "Everything without a due date")],
-  };
-  const sourceOptions: [TaskSource, string, string][] = [
-    ["all", t("Alle", "All"), t("Aufgaben aus Dokumenten und Einträge aus Datenbanken", "Tasks from documents and records from databases")],
-    ["documents", t("Dokumente", "Documents"), t("Aufgaben mit Kästchen in Dokumenten, Journalen und deiner Seite „Aufgaben“", "Tasks with a checkbox in documents, journals and your page “Tasks”")],
-    ["databases", t("Datenbanken", "Databases"), t("Einträge aus Datenbanken mit Status oder Erledigt-Häkchen", "Records from databases with a status or a done checkbox")],
-  ];
-  const personOptions: [TaskPerson, string, string][] = [
-    ["mine", t("Mir zugewiesen", "Assigned to me"), t("Dir mit @ gegebene, eigene und Journal-Aufgaben; Einträge, in denen du in einer Personen-Eigenschaft stehst", "Tasks given to you with @, your own and journal tasks; records that list you in a person property")],
-    ["all", t("Alle", "All"), t("Dazu alle Einträge aus Datenbanken, die du sehen kannst", "Plus every record from databases you can see")],
-    ["own", t("Eigene", "My own||tasks"), t("Nur deine Seite „Aufgaben“", "Only your page “Tasks”")],
-  ];
+  const { rangeNames, sourceOptions, personOptions } = filterTexts(t);
   const nameOf = <V extends string>(options: [V, string, string][], value: V) => options.find(([option]) => option === value)?.[1] ?? value;
   // In the sheet (phones) 44px high, elsewhere 40px on touch screens.
   const checkHeight = phone ? "min-h-11" : "tasks-touch:min-h-10";
@@ -346,5 +353,105 @@ export function MyTasksFilterRow({
         </div>
       )}
     </div>
+  );
+}
+
+// #1029: the start page's widget has one filter chip next to its title: the
+// due range on it, "+n" for the other filters set; the same choices as
+// "Filter" of My tasks (source, person, due range, completed ones), kept in
+// the widget's settings.
+export function MyTasksWidgetFilter({
+  phone,
+  filters,
+  onFilters,
+  uid,
+}: {
+  phone: boolean;
+  filters: MyTasksFilters;
+  onFilters: (patch: Partial<MyTasksFilters>) => void;
+  // Ids and radio groups of their own: a start page may hold two widgets.
+  uid: (name: string) => string;
+}) {
+  const t = useT();
+  const { source, person, range, done } = filters;
+  const [open, setOpen] = useState(false);
+  const { rangeNames, sourceOptions, personOptions } = filterTexts(t);
+  const more = otherWidgetFilters(filters);
+  const label = more ? `${rangeNames[range][0]} +${more}` : rangeNames[range][0];
+  const name = t(`Filter: ${label}`, `Filters: ${label}`);
+  const set = more > 0 || range !== MY_TASKS_DEFAULTS.range;
+  const hint = uid("my-tasks-range-hint");
+  const body = (
+    <div className="display-grid gap-3.5">
+      <div className={FILTER_FIELD}>
+        <span className={FILTER_HEADING} aria-hidden="true">
+          {t("Fälligkeit", "Due")}
+        </span>
+        <Segmented
+          name={uid("my-tasks-range")}
+          label={t("Fälligkeit", "Due")}
+          value={range}
+          options={DUE_RANGES.map((option): [DueRange, string, string] => [option, rangeNames[option][0], rangeNames[option][1]])}
+          onPick={(value) => onFilters({ range: value })}
+          className="my-tasks-range flex-wrap w-auto max-w-full phone-sheet:w-full"
+          describedBy={hint}
+        />
+        <small id={hint} className="my-tasks-range-hint text-sm text-muted-foreground">
+          {rangeNames[range][1]}
+        </small>
+      </div>
+      <div className={FILTER_FIELD}>
+        <span className={FILTER_HEADING} aria-hidden="true">
+          {t("Quelle", "Source")}
+        </span>
+        <Segmented name={uid("my-tasks-source")} label={t("Quelle", "Source")} value={source} options={sourceOptions} onPick={(value) => onFilters({ source: value })} className="my-tasks-source phone-sheet:w-full" />
+      </div>
+      <div className={FILTER_FIELD}>
+        <span className={FILTER_HEADING} aria-hidden="true">
+          {t("Person", "Person")}
+        </span>
+        <Segmented name={uid("my-tasks-person")} label={t("Person", "Person")} value={person} options={personOptions} onPick={(value) => onFilters({ person: value })} className="my-tasks-person phone-sheet:w-full" />
+      </div>
+      <div className="display-grid gap-2">
+        <label className={`${DONE_LABEL} ${phone ? "min-h-11" : "tasks-touch:min-h-10"}`}>
+          <input type="checkbox" checked={done} onChange={(e) => onFilters({ done: e.target.checked })} />
+          {t("Erledigte zeigen", "Show completed")}
+        </label>
+      </div>
+    </div>
+  );
+  // The chip is small (26px) and its text is cut at 170px, beside the widget's title.
+  const chipSize = "[&>button]:h-6.5 [&>button]:max-w-42 [&>button]:px-2 [&>button]:text-sm [&_.toolbar-chip-text]:overflow-hidden [&_.toolbar-chip-text]:text-ellipsis [&_.toolbar-chip-text]:whitespace-nowrap";
+  return phone ? (
+    <>
+      <button
+        type="button"
+        className={`toolbar-chip my-tasks-more my-tasks-widget-filter h-6.5 max-w-42 px-2 text-sm [&_.toolbar-chip-text]:overflow-hidden [&_.toolbar-chip-text]:text-ellipsis [&_.toolbar-chip-text]:whitespace-nowrap${set ? " active" : ""}`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={name}
+        onClick={() => setOpen(true)}
+      >
+        <FunnelSimple size={14} aria-hidden />
+        <span className="toolbar-chip-text">{label}</span>
+      </button>
+      <Modal open={open} sheet title={t("Filter", "Filters")} onClose={() => setOpen(false)}>
+        {body}
+      </Modal>
+    </>
+  ) : (
+    <ChipPopover
+      icon={<FunnelSimple size={14} aria-hidden />}
+      label={label}
+      name={name}
+      active={set}
+      panelLabel={t("Filter", "Filters")}
+      className={`my-tasks-more my-tasks-widget-filter ${chipSize}`}
+      panelClassName={MODE_PANEL}
+      open={open}
+      onOpenChange={setOpen}
+    >
+      {body}
+    </ChipPopover>
   );
 }

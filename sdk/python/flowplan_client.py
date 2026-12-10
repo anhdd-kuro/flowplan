@@ -33,6 +33,7 @@ WidgetConfigTasks = TypedDict("WidgetConfigTasks", {
     "viewId": str,
     "filter": Literal["today", "overdue", "open"],
     "max": int,
+    "details": bool,  # Each task with `context` ({ title, database }: the record it belongs to – the record of a task in a record's document, a record's first related record) and `tags` (at most 3 tag names), only where the person may read them; left out when empty
 }, total=False)
 
 # Configuration of a `calendar` widget.
@@ -148,6 +149,10 @@ WidgetActionCaptureNote = TypedDict("WidgetActionCaptureNote", {
     "title": Required[str],
     "text": str,
     "due": str,
+    "parse": bool,
+    "today": str,
+    "locale": Literal["de", "en", "fr"],
+    "zone": str,
 }, total=False)
 
 WidgetActionCaptureTask = TypedDict("WidgetActionCaptureTask", {
@@ -156,6 +161,10 @@ WidgetActionCaptureTask = TypedDict("WidgetActionCaptureTask", {
     "title": Required[str],
     "text": str,
     "due": str,
+    "parse": bool,
+    "today": str,
+    "locale": Literal["de", "en", "fr"],
+    "zone": str,
 }, total=False)
 
 WidgetActionCaptureUpload = TypedDict("WidgetActionCaptureUpload", {
@@ -646,6 +655,7 @@ Task = TypedDict("Task", {
     "fresh": bool,  # Given to you by someone else since you last opened My tasks
     "fromMyPages": bool,  # Unassigned and undated, in a page you created: listed only with command `tasks.unassigned` on (#511)
     "repeat": str,  # A recurring task's rule (#810), e.g. `weekly/1/d=1` – see command `task.update`
+    "record": Optional[dict[str, Any]],  # A task in a record's document (#1027): the record's title and icon when you may see its title property, else null (GET /api/tasks)
 }, total=False)
 
 McpRequest = TypedDict("McpRequest", {
@@ -945,6 +955,17 @@ CommandStudyUndo = TypedDict("CommandStudyUndo", {
 }, total=False)
 
 CommandStudyUndoResult = TypedDict("CommandStudyUndoResult", {
+
+}, total=False)
+
+# Take back a timer you just started. #1030: `entryId` is the `entryId` that `time.start` answers. Only your own entry on this database, only while it still runs and within 2 minutes of starting, and only while you may still change the record and its time property – otherwise 404 or 409 and nothing changes. The entry is deleted; the timer that starting it stopped (yours, ended at that moment) runs on from its original start, unless another timer of yours runs, it was marked billed meanwhile or you may no longer change its record (then it stays stopped, its time counted). Answers the record's time (as `time.start`) and `resumed` – the timer that runs again (`pageId`, `rowId`, `fieldId`, `start`) or null.
+CommandTimeUndoStart = TypedDict("CommandTimeUndoStart", {
+    "action": Required[Literal["time.undoStart"]],
+    "pageId": Required[str],
+    "entryId": Required[str],
+}, total=False)
+
+CommandTimeUndoStartResult = TypedDict("CommandTimeUndoStartResult", {
 
 }, total=False)
 
@@ -1451,6 +1472,16 @@ CommandProfileClock = TypedDict("CommandProfileClock", {
 
 CommandProfileClockResult = TypedDict("CommandProfileClockResult", {
     "clock": Required[Literal["12", "24", "auto"]],
+}, total=False)
+
+# Choose the postpone options of My tasks. For the caller, on all devices (#1031): which options "Move to …" in My tasks offers, each with `on` and its own setting – `laterToday` (`hours`: 1, 2, 3, 4 or 6 from now), `thisEvening`, `tomorrow` and `tomorrowEvening` (`time`, "HH:MM"), `laterThisWeek` (`days`: 2 to 5, `time`), `weekend` (`day`: 6 Saturday or 7 Sunday, `time`), `nextWeek` (`day`: 1 Monday … 7 Sunday, `time`) and `inAWeek` (in 7 days, the task keeps its time). Each kind at most once; missing ones keep their default, null restores all defaults (tomorrow, next week and in a week on). Times are set only on records whose due date can hold one: later today, this evening and tomorrow evening always set theirs, the others only when the record already has a time. The answer is the whole list in its fixed order. Delivered with the bootstrap as `postponeOptions`.
+CommandProfilePostponeOptions = TypedDict("CommandProfilePostponeOptions", {
+    "action": Required[Literal["profile.postponeOptions"]],
+    "postponeOptions": Required[Optional[list[dict[str, Any]]]],
+}, total=False)
+
+CommandProfilePostponeOptionsResult = TypedDict("CommandProfilePostponeOptionsResult", {
+    "postponeOptions": Required[list[dict[str, Any]]],
 }, total=False)
 
 # What a phone shows when Flowplan is opened fresh. For the caller, on all devices: "capture" opens the quick capture first when Flowplan is opened on a phone at its bare address (not for deep links, tablets or computers), "home" opens the app as always. The default is "home".
@@ -2430,11 +2461,13 @@ CommandTaskRestoreResult = TypedDict("CommandTaskRestoreResult", {
     "ok": Required[Literal[True]],
 }, total=False)
 
-# Move a task to another document or database. My tasks' “Move to page …” (#969). `source` is a task in a document (`kind: "task"`, found and checked like `task.update`) or a record (`kind: "record"`); `targetId` a document or a task database (one with a status or done checkbox) of the same workspace. Document → document: the task item with its state, due date, person, repeat rule, notes and subtasks leaves its document and joins the task list at the end of the target. Document → database: a new record – the line without the person's mention as title, the due date in the due date property, the person in the first person property, a closed task done; notes and subtasks become the record's document – and the task leaves its document. Record → document: a task item with the record's title, due date, person and done state at the end of the document, and the record goes to the trash. Needs edit rights on both sides; locked pages, journals behind a PIN not entered and encrypted spaces are refused. The answer's `undo` goes to `task.move.undo` unchanged.
+# Move a task to another document or database. My tasks' “Move to page …” (#969). `source` is a task in a document (`kind: "task"`, found and checked like `task.update`) or a record (`kind: "record"`); `targetId` a document or a task database (one with a status or done checkbox) of the same workspace. Document → document: the task item with its state, due date, person, repeat rule, notes and subtasks leaves its document and joins the task list at the end of the target. Document → database: a new record – the line without the person's mention as title, the due date in the due date property, the person in the first person property, a closed task done; notes and subtasks become the record's document – and the task leaves its document. Record → document: a task item with the record's title, due date, person and done state at the end of the document, and the record goes to the trash. Needs edit rights on both sides; locked pages, journals behind a PIN not entered and encrypted spaces are refused. A journal as `targetId` (#1037) means its today's day – `today` (YYYY-MM-DD) and `zone` (IANA time zone) say which day that is for you; the day is made the way opening the journal makes it when it does not exist yet. Refused while the journal is switched off for the instance or workspace. The answer's `undo` goes to `task.move.undo` unchanged.
 CommandTaskMove = TypedDict("CommandTaskMove", {
     "action": Required[Literal["task.move"]],
     "source": Required[dict[str, Any]],
     "targetId": Required[str],
+    "today": str,
+    "zone": str,
 }, total=False)
 
 CommandTaskMoveResult = TypedDict("CommandTaskMoveResult", {
@@ -2453,7 +2486,7 @@ CommandTaskMoveUndoResult = TypedDict("CommandTaskMoveUndoResult", {
     "ok": Required[Literal[True]],
 }, total=False)
 
-# Change several tasks at once. My tasks' selection (#971): up to 200 `items` – tasks in documents (`kind: "task"`, found and checked like `task.update`) and records (`kind: "record"`) – get the same `op`: `due` sets the due date (an item's own `due` wins; null removes it), `done` ticks them off, `delete` removes the tasks from their documents and moves the records to the trash, `move` moves them like `task.move` to `targetId`. Each item goes through the command for one task with its own checks; items you may not change (read-only, locked, behind a PIN, changed meanwhile) are skipped and counted in `skipped`. `undo` goes to `tasks.batch.undo` unchanged and puts the whole batch back.
+# Change several tasks at once. My tasks' selection (#971): up to 200 `items` – tasks in documents (`kind: "task"`, found and checked like `task.update`) and records (`kind: "record"`) – get the same `op`: `due` sets the due date (an item's own `due` wins – a record's may have a time of day, #1031; null removes it), `done` ticks them off, `delete` removes the tasks from their documents and moves the records to the trash, `move` moves them like `task.move` to `targetId`. Each item goes through the command for one task with its own checks; items you may not change (read-only, locked, behind a PIN, changed meanwhile) are skipped and counted in `skipped`. `undo` goes to `tasks.batch.undo` unchanged and puts the whole batch back.
 CommandTasksBatch = TypedDict("CommandTasksBatch", {
     "action": Required[Literal["tasks.batch"]],
     "items": Required[list[dict[str, Any]]],
@@ -2476,11 +2509,13 @@ CommandTasksBatchUndoResult = TypedDict("CommandTasksBatchUndoResult", {
     "ok": Required[Literal[True]],
 }, total=False)
 
-# Where a task can be moved. The destinations of `task.move` in a workspace as a tree – spaces, pages and databases in sidebar order, without encrypted spaces. Entries with `disabled` are shown for orientation only: only documents and task databases you may write to, unlocked, can be chosen. `exclude` (a page id) marks that page as not choosable.
+# Where a task can be moved. The destinations of `task.move` in a workspace as a tree – spaces, pages and databases in sidebar order, without encrypted spaces. Entries with `disabled` are shown for orientation only: only documents and task databases you may write to, unlocked, can be chosen. `exclude` (a page id) marks that page as not choosable. First come the journals you may write in (#1037), `kind: "journal"` with the value `journal:<id>` – “Today (journal)”: moving there goes to the journal's today's day (pass its id as `targetId`); left out while the journal is switched off. `today`/`zone` say which day is today (for `exclude`).
 CommandTaskMoveTargets = TypedDict("CommandTaskMoveTargets", {
     "action": Required[Literal["task.moveTargets"]],
     "workspaceId": Required[str],
     "exclude": str,
+    "today": str,
+    "zone": str,
 }, total=False)
 
 CommandTaskMoveTargetsResult = TypedDict("CommandTaskMoveTargetsResult", {
@@ -3549,7 +3584,7 @@ CommandChatShowTypingResult = TypedDict("CommandChatShowTypingResult", {
 }, total=False)
 
 # One action of the interface, as sent by POST /api/command.
-Command = Union["CommandInboxApply", "CommandInboxRules", "CommandStudySettings", "CommandStudyQueue", "CommandStudyReview", "CommandStudyReviews", "CommandStudyReminder", "CommandStudyUndo", "CommandStudyPrefs", "CommandStudyCards", "CommandStudyCustom", "CommandStudyOcclusionCreate", "CommandStudyCard", "CommandStudyCardUndo", "CommandStudyInfo", "CommandStudyHistory", "CommandStudyParams", "CommandStudyOptimize", "CommandStudyDue", "CommandStudyStats", "CommandWorkspaceCreate", "CommandWorkspaceUpdate", "CommandWorkspaceTheme", "CommandWorkspaceLinkRules", "CommandWorkspacePrintPresets", "CommandProfilePrint", "CommandProfilePlainLook", "CommandProfilePersonalLook", "CommandProfileFont", "CommandProfileTextSize", "CommandProfileSidebarTools", "CommandProfileTextMenu", "CommandProfilePageIcon", "CommandProfileExternalLinkIcon", "CommandProfileDiscoveryPanels", "CommandProfileQuoteShortcut", "CommandProfileFormattingToolbar", "CommandProfileToolbarLayout", "CommandProfileToolbarLayoutState", "CommandProfileMotion", "CommandProfileFullWidthPages", "CommandProfileCommentMargin", "CommandProfileStrikeDoneTasks", "CommandProfileWhiteboardCanvas", "CommandProfilePageOpen", "CommandProfileWorkspaceOrder", "CommandProfilePageMode", "CommandProfileNotificationSound", "CommandProfileTaskDoneSound", "CommandProfileClock", "CommandProfileStartScreen", "CommandProfileUpdateNotes", "CommandProfileSettingsLevel", "CommandProfileModules", "CommandFeaturesCounts", "CommandWorkspaceModules", "CommandWorkspaceDiscoveryPanels", "CommandProfileHtmlScripts", "CommandProfileHtmlScriptsClear", "CommandReleaseNotesList", "CommandSpaceCreate", "CommandSpaceOverview", "CommandSpaceMove", "CommandSpaceUpdate", "CommandSpaceReorder", "CommandSpaceReorderChildren", "CommandPageCreate", "CommandBlockIds", "CommandPageUpdate", "CommandE2eeAppend", "CommandPageOwner", "CommandPageReview", "CommandPageAliases", "CommandPageProperties", "CommandPagesTag", "CommandTagSave", "CommandCollectionCreate", "CommandCollectionUpdate", "CommandPropertySave", "CommandTagScope", "CommandPropertyScope", "CommandGroupRename", "CommandGroupUsage", "CommandGroupDelete", "CommandSpaceAccess", "CommandMetaUsage", "CommandPageMoveCheck", "CommandTemplateCopy", "CommandTemplateDependencies", "CommandTemplateProperties", "CommandRowRepeat", "CommandDatabaseSettings", "CommandPageMove", "CommandPageDelete", "CommandPageArchive", "CommandPageUnarchive", "CommandPageRestore", "CommandPagePurge", "CommandFileDelete", "CommandFilesDeleteUnused", "CommandFileRestore", "CommandFilePurge", "CommandMediaUse", "CommandMediaToRecord", "CommandMediaToPage", "CommandFilesMerge", "CommandTemplatePurge", "CommandTemplateDraft", "CommandTemplateDraftDiscard", "CommandTemplateContent", "CommandTrashEmpty", "CommandPageDuplicate", "CommandPageFollow", "CommandPageCollapseProperties", "CommandDatabaseCollapseRecordProperties", "CommandDatabaseCollapseRelated", "CommandDatabaseFeedFolds", "CommandJournalCompletedMine", "CommandSidebarState", "CommandTaskAdd", "CommandTaskUpdate", "CommandTaskDelete", "CommandTaskRestore", "CommandTaskMove", "CommandTaskMoveUndo", "CommandTasksBatch", "CommandTasksBatchUndo", "CommandTaskMoveTargets", "CommandPageReminderSet", "CommandPageReminderDelete", "CommandPageReminderList", "CommandTaskTarget", "CommandTasksUnassigned", "CommandTasksFolded", "CommandTasksProperties", "CommandTasksSeen", "CommandFavorite", "CommandFavoriteToday", "CommandDatabaseUpdate", "CommandRowCreate", "CommandRowUpdate", "CommandRowDelete", "CommandWhiteboardToRecords", "CommandPageToRecord", "CommandPagesToRecordsPlan", "CommandPagesToRecords", "CommandPageTasksToDatabase", "CommandPageTasksToDatabaseUndo", "CommandRowsImport", "CommandCommentCreate", "CommandCommentResolve", "CommandCommentEdit", "CommandCommentDelete", "CommandMemberInvite", "CommandInviteLinkCreate", "CommandInviteLinkRevoke", "CommandCalendarFeed", "CommandCalendarFeedRevoke", "CommandDashboardSave", "CommandNotebookSheetAdd", "CommandWebhookDelete", "CommandInboundSave", "CommandInboundRotate", "CommandInboundDelete", "CommandIssueSyncConnect", "CommandIssueSyncDisconnect", "CommandIssueSyncMap", "CommandIssueSyncUnmap", "CommandCalendarSyncMap", "CommandCalendarSyncUnmap", "CommandCalendarSyncDisconnect", "CommandMeetingNote", "CommandNotificationWeekly", "CommandShortcutsSave", "CommandHomeSave", "CommandChatChannelCreate", "CommandChatChannelUpdate", "CommandChatChannelJoin", "CommandChatChannelAdmins", "CommandChatDmOpen", "CommandChatSend", "CommandChatEdit", "CommandChatDelete", "CommandChatReact", "CommandChatRead", "CommandChatNotify", "CommandChatToTask", "CommandChatRetention", "CommandChatPin", "CommandChatSchedule", "CommandChatScheduleCancel", "CommandChatRemind", "CommandChatReceipts", "CommandSchedulingCreate", "CommandSchedulingUpdate", "CommandSchedulingCancel", "CommandSchedulingRespond", "CommandSchedulingVote", "CommandSchedulingDecide", "CommandSchedulingMinutes", "CommandSchedulingActions", "CommandSchedulingGuestLink", "CommandSchedulingGuest", "CommandSchedulingFreebusy", "CommandChatStatus", "CommandChatDnd", "CommandChatQuiet", "CommandChatTyping", "CommandChatShowTyping", "CommandOther"]
+Command = Union["CommandInboxApply", "CommandInboxRules", "CommandStudySettings", "CommandStudyQueue", "CommandStudyReview", "CommandStudyReviews", "CommandStudyReminder", "CommandStudyUndo", "CommandTimeUndoStart", "CommandStudyPrefs", "CommandStudyCards", "CommandStudyCustom", "CommandStudyOcclusionCreate", "CommandStudyCard", "CommandStudyCardUndo", "CommandStudyInfo", "CommandStudyHistory", "CommandStudyParams", "CommandStudyOptimize", "CommandStudyDue", "CommandStudyStats", "CommandWorkspaceCreate", "CommandWorkspaceUpdate", "CommandWorkspaceTheme", "CommandWorkspaceLinkRules", "CommandWorkspacePrintPresets", "CommandProfilePrint", "CommandProfilePlainLook", "CommandProfilePersonalLook", "CommandProfileFont", "CommandProfileTextSize", "CommandProfileSidebarTools", "CommandProfileTextMenu", "CommandProfilePageIcon", "CommandProfileExternalLinkIcon", "CommandProfileDiscoveryPanels", "CommandProfileQuoteShortcut", "CommandProfileFormattingToolbar", "CommandProfileToolbarLayout", "CommandProfileToolbarLayoutState", "CommandProfileMotion", "CommandProfileFullWidthPages", "CommandProfileCommentMargin", "CommandProfileStrikeDoneTasks", "CommandProfileWhiteboardCanvas", "CommandProfilePageOpen", "CommandProfileWorkspaceOrder", "CommandProfilePageMode", "CommandProfileNotificationSound", "CommandProfileTaskDoneSound", "CommandProfileClock", "CommandProfilePostponeOptions", "CommandProfileStartScreen", "CommandProfileUpdateNotes", "CommandProfileSettingsLevel", "CommandProfileModules", "CommandFeaturesCounts", "CommandWorkspaceModules", "CommandWorkspaceDiscoveryPanels", "CommandProfileHtmlScripts", "CommandProfileHtmlScriptsClear", "CommandReleaseNotesList", "CommandSpaceCreate", "CommandSpaceOverview", "CommandSpaceMove", "CommandSpaceUpdate", "CommandSpaceReorder", "CommandSpaceReorderChildren", "CommandPageCreate", "CommandBlockIds", "CommandPageUpdate", "CommandE2eeAppend", "CommandPageOwner", "CommandPageReview", "CommandPageAliases", "CommandPageProperties", "CommandPagesTag", "CommandTagSave", "CommandCollectionCreate", "CommandCollectionUpdate", "CommandPropertySave", "CommandTagScope", "CommandPropertyScope", "CommandGroupRename", "CommandGroupUsage", "CommandGroupDelete", "CommandSpaceAccess", "CommandMetaUsage", "CommandPageMoveCheck", "CommandTemplateCopy", "CommandTemplateDependencies", "CommandTemplateProperties", "CommandRowRepeat", "CommandDatabaseSettings", "CommandPageMove", "CommandPageDelete", "CommandPageArchive", "CommandPageUnarchive", "CommandPageRestore", "CommandPagePurge", "CommandFileDelete", "CommandFilesDeleteUnused", "CommandFileRestore", "CommandFilePurge", "CommandMediaUse", "CommandMediaToRecord", "CommandMediaToPage", "CommandFilesMerge", "CommandTemplatePurge", "CommandTemplateDraft", "CommandTemplateDraftDiscard", "CommandTemplateContent", "CommandTrashEmpty", "CommandPageDuplicate", "CommandPageFollow", "CommandPageCollapseProperties", "CommandDatabaseCollapseRecordProperties", "CommandDatabaseCollapseRelated", "CommandDatabaseFeedFolds", "CommandJournalCompletedMine", "CommandSidebarState", "CommandTaskAdd", "CommandTaskUpdate", "CommandTaskDelete", "CommandTaskRestore", "CommandTaskMove", "CommandTaskMoveUndo", "CommandTasksBatch", "CommandTasksBatchUndo", "CommandTaskMoveTargets", "CommandPageReminderSet", "CommandPageReminderDelete", "CommandPageReminderList", "CommandTaskTarget", "CommandTasksUnassigned", "CommandTasksFolded", "CommandTasksProperties", "CommandTasksSeen", "CommandFavorite", "CommandFavoriteToday", "CommandDatabaseUpdate", "CommandRowCreate", "CommandRowUpdate", "CommandRowDelete", "CommandWhiteboardToRecords", "CommandPageToRecord", "CommandPagesToRecordsPlan", "CommandPagesToRecords", "CommandPageTasksToDatabase", "CommandPageTasksToDatabaseUndo", "CommandRowsImport", "CommandCommentCreate", "CommandCommentResolve", "CommandCommentEdit", "CommandCommentDelete", "CommandMemberInvite", "CommandInviteLinkCreate", "CommandInviteLinkRevoke", "CommandCalendarFeed", "CommandCalendarFeedRevoke", "CommandDashboardSave", "CommandNotebookSheetAdd", "CommandWebhookDelete", "CommandInboundSave", "CommandInboundRotate", "CommandInboundDelete", "CommandIssueSyncConnect", "CommandIssueSyncDisconnect", "CommandIssueSyncMap", "CommandIssueSyncUnmap", "CommandCalendarSyncMap", "CommandCalendarSyncUnmap", "CommandCalendarSyncDisconnect", "CommandMeetingNote", "CommandNotificationWeekly", "CommandShortcutsSave", "CommandHomeSave", "CommandChatChannelCreate", "CommandChatChannelUpdate", "CommandChatChannelJoin", "CommandChatChannelAdmins", "CommandChatDmOpen", "CommandChatSend", "CommandChatEdit", "CommandChatDelete", "CommandChatReact", "CommandChatRead", "CommandChatNotify", "CommandChatToTask", "CommandChatRetention", "CommandChatPin", "CommandChatSchedule", "CommandChatScheduleCancel", "CommandChatRemind", "CommandChatReceipts", "CommandSchedulingCreate", "CommandSchedulingUpdate", "CommandSchedulingCancel", "CommandSchedulingRespond", "CommandSchedulingVote", "CommandSchedulingDecide", "CommandSchedulingMinutes", "CommandSchedulingActions", "CommandSchedulingGuestLink", "CommandSchedulingGuest", "CommandSchedulingFreebusy", "CommandChatStatus", "CommandChatDnd", "CommandChatQuiet", "CommandChatTyping", "CommandChatShowTyping", "CommandOther"]
 
 # ---- Parameters of the operations ----
 
@@ -4551,7 +4586,7 @@ class FlowplanClient:
         return self._json("GET", "/api/tasks/all", query=dict(query) if query else None, headers=headers)
 
     def records(self, query: "RecordsQuery", headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
-        """Records across all databases — With an optional filter (JSON, same shape as a view filter group) and the saved record views. Each record carries `dueField` (the due date property it is read from, null without one) and `version`, as `row.update` takes them, and `statusColor` – the colour of its status option (`optionColors` of the status property), null when the option has none. `properties` (#820) holds the values of the properties My tasks shows for its database, by property id – `{ kind: "options", values: [{ text, color }] }`, `{ kind: "records", values: [{ pageId, rowId, title, icon }] }` (related records you may see only), `{ kind: "people", values: [{ id, name }] }`, `{ kind: "text" | "number" | "checkbox", value }`; the answer's `properties` lists per database (`databaseId`, `title`, `icon`) the properties you may choose (`fields`: id, name, type and format), those shown (`shown`) and whether that is your own choice (`custom`, command `tasks.properties`) or the board view's. (GET /api/records)"""
+        """Records across all databases — With an optional filter (JSON, same shape as a view filter group) and the saved record views. Each record carries `dueField` (the due date property it is read from, null without one) and `version`, as `row.update` takes them, `dueAt` (the due date's value when it has a time of day, else null, #1028), `dueTimes` (whether the due date property takes a time of day, #1031), `doneState` (the status or checkbox property that says done and its value now, `{ field, value }`, null without one, #1026), and `statusColor` – the colour of its status option (`optionColors` of the status property), null when the option has none. `properties` (#820) holds the values of the properties My tasks shows for its database, by property id – `{ kind: "options", values: [{ text, color }] }`, `{ kind: "records", values: [{ pageId, rowId, title, icon }] }` (related records you may see only), `{ kind: "people", values: [{ id, name }] }`, `{ kind: "text" | "number" | "checkbox", value }`; the answer's `properties` lists per database (`databaseId`, `title`, `icon`) the properties you may choose (`fields`: id, name, type and format), those shown (`shown`) and whether that is your own choice (`custom`, command `tasks.properties`) or the board view's. (GET /api/records)"""
         return self._json("GET", "/api/records", query=dict(query) if query else None, headers=headers)
 
     def export_workspace(self, query: "ExportWorkspaceQuery", headers: Optional[dict[str, str]] = None) -> "WorkspaceExport":
@@ -4659,7 +4694,7 @@ class FlowplanClient:
         return self._json("POST", "/api/capture/preview", json_body=body, headers=headers)
 
     def capture_save(self, body: dict[str, Any], headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
-        """Save a quick capture — JSON, or multipart/form-data with the fields and up to 10 `file` parts (images, PDFs, Markdown or text files – their text –, a voice note with `transcribe`). The shorthand is read again (`parse`, `literal`) with the capturing computer's `today` and `timeZone`. Into a database as a record (properties from the shorthand, `templateId` for a record template, accepted AI values in `cells`, values set with "+ Property" in `fields` – by property id, as `GET /api/capture/fields` lists them, each checked with your rights; one that does not fit is left out and named in `skipped`), appended to a page, or to today's journal entry (a journal's id). With `task` the first line becomes an open task; into your own page "Aufgaben"/"Tasks" of My tasks it always does. Send an `Idempotency-Key`: a retry saves nothing twice. (POST /api/capture/save)"""
+        """Save a quick capture — JSON, or multipart/form-data with the fields and up to 10 `file` parts (images, PDFs, Markdown or text files – their text –, a voice note with `transcribe`). The shorthand is read again (`parse`, `literal`) with the capturing computer's `today` and `timeZone`. Into a database as a record (properties from the shorthand, `templateId` for a record template, accepted AI values in `cells`, values set with "+ Property" in `fields` – by property id, as `GET /api/capture/fields` lists them, each checked with your rights; one that does not fit is left out and named in `skipped`), appended to a page, or to today's journal entry (a journal's id). With `task` the first line becomes an open task; into your own page "Aufgaben"/"Tasks" of My tasks it always does. Its due date is the one the text names (`heute`, `morgen 15 Uhr`, `today` …); without one it is due today unless `dueToday` is `false` (the desktop app's "As a task", flowplan#1032), then it has no date. Send an `Idempotency-Key`: a retry saves nothing twice. (POST /api/capture/save)"""
         return self._json("POST", "/api/capture/save", json_body=body, headers=headers)
 
     def capture_fields(self, query: Optional["CaptureFieldsQuery"] = None, headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
@@ -5233,6 +5268,10 @@ class FlowplanClient:
     def mobile_capture_save(self, body: dict[str, Any], headers: Optional[dict[str, str]] = None, idempotency_key: Optional[str] = None) -> dict[str, Any]:
         """Save shared text, a link, images or PDFs — From the share extension and the document scanner: JSON, or multipart/form-data with the fields and up to 10 `file` parts (images and PDFs). Into a database as a record (files in its first files property), into a document as a sub page (`place: subpage`) or at its end (`place: append`; also a record's document with `rowId`). `targetId: inbox` uses the capture database. `recognized` is the text the phone read in a scanned PDF, stored as its search text. 30 saves per person and minute, 20 with files per hour. (POST /api/mobile/capture/save)"""
         return self._json("POST", "/api/mobile/capture/save", json_body=body, headers=headers, idempotent=True, idempotency_key=idempotency_key)
+
+    def mobile_capture_parse(self, body: dict[str, Any], headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
+        """Read the shorthand of a capture title — For the capture sheet of the mobile apps (flowplan#1042): the due date (📅), repeat (🔁) and reminder (🔔) a title names – "Call Anna tomorrow 3pm every Friday !1h" – read as "Add task …" in My tasks and `capture.note` / `capture.task` with `parse: true` read it, and the title without that shorthand. `today` is the device's day; German, English and French are understood. Values, not labels: the app words the chips itself. With `targetId` (flowplan#1034) also what the target takes of quick capture's shorthand, as the save applies it: into a database `#tag`, `@person`, `!priority` and `>record` (`>Property: Title` names the relation; only records you may read, not when the title may mean several), into a document a task's `@person` – `@name` only for someone who may open the target. These chips carry `label` (the option, the person's name, the record's title) and `field` (the property's name); clients skip chip kinds they do not know. A target you cannot capture into gives the 📅/🔁/🔔 chips alone. Nothing is saved. 120 requests per person and minute. Answered with `Cache-Control: no-store`. (POST /api/mobile/capture/parse)"""
+        return self._json("POST", "/api/mobile/capture/parse", json_body=body, headers=headers)
 
     def mobile_spotlight(self, headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
         """Pages and open tasks for the phone's search — The 500 most recently changed pages the person may read (title, place, a short excerpt) and up to 200 open tasks, for the on-device search index (iOS Spotlight). Nothing of end-to-end encrypted spaces, pages behind a journal PIN or journal days. Answered with `Cache-Control: no-store`. (GET /api/mobile/capture/spotlight)"""

@@ -1294,6 +1294,64 @@
 @utility max-h-tasks-filters-panel {
   max-height: max(11.25rem, min(72dvh, 40rem, var(--chip-popover-room, 72dvh)));
 }
+/* The dialogs "In Seite verschieben" and "Wiederholen" name the task below
+ * their title: at most two lines, cut with an ellipsis (the full text is the
+ * tooltip). A long title took the heading's whole width and pushed the
+ * buttons over the title and the close button, a title without spaces past
+ * the dialog's edge (#1036). */
+@utility task-dialog {
+  & > .modal-heading {
+    align-items: flex-start;
+  }
+  & > .modal-heading h2 {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  & > .modal-heading > .icon-button {
+    flex: none;
+  }
+  & .modal-subtitle {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    margin: 0.125rem 0 0;
+    line-height: 1.4;
+  }
+}
+/* The move dialog's buttons get a row of their own below title and close
+ * button, at every width, on one line: "„Seite“ öffnen" gives up width (its
+ * page name ends in an ellipsis), "Abbrechen" and "Verschieben" never. */
+@utility task-move-dialog {
+  & > .modal-heading {
+    flex-wrap: wrap;
+  }
+  & > .modal-heading > .icon-button {
+    margin-left: auto;
+  }
+  & .modal-heading-actions {
+    order: 2;
+    flex-basis: 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-left: 0;
+  }
+  & .modal-heading-actions > .button {
+    flex: none;
+  }
+  & .modal-heading-actions > .my-task-move-open {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  & .my-task-move-open > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
 
 /* Settings (unit U4+, modules/settings/ui: the screen's grid in
  * settings.tsx, the sidebar in nav.tsx). The sidebar's dots of a section that

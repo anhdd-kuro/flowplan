@@ -12,7 +12,7 @@ import { usePaneScroll } from "@/modules/app-shell/pane-scroll";
 import { HistoryButtons, type StepLook } from "./history-buttons";
 import { addBackCloser, installAppBack, locationKey } from "@/modules/settings-kit/app-back";
 import { firstRun, installAppShortcuts } from "@/modules/mobile/app-shortcuts";
-import { desktopApp, desktopPageLink, inDesktopApp, nativeApp, offerDesktopApp, openInWindow, openProfileSwitcher, useProfileSwitcherWay } from "@/modules/ui/native-app";
+import { desktopApp, desktopPageLink, inDesktopApp, nativeApp, nativeQuickCapture, offerDesktopApp, openInWindow, openProfileSwitcher, useProfileSwitcherWay } from "@/modules/ui/native-app";
 import { currentOS } from "@/modules/shared/device-os";
 import { isSpaceRefsRefusal } from "@/modules/shared/template-rules";
 import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
@@ -412,6 +412,7 @@ import { setTaskDoneSoundLocal } from "@/modules/notifications/task-done-sound-c
 import { formatDateTime, primeClockPref, setClockPrefLocal } from "@/modules/ui/clock";
 import { useClockVersion } from "@/modules/ui/use-clock";
 import { setFoldedGroupsLocal } from "@/modules/tasks/my-tasks-folded-client";
+import { setPostponeOptionsLocal } from "@/modules/tasks/postpone-options-client";
 import { setStartScreenLocal } from "@/modules/ui/start-screen-client";
 import { fullWidthPagesOf, showsFullWidth } from "@/modules/document-model/page-width-pref";
 import { HIDE_EXTERNAL_LINK_ICON_CLASS } from "@/modules/document-model/external-link-icon-pref";
@@ -663,6 +664,12 @@ type Screen =
   | "chat"
   // Scheduled meetings (#953, modules/scheduling/ui/): #meetings, #meeting/<id>.
   | "meetings";
+// Quick capture: in the iPhone/Android app its own capture sheet – the one
+// of the widgets (flowplan#1042, modules/ui/native-app.ts nativeQuickCapture) –,
+// in browsers and older apps the dialog (modules/capture/ui/quick-capture.tsx).
+function openQuickCapture(open: (on: boolean) => void) {
+  if (!nativeQuickCapture()) open(true);
+}
 export default function WorkspaceApp({
   initial,
   useTemplate,
@@ -973,6 +980,10 @@ export default function WorkspaceApp({
   // text, so an unchanged list in a new bootstrap changes nothing.
   const myTasksFolded = (boot.myTasksFolded || []).join("\n");
   useEffect(() => setFoldedGroupsLocal(myTasksFolded ? myTasksFolded.split("\n") : []), [myTasksFolded]);
+  // The postpone options of My tasks (#1031, modules/shared/postpone-options.ts); as
+  // text, like the folded groups.
+  const postponeKey = JSON.stringify(boot.postponeOptions ?? null);
+  useEffect(() => setPostponeOptionsLocal(JSON.parse(postponeKey)), [postponeKey]);
   // Inside the iPhone, iPad and Android app: the app's profiles from the
   // workspace menu and a long press on the own account row (modules/ui/native-app.ts).
   const profileSwitcher = useProfileSwitcherWay();
@@ -2596,7 +2607,7 @@ export default function WorkspaceApp({
       } else if (fragment === "search" || fragment === "new" || fragment === "capture") {
         // Quick actions of the mobile app and the home screen icon (long press).
         if (fragment === "search") openSearch();
-        else if (fragment === "capture") setCapture(true);
+        else if (fragment === "capture") openQuickCapture(setCapture);
         else setCreate(true);
         const back =
           screenRef.current === "page" && currentId.current ? `page=${currentId.current}` : screenRef.current || "home";
@@ -2952,7 +2963,7 @@ export default function WorkspaceApp({
         setCreate(true);
         break;
       case "capture":
-        setCapture(true);
+        openQuickCapture(setCapture);
         break;
       case "shortcuts":
         setShortcuts(true);
@@ -5275,7 +5286,7 @@ export default function WorkspaceApp({
     const openPageData = screen === "page" && data ? data : null;
     const commandActions: CommandAction[] = [
       { label: t("Neue Seite", "New page"), keywords: t("dokument anlegen erstellen notiz", "dokument anlegen erstellen notiz document new create note page"), icon: FileText, run: () => addPage() },
-      { label: t("Erfassen", "Capture"), keywords: t("eingang inbox notiz schnell erfassen", "eingang inbox notiz schnell erfassen inbox note quick capture"), icon: Tray, run: () => setCapture(true) },
+      { label: t("Erfassen", "Capture"), keywords: t("eingang inbox notiz schnell erfassen", "eingang inbox notiz schnell erfassen inbox note quick capture"), icon: Tray, run: () => openQuickCapture(setCapture) },
       { label: t("Neue Datenbank", "New database"), keywords: t("tabelle projekt anlegen", "tabelle projekt anlegen table project create database"), icon: Table, run: () => addPage("database") },
       { label: t("Neues Whiteboard", "New whiteboard"), keywords: "board canvas zeichnen", icon: PresentationChart, run: () => addPage("whiteboard"), module: PAGE_KIND_MODULE.whiteboard },
       { label: t("Neues Journal", "New journal"), keywords: t("tagebuch tag", "tagebuch tag diary day journal"), icon: Notebook, run: () => addPage("journal"), module: PAGE_KIND_MODULE.journal },
@@ -7299,7 +7310,7 @@ export default function WorkspaceApp({
               customize={customizeHome}
               openPage={(id, target) => void openPage(id, target)}
               addPage={(kind) => addPage(kind)}
-              openCapture={() => setCapture(true)}
+              openCapture={() => openQuickCapture(setCapture)}
               go={go}
               mutate={mutate}
               notify={notify}

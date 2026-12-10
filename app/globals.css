@@ -2276,47 +2276,7 @@ span.task-status-icon[data-status="done"]::after {
     height: 36px;
   }
 }
-/* Its full-screen view. */
-.image-viewer {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-viewer);
-  display: grid;
-  place-items: center;
-  padding: calc(24px + var(--safe-top, 0px)) calc(24px + var(--safe-right, 0px)) calc(24px + var(--safe-bottom, 0px)) calc(24px + var(--safe-left, 0px));
-  background: rgba(15, 14, 20, 0.88);
-  animation: menu-in var(--motion-fast) var(--ease-standard) both;
-}
-.image-viewer img {
-  max-width: 100%;
-  /* Within the padding, safe areas included (#731). */
-  max-height: calc(100dvh - 48px - var(--safe-top, 0px) - var(--safe-bottom, 0px));
-  object-fit: contain;
-  border-radius: 4px;
-  box-shadow: 0 20px 60px -20px #000;
-}
-.image-viewer-close {
-  position: fixed;
-  top: calc(14px + var(--safe-top, 0px));
-  right: calc(14px + var(--safe-right, 0px));
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-}
-.image-viewer-close:hover {
-  background: rgba(255, 255, 255, 0.26);
-}
-/* Printing prints the page, as with the other viewers – not a dark
-   overlay on every sheet (#731). */
-@media print {
-  .image-viewer {
-    display: none;
-  }
-}
+/* Its viewer (expand, #1046): app/expand-viewer.css. */
 /* An image's alignment (#240): centred or right; in read-only views too. */
 .document-editor [data-resize-container]:has(img[data-align="center"]) {
   justify-content: center;
@@ -4228,6 +4188,19 @@ tr:hover .row-open,
 .timeline-settings :is(select, .fp-select) {
   max-width: none;
   width: 100%;
+}
+/* The period dialog of a view without an end date (#1021): how to get one. */
+.timeline-end-setup {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-block-end: 12px;
+}
+.timeline-end-setup > p {
+  margin: 0;
+}
+.timeline-end-setup > label {
+  justify-self: stretch;
 }
 .timeline-label-fields {
   display: flex;
@@ -11995,6 +11968,10 @@ tr.order-drop-after > td {
 .mermaid-block:focus-within .diagram-tools {
   opacity: 1;
 }
+/* Only on a drawn diagram (#1046): not while it renders or after an error. */
+.mermaid-block:not([data-diagram-state="ready"]) > .diagram-tools {
+  display: none;
+}
 @media (pointer: coarse) {
   .diagram-tools {
     opacity: 1;
@@ -12018,50 +11995,6 @@ tr.order-drop-after > td {
 .diagram-tool:disabled {
   opacity: 0.4;
   cursor: default;
-}
-.diagram-viewer {
-  width: min(96vw, 1200px);
-  height: min(90vh, 900px);
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: var(--shadow);
-  background: var(--bg);
-  color: var(--text);
-}
-.diagram-viewer[open] {
-  display: flex;
-  flex-direction: column;
-}
-.diagram-viewer::backdrop {
-  background: #0006;
-}
-.diagram-viewer-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px;
-  border-bottom: 1px solid var(--border);
-}
-.diagram-viewer-bar output {
-  min-width: 48px;
-  text-align: center;
-  font-size: 13px;
-}
-.diagram-viewer-bar .diagram-tool:last-child {
-  margin-left: auto;
-}
-.diagram-viewer-stage {
-  flex: 1;
-  overflow: auto;
-  padding: 16px;
-  background: #fff;
-}
-.diagram-viewer-stage img {
-  display: block;
-  max-width: none;
-  height: auto;
-  margin: 0 auto;
 }
 .mermaid-block[role="button"] {
   cursor: pointer;
@@ -12087,8 +12020,7 @@ tr.order-drop-after > td {
    page's dark card instead of a white box; drawn again on a switch.
    Printed, the page is light (see @media print): the dark drawing is
    turned back into light colours there. */
-[data-theme="dark"] :is(.mermaid-block, .mermaid-preview, .code-block-preview[data-preview-kind="mermaid"]),
-.diagram-viewer[data-diagram-theme="dark"] .diagram-viewer-stage {
+[data-theme="dark"] :is(.mermaid-block, .mermaid-preview, .code-block-preview[data-preview-kind="mermaid"]) {
   background: var(--surface);
   color: var(--text);
 }
@@ -19998,15 +19930,31 @@ button.task-assignee {
   background: var(--blue);
   color: #fff;
 }
+/* An open task has no strike-through at all – not even a transparent one
+   (#1043): Chrome and Edge paint the decorations of selected text in the
+   selection's colour, and a decoration reaches every box inside the text,
+   the title edited in place (#962) included, where no `text-decoration:
+   none` takes it away. So a transparent line showed through every selection
+   and struck the whole field through once its text was selected. As in the
+   documents, ticking off fades the line in (@keyframes strike-in). */
 .my-tasks-group li .my-task-text {
-  text-decoration: line-through transparent;
-  transition:
-    color 0.2s ease,
-    text-decoration-color 0.15s ease 0.2s;
+  transition: color 0.2s ease;
 }
 .my-tasks-group li.checked .my-task-text {
   color: var(--muted);
   text-decoration: line-through;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .my-tasks-group li.checked .my-task-text {
+    animation: strike-in 0.15s ease 0.2s backwards;
+  }
+}
+/* While the title is edited in place, nothing of a done task's line reaches
+   the field (#1043). */
+.my-tasks-group li .my-task-text:has(.my-task-title-edit),
+.my-tasks-group li.checked .my-task-text:has(.my-task-title-edit) {
+  text-decoration: none;
+  animation: none;
 }
 
 /* Following, readers, changes since the last visit. */
@@ -25206,10 +25154,27 @@ h3 .block-reactions {
   right: 8px;
   bottom: 8px;
 }
-.record-card-wrap.has-row-timer .card-open {
+/* While a card is dragged (#1039): the button travels in the preview's copy
+   of the card (addTimerCopy, modules/ui/ui/row-timer.tsx), at the place the
+   original had (--timer-right/--timer-bottom), and the placeholder left
+   behind hides the original until the card lands. */
+.record-card-wrap[data-drag="source"] > .row-timer,
+[data-drag-source] .row-timer {
   visibility: hidden;
 }
-.record-card-wrap.has-row-timer .card-bottom {
+.row-timer-copy {
+  position: absolute;
+  right: var(--timer-right, 8px);
+  bottom: var(--timer-bottom, 8px);
+  box-sizing: border-box;
+  margin: 0;
+}
+.record-card-wrap.has-row-timer .card-open,
+.record-card:has(> .row-timer-copy) .card-open {
+  visibility: hidden;
+}
+.record-card-wrap.has-row-timer .card-bottom,
+.record-card:has(> .row-timer-copy) .card-bottom {
   min-height: 26px;
   padding-right: 90px;
 }

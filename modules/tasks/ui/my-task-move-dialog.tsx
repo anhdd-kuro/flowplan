@@ -6,6 +6,8 @@
 // be chosen (task.moveTargets marks the rest). Opened from the row's menu
 // and from a click or right click on the row's source label – and for a
 // whole selection from the bar of selected tasks (#971, `onChoose`).
+// #1037: "Heute (Journal)" first – today's day of a journal, made if need
+// be; offered by the server, left out here when the person hides the journal.
 import "@/modules/files/ui/media-reuse.css";
 import { useEffect, useMemo, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -13,6 +15,11 @@ import { api, Modal } from "@/modules/ui/ui/ui";
 import { MoveTargetPicker, searchHoldsEscape, touchInput } from "@/modules/documents/ui/move-target-picker";
 import { parseTargetValue, rememberMoveTarget, type MoveTarget } from "@/modules/database-model/move-targets";
 import { serverMessage } from "@/modules/i18n/server-message";
+import { moduleShown } from "@/modules/feature-modules/feature-modules-client";
+import { localToday } from "@/modules/document-model/task-due";
+
+// Which day is today for a journal destination (#1037).
+export const journalDay = () => ({ today: localToday(), zone: Intl.DateTimeFormat().resolvedOptions().timeZone });
 
 export type TaskMoveSource =
   | { kind: "task"; pageId: string; rowId: string | null; index: number; text: string }
@@ -44,7 +51,8 @@ export function MyTaskMoveDialog({
   // "Öffnen": the page or record it is in now (not for a selection).
   onOpenSource?: () => void;
   // A selection (#971): the chosen destination's id, moved by the caller.
-  onChoose?: (targetId: string, label: string) => Promise<void>;
+  // A journal (`journal`) means its today's day: the caller sends journalDay() along.
+  onChoose?: (targetId: string, label: string, journal: boolean) => Promise<void>;
 }) {
   const t = useT();
   const [targets, setTargets] = useState<MoveTarget[] | null>(null);
@@ -53,11 +61,18 @@ export function MyTaskMoveDialog({
   const [error, setError] = useState("");
   useEffect(() => {
     let live = true;
-    api<{ targets: MoveTarget[] }>("/api/command", { action: "task.moveTargets", workspaceId, exclude: source?.kind === "task" && !source.rowId ? source.pageId : undefined })
+    api<{ targets: MoveTarget[] }>("/api/command", {
+      action: "task.moveTargets",
+      workspaceId,
+      exclude: source?.kind === "task" && !source.rowId ? source.pageId : undefined,
+      ...journalDay(),
+    })
       .then((r) => {
         if (!live) return;
+        // The journal hidden by the person: no "Heute (Journal)".
+        const list = moduleShown("journal") ? r.targets : r.targets.filter((o) => o.kind !== "journal");
         // A record goes to a document only (database to database: "Verschieben" of the record).
-        setTargets(source?.kind === "record" ? r.targets.map((o) => (o.kind === "database" ? { ...o, disabled: true } : o)) : r.targets);
+        setTargets(source?.kind === "record" ? list.map((o) => (o.kind === "database" ? { ...o, disabled: true } : o)) : list);
       })
       .catch((e) => live && setError(serverMessage((e as Error).message)));
     return () => {
@@ -68,16 +83,17 @@ export function MyTaskMoveDialog({
   const chosen = options.find((o) => o.value === value && !o.disabled);
   async function submit(choice = value) {
     const target = parseTargetValue(choice);
-    if (!target || target.kind !== "page" || busy) return;
+    if (!target || (target.kind !== "page" && target.kind !== "journal") || busy) return;
+    const journal = target.kind === "journal";
     setBusy(true);
     setError("");
     try {
       if (onChoose || !source) {
-        await onChoose?.(target.id, options.find((o) => o.value === choice)?.label || "");
+        await onChoose?.(target.id, options.find((o) => o.value === choice)?.label || "", journal);
         rememberMoveTarget(workspaceId, choice);
         return;
       }
-      const result = await api<TaskMoveResult>("/api/command", { action: "task.move", source, targetId: target.id });
+      const result = await api<TaskMoveResult>("/api/command", { action: "task.move", source, targetId: target.id, ...(journal ? journalDay() : {}) });
       rememberMoveTarget(workspaceId, choice);
       onDone(result);
     } catch (e) {
@@ -93,11 +109,13 @@ export function MyTaskMoveDialog({
       onOpenAutoFocus={touchInput() ? (e) => e.preventDefault() : undefined}
       title={t("In Seite verschieben", "Move to page")}
       subtitle={title}
+      className="my-task-move-modal task-dialog task-move-dialog"
       actions={
         <>
           {onOpenSource && (
-            <button type="button" className="button my-task-move-open" disabled={busy} onClick={onOpenSource}>
-              {t(`„${where}“ öffnen`, `Open “${where}”`)}
+            <button type="button" className="button my-task-move-open" disabled={busy} onClick={onOpenSource} title={t(`„${where}“ öffnen`, `Open “${where}”`)}>
+              {/* Its own element: a long name ends in an ellipsis (#1036). */}
+              <span>{t(`„${where}“ öffnen`, `Open “${where}”`)}</span>
             </button>
           )}
           <button type="button" className="button" disabled={busy} onClick={onClose}>

@@ -14,7 +14,7 @@
 import { createElement, useState, type ReactNode } from "react";
 import { DownloadSimple, File as FileIcon, FilePdf, Lock, Paperclip } from "@phosphor-icons/react";
 import { LinkTargetIcon } from "./page-link-icons-store";
-import { ImageViewer } from "@/modules/ui/ui/image-viewer";
+import { ImageViewer } from "@/modules/editor-kit/ui/image-viewer";
 import { openPdf, PdfThumbnail } from "@/modules/ui/ui/pdf-loader";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";

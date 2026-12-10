@@ -13,6 +13,7 @@ import { optimistic } from "@/modules/tasks/optimistic";
 import { recordRuleOf } from "@/modules/tasks/my-task-repeat";
 import type { RemovedTask } from "@/modules/tasks/doc-task-remove";
 import { taskTicked } from "@/modules/notifications/task-done-sound-client";
+import { PAGE_REMINDERS_CHANGED } from "@/modules/notifications/ui/page-reminder-open";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { recordKey, sameRecord, sameTask, taskKey, today, type Others, type Task } from "./my-tasks-data";
 import type { RecordsResult, TaskRecord } from "./my-records";
@@ -28,6 +29,7 @@ export function useTaskActions({
   setRecords,
   reloadTasks,
   reloadRecords,
+  undo,
   onChanged,
   onError,
 }: {
@@ -39,6 +41,8 @@ export function useTaskActions({
   setRecords: Dispatch<SetStateAction<RecordsResult | null>>;
   reloadTasks: () => Promise<void>;
   reloadRecords: () => Promise<void>;
+  // #1026: the tick-offs "Rückgängig" and ⌘Z bring back (my-tasks-undo.ts).
+  undo: { remember: (label: string, keys: string[], steps: unknown[]) => void; forget: (key: string) => void };
   onChanged: () => void;
   onError: (message: string) => void;
 }) {
@@ -80,7 +84,12 @@ export function useTaskActions({
     setRecords((r) => r && { ...r, records: r.records.map((x) => (sameRecord(x, record) ? { ...x, ...value } : x)) });
   // One change of a row: shown at once, sent, then the list loads again.
   // `leaving`: ticked off while completed ones are hidden – it folds away first.
-  const send = async (key: string, step: { apply: () => void; undo: () => void; commit: () => Promise<unknown>; reload: () => Promise<void>; leaving?: boolean }) => {
+  // `sent`: once the server has taken it; `reminders`: the bells and "Meine
+  // Erinnerungen" show a done task's reminder paused (#1025), after the reload.
+  const send = async (
+    key: string,
+    step: { apply: () => void; undo: () => void; commit: () => Promise<unknown>; reload: () => Promise<void>; leaving?: boolean; sent?: () => void; reminders?: boolean },
+  ) => {
     const leaving = !!step.leaving;
     setBusy(key);
     if (leaving) settle(key, true);
@@ -94,11 +103,13 @@ export function useTaskActions({
       },
       onError: (e) => onError(errorText(e)),
     });
+    if (sent) step.sent?.();
     try {
       if (sent) {
         if (leaving) await foldAway(key);
         await step.reload();
         onChanged();
+        if (step.reminders) window.dispatchEvent(new Event(PAGE_REMINDERS_CHANGED));
       }
     } finally {
       setBusy("");
@@ -110,10 +121,23 @@ export function useTaskActions({
   const change = async (task: Task, patch: { checked?: boolean; due?: string | null; status?: TaskStatus }) => {
     // A state (#882) decides whether it is closed, as in the document.
     const applied = patch.status ? { ...patch, checked: isClosedStatus(patch.status) } : patch.checked !== undefined ? { ...patch, status: patch.checked ? "done" as const : "open" as const } : patch;
+    const key = taskKey(task);
+    const ticking = applied.checked === true && !task.checked;
+    // Opened again by hand: nothing of it to bring back any more (#1026).
+    if (applied.checked === false) undo.forget(key);
     // A short chime when it becomes done (#960) – still inside the click.
-    if (applied.checked === true && !task.checked) taskTicked(true);
-    await send(taskKey(task), {
+    if (ticking) taskTicked(true);
+    await send(key, {
       leaving: applied.checked === true && !done && !task.checked,
+      // Done or open again: "Meine Erinnerungen" shows its reminder paused or not (#1025).
+      reminders: applied.checked !== undefined && applied.checked !== task.checked,
+      // #1026: back to its state from before (modules/api/my-tasks-batch.ts taskStep).
+      sent: () => {
+        if (!ticking) return;
+        const where = taskTarget(task);
+        const back = { kind: "task.update", ...where, status: task.status ?? "open", ...(task.repeat ? { repeat: task.repeat } : {}) };
+        undo.remember(task.text || t("Ohne Text", "No text"), [key], task.repeat ? [{ kind: "task.delete", ...where, index: task.index + 1 }, back] : [back]);
+      },
       apply: () => putTask(task, applied),
       undo: () => putTask(task, { checked: task.checked, due: task.due, status: task.status }),
       commit: () =>
@@ -154,10 +178,20 @@ export function useTaskActions({
   // first "done" option of its status – and back to the first open one.
   // Without the right to edit, the server refuses and it springs back.
   const tick = async (record: TaskRecord, checked: boolean) => {
+    const key = recordKey(record);
+    if (!checked) undo.forget(key);
     // A short chime when it becomes done (#960) – still inside the click.
     if (checked && !record.done) taskTicked(true);
-    await send(recordKey(record), {
+    await send(key, {
       leaving: checked && !done && !record.done,
+      reminders: checked !== record.done,
+      // #1026: its status or checkbox back to the value from before.
+      sent: () => {
+        if (checked && !record.done && record.doneState)
+          undo.remember(record.title || t("Ohne Titel", "Untitled"), [key], [
+            { kind: "row.cells", pageId: record.pageId, rowId: record.rowId, cells: { [record.doneState.field]: record.doneState.value } },
+          ]);
+      },
       apply: () => putRecord(record, { done: checked }),
       undo: () => putRecord(record, { done: record.done }),
       commit: () => api("/api/home/action", { action: "task.complete", source: "row", pageId: record.pageId, rowId: record.rowId, done: checked }),
@@ -170,8 +204,9 @@ export function useTaskActions({
   const moveRecord = async (record: TaskRecord, due: string | null) => {
     if (!record.dueField) return;
     await send(recordKey(record), {
-      apply: () => putRecord(record, { due }),
-      undo: () => putRecord(record, { due: record.due }),
+      // A date with a time of day (#1031): its day groups it, the time orders it.
+      apply: () => putRecord(record, { due: due ? due.slice(0, 10) : null, dueAt: due && due.includes("T") ? due : null }),
+      undo: () => putRecord(record, { due: record.due, dueAt: record.dueAt }),
       commit: () =>
         api("/api/command", { action: "row.update", pageId: record.pageId, rowId: record.rowId, version: record.version, cells: { [record.dueField!]: due ?? "" } }),
       reload: reloadRecords,

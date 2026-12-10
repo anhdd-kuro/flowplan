@@ -3,7 +3,7 @@
 // (modules/tasks/task-badges.ts, #976) – so the badge counts exactly the tasks and
 // records My tasks shows with "Fällig: Heute", and the two cannot drift.
 // No dependencies on the server: it runs in the browser as well.
-import { inDueRange, type DueRange } from "./due-range";
+import { inDueRange, type DueRange } from "@/modules/shared/due-range";
 
 export type TaskSource = "all" | "documents" | "databases";
 // "mine": what the server gives me as mine – for documents every task it

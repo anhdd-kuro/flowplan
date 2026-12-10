@@ -1,0 +1,79 @@
+{
+  "features": [
+    {
+      "de": "Bilder und Mermaid-Diagramme in Dokumenten vergrößern: ⤢ oben rechts (oder Doppelklick auf ein Bild beim Lesen) öffnet sie fensterfüllend – mit Zoom, Verschieben, „Einpassen“ und 100 %, Bild für Bild mit ← →. Auch auf geteilten und veröffentlichten Seiten.",
+      "en": "Expand images and Mermaid diagrams in documents: ⤢ in the top right corner (or a double click on an image while reading) opens them filling the window – with zoom, pan, “Fit to screen” and 100 %, one after another with ← →. On shared and published pages too.",
+      "fr": "Agrandir images et diagrammes Mermaid des documents : ⤢ en haut à droite (ou double-clic sur une image en lecture) les ouvre en plein écran – zoom, déplacement, « Ajuster à l’écran » et 100 %, l’un après l’autre avec ← →. Aussi sur les pages partagées et publiées.",
+      "zh": "放大文档中的图片和 Mermaid 图表：点击右上角的 ⤢（阅读时也可双击图片）即可铺满窗口查看——支持缩放、拖动、“适合屏幕”和 100%，用 ← → 逐个切换。共享和发布的页面同样适用。",
+      "issues": [
+        1046
+      ]
+    }
+  ],
+  "improvements": [
+    {
+      "de": "Zeiterfassung: Nach dem Start eines Timers erscheint kurz „Timer gestartet: …“ mit „Rückgängig“ (oder ⌘Z / Strg+Z). Das stoppt ihn, löscht seinen Eintrag und lässt den Timer weiterlaufen, den der Start gestoppt hatte.",
+      "en": "Time tracking: after starting a timer, “Timer started: …” briefly shows with “Undo” (or ⌘Z / Ctrl+Z). It stops the timer, deletes its entry and lets the timer that starting it had stopped run on.",
+      "fr": "Suivi du temps : après le démarrage d’un minuteur, « Minuteur démarré : … » s’affiche brièvement avec « Annuler » (ou ⌘Z / Ctrl+Z). Il l’arrête, supprime sa saisie et relance le minuteur que ce démarrage avait arrêté.",
+      "zh": "时间追踪：启动计时器后会短暂显示“计时器已启动：…”及“撤销”（或 ⌘Z / Ctrl+Z）。撤销会停止该计时器、删除其条目，并让因此被停止的计时器继续运行。",
+      "issues": [
+        1030
+      ]
+    },
+    {
+      "de": "KI-Anbieter: Für OpenAI-kompatible Anbieter lässt sich ein Denkaufwand (reasoning effort) eintragen, z. B. none für kurze Workflow-Aufgaben. Er geht mit jeder Anfrage an diesen Anbieter mit; leer bleibt die Anfrage wie bisher. Auch per Umgebungsvariable.",
+      "en": "AI providers: OpenAI-compatible providers take an optional reasoning effort, e.g. none for short workflow tasks. It goes with every request to that provider; left empty, requests stay as before. Also as an environment variable.",
+      "fr": "Fournisseurs d’IA : les fournisseurs compatibles OpenAI acceptent un effort de réflexion facultatif (reasoning effort), par ex. none pour de courtes tâches de workflow. Il accompagne chaque requête ; vide, rien ne change. Aussi par variable d’environnement.",
+      "zh": "AI 提供商：OpenAI 兼容的提供商可以设置可选的推理强度（reasoning effort），例如为简短的工作流任务设为 none。它会随发往该提供商的每个请求发送；留空时请求保持不变。也可通过环境变量设置。",
+      "issues": [
+        1048
+      ]
+    },
+    {
+      "de": "Workflows: Die KI-Tokens pro Workflow und Tag stellst du jetzt unter Grenzen & Aufbewahrung → Workflows ein – mit dem geltenden Wert und „Auf Standard des Servers zurücksetzen“. Das Budget ist unabhängig von den persönlichen KI-Kontingenten.",
+      "en": "Workflows: the AI tokens per workflow per day are now set under Limits & retention → Workflows – showing the limit in force, with “Reset to server default”. This budget is separate from the personal AI quotas.",
+      "fr": "Workflows : les jetons IA par workflow et par jour se règlent désormais sous Limites et conservation → Workflows – avec la valeur en vigueur et « Rétablir la valeur par défaut du serveur ». Ce budget est indépendant des quotas IA personnels.",
+      "zh": "工作流：现在可以在“限制与保留 → 工作流”中设置每个工作流每天的 AI token 数——显示当前生效的值，并可“恢复为服务器默认值”。该预算与个人 AI 配额相互独立。",
+      "issues": [
+        1049
+      ]
+    },
+    {
+      "de": "Widget „Meine Aufgaben“ in der App: Unter jeder Aufgabe steht jetzt, wozu sie gehört (z. B. „Projekte › Website-Relaunch“ – der verknüpfte Eintrag oder der Eintrag, in dessen Dokument sie steht), dazu bis zu zwei Tags. Nur, was du lesen darfst; abschaltbar im Widget mit „Tags und Relationen zeigen“.",
+      "en": "“My tasks” widget in the app: each task now shows what it belongs to (e.g. “Projects › Website relaunch” – the linked record or the record whose document holds it) and up to two tags. Only what you may read; switch it off in the widget with “Show tags and relations”.",
+      "fr": "Widget « Mes tâches » de l’app : chaque tâche indique désormais à quoi elle appartient (par ex. « Projets › Refonte du site » – l’entrée liée ou celle dont le document la contient) et jusqu’à deux tags. Uniquement ce que tu peux lire ; désactivable dans le widget avec « Afficher tags et relations ».",
+      "zh": "App 中的“我的任务”小组件：每个任务下方现在会显示它所属的内容（例如“项目 › 网站改版”——关联的条目或包含该任务文档的条目）以及最多两个标签。只显示你有权阅读的内容；可在小组件中通过“显示标签和关联”关闭。",
+      "issues": [
+        1033
+      ]
+    },
+    {
+      "de": "Schnell erfassen in der Desktop-App: „Als Aufgabe“ macht eine Aufgabe ohne Datum – fällig wird sie erst, wenn du es dazuschreibst („heute“, „morgen 15 Uhr“), angezeigt als 📅-Chip. So landet Erfasstes im Backlog nicht mehr bei den Aufgaben von heute.",
+      "en": "Quick capture in the desktop app: “As a task” makes a task without a date – it only gets one when you write it (“today”, “tomorrow 3pm”), shown as a 📅 chip. So what you capture into a backlog no longer lands among today’s tasks.",
+      "fr": "Capture rapide dans l’app de bureau : « Comme tâche » crée une tâche sans date – elle n’en reçoit une que si vous l’écrivez (« aujourd’hui », « demain 15h »), affichée en puce 📅. Ce que vous capturez dans un backlog n’arrive plus parmi les tâches du jour.",
+      "zh": "桌面应用快速捕获：“作为任务”现在创建不带日期的任务——只有在文字中写明（如“today”“tomorrow 3pm”）时才设置截止日期，并显示为 📅 标签。记入待办清单的内容不再出现在今天的任务中。",
+      "issues": [
+        1032
+      ]
+    },
+    {
+      "de": "Schnell erfassen auf dem Handy versteht jetzt auch #Schlagwort, @Person, !Priorität und >Eintrag wie die Desktop-App – als Chips unter dem Titel und beim Speichern in die Eigenschaften der Datenbank übernommen. In ein Dokument gilt @Person für die Aufgabe.",
+      "en": "Quick capture on the phone now also understands #tag, @person, !priority and >record like the desktop app – as chips under the title, saved into the database’s properties. Into a document, @person assigns the task.",
+      "fr": "La capture rapide sur le téléphone comprend aussi #étiquette, @personne, !priorité et >fiche comme l’app de bureau – en puces sous le titre, enregistrées dans les propriétés de la base. Dans un document, @personne attribue la tâche.",
+      "zh": "手机上的快速捕获现在也能识别 #标签、@人员、!优先级 和 >记录，与桌面应用一致——以标签显示在标题下方，并在保存时写入数据库属性。在文档中，@人员 会指派该任务。",
+      "issues": [
+        1034
+      ]
+    },
+    {
+      "de": "Meine Aufgaben: „Verschieben nach …“ bietet die Optionen, die du unter Einstellungen → Darstellung & Sprache → Editor wählst – etwa Später heute, Heute Abend, Wochenende, Nächste Woche –, jede mit eigener Uhrzeit und dem Ziel daneben. Dazu „Datum wählen …“ mit Kalender.",
+      "en": "My tasks: “Move to …” offers the options you choose under Settings → Appearance & language → Editor – such as later today, this evening, weekend, next week – each with its own time and its target beside it. Plus “Pick a date …” with a calendar.",
+      "fr": "Mes tâches : « Déplacer vers … » propose les options choisies sous Paramètres → Apparence et langue → Éditeur – plus tard aujourd’hui, ce soir, week-end, semaine prochaine… –, chacune avec son heure et sa cible à côté. Plus « Choisir une date … » avec un calendrier.",
+      "zh": "我的任务：“移动到 …”提供你在“设置 → 外观与语言 → 编辑器”中选择的选项——如今天晚些时候、今晚、周末、下周——每项都有自己的时间并在旁边显示目标。另有带日历的“选择日期 …”。",
+      "issues": [
+        1031
+      ]
+    }
+  ],
+  "fixes": []
+}

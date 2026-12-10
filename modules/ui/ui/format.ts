@@ -1,6 +1,7 @@
 // Small formatting helpers of the start page (also used elsewhere in the
 // workspace): the greeting by time of day, edit times, dates.
 import { clockOptions } from "@/modules/ui/clock";
+import { formatDuration } from "@/modules/shared/durations";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { translate, type Locale } from "@/modules/i18n/i18n";
 
@@ -49,8 +50,11 @@ export function clockTime(iso: string) {
   const date = new Date(iso);
   return Number.isFinite(date.getTime()) ? date.toLocaleTimeString(LOCALE_TAG, clockOptions({ hour: "2-digit", minute: "2-digit" })) : "";
 }
-export function hours(value: number) {
-  return `${value.toLocaleString(LOCALE_TAG, { maximumFractionDigits: 1 })} h`;
+// Time tracked, as everywhere else time is tracked: "23h", "22h 36m"
+// (#1044; it was decimal hours, "22,6 h"). From the exact seconds, else
+// from the hours of an answer without them.
+export function trackedTime(seconds: number | undefined, hours: number | undefined) {
+  return formatDuration(seconds ?? Math.round((hours ?? 0) * 3600));
 }
 export function ago(ms: number, now = Date.now(), locale: Locale = "de") {
   const t = translate(locale);

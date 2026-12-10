@@ -251,6 +251,15 @@ export const SETTINGS_SECTIONS: SectionMeta[] = [
         level: "normal",
       },
       {
+        title: { de: "Aufgaben verschieben", en: "Postponing tasks" },
+        keywords: {
+          de: "verschieben später morgen nächste woche wochenende heute abend schlummern zurückstellen meine aufgaben fälligkeit uhrzeit optionen",
+          en: "postpone snooze defer later today tomorrow next week weekend this evening my tasks due date time options move to",
+        },
+        anchor: "postpone-options",
+        level: "normal",
+      },
+      {
         title: { de: "Formatierungsleiste", en: "Formatting toolbar" },
         keywords: { de: "symbolleiste toolbar leiste ausblenden fokusmodus formatieren", en: "toolbar bar hide focus mode formatting" },
         anchor: "formatting-toolbar",
@@ -772,6 +781,11 @@ export const SETTINGS_SECTIONS: SectionMeta[] = [
       { title: { de: "Export / Import", en: "Export / import" }, keywords: { de: "tarife pläne datei json import export abrechnung ki kontingent modell", en: "plans file json import export billing ai quota model" }, anchor: "limits-file" },
       { title: { de: "Versionen aufbewahren", en: "Keep versions" }, anchor: "retention" },
       { title: { de: "Workflows", en: "Workflows" }, keywords: { de: "automation läufe ablauf grenzen warteschlange", en: "automation runs flow limits queue" }, anchor: "workflows" },
+      {
+        title: { de: "KI-Tokens pro Workflow und Tag", en: "AI tokens per workflow per day" },
+        keywords: { de: "ki budget tokens workflow tag kontingent knoten", en: "ai budget tokens workflow day quota nodes" },
+        anchor: "workflow-ai-tokens",
+      },
     ],
   },
   {

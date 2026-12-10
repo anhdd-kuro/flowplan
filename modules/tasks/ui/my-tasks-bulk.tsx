@@ -5,9 +5,9 @@
 import { useState } from "react";
 import { CalendarBlank, CheckSquare } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { addDays } from "@/modules/tasks/due-range";
+import { addDays } from "@/modules/shared/due-range";
 
-export type BatchOp = { kind: "due"; due?: string | null } | { kind: "done" } | { kind: "delete" } | { kind: "move"; targetId: string };
+export type BatchOp = { kind: "due"; due?: string | null } | { kind: "done" } | { kind: "delete" } | { kind: "move"; targetId: string; today?: string; zone?: string };
 
 export function MyTasksBulk({
   count,

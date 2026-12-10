@@ -31,6 +31,7 @@ import { setUserNotificationSound, userNotificationSound } from "@/modules/notif
 import { setUserTaskDoneSound, userTaskDoneSound } from "@/modules/notifications/user-task-done-sound";
 import { setUserClock, userClock } from "@/modules/appearance/user-clock";
 import { setUserFoldedGroups, userFoldedGroups } from "@/modules/tasks/user-my-tasks-folded";
+import { setUserPostponeOptions, userPostponeOptions } from "@/modules/tasks/user-postpone-options";
 import { feedFolds, setFeedFolds } from "@/modules/databases/user-feed-folds";
 import { setUserStartScreen, userStartScreen } from "@/modules/mobile/user-start-screen";
 import { adminSetUpdateNotes, recentReleaseNotes, setUserUpdateNotes, userUpdateNotes } from "@/modules/admin/user-update-notes";
@@ -611,6 +612,8 @@ export async function bootstrap(user: Identity, wid?: string) {
     clock: await userClock(user.id),
     // The due groups folded in My tasks (#961, modules/shared/my-tasks-folded.ts).
     myTasksFolded: await userFoldedGroups(user.id),
+    // The postpone options of My tasks (#1031, modules/shared/postpone-options.ts).
+    postponeOptions: await userPostponeOptions(user.id),
     // "Beim Öffnen auf dem Handy" (modules/shared/start-screen.ts).
     startScreen: await userStartScreen(user.id),
     // "Neuigkeiten nach Updates" (#223, modules/admin/user-update-notes.ts): the level
@@ -1516,6 +1519,10 @@ async function runCommand(
       // "Uhrzeit": automatic, 24 or 12 hours (#986, modules/shared/clock-pref.ts).
       case "profile.clock":
         result = await setUserClock(user, b.clock);
+        break;
+      // "Aufgaben verschieben": the options of "Verschieben nach …" in My tasks (#1031, modules/shared/postpone-options.ts).
+      case "profile.postponeOptions":
+        result = await setUserPostponeOptions(user, b.postponeOptions);
         break;
       case "profile.taskDoneSound":
         result = await setUserTaskDoneSound(user, b.taskDoneSound);
@@ -2559,7 +2566,13 @@ async function runCommand(
         result = await undoTasksBatch(user, b);
         break;
       case "task.moveTargets":
-        result = { targets: await taskMoveTargets(user, uuid.parse(b.workspaceId), typeof b.exclude === "string" ? b.exclude : null) };
+        result = {
+          targets: await taskMoveTargets(user, uuid.parse(b.workspaceId), typeof b.exclude === "string" ? b.exclude : null, {
+            // "Heute (Journal)" (#1037): which day is today for the person.
+            today: typeof b.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.today) ? b.today : undefined,
+            zone: typeof b.zone === "string" && b.zone.length <= 100 ? b.zone : undefined,
+          }),
+        };
         break;
       // "Aufgabe hinzufügen" in My tasks (#208, modules/tasks/personal-tasks.ts).
       case "task.add":
@@ -4425,6 +4438,7 @@ async function runCommand(
       case "time.stop":
       case "time.add":
       case "time.delete":
+      case "time.undoStart":
         result = await timeCommand(user, await requirePage(user, pid()), action, b);
         break;
       case "ticket.reply":

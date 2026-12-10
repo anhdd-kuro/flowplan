@@ -33,7 +33,7 @@ import { requireRow } from "@/modules/record-access/require-row";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { notificationOn } from "@/modules/platform/notification-kinds";
 import { rememberTaskTarget } from "@/modules/notifications/notification-targets";
-import { mayHear } from "@/modules/document-model/comment-recipients";
+import { asRecipient, mayHear } from "@/modules/document-model/comment-recipients";
 import type { Identity, Page, Row } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
@@ -48,7 +48,8 @@ import { removeTaskAt, restoreTask, type RemovedTask } from "./doc-task-remove";
 import { cleanTaskText, editTaskLine } from "./task-line-edit";
 import { parseTaskAssignees, taskAssigneesValue } from "@/modules/document-model/task-assignee";
 import { localToday } from "@/modules/document-model/task-due";
-import { ISO_DAY, isoDayOf } from "./due-range";
+import { ISO_DAY, isoDayOf } from "@/modules/shared/due-range";
+import { taskRecordContexts, type TaskRecordContext } from "./task-record-context";
 
 // The state as doc_tasks keeps it: NULL for open and done (`checked` says which).
 const storedStatus = (status: TaskStatus) => (isStoredStatus(status) ? status : null);
@@ -162,6 +163,7 @@ export async function syncDocTasks(
   const wasDone = new Set(previous.filter((t) => Number(t.checked) && !t.status).map((t) => t.text));
   const previousOf = taskBefore(previous, tasks);
   await followDoneLog(page, rowId, previousOf, tasks, wasDone);
+  if (notify) await moveRecurringReminders(page.id, rowId, previous, tasks);
   await orm.delete(t).where(ofDocument);
   const notified = new Set<string>();
   const logged = new Set<string>();
@@ -231,6 +233,39 @@ export async function syncDocTasks(
   return assignees;
 }
 
+// A recurring task ticked off in this change (#1025, #810 – from My tasks,
+// a widget or the editor): one more closed task with its text, as many
+// open ones as before (the next one took its place). The reminders with
+// that text as their note (modules/notifications/page-reminders.ts) move on by as many days
+// as the due date did, so the next one reminds as the ticked one would
+// have – the ticked one is done and would not remind any more.
+async function moveRecurringReminders(pageId: string, rowId: string | null, previous: { idx: number; text: string; checked: number }[], tasks: DocTask[]) {
+  type Count = { open: number; closed: number };
+  const counts = (list: { text: string; closed: boolean }[]) => {
+    const map = new Map<string, Count>();
+    for (const t of list) {
+      const c = map.get(t.text) || { open: 0, closed: 0 };
+      if (t.closed) c.closed++;
+      else c.open++;
+      map.set(t.text, c);
+    }
+    return map;
+  };
+  // One stored row per assignee: each task once, by its position.
+  const before = counts([...new Map(previous.map((t) => [Number(t.idx), t])).values()].map((t) => ({ text: t.text, closed: Number(t.checked) === 1 })));
+  const current = tasks.filter((t) => !t.continued).map((t) => ({ ...t, text: t.text.slice(0, TASK_TEXT_MAX), closed: t.checked }));
+  const after = counts(current);
+  const day = (value: string) => Date.parse(`${value}T00:00:00Z`) / 86_400_000;
+  for (const [text, now] of after) {
+    const was = before.get(text) || { open: 0, closed: 0 };
+    if (!text || now.closed !== was.closed + 1 || now.open !== was.open || !now.open) continue;
+    const next = current.filter((t) => t.text === text && !t.closed && t.repeat && t.due).sort((a, b) => b.due!.localeCompare(a.due!))[0];
+    const ticked = next && current.filter((t) => t.text === text && t.closed && t.due && t.due < next.due!).sort((a, b) => b.due!.localeCompare(a.due!))[0];
+    if (!next || !ticked) continue;
+    await (await import("@/modules/notifications/page-reminders")).shiftTaskReminders(pageId, rowId, text, day(next.due!) - day(ticked.due!));
+  }
+}
+
 type StoredTask = { idx: number; text: string; checked: number; status: string | null; block_id: string | null };
 // The stored row of a task before this save (#249): the one with the same
 // block id; without ids on either side, the one at the same position – and
@@ -293,7 +328,12 @@ type TaskRow = {
 };
 // A list of ids: those of the person's workspaces among them (My tasks →
 // "Alle Arbeitsbereiche", #564), still in one query.
-async function taskRows(user: Identity, workspaceId: string | readonly string[] | null, includeDone: boolean) {
+// What the lists carry besides the tasks themselves. `records` (#1027, My
+// tasks): each task in a record's document with that record's title and
+// icon (modules/tasks/task-record-context.ts) – null where the person may not see
+// the title; left out (undefined) without it.
+export type TaskListOptions = { records?: boolean };
+async function taskRows(user: Identity, workspaceId: string | readonly string[] | null, includeDone: boolean, options: TaskListOptions = {}) {
   const some = Array.isArray(workspaceId) ? (workspaceId as readonly string[]) : null;
   if (some && !some.length) return [];
   const t = docTasksTable;
@@ -356,6 +396,7 @@ async function taskRows(user: Identity, workspaceId: string | readonly string[] 
   // Given to the person by someone else since they last opened My tasks (#208).
   const [me] = await orm.select({ tasks_seen_at: usersTable.tasks_seen_at }).from(usersTable).where(eq(usersTable.id, user.id)).limit(1);
   const seen = Number(me?.tasks_seen_at || 0);
+  const pages = new Map<string, Page | null>();
   const allowed = new Map<string, boolean>(),
     hidden = new Map<string, Set<string>>(),
     // May change the page's tasks (#882: what My tasks' menu offers).
@@ -363,10 +404,11 @@ async function taskRows(user: Identity, workspaceId: string | readonly string[] 
   // The roles of all pages of the workspaces with tasks at once (#383):
   // pageRole() below answers from them.
   if (rows.length) for (const w of new Set(rows.map((r) => r.workspace_id))) await workspaceRoles(user, w);
-  return (await filterAsync(rows, async (row) => {
+  const listed = (await filterAsync(rows, async (row) => {
       if (!allowed.has(row.page_id)) {
         // Raw: read as a Page.
         const page = await one<Page>("SELECT * FROM pages WHERE id=?", row.page_id);
+        pages.set(row.page_id, page ?? null);
         const role = page ? await pageRole(user, page) : null;
         allowed.set(row.page_id, !!page && !!role && !(await journalLocked(user, page)));
         writable.set(row.page_id, !!page && (role === "editor" || role === "owner") && !page.locked && user.apiScope !== "read");
@@ -402,9 +444,13 @@ async function taskRows(user: Identity, workspaceId: string | readonly string[] 
       // a read-only record's tasks are refused by the server (#882).
       editable: writable.get(row.page_id) === true,
     }));
+  type Listed = (typeof listed)[number] & { record?: TaskRecordContext | null };
+  if (!options.records) return listed as Listed[];
+  const records = await taskRecordContexts(user, listed, pages);
+  return listed.map((task): Listed => ({ ...task, record: task.rowId ? (records.get(`${task.pageId}:${task.rowId}`) ?? null) : null }));
 }
-export async function myTasks(user: Identity, workspaceId: string, includeDone = false) {
-  return (await taskRows(user, workspaceId, includeDone)).slice(0, 500);
+export async function myTasks(user: Identity, workspaceId: string, includeDone = false, options: TaskListOptions = {}) {
+  return (await taskRows(user, workspaceId, includeDone, options)).slice(0, 500);
 }
 // Open tasks across all of the person's workspaces (widgets of the mobile app).
 export async function openTasksEverywhere(user: Identity) {
@@ -412,11 +458,11 @@ export async function openTasksEverywhere(user: Identity) {
 }
 // Tasks in the given workspaces of the person (one query, at most 1000),
 // for My tasks → "Alle Arbeitsbereiche" (modules/tasks/all-workspace-tasks.ts, #564).
-export async function tasksInWorkspaces(user: Identity, workspaceIds: readonly string[], includeDone = false) {
-  return await taskRows(user, workspaceIds, includeDone);
+export async function tasksInWorkspaces(user: Identity, workspaceIds: readonly string[], includeDone = false, options: TaskListOptions = {}) {
+  return await taskRows(user, workspaceIds, includeDone, options);
 }
 // The person's tasks in their other workspaces, per workspace.
-export async function otherWorkspaceTasks(user: Identity, workspaceId: string, includeDone = false) {
+export async function otherWorkspaceTasks(user: Identity, workspaceId: string, includeDone = false, options: TaskListOptions = {}) {
   const ws = workspacesTable;
   const names = new Map(
     (await orm
@@ -427,7 +473,7 @@ export async function otherWorkspaceTasks(user: Identity, workspaceId: string, i
       .orderBy(sql`lower(${ws.name})`)).map((w) => [w.id, w.name]),
   );
   if (!names.size) return [];
-  const tasks = (await taskRows(user, null, includeDone)).filter((t) => names.has(t.workspaceId));
+  const tasks = (await taskRows(user, null, includeDone, options)).filter((t) => names.has(t.workspaceId));
   return [...names]
     .map(([id, name]) => ({ workspaceId: id, name, tasks: tasks.filter((t) => t.workspaceId === id).slice(0, 200) }))
     .filter((w) => w.tasks.length);
@@ -669,37 +715,52 @@ export async function restoreDocTask(user: Identity, input: unknown) {
   return result.publish;
 }
 
-// Morning reminders: open tasks due today, once per task and person.
+// "Heute fällig" (subtype task_due): every open task in a document that is
+// given to a person and due today is announced to them once, from 8
+// o'clock (server time) – also when nobody set a reminder on it. It is not
+// a reminder (modules/notifications/page-reminders.ts, modules/databases/date-reminders.ts) but a kind of
+// its own, "task_due" ("Fällige Aufgaben"), only in the inbox by default
+// (modules/platform/notification-kinds.ts notificationDefaults); the inbox says why it
+// came and where to switch it off (#1040). Records of a database get no
+// such notice themselves – only tasks in documents, a record's document
+// included (then with the record's title). Once per person, document (a
+// record's own counts by itself: task_reminders.row_id), text and day.
 export async function processDueTasks(today = localToday()) {
   // Raw: notificationOn() builds SQL text with ? placeholders.
   const due = await all<{ id: string; page_id: string; row_id: string; text: string; assignee: string; title: string }>(
     `SELECT t.id,t.page_id,t.row_id,t.text,t.assignee,p.title FROM doc_tasks t JOIN pages p ON p.id=t.page_id
      WHERE t.due=? AND t.checked=0 AND t.assignee IS NOT NULL AND p.deleted_at IS NULL
      AND (t.row_id='' OR EXISTS (SELECT 1 FROM rows r WHERE r.id=t.row_id AND r.page_id=t.page_id))
-     AND NOT EXISTS(SELECT 1 FROM task_reminders r WHERE r.user_id=t.assignee AND r.page_id=t.page_id AND r.text=t.text AND r.due=t.due)
-     AND ${notificationOn("inbox", "t.assignee", "'reminder'")}
+     AND NOT EXISTS(SELECT 1 FROM task_reminders r WHERE r.user_id=t.assignee AND r.page_id=t.page_id AND r.row_id=t.row_id AND r.text=t.text AND r.due=t.due)
+     AND ${notificationOn("inbox", "t.assignee", "'task_due'")}
      LIMIT 500`,
     today,
   );
   let sent = 0;
   for (const task of due) {
-    await orm.insert(taskRemindersTable).values({ user_id: task.assignee, page_id: task.page_id, text: task.text, due: today }).onConflictDoNothing();
+    await orm.insert(taskRemindersTable).values({ user_id: task.assignee, page_id: task.page_id, row_id: task.row_id, text: task.text, due: today }).onConflictDoNothing();
     // Nobody hears of a task they may not read (a page they cannot open, a
     // private record): the same check as My tasks and the assignment notice.
     // Raw: read as a Page.
     const page = await one<Page>("SELECT * FROM pages WHERE id=?", task.page_id);
     if (!page || !(await mayHear(task.assignee, page, task.row_id || null))) continue;
     sent++;
+    // In a record's document: the record's title as well – the database's
+    // title alone does not say where the task is –, when its reader may see it.
+    const recipient = task.row_id ? await asRecipient(task.assignee) : null;
+    const record = recipient
+      ? (await taskRecordContexts(recipient, [{ pageId: page.id, rowId: task.row_id }], new Map([[page.id, page]]))).get(`${page.id}:${task.row_id}`)?.title
+      : undefined;
     const notificationId = id();
     // Raw: NOTIFICATION_FIELDS is a column list shared by every notice.
     await run(
-      `INSERT INTO notifications(id,user_id,body,page_id,row_id,kind,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,?,'reminder',${NOTIFICATION_FIELD_VALUES})`,
+      `INSERT INTO notifications(id,user_id,body,page_id,row_id,kind,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,?,'task_due',${NOTIFICATION_FIELD_VALUES})`,
       notificationId,
       task.assignee,
       `Heute fällig: ${task.text.slice(0, 120)} („${task.title || "Ohne Titel"}“)`,
       task.page_id,
       task.row_id || null,
-      ...notificationFields({ subtype: "task_due", params: { page: task.title, task: task.text.slice(0, 120) } }),
+      ...notificationFields({ subtype: "task_due", params: { page: task.title, task: task.text.slice(0, 120), ...(record ? { record } : {}) } }),
     );
     // "Done" and "Tomorrow" on the app's notification (modules/notifications/notification-actions.ts).
     await rememberTaskTarget(notificationId, { type: "doc", pageId: task.page_id, rowId: task.row_id || null, key: taskKey(task.text) });

@@ -79,7 +79,7 @@ export function MyTaskRepeatDialog({
       onClose={() => !busy && onClose()}
       title={t("Wiederholen", "Repeat")}
       subtitle={title}
-      className="my-task-repeat-dialog"
+      className="my-task-repeat-dialog task-dialog"
     >
       <form
         className="my-task-repeat-form display-grid gap-3 [&_.sd-row-control>.fp-select]:min-w-50"

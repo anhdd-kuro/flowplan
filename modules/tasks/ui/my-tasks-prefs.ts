@@ -3,7 +3,7 @@
 // workspaces and the layout (#564). Nothing loads before they are read, so
 // the list is not fetched twice (or shown with the wrong filters).
 import { useEffect, useState } from "react";
-import { DUE_RANGES, type DueRange } from "@/modules/tasks/due-range";
+import { DUE_RANGES, type DueRange } from "@/modules/shared/due-range";
 import { MY_TASKS_DEFAULTS, type MyTasksFilters } from "@/modules/tasks/my-tasks-filter";
 
 export type Scope = "here" | "all";
@@ -54,7 +54,9 @@ function storedFilters(): MyTasksFilters {
   return MY_TASKS_DEFAULTS;
 }
 
-export function useDeviceChoices() {
+// `compact`: the start page's widget (#1029) – this workspace, as a list, its
+// own filters (kept in its settings): nothing is read from or kept on the device.
+export function useDeviceChoices(compact = false) {
   const [ready, setReady] = useState(false);
   const [filters, setFiltersState] = useState<MyTasksFilters>(MY_TASKS_DEFAULTS);
   const [scope, setScopeState] = useState<Scope>("here");
@@ -62,12 +64,14 @@ export function useDeviceChoices() {
   // The workspace chips of "Alle Arbeitsbereiche": none chosen means all.
   const [chosen, setChosen] = useState<string[]>([]);
   useEffect(() => {
-    setFiltersState(storedFilters());
-    setScopeState(stored<Scope>(SCOPE_KEY, ["here", "all"], "here"));
-    setLayoutState(stored<Layout>(LAYOUT_KEY, ["list", "board"], "list"));
-    setChosen(storedWorkspaces());
+    if (!compact) {
+      setFiltersState(storedFilters());
+      setScopeState(stored<Scope>(SCOPE_KEY, ["here", "all"], "here"));
+      setLayoutState(stored<Layout>(LAYOUT_KEY, ["list", "board"], "list"));
+      setChosen(storedWorkspaces());
+    }
     setReady(true);
-  }, []);
+  }, [compact]);
   const setFilters = (patch: Partial<MyTasksFilters>) =>
     setFiltersState((current) => {
       const next = { ...current, ...patch };

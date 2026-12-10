@@ -3,8 +3,16 @@
 // (#457 a task database, #803 today's journal day): the open tasks like the
 // one being typed (#865), the repeat (#978) and the reminder (#973) the text
 // asks for as chips, and the notes on what an add did.
+//
+// #1023: Tab in the field searches the destination as quick capture does
+// (modules/capture/capture-target-keys.ts): the target chip's panel opens
+// with a search field; Alt+↓/↑ switch the destination directly.
+//
+// #1024: the due date the text names ("morgen", "Freitag 15:00", or the
+// first day of a repeat) shows as a 📅 chip before the 🔁 and 🔔 ones
+// (modules/tasks/task-draft-due.ts).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Tray } from "@phosphor-icons/react";
+import { MagnifyingGlass, Plus, Tray } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { clockOptions } from "@/modules/ui/clock";
 import { api, PageIcon } from "@/modules/ui/ui/ui";
@@ -14,6 +22,8 @@ import { taskRepeatText } from "@/modules/document-model/task-repeat";
 import { PAGE_REMINDERS_CHANGED } from "@/modules/notifications/ui/page-reminder-open";
 import { similarTasks } from "@/modules/tasks/task-search";
 import { repeatInText } from "@/modules/tasks/task-repeat-parse";
+import { draftDue } from "@/modules/tasks/task-draft-due";
+import { captureFieldKey, captureSearchKey, filterCaptureTargets, stepCaptureTarget } from "@/modules/capture/capture-target-keys";
 import { quickReminder, reminderLocalDate } from "@/modules/tasks/task-reminder-parse";
 import type { TaskTarget, TaskTargetProblem } from "@/modules/tasks/my-task-target";
 import { DRAFT_CHIP } from "./task-classes";
@@ -21,6 +31,9 @@ import { searchTexts, today, type Entry, type Personal } from "./my-tasks-data";
 
 type T = (de: string, en: string) => string;
 type TargetDatabase = { id: string; title: string; icon: string; space: string };
+// The destinations in the panel's order: the own page, the task databases,
+// the journals (#1023: what the search and Alt+↑/↓ go through).
+type TargetChoice = { key: string; databaseId: string | null; journalId: string | null; name: string; detail: string; icon: string | null };
 export type AddResult = {
   target?: "page" | "database" | "journal";
   title?: string;
@@ -32,6 +45,8 @@ export type AddResult = {
 };
 // The notes above the filters (a target that takes no tasks, what an add did).
 const NOTICE = "my-tasks-notice mt-[-0.25rem] mx-0 mb-3 text-md text-secondary-text";
+// …in the start page's widget (#1029).
+const NOTICE_COMPACT = "my-tasks-notice mt-0 mx-0 mb-2 text-sm text-secondary-text";
 
 const journalName = (t: T, title: string) => title || t("Journal", "Journal");
 export const targetName = (t: T, target: TaskTarget | undefined) =>
@@ -81,6 +96,8 @@ export function MyTasksAdd({
   workspaceId,
   personal,
   entries,
+  compact = false,
+  uid,
   onTarget,
   onShow,
   onAdded,
@@ -90,6 +107,10 @@ export function MyTasksAdd({
   personal: Personal;
   // The list's entries: the open ones like the new task show below the field.
   entries: Entry[];
+  // The start page's widget (#1029): narrower, and no list of similar tasks.
+  compact?: boolean;
+  // Ids and radio groups of their own: a start page may hold two widgets.
+  uid: (name: string) => string;
   // Stable (useCallback): the chip's panel loads when it changes.
   onTarget: (target: TaskTarget) => void;
   // A similar task chosen: shown in the list.
@@ -108,6 +129,12 @@ export function MyTasksAdd({
   const [targetDatabases, setTargetDatabases] = useState<TargetDatabase[] | null>(null);
   const [targetJournals, setTargetJournals] = useState<TargetDatabase[]>([]);
   const [targetBusy, setTargetBusy] = useState(false);
+  // #1023: the panel's destination search – what is typed and the highlighted
+  // one (-1: the current destination); opened with Tab from the field, Esc
+  // goes back to the field.
+  const [targetQuery, setTargetQuery] = useState("");
+  const [targetActive, setTargetActive] = useState(-1);
+  const targetFromField = useRef(false);
   // The open tasks like the one being typed: shown while the field has the
   // focus; the one chosen with the arrow keys (-1: none, Enter adds).
   const [addFocused, setAddFocused] = useState(false);
@@ -115,10 +142,14 @@ export function MyTasksAdd({
   const input = useRef<HTMLInputElement>(null);
   const target = personal.target;
   // The target chip opened: the databases to choose from.
+  const fetchTargets = () => api<{ databases: TargetDatabase[]; journals?: TargetDatabase[]; target: TaskTarget }>(`/api/tasks/targets?workspace=${workspaceId}`);
   useEffect(() => {
     if (!targetOpen) return;
     let active = true;
-    api<{ databases: TargetDatabase[]; journals?: TargetDatabase[]; target: TaskTarget }>(`/api/tasks/targets?workspace=${workspaceId}`)
+    // The search starts empty, on the current destination.
+    setTargetQuery("");
+    setTargetActive(-1);
+    fetchTargets()
       .then((r) => {
         if (!active) return;
         setTargetDatabases(r.databases);
@@ -144,6 +175,69 @@ export function MyTasksAdd({
       setTargetBusy(false);
     }
   };
+  // "Journal · heute" – with the journal's name when there are several (#803).
+  const journalChoice = (title: string) =>
+    targetJournals.length > 1 ? t(`${journalName(t, title)} · heute`, `${journalName(t, title)} · today`) : t("Journal · heute", "Journal · today");
+  const targetChoices = (databases: TargetDatabase[], journals: TargetDatabase[]): TargetChoice[] => [
+    { key: "page", databaseId: null, journalId: null, name: t("Meine Seite „Aufgaben“", "My page “Tasks”"), detail: t("Ein Dokument in deinem privaten Bereich", "A document in your private space"), icon: null },
+    ...databases.map((d) => ({ key: `database:${d.id}`, databaseId: d.id, journalId: null, name: d.title || t("Ohne Titel", "Untitled"), detail: d.space, icon: d.icon })),
+    ...journals.map((j) => ({
+      key: `journal:${j.id}`,
+      databaseId: null,
+      journalId: j.id,
+      name: journalChoice(j.title),
+      detail: [t("Seite von heute", "Today's page"), j.space].filter(Boolean).join(" · "),
+      icon: j.icon,
+    })),
+  ];
+  const isCurrentTarget = (choice: TargetChoice) => {
+    if (choice.databaseId) return target?.kind === "database" && target.id === choice.databaseId;
+    if (choice.journalId) return target?.kind === "journal" && target.id === choice.journalId;
+    return !target || target.kind === "page";
+  };
+  // Alt+↓ / Alt+↑ in the field (#1023): the next or previous destination at once.
+  const cycleTarget = async (step: number) => {
+    if (targetBusy) return;
+    let databases = targetDatabases,
+      journals = targetJournals;
+    if (!databases) {
+      try {
+        const r = await fetchTargets();
+        databases = r.databases;
+        journals = r.journals || [];
+        setTargetDatabases(databases);
+        setTargetJournals(journals);
+      } catch (e) {
+        onError((e as Error).message);
+        return;
+      }
+    }
+    const choices = targetChoices(databases, journals);
+    const next = choices[stepCaptureTarget(Math.max(0, choices.findIndex(isCurrentTarget)), step, choices.length)];
+    if (next && !isCurrentTarget(next)) await chooseTarget(next.databaseId, next.journalId);
+  };
+  // #1024: the due date the text names ("morgen", "Freitag 15:00"), or the
+  // first day of a repeat, shown as a chip before saving: "Morgen, Fr. 11. Dez.".
+  const draftDate = useMemo(() => {
+    const now = today();
+    const found = draftDue(draft, { today: now, locale });
+    if (!found) return "";
+    const days = Math.round((Date.parse(`${found.date}T00:00:00Z`) - Date.parse(`${now}T00:00:00Z`)) / 864e5);
+    const date = new Date(`${found.date}T00:00:00Z`).toLocaleDateString(locale, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      ...(found.date.slice(0, 4) === now.slice(0, 4) ? {} : { year: "numeric" }),
+      timeZone: "UTC",
+    });
+    const relative = days === 0 ? t("Heute", "Today") : days === 1 ? t("Morgen", "Tomorrow") : "";
+    let time = "";
+    if (found.time) {
+      const [h, m] = found.time.split(":").map(Number);
+      time = ` ${new Date(Date.UTC(2000, 0, 1, h, m)).toLocaleTimeString(locale, clockOptions({ hour: "2-digit", minute: "2-digit", timeZone: "UTC" }))}`;
+    }
+    return `${relative ? `${relative}, ` : ""}${date}${time}`;
+  }, [draft, locale, t]);
   // #973: the reminder the text asks for, shown as a chip before saving.
   const draftReminder = useMemo(() => {
     const found = quickReminder(draft, { today: today(), locale });
@@ -200,105 +294,156 @@ export function MyTasksAdd({
     onShow(key);
   };
   // While a new task is typed: the open ones like it (#865).
-  const similar = addFocused && !targetOpen ? similarTasks(draft, entries.filter((entry) => !entry.checked), (entry) => searchTexts(entry)[0] || "") : [];
+  const similar = addFocused && !targetOpen && !compact ? similarTasks(draft, entries.filter((entry) => !entry.checked), (entry) => searchTexts(entry)[0] || "") : [];
   const intoDatabase = target?.kind === "database" && !target.problem;
   const intoJournal = target?.kind === "journal" && !target.problem;
   const linkName = targetLinkName(t, target);
-  // "Journal · heute" – with the journal's name when there are several (#803).
-  const journalChoice = (title: string) =>
-    targetJournals.length > 1 ? t(`${journalName(t, title)} · heute`, `${journalName(t, title)} · today`) : t("Journal · heute", "Journal · today");
-  // Where "Aufgabe hinzufügen" writes: the own page or a task database.
-  const targetChip = (
-    <ChipPopover
-      icon={<Tray size={15} />}
-      label={targetName(t, target)}
-      name={t(`Ziel: ${targetName(t, target)}`, `Goes to: ${targetName(t, target)}`)}
-      active={!!target && target.kind !== "page"}
-      panelLabel={t("Neue Aufgaben landen in", "New tasks go to")}
-      className="my-tasks-target [&>button]:max-w-[12.5rem] [&>button>span]:overflow-hidden [&>button>span]:text-ellipsis [&>button>span]:whitespace-nowrap"
-      panelClassName="my-tasks-target-panel max-h-tasks-target-panel [&>div]:p-1.5"
-      open={targetOpen}
-      onOpenChange={setTargetOpen}
-    >
-      <fieldset
-        className="chip-panel chip-options my-tasks-targets"
-        disabled={targetBusy}
-        // Enter on a choice does not add the half-typed task (the panel sits in the form).
-        onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+  // Where "Aufgabe hinzufügen" writes: the own page or a task database. #1023:
+  // a search above the choices, as in quick capture – it has the focus when
+  // the panel opens (Tab in the field opens it); typing filters, ↑/↓ move the
+  // highlight, Enter or Tab take it, Esc goes back.
+  const targetChip = () => {
+    const choices = targetDatabases ? targetChoices(targetDatabases, targetJournals) : [];
+    const shown = filterCaptureTargets(choices, targetQuery, (c) => [c.name, c.detail]);
+    const current = shown.findIndex(isCurrentTarget);
+    const active = shown.length ? (targetActive >= 0 ? Math.min(targetActive, shown.length - 1) : Math.max(0, current)) : -1;
+    const searching = targetQuery.trim().length > 0;
+    const backToField = () => {
+      setTargetOpen(false);
+      requestAnimationFrame(() => input.current?.focus());
+    };
+    const take = (choice: TargetChoice | undefined) => {
+      if (!choice) return;
+      if (isCurrentTarget(choice)) backToField();
+      else void chooseTarget(choice.databaseId, choice.journalId);
+    };
+    return (
+      <ChipPopover
+        icon={<Tray size={15} />}
+        label={targetName(t, target)}
+        name={t(`Ziel: ${targetName(t, target)}`, `Goes to: ${targetName(t, target)}`)}
+        active={!!target && target.kind !== "page"}
+        panelLabel={t("Neue Aufgaben landen in", "New tasks go to")}
+        className={`my-tasks-target [&>button>span]:overflow-hidden [&>button>span]:text-ellipsis [&>button>span]:whitespace-nowrap ${compact ? "[&>button]:max-w-32" : "[&>button]:max-w-[12.5rem]"}`}
+        panelClassName="my-tasks-target-panel max-h-tasks-target-panel [&>div]:p-1.5"
+        open={targetOpen}
+        onOpenChange={(open) => {
+          // Opened or closed with the chip: Esc goes back to the chip.
+          targetFromField.current = false;
+          setTargetOpen(open);
+        }}
       >
-        <legend className="sr-only">{t("Neue Aufgaben landen in", "New tasks go to")}</legend>
-        <label data-active={!target || target.kind === "page"}>
-          <input type="radio" name="my-tasks-target" checked={!target || target.kind === "page"} onChange={() => void chooseTarget(null)} />
-          <span>
-            {t("Meine Seite „Aufgaben“", "My page “Tasks”")}
-            <small>{t("Ein Dokument in deinem privaten Bereich", "A document in your private space")}</small>
-          </span>
-        </label>
-        {target && target.kind !== "page" && !(target.kind === "database" ? targetDatabases : targetDatabases && targetJournals)?.some((d) => d.id === target.id) && (
-          <label data-active="true">
-            <input type="radio" name="my-tasks-target" checked readOnly />
-            <span>
-              {targetName(t, target)}
-              <small>
-                {target.problem
-                  ? t("Nimmt gerade keine Aufgaben an", "Takes no tasks right now")
-                  : target.kind === "journal"
-                    ? t("Seite von heute", "Today's page")
-                    : t("Datenbank", "Database")}
-              </small>
-            </span>
-          </label>
-        )}
-        {!targetDatabases ? (
-          <p className="muted mt-1 mx-2.5 mb-1.5 text-sm">{t("Wird geladen …", "Loading …")}</p>
-        ) : (
-          targetDatabases.map((d) => (
-            <label key={d.id} data-active={target?.kind === "database" && target.id === d.id}>
-              <input type="radio" name="my-tasks-target" checked={target?.kind === "database" && target.id === d.id} onChange={() => void chooseTarget(d.id)} />
+        <div className="chip-panel my-tasks-target-search flex items-center gap-1.5 mt-0 mx-0 mb-1.5 px-2.5 border border-border rounded-md text-muted-foreground focus-within:border-primary">
+          <MagnifyingGlass size={14} aria-hidden="true" />
+          <input
+            type="search"
+            role="combobox"
+            className="flex-1 [.my-tasks-add_&]:py-[0.4375rem] [.my-tasks-add_&]:text-md"
+            value={targetQuery}
+            disabled={targetBusy}
+            placeholder={t("Ziel suchen …", "Search destinations …")}
+            aria-label={t("Ziel suchen", "Search destinations")}
+            aria-expanded="true"
+            aria-controls={uid("my-tasks-targets")}
+            aria-activedescendant={active >= 0 ? `${uid("my-tasks-target")}-${shown[active].key}` : undefined}
+            enterKeyHint="go"
+            onChange={(e) => {
+              setTargetQuery(e.target.value);
+              setTargetActive(0);
+            }}
+            onKeyDown={(e) => {
+              const key = captureSearchKey({ ...e, isComposing: e.nativeEvent.isComposing });
+              if (key === "down" || key === "up") {
+                e.preventDefault();
+                setTargetActive(stepCaptureTarget(Math.max(0, active), key === "down" ? 1 : -1, shown.length));
+              } else if (key === "choose") {
+                e.preventDefault();
+                take(shown[active]);
+              } else if (key === "close" && targetFromField.current) {
+                e.preventDefault();
+                e.stopPropagation();
+                backToField();
+              }
+            }}
+          />
+        </div>
+        <fieldset
+          id={uid("my-tasks-targets")}
+          className="chip-panel chip-options my-tasks-targets [&>label[data-highlight]]:outline-2 [&>label[data-highlight]]:outline-primary [&>label[data-highlight]]:-outline-offset-2"
+          disabled={targetBusy}
+          // Enter on a choice does not add the half-typed task (the panel sits in the form).
+          onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+        >
+          <legend className="sr-only">{t("Neue Aufgaben landen in", "New tasks go to")}</legend>
+          {!targetDatabases && (
+            <label data-active={!target || target.kind === "page"}>
+              <input type="radio" name={uid("my-tasks-target")} checked={!target || target.kind === "page"} onChange={() => void chooseTarget(null)} />
               <span>
-                <span className="my-tasks-target-name inline-flex items-center gap-1.5">
-                  <PageIcon name={d.icon} size={14} />
-                  {d.title || t("Ohne Titel", "Untitled")}
-                </span>
-                <small>{d.space}</small>
+                {t("Meine Seite „Aufgaben“", "My page “Tasks”")}
+                <small>{t("Ein Dokument in deinem privaten Bereich", "A document in your private space")}</small>
               </span>
             </label>
-          ))
-        )}
-        {targetDatabases &&
-          targetJournals.map((j) => (
-            <label key={j.id} data-active={target?.kind === "journal" && target.id === j.id}>
-              <input
-                type="radio"
-                name="my-tasks-target"
-                checked={target?.kind === "journal" && target.id === j.id}
-                onChange={() => void chooseTarget(null, j.id)}
-              />
+          )}
+          {!searching && target && target.kind !== "page" && !(target.kind === "database" ? targetDatabases : targetDatabases && targetJournals)?.some((d) => d.id === target.id) && (
+            <label data-active="true">
+              <input type="radio" name={uid("my-tasks-target")} checked readOnly />
               <span>
-                <span className="my-tasks-target-name inline-flex items-center gap-1.5">
-                  <PageIcon name={j.icon} size={14} />
-                  {journalChoice(j.title)}
-                </span>
-                <small>{[t("Seite von heute", "Today's page"), j.space].filter(Boolean).join(" · ")}</small>
+                {targetName(t, target)}
+                <small>
+                  {target.problem
+                    ? t("Nimmt gerade keine Aufgaben an", "Takes no tasks right now")
+                    : target.kind === "journal"
+                      ? t("Seite von heute", "Today's page")
+                      : t("Datenbank", "Database")}
+                </small>
               </span>
             </label>
-          ))}
-        {targetDatabases && !targetDatabases.length && (
-          <p className="muted mt-1 mx-2.5 mb-1.5 text-sm">
-            {t(
-              "Keine Datenbank mit Status oder Erledigt-Häkchen, in der du Einträge anlegen darfst.",
-              "No database with a status or a done checkbox that you may add records to.",
-            )}
-          </p>
-        )}
-      </fieldset>
-    </ChipPopover>
-  );
+          )}
+          {!targetDatabases ? (
+            <p className="muted mt-1 mx-2.5 mb-1.5 text-sm">{t("Wird geladen …", "Loading …")}</p>
+          ) : (
+            shown.map((choice, index) => (
+              <label key={choice.key} data-active={isCurrentTarget(choice)} data-highlight={index === active || undefined}>
+                <input
+                  id={`${uid("my-tasks-target")}-${choice.key}`}
+                  type="radio"
+                  name={uid("my-tasks-target")}
+                  tabIndex={-1}
+                  checked={isCurrentTarget(choice)}
+                  onChange={() => void chooseTarget(choice.databaseId, choice.journalId)}
+                />
+                <span>
+                  {choice.icon === null ? (
+                    choice.name
+                  ) : (
+                    <span className="my-tasks-target-name inline-flex items-center gap-1.5">
+                      <PageIcon name={choice.icon} size={14} />
+                      {choice.name}
+                    </span>
+                  )}
+                  <small>{choice.detail}</small>
+                </span>
+              </label>
+            ))
+          )}
+          {targetDatabases && searching && !shown.length && <p className="muted mt-1 mx-2.5 mb-1.5 text-sm">{t("Kein Ziel gefunden.", "No destination found.")}</p>}
+          {targetDatabases && !targetDatabases.length && !searching && (
+            <p className="muted mt-1 mx-2.5 mb-1.5 text-sm">
+              {t(
+                "Keine Datenbank mit Status oder Erledigt-Häkchen, in der du Einträge anlegen darfst.",
+                "No database with a status or a done checkbox that you may add records to.",
+              )}
+            </p>
+          )}
+        </fieldset>
+      </ChipPopover>
+    );
+  };
   return (
     <>
       {personal.canAdd && (
         <form
-          className="my-tasks-add relative display-grid grid-cols-[auto_1fr_auto] items-center gap-x-2.5 gap-y-1 mt-0 mx-0 mb-3 py-0 pr-1.5 pl-3 border border-border rounded-md bg-surface text-muted-foreground focus-within:border-primary focus-within:shadow-field-glow [&_input]:min-w-0 [&_input]:py-[0.6875rem] [&_input]:px-0 [&_input]:[border:0] [&_input]:[outline:0] [&_input]:[background:transparent] [&_input]:text-foreground [&_input]:text-base [&_input]:shadow-off"
+          className={`my-tasks-add relative display-grid grid-cols-[auto_1fr_auto] items-center gap-x-2.5 gap-y-1 mt-0 mx-0 ${compact ? "mb-2" : "mb-3"} py-0 pr-1.5 pl-3 border border-border rounded-md bg-surface text-muted-foreground focus-within:border-primary focus-within:shadow-field-glow [&_input]:min-w-0 ${compact ? "[&_input]:py-2 [&_input]:text-md" : "[&_input]:py-[0.6875rem] [&_input]:text-base"} [&_input]:px-0 [&_input]:[border:0] [&_input]:[outline:0] [&_input]:[background:transparent] [&_input]:text-foreground [&_input]:shadow-off`}
           // The hint shows while there is text: not on focus alone, which
           // would move the filter below away from a click that blurs the field.
           data-typing={draft.length > 0 || undefined}
@@ -317,7 +462,7 @@ export function MyTasksAdd({
             enterKeyHint="done"
             placeholder={t("Aufgabe hinzufügen …", "Add a task …")}
             aria-label={t("Aufgabe hinzufügen", "Add a task")}
-            aria-describedby="my-tasks-add-hint"
+            aria-describedby={uid("my-tasks-add-hint")}
             // The open tasks like it (#865): ↓ goes into the list, Enter on
             // an untouched list still adds the new task.
             role="combobox"
@@ -335,6 +480,19 @@ export function MyTasksAdd({
               setSimilarActive(-1);
             }}
             onKeyDown={(e) => {
+              // #1023: Tab searches the destination, Alt+↓/↑ switches it – as in quick capture.
+              const capture = captureFieldKey({ ...e, isComposing: e.nativeEvent.isComposing });
+              if (capture === "open") {
+                e.preventDefault();
+                targetFromField.current = true;
+                setTargetOpen(true);
+                return;
+              }
+              if (capture) {
+                e.preventDefault();
+                void cycleTarget(capture === "next" ? 1 : -1);
+                return;
+              }
               if (e.key === "ArrowDown" && similar.length) {
                 e.preventDefault();
                 setSimilarActive((i) => Math.min(i + 1, similar.length - 1));
@@ -350,11 +508,17 @@ export function MyTasksAdd({
               }
             }}
           />
-          {targetChip}
-          {/* What the text sets besides the task: its repeat (#978) and its
-              reminder (#973), on a line of their own below the field. */}
-          {(draftRepeat || draftReminder) && (
+          {targetChip()}
+          {/* What the text sets besides the task: its due date (#1024), its
+              repeat (#978) and its reminder (#973), on a line of their own
+              below the field. */}
+          {(draftDate || draftRepeat || draftReminder) && (
             <span className="col-start-2 flex flex-wrap gap-1.5 no-select">
+              {draftDate && (
+                <span className={`my-tasks-date-chip ${DRAFT_CHIP}`} title={t("Fälligkeit", "Due date")}>
+                  <span aria-hidden="true">📅</span> {draftDate}
+                </span>
+              )}
               {draftRepeat && (
                 <span className={`my-tasks-repeat-chip ${DRAFT_CHIP}`} title={t("Wiederholung", "Repeat")}>
                   <span aria-hidden="true">🔁</span> {draftRepeat}
@@ -367,7 +531,7 @@ export function MyTasksAdd({
               )}
             </span>
           )}
-          <small id="my-tasks-add-hint" className={`my-tasks-add-hint col-start-2 pb-[0.5625rem] text-sm text-muted-foreground ${draft.length > 0 ? "block" : "hidden"}`}>
+          <small id={uid("my-tasks-add-hint")} className={`my-tasks-add-hint col-start-2 pb-[0.5625rem] text-sm text-muted-foreground ${draft.length > 0 ? "block" : "hidden"}`}>
             {intoJournal
               ? t(
                   `Enter legt sie im heutigen Tag von „${linkName}“ an – „morgen“ oder „Freitag“ setzen das Datum.`,
@@ -416,12 +580,12 @@ export function MyTasksAdd({
         </form>
       )}
       {personal.canAdd && target && target.kind !== "page" && target.problem && !notice && (
-        <p className={`${NOTICE} my-tasks-target-problem`} role="status">
+        <p className={`${compact ? NOTICE_COMPACT : NOTICE} my-tasks-target-problem`} role="status">
           {fallbackText(t, target.problem, target)}
         </p>
       )}
       {notice && (
-        <p className={NOTICE} role="status">
+        <p className={compact ? NOTICE_COMPACT : NOTICE} role="status">
           {notice}
         </p>
       )}

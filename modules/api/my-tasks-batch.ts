@@ -24,13 +24,14 @@ import { requireRow } from "@/modules/record-access/require-row";
 import { doneRule, dueField } from "@/modules/database-model/database-settings-schema";
 import { isClosedStatus, TASK_STATUSES, type TaskStatus } from "@/modules/document-model/task-status";
 import { TASK_TEXT_MAX } from "@/modules/tasks/task-text-max";
-import { ISO_DAY } from "@/modules/tasks/due-range";
+import { ISO_DAY } from "@/modules/shared/due-range";
 import type { Field, Identity } from "@/modules/shared/types";
 
 // modules/api/api.ts lazily (it imports this module).
 const api = () => import("./api");
 const uuid = z.uuid();
 const day = z.string().regex(ISO_DAY);
+const dateValue = z.string().regex(/^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/);
 export const BATCH_MAX = 200;
 
 const item = z.discriminatedUnion("kind", [
@@ -43,7 +44,9 @@ const item = z.discriminatedUnion("kind", [
     // For `due`: this item's own date (dragging keeps each item's rule).
     due: day.nullable().optional(),
   }),
-  z.object({ kind: z.literal("record"), pageId: uuid, rowId: uuid, due: day.nullable().optional() }),
+  // A record's own date may have a time of day (#1031, the postpone
+  // options): a wall time or an instant, as its date property takes it.
+  z.object({ kind: z.literal("record"), pageId: uuid, rowId: uuid, due: dateValue.nullable().optional() }),
 ]);
 export const tasksBatchInput = z.object({
   items: z.array(item).min(1).max(BATCH_MAX),
@@ -52,7 +55,8 @@ export const tasksBatchInput = z.object({
     z.object({ kind: z.literal("due"), due: day.nullable().optional() }),
     z.object({ kind: z.literal("done"), today: day.optional() }),
     z.object({ kind: z.literal("delete") }),
-    z.object({ kind: z.literal("move"), targetId: uuid }),
+    // A journal as `targetId`: its today's day (#1037) – `today`/`zone` say which.
+    z.object({ kind: z.literal("move"), targetId: uuid, today: day.optional(), zone: z.string().max(100).optional() }),
   ]),
 });
 type Item = z.infer<typeof item>;
@@ -156,7 +160,7 @@ async function taskStep(task: Extract<Item, { kind: "task" }>, op: Op, run: Run)
     const { removed } = (await run({ action: "task.delete", ...where })) as { removed: Record<string, unknown> };
     return [{ kind: "task.restore", pageId: task.pageId, rowId: task.rowId || null, removed }];
   }
-  const moved = (await run({ action: "task.move", source: { kind: "task", ...where }, targetId: op.targetId })) as { undo: { from: Record<string, unknown>; to: Record<string, unknown> } };
+  const moved = (await run({ action: "task.move", source: { kind: "task", ...where }, targetId: op.targetId, today: op.today, zone: op.zone })) as { undo: { from: Record<string, unknown>; to: Record<string, unknown> } };
   return [{ kind: "task.move.undo", ...moved.undo }];
 }
 
@@ -185,7 +189,7 @@ async function recordStep(user: Identity, record: Extract<Item, { kind: "record"
     await run({ action: "row.delete", pageId: page.id, rowId: row.id });
     return [{ kind: "row.restore", rowId: row.id }];
   }
-  const moved = (await run({ action: "task.move", source: { kind: "record", pageId: page.id, rowId: row.id }, targetId: op.targetId })) as {
+  const moved = (await run({ action: "task.move", source: { kind: "record", pageId: page.id, rowId: row.id }, targetId: op.targetId, today: op.today, zone: op.zone })) as {
     undo: { from: Record<string, unknown>; to: Record<string, unknown> };
   };
   return [{ kind: "task.move.undo", ...moved.undo }];
