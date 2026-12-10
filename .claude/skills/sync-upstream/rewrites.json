@@ -13533,7 +13533,7 @@
       "to": [
         "modules/meetings/meeting-ui.ts"
       ],
-      "note": "Untangle (meetings): the block reads the server's own types (MeetingStatusAnswer, MeetingSettingsAnswer), so errorDetail reads errorDetail only, glossaryOf/withGlossaryEntry the glossary string the server keeps, and transcriptEditableByDefault is gone (no server sends transcriptEditable/transcriptLocked; always false); canRetranscribe and calmState ask meetingBusy/meetingProcessing, normalizeLevels MEETING_TRACKS; silentSourceOf is removed (RecorderState has no silentSource, so it only ever returned null); the picker and state types are not exported."
+      "note": "Untangle (meetings): the block reads the server's own types (MeetingStatusAnswer, MeetingSettingsAnswer), so errorDetail reads errorDetail only, glossaryOf/withGlossaryEntry the glossary string the server keeps (null when an answer has none, and canRetranscribe offers nothing without `audio`, so a partial answer does not break the block's render), and transcriptEditableByDefault is gone (no server sends transcriptEditable/transcriptLocked; always false); canRetranscribe and calmState ask meetingBusy/meetingProcessing, normalizeLevels MEETING_TRACKS; silentSourceOf is removed (RecorderState has no silentSource, so it only ever returned null); the picker and state types are not exported."
     },
     {
       "from": "modules/meetings/meeting-recorder.ts",

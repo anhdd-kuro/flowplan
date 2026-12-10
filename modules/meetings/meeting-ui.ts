@@ -113,18 +113,20 @@ export function calmState(status: MeetingStatusLike | null, o: { userId: string;
 export const errorDetail = (status: { errorDetail?: string | null } | null) => status?.errorDetail?.trim() || "";
 // Whether "Transcribe again" is offered: while the audio is kept
 // (POST /api/meetings/{id}/retranscribe), not while it is processed.
-export const canRetranscribe = (status: { status: string; audio: unknown[] } | null) => !!status && status.audio.length > 0 && !meetingBusy(status.status);
+// An answer without `audio` (an older server) offers nothing.
+export const canRetranscribe = (status: { status: string; audio?: unknown[] } | null) => !!status?.audio?.length && !meetingBusy(status.status);
 // The workspace's glossary (names and terms for the speech recognition):
-// one entry per line or comma.
-export function glossaryOf(settings: { glossary: string } | null): string[] | null {
-  if (!settings) return null;
+// one entry per line or comma; null when the settings carry none (an older
+// server), so the block hides "Add to the glossary" instead of failing.
+export function glossaryOf(settings: { glossary?: string } | null): string[] | null {
+  if (typeof settings?.glossary !== "string") return null;
   return settings.glossary
     .split(/[\n,]/)
     .map((v) => v.trim())
     .filter(Boolean);
 }
 // The glossary with one more entry, in the shape the server keeps it.
-export function withGlossaryEntry(settings: { glossary: string }, entry: string): string {
+export function withGlossaryEntry(settings: { glossary?: string }, entry: string): string {
   const list = glossaryOf(settings) || [];
   return (list.some((v) => v.toLowerCase() === entry.trim().toLowerCase()) ? list : [...list, entry.trim()]).join("\n");
 }

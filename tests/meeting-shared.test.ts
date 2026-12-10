@@ -67,3 +67,10 @@ test("an upload's audio type: its own, else the file name's (fix: the recorder's
   assert.equal(core.audioMime("video/webm", "call.webm"), "audio/webm");
   assert.equal(core.audioMime("", "notes.txt"), null);
 });
+
+test("the block's readers accept settings and statuses without a glossary or audio (fix: the block failed to render)", async () => {
+  const ui = await import("../modules/meetings/meeting-ui");
+  assert.equal(ui.glossaryOf({}), null);
+  assert.equal(ui.withGlossaryEntry({}, "VIM"), "VIM");
+  assert.equal(ui.canRetranscribe({ status: "done" }), false);
+});
