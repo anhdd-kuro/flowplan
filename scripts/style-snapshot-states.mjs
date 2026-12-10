@@ -2051,6 +2051,8 @@ const mathNew = async (page, ctx) => {
   await page.getByRole("button", { name: ja("Inline formula"), exact: true }).last().click();
   const dialog = mathDialog(page);
   await visible(dialog.locator(".math-preview .katex"));
+  // The text menu goes once the formula took the selection – now and then after the dialog showed.
+  await page.locator(".text-menu").waitFor({ state: "detached", timeout: 10_000 });
   await settle(page);
   return dialog;
 };
