@@ -5,7 +5,20 @@
 // run for one (#425, modules/viewers/html-scripts-trust.ts) and the latest sign-ins and
 // changes of the account (modules/auth/security-events.ts).
 import { createHash } from "node:crypto";
-import { all, one } from "@/modules/platform/db";
+import { and, asc, count as countRows, desc, eq, gt, gte, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { apiTokensTable } from "@/modules/platform/db-schema/api-tokens";
+import { grantsTable } from "@/modules/platform/db-schema/grants";
+import { inviteGrantsTable } from "@/modules/platform/db-schema/invite-grants";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { passkeysTable } from "@/modules/platform/db-schema/passkeys";
+import { recordSharesTable } from "@/modules/platform/db-schema/record-shares";
+import { securityEventsTable } from "@/modules/platform/db-schema/security-events";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
 import { hash } from "./auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { isLocalAccount } from "./local-auth";
@@ -28,6 +41,9 @@ export type SecurityCheck = {
   count?: number;
 };
 
+// The kinds of security events the page lists.
+const ACTIVITY_KINDS = ['login.success','login.failure','login.refused','login.new_device','session.revoked','account.password','account.password_reset','account.passkey_added','account.passkey_removed','account.passkey_app_link','account.passkey_app_link_used','account.2fa_on','account.2fa_off','account.token_created','account.token_revoked','account.messenger_added','account.messenger_removed','account.email_change_requested','account.email_change_cancelled','account.email_changed','account.reactivated','admin.granted','admin.revoked','share.public','data.export'];
+
 const sessionId = (tokenHash: string) => createHash("sha256").update(`session:${tokenHash}`).digest("hex").slice(0, 20);
 
 export async function mySecurity(user: Identity, currentToken: string | undefined, now = Date.now()) {
@@ -36,83 +52,126 @@ export async function mySecurity(user: Identity, currentToken: string | undefine
   const local = await isLocalAccount(user.id);
   const ldap = await isLdapAccount(user.id);
   const factor = local ? (await twoFactorStatus(user.id)) : null;
-  const passkeys = local ? Number((await one<{ n: number }>("SELECT COUNT(*) n FROM passkeys WHERE user_id=?", user.id))?.n || 0) : 0;
-  const unconfirmed = local && !!(await one("SELECT 1 FROM local_accounts WHERE user_id=? AND email_verified=0", user.id));
+  const pk = passkeysTable, la = localAccountsTable;
+  const passkeys = local ? Number((await orm.select({ n: countRows() }).from(pk).where(eq(pk.user_id, user.id)))[0]?.n || 0) : 0;
+  const unconfirmed =
+    local && !!(await orm.select({ one: sql`1` }).from(la).where(and(eq(la.user_id, user.id), eq(la.email_verified, 0))).limit(1)).length;
 
   // Devices: how many, and which have not been used for a month.
   const current = currentToken ? hash(currentToken) : "";
-  const sessions = await all<{ token: string; created_at: number | null; last_seen: number | null; agent: string }>(
-    "SELECT token,created_at,last_seen,agent FROM sessions WHERE user_id=? AND expires>?",
-    user.id,
-    now,
-  );
+  const se = sessionsTable;
+  const sessions = await orm
+    .select({ token: se.token, created_at: se.created_at, last_seen: se.last_seen, agent: se.agent })
+    .from(se)
+    .where(and(eq(se.user_id, user.id), gt(se.expires, now)));
   const stale = sessions.filter((s) => s.token !== current && (s.last_seen ?? s.created_at ?? 0) < now - 30 * DAY);
 
   // API tokens: without end, or not used for three months.
-  const tokens = await all<{ id: string; name: string; scope: string; created_at: number; last_used_at: number | null; expires_at: number | null }>(
-    "SELECT id,name,scope,created_at,last_used_at,expires_at FROM api_tokens WHERE user_id=? AND (expires_at IS NULL OR expires_at>?)",
-    user.id,
-    now,
-  );
+  const at = apiTokensTable;
+  const tokens = await orm
+    .select({ id: at.id, name: at.name, scope: at.scope, created_at: at.created_at, last_used_at: at.last_used_at, expires_at: at.expires_at })
+    .from(at)
+    .where(and(eq(at.user_id, user.id), or(isNull(at.expires_at), gt(at.expires_at, now))));
   const idleTokens = tokens.filter((t) => (t.last_used_at ?? t.created_at) < now - 90 * DAY);
   const endlessTokens = tokens.filter((t) => !t.expires_at);
 
   // What this person shared.
-  const links = await all<{ token: string; name: string; role: string; root_id: string; title: string; created_at: string; include_children: number; password: number; expires_at: number | null }>(
-    `SELECT l.token,l.name,l.role,l.root_id,p.title,l.created_at,l.include_children,l.password_hash IS NOT NULL password,l.expires_at
-     FROM share_links l JOIN pages p ON p.id=l.root_id WHERE l.created_by=? AND p.deleted_at IS NULL AND (l.expires_at IS NULL OR l.expires_at>?)
-     ORDER BY l.created_at DESC LIMIT 200`,
-    user.id,
-    now,
-  );
+  const l = shareLinksTable, p = pagesTable;
+  const links = await orm
+    .select({
+      token: l.token,
+      name: l.name,
+      role: l.role,
+      root_id: l.root_id,
+      title: p.title,
+      created_at: l.created_at,
+      include_children: l.include_children,
+      password: sql<number>`${isNotNull(l.password_hash)}`,
+      expires_at: l.expires_at,
+    })
+    .from(l)
+    .innerJoin(p, eq(p.id, l.root_id))
+    .where(and(eq(l.created_by, user.id), isNull(p.deleted_at), or(isNull(l.expires_at), gt(l.expires_at, now))))
+    .orderBy(desc(l.created_at))
+    .limit(200);
   // Links of single records (#231, modules/publishing/record-share.ts), revoked with
   // "record.share.revoke" (rowId).
-  const recordLinks = (await all<{ token: string; name: string; role: string; page_id: string; row_id: string; title: string; created_at: number; password: number; expires_at: number | null }>(
-    `SELECT s.token,s.name,s.role,s.page_id,s.row_id,p.title,s.created_at,s.password_hash IS NOT NULL password,s.expires_at
-     FROM record_shares s JOIN pages p ON p.id=s.page_id WHERE s.created_by=? AND s.kind='link' AND p.deleted_at IS NULL AND (s.expires_at IS NULL OR s.expires_at>?)
-     ORDER BY s.created_at DESC LIMIT 200`,
-    user.id,
-    now,
-  ));
+  const rs = recordSharesTable;
+  const recordLinks = await orm
+    .select({
+      token: rs.token,
+      name: rs.name,
+      role: rs.role,
+      page_id: rs.page_id,
+      row_id: rs.row_id,
+      title: p.title,
+      created_at: rs.created_at,
+      password: sql<number>`${isNotNull(rs.password_hash)}`,
+      expires_at: rs.expires_at,
+    })
+    .from(rs)
+    .innerJoin(p, eq(p.id, rs.page_id))
+    .where(and(eq(rs.created_by, user.id), eq(rs.kind, "link"), isNull(p.deleted_at), or(isNull(rs.expires_at), gt(rs.expires_at, now))))
+    .orderBy(desc(rs.created_at))
+    .limit(200);
   const openEditorLinks = [...links, ...recordLinks].filter((l) => l.role === "editor" && !l.password && !l.expires_at);
-  const published = await all<{ id: string; title: string; updated_at: string }>(
-    "SELECT id,title,updated_at FROM pages WHERE created_by=? AND public_token IS NOT NULL AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 200",
-    user.id,
-  );
+  const published = await orm
+    .select({ id: p.id, title: p.title, updated_at: p.updated_at })
+    .from(p)
+    .where(and(eq(p.created_by, user.id), isNotNull(p.public_token), isNull(p.deleted_at)))
+    .orderBy(desc(p.updated_at))
+    .limit(200);
   // People (and pending invitations) with their own access to pages this
   // person created – not the whole workspace.
+  const g = grantsTable, u = usersTable, wg = workspaceGuestsTable, ig = inviteGrantsTable;
   const people = [
-    ...(await all<{ page_id: string; title: string; user_id: string; name: string; email: string; role: string; guest: number }>(
-      `SELECT p.id page_id,p.title,u.id user_id,u.name,u.email,g.role,EXISTS(SELECT 1 FROM workspace_guests wg WHERE wg.workspace_id=p.workspace_id AND wg.user_id=u.id) guest
-       FROM grants g JOIN pages p ON p.id=g.resource_id AND g.resource_kind='page' AND g.workspace_id=p.workspace_id JOIN users u ON u.id=g.user_id
-       WHERE p.created_by=? AND g.group_id='' AND g.user_id<>? AND p.deleted_at IS NULL ORDER BY p.title LIMIT 300`,
-      user.id,
-      user.id,
-    )).map((r) => ({ pageId: r.page_id, page: r.title, userId: r.user_id, email: r.email, name: r.name, role: r.role, guest: !!r.guest, pending: false })),
-    ...(await all<{ page_id: string; title: string; email: string; role: string }>(
-      `SELECT p.id page_id,p.title,i.email,i.role FROM invite_grants i JOIN pages p ON p.id=i.resource_id
-       WHERE p.created_by=? AND p.deleted_at IS NULL ORDER BY p.title LIMIT 100`,
-      user.id,
-    )).map((r) => ({ pageId: r.page_id, page: r.title, userId: "", email: r.email, name: "", role: r.role, guest: true, pending: true })),
+    ...(await orm
+      .select({
+        page_id: p.id,
+        title: p.title,
+        user_id: u.id,
+        name: u.name,
+        email: u.email,
+        role: g.role,
+        guest: sql<number>`exists(select 1 from ${wg} where ${wg.workspace_id} = ${p.workspace_id} and ${wg.user_id} = ${u.id})`,
+      })
+      .from(g)
+      .innerJoin(p, and(eq(p.id, g.resource_id), eq(g.resource_kind, "page"), eq(g.workspace_id, p.workspace_id)))
+      .innerJoin(u, eq(u.id, g.user_id))
+      .where(and(eq(p.created_by, user.id), eq(g.group_id, ""), ne(g.user_id, user.id), isNull(p.deleted_at)))
+      .orderBy(asc(p.title))
+      .limit(300)).map((r) => ({ pageId: r.page_id, page: r.title, userId: r.user_id, email: r.email, name: r.name, role: r.role, guest: !!r.guest, pending: false })),
+    ...(await orm
+      .select({ page_id: p.id, title: p.title, email: ig.email, role: ig.role })
+      .from(ig)
+      .innerJoin(p, eq(p.id, ig.resource_id))
+      .where(and(eq(p.created_by, user.id), isNull(p.deleted_at)))
+      .orderBy(asc(p.title))
+      .limit(100)).map((r) => ({ pageId: r.page_id, page: r.title, userId: "", email: r.email, name: "", role: r.role, guest: true, pending: true })),
   ];
 
   // Sign-ins and changes of the account, and failed attempts with its address.
   const subject = await subjectHash(user.email || "");
-  const activity = await all<{ id: number; at: number; kind: string; network: string; country: string; device: string; detail: string }>(
-    `SELECT id,at,kind,network,country,device,detail FROM security_events
-     WHERE at>=? AND (actor_id=? OR (subject_key<>'' AND subject_key=?))
-       AND kind IN ('login.success','login.failure','login.refused','login.new_device','session.revoked','account.password','account.password_reset','account.passkey_added','account.passkey_removed','account.passkey_app_link','account.passkey_app_link_used','account.2fa_on','account.2fa_off','account.token_created','account.token_revoked','account.messenger_added','account.messenger_removed','account.email_change_requested','account.email_change_cancelled','account.email_changed','account.reactivated','admin.granted','admin.revoked','share.public','data.export')
-     ORDER BY id DESC LIMIT 40`,
-    now - 30 * DAY,
-    user.id,
-    subject,
-  );
+  const ev = securityEventsTable;
+  const activity = await orm
+    .select({ id: ev.id, at: ev.at, kind: ev.kind, network: ev.network, country: ev.country, device: ev.device, detail: ev.detail })
+    .from(ev)
+    .where(
+      and(
+        gte(ev.at, now - 30 * DAY),
+        or(eq(ev.actor_id, user.id), and(ne(ev.subject_key, ""), eq(ev.subject_key, subject))),
+        inArray(ev.kind, ACTIVITY_KINDS),
+      ),
+    )
+    .orderBy(desc(ev.id))
+    .limit(40);
   const failures = Number(
-    (await one<{ n: number }>(
-      "SELECT COUNT(*) n FROM security_events WHERE subject_key<>'' AND subject_key=? AND kind IN ('login.failure','login.refused') AND at>=?",
-      subject,
-      now - 30 * DAY,
-    ))?.n || 0,
+    (
+      await orm
+        .select({ n: countRows() })
+        .from(ev)
+        .where(and(ne(ev.subject_key, ""), eq(ev.subject_key, subject), inArray(ev.kind, ["login.failure", "login.refused"]), gte(ev.at, now - 30 * DAY)))
+    )[0]?.n || 0,
   );
 
   const prefs = (await notificationPrefs(user)).security;

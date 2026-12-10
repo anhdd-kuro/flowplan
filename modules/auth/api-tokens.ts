@@ -17,7 +17,10 @@
 // keeps anything. It never imports for real. Off unless chosen.
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
-import { id, lockFor, one, run } from "@/modules/platform/db";
+import { and, count as countRows, desc, eq } from "drizzle-orm";
+import { id, lockFor } from "@/modules/platform/db";
+import { orm, changes } from "@/modules/platform/orm";
+import { apiTokensTable } from "@/modules/platform/db-schema/api-tokens";
 import { db } from "@/modules/platform/db-driver";
 import { securityEvent } from "./security-events";
 import { HttpError } from "@/modules/platform/http-error";
@@ -46,48 +49,52 @@ export async function createApiToken(user: Identity, input: unknown) {
     .parse(input);
   // In the command's transaction: a person's new tokens are counted one at a time.
   await lockFor(`api-tokens:${user.id}`);
-  const count = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM api_tokens WHERE user_id=?", user.id))?.n || 0);
+  const t = apiTokensTable;
+  const count = Number((await orm.select({ n: countRows() }).from(t).where(eq(t.user_id, user.id)))[0]?.n || 0);
   if (count >= MAX_TOKENS) throw new HttpError(409, `Höchstens ${MAX_TOKENS} Tokens pro Person.`);
   const token = `fp_${randomBytes(30).toString("base64url")}`;
   const tokenId = id();
-  await run(
-    "INSERT INTO api_tokens(id,user_id,name,scope,token_hash,prefix,created_at,expires_at,ai,marketplace_check) VALUES(?,?,?,?,?,?,?,?,?,?)",
-    tokenId,
-    user.id,
-    b.name,
-    b.scope,
-    hashToken(token),
-    token.slice(0, 10),
-    Date.now(),
-    b.days ? Date.now() + b.days * 86400_000 : null,
-    b.ai && b.scope !== "clipper" ? 1 : 0,
-    b.marketplaceCheck && b.scope !== "clipper" ? 1 : 0,
-  );
+  await orm.insert(t).values({
+    id: tokenId,
+    user_id: user.id,
+    name: b.name,
+    scope: b.scope,
+    token_hash: hashToken(token),
+    prefix: token.slice(0, 10),
+    created_at: Date.now(),
+    expires_at: b.days ? Date.now() + b.days * 86400_000 : null,
+    ai: b.ai && b.scope !== "clipper" ? 1 : 0,
+    marketplace_check: b.marketplaceCheck && b.scope !== "clipper" ? 1 : 0,
+  });
   const extras = `${b.ai && b.scope !== "clipper" ? "+ai" : ""}${b.marketplaceCheck && b.scope !== "clipper" ? "+marketplace-check" : ""}`;
   securityEvent("account.token_created", { actorId: user.id, detail: `${b.scope}${extras} ${token.slice(0, 10)} ${b.name}` });
   return { id: tokenId, token };
 }
 
 export async function listApiTokens(user: Identity) {
-  return db.all<{
-    id: string;
-    name: string;
-    scope: ApiScope;
-    prefix: string;
-    created_at: number;
-    last_used_at: number | null;
-    expires_at: number | null;
-    ai: number;
-    marketplace_check: number;
-  }>(
-    "SELECT id,name,scope,prefix,created_at,last_used_at,expires_at,ai,marketplace_check FROM api_tokens WHERE user_id=? ORDER BY created_at DESC",
-    user.id,
-  );
+  const t = apiTokensTable;
+  const rows = await orm
+    .select({
+      id: t.id,
+      name: t.name,
+      scope: t.scope,
+      prefix: t.prefix,
+      created_at: t.created_at,
+      last_used_at: t.last_used_at,
+      expires_at: t.expires_at,
+      ai: t.ai,
+      marketplace_check: t.marketplace_check,
+    })
+    .from(t)
+    .where(eq(t.user_id, user.id))
+    .orderBy(desc(t.created_at));
+  return rows as (Omit<(typeof rows)[number], "scope"> & { scope: ApiScope })[];
 }
 
 export async function revokeApiToken(user: Identity, tokenId: unknown) {
   if (user.apiScope) throw new HttpError(403, "API-Tokens können keine Tokens widerrufen.");
-  if ((await run("DELETE FROM api_tokens WHERE id=? AND user_id=?", z.string().parse(tokenId), user.id)).changes)
+  const t = apiTokensTable;
+  if (await changes(orm.delete(t).where(and(eq(t.id, z.string().parse(tokenId)), eq(t.user_id, user.id)))))
     securityEvent("account.token_revoked", { actorId: user.id });
 }
 
@@ -96,6 +103,7 @@ export async function revokeApiToken(user: Identity, tokenId: unknown) {
 export async function identityFromApiToken(header: string | null, options: { clipper?: boolean } = {}): Promise<Identity | null> {
   const match = header?.match(/^Bearer\s+(fp_[A-Za-z0-9_-]{20,80})$/);
   if (!match) return null;
+  // Raw: a whole-row read of users (u.*) that becomes the Identity.
   const row = await db.one<User & { token_id: string; scope: ApiScope; last_used_at: number | null; token_ai: number; token_marketplace_check: number }>(
     `SELECT u.*,t.id token_id,t.scope,t.last_used_at,t.ai token_ai,t.marketplace_check token_marketplace_check FROM api_tokens t JOIN users u ON u.id=t.user_id
      WHERE t.token_hash=? AND (t.expires_at IS NULL OR t.expires_at>?) AND u.disabled=0 AND u.demo_until IS NULL`,
@@ -105,7 +113,7 @@ export async function identityFromApiToken(header: string | null, options: { cli
   if (!row || (row.scope === "clipper" && !options.clipper)) return null;
   // Last use for the overview, at most once a minute.
   if (!row.last_used_at || Date.now() - row.last_used_at > 60_000)
-    await db.run("UPDATE api_tokens SET last_used_at=? WHERE id=?", Date.now(), row.token_id);
+    await orm.update(apiTokensTable).set({ last_used_at: Date.now() }).where(eq(apiTokensTable.id, row.token_id));
   return {
     id: row.id,
     name: row.name,

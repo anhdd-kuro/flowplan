@@ -29,7 +29,9 @@
 // own account and session, so nobody gains rights – it only takes more than
 // switching the user agent.
 import { createHash, timingSafeEqual } from "node:crypto";
-import { one, run } from "@/modules/platform/db";
+import { and, desc, eq, notInArray } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { appDevicesTable } from "@/modules/platform/db-schema/app-devices";
 import { isAppAgent } from "./session-policy";
 
 export type AppDeviceKey = { id: string; secret: string };
@@ -55,22 +57,22 @@ export type AppDeviceResult = "registered" | "known" | "mismatch" | "none";
 // first use, compared afterwards.
 export async function checkAppDevice(userId: string, key: AppDeviceKey | null, now = Date.now()): Promise<AppDeviceResult> {
   if (!key) return "none";
-  const row = await one<{ secret_hash: Buffer }>("SELECT secret_hash FROM app_devices WHERE user_id=? AND device_id=?", userId, key.id);
+  const d = appDevicesTable;
+  const [row] = await orm
+    .select({ secret_hash: d.secret_hash })
+    .from(d)
+    .where(and(eq(d.user_id, userId), eq(d.device_id, key.id)))
+    .limit(1);
   if (row) {
     const stored = Buffer.from(row.secret_hash);
     const given = digest(key.secret);
     if (stored.length !== given.length || !timingSafeEqual(stored, given)) return "mismatch";
-    await run("UPDATE app_devices SET last_used_at=? WHERE user_id=? AND device_id=?", now, userId, key.id);
+    await orm.update(d).set({ last_used_at: now }).where(and(eq(d.user_id, userId), eq(d.device_id, key.id)));
     return "known";
   }
-  await run(
-    `DELETE FROM app_devices WHERE user_id=? AND device_id NOT IN (
-       SELECT device_id FROM app_devices WHERE user_id=? ORDER BY last_used_at DESC LIMIT ?)`,
-    userId,
-    userId,
-    MAX_APP_DEVICES - 1,
-  );
-  await run("INSERT INTO app_devices(user_id,device_id,secret_hash,created_at,last_used_at) VALUES(?,?,?,?,?)", userId, key.id, digest(key.secret), now, now);
+  const kept = orm.select({ device_id: d.device_id }).from(d).where(eq(d.user_id, userId)).orderBy(desc(d.last_used_at)).limit(MAX_APP_DEVICES - 1);
+  await orm.delete(d).where(and(eq(d.user_id, userId), notInArray(d.device_id, kept)));
+  await orm.insert(d).values({ user_id: userId, device_id: key.id, secret_hash: digest(key.secret), created_at: now, last_used_at: now });
   return "registered";
 }
 

@@ -6,7 +6,12 @@
 // accepted (no SVG: it could carry scripts).
 import { createHash } from "node:crypto";
 import { HttpError } from "@/modules/platform/http-error";
-import { one, run } from "@/modules/platform/db";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { userAvatarsTable } from "@/modules/platform/db-schema/user-avatars";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { isLocalAccount } from "./local-auth";
 import { readBodyLimited } from "@/modules/platform/request-body";
 import { safeFetch } from "@/modules/platform/safe-fetch";
@@ -33,8 +38,9 @@ export function sniffImage(data: Uint8Array): string | null {
 }
 
 async function removeAvatar(userId: string) {
-  await run("DELETE FROM user_avatars WHERE user_id=?", userId);
-  await run("UPDATE users SET avatar=NULL WHERE id=? AND avatar IS NOT NULL", userId);
+  const u = usersTable;
+  await orm.delete(userAvatarsTable).where(eq(userAvatarsTable.user_id, userId));
+  await orm.update(u).set({ avatar: null }).where(and(eq(u.id, userId), isNotNull(u.avatar)));
 }
 
 // Stores a picture whose type was sniffed already. Its version (a hash of
@@ -42,16 +48,15 @@ async function removeAvatar(userId: string) {
 // browser that cached the old one loads the new one. Returns the version.
 async function storeAvatar(userId: string, mime: string, data: Uint8Array) {
   const version = createHash("sha256").update(data).digest("hex").slice(0, 16);
-  if (await one("SELECT 1 FROM users WHERE id=? AND avatar=?", userId, version)) return version;
-  await run(
-    // A new picture gets its placeholder when first asked for
-    // (modules/files/image-placeholders.ts).
-    "INSERT INTO user_avatars(user_id,mime,data) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET mime=excluded.mime,data=excluded.data,width=NULL,height=NULL,thumbhash=NULL",
-    userId,
-    mime,
-    data,
-  );
-  await run("UPDATE users SET avatar=? WHERE id=?", version, userId);
+  const u = usersTable, a = userAvatarsTable;
+  if ((await orm.select({ one: sql`1` }).from(u).where(and(eq(u.id, userId), eq(u.avatar, version))).limit(1)).length) return version;
+  // A new picture gets its placeholder when first asked for
+  // (modules/files/image-placeholders.ts).
+  await orm
+    .insert(a)
+    .values({ user_id: userId, mime, data })
+    .onConflictDoUpdate({ target: a.user_id, set: { mime: sql`excluded.mime`, data: sql`excluded.data`, width: null, height: null, thumbhash: null } });
+  await orm.update(u).set({ avatar: version }).where(eq(u.id, userId));
   return version;
 }
 
@@ -112,21 +117,25 @@ export async function syncAvatar(userId: string, picture: unknown) {
   }
 }
 
+async function sharesWorkspace(viewerId: string, userId: string) {
+  const a = alias(membersTable, "a"), b = alias(membersTable, "b");
+  return (
+    await orm
+      .select({ one: sql`1` })
+      .from(a)
+      .innerJoin(b, eq(a.workspace_id, b.workspace_id))
+      .where(and(eq(a.user_id, viewerId), eq(b.user_id, userId)))
+      .limit(1)
+  ).length;
+}
+
 // Pictures are visible to people who share a workspace with the person.
 export async function avatarFor(viewer: Identity, userId: string) {
   const shared =
     viewer.id === userId ||
     viewer.isAdmin ||
-    !!(await one(
-      "SELECT 1 FROM members a JOIN members b ON a.workspace_id=b.workspace_id WHERE a.user_id=? AND b.user_id=? LIMIT 1",
-      viewer.id,
-      userId,
-    ));
+    !!(await sharesWorkspace(viewer.id, userId));
   if (!shared) return null;
-  return (
-    await one<{ mime: string; data: Uint8Array }>(
-      "SELECT mime,data FROM user_avatars WHERE user_id=?",
-      userId,
-    ) || null
-  );
+  const av = userAvatarsTable;
+  return (await orm.select({ mime: av.mime, data: av.data }).from(av).where(eq(av.user_id, userId)).limit(1))[0] || null;
 }

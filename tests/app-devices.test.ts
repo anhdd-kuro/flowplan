@@ -41,6 +41,24 @@ test("the hand-off is the app's: only the holder of the verifier redeems the cod
   assert.equal(await lifetime(await provesApp({ via: "handoff" }), now), 90 * DAY, "90 days without use by default");
 });
 
+test("a hand-off code redeems once, within its minute, and only as a desktop code", async () => {
+  const uid = await user();
+  const verifier = randomBytes(32).toString("base64url");
+  const challenge = createHash("sha256").update(verifier).digest("base64url");
+  const code = await createDesktopCode(uid, ["g"], challenge, 5);
+  assert.deepEqual(await redeemDesktopCode(code, verifier), { userId: uid, groups: ["g"], authenticatedAt: 5 });
+  assert.equal(await redeemDesktopCode(code, verifier), null, "used once");
+  const late = await createDesktopCode(uid, [], challenge);
+  const lateHash = createHash("sha256").update(late).digest("hex");
+  await run("UPDATE auth_challenges SET expires=? WHERE id=?", Date.now() - 1, lateHash);
+  assert.equal(await redeemDesktopCode(late, verifier), null, "expired");
+  assert.deepEqual(await all("SELECT 1 FROM auth_challenges WHERE id=?", lateHash), [], "an expired code is used up too");
+  const other = await createDesktopCode(uid, [], challenge);
+  await run("UPDATE auth_challenges SET kind='passkey' WHERE id=?", createHash("sha256").update(other).digest("hex"));
+  assert.equal(await redeemDesktopCode(other, verifier), null, "another kind of challenge is no hand-off code");
+  assert.equal((await all("SELECT 1 FROM auth_challenges WHERE id=?", createHash("sha256").update(other).digest("hex"))).length, 1, "and stays");
+});
+
 test("the user agent alone gives the browser lifetime", async () => {
   const uid = await user();
   const now = Date.now();

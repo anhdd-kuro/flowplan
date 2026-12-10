@@ -4,17 +4,23 @@
 // A passkey counts as strong on its own: signing in with it asks for no
 // code, unless the person turned on "also after a passkey". Kept free of
 // other imports, so modules/auth/auth.ts can ask on every request.
-import { one } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { ldapAccountsTable } from "@/modules/platform/db-schema/ldap-accounts";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { passkeysTable } from "@/modules/platform/db-schema/passkeys";
+import { userTotpTable } from "@/modules/platform/db-schema/user-totp";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 
+const t = userTotpTable;
 export async function totpEnabled(userId: string) {
-  return !!(await one("SELECT 1 FROM user_totp WHERE user_id=? AND enabled=1", userId));
+  return !!(await orm.select({ one: sql`1` }).from(t).where(and(eq(t.user_id, userId), eq(t.enabled, 1))).limit(1)).length;
 }
 export async function codeAfterPasskey(userId: string) {
-  return !!(await one("SELECT 1 FROM user_totp WHERE user_id=? AND enabled=1 AND after_passkey=1", userId));
+  return !!(await orm.select({ one: sql`1` }).from(t).where(and(eq(t.user_id, userId), eq(t.enabled, 1), eq(t.after_passkey, 1))).limit(1)).length;
 }
 export async function hasPasskey(userId: string) {
-  return !!(await one("SELECT 1 FROM passkeys WHERE user_id=? LIMIT 1", userId));
+  return !!(await orm.select({ one: sql`1` }).from(passkeysTable).where(eq(passkeysTable.user_id, userId)).limit(1)).length;
 }
 // What the administration asks of this account.
 export async function twoFactorRequired(userId: string) {
@@ -22,9 +28,10 @@ export async function twoFactorRequired(userId: string) {
   if (policy === "off") return false;
   // LDAP accounts sign in with a password too (is_admin: in the admin group
   // at the last sign-in or sync).
+  const local = localAccountsTable, ldap = ldapAccountsTable;
   const account =
-    await one<{ is_admin: number }>("SELECT is_admin FROM local_accounts WHERE user_id=?", userId) ||
-    await one<{ is_admin: number }>("SELECT is_admin FROM ldap_accounts WHERE user_id=?", userId);
+    (await orm.select({ is_admin: local.is_admin }).from(local).where(eq(local.user_id, userId)).limit(1))[0] ||
+    (await orm.select({ is_admin: ldap.is_admin }).from(ldap).where(eq(ldap.user_id, userId)).limit(1))[0];
   if (!account) return false;
   return policy === "all" || !!account.is_admin;
 }

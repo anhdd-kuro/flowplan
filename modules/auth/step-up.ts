@@ -8,7 +8,10 @@
 // With OIDC_LINKED_SSO_ONLY the password of a linked account no longer
 // counts here either; passkeys and codes do.
 import { z } from "zod";
-import { one } from "@/modules/platform/db";
+import { eq, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
 import { hash } from "./auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { addressKey } from "@/modules/platform/client-address";
@@ -23,9 +26,13 @@ export const RECENT_SIGN_IN_MS = 10 * 60_000;
 // When the session of this cookie began (null without one).
 export async function sessionStartedAt(token: string | undefined) {
   if (!token) return null;
-  return (
-    (await one<{ at: number | null }>("SELECT COALESCE(authenticated_at,created_at) at FROM sessions WHERE token=?", hash(token)))?.at ?? null
-  );
+  const s = sessionsTable;
+  const [row] = await orm
+    .select({ at: sql<number | null>`coalesce(${s.authenticated_at}, ${s.created_at})` })
+    .from(s)
+    .where(eq(s.token, hash(token)))
+    .limit(1);
+  return row?.at ?? null;
 }
 
 // What the account can confirm with, for the dialogs.
@@ -73,7 +80,8 @@ export async function confirmStep(
     return await checkAttempt(
       keys,
       async () => {
-        const local = await one<{ password_hash: string }>("SELECT password_hash FROM local_accounts WHERE user_id=?", userId);
+        const l = localAccountsTable;
+        const [local] = await orm.select({ password_hash: l.password_hash }).from(l).where(eq(l.user_id, userId)).limit(1);
         return local?.password_hash ? await verifyPassword(password, local.password_hash) : await verifyLdapPassword(userId, password);
       },
       tooMany,

@@ -1,7 +1,10 @@
 // The signed-in person's own sessions ("devices"), to see where they are
 // signed in and to sign out a single device or all others.
 import { createHash } from "node:crypto";
-import { all, run } from "@/modules/platform/db";
+import { and, desc, eq, gt, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { mobileDevicesTable } from "@/modules/platform/db-schema/mobile-devices";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
 import { securityEvent } from "./security-events";
 import { hash } from "./auth";
 import { HttpError } from "@/modules/platform/http-error";
@@ -15,13 +18,22 @@ const publicId = (tokenHash: string) => createHash("sha256").update(`session:${t
 
 export async function mySessions(user: Identity, currentToken: string | undefined) {
   const current = currentToken ? hash(currentToken) : "";
-  return (await all<{ token: string; created_at: number | null; last_seen: number | null; expires: number; remember: number; agent: string; widgets_only: number }>(
-    `SELECT token,created_at,last_seen,expires,remember,agent,
-       (EXISTS(SELECT 1 FROM mobile_devices d WHERE d.session_token=sessions.token) AND NOT EXISTS(SELECT 1 FROM mobile_devices d WHERE d.session_token=sessions.token AND d.push_enabled<>0)) widgets_only
-     FROM sessions WHERE user_id=? AND expires>? ORDER BY COALESCE(last_seen,created_at,0) DESC`,
-    user.id,
-    Date.now(),
-  )).map((s) => ({
+  const t = sessionsTable, d = mobileDevicesTable;
+  const rows = await orm
+    .select({
+      token: t.token,
+      created_at: t.created_at,
+      last_seen: t.last_seen,
+      expires: t.expires,
+      remember: t.remember,
+      agent: t.agent,
+      // Qualified: a bare column of a one-table select renders unqualified.
+      widgets_only: sql<number>`(exists(select 1 from ${d} where ${d.session_token} = ${t}.${sql.identifier("token")}) and not exists(select 1 from ${d} where ${d.session_token} = ${t}.${sql.identifier("token")} and ${d.push_enabled} <> 0))`,
+    })
+    .from(t)
+    .where(and(eq(t.user_id, user.id), gt(t.expires, Date.now())))
+    .orderBy(desc(sql`coalesce(${t.last_seen}, ${t.created_at}, 0)`));
+  return rows.map((s) => ({
     id: publicId(s.token),
     current: s.token === current,
     ...deviceName(s.agent),
@@ -39,12 +51,13 @@ export async function mySessions(user: Identity, currentToken: string | undefine
 export async function endMySessions(user: Identity, currentToken: string | undefined, target: { id?: unknown; others?: unknown }) {
   if (user.apiScope) throw new HttpError(403, "Mit einem API-Token nicht möglich.");
   const current = currentToken ? hash(currentToken) : "";
-  const sessions = await all<{ token: string }>("SELECT token FROM sessions WHERE user_id=?", user.id);
+  const t = sessionsTable;
+  const sessions = await orm.select({ token: t.token }).from(t).where(eq(t.user_id, user.id));
   const ended = sessions.filter((s) =>
     target.others === true ? s.token !== current : typeof target.id === "string" && publicId(s.token) === target.id,
   );
   if (!ended.length && target.others !== true) throw new HttpError(404, "Diese Sitzung gibt es nicht mehr.");
-  for (const s of ended) await run("DELETE FROM sessions WHERE token=? AND user_id=?", s.token, user.id);
+  for (const s of ended) await orm.delete(t).where(and(eq(t.token, s.token), eq(t.user_id, user.id)));
   if (ended.length) securityEvent("session.revoked", { actorId: user.id, severity: "info", detail: target.others === true ? `${ended.length} other sessions` : "one session" });
   return { ended: ended.length, current: ended.some((s) => s.token === current) };
 }

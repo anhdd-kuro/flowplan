@@ -153,7 +153,9 @@ test("own sessions are listed and signed out per device", async () => {
   const now = Date.now();
   await session("laptop", { created: now, expires: now + HOUR, agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit Version/18 Safari/605" });
   const me = { id: uid, name: "Mara", email: "", groups: [], isAdmin: false, disabled: 0, created_at: "" } as never;
+  await session("expired-own", { created: now - 2 * HOUR, expires: now - 1 });
   const list = await mySessions(me, "laptop");
+  assert.ok(!list.some((s) => s.expires < now), "an expired session is not listed");
   const laptop = list.find((s) => s.current)!;
   assert.deepEqual([laptop.browser, laptop.system], ["Safari", "macOS"]);
   assert.ok(list.every((s) => !("token" in s)), "no tokens or hashes leave the server");

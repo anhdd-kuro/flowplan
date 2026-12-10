@@ -8,7 +8,9 @@
 // it – within a minute, once.
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { hash } from "./auth";
-import { one, run } from "@/modules/platform/db";
+import { and, eq, lt } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { authChallengesTable } from "@/modules/platform/db-schema/auth-challenges";
 import type { Locale } from "@/modules/i18n/i18n";
 
 const LIFETIME_MS = 60_000;
@@ -24,33 +26,35 @@ export const desktopReturnPath = (challenge: string) =>
 export async function createDesktopCode(userId: string, groups: string[], challenge: string, authenticatedAt: number | null = null) {
   if (!isDesktopChallenge(challenge)) throw new Error("invalid challenge");
   const code = randomBytes(32).toString("base64url");
-  await run("DELETE FROM auth_challenges WHERE expires<?", Date.now());
-  await run(
-    "INSERT INTO auth_challenges(id,challenge,user_id,kind,expires) VALUES(?,?,?,?,?)",
-    hash(code),
-    JSON.stringify({ challenge, groups, authenticatedAt }),
-    userId,
-    "desktop",
-    Date.now() + LIFETIME_MS,
-  );
+  const c = authChallengesTable;
+  await orm.delete(c).where(lt(c.expires, Date.now()));
+  await orm.insert(c).values({
+    id: hash(code),
+    challenge: JSON.stringify({ challenge, groups, authenticatedAt }),
+    user_id: userId,
+    kind: "desktop",
+    expires: Date.now() + LIFETIME_MS,
+  });
   return code;
 }
 
 export async function redeemDesktopCode(code: unknown, verifier: unknown) {
   if (typeof code !== "string" || typeof verifier !== "string" || code.length > 100 || verifier.length > 200) return null;
-  const row = await one<{ challenge: string; user_id: string; expires: number }>(
-    "SELECT challenge,user_id,expires FROM auth_challenges WHERE id=? AND kind='desktop'",
-    hash(code),
-  );
+  const c = authChallengesTable;
+  const [row] = await orm
+    .select({ challenge: c.challenge, user_id: c.user_id, expires: c.expires })
+    .from(c)
+    .where(and(eq(c.id, hash(code)), eq(c.kind, "desktop")))
+    .limit(1);
   if (!row) return null;
   // Single use, whatever the outcome.
-  await run("DELETE FROM auth_challenges WHERE id=?", hash(code));
+  await orm.delete(c).where(eq(c.id, hash(code)));
   if (row.expires < Date.now()) return null;
   const { challenge, groups, authenticatedAt } = JSON.parse(row.challenge) as { challenge: string; groups: string[]; authenticatedAt?: number | null };
   const expected = Buffer.from(challenge);
   const actual = Buffer.from(createHash("sha256").update(verifier).digest("base64url"));
   if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
-  return { userId: row.user_id, groups, authenticatedAt: authenticatedAt ?? null };
+  return { userId: row.user_id as string, groups, authenticatedAt: authenticatedAt ?? null };
 }
 
 const escape = (value: string) =>

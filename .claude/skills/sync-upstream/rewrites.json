@@ -6599,6 +6599,97 @@
         "modules/auth/account-merge.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema in modules/platform/db-schema; the target's missing password is a correlated sql subquery, the AI key hint is cleared in the set() when no key moves. Raw: everything over lists or parameters of table names (USER_REFERENCES, CONTENT_COLUMNS, grants/row_grants, ldap_accounts/scim_users, has(), count(), move(), the preview counts), the transcription_usage INSERT … SELECT upsert and its delete, and last_login_at (the dialect's greatest()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/two-factor-policy.ts",
+      "names": [
+        "totpEnabled",
+        "codeAfterPasskey",
+        "hasPasskey",
+        "twoFactorRequired"
+      ],
+      "to": [
+        "modules/auth/two-factor-policy.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/step-up.ts",
+      "names": [
+        "sessionStartedAt",
+        "confirmStep"
+      ],
+      "to": [
+        "modules/auth/step-up.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/my-sessions.ts",
+      "names": [
+        "mySessions",
+        "endMySessions"
+      ],
+      "to": [
+        "modules/auth/my-sessions.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/desktop-sign-in.ts",
+      "names": [
+        "createDesktopCode",
+        "redeemDesktopCode"
+      ],
+      "to": [
+        "modules/auth/desktop-sign-in.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/app-devices.ts",
+      "names": [
+        "checkAppDevice"
+      ],
+      "to": [
+        "modules/auth/app-devices.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/api-tokens.ts",
+      "names": [
+        "createApiToken",
+        "listApiTokens",
+        "revokeApiToken",
+        "identityFromApiToken"
+      ],
+      "to": [
+        "modules/auth/api-tokens.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: the read of identityFromApiToken (SELECT u.*, a whole-row read of users that becomes the Identity). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/my-security.ts",
+      "names": [
+        "mySecurity"
+      ],
+      "to": [
+        "modules/auth/my-security.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/avatars.ts",
+      "names": [
+        "removeAvatar",
+        "storeAvatar",
+        "avatarFor"
+      ],
+      "to": [
+        "modules/auth/avatars.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
