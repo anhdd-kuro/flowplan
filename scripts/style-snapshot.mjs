@@ -38,6 +38,7 @@ import { request } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { tmpdir } from "node:os";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { launchChromium } from "./chromium.mjs";
 import { startProductionServer } from "./production-server.mjs";
@@ -111,6 +112,28 @@ export function captureInPage() {
 
 // ---- snap ----
 
+// A second of silence (16 kHz, 16 bit, mono) in the temporary folder: the
+// fake microphone's sound (Chromium's own beeps would light the level meter).
+export function silentWav() {
+  const samples = 16000;
+  const wav = Buffer.alloc(44 + samples * 2);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(36 + samples * 2, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(16000, 24);
+  wav.writeUInt32LE(32000, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(samples * 2, 40);
+  const file = join(tmpdir(), "flowplan-style-snapshot-silence.wav");
+  writeFileSync(file, wav);
+  return file;
+}
+
 // The names in --only (comma-separated) that are not states.
 export function unknownStates(only, states) {
   const names = new Set(states.map((state) => state.name));
@@ -138,7 +161,9 @@ async function snap(opts) {
     await services.stop();
     throw e;
   });
-  const { browser, error } = await launchChromium();
+  // Chromium's fake camera and a silent fake microphone for the calls' states
+  // (their level meter stays dark), allowed without asking.
+  const { browser, error } = await launchChromium({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${silentWav()}`] });
   if (!browser) {
     await server.stop();
     await services.stop();

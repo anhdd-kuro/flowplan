@@ -2708,6 +2708,203 @@ const invitation = async (page, ctx, token) => {
   await visible(page.locator("main h1").filter({ hasNotText: ja("Invitation") }));
   await settle(page);
 };
+// Calls (Tailwind unit U4+, modules/calls/ui): a call of one person on a page
+// of its own per state (a call left behind by an earlier state's closed tab
+// never shows on the next one), with Chromium's fake camera and a silent
+// fake microphone (style-snapshot.mjs), so the level meter stays dark. Calls
+// are on for the workspace from the first of these states to the state after
+// the last (instance-banners switches them off again).
+const CALL_PAGES = new Map();
+const callPage = async (command, ids, name) => {
+  const page = await command({ action: "page.create", workspaceId: ids.workspaceId, spaceId: ids.spaceId, title: `Anruf ${name}`, kind: "document" });
+  CALL_PAGES.set(name, page.id);
+};
+const callsSwitch = (command, ids, on) => command({ action: "workspace.modules", workspaceId: ids.workspaceId, [on ? "turnOn" : "turnOff"]: ["calls"] });
+// The device check before joining (`join: false`), or the call joined right away (muted, camera off).
+async function startCall(page, ctx, name, { join = true } = {}) {
+  await page.context().grantPermissions(["microphone", "camera"], { origin: ctx.origin });
+  await openDocument(page, ctx, CALL_PAGES.get(name));
+  const start = page.locator(".call-start");
+  await start.waitFor({ state: "attached", timeout: 30_000 });
+  // Hidden in a phone's top bar: clicked from script.
+  await start.evaluate((button) => button.click());
+  await visible(page.locator(".pre-join"));
+  await visible(page.locator(".dc-meter"));
+  if (!join) return;
+  await page.locator(".pre-join").getByRole("button", { name: ja("Join right away"), exact: true }).click();
+  await visible(page.locator('.call-panel[data-call-status="joined"] .call-toolbar'));
+}
+const callTool = (page, label) => page.locator(".call-toolbar").getByRole("button", { name: ja(label), exact: true });
+const callMenu = async (page, label, item) => {
+  await callTool(page, label).click();
+  await visible(page.locator(".call-popover"));
+  if (item) {
+    await page.locator(".call-popover").getByRole(/^(Raise hand|Lower hand)$/.test(item) ? "menuitem" : "menuitemcheckbox", { name: ja(item) }).click();
+  }
+};
+const callTab = async (page, tab) => {
+  await page.locator(`#call-tab-${tab}`).click();
+  await visible(page.locator(`#call-tabpanel-${tab}`));
+};
+const callState = (name, open, extra = {}) => ({
+  name,
+  ...extra,
+  async prepare(command, ids) {
+    if (extra.first) await callsSwitch(command, ids, true);
+    await callPage(command, ids, name);
+  },
+  open: (p, c) => open(p, c, name),
+});
+const CALL_STATES = [
+  callState("call-prejoin", (p, c, n) => startCall(p, c, n, { join: false }), { first: true }),
+  callState("call-prejoin-dark", (p, c, n) => startCall(p, c, n, { join: false }), { dark: true }),
+  callState("phone-call-prejoin", (p, c, n) => startCall(p, c, n, { join: false }), { phone: true }),
+  callState("call-prejoin-camera", async (p, c, n) => {
+    await startCall(p, c, n, { join: false });
+    await p.locator(".dc-toggle").nth(1).click();
+    await visible(p.locator(".dc-video"));
+  }),
+  callState("call-prejoin-toggle-hover", async (p, c, n) => {
+    await startCall(p, c, n, { join: false });
+    await p.locator(".dc-toggle").first().hover();
+  }),
+  callState("call-joined", (p, c, n) => startCall(p, c, n)),
+  callState("call-joined-dark", (p, c, n) => startCall(p, c, n), { dark: true }),
+  callState("phone-call-joined", (p, c, n) => startCall(p, c, n), { phone: true }),
+  callState("call-camera", async (p, c, n) => {
+    await startCall(p, c, n);
+    await callTool(p, "Camera on").click();
+    await visible(p.locator(".call-tile.has-video video"));
+  }),
+  callState("call-tile-hover", async (p, c, n) => {
+    await startCall(p, c, n);
+    await p.locator(".call-frame").first().hover();
+  }),
+  callState("call-control-hover", async (p, c, n) => {
+    await startCall(p, c, n);
+    await callTool(p, "Leave").hover();
+  }),
+  callState("call-react-menu", async (p, c, n) => {
+    await startCall(p, c, n);
+    await callMenu(p, "React or raise your hand");
+  }),
+  callState("call-more-menu", async (p, c, n) => {
+    await startCall(p, c, n);
+    await callMenu(p, "More");
+  }),
+  callState("call-hand", async (p, c, n) => {
+    await startCall(p, c, n);
+    await callMenu(p, "React or raise your hand", "Raise hand");
+    await visible(p.locator(".call-tile .call-badge.hand"));
+  }),
+  callState("call-settings", async (p, c, n) => {
+    await startCall(p, c, n);
+    await callMenu(p, "More", "Devices and settings");
+    await visible(p.locator(".call-settings .call-effects"));
+  }),
+  callState("call-settings-dark", async (p, c, n) => {
+    await startCall(p, c, n);
+    await callMenu(p, "More", "Devices and settings");
+    await visible(p.locator(".call-settings .call-effects"));
+  }, { dark: true }),
+  callState("call-audio-only", async (p, c, n) => {
+    await startCall(p, c, n);
+    await callMenu(p, "More", "Audio only");
+    await visible(p.locator(".call-network"));
+  }),
+  callState("call-chat", async (p, c, n) => {
+    await startCall(p, c, n);
+    await callTab(p, "chat");
+    const field = p.locator(".call-chat-form textarea");
+    await field.fill("Hallo zusammen");
+    await field.press("Enter");
+    await visible(p.locator(".call-chat-list li"));
+  }),
+  callState("phone-call-chat", async (p, c, n) => {
+    await startCall(p, c, n);
+    await callTab(p, "chat");
+    const field = p.locator(".call-chat-form textarea");
+    await field.fill("Hallo zusammen");
+    await field.press("Enter");
+    await visible(p.locator(".call-chat-list li"));
+  }, { phone: true }),
+  callState("call-tools", async (p, c, n) => {
+    await startCall(p, c, n);
+    await callTab(p, "tools");
+    await visible(p.locator(".call-feature-tools"));
+  }),
+  callState("call-tools-dark", async (p, c, n) => {
+    await startCall(p, c, n);
+    await callTab(p, "tools");
+    await visible(p.locator(".call-feature-tools"));
+  }, { dark: true }),
+  callState("call-poll", async (p, c, n) => {
+    await startCall(p, c, n);
+    await callTab(p, "tools");
+    const form = p.locator(".call-poll-form");
+    await form.getByRole("textbox", { name: ja("Question"), exact: true }).fill("Mittag?");
+    await form.getByRole("textbox", { name: ja("Answer {0}", 1), exact: true }).fill("Pizza");
+    await form.getByRole("textbox", { name: ja("Answer {0}", 2), exact: true }).fill("Salat");
+    await form.getByRole("button", { name: ja("Start poll"), exact: true }).click();
+    const poll = p.locator(".call-poll");
+    await visible(poll);
+    await poll.getByRole("radio").first().check();
+    await poll.getByRole("button", { name: ja("Vote"), exact: true }).click();
+    await visible(poll.locator("progress"));
+  }),
+  callState("call-share", async (p, c, n) => {
+    await startCall(p, c, n);
+    await callTab(p, "tools");
+    const share = p.locator(".call-feature-tools fieldset").filter({ has: p.locator("select") }).last();
+    await share.locator("select").first().locator("option").first().waitFor({ state: "attached" });
+    await p.waitForFunction(() => !document.querySelector(".call-feature-tools fieldset:last-of-type select")?.disabled);
+    await share.locator("button.button").last().click();
+    await visible(p.locator(".call-share-banner"));
+  }),
+  callState("call-gallery", async (p, c, n) => {
+    await startCall(p, c, n);
+    await p.getByRole("button", { name: ja("Switch to the gallery view"), exact: true }).click();
+    await visible(p.locator(".call-view-grid"));
+  }),
+  callState("call-full", async (p, c, n) => {
+    await startCall(p, c, n);
+    await p.getByRole("button", { name: ja("Show large"), exact: true }).click();
+    await visible(p.locator(".side-panel-call.call-full"));
+  }),
+  callState("call-full-dark", async (p, c, n) => {
+    await startCall(p, c, n);
+    await p.getByRole("button", { name: ja("Show large"), exact: true }).click();
+    await visible(p.locator(".side-panel-call.call-full"));
+  }, { dark: true }),
+  callState("call-full-narrow", async (p, c, n) => {
+    await startCall(p, c, n);
+    await p.getByRole("button", { name: ja("Show large"), exact: true }).click();
+    await visible(p.locator(".side-panel-call.call-full"));
+  }, { width: 800 }),
+  callState("call-full-camera", async (p, c, n) => {
+    await startCall(p, c, n);
+    await callTool(p, "Camera on").click();
+    await p.getByRole("button", { name: ja("Show large"), exact: true }).click();
+    await visible(p.locator(".side-panel-call.call-full .call-tile.has-video video"));
+  }),
+  callState("call-bar", async (p, c, n) => {
+    await startCall(p, c, n);
+    await p.getByRole("button", { name: ja("Show as a small bar"), exact: true }).click();
+    await visible(p.locator(".call-bar"));
+  }),
+  callState("phone-call-bar", async (p, c, n) => {
+    await startCall(p, c, n);
+    await p.getByRole("button", { name: ja("Show as a small bar"), exact: true }).click();
+    await visible(p.locator(".call-bar"));
+  }, { phone: true }),
+  callState("call-running-button", async (p, c, n) => {
+    await startCall(p, c, n);
+    await p.getByRole("button", { name: ja("Show as a small bar"), exact: true }).click();
+    await visible(p.locator(".call-running.mine"));
+    await p.locator(".call-running.mine").hover();
+  }),
+];
+
 export const STATES = [
   // The visual tests' screens.
   { name: "home", open: (p, c) => go(p, c, "#home") },
@@ -4723,11 +4920,13 @@ export const STATES = [
   // What changes every later state, undone by workspace-look's prepare: banners to click away and
   // an announced maintenance (above the page), the instance moving (read-only),
   // no account yet (the setup screen and its restore).
+  ...CALL_STATES,
   {
     name: "instance-banners",
     async prepare(command, ids, admin) {
-      // The AI's states above undone: AI off, no quota rules (as before them).
+      // The AI's states above undone: AI off, no quota rules (as before them); the calls' states' calls off.
       await aiOff(command);
+      await callsSwitch(command, ids, false);
       for (const banner of BANNERS) await adminOps(admin, { action: "banners.save", banner });
       await adminOps(admin, { action: "maintenance.save", notice: MAINTENANCE });
     },
