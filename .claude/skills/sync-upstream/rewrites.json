@@ -5485,6 +5485,70 @@
         "modules/ai/titles.ts"
       ],
       "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/link-candidates.ts",
+      "names": [
+        "titleMatches",
+        "findLinkCandidates",
+        "resolveLinkTitles"
+      ],
+      "to": [
+        "modules/ai/link-candidates.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); linkablePages() (new) is the shared page list of titleMatches and resolveLinkTitles, COALESCE(synced,0)=0 an sql fragment. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/inbox-sort.ts",
+      "names": [
+        "suggestInboxSort"
+      ],
+      "to": [
+        "modules/ai/inbox-sort.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/run.ts",
+      "names": [
+        "aiStream"
+      ],
+      "to": [
+        "modules/ai/run.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/resolve.ts",
+      "names": [
+        "guestHere"
+      ],
+      "to": [
+        "modules/ai/resolve.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts); the EXISTS read as a value is an sql fragment (1/0 on both databases). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/whiteboard.ts",
+      "names": [
+        "boardText",
+        "summarizeBoard",
+        "splitNotes"
+      ],
+      "to": [
+        "modules/ai/whiteboard.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: summarizeBoard's SELECT * FROM pages of the parent (read as a Page for pageRole()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/capture-suggest.ts",
+      "names": [
+        "membersOf"
+      ],
+      "to": [
+        "modules/ai/capture-suggest.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts); COALESCE(u.disabled,0)=0 is an sql fragment. Raw: candidates' SELECT * FROM pages (read as a Page for propertiesOf()). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

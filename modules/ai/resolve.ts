@@ -3,7 +3,10 @@
 // administration, the "selected people" policy, guests, the person's own
 // switches, and finally which provider – the instance's or the person's own
 // (only when the administration allows own providers).
-import { all, one } from "@/modules/platform/db";
+import { and, eq, exists, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
 import { isGuest } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { z } from "zod";
@@ -37,11 +40,13 @@ type Options = {
 // Whether the person counts as a guest here. Without a workspace: when they
 // are a full member of none.
 async function guestHere(user: Identity, workspaceId?: string) {
-  if (workspaceId) return await isGuest(user, workspaceId) || !(await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=?", workspaceId, user.id));
-  const memberships = await all<{ guest: number }>(
-    "SELECT EXISTS(SELECT 1 FROM workspace_guests g WHERE g.workspace_id=m.workspace_id AND g.user_id=m.user_id) guest FROM members m WHERE m.user_id=?",
-    user.id,
-  );
+  const m = membersTable,
+    g = workspaceGuestsTable;
+  if (workspaceId)
+    return (await isGuest(user, workspaceId)) || !(await orm.select({ one: sql`1` }).from(m).where(and(eq(m.workspace_id, workspaceId), eq(m.user_id, user.id))).limit(1)).length;
+  const guest = orm.select({ one: sql`1` }).from(g).where(and(eq(g.workspace_id, m.workspace_id), eq(g.user_id, m.user_id)));
+  // EXISTS as a value: 1/0 on both databases (pg-types.mjs reads booleans as 1/0).
+  const memberships = await orm.select({ guest: sql<number>`${exists(guest)}` }).from(m).where(eq(m.user_id, user.id));
   return !memberships.some((m) => !m.guest);
 }
 

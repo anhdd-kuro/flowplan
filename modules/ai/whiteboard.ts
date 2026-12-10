@@ -24,7 +24,12 @@
 import { DEFAULT_LOCALE, offeredOr } from "@/modules/i18n/i18n";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { all, audit } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { command, database } from "@/modules/api/api";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -187,7 +192,7 @@ export async function boardText(user: Identity, items: WhiteboardItem[], limit: 
         const card = cards[item.rowId];
         return card ? `- [record in ${card.database}] ${card.title}${card.props.length ? ` (${card.props.map((p) => `${p.name}: ${p.value}`).join(", ")})` : ""}` : null;
       }
-      const title = (await all<{ title: string }>("SELECT title FROM pages WHERE id=? AND deleted_at IS NULL", item.pageId))[0]?.title;
+      const title = (await orm.select({ title: pagesTable.title }).from(pagesTable).where(and(eq(pagesTable.id, item.pageId), isNull(pagesTable.deleted_at))))[0]?.title;
       return title ? `- [linked page] ${title}` : null;
     }
     const text = oneLine(itemText(item), 1500);
@@ -321,6 +326,7 @@ export async function summarizeBoard(user: Identity, raw: unknown, signal?: Abor
   if (signal?.aborted) throw new HttpError(499, "Abgebrochen.");
   // Next to the board (under the same parent) when the person may add pages
   // there, else at the top of the space.
+  // Raw: the whole page row, read as a Page for pageRole().
   const parent = page.parent_id ? (await all<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", page.parent_id))[0] : undefined;
   const parentOk = !!parent && ["editor", "owner"].includes(await pageRole(user, parent) || "") && !parent.locked;
   const w = WORDS[b.locale];
@@ -333,10 +339,11 @@ export async function summarizeBoard(user: Identity, raw: unknown, signal?: Abor
     title,
     kind: "document",
   })) as { id: string };
-  const members = await all<{ id: string; name: string; email: string }>(
-    "SELECT u.id,u.name,u.email FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND u.disabled=0",
-    page.workspace_id,
-  );
+  const members = await orm
+    .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email })
+    .from(membersTable)
+    .innerJoin(usersTable, eq(usersTable.id, membersTable.user_id))
+    .where(and(eq(membersTable.workspace_id, page.workspace_id), eq(usersTable.disabled, 0)));
   const leftOut =
     board.included < board.total
       ? `${w.left}: ${board.total - board.included} / ${board.total}`
@@ -438,10 +445,15 @@ export async function splitNotes(user: Identity, raw: unknown, signal?: AbortSig
     .slice(0, 40)
     .map((f) => ({ name: f.name, type: f.type, ...(f.options?.length ? { options: f.options.slice(0, 30) } : {}) }));
   if (!catalog.length) throw new HttpError(400, "Diese Datenbank hat keine Eigenschaften, die die KI ausfüllen kann.");
-  const members = (await all<{ name: string }>(
-    "SELECT u.name FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND u.disabled=0 ORDER BY u.name LIMIT 150",
-    db.workspace_id,
-  )).map((m) => m.name);
+  const members = (
+    await orm
+      .select({ name: usersTable.name })
+      .from(membersTable)
+      .innerJoin(usersTable, eq(usersTable.id, membersTable.user_id))
+      .where(and(eq(membersTable.workspace_id, db.workspace_id), eq(usersTable.disabled, 0)))
+      .orderBy(asc(usersTable.name))
+      .limit(150)
+  ).map((m) => m.name);
   const today = new Date().toISOString().slice(0, 10);
   const prompt = [
     `Today is ${today}. Database: ${db.title}.`,

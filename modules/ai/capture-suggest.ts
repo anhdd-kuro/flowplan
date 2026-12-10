@@ -15,7 +15,11 @@
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
-import { all, one } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import type { Identity, Page } from "@/modules/shared/types";
 import { captureTargetList } from "@/modules/mobile/mobile-widgets";
 import { findMember, type CaptureMember, type CaptureProperty } from "@/modules/database-model/capture-parse";
@@ -55,6 +59,7 @@ async function candidates(user: Identity, max: number, via: "server" | "device",
   };
   for (const t of await captureTargetList(user)) {
     if (t.kind !== "database" || (only && !only.includes(t.id)) || !(await aiMayRead(user, t.id))) continue;
+    // Raw: the whole page row, read as a Page for propertiesOf().
     const page = await one<Page>("SELECT * FROM pages WHERE id=?", t.id);
     if (!page || !(await allowed(page.workspace_id))) continue;
     const properties = (await propertiesOf(user, page)).filter((p) => p.type !== "files").slice(0, SUGGEST_LIMITS.properties);
@@ -120,7 +125,12 @@ export async function checkSuggestion(list: Candidate[], members: (workspaceId: 
   return { suggestion: { targetId: target?.id || null, targetName: target?.name || null, title, fields } };
 }
 const membersOf = async (workspaceId: string) =>
-  await all<CaptureMember>("SELECT u.id,u.name,u.email FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND COALESCE(u.disabled,0)=0 LIMIT 500", workspaceId);
+  (await orm
+    .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email })
+    .from(membersTable)
+    .innerJoin(usersTable, eq(usersTable.id, membersTable.user_id))
+    .where(and(eq(membersTable.workspace_id, workspaceId), sql`coalesce(${usersTable.disabled}, 0) = 0`))
+    .limit(500)) as CaptureMember[];
 
 // The server's AI answers – or, with device: true, the prompt for the Mac.
 export async function suggestCapture(user: Identity, raw: unknown, signal?: AbortSignal) {

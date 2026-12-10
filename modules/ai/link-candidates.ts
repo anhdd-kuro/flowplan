@@ -10,7 +10,9 @@
 // gesperrt", the person's own AI rules) before any of its text is read; the
 // page being written is never offered. Only titles and a short excerpt go
 // into the prompt, within a fixed budget.
-import { all, one } from "@/modules/platform/db";
+import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
 import type { Identity } from "@/modules/shared/types";
 import { aiFilter } from "./access";
 import { textCandidates } from "./ask";
@@ -75,14 +77,21 @@ export function linkTerms(text: string, max: number = LINK_LIMITS.terms): string
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Pages whose (folded) title occurs in the text as whole words, the longest
 // titles first.
+// Pages of the workspace a link may point to (not in the trash, not a
+// synced block, with a title), the most recently changed first.
+const linkablePages = (workspaceId: string, except?: string) => {
+  const p = pagesTable;
+  return orm
+    .select({ id: p.id, title: p.title })
+    .from(p)
+    .where(and(eq(p.workspace_id, workspaceId), isNull(p.deleted_at), sql`coalesce(${p.synced}, 0) = 0`, ne(p.title, ""), except === undefined ? undefined : ne(p.id, except)))
+    .orderBy(desc(p.updated_at))
+    .$dynamic();
+};
 async function titleMatches(workspaceId: string, text: string): Promise<string[]> {
   const folded = fold(text);
   const found: { id: string; length: number }[] = [];
-  for (const page of await all<{ id: string; title: string }>(
-    "SELECT id,title FROM pages WHERE workspace_id=? AND deleted_at IS NULL AND COALESCE(synced,0)=0 AND title<>'' ORDER BY updated_at DESC LIMIT ?",
-    workspaceId,
-    LINK_LIMITS.titlePages,
-  )) {
+  for (const page of await linkablePages(workspaceId).limit(LINK_LIMITS.titlePages)) {
     const title = fold(page.title).replace(/\s+/g, " ").trim();
     if ([...title].length < LINK_LIMITS.minTitleChars || !folded.includes(title)) continue;
     if (!new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(title)}(?![\\p{L}\\p{N}])`, "u").test(folded)) continue;
@@ -168,7 +177,11 @@ export async function findLinkCandidates(user: Identity, input: LinkCandidateInp
   const index: string[] = [];
   for (const { pageId } of readable) {
     if (targets.length >= max && index.length >= indexMax) break;
-    const page = await one<{ title: string; synced: number | null; workspace_id: string }>("SELECT title,synced,workspace_id FROM pages WHERE id=?", pageId);
+    const [page] = (await orm
+      .select({ title: pagesTable.title, synced: pagesTable.synced, workspace_id: pagesTable.workspace_id })
+      .from(pagesTable)
+      .where(eq(pagesTable.id, pageId))
+      .limit(1)) as { title: string; synced: number | null; workspace_id: string }[];
     // Synced blocks live inside other pages; untitled pages make poor links.
     if (!page || page.synced || page.workspace_id !== input.workspaceId || !page.title.trim()) continue;
     const title = page.title.replace(/\s+/g, " ").trim();
@@ -208,12 +221,7 @@ export async function resolveLinkTitles(user: Identity, input: { workspaceId: st
   const byExact = new Map<string, string[]>();
   const byCompact = new Map<string, string[]>();
   const titles = new Map<string, string>();
-  for (const page of await all<{ id: string; title: string }>(
-    "SELECT id,title FROM pages WHERE workspace_id=? AND deleted_at IS NULL AND COALESCE(synced,0)=0 AND title<>'' AND id<>? ORDER BY updated_at DESC LIMIT ?",
-    input.workspaceId,
-    input.pageId,
-    LINK_LIMITS.resolvePages,
-  )) {
+  for (const page of await linkablePages(input.workspaceId, input.pageId).limit(LINK_LIMITS.resolvePages)) {
     const exact = normalizeTitle(page.title);
     const compact = compactTitle(page.title);
     if (!wanted.has(exact) && !wantedCompact.has(compact)) continue;

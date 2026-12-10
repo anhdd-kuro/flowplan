@@ -10,7 +10,9 @@ import { AI_REASON_TEXT, type AiFeature } from "@/modules/shared/features";
 import { streamChat, type ChatMessage, type TokenUsage } from "./providers";
 import { estimateTokens, noteAiCall } from "@/modules/admin/metrics";
 import { shiftArea } from "@/modules/platform/server-metrics";
-import { one } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { AI_MESSAGES } from "./transport";
 import { redactSecrets } from "@/modules/platform/redact";
 import { resolveAi } from "./resolve";
@@ -135,7 +137,7 @@ export async function* aiStream(user: Identity, feature: AiFeature, raw: AiRunIn
       let workspaceId = options.workspaceId || null;
       if (!workspaceId && options.pageId)
         try {
-          workspaceId = (await one<{ workspace_id: string }>("SELECT workspace_id FROM pages WHERE id=?", options.pageId))?.workspace_id || null;
+          workspaceId = (await orm.select({ workspace_id: pagesTable.workspace_id }).from(pagesTable).where(eq(pagesTable.id, options.pageId)).limit(1))[0]?.workspace_id || null;
         } catch {}
       noteAiCall({ feature, tokensIn, tokensOut, answered, failure, ms: Date.now() - started, model: config.model, source: resolved.source, workspaceId, userId: user.id });
     }
