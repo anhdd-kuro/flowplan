@@ -24,15 +24,15 @@ import { and, asc, count as countRows, eq, gte, inArray, isNull, like, lt, ne, n
 import { id, inTransaction, lockFor, one, run } from "@/modules/platform/db";
 import { db } from "@/modules/platform/db-driver";
 import { changes, orm } from "@/modules/platform/orm";
-import { authChallengesTable } from "@/modules/platform/db-schema/auth-challenges";
-import { authTokensTable } from "@/modules/platform/db-schema/auth-tokens";
+import { authChallengesTable } from "@/modules/auth/db-schema/auth-challenges";
+import { authTokensTable } from "@/modules/auth/db-schema/auth-tokens";
 import { invitesTable } from "@/modules/platform/db-schema/invites";
 import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
 import { loginFailuresTable } from "@/modules/platform/db-schema/login-failures";
 import { passkeysTable } from "@/modules/platform/db-schema/passkeys";
 import { sessionsTable } from "@/modules/platform/db-schema/sessions";
 import { userIdentitiesTable } from "@/modules/platform/db-schema/user-identities";
-import { userTotpTable } from "@/modules/platform/db-schema/user-totp";
+import { userTotpTable } from "@/modules/auth/db-schema/user-totp";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { acceptInvites, currentUser, acceptPendingInvites, adminGroup, hash, inviteTokenShape, rememberPolicy } from "./auth";
 import { appUrl } from "@/modules/platform/app-url";

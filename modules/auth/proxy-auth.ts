@@ -28,7 +28,7 @@ import { audit, id, one, transaction } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { ldapAccountsTable } from "@/modules/platform/db-schema/ldap-accounts";
 import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
-import { scimUsersTable } from "@/modules/platform/db-schema/scim-users";
+import { scimUsersTable } from "@/modules/auth/db-schema/scim-users";
 import { sessionsTable } from "@/modules/platform/db-schema/sessions";
 import { userIdentitiesTable } from "@/modules/platform/db-schema/user-identities";
 import { usersTable } from "@/modules/platform/db-schema/users";

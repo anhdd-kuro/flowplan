@@ -19,7 +19,7 @@ import { audit, id, one, transaction } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { ldapAccountsTable } from "@/modules/platform/db-schema/ldap-accounts";
 import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
-import { oidcPendingLinksTable } from "@/modules/platform/db-schema/oidc-pending-links";
+import { oidcPendingLinksTable } from "@/modules/auth/db-schema/oidc-pending-links";
 import { passkeysTable } from "@/modules/platform/db-schema/passkeys";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { hash, identityFromToken } from "./auth";

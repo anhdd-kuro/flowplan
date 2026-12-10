@@ -44,7 +44,7 @@ import { changes, orm } from "@/modules/platform/orm";
 import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
 import { scimGroupsTable } from "@/modules/platform/db-schema/scim-groups";
 import { scimTokensTable } from "@/modules/platform/db-schema/scim-tokens";
-import { scimUsersTable } from "@/modules/platform/db-schema/scim-users";
+import { scimUsersTable } from "@/modules/auth/db-schema/scim-users";
 import { userIdentitiesTable } from "@/modules/platform/db-schema/user-identities";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { scimGroupMembersTable } from "./db-schema/scim-group-members";

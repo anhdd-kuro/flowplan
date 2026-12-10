@@ -20,7 +20,7 @@ import { randomBytes } from "node:crypto";
 import { and, eq, inArray, lt, notLike } from "drizzle-orm";
 import { audit, id } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
-import { authTokensTable } from "@/modules/platform/db-schema/auth-tokens";
+import { authTokensTable } from "@/modules/auth/db-schema/auth-tokens";
 import { notificationsTable } from "@/modules/platform/db-schema/notifications";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { adminUserIds, hash } from "./auth";

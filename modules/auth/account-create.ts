@@ -24,7 +24,7 @@ import { z } from "zod";
 import { and, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { id as newId, one } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
-import { authTokensTable } from "@/modules/platform/db-schema/auth-tokens";
+import { authTokensTable } from "@/modules/auth/db-schema/auth-tokens";
 import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
 import { passkeysTable } from "@/modules/platform/db-schema/passkeys";
 import { userIdentitiesTable } from "@/modules/platform/db-schema/user-identities";

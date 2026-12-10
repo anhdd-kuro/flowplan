@@ -10,7 +10,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { hash } from "./auth";
 import { and, eq, lt } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
-import { authChallengesTable } from "@/modules/platform/db-schema/auth-challenges";
+import { authChallengesTable } from "@/modules/auth/db-schema/auth-challenges";
 import type { Locale } from "@/modules/i18n/i18n";
 
 const LIFETIME_MS = 60_000;

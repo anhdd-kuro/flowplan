@@ -31,7 +31,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, notInArray } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
-import { appDevicesTable } from "@/modules/platform/db-schema/app-devices";
+import { appDevicesTable } from "@/modules/auth/db-schema/app-devices";
 import { isAppAgent } from "./session-policy";
 
 export type AppDeviceKey = { id: string; secret: string };

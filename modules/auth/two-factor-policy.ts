@@ -9,7 +9,7 @@ import { orm } from "@/modules/platform/orm";
 import { ldapAccountsTable } from "@/modules/platform/db-schema/ldap-accounts";
 import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
 import { passkeysTable } from "@/modules/platform/db-schema/passkeys";
-import { userTotpTable } from "@/modules/platform/db-schema/user-totp";
+import { userTotpTable } from "@/modules/auth/db-schema/user-totp";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 
 const t = userTotpTable;

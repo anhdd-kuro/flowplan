@@ -22,12 +22,12 @@
 import { and, count as countRows, eq, isNotNull, isNull, ne, notLike, or, sql } from "drizzle-orm";
 import { all, audit, id, one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
-import { authTokensTable } from "@/modules/platform/db-schema/auth-tokens";
+import { authTokensTable } from "@/modules/auth/db-schema/auth-tokens";
 import { ldapAccountsTable } from "@/modules/platform/db-schema/ldap-accounts";
 import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
 import { passkeysTable } from "@/modules/platform/db-schema/passkeys";
 import { userIdentitiesTable } from "@/modules/platform/db-schema/user-identities";
-import { userTotpTable } from "@/modules/platform/db-schema/user-totp";
+import { userTotpTable } from "@/modules/auth/db-schema/user-totp";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { securityEvent } from "./security-events";

@@ -40,7 +40,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { all, id as newId, transaction } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
 import { auditTable } from "@/modules/platform/db-schema/audit";
-import { authTokensTable } from "@/modules/platform/db-schema/auth-tokens";
+import { authTokensTable } from "@/modules/auth/db-schema/auth-tokens";
 import { commentsTable } from "@/modules/platform/db-schema/comments";
 import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
 import { membersTable } from "@/modules/platform/db-schema/members";

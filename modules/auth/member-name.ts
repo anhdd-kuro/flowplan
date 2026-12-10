@@ -26,7 +26,7 @@ import { ldapAccountsTable } from "@/modules/platform/db-schema/ldap-accounts";
 import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
 import { membersTable } from "@/modules/platform/db-schema/members";
 import { notificationsTable } from "@/modules/platform/db-schema/notifications";
-import { scimUsersTable } from "@/modules/platform/db-schema/scim-users";
+import { scimUsersTable } from "@/modules/auth/db-schema/scim-users";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { db } from "@/modules/platform/db-driver";
 import { HttpError } from "@/modules/platform/http-error";
