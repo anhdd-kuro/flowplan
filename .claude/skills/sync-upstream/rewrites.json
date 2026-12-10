@@ -6289,7 +6289,6 @@
         "pageTemplatePayload",
         "pageContent",
         "runCommand",
-        "moveDestination",
         "commentReactions",
         "commandWebhooks",
         "createWorkspaceInner"
