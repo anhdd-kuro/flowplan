@@ -5149,6 +5149,61 @@
         "modules/calls/media.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: the SELECT * FROM calls of setWebinar, openBreakouts and closeBreakouts (the whole row goes to announce() and the call view). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/recording.ts",
+      "names": [
+        "pageTarget",
+        "postChatFile",
+        "chatTarget",
+        "recording",
+        "activeRecording",
+        "requester",
+        "requestRecording",
+        "answerConsent",
+        "answerGuestConsent",
+        "presentIn",
+        "consentAnswers",
+        "settleConsent",
+        "stopRunning",
+        "onMediaEvent",
+        "onEgress",
+        "processRecording",
+        "pruneCallRecordings"
+      ],
+      "to": [
+        "modules/calls/recording.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: pageTarget's SELECT * FROM pages (read as a Page for storeUploadFile() and createPage()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/meetings.ts",
+      "names": [
+        "organizerName",
+        "mailTo",
+        "writeDocument",
+        "shareWithAttendees",
+        "createMinutes",
+        "ensureOccurrencePage",
+        "checkMembers",
+        "insertAttendees",
+        "createMeeting",
+        "calendarRecord",
+        "moveCalendarRecord",
+        "updateMeeting",
+        "cancelMeeting",
+        "respondMeeting",
+        "respondByToken",
+        "takeActionItems",
+        "setFreeBusyOff",
+        "meetingView",
+        "listMeetings",
+        "purgeEnded"
+      ],
+      "to": [
+        "modules/calls/meetings.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: the whole rows (SELECT *) of sched_meetings, sched_attendees, spaces and pages (meetingRow, attendeesOf, meetingAccess, isModerator, createMeeting's space, shareWithAttendees' page, listMeetings, meetingStatusFor, exportMeetings: they go to scheduling, the views and the export) and notifyMember's INSERT INTO notifications (notification-fields.ts lists). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

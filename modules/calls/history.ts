@@ -20,7 +20,7 @@
 // from modules/calls/store.ts declineRing. Entries are kept CALL_HISTORY_DAYS.
 import { z } from "zod";
 import { and, asc, desc, eq, exists, inArray, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
-import { all, id as newId, one, run } from "@/modules/platform/db";
+import { id as newId, one, run } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { callAttendanceTable } from "@/modules/platform/db-schema/call-attendance";
 import { callMembersTable } from "@/modules/platform/db-schema/call-members";

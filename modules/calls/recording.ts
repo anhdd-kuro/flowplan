@@ -42,7 +42,19 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, wr
 import { basename, resolve } from "node:path";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, id as newId, one, run } from "@/modules/platform/db";
+import { and, desc, eq, inArray, isNotNull, lt, lte, or, sql } from "drizzle-orm";
+import { id as newId, one } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { callMembersTable } from "@/modules/platform/db-schema/call-members";
+import { callRecordingsTable } from "@/modules/platform/db-schema/call-recordings";
+import { chatAttachmentsTable } from "@/modules/platform/db-schema/chat-attachments";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { callConsentsTable } from "./db-schema/call-consents";
+import { callDevicesTable } from "./db-schema/call-devices";
+import { callGuestConsentsTable } from "./db-schema/call-guest-consents";
 import type { Identity, Page } from "@/modules/shared/types";
 import { deliver } from "./hub";
 import { identityOwner, mediaServerApi, parseRoomName, roomName, type MediaEvent } from "./livekit";
@@ -135,6 +147,7 @@ const pageTarget: RecordingTarget = {
   },
   async store(user, contextId, file) {
     const { storeUploadFile } = await import("@/modules/files/page-upload");
+    // Raw: the whole page (SELECT *) goes to storeUploadFile().
     const page = (await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", contextId))!;
     if (!page) throw new HttpError(404, RECORDING_TEXTS.notHere);
     const copy = await localCopy(file);
@@ -150,18 +163,19 @@ const pageTarget: RecordingTarget = {
     const { createPage } = await import("@/modules/workspaces/seed");
     const { htmlState, markdownHtml } = await import("@/modules/document-model/document-server");
     const { ct } = await import("@/modules/platform/content-locale");
+    // Raw: read as a Page, like store() above.
     const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", contextId);
     if (!page) return { pageId: null };
     const html = resultsHtml(info, ct, markdownHtml);
     const title = `${ct("Anruf", "Call")}${info.title ? ` – ${info.title}` : ""} – ${when(info.startedAt)}`.slice(0, 500);
     const created = await createPage(page.workspace_id, page.space_id, user.id, title, "document", page.id);
-    await run("UPDATE pages SET icon=? WHERE id=?", "🎙️", created);
-    await run("UPDATE documents SET html=?,state=? WHERE page_id=?", html, htmlState(html), created);
+    await orm.update(pagesTable).set({ icon: "🎙️" }).where(eq(pagesTable.id, created));
+    await orm.update(documentsTable).set({ html, state: htmlState(html) }).where(eq(documentsTable.page_id, created));
     return { pageId: created };
   },
   async purge(fileId) {
     const { purgeFiles } = await import("@/modules/files/file-trash");
-    const file = await one<{ id: string; page_id: string }>("SELECT id,page_id FROM files WHERE id=?", fileId);
+    const [file] = (await orm.select({ id: filesTable.id, page_id: filesTable.page_id }).from(filesTable).where(eq(filesTable.id, fileId)).limit(1)) as { id: string; page_id: string }[];
     if (file) await purgeFiles([file]);
   },
 };
@@ -206,7 +220,9 @@ async function postChatFile(user: Identity, contextId: string, file: RecordingFi
     await transaction(async () => {
       await enforceQuota(channel.workspace_id, file.size);
       await enforceUserStorage(user, file.size);
-      await run("INSERT INTO files(id,page_id,chat_channel_id,name,mime,size,created_by,sha256) VALUES(?,NULL,?,?,?,?,?,?)", fileId, channel.id, file.name, file.mime, file.size, user.id, sha256);
+      await orm
+        .insert(filesTable)
+        .values({ id: fileId, page_id: null, chat_channel_id: channel.id, name: file.name, mime: file.mime, size: file.size, created_by: user.id, sha256 });
     }, user);
   } catch (error) {
     rmSync(path, { force: true });
@@ -242,7 +258,7 @@ const chatTarget: RecordingTarget = {
   },
   async purge(fileId) {
     const { purgeChatFiles } = await import("@/modules/chat/chat-files");
-    await run("DELETE FROM chat_attachments WHERE file_id=?", fileId);
+    await orm.delete(chatAttachmentsTable).where(eq(chatAttachmentsTable.file_id, fileId));
     await purgeChatFiles([fileId]);
   },
 };
@@ -280,15 +296,26 @@ registerRecordingTarget("meeting", {
 // ---- Asking, agreeing, starting, stopping ----
 
 async function recording(id: string) {
-  return await one<RecordingRow>("SELECT * FROM call_recordings WHERE id=?", id);
+  return (await orm.select().from(callRecordingsTable).where(eq(callRecordingsTable.id, id)).limit(1))[0] as RecordingRow | undefined;
 }
 async function activeRecording(callId: string) {
-  return await one<RecordingRow>("SELECT * FROM call_recordings WHERE call_id=? AND status IN ('consent','recording','stopping') ORDER BY requested_at DESC LIMIT 1", callId);
+  return (
+    await orm
+      .select()
+      .from(callRecordingsTable)
+      .where(and(eq(callRecordingsTable.call_id, callId), inArray(callRecordingsTable.status, ["consent", "recording", "stopping"])))
+      .orderBy(desc(callRecordingsTable.requested_at))
+      .limit(1)
+  )[0] as RecordingRow | undefined;
 }
 // The person who asked, as an identity of their own (they may have left the call).
 async function requester(r: RecordingRow): Promise<Identity | null> {
   if (!r.requested_by) return null;
-  const u = await one<{ id: string; name: string; email: string | null; disabled: number }>("SELECT id,name,email,disabled FROM users WHERE id=?", r.requested_by);
+  const [u] = await orm
+    .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email, disabled: usersTable.disabled })
+    .from(usersTable)
+    .where(eq(usersTable.id, r.requested_by))
+    .limit(1);
   if (!u || u.disabled) return null;
   return { id: u.id, name: u.name, email: u.email ?? "", groups: [], isAdmin: false, disabled: 0, created_at: "" } as Identity;
 }
@@ -309,21 +336,20 @@ export async function requestRecording(user: Identity, callId: string, clientId:
   const title = (await contextAccess(user, contextOf(row))).title.slice(0, 200);
   const transcript = b.transcript && (await transcriptPossible(row.workspace_id));
   const rid = newId();
-  await run(
-    "INSERT INTO call_recordings(id,call_id,workspace_id,context_kind,context_id,title,kind,transcript,status,requested_by,requested_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-    rid,
-    callId,
-    row.workspace_id,
-    row.context_kind,
-    row.context_id,
+  await orm.insert(callRecordingsTable).values({
+    id: rid,
+    call_id: callId,
+    workspace_id: row.workspace_id,
+    context_kind: row.context_kind,
+    context_id: row.context_id,
     title,
-    b.kind,
-    transcript ? 1 : 0,
-    "consent",
-    user.id,
-    now,
-  );
-  await run("INSERT INTO call_consents(recording_id,user_id,agreed,at) VALUES(?,?,1,?)", rid, user.id, now);
+    kind: b.kind,
+    transcript: transcript ? 1 : 0,
+    status: "consent",
+    requested_by: user.id,
+    requested_at: now,
+  });
+  await orm.insert(callConsentsTable).values({ recording_id: rid, user_id: user.id, agreed: 1, at: now });
   await settleConsent(rid, now);
   await announce(row);
   return { id: rid, transcript };
@@ -340,7 +366,10 @@ export async function answerConsent(user: Identity, callId: string, clientId: st
   const { row } = await participant(user, callId, clientId);
   const r = await recording(rid);
   if (!r || r.call_id !== callId || r.status !== "consent") throw new HttpError(409, RECORDING_TEXTS.gone);
-  await run("INSERT INTO call_consents(recording_id,user_id,agreed,at) VALUES(?,?,?,?) ON CONFLICT(recording_id,user_id) DO UPDATE SET agreed=excluded.agreed,at=excluded.at", rid, user.id, agree ? 1 : 0, now);
+  await orm
+    .insert(callConsentsTable)
+    .values({ recording_id: rid, user_id: user.id, agreed: agree ? 1 : 0, at: now })
+    .onConflictDoUpdate({ target: [callConsentsTable.recording_id, callConsentsTable.user_id], set: { agreed: sql`excluded.agreed`, at: sql`excluded.at` } });
   await settleConsent(rid, now);
   await announce(row);
   return { ok: true };
@@ -353,7 +382,10 @@ export async function answerGuestConsent(guestId: string, callId: string, record
   const rid = z.uuid().parse(recordingId);
   const r = await recording(rid);
   if (!r || r.call_id !== callId || r.status !== "consent") throw new HttpError(409, RECORDING_TEXTS.gone);
-  await run("INSERT INTO call_guest_consents(recording_id,guest_id,agreed,at) VALUES(?,?,?,?) ON CONFLICT(recording_id,guest_id) DO UPDATE SET agreed=excluded.agreed,at=excluded.at", rid, guestId, agree ? 1 : 0, now);
+  await orm
+    .insert(callGuestConsentsTable)
+    .values({ recording_id: rid, guest_id: guestId, agreed: agree ? 1 : 0, at: now })
+    .onConflictDoUpdate({ target: [callGuestConsentsTable.recording_id, callGuestConsentsTable.guest_id], set: { agreed: sql`excluded.agreed`, at: sql`excluded.at` } });
   await settleConsent(rid, now);
   const row = await callRow(callId);
   if (row) await announce(row);
@@ -380,13 +412,16 @@ export async function settleCallConsent(callId: string, now = Date.now()) {
 // Who is in the call now: its members and a meeting's guests (#953).
 async function presentIn(callId: string) {
   const { extraParticipants } = await import("./extras");
-  const members = (await all<{ user_id: string }>("SELECT user_id FROM call_members WHERE call_id=?", callId)).map((m) => m.user_id);
+  const members = (await orm.select({ user_id: callMembersTable.user_id }).from(callMembersTable).where(eq(callMembersTable.call_id, callId))).map((m) => m.user_id);
   return [...members, ...(await extraParticipants(callId)).map((g) => g.id)];
 }
 // Everyone's answers to a request, members' and guests'.
 export async function consentAnswers(rid: string) {
-  const members = await all<{ id: string; agreed: number }>("SELECT user_id id,agreed FROM call_consents WHERE recording_id=?", rid);
-  const guests = await all<{ id: string; agreed: number }>("SELECT guest_id id,agreed FROM call_guest_consents WHERE recording_id=?", rid);
+  const members = await orm.select({ id: callConsentsTable.user_id, agreed: callConsentsTable.agreed }).from(callConsentsTable).where(eq(callConsentsTable.recording_id, rid));
+  const guests = await orm
+    .select({ id: callGuestConsentsTable.guest_id, agreed: callGuestConsentsTable.agreed })
+    .from(callGuestConsentsTable)
+    .where(eq(callGuestConsentsTable.recording_id, rid));
   return new Map([...members, ...guests].map((c) => [c.id, !!Number(c.agreed)]));
 }
 
@@ -400,31 +435,37 @@ async function settleConsent(rid: string, now: number) {
   if (outcome === "pending") return;
   if (outcome !== "agreed") {
     // Only that it ended, never who said no.
-    await run("UPDATE call_recordings SET status=?,ended_at=? WHERE id=? AND status='consent'", outcome, now, rid);
+    await orm.update(callRecordingsTable).set({ status: outcome, ended_at: now }).where(and(eq(callRecordingsTable.id, rid), eq(callRecordingsTable.status, "consent")));
     deliver({ callId: r.call_id, payload: { type: "recording", outcome } });
     return;
   }
-  const claimed = await run("UPDATE call_recordings SET status='recording',started_at=? WHERE id=? AND status='consent'", now, rid);
-  if (!claimed.changes) return;
+  const claimed = await changes(orm.update(callRecordingsTable).set({ status: "recording", started_at: now }).where(and(eq(callRecordingsTable.id, rid), eq(callRecordingsTable.status, "consent"))));
+  if (!claimed) return;
   const api = mediaServerApi();
   try {
     if (!api) throw new Error("no media server");
     const room = roomName(r.call_id);
     const main = await api.startRecording(room, `${rid}.${r.kind === "audio" ? "ogg" : "mp4"}`, r.kind === "audio");
-    await run("UPDATE call_recordings SET egress_id=? WHERE id=?", main.egressId, rid);
+    await orm.update(callRecordingsTable).set({ egress_id: main.egressId }).where(eq(callRecordingsTable.id, rid));
     // The transcript wants audio of its own (an MP4's video is no use to Whisper).
     if (r.transcript && r.kind === "av") {
       try {
         const audio = await api.startRecording(room, `${rid}-audio.ogg`, true);
-        await run("UPDATE call_recordings SET audio_egress_id=? WHERE id=?", audio.egressId, rid);
+        await orm.update(callRecordingsTable).set({ audio_egress_id: audio.egressId }).where(eq(callRecordingsTable.id, rid));
       } catch (error) {
-        await run("UPDATE call_recordings SET transcript=0,error=? WHERE id=?", `transcript audio: ${String((error as Error)?.message || error).slice(0, 300)}`, rid);
+        await orm
+          .update(callRecordingsTable)
+          .set({ transcript: 0, error: `transcript audio: ${String((error as Error)?.message || error).slice(0, 300)}` })
+          .where(eq(callRecordingsTable.id, rid));
       }
     }
     deliver({ callId: r.call_id, payload: { type: "recording", outcome: "started" } });
   } catch (error) {
     console.error("Starting a recording failed", (error as Error)?.message || error);
-    await run("UPDATE call_recordings SET status='failed',ended_at=?,error=? WHERE id=?", now, String((error as Error)?.message || error).slice(0, 500), rid);
+    await orm
+      .update(callRecordingsTable)
+      .set({ status: "failed", ended_at: now, error: String((error as Error)?.message || error).slice(0, 500) })
+      .where(eq(callRecordingsTable.id, rid));
     deliver({ callId: r.call_id, payload: { type: "recording", outcome: "failed" } });
   }
 }
@@ -440,11 +481,11 @@ async function stopRunning(callId: string, now: number) {
   const r = await activeRecording(callId);
   if (!r) return;
   if (r.status === "consent") {
-    await run("UPDATE call_recordings SET status='declined',ended_at=? WHERE id=?", now, r.id);
+    await orm.update(callRecordingsTable).set({ status: "declined", ended_at: now }).where(eq(callRecordingsTable.id, r.id));
     return;
   }
   if (r.status !== "recording") return;
-  await run("UPDATE call_recordings SET status='stopping',ended_at=? WHERE id=? AND status='recording'", now, r.id);
+  await orm.update(callRecordingsTable).set({ status: "stopping", ended_at: now }).where(and(eq(callRecordingsTable.id, r.id), eq(callRecordingsTable.status, "recording")));
   const api = mediaServerApi();
   for (const egress of [r.egress_id, r.audio_egress_id])
     if (egress && api)
@@ -486,8 +527,21 @@ export async function onMediaEvent(event: MediaEvent, now = Date.now()) {
     // The identity is per device (modules/calls/livekit.ts identityOwner): a
     // person's added device counts while it is in the call.
     const owner = identityOwner(event.identity);
-    const member = await one<{ room: number }>("SELECT room FROM call_members WHERE call_id=? AND user_id=?", room.callId, owner.person);
-    const device = !owner.device || !member || !!(await one("SELECT 1 x FROM call_devices WHERE call_id=? AND user_id=? AND peer_id=?", room.callId, owner.person, owner.device));
+    const [member] = await orm
+      .select({ room: callMembersTable.room })
+      .from(callMembersTable)
+      .where(and(eq(callMembersTable.call_id, room.callId), eq(callMembersTable.user_id, owner.person)))
+      .limit(1);
+    const device =
+      !owner.device ||
+      !member ||
+      !!(
+        await orm
+          .select({ x: sql`1` })
+          .from(callDevicesTable)
+          .where(and(eq(callDevicesTable.call_id, room.callId), eq(callDevicesTable.user_id, owner.person), eq(callDevicesTable.peer_id, owner.device)))
+          .limit(1)
+      )[0];
     // A meeting's guest (#953) is in the main room.
     const { extraParticipants } = await import("./extras");
     const guest = !member && !owner.device && room.breakout === 0 && (await extraParticipants(room.callId)).some((g) => g.id === event.identity);
@@ -503,18 +557,25 @@ export async function onMediaEvent(event: MediaEvent, now = Date.now()) {
 // EgressStatus of LiveKit's protocol: 3 complete, 4 failed, 5 aborted, 6 limit reached.
 const EGRESS_DONE = new Set([3, 4, 5, 6]);
 async function onEgress(egress: NonNullable<MediaEvent["egress"]>, ended: boolean, now: number) {
-  const r = await one<RecordingRow>("SELECT * FROM call_recordings WHERE egress_id=? OR audio_egress_id=?", egress.id, egress.id);
+  const r = (await orm.select().from(callRecordingsTable).where(or(eq(callRecordingsTable.egress_id, egress.id), eq(callRecordingsTable.audio_egress_id, egress.id))).limit(1))[0] as RecordingRow | undefined;
   if (!r) return { handled: false };
   if (!ended && !EGRESS_DONE.has(egress.status)) return { handled: true };
   const which = egress.id === r.audio_egress_id ? "audio" : "main";
   const file = egress.files.map((f) => basename(f)).find((f) => FILE.test(f) && FILE.exec(f)![1] === r.id && (which === "audio") === f.includes("-audio")) ?? null;
   const done = { ...(JSON.parse(r.egress_done || "{}") as Record<string, string | null>), [which]: egress.status === 3 && file ? file : null };
-  await run("UPDATE call_recordings SET egress_done=?,ended_at=COALESCE(ended_at,?) WHERE id=?", JSON.stringify(done), now, r.id);
-  if (which === "main" && egress.status !== 3) await run("UPDATE call_recordings SET error=? WHERE id=?", `egress: ${egress.error || `status ${egress.status}`}`.slice(0, 500), r.id);
+  await orm
+    .update(callRecordingsTable)
+    .set({ egress_done: JSON.stringify(done), ended_at: sql`coalesce(${callRecordingsTable.ended_at}, ${now})` })
+    .where(eq(callRecordingsTable.id, r.id));
+  if (which === "main" && egress.status !== 3)
+    await orm
+      .update(callRecordingsTable)
+      .set({ error: `egress: ${egress.error || `status ${egress.status}`}`.slice(0, 500) })
+      .where(eq(callRecordingsTable.id, r.id));
   const waiting = (r.egress_id && !("main" in done)) || (r.audio_egress_id && !("audio" in done));
   if (waiting) return { handled: true };
-  const claimed = await run("UPDATE call_recordings SET status='processing' WHERE id=? AND status IN ('recording','stopping')", r.id);
-  if (!claimed.changes) return { handled: true };
+  const claimed = await changes(orm.update(callRecordingsTable).set({ status: "processing" }).where(and(eq(callRecordingsTable.id, r.id), inArray(callRecordingsTable.status, ["recording", "stopping"]))));
+  if (!claimed) return { handled: true };
   // The call's notice goes away at once.
   const call = await callRow(r.call_id);
   if (call) await announce(call);
@@ -538,7 +599,7 @@ export async function processRecording(rid: string, now = Date.now()) {
   const mainPath = egressFile(done.main);
   const audioPath = egressFile(done.audio);
   const fail = async (message: string) => {
-    await run("UPDATE call_recordings SET status='failed',error=? WHERE id=?", message.slice(0, 500), rid);
+    await orm.update(callRecordingsTable).set({ status: "failed", error: message.slice(0, 500) }).where(eq(callRecordingsTable.id, rid));
   };
   try {
     const user = await requester(r);
@@ -552,20 +613,26 @@ export async function processRecording(rid: string, now = Date.now()) {
     const stored = await target.store(user, r.context_id, { path: mainPath, name, mime: r.kind === "audio" ? "audio/ogg" : "video/mp4", size: statSync(mainPath).size }, info);
     const { instanceSettings } = await import("@/modules/instance/instance-settings");
     const settings = await instanceSettings();
-    await run("UPDATE call_recordings SET file_id=?,page_id=?,delete_at=? WHERE id=?", stored.fileId, stored.pageId, recordingDeleteAt(now, settings.callRecordingDays), rid);
+    await orm
+      .update(callRecordingsTable)
+      .set({ file_id: stored.fileId, page_id: stored.pageId, delete_at: recordingDeleteAt(now, settings.callRecordingDays) })
+      .where(eq(callRecordingsTable.id, rid));
     if (r.transcript) {
       try {
         const results = await transcriptAndSummary(user, r, audioPath ?? (r.kind === "audio" ? mainPath : null), settings.callTranscription);
         if (results) {
           const page = await target.results(user, r.context_id, { ...info, fileId: stored.fileId, ...results });
-          if (page.pageId) await run("UPDATE call_recordings SET page_id=? WHERE id=?", page.pageId, rid);
+          if (page.pageId) await orm.update(callRecordingsTable).set({ page_id: page.pageId }).where(eq(callRecordingsTable.id, rid));
         }
       } catch (error) {
         console.error("Transcript of a recording failed", (error as Error)?.message || error);
-        await run("UPDATE call_recordings SET error=? WHERE id=?", `transcript: ${String((error as Error)?.message || error)}`.slice(0, 500), rid);
+        await orm
+          .update(callRecordingsTable)
+          .set({ error: `transcript: ${String((error as Error)?.message || error)}`.slice(0, 500) })
+          .where(eq(callRecordingsTable.id, rid));
       }
     }
-    await run("UPDATE call_recordings SET status='done' WHERE id=?", rid);
+    await orm.update(callRecordingsTable).set({ status: "done" }).where(eq(callRecordingsTable.id, rid));
   } catch (error) {
     await fail(String((error as Error)?.message || error));
   } finally {
@@ -620,7 +687,11 @@ async function summarize(user: Identity, workspaceId: string, title: string, tra
 // Recordings past their time: the file goes (the row keeps who asked and
 // when, for the administrators, without the file).
 export async function pruneCallRecordings(now = Date.now()) {
-  const due = await all<{ id: string; context_kind: string; file_id: string | null }>("SELECT id,context_kind,file_id FROM call_recordings WHERE delete_at IS NOT NULL AND delete_at<=? LIMIT 200", now);
+  const due = await orm
+    .select({ id: callRecordingsTable.id, context_kind: callRecordingsTable.context_kind, file_id: callRecordingsTable.file_id })
+    .from(callRecordingsTable)
+    .where(and(isNotNull(callRecordingsTable.delete_at), lte(callRecordingsTable.delete_at, now)))
+    .limit(200);
   for (const r of due) {
     if (r.file_id)
       try {
@@ -629,9 +700,9 @@ export async function pruneCallRecordings(now = Date.now()) {
         console.error("Deleting a recording failed", error);
         continue;
       }
-    await run("UPDATE call_recordings SET file_id=NULL,delete_at=NULL,status='done' WHERE id=?", r.id);
+    await orm.update(callRecordingsTable).set({ file_id: null, delete_at: null, status: "done" }).where(eq(callRecordingsTable.id, r.id));
   }
   // Requests that never became a recording, after a day.
-  await run("DELETE FROM call_recordings WHERE status IN ('declined','expired') AND requested_at<?", now - 86_400_000);
+  await orm.delete(callRecordingsTable).where(and(inArray(callRecordingsTable.status, ["declined", "expired"]), lt(callRecordingsTable.requested_at, now - 86_400_000)));
   return due.length;
 }

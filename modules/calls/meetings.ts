@@ -19,7 +19,23 @@
 // organiser's name – people's own addresses never go to someone else.
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import { and, asc, eq, inArray, isNotNull, isNull, lt, ne, notExists, sql } from "drizzle-orm";
 import { all, audit, id as newId, one, run } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { docTasksTable } from "@/modules/platform/db-schema/doc-tasks";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { schedAttendeesTable } from "@/modules/platform/db-schema/sched-attendees";
+import { schedMeetingsTable } from "@/modules/platform/db-schema/sched-meetings";
+import { schedOccurrencesTable } from "@/modules/platform/db-schema/sched-occurrences";
+import { schedPollSlotsTable } from "@/modules/platform/db-schema/sched-poll-slots";
+import { schedPollVotesTable } from "@/modules/platform/db-schema/sched-poll-votes";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
+import { schedActionsTable } from "./db-schema/sched-actions";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { memberRole, isGuest, spaceRole } from "@/modules/workspaces/permissions";
@@ -89,6 +105,7 @@ export const TEXTS = {
 
 // ---- Reading ----
 
+// Raw: whole rows (SELECT *) of meetings, attendees, spaces and pages – they go to other modules (scheduling) and the views.
 export const meetingRow = async (id: string) => await one<MeetingRow>("SELECT * FROM sched_meetings WHERE id=?", id);
 export const ruleOf = (m: Pick<MeetingRow, "rrule">) => parseRule(m.rrule);
 export const timeOf = (m: MeetingRow): MeetingTime => ({ start_local: m.start_local, time_zone: m.time_zone, duration_min: m.duration_min, rrule: ruleOf(m) });
@@ -161,7 +178,7 @@ type Kind = "invite" | "update" | "cancel" | "poll";
 type Change = { kind: Kind; occurrence?: number; by: Identity | null };
 
 async function organizerName(m: MeetingRow) {
-  return m.organizer_id ? ((await one<{ name: string }>("SELECT name FROM users WHERE id=?", m.organizer_id))?.name ?? "") : "";
+  return m.organizer_id ? ((await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, m.organizer_id)).limit(1))[0]?.name ?? "") : "";
 }
 function icsFor(m: MeetingRow, to: IcsAttendee, change: Change, organizer: string) {
   const config = mailConfig();
@@ -185,7 +202,7 @@ const partstat = (r: Response): IcsAttendee["partstat"] => (r === "accepted" ? "
 // (not for a poll), the meeting's link for members, the answer link and –
 // when the meeting has one – the guest link for invited addresses.
 async function mailTo(m: MeetingRow, a: AttendeeRow, change: Change, organizer: string, guestUrl: string | null) {
-  const email = a.user_id ? (await one<{ email: string | null; disabled: number }>("SELECT email,disabled FROM users WHERE id=?", a.user_id)) : null;
+  const email = a.user_id ? (await orm.select({ email: usersTable.email, disabled: usersTable.disabled }).from(usersTable).where(eq(usersTable.id, a.user_id)).limit(1))[0] : null;
   const address = a.user_id ? (email && !email.disabled ? email.email : null) : a.email;
   if (!address) return false;
   const locale: Locale = a.user_id ? ((await userLocale(a.user_id)) ?? contentLocale()) : contentLocale();
@@ -231,6 +248,7 @@ async function notifyMember(m: MeetingRow, userId: string, change: Change, occur
   const subtype = change.kind === "cancel" ? "meeting_cancel" : change.kind === "update" ? "meeting_update" : "meeting_invite";
   const locale = (await userLocale(userId)) ?? contentLocale();
   const when = change.kind === "poll" ? translate(locale)("Terminabstimmung", "Finding a time") : whenText(m, locale, occurrence);
+  // Raw: the notification fields are column and placeholder lists (notification-fields.ts).
   await run(
     `INSERT INTO notifications(id,user_id,body,page_id,kind,link,${NOTIFICATION_FIELDS}) VALUES(?,?,?,NULL,'meeting',?,${NOTIFICATION_FIELD_VALUES})`,
     newId(),
@@ -284,7 +302,10 @@ export async function minutesHtml(m: MeetingRow, start: number | null, locale: L
 }
 async function writeDocument(pageId: string, html: string) {
   const { htmlState } = await import("@/modules/document-model/document-server");
-  await run("INSERT INTO documents(page_id,state,html) VALUES(?,?,?) ON CONFLICT(page_id) DO UPDATE SET state=excluded.state,html=excluded.html", pageId, htmlState(html), html);
+  await orm
+    .insert(documentsTable)
+    .values({ page_id: pageId, state: htmlState(html), html })
+    .onConflictDoUpdate({ target: documentsTable.page_id, set: { state: sql`excluded.state`, html: sql`excluded.html` } });
 }
 // A page in the meeting's space, by this person (their rights apply).
 async function newPage(user: Identity, m: MeetingRow, title: string, parentId: string | null) {
@@ -300,7 +321,7 @@ async function shareWithAttendees(user: Identity, m: MeetingRow, pageId: string)
   if (!page) return;
   for (const a of await attendeesOf(m.id)) {
     if (!a.user_id) continue;
-    const person = await one<{ id: string; name: string; email: string }>("SELECT id,name,email FROM users WHERE id=?", a.user_id);
+    const [person] = await orm.select({ id: usersTable.id, name: usersTable.name, email: usersTable.email }).from(usersTable).where(eq(usersTable.id, a.user_id)).limit(1);
     if (!person) continue;
     const them = { ...person, groups: [], isAdmin: false } as unknown as Identity;
     if (await pageRole(them, page)) continue;
@@ -321,7 +342,7 @@ export async function createMinutes(user: Identity, m: MeetingRow) {
     ? `<p><a href="/${meetingHash(m.id)}">${esc(tr("Zum Meeting", "Open the meeting"))}: ${esc(m.title)}</a></p><p>${esc(tr("Jeder Termin der Serie bekommt hier seine eigene Protokollseite, sobald er beginnt oder geöffnet wird.", "Every meeting of the series gets its own minutes page here once it starts or is opened."))}</p>`
     : await minutesHtml(m, localToMs(m.start_local, m.time_zone));
   await writeDocument(pageId, html);
-  await run("UPDATE sched_meetings SET page_id=? WHERE id=?", pageId, m.id);
+  await orm.update(schedMeetingsTable).set({ page_id: pageId }).where(eq(schedMeetingsTable.id, m.id));
   await shareWithAttendees(user, m, pageId);
   return pageId;
 }
@@ -331,12 +352,18 @@ export async function createMinutes(user: Identity, m: MeetingRow) {
 // series page.
 export async function ensureOccurrencePage(m: MeetingRow, start: number, actor: Identity | null) {
   if (!ruleOf(m)) return m.page_id;
-  const existing = await one<{ page_id: string | null }>("SELECT page_id FROM sched_occurrences WHERE meeting_id=? AND start_ms=?", m.id, start);
-  if (existing?.page_id && (await one("SELECT 1 FROM pages WHERE id=? AND deleted_at IS NULL", existing.page_id))) return existing.page_id;
+  const [existing] = await orm
+    .select({ page_id: schedOccurrencesTable.page_id })
+    .from(schedOccurrencesTable)
+    .where(and(eq(schedOccurrencesTable.meeting_id, m.id), eq(schedOccurrencesTable.start_ms, start)))
+    .limit(1);
+  if (existing?.page_id && (await orm.select({ x: sql`1` }).from(pagesTable).where(and(eq(pagesTable.id, existing.page_id), isNull(pagesTable.deleted_at))).limit(1))[0]) return existing.page_id;
   if (!m.space_id || !m.page_id || !isOccurrence(timeOf(m), start)) return null;
-  const parent = await one<{ deleted_at: string | null }>("SELECT deleted_at FROM pages WHERE id=?", m.page_id);
+  const [parent] = await orm.select({ deleted_at: pagesTable.deleted_at }).from(pagesTable).where(eq(pagesTable.id, m.page_id)).limit(1);
   if (!parent || parent.deleted_at) return null;
-  const organizer = m.organizer_id ? await one<{ id: string; name: string; email: string; disabled: number }>("SELECT id,name,email,disabled FROM users WHERE id=?", m.organizer_id) : null;
+  const organizer = m.organizer_id
+    ? (await orm.select({ id: usersTable.id, name: usersTable.name, email: usersTable.email, disabled: usersTable.disabled }).from(usersTable).where(eq(usersTable.id, m.organizer_id)).limit(1))[0]
+    : null;
   const by = organizer && !organizer.disabled ? ({ ...organizer, groups: [], isAdmin: false } as unknown as Identity) : actor;
   if (!by) return null;
   const date = msToLocal(start, m.time_zone).slice(0, 10);
@@ -348,12 +375,10 @@ export async function ensureOccurrencePage(m: MeetingRow, start: number, actor: 
     else throw e;
   }
   await writeDocument(pageId, await minutesHtml(m, start));
-  await run(
-    "INSERT INTO sched_occurrences(meeting_id,start_ms,page_id) VALUES(?,?,?) ON CONFLICT(meeting_id,start_ms) DO UPDATE SET page_id=excluded.page_id",
-    m.id,
-    start,
-    pageId,
-  );
+  await orm
+    .insert(schedOccurrencesTable)
+    .values({ meeting_id: m.id, start_ms: start, page_id: pageId })
+    .onConflictDoUpdate({ target: [schedOccurrencesTable.meeting_id, schedOccurrencesTable.start_ms], set: { page_id: sql`excluded.page_id` } });
   treeChanged(m.workspace_id);
   return pageId;
 }
@@ -410,11 +435,24 @@ async function checkMembers(workspaceId: string, ids: readonly string[]) {
   const unique = [...new Set(ids)];
   const found: { id: string; name: string }[] = [];
   for (const userId of unique) {
-    const row = await one<{ id: string; name: string }>(
-      "SELECT u.id,u.name FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND m.user_id=? AND u.disabled=0 AND NOT EXISTS(SELECT 1 FROM workspace_guests g WHERE g.workspace_id=m.workspace_id AND g.user_id=m.user_id)",
-      workspaceId,
-      userId,
-    );
+    const [row] = await orm
+      .select({ id: usersTable.id, name: usersTable.name })
+      .from(membersTable)
+      .innerJoin(usersTable, eq(usersTable.id, membersTable.user_id))
+      .where(
+        and(
+          eq(membersTable.workspace_id, workspaceId),
+          eq(membersTable.user_id, userId),
+          eq(usersTable.disabled, 0),
+          notExists(
+            orm
+              .select({ x: sql`1` })
+              .from(workspaceGuestsTable)
+              .where(and(eq(workspaceGuestsTable.workspace_id, membersTable.workspace_id), eq(workspaceGuestsTable.user_id, membersTable.user_id))),
+          ),
+        ),
+      )
+      .limit(1);
     if (!row) fail(400, TEXTS.members);
     found.push(row!);
   }
@@ -426,9 +464,15 @@ function checkTime(start: string, timeZone: string, rule: Recurrence | null | un
 }
 async function insertAttendees(meetingId: string, people: { id: string; name: string }[], emails: { email: string; name?: string }[], now: number) {
   for (const p of people)
-    await run("INSERT INTO sched_attendees(id,meeting_id,user_id,email,name,response,nonce,created_at) VALUES(?,?,?,NULL,?,'needs',?,?) ON CONFLICT DO NOTHING", newId(), meetingId, p.id, p.name.slice(0, 200), nonce(), now);
+    await orm
+      .insert(schedAttendeesTable)
+      .values({ id: newId(), meeting_id: meetingId, user_id: p.id, email: null, name: p.name.slice(0, 200), response: "needs", nonce: nonce(), created_at: now })
+      .onConflictDoNothing();
   for (const e of emails)
-    await run("INSERT INTO sched_attendees(id,meeting_id,user_id,email,name,response,nonce,created_at) VALUES(?,?,NULL,?,?,'needs',?,?) ON CONFLICT DO NOTHING", newId(), meetingId, e.email, (e.name ?? "").slice(0, 120), nonce(), now);
+    await orm
+      .insert(schedAttendeesTable)
+      .values({ id: newId(), meeting_id: meetingId, user_id: null, email: e.email, name: (e.name ?? "").slice(0, 120), response: "needs", nonce: nonce(), created_at: now })
+      .onConflictDoNothing();
 }
 const startsAndEnds = (t: MeetingTime) => ({ starts_at: localToMs(t.start_local, t.time_zone), ends_at: seriesEndMs(t) });
 
@@ -453,31 +497,31 @@ export async function createMeeting(user: Identity, input: unknown, now = Date.n
   const time: MeetingTime = { start_local: start, time_zone: b.timeZone, duration_min: b.duration, rrule: rule };
   const { starts_at, ends_at } = startsAndEnds(time);
   const host = new URL(base()).hostname || "flowplan";
-  await run(
-    "INSERT INTO sched_meetings(id,workspace_id,space_id,organizer_id,title,agenda,start_local,time_zone,duration_min,rrule,starts_at,ends_at,uid,sequence,status,remind_min,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?)",
+  await orm.insert(schedMeetingsTable).values({
     id,
-    b.workspaceId,
-    b.spaceId ?? null,
-    user.id,
-    b.title,
-    b.agenda ?? "",
-    start,
-    b.timeZone,
-    b.duration,
-    rule ? JSON.stringify(rule) : null,
+    workspace_id: b.workspaceId,
+    space_id: b.spaceId ?? null,
+    organizer_id: user.id,
+    title: b.title,
+    agenda: b.agenda ?? "",
+    start_local: start,
+    time_zone: b.timeZone,
+    duration_min: b.duration,
+    rrule: rule ? JSON.stringify(rule) : null,
     starts_at,
     ends_at,
-    `${id}@${host}`,
-    b.poll ? "poll" : "scheduled",
-    b.remindMin ?? 10,
-    now,
-    now,
-  );
+    uid: `${id}@${host}`,
+    sequence: 0,
+    status: b.poll ? "poll" : "scheduled",
+    remind_min: b.remindMin ?? 10,
+    created_at: now,
+    updated_at: now,
+  });
   await insertAttendees(id, people, emails, now);
   if (b.poll) {
     let position = 0;
     for (const slot of [...new Set(b.poll)].sort())
-      await run("INSERT INTO sched_poll_slots(id,meeting_id,start_local,starts_at,position) VALUES(?,?,?,?,?)", newId(), id, slot, localToMs(slot, b.timeZone), position++);
+      await orm.insert(schedPollSlotsTable).values({ id: newId(), meeting_id: id, start_local: slot, starts_at: localToMs(slot, b.timeZone), position: position++ });
   }
   let m = (await meetingRow(id))!;
   if (b.spaceId) await createMinutes(user, m);
@@ -495,7 +539,12 @@ export async function createMeeting(user: Identity, input: unknown, now = Date.n
 // A record in the calendar view the meeting was made from: its title and
 // the meeting's first start and end in the view's date properties.
 async function calendarRecord(user: Identity, m: MeetingRow, calendar: { pageId: string; viewId: string }) {
-  const db = await one<{ fields: string; views: string }>("SELECT d.fields,d.views FROM databases d JOIN pages p ON p.id=d.page_id WHERE d.page_id=? AND p.workspace_id=?", calendar.pageId, m.workspace_id);
+  const [db] = await orm
+    .select({ fields: databasesTable.fields, views: databasesTable.views })
+    .from(databasesTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, databasesTable.page_id))
+    .where(and(eq(databasesTable.page_id, calendar.pageId), eq(pagesTable.workspace_id, m.workspace_id)))
+    .limit(1);
   if (!db) return null;
   const { scheduleFields } = await import("@/modules/database-model/database-timeline");
   const fieldsList = JSON.parse(db.fields) as import("@/modules/shared/types").Field[];
@@ -508,13 +557,13 @@ async function calendarRecord(user: Identity, m: MeetingRow, calendar: { pageId:
   const { command } = await import("@/modules/api/api");
   const rowId = newId();
   await command(user, { action: "row.create", pageId: calendar.pageId, rowId, cells, timeZone: m.time_zone }, true);
-  await run("UPDATE sched_meetings SET db_page_id=?,row_id=? WHERE id=?", calendar.pageId, rowId, m.id);
+  await orm.update(schedMeetingsTable).set({ db_page_id: calendar.pageId, row_id: rowId }).where(eq(schedMeetingsTable.id, m.id));
   return rowId;
 }
 async function moveCalendarRecord(user: Identity, m: MeetingRow) {
   if (!m.db_page_id || !m.row_id) return;
-  const row = await one<{ version: number; cells: string }>("SELECT version,cells FROM rows WHERE id=? AND page_id=?", m.row_id, m.db_page_id);
-  const db = await one<{ fields: string; views: string }>("SELECT fields,views FROM databases WHERE page_id=?", m.db_page_id);
+  const [row] = await orm.select({ version: rowsTable.version, cells: rowsTable.cells }).from(rowsTable).where(and(eq(rowsTable.id, m.row_id), eq(rowsTable.page_id, m.db_page_id))).limit(1);
+  const [db] = await orm.select({ fields: databasesTable.fields, views: databasesTable.views }).from(databasesTable).where(eq(databasesTable.page_id, m.db_page_id)).limit(1);
   if (!row || !db) return;
   const { scheduleFields } = await import("@/modules/database-model/database-timeline");
   const fieldsList = JSON.parse(db.fields) as import("@/modules/shared/types").Field[];
@@ -556,27 +605,28 @@ export async function updateMeeting(user: Identity, input: unknown, now = Date.n
     added = after.filter((a) => !before.some((x) => x.id === a.id));
   }
   const { starts_at, ends_at } = startsAndEnds(time);
-  await run(
-    "UPDATE sched_meetings SET title=?,agenda=?,start_local=?,time_zone=?,duration_min=?,rrule=?,starts_at=?,ends_at=?,remind_min=?,sequence=sequence+?,updated_at=? WHERE id=?",
-    b.title ?? m.title,
-    b.agenda ?? m.agenda,
-    time.start_local,
-    time.time_zone,
-    time.duration_min,
-    rule ? JSON.stringify(rule) : null,
-    starts_at,
-    ends_at,
-    b.remindMin ?? m.remind_min,
-    shown || removed.length ? 1 : 0,
-    now,
-    m.id,
-  );
+  await orm
+    .update(schedMeetingsTable)
+    .set({
+      title: b.title ?? m.title,
+      agenda: b.agenda ?? m.agenda,
+      start_local: time.start_local,
+      time_zone: time.time_zone,
+      duration_min: time.duration_min,
+      rrule: rule ? JSON.stringify(rule) : null,
+      starts_at,
+      ends_at,
+      remind_min: b.remindMin ?? m.remind_min,
+      sequence: sql`${schedMeetingsTable.sequence} + ${shown || removed.length ? 1 : 0}`,
+      updated_at: now,
+    })
+    .where(eq(schedMeetingsTable.id, m.id));
   // A new time asks everyone again.
-  if (timeChanged) await run("UPDATE sched_attendees SET response='needs',responded_at=NULL WHERE meeting_id=?", m.id);
+  if (timeChanged) await orm.update(schedAttendeesTable).set({ response: "needs", responded_at: null }).where(eq(schedAttendeesTable.meeting_id, m.id));
   const next = (await meetingRow(m.id))!;
   if (removed.length) {
     await announceMeeting(next, { kind: "cancel", by: user }, removed);
-    for (const a of removed) await run("DELETE FROM sched_attendees WHERE id=?", a.id);
+    for (const a of removed) await orm.delete(schedAttendeesTable).where(eq(schedAttendeesTable.id, a.id));
   }
   if (next.status === "scheduled") {
     if (added.length) await announceMeeting(next, { kind: "invite", by: user }, added);
@@ -601,14 +651,20 @@ export async function cancelMeeting(user: Identity, input: unknown, now = Date.n
     const day = msToLocal(b.occurrence, m.time_zone).slice(0, 10);
     const exclude = [...new Set([...(rule!.exclude ?? []), day])].sort().slice(-200);
     const nextRule = { ...rule!, exclude };
-    await run("UPDATE sched_meetings SET rrule=?,ends_at=?,sequence=sequence+1,updated_at=? WHERE id=?", JSON.stringify(nextRule), seriesEndMs({ ...timeOf(m), rrule: nextRule }), now, m.id);
-    await run("INSERT INTO sched_occurrences(meeting_id,start_ms,cancelled) VALUES(?,?,1) ON CONFLICT(meeting_id,start_ms) DO UPDATE SET cancelled=1", m.id, b.occurrence);
+    await orm
+      .update(schedMeetingsTable)
+      .set({ rrule: JSON.stringify(nextRule), ends_at: seriesEndMs({ ...timeOf(m), rrule: nextRule }), sequence: sql`${schedMeetingsTable.sequence} + 1`, updated_at: now })
+      .where(eq(schedMeetingsTable.id, m.id));
+    await orm
+      .insert(schedOccurrencesTable)
+      .values({ meeting_id: m.id, start_ms: b.occurrence, cancelled: 1 })
+      .onConflictDoUpdate({ target: [schedOccurrencesTable.meeting_id, schedOccurrencesTable.start_ms], set: { cancelled: 1 } });
     const next = (await meetingRow(m.id))!;
     await announceMeeting(next, { kind: "cancel", occurrence: b.occurrence, by: user });
     await audit(user.id, "scheduling.cancel", m.id, day);
     return { ok: true, meeting: await meetingView(user, next, now) };
   }
-  await run("UPDATE sched_meetings SET sequence=sequence+1 WHERE id=?", m.id);
+  await orm.update(schedMeetingsTable).set({ sequence: sql`${schedMeetingsTable.sequence} + 1` }).where(eq(schedMeetingsTable.id, m.id));
   const last = (await meetingRow(m.id))!;
   if (last.status === "scheduled") await announceMeeting(last, { kind: "cancel", by: user });
   else for (const a of await attendeesOf(m.id)) if (a.user_id && a.user_id !== user.id) await notifyMember(last, a.user_id, { kind: "cancel", by: user });
@@ -621,7 +677,7 @@ export async function cancelMeeting(user: Identity, input: unknown, now = Date.n
   // The call ends for its guests; the meeting with everything about it goes.
   const { dropGuests } = await import("./guests");
   await dropGuests(m.id);
-  await run("DELETE FROM sched_meetings WHERE id=?", m.id);
+  await orm.delete(schedMeetingsTable).where(eq(schedMeetingsTable.id, m.id));
   await audit(user.id, "scheduling.cancel", m.id, "all");
   return { ok: true };
 }
@@ -631,12 +687,12 @@ export async function respondMeeting(user: Identity, input: unknown, now = Date.
   const b = respondInput.parse(input);
   const { m, access } = await requireMeeting(user, b.meetingId);
   if (!access.attendee) fail(403, TEXTS.notInvited);
-  await run("UPDATE sched_attendees SET response=?,responded_at=? WHERE id=?", b.response, now, access.attendee!.id);
+  await orm.update(schedAttendeesTable).set({ response: b.response, responded_at: now }).where(eq(schedAttendeesTable.id, access.attendee!.id));
   return await meetingView(user, m, now);
 }
 // An invited address answers through its link (modules/scheduling/public.ts).
 export async function respondByToken(meeting: MeetingRow, attendee: AttendeeRow, response: Response, now = Date.now()) {
-  await run("UPDATE sched_attendees SET response=?,responded_at=? WHERE id=?", response, now, attendee.id);
+  await orm.update(schedAttendeesTable).set({ response, responded_at: now }).where(eq(schedAttendeesTable.id, attendee.id));
 }
 
 // The opened minutes page of an occurrence (made when missing).
@@ -656,22 +712,31 @@ export const actionsInput = z.object({ meetingId: uuid, pageId: uuid, databaseId
 export async function takeActionItems(user: Identity, input: unknown) {
   const b = actionsInput.parse(input);
   const { m } = await requireMeeting(user, b.meetingId);
-  const own = b.pageId === m.page_id || !!(await one("SELECT 1 FROM sched_occurrences WHERE meeting_id=? AND page_id=?", m.id, b.pageId));
+  const own =
+    b.pageId === m.page_id ||
+    !!(await orm.select({ x: sql`1` }).from(schedOccurrencesTable).where(and(eq(schedOccurrencesTable.meeting_id, m.id), eq(schedOccurrencesTable.page_id, b.pageId))).limit(1))[0];
   if (!own) fail(404, "Seite nicht gefunden.");
   const { requirePage } = await import("@/modules/workspaces/permissions");
   await requirePage(user, b.pageId);
   const { indexPageTasks, taskKey } = await import("@/modules/tasks/doc-tasks");
   await indexPageTasks(b.pageId, false);
-  const tasks = await all<{ text: string; assignee: string | null; due: string | null }>("SELECT text,assignee,due FROM doc_tasks WHERE page_id=? AND row_id='' AND checked=0 ORDER BY idx", b.pageId);
+  const tasks = await orm
+    .select({ text: docTasksTable.text, assignee: docTasksTable.assignee, due: docTasksTable.due })
+    .from(docTasksTable)
+    .where(and(eq(docTasksTable.page_id, b.pageId), eq(docTasksTable.row_id, ""), eq(docTasksTable.checked, 0)))
+    .orderBy(asc(docTasksTable.idx));
   const { captureRecord } = await import("@/modules/capture/capture");
   const created: { text: string; rowId: string }[] = [];
   for (const task of tasks) {
     const text = task.text.trim();
     if (!text) continue;
     const key = taskKey(text);
-    if (await one("SELECT 1 FROM sched_actions WHERE page_id=? AND task_key=?", b.pageId, key)) continue;
+    if ((await orm.select({ x: sql`1` }).from(schedActionsTable).where(and(eq(schedActionsTable.page_id, b.pageId), eq(schedActionsTable.task_key, key))).limit(1))[0]) continue;
     const record = await captureRecord(user, { pageId: b.databaseId, title: text.slice(0, 300), article: `<p><a href="/${meetingHash(m.id)}">${esc(m.title)}</a></p>` });
-    await run("INSERT INTO sched_actions(meeting_id,page_id,task_key,record_page,row_id,created_by,created_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT DO NOTHING", m.id, b.pageId, key, b.databaseId, record.rowId, user.id, Date.now());
+    await orm
+      .insert(schedActionsTable)
+      .values({ meeting_id: m.id, page_id: b.pageId, task_key: key, record_page: b.databaseId, row_id: record.rowId, created_by: user.id, created_at: Date.now() })
+      .onConflictDoNothing();
     created.push({ text, rowId: record.rowId });
   }
   return { created };
@@ -681,7 +746,7 @@ export async function takeActionItems(user: Identity, input: unknown) {
 export const freeBusyInput = z.object({ off: z.boolean() });
 export async function setFreeBusyOff(user: Identity, input: unknown) {
   const b = freeBusyInput.parse(input);
-  await run("UPDATE users SET freebusy_off=? WHERE id=?", b.off ? 1 : 0, user.id);
+  await orm.update(usersTable).set({ freebusy_off: b.off ? 1 : 0 }).where(eq(usersTable.id, user.id));
   return { off: b.off };
 }
 
@@ -719,7 +784,7 @@ export type MeetingView = {
 export async function meetingView(user: Identity, m: MeetingRow, now = Date.now()): Promise<MeetingView> {
   const access = (await meetingAccess(user, m)) ?? { organizer: false, moderator: false, attendee: undefined };
   const attendees = await attendeesOf(m.id);
-  const organizer = m.organizer_id ? await one<{ id: string; name: string }>("SELECT id,name FROM users WHERE id=?", m.organizer_id) : null;
+  const organizer = m.organizer_id ? (await orm.select({ id: usersTable.id, name: usersTable.name }).from(usersTable).where(eq(usersTable.id, m.organizer_id)).limit(1))[0] : null;
   const time = timeOf(m);
   const next = m.status === "scheduled" ? nextOccurrence(time, now) : null;
   const callsOn = !(await moduleOffIn("calls", m.workspace_id));
@@ -727,10 +792,14 @@ export async function meetingView(user: Identity, m: MeetingRow, now = Date.now(
   const { guestUrl, waitingGuests } = await import("./guests");
   let poll: MeetingView["poll"] = null;
   if (m.status === "poll") {
-    const slots = await all<{ id: string; start_local: string; starts_at: number }>("SELECT id,start_local,starts_at FROM sched_poll_slots WHERE meeting_id=? ORDER BY position,starts_at", m.id);
+    const slots = await orm
+      .select({ id: schedPollSlotsTable.id, start_local: schedPollSlotsTable.start_local, starts_at: schedPollSlotsTable.starts_at })
+      .from(schedPollSlotsTable)
+      .where(eq(schedPollSlotsTable.meeting_id, m.id))
+      .orderBy(asc(schedPollSlotsTable.position), asc(schedPollSlotsTable.starts_at));
     poll = [];
     for (const s of slots) {
-      const votes = await all<{ vote: string; attendee_id: string }>("SELECT vote,attendee_id FROM sched_poll_votes WHERE slot_id=?", s.id);
+      const votes = await orm.select({ vote: schedPollVotesTable.vote, attendee_id: schedPollVotesTable.attendee_id }).from(schedPollVotesTable).where(eq(schedPollVotesTable.slot_id, s.id));
       poll.push({
         id: s.id,
         start: s.start_local,
@@ -802,7 +871,7 @@ export async function listMeetings(user: Identity, input: unknown) {
     const access = await meetingAccess(user, m);
     if (!access) continue;
     const response = access.organizer ? "accepted" : (access.attendee?.response ?? null);
-    const invited = await one<{ n: number }>("SELECT COUNT(*) n FROM sched_attendees WHERE meeting_id=? AND response<>'declined'", m.id);
+    const [invited] = await orm.select({ n: sql<number>`count(*)` }).from(schedAttendeesTable).where(and(eq(schedAttendeesTable.meeting_id, m.id), ne(schedAttendeesTable.response, "declined")));
     const people = Number(invited?.n) + (m.organizer_id ? 1 : 0);
     if (m.status === "poll") {
       items.push({ id: m.id, title: m.title, start: Number(m.starts_at), end: Number(m.starts_at) + m.duration_min * 60_000, timeZone: m.time_zone, status: "poll", series: false, response, organizer: access.organizer, people, call: false });
@@ -844,7 +913,16 @@ export async function meetingStatusFor(userId: string, now = Date.now()): Promis
 // Invited addresses of meetings whose last occurrence ended more than
 // KEEP_ADDRESSES_MS ago are forgotten (their answers with them).
 export async function purgeEnded(now = Date.now()) {
-  return (await run("DELETE FROM sched_attendees WHERE user_id IS NULL AND meeting_id IN (SELECT id FROM sched_meetings WHERE ends_at IS NOT NULL AND ends_at<?)", now - KEEP_ADDRESSES_MS)).changes;
+  return await changes(
+    orm
+      .delete(schedAttendeesTable)
+      .where(
+        and(
+          isNull(schedAttendeesTable.user_id),
+          inArray(schedAttendeesTable.meeting_id, orm.select({ id: schedMeetingsTable.id }).from(schedMeetingsTable).where(and(isNotNull(schedMeetingsTable.ends_at), lt(schedMeetingsTable.ends_at, now - KEEP_ADDRESSES_MS)))),
+        ),
+      ),
+  );
 }
 
 // The person's data export (GET /api/export): the meetings of the
