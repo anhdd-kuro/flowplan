@@ -1380,10 +1380,17 @@ export default function WorkspaceApp({
   const refreshCount = useRef(0),
     bootShown = useRef(0),
     dataShown = useRef(0);
+  // A reload of the tree dropped because a page opened meanwhile (a rename,
+  // then Back at once): the page's opening takes it up again, or the tree
+  // keeps the old title until the next change.
+  const bootMissed = useRef(false);
   // `only`: what the workspace's live signal says changed (modules/workspaces/workspace-live.ts)
   // – the bootstrap (tree, notifications) or the open page; by default both.
   const refresh = useCallback(async (only: { boot?: boolean; page?: boolean } = {}) => {
-    if (navigationPending.current) return;
+    if (navigationPending.current) {
+      if (only.boot !== false) bootMissed.current = true;
+      return;
+    }
     const version = navigationVersion.current;
     const count = ++refreshCount.current;
     if (only.boot === false) {
@@ -1418,10 +1425,13 @@ export default function WorkspaceApp({
       }
       throw error;
     }
-    if (navigationPending.current || version !== navigationVersion.current)
+    if (navigationPending.current || version !== navigationVersion.current) {
+      bootMissed.current = true;
       return;
+    }
     if (count < bootShown.current) return;
     bootShown.current = count;
+    bootMissed.current = false;
     setBoot(result);
     // A page link that led nowhere (404/403) keeps its empty state
     // (PageMissing): the refresh does not trade it for the start page – also
@@ -2336,10 +2346,14 @@ export default function WorkspaceApp({
           navigationPending.current = false;
           setBusy(false);
           setRevalidating(false);
+          if (bootMissed.current) {
+            bootMissed.current = false;
+            void refresh({ page: false }).catch(() => {});
+          }
         }
       }
     },
-    [notifyError, readOfflineJournal, offlineDayData, localWaiting, localPageData],
+    [notifyError, readOfflineJournal, offlineDayData, localWaiting, localPageData, refresh],
   );
   openPageRef.current = openPage;
   // A page in the other frame (the split view, #279): "In geteilter Ansicht
