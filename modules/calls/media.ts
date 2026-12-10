@@ -24,7 +24,15 @@
 //                nothing here needs to change for it.
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, id as newId, one, run } from "@/modules/platform/db";
+import { and, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { id as newId, one } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { callMembersTable } from "@/modules/platform/db-schema/call-members";
+import { callsTable } from "@/modules/platform/db-schema/calls";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { callDevicesTable } from "./db-schema/call-devices";
+import { callQuestionVotesTable } from "./db-schema/call-question-votes";
+import { callQuestionsTable } from "./db-schema/call-questions";
 import type { Identity } from "@/modules/shared/types";
 import { deliver } from "./hub";
 import { revokeCallTokens } from "./app-tokens";
@@ -47,6 +55,9 @@ export const MEDIA_TEXTS = {
   notWebinar: "Das gibt es nur in einem Webinar.",
 } as const;
 
+// A person's row in call_members.
+const memberOf = (callId: string, userId: string) => and(eq(callMembersTable.call_id, callId), eq(callMembersTable.user_id, userId));
+
 async function moderator(user: Identity, callId: string, clientId: string) {
   const p = await participant(user, callId, clientId);
   if (!p.member.moderator || p.right !== "speak") throw new HttpError(403, MEDIA_TEXTS.moderators);
@@ -67,8 +78,8 @@ export async function muteAll(user: Identity, callId: string, clientId: string) 
 }
 export async function lowerHands(user: Identity, callId: string, clientId: string) {
   const { row } = await moderator(user, callId, clientId);
-  await run("UPDATE call_members SET hand_at=NULL WHERE call_id=? AND hand_at IS NOT NULL", callId);
-  await run("UPDATE call_devices SET hand_at=NULL WHERE call_id=? AND hand_at IS NOT NULL", callId);
+  await orm.update(callMembersTable).set({ hand_at: null }).where(and(eq(callMembersTable.call_id, callId), isNotNull(callMembersTable.hand_at)));
+  await orm.update(callDevicesTable).set({ hand_at: null }).where(and(eq(callDevicesTable.call_id, callId), isNotNull(callDevicesTable.hand_at)));
   await announce(row);
   return { ok: true };
 }
@@ -77,14 +88,14 @@ export async function removeParticipant(user: Identity, callId: string, clientId
   const { row } = await moderator(user, callId, clientId);
   const target = z.uuid().parse(targetId);
   if (target === user.id) throw new HttpError(400, MEDIA_TEXTS.self);
-  const member = await one<{ room: number }>("SELECT room FROM call_members WHERE call_id=? AND user_id=?", callId, target);
+  const [member] = await orm.select({ room: callMembersTable.room }).from(callMembersTable).where(memberOf(callId, target)).limit(1);
   if (!member) throw new HttpError(409, MEDIA_TEXTS.notInCall);
   const removed = removedFrom(row);
   if (!removed.includes(target)) removed.push(target);
-  await run("UPDATE calls SET removed=? WHERE id=?", JSON.stringify(removed.slice(-500)), callId);
+  await orm.update(callsTable).set({ removed: JSON.stringify(removed.slice(-500)) }).where(eq(callsTable.id, callId));
   const identities = await personIdentities(callId, target);
   // Every device of theirs goes (call_devices follow the row), with its call token (#955).
-  await run("DELETE FROM call_members WHERE call_id=? AND user_id=?", callId, target);
+  await orm.delete(callMembersTable).where(memberOf(callId, target));
   await revokeCallTokens(callId, target);
   deliver({ callId, to: target, payload: { type: "removed" } });
   for (const identity of identities) await bestEffort("remove", (api) => api.remove(roomName(callId, Number(member.room) || 0), identity));
@@ -101,13 +112,16 @@ export async function setWebinar(user: Identity, callId: string, clientId: strin
   const route = routeOfRow(row);
   if (on && !routeFeatures(route).webinar) throw new HttpError(409, route === "plan" ? MEDIA_TEXTS.needsPlan : MEDIA_TEXTS.noMediaServer);
   if (!!row.webinar === on) return { ok: true };
-  await run("UPDATE calls SET webinar=? WHERE id=?", on ? 1 : 0, callId);
+  await orm.update(callsTable).set({ webinar: on ? 1 : 0 }).where(eq(callsTable.id, callId));
   // Everyone's speaking follows at once (not only at their next keepalive).
   const { speakerLevel } = await import("./media-rules");
   const { contextAccess } = await import("./rights");
   const { contextOf } = await import("./store");
-  for (const m of await all<{ user_id: string; speaker: number; room: number }>("SELECT user_id,speaker,room FROM call_members WHERE call_id=?", callId)) {
-    const person = await one<{ id: string; name: string; email: string | null }>("SELECT id,name,email FROM users WHERE id=?", m.user_id);
+  for (const m of await orm
+    .select({ user_id: callMembersTable.user_id, speaker: callMembersTable.speaker, room: callMembersTable.room })
+    .from(callMembersTable)
+    .where(eq(callMembersTable.call_id, callId))) {
+    const [person] = await orm.select({ id: usersTable.id, name: usersTable.name, email: usersTable.email }).from(usersTable).where(eq(usersTable.id, m.user_id)).limit(1);
     if (!person) continue;
     let right: "speak" | "listen" = "listen";
     try {
@@ -115,12 +129,16 @@ export async function setWebinar(user: Identity, callId: string, clientId: strin
     } catch {}
     const level: SpeakerLevel = speakerLevel({ webinar: on, right, starter: row.started_by === m.user_id, admitted: m.speaker === 2 });
     if (level === m.speaker) continue;
-    await run(`UPDATE call_members SET speaker=?${level ? "" : ",media=NULL"} WHERE call_id=? AND user_id=?`, level, callId, m.user_id);
-    if (!level) await run("UPDATE call_devices SET media=NULL WHERE call_id=? AND user_id=?", callId, m.user_id);
+    await orm
+      .update(callMembersTable)
+      .set({ speaker: level, ...(level ? {} : { media: null }) })
+      .where(memberOf(callId, m.user_id));
+    if (!level) await orm.update(callDevicesTable).set({ media: null }).where(and(eq(callDevicesTable.call_id, callId), eq(callDevicesTable.user_id, m.user_id)));
     if ((level > 0) !== (m.speaker > 0))
       for (const identity of await personIdentities(callId, m.user_id))
         await bestEffort("permission", (api) => api.setPublish(roomName(callId, Number(m.room) || 0), identity, level > 0));
   }
+  // Raw: the whole row (SELECT *) goes to announce() and the call view.
   await announce((await one<CallRow>("SELECT * FROM calls WHERE id=?", callId))!);
   return { ok: true };
 }
@@ -133,31 +151,35 @@ export async function askQuestion(user: Identity, callId: string, clientId: stri
   const body = z.string().trim().min(1).max(QUESTION_MAX).parse(text);
   const { row } = await participant(user, callId, clientId);
   if (!row.webinar) throw new HttpError(409, MEDIA_TEXTS.notWebinar);
-  const open = await one<{ n: number }>("SELECT COUNT(*) n FROM call_questions WHERE call_id=?", callId);
+  const [open] = await orm.select({ n: sql<number>`count(*)` }).from(callQuestionsTable).where(eq(callQuestionsTable.call_id, callId));
   if (Number(open?.n) >= QUESTIONS_MAX) throw new HttpError(429, MEDIA_TEXTS.tooManyQuestions);
   const qid = newId();
-  await run("INSERT INTO call_questions(id,call_id,user_id,text,at,answered) VALUES(?,?,?,?,?,0)", qid, callId, user.id, body, now);
+  await orm.insert(callQuestionsTable).values({ id: qid, call_id: callId, user_id: user.id, text: body, at: now, answered: 0 });
   await announce(row);
   return { id: qid };
 }
 async function question(callId: string, questionId: unknown) {
   const qid = z.uuid().parse(questionId);
-  const q = await one<{ id: string; user_id: string }>("SELECT id,user_id FROM call_questions WHERE id=? AND call_id=?", qid, callId);
+  const [q] = await orm
+    .select({ id: callQuestionsTable.id, user_id: callQuestionsTable.user_id })
+    .from(callQuestionsTable)
+    .where(and(eq(callQuestionsTable.id, qid), eq(callQuestionsTable.call_id, callId)))
+    .limit(1);
   if (!q) throw new HttpError(404, MEDIA_TEXTS.questionGone);
   return q;
 }
 export async function voteQuestion(user: Identity, callId: string, clientId: string, questionId: unknown, vote: boolean) {
   const { row } = await participant(user, callId, clientId);
   const q = await question(callId, questionId);
-  if (vote) await run("INSERT INTO call_question_votes(question_id,user_id) VALUES(?,?) ON CONFLICT DO NOTHING", q.id, user.id);
-  else await run("DELETE FROM call_question_votes WHERE question_id=? AND user_id=?", q.id, user.id);
+  if (vote) await orm.insert(callQuestionVotesTable).values({ question_id: q.id, user_id: user.id }).onConflictDoNothing();
+  else await orm.delete(callQuestionVotesTable).where(and(eq(callQuestionVotesTable.question_id, q.id), eq(callQuestionVotesTable.user_id, user.id)));
   await announce(row);
   return { ok: true };
 }
 export async function answerQuestion(user: Identity, callId: string, clientId: string, questionId: unknown, answered: boolean) {
   const { row } = await moderator(user, callId, clientId);
   const q = await question(callId, questionId);
-  await run("UPDATE call_questions SET answered=? WHERE id=?", answered ? 1 : 0, q.id);
+  await orm.update(callQuestionsTable).set({ answered: answered ? 1 : 0 }).where(eq(callQuestionsTable.id, q.id));
   await announce(row);
   return { ok: true };
 }
@@ -165,7 +187,7 @@ export async function removeQuestion(user: Identity, callId: string, clientId: s
   const { row, member, right } = await participant(user, callId, clientId);
   const q = await question(callId, questionId);
   if (!mayRemoveQuestion({ moderator: !!member.moderator && right === "speak", author: q.user_id === user.id })) throw new HttpError(403, MEDIA_TEXTS.moderators);
-  await run("DELETE FROM call_questions WHERE id=?", q.id);
+  await orm.delete(callQuestionsTable).where(eq(callQuestionsTable.id, q.id));
   await announce(row);
   return { ok: true };
 }
@@ -187,7 +209,10 @@ export const breakoutSchema = z.object({
 export async function openBreakouts(user: Identity, callId: string, clientId: string, body: unknown, now = Date.now(), random = Math.random) {
   const b = breakoutSchema.parse(body);
   const { row } = await moderator(user, callId, clientId);
-  const people = await all<{ user_id: string; room: number; moderator: number }>("SELECT user_id,room,moderator FROM call_members WHERE call_id=?", callId);
+  const people = await orm
+    .select({ user_id: callMembersTable.user_id, room: callMembersTable.room, moderator: callMembersTable.moderator })
+    .from(callMembersTable)
+    .where(eq(callMembersTable.call_id, callId));
   const assignment = assignBreakouts({
     people: people.map((p) => p.user_id),
     rooms: b.rooms,
@@ -202,18 +227,19 @@ export async function openBreakouts(user: Identity, callId: string, clientId: st
   const choice = b.board ?? (current ? (current.pageId === row.context_id ? "context" : "new") : null);
   const board = choice ? await prepareBreakoutBoard(user, contextOf(row), choice, b.rooms, current) : null;
   const breakout: Breakout = { rooms: b.rooms, endsAt: breakoutEndsAt(now, b.minutes), message: b.message || null, at: now, ...(board ? { board } : {}) };
-  await run("UPDATE calls SET breakout=? WHERE id=?", JSON.stringify(breakout), callId);
+  await orm.update(callsTable).set({ breakout: JSON.stringify(breakout) }).where(eq(callsTable.id, callId));
   for (const p of people) {
     const room = assignment.get(p.user_id) ?? 0;
     // Moving between rooms: the media state starts over (the browser sends
     // it again once it is connected in its new room).
     if (room !== (Number(p.room) || 0)) {
-      await run("UPDATE call_members SET room=?,media=NULL WHERE call_id=? AND user_id=?", room, callId, p.user_id);
+      await orm.update(callMembersTable).set({ room, media: null }).where(memberOf(callId, p.user_id));
       // Their added devices go along (they follow the person's room).
-      await run("UPDATE call_devices SET media=NULL WHERE call_id=? AND user_id=?", callId, p.user_id);
+      await orm.update(callDevicesTable).set({ media: null }).where(and(eq(callDevicesTable.call_id, callId), eq(callDevicesTable.user_id, p.user_id)));
     }
   }
   if (breakout.message) deliver({ callId, payload: { type: "broadcast", text: breakout.message, name: user.name.slice(0, 200), at: now } });
+  // Raw: the whole row (SELECT *) goes to announce() and the call view.
   await announce((await one<CallRow>("SELECT * FROM calls WHERE id=?", callId))!);
   return { ok: true, rooms: b.rooms };
 }
@@ -224,9 +250,9 @@ export async function moveToRoom(user: Identity, callId: string, clientId: strin
   if (!b) throw new HttpError(409, MEDIA_TEXTS.noBreakouts);
   const target = z.uuid().parse(targetId);
   const to = z.number().int().min(0).max(b.rooms).parse(room);
-  const gone = await run("UPDATE call_members SET room=?,media=NULL WHERE call_id=? AND user_id=? AND room<>?", to, callId, target, to);
-  if (!gone.changes && !(await one("SELECT 1 x FROM call_members WHERE call_id=? AND user_id=?", callId, target))) throw new HttpError(409, MEDIA_TEXTS.notInCall);
-  if (gone.changes) await run("UPDATE call_devices SET media=NULL WHERE call_id=? AND user_id=?", callId, target);
+  const gone = await changes(orm.update(callMembersTable).set({ room: to, media: null }).where(and(memberOf(callId, target), ne(callMembersTable.room, to))));
+  if (!gone && !(await orm.select({ x: sql`1` }).from(callMembersTable).where(memberOf(callId, target)).limit(1))[0]) throw new HttpError(409, MEDIA_TEXTS.notInCall);
+  if (gone) await orm.update(callDevicesTable).set({ media: null }).where(and(eq(callDevicesTable.call_id, callId), eq(callDevicesTable.user_id, target)));
   await announce(row);
   return { ok: true };
 }
@@ -240,9 +266,18 @@ export async function broadcast(user: Identity, callId: string, clientId: string
 // Everyone back into the main room.
 export async function closeBreakouts(user: Identity | null, callId: string, clientId: string | null) {
   if (user && clientId) await moderator(user, callId, clientId);
-  await run("UPDATE calls SET breakout=NULL WHERE id=?", callId);
-  await run("UPDATE call_devices SET media=NULL WHERE call_id=? AND user_id IN (SELECT user_id FROM call_members WHERE call_id=? AND room<>0)", callId, callId);
-  await run("UPDATE call_members SET room=0,media=NULL WHERE call_id=? AND room<>0", callId);
+  await orm.update(callsTable).set({ breakout: null }).where(eq(callsTable.id, callId));
+  await orm
+    .update(callDevicesTable)
+    .set({ media: null })
+    .where(
+      and(
+        eq(callDevicesTable.call_id, callId),
+        inArray(callDevicesTable.user_id, orm.select({ user_id: callMembersTable.user_id }).from(callMembersTable).where(and(eq(callMembersTable.call_id, callId), ne(callMembersTable.room, 0)))),
+      ),
+    );
+  await orm.update(callMembersTable).set({ room: 0, media: null }).where(and(eq(callMembersTable.call_id, callId), ne(callMembersTable.room, 0)));
+  // Raw: the whole row (SELECT *) goes to announce() and the call view.
   const row = await one<CallRow>("SELECT * FROM calls WHERE id=?", callId);
   if (row) await announce(row);
   return { ok: true };
@@ -254,7 +289,7 @@ registerCallTick(async (row, now, ended) => {
   if (ended) return;
   const b = breakoutOf(row);
   if (!b?.endsAt || b.endsAt > now) return;
-  const current = await one<{ breakout: string | null }>("SELECT breakout FROM calls WHERE id=?", row.id);
+  const [current] = await orm.select({ breakout: callsTable.breakout }).from(callsTable).where(eq(callsTable.id, row.id)).limit(1);
   if (current?.breakout !== row.breakout) return;
   await closeBreakouts(null, row.id, null);
 });

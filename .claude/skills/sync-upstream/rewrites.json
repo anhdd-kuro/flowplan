@@ -5103,6 +5103,52 @@
         "modules/calls/app-tokens.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: callTokenCaller's SELECT * FROM call_app_tokens (the whole row goes to the route handlers). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/guests.ts",
+      "names": [
+        "hostOf",
+        "guestsOf",
+        "shareLinkThere",
+        "enableGuestLink",
+        "setGuestLink",
+        "hostCall",
+        "hostName",
+        "guestLanding",
+        "knock",
+        "guestState",
+        "guestLeaves",
+        "hostGuests",
+        "decideGuest",
+        "dropHostGuests",
+        "dropStale"
+      ],
+      "to": [
+        "modules/calls/guests.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: requireGuest's SELECT * FROM sched_guests (the whole row goes to the route handlers of app/api/meet) and knock's INSERT INTO notifications (the column and placeholder lists of notification-fields.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/media.ts",
+      "names": [
+        "memberOf",
+        "lowerHands",
+        "removeParticipant",
+        "setWebinar",
+        "askQuestion",
+        "question",
+        "voteQuestion",
+        "answerQuestion",
+        "removeQuestion",
+        "openBreakouts",
+        "moveToRoom",
+        "closeBreakouts",
+        "(module scope)"
+      ],
+      "to": [
+        "modules/calls/media.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: the SELECT * FROM calls of setWebinar, openBreakouts and closeBreakouts (the whole row goes to announce() and the call view). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

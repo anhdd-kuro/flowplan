@@ -22,7 +22,15 @@
 // the link ends with the call.
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { all, audit, id as newId, one, run } from "@/modules/platform/db";
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { audit, id as newId, one, run } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { callsTable } from "@/modules/platform/db-schema/calls";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { schedGuestsTable } from "@/modules/platform/db-schema/sched-guests";
+import { schedMeetingsTable } from "@/modules/platform/db-schema/sched-meetings";
+import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
@@ -38,6 +46,11 @@ export type CallGuestLinkRow = { id: string; call_id: string; workspace_id: stri
 export type GuestHost = { kind: "meeting"; id: string; meeting?: MeetingRow } | { kind: "call"; id: string; link?: CallGuestLinkRow };
 export const hostColumn = (host: Pick<GuestHost, "kind">) => (host.kind === "meeting" ? "meeting_id" : "link_id");
 export const meetingHost = (m: MeetingRow): GuestHost => ({ kind: "meeting", id: m.id, meeting: m });
+// sched_guests' column of the host (hostColumn) and the host's guests.
+const hostOf = (host: Pick<GuestHost, "kind">) => schedGuestsTable[hostColumn(host)];
+const guestsOf = (host: Pick<GuestHost, "kind" | "id">) => eq(hostOf(host), host.id);
+// Whether a share link is still there.
+const shareLinkThere = async (token: string) => (await orm.select({ x: sql`1` }).from(shareLinksTable).where(eq(shareLinksTable.token, token)).limit(1))[0];
 
 const DAY = 86_400_000;
 export const GUEST_LIMITS = {
@@ -78,7 +91,7 @@ export async function guestUrl(m: MeetingRow) {
 }
 export async function enableGuestLink(user: Identity, m: MeetingRow, _now = Date.now()) {
   if (!(await guestsOn(m))) fail(403, GUEST_TEXTS.off);
-  if (!m.guest_nonce) await run("UPDATE sched_meetings SET guest_nonce=? WHERE id=?", randomBytes(16).toString("base64url"), m.id);
+  if (!m.guest_nonce) await orm.update(schedMeetingsTable).set({ guest_nonce: randomBytes(16).toString("base64url") }).where(eq(schedMeetingsTable.id, m.id));
   await audit(user.id, "scheduling.guestLink", m.id, "on");
 }
 // scheduling.guestLink: on (a link, kept when there is one), new (every
@@ -94,19 +107,24 @@ export async function setGuestLink(user: Identity, input: unknown) {
   const { m } = await requireMeeting(user, b.meetingId, true);
   if (b.mode !== "off" && !(await guestsOn(m))) fail(403, GUEST_TEXTS.off);
   if (b.share) {
-    const link = await one<{ workspace_id: string }>("SELECT p.workspace_id FROM share_links l JOIN pages p ON p.id=l.root_id WHERE l.token=? AND p.deleted_at IS NULL", b.share);
+    const [link] = await orm
+      .select({ workspace_id: pagesTable.workspace_id })
+      .from(shareLinksTable)
+      .innerJoin(pagesTable, eq(pagesTable.id, shareLinksTable.root_id))
+      .where(and(eq(shareLinksTable.token, b.share), isNull(pagesTable.deleted_at)))
+      .limit(1);
     if (!link || link.workspace_id !== m.workspace_id) fail(400, GUEST_TEXTS.share);
   }
   if (b.mode === "off") {
-    await run("UPDATE sched_meetings SET guest_nonce=NULL,guest_share=NULL WHERE id=?", m.id);
+    await orm.update(schedMeetingsTable).set({ guest_nonce: null, guest_share: null }).where(eq(schedMeetingsTable.id, m.id));
     await dropGuests(m.id);
   } else {
     const fresh = b.mode === "new" || !m.guest_nonce;
     if (fresh) {
-      await run("UPDATE sched_meetings SET guest_nonce=? WHERE id=?", randomBytes(16).toString("base64url"), m.id);
+      await orm.update(schedMeetingsTable).set({ guest_nonce: randomBytes(16).toString("base64url") }).where(eq(schedMeetingsTable.id, m.id));
       if (b.mode === "new") await dropGuests(m.id);
     }
-    if (b.share !== undefined) await run("UPDATE sched_meetings SET guest_share=? WHERE id=?", b.share, m.id);
+    if (b.share !== undefined) await orm.update(schedMeetingsTable).set({ guest_share: b.share }).where(eq(schedMeetingsTable.id, m.id));
   }
   await audit(user.id, "scheduling.guestLink", m.id, b.mode);
   const next = (await meetingRow(m.id))!;
@@ -138,7 +156,9 @@ export async function hostCall(host: GuestHost) {
   const { runningCall } = await import("./store");
   if (host.kind === "meeting") return await runningCall({ kind: "meeting", id: host.id });
   const callId = host.link?.call_id;
-  const call = callId ? await one<{ context_kind: "page"; context_id: string }>("SELECT context_kind,context_id FROM calls WHERE id=?", callId) : undefined;
+  const call = callId
+    ? (await orm.select({ context_kind: sql<"page">`${callsTable.context_kind}`, context_id: callsTable.context_id }).from(callsTable).where(eq(callsTable.id, callId)).limit(1))[0]
+    : undefined;
   const running = call ? await runningCall({ kind: call.context_kind, id: call.context_id }) : null;
   return running && running.id === callId ? running : null;
 }
@@ -154,7 +174,7 @@ async function hostChanged(host: GuestHost) {
 // maker's) display name – nothing else of them.
 async function hostName(userId: string | null) {
   if (!userId) return null;
-  return (await one<{ name: string }>("SELECT name FROM users WHERE id=?", userId))?.name || null;
+  return (await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, userId)).limit(1))[0]?.name || null;
 }
 
 // What the guest page shows before knocking: the meeting's title and time,
@@ -175,7 +195,7 @@ export async function guestLanding(token: unknown, now = Date.now()) {
       running: true,
       organizer: await hostName(link.created_by),
       call: !!(await hostCall(host)),
-      share: link.share && (await one("SELECT 1 FROM share_links WHERE token=?", link.share)) ? link.share : null,
+      share: link.share && (await shareLinkThere(link.share)) ? link.share : null,
     };
   }
   const m = host.meeting!;
@@ -192,7 +212,7 @@ export async function guestLanding(token: unknown, now = Date.now()) {
     running: runningAt(timeOf(m), next, now),
     organizer: await hostName(m.organizer_id),
     call: !!(await runningCall({ kind: "meeting", id: m.id })),
-    share: m.guest_share && (await one("SELECT 1 FROM share_links WHERE token=?", m.guest_share)) ? m.guest_share : null,
+    share: m.guest_share && (await shareLinkThere(m.guest_share)) ? m.guest_share : null,
   };
 }
 
@@ -215,15 +235,18 @@ export async function knock(token: unknown, name: unknown, address: string, now 
   if (address && !allow(`meet-knock:${address}`, GUEST_LIMITS.perAddress, GUEST_WINDOW_MS, now)) fail(429, GUEST_TEXTS.many);
   if (!allow(`meet-knock-meeting:${host.id}`, GUEST_LIMITS.perMeeting, GUEST_WINDOW_MS, now)) fail(429, GUEST_TEXTS.many);
   await dropStale(host, now);
-  const column = hostColumn(host);
-  const waiting = await one<{ n: number }>(`SELECT COUNT(*) n FROM sched_guests WHERE ${column}=? AND state='waiting'`, host.id);
+  const [waiting] = await orm
+    .select({ n: sql<number>`count(*)` })
+    .from(schedGuestsTable)
+    .where(and(guestsOf(host), eq(schedGuestsTable.state, "waiting")));
   if (Number(waiting?.n) >= GUEST_LIMITS.waiting) fail(429, GUEST_TEXTS.full);
   const id = newId();
-  await run(`INSERT INTO sched_guests(id,${column},name,state,created_at,seen_at) VALUES(?,?,?,'waiting',?,?)`, id, host.id, shown, now, now);
+  await orm.insert(schedGuestsTable).values({ id, [hostColumn(host)]: host.id, name: shown, state: "waiting", created_at: now, seen_at: now });
   // A call's moderators see the waiting room in the call itself (#974).
   if (host.kind === "call") return { guest: id, key: guestKey(id), name: shown };
   const m = host.meeting!;
   // The organiser hears of it (at most once a minute per meeting).
+  // Raw: the notification fields are column and placeholder lists (notification-fields.ts).
   if (m.organizer_id && allow(`meet-knock-notice:${m.id}`, 1, 60_000, now))
     await run(
       `INSERT INTO notifications(id,user_id,body,page_id,kind,link,${NOTIFICATION_FIELDS}) VALUES(?,?,?,NULL,'meeting',?,${NOTIFICATION_FIELD_VALUES})`,
@@ -243,6 +266,7 @@ export async function requireGuest(token: unknown, guestId: unknown, key: unknow
   const host = await hostOfGuestLink(token);
   const id = z.uuid().safeParse(guestId);
   if (!id.success || !validGuestKey(id.data, key)) return fail(403, GUEST_TEXTS.gone);
+  // Raw: the whole row (SELECT *) goes to the route handlers (app/api/meet).
   const guest = await one<GuestRow>(`SELECT * FROM sched_guests WHERE id=? AND ${hostColumn(host)}=?`, id.data, host.id);
   if (!guest || guest.state === "refused") return fail(403, GUEST_TEXTS.gone);
   return { host, guest: guest! };
@@ -251,16 +275,29 @@ export async function requireGuest(token: unknown, guestId: unknown, key: unknow
 // their place in the line (1: next) – a count, no names.
 export async function guestState(token: unknown, guestId: unknown, key: unknown, now = Date.now()) {
   const { host, guest } = await requireGuest(token, guestId, key);
-  if (now - Number(guest.seen_at) > 15_000) await run("UPDATE sched_guests SET seen_at=? WHERE id=?", now, guest.id);
+  if (now - Number(guest.seen_at) > 15_000) await orm.update(schedGuestsTable).set({ seen_at: now }).where(eq(schedGuestsTable.id, guest.id));
+  const g = schedGuestsTable;
   const ahead =
     guest.state === "waiting"
-      ? await one<{ n: number }>(`SELECT COUNT(*) n FROM sched_guests WHERE ${hostColumn(host)}=? AND state='waiting' AND seen_at>=? AND (created_at<? OR (created_at=? AND id<?))`, host.id, now - GUEST_STALE_MS, guest.created_at, guest.created_at, guest.id)
+      ? (
+          await orm
+            .select({ n: sql<number>`count(*)` })
+            .from(g)
+            .where(
+              and(
+                guestsOf(host),
+                eq(g.state, "waiting"),
+                gte(g.seen_at, now - GUEST_STALE_MS),
+                or(lt(g.created_at, guest.created_at), and(eq(g.created_at, guest.created_at), lt(g.id, guest.id))),
+              ),
+            )
+        )[0]
       : null;
   return { state: guest.state, call: !!(await hostCall(host)), ...(ahead ? { position: Number(ahead.n) + 1 } : {}) };
 }
 export async function guestLeaves(token: unknown, guestId: unknown, key: unknown) {
   const { host, guest } = await requireGuest(token, guestId, key);
-  await run("DELETE FROM sched_guests WHERE id=?", guest.id);
+  await orm.delete(schedGuestsTable).where(eq(schedGuestsTable.id, guest.id));
   if (guest.call_id) {
     const { announceCall } = await import("./store");
     await announceCall(guest.call_id);
@@ -274,7 +311,13 @@ export async function waitingGuests(meetingId: string, now = Date.now()) {
   return await hostGuests({ kind: "meeting", id: meetingId }, now);
 }
 export async function hostGuests(host: GuestHost, now = Date.now()) {
-  return (await all<GuestRow>(`SELECT * FROM sched_guests WHERE ${hostColumn(host)}=? AND state IN ('waiting','admitted','incall') AND seen_at>=? ORDER BY created_at`, host.id, now - GUEST_STALE_MS)).map((g) => ({
+  return (
+    await orm
+      .select({ id: schedGuestsTable.id, name: schedGuestsTable.name, created_at: schedGuestsTable.created_at, state: sql<GuestRow["state"]>`${schedGuestsTable.state}` })
+      .from(schedGuestsTable)
+      .where(and(guestsOf(host), inArray(schedGuestsTable.state, ["waiting", "admitted", "incall"]), gte(schedGuestsTable.seen_at, now - GUEST_STALE_MS)))
+      .orderBy(asc(schedGuestsTable.created_at))
+  ).map((g) => ({
     id: g.id,
     name: g.name,
     since: Number(g.created_at),
@@ -295,12 +338,16 @@ export async function admitGuest(user: Identity, input: unknown) {
 // A moderator lets a guest of the host in, or sends them away – out of the
 // call as well. Answers the guest's name (for the audit log).
 export async function decideGuest(host: GuestHost, guestId: string, allowed: boolean) {
-  const guest = await one<GuestRow>(`SELECT * FROM sched_guests WHERE id=? AND ${hostColumn(host)}=?`, guestId, host.id);
+  const [guest] = await orm
+    .select({ id: schedGuestsTable.id, name: schedGuestsTable.name, state: schedGuestsTable.state, call_id: schedGuestsTable.call_id })
+    .from(schedGuestsTable)
+    .where(and(eq(schedGuestsTable.id, guestId), guestsOf(host)))
+    .limit(1);
   if (!guest) return fail(404, GUEST_TEXTS.gone);
   if (allowed) {
-    if (guest!.state === "waiting") await run("UPDATE sched_guests SET state='admitted' WHERE id=?", guest!.id);
+    if (guest!.state === "waiting") await orm.update(schedGuestsTable).set({ state: "admitted" }).where(eq(schedGuestsTable.id, guest!.id));
   } else {
-    await run("UPDATE sched_guests SET state='refused',call_id=NULL,media=NULL WHERE id=?", guest!.id);
+    await orm.update(schedGuestsTable).set({ state: "refused", call_id: null, media: null }).where(eq(schedGuestsTable.id, guest!.id));
     if (guest!.call_id) {
       const { deliver } = await import("./hub");
       const { announceCall } = await import("./store");
@@ -318,9 +365,11 @@ export async function dropGuests(meetingId: string) {
 }
 // Every guest of a host goes; those in the call hear "revoked".
 export async function dropHostGuests(host: GuestHost) {
-  const column = hostColumn(host);
-  const inCall = await all<GuestRow>(`SELECT * FROM sched_guests WHERE ${column}=? AND call_id IS NOT NULL`, host.id);
-  await run(`DELETE FROM sched_guests WHERE ${column}=?`, host.id);
+  const inCall = await orm
+    .select({ id: schedGuestsTable.id, call_id: schedGuestsTable.call_id })
+    .from(schedGuestsTable)
+    .where(and(guestsOf(host), isNotNull(schedGuestsTable.call_id)));
+  await orm.delete(schedGuestsTable).where(guestsOf(host));
   if (!inCall.length) return;
   const { deliver } = await import("./hub");
   const { announceCall } = await import("./store");
@@ -331,6 +380,6 @@ export async function dropHostGuests(host: GuestHost) {
 }
 // Guests not seen for a while, and refused ones after an hour.
 export async function dropStale(host: GuestHost | null, now = Date.now()) {
-  if (host) await run(`DELETE FROM sched_guests WHERE ${hostColumn(host)}=? AND state<>'incall' AND seen_at<?`, host.id, now - 10 * 60_000);
-  else await run("DELETE FROM sched_guests WHERE seen_at<?", now - 60 * 60_000);
+  if (host) await orm.delete(schedGuestsTable).where(and(guestsOf(host), ne(schedGuestsTable.state, "incall"), lt(schedGuestsTable.seen_at, now - 10 * 60_000)));
+  else await orm.delete(schedGuestsTable).where(lt(schedGuestsTable.seen_at, now - 60 * 60_000));
 }
