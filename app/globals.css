@@ -6077,54 +6077,6 @@ td:hover .link-cell-edit,
   color: #f3dc9a;
   border-color: #56461c;
 }
-/* Offline in the top bar (#296): a small yellow icon; tapping it shows the
-   explanation that used to be a banner over the page. */
-.offline-status {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  /* To the right, just before the top bar's own actions – not in the
-     middle that the bar's space-between would give it. */
-  margin-left: auto;
-}
-.offline-status-button {
-  color: #8a6300;
-  background: #fff4d6;
-}
-.offline-status-button:hover,
-.offline-status-button[aria-expanded="true"] {
-  background: #ffe9ad;
-}
-:root[data-theme="dark"] .offline-status-button {
-  color: #f3dc9a;
-  background: #3a3017;
-}
-:root[data-theme="dark"] .offline-status-button:hover,
-:root[data-theme="dark"] .offline-status-button[aria-expanded="true"] {
-  background: #4a3d1d;
-}
-.offline-status-note {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 60;
-  width: max-content;
-  max-width: min(320px, calc(100vw - 24px));
-  padding: 8px 12px;
-  border: 1px solid #f0dca0;
-  border-radius: 8px;
-  background: #fff4d6;
-  color: #6b4d00;
-  font-size: 13px;
-  line-height: 1.4;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
-}
-:root[data-theme="dark"] .offline-status-note {
-  background: #3a3017;
-  color: #f3dc9a;
-  border-color: #56461c;
-}
 /* Offline copy: its date while offline, a quiet note while it refreshes. */
 .offline-copy-age {
   padding: 4px 16px;
@@ -13905,73 +13857,9 @@ body:not(.print-view) .row-detail[data-narrow] .row-columns.properties-side .row
   font-size: 13px;
   background: color-mix(in srgb, #f5a623 18%, var(--bg));
 }
-/* Content made offline, not yet on the server (#370). */
-.offline-mark {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  margin-inline-start: 4px;
-  color: var(--muted);
-}
-.offline-mark-failed {
-  color: #cf4850;
-}
-.offline-page-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0 0 14px;
-  padding: 9px 12px;
-  border: 1px dashed var(--border);
-  border-radius: 10px;
-  color: var(--secondary);
-  font-size: 13px;
-  line-height: 1.45;
-}
-.offline-page-note > svg {
-  flex: none;
-  margin-top: 2px;
-}
-.offline-page-note p {
-  margin: 0;
-}
-.offline-page-note.failed {
-  border-style: solid;
-  border-color: color-mix(in srgb, #cf4850 45%, var(--border));
-  background: color-mix(in srgb, #cf4850 7%, var(--bg));
-}
-.offline-page-note.failed > svg {
-  color: #cf4850;
-}
-.offline-page-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-.offline-failed-files {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 10px;
-}
 .template-grid button[disabled] {
   opacity: 0.5;
   cursor: not-allowed;
-}
-.offline-conflict {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 8px 0 12px;
-  font-size: 13px;
-}
-.offline-conflict th,
-.offline-conflict td {
-  text-align: left;
-  padding: 6px;
-  border-bottom: 1px solid var(--border);
-  overflow-wrap: anywhere;
 }
 /* Page loading skeleton */
 .page-skeleton {
@@ -27771,81 +27659,6 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
 }
 .setting-rows > .setting-note.settings-loading {
   color: var(--muted);
-}
-/* Offline & Geräte (#417): the storage budget's meter and the storage per
-   space with "Keep offline" per space. */
-.setting-rows > .offline-budget {
-  padding: 0 22px 14px;
-}
-.setting-rows > .offline-spaces {
-  padding: 12px 22px;
-  border-top: 1px solid var(--border);
-  overflow-x: auto;
-}
-.offline-spaces .responsive-table {
-  width: 100%;
-}
-.offline-spaces > .setting-note {
-  margin: 10px 0 0;
-  color: var(--secondary);
-  font-size: 13px;
-}
-/* "Offline copy" (#644): its lines one below the other; the first says
-   while a sync runs what it does and how far it is, afterwards the result.
-   Scrolled past, a copy of that line stays at the top of the pane – on
-   phones below the sticky "back" bar. It takes no room of its own (a
-   sticky box without height), so nothing moves when it appears. */
-.offline-state > span {
-  display: block;
-}
-.offline-state > .offline-sync:empty {
-  display: none;
-}
-:is(.offline-sync, .offline-sync-float > span) {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.offline-sync.syncing {
-  color: var(--text);
-}
-:is(.offline-sync, .offline-sync-float) svg {
-  flex: none;
-  color: var(--blue);
-}
-.setting-rows > .offline-sync-float {
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  height: 0;
-}
-.offline-sync-float > span {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  padding: 10px 22px;
-  border-block: 1px solid var(--border);
-  background: var(--bg);
-  box-shadow: 0 6px 12px -10px #1d1a1440;
-  color: var(--text);
-  font-size: var(--text-md);
-}
-@container main (max-width: 767.98px) {
-  .setting-rows > .offline-sync-float {
-    top: 53px;
-  }
-}
-.offline-wait {
-  display: block;
-  margin-top: 4px;
-  color: var(--muted);
-  font-style: italic;
-}
-.offline-online-only {
-  color: var(--muted);
-  font-size: 12.5px;
-  white-space: nowrap;
 }
 /* A percentage width in the auto-sized control column resolves to the
    input's minimum: the fixed widths apply directly. */

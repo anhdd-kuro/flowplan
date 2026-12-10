@@ -633,6 +633,9 @@ export function useOfflineQueue({
 export const isQueueable = (b: Record<string, unknown>) =>
   queueableActions.has(String(b.action)) && typeof b.pageId === "string";
 
+// A cell of the conflict's table: your change beside the current value.
+const CELL = "border-b border-b-border p-1.5 text-left wrap-anywhere";
+
 export function OfflineConflicts({
   conflicts,
   fields,
@@ -671,20 +674,22 @@ export function OfflineConflicts({
         {conflicts.length > 1 ? t(` (1 von ${conflicts.length} Konflikten)`, ` (1 of ${conflicts.length} conflicts)`) : ""}.
       </p>
       {conflict.current ? (
-        <table className="offline-conflict">
+        <table className="mx-0 mt-2 mb-3 w-full border-collapse text-md">
           <thead>
             <tr>
-              <th>{t("Eigenschaft", "Property")}</th>
-              <th>{t("Deine Änderung", "Your change")}</th>
-              <th>{t("Aktueller Wert", "Current value")}</th>
+              <th className={CELL}>{t("Eigenschaft", "Property")}</th>
+              <th className={CELL}>{t("Deine Änderung", "Your change")}</th>
+              <th className={CELL}>{t("Aktueller Wert", "Current value")}</th>
             </tr>
           </thead>
           <tbody>
             {conflict.fields.map((f) => (
               <tr key={f}>
-                <th scope="row">{name(f)}</th>
-                <td>{cellText(conflict.change.cells[f]) || t("leer", "empty")}</td>
-                <td>{cellText(conflict.current![f]) || t("leer", "empty")}</td>
+                <th scope="row" className={CELL}>
+                  {name(f)}
+                </th>
+                <td className={CELL}>{cellText(conflict.change.cells[f]) || t("leer", "empty")}</td>
+                <td className={CELL}>{cellText(conflict.current![f]) || t("leer", "empty")}</td>
               </tr>
             ))}
           </tbody>

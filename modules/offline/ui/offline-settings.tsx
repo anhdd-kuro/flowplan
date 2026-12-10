@@ -287,7 +287,7 @@ export function OfflineSettings({
   const syncing = busy || refreshing;
   const syncText = (
     <>
-      <CircleNotch size={14} aria-hidden className="spin" />
+      <CircleNotch size={14} aria-hidden className="spin flex-none text-primary" />
       <span>
         {!updated
           ? t("Offline-Kopie wird erstellt …", "Creating the offline copy …")
@@ -297,7 +297,7 @@ export function OfflineSettings({
     </>
   );
   const syncStatus = (
-    <span ref={statusLine} className={`offline-sync${syncing ? " syncing" : ""}`} role="status" data-testid="offline-sync">
+    <span ref={statusLine} className={syncing ? "flex items-center gap-1.5 text-foreground empty:hidden" : "flex items-center gap-1.5 empty:hidden"} role="status" data-testid="offline-sync">
       {syncing ? syncText : message}
     </span>
   );
@@ -319,7 +319,7 @@ export function OfflineSettings({
     busy ? (
       <>
         {text}
-        <span className="offline-wait" id={first ? waitId : undefined} data-testid="offline-wait">
+        <span className="mt-1 block text-muted-foreground italic" id={first ? waitId : undefined} data-testid="offline-wait">
           {updated
             ? t("Wieder verfügbar, sobald die Aktualisierung fertig ist.", "Available again once the update is done.")
             : t("Wird verfügbar, sobald die Offline-Kopie fertig ist.", "Available once the offline copy is ready.")}
@@ -403,9 +403,9 @@ export function OfflineSettings({
             <SettingRow
               label={t("Offline-Kopie", "Offline copy")}
               description={
-                <span className="offline-state" data-testid="offline-state">
+                <span data-testid="offline-state">
                   {!syncing && (
-                    <span className="offline-updated" data-testid="offline-updated">
+                    <span className="block" data-testid="offline-updated">
                       {updated
                         ? t("Offline-Kopie aktualisiert", "Offline copy updated") +
                           " " +
@@ -420,14 +420,11 @@ export function OfflineSettings({
                     </span>
                   )}
                   {syncStatus}
-                  <span className="offline-app" data-testid="offline-app">
+                  <span className="block" data-testid="offline-app">
                     {appState(marker)}
                   </span>
                   {inApp && (
-                    <span
-                      className="offline-in-app"
-                      data-testid="offline-in-app"
-                    >
+                    <span className="block" data-testid="offline-in-app">
                       {t(
                         "In der Flowplan-App gespeichert: Ohne Verbindung öffnet die App diese Kopie, Änderungen werden danach abgeglichen.",
                         "Stored in the Flowplan app: without a connection the app opens this copy, changes are synced afterwards.",
@@ -445,8 +442,15 @@ export function OfflineSettings({
               </button>
             </SettingRow>
             {syncing && (
-              <div className="offline-sync-float" aria-hidden="true">
-                {statusHidden && <span data-testid="offline-sync-float">{syncText}</span>}
+              <div className="position-sticky top-0 z-4 h-0 main-phone:top-13.25" aria-hidden="true">
+                {statusHidden && (
+                  <span
+                    className="absolute inset-x-0 top-0 flex items-center gap-1.5 border-y border-y-border bg-background px-5.5 py-2.5 text-md text-foreground shadow-sync-float"
+                    data-testid="offline-sync-float"
+                  >
+                    {syncText}
+                  </span>
+                )}
               </div>
             )}
             {persisted !== "unknown" && (
@@ -490,7 +494,7 @@ export function OfflineSettings({
                 ))}
               </Select>
             </SettingRow>
-            <div className="offline-budget" data-testid="offline-budget">
+            <div className="px-5.5 pt-0 pb-3.5" data-testid="offline-budget">
               <UsageMeter used={Math.min(marker.budgetUsed ?? 0, limit)} limit={limit} label={t("Im Speicherbudget belegt", "Used of the storage budget")} format={bytes} />
             </div>
             <SwitchRow
@@ -538,7 +542,7 @@ export function OfflineSettings({
                 </SettingRow>
               );
             })}
-            <div className="offline-spaces" data-testid="offline-spaces">
+            <div className="overflow-x-auto border-t border-t-border px-5.5 py-3 [&_.responsive-table]:w-full" data-testid="offline-spaces">
               <ResponsiveTable
                 label={t("Speicher je Bereich", "Storage per space")}
                 rows={spaceRows}
@@ -553,7 +557,7 @@ export function OfflineSettings({
                     header: t("Offline behalten", "Keep offline"),
                     render: (row) =>
                       row.encrypted ? (
-                        <span className="offline-online-only" title={t("Verschlüsselte Bereiche bleiben nur online.", "Encrypted spaces stay online-only.")}>
+                        <span className="text-sm-plus whitespace-nowrap text-muted-foreground" title={t("Verschlüsselte Bereiche bleiben nur online.", "Encrypted spaces stay online-only.")}>
                           {t("Nur online", "Online only")}
                         </span>
                       ) : (
@@ -568,7 +572,7 @@ export function OfflineSettings({
                   },
                 ]}
               />
-              <p className="setting-note" data-testid="offline-budget-left">
+              <p className="setting-note mx-0 mt-2.5 mb-0 text-md text-secondary-text" data-testid="offline-budget-left">
                 {t(
                   `Noch frei im Speicherbudget: ${bytes(Math.max(0, limit - (marker.budgetUsed ?? 0)))} von ${bytes(limit)}`,
                   `Left in the storage budget: ${bytes(Math.max(0, limit - (marker.budgetUsed ?? 0)))} of ${bytes(limit)}`,

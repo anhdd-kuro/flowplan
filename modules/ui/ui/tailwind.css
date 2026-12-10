@@ -585,6 +585,45 @@
   font-family: var(--font-mono);
   font-size: var(--text-sm);
 }
+/* Offline (unit U4+, modules/offline/ui). The yellow of the top bar's
+ * offline icon and its explanation (offline-tints on the icon's box, light
+ * and dark), the red of what the server refused (mixes in srgb, as the old
+ * CSS), the shadows of the explanation and of the sync status's copy at the
+ * top of the settings pane. hover-any: :hover by any pointer, as the old
+ * CSS (Tailwind's hover: is only for screens with hover). main-phone: the
+ * main area of a phone (767.98px and below, @container main of the old CSS). */
+@custom-variant hover-any (&:hover);
+@custom-variant main-phone (@container main (width <= 47.99875rem));
+@theme inline reference {
+  --color-offline-bg: var(--offline-bg);
+  --color-offline-bg-hover: var(--offline-bg-hover);
+  --color-offline-icon: var(--offline-icon);
+  --color-offline-text: var(--offline-text);
+  --color-offline-border: var(--offline-border);
+  --color-offline-refused: #cf4850;
+  --color-offline-refused-border: color-mix(in srgb, #cf4850 45%, var(--border));
+  --color-offline-refused-bg: color-mix(in srgb, #cf4850 7%, var(--bg));
+}
+@utility offline-tints {
+  --offline-bg: #fff4d6;
+  --offline-bg-hover: #ffe9ad;
+  --offline-icon: #8a6300;
+  --offline-text: #6b4d00;
+  --offline-border: #f0dca0;
+  [data-theme="dark"] & {
+    --offline-bg: #3a3017;
+    --offline-bg-hover: #4a3d1d;
+    --offline-icon: #f3dc9a;
+    --offline-text: #f3dc9a;
+    --offline-border: #56461c;
+  }
+}
+@utility shadow-offline-note {
+  box-shadow: 0 0.375rem 1.25rem rgb(0 0 0 / 0.12);
+}
+@utility shadow-sync-float {
+  box-shadow: 0 0.375rem 0.75rem -0.625rem #1d1a1440;
+}
 
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
@@ -620,6 +659,13 @@
 @source "../../math/ui";
 /* Templates (unit U4+). */
 @source "../../templates/ui";
+/* Offline (unit U4+): all but offline-refresh.tsx, whose two notes share
+ * rules of app/globals.css with the app shell and the mobile app. */
+@source "../../offline/ui/offline-mark.tsx";
+@source "../../offline/ui/offline-offer.tsx";
+@source "../../offline/ui/offline-queue.tsx";
+@source "../../offline/ui/offline-settings.tsx";
+@source "../../offline/ui/offline-status.tsx";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

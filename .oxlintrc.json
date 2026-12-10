@@ -46,6 +46,15 @@
 //   [font-family:var(--font-mono)]  the code font (font-mono is an old class of globals.css)
 //   *:[background:var(--*)], *:bg-position-[0_0], [align-items:start]  as in modules/forms/ui: the
 //                              background position of the old CSS's `background` shorthand, CSS's start
+// and in modules/offline/ui (unit U4+; every file but offline-refresh.tsx) only the rem ones and
+//   leading-[1.*]              a unitless line height (the notes, the offer card)
+//   [background:var(--*)], *:[background:var(--*)]  the offline icon's background as the old CSS's
+//                              `background` shorthand (its background-position)
+// Its no-unknown-classes list: the shared classes of unconverted modules
+// (button, muted, setting-note, import-sources-progress, modal-actions, …) and
+// the hooks of the offline browser specs (offline-status-button, offline-status-note,
+// offline-mark and its -pending/-failed, offline-page-note, failed); no-raw-colors
+// allows text-button, an old class Tailwind reads as a colour.
 // no-restyle: the inbox's menu Trigger takes icon-button (the facade's button look) and its hook inbox-more.
 // and in modules/issues/ui (unit U4+) also:
 //   grid-cols-[repeat(auto-fit,minmax(*rem,1fr))]  the issue sync's fields, as the old CSS's columns
@@ -627,6 +636,49 @@
               { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
               { "pattern": "^Modal$", "allow": ["layout"] },
               { "pattern": "^Label$", "allow": ["menu-label"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "modules/offline/ui/offline-mark.tsx",
+        "modules/offline/ui/offline-offer.tsx",
+        "modules/offline/ui/offline-queue.tsx",
+        "modules/offline/ui/offline-settings.tsx",
+        "modules/offline/ui/offline-status.tsx"
+      ],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "muted", "small", "button", "primary", "compact", "danger", "icon-button", "sr-only", "spin", "no-select",
+              "setting-note", "import-sources-progress", "modal-actions", "text-button",
+              "offline-status-button", "offline-status-note", "offline-mark", "offline-mark-pending", "offline-mark-failed",
+              "offline-page-note", "failed"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": ["error", { "allow": ["text-button"] }],
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": ["*-[*rem]", "*-[*rem*]", "leading-[1.*]", "[background:var(--*)]", "*:[background:var(--*)]"]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] },
               { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
               { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
               { "pattern": "^Separator$", "allow": ["dropdown-separator"] }

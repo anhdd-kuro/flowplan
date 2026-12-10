@@ -18,12 +18,31 @@ export function OfflineMark({ state }: { state: "pending" | "failed" }) {
       : t("Noch nicht synchronisiert", "Not yet synced");
   const Icon = state === "failed" ? WarningCircle : CloudArrowUp;
   return (
-    <span className={`offline-mark offline-mark-${state}`} title={label}>
+    <span
+      className={
+        state === "failed"
+          ? "offline-mark offline-mark-failed ms-1 inline-flex flex-none items-center text-offline-refused"
+          : "offline-mark offline-mark-pending ms-1 inline-flex flex-none items-center text-muted-foreground"
+      }
+      title={label}
+    >
       <Icon size={13} aria-hidden="true" weight={state === "failed" ? "fill" : "regular"} />
       <span className="sr-only">{label}</span>
     </span>
   );
 }
+
+// The note on such a page (a dashed box; solid and red once refused), its
+// icon, and its row of buttons (no-select: the chrome rule of app/globals.css
+// that the old class name, *-actions, matched). offline-page-note and failed
+// stay as hooks of the browser specs.
+const PENDING_NOTE =
+  "offline-page-note mt-0 mb-3.5 flex items-start gap-2 rounded-md border border-dashed border-border px-3 py-2.25 text-md leading-[1.45] text-secondary-text";
+const REFUSED_NOTE =
+  "offline-page-note failed mt-0 mb-3.5 flex items-start gap-2 rounded-md border border-solid border-offline-refused-border bg-offline-refused-bg px-3 py-2.25 text-md leading-[1.45] text-secondary-text";
+const NOTE_ICON = "mt-0.5 flex-none";
+const REFUSED_ICON = "mt-0.5 flex-none text-offline-refused";
+const ACTIONS = "no-select mt-2 flex flex-wrap gap-1.5";
 
 // Plain text of the editor's HTML, for "Copy text".
 function plainText(html: string) {
@@ -60,8 +79,8 @@ export function OfflinePageNotice({
   const [copied, setCopied] = useState(false);
   if (state === "pending")
     return (
-      <p className="offline-page-note" role="status">
-        <CloudArrowUp size={16} aria-hidden="true" />
+      <p className={PENDING_NOTE} role="status">
+        <CloudArrowUp size={16} aria-hidden="true" className={NOTE_ICON} />
         <span>
           {online && syncing
             ? t("Noch nicht synchronisiert – wird gerade übertragen …", "Not yet synced – being sent …")
@@ -79,15 +98,15 @@ export function OfflinePageNotice({
     } catch {}
   };
   return (
-    <div className="offline-page-note failed" role="alert">
-      <WarningCircle size={16} weight="fill" aria-hidden="true" />
+    <div className={REFUSED_NOTE} role="alert">
+      <WarningCircle size={16} weight="fill" aria-hidden="true" className={REFUSED_ICON} />
       <div>
-        <p>
+        <p className="m-0">
           {t("Diese Seite konnte nicht synchronisiert werden", "This page could not be synced")}
           {reason ? `: ${reason}` : "."}{" "}
           {t("Ihr Inhalt bleibt auf diesem Gerät, bis du es erneut versuchst oder sie verwirfst.", "Its content stays on this device until you try again or discard it.")}
         </p>
-        <div className="offline-page-actions">
+        <div className={ACTIONS}>
           <button type="button" className="button compact" onClick={onRetry}>
             {t("Erneut versuchen", "Try again")}
           </button>
@@ -118,17 +137,17 @@ export function OfflineFailedUploads({
   const t = useT();
   if (!failed.length) return null;
   return (
-    <div className="offline-page-note failed" role="alert">
-      <WarningCircle size={16} weight="fill" aria-hidden="true" />
-      <ul className="offline-failed-files">
+    <div className={REFUSED_NOTE} role="alert">
+      <WarningCircle size={16} weight="fill" aria-hidden="true" className={REFUSED_ICON} />
+      <ul className="m-0 display-grid list-none gap-2.5 p-0">
         {failed.map((f) =>
           f.change.kind === "upload" ? (
             <li key={f.change.fileId}>
-              <p>
+              <p className="m-0">
                 {t(`„${f.change.name}“ konnte nicht hochgeladen werden`, `“${f.change.name}” could not be uploaded`)}
                 {f.reason ? `: ${f.reason}` : "."}
               </p>
-              <div className="offline-page-actions">
+              <div className={ACTIONS}>
                 <button type="button" className="button compact" onClick={() => onRetry((f.change as { fileId: string }).fileId)}>
                   {t("Erneut versuchen", "Try again")}
                 </button>

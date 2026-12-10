@@ -18,13 +18,15 @@ export const TEXT_SIZES = ["2xs", "xs", "xs-plus", "sm", "sm-plus", "md", "md-pl
 export const UTILITY_GROUPS = {
   position: ["position-fixed", "position-sticky"],
   display: ["display-grid"],
-  shadow: ["shadow-sheet", "shadow-off", "shadow-raised", "shadow-hint", "shadow-panel", "shadow-page", "shadow-swatch", "shadow-swatch-on", "shadow-inset-muted", "shadow-chip", "shadow-bar-up", "shadow-menu-pop", "shadow-inset-border"],
+  shadow: ["shadow-sheet", "shadow-off", "shadow-raised", "shadow-hint", "shadow-panel", "shadow-page", "shadow-swatch", "shadow-swatch-on", "shadow-inset-muted", "shadow-chip", "shadow-bar-up", "shadow-menu-pop", "shadow-inset-border", "shadow-offline-note", "shadow-sync-float"],
   animate: ["animate-fade-in", "animate-fade-in-late", "animate-fade-in-quick", "animate-spinner", "animate-spinner-slow", "animate-save-pulse", "animate-menu-in"],
   // A survey's colour: --survey and --survey-soft (forms, unit U4).
   "survey-accent": ["survey-accent-blue", "survey-accent-violet", "survey-accent-green", "survey-accent-orange", "survey-accent-rose", "survey-accent-slate"],
   // The inbox's tints (notifications, unit U4+); a field's font, as a `font` shorthand.
   "inbox-tints": ["inbox-tints"],
   "font-field": ["font-field"],
+  // The offline icon's yellow (offline, unit U4+).
+  "offline-tints": ["offline-tints"],
   // background-image and its colour, as the background shorthand of the old CSS.
   "bg-image": ["bg-viewer-stage"],
   // The comment popover's phone sheet (comments, unit U4+): its own group, as no other animation meets it.

@@ -83,14 +83,14 @@ export function OfflineOfferPanel({
     }
   };
   return (
-    <div className="offline-offer-panel">
-      <p id={headingId ? `${headingId}-text` : undefined}>
+    <div>
+      <p className="leading-[1.55]" id={headingId ? `${headingId}-text` : undefined}>
         {t(
           "Offline-Nutzung ist auf jedem Gerät zuerst aus. Eingeschaltet speichert Flowplan die App (einmal je Version, etwa 15–20 MB) und die Seiten dieses Arbeitsbereichs auf diesem Gerät, damit du sie ohne Verbindung öffnen kannst; Einträge in Datenbanken lassen sich auch offline ändern und werden nachgereicht, sobald du wieder online bist. Solange Flowplan geöffnet ist, bleibt die Kopie aktuell.",
           "Offline use starts switched off on every device. Switched on, Flowplan stores the app (once per version, about 15–20 MB) and this workspace's pages on this device, so you can open them without a connection; database records can be changed offline too and are sent once you are back online. While Flowplan is open, the copy stays current.",
         )}
       </p>
-      <p className="muted small">
+      <p className="muted small leading-[1.55]">
         {t(
           "Nur auf eigenen Geräten einschalten: Die Kopie bleibt bis zum Abmelden oder Ausschalten. Ändern kannst du das jederzeit unter Einstellungen → Offline & Geräte.",
           "Only switch it on for your own devices: the copy stays until you sign out or turn it off. You can change this at any time under Settings → Offline & devices.",
@@ -104,16 +104,16 @@ export function OfflineOfferPanel({
         </div>
       )}
       {message && (
-        <p className="offline-offer-message" role="status">
+        <p className="leading-[1.55] font-semibold" role="status">
           {message}
         </p>
       )}
       {!done && (
-        <div className="offline-offer-actions">
-          <button type="button" className="button primary" disabled={busy} onClick={() => void enable()}>
+        <div className="no-select mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-2">
+          <button type="button" className="button primary inline-flex items-center gap-1.5" disabled={busy} onClick={() => void enable()}>
             <CloudArrowDown size={16} aria-hidden /> {t("Offline nutzen", "Use offline")}
           </button>
-          <button type="button" className="button" disabled={busy} onClick={() => answer("later")}>
+          <button type="button" className="button inline-flex items-center gap-1.5" disabled={busy} onClick={() => answer("later")}>
             {t("Später", "Later")}
           </button>
           <button type="button" className="text-button" disabled={busy} onClick={() => answer("never")}>
@@ -139,10 +139,13 @@ export default function OfflineOfferPrompt({ userId, workspaceId, guest, demo }:
   }, []);
   if (!show || !ready || closed) return null;
   return (
-    <section className="offline-offer" aria-labelledby="offline-offer-title">
-      <div className="offline-offer-head">
-        <CloudArrowDown size={20} weight="duotone" aria-hidden />
-        <h2 id="offline-offer-title">{t("Auf diesem Gerät auch offline arbeiten?", "Work offline on this device too?")}</h2>
+    <section
+      className="position-fixed right-[max(1rem,var(--safe-right,0rem))] bottom-[max(1rem,var(--safe-bottom,0rem))] z-60 max-h-[calc(100vh-2rem)] w-[min(26.25rem,calc(100vw-2rem))] overflow-auto rounded-[0.75rem] border border-border bg-background px-4 py-3.5 text-md-plus shadow-raised [&>:last-child>p:first-child]:mt-2"
+      aria-labelledby="offline-offer-title"
+    >
+      <div className="flex items-center gap-2">
+        <CloudArrowDown size={20} weight="duotone" aria-hidden className="flex-none text-primary" />
+        <h2 id="offline-offer-title" className="m-0 flex-1 text-lg">{t("Auf diesem Gerät auch offline arbeiten?", "Work offline on this device too?")}</h2>
         <button
           type="button"
           className="icon-button"
@@ -153,7 +156,7 @@ export default function OfflineOfferPrompt({ userId, workspaceId, guest, demo }:
             setClosed(true);
           }}
         >
-          <X size={16} />
+          <X size={16} className="flex-none text-primary" />
         </button>
       </div>
       <OfflineOfferPanel

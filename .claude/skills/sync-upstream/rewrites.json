@@ -8024,6 +8024,68 @@
         "modules/templates/ui/template-draft-bar.tsx"
       ],
       "note": "Tailwind (U4+): the styles of the saved templates (the gallery's list, its filters, the edit dialog's content section), the draft's bar and the placeholder menu are utilities in modules/templates/ui; @media (max-width: 600px) → phone-sheet:. The actions' rows add no-select (the old class matched the chrome rule's [class*=\"-actions\"]). Hooks kept as class names: saved-templates, saved-template-row, template-draft-bar, placeholder-menu-button (browser specs, the gallery scenes). Not converted: .trash-toolbar (shared with the trash view), .utility-row, .page-review-banner, .callout. Scale: 14px → text-base, 12px → text-sm, 11px → text-xs."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".offline-status",
+        ".offline-status-button",
+        ".offline-status-button:hover, .offline-status-button[aria-expanded=\"true\"]",
+        ":root[data-theme=\"dark\"] .offline-status-button",
+        ":root[data-theme=\"dark\"] .offline-status-button:hover, :root[data-theme=\"dark\"] .offline-status-button[aria-expanded=\"true\"]",
+        ".offline-status-note",
+        ":root[data-theme=\"dark\"] .offline-status-note",
+        ".offline-mark",
+        ".offline-mark-failed",
+        ".offline-page-note",
+        ".offline-page-note > svg",
+        ".offline-page-note p",
+        ".offline-page-note.failed",
+        ".offline-page-note.failed > svg",
+        ".offline-page-actions",
+        ".offline-failed-files",
+        ".offline-conflict",
+        ".offline-conflict th, .offline-conflict td",
+        ".setting-rows > .offline-budget",
+        ".setting-rows > .offline-spaces",
+        ".offline-spaces .responsive-table",
+        ".offline-spaces > .setting-note",
+        ".offline-state > span",
+        ".offline-state > .offline-sync:empty",
+        ":is(.offline-sync, .offline-sync-float > span)",
+        ".offline-sync.syncing",
+        ":is(.offline-sync, .offline-sync-float) svg",
+        ".setting-rows > .offline-sync-float",
+        ".offline-sync-float > span",
+        "@container main (max-width: 767.98px) › .setting-rows > .offline-sync-float",
+        ".offline-wait",
+        ".offline-online-only"
+      ],
+      "to": [
+        "modules/offline/ui/offline-status.tsx",
+        "modules/offline/ui/offline-mark.tsx",
+        "modules/offline/ui/offline-queue.tsx",
+        "modules/offline/ui/offline-settings.tsx"
+      ],
+      "note": "Tailwind (U4+): the offline icon of the top bar and its explanation (offline-status.tsx), the mark and note of a page made offline and its refused files (offline-mark.tsx: PENDING_NOTE, REFUSED_NOTE, ACTIONS), the conflict table (offline-queue.tsx: CELL) and Settings → Offline & devices (offline-settings.tsx) are utilities. The yellow light and dark is the @utility offline-tints of modules/ui/ui/tailwind.css (--color-offline-*), the refused red and its srgb mixes are --color-offline-refused(-border, -bg); the shadows shadow-offline-note and shadow-sync-float; :hover → hover-any: (any pointer, as before); @container main (max-width: 767.98px) → main-phone:; the *-actions row keeps the chrome rule's user-select through no-select. Hooks kept as class names: offline-status-button, offline-status-note, offline-mark, offline-mark-pending, offline-mark-failed, offline-page-note, failed. Not converted (shared with the app shell, the mobile app, print): .offline-banner, .offline-copy-age, .offline-refresh-status (offline-refresh.tsx), .offline-pending. Scale: 15px → text-lg, 13.5px → text-md-plus, 13px → text-md, 12.5px → text-sm-plus; radius 10px → rounded-md, 8px and 12px → rem; 9px, 14px, 22px, 53px on the spacing scale (2.25, 3.5, 5.5, 13.25)."
+    },
+    {
+      "from": "app/onboarding-migrate.css",
+      "names": [
+        ".offline-offer-panel > p",
+        ".offline-offer-actions",
+        ".offline-offer-actions .button",
+        ".offline-offer-message",
+        ".offline-offer",
+        ".offline-offer-head",
+        ".offline-offer-head svg",
+        ".offline-offer-head h2",
+        ".offline-offer .offline-offer-panel > p:first-child"
+      ],
+      "to": [
+        "modules/offline/ui/offline-offer.tsx"
+      ],
+      "note": "Tailwind (U4+): the offer of offline use (the introduction's panel and the card on further devices) is utilities in offline-offer.tsx; the card's first paragraph margin is [&>:last-child>p:first-child]:mt-2 on the card, so the introduction's panel keeps none; the *-actions row keeps the chrome rule's user-select through no-select. 15px → text-lg, 13.5px → text-md-plus; radius 12px → 0.75rem; position-fixed, shadow-raised (the app's --shadow)."
     }
   ]
 }
