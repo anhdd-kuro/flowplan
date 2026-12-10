@@ -6361,6 +6361,37 @@
         "modules/auth/sso-mappings.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (scim_group_members, directory_group_members in modules/auth/db-schema, the others in modules/platform/db-schema); applySsoGroups and deleteSsoMapping read the SsoMapping columns (MAPPING), COALESCE(role,'') stays sql, the latest SSO session per person is a correlated max() subquery in sql. Raw: listSsoMappings (whole rows for the API) and reapplySsoMappings' UNION of directory users (SQLite takes no parenthesized UNION members). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/auth/scim.ts",
+      "names": [
+        "createScimToken",
+        "revokeScimToken",
+        "tokenFromHeader",
+        "scimOverview",
+        "claimProvisionedAccount",
+        "renderUser",
+        "renderGroup",
+        "setActive",
+        "isLocal",
+        "updateProfile",
+        "uniqueUserName",
+        "createUser",
+        "replaceUser",
+        "deleteUser",
+        "memberUserIds",
+        "uniqueGroupName",
+        "setMembers",
+        "groupMembers",
+        "createGroup",
+        "replaceGroup",
+        "deleteGroup",
+        "handleScim"
+      ],
+      "to": [
+        "modules/auth/scim.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (scim_group_members, scim_requests in modules/auth/db-schema, the others in modules/platform/db-schema); lower()=lower(), version+1, the e-mail CASE of updateProfile and the request log's max(id) bound stay sql; the ?=1 switch of claimProvisionedAccount is a condition built in code. Raw: USER_SELECT (s.* of scim_users, used by userRow and the user list), groupRow and the group list (SELECT * FROM scim_groups). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

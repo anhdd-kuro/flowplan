@@ -9,7 +9,7 @@ import type { Identity } from "../modules/shared/types";
 const dir = mkdtempSync(join(tmpdir(), "flowplan-scim-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 process.env.APP_URL = "https://flowplan.example.com";
-const { run, id, one } = await import("../modules/platform/db");
+const { run, id, one, all } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command } = await import("../modules/api/api");
 const { handleScim, createScimToken, revokeScimToken, claimProvisionedAccount, scimOverview } = await import("../modules/auth/scim");
@@ -334,6 +334,18 @@ test("the administration sees the last requests", async () => {
   assert.ok(overview.requests.length <= 25);
   assert.ok(await one("SELECT 1 FROM scim_requests WHERE method='POST' AND path='/Users' AND status=201"));
   assert.ok(overview.tokens.every((t) => !("token_hash" in t)));
+});
+
+test("the request log keeps the last 200 requests, the newest first in the overview", async () => {
+  for (let i = 0; i < 210; i++) await run("INSERT INTO scim_requests(at,method,path,status,token_id,detail) VALUES(?,?,?,?,?,?)", i, "GET", `/filler/${i}`, 200, null, "");
+  await scim("GET", "/ServiceProviderConfig", undefined, "Bearer nope");
+  const kept = await all<{ id: number; path: string }>("SELECT id,path FROM scim_requests ORDER BY id");
+  assert.equal(kept.length, 200);
+  assert.equal(Number(kept.at(-1)!.id) - Number(kept[0].id), 199);
+  assert.equal(kept.at(-1)!.path, "/ServiceProviderConfig");
+  const overview = await scimOverview();
+  assert.equal(overview.requests.length, 25);
+  assert.deepEqual(overview.requests.slice(0, 2).map((r) => [r.path, r.status, r.detail]), [["/ServiceProviderConfig", 401, "A valid SCIM bearer token is required."], ["/filler/209", 200, ""]]);
 });
 
 test("a new address from SCIM is not confirmed by the old address's confirmation", async () => {

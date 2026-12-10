@@ -38,7 +38,17 @@
 //   one with that confirmed address it is answered 404 (for services that
 //   manage what existing accounts get, not who has one).
 import { createHash, randomBytes } from "node:crypto";
-import { all, audit, id, lockFor, one, run, transaction } from "@/modules/platform/db";
+import { and, asc, desc, eq, exists as exists_, inArray, isNull, lte, ne, notInArray, notLike, or, sql } from "drizzle-orm";
+import { all, audit, id, lockFor, one, transaction } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { scimGroupsTable } from "@/modules/platform/db-schema/scim-groups";
+import { scimTokensTable } from "@/modules/platform/db-schema/scim-tokens";
+import { scimUsersTable } from "@/modules/platform/db-schema/scim-users";
+import { userIdentitiesTable } from "@/modules/platform/db-schema/user-identities";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { scimGroupMembersTable } from "./db-schema/scim-group-members";
+import { scimRequestsTable } from "./db-schema/scim-requests";
 import { appUrl } from "@/modules/platform/app-url";
 import { readOnlyRefusal } from "@/modules/instance/instance-read-only";
 import { lastAdmin, setUserDisabled } from "./account-deletion";
@@ -88,6 +98,15 @@ const errorBody = (e: ScimError) => ({
   detail: e.message,
 });
 
+const st = scimTokensTable,
+  su = scimUsersTable,
+  sg = scimGroupsTable,
+  sm = scimGroupMembersTable,
+  sr = scimRequestsTable,
+  u = usersTable;
+const exists = async (query: { limit(n: number): Promise<unknown[]> }) => (await query.limit(1)).length > 0;
+const countOf = async (table: typeof st | typeof su | typeof sg) => Number((await orm.select({ n: sql<number>`count(*)` }).from(table))[0]?.n || 0);
+
 export const scimBase = () => `${appUrl().replace(/\/$/, "")}/api/scim/v2`;
 
 // ---- Tokens ----
@@ -100,48 +119,43 @@ export async function createScimToken(createdBy: string, name: unknown) {
   // Counted and written in one go: parallel requests cannot pass the limit.
   await transaction(async () => {
     await lockFor("scim-tokens");
-    if (Number((await one<{ n: number }>("SELECT COUNT(*) n FROM scim_tokens"))?.n || 0) >= MAX_TOKENS)
+    if ((await countOf(st)) >= MAX_TOKENS)
       throw new ScimError(409, `At most ${MAX_TOKENS} SCIM tokens.`);
-    await run(
-      "INSERT INTO scim_tokens(id,name,scope,token_hash,prefix,created_by,created_at) VALUES(?,?,?,?,?,?,?)",
-      tokenId,
-      label,
-      "scim",
-      hashToken(token),
-      token.slice(0, 12),
-      createdBy,
-      Date.now(),
-    );
+    await orm.insert(st).values({ id: tokenId, name: label, scope: "scim", token_hash: hashToken(token), prefix: token.slice(0, 12), created_by: createdBy, created_at: Date.now() });
     await audit(createdBy, "scim.token.create", tokenId, label);
   });
   return { id: tokenId, token };
 }
 export async function revokeScimToken(actor: string, tokenId: unknown) {
   if (typeof tokenId !== "string" || tokenId.length > 100) return;
-  if ((await run("DELETE FROM scim_tokens WHERE id=?", tokenId)).changes) await audit(actor, "scim.token.revoke", tokenId);
+  if (await changes(orm.delete(st).where(eq(st.id, tokenId)))) await audit(actor, "scim.token.revoke", tokenId);
 }
 async function tokenFromHeader(header: string | null) {
   const match = header?.match(/^Bearer\s+(fpscim_[A-Za-z0-9_-]{20,80})\s*$/);
   if (!match) return null;
-  const row = await one<{ id: string; last_used_at: number | null }>(
-    "SELECT id,last_used_at FROM scim_tokens WHERE token_hash=? AND scope='scim'",
-    hashToken(match[1]),
-  );
+  const [row] = await orm
+    .select({ id: st.id, last_used_at: st.last_used_at })
+    .from(st)
+    .where(and(eq(st.token_hash, hashToken(match[1])), eq(st.scope, "scim")))
+    .limit(1);
   if (row && (!row.last_used_at || Date.now() - row.last_used_at > 60_000))
-    await run("UPDATE scim_tokens SET last_used_at=? WHERE id=?", Date.now(), row.id);
+    await orm.update(st).set({ last_used_at: Date.now() }).where(eq(st.id, row.id));
   return row || null;
 }
 export async function scimOverview() {
   return {
     baseUrl: scimBase(),
-    tokens: await all<{ id: string; name: string; prefix: string; created_at: number; last_used_at: number | null }>(
-      "SELECT id,name,prefix,created_at,last_used_at FROM scim_tokens ORDER BY created_at DESC",
-    ),
-    users: Number((await one<{ n: number }>("SELECT COUNT(*) n FROM scim_users"))?.n || 0),
-    groups: Number((await one<{ n: number }>("SELECT COUNT(*) n FROM scim_groups"))?.n || 0),
-    requests: await all<{ id: number; at: number; method: string; path: string; status: number; detail: string }>(
-      "SELECT id,at,method,path,status,detail FROM scim_requests ORDER BY id DESC LIMIT 25",
-    ),
+    tokens: await orm
+      .select({ id: st.id, name: st.name, prefix: st.prefix, created_at: st.created_at, last_used_at: st.last_used_at })
+      .from(st)
+      .orderBy(desc(st.created_at)),
+    users: await countOf(su),
+    groups: await countOf(sg),
+    requests: await orm
+      .select({ id: sr.id, at: sr.at, method: sr.method, path: sr.path, status: sr.status, detail: sr.detail })
+      .from(sr)
+      .orderBy(desc(sr.id))
+      .limit(25),
   };
 }
 export type ScimOverview = Awaited<ReturnType<typeof scimOverview>>;
@@ -156,24 +170,18 @@ export type ScimOverview = Awaited<ReturnType<typeof scimOverview>>;
 export async function claimProvisionedAccount(subject: string, sub: string, email: string, emailVerified: boolean) {
   const issuer = subject.slice(0, subject.length - sub.length - 1);
   if (await identityOwner(issuer, sub)) return;
-  const candidates = await all<{ id: string }>(
-    `SELECT u.id FROM scim_users s JOIN users u ON u.id=s.user_id WHERE u.subject LIKE 'scim:%'
-       AND (s.external_id=? OR (?=1 AND u.email<>'' AND lower(u.email)=lower(?)))`,
-    sub,
-    emailVerified ? 1 : 0,
-    email,
-  );
+  const byAddress = and(ne(u.email, ""), sql`lower(${u.email}) = lower(${email})`);
+  const candidates = await orm
+    .select({ id: u.id })
+    .from(su)
+    .innerJoin(u, eq(u.id, su.user_id))
+    .where(and(sql`${u.subject} like 'scim:%'`, emailVerified ? or(eq(su.external_id, sub), byAddress) : eq(su.external_id, sub)));
   if (candidates.length !== 1) return;
-  await run("UPDATE users SET subject=? WHERE id=?", subject, candidates[0].id);
-  await run(
-    "INSERT INTO user_identities(id,user_id,provider,issuer,subject,email,created_at) VALUES(?,?,'oidc',?,?,?,?) ON CONFLICT DO NOTHING",
-    id(),
-    candidates[0].id,
-    issuer,
-    sub,
-    email,
-    Date.now(),
-  );
+  await orm.update(u).set({ subject }).where(eq(u.id, candidates[0].id));
+  await orm
+    .insert(userIdentitiesTable)
+    .values({ id: id(), user_id: candidates[0].id, provider: "oidc", issuer, subject: sub, email, created_at: Date.now() })
+    .onConflictDoNothing();
 }
 
 // ---- Resources ----
@@ -203,14 +211,17 @@ const meta = (type: "User" | "Group", row: { id: string; version: number; create
   location: `${scimBase()}/${type}s/${row.id}`,
   version: `W/"${row.version}"`,
 });
+// Raw: whole rows (s.*) of scim_users.
 const USER_SELECT =
   "SELECT s.*,u.name,u.email,u.disabled FROM scim_users s JOIN users u ON u.id=s.user_id";
 
 async function renderUser(row: UserRow): Promise<Json> {
-  const groups = await all<{ id: string; display_name: string }>(
-    "SELECT g.id,g.display_name FROM scim_group_members m JOIN scim_groups g ON g.id=m.group_id WHERE m.user_id=? ORDER BY lower(g.display_name)",
-    row.user_id,
-  );
+  const groups = await orm
+    .select({ id: sg.id, display_name: sg.display_name })
+    .from(sm)
+    .innerJoin(sg, eq(sg.id, sm.group_id))
+    .where(eq(sm.user_id, row.user_id))
+    .orderBy(sql`lower(${sg.display_name})`);
   const formatted = [row.given_name, row.family_name].filter(Boolean).join(" ");
   return {
     schemas: [USER_SCHEMA],
@@ -231,10 +242,13 @@ async function renderUser(row: UserRow): Promise<Json> {
 }
 async function renderGroup(row: GroupRow, withMembers = true): Promise<Json> {
   const members = withMembers
-    ? (await all<{ id: string; name: string }>(
-        "SELECT s.id,u.name FROM scim_group_members m JOIN scim_users s ON s.user_id=m.user_id JOIN users u ON u.id=m.user_id WHERE m.group_id=? ORDER BY u.name",
-        row.id,
-      ))
+    ? await orm
+        .select({ id: su.id, name: u.name })
+        .from(sm)
+        .innerJoin(su, eq(su.user_id, sm.user_id))
+        .innerJoin(u, eq(u.id, sm.user_id))
+        .where(eq(sm.group_id, row.id))
+        .orderBy(asc(u.name))
     : [];
   return {
     schemas: [GROUP_SCHEMA],
@@ -246,6 +260,7 @@ async function renderGroup(row: GroupRow, withMembers = true): Promise<Json> {
   };
 }
 const userRow = async (scimId: string) => await one<UserRow>(`${USER_SELECT} WHERE s.id=?`, scimId);
+// Raw: whole rows of scim_groups.
 const groupRow = async (scimId: string) => await one<GroupRow>("SELECT * FROM scim_groups WHERE id=?", scimId);
 
 // ---- Input ----
@@ -421,7 +436,7 @@ function applyPatch(resource: Json, body: unknown): Json {
 // ---- Users ----
 
 async function setActive(userId: string, active: boolean) {
-  const user = await one<{ disabled: number }>("SELECT disabled FROM users WHERE id=?", userId);
+  const [user] = await orm.select({ disabled: u.disabled }).from(u).where(eq(u.id, userId)).limit(1);
   if (!user) return;
   if (!active && !user.disabled) {
     if (await lastAdmin(userId)) throw new ScimError(409, "The last administrator cannot be deactivated.", "mutability");
@@ -432,18 +447,21 @@ async function setActive(userId: string, active: boolean) {
     await audit("", "scim.user.activate", userId);
   }
 }
-const isLocal = async (userId: string) => !!(await one("SELECT 1 FROM local_accounts WHERE user_id=?", userId));
+const isLocal = async (userId: string) => await exists(orm.select({ one: sql`1` }).from(localAccountsTable).where(eq(localAccountsTable.user_id, userId)));
 async function updateProfile(userId: string, input: UserInput, linking = false) {
   // Linking an existing account: its name stays unless the request names
   // the person (the userName alone is no name).
-  if (!linking || input.named) await run("UPDATE users SET name=? WHERE id=?", flowplanName(input), userId);
+  if (!linking || input.named) await orm.update(u).set({ name: flowplanName(input) }).where(eq(u.id, userId));
   // An account with e-mail and password keeps its address: it signs in with it.
   // A different address is confirmed by nobody yet: the old confirmation goes.
   if (input.email && !(await isLocal(userId)))
-    await run("UPDATE users SET email_verified=CASE WHEN lower(email)=lower(?) THEN email_verified ELSE 0 END,email=? WHERE id=?", input.email, input.email, userId);
+    await orm
+      .update(u)
+      .set({ email_verified: sql`case when lower(${u.email}) = lower(${input.email}) then ${u.email_verified} else 0 end`, email: input.email })
+      .where(eq(u.id, userId));
 }
 async function uniqueUserName(userName: string, except?: string) {
-  if (await one("SELECT 1 FROM scim_users WHERE lower(user_name)=lower(?) AND id<>?", userName, except || ""))
+  if (await exists(orm.select({ one: sql`1` }).from(su).where(and(sql`lower(${su.user_name}) = lower(${userName})`, ne(su.id, except || "")))))
     throw new ScimError(409, "userName is already in use.", "uniqueness");
 }
 
@@ -452,36 +470,50 @@ async function createUser(body: unknown) {
   return await transaction(async () => {
     await uniqueUserName(input.userName);
     const subject = `scim:${input.externalId || input.userName}`;
+    const la = localAccountsTable;
     let userId =
-      (await one<{ id: string }>("SELECT id FROM users WHERE subject=?", subject))?.id ||
+      (await orm.select({ id: u.id }).from(u).where(eq(u.subject, subject)).limit(1))[0]?.id ||
       (input.email
-        ? (await one<{ id: string }>(
-            `SELECT id FROM users WHERE lower(email)=lower(?) AND email<>'' AND (email_verified=1 OR id IN (SELECT user_id FROM local_accounts WHERE email_verified=1)) AND demo_until IS NULL AND subject NOT LIKE 'deleted:%' AND subject<>'local-development'
-               AND id NOT IN (SELECT user_id FROM scim_users) ORDER BY created_at LIMIT 1`,
-            input.email,
-          ))?.id
+        ? (
+            await orm
+              .select({ id: u.id })
+              .from(u)
+              .where(
+                and(
+                  sql`lower(${u.email}) = lower(${input.email})`,
+                  ne(u.email, ""),
+                  or(eq(u.email_verified, 1), inArray(u.id, orm.select({ user_id: la.user_id }).from(la).where(eq(la.email_verified, 1)))),
+                  isNull(u.demo_until),
+                  notLike(u.subject, "deleted:%"),
+                  ne(u.subject, "local-development"),
+                  notInArray(u.id, orm.select({ user_id: su.user_id }).from(su)),
+                ),
+              )
+              .orderBy(asc(u.created_at))
+              .limit(1)
+          )[0]?.id
         : undefined);
-    if (userId && await one("SELECT 1 FROM scim_users WHERE user_id=?", userId)) throw new ScimError(409, "This account is already provisioned.", "uniqueness");
+    if (userId && (await exists(orm.select({ one: sql`1` }).from(su).where(eq(su.user_id, userId))))) throw new ScimError(409, "This account is already provisioned.", "uniqueness");
     const linking = !!userId;
     if (!userId) {
       if (input.linkExisting) throw new ScimError(404, "No account with this confirmed e-mail address.", "noTarget");
       userId = id();
-      await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", userId, subject, flowplanName(input), input.email);
+      await orm.insert(u).values({ id: userId, subject, name: flowplanName(input), email: input.email });
     } else await updateProfile(userId, input, true);
     const scimId = id();
     const now = Date.now();
-    await run(
-      "INSERT INTO scim_users(id,user_id,user_name,external_id,given_name,family_name,display_name,version,created_at,updated_at) VALUES(?,?,?,?,?,?,?,1,?,?)",
-      scimId,
-      userId,
-      input.userName,
-      input.externalId,
-      input.givenName,
-      input.familyName,
-      input.displayName,
-      now,
-      now,
-    );
+    await orm.insert(su).values({
+      id: scimId,
+      user_id: userId,
+      user_name: input.userName,
+      external_id: input.externalId,
+      given_name: input.givenName,
+      family_name: input.familyName,
+      display_name: input.displayName,
+      version: 1,
+      created_at: now,
+      updated_at: now,
+    });
     // A linked account keeps its state unless the request says otherwise.
     if (!linking || input.activeGiven) await setActive(userId, input.active);
     await reapplySsoUser(userId);
@@ -494,16 +526,18 @@ async function replaceUser(scimId: string, input: UserInput) {
     const row = await userRow(scimId);
     if (!row) throw new ScimError(404, "User not found.");
     await uniqueUserName(input.userName, scimId);
-    await run(
-      "UPDATE scim_users SET user_name=?,external_id=?,given_name=?,family_name=?,display_name=?,version=version+1,updated_at=? WHERE id=?",
-      input.userName,
-      input.externalId,
-      input.givenName,
-      input.familyName,
-      input.displayName,
-      Date.now(),
-      scimId,
-    );
+    await orm
+      .update(su)
+      .set({
+        user_name: input.userName,
+        external_id: input.externalId,
+        given_name: input.givenName,
+        family_name: input.familyName,
+        display_name: input.displayName,
+        version: sql`${su.version} + 1`,
+        updated_at: Date.now(),
+      })
+      .where(eq(su.id, scimId));
     await updateProfile(row.user_id, input);
     await setActive(row.user_id, input.active);
     return await renderUser((await userRow(scimId))!);
@@ -515,8 +549,8 @@ async function deleteUser(scimId: string) {
     if (!row) throw new ScimError(404, "User not found.");
     await setActive(row.user_id, false);
     // Memberships an administrator made by hand stay (modules/auth/directory-groups.ts).
-    await run("DELETE FROM scim_group_members WHERE user_id=? AND added_by IS NULL", row.user_id);
-    await run("DELETE FROM scim_users WHERE id=?", scimId);
+    await orm.delete(sm).where(and(eq(sm.user_id, row.user_id), isNull(sm.added_by)));
+    await orm.delete(su).where(eq(su.id, scimId));
     await audit("", "scim.user.delete", row.user_id, row.user_name);
   });
 }
@@ -526,13 +560,13 @@ async function deleteUser(scimId: string) {
 async function memberUserIds(scimIds: string[]) {
   const ids = new Set<string>();
   for (const scimId of scimIds) {
-    const userId = (await one<{ user_id: string }>("SELECT user_id FROM scim_users WHERE id=?", scimId))?.user_id;
+    const userId = (await orm.select({ user_id: su.user_id }).from(su).where(eq(su.id, scimId)).limit(1))[0]?.user_id;
     if (userId) ids.add(userId);
   }
   return ids;
 }
 async function uniqueGroupName(name: string, except?: string) {
-  if (await one("SELECT 1 FROM scim_groups WHERE lower(display_name)=lower(?) AND id<>?", name, except || ""))
+  if (await exists(orm.select({ one: sql`1` }).from(sg).where(and(sql`lower(${sg.display_name}) = lower(${name})`, ne(sg.id, except || "")))))
     throw new ScimError(409, "displayName is already in use.", "uniqueness");
 }
 // Sets the members; returns everyone whose groups changed. Members without
@@ -541,22 +575,27 @@ async function uniqueGroupName(name: string, except?: string) {
 // the client sees, so its list cannot name them: they stay.
 async function setMembers(groupId: string, wanted: Set<string>) {
   const current = new Set(
-    (await all<{ user_id: string }>("SELECT m.user_id FROM scim_group_members m WHERE m.group_id=? AND EXISTS (SELECT 1 FROM scim_users s WHERE s.user_id=m.user_id)", groupId)).map((m) => m.user_id),
+    (
+      await orm
+        .select({ user_id: sm.user_id })
+        .from(sm)
+        .where(and(eq(sm.group_id, groupId), exists_(orm.select({ one: sql`1` }).from(su).where(eq(su.user_id, sm.user_id)))))
+    ).map((m) => m.user_id),
   );
   const changed = new Set<string>();
   for (const userId of current)
     if (!wanted.has(userId)) {
-      await run("DELETE FROM scim_group_members WHERE group_id=? AND user_id=?", groupId, userId);
+      await orm.delete(sm).where(and(eq(sm.group_id, groupId), eq(sm.user_id, userId)));
       changed.add(userId);
     }
   for (const userId of wanted)
     if (!current.has(userId)) {
-      await run("INSERT INTO scim_group_members(group_id,user_id) VALUES(?,?)", groupId, userId);
+      await orm.insert(sm).values({ group_id: groupId, user_id: userId });
       changed.add(userId);
     }
   return changed;
 }
-const groupMembers = async (groupId: string) => (await all<{ user_id: string }>("SELECT user_id FROM scim_group_members WHERE group_id=?", groupId)).map((m) => m.user_id);
+const groupMembers = async (groupId: string) => (await orm.select({ user_id: sm.user_id }).from(sm).where(eq(sm.group_id, groupId))).map((m) => m.user_id);
 
 async function createGroup(body: unknown) {
   const input = groupInput(body);
@@ -564,7 +603,7 @@ async function createGroup(body: unknown) {
     await uniqueGroupName(input.displayName);
     const groupId = id();
     const now = Date.now();
-    await run("INSERT INTO scim_groups(id,display_name,external_id,version,created_at,updated_at) VALUES(?,?,?,1,?,?)", groupId, input.displayName, input.externalId, now, now);
+    await orm.insert(sg).values({ id: groupId, display_name: input.displayName, external_id: input.externalId, version: 1, created_at: now, updated_at: now });
     for (const userId of await setMembers(groupId, await memberUserIds(input.members || []))) await reapplySsoUser(userId);
     await audit("", "scim.group.create", groupId, input.displayName);
     return await renderGroup((await groupRow(groupId))!);
@@ -576,7 +615,10 @@ async function replaceGroup(groupId: string, input: GroupInput) {
     if (!row) throw new ScimError(404, "Group not found.");
     await uniqueGroupName(input.displayName, groupId);
     const renamed = row.display_name !== input.displayName;
-    await run("UPDATE scim_groups SET display_name=?,external_id=?,version=version+1,updated_at=? WHERE id=?", input.displayName, input.externalId, Date.now(), groupId);
+    await orm
+      .update(sg)
+      .set({ display_name: input.displayName, external_id: input.externalId, version: sql`${sg.version} + 1`, updated_at: Date.now() })
+      .where(eq(sg.id, groupId));
     const affected = input.members ? (await setMembers(groupId, await memberUserIds(input.members))) : new Set<string>();
     if (renamed) for (const userId of await groupMembers(groupId)) affected.add(userId);
     for (const userId of affected) await reapplySsoUser(userId);
@@ -588,7 +630,7 @@ async function deleteGroup(groupId: string) {
     const row = await groupRow(groupId);
     if (!row) throw new ScimError(404, "Group not found.");
     const members = await groupMembers(groupId);
-    await run("DELETE FROM scim_groups WHERE id=?", groupId);
+    await orm.delete(sg).where(eq(sg.id, groupId));
     for (const userId of members) await reapplySsoUser(userId);
     await audit("", "scim.group.delete", groupId, row.display_name);
   });
@@ -894,16 +936,15 @@ export async function handleScim(req: ScimRequest): Promise<ScimResult> {
   }
   try {
     const detail = result.status >= 400 ? String((result.body as Json)?.detail || "") : "";
-    await run(
-      "INSERT INTO scim_requests(at,method,path,status,token_id,detail) VALUES(?,?,?,?,?,?)",
-      Date.now(),
-      req.method.toUpperCase().slice(0, 10),
-      `/${req.path.join("/")}`.slice(0, 200),
-      result.status,
-      tokenId,
-      detail.slice(0, 300),
-    );
-    await run("DELETE FROM scim_requests WHERE id<=(SELECT MAX(id) FROM scim_requests)-?", KEEP_REQUESTS);
+    await orm.insert(sr).values({
+      at: Date.now(),
+      method: req.method.toUpperCase().slice(0, 10),
+      path: `/${req.path.join("/")}`.slice(0, 200),
+      status: result.status,
+      token_id: tokenId,
+      detail: detail.slice(0, 300),
+    });
+    await orm.delete(sr).where(lte(sr.id, sql`(select max(${sr.id}) from ${sr}) - ${KEEP_REQUESTS}`));
   } catch (error) {
     console.error("SCIM request log failed", error);
   }
