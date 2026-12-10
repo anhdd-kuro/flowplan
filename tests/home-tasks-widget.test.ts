@@ -16,12 +16,14 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-home-tasks-
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const { withContentLocale } = await import("../modules/platform/content-locale");
+const { withContentLocale, enterContentLocale } = await import("../modules/platform/content-locale");
 const { homeData, homeAction } = await import("../modules/home/home-widgets");
 const { dashboardData } = await import("../modules/home/dashboard");
 const { myTasks } = await import("../modules/tasks/doc-tasks");
 const { crossRecords } = await import("../modules/tasks/cross-records");
 const { MY_TASKS_DEFAULTS, docTaskShown, recordsFilter } = await import("../modules/tasks/my-tasks-filter");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 import type { Page } from "../modules/shared/types";
 
 const person = async (name: string) => {
