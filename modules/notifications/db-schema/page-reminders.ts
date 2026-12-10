@@ -12,4 +12,5 @@ export const pageRemindersTable = pgTable("page_reminders", {
   time_zone: text().notNull().default(sql`'UTC'`),
   note: text().notNull().default(sql`''`),
   created_at: bigint({ mode: "number" }).notNull(),
+  paused_at: bigint({ mode: "number" }),
 });
