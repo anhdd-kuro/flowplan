@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { latexToExpression, mathActionResult, mathActions, normalize, plotVectors, trailingExpression, vectorValue } from "../modules/math/math-solve";
+import { latexToExpression, mathActions, normalize, plotVectors, trailingExpression, vectorValue } from "../modules/math/math-solve";
+import { mathActionResult } from "../modules/math/math-action";
 
 const texts = (s: string, locale: "de" | "en" = "de") => mathActions(s, locale).map((a) => `${a.kind}: ${a.text}`);
 
@@ -83,8 +84,7 @@ test("the calculation before a typed equals sign", () => {
   assert.equal(trailingExpression("Text + 1/6 ="), null);
 });
 
-test("formulas in LaTeX can be calculated", async () => {
-  const { latexToExpression } = await import("../modules/math/math-solve");
+test("formulas in LaTeX can be calculated", () => {
   assert.equal(latexToExpression("\\frac{3}{4} + \\frac{1}{6}"), "((3)/(4)) + ((1)/(6))");
   assert.deepEqual(texts(latexToExpression("\\frac{3}{4} + \\frac{1}{6}")!), ["result: = 11/12", "decimal: ≈ 0,916667"]);
   assert.deepEqual(texts(latexToExpression("\\left(a+b\\right)^{2}")!), ["expand: = a² + 2ab + b²"]);

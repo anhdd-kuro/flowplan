@@ -1798,7 +1798,7 @@
     },
     "tests/accent-literals.test.ts": {
       "upstream": "bb712f6e3c2b14e0f10db3a2b27bb2761748fa8c",
-      "fork": "b92db49ec758a445108bc5ad2e48fe3a6db4bca2"
+      "fork": "5532f3428348e0ef815a6359a63cd6d4f6b4011c"
     },
     "tests/account-create.test.ts": {
       "upstream": "4d1821e8eb57bbac422d674e33f9746513db56a2",
@@ -2351,6 +2351,22 @@
     "tests/marketplace-official-extra.test.ts": {
       "upstream": "36c2a85b4fae46b083761af99c2068e40ee362a5",
       "fork": "b11e202e209a5cccc08c73b45f55fedddb971205"
+    },
+    "tests/math-analysis.test.ts": {
+      "upstream": "52bfa8a561f49b9c1673daf52e6bd2771841d23f",
+      "fork": "60c64601468614cbefdc315a3ecf380ba7edd24c"
+    },
+    "tests/math-lazy.test.ts": {
+      "upstream": "192b3df8d25b7b297ce62656ca976e4494a0fe7c",
+      "fork": "e84ab75e41280e2f3ac3a0a524feccf27fc87c48"
+    },
+    "tests/math-solve.test.ts": {
+      "upstream": "793d469f26ed5769aa6c04d3ee5cc8be5989d2a8",
+      "fork": "68268942a6f5f54a5d12d2725e9b224efb072f90"
+    },
+    "tests/math.test.ts": {
+      "upstream": "0a43ba3deda75c74129a251c06d222f89f5e4d89",
+      "fork": "9a4dff4817a927eddb85715140d4165d4cf97bda"
     },
     "tests/mcp-blocks.test.ts": {
       "upstream": "081ef9e2b3bc18f79c2ab9655375a5907cd76e67",

@@ -2,11 +2,13 @@
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { MathAction } from "@/modules/math/math-solve";
+import { mathActionResult } from "@/modules/math/math-action";
 import { tr } from "@/modules/i18n/locale-tag";
 import { Extension, type Editor, type Node } from "@tiptap/core";
 import { Plugin, Selection, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { MathBlock, MathInline } from "@/modules/document-model/document-schema";
-import { loadMath, mathLoaded, renderMathInto, MAX_MATH_LENGTH } from "@/modules/math/math-render-lazy";
+import { loadMath, mathLoaded, renderMathInto } from "@/modules/ui/math-render-lazy";
+import { MAX_MATH_LENGTH } from "@/modules/shared/latex-pattern";
 import { Modal } from "@/modules/ui/ui/ui";
 import { beginUndoStep, nodeTargetPosition, openedNode } from "@/modules/editor-kit/node-target";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
@@ -237,10 +239,11 @@ export function MathEditorDialog({
   const locale = useLocale();
   const hints = useKeyboardHints();
   const [expression, setExpression] = useState(target.expression);
-  // KaTeX for the check and the preview (modules/math/math-render-lazy.ts).
+  // KaTeX for the check and the preview (modules/ui/math-render-lazy.ts).
   const [math, setMath] = useState(mathLoaded);
   useEffect(() => {
-    if (!math) void loadMath().then(setMath).catch(() => {});
+    // A failed load is logged by loadMath(): no check and no preview then.
+    if (!math) void loadMath().then(setMath, () => {});
   }, [math]);
   // The formula as it was when the dialog opened (modules/editor-kit/node-target.ts).
   const [opened] = useState(() => (editor ? openedNode(editor.state, target) : null));
@@ -280,7 +283,6 @@ export function MathEditorDialog({
       clearTimeout(timer);
     };
   }, [expression, locale]);
-  // Inserts a building block at the cursor.
   function insertSnippet(snippet: string) {
     const area = input.current;
     const start = area?.selectionStart ?? expression.length,
@@ -298,7 +300,7 @@ export function MathEditorDialog({
   // The shortcut shown on the primary button.
   const submitKeys = inline ? "Enter" : "Mod+Enter";
   const empty = !expression.trim();
-  const error = math ? math.mathError(expression, inline) : null;
+  const error = math ? math.mathError(expression, inline, locale) : null;
   // An empty formula that exists is saved by removing it (#541).
   const blocked = !!error && !(empty && target.getPos);
   // Where the formula is now (undefined: changed or deleted meanwhile).
@@ -444,7 +446,7 @@ export function MathEditorDialog({
               onClick={() => setExpression(`${expression.replace(/=\s*$/, "").trimEnd()} ${action.latex}`)}
             >
               <span>{action.label}</span>
-              <strong className="font-semibold text-foreground">{action.text.replace(/^[=⇒]\s*/, "")}</strong>
+              <strong className="font-semibold text-foreground">{mathActionResult(action)}</strong>
             </button>
           ))}
         </div>

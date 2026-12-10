@@ -37,6 +37,7 @@ import { PageEmbedNodeView, openNextPageEmbed } from "@/modules/documents/ui/pag
 import { TicketRefs } from "@/modules/editor-kit/ticket-ref-plugin";
 import { AutoLinkRules } from "@/modules/editor-kit/auto-link-plugin";
 import { MathDollars, outsideDollarMath } from "@/modules/math/math-input";
+import { newPlot } from "@/modules/math/plot-config";
 import {
   changesSuggestions,
   resolveSuggestions,
@@ -2644,7 +2645,7 @@ export default function DocumentEditor({
         editor
           ?.chain()
           .focus()
-          .insertContent({ type: "functionPlot", attrs: { plot: JSON.stringify({ functions: [{ expr: "x²", color: "#3b3fd8" }] }) } })
+          .insertContent({ type: "functionPlot", attrs: { plot: newPlot(["x²"]) } })
           .run(),
     },
     // The query block (#808): pages and records of a collection or filter,

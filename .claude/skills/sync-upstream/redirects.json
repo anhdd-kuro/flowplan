@@ -518,6 +518,41 @@
       "names": [
         "TEMPLATE_UNCARRIED_TYPES"
       ]
+    },
+    {
+      "from": "modules/math/function-plot.ts",
+      "to": "modules/math/plot-config.ts",
+      "names": [
+        "PlotArea",
+        "PlotFunction",
+        "PlotView",
+        "PlotCamera",
+        "PlotConfig",
+        "PLOT_COLORS",
+        "parsePlot",
+        "plotJson"
+      ]
+    },
+    {
+      "from": "modules/ui/math-render-lazy.ts",
+      "to": "modules/shared/latex-pattern.ts",
+      "names": [
+        "MAX_MATH_LENGTH"
+      ]
+    },
+    {
+      "from": "modules/ui/math-render.ts",
+      "to": "modules/shared/latex-pattern.ts",
+      "names": [
+        "MAX_MATH_LENGTH"
+      ]
+    },
+    {
+      "from": "modules/math/math-solve.ts",
+      "to": "modules/math/math-action.ts",
+      "names": [
+        "mathActionResult"
+      ]
     }
   ],
   "packages": [

@@ -6,7 +6,8 @@ import { WhiteboardEmbedView } from "@/modules/whiteboards/ui/embed";
 import { revealSpoiler } from "./link-preview";
 import { mountDiagram } from "@/modules/editor-kit/mermaid-render";
 import { mountDrawioPreview } from "@/modules/drawio/drawio-preview";
-import { renderMathInto } from "@/modules/math/math-render-lazy";
+import { renderMathInto } from "@/modules/ui/math-render-lazy";
+import { parsePlot } from "@/modules/math/plot-config";
 import { enhanceCodeBlock } from "./code-block-static";
 import { citedWorks, parseItemAttribute, referenceText } from "@/modules/document-model/citations";
 import { tr } from "@/modules/i18n/locale-tag";
@@ -91,7 +92,7 @@ export function ReadOnlyDocument({
     // Function graphs: drawn here, movable but not saved.
     const plots = Array.from(root.querySelectorAll<HTMLElement>("[data-function-plot]"));
     if (plots.length)
-      void import("@/modules/math/function-plot").then(({ mountPlot, parsePlot }) => {
+      void import("@/modules/math/function-plot").then(({ mountPlot }) => {
         for (const element of plots) mountPlot(element, parsePlot(element.dataset.functionPlot), { editable: false });
       });
     // Flow diagrams (#427): drawn from their text.

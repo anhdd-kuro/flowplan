@@ -15,7 +15,7 @@
       "to": [
         "tests/accent-literals.test.ts"
       ],
-      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is); also reads the component style sheets that moved from app/ next to their components (modules/**/*.css)."
+      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is); also reads the component style sheets that moved from app/ next to their components (modules/**/*.css). Untangle math: the plot palette is modules/math/plot-config.ts (PLOT_COLORS, newPlot), so text-menu.tsx and editor.tsx no longer write the blue and leave the list."
     },
     {
       "from": "tests/account-create.test.ts",
@@ -12882,6 +12882,224 @@
         "modules/study/ui/card-dialogs.tsx"
       ],
       "note": "Tailwind (U4+, study part 4, the last): the card import (import.tsx), the Anki import (anki-import.tsx), the AI cards (ai-cards.tsx), the classes the three share (import-parts.ts), the image occlusion picture (occlusion-image.tsx) and mask editor (occlusion-editor.tsx) are utilities; so are the rules parts 1-3 had left in the sheet for each other: .study-empty with its h3, .study-today h3, .study-actions, .study-notice, .study-streak with its svg, .study-streak-icon, .study-flag.flag-1…4 (screen.tsx, database-study.tsx, custom-study.tsx, focus-core.tsx, card-list.tsx, card-menu.tsx, card-dialogs.tsx), and the @container main rule .study-today .study-actions > .primary (study-main-narrow: on the two \"Lernen\" buttons). `[data-motion=\"off\"] .occlusion-zoom.is-settling` is [[data-motion=off]_&.is-settling]: on the zoom layer. Unused and deleted: .study-count-chip with new/learning/review, .study-typed-settings with its .checkbox-label and legend. Scale: 999px -> rounded-full; 16px -> text-lg; radius 4/6/8px -> 0.25/0.375/0.5rem; 210/260px grid and flex sizes -> 13.125/16.25rem; 640/680px picture heights -> 40/42.5rem inside min(); SVG stroke widths 1.5/2/2.5px -> 0.09375/0.125/0.15625rem; @media (max-width: 760px) -> occlusion-narrow: (<= 47.5rem), @container main (max-width: 767.98px) -> study-main-narrow:; colours: tokens study-warn-line, study-ai-warning (color-mix in srgb), occlusion-other(-line), occlusion-asked(-line), occlusion-open-line, occlusion-ink, occlusion-halo, occlusion-badge-ink (modules/ui/ui/tailwind.css). Hooks kept as class names: study-import-preview, study-import-errors, study-anki-done, study-anki-decks, study-anki-notetype, study-anki-sample, study-ai-field, study-ai-pages, study-ai-estimate, study-ai-head, study-ai-list with picked, study-ai-gap, occlusion-card with revealed, occlusion-frame (also public-study.tsx), occlusion-zoom with is-settling/is-zoomed (occlusion-zoom.ts), occlusion-mask with open/asked/other, occlusion-texts, occlusion-edit-layer, occlusion-edit-mask with selected/grouped, occlusion-handle, occlusion-list, occlusion-pick, occlusion-preview, study-today, study-actions (also the chrome rule [class*=\"-actions\"]), study-notice, study-flag with flag-1…4. Kept in the sheet: the tokens, .study-error (also modules/notebooks/ui/tape-cards.tsx), .rating-1…4 (--rating), @keyframes study-answer-in, the cloze rules ([data-cloze] in documents, .cloze-gap/.cloze-answer in the server's card HTML), .home-study-* (modules/home), the @container rules on .database.study-view's toolbar (modules/databases), .modal.study-over with the overlay, .study-menu-offline (facade's Dropdown.Label), .modal-wide.occlusion-editor-dialog (facade's Modal, shadcn/no-restyle)."
+    },
+    {
+      "from": "modules/math/function-plot.ts",
+      "names": [
+        "parsePlot",
+        "MAX_FUNCTIONS",
+        "isValidFunction",
+        "plotSvg",
+        "plotSvg3d",
+        "locale"
+      ],
+      "to": [
+        "modules/math/plot-config.ts",
+        "modules/math/function-plot.ts"
+      ],
+      "note": "Untangle math: the stored graph format (types, PLOT_COLORS, MAX_FUNCTIONS, parsePlot, plotJson) moved to plot-config.ts without mathjs (redirects.json), with newPlot(expressions) for new graphs; parsePlot logs an unreadable graph instead of showing it empty without a trace; isValidFunction, plotSvg and plotSvg3d are no longer exported (used only in the file). The wrapper locale() is gone (PAGE_LOCALE directly)."
+    },
+    {
+      "from": "modules/ui/math-render-lazy.ts",
+      "names": [
+        "loadMath",
+        "renderMathInto",
+        "MAX_MATH_LENGTH"
+      ],
+      "to": [
+        "modules/ui/math-render-lazy.ts",
+        "modules/shared/latex-pattern.ts"
+      ],
+      "note": "Untangle math: MAX_MATH_LENGTH is modules/shared/latex-pattern.ts (breaks the math-render ⇄ math-render-lazy cycle); loadMath logs a failed KaTeX load once (callers swallow it silently) and renderMathInto swallows only the load failure, not a render error."
+    },
+    {
+      "from": "modules/ui/math-render.ts",
+      "names": [
+        "mathError",
+        "(module scope)"
+      ],
+      "to": [
+        "modules/ui/math-render.ts"
+      ],
+      "note": "Untangle math: MAX_MATH_LENGTH comes from modules/shared/latex-pattern.ts (no re-export). mathError takes the editor's locale and its three messages go through translate() (catalogues de/en/ja and the rest); the cap is written in the locale's number format; KaTeX's own parse errors stay English. An upstream change to these messages needs its translation."
+    },
+    {
+      "from": "modules/math/math-solve.ts",
+      "names": [
+        "(module scope)",
+        "MAX_INPUT",
+        "gcd",
+        "lcm",
+        "decimal",
+        "fracText",
+        "fracLatex",
+        "vectorActions",
+        "MathActionKind"
+      ],
+      "to": [
+        "modules/math/math-solve.ts",
+        "modules/math/math-action.ts"
+      ],
+      "note": "Untangle math: the re-export of mathActionResult is gone (callers import modules/math/math-action.ts, which carries its comment); MAX_INPUT, gcd and lcm are exported for math-analysis.ts; decimal, fracText, fracLatex, vectorActions and the type MathActionKind are no longer exported (used only in the file)."
+    },
+    {
+      "from": "modules/math/math-analysis.ts",
+      "names": [
+        "igcd",
+        "MAX_INPUT",
+        "content",
+        "simp",
+        "approxText",
+        "analyze",
+        "integral"
+      ],
+      "to": [
+        "modules/math/math-solve.ts",
+        "modules/math/math-analysis.ts"
+      ],
+      "note": "Untangle math: the copies igcd and MAX_INPUT are gone: gcd, lcm and MAX_INPUT of math-solve.ts (content uses lcm); simp, approxText, analyze and integral are no longer exported (used only in the file)."
+    },
+    {
+      "from": "modules/math/calc-hint-plugin.ts",
+      "names": [
+        "loadSolver",
+        "loadAnalysis",
+        "solver",
+        "analysis",
+        "CalcHint",
+        "startsCalculation",
+        "lineBeforeCursor"
+      ],
+      "to": [
+        "modules/math/calc-hint-plugin.ts"
+      ],
+      "note": "Untangle math: both lazy loaders are lazily(name, load) (solver, analysis), which logs a failed load and retries at the next \"=\"; the view's calculate() uses current() and show(value, latex) instead of repeating them; startsCalculation is no longer exported. The object replacement character is written \\ufffc everywhere."
+    },
+    {
+      "from": "modules/math/math-input.ts",
+      "names": [
+        "justConvertedDollars",
+        "mathDollarKey",
+        "MathDollarsOptions"
+      ],
+      "to": [
+        "modules/math/math-input.ts"
+      ],
+      "note": "Untangle math: justConvertedDollars (\"for the tests\", used by none) is removed; mathDollarKey and MathDollarsOptions are no longer exported."
+    },
+    {
+      "from": "modules/math/ui/math-editor.tsx",
+      "names": [
+        "MathEditorDialog"
+      ],
+      "to": [
+        "modules/math/ui/math-editor.tsx"
+      ],
+      "note": "Untangle math: a result shows with mathActionResult (math-action.ts) instead of a copy of its regex; MAX_MATH_LENGTH comes from modules/shared/latex-pattern.ts; a failed KaTeX load is logged by loadMath. mathError gets the editor's locale (useLocale)."
+    },
+    {
+      "from": "modules/math/ui/function-plot-view.ts",
+      "names": [
+        "FunctionPlotView"
+      ],
+      "to": [
+        "modules/math/ui/function-plot-view.ts"
+      ],
+      "note": "Untangle math: parsePlot and plotJson come from plot-config.ts without loading the graph code; a change from outside updates the drawn graph at once instead of after an import()."
+    },
+    {
+      "from": "modules/documents/ui/text-menu.tsx",
+      "names": [
+        "TextMenu"
+      ],
+      "to": [
+        "modules/documents/ui/text-menu.tsx"
+      ],
+      "note": "Untangle math: \"Graph zeichnen\" and the vector graph store newPlot([...]) of modules/math/plot-config.ts instead of their own JSON and a copy of the palette."
+    },
+    {
+      "from": "modules/screens/ui/editor.tsx",
+      "names": [
+        "DocumentEditor"
+      ],
+      "to": [
+        "modules/screens/ui/editor.tsx"
+      ],
+      "note": "Untangle math: the slash command \"Funktionsgraph\" stores newPlot([\"x²\"]) of modules/math/plot-config.ts instead of its own JSON."
+    },
+    {
+      "from": "modules/documents/ui/read-only-document.tsx",
+      "names": [
+        "ReadOnlyDocument"
+      ],
+      "to": [
+        "modules/documents/ui/read-only-document.tsx"
+      ],
+      "note": "Untangle math: parsePlot comes from modules/math/plot-config.ts; only mountPlot loads with the graph code."
+    },
+    {
+      "from": "tests/math.test.ts",
+      "names": [],
+      "to": [
+        "tests/math.test.ts"
+      ],
+      "note": "Untangle math: math-render.ts is in modules/ui (modules.json) and MAX_MATH_LENGTH comes from modules/shared/latex-pattern.ts (redirects.json); the too-long message names the cap and a formula of exactly the cap is accepted; the escaping cases assert the formula is rendered, not dropped. mathError takes a locale: the German messages are checked word for word, and a new test checks the English and Japanese ones (10,000 there)."
+    },
+    {
+      "from": "tests/math-solve.test.ts",
+      "names": [],
+      "to": [
+        "tests/math-solve.test.ts"
+      ],
+      "note": "Untangle math: mathActionResult comes from modules/math/math-action.ts (math-solve.ts no longer re-exports it); the second import() of latexToExpression is gone."
+    },
+    {
+      "from": "tests/math-analysis.test.ts",
+      "names": [],
+      "to": [
+        "tests/math-analysis.test.ts"
+      ],
+      "note": "Untangle math: each property counts the samples it judges and fails when fewer than a quarter are (a reader that reads nothing passed them all)."
+    },
+    {
+      "from": "tests/math-lazy.test.ts",
+      "names": [],
+      "to": [
+        "tests/math-lazy.test.ts"
+      ],
+      "note": "Untangle math: math-render-lazy.ts is in modules/ui (modules.json; notifications, databases and documents use it), so the import and the comment name modules/ui/math-render-lazy.ts. Upstream-tests.json still holds the moved tree of the last sync, built with the old map."
+    },
+    {
+      "from": "modules/math/latex-convert.ts",
+      "names": [
+        "latexToFormulas"
+      ],
+      "to": [
+        "modules/math/latex-convert.ts",
+        "modules/shared/latex-pattern.ts"
+      ],
+      "note": "Untangle math: which paragraph becomes formula blocks and a match's formula are displayFormulasOnly and latexExpression of modules/shared/latex-pattern.ts, shared with the paste (chat-paste.ts)."
+    },
+    {
+      "from": "modules/documents/chat-paste.ts",
+      "names": [
+        "mathFromPastedHtml"
+      ],
+      "to": [
+        "modules/documents/chat-paste.ts",
+        "modules/shared/latex-pattern.ts"
+      ],
+      "note": "Untangle math: a paragraph of only display formulas and a match's formula are displayFormulasOnly and latexExpression of modules/shared/latex-pattern.ts, shared with latex-convert.ts."
+    },
+    {
+      "from": "modules/documents/code-preview.ts",
+      "names": [
+        "mountCodePreview"
+      ],
+      "to": [
+        "modules/documents/code-preview.ts"
+      ],
+      "note": "Untangle math: the LaTeX and Markdown previews load KaTeX with loadMath() (modules/ui/math-render-lazy.ts) instead of their own import(), so formulas elsewhere see it loaded and a failed load is logged."
     }
   ]
 }

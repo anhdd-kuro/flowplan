@@ -4,7 +4,7 @@
 // inline formulas. Marks and other content around them stay.
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { LATEX_PATTERN, hasLatexText } from "@/modules/shared/latex-pattern";
+import { LATEX_PATTERN, displayFormulasOnly, hasLatexText, latexExpression } from "@/modules/shared/latex-pattern";
 
 export function latexToFormulas(state: EditorState, from: number, to: number): Transaction | null {
   const { schema } = state;
@@ -22,12 +22,12 @@ export function latexToFormulas(state: EditorState, from: number, to: number): T
   // From the end, so earlier positions stay valid.
   for (const { node, pos } of targets.reverse()) {
     const text = node.textContent;
-    const matches = [...text.matchAll(LATEX_PATTERN)];
-    const onlyDisplay = node.type.name === "paragraph" && matches.every((m) => m[3] === undefined) && !text.replace(LATEX_PATTERN, "").trim();
-    if (onlyDisplay) {
-      tr.replaceWith(pos, pos + node.nodeSize, matches.map((m) => block.create({ expression: (m[1] ?? m[2]).trim() })));
+    const display = node.type.name === "paragraph" ? displayFormulasOnly(text) : null;
+    if (display) {
+      tr.replaceWith(pos, pos + node.nodeSize, display.map((expression) => block.create({ expression })));
       continue;
     }
+    const matches = [...text.matchAll(LATEX_PATTERN)];
     // Offsets in the text → document positions (inline nodes have no text).
     const at: number[] = [];
     node.forEach((child, offset) => {
@@ -37,7 +37,7 @@ export function latexToFormulas(state: EditorState, from: number, to: number): T
       const start = at[m.index!],
         end = at[m.index! + m[0].length - 1] + 1;
       if (start === undefined || end === undefined) continue;
-      tr.replaceWith(start, end, inline.create({ expression: (m[1] ?? m[2] ?? m[3]).trim() }));
+      tr.replaceWith(start, end, inline.create({ expression: latexExpression(m) }));
     }
   }
   return tr.docChanged ? tr : null;

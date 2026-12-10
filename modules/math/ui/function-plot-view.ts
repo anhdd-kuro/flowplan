@@ -1,7 +1,7 @@
 // The function graph in the editor: drawn and edited in place; changes are
 // saved to the block a moment after typing stops.
 import { FunctionPlot } from "@/modules/document-model/function-plot-node";
-import type { PlotConfig } from "@/modules/math/function-plot";
+import { parsePlot, plotJson, type PlotConfig } from "@/modules/math/plot-config";
 import { onEditableChange } from "@/modules/editor-kit/ui/editor-editable";
 
 export const FunctionPlotView = FunctionPlot.extend({
@@ -27,7 +27,7 @@ export const FunctionPlotView = FunctionPlot.extend({
       };
       let destroyed = false;
       const mount = () =>
-        void import("@/modules/math/function-plot").then(({ mountPlot, parsePlot, plotJson }) => {
+        void import("@/modules/math/function-plot").then(({ mountPlot }) => {
           if (destroyed) return;
           handle?.destroy();
           handle = mountPlot(dom, parsePlot(current.attrs.plot), {
@@ -44,8 +44,7 @@ export const FunctionPlotView = FunctionPlot.extend({
           if (next.type !== current.type) return false;
           const outside = next.attrs.plot !== current.attrs.plot && next.attrs.plot !== saved;
           current = next;
-          if (outside)
-            void import("@/modules/math/function-plot").then(({ parsePlot }) => handle?.update(parsePlot(next.attrs.plot)));
+          if (outside) handle?.update(parsePlot(next.attrs.plot));
           return true;
         },
         destroy() {

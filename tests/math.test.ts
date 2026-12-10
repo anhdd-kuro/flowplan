@@ -5,7 +5,9 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { htmlState, stateHtml, cleanHtml } from "../modules/document-model/document-server";
-import { renderMath, mathError, MAX_MATH_LENGTH } from "../modules/math/math-render";
+import { renderMath, mathError } from "../modules/ui/math-render";
+import { MAX_MATH_LENGTH } from "../modules/shared/latex-pattern";
+import { ensureCatalog } from "../modules/i18n/i18n-catalogs-server";
 import { documentPreview } from "../modules/document-model/document-preview";
 import type { Identity } from "../modules/shared/types";
 const html =
@@ -38,10 +40,11 @@ test("inline and block math keep their placement, expressions and surrounding fo
 test("math rendering distinguishes inline layout, validates errors and rejects trusted HTML, URLs and unbounded input", () => {
   assert.match(renderMath("x^2", false), /katex-display/);
   assert.doesNotMatch(renderMath("x^2", true), /katex-display/);
-  assert.equal(mathError("\\frac{a}{b}", true), null);
-  assert.ok(mathError("\\frac{", true));
-  assert.ok(mathError(" ", true));
-  assert.ok(mathError("x".repeat(MAX_MATH_LENGTH + 1), true));
+  assert.equal(mathError("\\frac{a}{b}", true, "de"), null);
+  assert.ok(mathError("\\frac{", true, "de"));
+  assert.equal(mathError(" ", true, "de"), "Bitte eine Formel eingeben.");
+  assert.equal(mathError("x".repeat(MAX_MATH_LENGTH + 1), true, "de"), "Die Formel darf höchstens 10.000 Zeichen enthalten.");
+  assert.equal(mathError("x".repeat(MAX_MATH_LENGTH), true, "de"), null);
   assert.match(
     renderMath("x".repeat(MAX_MATH_LENGTH + 1), true),
     /Formel zu lang/,
@@ -52,6 +55,7 @@ test("math rendering distinguishes inline layout, validates errors and rejects t
     String.raw`\includegraphics{https://evil.invalid/x}`,
   ]) {
     const rendered = renderMath(expression, true);
+    assert.match(rendered, /katex/, "rendered, not dropped");
     assert.doesNotMatch(rendered, /<a |<img |class="evil"/);
   }
   const imported = cleanHtml(
@@ -189,4 +193,13 @@ test("math survives document and record copies, templates, ZIP, restore and perm
   await mutateSharedContent(edit, mutation);
   assert.match((await sharedContent(read)).html, /mc\^3/);
   assert.match(roundtrip((await sharedContent(read)).html), /math-inline/);
+});
+
+test("the formula editor's errors come in the editor's language, the cap written as there", async () => {
+  await ensureCatalog("ja");
+  const tooLong = "x".repeat(MAX_MATH_LENGTH + 1);
+  assert.equal(mathError(" ", true, "en"), "Please enter a formula.");
+  assert.equal(mathError(tooLong, true, "en"), "The formula can be at most 10,000 characters long.");
+  assert.equal(mathError(" ", true, "ja"), "数式を入力してください。");
+  assert.equal(mathError(tooLong, true, "ja"), "数式は最大10,000文字です。");
 });

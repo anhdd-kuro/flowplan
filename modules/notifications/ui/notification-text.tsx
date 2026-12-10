@@ -3,11 +3,11 @@
 // React elements, never HTML from the text. Links open in a new tab,
 // mentions of current members are the app's person chips (the hover and
 // click card of link-preview.tsx), others plain "@Name"; formulas show
-// their LaTeX until KaTeX is loaded (modules/math/math-render-lazy.ts) and are set
+// their LaTeX until KaTeX is loaded (modules/ui/math-render-lazy.ts) and are set
 // then.
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { parseNotify } from "@/modules/notifications/notify-text";
-import { renderMathInto } from "@/modules/math/math-render-lazy";
+import { renderMathInto } from "@/modules/ui/math-render-lazy";
 
 function Formula({ expression }: { expression: string }) {
   const ref = useRef<HTMLSpanElement>(null);

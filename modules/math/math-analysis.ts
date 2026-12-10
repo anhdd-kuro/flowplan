@@ -8,7 +8,7 @@
 // logarithms), otherwise numeric and marked with "≈".
 import { fraction, parse, type Fraction, type MathNode } from "mathjs";
 import { decimalComma, localeTag, translate, type Locale } from "@/modules/i18n/i18n";
-import { normalize, rationalRoots, realRoots, surd, surdLatex, surdText, superscript, type MathAction } from "./math-solve";
+import { MAX_INPUT, gcd, lcm, normalize, rationalRoots, realRoots, surd, surdLatex, surdText, superscript, type MathAction } from "./math-solve";
 
 /* ---------- Expressions ---------- */
 
@@ -141,13 +141,12 @@ function pshift(p: P, a: Fraction): P {
   for (let i = p.length - 1; i >= 0; i--) out = padd(pmul(out, [a, F1]), [p[i]]);
   return out;
 }
-const igcd = (a: bigint, b: bigint): bigint => (b === 0n ? (a < 0n ? -a : a) : igcd(b, a % b));
 // p = content · (whole, coprime coefficients, positive leading one).
 function content(p: P): Fraction {
   const q = trim(p);
   if (!q.length) return F1;
-  const n = q.reduce((g, c) => igcd(g, c.n), 0n);
-  const d = q.reduce((l, c) => (l / igcd(l, c.d)) * c.d, 1n);
+  const n = q.reduce((g, c) => gcd(g, c.n), 0n);
+  const d = q.reduce((l, c) => lcm(l, c.d), 1n);
   const c = frac(n, d);
   return negative(q[q.length - 1]) ? c.neg() : c;
 }
@@ -319,7 +318,7 @@ function rank(e: Ex, v: string) {
 }
 const ordered = (a: Ex[], v: string) => a.slice().sort((x, y) => rank(x, v) - rank(y, v) || (key(x) < key(y) ? -1 : key(x) > key(y) ? 1 : 0));
 
-export function simp(e: Ex, v: string): Ex {
+function simp(e: Ex, v: string): Ex {
   switch (e.k) {
     case "n":
     case "v":
@@ -783,7 +782,6 @@ function showFn(f: Fn, a: Ex, m: Mode, L: Locale): string {
 /* ---------- Reading ---------- */
 
 export type FunctionDef = { name: string; variable: string; body: string; ex: Ex };
-const MAX_INPUT = 300;
 
 // Superscripts, |…| and e^{…} as normalize() reads them.
 function prepare(text: string) {
@@ -942,7 +940,7 @@ export function compileEx(e: Ex, v: string): (x: number) => number {
 const valueOf = (e: Ex) => compileEx(e, "\u0000")(0);
 
 // Rounded sensibly: 4 decimals, small and big numbers with 4 digits.
-export function approxText(x: number, L: Locale): string {
+function approxText(x: number, L: Locale): string {
   if (!Number.isFinite(x)) return x > 0 ? "∞" : x < 0 ? "−∞" : "?";
   if (Math.abs(x) < 1e-12) return "0";
   const a = Math.abs(x);
@@ -1703,7 +1701,7 @@ export type Analysis = {
 };
 const cache = new Map<string, Analysis>();
 // Everything about a function, worked out when first asked for.
-export function analyze(def: FunctionDef, L: Locale): Analysis {
+function analyze(def: FunctionDef, L: Locale): Analysis {
   const id = `${L}\u0000${def.variable}\u0000${key(def.ex)}`;
   const known = cache.get(id);
   if (known) return known;
@@ -1798,7 +1796,7 @@ export function analyze(def: FunctionDef, L: Locale): Analysis {
 /* ---------- Integrals ---------- */
 
 export type IntegralResult = { value: Val; mean: Val } | { undefinedOn: true };
-export function integral(a: Analysis, lo: Val, hi: Val, L: Locale): IntegralResult {
+function integral(a: Analysis, lo: Val, hi: Val, L: Locale): IntegralResult {
   const { v } = a;
   const [x0, x1] = [Math.min(lo.x, hi.x), Math.max(lo.x, hi.x)];
   const inside = a.breaks().some((b) => b.x >= x0 - 1e-12 && b.x <= x1 + 1e-12);

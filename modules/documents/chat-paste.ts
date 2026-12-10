@@ -7,7 +7,7 @@
 import { Marked, type Tokens } from "marked";
 import { taskList } from "@/modules/tasks/task-list-html";
 import { findDollarMath } from "@/modules/math/math-dollars";
-import { LATEX_PATTERN, hasLatexText } from "@/modules/shared/latex-pattern";
+import { LATEX_PATTERN, displayFormulasOnly, hasLatexText, latexExpression } from "@/modules/shared/latex-pattern";
 
 const OPEN = "",
   CLOSE = "",
@@ -157,10 +157,8 @@ export function mathFromPastedHtml(html: string): string {
   // Paragraphs made only of display formulas become formula blocks.
   for (const p of [...doc.querySelectorAll("p, div:not([data-math])")]) {
     if (p.children.length) continue;
-    const text = p.textContent || "";
-    const parts = [...text.matchAll(LATEX_PATTERN)];
-    if (!parts.length || parts.some((m) => m[3] !== undefined) || text.replace(LATEX_PATTERN, "").trim()) continue;
-    p.replaceWith(...parts.map((m) => formula("div", m[1] ?? m[2])));
+    const display = displayFormulasOnly(p.textContent || "");
+    if (display) p.replaceWith(...display.map((tex) => formula("div", tex)));
   }
   // Formulas inside text become inline formulas.
   const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
@@ -172,7 +170,7 @@ export function mathFromPastedHtml(html: string): string {
     let last = 0;
     for (const m of value.matchAll(LATEX_PATTERN)) {
       pieces.push(value.slice(last, m.index));
-      pieces.push(formula("span", m[1] ?? m[2] ?? m[3]));
+      pieces.push(formula("span", latexExpression(m)));
       last = m.index! + m[0].length;
     }
     pieces.push(value.slice(last));

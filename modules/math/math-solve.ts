@@ -8,7 +8,7 @@
 import { evaluate, fraction, parse, type Fraction, type MathNode } from "mathjs";
 import { decimalComma, localeTag, translate, type Locale } from "@/modules/i18n/i18n";
 
-export type MathActionKind = "result" | "decimal" | "reduce" | "expand" | "factor" | "solve" | "vector" | "derivative" | "analysis" | "integral" | "limit";
+type MathActionKind = "result" | "decimal" | "reduce" | "expand" | "factor" | "solve" | "vector" | "derivative" | "analysis" | "integral" | "limit";
 export type MathAction = {
   kind: MathActionKind;
   label: string;
@@ -20,7 +20,8 @@ export type MathAction = {
 
 const MAX_DEGREE = 12;
 const MAX_TERMS = 200;
-const MAX_INPUT = 300;
+// The longest written maths read (also modules/math/math-analysis.ts).
+export const MAX_INPUT = 300;
 
 /* ---------- Reading what people write ---------- */
 
@@ -163,7 +164,7 @@ function toPoly(node: MathNode): Poly {
 const SUPER: Record<string, string> = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
 export const superscript = (n: number) => String(n).replace(/\d/g, (d) => SUPER[d]);
 
-export function decimal(value: number, locale: Locale) {
+function decimal(value: number, locale: Locale) {
   return value
     .toLocaleString(localeTag(locale), { maximumFractionDigits: 6, useGrouping: true })
     .replace(/^-/, "−");
@@ -179,14 +180,14 @@ const sameWriting = (a: string, b: string) => {
   return plain(a) === plain(b);
 };
 // A fraction as text: "11/12", "−3", "2.400" (whole numbers with grouping).
-export function fracText(f: Fraction, locale: Locale) {
+function fracText(f: Fraction, locale: Locale) {
   const sign = f.s < 0 ? "−" : "";
   const n = f.n.toString(),
     d = f.d.toString();
   const whole = (x: string) => decimal(Number(x), locale);
   return d === "1" ? `${sign}${whole(n)}` : `${sign}${n}/${d}`;
 }
-export function fracLatex(f: Fraction) {
+function fracLatex(f: Fraction) {
   const sign = f.s < 0 ? "-" : "";
   return f.d === 1n ? `${sign}${f.n}` : `${sign}\\frac{${f.n}}{${f.d}}`;
 }
@@ -236,8 +237,8 @@ function polyLatex(p: Poly): string {
 
 /* ---------- Factoring ---------- */
 
-const gcd = (a: bigint, b: bigint): bigint => (b === 0n ? (a < 0n ? -a : a) : gcd(b, a % b));
-const lcm = (a: bigint, b: bigint) => (a / gcd(a, b)) * b;
+export const gcd = (a: bigint, b: bigint): bigint => (b === 0n ? (a < 0n ? -a : a) : gcd(b, a % b));
+export const lcm = (a: bigint, b: bigint) => (a / gcd(a, b)) * b;
 function divisors(n: bigint): bigint[] {
   n = n < 0n ? -n : n;
   if (n === 0n || n > 1_000_000n) return n === 0n ? [] : [1n];
@@ -1056,7 +1057,7 @@ export function plotVectors(text: string, locale: Locale): string[] | null {
 
 // What can be done with a vector expression; null when the text has no
 // vector in it (then it is ordinary maths).
-export function vectorActions(text: string, locale: Locale): MathAction[] | null {
+function vectorActions(text: string, locale: Locale): MathAction[] | null {
   if (/[a-zA-Z]/.test(text)) return null;
   const read = vectorTokens(text, locale);
   if (!read) return null;
@@ -1137,12 +1138,6 @@ export function vectorActions(text: string, locale: Locale): MathAction[] | null
 }
 
 /* ---------- Actions ---------- */
-
-// A result as the text menu shows it, without the "= " or "⇒ " it is
-// inserted with ("= 11/12" → "11/12", "⇒ x = 4" → "x = 4"); "Ergebnis
-// kopieren" copies this – the Unicode a person sees (², √, −), which pastes
-// as plain text into any other app, not the LaTeX form.
-export { mathActionResult } from "./math-action";
 
 // What can be done with a written expression, best first. Empty when it is
 // not a calculation.

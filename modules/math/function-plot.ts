@@ -16,74 +16,25 @@ import { compile } from "mathjs";
 import { functionExpression, vectorValue } from "./math-solve";
 import { plotFunction, plotIntersections } from "./math-analysis";
 import { LOCALE_TAG, PAGE_LOCALE, tr } from "@/modules/i18n/locale-tag";
-
-export type PlotArea = { from: string; to: string };
-export type PlotFunction = { expr: string; color: string; d1?: boolean; d2?: boolean; points?: boolean; area?: PlotArea | null };
-export type PlotView = { xMin: number; xMax: number; yMin: number; yMax: number };
-// How a 3D graph is looked at: turned around z (yaw) and tilted (pitch), in degrees.
-export type PlotCamera = { yaw: number; pitch: number; zoom: number };
-export type PlotConfig = { functions: PlotFunction[]; view?: PlotView | null; camera?: PlotCamera | null };
+import { MAX_FUNCTIONS, PLOT_COLORS, type PlotCamera, type PlotConfig, type PlotFunction, type PlotView } from "./plot-config";
 const DEFAULT_CAMERA: PlotCamera = { yaw: -120, pitch: 25, zoom: 1 };
-
-export const PLOT_COLORS = ["#3b3fd8", "#e03131", "#2f9e44", "#f08c00", "#9c36b5", "#1098ad"];
 const W = 640,
   H = 380,
   PAD = 8;
-const MAX_FUNCTIONS = 6;
-
-export function parsePlot(value: string | null | undefined): PlotConfig {
-  try {
-    const data = JSON.parse(value || "{}");
-    const functions = Array.isArray(data.functions)
-      ? data.functions
-          .filter((f: unknown) => f && typeof (f as PlotFunction).expr === "string")
-          .slice(0, MAX_FUNCTIONS)
-          .map((f: PlotFunction, i: number) => {
-            const out: PlotFunction = {
-              expr: f.expr.slice(0, 200),
-              color: /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : PLOT_COLORS[i % PLOT_COLORS.length],
-            };
-            // The analysis shown: only what is switched on is stored.
-            if (f.d1 === true) out.d1 = true;
-            if (f.d2 === true) out.d2 = true;
-            if (f.points === true) out.points = true;
-            const a = f.area;
-            if (a && typeof a.from === "string" && typeof a.to === "string") out.area = { from: a.from.slice(0, 40), to: a.to.slice(0, 40) };
-            return out;
-          })
-      : [];
-    const v = data.view;
-    const view =
-      v && [v.xMin, v.xMax, v.yMin, v.yMax].every((n) => Number.isFinite(n)) && v.xMax > v.xMin && v.yMax > v.yMin
-        ? { xMin: v.xMin, xMax: v.xMax, yMin: v.yMin, yMax: v.yMax }
-        : null;
-    const c = data.camera;
-    const camera =
-      c && [c.yaw, c.pitch, c.zoom].every((n) => Number.isFinite(n)) && c.zoom > 0.05 && c.zoom < 50
-        ? { yaw: c.yaw, pitch: Math.max(-89, Math.min(89, c.pitch)), zoom: c.zoom }
-        : null;
-    return { functions, view, camera };
-  } catch {
-    return { functions: [] };
-  }
-}
-export const plotJson = (config: PlotConfig) => JSON.stringify(config);
-
-const locale = () => PAGE_LOCALE;
 type Compiled = ((x: number) => number) | null;
 // The analysis of an entry (cached: the graph is redrawn while dragging).
 const analyses = new Map<string, ReturnType<typeof plotFunction>>();
 function analysisOf(expr: string) {
   if (!analyses.has(expr)) {
     if (analyses.size > 100) analyses.delete(analyses.keys().next().value!);
-    analyses.set(expr, vectorValue(expr, locale()) ? null : plotFunction(expr, locale()));
+    analyses.set(expr, vectorValue(expr, PAGE_LOCALE) ? null : plotFunction(expr, PAGE_LOCALE));
   }
   return analyses.get(expr)!;
 }
 function compileFunction(expr: string): Compiled {
   const analysed = analysisOf(expr);
   if (analysed) return analysed.f;
-  const written = functionExpression(expr, locale());
+  const written = functionExpression(expr, PAGE_LOCALE);
   if (!written) return null;
   try {
     const code = compile(written);
@@ -95,18 +46,17 @@ function compileFunction(expr: string): Compiled {
     return null;
   }
 }
-// A vector in the plane, or null.
 function planeVector(expr: string): [number, number] | null {
-  const v = vectorValue(expr, locale());
+  const v = vectorValue(expr, PAGE_LOCALE);
   return v && v.length === 2 ? [v[0], v[1]] : null;
 }
 // A vector in the plane or in space, as three coordinates (z = 0 in the plane).
 function spaceVector(expr: string): [number, number, number] | null {
-  const v = vectorValue(expr, locale());
+  const v = vectorValue(expr, PAGE_LOCALE);
   return v && (v.length === 2 || v.length === 3) ? [v[0], v[1], v[2] ?? 0] : null;
 }
-const isSpace = (config: PlotConfig) => config.functions.some((f) => vectorValue(f.expr, locale())?.length === 3);
-export const isValidFunction = (expr: string) => !!compileFunction(expr) || !!spaceVector(expr);
+const isSpace = (config: PlotConfig) => config.functions.some((f) => vectorValue(f.expr, PAGE_LOCALE)?.length === 3);
+const isValidFunction = (expr: string) => !!compileFunction(expr) || !!spaceVector(expr);
 // The variable of a function entry ("t" for "t·e^(−t)"), x otherwise.
 const variableOf = (expr: string) => analysisOf(expr)?.variable || "x";
 // Names in the legend: f, g, h … for functions, a⃗, b⃗, c⃗ … for vectors.
@@ -171,8 +121,7 @@ const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").rep
 // The small arrow over a vector's name (the fonts have no combining arrow).
 const nameArrow = (x: number, y: number, color: string) =>
   `<path class="plot-name-arrow" d="M${x - 4},${y} h8 m-2.5,-2.2 l2.5,2.2 l-2.5,2.2" stroke="${color}"/>`;
-// The SVG of a graph for a view.
-export function plotSvg(config: PlotConfig, view: PlotView, label: string): string {
+function plotSvg(config: PlotConfig, view: PlotView, label: string): string {
   const fns = config.functions.map((f) => compileFunction(f.expr));
   const vectors = config.functions.map((f) => planeVector(f.expr));
   const names = entryNames(config);
@@ -389,7 +338,7 @@ function integralText(r: { fromText: string; toText: string; value: string; mean
 }
 
 // The SVG of a 3D graph: vectors from the origin in space, seen through `camera`.
-export function plotSvg3d(config: PlotConfig, camera: PlotCamera, label: string): string {
+function plotSvg3d(config: PlotConfig, camera: PlotCamera, label: string): string {
   const names = entryNames(config);
   const vectors = config.functions.map((f) => spaceVector(f.expr));
   const reach = Math.max(1, ...vectors.flatMap((v) => (v ? v.map(Math.abs) : [])));

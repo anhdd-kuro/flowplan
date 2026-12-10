@@ -327,8 +327,12 @@ const term = fc.oneof(
 const school = fc.tuple(term, term).map(([a, b]) => `${a} + ${b}`);
 const value = (ex: Ex, x: number) => compileEx(ex, "x")(x);
 const close = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol * (1 + Math.abs(a) + Math.abs(b));
+// A property skips what it cannot judge; a quarter of the samples at least
+// is judged (a reader that reads nothing would pass every property).
+const enough = (checked: number, runs: number) => assert.ok(checked >= runs / 4, `only ${checked} of ${runs} samples checked`);
 
 test("property: the symbolic derivative matches a numeric one at random points", () => {
+  let checked = 0;
   check(
     fc.property(school, fc.double({ min: -3, max: 3, noNaN: true }), (text, x) => {
       const read = readExpression(text, "de", "x");
@@ -340,13 +344,16 @@ test("property: the symbolic derivative matches a numeric one at random points",
       if (![f(x - h), f(x + h), numeric, symbolic].every(Number.isFinite) || Math.abs(symbolic) > 1e5) return true;
       // Near a pole the difference quotient is no good.
       if (Math.abs(f(x)) > 1e5) return true;
+      checked++;
       return close(numeric, symbolic, 1e-5);
     }),
     300,
   );
+  enough(checked, 300);
 });
 
 test("property: ∫ₐᵇ f′ = f(b) − f(a), exactly or numerically", () => {
+  let checked = 0;
   check(
     fc.property(school, fc.integer({ min: -3, max: 3 }), fc.integer({ min: 1, max: 3 }), (text, a, width) => {
       const read = readExpression(text, "de", "x");
@@ -361,13 +368,16 @@ test("property: ∫ₐᵇ f′ = f(b) − f(a), exactly or numerically", () => {
       const shown = Number(result.text.replace(/^.*≈\s*|^=\s*/, "").replace(/,/g, "").replace("−", "-").replace(/·10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/, ""));
       if (!Number.isFinite(shown) || /10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(result.text)) return true;
       // The shown value is rounded to 4 places (or 4 digits).
+      checked++;
       return Math.abs(shown - (f(b) - f(a))) <= 1e-4 * (1 + Math.abs(f(b) - f(a)));
     }),
     150,
   );
+  enough(checked, 150);
 });
 
 test("property: an antiderivative differentiates back to f", () => {
+  let checked = 0;
   check(
     fc.property(school, fc.double({ min: -3, max: 3, noNaN: true }), (text, x) => {
       const read = readExpression(text, "de", "x");
@@ -376,17 +386,22 @@ test("property: an antiderivative differentiates back to f", () => {
       if (!F) return true;
       const a = value(read.ex, x),
         b = value(derivative(F, "x"), x);
-      return !Number.isFinite(a) || !Number.isFinite(b) || close(a, b, 1e-7);
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return true;
+      checked++;
+      return close(a, b, 1e-7);
     }),
     300,
   );
+  enough(checked, 300);
 });
 
 test("property: what is written reads back as the same function", () => {
+  let checked = 0;
   check(
     fc.property(school, fc.double({ min: -3, max: 3, noNaN: true }), (text, x) => {
       const read = readExpression(text, "de", "x");
       if (!read) return true;
+      checked++;
       for (const ex of [read.ex, derivative(read.ex, "x")]) {
         const again = readExpression(show(ex, "t", "de"), "de", "x");
         assert.ok(again, `cannot read back ${show(ex, "t", "de")}`);
@@ -397,4 +412,5 @@ test("property: what is written reads back as the same function", () => {
     }),
     300,
   );
+  enough(checked, 300);
 });

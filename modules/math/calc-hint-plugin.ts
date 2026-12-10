@@ -16,24 +16,24 @@ type Dismissed = { pos: number; line: string } | null;
 type CalcState = { hint: Hint; dismissed: Dismissed };
 type Meta = { hint: Hint } | { dismiss: Dismissed };
 const key = new PluginKey<CalcState>("calcHint");
-type Solver = typeof import("./math-solve");
-let solver: Promise<Solver> | null = null;
-// A failed load (offline, new deployment) is tried again at the next "=".
-const loadSolver = () =>
-  (solver ??= import("./math-solve").catch((error) => {
-    solver = null;
-    throw error;
-  }));
-
+// A failed load (offline, new deployment) is logged and tried again at the
+// next "=".
+function lazily<T>(name: string, load: () => Promise<T>) {
+  let loading: Promise<T> | null = null;
+  return {
+    started: () => loading !== null,
+    get: () =>
+      (loading ??= load().catch((error: unknown) => {
+        loading = null;
+        console.warn(`Calculation hint: the ${name} did not load: ${(error as Error).message}`);
+        throw error;
+      })),
+  };
+}
+const solver = lazily("calculator", () => import("./math-solve"));
 // Questions about a function written before (modules/math/math-analysis.ts):
 // "f′(x) =", "F(x) =", "f(2) =", "lim x→∞ f(x) =", "∫₀² f(x) dx =".
-type Analysis = typeof import("./math-analysis");
-let analysis: Promise<Analysis> | null = null;
-const loadAnalysis = () =>
-  (analysis ??= import("./math-analysis").catch((error) => {
-    analysis = null;
-    throw error;
-  }));
+const analysis = lazily("function analysis", () => import("./math-analysis"));
 const FUNCTION_QUESTION = /(?:[a-zA-Z]\s*(?:['′″‴]{1,3})?\s*\([^()=]{1,40}\)|\blim\b[^=]*|∫[^=]*)\s*=\s?$/;
 // The paragraphs before the cursor's that may define a function, nearest last.
 function definitionsBefore(state: EditorState): string[] {
@@ -60,17 +60,17 @@ function lineBeforeCursor(state: EditorState, at?: number) {
   if (at === undefined && !selection.empty) return null;
   const $pos = at === undefined ? selection.$from : state.doc.resolve(at);
   if (!$pos.parent.isTextblock || $pos.parent.type.spec.code) return null;
-  const text = $pos.parent.textBetween(0, $pos.parentOffset, undefined, "￼");
+  const text = $pos.parent.textBetween(0, $pos.parentOffset, undefined, "\ufffc");
   // Something already stands after the cursor (e.g. a result written
   // before): no hint, only at the end of what was typed.
-  const after = $pos.parent.textBetween($pos.parentOffset, $pos.parent.content.size, undefined, "￼");
+  const after = $pos.parent.textBetween($pos.parentOffset, $pos.parent.content.size, undefined, "\ufffc");
   if (after.trim()) return null;
   return /=\s?$/.test(text) && !/=\s?=\s?$/.test(text) ? text : null;
 }
 
 // A calculation being written: a number and an arithmetic sign before the
 // cursor in the same line (or a formula there).
-export function startsCalculation(state: EditorState) {
+function startsCalculation(state: EditorState) {
   const $pos = state.selection.$from;
   if (!$pos.parent.isTextblock || $pos.parent.type.spec.code) return false;
   const text = $pos.parent.textBetween(Math.max(0, $pos.parentOffset - 40), $pos.parentOffset, undefined, "\ufffc");
@@ -191,25 +191,24 @@ export const CalcHint = Extension.create<{ locale: Locale }>({
               // number and an operator before the cursor – not with every
               // document, so the hint at the "=" is still quick.
               if (!line) {
-                if (!solver && view.state.selection.empty && startsCalculation(view.state)) void loadSolver().catch(() => {});
+                // A failure is logged by lazily().
+                if (!solver.started() && view.state.selection.empty && startsCalculation(view.state)) void solver.get().catch(() => {});
                 return;
               }
               const written = lineWithFormulas(view.state);
               const pos = view.state.selection.from;
               const id = ++request;
               const current = () => id === request && !view.isDestroyed && view.state.selection.from === pos;
-              const show = (hint: NonNullable<Hint>) => view.dispatch(view.state.tr.setMeta(key, { hint } satisfies Meta));
+              // The value only: the "=" is typed already.
+              const show = (value: string, latex?: string) =>
+                view.dispatch(view.state.tr.setMeta(key, { hint: { pos, text: (line.endsWith(" ") ? "" : " ") + value, latex } } satisfies Meta));
               // A question about a function first; else a calculation.
               const asks = !written.formulas.length && FUNCTION_QUESTION.test(line);
               const before = asks ? definitionsBefore(view.state) : [];
-              const answer = asks ? loadAnalysis().then(({ analysisHint }) => analysisHint(line, before, locale)) : Promise.resolve(null);
-              const calculate = () => loadSolver().then(({ mathActions, trailingExpression, latexToExpression }) => {
-                if (
-                  id !== request ||
-                  view.isDestroyed ||
-                  view.state.selection.from !== pos
-                )
-                  return;
+              const answer = asks ? analysis.get().then(({ analysisHint }) => analysisHint(line, before, locale)) : Promise.resolve(null);
+              // A failed load is logged by lazily(): no hint then.
+              const calculate = () => solver.get().then(({ mathActions, trailingExpression, latexToExpression }) => {
+                if (!current()) return;
                 // Formulas count as bracketed terms: \frac{12}{23} → ((12)/(23)).
                 const usedFormula = written.formulas.length > 0;
                 const readable = written.text.replace(/\u0000(\d+)\u0000/g, (_, i: string) => {
@@ -223,23 +222,15 @@ export const CalcHint = Extension.create<{ locale: Locale }>({
                     )
                   : undefined;
                 if (!action) return;
-                // The "=" is typed already: only the value is written.
-                const value = action.text.replace(/^[=≈]\s*/, "");
-                const formula = usedFormula && action.kind !== "decimal" ? action.latex.replace(/^(=|\\approx)\s*/, "") : undefined;
-                view.dispatch(
-                  view.state.tr.setMeta(key, {
-                    hint: {
-                      pos,
-                      text: (line.endsWith(" ") ? "" : " ") + value,
-                      latex: formula,
-                    },
-                  } satisfies Meta),
+                show(
+                  action.text.replace(/^[=≈]\s*/, ""),
+                  usedFormula && action.kind !== "decimal" ? action.latex.replace(/^(=|\\approx)\s*/, "") : undefined,
                 );
               }, () => {});
               void answer.catch(() => null).then((found) => {
                 if (!current()) return;
                 if (found) {
-                  show({ pos, text: (line.endsWith(" ") ? "" : " ") + found.text });
+                  show(found.text);
                   return;
                 }
                 return calculate();
