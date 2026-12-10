@@ -59,7 +59,6 @@ import "./import-wizard.css";
 import "./comment-margin.css";
 import "./comment-content.css";
 import "./side-panel.css";
-import "./inbox.css";
 import "./confirm-dialog.css";
 import "./content-reports.css";
 import "./content-manager.css";

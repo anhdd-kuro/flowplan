@@ -34,6 +34,24 @@
 //                              shorthand of the old CSS left the other sides (border-dashed sets all four)
 //   bg-position-[0_0], [background:var(--*)]  the background position a `background` shorthand of the
 //                              old CSS left (a minified left-top or 0% 0% computes as 0px 0px)
+// and in modules/notifications/ui (unit U4+) also:
+//   [font-size:inherit]        the row button's text size from its row, as the old CSS
+//   font-[550], *:font-[550], font-[650]  the weights of the old CSS between normal and bold
+//   [clip-path:*], *:[clip-path:*]  a channel's name hidden as the old CSS hides it (shown on a phone)
+//   grid-cols-[minmax(0,1fr)_*], *:grid-cols-[minmax(0,1fr)_auto], grid-cols-[repeat(auto-fill,minmax(*rem,1fr))]
+//                              the columns of the old CSS (Tailwind's grid-cols-<n> are equal columns)
+//   flex-[1_1_*], *:flex-[1_1_*]  a flex basis in rem or %, as the old CSS's `flex` shorthand
+//   *:leading-[1.*]            the unitless line height of an inbox line on a narrow inbox
+//   [transform:*]              the note icon's offset, as the old CSS writes it
+//   [font-family:var(--font-mono)]  the code font (font-mono is an old class of globals.css)
+//   *:[background:var(--*)], *:bg-position-[0_0], [align-items:start]  as in modules/forms/ui: the
+//                              background position of the old CSS's `background` shorthand, CSS's start
+// no-restyle: the inbox's menu Trigger takes icon-button (the facade's button look) and its hook inbox-more.
+// Its no-unknown-classes list: the old classes the notifications keep for
+// other code (notification-text and notif-matrix for shared rules,
+// webhook-actions, webhook-editor-head, webhook-editor-actions for the a.button
+// rule, push-test-summary, -results, -diagnostics, notif-kind and the inbox's
+// hooks for tests and touch-press.ts), the shared classes of unconverted modules.
 // Its no-unknown-classes list: the shared classes of unconverted modules
 // (muted, button, icon-button, checkbox-label, fp-select-*, …) and the
 // forms' hooks for tests and code (form-preview, form-heading,
@@ -238,6 +256,48 @@
             "contracts": [
               { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
               { "pattern": "^Modal$", "allow": ["layout"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/notifications/ui/**"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "muted", "small", "error", "button", "primary", "compact", "danger", "wide", "icon-button", "sr-only", "chip", "segmented",
+              "setting-row", "setting-text", "setting-label", "setting-control", "setting-note", "settings-section", "settings-loading",
+              "empty-state", "dropdown", "dropdown-item", "form-error", "save-state", "spin", "inline-text", "math-inline", "mention", "no-select", "mcp-config",
+              "messenger-form", "messenger-actions", "messenger-note", "push-settings",
+              "notification-text", "notif-matrix", "notif-kind", "webhook-actions", "webhook-editor-head", "webhook-editor-actions",
+              "push-test-summary", "push-test-results", "push-test-diagnostics",
+              "inbox", "notification-item", "notification-row", "unread", "inbox-cluster", "inbox-count", "inbox-detail", "inbox-dot",
+              "inbox-face-badge", "inbox-line", "inbox-more", "inbox-stack", "avatar"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": ["*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "leading-[1.*]", "*:leading-[1.*]", "[font-size:inherit]", "font-[550]", "*:font-[550]", "font-[650]", "[clip-path:*]", "*:[clip-path:*]", "[transform:*]", "grid-cols-[minmax(0,1fr)_*]", "*:grid-cols-[minmax(0,1fr)_auto]", "grid-cols-[repeat(auto-fill,minmax(*rem,1fr))]", "*:flex-[1_1_*]", "flex-[1_1_*]", "[font-family:var(--font-mono)]", "*:[background:var(--*)]", "*:bg-position-[0_0]", "[align-items:start]"]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] },
+              { "pattern": "^Trigger$", "allow": ["layout", "icon-button", "inbox-more"] },
               { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
               { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
               { "pattern": "^Separator$", "allow": ["dropdown-separator"] }

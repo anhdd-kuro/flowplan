@@ -83,9 +83,9 @@ export function MessengerSettings({ overview, onChange }: { overview: MessengerO
           key={target.id}
           label={messengerNames[target.service]}
           description={
-            <span className="messenger-target-detail">
-              <span className="messenger-target-where">{target.detail}</span>
-              <span className="messenger-target-meta">
+            <span className="display-grid gap-1.5 justify-items-start">
+              <span className="wrap-anywhere">{target.detail}</span>
+              <span className="flex flex-wrap gap-x-2.5 gap-y-1 items-center">
                 <TargetState target={target} />
                 {target.hasSecret && (
                   <span>{target.secretHint ? t(`Token gesetzt (${target.secretHint})`, `Token set (${target.secretHint})`) : t("Zugangsdaten gesetzt", "Credentials set")}</span>
@@ -143,7 +143,7 @@ export function MessengerSettings({ overview, onChange }: { overview: MessengerO
           label={overview.targets.length ? t("Weitere Chat-App", "Another chat app") : t("Chat-App verbinden", "Connect a chat app")}
           description={t("Pro Dienst eine Verbindung.", "One connection per service.")}
         >
-          <div className="messenger-choice">
+          <div className="flex flex-wrap gap-1.5">
             {addable.map((service) => (
               <button
                 key={service}
@@ -400,7 +400,7 @@ function ConnectForm({
 function TelegramModes({ mode, bot, onMode }: { mode: "bot" | "own"; bot: string; onMode: (mode: "bot" | "own") => void }) {
   const t = useT();
   return (
-    <div className="messenger-choice" role="radiogroup" aria-label={t("Art der Verbindung", "Kind of connection")}>
+    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("Art der Verbindung", "Kind of connection")}>
       <button type="button" role="radio" aria-checked={mode === "bot"} className={`button compact${mode === "bot" ? " primary" : ""}`} onClick={() => onMode("bot")}>
         {bot ? t(`Bot der Instanz (@${bot})`, `The instance's bot (@${bot})`) : t("Bot der Instanz", "The instance's bot")}
       </button>
@@ -464,12 +464,12 @@ function TelegramBotLink({ onLinked, onCancel }: { onLinked: (next: MessengerOve
         )}
       </p>
       {link && (
-        <div className="messenger-link">
+        <div className="display-grid gap-2 px-3.5 py-3 border border-border rounded-md bg-hover">
           <a className="button primary" href={link.url} target="_blank" rel="noreferrer">
             <ArrowSquareOut size={15} aria-hidden /> {t(`@${link.username} in Telegram öffnen`, `Open @${link.username} in Telegram`)}
           </a>
           <small className="muted">
-            {t("Oder sende dem Bot:", "Or send the bot:")} <code>/start {link.code}</code>
+            {t("Oder sende dem Bot:", "Or send the bot:")} <code className="wrap-anywhere">/start {link.code}</code>
           </small>
           <small className="muted" role="status">
             {t(

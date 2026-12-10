@@ -9,7 +9,8 @@ import { api } from "@/modules/ui/ui/ui";
 import { desktopApp, inDesktopApp, nativeApp, useInFlowplanApp } from "@/modules/ui/native-app";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { StatusBadge } from "@/modules/ui/ui/form-primitives";
-import PushTest, { type ThisBrowser } from "./push-test";
+import PushTest, { PUSH_ACTIONS, type ThisBrowser } from "./push-test";
+import { cn } from "@/modules/ui/cn";
 export default function PushSettings({ group = false }: { group?: boolean }) {
   const t = useT();
   // Inside the apps Safari's way to the Home Screen does not apply.
@@ -161,7 +162,7 @@ export default function PushSettings({ group = false }: { group?: boolean }) {
     "On iPhone and iPad: add Flowplan to the Home Screen in Safari via the share menu, open it from there and enable notifications. Requires iOS/iPadOS 16.4 or newer and HTTPS.",
   );
   // The introduction: the button of this device (the app's settings, or
-  // switching Web Push) and the test in one row (.push-actions).
+  // switching Web Push) and the test in one row (PUSH_ACTIONS).
   const testShown = !desktop && subscribed;
   const primaryButton = app ? (
     app.openSettings && (
@@ -174,7 +175,7 @@ export default function PushSettings({ group = false }: { group?: boolean }) {
       {subscribed ? t("Push deaktivieren", "Disable push") : t("Push aktivieren", "Enable push")}
     </button>
   ) : null;
-  const primary = primaryButton ? <div className="push-actions">{primaryButton}</div> : null;
+  const primary = primaryButton ? <div className={cn(PUSH_ACTIONS, "my-3 mx-0")}>{primaryButton}</div> : null;
   if (group) {
     return (
       <SettingGroup
@@ -281,9 +282,9 @@ export default function PushSettings({ group = false }: { group?: boolean }) {
           {t("Auf iPhone und iPad: Flowplan in Safari über das Teilen-Menü zum Home-Bildschirm hinzufügen, von dort öffnen und Benachrichtigungen aktivieren. Benötigt iOS/iPadOS 16.4 oder neuer und HTTPS.", "On iPhone and iPad: add Flowplan to the Home Screen in Safari via the share menu, open it from there and enable notifications. Requires iOS/iPadOS 16.4 or newer and HTTPS.")}
         </p>
       ) : (
-        <details className="push-ios-hint">
-          <summary>{t("Hinweis für iPhone und iPad", "Note for iPhone and iPad")}</summary>
-          <p className="muted">
+        <details>
+          <summary className="cursor-pointer text-md text-secondary-text">{t("Hinweis für iPhone und iPad", "Note for iPhone and iPad")}</summary>
+          <p className="muted mt-1.5">
             {t("Auf iPhone und iPad: Flowplan in Safari über das Teilen-Menü zum Home-Bildschirm hinzufügen, von dort öffnen und Benachrichtigungen aktivieren. Benötigt iOS/iPadOS 16.4 oder neuer und HTTPS.", "On iPhone and iPad: add Flowplan to the Home Screen in Safari via the share menu, open it from there and enable notifications. Requires iOS/iPadOS 16.4 or newer and HTTPS.")}
           </p>
         </details>
@@ -305,7 +306,7 @@ export default function PushSettings({ group = false }: { group?: boolean }) {
                 : t("Die Desktop-App zeigt keine Mitteilungen an", "The desktop app does not show notifications")}
             </strong>
           </p>
-          <div className="push-actions">
+          <div className={cn(PUSH_ACTIONS, "my-3 mx-0")}>
             <button
               className="button primary"
               disabled={busy}

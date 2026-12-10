@@ -6713,16 +6713,6 @@ mark[data-color],
 .setting-control .segmented label {
   gap: 6px;
 }
-/* "Ton bei neuen Benachrichtigungen" (#401): the choice and "Anhören". */
-.notification-sound-control {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-.notification-sound-control .segmented {
-  max-width: 100%;
-}
 
 .setting-group {
   margin-bottom: 22px;
@@ -9438,14 +9428,6 @@ time.date-chip::before {
 .notify-text-row > :first-child {
   flex: 1;
   min-width: 0;
-}
-.notification-text a {
-  color: var(--blue);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.notification-text .math-inline {
-  padding: 0 2px;
 }
 .relation-picker {
   border: 1px solid var(--border);
@@ -20910,61 +20892,6 @@ button.task-assignee {
   gap: 2px;
   margin-left: auto;
 }
-/* "Erinnern …" (#810, modules/notifications/ui/page-reminder.tsx). */
-.page-reminder-choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-.page-reminder-choices .chip[aria-checked="true"] {
-  border-color: var(--blue);
-  background: var(--blue-light);
-  color: var(--accent-strong);
-}
-.page-reminder-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 12px;
-  font-size: var(--text-sm);
-  font-weight: 550;
-}
-.page-reminder-field input {
-  padding: 7px 9px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  font-weight: 400;
-}
-.page-reminder-when {
-  margin: 0 0 12px;
-  font-weight: 600;
-}
-.page-reminder-hint {
-  margin: 0 0 8px;
-  font-size: var(--text-sm);
-}
-.page-reminder-list h3 {
-  margin: 14px 0 4px;
-  font-size: var(--text-sm);
-  font-weight: 650;
-}
-.page-reminder-list ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.page-reminder-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 32px;
-  font-size: var(--text-sm);
-}
 /* The state of a task in progress, deferred or cancelled (#201). */
 .my-task-status {
   display: inline-flex;
@@ -21919,60 +21846,6 @@ button.task-assignee {
 .integration-list small {
   color: var(--muted);
   font-size: 12px;
-}
-/* Webhook settings: chat formats, templates and the live preview. */
-.webhook-digest {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: 8px;
-}
-.webhook-template textarea {
-  width: 100%;
-  min-height: 72px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  resize: vertical;
-}
-.webhook-placeholders,
-.webhook-actions {
-  flex-wrap: nowrap;
-}
-.webhook-preview-card {
-  display: grid;
-  gap: 6px;
-  padding: 10px 12px;
-  border-left: 3px solid var(--blue);
-  border-radius: 6px;
-  background: var(--hover);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.webhook-preview-card blockquote {
-  margin: 0;
-  padding-left: 8px;
-  border-left: 2px solid var(--border);
-  color: var(--secondary);
-}
-.webhook-preview-card ul {
-  margin: 0;
-  padding-left: 18px;
-}
-.webhook-preview-card dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 6px;
-  margin: 0;
-}
-.webhook-preview-card dt {
-  font-weight: 600;
-}
-.webhook-preview-card dd {
-  margin: 0;
-}
-.webhook-preview pre {
-  max-height: 260px;
-  overflow: auto;
 }
 
 .share-target {
@@ -28947,59 +28820,6 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   color: var(--danger) !important;
   border-color: color-mix(in srgb, var(--danger) 40%, var(--border));
 }
-/* Benachrichtigungen: one row per kind, three switches. Wide screens: a
-   matrix with column heads; phones: the switches carry their own names. */
-.notif-matrix {
-  display: grid;
-}
-.notif-head,
-.notif-kind {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(3, 96px);
-  align-items: center;
-  gap: 8px 12px;
-  padding: 12px 22px;
-  border-top: 1px solid var(--border);
-}
-.notif-head {
-  padding-block: 9px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: 550;
-}
-.notif-head > span:not(:first-child) {
-  text-align: center;
-}
-/* With chat apps (modules/notifications/messengers.ts): a fourth column. */
-.notif-matrix[data-columns="4"] :is(.notif-head, .notif-kind) {
-  grid-template-columns: minmax(0, 1fr) repeat(4, 84px);
-}
-.notif-channel {
-  /* Holds its hidden name: positioned elsewhere, it would stick out of the
-     scrolling settings and make the whole app shell scroll. */
-  position: relative;
-  display: flex;
-  /* A row (labels are columns by default): the switch centred under its
-     column's heading (#584). */
-  flex-direction: row;
-  align-items: center;
-  gap: 0;
-  justify-content: center;
-  margin: 0;
-  cursor: pointer;
-}
-.notif-channel-name {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-/* Administrators: which incidents of the instance arrive. */
-.notif-threshold {
-  margin-top: 8px;
-}
 /* Switches in these panels get a 44 px hit area without growing. */
 :is(.notif-matrix, .settings-body .setting-control) .switch::after {
   content: "";
@@ -29098,99 +28918,6 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   flex: 1 1 200px;
   min-width: 0;
 }
-/* Webhooks: the list and one webhook's page. */
-.webhook-list {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.webhook-item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-  padding: 14px 22px;
-  border-top: 1px solid var(--border);
-}
-.webhook-item-main {
-  display: grid;
-  flex: 1 1 280px;
-  gap: 5px;
-  min-width: 0;
-}
-.webhook-url {
-  color: var(--text);
-  font-size: 13.5px;
-  font-weight: 550;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-.webhook-url:hover {
-  color: var(--blue);
-  text-decoration: underline;
-}
-.webhook-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.webhook-item-main small {
-  color: var(--muted);
-  font-size: 12.5px;
-  overflow-wrap: anywhere;
-}
-.webhook-item-main small.error {
-  color: var(--danger);
-}
-.webhook-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.webhook-editor-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  margin-bottom: 16px;
-}
-.webhook-editor-head h2 {
-  flex: 1 1 200px;
-  min-width: 0;
-  margin: 0;
-  font-size: 16px;
-  overflow-wrap: anywhere;
-}
-.webhook-editor form {
-  margin: 0;
-}
-.webhook-editor-actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin: 0 0 22px;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--bg);
-  box-shadow: 0 -4px 16px #1d1a1410;
-}
-.webhook-editor-actions .save-state {
-  margin-right: auto;
-}
-.webhook-template {
-  display: grid;
-  gap: 8px;
-}
-.webhook-digest input {
-  min-height: 32px;
-}
 /* Kalender & Issues */
 .calendar-sync-mapping {
   display: block;
@@ -29271,47 +28998,8 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   .settings-body .setting-control > input:is(.control-sm, .control-md, .control-lg) {
     width: 100%;
   }
-  /* A list of switches: the switch stays beside its event. */
-  .setting-row.webhook-event {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .notif-head {
-    display: none;
-  }
-  .notif-kind {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .notif-matrix[data-columns="4"] .notif-kind {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .notif-kind > .setting-text {
-    grid-column: 1 / -1;
-  }
-  .notif-channel {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    min-height: 44px;
-    padding: 8px 10px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-  }
-  .notif-channel-name {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    color: var(--secondary);
-    font-size: var(--text-sm-plus);
-    white-space: normal;
-  }
   .api-token-form label,
   .api-token-form .button {
-    flex: 1 1 100%;
-  }
-  .webhook-actions,
-  .webhook-actions .button {
     flex: 1 1 100%;
   }
   .my-sessions li .button {
@@ -29324,9 +29012,6 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   }
   .mcp-clients button {
     min-height: 44px;
-  }
-  .webhook-editor-actions .button {
-    flex: 1 1 140px;
   }
 }
 @container main (max-width: 700px) {
@@ -29340,47 +29025,8 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   .settings-body .setting-control > input:is(.control-sm, .control-md, .control-lg) {
     width: 100%;
   }
-  /* A list of switches: the switch stays beside its event. */
-  .setting-row.webhook-event {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .notif-head {
-    display: none;
-  }
-  .notif-kind {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .notif-matrix[data-columns="4"] .notif-kind {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .notif-kind > .setting-text {
-    grid-column: 1 / -1;
-  }
-  .notif-channel {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    min-height: 44px;
-    padding: 8px 10px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-  }
-  .notif-channel-name {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    color: var(--secondary);
-    font-size: var(--text-sm-plus);
-    white-space: normal;
-  }
   .api-token-form label,
   .api-token-form .button {
-    flex: 1 1 100%;
-  }
-  .webhook-actions,
-  .webhook-actions .button {
     flex: 1 1 100%;
   }
   .my-sessions li .button {
@@ -29393,9 +29039,6 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   }
   .mcp-clients button {
     min-height: 44px;
-  }
-  .webhook-editor-actions .button {
-    flex: 1 1 140px;
   }
 }
 @container main (max-width: 767.98px) {
@@ -29412,11 +29055,6 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
     height: 44px;
   }
   .settings-body .setting-control .segmented label {
-    min-height: 44px;
-  }
-  .webhook-url {
-    display: flex;
-    align-items: center;
     min-height: 44px;
   }
   .settings-body .integration-list .icon-button,
@@ -33272,14 +32910,6 @@ td.ai-filled {
 }
 .onboarding-card[aria-pressed="true"] .onboarding-check {
   color: var(--blue);
-}
-.push-ios-hint summary {
-  cursor: pointer;
-  font-size: 13px;
-  color: var(--secondary);
-}
-.push-ios-hint p {
-  margin-top: 6px;
 }
 /* "/" block menu rebuilt as a listbox in sections (modules/editor-kit/ui/slash-menu.tsx):
    section headings, "Recently used" first, a second level for the callout
@@ -40504,112 +40134,6 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
     grid-column: 1 / -1;
   }
 }
-/* The test notification in Settings → Notifications → Push
-   (modules/notifications/ui/push-test.tsx): the button, then one line per device. */
-.push-test {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
-/* The test button, in the introduction in one row with the device's own
-   button ("App-Einstellungen öffnen", "Push aktivieren"): side by side with
-   a gap, wrapping onto the next line aligned the same way. */
-.push-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  margin: 12px 0;
-}
-.push-test > .push-actions {
-  margin: 0;
-}
-.push-actions > .button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-}
-.push-test-hint,
-.push-test-summary,
-.push-test-diagnostics {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-sm-plus);
-  line-height: 1.5;
-}
-.push-test-summary {
-  color: var(--secondary);
-  font-weight: 550;
-}
-.push-test-live {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-.push-test-error {
-  margin: 0;
-  color: var(--danger);
-  font-size: var(--text-md);
-}
-.push-test-results {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.push-test-results > li {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
-  gap: 10px;
-  align-items: start;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  overflow-wrap: anywhere;
-}
-.push-test-results > li.ok > svg {
-  color: var(--ok);
-}
-.push-test-results > li.problem > svg {
-  color: #b7791f;
-}
-.push-test-results > li > div {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-  font-size: var(--text-md);
-  line-height: 1.45;
-}
-.push-test-channel {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.push-test-status {
-  color: var(--text);
-}
-.push-test-note {
-  display: inline-flex;
-  gap: 6px;
-  align-items: baseline;
-  margin: 0;
-  color: var(--secondary);
-  font-size: var(--text-sm-plus);
-  line-height: 1.45;
-}
-.push-test-note > svg {
-  flex: none;
-  transform: translateY(2px);
-}
-.push-test-diagnostics code {
-  font-size: var(--text-sm);
-  overflow-wrap: anywhere;
-}
-[data-theme="dark"] .push-test-results > li.problem > svg {
-  color: #f2c27a;
-}
 /* ==========================================================================
    Feeling instant (modules/ui/ui/toast.tsx, modules/ui/ui/skeleton.tsx)
    - .toast-live: the two live regions of the toast (polite / assertive);
@@ -42102,22 +41626,8 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
   }
 }
 
-/* Chat apps (modules/notifications/ui/messenger-settings.tsx): one row per connection,
-   the form of a new one below; the link for the instance's Telegram bot. */
-.messenger-target-detail {
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-}
-.messenger-target-where {
-  overflow-wrap: anywhere;
-}
-.messenger-target-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  align-items: center;
-}
+/* Chat apps (modules/notifications/ui/messenger-settings.tsx): the buttons of a
+   connection, the form of a new one. */
 .messenger-actions {
   display: flex;
   flex-wrap: wrap;
@@ -42146,22 +41656,6 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
 }
 .messenger-form .messenger-actions {
   justify-content: flex-start;
-}
-.messenger-choice {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.messenger-link {
-  display: grid;
-  gap: 8px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--hover);
-}
-.messenger-link code {
-  overflow-wrap: anywhere;
 }
 .messenger-note {
   margin: 0;

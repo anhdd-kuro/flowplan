@@ -21,6 +21,14 @@ import {
 import { securityRules } from "@/modules/auth/security-kinds";
 import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { SaveState, Switch, useSaveState } from "@/modules/ui/ui/form-primitives";
+import { cn } from "@/modules/ui/cn";
+
+// The matrix (Tailwind, unit U4+): a row per kind, a column per channel; at
+// 700px and below (settings-narrow) no heads, and each switch carries its
+// channel's name in a box of its own. `notif-matrix` stays for the shared
+// rule that gives its switches a 44px hit area (app/globals.css).
+const ROW = "display-grid items-center gap-x-3 gap-y-2 px-5.5 py-3 border-t border-t-border";
+const COLUMNS = { 3: "grid-cols-[minmax(0,1fr)_repeat(3,6rem)]", 4: "grid-cols-[minmax(0,1fr)_repeat(4,5.25rem)]" } as const;
 
 // i18n-table: 1 – what each kind is about
 const kindHints: Record<NotificationKind, [string, string]> = {
@@ -178,20 +186,23 @@ export function NotificationSettings({
         </>
       }
     >
-      <div className="notif-matrix" data-columns={channels.length} role="group" aria-label={t("Benachrichtigungsarten", "Notification kinds")}>
-        <div className="notif-head" aria-hidden>
+      <div className="notif-matrix display-grid" data-columns={channels.length} role="group" aria-label={t("Benachrichtigungsarten", "Notification kinds")}>
+        <div
+          className={cn(ROW, COLUMNS[channels.length as 3 | 4], "py-2.25 text-muted-foreground text-sm font-[550] [&>span:not(:first-child)]:text-center settings-narrow:hidden")}
+          aria-hidden
+        >
           <span>{t("Art", "Kind")}</span>
           {channels.map((c) => (
             <span key={c.key}>{c.name}</span>
           ))}
         </div>
         {kinds.map((kind) => (
-          <div className="notif-kind" key={kind}>
-            <div className="setting-text">
+          <div className={cn("notif-kind", ROW, COLUMNS[channels.length as 3 | 4], channels.length === 4 ? "settings-narrow:grid-cols-2" : "settings-narrow:grid-cols-3")} key={kind}>
+            <div className="setting-text settings-narrow:col-span-full">
               <span className="setting-label">{t(notificationKinds[kind])}</span>
               <small>{t(...kindHints[kind])}</small>
               {kind === "incident" && onThreshold && (
-                <div className="segmented notif-threshold" role="radiogroup" aria-label={t("Welche Vorfälle", "Which incidents")}>
+                <div className="segmented mt-2" role="radiogroup" aria-label={t("Welche Vorfälle", "Which incidents")}>
                   {offeredThresholds.map((th) => (
                     <label key={th} data-active={localThreshold === th}>
                       <input
@@ -208,8 +219,13 @@ export function NotificationSettings({
               )}
             </div>
             {channels.map((c) => (
-              <label className="notif-channel" key={c.key}>
-                <span className="notif-channel-name">{c.name}</span>
+              <label
+                className="relative flex flex-row items-center gap-0 justify-center m-0 cursor-pointer settings-narrow:flex-col settings-narrow:items-start settings-narrow:gap-1.5 settings-narrow:min-h-11 settings-narrow:px-2.5 settings-narrow:py-2 settings-narrow:border settings-narrow:border-border settings-narrow:rounded-md"
+                key={c.key}
+              >
+                <span className="absolute w-px h-px overflow-hidden [clip-path:inset(50%)] whitespace-nowrap settings-narrow:static settings-narrow:w-auto settings-narrow:h-auto settings-narrow:overflow-visible settings-narrow:[clip-path:none] settings-narrow:text-secondary-text settings-narrow:text-sm-plus settings-narrow:whitespace-normal">
+                  {c.name}
+                </span>
                 <Switch
                   label={c.label(kind)}
                   checked={local[kind][c.key]}

@@ -13,6 +13,18 @@ import { api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { DangerZone, SettingGroup, SettingRow, SwitchRow } from "@/modules/settings-kit/ui/settings-ui";
 import { CONTROL, EmptyState, StatusBadge, Switch } from "@/modules/ui/ui/form-primitives";
+import { cn } from "@/modules/ui/cn";
+
+// The list and one webhook's page (Tailwind, unit U4+). `webhook-actions`,
+// `webhook-editor-head` and `webhook-editor-actions` stay for the rule they
+// share with other settings (a.button, app/globals.css). At 700px and below
+// (settings-narrow) the buttons take a row of their own; below 860px
+// (webhook-touch) the address is a 44px touch target.
+const URL_LINK = "text-foreground text-md-plus font-[550] no-underline wrap-anywhere hover:text-primary hover:underline webhook-touch:flex webhook-touch:items-center webhook-touch:min-h-11";
+const SMALL = "text-muted-foreground text-sm-plus wrap-anywhere";
+const WIDE_NARROW = "settings-narrow:flex-[1_1_100%]";
+const BAR_NARROW = "settings-narrow:flex-[1_1_8.75rem]";
+const PREVIEW_CARD = "display-grid gap-1.5 px-3 py-2.5 border-l-3 border-l-primary rounded-[0.375rem] bg-hover text-md wrap-anywhere [&_blockquote]:m-0 [&_blockquote]:pl-2 [&_blockquote]:border-l-2 [&_blockquote]:border-l-border [&_blockquote]:text-secondary-text [&_ul]:m-0 [&_ul]:pl-4.5";
 import { FreshSecret } from "@/modules/auth/ui/integration-settings";
 import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
 import { LANGUAGES, LOCALES, type Locale } from "@/modules/i18n/i18n";
@@ -242,26 +254,26 @@ export function WebhookSettings({
           </EmptyState>
         </div>
       ) : (
-        <ul className="webhook-list">
+        <ul className="display-grid m-0 p-0 list-none">
           {hooks.map((h) => (
-            <li key={h.id} className="webhook-item">
-              <div className="webhook-item-main">
-                <a className="webhook-url" href={webhookHash(h.id)}>
+            <li key={h.id} className="flex flex-wrap items-center gap-x-4 gap-y-2.5 px-5.5 py-3.5 border-t border-t-border">
+              <div className="display-grid flex-[1_1_17.5rem] gap-1.25 min-w-0">
+                <a className={URL_LINK} href={webhookHash(h.id)}>
                   {h.url}
                 </a>
-                <span className="webhook-meta">
+                <span className="flex flex-wrap gap-1.5">
                   <StatusBadge tone="info">{formatName(h.format)}</StatusBadge>
                   <Delivery hook={h} />
                 </span>
-                <small>{h.events.map((e) => eventLabel(e, locale)).join(" · ")}</small>
-                {h.lastError && h.last?.delivered_at && <small className="error">{t(`Letzter Fehler (${when(h.lastError.at)}): ${h.lastError.error}`, `Last error (${when(h.lastError.at)}): ${h.lastError.error}`)}</small>}
-                {tests[h.id] && <small role="status">{tests[h.id]}</small>}
+                <small className={SMALL}>{h.events.map((e) => eventLabel(e, locale)).join(" · ")}</small>
+                {h.lastError && h.last?.delivered_at && <small className={cn("error", SMALL, "text-danger")}>{t(`Letzter Fehler (${when(h.lastError.at)}): ${h.lastError.error}`, `Last error (${when(h.lastError.at)}): ${h.lastError.error}`)}</small>}
+                {tests[h.id] && <small className={SMALL} role="status">{tests[h.id]}</small>}
               </div>
-              <div className="webhook-actions">
-                <button type="button" className="button" onClick={() => void sendTest(h)}>
+              <div className="webhook-actions flex flex-wrap gap-2 settings-narrow:flex-[1_1_100%]">
+                <button type="button" className={cn("button", WIDE_NARROW)} onClick={() => void sendTest(h)}>
                   <PaperPlaneTilt size={15} aria-hidden /> {t("Testnachricht senden", "Send test message")}
                 </button>
-                <a className="button" href={webhookHash(h.id)} aria-label={t(`Webhook ${h.url} bearbeiten`, `Edit webhook ${h.url}`)}>
+                <a className={cn("button", WIDE_NARROW)} href={webhookHash(h.id)} aria-label={t(`Webhook ${h.url} bearbeiten`, `Edit webhook ${h.url}`)}>
                   <PencilSimple size={15} aria-hidden /> {t("Bearbeiten", "Edit")}
                 </a>
               </div>
@@ -411,12 +423,12 @@ function WebhookEditor({
             : t("Adresse des Webhooks", "Webhook address");
 
   return (
-    <div className="webhook-editor" id={anchor}>
-      <div className="webhook-editor-head">
+    <div id={anchor}>
+      <div className="webhook-editor-head flex flex-wrap items-center gap-x-3.5 gap-y-2 mb-4">
         <a className="button" href={webhookHash()}>
           <ArrowLeft size={16} aria-hidden /> {t("Alle Webhooks", "All webhooks")}
         </a>
-        <h2>{hook ? hook.url : t("Neuer Webhook", "New webhook")}</h2>
+        <h2 className="flex-[1_1_12.5rem] min-w-0 m-0 text-lg wrap-anywhere">{hook ? hook.url : t("Neuer Webhook", "New webhook")}</h2>
       </div>
       <form
         method="post"
@@ -504,15 +516,15 @@ function WebhookEditor({
 
         <SettingGroup id="events" title={t("Ereignisse", "Events")} description={t("Bei welchen Ereignissen eine Nachricht kommt. Mindestens eines.", "Which events send a message. At least one.")}>
           {noticeEvents.map((id) => (
-            <div className="setting-row webhook-event" key={id}>
+            <div className="setting-row settings-narrow:grid-cols-[minmax(0,1fr)_auto]" key={id}>
               <div className="setting-text">
                 <span className="setting-label">{eventLabel(id, locale)}</span>
                 <small>
                   <code>{id}</code>
                   {id === "digest.due" && draft.events.includes(id) && (
-                    <span className="webhook-digest">
+                    <span className="inline-flex items-center gap-1.5 ml-2">
                       {" "}
-                      {t("täglich um", "daily at")} <input type="time" value={draft.digestTime} onChange={(e) => set("digestTime", e.target.value || "08:00")} aria-label={t("Uhrzeit der Übersicht", "Digest time")} /> {draft.timeZone}
+                      {t("täglich um", "daily at")} <input type="time" className="min-h-8" value={draft.digestTime} onChange={(e) => set("digestTime", e.target.value || "08:00")} aria-label={t("Uhrzeit der Übersicht", "Digest time")} /> {draft.timeZone}
                     </span>
                   )}
                 </small>
@@ -562,9 +574,9 @@ function WebhookEditor({
               label={t("Vorlage der Nachricht", "Message template")}
               description={t("Markdown: **fett**, _kursiv_, `Code`, [Text](Adresse), Zeilen mit „- “ als Liste und „> “ als Zitat.", "Markdown: **bold**, _italic_, `code`, [text](address), lines starting with “- ” as a list and “> ” as a quote.")}
             >
-              <div className="webhook-template">
-                <textarea id="webhook-template" ref={editor} rows={3} maxLength={TEMPLATE_MAX} value={templateValue} onChange={(e) => set("templates", { ...draft.templates, [templateEvent]: e.target.value })} />
-                <div className="webhook-placeholders">
+              <div className="display-grid gap-2">
+                <textarea id="webhook-template" className="w-full min-h-18 [font-family:var(--font-mono)] text-sm resize-y" ref={editor} rows={3} maxLength={TEMPLATE_MAX} value={templateValue} onChange={(e) => set("templates", { ...draft.templates, [templateEvent]: e.target.value })} />
+                <div>
                   {placeholders.map((p) => (
                     <button key={p} type="button" className="button compact" onClick={() => insert(p)}>
                       {`{${p}}`}
@@ -590,18 +602,18 @@ function WebhookEditor({
         )}
 
         <SettingGroup id="preview" title={`${t("Vorschau", "Preview")} · ${eventLabel(templateEvent, locale)}`}>
-          <div className="setting-row wide webhook-preview" aria-live="polite">
+          <div className="setting-row wide" aria-live="polite">
             {chat && "header" in preview && (
-              <div className="webhook-preview-card">
+              <div className={PREVIEW_CARD}>
                 <strong>{preview.header}</strong>
                 {/* Built by modules/notifications/notification-templates.ts: every text is escaped, links are http(s) only. */}
                 <div dangerouslySetInnerHTML={{ __html: preview.html }} />
                 {!!preview.changes?.length && (
-                  <dl>
+                  <dl className="display-grid grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))] gap-1.5 m-0">
                     {preview.changes.map((c) => (
                       <div key={c.name}>
-                        <dt>{c.name}</dt>
-                        <dd>{c.value}</dd>
+                        <dt className="font-semibold">{c.name}</dt>
+                        <dd className="m-0">{c.value}</dd>
                       </div>
                     ))}
                   </dl>
@@ -611,7 +623,7 @@ function WebhookEditor({
             )}
             <details open={!chat}>
               <summary>{t("Gesendeter Inhalt", "Sent content")}</summary>
-              <pre className="mcp-config">{JSON.stringify(preview.raw, null, 2)}</pre>
+              <pre className="mcp-config max-h-65 overflow-auto">{JSON.stringify(preview.raw, null, 2)}</pre>
             </details>
           </div>
         </SettingGroup>
@@ -634,16 +646,16 @@ function WebhookEditor({
           </SettingGroup>
         )}
 
-        <div className="webhook-editor-actions">
+        <div className="webhook-editor-actions position-sticky bottom-0 z-2 flex flex-wrap items-center justify-end gap-2 mx-0 mt-0 mb-5.5 px-4 py-3 border border-border rounded-[0.875rem] bg-background shadow-bar-up">
           {error && (
-            <span role="alert" className="save-state error">
+            <span role="alert" className="save-state error mr-auto">
               {error}
             </span>
           )}
-          <a className="button" href={webhookHash()}>
+          <a className={cn("button", BAR_NARROW)} href={webhookHash()}>
             {t("Abbrechen", "Cancel")}
           </a>
-          <button className="button primary" disabled={!draft.events.length || busy}>
+          <button className={cn("button primary", BAR_NARROW)} disabled={!draft.events.length || busy}>
             {hook ? t("Änderungen speichern", "Save changes") : t("Webhook anlegen", "Create webhook")}
           </button>
         </div>

@@ -1321,7 +1321,7 @@ export const STATES = [
     open: async (p, c) => {
       await openInbox(p, c);
       await inboxItem(p, "Jonas Weber").hover();
-      await visible(inboxItem(p, "Jonas Weber").locator(".inbox-tools button"));
+      await visible(inboxItem(p, "Jonas Weber").locator(":scope > span button").first());
     },
   },
   {
@@ -1329,7 +1329,7 @@ export const STATES = [
     open: async (p, c) => {
       await openInbox(p, c);
       await p.locator(".inbox .inbox-cluster > .notification-row").click();
-      await visible(p.locator(".inbox .notification-item.nested"));
+      await visible(p.locator(".inbox .inbox-cluster > .notification-row[aria-expanded=true]"));
       await p.mouse.move(0, 0);
     },
   },
@@ -1363,7 +1363,7 @@ export const STATES = [
     name: "settings-webhook-json",
     open: async (p, c) => {
       await webhooks(p, c, `#settings/webhooks/${c.ids.webhookJsonId}`);
-      await visible(p.locator(".webhook-editor pre"));
+      await visible(p.locator("pre.mcp-config"));
     },
   },
   { name: "page-reminder", open: pageReminder },

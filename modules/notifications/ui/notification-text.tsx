@@ -69,5 +69,6 @@ export function NotificationText({ value, members }: { value: string; members: {
     );
     i = j;
   }
-  return <span className="inline-text notification-text">{out}</span>;
+  // `notification-text` stays for the rule it shares with the small editor (mentions wrap, app/globals.css).
+  return <span className="inline-text notification-text [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2 [&_.math-inline]:py-0 [&_.math-inline]:px-0.5">{out}</span>;
 }

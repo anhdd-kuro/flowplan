@@ -38,6 +38,7 @@ import { categoryLabel, notificationActionLabel, notificationLine, notificationP
 import { notificationCategories, type NotificationCategory } from "@/modules/platform/notification-kinds";
 import type { Locale } from "@/modules/i18n/i18n";
 import type { Bootstrap } from "@/modules/shared/types";
+import { cn } from "@/modules/ui/cn";
 
 type Note = Bootstrap["notifications"][number];
 type Item = { n: Note; line: NotificationLine; unread: boolean; date: Date };
@@ -68,6 +69,50 @@ const categoryIcon: Record<NotificationCategory, Icon> = {
   security: ShieldWarning,
   system: Wrench,
 };
+// The styles of the inbox (Tailwind, unit U4+; formerly app/inbox.css).
+// A row (li, `group`): hover and focus show its tools in place of the time;
+// by touch (hover-none) the ⋯ menu instead. In a main area of 640px and
+// below (inbox-narrow) the text takes two lines and the action goes below.
+const ITEM =
+  "group relative flex items-center gap-1 border-none rounded-[0.5rem] hover:bg-hover focus-within:bg-hover touch-hover:bg-transparent touch-hover:bg-position-[0_0] inbox-narrow:flex-wrap inbox-narrow:items-start";
+const ROW =
+  "flex flex-1 min-w-0 items-center gap-2.75 pt-2 pr-2.5 pb-2 pl-1 border-none rounded-[0.5rem] text-left [font-size:inherit] inbox-narrow:items-start inbox-narrow:gap-2.5 inbox-narrow:basis-[calc(100%-2.5rem)]";
+const DOT = "inbox-dot flex-none size-2 ml-0.5 rounded-[50%] inbox-narrow:mt-3.25";
+const TIME =
+  "flex-none text-muted-foreground text-sm whitespace-nowrap tabular-nums group-hover:hidden hover-hover:group-focus-within:hidden inbox-narrow:text-xs inbox-narrow:pt-0.5";
+const TEXT = "flex-1 min-w-0 flex flex-col gap-px";
+const LINE =
+  "inbox-line text-md-plus text-secondary-text overflow-hidden text-ellipsis whitespace-nowrap [&_strong]:text-foreground inbox-narrow:whitespace-normal inbox-narrow:line-clamp-2 inbox-narrow:leading-[1.4]";
+const PLACE = "text-muted-foreground";
+const DETAIL = "inbox-detail block text-sm-plus text-muted-foreground overflow-hidden text-ellipsis whitespace-nowrap";
+const CARET = "text-muted-foreground flex-none";
+const TOOLS = "hidden gap-0.5 pr-1.5 group-hover:flex hover-hover:group-focus-within:flex";
+// The face: the person (an avatar of a fixed size, #639) or the type, tinted by its group.
+const FACE =
+  "relative flex-none inline-flex size-8.5 items-center justify-center rounded-[50%] [&_.avatar]:size-8.5 [&_.avatar]:text-[0.75rem]";
+// A micro badge on the face (fixed on phones too, #639): the type, or how many.
+const BADGE =
+  "absolute -right-1.25 -bottom-1.25 min-w-4.25 h-4.25 px-0.75 rounded-[0.5625rem] inline-flex items-center justify-center border-2 border-background text-[0.59375rem] font-bold group-hover-any:border-hover group-focus-within:border-hover";
+const TONES: Partial<Record<NotificationCategory, string>> = {
+  mention: "text-accent-strong bg-blue-light",
+  comment: "text-accent-strong bg-blue-light",
+  task: "text-inbox-green bg-inbox-green-bg",
+  share: "text-inbox-violet bg-inbox-violet-bg",
+  security: "text-inbox-amber bg-inbox-amber-bg",
+};
+const PLAIN_TONE = "text-secondary-text bg-surface";
+const CRITICAL_TONE = "text-inbox-red bg-inbox-red-bg";
+const WARN_TONE = "text-inbox-amber bg-inbox-amber-bg";
+const toneOf = (category: NotificationCategory, severity?: string) => (severity === "critical" ? CRITICAL_TONE : TONES[category] || PLAIN_TONE);
+const SEVERITY = "inline-flex items-center mr-1.5 px-1.5 rounded-[0.25rem] text-2xs font-bold tracking-[0.03em] uppercase";
+const CTA =
+  "flex-none flex gap-1.5 inbox-narrow:order-3 inbox-narrow:basis-full inbox-narrow:-mt-0.5 inbox-narrow:pt-0 inbox-narrow:pr-0 inbox-narrow:pb-2 inbox-narrow:pl-14.75";
+// The filter (All, Unread) and its count (a badge of a fixed size, #639).
+const FILTER =
+  "inline-flex gap-1.5 items-center px-2.75 py-1 rounded-[0.375rem] text-sm-plus text-secondary-text aria-checked:[background:var(--bg)] aria-checked:text-foreground aria-checked:shadow-chip aria-checked:font-medium";
+const COUNT =
+  "inbox-count inline-flex min-w-4.5 h-4.5 px-1.25 rounded-[0.5625rem] items-center justify-center text-[0.6875rem] font-semibold bg-hover text-secondary-text";
+
 const iconOf = (line: NotificationLine) => (line.subtype && subtypeIcon[line.subtype]) || categoryIcon[line.category] || Bell;
 
 const parseTime = (value: string) => new Date(/(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? value : value.replace(" ", "T") + "Z");
@@ -184,30 +229,30 @@ export function Inbox(props: InboxProps) {
     const decide = (decision: "approve" | "decline") =>
       void props.act({ action: "share.request.decide", pageId: i.n.page_id, email: request, decision }).then((done) => done && patchOlder(new Set([i.n.id]), "delete"));
     const face = (
-      <span className="inbox-face" data-category={i.line.category} data-severity={i.line.severity}>
+      <span className={cn(FACE, toneOf(i.line.category, i.line.severity))} data-category={i.line.category} data-severity={i.line.severity}>
         {i.line.actor ? <Avatar name={i.line.actor.name} userId={i.line.actor.id} /> : <Glyph size={17} weight="bold" aria-hidden />}
         {i.line.actor && (
-          <span className="inbox-face-badge" data-category={i.line.category} aria-hidden>
+          <span className={cn("inbox-face-badge", BADGE, toneOf(i.line.category))} data-category={i.line.category} aria-hidden>
             <Glyph size={10} weight="bold" />
           </span>
         )}
       </span>
     );
     const time = (
-      <time dateTime={i.date.toISOString()} title={formatDateTime(i.date, undefined)}>
+      <time className={TIME} dateTime={i.date.toISOString()} title={formatDateTime(i.date, undefined)}>
         {relativeTime(i.n.created_at, now, props.locale)}
       </time>
     );
     const severity = i.line.severity && (
-      <span className="inbox-severity" data-severity={i.line.severity}>
+      <span className={cn(SEVERITY, i.line.severity === "critical" ? CRITICAL_TONE : WARN_TONE)} data-severity={i.line.severity}>
         {i.line.severity === "critical" ? t("Kritisch", "Critical") : t("Warnung", "Warning")}
       </span>
     );
     const text = (
-      <span className="inbox-text">
-        <span className="inbox-line">
+      <span className={TEXT}>
+        <span className={cn(LINE, i.unread ? "[&_strong]:font-semibold" : "[&_strong]:font-medium")}>
           {i.line.plain ? (
-            <span className="inbox-plain">{i.line.title}</span>
+            <span className={cn("text-foreground", i.unread ? "font-semibold" : "font-medium")}>{i.line.title}</span>
           ) : i.line.actor ? (
             <>
               <strong>{i.line.actor.name}</strong> {i.line.title}
@@ -215,10 +260,10 @@ export function Inbox(props: InboxProps) {
           ) : (
             <strong>{i.line.title}</strong>
           )}
-          {i.line.place && <span className="inbox-place"> · {i.line.place}</span>}
+          {i.line.place && <span className={PLACE}> · {i.line.place}</span>}
         </span>
         {(i.line.detail || severity) && (
-          <span className="inbox-detail">
+          <span className={DETAIL}>
             {severity}
             {i.line.detail}
           </span>
@@ -226,35 +271,35 @@ export function Inbox(props: InboxProps) {
       </span>
     );
     return (
-      <li key={i.n.id} className={`notification-item${i.unread ? " unread" : ""}${nested ? " nested" : ""}`} data-notification={i.n.id}>
+      <li key={i.n.id} className={cn("notification-item", ITEM, i.unread && "unread", nested && "ml-7 inbox-narrow:ml-3.5")} data-notification={i.n.id}>
         {i.n.markup ? (
           // A formatted message (#330) has its own links and person chips –
           // no controls inside a button: the row opens on a click beside
           // them, the arrow is the button.
           <div
-            className="notification-row formatted"
+            className={cn("notification-row", ROW, "cursor-pointer")}
             data-notification-formatted
             onClick={(e) => {
               if ((e.target as Element).closest("a, button, [data-mention], .math-inline") || window.getSelection()?.toString()) return;
               open(i);
             }}
           >
-            <span className="inbox-dot" aria-hidden="true" />
+            <span className={cn(DOT, i.unread && "bg-primary")} aria-hidden="true" />
             {i.unread && <span className="sr-only">{t("Ungelesen", "Unread")}</span>}
             {face}
-            <span className="inbox-text">
-              <span className="inbox-line formatted">
+            <span className={TEXT}>
+              <span className={cn(LINE, "whitespace-normal text-foreground", i.unread ? "[&_strong]:font-semibold" : "[&_strong]:font-medium")}>
                 <NotificationText value={i.n.markup} members={props.members} />
               </span>
             </span>
             {time}
-            <button type="button" className="icon-button notification-open" aria-label={t(`Öffnen: ${i.n.body}`, `Open: ${i.n.body}`)} onClick={() => open(i)}>
+            <button type="button" className="icon-button" aria-label={t(`Öffnen: ${i.n.body}`, `Open: ${i.n.body}`)} onClick={() => open(i)}>
               <ArrowRight aria-hidden />
             </button>
           </div>
         ) : (
-          <button type="button" className="notification-row" onClick={() => open(i)}>
-            <span className="inbox-dot" aria-hidden="true" />
+          <button type="button" className={cn("notification-row", ROW)} onClick={() => open(i)}>
+            <span className={cn(DOT, i.unread && "bg-primary")} aria-hidden="true" />
             {i.unread && <span className="sr-only">{t("Ungelesen", "Unread")}</span>}
             {face}
             {text}
@@ -262,7 +307,7 @@ export function Inbox(props: InboxProps) {
           </button>
         )}
         {request ? (
-          <span className="inbox-cta" data-urgent="">
+          <span className={CTA} data-urgent="">
             <button type="button" className={`button compact${i.unread ? " primary" : ""}`} data-share-request="approve" aria-label={t(`Zugang für ${request} genehmigen`, `Approve access for ${request}`)} onClick={() => decide("approve")}>
               {t("Genehmigen", "Approve")}
             </button>
@@ -272,7 +317,10 @@ export function Inbox(props: InboxProps) {
           </span>
         ) : (action || workspace) && (
           // On a phone only what waits for you keeps its button; the row and its ⋯ menu open the rest.
-          <span className="inbox-cta" data-urgent={workspace || i.line.subtype === "approval" || i.line.subtype === "incident" ? "" : undefined}>
+          <span
+            className={cn(CTA, !(workspace || i.line.subtype === "approval" || i.line.subtype === "incident") && "inbox-narrow:hidden")}
+            data-urgent={workspace || i.line.subtype === "approval" || i.line.subtype === "incident" ? "" : undefined}
+          >
             {workspace ? (
               <>
                 <button type="button" className="button compact" data-notification-open onClick={() => props.onWorkspace(i.n, workspace.id)}>
@@ -289,7 +337,7 @@ export function Inbox(props: InboxProps) {
             )}
           </span>
         )}
-        <span className="inbox-tools">
+        <span className={TOOLS}>
           <button type="button" className="icon-button" aria-label={markLabel(i)} title={markLabel(i)} onClick={() => change([i], i.unread ? "read" : "unread")}>
             {i.unread ? <EnvelopeSimpleOpen aria-hidden /> : <EnvelopeSimple aria-hidden />}
           </button>
@@ -300,12 +348,12 @@ export function Inbox(props: InboxProps) {
         {/* The shared dropdown (as the page's ⋯ menu): arrow keys, Home/End,
             Escape back to ⋯, its own layer above the rows (#697). */}
         <Dropdown.Root open={menu === i.n.id} onOpenChange={(open) => setMenu(open ? i.n.id : null)}>
-          <Dropdown.Trigger className="icon-button inbox-more" aria-label={t(`Aktionen: ${lineText(i.line)}`, `Actions: ${lineText(i.line)}`)}>
+          <Dropdown.Trigger className="icon-button inbox-more hidden hover-none:inline-flex hover-none:flex-none hover-none:mr-0.5 inbox-narrow:mt-1" aria-label={t(`Aktionen: ${lineText(i.line)}`, `Actions: ${lineText(i.line)}`)}>
             <DotsThree weight="bold" aria-hidden />
           </Dropdown.Trigger>
           <Dropdown.Portal>
             <Dropdown.Content
-              className="dropdown inbox-menu"
+              className="dropdown"
               align="end"
               loop
               collisionPadding={safeCollisionPadding()}
@@ -335,6 +383,7 @@ export function Inbox(props: InboxProps) {
     const isOpen = expanded.has(first.n.id);
     const unread = list.filter((i) => i.unread).length;
     const Glyph = iconOf(first.line);
+    const severity = list.some((i) => i.line.severity === "critical") ? "critical" : first.line.severity;
     const toggle = () =>
       setExpanded((s) => {
         const next = new Set(s);
@@ -350,24 +399,24 @@ export function Inbox(props: InboxProps) {
           : `${list.length}× ${first.line.title}`;
     return (
       <Fragment key={key}>
-        <li className={`notification-item inbox-cluster${unread ? " unread" : ""}`}>
-          <button type="button" className="notification-row" aria-expanded={isOpen} onClick={toggle}>
-            <span className="inbox-dot" aria-hidden="true" />
+        <li className={cn("notification-item inbox-cluster", ITEM, unread && "unread")}>
+          <button type="button" className={cn("notification-row", ROW)} aria-expanded={isOpen} onClick={toggle}>
+            <span className={cn(DOT, unread > 0 && "bg-primary")} aria-hidden="true" />
             {unread > 0 && <span className="sr-only">{t(`${unread} ungelesen`, `${unread} unread`)}</span>}
-            <span className="inbox-face" data-category={first.line.category} data-severity={list.some((i) => i.line.severity === "critical") ? "critical" : first.line.severity}>
+            <span className={cn(FACE, toneOf(first.line.category, severity))} data-category={first.line.category} data-severity={severity}>
               <Glyph size={17} weight="bold" aria-hidden />
-              <span className="inbox-stack" aria-hidden>
+              <span className={cn("inbox-stack", BADGE, toneOf(first.line.category, severity))} aria-hidden>
                 {list.length}
               </span>
             </span>
-            <span className="inbox-text">
-              <span className="inbox-line">
+            <span className={TEXT}>
+              <span className={cn(LINE, unread ? "[&_strong]:font-semibold" : "[&_strong]:font-medium")}>
                 <strong>{title}</strong>
-                {first.line.place && <span className="inbox-place"> · {first.line.place}</span>}
+                {first.line.place && <span className={PLACE}> · {first.line.place}</span>}
               </span>
-              <span className="inbox-detail">
+              <span className={DETAIL}>
                 {first.line.severity && (
-                  <span className="inbox-severity" data-severity={list.some((i) => i.line.severity === "critical") ? "critical" : first.line.severity}>
+                  <span className={cn(SEVERITY, severity === "critical" ? CRITICAL_TONE : WARN_TONE)} data-severity={list.some((i) => i.line.severity === "critical") ? "critical" : first.line.severity}>
                     {list.some((i) => i.line.severity === "critical") ? t("Kritisch", "Critical") : t("Warnung", "Warning")}
                   </span>
                 )}
@@ -378,10 +427,10 @@ export function Inbox(props: InboxProps) {
                   .join(" · ")}
               </span>
             </span>
-            <time dateTime={first.date.toISOString()}>{relativeTime(first.n.created_at, now, props.locale)}</time>
-            {isOpen ? <CaretDown className="inbox-caret" aria-hidden /> : <CaretRight className="inbox-caret" aria-hidden />}
+            <time className={TIME} dateTime={first.date.toISOString()}>{relativeTime(first.n.created_at, now, props.locale)}</time>
+            {isOpen ? <CaretDown className={CARET} aria-hidden /> : <CaretRight className={CARET} aria-hidden />}
           </button>
-          <span className="inbox-tools">
+          <span className={cn(TOOLS, "group-focus-within:flex hover-none:flex")}>
             {unread > 0 && (
               <button type="button" className="icon-button" aria-label={t("Alle davon als gelesen markieren", "Mark all of these as read")} title={t("Alle davon als gelesen markieren", "Mark all of these as read")} onClick={() => change(list, "read")}>
                 <Checks aria-hidden />
@@ -402,19 +451,19 @@ export function Inbox(props: InboxProps) {
   const unreadTotal = Math.max(props.unread, items.filter((i) => i.unread).length);
 
   return (
-    <div className="inbox">
-      <header className="inbox-header">
+    <div className="inbox inbox-tints max-w-215">
+      <header className="flex items-end justify-between gap-x-4 gap-y-3.5 flex-wrap mb-5.5">
         <div>
-          <h1>{t("Posteingang", "Inbox")}</h1>
-          <p>{unreadTotal ? t(`${unreadTotal} ungelesen`, `${unreadTotal} unread`) : t("Alles gelesen", "All caught up")}</p>
+          <h1 className="m-0 text-[1.75rem] leading-[1.2] inbox-narrow:text-[1.5rem]">{t("Posteingang", "Inbox")}</h1>
+          <p className="mx-0 mt-1 mb-0 text-muted-foreground text-md">{unreadTotal ? t(`${unreadTotal} ungelesen`, `${unreadTotal} unread`) : t("Alles gelesen", "All caught up")}</p>
         </div>
-        <div className="inbox-toolbar">
-          <div className="inbox-filter" role="radiogroup" aria-label={t("Benachrichtigungen filtern", "Filter notifications")}>
-            <button type="button" role="radio" aria-checked={filter === "all"} onClick={() => setFilter("all")}>
+        <div className="flex gap-2 items-center flex-wrap">
+          <div className="inline-flex p-0.5 rounded-[0.5rem] bg-surface border border-border" role="radiogroup" aria-label={t("Benachrichtigungen filtern", "Filter notifications")}>
+            <button type="button" role="radio" aria-checked={filter === "all"} className={FILTER} onClick={() => setFilter("all")}>
               {t("Alle", "All")}
             </button>
-            <button type="button" role="radio" aria-checked={filter === "unread"} onClick={() => setFilter("unread")}>
-              {t("Ungelesen", "Unread")} <span className="inbox-count">{unreadTotal}</span>
+            <button type="button" role="radio" aria-checked={filter === "unread"} className={FILTER} onClick={() => setFilter("unread")}>
+              {t("Ungelesen", "Unread")} <span className={COUNT}>{unreadTotal}</span>
             </button>
           </div>
           {unreadTotal > 0 && (
@@ -426,8 +475,8 @@ export function Inbox(props: InboxProps) {
         </div>
       </header>
       {groupBy(shown, (i) => dayOf(i.date, now), DAYS).map(([day, list]) => (
-        <section key={day} className="inbox-day" aria-labelledby={`inbox-day-${day}`}>
-          <h2 id={`inbox-day-${day}`}>{dayLabel(day)}</h2>
+        <section key={day} className="[&+&]:mt-6.5" aria-labelledby={`inbox-day-${day}`}>
+          <h2 id={`inbox-day-${day}`} className="mx-0 mt-0 mb-1.5 pb-1.5 border-b border-b-border text-md font-semibold">{dayLabel(day)}</h2>
           {groupBy(list, (i) => i.line.category, notificationCategories).map(([category, group]) => {
             const Glyph = categoryIcon[category];
             // Similar ones together, in the order of their newest.
@@ -444,12 +493,12 @@ export function Inbox(props: InboxProps) {
               }
             }
             return (
-              <div key={category} className="inbox-group">
-                <h3 id={`inbox-${day}-${category}`}>
+              <div key={category}>
+                <h3 id={`inbox-${day}-${category}`} className="flex items-center gap-1.5 mx-0 mt-3 mb-0.5 pl-2.5 text-xs font-semibold uppercase tracking-[0.05em] text-muted-foreground">
                   <Glyph size={13} weight="bold" aria-hidden />
                   {categoryLabel(category, t)}
                 </h3>
-                <ul aria-labelledby={`inbox-day-${day} inbox-${day}-${category}`}>
+                <ul className="m-0 p-0 list-none" aria-labelledby={`inbox-day-${day} inbox-${day}-${category}`}>
                   {clusters.map((c) => (c.length > 1 ? cluster(c) : row(c[0])))}
                 </ul>
               </div>
@@ -458,7 +507,7 @@ export function Inbox(props: InboxProps) {
         </section>
       ))}
       {filter === "unread" && !!items.length && !items.some((i) => i.unread) && (
-        <p className="muted inbox-note">{t("Keine ungelesenen Benachrichtigungen.", "No unread notifications.")}</p>
+        <p className="muted mx-2.5 my-4">{t("Keine ungelesenen Benachrichtigungen.", "No unread notifications.")}</p>
       )}
       {!items.length && (
         <div className="empty-state">
@@ -468,7 +517,7 @@ export function Inbox(props: InboxProps) {
         </div>
       )}
       {more && !!items.length && (
-        <div className="inbox-load">
+        <div className="flex flex-col items-center gap-1.5 mt-5.5">
           <button type="button" className="button" onClick={() => void loadMore()} disabled={loading} aria-busy={loading}>
             {loading ? t("Lädt …", "Loading …") : t("Ältere laden", "Load older")}
           </button>

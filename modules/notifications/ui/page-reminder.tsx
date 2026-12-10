@@ -14,6 +14,10 @@ import { PAGE_REMINDERS_CHANGED, type PageReminderTarget } from "./page-reminder
 import type { PageReminder } from "@/modules/notifications/page-reminders";
 
 type Choice = "hour" | "tomorrow" | "monday" | "custom";
+// The dialog's parts (Tailwind, unit U4+): a chosen time as the app's blue chip, the fields.
+const CHIP = "chip aria-checked:border-primary aria-checked:[background:var(--blue-light)] aria-checked:text-accent-strong";
+const FIELD = "flex flex-col gap-1 mb-3 text-sm font-[550]";
+const INPUT = "px-2.25 py-1.75 border border-border rounded-[0.5rem] bg-background text-foreground font-field";
 const pad = (n: number) => String(n).padStart(2, "0");
 // "YYYY-MM-DDTHH:MM" of a moment in this device's zone (datetime-local).
 const localInput = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -101,35 +105,34 @@ export default function PageReminderDialog({ target, onClose }: { target: PageRe
       onClose={onClose}
       title={editing ? t("Erinnerung ändern", "Change reminder") : t("Erinnern …", "Remind me …")}
       subtitle={target.title || t("Ohne Titel", "Untitled")}
-      className="page-reminder-dialog"
     >
-      <div className="page-reminder-choices" role="radiogroup" aria-label={t("Wann?", "When?")}>
+      <div className="flex flex-wrap gap-1.5 mb-3" role="radiogroup" aria-label={t("Wann?", "When?")}>
         {quick.map(([key, label]) => (
-          <button key={key} type="button" role="radio" aria-checked={choice === key} className="chip" onClick={() => setChoice(key)}>
+          <button key={key} type="button" role="radio" aria-checked={choice === key} className={CHIP} onClick={() => setChoice(key)}>
             {label}
           </button>
         ))}
-        <button type="button" role="radio" aria-checked={choice === "custom"} className="chip" onClick={() => setChoice("custom")}>
+        <button type="button" role="radio" aria-checked={choice === "custom"} className={CHIP} onClick={() => setChoice("custom")}>
           {t("Eigene Zeit …", "Custom …")}
         </button>
       </div>
       {choice === "custom" && (
-        <label className="page-reminder-field">
+        <label className={FIELD}>
           {t("Datum und Uhrzeit", "Date and time")}
-          <input type="datetime-local" value={custom} min={localInput(new Date())} onChange={(e) => setCustom(e.target.value)} />
+          <input type="datetime-local" className={INPUT} value={custom} min={localInput(new Date())} onChange={(e) => setCustom(e.target.value)} />
         </label>
       )}
       {at && !Number.isNaN(at.getTime()) && (
-        <p className="page-reminder-when" aria-live="polite">
+        <p className="mx-0 mt-0 mb-3 font-semibold" aria-live="polite">
           {t(`Erinnerung am ${reminderWhen(at, tag)}`, `Reminder on ${reminderWhen(at, tag)}`)}
           <small className="muted"> · {zone()}</small>
         </p>
       )}
-      <label className="page-reminder-field">
+      <label className={FIELD}>
         {t("Notiz (optional)", "Note (optional)")}
-        <input type="text" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("Woran erinnern?", "What about?")} />
+        <input type="text" className={INPUT} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("Woran erinnern?", "What about?")} />
       </label>
-      <p className="muted page-reminder-hint">
+      <p className="muted mx-0 mt-0 mb-2">
         {t(
           "Nur für dich – über Posteingang, Push und E-Mail, wie in deinen Benachrichtigungen eingestellt.",
           "Only for you – through the inbox, push and e-mail, as set in your notifications.",
@@ -150,11 +153,11 @@ export default function PageReminderDialog({ target, onClose }: { target: PageRe
         </button>
       </div>
       {others.length > 0 && (
-        <section className="page-reminder-list" aria-label={t("Deine Erinnerungen hier", "Your reminders here")}>
-          <h3>{t("Deine Erinnerungen hier", "Your reminders here")}</h3>
-          <ul>
+        <section aria-label={t("Deine Erinnerungen hier", "Your reminders here")}>
+          <h3 className="mx-0 mt-3.5 mb-1 text-sm font-[650]">{t("Deine Erinnerungen hier", "Your reminders here")}</h3>
+          <ul className="m-0 p-0 list-none">
             {others.map((r) => (
-              <li key={r.id}>
+              <li key={r.id} className="flex items-center justify-between gap-2 min-h-8 text-sm">
                 <span>
                   {reminderWhen(r.at, tag)}
                   {r.note && <span className="muted"> · {r.note}</span>}

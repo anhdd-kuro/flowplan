@@ -8,9 +8,19 @@ import { useState } from "react";
 import { CheckCircle, CircleNotch, WarningCircle, Info } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
+import { cn } from "@/modules/ui/cn";
 import type { PushTestReport, PushTestTarget } from "@/modules/notifications/push-test";
 
 type Translate = Awaited<ReturnType<typeof useT>>;
+
+// The buttons above the test (Tailwind, unit U4+), shared with push-settings.tsx:
+// side by side, wrapping onto the next line aligned the same way. `no-select`:
+// the chrome rule of app/globals.css matched the old class name (`-actions`).
+export const PUSH_ACTIONS = "no-select flex flex-wrap items-center justify-start gap-2 [&>.button]:inline-flex [&>.button]:items-center [&>.button]:gap-1.5 [&>.button]:min-h-9 settings-touch:[&>.button]:min-h-11";
+const NOTE = "inline-flex gap-1.5 items-baseline m-0 text-secondary-text text-sm-plus leading-[1.45]";
+const NOTE_ICON = "flex-none [transform:translateY(0.125rem)]";
+const CODE = "text-sm wrap-anywhere";
+const QUIET = "m-0 text-muted-foreground text-sm-plus leading-[1.5]";
 
 // The state of this browser, which the server cannot know: not subscribed
 // here, or notifications blocked in the browser.
@@ -144,29 +154,29 @@ export default function PushTest({ thisBrowser = null, actions }: { thisBrowser?
   const delivered = report?.targets.filter((target) => target.status === "delivered").length ?? 0;
   const currentListed = !!report?.targets.some((target) => target.current);
   return (
-    <div className="push-test">
-      <div className="push-actions">
+    <div className="display-grid gap-2.5 min-w-0">
+      <div className={cn(PUSH_ACTIONS, "m-0")}>
         {actions}
         <button type="button" className="button" onClick={() => void send()} disabled={busy} aria-busy={busy} aria-describedby="push-test-hint">
           {busy && <CircleNotch size={14} aria-hidden className="spin" />}
           {busy ? t("Wird gesendet …", "Sending …") : t("Testbenachrichtigung senden", "Send test notification")}
         </button>
       </div>
-      <p id="push-test-hint" className="push-test-hint">
+      <p id="push-test-hint" className={QUIET}>
         {t(
           "An alle deine Browser und Apps mit Push – unabhängig von den Benachrichtigungsarten und Ruhezeiten, nicht aber von den Systemeinstellungen des Geräts.",
           "To all your browsers and apps with push – regardless of notification kinds and quiet hours, but not of the device's system settings.",
         )}
       </p>
-      <div aria-live="polite" className="push-test-live">
+      <div aria-live="polite" className="display-grid gap-2 min-w-0">
         {error && (
-          <p className="push-test-error" role="alert">
+          <p className="m-0 text-danger text-md" role="alert">
             {error}
           </p>
         )}
         {report && (
           <>
-            <p className="push-test-summary">
+            <p className={cn("push-test-summary", QUIET, "text-secondary-text font-[550]")}>
               {report.targets.length
                 ? t(`${delivered} von ${report.targets.length} zugestellt`, `${delivered} of ${report.targets.length} delivered`)
                 : t(
@@ -175,24 +185,28 @@ export default function PushTest({ thisBrowser = null, actions }: { thisBrowser?
                   )}
             </p>
             {report.targets.length > 0 && (
-              <ul className="push-test-results">
+              <ul className="push-test-results display-grid gap-1.5 m-0 p-0 list-none">
                 {report.targets.map((target) => {
                   const ok = target.status === "delivered";
                   const notes = noteText(t, target);
                   return (
-                    <li key={target.key} className={ok ? "ok" : "problem"} data-status={target.status}>
-                      {ok ? <CheckCircle size={18} weight="fill" aria-hidden /> : <WarningCircle size={18} weight="fill" aria-hidden />}
-                      <div>
+                    <li
+                      key={target.key}
+                      className="display-grid grid-cols-[1.125rem_minmax(0,1fr)] gap-2.5 [align-items:start] px-3 py-2.5 border border-border rounded-md wrap-anywhere"
+                      data-status={target.status}
+                    >
+                      {ok ? <CheckCircle size={18} weight="fill" aria-hidden className="text-ok" /> : <WarningCircle size={18} weight="fill" aria-hidden className="text-push-problem dark:text-push-problem-dark" />}
+                      <div className="display-grid gap-0.5 min-w-0 text-md leading-[1.45]">
                         <strong>{targetName(t, target)}</strong>
-                        <span className="push-test-channel">{channelLabel(t, target)}</span>
-                        <span className="push-test-status">
+                        <span className="text-muted-foreground text-sm">{channelLabel(t, target)}</span>
+                        <span className="text-foreground">
                           <span className="sr-only">{ok ? t("Erfolgreich:", "Success:") : t("Problem:", "Problem:")} </span>
                           {statusText(t, target, report)}
                           {ok && " ✓"}
                         </span>
                         {notes.map((note) => (
-                          <span key={note} className="push-test-note">
-                            <Info size={14} aria-hidden /> {note}
+                          <span key={note} className={NOTE}>
+                            <Info size={14} aria-hidden className={NOTE_ICON} /> {note}
                           </span>
                         ))}
                       </div>
@@ -202,18 +216,18 @@ export default function PushTest({ thisBrowser = null, actions }: { thisBrowser?
               </ul>
             )}
             {!currentListed && (thisBrowser === "off" || thisBrowser === "denied") && (
-              <p className="push-test-note">
-                <Info size={14} aria-hidden />{" "}
+              <p className={NOTE}>
+                <Info size={14} aria-hidden className={NOTE_ICON} />{" "}
                 {thisBrowser === "denied"
                   ? t("In diesem Browser sind Benachrichtigungen blockiert. Erlaube sie in den Website-Einstellungen des Browsers.", "Notifications are blocked in this browser. Allow them in the browser's site settings.")
                   : t("Dieser Browser ist nicht für Push angemeldet – aktiviere Push oben, um ihn mitzutesten.", "This browser is not signed up for push – enable push above to include it in the test.")}
               </p>
             )}
             {report.diagnostics && (
-              <p className="push-test-diagnostics">
-                {t("Diagnose (Administration):", "Diagnostics (administrators):")} {t("Relay", "Relay")} <code>{report.diagnostics.relayUrl || "–"}</code>
+              <p className={cn("push-test-diagnostics", QUIET)}>
+                {t("Diagnose (Administration):", "Diagnostics (administrators):")} {t("Relay", "Relay")} <code className={CODE}>{report.diagnostics.relayUrl || "–"}</code>
                 {report.relay.enabled ? "" : ` (${t("aus", "off")}${report.relay.reason ? `: ${relayReason(t, report.relay.reason)}` : ""})`} · /.well-known/flowplan-push{" "}
-                {report.diagnostics.wellKnown ? t("aktiv", "enabled") : t("nicht aktiv", "not enabled")} · {t("Instanz (APP_URL)", "Instance (APP_URL)")} <code>{report.diagnostics.instance || "–"}</code>
+                {report.diagnostics.wellKnown ? t("aktiv", "enabled") : t("nicht aktiv", "not enabled")} · {t("Instanz (APP_URL)", "Instance (APP_URL)")} <code className={CODE}>{report.diagnostics.instance || "–"}</code>
                 {report.diagnostics.mobilePush ? "" : " · MOBILE_PUSH=off"}
               </p>
             )}

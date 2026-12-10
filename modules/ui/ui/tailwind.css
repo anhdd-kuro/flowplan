@@ -369,6 +369,91 @@
   animation-direction: alternate;
 }
 
+/* Notifications (unit U4+, modules/notifications/ui). The inbox stacks a
+ * row's action under its text in a main area of 640px and below; the
+ * settings' matrix and webhook rows stack at 700px and below (screen or main
+ * area, as both rules of the old CSS); a webhook's address grows to a 44px
+ * target at 860px and below, and in the settings at that width a button is
+ * 44px high (settings-touch, the old rule's `.settings-shell .settings-body`);
+ * hover-hover: a screen with hover (the opposite of hover-none). All
+ * inclusive, as max-width of the old CSS. The old inbox's :hover rules applied
+ * by touch too (a tapped row stays :hover): group-hover-any keeps that for the
+ * badge's border, touch-hover is the old reset of the row's background then. */
+@custom-variant inbox-narrow (@container main (width <= 40rem));
+@custom-variant settings-narrow {
+  @media (width <= 43.75rem) {
+    @slot;
+  }
+  @container main (width <= 43.75rem) {
+    @slot;
+  }
+}
+@custom-variant webhook-touch (@media (width <= 53.75rem));
+@custom-variant settings-touch {
+  @media (width <= 53.75rem) {
+    .settings-shell .settings-body & {
+      @slot;
+    }
+  }
+}
+@custom-variant hover-hover (@media (hover: hover));
+@custom-variant group-hover-any (&:is(:where(.group):hover *));
+@custom-variant touch-hover {
+  @media (hover: none) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+/* The inbox's tints of its groups (inbox-tints, on the inbox), light and dark,
+ * and the push test's colour of a problem. */
+@theme inline reference {
+  --color-inbox-red: var(--inbox-red);
+  --color-inbox-red-bg: var(--inbox-red-bg);
+  --color-inbox-amber: var(--inbox-amber);
+  --color-inbox-amber-bg: var(--inbox-amber-bg);
+  --color-inbox-green: var(--inbox-green);
+  --color-inbox-green-bg: var(--inbox-green-bg);
+  --color-inbox-violet: var(--inbox-violet);
+  --color-inbox-violet-bg: var(--inbox-violet-bg);
+  --color-push-problem: #b7791f;
+  --color-push-problem-dark: #f2c27a;
+}
+@utility inbox-tints {
+  --inbox-red: #b42318;
+  --inbox-red-bg: #fdecea;
+  --inbox-amber: #8a5200;
+  --inbox-amber-bg: #fdf1dc;
+  --inbox-green: #1f7a4d;
+  --inbox-green-bg: #e4f4ec;
+  --inbox-violet: #6b3fc4;
+  --inbox-violet-bg: #efe8fb;
+  [data-theme="dark"] & {
+    --inbox-red: #ff9b8f;
+    --inbox-red-bg: #3a1d1b;
+    --inbox-amber: #f1c27a;
+    --inbox-amber-bg: #33270f;
+    --inbox-green: #85d3a8;
+    --inbox-green-bg: #15301f;
+    --inbox-violet: #c8b2ff;
+    --inbox-violet-bg: #2a2142;
+  }
+}
+/* The inbox filter's chosen choice; the webhook page's bar of actions, its
+ * shadow upwards. */
+@utility shadow-chip {
+  box-shadow: 0 0.0625rem 0.125rem #0000001a;
+}
+@utility shadow-bar-up {
+  box-shadow: 0 -0.25rem 1rem #1d1a1410;
+}
+/* A field of the "Remind me …" dialog: the font of its label, not bold
+ * (a `font` shorthand, which longhands cannot write in this order). */
+@utility font-field {
+  font: inherit;
+  font-weight: 400;
+}
+
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
  * shadcn/ui components (U3). */
@@ -382,6 +467,8 @@
 @source "../../viewers/ui/viewer2d/dialog.tsx";
 /* Forms and surveys (unit U4). */
 @source "../../forms/ui";
+/* Notifications (unit U4+). */
+@source "../../notifications/ui";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

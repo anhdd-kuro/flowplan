@@ -62,8 +62,8 @@ export function NotificationSoundSettings({ save }: { save: (body: Record<string
           "A short, quiet sound while Flowplan is open – in the browser and in the desktop app's window. Only one tab plays it, never for what you set off yourself. The browser allows it only after you clicked or typed in Flowplan once. Applies on all devices.",
         )}
       >
-        <div className="notification-sound-control">
-          <div className="segmented" role="radiogroup" aria-label={t("Ton bei neuen Benachrichtigungen", "Sound for new notifications")}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="segmented max-w-full" role="radiogroup" aria-label={t("Ton bei neuen Benachrichtigungen", "Sound for new notifications")}>
             {NOTIFICATION_SOUNDS.map((value) => (
               <label key={value} data-active={sound === value}>
                 <input type="radio" name="notification-sound" checked={sound === value} onChange={() => choose(value)} /> {names[value]}
