@@ -12,7 +12,23 @@
 // minute.
 import { accessSync, constants, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { all, one } from "@/modules/platform/db";
+import { and, count, desc, eq, exists, gt, gte, inArray, isNull, like, lt, ne, notLike, or, sql, type SQL } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { aiCellJobsTable } from "@/modules/platform/db-schema/ai-cell-jobs";
+import { aiEmbedDirtyTable } from "@/modules/platform/db-schema/ai-embed-dirty";
+import { auditTable } from "@/modules/platform/db-schema/audit";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { mailQueueTable } from "@/modules/platform/db-schema/mail-queue";
+import { opsEventsTable } from "@/modules/platform/db-schema/ops-events";
+import { pushDeliveriesTable } from "@/modules/platform/db-schema/push-deliveries";
+import { searchDirtyTable } from "@/modules/platform/db-schema/search-dirty";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { webhookDeliveriesTable } from "@/modules/platform/db-schema/webhook-deliveries";
+import { opsAlertsTable } from "./db-schema/ops-alerts";
+import { restartEventsTable } from "./db-schema/restart-events";
 import { buildInfo } from "@/modules/platform/build-info";
 import { instanceMetrics } from "./instance-ops";
 import { mailStatus } from "@/modules/notifications/mail";
@@ -70,6 +86,7 @@ function uploadsWritable() {
 }
 async function databaseReachable() {
   try {
+    // A connection check on no table: raw.
     await one("SELECT 1");
     return true;
   } catch {
@@ -123,6 +140,15 @@ export async function monitoringHealth(now = Date.now(), update: UpdateStatus | 
 
 /* ---------- Live numbers ---------- */
 
+const u = usersTable,
+  oe = opsEventsTable,
+  wd = webhookDeliveriesTable,
+  pd = pushDeliveriesTable,
+  mq = mailQueueTable;
+// The hour an ops event fell in (no parameter: it is repeated in GROUP BY and ORDER BY).
+const eventHour = sql<number>`(${oe.at}/3600000)*3600000`;
+// Accounts that still exist, without demo guests and deleted accounts.
+const realAccounts = () => and(isNull(u.demo_until), notLike(u.subject, "deleted:%"));
 const midnight = (now: number) => {
   const d = new Date(now);
   d.setHours(0, 0, 0, 0);
@@ -132,13 +158,20 @@ const midnight = (now: number) => {
 // (modules/admin/user-activity.ts), else a request of one of their sessions.
 export const activeSince = async (since: number) =>
   Number(
-    (await one<{ n: number }>(
-      "SELECT COUNT(*) n FROM users u WHERE u.disabled=0 AND (u.last_active_at>=? OR EXISTS (SELECT 1 FROM sessions s WHERE s.user_id=u.id AND s.last_seen>=?))",
-      since,
-      since,
-    ))?.n || 0,
+    (await orm
+      .select({ n: count() })
+      .from(u)
+      .where(
+        and(
+          eq(u.disabled, 0),
+          or(
+            gte(u.last_active_at, since),
+            exists(orm.select({ one: sql`1` }).from(sessionsTable).where(and(eq(sessionsTable.user_id, u.id), gte(sessionsTable.last_seen, since)))),
+          ),
+        ),
+      ))[0]?.n || 0,
   );
-const events = async (kind: string, since: number) => Number((await one<{ n: number }>("SELECT COUNT(*) n FROM ops_events WHERE kind=? AND at>=?", kind, since))?.n || 0);
+const events = async (kind: string, since: number) => Number((await orm.select({ n: count() }).from(oe).where(and(eq(oe.kind, kind), gte(oe.at, since))))[0]?.n || 0);
 
 // Whether AI is set up at all (switched on with a provider of the instance,
 // or own providers allowed) – the start page shows its AI panel only then.
@@ -200,13 +233,14 @@ export type MonitoringServer = Awaited<ReturnType<typeof monitoringServer>>;
 
 /* ---------- Storage (cached a minute) ---------- */
 
-const MEDIA: [string, string][] = [
-  ["images", "mime LIKE 'image/%'"],
-  ["video", "mime LIKE 'video/%'"],
-  ["audio", "mime LIKE 'audio/%'"],
+const mime = filesTable.mime;
+const MEDIA: [string, SQL][] = [
+  ["images", sql`${mime} like 'image/%'`],
+  ["video", sql`${mime} like 'video/%'`],
+  ["audio", sql`${mime} like 'audio/%'`],
   [
     "documents",
-    "(mime='application/pdf' OR mime LIKE 'text/%' OR mime LIKE '%officedocument%' OR mime LIKE '%msword%' OR mime LIKE '%ms-excel%' OR mime LIKE '%ms-powerpoint%' OR mime LIKE '%opendocument%' OR mime LIKE '%rtf%')",
+    sql`(${mime} = 'application/pdf' or ${mime} like 'text/%' or ${mime} like '%officedocument%' or ${mime} like '%msword%' or ${mime} like '%ms-excel%' or ${mime} like '%ms-powerpoint%' or ${mime} like '%opendocument%' or ${mime} like '%rtf%')`,
   ],
 ];
 const cache = globalThis as unknown as { flowplanMonitoringStorage?: { at: number; value: Awaited<ReturnType<typeof storageBlockUncached>> } };
@@ -216,7 +250,7 @@ async function storageBlockUncached(now: number) {
   let counted = 0,
     countedFiles = 0;
   for (const [key, where] of MEDIA) {
-    const row = await one<{ bytes: number; n: number }>(`SELECT COALESCE(SUM(size),0) bytes,COUNT(*) n FROM files WHERE ${where}`);
+    const [row] = await orm.select({ bytes: sql<number>`coalesce(sum(${filesTable.size}), 0)`, n: count() }).from(filesTable).where(where);
     const bytes = Number(row?.bytes || 0);
     counted += bytes;
     countedFiles += Number(row?.n || 0);
@@ -268,19 +302,21 @@ export async function deliveries(now = Date.now(), days = 7) {
       if (d) d[kind]++;
     }
   };
-  add("webhooks", await all<{ at: number }>("SELECT delivered_at at FROM webhook_deliveries WHERE delivered_at>=?", since));
-  add("push", await all<{ at: number }>("SELECT delivered_at at FROM push_deliveries WHERE delivered_at>=?", since));
-  add("mail", await all<{ at: number }>("SELECT sent_at at FROM mail_queue WHERE sent_at>=?", since));
+  add("webhooks", (await orm.select({ at: wd.delivered_at }).from(wd).where(gte(wd.delivered_at, since))) as { at: number }[]);
+  add("push", (await orm.select({ at: pd.delivered_at }).from(pd).where(gte(pd.delivered_at, since))) as { at: number }[]);
+  add("mail", (await orm.select({ at: mq.sent_at }).from(mq).where(gte(mq.sent_at, since))) as { at: number }[]);
+  const n = async (table: PgTable, where: SQL | undefined) => Number((await orm.select({ n: count() }).from(table).where(where))[0]?.n || 0);
   const failed =
-    Number((await one<{ n: number }>("SELECT COUNT(*) n FROM webhook_deliveries WHERE delivered_at IS NULL AND attempts>=6 AND created_at>=?", since))?.n || 0) +
-    Number((await one<{ n: number }>("SELECT COUNT(*) n FROM push_deliveries WHERE delivered_at IS NULL AND attempts>=5"))?.n || 0) +
-    Number((await one<{ n: number }>("SELECT COUNT(*) n FROM mail_queue WHERE sent_at IS NULL AND attempts>=8"))?.n || 0);
+    (await n(wd, and(isNull(wd.delivered_at), gte(wd.attempts, 6), gte(wd.created_at, since)))) +
+    (await n(pd, and(isNull(pd.delivered_at), gte(pd.attempts, 5)))) +
+    (await n(mq, and(isNull(mq.sent_at), gte(mq.attempts, 8))));
   return { days: [...out.values()], failed };
 }
 
-const count = async (sql: string, ...args: (string | number)[]) => {
+// COUNT(*) of a table's rows that match; 0 when the table cannot be read.
+const countOf = async (table: PgTable, where?: SQL) => {
   try {
-    return Number((await one<{ n: number }>(sql, ...args))?.n || 0);
+    return Number((await orm.select({ n: count() }).from(table).where(where))[0]?.n || 0);
   } catch {
     return 0;
   }
@@ -291,11 +327,11 @@ export async function queues() {
   const webhooks = await webhookFailures();
   const mail = await mailStatus();
   return {
-    search: await count("SELECT COUNT(*) n FROM search_dirty"),
+    search: await countOf(searchDirtyTable),
     mail: mail.configured ? mail.pending : null,
-    push: await count("SELECT COUNT(*) n FROM push_deliveries WHERE delivered_at IS NULL AND attempts<5"),
-    aiFields: await count("SELECT COUNT(*) n FROM ai_cell_jobs"),
-    aiIndex: await count("SELECT COUNT(*) n FROM ai_embed_dirty"),
+    push: await countOf(pd, and(isNull(pd.delivered_at), lt(pd.attempts, 5))),
+    aiFields: await countOf(aiCellJobsTable),
+    aiIndex: await countOf(aiEmbedDirtyTable),
     s3: mirror.enabled ? mirror.pending : null,
     webhooksRetrying: webhooks.retrying,
     webhooksGivenUp: webhooks.givenUp,
@@ -345,7 +381,8 @@ export async function monitoringEvents(now = Date.now(), update: UpdateStatus | 
     );
   for (const r of (await markdownExportStatus()).runs.filter((r) => r.at >= since).slice(-5))
     out.push(r.error ? { kind: "export_failed", level: "error", at: r.at, detail: r.error } : { kind: "export_ok", level: "ok", at: r.at });
-  for (const a of await all<{ event: string; sent_at: number; status: number | null; error: string | null }>("SELECT event,sent_at,status,error FROM ops_alerts WHERE sent_at>=? ORDER BY sent_at DESC LIMIT 10", since))
+  const oa = opsAlertsTable;
+  for (const a of await orm.select({ event: oa.event, sent_at: oa.sent_at, status: oa.status, error: oa.error }).from(oa).where(gte(oa.sent_at, since)).orderBy(desc(oa.sent_at)).limit(10))
     out.push({ kind: "alert_sent", level: "warn", at: a.sent_at, subject: a.event, detail: a.error || (a.status ? `HTTP ${a.status}` : undefined) });
   // Hours with many failed sign-ins or refusals (a fifth of the alert threshold).
   const spike = Math.max(5, Math.round(LOGIN_ALERT_THRESHOLD / 5));
@@ -353,15 +390,20 @@ export async function monitoringEvents(now = Date.now(), update: UpdateStatus | 
     ["login_failure", "login_spike"],
     ["rate_limited", "rate_limit_spike"],
   ] as const)
-    for (const h of await all<{ hour: number; n: number }>(
-      "SELECT (at/3600000)*3600000 AS hour,COUNT(*) n FROM ops_events WHERE kind=? AND at>=? GROUP BY (at/3600000)*3600000 HAVING COUNT(*)>=? ORDER BY hour DESC LIMIT 5",
-      kind,
-      since,
-      spike,
-    ))
+    for (const h of await orm
+      .select({ hour: eventHour, n: count() })
+      .from(oe)
+      .where(and(eq(oe.kind, kind), gte(oe.at, since)))
+      .groupBy(eventHour)
+      .having(sql`count(*) >= ${spike}`)
+      .orderBy(desc(eventHour))
+      .limit(5))
       out.push({ kind: event, level: "warn", at: Number(h.hour) + HOUR - 1, count: Number(h.n) });
   if (update) out.push({ kind: "update", level: "info", at: now, subject: update.latest });
-  const mail = await one<{ n: number; at: number | null }>("SELECT COUNT(*) n,MAX(next_at) at FROM mail_queue WHERE sent_at IS NULL AND attempts>=8");
+  const [mail] = await orm
+    .select({ n: count(), at: sql<number | null>`max(${mq.next_at})` })
+    .from(mq)
+    .where(and(isNull(mq.sent_at), gte(mq.attempts, 8)));
   if (mail?.n) out.push({ kind: "mail_failed", level: "warn", at: Number(mail.at || now), count: Number(mail.n) });
   for (const w of (await webhookFailures()).recent.filter((w) => w.attempts >= 6))
     out.push({ kind: "webhook_failed", level: "warn", at: w.at, subject: w.host, detail: w.error, count: w.attempts });
@@ -370,15 +412,17 @@ export async function monitoringEvents(now = Date.now(), update: UpdateStatus | 
   if (pendingRestore()) out.push({ kind: "restore_pending", level: "warn", at: now });
   out.push({ kind: "started", level: "info", at: now - Math.round(process.uptime() * 1000), subject: buildInfo().version });
   // Unexpected restarts (modules/admin/restarts/history.ts): the reason as subject.
-  for (const r of await all<{ at: number; reason: string; instance: string; error: string | null }>(
-    "SELECT at,reason,instance,error FROM restart_events WHERE reason<>'clean' AND at>=? ORDER BY at DESC LIMIT 5",
-    since,
-  ))
+  const re = restartEventsTable;
+  for (const r of await orm.select({ at: re.at, reason: re.reason, instance: re.instance, error: re.error }).from(re).where(and(ne(re.reason, "clean"), gte(re.at, since))).orderBy(desc(re.at)).limit(5))
     out.push({ kind: "restart", level: r.reason === "crash" ? "error" : "warn", at: Number(r.at), subject: r.reason, detail: r.error ? r.error.split("\n")[0].slice(0, 200) : r.instance || undefined });
-  for (const a of await all<{ action: string; created_at: string; name: string | null }>(
-    "SELECT a.action,a.created_at,u.name FROM audit a LEFT JOIN users u ON u.id=a.actor_id WHERE a.action LIKE 'admin.%' AND a.created_at>=? ORDER BY a.created_at DESC LIMIT 10",
-    new Date(since).toISOString().replace("T", " ").slice(0, 19),
-  ))
+  const au = auditTable;
+  for (const a of (await orm
+    .select({ action: au.action, created_at: au.created_at, name: u.name })
+    .from(au)
+    .leftJoin(u, eq(u.id, au.actor_id))
+    .where(and(like(au.action, "admin.%"), gte(au.created_at, new Date(since).toISOString().replace("T", " ").slice(0, 19))))
+    .orderBy(desc(au.created_at))
+    .limit(10)) as { action: string; created_at: string; name: string | null }[])
     out.push({ kind: "admin", level: "info", at: Date.parse(a.created_at.replace(" ", "T") + "Z"), subject: a.action, detail: a.name || undefined });
   return out.filter((e) => Number.isFinite(e.at)).sort((a, b) => b.at - a.at).slice(0, limit);
 }
@@ -399,16 +443,16 @@ export async function accountsGlance(now = Date.now(), days = 30) {
   const keys = lastDays(now, days);
   const since = midnight(now) - (days - 1) * DAY;
   const perDay = new Map(keys.map((day) => [day, 0]));
-  for (const r of await all<{ created_at: string }>("SELECT created_at FROM users WHERE demo_until IS NULL AND subject NOT LIKE 'deleted:%' AND created_at>=?", sqliteTime(since))) {
+  for (const r of (await orm.select({ created_at: u.created_at }).from(u).where(and(realAccounts(), gte(u.created_at, sqliteTime(since))))) as { created_at: string }[]) {
     const at = fromSqlite(r.created_at);
     if (!Number.isFinite(at)) continue;
     const day = localDay(at);
     if (perDay.has(day)) perDay.set(day, perDay.get(day)! + 1);
   }
   return {
-    total: await count("SELECT COUNT(*) n FROM users WHERE demo_until IS NULL AND subject NOT LIKE 'deleted:%'"),
-    disabled: await count("SELECT COUNT(*) n FROM users WHERE demo_until IS NULL AND subject NOT LIKE 'deleted:%' AND disabled=1"),
-    sessions: await count("SELECT COUNT(*) n FROM sessions WHERE expires>?", now),
+    total: await countOf(u, realAccounts()),
+    disabled: await countOf(u, and(realAccounts(), eq(u.disabled, 1))),
+    sessions: await countOf(sessionsTable, gt(sessionsTable.expires, now)),
     perDay: [...perDay].map(([day, created]) => ({ day, created })),
   };
 }
@@ -421,10 +465,11 @@ export async function signinsGlance(now = Date.now(), withSuccess = true) {
   const start = end - 23 * HOUR;
   const hours = new Map<number, { at: number; ok: number; failed: number }>();
   for (let at = start; at <= end; at += HOUR) hours.set(at, { at, ok: 0, failed: 0 });
-  for (const r of await all<{ hour: number; kind: string; n: number }>(
-    "SELECT (at/3600000)*3600000 AS hour,kind,COUNT(*) n FROM ops_events WHERE at>=? AND kind IN ('login_success','login_failure') GROUP BY (at/3600000)*3600000,kind",
-    start,
-  )) {
+  for (const r of await orm
+    .select({ hour: eventHour, kind: oe.kind, n: count() })
+    .from(oe)
+    .where(and(gte(oe.at, start), inArray(oe.kind, ["login_success", "login_failure"])))
+    .groupBy(eventHour, oe.kind)) {
     const h = hours.get(Number(r.hour));
     if (!h) continue;
     if (r.kind === "login_success") h.ok += Number(r.n);

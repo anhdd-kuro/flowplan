@@ -31,7 +31,12 @@
 // "error-digest-run"). Switched off, the state is still kept up to date and
 // no notification is sent.
 import { z } from "zod";
-import { all, audit, id, one, run } from "@/modules/platform/db";
+import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { audit, id } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { errorDigestStateTable } from "./db-schema/error-digest-state";
 import { HttpError } from "@/modules/platform/http-error";
 import { errorDetails, type ErrorRange } from "@/modules/platform/error-details";
 import { isErrorSignature, type ErrorGroupView, type ErrorSignatureMark } from "@/modules/platform/error-report";
@@ -47,19 +52,26 @@ const RUN_KEY = "error-digest-run";
 export const ERROR_DIGEST_LINK = "#settings/instance/monitoring/errors";
 
 type StateRow = { signature: string; first_seen: number; last_seen: number; last_digest_at: number | null; reported_at: number | null; issue_url: string | null; muted_until: number | null };
+const ds = errorDigestStateTable,
+  is = instanceSettingsTable;
+// Every column of StateRow (the rows stay in this file).
+const STATE_ROW = { signature: ds.signature, first_seen: ds.first_seen, last_seen: ds.last_seen, last_digest_at: ds.last_digest_at, reported_at: ds.reported_at, issue_url: ds.issue_url, muted_until: ds.muted_until };
 
 /* ---------- The setting ---------- */
 
 export async function errorDigestSetting(): Promise<{ enabled: boolean }> {
   try {
-    const row = await one<{ value: string }>("SELECT value FROM instance_settings WHERE key=?", SETTING_KEY);
+    const [row] = await orm.select({ value: is.value }).from(is).where(eq(is.key, SETTING_KEY)).limit(1);
     return { enabled: row ? JSON.parse(row.value)?.enabled !== false : true };
   } catch {
     return { enabled: true };
   }
 }
 export async function saveErrorDigestSetting(enabled: boolean) {
-  await run("INSERT INTO instance_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", SETTING_KEY, JSON.stringify({ enabled }));
+  await orm
+    .insert(is)
+    .values({ key: SETTING_KEY, value: JSON.stringify({ enabled }) })
+    .onConflictDoUpdate({ target: is.key, set: { value: sql`excluded.value` } });
   return { enabled };
 }
 
@@ -179,19 +191,22 @@ async function states(signatures: string[]) {
   for (let i = 0; i < signatures.length; i += 200) {
     const slice = signatures.slice(i, i + 200);
     if (!slice.length) continue;
-    for (const r of await all<StateRow>(`SELECT * FROM error_digest_state WHERE signature IN (${slice.map(() => "?").join(",")})`, ...slice)) map.set(r.signature, r);
+    for (const r of await orm.select(STATE_ROW).from(ds).where(inArray(ds.signature, slice))) map.set(r.signature, r);
   }
   return map;
 }
 async function remember(c: Pick<DigestCandidate, "signature" | "firstSeen" | "lastSeen">, digestAt: number | null) {
-  await run(
-    `INSERT INTO error_digest_state(signature,first_seen,last_seen,last_digest_at) VALUES(?,?,?,?)
-     ON CONFLICT(signature) DO UPDATE SET first_seen=CASE WHEN excluded.first_seen<error_digest_state.first_seen THEN excluded.first_seen ELSE error_digest_state.first_seen END,last_seen=CASE WHEN excluded.last_seen>error_digest_state.last_seen THEN excluded.last_seen ELSE error_digest_state.last_seen END,last_digest_at=COALESCE(excluded.last_digest_at,error_digest_state.last_digest_at)`,
-    c.signature,
-    c.firstSeen,
-    c.lastSeen,
-    digestAt,
-  );
+  await orm
+    .insert(ds)
+    .values({ signature: c.signature, first_seen: c.firstSeen, last_seen: c.lastSeen, last_digest_at: digestAt })
+    .onConflictDoUpdate({
+      target: ds.signature,
+      set: {
+        first_seen: sql`case when excluded.first_seen < ${ds.first_seen} then excluded.first_seen else ${ds.first_seen} end`,
+        last_seen: sql`case when excluded.last_seen > ${ds.last_seen} then excluded.last_seen else ${ds.last_seen} end`,
+        last_digest_at: sql`coalesce(excluded.last_digest_at, ${ds.last_digest_at})`,
+      },
+    });
 }
 // One digest: chooses, notifies the administrators (when switched on) and
 // brings the state up to date. Answers what it chose.
@@ -203,13 +218,13 @@ export async function runErrorDigest(now = Date.now(), options: { notify?: boole
   const notify = options.notify ?? (await errorDigestSetting()).enabled;
   const chosen = new Set(items.map((i) => i.signature));
   for (const c of candidates) await remember(c, notify && chosen.has(c.signature) ? now : null);
-  await run("DELETE FROM error_digest_state WHERE last_seen<? AND (muted_until IS NULL OR muted_until<?)", now - ERROR_DIGEST.keepDays * DAY, now);
+  await orm.delete(ds).where(and(lt(ds.last_seen, now - ERROR_DIGEST.keepDays * DAY), or(isNull(ds.muted_until), lt(ds.muted_until, now))));
   if (!notify || !items.length) return { items, more, sent: 0 };
   const { adminUserIds } = await import("@/modules/auth/auth");
   const body = digestText(items, more);
   let sent = 0;
   for (const admin of await adminUserIds()) {
-    await run("INSERT INTO notifications(id,user_id,body,kind,link) VALUES(?,?,?,'error_digest',?)", id(), admin, body, ERROR_DIGEST_LINK);
+    await orm.insert(notificationsTable).values({ id: id(), user_id: admin, body, kind: "error_digest", link: ERROR_DIGEST_LINK });
     sent++;
   }
   try {
@@ -224,12 +239,13 @@ export async function claimDigestRun(now = Date.now(), zone = digestZone()) {
   const local = localParts(now, zone);
   if (local.weekday !== 1 || local.hour < ERROR_DIGEST.hour) return false;
   const value = JSON.stringify({ week: local.day });
-  const moved = await run(
-    "INSERT INTO instance_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value WHERE instance_settings.value<>excluded.value",
-    RUN_KEY,
-    value,
+  const moved = await changes(
+    orm
+      .insert(is)
+      .values({ key: RUN_KEY, value })
+      .onConflictDoUpdate({ target: is.key, set: { value: sql`excluded.value` }, setWhere: sql`${is.value} <> excluded.value` }),
   );
-  return moved.changes > 0;
+  return moved > 0;
 }
 export async function errorDigestIfDue(now = Date.now()) {
   if (!(await claimDigestRun(now))) return null;
@@ -291,17 +307,20 @@ export async function applyErrorMark(user: Identity, input: ErrorMarkAction, now
     await audit(user.id, "admin.errors.digest", "instance", input.enabled ? "on" : "off");
     return;
   }
-  const existing = await one<StateRow>("SELECT * FROM error_digest_state WHERE signature=?", input.signature);
+  const [existing] = await orm.select({ signature: ds.signature }).from(ds).where(eq(ds.signature, input.signature)).limit(1);
   if (!existing) {
     const seen = await seenOf(input.signature, now);
     if (!seen) throw new HttpError(404, "Diese Fehlerart gibt es nicht mehr.");
     await remember({ signature: input.signature, ...seen }, null);
   }
   if (input.action === "errors.reported") {
-    await run("UPDATE error_digest_state SET reported_at=?,issue_url=? WHERE signature=?", input.reported ? now : null, input.reported ? input.issueUrl || null : null, input.signature);
+    await orm
+      .update(ds)
+      .set({ reported_at: input.reported ? now : null, issue_url: input.reported ? input.issueUrl || null : null })
+      .where(eq(ds.signature, input.signature));
     await audit(user.id, "admin.errors.reported", "instance", `${input.signature}${input.reported ? "" : " (undone)"}`);
   } else {
-    await run("UPDATE error_digest_state SET muted_until=? WHERE signature=?", input.weeks ? now + input.weeks * WEEK : null, input.signature);
+    await orm.update(ds).set({ muted_until: input.weeks ? now + input.weeks * WEEK : null }).where(eq(ds.signature, input.signature));
     await audit(user.id, "admin.errors.mute", "instance", `${input.signature} ${input.weeks}w`);
   }
 }

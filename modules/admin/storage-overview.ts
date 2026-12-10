@@ -4,7 +4,25 @@
 import { AwsClient } from "aws4fetch";
 import { statSync } from "node:fs";
 import { resolve } from "node:path";
-import { all, databaseBytes, one, tableSizes } from "@/modules/platform/db";
+import { and, count, eq, gt, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
+import { databaseBytes, tableSizes } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { commentsTable } from "@/modules/platform/db-schema/comments";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { formsTable } from "@/modules/platform/db-schema/forms";
+import { inlineMessagesTable } from "@/modules/platform/db-schema/inline-messages";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { publicationsTable } from "@/modules/platform/db-schema/publications";
+import { rowSnapshotsTable } from "@/modules/platform/db-schema/row-snapshots";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
+import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { templatesTable } from "@/modules/platform/db-schema/templates";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { storageConfig, storageStatus, uploadCacheStatus } from "@/modules/platform/storage";
 
 const dataDir = () => resolve(/*turbopackIgnore: true*/ process.env.FLOWPLAN_DATA_DIR || "./data");
@@ -15,13 +33,15 @@ function fileSize(path: string) {
     return 0;
   }
 }
-const count = async (sql: string) => {
+// COUNT(*) of a table's rows that match; 0 when the table cannot be read.
+const countOf = async (table: PgTable, where?: SQL) => {
   try {
-    return Number((await one<{ n: number }>(sql))?.n || 0);
+    return Number((await orm.select({ n: count() }).from(table).where(where))[0]?.n || 0);
   } catch {
     return 0;
   }
 };
+const p = pagesTable;
 
 // Tables of the SQLite file grouped by what they hold.
 const GROUPS: { key: string; label: string; match: (table: string) => boolean }[] = [
@@ -132,9 +152,9 @@ async function bucketContents() {
 
 export async function storageOverview() {
   const dir = dataDir();
-  const files = await all<{ id: string; mime: string; size: number }>(
-    "SELECT id,mime,COALESCE(size,0) size FROM files",
-  );
+  const files = (await orm
+    .select({ id: filesTable.id, mime: filesTable.mime, size: sql<number>`coalesce(${filesTable.size}, 0)` })
+    .from(filesTable)) as { id: string; mime: string; size: number }[];
   const mimeById = new Map(files.map((f) => [f.id, f.mime || ""]));
   const local = emptyMedia();
   for (const f of files) {
@@ -142,35 +162,27 @@ export async function storageOverview() {
     bucket.files++;
     bucket.bytes += Number(f.size);
   }
-  const pages = async (kind: string) =>
-    await count(`SELECT COUNT(*) n FROM pages WHERE deleted_at IS NULL AND kind='${kind}'`);
+  const pages = async (kind: string) => await countOf(p, and(isNull(p.deleted_at), eq(p.kind, kind)));
   const counts = {
-    users: await count("SELECT COUNT(*) n FROM users WHERE disabled=0"),
-    disabledUsers: await count("SELECT COUNT(*) n FROM users WHERE disabled=1"),
-    sessions: await count(`SELECT COUNT(*) n FROM sessions WHERE expires>${Date.now()}`),
-    workspaces: await count("SELECT COUNT(*) n FROM workspaces"),
-    spaces: await count("SELECT COUNT(*) n FROM spaces WHERE deleted_at IS NULL"),
-    documents: await count(
-      "SELECT COUNT(*) n FROM pages WHERE deleted_at IS NULL AND kind='document' AND journal_date IS NULL",
-    ),
+    users: await countOf(usersTable, eq(usersTable.disabled, 0)),
+    disabledUsers: await countOf(usersTable, eq(usersTable.disabled, 1)),
+    sessions: await countOf(sessionsTable, gt(sessionsTable.expires, Date.now())),
+    workspaces: await countOf(workspacesTable),
+    spaces: await countOf(spacesTable, isNull(spacesTable.deleted_at)),
+    documents: await countOf(p, and(isNull(p.deleted_at), eq(p.kind, "document"), isNull(p.journal_date))),
     databases: await pages("database"),
     whiteboards: await pages("whiteboard"),
     journals: await pages("journal"),
-    journalDays: await count(
-      "SELECT COUNT(*) n FROM pages WHERE deleted_at IS NULL AND journal_date IS NOT NULL",
-    ),
-    trashedPages: await count("SELECT COUNT(*) n FROM pages WHERE deleted_at IS NOT NULL"),
-    rows: await count("SELECT COUNT(*) n FROM rows"),
+    journalDays: await countOf(p, and(isNull(p.deleted_at), isNotNull(p.journal_date))),
+    trashedPages: await countOf(p, isNotNull(p.deleted_at)),
+    rows: await countOf(rowsTable),
     files: files.length,
-    comments:
-      (await count("SELECT COUNT(*) n FROM comments")) +
-      (await count("SELECT COUNT(*) n FROM inline_messages WHERE deleted=0")),
-    versions:
-      (await count("SELECT COUNT(*) n FROM snapshots")) + (await count("SELECT COUNT(*) n FROM row_snapshots")),
-    templates: await count("SELECT COUNT(*) n FROM templates"),
-    shareLinks: await count("SELECT COUNT(*) n FROM share_links"),
-    publications: await count("SELECT COUNT(*) n FROM publications"),
-    forms: await count("SELECT COUNT(*) n FROM forms WHERE enabled=1"),
+    comments: (await countOf(commentsTable)) + (await countOf(inlineMessagesTable, eq(inlineMessagesTable.deleted, 0))),
+    versions: (await countOf(snapshotsTable)) + (await countOf(rowSnapshotsTable)),
+    templates: await countOf(templatesTable),
+    shareLinks: await countOf(shareLinksTable),
+    publications: await countOf(publicationsTable),
+    forms: await countOf(formsTable, eq(formsTable.enabled, 1)),
   };
   const wal = fileSize(resolve(dir, "flowplan.sqlite-wal"));
 

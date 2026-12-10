@@ -3,7 +3,21 @@
 // section, only from data the server already keeps. Numbers and states, no
 // texts – the browser words them in its language. Administrators only, never
 // with an API token (app/api/admin/summary/handler.ts).
-import { all, one } from "@/modules/platform/db";
+import { and, count, eq, gt, gte, isNotNull, isNull, notLike, or, sql, type SQL } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
+import { orm } from "@/modules/platform/orm";
+import { auditTable } from "@/modules/platform/db-schema/audit";
+import { contentReportsTable } from "@/modules/platform/db-schema/content-reports";
+import { customDomainsTable } from "@/modules/platform/db-schema/custom-domains";
+import { pluginsTable } from "@/modules/platform/db-schema/plugins";
+import { scimTokensTable } from "@/modules/platform/db-schema/scim-tokens";
+import { securityBlocksTable } from "@/modules/platform/db-schema/security-blocks";
+import { securityEventsTable } from "@/modules/platform/db-schema/security-events";
+import { securityIncidentsTable } from "@/modules/platform/db-schema/security-incidents";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { ssoMappingsTable } from "@/modules/platform/db-schema/sso-mappings";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { buildInfo } from "@/modules/platform/build-info";
 import { instanceMetrics, workspaceUsage } from "./instance-ops";
 import { instanceSettings } from "@/modules/instance/instance-settings";
@@ -28,7 +42,14 @@ const DAY = 86_400_000;
 // From this share of its quota a workspace counts as nearly full (as the
 // storage alert in modules/admin/admin-ops.ts).
 const NEARLY_FULL = 0.9;
-const count = async (sql: string, ...args: (string | number)[]) => Number((await one<{ n: number }>(sql, ...args))?.n || 0);
+// COUNT(*) of a table's rows that match.
+const countOf = async (table: PgTable, where?: SQL) => Number((await orm.select({ n: count() }).from(table).where(where))[0]?.n || 0);
+const u = usersTable,
+  si = securityIncidentsTable,
+  cr = contentReportsTable,
+  cd = customDomainsTable;
+// Accounts that still exist, without demo guests and deleted accounts.
+const realAccounts = () => and(isNull(u.demo_until), notLike(u.subject, "deleted:%"));
 // audit.created_at is SQLite's CURRENT_TIMESTAMP: UTC, "YYYY-MM-DD HH:MM:SS".
 const sqliteTime = (ms: number) => new Date(ms).toISOString().replace("T", " ").slice(0, 19);
 
@@ -56,9 +77,10 @@ export async function adminSummary(now = Date.now(), update: UpdateStatus | null
   // within the hour) don't count, and a workspace that uses nothing of its
   // quota is no "fullest": the tile then shows no name.
   const names = new Map(
-    (await all<{ id: string; name: string; demo: number }>(
-      "SELECT w.id,w.name,CASE WHEN u.demo_until IS NOT NULL THEN 1 ELSE 0 END AS demo FROM workspaces w LEFT JOIN users u ON u.id=w.created_by",
-    )).map((w) => [w.id, { name: w.name, demo: !!Number(w.demo) }]),
+    (await orm
+      .select({ id: workspacesTable.id, name: workspacesTable.name, demo: sql<number>`case when ${u.demo_until} is not null then 1 else 0 end` })
+      .from(workspacesTable)
+      .leftJoin(u, eq(u.id, workspacesTable.created_by))).map((w) => [w.id, { name: w.name, demo: !!Number(w.demo) }]),
   );
   const fullest = usage
     .filter((w) => w.effectiveQuotaMb > 0 && !names.get(w.id)?.demo)
@@ -70,17 +92,17 @@ export async function adminSummary(now = Date.now(), update: UpdateStatus | null
   const requests = (await requestSeries("24h", now)).points;
   return {
     users: {
-      total: await count("SELECT COUNT(*) n FROM users WHERE demo_until IS NULL AND subject NOT LIKE 'deleted:%'"),
-      disabled: await count("SELECT COUNT(*) n FROM users WHERE demo_until IS NULL AND subject NOT LIKE 'deleted:%' AND disabled=1"),
-      sessions: await count("SELECT COUNT(*) n FROM sessions WHERE expires>?", now),
+      total: await countOf(u, realAccounts()),
+      disabled: await countOf(u, and(realAccounts(), eq(u.disabled, 1))),
+      sessions: await countOf(sessionsTable, gt(sessionsTable.expires, now)),
       allowSignup: !!settings.allowSignup,
       localLogin: localLoginEnabled(),
       activeNow: live.activeNow,
     },
     signin: {
       oidc: !!process.env.OIDC_ISSUER,
-      ssoMappings: await count("SELECT COUNT(*) n FROM sso_mappings"),
-      scimTokens: await count("SELECT COUNT(*) n FROM scim_tokens"),
+      ssoMappings: await countOf(ssoMappingsTable),
+      scimTokens: await countOf(scimTokensTable),
       ldap: ldap.configured,
       ldapError: !!(ldap.lastSync && !ldap.lastSync.ok),
     },
@@ -99,13 +121,13 @@ export async function adminSummary(now = Date.now(), update: UpdateStatus | null
       retentionDays: metrics.retentionDays,
       quotaMb: metrics.defaultQuotaMb,
       // Workspaces with a quota of their own.
-      exceptions: await count("SELECT COUNT(*) n FROM workspaces WHERE quota_mb IS NOT NULL"),
+      exceptions: await countOf(workspacesTable, isNotNull(workspacesTable.quota_mb)),
     },
     extensions: {
-      plugins: await count("SELECT COUNT(*) n FROM plugins"),
-      domains: await count("SELECT COUNT(*) n FROM custom_domains"),
-      domainsVerified: await count("SELECT COUNT(*) n FROM custom_domains WHERE verified_at IS NOT NULL"),
-      domainsFailing: await count("SELECT COUNT(*) n FROM custom_domains WHERE last_error IS NOT NULL"),
+      plugins: await countOf(pluginsTable),
+      domains: await countOf(cd),
+      domainsVerified: await countOf(cd, isNotNull(cd.verified_at)),
+      domainsFailing: await countOf(cd, isNotNull(cd.last_error)),
     },
     maintenance: await (async () => {
       const notice = await storedMaintenance();
@@ -127,17 +149,17 @@ export async function adminSummary(now = Date.now(), update: UpdateStatus | null
     security: { encrypted: key.enabled, problem: !!key.problem },
     // Administration → Sicherheit (modules/auth/security-admin.ts).
     securityCenter: {
-      open: await count("SELECT COUNT(*) n FROM security_incidents WHERE resolved_at IS NULL"),
-      critical: await count("SELECT COUNT(*) n FROM security_incidents WHERE resolved_at IS NULL AND severity='critical'"),
-      failedDay: await count("SELECT COUNT(*) n FROM security_events WHERE kind='login.failure' AND at>=?", now - DAY),
-      blocks: await count("SELECT COUNT(*) n FROM security_blocks WHERE until IS NULL OR until>?", now),
+      open: await countOf(si, isNull(si.resolved_at)),
+      critical: await countOf(si, and(isNull(si.resolved_at), eq(si.severity, "critical"))),
+      failedDay: await countOf(securityEventsTable, and(eq(securityEventsTable.kind, "login.failure"), gte(securityEventsTable.at, now - DAY))),
+      blocks: await countOf(securityBlocksTable, or(isNull(securityBlocksTable.until), gt(securityBlocksTable.until, now))),
     },
-    audit: { day: await count("SELECT COUNT(*) n FROM audit WHERE created_at>=?", sqliteTime(now - DAY)) },
+    audit: { day: await countOf(auditTable, gte(auditTable.created_at, sqliteTime(now - DAY))) },
     // Administration → Meldungen (modules/publishing/content-reports.ts): open reports of
     // public content, and whether visitors may report at all.
     reports: {
-      open: await count("SELECT COUNT(*) n FROM content_reports WHERE status='open'"),
-      critical: await count("SELECT COUNT(*) n FROM content_reports WHERE status='open' AND reason='csam'"),
+      open: await countOf(cr, eq(cr.status, "open")),
+      critical: await countOf(cr, and(eq(cr.status, "open"), eq(cr.reason, "csam"))),
       enabled: settings.contentReports,
     },
     monitoring: {
@@ -188,12 +210,18 @@ function hourly(values: (number | null)[]) {
   }
   return out;
 }
+// The UTC day of an audit entry (no parameter: it is repeated in GROUP BY).
+const auditDay = sql<string>`substr(${auditTable.created_at}, 1, 10)`;
 // Changes in the activity log per UTC day (audit.created_at is UTC).
 async function auditDays(now: number, days: number) {
   const keys: string[] = [];
   for (let i = days - 1; i >= 0; i--) keys.push(new Date(now - i * DAY).toISOString().slice(0, 10));
   const rows = new Map(
-    (await all<{ day: string; n: number }>("SELECT substr(created_at,1,10) AS day,COUNT(*) n FROM audit WHERE created_at>=? GROUP BY day", `${keys[0]} 00:00:00`)).map((r) => [r.day, Number(r.n)]),
+    (await orm
+      .select({ day: auditDay, n: count() })
+      .from(auditTable)
+      .where(gte(auditTable.created_at, `${keys[0]} 00:00:00`))
+      .groupBy(auditDay)).map((r) => [r.day, Number(r.n)]),
   );
   return keys.map((k) => rows.get(k) || 0);
 }

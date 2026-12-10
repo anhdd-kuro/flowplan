@@ -5769,6 +5769,93 @@
         "modules/admin/cluster/system.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); count() takes a table and a where clause. Raw: databaseVersion (catalog functions current_setting, sqlite_version). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/admin-monitoring.ts",
+      "names": [
+        "activeSince",
+        "events",
+        "MEDIA",
+        "storageBlockUncached",
+        "deliveries",
+        "count",
+        "queues",
+        "monitoringEvents",
+        "accountsGlance",
+        "signinsGlance"
+      ],
+      "to": [
+        "modules/admin/admin-monitoring.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ops_alerts and restart_events in modules/admin/db-schema, the others in modules/platform/db-schema); count is gone (countOf, new); MEDIA is SQL fragments with literal LIKE patterns; the hour bucket (eventHour) is literal SQL so GROUP BY and ORDER BY can repeat it. Raw: databaseReachable's SELECT 1 (a connection check, no table). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/admin-summary.ts",
+      "names": [
+        "count",
+        "adminSummary",
+        "auditDays"
+      ],
+      "to": [
+        "modules/admin/admin-summary.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); count is gone (countOf, new); the audit day is literal SQL. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/storage-overview.ts",
+      "names": [
+        "count",
+        "storageOverview"
+      ],
+      "to": [
+        "modules/admin/storage-overview.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); count is gone (countOf, new), still 0 when a table cannot be read. Raw: nothing here; tableSizes() and databaseBytes() are platform's. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/error-digest.ts",
+      "names": [
+        "errorDigestSetting",
+        "saveErrorDigestSetting",
+        "states",
+        "remember",
+        "runErrorDigest",
+        "claimDigestRun",
+        "applyErrorMark"
+      ],
+      "to": [
+        "modules/admin/error-digest.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (error_digest_state in modules/admin/db-schema, the others in modules/platform/db-schema); SELECT * FROM error_digest_state reads StateRow's columns (rows stay in this file); the state upsert keeps CASE/COALESCE over excluded.*; the run claim uses setWhere. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/update-check.ts",
+      "names": [
+        "rawStored",
+        "claim",
+        "latestRelease",
+        "checkUpdateNow",
+        "laterVersion",
+        "putOffUpdate",
+        "resetUpdateCheck"
+      ],
+      "to": [
+        "modules/admin/update-check.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the claim's compare-and-set counts with changes(). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/user-update-notes.ts",
+      "names": [
+        "userUpdateNotes",
+        "markSeen",
+        "setUserUpdateNotes",
+        "adminSetUpdateNotes"
+      ],
+      "to": [
+        "modules/admin/user-update-notes.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

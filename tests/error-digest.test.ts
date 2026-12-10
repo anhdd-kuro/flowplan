@@ -222,3 +222,27 @@ test("the actions on a signature: administrators in the browser only, validated"
   assert.deepEqual([...new Set(logged.map((l) => l.action))].sort(), ["admin.errors.digest", "admin.errors.mute", "admin.errors.reported"]);
   assert.ok(logged.every((l) => !l.detail.includes("github.com")));
 });
+
+test("state: the earliest first and the latest last sighting stay, a run without digest keeps the last digest, old unmuted rows go", async () => {
+  await reset();
+  const now = Date.UTC(2026, 10, 23, 8, 0);
+  await fail("GET /api/kept", [now - HOUR, now - HOUR + 1, now - HOUR + 2]);
+  const { groups } = await details.errorDetails(now, "7d");
+  const signature = groups.find((g) => g.route === "GET /api/kept")!.signature;
+  const state = () => one<{ first_seen: number; last_seen: number; last_digest_at: number | null }>("SELECT first_seen,last_seen,last_digest_at FROM error_digest_state WHERE signature=?", signature);
+  await run("INSERT INTO error_digest_state(signature,first_seen,last_seen,last_digest_at) VALUES(?,?,?,?)", signature, now - 9 * DAY, now + DAY, now - 3 * DAY);
+  await run("INSERT INTO error_digest_state(signature,first_seen,last_seen) VALUES(?,?,?)", "old-gone", now - 500 * DAY, now - 401 * DAY);
+  await run("INSERT INTO error_digest_state(signature,first_seen,last_seen,muted_until) VALUES(?,?,?,?)", "old-muted", now - 500 * DAY, now - 401 * DAY, now + DAY);
+  await run("INSERT INTO error_digest_state(signature,first_seen,last_seen,muted_until) VALUES(?,?,?,?)", "old-mute-over", now - 500 * DAY, now - 401 * DAY, now - 1);
+  await digest.runErrorDigest(now, { notify: false });
+  assert.deepEqual({ ...(await state()) }, { first_seen: now - 9 * DAY, last_seen: now + DAY, last_digest_at: now - 3 * DAY });
+  const left = (await all<{ signature: string }>("SELECT signature FROM error_digest_state WHERE signature LIKE 'old-%' ORDER BY signature")).map((r) => r.signature);
+  assert.deepEqual(left, ["old-muted"]);
+  // Stored later first and earlier last sighting: the error details' ones win; no digest stays none.
+  await run("UPDATE error_digest_state SET first_seen=?,last_seen=?,last_digest_at=NULL WHERE signature=?", now, now - 2 * DAY, signature);
+  await digest.runErrorDigest(now, { notify: false });
+  const after = await state();
+  assert.ok(after!.first_seen < now && after!.first_seen >= now - HOUR);
+  assert.ok(after!.last_seen > now - 2 * DAY && after!.last_seen < now);
+  assert.equal(after!.last_digest_at, null);
+});

@@ -1,6 +1,9 @@
 import { buildInfo } from "@/modules/platform/build-info";
 import { releaseChannel } from "@/modules/instance/about";
-import { all, one, run } from "@/modules/platform/db";
+import { and, eq, like, or, sql } from "drizzle-orm";
+import { changes, orm } from "@/modules/platform/orm";
+import { instanceStateTable } from "@/modules/platform/db-schema/instance-state";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
@@ -149,7 +152,11 @@ export function releaseFrom(data: unknown): Release | null {
   };
 }
 
-const rawStored = async () => (await one<{ value: string }>("SELECT value FROM instance_state WHERE key=?", STATE_KEY))?.value ?? null;
+const st = instanceStateTable;
+// The stored value of a key of instance_state.
+const stateValue = async (key: string) => (await orm.select({ value: st.value }).from(st).where(eq(st.key, key)).limit(1))[0]?.value;
+const saveState = (key: string, value: string) => orm.update(st).set({ value }).where(eq(st.key, key));
+const rawStored = async () => (await stateValue(STATE_KEY)) ?? null;
 function storedFrom(raw: string | null): Stored | null {
   try {
     const v = raw ? (JSON.parse(raw) as Stored) : null;
@@ -170,8 +177,8 @@ async function readStored() {
 // and replicas (a compare-and-set on the stored row).
 async function claim(previous: { raw: string | null }, next: Stored) {
   const value = JSON.stringify(next);
-  if (previous.raw === null) return (await run("INSERT INTO instance_state(key,value) VALUES(?,?) ON CONFLICT(key) DO NOTHING", STATE_KEY, value)).changes === 1;
-  return (await run("UPDATE instance_state SET value=? WHERE key=? AND value=?", value, STATE_KEY, previous.raw)).changes === 1;
+  if (previous.raw === null) return (await changes(orm.insert(st).values({ key: STATE_KEY, value }).onConflictDoNothing({ target: st.key }))) === 1;
+  return (await changes(orm.update(st).set({ value }).where(and(eq(st.key, STATE_KEY), eq(st.value, previous.raw))))) === 1;
 }
 
 async function ask(fetcher: typeof fetch, url: string): Promise<Release | null> {
@@ -220,7 +227,7 @@ async function latestRelease(fetcher: typeof fetch, now: number): Promise<Releas
     const asked = await ask(fetcher, url);
     // Only a stable release replaces the stored one.
     if (!asked) return stored?.release ?? null;
-    await run("UPDATE instance_state SET value=? WHERE key=?", JSON.stringify({ checkedAt: now, release: asked } satisfies Stored), STATE_KEY);
+    await saveState(STATE_KEY, JSON.stringify({ checkedAt: now, release: asked } satisfies Stored));
     return asked;
   })().finally(() => {
     inFlight = null;
@@ -282,7 +289,7 @@ export async function checkUpdateNow(fetcher: typeof fetch = fetch, now = Date.n
   // Another replica or click claimed the minute in the meantime.
   if (!(await claim({ raw }, { checkedAt: now, release: stored?.release ?? null }))) throw tooSoon(now);
   const asked = await ask(fetcher, url);
-  if (asked) await run("UPDATE instance_state SET value=? WHERE key=?", JSON.stringify({ checkedAt: now, release: asked } satisfies Stored), STATE_KEY);
+  if (asked) await saveState(STATE_KEY, JSON.stringify({ checkedAt: now, release: asked } satisfies Stored));
   return { update: statusOf(asked ?? stored?.release ?? null), checkedAt: now, reached: !!asked };
 }
 
@@ -297,18 +304,22 @@ export async function knownUpdate(): Promise<UpdateStatus | null> {
 // shows again.
 export async function laterVersion(userId: string) {
   try {
-    return (await one<{ value: string }>("SELECT value FROM instance_state WHERE key=?", LATER_PREFIX + userId))?.value || null;
+    return (await stateValue(LATER_PREFIX + userId)) || null;
   } catch {
     return null;
   }
 }
 export async function putOffUpdate(userId: string, version: unknown) {
   if (typeof version !== "string" || !parse(version)) return { ok: false };
-  await run("INSERT INTO instance_state(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", LATER_PREFIX + userId, version.replace(/^v/, ""));
+  await orm
+    .insert(st)
+    .values({ key: LATER_PREFIX + userId, value: version.replace(/^v/, "") })
+    .onConflictDoUpdate({ target: st.key, set: { value: sql`excluded.value` } });
   // Accounts that no longer exist keep no entry.
-  const keys = await all<{ key: string }>("SELECT key FROM instance_state WHERE key LIKE ?", `${LATER_PREFIX}%`);
+  const keys = await orm.select({ key: st.key }).from(st).where(like(st.key, `${LATER_PREFIX}%`));
   for (const { key } of keys)
-    if (!(await one("SELECT 1 FROM users WHERE id=?", key.slice(LATER_PREFIX.length)))) await run("DELETE FROM instance_state WHERE key=?", key);
+    if (!(await orm.select({ one: sql`1` }).from(usersTable).where(eq(usersTable.id, key.slice(LATER_PREFIX.length))).limit(1)).length)
+      await orm.delete(st).where(eq(st.key, key));
   return { ok: true };
 }
 // The hint for one administrator: the update, and whether they put it off.
@@ -322,5 +333,5 @@ export type UpdateHint = UpdateStatus & { later: boolean };
 // Tests: forget the stored answer and the one in flight.
 export async function resetUpdateCheck() {
   inFlight = null;
-  await run("DELETE FROM instance_state WHERE key=? OR key LIKE ?", STATE_KEY, `${LATER_PREFIX}%`);
+  await orm.delete(st).where(or(eq(st.key, STATE_KEY), like(st.key, `${LATER_PREFIX}%`)));
 }

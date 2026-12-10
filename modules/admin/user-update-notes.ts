@@ -11,7 +11,9 @@
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { buildInfo } from "@/modules/platform/build-info";
-import { one, run } from "@/modules/platform/db";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { changes, orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { CHANGELOG_URL, isVersion, loadReleaseNotes, notesBetween, notesForLevel } from "./release-notes";
 import { compareVersions } from "./update-check";
@@ -20,6 +22,7 @@ import type { Identity } from "@/modules/shared/types";
 
 type Row = { seen_version: string | null; update_notes: string | null; onboarded_at: number | null; last_open_at: number | null };
 type Options = { current?: string; notes?: ReleaseNotes[] };
+const u = usersTable;
 
 // The level that applies: the own one, without one the instance's default.
 async function effectiveLevel(stored: string | null | undefined): Promise<UpdateNotesLevel> {
@@ -39,19 +42,29 @@ async function effectiveLevel(stored: string | null | undefined): Promise<Update
 // API tokens and demo accounts only read.
 export async function userUpdateNotes(user: Identity, options: Options = {}): Promise<UpdateNotesBoot> {
   const current = options.current ?? buildInfo().version;
-  const row = await one<Row>("SELECT seen_version,update_notes,onboarded_at,last_open_at FROM users WHERE id=?", user.id);
+  const [row]: (Row | undefined)[] = await orm
+    .select({ seen_version: u.seen_version, update_notes: u.update_notes, onboarded_at: u.onboarded_at, last_open_at: u.last_open_at })
+    .from(u)
+    .where(eq(u.id, user.id))
+    .limit(1);
   const level = await effectiveLevel(row?.update_notes);
   if (!row || !isVersion(current) || user.apiScope || user.demo) return { level };
   const all = options.notes ?? loadReleaseNotes();
   let skipped: ReleaseNotes[];
   if (row.seen_version === null) {
     if (row.onboarded_at === null || row.last_open_at === null) {
-      await run("UPDATE users SET seen_version=?,update_notes=COALESCE(update_notes,?) WHERE id=? AND seen_version IS NULL", current, level, user.id);
+      await orm
+        .update(u)
+        .set({ seen_version: current, update_notes: sql`coalesce(${u.update_notes}, ${level})` })
+        .where(and(eq(u.id, user.id), isNull(u.seen_version)));
       return { level };
     }
     // They keep the level they start with, as new accounts do: a later
     // change of the instance's default leaves them alone.
-    await run("UPDATE users SET update_notes=COALESCE(update_notes,?) WHERE id=? AND seen_version IS NULL", level, user.id);
+    await orm
+      .update(u)
+      .set({ update_notes: sql`coalesce(${u.update_notes}, ${level})` })
+      .where(and(eq(u.id, user.id), isNull(u.seen_version)));
     skipped = notesBetween(all, null, current).slice(0, 1);
   } else skipped = notesBetween(all, row.seen_version, current);
   const pending = notesForLevel(skipped, level);
@@ -62,9 +75,9 @@ export async function userUpdateNotes(user: Identity, options: Options = {}): Pr
 
 // Only ever forward: after a downgrade the newer version stays seen.
 async function markSeen(userId: string, current: string) {
-  const row = await one<{ seen_version: string | null }>("SELECT seen_version FROM users WHERE id=?", userId);
+  const [row] = await orm.select({ seen_version: u.seen_version }).from(u).where(eq(u.id, userId)).limit(1);
   if (row && (row.seen_version === null || !isVersion(row.seen_version) || compareVersions(current, row.seen_version) > 0))
-    await run("UPDATE users SET seen_version=? WHERE id=?", current, userId);
+    await orm.update(u).set({ seen_version: current }).where(eq(u.id, userId));
 }
 
 const commandSchema = z
@@ -74,10 +87,10 @@ const commandSchema = z
 // profile.updateNotes: the level, and/or "seen" – the dialog was closed.
 export async function setUserUpdateNotes(user: Identity, input: unknown, options: Options = {}) {
   const b = commandSchema.parse(input);
-  if (b.level) await run("UPDATE users SET update_notes=? WHERE id=?", b.level, user.id);
+  if (b.level) await orm.update(u).set({ update_notes: b.level }).where(eq(u.id, user.id));
   const current = options.current ?? buildInfo().version;
   if (b.seen && isVersion(current)) await markSeen(user.id, current);
-  const row = await one<{ seen_version: string | null; update_notes: string | null }>("SELECT seen_version,update_notes FROM users WHERE id=?", user.id);
+  const [row] = await orm.select({ seen_version: u.seen_version, update_notes: u.update_notes }).from(u).where(eq(u.id, user.id)).limit(1);
   if (!row) throw new HttpError(404, "Benutzer nicht gefunden.");
   return { level: await effectiveLevel(row.update_notes), seenVersion: row.seen_version };
 }
@@ -88,7 +101,7 @@ export async function setUserUpdateNotes(user: Identity, input: unknown, options
 export const adminUpdateNotesSchema = z.object({ userId: z.uuid(), level: updateNotesLevelSchema.nullable() });
 export async function adminSetUpdateNotes(input: unknown) {
   const b = adminUpdateNotesSchema.parse(input);
-  if (!(await run("UPDATE users SET update_notes=? WHERE id=? AND demo_until IS NULL", b.level, b.userId)).changes)
+  if (!(await changes(orm.update(u).set({ update_notes: b.level }).where(and(eq(u.id, b.userId), isNull(u.demo_until))))))
     throw new HttpError(404, "Benutzer nicht gefunden.");
   return { level: b.level, effective: await effectiveLevel(b.level) };
 }
