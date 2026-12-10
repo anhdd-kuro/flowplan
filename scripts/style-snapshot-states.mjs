@@ -14,6 +14,7 @@
 // dialog of that name, and no other (style-snapshot.mjs, unexpectedErrors). The seed (seedSnapshot) runs once per server, and the states run in
 // this order: the look and the font change the account, so they come last.
 import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as Y from "yjs";
 import { seedAccount } from "./production-server.mjs";
@@ -149,10 +150,116 @@ export async function seedSnapshot(api, origin, dataDir) {
   };
   const side = await recordsIn("Seitenpanel", "side");
 
-  fixEditTimes(dataDir);
+  const forms = await seedForms(api, command, where);
+
+  fixEditTimes(dataDir, forms.surveyId);
   const db = await (await api.get(`/api/pages/${ids.databaseId}`)).json();
   const row = (db.rows ?? db.database?.rows ?? []).find((r) => JSON.stringify(r).includes("Release vorbereiten"));
-  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side };
+  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms };
+}
+
+// Forms and surveys (Tailwind unit U4): a form with every question style, a
+// text block, a page break, a condition, a fixed suggestion list and a
+// customer portal, public and anonymous (spam protection); a survey with
+// every question type on two pages, a welcome screen, a colour, public, with
+// three answers for its results.
+async function seedForms(api, command, where) {
+  const read = async (id) => (await api.get(`/api/pages/${id}`)).json();
+  const form = await command({ action: "page.create", ...where, title: "Formular", kind: "database" });
+  await command({
+    action: "database.update",
+    pageId: form.id,
+    version: (await read(form.id)).database.version,
+    fields: [
+      { id: "title", name: "Name", type: "text" },
+      { id: "note", name: "Nachricht", type: "text" },
+      { id: "topic", name: "Thema", type: "select", options: ["Lob", "Kritik", "Frage"] },
+      { id: "city", name: "Stadt", type: "text" },
+      { id: "when", name: "Datum", type: "date" },
+      { id: "score", name: "Zufriedenheit", type: "number" },
+      { id: "files", name: "Anhänge", type: "files" },
+      { id: "status", name: "Status", type: "select", options: ["Neu", "Erledigt"] },
+    ],
+    views: [
+      { id: "form", name: "Formular", type: "form", filters: [], sorts: [] },
+      { id: "table", name: "Tabelle", type: "table", filters: [], sorts: [] },
+    ],
+  });
+  await command({
+    action: "form.update",
+    pageId: form.id,
+    enabled: true,
+    internal: false,
+    anonymous: true,
+    config: {
+      title: "Kontaktformular",
+      description: "Wir melden uns innerhalb eines Tages.",
+      requiredFields: ["title"],
+      descriptions: { note: "Kurz und klar, bitte.", topic: "Eine Antwort." },
+      questionStyles: { note: "long", topic: "buttons", score: "scale" },
+      suggestionLists: { city: ["Köln", "Bonn", "Aachen"] },
+      blocks: [
+        { id: "intro", kind: "text", before: "topic", title: "Worum geht es?", body: "Ein paar Angaben zu deinem Anliegen." },
+        { id: "rating", kind: "page", before: "score", title: "Bewertung" },
+      ],
+      logic: { when: { field: "topic", op: "is", value: "Frage" } },
+      portal: true,
+      portalFields: ["status"],
+      confirmation: { enabled: true, subject: "Danke", message: "Wir haben deine Nachricht." },
+    },
+  });
+
+  const survey = await command({ action: "page.create", ...where, title: "Umfrage", kind: "database" });
+  await command({
+    action: "database.update",
+    pageId: survey.id,
+    version: (await read(survey.id)).database.version,
+    fields: [{ id: "title", name: "Name", type: "text" }],
+    views: [
+      { id: "form", name: "Umfrage", type: "form", filters: [], sorts: [] },
+      { id: "table", name: "Tabelle", type: "table", filters: [], sorts: [] },
+    ],
+  });
+  const q = (id, type, title, more = {}) => ({ item: { kind: "question", id, type, field: `new:${id}`, ...more }, text: { title, ...(more.options ? { options: more.options } : {}) } });
+  const questions = [
+    q("name", "short", "Wie heißt du?", { required: true, description: "Nur der Vorname.", placeholder: "Vorname" }),
+    q("source", "single", "Wie hast du uns gefunden?", { options: ["Suche", "Empfehlung", "Werbung"], other: true }),
+    q("again", "yesno", "Würdest du wiederkommen?", { options: ["Ja", "Nein"] }),
+    q("team", "dropdown", "Abteilung", { options: ["Vertrieb", "Technik"], other: true }),
+    q("use", "multiple", "Was nutzt du?", { options: ["Dokumente", "Datenbanken", "Whiteboards"], other: true, minChoices: 1, maxChoices: 2 }),
+    q("stars", "rating", "Wie zufrieden bist du?", { max: 5 }),
+    q("nps", "nps", "Wie wahrscheinlich empfiehlst du uns weiter?", { minLabel: "Gar nicht", maxLabel: "Sehr" }),
+    q("agree", "scale", "Wie sehr stimmst du zu?", { min: 1, max: 5, minLabel: "Gar nicht", maxLabel: "Voll" }),
+    q("level", "slider", "Wie viel Prozent?", { min: 0, max: 100, step: 10, minLabel: "Wenig", maxLabel: "Viel" }),
+    q("order", "ranking", "Was ist dir wichtig?", { options: ["Preis", "Qualität", "Service"] }),
+    q("grid", "matrix", "Wie bewertest du …", { rows: [{ field: "new:grid-a", label: "Bedienung" }, { field: "new:grid-b", label: "Tempo" }], columns: ["Schlecht", "Gut", "Sehr gut"] }),
+    q("why", "long", "Was sollten wir besser machen?", { showIf: { field: "new:nps", op: "lte", value: "6" } }),
+  ];
+  const later = [q("mail", "email", "Deine E-Mail"), q("day", "date", "Wann warst du da?"), q("upload", "file", "Ein Bild dazu")];
+  const items = [
+    { kind: "text", id: "hello", title: "Schön, dass du da bist", body: "Ein paar Fragen zu Flowplan." },
+    ...questions.map((x) => x.item),
+    { kind: "page", id: "end", title: "Zum Schluss" },
+    ...later.map((x) => x.item),
+  ];
+  const saved = await command({
+    action: "survey.save",
+    pageId: survey.id,
+    version: (await read(survey.id)).database.version,
+    survey: { enabled: true, items, welcome: { enabled: true, title: "Deine Meinung zählt", text: "Dauert zwei Minuten.", button: "" }, accent: "green" },
+    questions: Object.fromEntries([...questions, ...later].map((x) => [x.item.id, x.text])),
+    form: { submitLabel: "Absenden", successTitle: "Danke für deine Antwort!" },
+  });
+  await command({ action: "form.update", pageId: survey.id, enabled: true, internal: false, anonymous: true });
+  const f = (id) => saved.fields[`new:${id}`];
+  const answers = [
+    { name: "Kim", source: "Suche", again: "Ja", team: "Technik", use: ["Dokumente"], stars: 4, nps: 9, agree: 4, level: 60, order: ["Qualität", "Preis", "Service"], "grid-a": "Gut", "grid-b": "Sehr gut" },
+    { name: "Lea", source: "Messe", again: "Nein", team: "Vertrieb", use: ["Dokumente", "Whiteboards"], stars: 2, nps: 3, agree: 2, level: 20, order: ["Preis", "Service", "Qualität"], "grid-a": "Schlecht", "grid-b": "Gut", why: "Mehr Vorlagen\nund dunkle Farben" },
+    { name: "Ola", source: "Empfehlung", again: "Ja", use: ["Datenbanken"], stars: 5, nps: 7, agree: 5, level: 90, "grid-a": "Sehr gut", "grid-b": "Sehr gut" },
+  ];
+  for (const answer of answers)
+    await command({ action: "form.submit", pageId: survey.id, cells: Object.fromEntries(Object.entries(answer).map(([k, v]) => [f(k), v])) });
+  return { formId: form.id, formToken: (await read(form.id)).form.token, surveyId: survey.id, surveyToken: (await read(survey.id)).form.token };
 }
 
 // A workbook of two sheets (as tests/browser/sheet-viewer.spec.ts): a header
@@ -211,8 +318,9 @@ async function fillBoard(api, command, pageId) {
 // As tests/visual/global-setup.ts: fixed edit times, so the start page's
 // "Zuletzt bearbeitet" comes in the same order on every run – here for
 // every page, the snapshot's own pages too.
-const EDIT_ORDER = ["Projektbriefing", "Projekte", "Willkommen bei Flowplan", "Team-Handbuch", "Diagramme und Formeln", "Dateien", "Planung", "Projektseiten verlinken", "Viewer", "Menüs", "Seitenpanel"];
-function fixEditTimes(dataDir) {
+const EDIT_ORDER = ["Projektbriefing", "Projekte", "Willkommen bei Flowplan", "Team-Handbuch", "Diagramme und Formeln", "Dateien", "Planung", "Projektseiten verlinken", "Viewer", "Menüs", "Seitenpanel", "Formular", "Umfrage"];
+// And the survey's answers on three days before that moment, for its results' timeline.
+function fixEditTimes(dataDir, surveyId) {
   const db = new DatabaseSync(join(dataDir, "flowplan.sqlite"));
   try {
     db.exec("PRAGMA busy_timeout = 15000");
@@ -221,6 +329,12 @@ function fixEditTimes(dataDir) {
     [...EDIT_ORDER, ...others].forEach((title, i) => {
       const at = new Date(FIXED_TIME.getTime() - (i + 1) * 5000).toISOString().slice(0, 19).replace("T", " ");
       set.run(at, title);
+    });
+    const answers = db.prepare("SELECT id FROM rows WHERE page_id=? ORDER BY created_at, id").all(surveyId);
+    const day = db.prepare("UPDATE rows SET created_at=?, updated_at=? WHERE id=?");
+    answers.forEach((r, i) => {
+      const at = new Date(FIXED_TIME.getTime() - (answers.length - i) * 86_400_000).toISOString().slice(0, 19).replace("T", " ");
+      day.run(at, at, r.id);
     });
   } finally {
     db.close();
@@ -383,6 +497,77 @@ const pdfDrawn = () => {
       return false;
     })
   );
+};
+
+// Forms and surveys (Tailwind unit U4; seedForms).
+// The app speaks Japanese (the fork's default language, whatever the
+// browser asks for): a label of the forms by its English text in locales/ja.json.
+const JA = JSON.parse(readFileSync(new URL("../locales/ja.json", import.meta.url), "utf8"));
+const ja = (en, ...args) => (JA[en] ?? en).replace(/\{(\d)\}/g, (_, i) => String(args[Number(i)]));
+const openFormView = async (page, ctx) => {
+  await go(page, ctx, `#page=${ctx.ids.formId}`);
+  await visible(page.getByRole("heading", { name: "Kontaktformular" }));
+  await visible(page.getByRole("button", { name: ja("QR code") }));
+};
+const formDesign = async (page, ctx) => {
+  await openFormView(page, ctx);
+  await page.getByRole("button", { name: ja("Design form") }).click();
+  const dialog = page.getByRole("dialog", { name: ja("Design form") });
+  await visible(dialog.getByRole("textbox", { name: ja("Fixed suggestions for {0}", "Stadt") }));
+  await visible(dialog.getByRole("textbox", { name: ja("Description") }));
+};
+const publicForm = async (page, ctx) => {
+  await page.goto(`${ctx.origin}/forms/${ctx.ids.formToken}`);
+  await visible(page.getByRole("heading", { name: "Kontaktformular" }));
+  await visible(page.getByRole("button", { name: ja("Next") }));
+  await settle(page);
+};
+const formNextPage = async (page) => {
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("Kim");
+  await page.getByRole("radiogroup", { name: "Thema" }).getByLabel("Frage").check();
+  await page.getByRole("button", { name: ja("Next") }).click();
+  await visible(page.getByRole("heading", { name: "Bewertung" }));
+  await page.getByRole("radio", { name: "Zufriedenheit: 7" }).click();
+};
+const openSurveyView = async (page, ctx) => {
+  await go(page, ctx, `#page=${ctx.ids.surveyId}`);
+  await visible(page.getByRole("heading", { name: "Deine Meinung zählt" }));
+};
+// The survey started and answered in part: a choice, "Other", stars, the scales, the matrix.
+const answerSurvey = async (page) => {
+  await page.getByRole("button", { name: ja("Start||survey") }).click();
+  await visible(page.getByRole("radiogroup", { name: "Wie hast du uns gefunden?" }));
+  await page.getByRole("textbox", { name: "Wie heißt du?" }).fill("Kim");
+  await page.getByRole("radiogroup", { name: "Wie hast du uns gefunden?" }).getByText("Empfehlung", { exact: true }).click();
+  await page.getByRole("group", { name: "Was nutzt du?" }).getByText("Dokumente", { exact: true }).click();
+  await page.getByRole("group", { name: "Was nutzt du?" }).getByText(ja("Other:"), { exact: true }).click();
+  await page.getByRole("radiogroup", { name: "Wie zufrieden bist du?" }).getByRole("radio").nth(3).click();
+  await page.getByRole("radio", { name: "Wie wahrscheinlich empfiehlst du uns weiter?: 3" }).click();
+  await page.getByRole("radio", { name: "Wie sehr stimmst du zu?: 4" }).click();
+  await page.getByRole("radio", { name: "Tempo: Gut" }).click({ force: true });
+  await visible(page.getByRole("textbox", { name: "Was sollten wir besser machen?" }));
+};
+const surveyBuilder = async (page, ctx) => {
+  await openSurveyView(page, ctx);
+  await page.getByRole("button", { name: ja("Edit survey") }).click();
+  const builder = page.getByRole("dialog", { name: ja("Build survey") });
+  await visible(builder.getByRole("navigation", { name: ja("Survey outline") }));
+  return builder;
+};
+// An item of the builder's outline chosen: its editor.
+const builderItem = async (page, ctx, name) => {
+  const builder = await surveyBuilder(page, ctx);
+  await builder.getByRole("navigation", { name: ja("Survey outline") }).getByRole("button", { name }).first().click();
+  return builder;
+};
+const builderTab = async (page, ctx, tab) => {
+  const builder = await surveyBuilder(page, ctx);
+  await builder.getByRole("tab", { name: tab }).click();
+  return builder;
+};
+const builderResults = async (page, ctx) => {
+  const builder = await builderTab(page, ctx, new RegExp(`^${ja("Results")}`));
+  await visible(builder.getByRole("region", { name: "Was ist dir wichtig?" }));
 };
 
 // ---- the states ----
@@ -837,6 +1022,170 @@ export const STATES = [
       await p.route(/\/api\/files\/[\w-]+$/, (route) => (route.request().resourceType() === "fetch" ? undefined : route.fallback()));
       const viewer = await openViewerCard(p, c, "Zeichnung „Grundriss.dxf“ öffnen", "Grundriss.dxf");
       await visible(viewer.getByText("Zeichnung wird geladen …"));
+    },
+  },
+  // Forms (Tailwind unit U4): the form view with its sharing settings, the
+  // designer, the public form (phone, dark, an error, suggestions, page two,
+  // the thank-you screen in the app).
+  { name: "form-view", open: openFormView },
+  { name: "form-view-dark", dark: true, open: openFormView },
+  { name: "phone-form-view", phone: true, open: openFormView },
+  { name: "form-design", open: formDesign },
+  { name: "form-design-dark", dark: true, open: formDesign },
+  { name: "phone-form-design", phone: true, open: formDesign },
+  { name: "form-public", signedOut: true, open: publicForm },
+  { name: "form-public-phone", signedOut: true, phone: true, open: publicForm },
+  { name: "form-public-dark", signedOut: true, dark: true, open: publicForm },
+  {
+    name: "form-public-error",
+    signedOut: true,
+    // The server checks the public form: its message in the language the browser asks for.
+    alert: { dialog: null, text: "Name: Bitte ausfüllen." },
+    open: async (p, c) => {
+      await publicForm(p, c);
+      await p.getByRole("button", { name: ja("Next") }).click();
+      await visible(p.getByRole("alert"));
+    },
+  },
+  {
+    name: "form-public-suggestions",
+    signedOut: true,
+    open: async (p, c) => {
+      await publicForm(p, c);
+      await p.getByRole("combobox", { name: "Stadt" }).fill("a");
+      await visible(p.getByRole("option", { name: "Aachen" }));
+    },
+  },
+  {
+    name: "form-public-page-two",
+    signedOut: true,
+    open: async (p, c) => {
+      await publicForm(p, c);
+      await formNextPage(p);
+    },
+  },
+  {
+    name: "form-public-page-two-phone",
+    signedOut: true,
+    phone: true,
+    open: async (p, c) => {
+      await publicForm(p, c);
+      await formNextPage(p);
+    },
+  },
+  {
+    name: "form-thanks",
+    open: async (p, c) => {
+      await openFormView(p, c);
+      await formNextPage(p);
+      await p.getByRole("button", { name: ja("Send answer") }).click();
+      await visible(p.getByRole("heading", { name: ja("Thank you!") }));
+    },
+  },
+  // Surveys: the welcome screen in the app, the questions (phone, dark, an
+  // error), the builder with an item of each kind, its tabs and the results,
+  // the public survey, and last the thank-you screen (it adds an answer).
+  { name: "survey-view", open: openSurveyView },
+  { name: "survey-view-dark", dark: true, open: openSurveyView },
+  {
+    name: "survey-questions",
+    open: async (p, c) => {
+      await openSurveyView(p, c);
+      await answerSurvey(p);
+    },
+  },
+  {
+    name: "survey-questions-dark",
+    dark: true,
+    open: async (p, c) => {
+      await openSurveyView(p, c);
+      await answerSurvey(p);
+    },
+  },
+  {
+    name: "phone-survey-questions",
+    phone: true,
+    open: async (p, c) => {
+      await openSurveyView(p, c);
+      await answerSurvey(p);
+    },
+  },
+  {
+    name: "survey-questions-error",
+    alert: { dialog: null, text: `Wie heißt du?: ${ja("Please answer.")}` },
+    open: async (p, c) => {
+      await openSurveyView(p, c);
+      await p.getByRole("button", { name: ja("Start||survey") }).click();
+      await p.getByRole("button", { name: ja("Next") }).click();
+      await visible(p.getByRole("alert"));
+    },
+  },
+  { name: "survey-builder", open: surveyBuilder },
+  { name: "survey-builder-dark", dark: true, open: surveyBuilder },
+  { name: "phone-survey-builder", phone: true, open: surveyBuilder },
+  { name: "survey-builder-choice", open: (p, c) => builderItem(p, c, /Wie hast du uns gefunden/) },
+  { name: "survey-builder-choice-dark", dark: true, open: (p, c) => builderItem(p, c, /Wie hast du uns gefunden/) },
+  { name: "survey-builder-matrix", open: (p, c) => builderItem(p, c, /Wie bewertest du/) },
+  { name: "survey-builder-condition", open: (p, c) => builderItem(p, c, /Was sollten wir besser machen/) },
+  { name: "survey-builder-scale", open: (p, c) => builderItem(p, c, /Wie sehr stimmst du zu/) },
+  { name: "survey-builder-text", open: (p, c) => builderItem(p, c, /Schön, dass du da bist/) },
+  { name: "survey-builder-page", open: (p, c) => builderItem(p, c, /Zum Schluss/) },
+  { name: "phone-survey-builder-choice", phone: true, open: (p, c) => builderItem(p, c, /Wie hast du uns gefunden/) },
+  {
+    name: "survey-builder-types",
+    open: async (p, c) => {
+      const builder = await surveyBuilder(p, c);
+      await builder.getByRole("button", { name: ja("Add question") }).click();
+      await visible(builder.getByRole("heading", { name: ja("What kind of question?") }));
+    },
+  },
+  {
+    name: "survey-builder-preview",
+    open: async (p, c) => {
+      const builder = await builderTab(p, c, ja("Preview"));
+      await visible(builder.getByRole("button", { name: ja("Start||survey") }));
+    },
+  },
+  { name: "survey-builder-settings", open: (p, c) => builderTab(p, c, ja("Settings")) },
+  { name: "survey-builder-settings-dark", dark: true, open: (p, c) => builderTab(p, c, ja("Settings")) },
+  {
+    name: "survey-builder-share",
+    open: async (p, c) => {
+      const builder = await builderTab(p, c, ja("Share"));
+      await visible(builder.getByRole("textbox", { name: ja("Survey link") }));
+    },
+  },
+  { name: "survey-results", open: builderResults },
+  { name: "survey-results-dark", dark: true, open: builderResults },
+  { name: "phone-survey-results", phone: true, open: builderResults },
+  {
+    name: "survey-public",
+    signedOut: true,
+    open: async (p, c) => {
+      await p.goto(`${c.origin}/forms/${c.ids.surveyToken}`);
+      await visible(p.getByRole("heading", { name: "Deine Meinung zählt" }));
+    },
+  },
+  {
+    name: "survey-public-phone",
+    signedOut: true,
+    phone: true,
+    open: async (p, c) => {
+      await p.goto(`${c.origin}/forms/${c.ids.surveyToken}`);
+      await visible(p.getByRole("heading", { name: "Deine Meinung zählt" }));
+      await answerSurvey(p);
+    },
+  },
+  {
+    name: "survey-done",
+    open: async (p, c) => {
+      await openSurveyView(p, c);
+      await p.getByRole("button", { name: ja("Start||survey") }).click();
+      await p.getByRole("textbox", { name: "Wie heißt du?" }).fill("Kim");
+      await p.getByRole("button", { name: ja("Next") }).click();
+      await visible(p.getByRole("heading", { name: "Zum Schluss" }));
+      await p.getByRole("button", { name: "Absenden" }).click();
+      await visible(p.getByRole("heading", { name: "Danke für deine Antwort!" }));
     },
   },
   // Whiteboard, diagrams, formulas, workflow canvas.
