@@ -1309,6 +1309,20 @@ const BANNERS = [
   { title: "", message: "Heute Abend wird die Instanz kurz neu gestartet.", tone: "warning" },
   { title: "Danke", message: "Die Umfrage ist abgeschlossen.", linkUrl: "/#home", tone: "success" },
 ];
+// The settings' sidebar (modules/settings/ui/nav.tsx): its search, a group
+// folded by its heading (the first one that may fold).
+const settingsNav = (page) => page.getByRole("navigation", { name: ja("Settings sections") });
+const settingsNavSearch = async (page, ctx, query) => {
+  await go(page, ctx, "#settings/account");
+  await settingsNav(page).getByRole("searchbox", { name: ja("Search settings") }).fill(query);
+  await settle(page);
+};
+const settingsNavFold = async (page, ctx) => {
+  await go(page, ctx, "#settings");
+  await settingsNav(page).locator("h3 button[aria-expanded='true']:not([disabled])").first().click();
+  await visible(settingsNav(page).locator("h3 button[aria-expanded='false']"));
+  await settle(page);
+};
 const settingsSection = async (page, ctx, hash, ready) => {
   await go(page, ctx, hash);
   await visible(page.locator(ready));
@@ -3527,6 +3541,32 @@ export const STATES = [
   { name: "settings-appearance", open: (p, c) => go(p, c, "#settings/appearance") },
   { name: "phone-home", phone: true, open: (p, c) => go(p, c, "#home") },
   { name: "phone-settings-home", phone: true, open: (p, c) => go(p, c, "#settings") },
+  // Settings (Tailwind unit U4+, modules/settings/ui: the screen's layout and
+  // sidebar): the sidebar's search with and without results, a folded group,
+  // a link and the fold-all button hovered, the instance's overview, dark,
+  // and on phones a section alone and a folded group of the list.
+  { name: "settings-nav-search", open: (p, c) => settingsNavSearch(p, c, "API") },
+  { name: "settings-nav-search-empty", open: (p, c) => settingsNavSearch(p, c, "zzzz") },
+  { name: "settings-nav-folded", open: (p, c) => settingsNavFold(p, c) },
+  { name: "phone-settings-nav-folded", phone: true, open: (p, c) => settingsNavFold(p, c) },
+  {
+    name: "settings-nav-hover",
+    open: async (p, c) => {
+      await go(p, c, "#settings/account");
+      await settingsNav(p).getByRole("link").nth(3).hover();
+    },
+  },
+  {
+    name: "settings-nav-fold-all-hover",
+    open: async (p, c) => {
+      await go(p, c, "#settings");
+      await settingsNav(p).locator(".sv-side-fold-all").hover();
+    },
+  },
+  { name: "settings-instance", open: (p, c) => go(p, c, "#settings/instance") },
+  { name: "settings-account-dark", dark: true, open: (p, c) => go(p, c, "#settings/account") },
+  { name: "phone-settings-home-dark", phone: true, dark: true, open: (p, c) => go(p, c, "#settings") },
+  { name: "phone-settings-account", phone: true, open: (p, c) => go(p, c, "#settings/account") },
   {
     name: "phone-drawer-dark",
     phone: true,
