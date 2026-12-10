@@ -229,6 +229,34 @@ export async function seedSnapshot(api, origin, dataDir, services) {
   return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications, comments, ...issues, ...editorKit, templates, ...contacts, ...pdfs, ...ai, dataDir, ...meetings, ...workflows };
 }
 
+// Workshop facilitation (Tailwind unit U4+, modules/whiteboards/ui/facilitation.tsx):
+// a board of its own, with a frame for private mode, two notes to estimate and
+// a timer with music that runs at the states' fixed time. Made by the first
+// facilitation state's prepare and purged by workspace-look's, so the page
+// trees of all other states stay as before.
+async function seedModeration(api, command, where) {
+  const board = await command({ action: "page.create", ...where, title: "Moderation", kind: "whiteboard" });
+  const data = await (await api.get(`/api/pages/${board.id}`)).json();
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, Buffer.from(data.whiteboard.state, "base64"));
+  const before = Y.encodeStateVector(doc);
+  const items = {
+    "mod-frame": { type: "frame", x: -40, y: -80, w: 760, h: 380, z: 0, text: "Ideen" },
+    "mod-note-1": { type: "sticky", x: 0, y: 0, w: 180, h: 180, z: 1, fill: "#fff6b6", text: "Login per Passkey" },
+    "mod-note-2": { type: "sticky", x: 240, y: 0, w: 180, h: 180, z: 2, fill: "#d3f9d8", text: "Suche im Archiv" },
+  };
+  for (const [key, props] of Object.entries(items)) {
+    const map = new Y.Map();
+    for (const [k, v] of Object.entries(props)) map.set(k, v);
+    doc.getMap("items").set(key, map);
+  }
+  const ms = 5 * 60_000;
+  doc.getMap("meta").set("timer", { endsAt: FIXED_TIME.getTime() + ms, remaining: ms, duration: ms });
+  doc.getMap("meta").set("music", { track: "calm" });
+  await command({ action: "whiteboard.sync", pageId: board.id, generation: data.whiteboard.generation, update: Buffer.from(Y.encodeStateAsUpdate(doc, before)).toString("base64") });
+  return board.id;
+}
+
 // PDF (Tailwind unit U4+, modules/pdf/ui): a document with a PDF that has
 // links and an outline (tests/helpers/pdf-links.ts), and one saved version
 // of its annotations (empty), so the viewer's versions list has an entry.
@@ -1309,6 +1337,61 @@ const BANNERS = [
   { title: "", message: "Heute Abend wird die Instanz kurz neu gestartet.", tone: "warning" },
   { title: "Danke", message: "Die Umfrage ist abgeschlossen.", linkUrl: "/#home", tone: "success" },
 ];
+// Workshop facilitation on the "Moderation" board (seedModeration): private
+// mode in the frame with a note of one's own, and planning poker on both notes
+// with one's own card "M" – revealed or not.
+const facilitation = async ({ api, origin }, ids, data) => {
+  const response = await api.post(`/api/whiteboards/${ids.moderationId}/facilitation`, { headers: { origin }, data });
+  if (!response.ok()) throw new Error(`${data.action}: ${response.status()} ${await response.text()}`);
+  return response.json();
+};
+const moderationPrepare = (revealed) => async (command, ids, admin) => {
+  if (!ids.moderationId) {
+    ids.moderationId = await seedModeration(admin.api, command, { workspaceId: ids.workspaceId, spaceId: ids.spaceId });
+    const at = new Date(FIXED_TIME.getTime() - 5000).toISOString().slice(0, 19).replace("T", " ");
+    inDatabase(admin, (db) => db.prepare("UPDATE pages SET updated_at=? WHERE id=?").run(at, ids.moderationId));
+  }
+  const state = await (await admin.api.get(`/api/whiteboards/${ids.moderationId}/facilitation`)).json();
+  if (!state.private) {
+    const { id } = await facilitation(admin, ids, { action: "private.start", frame: "mod-frame" });
+    const page = await (await admin.api.get(`/api/pages/${ids.moderationId}`)).json();
+    const doc = new Y.Doc();
+    Y.applyUpdate(doc, Buffer.from(page.whiteboard.state, "base64"));
+    const before = Y.encodeStateVector(doc);
+    const mine = new Y.Map();
+    for (const [k, v] of Object.entries({ type: "sticky", x: 480, y: 0, w: 180, h: 180, z: 3, fill: "#fff6b6", text: "Geheime Idee" })) mine.set(k, v);
+    // A key of this session's own: a reveal publishes the note, and a note
+    // written again under a published key would not count as a contribution.
+    doc.getMap("items").set(`mod-mine-${id}`, mine);
+    await facilitation(admin, ids, { action: "private.sync", session: id, client: doc.clientID, known: -1, update: Buffer.from(Y.encodeStateAsUpdate(doc, before)).toString("base64") });
+  }
+  await facilitation(admin, ids, { action: "estimate.start", items: ["mod-note-1", "mod-note-2"], deck: { kind: "tshirt", values: ["XS", "S", "M", "L", "XL"] } });
+  const { estimation } = await (await admin.api.get(`/api/whiteboards/${ids.moderationId}/facilitation`)).json();
+  await facilitation(admin, ids, { action: "estimate.vote", round: estimation.round, value: "M" });
+  if (revealed) await facilitation(admin, ids, { action: "estimate.reveal", round: estimation.round });
+};
+// The timer's music as blocked (no sound without a gesture: the "Ton an"
+// button) or allowed, whatever this Chromium's autoplay policy is.
+const audioState = (page, state) =>
+  page.addInitScript((value) => {
+    Object.defineProperty(BaseAudioContext.prototype, "state", { configurable: true, get: () => value });
+    AudioContext.prototype.resume = () => Promise.resolve();
+  }, state);
+// Revealing private mode from the banner: the notice counts the one note of one's own.
+const moderationReveal = async (page, ctx) => {
+  await moderationBoard(page, ctx, false);
+  await page.locator(".wb-private-banner button").click();
+  await visible(page.locator(".wb-fac-notice").filter({ hasText: translateCatalog("ja", "Revealed: {0} contributions").replace("{0}", "1") }));
+  await settle(page);
+};
+const moderationBoard = async (page, ctx, revealed) => {
+  await go(page, ctx, `#page=${ctx.ids.moderationId}`);
+  await visible(page.locator(".wb-private-banner"));
+  await visible(page.locator(".wb-private-mine"));
+  await visible(page.locator(revealed ? ".wb-poker-votes" : ".wb-poker-card[aria-pressed='true']"));
+  await visible(page.locator(".wb-timer .wb-music button"));
+  await settle(page);
+};
 // The settings' sidebar (modules/settings/ui/nav.tsx): its search, a group
 // folded by its heading (the first one that may fold).
 const settingsNav = (page) => page.getByRole("navigation", { name: ja("Settings sections") });
@@ -6380,10 +6463,93 @@ export const STATES = [
   { name: "setup-restore-sftp", signedOut: true, open: setupRestoreSftp },
   { name: "setup-restore-dark", signedOut: true, dark: true, open: setupRestoreSftp },
   { name: "phone-setup-restore", signedOut: true, phone: true, open: (p, c) => setupRestore(p, c, "S3") },
+  // Workshop facilitation (Tailwind unit U4+, modules/whiteboards/ui/facilitation.tsx):
+  // the private mode's banner and frame, a note of one's own, planning poker
+  // voting and revealed, a card and the banner's button hovered, the timer's
+  // music and its volume, the notice after revealing; dark, and on phones
+  // (the docked layout).
+  { name: "wb-facilitation", prepare: moderationPrepare(false), open: (p, c) => moderationBoard(p, c, false) },
+  { name: "wb-facilitation-revealed", prepare: moderationPrepare(true), open: (p, c) => moderationBoard(p, c, true) },
+  { name: "wb-facilitation-dark", dark: true, prepare: moderationPrepare(false), open: (p, c) => moderationBoard(p, c, false) },
+  { name: "wb-facilitation-revealed-dark", dark: true, prepare: moderationPrepare(true), open: (p, c) => moderationBoard(p, c, true) },
+  { name: "phone-wb-facilitation", phone: true, prepare: moderationPrepare(false), open: (p, c) => moderationBoard(p, c, false) },
+  { name: "phone-wb-facilitation-revealed", phone: true, prepare: moderationPrepare(true), open: (p, c) => moderationBoard(p, c, true) },
+  {
+    name: "wb-facilitation-hover",
+    prepare: moderationPrepare(false),
+    open: async (p, c) => {
+      await moderationBoard(p, c, false);
+      await p.locator(".wb-poker-card[aria-pressed='false']").first().hover();
+    },
+  },
+  {
+    name: "wb-facilitation-hover-pressed",
+    prepare: moderationPrepare(false),
+    open: async (p, c) => {
+      await moderationBoard(p, c, false);
+      await p.locator(".wb-poker-card[aria-pressed='true']").hover();
+    },
+  },
+  {
+    name: "wb-facilitation-banner-hover",
+    prepare: moderationPrepare(true),
+    open: async (p, c) => {
+      await moderationBoard(p, c, true);
+      await p.locator(".wb-private-banner button").hover();
+    },
+  },
+  {
+    name: "wb-facilitation-poker-close-hover",
+    prepare: moderationPrepare(true),
+    open: async (p, c) => {
+      await moderationBoard(p, c, true);
+      await p.locator(".wb-poker header button").last().hover();
+    },
+  },
+  {
+    name: "wb-facilitation-music",
+    prepare: moderationPrepare(true),
+    open: async (p, c) => {
+      await audioState(p, "running");
+      await moderationBoard(p, c, true);
+      await p.locator(".wb-music > button").click();
+      await visible(p.locator(".wb-music-pop"));
+      await p.locator(".wb-music-pop button").hover();
+      await settle(p);
+    },
+  },
+  {
+    name: "wb-facilitation-unlock",
+    prepare: moderationPrepare(false),
+    open: async (p, c) => {
+      await audioState(p, "suspended");
+      await moderationBoard(p, c, false);
+      await p.locator(".wb-music-unlock").hover({ timeout: 30_000 });
+    },
+  },
+  {
+    // Last of these: revealing ends private mode (the next prepare starts it anew).
+    name: "wb-facilitation-notice",
+    prepare: moderationPrepare(false),
+    open: moderationReveal,
+  },
+  {
+    name: "phone-wb-facilitation-notice-dark",
+    phone: true,
+    dark: true,
+    prepare: moderationPrepare(false),
+    open: moderationReveal,
+  },
   // The account's look last: they change what every later state sees.
   {
     name: "workspace-look",
     async prepare(command, ids, admin) {
+      // The facilitation states' board gone, from the trash too.
+      if (ids.moderationId) {
+        await command({ action: "page.delete", pageId: ids.moderationId });
+        await command({ action: "page.purge", pageId: ids.moderationId });
+        delete ids.moderationId;
+      }
       // The administration's states above undone: the account back, banners and maintenance gone.
       inDatabase(admin, (db) => db.prepare("UPDATE users SET demo_until=NULL").run());
       for (const banner of (await adminOps(admin, { action: "banners.list" })).banners) await adminOps(admin, { action: "banners.delete", id: banner.id });
