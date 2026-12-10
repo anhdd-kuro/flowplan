@@ -36,16 +36,15 @@ export const UTILITY_GROUPS = {
   "whats-new-tints": ["whats-new-tints"],
   "shadow-tab": ["shadow-tab"],
   "font-admin": ["font-tab", "font-setup-field", "font-setup-code"],
-  // Flashcards (unit U4+): a deck's name and the reminder's time field (each a `font` shorthand).
-  "font-study": ["font-deck-name", "font-time"],
+  // Flashcards (unit U4+): a deck's name, the reminder's time field and a sorting column heading
+  // of the card list (each a `font` shorthand).
+  "font-study": ["font-deck-name", "font-time", "font-list-sort"],
   // A PDF page, sheet, the contents list and a link's ring (pdf, unit U4+): one shadow each.
   "shadow-pdf": ["shadow-pdf-page", "shadow-pdf-sheet", "shadow-pdf-contents", "shadow-pdf-link"],
   // The meeting block (meetings, unit U4+): its recording dot and processing spinner, the colours
   // of a recording and of a level, as the background shorthand of the old CSS.
   "animate-meeting": ["animate-meeting-pulse", "animate-meeting-spin"],
   "meeting-fill": ["meeting-rec", "meeting-level-fill"],
-  // …and a sorting column heading of the card list (part 3).
-  "font-study": ["font-deck-name", "font-time", "font-list-sort"],
   // Workflows (unit U4+): the status tints, a field's font (the rings join the shadow group).
   "wf-tints": ["wf-tints"],
   "font-wf": ["font-wf-field"],
