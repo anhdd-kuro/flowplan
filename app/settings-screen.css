@@ -4,7 +4,8 @@
    (modules/settings/ui/start.tsx) and the previews in sections
    (modules/settings/ui/previews.tsx). Class prefix sv- ("settings view").
    No style attributes (CSP): sizes come from SVG attributes, <progress>
-   and classes. */
+   and classes. The screen's grid and the sidebar are Tailwind
+   (settings.tsx, nav.tsx); .sv-side-text stays here for the start page. */
 
 /* Wide screens (#824): the screen grows up to 1760 px and starts right
    next to the workspace sidebar instead of sitting centred between wide
@@ -13,13 +14,6 @@
 .sv {
   max-width: 1760px;
   margin-inline: 0;
-}
-.sv-layout {
-  display: grid;
-  grid-template-columns: 264px minmax(0, 1fr);
-  grid-template-areas: "side main";
-  column-gap: 32px;
-  align-items: start;
 }
 /* A small tab bar (the notification preview's channels). */
 .sv-scope {
@@ -63,179 +57,6 @@
   padding: 4px 10px;
   font-size: var(--text-md);
 }
-/* The card keeps its rounded corners and clips (#825, as #205): the list
-   scrolls in .sv-side-scroll, so a classic scrollbar (Chromium on Windows,
-   Linux) runs inside the rounded border instead of painting a square over
-   the top and bottom right corners of a card that scrolls itself. */
-.sv-side {
-  grid-area: side;
-  position: sticky;
-  top: 12px;
-  display: flex;
-  flex-direction: column;
-  max-height: calc(100vh - 90px);
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--bg);
-}
-.sv-side-scroll {
-  min-height: 0;
-  overflow-y: auto;
-  padding: 10px;
-}
-.sv-side-search.settings-search {
-  min-height: 36px;
-  margin-bottom: 6px;
-  padding: 0 10px;
-  border-radius: 9px;
-}
-.sv-side-search input {
-  min-height: 34px;
-  padding: 6px 0;
-  font-size: var(--text-base);
-}
-/* The groups stand apart (#656): a line above each one and a heading in
-   the text colour, so Persönlich, Verbindungen, Arbeitsbereich … read as
-   blocks rather than one long list. The instance's first group has the
-   "Instanz – nur für Admins" line above it already. */
-.sv-side-group {
-  margin-top: 10px;
-  border-top: 1px solid var(--border);
-}
-.sv-side-group:has(> .sv-side-scope) {
-  margin-top: 0;
-  border-top: 0;
-}
-.sv-side-group h3 {
-  margin: 12px 8px 4px;
-  font-size: var(--text-xs-plus);
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text);
-}
-/* Each heading folds its group (#744): the whole line is the button, the
-   caret points down when open and right when folded. The group of the open
-   section can't be folded: its button is disabled, without the faded look
-   of a disabled button, and its caret is faint. */
-.sv-side-group h3 {
-  margin: 8px 0 2px;
-}
-.sv-side-fold {
-  display: flex;
-  width: 100%;
-  min-height: 32px;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 8px;
-  border-radius: 7px;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-align: left;
-  text-transform: inherit;
-}
-.sv-side-fold > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sv-side-fold-caret {
-  flex: none;
-  color: var(--muted);
-  transition: transform 0.15s ease;
-}
-.sv-side-fold[aria-expanded="false"] .sv-side-fold-caret {
-  transform: rotate(-90deg);
-}
-.sv-side-fold:disabled {
-  cursor: default;
-  opacity: 1;
-}
-.sv-side-fold:disabled .sv-side-fold-caret {
-  opacity: 0.4;
-}
-.sv-side-fold:disabled:hover {
-  background: none;
-}
-.sv-side-group .sv-side-list[hidden] {
-  display: none;
-}
-/* "Alle aufklappen" / "Alle zuklappen" (#826): an icon button on the right
-   of the "Übersicht" line; its name is in aria-label and title. */
-.sv-side-home li {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.sv-side-home a {
-  flex: 1;
-  min-width: 0;
-}
-.sv-side-fold-all {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border-radius: 8px;
-  color: var(--secondary);
-}
-.sv-side-fold-all:hover {
-  color: var(--text);
-}
-@media (prefers-reduced-motion: reduce) {
-  .sv-side-fold-caret {
-    transition: none;
-  }
-}
-.sv-side-scope {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 18px 0 0;
-  padding: 12px 8px 0;
-  border-top: 1px solid var(--border);
-  font-size: var(--text-md);
-  font-weight: 650;
-  color: var(--text);
-}
-.sv-side-scope span {
-  margin-left: auto;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--blue-light);
-  color: var(--blue);
-  font-size: var(--text-xs);
-  font-weight: 500;
-}
-.sv-side-list {
-  display: grid;
-  gap: 1px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.sv-side-list a {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  color: var(--secondary);
-  font-size: var(--text-md-plus);
-  text-decoration: none;
-}
-.sv-side-list a:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-.sv-side-list a[aria-current="page"] {
-  background: var(--blue-light);
-  color: var(--blue);
-  font-weight: 500;
-}
 .sv-side-text {
   display: grid;
   min-width: 0;
@@ -252,30 +73,17 @@
   font-size: var(--text-sm-plus);
   font-weight: 400;
 }
-.sv-side-list .sv-mini,
-.sv-side-caret {
-  display: none;
-}
-.sv-side-empty {
-  padding: 8px;
-  color: var(--muted);
-  font-size: var(--text-md);
-}
-.sv-main {
-  grid-area: main;
-  min-width: 0;
+/* A readable width on wide screens (#824). A section
+   of forms keeps it as a whole (head, notices, cards), so its rows don't
+   stretch label and switch apart; the sections that are mostly tables,
+   lists and charts take the column's width, and only their cards of plain
+   settings keep the readable one. The start page's line of explanation
+   doesn't take the width either. */
+.sv {
+  --sv-readable: 880px;
 }
 .sv-main .settings-detail-layout {
   grid-template-columns: minmax(0, 1fr);
-}
-/* A readable width on wide screens (#824). A section of forms keeps it as a
-   whole (head, notices, cards), so its rows don't stretch label and switch
-   apart; the sections that are mostly tables, lists and charts take the
-   column's width, and only their cards of plain settings keep the
-   readable one. The start page's tiles use the width; its line of
-   explanation doesn't. */
-.sv {
-  --sv-readable: 880px;
 }
 .sv-main .settings-home-head p,
 .sv-main .settings-detail-head p {
@@ -302,26 +110,6 @@
   .settings-detail-main
   .setting-group:not(.mon-card):not(:has(table, .responsive-table, .data-table-scroll, .admin-list-card, .content-report-list, .sparkline)) {
   max-width: var(--sv-readable);
-}
-/* The search results show their place under the title. */
-.sv-side-list a .sv-side-text small.sv-side-place {
-  display: block;
-}
-
-/* ---------- small pictures of a tile's facts ---------- */
-.sv-mini {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-}
-.sv-mini.spark {
-  width: 72px;
-}
-.sv-mini.spark .sparkline {
-  width: 100%;
-}
-.sv-mini.meter {
-  width: 56px;
 }
 .sv-mini progress,
 .sv-hbar progress {
@@ -762,30 +550,6 @@
 .sv-hbar > strong {
   text-align: right;
   font-weight: 550;
-}
-
-
-/* ---------- sidebar: overview entry, state dots ---------- */
-.sv-side-home {
-  margin-bottom: 2px;
-}
-/* The instance's "Übersicht" under "Instanz" (#832). */
-.sv-side-instance-home {
-  margin-top: 6px;
-}
-.sv-side-list a .sv-side-dot {
-  flex: 0 0 8px;
-  width: 8px;
-  height: 8px;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--muted);
-}
-.sv-side-list a .sv-side-dot.tone-warn {
-  background: #c99a2e;
-}
-.sv-side-list a .sv-side-dot.tone-error {
-  background: #c2474a;
 }
 
 /* ---------- start page ---------- */
@@ -1283,114 +1047,11 @@
 
 /* ---------- phones ---------- */
 @container main (max-width: 767.98px) {
-  /* The start page first, the list of every section under it; a section
-     alone (full screen, "← Einstellungen" in its bar). */
-  .sv-layout {
-    display: flex;
-    flex-direction: column;
-  }
-  .sv-layout > .sv-main {
-    order: 1;
-  }
-  .sv-layout > .sv-side {
-    order: 2;
-  }
-  .sv-layout[data-home="false"] > .sv-side {
-    display: none;
-  }
-  /* The start page is above the list: no "Übersicht", but the button
-     that folds every group stays, on the right (#826). */
-  .sv-side-home {
-    margin: 8px 0 -6px;
-  }
-  .sv-side-home:not(:has(.sv-side-fold-all)),
-  .sv-side-home a {
-    display: none;
-  }
-  .sv-side-home li {
-    justify-content: flex-end;
-  }
   .sv-scope.small {
     overflow-x: auto;
   }
   .sv-scope.small button {
     flex: 0 0 auto;
-  }
-  .sv-side {
-    display: block;
-    position: static;
-    max-height: none;
-    overflow: visible;
-    border: 0;
-    background: none;
-  }
-  .sv-side-scroll {
-    overflow: visible;
-    padding: 0;
-  }
-  .sv-side-search.settings-search {
-    min-height: 44px;
-    margin-bottom: 8px;
-    border-radius: 12px;
-  }
-  /* Phones: each group is a card of its own already, no line between. */
-  .sv-side-group {
-    margin-top: 0;
-    border-top: 0;
-  }
-  .sv-side-group h3 {
-    margin: 12px 0 4px;
-  }
-  /* A finger's size (#744): the heading's button and "Alle aufklappen". */
-  .sv-side-fold {
-    min-height: 44px;
-    padding: 6px 4px;
-  }
-  .sv-side-fold-all {
-    width: 44px;
-    height: 44px;
-  }
-  .sv-side-scope {
-    margin-top: 22px;
-    padding: 14px 4px 0;
-    font-size: var(--text-lg);
-  }
-  .sv-side-group .sv-side-list {
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: var(--bg);
-  }
-  .sv-side-group .sv-side-list li + li {
-    border-top: 1px solid var(--border);
-  }
-  .sv-side-list a {
-    min-height: 56px;
-    padding: 8px 12px;
-    border-radius: 0;
-    color: var(--text);
-    font-size: var(--text-lg);
-  }
-  .sv-side-list a[aria-current="page"] {
-    background: none;
-    color: var(--text);
-    font-weight: 400;
-  }
-  .sv-side-list a > svg:first-child {
-    color: var(--blue);
-  }
-  .sv-side-group .sv-side-list a .sv-side-text small {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .sv-side-list .sv-mini,
-  .sv-side-caret {
-    display: inline-flex;
-  }
-  .sv-side-caret {
-    color: var(--muted);
   }
   .sv-usage {
     grid-template-columns: minmax(0, 1fr);
@@ -1418,9 +1079,6 @@
   .sv-start-state-link {
     justify-self: start;
     min-height: 44px;
-  }
-  .sv-side-instance-home {
-    margin-top: 10px;
   }
   .sv-start-tiles,
   .sv-start-workspace .sv-start-tiles {
@@ -1469,9 +1127,6 @@
   .sv-start-setup a,
   .sv-start-ring {
     min-height: 52px;
-  }
-  .sv-side {
-    scroll-margin-top: 12px;
   }
 }
 

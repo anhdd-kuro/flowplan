@@ -15,22 +15,41 @@ import { searchSettings, settingsHash, type GroupMeta, type Text } from "@/modul
 import { NAV_GROUPS_STORAGE_KEY, allGroupsOpen, isGroupOpen, navGroupKey, parseNavGroups, serializeNavGroups, setAllGroups, setGroupOpen, type NavGroupState } from "@/modules/settings/settings-nav-groups";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Sparkline } from "@/modules/ui/ui/sparkline";
+import { cn } from "@/modules/ui/cn";
 import type { TileSummary } from "./shell";
 import type { SectionDef } from "./registry";
+
+// The sidebar's parts (Tailwind; the old CSS is app/settings-screen.css,
+// modules/settings/ui/settings.tsx has the screen's grid). LIST: a list of
+// links; in a group it is a card of its own on phones (GROUP_LIST). LINK: an
+// entry; on phones a finger-sized line in the text colour, its icon blue.
+// GROUP_SMALL: an entry's facts under its title, phones only (the rule
+// .sv-side-text small of the old CSS, shared with start.tsx, hides it).
+const LIST = "display-grid m-0 list-none gap-px p-0";
+const GROUP_LIST = cn(
+  LIST,
+  "main-narrow:overflow-hidden main-narrow:rounded-[0.875rem] main-narrow:border main-narrow:border-border main-narrow:bg-background main-narrow:[&_li+li]:border-t main-narrow:[&_li+li]:border-t-border",
+);
+const LINK = cn(
+  "flex items-center gap-2.25 rounded-[0.5rem] px-2 py-1.5 text-md-plus text-secondary-text no-underline hover-any:not-aria-[current=page]:bg-hover hover-any:not-aria-[current=page]:text-foreground aria-[current=page]:bg-blue-light aria-[current=page]:font-medium aria-[current=page]:text-primary",
+  "main-narrow:min-h-14 main-narrow:rounded-none main-narrow:px-3 main-narrow:py-2 main-narrow:text-lg main-narrow:text-foreground main-narrow:[&>svg:first-child]:text-primary main-narrow:aria-[current=page]:[background:none] main-narrow:aria-[current=page]:font-normal main-narrow:aria-[current=page]:text-foreground",
+);
+const GROUP_SMALL = "main-narrow:block main-narrow:truncate";
+const CARET = "hidden main-narrow:inline-flex main-narrow:text-muted-foreground";
 
 // A small picture of a section's facts on phones: a trend or a meter.
 function MiniVisual({ summary }: { summary?: TileSummary }) {
   if (!summary) return null;
   if (summary.spark && summary.spark.filter((v) => typeof v === "number").length >= 2)
     return (
-      <span className="sv-mini spark">
+      <span className="sv-mini hidden w-18 shrink-0 items-center main-narrow:inline-flex [&_.sparkline]:w-full">
         <Sparkline values={summary.spark} label={summary.sparkLabel || ""} tone={summary.sparkTone} height={22} />
       </span>
     );
   const meter = summary.meter ?? summary.bars?.find((b) => b.share !== null)?.share ?? undefined;
   if (meter === undefined || meter === null) return null;
   return (
-    <span className="sv-mini meter">
+    <span className="sv-mini hidden w-14 shrink-0 items-center main-narrow:inline-flex">
       <progress max={1000} value={Math.round(Math.min(1, meter) * 1000)} aria-label={summary.meterLabel || summary.line || ""} />
     </span>
   );
@@ -95,27 +114,36 @@ export function SettingsNav({
   const foldAllLabel = allOpen ? t("Alle zuklappen", "Collapse all") : t("Alle aufklappen", "Expand all");
   let instanceHeading = false;
   return (
-    <nav className="sv-side" aria-label={t("Bereiche der Einstellungen", "Settings sections")} data-search={searchOn ? "true" : "false"}>
+    <nav
+      className={cn(
+        "sv-side flex max-h-[calc(100vh-5.625rem)] flex-col overflow-hidden rounded-[0.875rem] border border-border bg-background position-sticky top-3 [grid-area:side]",
+        "main-narrow:order-2 main-narrow:max-h-none main-narrow:scroll-mt-3 main-narrow:overflow-visible main-narrow:[background:none] main-narrow:static main-narrow:[border:0]",
+        home === null ? "main-narrow:hidden" : "main-narrow:block",
+      )}
+      aria-label={t("Bereiche der Einstellungen", "Settings sections")} data-search={searchOn ? "true" : "false"}>
       {/* The card keeps its rounded corners and clips; the list scrolls in
           here, so a classic scrollbar runs inside the rounded border
           instead of squaring off its right corners (#825, as #205). */}
-      <div ref={nav} className="sv-side-scroll">
+      <div ref={nav} className="sv-side-scroll min-h-0 overflow-y-auto p-2.5 main-narrow:overflow-visible main-narrow:p-0">
         {searchOn && (
-          <div className="settings-search sv-side-search" role="search">
+          <div
+            className="settings-search mb-1.5 min-h-9 rounded-[0.5625rem] px-2.5 py-0 main-narrow:mb-2 main-narrow:min-h-11 main-narrow:rounded-[0.75rem] [&_input]:min-h-8.5 [&_input]:px-0 [&_input]:py-1.5 [&_input]:text-base"
+            role="search"
+          >
             <MagnifyingGlass size={16} aria-hidden />
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Suchen …", "Search …")} aria-label={t("Einstellung suchen", "Search settings")} />
           </div>
         )}
         {results ? (
-          <ul className="sv-side-list">
-            {results.length === 0 && <li className="sv-side-empty">{t("Nichts gefunden.", "Nothing found.")}</li>}
+          <ul className={cn("sv-side-list", LIST)}>
+            {results.length === 0 && <li className="p-2 text-md text-muted-foreground">{t("Nichts gefunden.", "Nothing found.")}</li>}
             {results.map((r, i) => (
               <li key={`${r.section.area}-${r.section.id}-${i}`}>
-                <a href={settingsHash({ area: r.section.area, section: r.section.id, anchor: r.anchor })} onClick={() => setQuery("")}>
+                <a href={settingsHash({ area: r.section.area, section: r.section.id, anchor: r.anchor })} className={LINK} onClick={() => setQuery("")}>
                   <r.section.Icon size={17} aria-hidden />
                   <span className="sv-side-text">
                     <span>{r.entry ? tx(r.entry.title) : tx(r.section.title)}</span>
-                    <small className="sv-side-place">
+                    <small className="block">
                       {r.section.area === "admin" ? `${t("Instanz", "Instance")} › ` : ""}
                       {r.entry ? tx(r.section.title) : tx(r.section.description)}
                     </small>
@@ -129,16 +157,19 @@ export function SettingsNav({
             {/* "Übersicht" and, on its right, one icon button that folds or
                 unfolds every group (#826); phones hide the link (the start
                 page is above the list) and keep the button. */}
-            <ul className="sv-side-list sv-side-home">
-              <li>
-                <a href={settingsHash({ area: "settings" })} aria-current={home === "settings" ? "page" : undefined}>
+            <ul className={cn("sv-side-list sv-side-home mb-0.5 main-narrow:mt-2 main-narrow:-mb-1.5", LIST, shown.length > 1 || "main-narrow:hidden")}>
+              <li className="flex items-center gap-1 main-narrow:justify-end">
+                <a href={settingsHash({ area: "settings" })} className={cn(LINK, "min-w-0 flex-1 main-narrow:hidden")} aria-current={home === "settings" ? "page" : undefined}>
                   <SquaresFour size={17} aria-hidden />
                   <span className="sv-side-text">
                     <span>{t("Übersicht", "Overview")}</span>
                   </span>
                 </a>
                 {shown.length > 1 && (
-                  <button type="button" className="sv-side-fold-all" aria-label={foldAllLabel} title={foldAllLabel} onClick={() => change(setAllGroups(folds, shown, !allOpen))}>
+                  <button
+                    type="button"
+                    className="sv-side-fold-all size-8 flex-none rounded-[0.5rem] p-0 text-secondary-text hover-any:text-foreground main-narrow:size-11"
+                    aria-label={foldAllLabel} title={foldAllLabel} onClick={() => change(setAllGroups(folds, shown, !allOpen))}>
                     {allOpen ? <ArrowsInLineVertical size={16} aria-hidden /> : <ArrowsOutLineVertical size={16} aria-hidden />}
                   </button>
                 )}
@@ -152,59 +183,73 @@ export function SettingsNav({
               const showInstance = g.area === "admin" && !instanceHeading;
               if (showInstance) instanceHeading = true;
               return (
-                <div key={key} className="sv-side-group" data-area={g.area} data-open={open ? "true" : "false"}>
+                <div
+                  key={key}
+                  className={cn("sv-side-group", showInstance ? "mt-0" : "mt-2.5 border-t border-t-border", "main-narrow:mt-0 main-narrow:[border-top:0]")}
+                  data-area={g.area} data-open={open ? "true" : "false"}>
                   {showInstance && (
                     <>
-                      <h2 className="sv-side-scope" id="settings-nav-instance">
+                      <h2
+                        className="m-0 mt-4.5 flex items-center gap-1.5 border-t border-t-border px-2 pt-3 pb-0 text-md font-[650] text-foreground main-narrow:mt-5.5 main-narrow:px-1 main-narrow:pt-3.5 main-narrow:text-lg"
+                        id="settings-nav-instance"
+                      >
                         <ShieldCheck size={14} aria-hidden />
                         {t("Instanz", "Instance")}
-                        <span>{t("nur für Admins", "admins only")}</span>
+                        <span className="ml-auto rounded-full bg-blue-light px-1.75 py-px text-xs font-medium text-primary">{t("nur für Admins", "admins only")}</span>
                       </h2>
                       {/* The instance's overview (#832): outside the folds. */}
-                      <ul className="sv-side-list sv-side-instance-home" aria-labelledby="settings-nav-instance">
+                      <ul className={cn("sv-side-list", GROUP_LIST, "mt-1.5 main-narrow:mt-2.5")} aria-labelledby="settings-nav-instance">
                         <li>
-                          <a href={settingsHash({ area: "admin" })} data-area="admin" data-section="overview" aria-current={home === "admin" ? "page" : undefined}>
+                          <a href={settingsHash({ area: "admin" })} className={LINK} data-area="admin" data-section="overview" aria-current={home === "admin" ? "page" : undefined}>
                             <SquaresFour size={17} aria-hidden />
                             <span className="sv-side-text">
                               <span>{t("Übersicht", "Overview")}</span>
-                              <small>{t("Zustand und Live-Diagramme", "State and live charts")}</small>
+                              <small className={GROUP_SMALL}>{t("Zustand und Live-Diagramme", "State and live charts")}</small>
                             </span>
-                            <CaretRight size={14} className="sv-side-caret" aria-hidden />
+                            <CaretRight size={14} className={CARET} aria-hidden />
                           </a>
                         </li>
                       </ul>
                     </>
                   )}
-                  <h3 id={`settings-nav-${key}`}>
+                  <h3 id={`settings-nav-${key}`} className="mx-0 mt-2 mb-0.5 text-xs-plus font-[650] tracking-[0.06em] text-foreground uppercase main-narrow:mt-3 main-narrow:mb-1">
                     <button
                       type="button"
-                      className="sv-side-fold"
+                      className="flex min-h-8 w-full justify-between gap-2 rounded-[0.4375rem] px-2 py-1 text-left tracking-[inherit] text-inherit [font:inherit] [text-transform:inherit] disabled:cursor-default disabled:opacity-100 disabled:hover-any:[background:none] main-narrow:min-h-11 main-narrow:px-1 main-narrow:py-1.5"
                       aria-expanded={open}
                       aria-controls={`settings-nav-list-${key}`}
                       disabled={locked}
                       title={locked ? t("Der geöffnete Bereich bleibt sichtbar.", "The open section stays visible.") : undefined}
                       onClick={() => change(setGroupOpen(folds, g, !open))}
                     >
-                      <span>{groupName(g)}</span>
-                      <CaretDown size={14} className="sv-side-fold-caret" aria-hidden />
+                      <span className="min-w-0 truncate">{groupName(g)}</span>
+                      <CaretDown
+                        size={14}
+                        className="flex-none text-muted-foreground [transition:transform_0.15s_ease] motion-reduce:[transition:none] [[aria-expanded=false]>&]:[transform:rotate(-90deg)] [:disabled>&]:opacity-40"
+                        aria-hidden
+                      />
                     </button>
                   </h3>
-                  <ul id={`settings-nav-list-${key}`} className="sv-side-list" aria-labelledby={`settings-nav-${key}`} hidden={!open}>
+                  <ul id={`settings-nav-list-${key}`} className={cn("sv-side-list", GROUP_LIST, "[&[hidden]]:hidden")} aria-labelledby={`settings-nav-${key}`} hidden={!open}>
                     {items.map((s) => {
                       const summary = summaryOf(s);
                       return (
                         <li key={`${s.area}-${s.id}`}>
-                          <a href={settingsHash({ area: s.area, section: s.id })} data-section={s.id} data-area={s.area} aria-current={current && current.id === s.id && current.area === s.area ? "page" : undefined}>
+                          <a href={settingsHash({ area: s.area, section: s.id })} data-section={s.id} data-area={s.area} className={LINK} aria-current={current && current.id === s.id && current.area === s.area ? "page" : undefined}>
                             <s.Icon size={17} aria-hidden />
                             <span className="sv-side-text">
                               <span>{tx(s.title)}</span>
-                              <small>{summary?.line || tx(s.description)}</small>
+                              <small className={GROUP_SMALL}>{summary?.line || tx(s.description)}</small>
                             </span>
                             {summary?.badge && summary.tone && summary.tone !== "off" && summary.tone !== "info" && (
-                              <span className={`sv-side-dot tone-${summary.tone}`} role="img" aria-label={summary.badge} />
+                              <span
+                                className={cn("size-2 shrink-0 grow-0 basis-2 rounded-[50%] bg-muted-foreground p-0", summary.tone === "warn" && "bg-dot-warn", summary.tone === "error" && "bg-dot-alarm")}
+                                role="img"
+                                aria-label={summary.badge}
+                              />
                             )}
                             <MiniVisual summary={summary} />
-                            <CaretRight size={14} className="sv-side-caret" aria-hidden />
+                            <CaretRight size={14} className={CARET} aria-hidden />
                           </a>
                         </li>
                       );

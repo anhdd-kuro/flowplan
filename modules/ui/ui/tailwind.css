@@ -1295,6 +1295,15 @@
   max-height: max(11.25rem, min(72dvh, 40rem, var(--chip-popover-room, 72dvh)));
 }
 
+/* Settings (unit U4+, modules/settings/ui: the screen's grid in
+ * settings.tsx, the sidebar in nav.tsx). The sidebar's dots of a section that
+ * warns or failed, the fixed colours of the old CSS (the start page's tiles
+ * use them too). */
+@theme inline reference {
+  --color-dot-warn: #c99a2e;
+  --color-dot-alarm: #c2474a;
+}
+
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
  * shadcn/ui components (U3). */
@@ -1361,6 +1370,9 @@
 @source "../../chat/ui";
 /* My tasks (unit U4+). */
 @source "../../tasks/ui";
+/* Settings (unit U4+): the screen's grid and its sidebar so far. */
+@source "../../settings/ui/settings.tsx";
+@source "../../settings/ui/nav.tsx";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

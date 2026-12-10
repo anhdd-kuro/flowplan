@@ -136,10 +136,19 @@ function SettingsScreen(props: UserSettingsProps) {
   const group = found ? groups.find((g) => g.id === found.group && g.area === found.area) : undefined;
   const crumb = group ? (found?.area === "admin" ? t(`Instanz › ${tx(group.title)}`, `Instance › ${tx(group.title)}`) : groupName(group)) : "";
   return (
-    <div ref={root} className={`utility-content settings-shell settings-page sv${found?.area === "admin" ? " admin-page" : ""}`} data-area={found?.area ?? "settings"}>
-      <div className="sv-layout" data-home={onHome ? "true" : "false"}>
+    // The screen's grid (Tailwind; the old CSS is app/settings-screen.css): the
+    // sidebar (nav.tsx) and the page up to 1760px wide, next to the workspace
+    // sidebar; on phones the page first and the sidebar's list under it.
+    // .sv (its width, the readable width of forms) stays in
+    // app/settings-screen.css with the rules that read it.
+    <div
+      ref={root}
+      className={`utility-content settings-shell settings-page sv${found?.area === "admin" ? " admin-page" : ""}`}
+      data-area={found?.area ?? "settings"}
+    >
+      <div className="display-grid grid-cols-[16.5rem_minmax(0,1fr)] gap-x-8 [align-items:start] [grid-template-areas:'side_main'] main-narrow:flex main-narrow:flex-col" data-home={onHome ? "true" : "false"}>
         <SettingsNav sections={listed} searchable={searchable} groups={groups} groupName={groupName} current={found} home={onHome ? (atInstance ? "admin" : "settings") : null} summaryOf={summaryOf} tx={tx} searchOn={!onHome || atInstance} />
-        <div className="sv-main">
+        <div className="sv-main min-w-0 [grid-area:main] main-narrow:order-1">
           {found ? (
             <SettingsDetail
               key={`${found.area}-${found.id}`}

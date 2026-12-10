@@ -337,6 +337,16 @@
 // PageIcon take their existing classes (task-status-menu, my-task-menu, my-task-bell-menu,
 // page-menu-sub, task-status-item, my-task-menu-option, page-menu-sub-trigger, danger,
 // task-status-check, relation-icon); no-raw-colors allows text-button.
+// and in modules/settings/ui/settings.tsx and nav.tsx (unit U4+, the settings' grid and sidebar) also:
+//   [grid-template-areas:*], [grid-area:*], [align-items:start]  the grid's named areas and CSS's
+//                              start (items-start writes flex-start)
+//   *-[calc(*], font-[650], tracking-[*], *:[background:none], *:[border:0], *:[border-top:0],
+//   [font:inherit], [text-transform:inherit], [transition:*], *:[transition:none], *:[transform:*]
+//                              the old shorthands and inherited values, as in the other units
+// Its no-unknown-classes list: the shared classes (utility-content, settings-shell,
+// settings-page, admin-page, settings-search, sparkline) and the hooks of specs, start.tsx and
+// the kept rules (sv, sv-main, sv-mini, sv-side, sv-side-scroll, sv-side-home, sv-side-fold-all,
+// sv-side-group, sv-side-list, sv-side-text).
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
@@ -1068,6 +1078,43 @@
               { "pattern": "^ItemIndicator$", "allow": ["task-status-check"] },
               { "pattern": "^PageIcon$", "allow": ["layout", "relation-icon", "mr-*", "align-[*]"] },
               { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/settings/ui/settings.tsx", "modules/settings/ui/nav.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "utility-content", "settings-shell", "settings-page", "admin-page", "settings-search", "button", "compact", "settings-refresh",
+              "sv", "sv-main", "sv-mini", "sv-side", "sv-side-scroll", "sv-side-home", "sv-side-fold-all", "sv-side-group", "sv-side-list", "sv-side-text"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": [
+              "*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*:*-[*rem]", "*:*-[*rem*]", "*-[calc(*", "font-[650]", "tracking-[*]",
+              "[grid-template-areas:*", "[grid-area:*", "[align-items:start]", "grid-cols-[*rem_minmax(0,1fr)]",
+              "*:[background:none]", "*:[border:0]", "*:[border-top:0]", "[font:inherit]", "[text-transform:inherit]",
+              "[transition:*", "*:[transition:none]", "*:[transform:*", "[&[hidden]]:hidden"
+            ]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] }
             ]
           }
         ]
