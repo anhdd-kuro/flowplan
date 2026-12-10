@@ -37,7 +37,13 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
+import { and, count, eq, isNull, lte, ne, or, sql as dsql } from "drizzle-orm";
 import { all, one, run, sql } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
+import { storageQueueTable as queueT } from "@/modules/platform/db-schema/storage-queue";
+import { storageSealedTable as sealedT } from "@/modules/platform/db-schema/storage-sealed";
 import { currentKeyId, fileIsEncrypted, OVERHEAD, seal, sealer, unsealFile } from "@/modules/platform/encryption";
 import { DELETED_UPLOADS, deletedName } from "@/modules/platform/deleted-uploads";
 import { clusterMode } from "@/modules/platform/cluster/config";
@@ -86,7 +92,20 @@ function objectUrl(config: StorageConfig, key: string, folder = "uploads") {
 // CopyObject's source: /<bucket>/<key>, URL-encoded.
 const copySource = (config: StorageConfig, key: string) =>
   `/${encodeURIComponent(config.bucket)}/${[config.prefix, "uploads", key].filter(Boolean).map(encodeURIComponent).join("/")}`;
-const scheduledBackupsOn = async () => (await one<{ value: string }>("SELECT value FROM instance_settings WHERE key='backupSchedule'"))?.value !== "false";
+const scheduledBackupsOn = async () =>
+  (await orm.select({ value: instanceSettingsTable.value }).from(instanceSettingsTable).where(eq(instanceSettingsTable.key, "backupSchedule")).limit(1))[0]?.value !== "false";
+// Whether `query` (a select with .limit(1)) found a row.
+const found = async (query: Promise<unknown[]>) => (await query).length > 0;
+// The key the object went up with (null: not confirmed in the bucket).
+const sealedKeyId = async (key: string) => (await orm.select({ key_id: sealedT.key_id }).from(sealedT).where(eq(sealedT.key, key)).limit(1))[0]?.key_id;
+const noteSealed = async (key: string, keyId: string) =>
+  await orm
+    .insert(sealedT)
+    .values({ key, key_id: keyId })
+    .onConflictDoUpdate({ target: sealedT.key, set: { key_id: dsql`excluded.key_id` } });
+const forgetSealed = async (key: string) => await orm.delete(sealedT).where(eq(sealedT.key, key));
+const fileExists = (key: string) => found(orm.select({ one: dsql`1` }).from(filesTable).where(eq(filesTable.id, key)).limit(1));
+const queued = (key: string) => found(orm.select({ one: dsql`1` }).from(queueT).where(eq(queueT.key, key)).limit(1));
 let client: { key: string; aws: AwsClient } | undefined;
 // Signs with aws4fetch, then sends the original body with a plain URL and
 // init (#518). aws4fetch's own fetch() hands fetch a Request object; inside
@@ -324,18 +343,19 @@ async function drain() {
     if (!jobs.length) return;
     await Promise.all(
       jobs.map(async (job) => {
-        const finish = async () => await run("DELETE FROM storage_queue WHERE key=? AND op=? AND attempts=?", job.key, job.op, job.attempts);
+        const thisJob = and(eq(queueT.key, job.key), eq(queueT.op, job.op), eq(queueT.attempts, job.attempts));
+        const finish = async () => await orm.delete(queueT).where(thisJob);
         try {
           if (!validKey(job.key)) return await finish();
           if (job.op === "put") {
             // Cluster mode: stored through publishUpload(), so in the bucket
             // already with the current key – nothing left to do.
-            if (clusterMode() && (await one<{ key_id: string }>("SELECT key_id FROM storage_sealed WHERE key=?", job.key))?.key_id === currentKeyId())
+            if (clusterMode() && (await sealedKeyId(job.key)) === currentKeyId())
               return await finish();
             const path = localPath(job.key);
             // Removed again before it was uploaded.
             if (!existsSync(path)) {
-              if (!(await one("SELECT 1 FROM files WHERE id=?", job.key)))
+              if (!(await fileExists(job.key)))
                 return await finish();
               // Cluster mode: written on another instance, which uploads it
               // (it hears the NOTIFY); back to the queue soon, as a retry.
@@ -345,9 +365,9 @@ async function drain() {
             // A large file takes a while: the lease is renewed part by part,
             // so no other round takes the job meanwhile.
             await putObject(config, job.key, path, async () => {
-              await run("UPDATE storage_queue SET next_at=? WHERE key=? AND op=? AND attempts=?", Date.now() + LEASE_MS, job.key, job.op, job.attempts);
+              await orm.update(queueT).set({ next_at: Date.now() + LEASE_MS }).where(thisJob);
             });
-            await run("INSERT INTO storage_sealed(key,key_id) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET key_id=excluded.key_id", job.key, keyId);
+            await noteSealed(job.key, keyId);
             // Now confirmed in the bucket: may leave the cache if it is full.
             schedulePrune(30_000);
           } else {
@@ -369,7 +389,7 @@ async function drain() {
             });
             if (!response.ok && response.status !== 404)
               throw new Error(`DELETE ${response.status}`);
-            await run("DELETE FROM storage_sealed WHERE key=?", job.key);
+            await forgetSealed(job.key);
           }
           await finish();
         } catch (error) {
@@ -377,13 +397,10 @@ async function drain() {
             console.error(`Dateispeicher: ${job.op} ${job.key} aufgegeben`, error);
             return await finish();
           }
-          await run(
-            "UPDATE storage_queue SET attempts=attempts+1,next_at=? WHERE key=? AND op=? AND attempts=?",
-            Date.now() + Math.min(3_600_000, 5_000 * 2 ** job.attempts),
-            job.key,
-            job.op,
-            job.attempts,
-          );
+          await orm
+            .update(queueT)
+            .set({ attempts: dsql`${queueT.attempts}+1`, next_at: Date.now() + Math.min(3_600_000, 5_000 * 2 ** job.attempts) })
+            .where(thisJob);
         }
       }),
     );
@@ -413,7 +430,7 @@ async function fetchLocal(config: StorageConfig, key: string, path: string) {
     // Cluster mode: written moments ago on another instance, whose upload
     // is still under way – wait for it a little (up to 5 s).
     for (let waited = 0; response.status === 404 && clusterMode() && waited < 5000; waited += 250) {
-      if (!(await one("SELECT 1 FROM storage_queue WHERE key=? AND op='put'", key))) break;
+      if (!(await found(orm.select({ one: dsql`1` }).from(queueT).where(and(eq(queueT.key, key), eq(queueT.op, "put"))).limit(1)))) break;
       await new Promise((resolve) => setTimeout(resolve, 250));
       response = await aws(config).fetch(objectUrl(config, key));
     }
@@ -536,8 +553,8 @@ async function settleDownload(key: string, response: Response, target: string, r
   try {
     await pipeline(Readable.fromWeb(response.body as import("node:stream/web").ReadableStream<Uint8Array>), createWriteStream(raw));
     const encrypted = fileIsEncrypted(raw);
-    const sealedWith = checkSealed ? await one<{ key_id: string }>("SELECT key_id FROM storage_sealed WHERE key=?", key) : undefined;
-    if (sealedWith?.key_id && !encrypted) throw new Error("Unverschlüsseltes Objekt anstelle eines verschlüsselten – nicht übernommen.");
+    const sealedWith = checkSealed ? await sealedKeyId(key) : undefined;
+    if (sealedWith && !encrypted) throw new Error("Unverschlüsseltes Objekt anstelle eines verschlüsselten – nicht übernommen.");
     rmSync(target, { force: true });
     if (encrypted) await unsealFile(raw, target);
     else renameSync(raw, target);
@@ -572,7 +589,7 @@ export async function localUploadNames(): Promise<string[]> {
   } catch {}
   if (!localCacheMode() || !storageConfig()) return here;
   const names = new Set(here);
-  for (const { id } of await all<{ id: string }>("SELECT f.id FROM files f JOIN storage_sealed s ON s.key=f.id"))
+  for (const { id } of await orm.select({ id: filesTable.id }).from(filesTable).innerJoin(sealedT, eq(sealedT.key, filesTable.id)))
     if (validKey(String(id))) names.add(String(id));
   return [...names].sort();
 }
@@ -613,7 +630,7 @@ export async function publishUpload(key: string): Promise<void> {
       if (attempt) await new Promise((r) => setTimeout(r, 250 * 4 ** (attempt - 1)));
       try {
         await putObject(config, key, path);
-        await run("INSERT INTO storage_sealed(key,key_id) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET key_id=excluded.key_id", key, keyId);
+        await noteSealed(key, keyId);
         return;
       } catch (error) {
         lastError = error;
@@ -639,10 +656,10 @@ export async function publishUpload(key: string): Promise<void> {
 export async function unpublishUpload(key: string): Promise<void> {
   const config = storageConfig();
   if (!clusterMode() || !config || !validKey(key)) return;
-  if (await one("SELECT 1 FROM files WHERE id=?", key)) return;
+  if (await fileExists(key)) return;
   const response = await aws(config).fetch(objectUrl(config, key), { method: "DELETE" });
   if (!response.ok && response.status !== 404) throw new Error(`DELETE ${response.status}`);
-  await run("DELETE FROM storage_sealed WHERE key=?", key);
+  await forgetSealed(key);
 }
 // Writes a stored file and publishes it (see publishUpload).
 export async function writeUpload(key: string, data: Uint8Array) {
@@ -747,7 +764,8 @@ export function flushUseStamps() {
 async function confirmedInBucket(config: StorageConfig, key: string, size: number, keyId: string) {
   const response = await aws(config).fetch(objectUrl(config, key), { method: "HEAD", signal: AbortSignal.timeout(10_000) });
   if (response.status === 404) {
-    await run("DELETE FROM storage_sealed WHERE key=?", key);
+    await forgetSealed(key);
+    // Raw: INSERT … SELECT (queued only while the file exists).
     await run("INSERT INTO storage_queue(key,op) SELECT id,'put' FROM files WHERE id=? ON CONFLICT(key) DO NOTHING", key);
     setImmediate(kickStorage);
     return false;
@@ -798,15 +816,15 @@ export async function pruneUploadCache(now = Date.now(), limit = cacheLimitBytes
     bytes = 0,
     checks = 0;
   if (total > limit) {
-    const sealed = new Map((await all<{ key: string; key_id: string }>("SELECT key,key_id FROM storage_sealed")).map((r) => [String(r.key), String(r.key_id ?? "")]));
-    const queued = new Set((await all<{ key: string }>("SELECT key FROM storage_queue")).map((r) => String(r.key)));
+    const sealed = new Map((await orm.select({ key: sealedT.key, key_id: sealedT.key_id }).from(sealedT)).map((r) => [String(r.key), String(r.key_id ?? "")]));
+    const inQueue = new Set((await orm.select({ key: queueT.key }).from(queueT)).map((r) => String(r.key)));
     // Checked and not confirmed: asked again after an hour at the earliest.
     const unverified = (cacheState.flowplanCacheUnverified ??= new Map());
     for (const file of files.sort((a, b) => a.at - b.at || a.key.localeCompare(b.key))) {
       if (total <= limit * 0.8 || checks >= PRUNE_CHECKS) break;
       if (now - file.at < CACHE_GRACE_MS) break; // the rest is newer
       const keyId = sealed.get(file.key);
-      if (keyId === undefined || queued.has(file.key) || inUse().has(file.key) || now - (unverified.get(file.key) ?? -Infinity) < 3_600_000) continue;
+      if (keyId === undefined || inQueue.has(file.key) || inUse().has(file.key) || now - (unverified.get(file.key) ?? -Infinity) < 3_600_000) continue;
       checks++;
       let confirmed = false;
       try {
@@ -825,7 +843,7 @@ export async function pruneUploadCache(now = Date.now(), limit = cacheLimitBytes
       } catch {
         continue;
       }
-      if (usedStamps().has(file.key) || inUse().has(file.key) || (await one("SELECT 1 FROM storage_queue WHERE key=?", file.key))) continue;
+      if (usedStamps().has(file.key) || inUse().has(file.key) || (await queued(file.key))) continue;
       rmSync(localPath(file.key), { force: true });
       total -= file.size;
       bytes += file.size;
@@ -841,7 +859,10 @@ async function recordCacheStats(now: number, limit: number, localFiles: number, 
   // Files confirmed in the bucket that are not here.
   let remoteFiles = 0,
     remoteBytes = 0;
-  for (const row of await all<{ id: string; size: number }>("SELECT f.id,COALESCE(f.size,0) size FROM files f JOIN storage_sealed s ON s.key=f.id"))
+  for (const row of await orm
+    .select({ id: filesTable.id, size: dsql<number>`coalesce(${filesTable.size},0)` })
+    .from(filesTable)
+    .innerJoin(sealedT, eq(sealedT.key, filesTable.id)))
     if (!(validKey(String(row.id)) && existsSync(localPath(String(row.id))))) {
       remoteFiles++;
       remoteBytes += Number(row.size);
@@ -994,7 +1015,12 @@ export async function flushStorage(deadline: number) {
   // A drain under way first, then one more pass over what is due now.
   for (let i = 0; i < 3 && Date.now() < deadline; i++) {
     while (s.draining && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
-    const due = await one<{ n: number }>("SELECT COUNT(*) AS n FROM storage_queue WHERE next_at<=?", Date.now()).catch(() => null);
+    const due = await orm
+      .select({ n: count() })
+      .from(queueT)
+      .where(lte(queueT.next_at, Date.now()))
+      .then(([row]) => row)
+      .catch(() => null);
     if (!due || !Number(due.n)) return;
     s.draining = true;
     await wait(
@@ -1012,12 +1038,12 @@ async function hydrate() {
   // A cache (S3_LOCAL_CACHE, cluster mode) is never filled up again: what
   // the round removed comes back only when a request needs it.
   if (!s || localCacheMode()) return;
-  const ids = (await all<{ id: string }>("SELECT id FROM files"))
+  const ids = (await orm.select({ id: filesTable.id }).from(filesTable))
     .map((row) => row.id)
     .filter((key) => validKey(key) && !existsSync(localPath(key)));
   let restored = 0;
   for (const key of ids)
-    if (!(await one("SELECT 1 FROM storage_queue WHERE key=?", key)) && await ensureLocal(key))
+    if (!(await queued(key)) && await ensureLocal(key))
       restored++;
   if (restored) console.log(`Dateispeicher: ${restored} Dateien aus dem Bucket geladen`);
 }
@@ -1026,7 +1052,7 @@ export async function storageStatus() {
   const s = state.flowplanStorage;
   const config = storageConfig();
   if (!config || !s) return { enabled: false as const };
-  const row = (await one<{ pending: number; attempts: number }>("SELECT COUNT(*) AS pending, COALESCE(MAX(attempts),0) AS attempts FROM storage_queue"))!;
+  const [row] = await orm.select({ pending: count(), attempts: dsql<number>`coalesce(max(${queueT.attempts}),0)` }).from(queueT);
   return {
     enabled: true as const,
     bucket: config.bucket,
@@ -1044,16 +1070,17 @@ export async function storageEncryption() {
   try {
     keyId = currentKeyId();
   } catch {}
-  const count = async (query: string, ...args: string[]) => Number((await one<{ n: number }>(query, ...args))?.n || 0);
-  return {
-    files: await count("SELECT count(*) n FROM files"),
-    behind: keyId
-      ? (await count(
-          "SELECT count(*) n FROM files f LEFT JOIN storage_sealed x ON x.key=f.id WHERE x.key_id IS NULL OR x.key_id<>?",
-          keyId,
-        ))
-      : 0,
-  };
+  const [files] = await orm.select({ n: count() }).from(filesTable);
+  const behind = keyId
+    ? (
+        await orm
+          .select({ n: count() })
+          .from(filesTable)
+          .leftJoin(sealedT, eq(sealedT.key, filesTable.id))
+          .where(or(isNull(sealedT.key_id), ne(sealedT.key_id, keyId)))
+      )[0]
+    : undefined;
+  return { files: Number(files?.n || 0), behind: Number(behind?.n || 0) };
 }
 // Uploads those again; the queue encrypts them on the way.
 export async function encryptExistingObjects() {

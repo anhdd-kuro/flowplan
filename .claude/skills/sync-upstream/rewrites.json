@@ -7533,6 +7533,29 @@
         "modules/platform/server-metrics.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); ROW_COLUMNS is a Drizzle selection object, the sample upsert takes excluded.* columns. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/platform/storage.ts",
+      "names": [
+        "scheduledBackupsOn",
+        "drain",
+        "fetchLocal",
+        "settleDownload",
+        "localUploadNames",
+        "publishUpload",
+        "unpublishUpload",
+        "confirmedInBucket",
+        "pruneUploadCache",
+        "recordCacheStats",
+        "flushStorage",
+        "hydrate",
+        "storageStatus",
+        "storageEncryption"
+      ],
+      "to": [
+        "modules/platform/storage.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts), with the helpers sealedKeyId, noteSealed, forgetSealed, fileExists and queued. Raw: setupStorage and ensureStorageTriggers (run while the database opens, triggers, bulk re-queue), claimStorageJobs (row lock inside a subquery), the INSERT … SELECT of confirmedInBucket and encryptExistingObjects (bulk). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
