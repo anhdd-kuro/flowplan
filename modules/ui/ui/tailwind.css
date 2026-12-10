@@ -199,6 +199,12 @@
 }
 @custom-variant phone-sheet (@media (width <= 37.5rem));
 
+/* Formulas (unit U4+, modules/math/ui): the border of the shortcut on the
+ * formula editor's primary button, from the button's text colour (#446). */
+@theme inline reference {
+  --color-kbd-on-button: color-mix(in srgb, currentColor 45%, transparent);
+}
+
 /* What Tailwind's utilities cannot write as the old CSS does.
  * - `fixed`, `sticky` and `grid` are classes of the old CSS (below), so
  *   position: fixed, position: sticky and display: grid have names of their own.
@@ -610,6 +616,8 @@
 @source "../../editor-kit/ui/plugin-block.ts";
 /* Administration (unit U4+). */
 @source "../../admin/ui";
+/* Formulas (unit U4+). */
+@source "../../math/ui";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

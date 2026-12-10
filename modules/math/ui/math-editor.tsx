@@ -206,7 +206,7 @@ function MathPopover({
     return () => document.removeEventListener("pointerdown", down, true);
   }, [anchor]);
   return (
-    <section ref={root} className="math-popover" role="dialog" aria-modal={false} aria-label={label}>
+    <section ref={root} className={POPOVER} role="dialog" aria-modal={false} aria-label={label}>
       {children}
     </section>
   );
@@ -215,6 +215,15 @@ function MathPopover({
 // Mounted per opening: a remote update never replaces the user's local draft.
 // An existing formula opens in a popover at it (#541; the dialog on
 // phones), a new one in the dialog.
+// Tailwind (unit U4+): the popover and the editor's parts. math-popover and
+// math-preview stay as hooks (tests/browser/math-keys.spec.ts).
+const POPOVER =
+  "math-popover position-fixed top-[var(--popover-top,0rem)] left-[var(--popover-left,0rem)] z-60 max-h-[var(--popover-max-height,70vh)] w-[min(27.5rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-md border border-border bg-background px-3 pt-2.5 pb-3 text-left text-md text-foreground shadow-raised not-data-side:invisible";
+const PREVIEW = "math-preview max-w-full overflow-x-auto rounded-[0.375rem] border border-border [&_.katex-display]:m-0";
+const SNIPPET =
+  "h-7.5 min-w-8.5 rounded-[0.4375rem] border border-border [background:var(--bg)] px-2 py-0 text-base text-foreground hover:bg-hover touch-hover:bg-hover";
+const RESULT =
+  "justify-start gap-2.5 rounded-[0.5rem] border border-border px-2.5 py-1.75 text-md text-secondary-text hover:bg-hover hover:text-foreground touch-hover:bg-hover touch-hover:text-foreground";
 export function MathEditorDialog({
   editor,
   target,
@@ -378,9 +387,9 @@ export function MathEditorDialog({
     >
       <label>
         {t("LaTeX-Formel", "LaTeX formula")}
-        <div className="math-snippets" role="toolbar" aria-label={t("Bausteine", "Building blocks")}>
+        <div className="my-1.5 flex flex-wrap gap-1" role="toolbar" aria-label={t("Bausteine", "Building blocks")}>
           {SNIPPETS.map(([de, en, latex, shown]) => (
-            <button key={latex} type="button" title={t(de, en)} aria-label={t(de, en)} onClick={() => insertSnippet(latex)}>
+            <button key={latex} type="button" className={SNIPPET} title={t(de, en)} aria-label={t(de, en)} onClick={() => insertSnippet(latex)}>
               {shown}
             </button>
           ))}
@@ -420,21 +429,22 @@ export function MathEditorDialog({
         </p>
       )}
       <div
-        className="math-preview"
+        className={anchored ? `${PREVIEW} my-2 min-h-10 px-3 py-2.5` : `${PREVIEW} my-3 min-h-16 p-4`}
         aria-label={t("Formelvorschau", "Formula preview")}
         {...(math ? { dangerouslySetInnerHTML: { __html: math.renderMath(expression, inline) } } : { children: expression })}
       />
       {calc.length > 0 && (
-        <div className="math-calc" role="group" aria-label={t("Rechnen", "Calculate")}>
+        <div className="my-2.5 display-grid gap-0.5" role="group" aria-label={t("Rechnen", "Calculate")}>
           {calc.map((action) => (
             <button
               key={action.kind + action.latex}
               type="button"
+              className={RESULT}
               title={t("An die Formel anhängen", "Append to the formula")}
               onClick={() => setExpression(`${expression.replace(/=\s*$/, "").trimEnd()} ${action.latex}`)}
             >
               <span>{action.label}</span>
-              <strong>{action.text.replace(/^[=⇒]\s*/, "")}</strong>
+              <strong className="font-semibold text-foreground">{action.text.replace(/^[=⇒]\s*/, "")}</strong>
             </button>
           ))}
         </div>
@@ -445,7 +455,7 @@ export function MathEditorDialog({
         </p>
       )}
       {empty && target.getPos && (
-        <p className="muted" role="status">
+        <p className={anchored ? "muted text-md" : "muted"} role="status">
           {t("Speicherst du sie leer, wird die Formel entfernt.", "Saving it empty removes the formula.")}
         </p>
       )}
@@ -454,7 +464,7 @@ export function MathEditorDialog({
           {conflict}
         </p>
       )}
-      <div className="modal-actions">
+      <div className={anchored ? "modal-actions mt-2.5" : "modal-actions"}>
         {target.getPos && (
           <button type="button" className="button" onClick={() => apply("", "after", true)}>
             {t("Formel löschen", "Delete formula")}
@@ -471,7 +481,7 @@ export function MathEditorDialog({
         >
           {target.getPos ? t("Speichern", "Save") : t("Einfügen", "Insert")}
           {hints.keys(submitKeys) && (
-            <kbd className="button-kbd" aria-hidden>
+            <kbd className="ms-2 border-kbd-on-button px-1 py-0 text-xs leading-[1.4] text-inherit opacity-80" aria-hidden>
               {hints.keys(submitKeys)}
             </kbd>
           )}

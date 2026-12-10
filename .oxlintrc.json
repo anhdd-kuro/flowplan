@@ -74,6 +74,12 @@
 //   rules kept because they also style other modules' parts (comment, comment-text,
 //   inline-comment-*, comment-margin-card, comment-popover-body, page-comment-form, …),
 //   and the classes shared with modules/whiteboards (comment-preview*, comment-color-*).
+// and in modules/math/ui (unit U4+) also:
+//   *-[var(--*]                a size or place from a property the script sets (the popover's top, left, max height)
+//   [background:var(--bg)]     as in modules/forms/ui: the building blocks' background position
+//   and its no-unknown-classes list: the hooks of tests/browser/math-keys.spec.ts (math-popover,
+//   math-preview), math-validation (a shared rule: editor-kit, drawio, import-export, home)
+//   and the shared classes of unconverted modules (muted, button, primary, modal-actions).
 // Its no-unknown-classes list: the shared classes of unconverted modules
 // (muted, button, icon-button, checkbox-label, fp-select-*, …) and the
 // forms' hooks for tests and code (form-preview, form-heading,
@@ -425,6 +431,28 @@
             "allow": ["*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*-[var(--*]", "*:[transition:*]", "*:[animation:none]", "*:content-['']", "leading-[1.*]", "[justify-self:start]", "[font-size:inherit]", "rounded-[inherit]", "[background:var(--blue-light)]"]
           }
         ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Button$", "allow": ["layout", "mt-*", "w-full"] },
+              { "pattern": "^Modal$", "allow": ["layout"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/math/ui/**"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["muted", "button", "primary", "modal-actions", "math-validation", "math-popover", "math-preview"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[*rem]", "*-[*rem*]", "*-[var(--*]", "leading-[1.*]", "[background:var(--bg)]"] }],
         "shadcn/require-static-classes": "error",
         "shadcn/no-restyle": [
           "error",

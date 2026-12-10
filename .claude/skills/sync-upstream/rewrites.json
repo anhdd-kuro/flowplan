@@ -6334,6 +6334,31 @@
       "note": "Tailwind (U4+): the page comment field, form, edit form and actions are utilities in modules/comments/ui ([.comments-panel_&] and [.row-detail_.settings-section_&] variants for the contexts of the side panel and a record). Kept in the sheets, as they also style the parts of other modules (the comment body and composer of modules/editor-kit, the reactions and Select of modules/ui, the whiteboard comments): .comment p/strong/small/.text-button, .comment .comment-rich-body strong, .comment-text blockquote, .comment-hub-replies p, .comment-hub-filters :is(select, .fp-select), .inline-comment-panel blockquote/textarea/label/button, .inline-comment-message p/small, .inline-comment-error, .inline-comment-tools, .inline-comment-actions, the :is(.comment-margin-card, .comment-popover-body) rules for p, .comment-composer and .inline-comment-error, .page-comment-form .comment-composer, .page-comment-actions .reactions, the comment-preview* and comment-color-* rules, the highlight, colour and count rules of the document content and the grouped print and reduced-motion rules; the classes they name stay on the markup as hooks."
     },
     {
+      "from": "app/globals.css",
+      "names": [
+        ".math-block, .math-preview",
+        ".math-preview",
+        ".math-preview .katex-display",
+        ".button .button-kbd",
+        ".math-popover",
+        ".math-popover:not([data-side])",
+        ".math-popover p.muted",
+        ".math-popover .math-preview",
+        ".math-popover .modal-actions",
+        ".math-snippets",
+        ".math-snippets button",
+        ".math-snippets button:hover",
+        ".math-calc",
+        ".math-calc button",
+        ".math-calc button:hover",
+        ".math-calc strong"
+      ],
+      "to": [
+        "modules/math/ui/math-editor.tsx"
+      ],
+      "note": "Tailwind (U4+): the formula editor's rules (its popover at the formula, the preview, building blocks, results and the shortcut on its primary button) are utilities in modules/math/ui/math-editor.tsx (POPOVER, PREVIEW, SNIPPET, RESULT); the shortcut's border is the token kbd-on-button of modules/ui/ui/tailwind.css. `.math-block, .math-preview` is now `.math-block` alone. Scale: 13px → text-md, 14px → text-base, 11px → text-xs; radius 6/7/8px → 0.375/0.4375/0.5rem, var(--radius) → rounded-md; :hover of the old CSS (also on touch) → hover: plus touch-hover:. Hooks kept as class names: math-popover, math-preview (tests/browser/math-keys.spec.ts). Kept in the sheet: .math-inline, .math-block (editor content, exports, published pages), .math-validation (also modules/editor-kit, drawio, import-export, home)."
+    },
+    {
       "from": "modules/api/row-window.ts",
       "names": [
         "labels"
