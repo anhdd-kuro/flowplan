@@ -7,7 +7,20 @@
 // share links, publications, webhooks with content, MCP). The triggers in
 // modules/platform/db.ts catch what a forgotten code path might still try.
 import { z } from "zod";
-import { all, audit, one, run, nowText, lockMembership } from "@/modules/platform/db";
+import { and, asc, count as countRows, eq, gt, lte, sql } from "drizzle-orm";
+import { all, audit, one, nowText, lockMembership } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { e2eeIdentitiesTable } from "@/modules/platform/db-schema/e2ee-identities";
+import { e2eeSnapshotsTable } from "@/modules/platform/db-schema/e2ee-snapshots";
+import { e2eeSpaceKeysTable } from "@/modules/platform/db-schema/e2ee-space-keys";
+import { e2eeUpdatesTable } from "@/modules/platform/db-schema/e2ee-updates";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { grantsTable } from "@/modules/platform/db-schema/grants";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
 import { memoized } from "@/modules/platform/read-memo";
 import { HttpError } from "@/modules/platform/http-error";
 import { memberRole, pageRole, requirePage, spaceRole } from "@/modules/workspaces/permissions";
@@ -68,6 +81,7 @@ export async function encryptedSpace(spaceId: string | null | undefined): Promis
   // Remembered within a request until the next write (modules/platform/read-memo.ts):
   // the sidebar asks for every page it shows (#383).
   return await memoized(`encrypted-space:${spaceId}`, async () => {
+    // Raw: a whole-row read of spaces (the SpaceFlags handed on).
     const space = await one<SpaceFlags>("SELECT * FROM spaces WHERE id=?", spaceId);
     return space?.encrypted ? space : null;
   });
@@ -84,14 +98,19 @@ export async function requirePlaintextSpace(space: Pick<Space, "id"> | null | un
 }
 export async function encryptedPageIds(workspaceId: string) {
   return new Set(
-    (await all<{ id: string }>("SELECT p.id FROM pages p JOIN spaces s ON s.id=p.space_id WHERE p.workspace_id=? AND s.encrypted=1", workspaceId)).map(
-      (r) => r.id,
-    ),
+    (
+      await orm
+        .select({ id: pagesTable.id })
+        .from(pagesTable)
+        .innerJoin(spacesTable, eq(spacesTable.id, pagesTable.space_id))
+        .where(and(eq(pagesTable.workspace_id, workspaceId), eq(spacesTable.encrypted, 1)))
+    ).map((r) => r.id),
   );
 }
 // Webhook payloads name an encrypted page, never its content.
 export async function metadataOnly<T extends Record<string, unknown> & { pageId?: string }>(data: T): Promise<T | Record<string, unknown>> {
   if (!data.pageId) return data;
+  // Raw: a whole-row read of pages (the Page handed on).
   const page = await one<Page>("SELECT * FROM pages WHERE id=?", data.pageId);
   if (!page || !(await isEncryptedPage(page))) return data;
   return {
@@ -146,10 +165,11 @@ export async function guardEncryptedCommand(action: string, b: Record<string, un
   const pageIds = [...ids(PAGE_KEYS), ...(Array.isArray(b.pageIds) ? b.pageIds.filter((v): v is string => typeof v === "string") : [])];
   const touched: string[] = [];
   for (const pid of pageIds) {
-    const page = await one<{ space_id: string }>("SELECT space_id FROM pages WHERE id=?", pid);
-    if (page) touched.push(page.space_id);
+    const [page] = await orm.select({ space_id: pagesTable.space_id }).from(pagesTable).where(eq(pagesTable.id, pid)).limit(1);
+    if (page) touched.push(page.space_id as string);
   }
-  for (const sid of ids(SPACE_KEYS)) if (await one("SELECT 1 FROM spaces WHERE id=?", sid)) touched.push(sid);
+  for (const sid of ids(SPACE_KEYS))
+    if ((await orm.select({ one: sql`1` }).from(spacesTable).where(eq(spacesTable.id, sid)).limit(1)).length) touched.push(sid);
   const encrypted = (await mapAsync(touched, async (sid) => await encryptedSpace(sid))).filter((s): s is SpaceFlags => !!s);
   if (!encrypted.length) return;
   if (!ALLOWED.has(action)) throw new HttpError(409, PLAINTEXT_REFUSED);
@@ -178,8 +198,27 @@ export async function guardEncryptedCommand(action: string, b: Record<string, un
 // ---- Identities ----
 
 type IdentityRow = { user_id: string; public_key: string; wrapped_private: string; recovery_wrapped: string; version: number };
+const ei = e2eeIdentitiesTable, sk = e2eeSpaceKeysTable, eu = e2eeUpdatesTable, es = e2eeSnapshotsTable;
+const identityRow = async (userId: string): Promise<IdentityRow | undefined> =>
+  (
+    await orm
+      .select({ user_id: ei.user_id, public_key: ei.public_key, wrapped_private: ei.wrapped_private, recovery_wrapped: ei.recovery_wrapped, version: ei.version })
+      .from(ei)
+      .where(eq(ei.user_id, userId))
+      .limit(1)
+  )[0];
+const hasIdentity = async (userId: string) => !!(await orm.select({ one: sql`1` }).from(ei).where(eq(ei.user_id, userId)).limit(1)).length;
+const snapshotOf = async (pageId: string) =>
+  (await orm.select({ upto: es.upto, key_version: es.key_version, data: es.data }).from(es).where(eq(es.page_id, pageId)).limit(1))[0];
+// My sealed keys of a space, oldest first.
+const myKeys = async (spaceId: string, userId: string) =>
+  await orm
+    .select({ key_version: sk.key_version, sealed: sk.sealed })
+    .from(sk)
+    .where(and(eq(sk.space_id, spaceId), eq(sk.user_id, userId)))
+    .orderBy(asc(sk.key_version));
 export async function identityOf(userId: string) {
-  const row = await one<IdentityRow>("SELECT * FROM e2ee_identities WHERE user_id=?", userId);
+  const row = await identityRow(userId);
   return row
     ? {
         publicKey: row.public_key,
@@ -191,7 +230,7 @@ export async function identityOf(userId: string) {
 }
 
 async function requireIdentity(userId: string) {
-  const identity = await one<IdentityRow>("SELECT * FROM e2ee_identities WHERE user_id=?", userId);
+  const identity = await identityRow(userId);
   if (!identity) throw new HttpError(409, "Zuerst die Verschlüsselung einrichten.");
   return identity;
 }
@@ -199,12 +238,10 @@ async function requireIdentity(userId: string) {
 // ---- Spaces and their keys ----
 
 async function heldVersions(spaceId: string, userId: string) {
-  return (await all<{ key_version: number }>("SELECT key_version FROM e2ee_space_keys WHERE space_id=? AND user_id=? ORDER BY key_version", spaceId, userId)).map(
-    (r) => r.key_version,
-  );
+  return (await myKeys(spaceId, userId)).map((r) => r.key_version);
 }
 async function holders(spaceId: string, version: number) {
-  return (await all<{ user_id: string }>("SELECT user_id FROM e2ee_space_keys WHERE space_id=? AND key_version=?", spaceId, version)).map((r) => r.user_id);
+  return (await orm.select({ user_id: sk.user_id }).from(sk).where(and(eq(sk.space_id, spaceId), eq(sk.key_version, version)))).map((r) => r.user_id);
 }
 async function requireEncryptedSpace(user: Identity, spaceId: string) {
   const space = await encryptedSpace(spaceId);
@@ -221,28 +258,24 @@ async function requireHolder(user: Identity, space: SpaceFlags) {
 export async function makeSpaceEncrypted(user: Identity, spaceId: string, input: unknown) {
   const data = z.object({ key: sealedKey, encryptTitles: z.boolean().optional() }).parse(input);
   await requireIdentity(user.id);
-  await run("UPDATE spaces SET encrypted=1,key_version=1,encrypt_titles=?,visibility='private' WHERE id=?", data.encryptTitles ? 1 : 0, spaceId);
-  await run(
-    "INSERT INTO e2ee_space_keys(space_id,user_id,key_version,sealed,sealed_by,created_at) VALUES(?,?,?,?,?,?)",
-    spaceId,
-    user.id,
-    1,
-    JSON.stringify(data.key),
-    user.id,
-    Date.now(),
-  );
+  await orm
+    .update(spacesTable)
+    .set({ encrypted: 1, key_version: 1, encrypt_titles: data.encryptTitles ? 1 : 0, visibility: "private" })
+    .where(eq(spacesTable.id, spaceId));
+  await orm.insert(sk).values({ space_id: spaceId, user_id: user.id, key_version: 1, sealed: JSON.stringify(data.key), sealed_by: user.id, created_at: Date.now() });
   await audit(user.id, "e2ee.space", spaceId);
 }
 
 // Called by page.create for a page of an encrypted space.
 export async function afterEncryptedPageCreate(pageId: string, input: Record<string, unknown>) {
+  // Raw: a whole-row read of pages.
   const page = await one<Page>("SELECT * FROM pages WHERE id=?", pageId);
   const space = await encryptedSpace(page?.space_id);
   if (!page || !space) return;
   if (space.encrypt_titles) {
     const cipher = input.titleCipher === undefined ? null : titleCipher.parse(input.titleCipher);
     if (cipher && JSON.parse(cipher).v !== space.key_version) throw new HttpError(409, "Der Schlüssel des Bereichs wurde erneuert. Bitte neu laden.");
-    await run("UPDATE pages SET title=?,title_cipher=? WHERE id=?", ENCRYPTED_TITLE, cipher, pageId);
+    await orm.update(pagesTable).set({ title: ENCRYPTED_TITLE, title_cipher: cipher }).where(eq(pagesTable.id, pageId));
   }
 }
 
@@ -252,12 +285,14 @@ export async function afterEncryptedPageCreate(pageId: string, input: Record<str
 export async function spaceKeys(user: Identity, spaceId: string) {
   const space = await requireEncryptedSpace(user, spaceId);
   const current = space.key_version!;
-  const keyHolders = await all<{ id: string; name: string; public_key: string | null }>(
-    `SELECT u.id,u.name,i.public_key FROM e2ee_space_keys k JOIN users u ON u.id=k.user_id
-     LEFT JOIN e2ee_identities i ON i.user_id=u.id WHERE k.space_id=? AND k.key_version=? ORDER BY u.name`,
-    space.id,
-    current,
-  );
+  const u = usersTable, m = membersTable;
+  const keyHolders = await orm
+    .select({ id: u.id, name: u.name, public_key: ei.public_key })
+    .from(sk)
+    .innerJoin(u, eq(u.id, sk.user_id))
+    .leftJoin(ei, eq(ei.user_id, u.id))
+    .where(and(eq(sk.space_id, space.id), eq(sk.key_version, current)))
+    .orderBy(asc(u.name));
   const holderIds = new Set(keyHolders.map((h) => h.id));
   const manage = await canManageSpace(user, space);
   return {
@@ -267,30 +302,43 @@ export async function spaceKeys(user: Identity, spaceId: string) {
     rotatePending: !!space.rotate_pending,
     manage,
     ownerId: space.owner_id,
-    myKeys: (await all<{ key_version: number; sealed: string }>(
-      "SELECT key_version,sealed FROM e2ee_space_keys WHERE space_id=? AND user_id=? ORDER BY key_version",
-      space.id,
-      user.id,
-    )).map((k) => ({ version: k.key_version, sealed: JSON.parse(k.sealed) })),
+    myKeys: (await myKeys(space.id, user.id)).map((k) => ({ version: k.key_version, sealed: JSON.parse(k.sealed) })),
     holders: keyHolders.map((h) => ({ userId: h.id, name: h.name, publicKey: h.public_key })),
     // Workspace members with a key pair who do not hold the key yet.
     candidates: manage
-      ? (await all<{ id: string; name: string; email: string; public_key: string }>(
-          `SELECT u.id,u.name,u.email,i.public_key FROM members m JOIN users u ON u.id=m.user_id JOIN e2ee_identities i ON i.user_id=u.id
-           WHERE m.workspace_id=? AND u.disabled=0 AND NOT EXISTS(SELECT 1 FROM workspace_guests g WHERE g.workspace_id=m.workspace_id AND g.user_id=u.id)
-           ORDER BY u.name`,
-          space.workspace_id,
-        ))
+      ? (
+          await orm
+            .select({ id: u.id, name: u.name, email: u.email, public_key: ei.public_key })
+            .from(m)
+            .innerJoin(u, eq(u.id, m.user_id))
+            .innerJoin(ei, eq(ei.user_id, u.id))
+            .where(
+              and(
+                eq(m.workspace_id, space.workspace_id),
+                eq(u.disabled, 0),
+                sql`not exists ${orm
+                  .select({ one: sql`1` })
+                  .from(workspaceGuestsTable)
+                  .where(and(eq(workspaceGuestsTable.workspace_id, m.workspace_id), eq(workspaceGuestsTable.user_id, u.id)))}`,
+              ),
+            )
+            .orderBy(asc(u.name))
+        )
           .filter((u) => !holderIds.has(u.id))
           .map((u) => ({ userId: u.id, name: u.name, email: u.email, publicKey: u.public_key }))
       : [],
     // Members without a key pair cannot be added yet.
     withoutKeys: manage
-      ? (await all<{ id: string; name: string }>(
-          `SELECT u.id,u.name FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND u.disabled=0
-           AND NOT EXISTS(SELECT 1 FROM e2ee_identities i WHERE i.user_id=u.id) ORDER BY u.name`,
-          space.workspace_id,
-        )).map((u) => ({ userId: u.id, name: u.name }))
+      ? (
+          await orm
+            .select({ id: u.id, name: u.name })
+            .from(m)
+            .innerJoin(u, eq(u.id, m.user_id))
+            .where(
+              and(eq(m.workspace_id, space.workspace_id), eq(u.disabled, 0), sql`not exists ${orm.select({ one: sql`1` }).from(ei).where(eq(ei.user_id, u.id))}`),
+            )
+            .orderBy(asc(u.name))
+        ).map((u) => ({ userId: u.id, name: u.name }))
       : [],
   };
 }
@@ -315,21 +363,22 @@ export async function documentLog(user: Identity, pageId: string, after: number)
 // The same for a reader whose access the caller checked (the emergency
 // access of a trusted contact, modules/auth/emergency-access.ts): ciphertext only.
 export async function encryptedLog(page: Page, space: SpaceFlags, after: number) {
-  const snapshot = await one<{ upto: number; key_version: number; data: Uint8Array }>("SELECT * FROM e2ee_snapshots WHERE page_id=?", page.id);
+  const snapshot = await snapshotOf(page.id);
   const fromSnapshot = !!snapshot && after < snapshot.upto;
   const start = fromSnapshot ? snapshot!.upto : after;
-  const updates = await all<{ seq: number; key_version: number; data: Uint8Array }>(
-    "SELECT seq,key_version,data FROM e2ee_updates WHERE page_id=? AND seq>? ORDER BY seq LIMIT 5000",
-    page.id,
-    start,
-  );
+  const updates = await orm
+    .select({ seq: eu.seq, key_version: eu.key_version, data: eu.data })
+    .from(eu)
+    .where(and(eq(eu.page_id, page.id), gt(eu.seq, start)))
+    .orderBy(asc(eu.seq))
+    .limit(5000);
   return {
     keyVersion: space.key_version,
     snapshot: fromSnapshot ? { upto: snapshot!.upto, version: snapshot!.key_version, data: toB64(snapshot!.data) } : null,
     updates: updates.map((u) => ({ seq: u.seq, version: u.key_version, data: toB64(u.data) })),
     // More than one answer holds: ask again from the last seq.
     more: updates.length === 5000,
-    pending: (await one<{ n: number }>("SELECT count(*) n FROM e2ee_updates WHERE page_id=?", page.id))!.n,
+    pending: (await orm.select({ n: countRows() }).from(eu).where(eq(eu.page_id, page.id)))[0].n,
   };
 }
 
@@ -348,16 +397,16 @@ export async function e2eeCommand(user: Identity, action: string, b: Record<stri
     case "e2ee.identity.setup": {
       if (user.apiScope || user.demo) throw new HttpError(403, "Nicht erlaubt.");
       const data = z.object({ publicKey, wrappedPrivate: passphraseWrap, recoveryWrapped: recoveryWrap }).parse(b);
-      if (await one("SELECT 1 FROM e2ee_identities WHERE user_id=?", user.id)) throw new HttpError(409, "Die Verschlüsselung ist bereits eingerichtet.");
-      await run(
-        "INSERT INTO e2ee_identities(user_id,public_key,wrapped_private,recovery_wrapped,version,created_at,updated_at) VALUES(?,?,?,?,1,?,?)",
-        user.id,
-        data.publicKey,
-        JSON.stringify(data.wrappedPrivate),
-        JSON.stringify(data.recoveryWrapped),
-        Date.now(),
-        Date.now(),
-      );
+      if (await hasIdentity(user.id)) throw new HttpError(409, "Die Verschlüsselung ist bereits eingerichtet.");
+      await orm.insert(ei).values({
+        user_id: user.id,
+        public_key: data.publicKey,
+        wrapped_private: JSON.stringify(data.wrappedPrivate),
+        recovery_wrapped: JSON.stringify(data.recoveryWrapped),
+        version: 1,
+        created_at: Date.now(),
+        updated_at: Date.now(),
+      });
       await audit(user.id, "e2ee.identity.setup", user.id);
       return { ok: true };
     }
@@ -369,13 +418,15 @@ export async function e2eeCommand(user: Identity, action: string, b: Record<stri
         .parse(b);
       const current = await requireIdentity(user.id);
       if (current.version !== data.version) throw new HttpError(409, "Die Schlüssel wurden inzwischen geändert. Bitte neu laden.");
-      await run(
-        "UPDATE e2ee_identities SET wrapped_private=?,recovery_wrapped=?,version=version+1,updated_at=? WHERE user_id=?",
-        data.wrappedPrivate ? JSON.stringify(data.wrappedPrivate) : current.wrapped_private,
-        data.recoveryWrapped ? JSON.stringify(data.recoveryWrapped) : current.recovery_wrapped,
-        Date.now(),
-        user.id,
-      );
+      await orm
+        .update(ei)
+        .set({
+          wrapped_private: data.wrappedPrivate ? JSON.stringify(data.wrappedPrivate) : current.wrapped_private,
+          recovery_wrapped: data.recoveryWrapped ? JSON.stringify(data.recoveryWrapped) : current.recovery_wrapped,
+          version: sql`${ei.version} + 1`,
+          updated_at: Date.now(),
+        })
+        .where(eq(ei.user_id, user.id));
       await audit(user.id, "e2ee.identity.update", user.id);
       return { ok: true };
     }
@@ -383,8 +434,8 @@ export async function e2eeCommand(user: Identity, action: string, b: Record<stri
     // space are gone for this person; a member has to add them again.
     case "e2ee.identity.reset": {
       if (user.apiScope) throw new HttpError(403, "Nicht erlaubt.");
-      await run("DELETE FROM e2ee_space_keys WHERE user_id=?", user.id);
-      await run("DELETE FROM e2ee_identities WHERE user_id=?", user.id);
+      await orm.delete(sk).where(eq(sk.user_id, user.id));
+      await orm.delete(ei).where(eq(ei.user_id, user.id));
       await audit(user.id, "e2ee.identity.reset", user.id);
       return { ok: true };
     }
@@ -403,7 +454,7 @@ export async function e2eeCommand(user: Identity, action: string, b: Record<stri
       if (!(await canManageSpace(user, space))) throw new HttpError(403, "Nur Bereichs- oder Arbeitsbereichseigentümer dürfen Mitglieder hinzufügen.");
       await requireHolder(user, space);
       if (!(await memberRole({ ...user, id: data.userId }, space.workspace_id))) throw new HttpError(400, "Mitglied fehlt.");
-      if (!(await one("SELECT 1 FROM e2ee_identities WHERE user_id=?", data.userId)))
+      if (!(await hasIdentity(data.userId)))
         throw new HttpError(409, "Diese Person hat die Verschlüsselung noch nicht eingerichtet.");
       if ((await holders(space.id, space.key_version!)).includes(data.userId)) throw new HttpError(409, "Diese Person hat den Schlüssel bereits.");
       // Every key version I hold, so the new member reads older content too.
@@ -412,23 +463,19 @@ export async function e2eeCommand(user: Identity, action: string, b: Record<stri
       if (given.length !== data.keys.length || given.join() !== mine.join())
         throw new HttpError(409, "Die Schlüssel des Bereichs wurden inzwischen geändert. Bitte neu laden.");
       for (const key of data.keys)
-        await run(
-          "INSERT INTO e2ee_space_keys(space_id,user_id,key_version,sealed,sealed_by,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(space_id,user_id,key_version) DO UPDATE SET sealed=excluded.sealed,sealed_by=excluded.sealed_by",
-          space.id,
-          data.userId,
-          key.version,
-          JSON.stringify(key.sealed),
-          user.id,
-          Date.now(),
-        );
+        await orm
+          .insert(sk)
+          .values({ space_id: space.id, user_id: data.userId, key_version: key.version, sealed: JSON.stringify(key.sealed), sealed_by: user.id, created_at: Date.now() })
+          .onConflictDoUpdate({ target: [sk.space_id, sk.user_id, sk.key_version], set: { sealed: sql`excluded.sealed`, sealed_by: sql`excluded.sealed_by` } });
+      const g = grantsTable;
       if (space.owner_id !== data.userId)
-        await run(
-          "INSERT INTO grants(resource_id,user_id,group_id,role,resource_kind,workspace_id) VALUES(?,?,'',?,'space',?) ON CONFLICT(resource_id,user_id,group_id) DO UPDATE SET role=excluded.role,resource_kind=excluded.resource_kind,workspace_id=excluded.workspace_id",
-          space.id,
-          data.userId,
-          data.role,
-          space.workspace_id,
-        );
+        await orm
+          .insert(g)
+          .values({ resource_id: space.id, user_id: data.userId, group_id: "", role: data.role, resource_kind: "space", workspace_id: space.workspace_id })
+          .onConflictDoUpdate({
+            target: [g.resource_id, g.user_id, g.group_id],
+            set: { role: sql`excluded.role`, resource_kind: sql`excluded.resource_kind`, workspace_id: sql`excluded.workspace_id` },
+          });
       await audit(user.id, "e2ee.member.add", space.id, data.userId);
       return { ok: true };
     }
@@ -441,9 +488,10 @@ export async function e2eeCommand(user: Identity, action: string, b: Record<stri
       if (data.userId !== user.id && !(await canManageSpace(user, space)))
         throw new HttpError(403, "Nur Bereichs- oder Arbeitsbereichseigentümer dürfen Mitglieder entfernen.");
       if (data.userId === space.owner_id) throw new HttpError(409, "Die Eigentümerin oder der Eigentümer des Bereichs bleibt Mitglied.");
-      await run("DELETE FROM grants WHERE resource_id=? AND user_id=? AND group_id=''", space.id, data.userId);
-      await run("DELETE FROM e2ee_space_keys WHERE space_id=? AND user_id=?", space.id, data.userId);
-      await run("UPDATE spaces SET rotate_pending=1 WHERE id=?", space.id);
+      const g = grantsTable;
+      await orm.delete(g).where(and(eq(g.resource_id, space.id), eq(g.user_id, data.userId), eq(g.group_id, "")));
+      await orm.delete(sk).where(and(eq(sk.space_id, space.id), eq(sk.user_id, data.userId)));
+      await orm.update(spacesTable).set({ rotate_pending: 1 }).where(eq(spacesTable.id, space.id));
       await audit(user.id, "e2ee.member.remove", space.id, data.userId);
       return { ok: true, rotate: true };
     }
@@ -461,16 +509,10 @@ export async function e2eeCommand(user: Identity, action: string, b: Record<stri
       if (new Set(given).size !== given.length || given.join() !== expected.join())
         throw new HttpError(409, "Die Mitglieder des Bereichs haben sich geändert. Bitte neu laden.");
       for (const key of data.keys)
-        await run(
-          "INSERT INTO e2ee_space_keys(space_id,user_id,key_version,sealed,sealed_by,created_at) VALUES(?,?,?,?,?,?)",
-          space.id,
-          key.userId,
-          data.version,
-          JSON.stringify(key.sealed),
-          user.id,
-          Date.now(),
-        );
-      await run("UPDATE spaces SET key_version=?,rotate_pending=0 WHERE id=?", data.version, space.id);
+        await orm
+          .insert(sk)
+          .values({ space_id: space.id, user_id: key.userId, key_version: data.version, sealed: JSON.stringify(key.sealed), sealed_by: user.id, created_at: Date.now() });
+      await orm.update(spacesTable).set({ key_version: data.version, rotate_pending: 0 }).where(eq(spacesTable.id, space.id));
       await audit(user.id, "e2ee.rotate", space.id, String(data.version));
       return { ok: true, keyVersion: data.version };
     }
@@ -483,16 +525,9 @@ export async function e2eeCommand(user: Identity, action: string, b: Record<stri
       if (version !== space.key_version) throw new HttpError(409, "Der Schlüssel des Bereichs wurde erneuert. Bitte neu laden.");
       const data = ciphertext(b.data);
       const seq = Number(
-        (await one<{ seq: number }>(
-          "INSERT INTO e2ee_updates(page_id,key_version,data,created_by,created_at) VALUES(?,?,?,?,?) RETURNING seq",
-          page.id,
-          version,
-          data,
-          user.id,
-          Date.now(),
-        ))!.seq,
+        (await orm.insert(eu).values({ page_id: page.id, key_version: version, data, created_by: user.id, created_at: Date.now() }).returning({ seq: eu.seq }))[0].seq,
       );
-      await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), page.id);
+      await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, page.id));
       const client = typeof b.client === "string" && b.client.length <= 100 ? b.client : undefined;
       const encoded = data.toString("base64");
       afterCommit.push(() => publishEncryptedUpdate(documentKey(page.id, null, E2EE_GENERATION), { seq, version, data: encoded }, client));
@@ -507,20 +542,24 @@ export async function e2eeCommand(user: Identity, action: string, b: Record<stri
       const { page, space } = await requireEncryptedDocument(user, pageId, true);
       await requireHolder(user, space);
       if (version !== space.key_version) throw new HttpError(409, "Der Schlüssel des Bereichs wurde erneuert. Bitte neu laden.");
-      const last = (await one<{ seq: number | null }>("SELECT max(seq) seq FROM e2ee_updates WHERE page_id=?", page.id))?.seq;
-      const current = (await one<{ upto: number }>("SELECT upto FROM e2ee_snapshots WHERE page_id=?", page.id))?.upto || 0;
+      const last = (await orm.select({ seq: sql<number | null>`max(${eu.seq})` }).from(eu).where(eq(eu.page_id, page.id)))[0]?.seq;
+      const current = (await orm.select({ upto: es.upto }).from(es).where(eq(es.page_id, page.id)).limit(1))[0]?.upto || 0;
       if (!last || upto > last || upto <= current) throw new HttpError(409, "Inzwischen gibt es neuere Änderungen.");
       const data = ciphertext(b.data);
-      await run(
-        "INSERT INTO e2ee_snapshots(page_id,upto,key_version,data,created_by,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(page_id) DO UPDATE SET upto=excluded.upto,key_version=excluded.key_version,data=excluded.data,created_by=excluded.created_by,created_at=excluded.created_at",
-        page.id,
-        upto,
-        version,
-        data,
-        user.id,
-        Date.now(),
-      );
-      await run("DELETE FROM e2ee_updates WHERE page_id=? AND seq<=?", page.id, upto);
+      await orm
+        .insert(es)
+        .values({ page_id: page.id, upto, key_version: version, data, created_by: user.id, created_at: Date.now() })
+        .onConflictDoUpdate({
+          target: es.page_id,
+          set: {
+            upto: sql`excluded.upto`,
+            key_version: sql`excluded.key_version`,
+            data: sql`excluded.data`,
+            created_by: sql`excluded.created_by`,
+            created_at: sql`excluded.created_at`,
+          },
+        });
+      await orm.delete(eu).where(and(eq(eu.page_id, page.id), lte(eu.seq, upto)));
       return { ok: true };
     }
     case "e2ee.title": {
@@ -531,7 +570,7 @@ export async function e2eeCommand(user: Identity, action: string, b: Record<stri
       await requireHolder(user, space);
       const cipher = titleCipher.parse(b.cipher);
       if (JSON.parse(cipher).v !== space.key_version) throw new HttpError(409, "Der Schlüssel des Bereichs wurde erneuert. Bitte neu laden.");
-      await run("UPDATE pages SET title=?,title_cipher=?,updated_at=? WHERE id=?", ENCRYPTED_TITLE, cipher, nowText(), page.id);
+      await orm.update(pagesTable).set({ title: ENCRYPTED_TITLE, title_cipher: cipher, updated_at: nowText() }).where(eq(pagesTable.id, page.id));
       return { ok: true };
     }
   }
@@ -569,6 +608,7 @@ export async function encryptedPageData(user: Identity, page: Page) {
 // passphrase or recovery key alone (no server needed).
 export async function encryptedArchive(user: Identity, spaceId: string) {
   const space = await requireEncryptedSpace(user, spaceId);
+  // Raw: a whole-row read of pages (each Page goes to pageRole).
   const pages = await filterAsync(await all<Page & { title_cipher: string | null }>(
     "SELECT * FROM pages WHERE space_id=? AND deleted_at IS NULL ORDER BY position,id",
     space.id,
@@ -578,13 +618,9 @@ export async function encryptedArchive(user: Identity, spaceId: string) {
     exportedAt: new Date().toISOString(),
     space: { id: space.id, name: space.name, keyVersion: space.key_version, encryptTitles: !!space.encrypt_titles },
     identity: await identityOf(user.id),
-    keys: (await all<{ key_version: number; sealed: string }>(
-      "SELECT key_version,sealed FROM e2ee_space_keys WHERE space_id=? AND user_id=? ORDER BY key_version",
-      space.id,
-      user.id,
-    )).map((k) => ({ version: k.key_version, sealed: JSON.parse(k.sealed) })),
+    keys: (await myKeys(space.id, user.id)).map((k) => ({ version: k.key_version, sealed: JSON.parse(k.sealed) })),
     pages: await mapAsync(pages, async (page) => {
-      const snapshot = await one<{ upto: number; key_version: number; data: Uint8Array }>("SELECT * FROM e2ee_snapshots WHERE page_id=?", page.id);
+      const snapshot = await snapshotOf(page.id);
       return {
         id: page.id,
         parentId: page.parent_id,
@@ -593,11 +629,8 @@ export async function encryptedArchive(user: Identity, spaceId: string) {
         icon: page.icon,
         updatedAt: page.updated_at,
         snapshot: snapshot ? { upto: snapshot.upto, version: snapshot.key_version, data: toB64(snapshot.data) } : null,
-        updates: (await all<{ seq: number; key_version: number; data: Uint8Array }>(
-          "SELECT seq,key_version,data FROM e2ee_updates WHERE page_id=? ORDER BY seq",
-          page.id,
-        )).map((u) => ({ seq: u.seq, version: u.key_version, data: toB64(u.data) })),
-        files: await all<{ id: string; size: number }>("SELECT id,size FROM files WHERE page_id=?", page.id),
+        updates: (await orm.select({ seq: eu.seq, key_version: eu.key_version, data: eu.data }).from(eu).where(eq(eu.page_id, page.id)).orderBy(asc(eu.seq))).map((u) => ({ seq: u.seq, version: u.key_version, data: toB64(u.data) })),
+        files: (await orm.select({ id: filesTable.id, size: filesTable.size }).from(filesTable).where(eq(filesTable.page_id, page.id))) as { id: string; size: number }[],
       };
     }),
   };
