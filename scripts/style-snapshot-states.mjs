@@ -2027,6 +2027,118 @@ const studyDeckStats = async (page, ctx) => {
   await visible(page.locator(".study-stats-model"));
   await settle(page);
 };
+// Flashcards: the focus mode and the public study page (unit U4+, part 2:
+// modules/study/ui/focus-core.tsx, card-parts.tsx, card-menu.tsx, speak.tsx,
+// scratchpad.tsx, public-study.tsx, public-practice.tsx). studyFocusSeed
+// (the first focus state's prepare) makes one deck per card type, two decks
+// rated to their end (desktop, phone) and a published deck; studyFocusPurge
+// (the last state's prepare) deletes them for good. The wait screen is left
+// out: its time comes from the server's clock, not the page's fixed one.
+const FOCUS = { decks: [], ids: {}, token: "" };
+const studyFocusSeed = async (command, ids, { api }) => {
+  const where = { workspaceId: ids.workspaceId, spaceId: ids.spaceId };
+  const deck = async (key, title, settings, rows, { document } = {}) => {
+    const { id } = await command({ action: "page.create", ...where, title, kind: "database", databaseKind: "empty" });
+    FOCUS.decks.push(id);
+    FOCUS.ids[key] = id;
+    const { database } = await (await api.get(`/api/pages/${id}`)).json();
+    await command({
+      action: "database.update",
+      pageId: id,
+      version: database.version,
+      fields: [
+        { id: "title", name: "Wort", type: "text" },
+        { id: "answer", name: "Übersetzung", type: "text" },
+        { id: "hint", name: "Hinweis", type: "text" },
+        { id: "extra", name: "Beispiel", type: "text" },
+      ],
+      views: [{ id: "study", name: "Lernen", type: "study", filters: [], sorts: [], default: true }],
+    });
+    await command({ action: "study.settings", pageId: id, settings: { version: 1, front: { field: "title" }, back: { field: "answer" }, ...settings } });
+    for (const cells of rows) {
+      const { id: rowId } = await command({ action: "row.create", pageId: id, cells });
+      if (document) {
+        const { htmlState } = await import("../modules/document-model/document-server.ts");
+        const current = await (await api.get(`/api/pages/${id}/rows/${rowId}`)).json();
+        await command({ action: "row.document.sync", pageId: id, rowId, generation: current.generation, update: Buffer.from(htmlState(document)).toString("base64") });
+      }
+    }
+    return id;
+  };
+  const words = [
+    { title: "el perro", answer: "der Hund", hint: "ein Haustier", extra: "El perro ladra." },
+    { title: "la ventana", answer: "das Fenster", hint: "im Haus", extra: "Abre la ventana." },
+    { title: "el libro", answer: "das Buch", hint: "zum Lesen", extra: "Leo un libro." },
+  ];
+  await deck("basic", "Spanisch A1", { hint: { field: "hint" }, extra: { field: "extra" } }, words);
+  await deck("cloze", "Lückentexte", { type: { fixed: "cloze" } }, [{ title: "Spanisch", answer: "Me llamo {{c1::Ana}} y vivo en {{c2::Madrid}}." }]);
+  await deck("typed", "Eintippen", { type: { fixed: "typed" } }, [{ title: "gracias", answer: "danke" }]);
+  await deck("choice", "Auswahl", { type: { fixed: "choice" } }, words.map(({ title, answer }) => ({ title, answer })));
+  // Document sides with a rule (<hr>): the answer's rule beat the document's.
+  await deck("document", "Mit Dokument", { back: { document: "all" } }, [{ title: "la casa" }], { document: "<p>das Haus</p><hr><p>Mi casa es tu casa.</p>" });
+  await deck("clozeDocument", "Lückentext im Dokument", { type: { fixed: "cloze" }, back: { document: "all" } }, [{ title: "Spanisch" }], {
+    document: '<p>Ich wohne in <span data-cloze="1">Madrid</span>.</p><hr><p>Die Hauptstadt Spaniens.</p>',
+  });
+  await deck("summary", "Fertig", {}, words.slice(0, 2));
+  await deck("summaryPhone", "Fertig am Telefon", {}, words.slice(0, 2));
+  const published = await deck("public", "Spanisch öffentlich", { hint: { field: "hint" }, extra: { field: "extra" } }, words);
+  await command({ action: "page.publish", pageId: published, enabled: true });
+  FOCUS.token = (await (await api.get(`/api/pages/${published}`)).json()).page.public_token;
+};
+const studyFocusPurge = async (command, ids, admin) => {
+  const errors = [];
+  for (const pageId of [...FOCUS.decks]) {
+    try {
+      await command({ action: "page.delete", pageId });
+      await command({ action: "page.purge", pageId });
+      inDatabase(admin, (db) => {
+        for (const table of ["review_log", "card_events", "card_states", "study_cards", "study_dirty", "study_prefs"]) db.prepare(`DELETE FROM ${table} WHERE page_id=?`).run(pageId);
+      });
+      FOCUS.decks.splice(FOCUS.decks.indexOf(pageId), 1);
+    } catch (e) {
+      errors.push(`${pageId}: ${e?.message || e}`);
+    }
+  }
+  if (errors.length) throw new Error(`study focus decks not purged: ${errors.join(" | ")}`);
+};
+// The focus mode of a deck, its first card shown.
+const studyFocus = async (page, ctx, key = "basic") => {
+  await go(page, ctx, `#page=${FOCUS.ids[key]}`);
+  await page.getByRole("button", { name: ja("Start studying") }).click();
+  const focus = page.locator(".study-focus");
+  await visible(focus.locator(".study-card"));
+  await settle(page);
+  return focus;
+};
+const studyRevealed = async (page, ctx, key = "basic") => {
+  const focus = await studyFocus(page, ctx, key);
+  await focus.locator(".study-reveal").click();
+  await visible(focus.locator(".study-ratings"));
+  await settle(page);
+  return focus;
+};
+// Rates both cards of a deck Easy: the session's end with its summary.
+const studySummary = async (page, ctx, key) => {
+  const focus = await studyFocus(page, ctx, key);
+  for (let i = 0; i < 2; i++) {
+    await focus.locator(".study-reveal").click();
+    await focus.locator(".study-rate.rating-4").click();
+  }
+  await visible(focus.locator(".study-spread-legend"));
+  await settle(page);
+};
+const publicStudy = async (page, ctx) => {
+  await page.goto(`${ctx.origin}/share/${FOCUS.token}`);
+  await visible(page.locator(".public-flashcard-turn"));
+  await settle(page);
+};
+const publicPractice = async (page, ctx) => {
+  await publicStudy(page, ctx);
+  await page.locator(".public-study-modes .primary").click();
+  await visible(page.locator(".public-study-note"));
+  await visible(page.locator(".study-card"));
+  await settle(page);
+};
 export const STATES = [
   // The visual tests' screens.
   { name: "home", open: (p, c) => go(p, c, "#home") },
@@ -3561,6 +3673,141 @@ export const STATES = [
     },
   },
   { name: "ai-quota-usage", open: (p, c) => go(p, c, "#settings/usage") },
+  // Flashcards: the focus mode and the public study page (unit U4+, part 2); the decks only for these states.
+  { name: "study-focus", prepare: studyFocusSeed, open: (p, c) => studyFocus(p, c) },
+  { name: "study-focus-dark", dark: true, open: (p, c) => studyFocus(p, c) },
+  { name: "phone-study-focus", phone: true, open: (p, c) => studyFocus(p, c) },
+  { name: "phone-study-focus-dark", phone: true, dark: true, open: (p, c) => studyFocus(p, c) },
+  {
+    name: "study-focus-hint",
+    open: async (p, c) => {
+      const focus = await studyFocus(p, c);
+      await focus.locator(".study-hint button").click();
+      await visible(focus.locator(".study-hint .study-text"));
+    },
+  },
+  { name: "study-focus-revealed", open: (p, c) => studyRevealed(p, c) },
+  { name: "study-focus-revealed-dark", dark: true, open: (p, c) => studyRevealed(p, c) },
+  { name: "phone-study-focus-revealed", phone: true, open: (p, c) => studyRevealed(p, c) },
+  {
+    name: "study-focus-rate-hover",
+    open: async (p, c) => {
+      const focus = await studyRevealed(p, c);
+      await focus.locator(".study-rate.rating-3").hover();
+    },
+  },
+  {
+    name: "study-focus-swipe",
+    open: async (p, c) => {
+      const focus = await studyRevealed(p, c);
+      const box = await focus.locator(".study-card").boundingBox();
+      await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await p.mouse.down();
+      await p.mouse.move(box.x + box.width / 2 + box.width * 0.4, box.y + box.height / 2, { steps: 5 });
+      await visible(p.locator(".study-swipe-label"));
+    },
+  },
+  {
+    name: "study-focus-menu",
+    open: async (p, c) => {
+      const focus = await studyFocus(p, c);
+      await focus.locator(".study-card-menu").click();
+      await visible(p.getByRole("menu"));
+      await settle(p);
+    },
+  },
+  {
+    name: "study-focus-scratchpad",
+    open: async (p, c) => {
+      const focus = await studyFocus(p, c);
+      await focus.locator(".study-scratch-toggle").click();
+      await visible(focus.locator(".study-scratchpad-bar"));
+      await settle(p);
+    },
+  },
+  { name: "study-focus-cloze", open: (p, c) => studyFocus(p, c, "cloze") },
+  { name: "study-focus-cloze-revealed", open: (p, c) => studyRevealed(p, c, "cloze") },
+  {
+    name: "study-focus-typed",
+    open: async (p, c) => {
+      const focus = await studyFocus(p, c, "typed");
+      await focus.locator(".study-typed-input").fill("danek");
+      await focus.locator(".study-reveal").click();
+      await visible(focus.locator(".study-typed-result"));
+      await settle(p);
+    },
+  },
+  {
+    name: "phone-study-focus-typed",
+    phone: true,
+    open: async (p, c) => {
+      const focus = await studyFocus(p, c, "typed");
+      await focus.locator(".study-typed-input").fill("bitte");
+      await focus.locator(".study-reveal").click();
+      await visible(focus.locator(".study-typed-result"));
+      await settle(p);
+    },
+  },
+  {
+    name: "study-focus-choice",
+    open: async (p, c) => {
+      // The options' order follows the review's id: a fixed one per review.
+      await p.addInitScript(() => {
+        let n = 0;
+        crypto.randomUUID = () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`;
+      });
+      const focus = await studyFocus(p, c, "choice");
+      await focus.locator(".study-choice").last().click();
+      await visible(focus.locator(".study-choice-mark"));
+      await settle(p);
+    },
+  },
+  { name: "study-focus-document", open: (p, c) => studyRevealed(p, c, "document") },
+  { name: "study-focus-cloze-document-revealed", open: (p, c) => studyRevealed(p, c, "clozeDocument") },
+  {
+    name: "study-focus-flag",
+    open: async (p, c) => {
+      const focus = await studyFocus(p, c);
+      await focus.locator(".study-card-menu").click();
+      await p.getByRole("menuitemcheckbox").first().click();
+      await visible(focus.locator(".study-card-flag"));
+      await settle(p);
+    },
+  },
+  { name: "study-focus-summary", open: (p, c) => studySummary(p, c, "summary") },
+  { name: "phone-study-focus-summary", phone: true, open: (p, c) => studySummary(p, c, "summaryPhone") },
+  { name: "public-study", signedOut: true, open: publicStudy },
+  { name: "public-study-dark", signedOut: true, dark: true, open: publicStudy },
+  { name: "phone-public-study", signedOut: true, phone: true, open: publicStudy },
+  {
+    name: "public-study-flipped",
+    signedOut: true,
+    open: async (p, c) => {
+      await publicStudy(p, c);
+      await p.locator(".public-flashcard-turn").first().click();
+      await visible(p.locator(".public-flashcard-back"));
+      await settle(p);
+    },
+  },
+  {
+    name: "public-study-modes-hover",
+    signedOut: true,
+    open: async (p, c) => {
+      await publicStudy(p, c);
+      await p.locator(".public-study-modes .button").first().hover();
+    },
+  },
+  { name: "public-study-practice", signedOut: true, open: publicPractice },
+  { name: "phone-public-study-practice", signedOut: true, phone: true, open: publicPractice },
+  { name: "public-study-practice-dark", signedOut: true, dark: true, open: publicPractice },
+  {
+    name: "study-focus-purged",
+    prepare: studyFocusPurge,
+    open: async (p, c) => {
+      await go(p, c, "#study");
+      await visible(p.getByRole("heading", { name: ja("No flashcards yet") }));
+    },
+  },
   // What changes every later state, undone by workspace-look's prepare: banners to click away and
   // an announced maintenance (above the page), the instance moving (read-only),
   // no account yet (the setup screen and its restore).
