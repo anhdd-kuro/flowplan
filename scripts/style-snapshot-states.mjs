@@ -153,12 +153,79 @@ export async function seedSnapshot(api, origin, dataDir) {
   const forms = await seedForms(api, command, where);
   const comments = await seedComments(command, where, dataDir, writeDocument, side);
 
+  const issues = await seedIssues(api, command, where, dataDir);
   fixEditTimes(dataDir, forms.surveyId);
   fixCommentTimes(dataDir);
   const notifications = await seedNotifications(api, origin, command, { ...ids, side }, dataDir);
   const db = await (await api.get(`/api/pages/${ids.databaseId}`)).json();
   const row = (db.rows ?? db.database?.rows ?? []).find((r) => JSON.stringify(r).includes("Release vorbereiten"));
-  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications, comments };
+  return { ...ids, diagramsId: diagrams.id, filesId: files.id, viewersId: viewers.id, boardId: board.id, rowId: row?.id, menusId: menus.id, side, ...forms, ...notifications, comments, ...issues };
+}
+
+// Issues (Tailwind unit U4+, modules/issues/ui): a service desk database
+// whose records open as a side panel, with a customer portal; one request
+// with its ticket (a customer message and a team answer), its Git webhook
+// set up, mapped to a GitHub repository (record linked to issue #12). Two
+// connections (GitHub, GitLab with an error), both rate-limited until 2100:
+// the issue sync never calls a provider while the states run.
+async function seedIssues(api, command, where, dataDir) {
+  const read = async (id) => (await api.get(`/api/pages/${id}`)).json();
+  const desk = await command({ action: "page.create", ...where, title: "Service-Desk", kind: "database" });
+  await command({
+    action: "database.update",
+    pageId: desk.id,
+    version: (await read(desk.id)).database.version,
+    fields: [
+      { id: "title", name: "Betreff", type: "text" },
+      { id: "status", name: "Status", type: "select", options: ["Neu", "In Arbeit", "Erledigt"] },
+      { id: "labels", name: "Labels", type: "multiselect", options: ["Fehler", "Wunsch"] },
+      { id: "detail", name: "Beschreibung", type: "text" },
+    ],
+    views: [
+      { id: "table", name: "Tabelle", type: "table", filters: [], sorts: [], recordOpen: "side" },
+      { id: "form", name: "Formular", type: "form", filters: [], sorts: [] },
+    ],
+  });
+  await command({ action: "form.update", pageId: desk.id, enabled: true, internal: false, anonymous: true, config: { title: "Support", portal: true, portalFields: ["status"] } });
+  const row = await command({ action: "row.create", pageId: desk.id, cells: { title: "Drucker druckt nicht", status: "In Arbeit", labels: ["Fehler"], detail: "Seit Montag blinkt die Lampe orange." } });
+  await command({ action: "git.setup", pageId: desk.id });
+  const boot = await (await api.get("/api/bootstrap")).json();
+  const userId = boot.user.id;
+  const t0 = FIXED_TIME.getTime();
+  const never = Date.UTC(2100, 0, 1);
+  const ticketToken = "snapshotTicketToken000000000000000000000";
+  const db = new DatabaseSync(join(dataDir, "flowplan.sqlite"));
+  try {
+    db.exec("PRAGMA busy_timeout = 15000");
+    db.prepare("INSERT INTO tickets(token,row_id,page_id,email,locale,created_at) VALUES(?,?,?,?,?,?)").run(ticketToken, row.id, desk.id, "kim@example.org", "de", t0 - 2 * 86_400_000);
+    const message = db.prepare("INSERT INTO ticket_messages(id,row_id,author_id,author_name,body,created_at) VALUES(?,?,?,?,?,?)");
+    message.run("snap-m1", row.id, null, "", "Es blinkt orange.\nNeu starten hilft nicht.", t0 - 2 * 86_400_000 + 60_000);
+    message.run("snap-m2", row.id, userId, boot.user.name || "Team", "Wir schauen es uns an.", t0 - 86_400_000);
+    const connection = db.prepare("INSERT INTO issue_connections(id,workspace_id,provider,base_url,repo,token,hook_token,hook_secret,people,state,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)");
+    const people = JSON.stringify([{ login: "octocat", email: "ada@example.org" }]);
+    connection.run("snap-github", where.workspaceId, "github", "", "acme/web", "sealed", "snapHookGithub", "", people, JSON.stringify({ backoffUntil: never }), userId, t0 - 3000);
+    connection.run("snap-gitlab", where.workspaceId, "gitlab", "https://gitlab.example.org", "team/app", "sealed", "snapHookGitlab", "", "[]", JSON.stringify({ backoffUntil: never, error: "HTTP 401" }), userId, t0 - 2000);
+    const config = {
+      direction: "both",
+      title: "title",
+      body: "@document",
+      status: { field: "status", map: [{ value: "Neu", state: "open", label: "" }, { value: "In Arbeit", state: "open", label: "in progress" }, { value: "Erledigt", state: "closed", label: "" }] },
+      labels: "labels",
+      assignee: "",
+      milestone: "",
+      number: "",
+      url: "",
+      comments: { pull: true, push: false },
+      importExisting: false,
+    };
+    db.prepare("INSERT INTO issue_sync_maps(page_id,connection_id,repo,config,state,created_by,created_at) VALUES(?,?,?,?,?,?,?)").run(
+      desk.id, "snap-github", "acme/web", JSON.stringify(config), JSON.stringify({ lastPull: t0 - 3_600_000, lastPush: t0 - 1_800_000, conflicts: 1 }), userId, t0 - 1000,
+    );
+    db.prepare("INSERT INTO issue_links(id,page_id,row_id,provider,repo,issue_id,number,url,synced_at) VALUES(?,?,?,?,?,?,?,?,?)").run("snap-issue", desk.id, row.id, "github", "acme/web", "1012", 12, "https://github.com/acme/web/issues/12", t0);
+  } finally {
+    db.close();
+  }
+  return { deskId: desk.id, deskRowId: row.id, ticketToken };
 }
 
 // Notifications (Tailwind unit U4+, modules/notifications/ui): the inbox on
@@ -757,6 +824,42 @@ const webhooks = async (page, ctx, hash) => {
 const webhookEditor = async (page, ctx) => {
   await webhooks(page, ctx, `#settings/webhooks/${ctx.ids.webhookId}`);
   await visible(page.getByRole("textbox", { name: ja("Message template") }));
+};
+
+// Issues (Tailwind unit U4+; seedIssues).
+const ISSUE_CHIP = 'a[href="https://github.com/acme/web/issues/12"]';
+const ticketPage = async (page, ctx) => {
+  await page.goto(`${ctx.origin}/ticket/${ctx.ids.ticketToken}`);
+  await visible(page.getByRole("heading", { level: 1, name: "Drucker druckt nicht" }));
+  await settle(page);
+};
+const ticketRecord = async (page, ctx) => {
+  await go(page, ctx, `#page=${ctx.ids.deskId}&row=${ctx.ids.deskRowId}`);
+  const thread = page.getByRole("region", { name: ja("Customer request") });
+  await visible(thread.getByText("Wir schauen es uns an."));
+  await visible(page.locator(ISSUE_CHIP));
+  return thread;
+};
+const deskTool = async (page, ctx, item) => {
+  await go(page, ctx, `#page=${ctx.ids.deskId}`);
+  await page.getByRole("button", { name: ja("More tools") }).first().click();
+  await page.getByRole("menuitem", { name: ja(item) }).click();
+};
+const issueSyncDialog = async (page, ctx) => {
+  await deskTool(page, ctx, "Sync issues");
+  await visible(page.getByRole("button", { name: ja("Sync now") }));
+  await page.mouse.move(0, 0);
+};
+const gitSettings = async (page, ctx) => {
+  await deskTool(page, ctx, "Git connection");
+  await visible(page.getByText(ja("Webhook address (payload URL)")));
+};
+const issueSettings = async (page, ctx) => {
+  await go(page, ctx, "#settings/connections");
+  const anyway = page.getByRole("button", { name: ja("Show anyway") });
+  if (await anyway.isVisible().catch(() => false)) await anyway.click();
+  await visible(page.locator(".issue-sync-connection"));
+  await settle(page);
 };
 
 // ---- the states ----
@@ -1615,6 +1718,58 @@ export const STATES = [
       await p.locator(".modal.modal-side .settings-section textarea").click();
       await visible(p.locator(".modal.modal-side .page-comment-form .comment-composer"));
       await settle(p);
+    },
+  },
+  // Issues (Tailwind unit U4+): the customer's request page, the record's
+  // customer conversation with its issue chip, the issue sync dialog, the
+  // Git connection with the access token form, the issue sync settings and
+  // a connection's form.
+  { name: "ticket-page", open: ticketPage },
+  { name: "ticket-page-dark", dark: true, open: ticketPage },
+  { name: "phone-ticket-page", phone: true, open: ticketPage },
+  { name: "ticket-record", open: ticketRecord },
+  { name: "ticket-record-dark", dark: true, open: ticketRecord },
+  { name: "phone-ticket-record", phone: true, open: ticketRecord },
+  {
+    name: "ticket-record-chip-hover",
+    open: async (p, c) => {
+      await ticketRecord(p, c);
+      await p.locator(ISSUE_CHIP).hover();
+    },
+  },
+  { name: "issue-sync-dialog", open: issueSyncDialog },
+  { name: "issue-sync-dialog-dark", dark: true, open: issueSyncDialog },
+  { name: "phone-issue-sync-dialog", phone: true, open: issueSyncDialog },
+  { name: "git-settings", open: gitSettings },
+  {
+    name: "git-settings-token",
+    open: async (p, c) => {
+      await gitSettings(p, c);
+      await p.getByRole("button", { name: ja("Add access token") }).click();
+      await visible(p.getByRole("group", { name: ja("Access token") }));
+      await p.mouse.move(0, 0);
+    },
+  },
+  { name: "phone-git-settings", phone: true, open: gitSettings },
+  { name: "settings-issue-sync", open: issueSettings },
+  { name: "settings-issue-sync-dark", dark: true, open: issueSettings },
+  { name: "phone-settings-issue-sync", phone: true, open: issueSettings },
+  {
+    name: "settings-issue-sync-form",
+    open: async (p, c) => {
+      await issueSettings(p, c);
+      await p.locator(".issue-sync-connection").first().getByRole("button", { name: ja("Edit") }).click();
+      await visible(p.getByRole("group", { name: ja("Edit connection") }));
+      await p.mouse.move(0, 0);
+    },
+  },
+  {
+    name: "phone-settings-issue-sync-form",
+    phone: true,
+    open: async (p, c) => {
+      await issueSettings(p, c);
+      await p.locator(".issue-sync-connection").first().getByRole("button", { name: ja("Edit") }).click();
+      await visible(p.getByRole("group", { name: ja("Edit connection") }));
     },
   },
   // Whiteboard, diagrams, formulas, workflow canvas.
