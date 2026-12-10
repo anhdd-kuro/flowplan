@@ -4900,6 +4900,209 @@
         "modules/ui/ui/facade.css"
       ],
       "note": "Tailwind (U3): the rules of the facade's menus and dialogs (.dropdown*, .modal*, .dialog-actions; selectors naming no other class) moved to modules/ui/ui/facade.css, in their order, imported by the Tailwind entry into @layer legacy in front of globals.css. Values on the theme's scales: spacing --spacing(n); 11px → --text-xs, 18px → 1.125rem; radii 12/9/5px → rem; shadow offsets and blur in rem; max-width 767.98px → max-phone, 600px/620px → max-sm. Two ties with module rules of the same specificity are kept by rules at the end of facade.css (.dropdown.task-status-menu, .dropdown:is(.block-menu, .readers-menu, .text-menu-sub)). Port an upstream edit of one of these rules to facade.css."
+    },
+    {
+      "from": "modules/calls/spotlight.ts",
+      "names": [
+        "setSpotlight"
+      ],
+      "to": [
+        "modules/calls/spotlight.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/media-status.ts",
+      "names": [
+        "noteMediaServerVersion",
+        "version",
+        "mediaServerHealth"
+      ],
+      "to": [
+        "modules/calls/media-status.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/roles.ts",
+      "names": [
+        "setCoModerator"
+      ],
+      "to": [
+        "modules/calls/roles.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/failures.ts",
+      "names": [
+        "stored",
+        "noteCallFailure"
+      ],
+      "to": [
+        "modules/calls/failures.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/breakout-board.ts",
+      "names": [
+        "boardOptions",
+        "roomsBoard"
+      ],
+      "to": [
+        "modules/calls/breakout-board.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/captions.ts",
+      "names": [
+        "pageSpace",
+        "encryptedContext",
+        "switchCaptions",
+        "captionChunk",
+        "guestCaption"
+      ],
+      "to": [
+        "modules/calls/captions.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: switchCaptions' SELECT * FROM calls (the whole row goes to announce()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/call-guest-link.ts",
+      "names": [
+        "callLinkOf",
+        "linkOfCall",
+        "requireModerator",
+        "callGuestLink",
+        "setCallGuestLink",
+        "admitCallGuest"
+      ],
+      "to": [
+        "modules/calls/call-guest-link.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/ring-end.ts",
+      "names": [
+        "noteRings",
+        "openRings",
+        "endRings",
+        "ringEndMessages",
+        "ringsOpen"
+      ],
+      "to": [
+        "modules/calls/ring-end.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/guest-call.ts",
+      "names": [
+        "(module scope)",
+        "guestJoin",
+        "guestKeepalive",
+        "guestLeaveCall",
+        "guestSignal",
+        "guestMedia"
+      ],
+      "to": [
+        "modules/calls/guest-call.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: guestMedia's UNION ALL of call_members and call_devices (Drizzle puts each SELECT of a union in parentheses, which SQLite refuses). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/polls.ts",
+      "names": [
+        "pollOf",
+        "pollsView",
+        "startPoll",
+        "castVote",
+        "closePoll",
+        "finishPolls",
+        "starterOf",
+        "publishResult"
+      ],
+      "to": [
+        "modules/calls/polls.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/clips.ts",
+      "names": [
+        "FILE_COLUMNS",
+        "fileOf",
+        "clipOf",
+        "fileHome",
+        "registerClip",
+        "clipView",
+        "clipIds",
+        "transcribePendingClips"
+      ],
+      "to": [
+        "modules/calls/clips.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: clipIds (the ids as one JSON parameter, sql.jsonValues()), transcribePendingClips' read of the waiting clips (LIMIT is the caller's number) and its INSERT INTO file_texts … SELECT (Drizzle's insert().select() takes every column); transcript='pending' is a literal (calls-indexes.ts, the partial index video_clips_pending). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/page-share.ts",
+      "names": [
+        "shareOf",
+        "pageShareView",
+        "startPageShare",
+        "guestLink",
+        "stopPageShare",
+        "endPageShare",
+        "guestsChanged",
+        "guestShareUnlock",
+        "shareCandidates"
+      ],
+      "to": [
+        "modules/calls/page-share.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/history.ts",
+      "names": [
+        "present",
+        "ensureEntry",
+        "noteCallChange",
+        "(module scope)",
+        "noteDeclined",
+        "notifyMissed",
+        "staysOf",
+        "meetingAttendance",
+        "callLog",
+        "conversationTitle"
+      ],
+      "to": [
+        "modules/calls/history.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: notifyMissed's reach (notificationOn() builds SQL text with ? placeholders) and its INSERT INTO notifications (the column and placeholder lists of notification-fields.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/app-tokens.ts",
+      "names": [
+        "cleanup",
+        "insertToken",
+        "createAnswerTicket",
+        "takeTicket",
+        "sessionIdentity",
+        "appDevice",
+        "callTokenCaller",
+        "bindCallToken",
+        "refreshCallToken",
+        "callTokenAlive",
+        "revokeCallTokens"
+      ],
+      "to": [
+        "modules/calls/app-tokens.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: callTokenCaller's SELECT * FROM call_app_tokens (the whole row goes to the route handlers). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

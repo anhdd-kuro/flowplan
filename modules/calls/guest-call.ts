@@ -13,7 +13,11 @@
 // their link ends with that call.
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { one, run } from "@/modules/platform/db";
+import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { callRecordingsTable } from "@/modules/platform/db-schema/call-recordings";
+import { schedGuestsTable } from "@/modules/platform/db-schema/sched-guests";
+import { callGuestConsentsTable } from "./db-schema/call-guest-consents";
 import { deliver } from "./hub";
 import { registerCallExtras } from "./extras";
 import { callHasRoom, callMode, SCREENS_FULL, screensFull, videoAllowed } from "@/modules/shared/limits";
@@ -22,7 +26,7 @@ import { iceConfig } from "./turn";
 import { announceCall, callOf, callRow, peerTarget, callViewOf, mediaSchema, RECORDING_CONSENT, STALE_MS, SEEN_EVERY_MS } from "./store";
 import { joinNeedsConsent, type RecordingStatus } from "./media-rules";
 import { all } from "@/modules/platform/db";
-import { hostCall, requireGuest, type GuestRow } from "./guests";
+import { hostCall, requireGuest } from "./guests";
 
 export const GUEST_CALL_TEXTS = {
   notStarted: "Das Meeting hat noch nicht begonnen. Bitte warte, bis jemand den Anruf startet.",
@@ -35,7 +39,13 @@ const fail = (status: number, message: string): never => {
 
 registerCallExtras({
   list: async (callId) =>
-    (await all<GuestRow>("SELECT * FROM sched_guests WHERE call_id=? AND state='incall' AND seen_at>=? ORDER BY created_at", callId, Date.now() - STALE_MS)).map((g) => {
+    (
+      await orm
+        .select({ id: schedGuestsTable.id, name: schedGuestsTable.name, media: schedGuestsTable.media, created_at: schedGuestsTable.created_at })
+        .from(schedGuestsTable)
+        .where(and(eq(schedGuestsTable.call_id, callId), eq(schedGuestsTable.state, "incall"), gte(schedGuestsTable.seen_at, Date.now() - STALE_MS)))
+        .orderBy(asc(schedGuestsTable.created_at))
+    ).map((g) => {
       let media = { mic: false, cam: false, screen: false };
       try {
         const parsed = mediaSchema.safeParse(JSON.parse(g.media || "null"));
@@ -68,23 +78,27 @@ export async function guestJoin(auth: Auth, clientId: string, now = Date.now(), 
   const guests = (await extraParticipants(call.id)).filter((g) => g.id !== guest.id);
   if (!callHasRoom(call.members + call.added + guests.length, (await import("./route")).routeMaxPeople((await callRow(call.id)) ?? {}))) fail(409, "Der Anruf ist voll.");
   // A recording asked for or running (#954): only a guest who agrees joins.
-  const recording = await one<{ id: string; status: RecordingStatus }>(
-    "SELECT id,status FROM call_recordings WHERE call_id=? AND status IN ('consent','recording') ORDER BY requested_at DESC LIMIT 1",
-    call.id,
-  );
+  const [recording] = await orm
+    .select({ id: callRecordingsTable.id, status: sql<RecordingStatus>`${callRecordingsTable.status}` })
+    .from(callRecordingsTable)
+    .where(and(eq(callRecordingsTable.call_id, call.id), inArray(callRecordingsTable.status, ["consent", "recording"])))
+    .orderBy(desc(callRecordingsTable.requested_at))
+    .limit(1);
   if (recording && joinNeedsConsent(recording.status)) {
-    const agreed = await one("SELECT 1 x FROM call_guest_consents WHERE recording_id=? AND guest_id=? AND agreed=1", recording.id, guest.id);
+    const [agreed] = await orm
+      .select({ x: sql`1` })
+      .from(callGuestConsentsTable)
+      .where(and(eq(callGuestConsentsTable.recording_id, recording.id), eq(callGuestConsentsTable.guest_id, guest.id), eq(callGuestConsentsTable.agreed, 1)))
+      .limit(1);
     if (!agreed && !options.consent) fail(428, RECORDING_CONSENT);
     if (!agreed)
-      await run(
-        "INSERT INTO call_guest_consents(recording_id,guest_id,agreed,at) VALUES(?,?,1,?) ON CONFLICT(recording_id,guest_id) DO UPDATE SET agreed=1,at=excluded.at",
-        recording.id,
-        guest.id,
-        now,
-      );
+      await orm
+        .insert(callGuestConsentsTable)
+        .values({ recording_id: recording.id, guest_id: guest.id, agreed: 1, at: now })
+        .onConflictDoUpdate({ target: [callGuestConsentsTable.recording_id, callGuestConsentsTable.guest_id], set: { agreed: 1, at: sql`excluded.at` } });
   }
   const replaced = guest.state === "incall" && guest.call_id === call.id && guest.client_id && guest.client_id !== clientId ? guest.client_id : null;
-  await run("UPDATE sched_guests SET state='incall',call_id=?,client_id=?,media=NULL,seen_at=? WHERE id=?", call.id, clientId, now, guest.id);
+  await orm.update(schedGuestsTable).set({ state: "incall", call_id: call.id, client_id: clientId, media: null, seen_at: now }).where(eq(schedGuestsTable.id, guest.id));
   if (replaced) deliver({ callId: call.id, to: guest.id, client: replaced, payload: { type: "replaced" } });
   await announceCall(call.id);
   // With the media server (#954): a LiveKit token for the main room.
@@ -96,7 +110,7 @@ export async function guestJoin(auth: Auth, clientId: string, now = Date.now(), 
 export async function guestKeepalive(auth: Auth, callId: string, clientId: string, now = Date.now()) {
   try {
     const { guest } = await inCall(auth, callId, clientId);
-    if (now - Number(guest.seen_at) >= SEEN_EVERY_MS) await run("UPDATE sched_guests SET seen_at=? WHERE id=?", now, guest.id);
+    if (now - Number(guest.seen_at) >= SEEN_EVERY_MS) await orm.update(schedGuestsTable).set({ seen_at: now }).where(eq(schedGuestsTable.id, guest.id));
     return true;
   } catch (e) {
     if (e instanceof HttpError) return false;
@@ -107,7 +121,7 @@ export async function guestKeepalive(auth: Auth, callId: string, clientId: strin
 export async function guestLeaveCall(auth: Auth, callId: string, clientId: string) {
   const { guest } = await requireGuest(auth.t, auth.guest, auth.key);
   if (guest.call_id !== callId || guest.client_id !== clientId) return { ok: true };
-  await run("UPDATE sched_guests SET state='admitted',call_id=NULL,client_id=NULL,media=NULL WHERE id=?", guest.id);
+  await orm.update(schedGuestsTable).set({ state: "admitted", call_id: null, client_id: null, media: null }).where(eq(schedGuestsTable.id, guest.id));
   await announceCall(callId);
   // A recording request everyone left agreed to starts now.
   const { settleCallConsent } = await import("./recording");
@@ -144,7 +158,9 @@ export async function guestSignal(auth: Auth, callId: string, clientId: string, 
     if (signal.to === guest.id) fail(400, "Ungültige Eingabe.");
     // A member's main device, a device they added (only that tab), or another guest.
     const target = await peerTarget(callId, signal.to);
-    const other = target ? null : await one("SELECT 1 FROM sched_guests WHERE call_id=? AND id=? AND state='incall'", callId, signal.to);
+    const other = target
+      ? null
+      : (await orm.select({ x: sql`1` }).from(schedGuestsTable).where(and(eq(schedGuestsTable.call_id, callId), eq(schedGuestsTable.id, signal.to), eq(schedGuestsTable.state, "incall"))).limit(1))[0];
     if (!target && !other) fail(409, "Diese Person ist nicht mehr im Anruf.");
     deliver({ callId, to: target?.user ?? signal.to, ...(target?.client ? { client: target.client } : {}), payload: message });
   } else deliver({ callId, except: guest.id, payload: message });
@@ -161,11 +177,12 @@ export async function guestMedia(auth: Auth, callId: string, clientId: string, b
   const overServer = usesMediaServer(routeOfRow((await callRow(callId)) ?? {}));
   if ((media.cam || media.screen) && !videoAllowed(callMode(call.members + guests.length, overServer))) fail(409, "Ab 7 Personen ist der Anruf nur Audio.");
   if (media.screen) {
+    // Raw: Drizzle's UNION ALL puts each SELECT in parentheses, which SQLite refuses.
     const sharing = await all<{ media: string | null }>("SELECT media FROM call_members WHERE call_id=? UNION ALL SELECT media FROM call_devices WHERE call_id=?", callId, callId);
     // A few shared screens at a time (modules/shared/limits.ts CALL_MAX_SCREENS).
     if (screensFull(sharing.filter((s) => call.mediaOf(s.media).screen).length + guests.filter((g) => g.id !== guest.id && g.media.screen).length)) fail(409, SCREENS_FULL);
   }
-  await run("UPDATE sched_guests SET media=? WHERE id=?", JSON.stringify(media), guest.id);
+  await orm.update(schedGuestsTable).set({ media: JSON.stringify(media) }).where(eq(schedGuestsTable.id, guest.id));
   await announceCall(callId);
   return { ok: true };
 }

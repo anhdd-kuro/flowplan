@@ -9,7 +9,11 @@
 // KEEP_DAYS. Each pair of participants of a call counts at most once.
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { one, run } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { callMembersTable } from "@/modules/platform/db-schema/call-members";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
+import { callDevicesTable } from "./db-schema/call-devices";
 import type { Identity } from "@/modules/shared/types";
 
 const KEY = "calls-failures";
@@ -20,7 +24,7 @@ const dayOf = (at: number) => new Date(at).toISOString().slice(0, 10);
 type Counts = Record<string, number>;
 async function stored(): Promise<Counts> {
   try {
-    const raw = JSON.parse((await one<{ value: string }>("SELECT value FROM instance_settings WHERE key=?", KEY))?.value || "{}") as unknown;
+    const raw = JSON.parse((await orm.select({ value: instanceSettingsTable.value }).from(instanceSettingsTable).where(eq(instanceSettingsTable.key, KEY)).limit(1))[0]?.value || "{}") as unknown;
     if (!raw || typeof raw !== "object") return {};
     return Object.fromEntries(Object.entries(raw).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === "number" && v >= 0)) as Counts;
   } catch {
@@ -42,11 +46,16 @@ const seen = (runtime.flowplanCallFailures ??= new Set());
 export async function noteCallFailure(user: Identity, callId: string, clientId: string, peer: unknown, now = Date.now()) {
   const peerId = z.uuid().parse(peer);
   // From a person's main device or one they added (modules/calls/store.ts "Devices").
-  const member = await one<{ client_id: string }>("SELECT client_id FROM call_members WHERE call_id=? AND user_id=?", callId, user.id);
-  const added = member && member.client_id !== clientId ? await one("SELECT 1 x FROM call_devices WHERE call_id=? AND client_id=? AND user_id=?", callId, clientId, user.id) : null;
+  const [member] = await orm
+    .select({ client_id: callMembersTable.client_id })
+    .from(callMembersTable)
+    .where(and(eq(callMembersTable.call_id, callId), eq(callMembersTable.user_id, user.id)))
+    .limit(1);
+  const added = member && member.client_id !== clientId ? (await orm.select({ x: sql`1` }).from(callDevicesTable).where(and(eq(callDevicesTable.call_id, callId), eq(callDevicesTable.client_id, clientId), eq(callDevicesTable.user_id, user.id))).limit(1))[0] : null;
   if (!member || (member.client_id !== clientId && !added)) throw new HttpError(409, "Du bist nicht (mehr) in diesem Anruf.");
   // The peer: a person's main device (their account id) or an added one.
-  if (!(await one("SELECT 1 x FROM call_members WHERE call_id=? AND user_id=?", callId, peerId)) && !(await one("SELECT 1 x FROM call_devices WHERE call_id=? AND peer_id=?", callId, peerId))) return false;
+  const [peerMember] = await orm.select({ x: sql`1` }).from(callMembersTable).where(and(eq(callMembersTable.call_id, callId), eq(callMembersTable.user_id, peerId))).limit(1);
+  if (!peerMember && !(await orm.select({ x: sql`1` }).from(callDevicesTable).where(and(eq(callDevicesTable.call_id, callId), eq(callDevicesTable.peer_id, peerId))).limit(1))[0]) return false;
   const key = `${callId}:${[user.id, peerId].sort().join(":")}`;
   if (seen.has(key)) return false;
   if (seen.size > 10_000) seen.clear();
@@ -56,6 +65,9 @@ export async function noteCallFailure(user: Identity, callId: string, clientId: 
   counts[today] = (counts[today] ?? 0) + 1;
   const keep = new Set(Array.from({ length: KEEP_DAYS }, (_, i) => dayOf(now - i * DAY)));
   const kept = Object.fromEntries(Object.entries(counts).filter(([d]) => keep.has(d)));
-  await run("INSERT INTO instance_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", KEY, JSON.stringify(kept));
+  await orm
+    .insert(instanceSettingsTable)
+    .values({ key: KEY, value: JSON.stringify(kept) })
+    .onConflictDoUpdate({ target: instanceSettingsTable.key, set: { value: sql`excluded.value` } });
   return true;
 }

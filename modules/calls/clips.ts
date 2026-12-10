@@ -31,7 +31,15 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, one, run } from "@/modules/platform/db";
+import { and, eq, isNull } from "drizzle-orm";
+import { all, run } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { videoClipsTable } from "@/modules/platform/db-schema/video-clips";
+import { fileTextsTable } from "@/modules/files/db-schema/file-texts";
+import { pendingClips } from "./calls-indexes";
 import type { Identity } from "@/modules/shared/types";
 
 import { CLIP_MAX_SECONDS, CLIP_SOURCES, type ClipSource, type ClipTranscriptState, type ClipView } from "@/modules/files/clips-shared";
@@ -69,16 +77,42 @@ export async function clipTranscriber() {
 
 type FileRow = { id: string; page_id: string | null; chat_channel_id: string | null; created_by: string | null; mime: string; name: string; deleted_at?: string | null };
 type ClipRow = { file_id: string; seconds: number; source: string; transcript: string };
+const FILE_COLUMNS = {
+  id: filesTable.id,
+  page_id: filesTable.page_id,
+  chat_channel_id: filesTable.chat_channel_id,
+  created_by: filesTable.created_by,
+  mime: filesTable.mime,
+  name: filesTable.name,
+  deleted_at: filesTable.deleted_at,
+};
+const fileOf = async (id: string) => (await orm.select(FILE_COLUMNS).from(filesTable).where(eq(filesTable.id, id)).limit(1))[0] as FileRow | undefined;
+const clipOf = async (fileId: string): Promise<ClipRow | undefined> =>
+  (
+    await orm
+      .select({ file_id: videoClipsTable.file_id, seconds: videoClipsTable.seconds, source: videoClipsTable.source, transcript: videoClipsTable.transcript })
+      .from(videoClipsTable)
+      .where(eq(videoClipsTable.file_id, fileId))
+      .limit(1)
+  )[0];
 
 // Where the file lives: its workspace and whether its space is encrypted.
 async function fileHome(file: FileRow): Promise<{ workspaceId: string; encrypted: boolean } | null> {
   const { encryptedSpace } = await import("@/modules/auth/e2ee-server");
   if (file.page_id) {
-    const page = await one<{ workspace_id: string; space_id: string | null }>("SELECT workspace_id,space_id FROM pages WHERE id=?", file.page_id);
+    const [page] = (await orm
+      .select({ workspace_id: pagesTable.workspace_id, space_id: pagesTable.space_id })
+      .from(pagesTable)
+      .where(eq(pagesTable.id, file.page_id))
+      .limit(1)) as { workspace_id: string; space_id: string | null }[];
     return page ? { workspaceId: page.workspace_id, encrypted: !!(await encryptedSpace(page.space_id)) } : null;
   }
   if (file.chat_channel_id) {
-    const channel = await one<{ workspace_id: string; space_id: string | null }>("SELECT workspace_id,space_id FROM chat_channels WHERE id=?", file.chat_channel_id);
+    const [channel] = await orm
+      .select({ workspace_id: chatChannelsTable.workspace_id, space_id: chatChannelsTable.space_id })
+      .from(chatChannelsTable)
+      .where(eq(chatChannelsTable.id, file.chat_channel_id))
+      .limit(1);
     return channel ? { workspaceId: channel.workspace_id, encrypted: !!(channel.space_id && (await encryptedSpace(channel.space_id))) } : null;
   }
   return null;
@@ -95,35 +129,30 @@ export async function registerClip(user: Identity, input: unknown): Promise<Clip
   if (!clipSecondsAllowed(b.seconds)) throw new HttpError(400, CLIP_TEXTS.tooLong);
   const { readableFile } = await import("@/modules/files/file-access");
   await readableFile(user, b.fileId);
-  const file = await one<FileRow>("SELECT * FROM files WHERE id=?", b.fileId);
+  const file = await fileOf(b.fileId);
   if (!file || file.deleted_at) throw new HttpError(404, CLIP_TEXTS.notFound);
   if (file.created_by !== user.id) throw new HttpError(403, CLIP_TEXTS.notOwn);
   if (!(file.mime || "").toLowerCase().startsWith("video/")) throw new HttpError(400, CLIP_TEXTS.notVideo);
-  const known = await one<ClipRow>("SELECT * FROM video_clips WHERE file_id=?", file.id);
+  const known = await clipOf(file.id);
   if (!known) {
     const home = await fileHome(file);
     if (!home) throw new HttpError(404, CLIP_TEXTS.notFound);
     const { moduleOffIn } = await import("@/modules/feature-modules/workspace-modules");
     const plan = clipTranscriptPlan({ local: !!(await clipTranscriber()), encrypted: home.encrypted, aiOff: await moduleOffIn("ai", home.workspaceId) });
-    await run(
-      "INSERT INTO video_clips(file_id,seconds,source,transcript,created_by,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING",
-      file.id,
-      Math.round(Math.min(b.seconds, CLIP_MAX_SECONDS)),
-      b.source,
-      plan,
-      user.id,
-      Date.now(),
-    );
+    await orm
+      .insert(videoClipsTable)
+      .values({ file_id: file.id, seconds: Math.round(Math.min(b.seconds, CLIP_MAX_SECONDS)), source: b.source, transcript: plan, created_by: user.id, created_at: Date.now() })
+      .onConflictDoNothing();
     if (plan === "pending") kickClipWorker();
   }
   return (await clipView(file.id))!;
 }
 
 async function clipView(fileId: string): Promise<ClipView | null> {
-  const row = await one<ClipRow>("SELECT * FROM video_clips WHERE file_id=?", fileId);
+  const row = await clipOf(fileId);
   if (!row) return null;
   const state = (["pending", "done", "none", "failed"].includes(row.transcript) ? row.transcript : "none") as ClipTranscriptState;
-  const text = state === "done" ? ((await one<{ text: string }>("SELECT text FROM file_texts WHERE file_id=?", fileId))?.text ?? "") : null;
+  const text = state === "done" ? ((await orm.select({ text: fileTextsTable.text }).from(fileTextsTable).where(eq(fileTextsTable.file_id, fileId)).limit(1))[0]?.text ?? "") : null;
   return { fileId, seconds: Number(row.seconds), source: (CLIP_SOURCES as readonly string[]).includes(row.source) ? (row.source as ClipSource) : "camera", transcript: state, text };
 }
 
@@ -139,8 +168,9 @@ export async function clipInfo(user: Identity, fileId: string): Promise<ClipView
 // Which of these files are clips (a conversation's attachments, modules/chat/chat.ts).
 export async function clipIds(fileIds: string[]) {
   if (!fileIds.length) return new Set<string>();
-  const { sql } = await import("@/modules/platform/db");
-  return new Set((await all<{ file_id: string }>(`SELECT file_id FROM video_clips WHERE file_id IN ${sql.jsonValues()}`, JSON.stringify(fileIds))).map((r) => r.file_id));
+  const { sql: dialect } = await import("@/modules/platform/db");
+  // Raw: the ids as one JSON parameter (sql.jsonValues()), not one per id.
+  return new Set((await all<{ file_id: string }>(`SELECT file_id FROM video_clips WHERE file_id IN ${dialect.jsonValues()}`, JSON.stringify(fileIds))).map((r) => r.file_id));
 }
 
 // ---- The transcripts, in the background ----
@@ -152,6 +182,7 @@ const runtime = globalThis as typeof globalThis & { flowplanClipTimer?: ReturnTy
 // service (switched off meanwhile) they get no transcript; a failure is
 // tried again once after RETRY_MS, then the clip stays without one.
 export async function transcribePendingClips(limit = 3, now = Date.now()) {
+  // Raw: LIMIT is the caller's number (Drizzle drops a negative one).
   const pending = await all<ClipRow & { tried_at: number | null }>(
     "SELECT * FROM video_clips WHERE transcript='pending' AND (tried_at IS NULL OR tried_at<?) ORDER BY created_at LIMIT ?",
     now - RETRY_MS,
@@ -161,22 +192,22 @@ export async function transcribePendingClips(limit = 3, now = Date.now()) {
   const transcriber = await clipTranscriber();
   for (const clip of pending) {
     if (!transcriber) {
-      await run("UPDATE video_clips SET transcript='none' WHERE file_id=? AND transcript='pending'", clip.file_id);
+      await orm.update(videoClipsTable).set({ transcript: "none" }).where(and(eq(videoClipsTable.file_id, clip.file_id), pendingClips()));
       continue;
     }
-    const file = await one<FileRow>("SELECT * FROM files WHERE id=?", clip.file_id);
+    const file = await fileOf(clip.file_id);
     const home = file && !file.deleted_at ? await fileHome(file) : null;
     if (!file || !home || home.encrypted) {
-      await run("UPDATE video_clips SET transcript='none' WHERE file_id=? AND transcript='pending'", clip.file_id);
+      await orm.update(videoClipsTable).set({ transcript: "none" }).where(and(eq(videoClipsTable.file_id, clip.file_id), pendingClips()));
       continue;
     }
     // Claimed for this round (another instance's or a kicked round skips it).
     // Claimed only when nobody else took it meanwhile ("IS ?" is SQLite-only).
     const claimed =
       clip.tried_at === null
-        ? await run("UPDATE video_clips SET tried_at=? WHERE file_id=? AND transcript='pending' AND tried_at IS NULL", now, clip.file_id)
-        : await run("UPDATE video_clips SET tried_at=? WHERE file_id=? AND transcript='pending' AND tried_at=?", now, clip.file_id, clip.tried_at);
-    if (!claimed.changes) continue;
+        ? await changes(orm.update(videoClipsTable).set({ tried_at: now }).where(and(eq(videoClipsTable.file_id, clip.file_id), pendingClips(), isNull(videoClipsTable.tried_at))))
+        : await changes(orm.update(videoClipsTable).set({ tried_at: now }).where(and(eq(videoClipsTable.file_id, clip.file_id), pendingClips(), eq(videoClipsTable.tried_at, clip.tried_at))));
+    if (!claimed) continue;
     try {
       const { transcribe } = await import("@/modules/transcription/transcribe");
       const { withUploadFile } = await import("@/modules/platform/storage");
@@ -186,13 +217,17 @@ export async function transcribePendingClips(limit = 3, now = Date.now()) {
       });
       if (!result) throw new Error("file missing");
       const text = (result.segments.length ? result.segments.filter((s) => !s.hallucination && s.text.trim()).map((s) => s.text.trim()).join(" ") : result.text.trim()).slice(0, 100_000);
-      await run("DELETE FROM file_texts WHERE file_id=?", file.id);
+      await orm.delete(fileTextsTable).where(eq(fileTextsTable.file_id, file.id));
+      // Raw: INSERT … SELECT of some columns (Drizzle's insert().select() takes every column).
       await run("INSERT INTO file_texts(file_id,text,status) SELECT id,?,'transcript' FROM files WHERE id=?", text, file.id);
-      await run("UPDATE video_clips SET transcript='done' WHERE file_id=?", file.id);
+      await orm.update(videoClipsTable).set({ transcript: "done" }).where(eq(videoClipsTable.file_id, file.id));
     } catch (error) {
       console.error("Transcript of a clip failed:", (error as Error)?.message || error);
       // Tried once before: it stays without a transcript.
-      await run("UPDATE video_clips SET transcript=?,tried_at=? WHERE file_id=?", clip.tried_at === null ? "pending" : "failed", Date.now(), file.id);
+      await orm
+        .update(videoClipsTable)
+        .set({ transcript: clip.tried_at === null ? "pending" : "failed", tried_at: Date.now() })
+        .where(eq(videoClipsTable.file_id, file.id));
     }
   }
   return pending.length;

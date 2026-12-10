@@ -6,7 +6,9 @@
 // call screens ignore it while what it names is not in the call (any more).
 // Each person can still pin something else for themselves.
 import { HttpError } from "@/modules/platform/http-error";
-import { run } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { callsTable } from "@/modules/platform/db-schema/calls";
 import type { Identity } from "@/modules/shared/types";
 import { TILE_KEY } from "./layout";
 import { announce, callRow, participant } from "./store";
@@ -20,7 +22,7 @@ export async function setSpotlight(user: Identity, callId: string, clientId: str
   if (key !== null && !TILE_KEY.test(key)) throw new HttpError(400, SPOTLIGHT_TEXTS.invalid);
   const { member, right } = await participant(user, callId, clientId);
   if (!member.moderator || right !== "speak") throw new HttpError(403, SPOTLIGHT_TEXTS.moderators);
-  await run("UPDATE calls SET spotlight=? WHERE id=?", key, callId);
+  await orm.update(callsTable).set({ spotlight: key }).where(eq(callsTable.id, callId));
   const row = await callRow(callId);
   if (row) await announce(row);
   return { ok: true, spotlight: key };

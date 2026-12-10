@@ -24,7 +24,15 @@
 //               rate per speaker and per call.
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, one, run } from "@/modules/platform/db";
+import { and, eq } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { callMembersTable } from "@/modules/platform/db-schema/call-members";
+import { callsTable } from "@/modules/platform/db-schema/calls";
+import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { schedMeetingsTable } from "@/modules/platform/db-schema/sched-meetings";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import type { Identity } from "@/modules/shared/types";
 import { allow } from "@/modules/platform/action-limits";
 import { deliver } from "./hub";
@@ -66,19 +74,21 @@ export async function localCaptioner() {
   const transcriber = callTranscriber((await instanceSettings()).callTranscription);
   return transcriber?.kind === "local" ? transcriber : null;
 }
+// A page's space (read as the Page field isEncryptedPage takes).
+const pageSpace = async (id: string) => (await orm.select({ space_id: pagesTable.space_id }).from(pagesTable).where(eq(pagesTable.id, id)).limit(1))[0] as { space_id: string } | undefined;
 // Whether the context is in an end-to-end encrypted space.
 async function encryptedContext(row: CallRow) {
   const { isEncryptedPage, encryptedSpace } = await import("@/modules/auth/e2ee-server");
   const context = contextOf(row);
-  if (context.kind === "page") return await isEncryptedPage(await one<{ space_id: string }>("SELECT space_id FROM pages WHERE id=?", context.id));
+  if (context.kind === "page") return await isEncryptedPage(await pageSpace(context.id));
   if (context.kind === "channel" || context.kind === "direct") {
-    const channel = await one<{ space_id: string | null }>("SELECT space_id FROM chat_channels WHERE id=?", context.id);
+    const [channel] = await orm.select({ space_id: chatChannelsTable.space_id }).from(chatChannelsTable).where(eq(chatChannelsTable.id, context.id)).limit(1);
     return !!(await encryptedSpace(channel?.space_id));
   }
   if (context.kind === "meeting") {
-    const m = await one<{ space_id: string | null; page_id: string | null }>("SELECT space_id,page_id FROM sched_meetings WHERE id=?", context.id);
+    const [m] = await orm.select({ space_id: schedMeetingsTable.space_id, page_id: schedMeetingsTable.page_id }).from(schedMeetingsTable).where(eq(schedMeetingsTable.id, context.id)).limit(1);
     if (await encryptedSpace(m?.space_id)) return true;
-    return m?.page_id ? await isEncryptedPage(await one<{ space_id: string }>("SELECT space_id FROM pages WHERE id=?", m.page_id)) : false;
+    return m?.page_id ? await isEncryptedPage(await pageSpace(m.page_id)) : false;
   }
   return true;
 }
@@ -95,7 +105,11 @@ export async function captionsAvailable(row: CallRow) {
 export async function switchCaptions(row: CallRow, who: { id: string | null; name: string }, on: boolean, now = Date.now()) {
   if (on && !(await captionsAvailable(row))) throw new HttpError(409, CAPTION_TEXTS.unavailable);
   if (on === !!stored(row)) return { ok: true };
-  await run("UPDATE calls SET captions=? WHERE id=?", on ? JSON.stringify({ by: who.name.slice(0, 200), byId: who.id, at: now }) : null, row.id);
+  await orm
+    .update(callsTable)
+    .set({ captions: on ? JSON.stringify({ by: who.name.slice(0, 200), byId: who.id, at: now }) : null })
+    .where(eq(callsTable.id, row.id));
+  // Raw: the whole row (SELECT *) goes to announce() and the call view.
   const fresh = await one<CallRow>("SELECT * FROM calls WHERE id=?", row.id);
   if (fresh) await announce(fresh);
   return { ok: true };
@@ -138,7 +152,7 @@ export async function captionChunk(row: CallRow, speaker: { id: string; name: st
   const payload = { type: "caption", from: speaker.id, name: speaker.name.slice(0, 200), text, at: now };
   // Breakout rooms: only the speaker's room hears it (guests sit in the main room).
   if (row.breakout) {
-    for (const m of await all<{ user_id: string }>("SELECT user_id FROM call_members WHERE call_id=? AND room=?", row.id, speaker.room)) deliver({ callId: row.id, to: m.user_id, payload });
+    for (const m of await orm.select({ user_id: callMembersTable.user_id }).from(callMembersTable).where(and(eq(callMembersTable.call_id, row.id), eq(callMembersTable.room, speaker.room)))) deliver({ callId: row.id, to: m.user_id, payload });
     if (speaker.room === 0) {
       const { extraParticipants } = await import("./extras");
       for (const g of await extraParticipants(row.id)) deliver({ callId: row.id, to: g.id, payload });
@@ -156,7 +170,7 @@ export async function memberCaption(user: Identity, callId: string, clientId: st
 // did: who started the call).
 export async function guestCaption(row: CallRow, guest: { id: string; name: string }, body: unknown) {
   const byId = stored(row)?.byId ?? row.started_by;
-  const quota = byId ? await one<{ id: string }>("SELECT id FROM users WHERE id=? AND disabled=0", byId) : undefined;
+  const quota = byId ? (await orm.select({ id: usersTable.id }).from(usersTable).where(and(eq(usersTable.id, byId), eq(usersTable.disabled, 0))).limit(1))[0] : undefined;
   if (!quota) throw new HttpError(409, CAPTION_TEXTS.off);
   return await captionChunk(row, { id: guest.id, name: guest.name, room: 0 }, { id: quota.id, isAdmin: false }, body);
 }

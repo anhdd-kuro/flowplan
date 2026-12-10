@@ -17,7 +17,13 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, id as newId, one, run } from "@/modules/platform/db";
+import { and, asc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
+import { id as newId } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { callPollVotesTable } from "./db-schema/call-poll-votes";
+import { callPollsTable } from "./db-schema/call-polls";
 import type { Identity } from "@/modules/shared/types";
 import { announce, participant, type CallRow } from "./store";
 
@@ -92,14 +98,24 @@ export function tally(options: string[], votes: { choices: number[]; name: strin
   return { options: out, voters: votes.length };
 }
 
+// One poll of a call.
+const pollOf = async (pollId: string, callId: string): Promise<PollRow | undefined> =>
+  (await orm.select().from(callPollsTable).where(and(eq(callPollsTable.id, pollId), eq(callPollsTable.call_id, callId))).limit(1))[0];
+
 export async function pollsView(callId: string): Promise<PollView[]> {
-  const polls = await all<PollRow & { by_name: string | null }>(
-    "SELECT p.*,u.name by_name FROM call_polls p LEFT JOIN users u ON u.id=p.created_by WHERE p.call_id=? ORDER BY p.created_at,p.id",
-    callId,
-  );
+  const polls = await orm
+    .select({ ...getTableColumns(callPollsTable), by_name: usersTable.name })
+    .from(callPollsTable)
+    .leftJoin(usersTable, eq(usersTable.id, callPollsTable.created_by))
+    .where(eq(callPollsTable.call_id, callId))
+    .orderBy(asc(callPollsTable.created_at), asc(callPollsTable.id));
   const out: PollView[] = [];
   for (const p of polls) {
-    const votes = await all<{ choices: string; name: string | null }>("SELECT choices,name FROM call_poll_votes WHERE poll_id=? ORDER BY at", p.id);
+    const votes = await orm
+      .select({ choices: callPollVotesTable.choices, name: callPollVotesTable.name })
+      .from(callPollVotesTable)
+      .where(eq(callPollVotesTable.poll_id, p.id))
+      .orderBy(asc(callPollVotesTable.at));
     const t = tally(
       optionsOf(p),
       votes.map((v) => ({ choices: choicesOf(v.choices), name: v.name })),
@@ -119,21 +135,24 @@ async function moderator(user: Identity, callId: string, clientId: string) {
 export async function startPoll(user: Identity, callId: string, clientId: string, body: unknown, now = Date.now()) {
   const b = pollInput.parse(body);
   const { row } = await moderator(user, callId, clientId);
-  const counts = await one<{ n: number; open: number }>("SELECT COUNT(*) n,SUM(CASE WHEN closed=0 THEN 1 ELSE 0 END) open FROM call_polls WHERE call_id=?", callId);
+  const [counts] = await orm
+    .select({ n: sql<number>`count(*)`, open: sql<number>`sum(case when ${callPollsTable.closed} = 0 then 1 else 0 end)` })
+    .from(callPollsTable)
+    .where(eq(callPollsTable.call_id, callId));
   if (Number(counts?.n) >= POLLS_MAX) throw new HttpError(429, POLL_TEXTS.tooMany);
   if (Number(counts?.open) >= POLLS_OPEN_MAX) throw new HttpError(409, POLL_TEXTS.tooManyOpen);
   const pollId = newId();
-  await run(
-    "INSERT INTO call_polls(id,call_id,question,options,multiple,anonymous,closed,created_by,created_at) VALUES(?,?,?,?,?,?,0,?,?)",
-    pollId,
-    callId,
-    b.question,
-    JSON.stringify(b.options),
-    b.multiple ? 1 : 0,
-    b.anonymous ? 1 : 0,
-    user.id,
-    now,
-  );
+  await orm.insert(callPollsTable).values({
+    id: pollId,
+    call_id: callId,
+    question: b.question,
+    options: JSON.stringify(b.options),
+    multiple: b.multiple ? 1 : 0,
+    anonymous: b.anonymous ? 1 : 0,
+    closed: 0,
+    created_by: user.id,
+    created_at: now,
+  });
   await announce(row);
   return { id: pollId };
 }
@@ -141,20 +160,19 @@ export async function startPoll(user: Identity, callId: string, clientId: string
 // A vote of someone in the call (`voter`: an account or a guest – the
 // caller checked they are in it). Voting again replaces the earlier vote.
 export async function castVote(row: CallRow, voter: { id: string; name: string }, pollId: unknown, choices: unknown, now = Date.now()) {
-  const poll = await one<PollRow>("SELECT * FROM call_polls WHERE id=? AND call_id=?", z.uuid().parse(pollId), row.id);
+  const poll = await pollOf(z.uuid().parse(pollId), row.id);
   if (!poll) throw new HttpError(404, POLL_TEXTS.gone);
   if (poll.closed) throw new HttpError(409, POLL_TEXTS.closed);
   const count = optionsOf(poll).length;
   const picked = [...new Set(z.array(z.number().int().min(0).max(count - 1)).max(POLL_OPTIONS_MAX).parse(choices))].sort((a, b) => a - b);
   if (!picked.length || (!poll.multiple && picked.length !== 1)) throw new HttpError(400, POLL_TEXTS.choice);
-  await run(
-    "INSERT INTO call_poll_votes(poll_id,voter,name,choices,at) VALUES(?,?,?,?,?) ON CONFLICT(poll_id,voter) DO UPDATE SET name=excluded.name,choices=excluded.choices,at=excluded.at",
-    poll.id,
-    voterKey(poll, voter.id),
-    poll.anonymous ? null : voter.name.slice(0, 200),
-    JSON.stringify(picked),
-    now,
-  );
+  await orm
+    .insert(callPollVotesTable)
+    .values({ poll_id: poll.id, voter: voterKey(poll, voter.id), name: poll.anonymous ? null : voter.name.slice(0, 200), choices: JSON.stringify(picked), at: now })
+    .onConflictDoUpdate({
+      target: [callPollVotesTable.poll_id, callPollVotesTable.voter],
+      set: { name: sql`excluded.name`, choices: sql`excluded.choices`, at: sql`excluded.at` },
+    });
   await announce(row);
   return { ok: true, choices: picked };
 }
@@ -166,10 +184,10 @@ export async function votePoll(user: Identity, callId: string, clientId: string,
 
 export async function closePoll(user: Identity, callId: string, clientId: string, pollId: unknown, now = Date.now()) {
   const { row } = await moderator(user, callId, clientId);
-  const poll = await one<PollRow>("SELECT * FROM call_polls WHERE id=? AND call_id=?", z.uuid().parse(pollId), callId);
+  const poll = await pollOf(z.uuid().parse(pollId), callId);
   if (!poll) throw new HttpError(404, POLL_TEXTS.gone);
   if (!poll.closed) {
-    await run("UPDATE call_polls SET closed=1,closed_at=? WHERE id=? AND closed=0", now, poll.id);
+    await orm.update(callPollsTable).set({ closed: 1, closed_at: now }).where(and(eq(callPollsTable.id, poll.id), eq(callPollsTable.closed, 0)));
     await publishResult(row, poll.id);
   }
   await announce(row);
@@ -179,12 +197,12 @@ export async function closePoll(user: Identity, callId: string, clientId: string
 // The call ended: what still runs ends, its result goes out; the call's
 // polls are removed (results that went out are kept where they went).
 export async function finishPolls(row: CallRow, now = Date.now()) {
-  const open = await all<{ id: string }>("SELECT id FROM call_polls WHERE call_id=? AND closed=0", row.id);
+  const open = await orm.select({ id: callPollsTable.id }).from(callPollsTable).where(and(eq(callPollsTable.call_id, row.id), eq(callPollsTable.closed, 0)));
   for (const p of open) {
-    await run("UPDATE call_polls SET closed=1,closed_at=? WHERE id=?", now, p.id);
+    await orm.update(callPollsTable).set({ closed: 1, closed_at: now }).where(eq(callPollsTable.id, p.id));
     await publishResult(row, p.id);
   }
-  await run("DELETE FROM call_polls WHERE call_id=?", row.id);
+  await orm.delete(callPollsTable).where(eq(callPollsTable.call_id, row.id));
 }
 
 // The result as text, in the content's language (pure, tests).
@@ -203,9 +221,13 @@ export function resultLines(poll: Pick<PollView, "question" | "options" | "voter
 // The person who started the poll, as an identity of their own (they may
 // have left the call).
 async function starterOf(pollId: string): Promise<Identity | null> {
-  const p = await one<{ created_by: string | null }>("SELECT created_by FROM call_polls WHERE id=?", pollId);
+  const [p] = await orm.select({ created_by: callPollsTable.created_by }).from(callPollsTable).where(eq(callPollsTable.id, pollId)).limit(1);
   if (!p?.created_by) return null;
-  const u = await one<{ id: string; name: string; email: string | null; disabled: number }>("SELECT id,name,email,disabled FROM users WHERE id=?", p.created_by);
+  const [u] = await orm
+    .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email, disabled: usersTable.disabled })
+    .from(usersTable)
+    .where(eq(usersTable.id, p.created_by))
+    .limit(1);
   if (!u || u.disabled) return null;
   return { id: u.id, name: u.name, email: u.email ?? "", groups: [], isAdmin: false, disabled: 0, created_at: "" } as Identity;
 }
@@ -223,7 +245,11 @@ async function publishResult(row: CallRow, pollId: string) {
       const { minutesPage } = await import("./recording");
       const { isEncryptedPage } = await import("@/modules/auth/e2ee-server");
       const pageId = await minutesPage(row.context_id, row.started_at, user);
-      const page = await one<{ space_id: string; kind: string }>("SELECT space_id,kind FROM pages WHERE id=? AND deleted_at IS NULL", pageId);
+      const [page] = (await orm
+        .select({ space_id: pagesTable.space_id, kind: pagesTable.kind })
+        .from(pagesTable)
+        .where(and(eq(pagesTable.id, pageId), isNull(pagesTable.deleted_at)))
+        .limit(1)) as { space_id: string; kind: string }[];
       if (!page || page.kind !== "document" || (await isEncryptedPage(page))) return;
       const esc = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
       const { appendHtml } = await import("@/modules/ai/actions");

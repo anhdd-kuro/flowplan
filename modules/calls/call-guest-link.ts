@@ -22,7 +22,13 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
-import { audit, id as newId, one, run } from "@/modules/platform/db";
+import { and, eq, isNull } from "drizzle-orm";
+import { audit, id as newId } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { callMembersTable } from "@/modules/platform/db-schema/call-members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
+import { callGuestLinksTable } from "./db-schema/call-guest-links";
 import { moduleOffIn } from "@/modules/feature-modules/workspace-modules";
 import type { Identity } from "@/modules/shared/types";
 import { callRow, contextOf } from "./store";
@@ -46,11 +52,13 @@ const fail = (status: number, message: string): never => {
 
 export const callGuestsOn = async (workspaceId: string) => !(await moduleOffIn("calls", workspaceId)) && !(await moduleOffIn("guestlinks", workspaceId));
 const callHost = (link: CallGuestLinkRow): GuestHost => ({ kind: "call", id: link.id, link });
+// The guest link of a call (one at most).
+const linkOfCall = async (callId: string): Promise<CallGuestLinkRow | undefined> => (await orm.select().from(callGuestLinksTable).where(eq(callGuestLinksTable.call_id, callId)).limit(1))[0];
 
 // A link that still counts: not revoked, its call still there (the row
 // goes with the call), and the switches on.
 export async function callLinkOf(linkId: string) {
-  const link = await one<CallGuestLinkRow>("SELECT * FROM call_guest_links WHERE id=?", linkId);
+  const [link] = await orm.select().from(callGuestLinksTable).where(eq(callGuestLinksTable.id, linkId)).limit(1);
   if (!link || !(await callGuestsOn(link.workspace_id))) return null;
   return link;
 }
@@ -65,7 +73,7 @@ async function requireModerator(user: Identity, callId: string) {
   const row = await callRow(callId);
   if (!row) return fail(404, CALL_LINK_TEXTS.ended);
   if (row.context_kind === "meeting") fail(409, CALL_LINK_TEXTS.meeting);
-  const member = await one<{ moderator: number }>("SELECT moderator FROM call_members WHERE call_id=? AND user_id=?", callId, user.id);
+  const [member] = await orm.select({ moderator: callMembersTable.moderator }).from(callMembersTable).where(and(eq(callMembersTable.call_id, callId), eq(callMembersTable.user_id, user.id))).limit(1);
   if (!member) fail(409, CALL_LINK_TEXTS.notInCall);
   const access = await contextAccess(user, contextOf(row));
   if (user.apiScope || access.right !== "speak" || !Number(member!.moderator)) fail(403, CALL_LINK_TEXTS.moderators);
@@ -88,7 +96,7 @@ async function linkView(available: boolean, link: CallGuestLinkRow | undefined, 
 export async function callGuestLink(user: Identity, callId: string, now = Date.now()) {
   const { row } = await requireModerator(user, callId);
   const available = await callGuestsOn(row.workspace_id);
-  return await linkView(available, await one<CallGuestLinkRow>("SELECT * FROM call_guest_links WHERE call_id=?", callId), now);
+  return await linkView(available, await linkOfCall(callId), now);
 }
 
 // on: a link (kept when there is one); off: revoked – every guest goes.
@@ -102,28 +110,32 @@ export async function setCallGuestLink(user: Identity, callId: string, input: un
     if (!(await callGuestsOn(row.workspace_id))) fail(403, GUEST_TEXTS.off);
   }
   if (b.share) {
-    const shared = await one<{ workspace_id: string }>("SELECT p.workspace_id FROM share_links l JOIN pages p ON p.id=l.root_id WHERE l.token=? AND p.deleted_at IS NULL", b.share);
+    const [shared] = await orm
+      .select({ workspace_id: pagesTable.workspace_id })
+      .from(shareLinksTable)
+      .innerJoin(pagesTable, eq(pagesTable.id, shareLinksTable.root_id))
+      .where(and(eq(shareLinksTable.token, b.share), isNull(pagesTable.deleted_at)))
+      .limit(1);
     if (!shared || shared.workspace_id !== row.workspace_id) fail(400, GUEST_TEXTS.share);
   }
-  const link = await one<CallGuestLinkRow>("SELECT * FROM call_guest_links WHERE call_id=?", callId);
+  const link = await linkOfCall(callId);
   if (b.mode === "off") {
     if (link) {
       await dropHostGuests(callHost(link));
-      await run("DELETE FROM call_guest_links WHERE id=?", link.id);
+      await orm.delete(callGuestLinksTable).where(eq(callGuestLinksTable.id, link.id));
     }
   } else if (!link)
-    await run(
-      "INSERT INTO call_guest_links(id,call_id,workspace_id,nonce,title,share,created_by,created_at) VALUES(?,?,?,?,?,?,?,?)",
-      newId(),
-      callId,
-      row.workspace_id,
-      randomBytes(16).toString("base64url"),
-      access.title.slice(0, 200),
-      b.share ?? null,
-      user.id,
-      now,
-    );
-  else if (b.share !== undefined) await run("UPDATE call_guest_links SET share=? WHERE id=?", b.share, link.id);
+    await orm.insert(callGuestLinksTable).values({
+      id: newId(),
+      call_id: callId,
+      workspace_id: row.workspace_id,
+      nonce: randomBytes(16).toString("base64url"),
+      title: access.title.slice(0, 200),
+      share: b.share ?? null,
+      created_by: user.id,
+      created_at: now,
+    });
+  else if (b.share !== undefined) await orm.update(callGuestLinksTable).set({ share: b.share }).where(eq(callGuestLinksTable.id, link.id));
   await audit(user.id, "calls.guestLink", callId, b.mode);
   return await callGuestLink(user, callId, now);
 }
@@ -133,7 +145,7 @@ export async function setCallGuestLink(user: Identity, callId: string, input: un
 export async function admitCallGuest(user: Identity, callId: string, guestId: unknown, allowed: boolean, now = Date.now()) {
   const id = z.uuid().parse(guestId);
   const { row } = await requireModerator(user, callId);
-  const link = await one<CallGuestLinkRow>("SELECT * FROM call_guest_links WHERE call_id=?", callId);
+  const link = await linkOfCall(callId);
   if (!link) return fail(404, GUEST_TEXTS.gone);
   if (allowed && !(await callGuestsOn(row.workspace_id))) fail(403, GUEST_TEXTS.off);
   const name = await decideGuest(callHost(link!), id, allowed);

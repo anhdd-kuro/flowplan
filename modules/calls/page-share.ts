@@ -32,7 +32,15 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, audit, id as newId, one, run } from "@/modules/platform/db";
+import { and, desc, eq, getTableColumns, isNotNull, isNull, ne, notInArray, or, sql } from "drizzle-orm";
+import { audit, id as newId } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { callPageSharesTable } from "@/modules/platform/db-schema/call-page-shares";
+import { callsTable } from "@/modules/platform/db-schema/calls";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { shareLinkPagesTable } from "@/modules/platform/db-schema/share-link-pages";
+import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import type { Identity, Page } from "@/modules/shared/types";
 import { announce, participant } from "./store";
 
@@ -70,11 +78,17 @@ const LINK_MAX_MS = 24 * 3_600_000;
 
 type ShareRow = { call_id: string; page_id: string; role: PageShareRole; by_id: string | null; started_at: number; token: string | null; rev: number; guests: string | null };
 
+// The share of a call (one at most).
+const shareOf = async (callId: string) => (await orm.select().from(callPageSharesTable).where(eq(callPageSharesTable.call_id, callId)).limit(1))[0] as ShareRow | undefined;
+
 export async function pageShareView(callId: string): Promise<PageShareView | null> {
-  const s = await one<ShareRow & { title: string; kind: string; by_name: string | null }>(
-    "SELECT s.*,p.title,p.kind,u.name by_name FROM call_page_shares s JOIN pages p ON p.id=s.page_id LEFT JOIN users u ON u.id=s.by_id WHERE s.call_id=? AND p.deleted_at IS NULL",
-    callId,
-  );
+  const [s] = (await orm
+    .select({ ...getTableColumns(callPageSharesTable), title: pagesTable.title, kind: pagesTable.kind, by_name: usersTable.name })
+    .from(callPageSharesTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, callPageSharesTable.page_id))
+    .leftJoin(usersTable, eq(usersTable.id, callPageSharesTable.by_id))
+    .where(and(eq(callPageSharesTable.call_id, callId), isNull(pagesTable.deleted_at)))
+    .limit(1)) as (ShareRow & { title: string; kind: string; by_name: string | null })[];
   if (!s) return null;
   return { pageId: s.page_id, title: s.title || "", kind: s.kind, role: s.role, by: s.by_name?.slice(0, 200) ?? null, byId: s.by_id, at: Number(s.started_at), token: s.token, rev: Number(s.rev) || 0 };
 }
@@ -108,10 +122,12 @@ export async function startPageShare(user: Identity, callId: string, clientId: s
   }
   // A share running before ends first (its link with it).
   await endPageShare(callId, user.id, "replaced");
-  await run("DELETE FROM share_links WHERE call_id IS NOT NULL AND call_id NOT IN (SELECT id FROM calls)");
-  await run("DELETE FROM call_page_shares WHERE call_id NOT IN (SELECT id FROM calls)");
+  await orm.delete(shareLinksTable).where(and(isNotNull(shareLinksTable.call_id), notInArray(shareLinksTable.call_id, orm.select({ id: callsTable.id }).from(callsTable))));
+  await orm.delete(callPageSharesTable).where(notInArray(callPageSharesTable.call_id, orm.select({ id: callsTable.id }).from(callsTable)));
   const token = await guestLink(user, page, b.role, callId, now);
-  await run("INSERT INTO call_page_shares(call_id,page_id,role,by_id,started_at,token,rev,guests) VALUES(?,?,?,?,?,?,0,?)", callId, page.id, b.role, user.id, now, token, await guestKey(callId));
+  await orm
+    .insert(callPageSharesTable)
+    .values({ call_id: callId, page_id: page.id, role: b.role, by_id: user.id, started_at: now, token, rev: 0, guests: await guestKey(callId) });
   await audit(user.id, "calls.pageShare", page.id, `start ${b.role} ${callId}`);
   await announce(row);
   return { ok: true, guests: !!token };
@@ -126,25 +142,25 @@ async function guestLink(user: Identity, page: Page, role: PageShareRole, callId
     throw e;
   }
   const token = newId();
-  await run(
-    "INSERT INTO share_links(token,root_id,name,role,include_children,created_by,password_hash,expires_at,call_id) VALUES(?,?,?,?,0,?,?,?,?)",
+  await orm.insert(shareLinksTable).values({
     token,
-    page.id,
-    "Anruf",
+    root_id: page.id,
+    name: "Anruf",
     role,
-    user.id,
-    secret(),
-    now + LINK_MAX_MS,
-    callId,
-  );
-  await run("INSERT INTO share_link_pages VALUES(?,?)", token, page.id);
+    include_children: 0,
+    created_by: user.id,
+    password_hash: secret(),
+    expires_at: now + LINK_MAX_MS,
+    call_id: callId,
+  });
+  await orm.insert(shareLinkPagesTable).values({ token, page_id: page.id });
   return token;
 }
 
 // Stopped by who shared it or a moderator.
 export async function stopPageShare(user: Identity, callId: string, clientId: string) {
   const { row, member, right } = await participant(user, callId, clientId);
-  const s = await one<ShareRow>("SELECT * FROM call_page_shares WHERE call_id=?", callId);
+  const s = await shareOf(callId);
   if (!s) throw new HttpError(409, PAGE_SHARE_TEXTS.none);
   if (s.by_id !== user.id && !(member.moderator && right === "speak")) throw new HttpError(403, PAGE_SHARE_TEXTS.stop);
   await endPageShare(callId, user.id, "stop");
@@ -154,11 +170,11 @@ export async function stopPageShare(user: Identity, callId: string, clientId: st
 // Ends the share of a call (stopped, replaced, the call ended): the row,
 // the guests' link and their live views of it.
 export async function endPageShare(callId: string, actor: string | null = null, why = "ended") {
-  const s = await one<ShareRow>("SELECT * FROM call_page_shares WHERE call_id=?", callId);
-  const links = await all<{ token: string }>("SELECT token FROM share_links WHERE call_id=?", callId);
-  if (s) await run("DELETE FROM call_page_shares WHERE call_id=?", callId);
+  const s = await shareOf(callId);
+  const links = await orm.select({ token: shareLinksTable.token }).from(shareLinksTable).where(eq(shareLinksTable.call_id, callId));
+  if (s) await orm.delete(callPageSharesTable).where(eq(callPageSharesTable.call_id, callId));
   if (links.length) {
-    await run("DELETE FROM share_links WHERE call_id=?", callId);
+    await orm.delete(shareLinksTable).where(eq(shareLinksTable.call_id, callId));
     const { dropLiveProjections } = await import("@/modules/document-model/shared-live");
     await dropLiveProjections(links.map((l) => l.token));
   }
@@ -176,24 +192,34 @@ async function guestKey(callId: string) {
 // After every change: a guest who left takes their unlock along – the
 // link's secret is renewed, the others fetch a new unlock (rev).
 export async function guestsChanged(callId: string) {
-  const s = await one<ShareRow>("SELECT * FROM call_page_shares WHERE call_id=?", callId);
+  const s = await shareOf(callId);
   if (!s?.token) return;
   const now = await guestKey(callId);
   if (now === (s.guests ?? "")) return;
   const here = new Set(now ? now.split(",") : []);
   const gone = (s.guests ? s.guests.split(",") : []).some((g) => !here.has(g));
   if (gone) {
-    await run("UPDATE share_links SET password_hash=? WHERE token=? AND call_id=?", secret(), s.token, callId);
-    await run("UPDATE call_page_shares SET guests=?,rev=rev+1 WHERE call_id=?", now, callId);
-  } else await run("UPDATE call_page_shares SET guests=? WHERE call_id=?", now, callId);
+    await orm
+      .update(shareLinksTable)
+      .set({ password_hash: secret() })
+      .where(and(eq(shareLinksTable.token, s.token), eq(shareLinksTable.call_id, callId)));
+    await orm
+      .update(callPageSharesTable)
+      .set({ guests: now, rev: sql`${callPageSharesTable.rev} + 1` })
+      .where(eq(callPageSharesTable.call_id, callId));
+  } else await orm.update(callPageSharesTable).set({ guests: now }).where(eq(callPageSharesTable.call_id, callId));
 }
 
 // A guest in the call (checked by modules/calls/guest-call.ts): the unlock
 // of the call's share link – the cookie a password would give.
 export async function guestShareUnlock(callId: string, now = Date.now()) {
-  const s = await one<ShareRow>("SELECT * FROM call_page_shares WHERE call_id=?", callId);
+  const s = await shareOf(callId);
   if (!s?.token) throw new HttpError(409, PAGE_SHARE_TEXTS.none);
-  const link = await one<{ password_hash: string | null; expires_at: number | null }>("SELECT password_hash,expires_at FROM share_links WHERE token=? AND call_id=?", s.token, callId);
+  const [link] = await orm
+    .select({ password_hash: shareLinksTable.password_hash, expires_at: shareLinksTable.expires_at })
+    .from(shareLinksTable)
+    .where(and(eq(shareLinksTable.token, s.token), eq(shareLinksTable.call_id, callId)))
+    .limit(1);
   if (!link?.password_hash) throw new HttpError(409, PAGE_SHARE_TEXTS.none);
   const { unlockValue, unlockCookies } = await import("@/modules/publishing/share-access");
   const seconds = Math.max(60, Math.min(GUEST_UNLOCK_SECONDS, link.expires_at ? Math.floor((link.expires_at - now) / 1000) : GUEST_UNLOCK_SECONDS));
@@ -214,13 +240,20 @@ export async function shareCandidates(user: Identity, callId: string, clientId: 
   const roles = await workspaceRoles(user, row.workspace_id);
   const hidden = new Set([...(await encryptedPageIds(row.workspace_id)), ...(await pinJournalPageIds(row.workspace_id))]);
   const like = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-  const pages = await all<{ id: string; title: string; kind: string; icon: string | null }>(
-    `SELECT id,title,kind,icon FROM pages WHERE workspace_id=? AND deleted_at IS NULL AND kind<>'workflow' AND template_draft IS NULL AND (id=? OR title LIKE ? ESCAPE '\\') ORDER BY CASE WHEN id=? THEN 0 ELSE 1 END,updated_at DESC LIMIT 200`,
-    row.workspace_id,
-    here.success ? here.data : "",
-    like,
-    here.success ? here.data : "",
-  );
+  const pages = (await orm
+    .select({ id: pagesTable.id, title: pagesTable.title, kind: pagesTable.kind, icon: pagesTable.icon })
+    .from(pagesTable)
+    .where(
+      and(
+        eq(pagesTable.workspace_id, row.workspace_id),
+        isNull(pagesTable.deleted_at),
+        ne(pagesTable.kind, "workflow"),
+        isNull(pagesTable.template_draft),
+        or(eq(pagesTable.id, here.success ? here.data : ""), sql`${pagesTable.title} like ${like} escape '\\'`),
+      ),
+    )
+    .orderBy(sql`case when ${pagesTable.id} = ${here.success ? here.data : ""} then 0 else 1 end`, desc(pagesTable.updated_at))
+    .limit(200)) as { id: string; title: string; kind: string; icon: string | null }[];
   return pages
     .filter((p) => !hidden.has(p.id) && ["owner", "editor"].includes(roles.roles.get(p.id) ?? ""))
     .slice(0, 20)

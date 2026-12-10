@@ -19,7 +19,16 @@
 // and closes when they are gone. Rings come from the ring hook, a decline
 // from modules/calls/store.ts declineRing. Entries are kept CALL_HISTORY_DAYS.
 import { z } from "zod";
+import { and, asc, desc, eq, exists, inArray, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
 import { all, id as newId, one, run } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { callAttendanceTable } from "@/modules/platform/db-schema/call-attendance";
+import { callMembersTable } from "@/modules/platform/db-schema/call-members";
+import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
+import { chatMembersTable } from "@/modules/platform/db-schema/chat-members";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { callHistoryTable } from "./db-schema/call-history";
+import { callHistoryRingsTable } from "./db-schema/call-history-rings";
 import type { Identity } from "@/modules/shared/types";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
 import { notificationOn } from "@/modules/platform/notification-kinds";
@@ -32,10 +41,11 @@ const TRACKED = new Set(["meeting", "channel", "direct"]);
 type Present = { id: string; name: string; guest: boolean; joinedAt: number };
 // Who is in the call now: accounts and guests.
 async function present(callId: string): Promise<Present[]> {
-  const members = await all<{ user_id: string; name: string; joined_at: number }>(
-    "SELECT m.user_id,u.name,m.joined_at FROM call_members m JOIN users u ON u.id=m.user_id WHERE m.call_id=?",
-    callId,
-  );
+  const members = await orm
+    .select({ user_id: callMembersTable.user_id, name: usersTable.name, joined_at: callMembersTable.joined_at })
+    .from(callMembersTable)
+    .innerJoin(usersTable, eq(usersTable.id, callMembersTable.user_id))
+    .where(eq(callMembersTable.call_id, callId));
   const { extraParticipants } = await import("./extras");
   const guests = await extraParticipants(callId).catch(() => []);
   return [
@@ -46,17 +56,20 @@ async function present(callId: string): Promise<Present[]> {
 
 // The call's entry, made when first needed (older entries go then).
 async function ensureEntry(row: Pick<CallRow, "id" | "workspace_id" | "context_kind" | "context_id" | "started_by" | "started_at">, now: number) {
-  if (await one("SELECT 1 x FROM call_history WHERE call_id=?", row.id)) return;
-  await run("DELETE FROM call_history WHERE started_at<?", now - CALL_HISTORY_DAYS * DAY);
-  await run(
-    "INSERT INTO call_history(call_id,workspace_id,context_kind,context_id,started_by,started_at,ended_at) VALUES(?,?,?,?,?,?,NULL) ON CONFLICT(call_id) DO NOTHING",
-    row.id,
-    row.workspace_id,
-    row.context_kind,
-    row.context_id,
-    row.started_by,
-    row.started_at,
-  );
+  if ((await orm.select({ x: sql`1` }).from(callHistoryTable).where(eq(callHistoryTable.call_id, row.id)).limit(1))[0]) return;
+  await orm.delete(callHistoryTable).where(lt(callHistoryTable.started_at, now - CALL_HISTORY_DAYS * DAY));
+  await orm
+    .insert(callHistoryTable)
+    .values({
+      call_id: row.id,
+      workspace_id: row.workspace_id,
+      context_kind: row.context_kind,
+      context_id: row.context_id,
+      started_by: row.started_by,
+      started_at: row.started_at,
+      ended_at: null,
+    })
+    .onConflictDoNothing({ target: callHistoryTable.call_id });
 }
 
 // Stays opened for who came, closed for who went; at the end everything
@@ -66,28 +79,37 @@ export async function noteCallChange(row: CallRow, ended: boolean, now = Date.no
   const people = ended ? [] : await present(row.id);
   if (!ended && !people.length) return;
   await ensureEntry(row, now);
-  const open = await all<{ id: string; person_id: string }>("SELECT id,person_id FROM call_attendance WHERE call_id=? AND left_at IS NULL", row.id);
+  const open = await orm
+    .select({ id: callAttendanceTable.id, person_id: callAttendanceTable.person_id })
+    .from(callAttendanceTable)
+    .where(and(eq(callAttendanceTable.call_id, row.id), isNull(callAttendanceTable.left_at)));
   const here = new Set(people.map((p) => p.id));
   const known = new Set(open.map((o) => o.person_id));
-  for (const o of open) if (!here.has(o.person_id)) await run("UPDATE call_attendance SET left_at=? WHERE id=?", now, o.id);
+  for (const o of open) if (!here.has(o.person_id)) await orm.update(callAttendanceTable).set({ left_at: now }).where(eq(callAttendanceTable.id, o.id));
   for (const p of people) {
     if (known.has(p.id)) continue;
     // Back again: from now (their stay before is closed); else from when they joined.
-    const before = await one<{ left_at: number | null }>("SELECT MAX(left_at) left_at FROM call_attendance WHERE call_id=? AND person_id=?", row.id, p.id);
+    const [before] = await orm
+      .select({ left_at: sql<number | null>`max(${callAttendanceTable.left_at})` })
+      .from(callAttendanceTable)
+      .where(and(eq(callAttendanceTable.call_id, row.id), eq(callAttendanceTable.person_id, p.id)));
     // A guest's own time is when they knocked: from when they appear.
     const from = p.guest ? now : Math.min(now, Math.max(p.joinedAt || now, Number(before?.left_at) || 0, row.started_at));
-    await run(
-      "INSERT INTO call_attendance(id,call_id,person_id,guest,name,joined_at,left_at) VALUES(?,?,?,?,?,?,NULL)",
-      newId(),
-      row.id,
-      p.id,
-      p.guest ? 1 : 0,
-      p.name.slice(0, 200),
-      from,
-    );
+    await orm.insert(callAttendanceTable).values({
+      id: newId(),
+      call_id: row.id,
+      person_id: p.id,
+      guest: p.guest ? 1 : 0,
+      name: p.name.slice(0, 200),
+      joined_at: from,
+      left_at: null,
+    });
   }
   if (ended) {
-    await run("UPDATE call_history SET ended_at=? WHERE call_id=? AND ended_at IS NULL", now, row.id);
+    await orm
+      .update(callHistoryTable)
+      .set({ ended_at: now })
+      .where(and(eq(callHistoryTable.call_id, row.id), isNull(callHistoryTable.ended_at)));
     await notifyMissed(row);
   }
 }
@@ -101,27 +123,46 @@ registerCallRingHook(async (ring) => {
   const now = Date.now();
   await ensureEntry(row, now);
   for (const person of ring.to)
-    await run(
-      "INSERT INTO call_history_rings(call_id,user_id,by_id,at,declined,notified) VALUES(?,?,?,?,0,0) ON CONFLICT(call_id,user_id) DO UPDATE SET by_id=excluded.by_id,at=excluded.at,declined=0",
-      ring.callId,
-      person,
-      ring.by.id,
-      now,
-    );
+    await orm
+      .insert(callHistoryRingsTable)
+      .values({ call_id: ring.callId, user_id: person, by_id: ring.by.id, at: now, declined: 0, notified: 0 })
+      .onConflictDoUpdate({
+        target: [callHistoryRingsTable.call_id, callHistoryRingsTable.user_id],
+        set: { by_id: sql`excluded.by_id`, at: sql`excluded.at`, declined: 0 },
+      });
 });
 // Declined (modules/calls/store.ts declineRing): no missed call.
 export async function noteDeclined(callId: string, userId: string) {
-  await run("UPDATE call_history_rings SET declined=1 WHERE call_id=? AND user_id=?", callId, userId);
+  await orm
+    .update(callHistoryRingsTable)
+    .set({ declined: 1 })
+    .where(and(eq(callHistoryRingsTable.call_id, callId), eq(callHistoryRingsTable.user_id, userId)));
 }
 
 async function notifyMissed(row: CallRow) {
-  const missed = await all<{ user_id: string; by_id: string | null; by_name: string | null }>(
-    `SELECT r.user_id,r.by_id,u.name by_name FROM call_history_rings r LEFT JOIN users u ON u.id=r.by_id
-     WHERE r.call_id=? AND r.declined=0 AND r.notified=0 AND NOT EXISTS (SELECT 1 FROM call_attendance a WHERE a.call_id=r.call_id AND a.person_id=r.user_id)`,
-    row.id,
-  );
+  const missed = await orm
+    .select({ user_id: callHistoryRingsTable.user_id, by_id: callHistoryRingsTable.by_id, by_name: usersTable.name })
+    .from(callHistoryRingsTable)
+    .leftJoin(usersTable, eq(usersTable.id, callHistoryRingsTable.by_id))
+    .where(
+      and(
+        eq(callHistoryRingsTable.call_id, row.id),
+        eq(callHistoryRingsTable.declined, 0),
+        eq(callHistoryRingsTable.notified, 0),
+        notExists(
+          orm
+            .select({ x: sql`1` })
+            .from(callAttendanceTable)
+            .where(and(eq(callAttendanceTable.call_id, callHistoryRingsTable.call_id), eq(callAttendanceTable.person_id, callHistoryRingsTable.user_id))),
+        ),
+      ),
+    );
   for (const m of missed) {
-    await run("UPDATE call_history_rings SET notified=1 WHERE call_id=? AND user_id=?", row.id, m.user_id);
+    await orm
+      .update(callHistoryRingsTable)
+      .set({ notified: 1 })
+      .where(and(eq(callHistoryRingsTable.call_id, row.id), eq(callHistoryRingsTable.user_id, m.user_id)));
+    // Raw: notificationOn() builds SQL text with ? placeholders.
     const reach = await one<{ inbox: number | string; push: number | string }>(
       `SELECT CASE WHEN ${notificationOn("inbox", "?", "'chat'")} THEN 1 ELSE 0 END inbox,CASE WHEN ${notificationOn("push", "?", "'chat'")} THEN 1 ELSE 0 END push`,
       m.user_id,
@@ -132,6 +173,7 @@ async function notifyMissed(row: CallRow) {
     const name = (m.by_name ?? "").slice(0, 200);
     // Like the chat's messages: pushed, and in the inbox when the person
     // wants chat there (the call log's badge shows it either way).
+    // Raw: the notification fields are column and placeholder lists (notification-fields.ts).
     await run(
       `INSERT INTO notifications(id,user_id,body,page_id,kind,link,push_only,${NOTIFICATION_FIELDS}) VALUES(?,?,?,NULL,'chat',?,?,${NOTIFICATION_FIELD_VALUES})`,
       newId(),
@@ -165,10 +207,17 @@ export function summarise(stays: { person_id: string; name: string; guest: numbe
   return [...by.values()].sort((a, b) => a.joinedAt - b.joinedAt || a.name.localeCompare(b.name));
 }
 async function staysOf(callId: string) {
-  return await all<{ person_id: string; name: string; guest: number; joined_at: number; left_at: number | null }>(
-    "SELECT person_id,name,guest,joined_at,left_at FROM call_attendance WHERE call_id=? ORDER BY joined_at",
-    callId,
-  );
+  return await orm
+    .select({
+      person_id: callAttendanceTable.person_id,
+      name: callAttendanceTable.name,
+      guest: callAttendanceTable.guest,
+      joined_at: callAttendanceTable.joined_at,
+      left_at: callAttendanceTable.left_at,
+    })
+    .from(callAttendanceTable)
+    .where(eq(callAttendanceTable.call_id, callId))
+    .orderBy(asc(callAttendanceTable.joined_at));
 }
 
 export type AttendanceView = { callId: string; startedAt: number; endedAt: number | null; people: StayView[] };
@@ -177,10 +226,12 @@ export type AttendanceView = { callId: string; startedAt: number; endedAt: numbe
 export async function meetingAttendance(user: Identity, meetingId: unknown, now = Date.now()): Promise<AttendanceView[]> {
   const { requireMeeting } = await import("./meetings");
   const { m } = await requireMeeting(user, z.uuid().parse(meetingId), true);
-  const calls = await all<{ call_id: string; started_at: number; ended_at: number | null }>(
-    "SELECT call_id,started_at,ended_at FROM call_history WHERE context_kind='meeting' AND context_id=? ORDER BY started_at DESC LIMIT 20",
-    m.id,
-  );
+  const calls = await orm
+    .select({ call_id: callHistoryTable.call_id, started_at: callHistoryTable.started_at, ended_at: callHistoryTable.ended_at })
+    .from(callHistoryTable)
+    .where(and(eq(callHistoryTable.context_kind, "meeting"), eq(callHistoryTable.context_id, m.id)))
+    .orderBy(desc(callHistoryTable.started_at))
+    .limit(20);
   const out: AttendanceView[] = [];
   for (const c of calls) out.push({ callId: c.call_id, startedAt: Number(c.started_at), endedAt: c.ended_at === null ? null : Number(c.ended_at), people: summarise(await staysOf(c.call_id), now) });
   return out;
@@ -202,17 +253,33 @@ export const callLogInput = z.object({ workspaceId: z.uuid(), channelId: z.uuid(
 // The calls of conversations this person was in or was rung for, newest first.
 export async function callLog(user: Identity, input: unknown, now = Date.now()): Promise<{ entries: CallLogEntry[]; missed: number }> {
   const b = callLogInput.parse(input);
-  const rows = await all<{ call_id: string; context_kind: "channel" | "direct"; context_id: string; started_by: string | null; started_at: number; ended_at: number | null; by_name: string | null }>(
-    `SELECT h.call_id,h.context_kind,h.context_id,h.started_by,h.started_at,h.ended_at,u.name by_name FROM call_history h LEFT JOIN users u ON u.id=h.started_by
-     WHERE h.workspace_id=? AND h.context_kind IN ('channel','direct')${b.channelId ? " AND h.context_id=?" : ""}
-       AND (h.started_by=? OR EXISTS (SELECT 1 FROM call_attendance a WHERE a.call_id=h.call_id AND a.person_id=?) OR EXISTS (SELECT 1 FROM call_history_rings r WHERE r.call_id=h.call_id AND r.user_id=?))
-     ORDER BY h.started_at DESC LIMIT 100`,
-    b.workspaceId,
-    ...(b.channelId ? [b.channelId] : []),
-    user.id,
-    user.id,
-    user.id,
-  );
+  const h = callHistoryTable;
+  const rows = await orm
+    .select({
+      call_id: h.call_id,
+      context_kind: sql<"channel" | "direct">`${h.context_kind}`,
+      context_id: h.context_id,
+      started_by: h.started_by,
+      started_at: h.started_at,
+      ended_at: h.ended_at,
+      by_name: usersTable.name,
+    })
+    .from(h)
+    .leftJoin(usersTable, eq(usersTable.id, h.started_by))
+    .where(
+      and(
+        eq(h.workspace_id, b.workspaceId),
+        inArray(h.context_kind, ["channel", "direct"]),
+        b.channelId ? eq(h.context_id, b.channelId) : undefined,
+        or(
+          eq(h.started_by, user.id),
+          exists(orm.select({ x: sql`1` }).from(callAttendanceTable).where(and(eq(callAttendanceTable.call_id, h.call_id), eq(callAttendanceTable.person_id, user.id)))),
+          exists(orm.select({ x: sql`1` }).from(callHistoryRingsTable).where(and(eq(callHistoryRingsTable.call_id, h.call_id), eq(callHistoryRingsTable.user_id, user.id)))),
+        ),
+      ),
+    )
+    .orderBy(desc(h.started_at))
+    .limit(100);
   const { readableChats } = await import("@/modules/chat/chat");
   const readable = new Set(await readableChats(user, b.workspaceId, [...new Set(rows.map((r) => r.context_id))]));
   const titles = new Map<string, string>();
@@ -222,7 +289,11 @@ export async function callLog(user: Identity, input: unknown, now = Date.now()):
     if (!readable.has(r.context_id)) continue;
     if (!titles.has(r.context_id)) titles.set(r.context_id, await conversationTitle(r.context_id, user.id));
     const stays = await staysOf(r.call_id);
-    const ring = await one<{ declined: number }>("SELECT declined FROM call_history_rings WHERE call_id=? AND user_id=?", r.call_id, user.id);
+    const [ring] = await orm
+      .select({ declined: callHistoryRingsTable.declined })
+      .from(callHistoryRingsTable)
+      .where(and(eq(callHistoryRingsTable.call_id, r.call_id), eq(callHistoryRingsTable.user_id, user.id)))
+      .limit(1);
     const mine: CallLogEntry["mine"] =
       r.started_by === user.id ? "outgoing" : stays.some((s) => s.person_id === user.id) ? "joined" : ring?.declined ? "declined" : "missed";
     if (mine === "missed" && r.ended_at !== null) missed++;
@@ -242,9 +313,19 @@ export async function callLog(user: Identity, input: unknown, now = Date.now()):
 }
 // A channel's name (none when encrypted), or the other people of a direct conversation.
 async function conversationTitle(channelId: string, self: string) {
-  const c = await one<{ kind: string; name: string | null; name_cipher: string | null; general: number }>("SELECT kind,name,name_cipher,general FROM chat_channels WHERE id=?", channelId);
+  const [c] = await orm
+    .select({ kind: chatChannelsTable.kind, name: chatChannelsTable.name, name_cipher: chatChannelsTable.name_cipher, general: chatChannelsTable.general })
+    .from(chatChannelsTable)
+    .where(eq(chatChannelsTable.id, channelId))
+    .limit(1);
   if (!c) return "";
   if (c.kind !== "direct") return c.name_cipher ? "" : c.general ? "Allgemein" : `#${c.name ?? ""}`;
-  const others = await all<{ name: string }>("SELECT u.name FROM chat_members m JOIN users u ON u.id=m.user_id WHERE m.channel_id=? AND m.user_id<>? ORDER BY u.name LIMIT 5", channelId, self);
+  const others = await orm
+    .select({ name: usersTable.name })
+    .from(chatMembersTable)
+    .innerJoin(usersTable, eq(usersTable.id, chatMembersTable.user_id))
+    .where(and(eq(chatMembersTable.channel_id, channelId), ne(chatMembersTable.user_id, self)))
+    .orderBy(asc(usersTable.name))
+    .limit(5);
   return others.map((o) => o.name).join(", ");
 }

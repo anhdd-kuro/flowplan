@@ -13,7 +13,11 @@
 // disturb, modules/chat/chat-presence.ts) never got a push and get no end either.
 // Sent in the background (best effort, no retry: the ring's own ttl is the
 // fallback); an older relay answers `invalid`, which changes nothing here.
-import { all, one, run } from "@/modules/platform/db";
+import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { mobileDevicesTable } from "@/modules/platform/db-schema/mobile-devices";
+import { mobilePushRelayTable } from "@/modules/notifications/db-schema/mobile-push-relay";
+import { callRingsTable } from "./db-schema/call-rings";
 import { encryptForDevice, plaintextJson, relayConfig, relayTokenAad, sendToRelay, type RelayMessage, type RelaySender } from "@/modules/notifications/push-relay";
 import { openSecret } from "@/modules/platform/secret-box";
 
@@ -36,21 +40,23 @@ export async function settleRingEnds() {
 // Notes who a call rang (modules/calls/store.ts ringInCall). Ringing again
 // opens the ring again.
 export async function noteRings(callId: string, byId: string, to: string[], quiet: ReadonlySet<string>, now = Date.now()) {
-  await run("DELETE FROM call_rings WHERE at<?", now - KEEP_MS);
+  await orm.delete(callRingsTable).where(lt(callRingsTable.at, now - KEEP_MS));
   for (const userId of to)
-    await run(
-      "INSERT INTO call_rings(call_id,user_id,by_id,at,quiet,ended_at) VALUES(?,?,?,?,?,NULL) ON CONFLICT(call_id,user_id) DO UPDATE SET by_id=excluded.by_id,at=excluded.at,quiet=excluded.quiet,ended_at=NULL",
-      callId,
-      userId,
-      byId,
-      now,
-      quiet.has(userId) ? 1 : 0,
-    );
+    await orm
+      .insert(callRingsTable)
+      .values({ call_id: callId, user_id: userId, by_id: byId, at: now, quiet: quiet.has(userId) ? 1 : 0, ended_at: null })
+      .onConflictDoUpdate({
+        target: [callRingsTable.call_id, callRingsTable.user_id],
+        set: { by_id: sql`excluded.by_id`, at: sql`excluded.at`, quiet: sql`excluded.quiet`, ended_at: null },
+      });
 }
 
 // Rings of a call still open (not answered, declined or ended).
 export async function openRings(callId: string) {
-  return await all<{ user_id: string; by_id: string | null }>("SELECT user_id,by_id FROM call_rings WHERE call_id=? AND ended_at IS NULL", callId);
+  return await orm
+    .select({ user_id: callRingsTable.user_id, by_id: callRingsTable.by_id })
+    .from(callRingsTable)
+    .where(and(eq(callRingsTable.call_id, callId), isNull(callRingsTable.ended_at)));
 }
 
 export type RingEndFilter = {
@@ -65,12 +71,21 @@ export type RingEndFilter = {
 // Ends the open rings of a call that match, and tells those people's phones.
 // The number of people whose ring ended.
 export async function endRings(call: { id: string; context: string }, filter: RingEndFilter, reason: RingEndReason, now = Date.now()) {
-  const rows = (await all<{ user_id: string; by_id: string | null; quiet: number }>("SELECT user_id,by_id,quiet FROM call_rings WHERE call_id=? AND ended_at IS NULL", call.id)).filter(
+  const rows = (
+    await orm
+      .select({ user_id: callRingsTable.user_id, by_id: callRingsTable.by_id, quiet: callRingsTable.quiet })
+      .from(callRingsTable)
+      .where(and(eq(callRingsTable.call_id, call.id), isNull(callRingsTable.ended_at)))
+  ).filter(
     (r) => (!filter.users || filter.users.includes(r.user_id)) && (!filter.by || r.by_id === filter.by),
   );
-  for (const row of rows) await run("UPDATE call_rings SET ended_at=? WHERE call_id=? AND user_id=?", now, call.id, row.user_id);
+  for (const row of rows)
+    await orm
+      .update(callRingsTable)
+      .set({ ended_at: now })
+      .where(and(eq(callRingsTable.call_id, call.id), eq(callRingsTable.user_id, row.user_id)));
   // A call that ended forgets its rings altogether.
-  if (reason === "ended") await run("DELETE FROM call_rings WHERE call_id=?", call.id);
+  if (reason === "ended") await orm.delete(callRingsTable).where(eq(callRingsTable.call_id, call.id));
   const pushed = rows.filter((r) => !Number(r.quiet)).map((r) => r.user_id);
   if (pushed.length) {
     const job = sendRingEnds(call, pushed, reason, filter.exceptDevice ?? null, now).catch((error) => console.error("Ring end push failed", (error as Error)?.message));
@@ -86,10 +101,11 @@ export async function endRings(call: { id: string; context: string }, filter: Ri
 export async function ringEndMessages(call: { id: string; context: string }, userIds: string[], reason: RingEndReason, exceptDevice: string | null, now = Date.now()): Promise<RelayMessage[]> {
   const relay = relayConfig();
   if (!relay.enabled || !userIds.length) return [];
-  const devices = await all<{ id: string; relay_token: string; public_key: string }>(
-    `SELECT md.id,r.relay_token,r.public_key FROM mobile_devices md JOIN mobile_push_relay r ON r.device_id=md.id WHERE md.user_id IN (${userIds.map(() => "?").join(",")}) AND md.push_enabled=1`,
-    ...userIds,
-  );
+  const devices = await orm
+    .select({ id: mobileDevicesTable.id, relay_token: mobilePushRelayTable.relay_token, public_key: mobilePushRelayTable.public_key })
+    .from(mobileDevicesTable)
+    .innerJoin(mobilePushRelayTable, eq(mobilePushRelayTable.device_id, mobileDevicesTable.id))
+    .where(and(inArray(mobileDevicesTable.user_id, userIds), eq(mobileDevicesTable.push_enabled, 1)));
   const messages: RelayMessage[] = [];
   for (const device of devices) {
     if (device.id === exceptDevice) continue;
@@ -132,5 +148,5 @@ async function sendRingEnds(call: { id: string; context: string }, userIds: stri
 
 // Whether anyone of a call's rings is still open (everyone declined: no).
 export async function ringsOpen(callId: string) {
-  return !!(await one("SELECT 1 x FROM call_rings WHERE call_id=? AND ended_at IS NULL LIMIT 1", callId));
+  return !!(await orm.select({ x: sql`1` }).from(callRingsTable).where(and(eq(callRingsTable.call_id, callId), isNull(callRingsTable.ended_at))).limit(1))[0];
 }

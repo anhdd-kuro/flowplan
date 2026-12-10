@@ -30,7 +30,15 @@
 import { createHash, randomBytes } from "node:crypto";
 import { sessionUnlockKey } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, one, run, transaction } from "@/modules/platform/db";
+import { and, desc, eq, gt, isNull, lte, sql } from "drizzle-orm";
+import { one, transaction } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { callsTable } from "@/modules/platform/db-schema/calls";
+import { mobileDevicesTable } from "@/modules/platform/db-schema/mobile-devices";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { callAnswerTicketsTable } from "./db-schema/call-answer-tickets";
+import { callAppTokensTable } from "./db-schema/call-app-tokens";
 import type { Identity, User } from "@/modules/shared/types";
 import { contextAccess, type CallContext } from "./rights";
 
@@ -72,29 +80,33 @@ export type CallTokenRow = {
 export type CallTokenCaller = { user: Identity; token: CallTokenRow };
 
 async function cleanup(now: number) {
-  await run("DELETE FROM call_app_tokens WHERE expires_at<=?", now);
-  await run("DELETE FROM call_answer_tickets WHERE expires_at<=?", now);
+  await orm.delete(callAppTokensTable).where(lte(callAppTokensTable.expires_at, now));
+  await orm.delete(callAnswerTicketsTable).where(lte(callAnswerTicketsTable.expires_at, now));
 }
 
 async function insertToken(input: { userId: string; session: string; deviceId: string | null; context: CallContext; callId: string | null; now: number }) {
   await cleanup(input.now);
   // The newest MAX_CALL_TOKENS - 1 stay (no "LIMIT -1": Postgres refuses it).
-  const kept = await all<{ token_hash: string }>("SELECT token_hash FROM call_app_tokens WHERE user_id=? ORDER BY created_at DESC", input.userId);
-  for (const row of kept.slice(MAX_CALL_TOKENS - 1)) await run("DELETE FROM call_app_tokens WHERE token_hash=?", row.token_hash);
+  const kept = await orm
+    .select({ token_hash: callAppTokensTable.token_hash })
+    .from(callAppTokensTable)
+    .where(eq(callAppTokensTable.user_id, input.userId))
+    .orderBy(desc(callAppTokensTable.created_at));
+  for (const row of kept.slice(MAX_CALL_TOKENS - 1)) await orm.delete(callAppTokensTable).where(eq(callAppTokensTable.token_hash, row.token_hash));
   const token = secret("fpc_");
   const expiresAt = input.now + CALL_TOKEN_TTL_MS;
-  await run(
-    "INSERT INTO call_app_tokens(token_hash,user_id,session_token,device_id,context_kind,context_id,call_id,client_id,created_at,expires_at) VALUES(?,?,?,?,?,?,?,NULL,?,?)",
-    digest(token),
-    input.userId,
-    input.session,
-    input.deviceId,
-    input.context.kind,
-    input.context.id,
-    input.callId,
-    input.now,
-    expiresAt,
-  );
+  await orm.insert(callAppTokensTable).values({
+    token_hash: digest(token),
+    user_id: input.userId,
+    session_token: input.session,
+    device_id: input.deviceId,
+    context_kind: input.context.kind,
+    context_id: input.context.id,
+    call_id: input.callId,
+    client_id: null,
+    created_at: input.now,
+    expires_at: expiresAt,
+  });
   return { token, expiresAt };
 }
 
@@ -109,15 +121,8 @@ export async function issueCallToken(user: Identity, sessionHash: string, contex
 // A ring's ticket for one installation (modules/notifications/push.ts, the ring's relay push).
 export async function createAnswerTicket(userId: string, deviceId: string, callId: string, now = Date.now()) {
   const ticket = secret("fpa_");
-  await run("DELETE FROM call_answer_tickets WHERE expires_at<=?", now);
-  await run(
-    "INSERT INTO call_answer_tickets(ticket_hash,user_id,device_id,call_id,expires_at) VALUES(?,?,?,?,?)",
-    digest(ticket),
-    userId,
-    deviceId,
-    callId,
-    now + ANSWER_TICKET_TTL_MS,
-  );
+  await orm.delete(callAnswerTicketsTable).where(lte(callAnswerTicketsTable.expires_at, now));
+  await orm.insert(callAnswerTicketsTable).values({ ticket_hash: digest(ticket), user_id: userId, device_id: deviceId, call_id: callId, expires_at: now + ANSWER_TICKET_TTL_MS });
   return ticket;
 }
 
@@ -126,15 +131,25 @@ export type AppDevice = { user: Identity; deviceId: string; sessionToken: string
 // Takes a ticket (once): the call it is for, or a 410.
 async function takeTicket(device: AppDevice, ticket: unknown, now: number) {
   if (typeof ticket !== "string" || !TICKET.test(ticket)) throw new HttpError(400, "Ungültige Eingabe.");
-  const row = await one<{ user_id: string; device_id: string; call_id: string; expires_at: number }>(
-    "SELECT user_id,device_id,call_id,expires_at FROM call_answer_tickets WHERE ticket_hash=?",
-    digest(ticket),
-  );
+  const [row] = await orm
+    .select({
+      user_id: callAnswerTicketsTable.user_id,
+      device_id: callAnswerTicketsTable.device_id,
+      call_id: callAnswerTicketsTable.call_id,
+      expires_at: callAnswerTicketsTable.expires_at,
+    })
+    .from(callAnswerTicketsTable)
+    .where(eq(callAnswerTicketsTable.ticket_hash, digest(ticket)))
+    .limit(1);
   // Single use: gone with the first try, whatever its outcome – and only
   // one of two tries at the same time gets it.
-  const taken = row ? (await run("DELETE FROM call_answer_tickets WHERE ticket_hash=?", digest(ticket))).changes > 0 : false;
+  const taken = row ? (await changes(orm.delete(callAnswerTicketsTable).where(eq(callAnswerTicketsTable.ticket_hash, digest(ticket))))) > 0 : false;
   if (!row || !taken || row.expires_at <= now || row.user_id !== device.user.id || row.device_id !== device.deviceId) throw new HttpError(410, CALL_TOKEN_TEXTS.ticket);
-  const call = await one<{ id: string; context_kind: CallContext["kind"]; context_id: string }>("SELECT id,context_kind,context_id FROM calls WHERE id=?", row.call_id);
+  const [call] = await orm
+    .select({ id: callsTable.id, context_kind: sql<CallContext["kind"]>`${callsTable.context_kind}`, context_id: callsTable.context_id })
+    .from(callsTable)
+    .where(eq(callsTable.id, row.call_id))
+    .limit(1);
   if (!call) throw new HttpError(410, CALL_TOKEN_TEXTS.ticket);
   return { callId: call.id, context: { kind: call.context_kind, id: call.context_id } as CallContext };
 }
@@ -159,12 +174,21 @@ export async function declineTicket(device: AppDevice, ticket: unknown, now = Da
 // would have them (protected pages: the session's unlocks); never
 // administration.
 export async function sessionIdentity(userId: string, sessionToken: string, now: number): Promise<Identity | null> {
-  const row = await one<User & { groups_json: string }>(
-    "SELECT u.*,s.groups_json FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.user_id=? AND s.expires>? AND u.disabled=0",
-    sessionToken,
-    userId,
-    now,
-  );
+  const [row] = (await orm
+    .select({
+      id: usersTable.id,
+      name: usersTable.name,
+      email: usersTable.email,
+      disabled: usersTable.disabled,
+      created_at: usersTable.created_at,
+      avatar: usersTable.avatar,
+      demo_until: usersTable.demo_until,
+      groups_json: sessionsTable.groups_json,
+    })
+    .from(sessionsTable)
+    .innerJoin(usersTable, eq(usersTable.id, sessionsTable.user_id))
+    .where(and(eq(sessionsTable.token, sessionToken), eq(sessionsTable.user_id, userId), gt(sessionsTable.expires, now), eq(usersTable.disabled, 0)))
+    .limit(1)) as (Pick<User, "id" | "name" | "email" | "disabled" | "created_at" | "avatar" | "demo_until"> & { groups_json: string })[];
   if (!row) return null;
   let groups: string[] = [];
   try {
@@ -189,11 +213,13 @@ export async function sessionIdentity(userId: string, sessionToken: string, now:
 export async function appDevice(header: string | null, now = Date.now()): Promise<AppDevice | null> {
   const match = header?.trim().match(DEVICE);
   if (!match) return null;
-  const row = await one<{ id: string; user_id: string; session_token: string }>(
-    "SELECT d.id,d.user_id,d.session_token FROM mobile_devices d JOIN sessions s ON s.token=d.session_token JOIN users u ON u.id=d.user_id WHERE d.token_hash=? AND s.expires>? AND u.disabled=0",
-    digest(match[1]),
-    now,
-  );
+  const [row] = await orm
+    .select({ id: mobileDevicesTable.id, user_id: mobileDevicesTable.user_id, session_token: mobileDevicesTable.session_token })
+    .from(mobileDevicesTable)
+    .innerJoin(sessionsTable, eq(sessionsTable.token, mobileDevicesTable.session_token))
+    .innerJoin(usersTable, eq(usersTable.id, mobileDevicesTable.user_id))
+    .where(and(eq(mobileDevicesTable.token_hash, digest(match[1])), gt(sessionsTable.expires, now), eq(usersTable.disabled, 0)))
+    .limit(1);
   if (!row) return null;
   const user = await sessionIdentity(row.user_id, row.session_token, now);
   return user ? { user, deviceId: row.id, sessionToken: row.session_token } : null;
@@ -206,18 +232,22 @@ export async function callTokenCaller(authorization: string | null, deviceHeader
   const match = authorization?.trim().match(TOKEN);
   if (!match) throw new HttpError(401, CALL_TOKEN_TEXTS.invalid);
   const hash = digest(match[1]);
+  // Raw: the whole row (SELECT *) goes to the route handlers as the caller's token.
   const token = await one<CallTokenRow>("SELECT * FROM call_app_tokens WHERE token_hash=? AND expires_at>?", hash, now);
   if (!token) throw new HttpError(401, CALL_TOKEN_TEXTS.invalid);
   const user = await sessionIdentity(token.user_id, token.session_token, now);
   if (!user) {
-    await run("DELETE FROM call_app_tokens WHERE token_hash=?", hash);
+    await orm.delete(callAppTokensTable).where(eq(callAppTokensTable.token_hash, hash));
     throw new HttpError(401, CALL_TOKEN_TEXTS.invalid);
   }
   const device = await appDevice(deviceHeader, now);
   if (!device || device.user.id !== token.user_id) throw new HttpError(401, CALL_TOKEN_TEXTS.device);
   if (token.device_id && token.device_id !== device.deviceId) throw new HttpError(403, CALL_TOKEN_TEXTS.device);
   if (!token.device_id) {
-    await run("UPDATE call_app_tokens SET device_id=? WHERE token_hash=? AND device_id IS NULL", device.deviceId, hash);
+    await orm
+      .update(callAppTokensTable)
+      .set({ device_id: device.deviceId })
+      .where(and(eq(callAppTokensTable.token_hash, hash), isNull(callAppTokensTable.device_id)));
     token.device_id = device.deviceId;
   }
   return { user, token };
@@ -281,10 +311,10 @@ export function checkCallTokenScope(token: CallTokenRow, action: string, request
 // new one began) is refused.
 export async function bindCallToken(token: CallTokenRow, callId: string, clientId: string) {
   if (token.call_id && token.call_id !== callId) {
-    await run("DELETE FROM call_app_tokens WHERE token_hash=?", token.token_hash);
+    await orm.delete(callAppTokensTable).where(eq(callAppTokensTable.token_hash, token.token_hash));
     throw new HttpError(409, CALL_TOKEN_TEXTS.invalid);
   }
-  await run("UPDATE call_app_tokens SET call_id=?,client_id=? WHERE token_hash=?", callId, clientId, token.token_hash);
+  await orm.update(callAppTokensTable).set({ call_id: callId, client_id: clientId }).where(eq(callAppTokensTable.token_hash, token.token_hash));
   token.call_id = callId;
   token.client_id = clientId;
 }
@@ -293,18 +323,21 @@ export async function bindCallToken(token: CallTokenRow, callId: string, clientI
 // that its holder is still in the call).
 export async function refreshCallToken(token: CallTokenRow, now = Date.now()) {
   const expiresAt = now + CALL_TOKEN_TTL_MS;
-  await run("UPDATE call_app_tokens SET expires_at=? WHERE token_hash=?", expiresAt, token.token_hash);
+  await orm.update(callAppTokensTable).set({ expires_at: expiresAt }).where(eq(callAppTokensTable.token_hash, token.token_hash));
   return { expiresAt };
 }
 
 // Whether the token still opens anything (the event stream's keepalive).
 export async function callTokenAlive(token: CallTokenRow, now = Date.now()) {
-  return !!(await one(
-    "SELECT 1 ok FROM call_app_tokens t JOIN sessions s ON s.token=t.session_token JOIN users u ON u.id=t.user_id WHERE t.token_hash=? AND t.expires_at>? AND s.expires>? AND u.disabled=0",
-    token.token_hash,
-    now,
-    now,
-  ));
+  return !!(
+    await orm
+      .select({ ok: sql`1` })
+      .from(callAppTokensTable)
+      .innerJoin(sessionsTable, eq(sessionsTable.token, callAppTokensTable.session_token))
+      .innerJoin(usersTable, eq(usersTable.id, callAppTokensTable.user_id))
+      .where(and(eq(callAppTokensTable.token_hash, token.token_hash), gt(callAppTokensTable.expires_at, now), gt(sessionsTable.expires, now), eq(usersTable.disabled, 0)))
+      .limit(1)
+  )[0];
 }
 
 // The tokens of a call end: all of them (the call ended), a person's
@@ -313,7 +346,10 @@ export async function callTokenAlive(token: CallTokenRow, now = Date.now()) {
 // are still in the call is the call's business (participant), and that
 // device may still be in it as well.
 export async function revokeCallTokens(callId: string, userId?: string, clientId?: string) {
-  if (!userId) await run("DELETE FROM call_app_tokens WHERE call_id=?", callId);
-  else if (clientId) await run("DELETE FROM call_app_tokens WHERE call_id=? AND user_id=? AND client_id=?", callId, userId, clientId);
-  else await run("DELETE FROM call_app_tokens WHERE call_id=? AND user_id=?", callId, userId);
+  if (!userId) await orm.delete(callAppTokensTable).where(eq(callAppTokensTable.call_id, callId));
+  else if (clientId)
+    await orm
+      .delete(callAppTokensTable)
+      .where(and(eq(callAppTokensTable.call_id, callId), eq(callAppTokensTable.user_id, userId), eq(callAppTokensTable.client_id, clientId)));
+  else await orm.delete(callAppTokensTable).where(and(eq(callAppTokensTable.call_id, callId), eq(callAppTokensTable.user_id, userId)));
 }

@@ -24,7 +24,10 @@
 // Who draws in a frame is the board's business: whoever may edit the board;
 // the others follow and watch.
 import { HttpError } from "@/modules/platform/http-error";
-import { one } from "@/modules/platform/db";
+import { and, eq, isNull } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
 import type { WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import type { Identity } from "@/modules/shared/types";
 
@@ -73,11 +76,11 @@ export function boardOf(value: unknown): BreakoutBoard | null {
 // What the call's context offers (for the moderators' breakout form).
 export async function boardOptions(context: { kind: string; id: string }): Promise<BoardOptions> {
   if (context.kind === "page") {
-    const page = await one<{ kind: string }>("SELECT kind FROM pages WHERE id=? AND deleted_at IS NULL", context.id);
+    const [page] = await orm.select({ kind: pagesTable.kind }).from(pagesTable).where(and(eq(pagesTable.id, context.id), isNull(pagesTable.deleted_at))).limit(1);
     return { context: page?.kind === "whiteboard", create: !!page };
   }
   if (context.kind === "channel") {
-    const channel = await one<{ space_id: string | null; private: number; kind: string }>("SELECT space_id,private,kind FROM chat_channels WHERE id=?", context.id);
+    const [channel] = await orm.select({ space_id: chatChannelsTable.space_id, private: chatChannelsTable.private, kind: chatChannelsTable.kind }).from(chatChannelsTable).where(eq(chatChannelsTable.id, context.id)).limit(1);
     return { context: false, create: !!channel?.space_id && !channel.private && channel.kind === "channel" };
   }
   return { context: false, create: false };
@@ -99,11 +102,11 @@ async function roomsBoard(user: Identity, context: { kind: string; id: string },
   const title = ct("Breakout-Räume", "Breakout rooms");
   let target: { workspaceId: string; spaceId: string; parentId?: string };
   if (context.kind === "page") {
-    const page = await one<{ workspace_id: string; space_id: string }>("SELECT workspace_id,space_id FROM pages WHERE id=?", context.id);
+    const [page] = (await orm.select({ workspace_id: pagesTable.workspace_id, space_id: pagesTable.space_id }).from(pagesTable).where(eq(pagesTable.id, context.id)).limit(1)) as { workspace_id: string; space_id: string }[];
     if (!page) throw new HttpError(409, BREAKOUT_BOARD_TEXTS.noBoard);
     target = { workspaceId: page.workspace_id, spaceId: page.space_id, parentId: context.id };
   } else {
-    const channel = await one<{ workspace_id: string; space_id: string }>("SELECT workspace_id,space_id FROM chat_channels WHERE id=?", context.id);
+    const [channel] = await orm.select({ workspace_id: chatChannelsTable.workspace_id, space_id: chatChannelsTable.space_id }).from(chatChannelsTable).where(eq(chatChannelsTable.id, context.id)).limit(1);
     if (!channel?.space_id) throw new HttpError(409, BREAKOUT_BOARD_TEXTS.noBoard);
     target = { workspaceId: channel.workspace_id, spaceId: channel.space_id };
   }

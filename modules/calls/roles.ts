@@ -17,7 +17,10 @@
 //   "Alle stummschalten" stays as it was (modules/calls/media.ts muteAll).
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { one, run } from "@/modules/platform/db";
+import { and, eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { callMembersTable } from "@/modules/platform/db-schema/call-members";
+import { callsTable } from "@/modules/platform/db-schema/calls";
 import type { Identity } from "@/modules/shared/types";
 import { allow } from "@/modules/platform/action-limits";
 import { deliver } from "./hub";
@@ -46,7 +49,7 @@ export async function setCoModerator(user: Identity, callId: string, clientId: s
   const { row } = await moderator(user, callId, clientId);
   const target = z.uuid().parse(targetId);
   if (target === user.id) throw new HttpError(400, ROLE_TEXTS.self);
-  const member = await one<{ speaker: number }>("SELECT speaker FROM call_members WHERE call_id=? AND user_id=?", callId, target);
+  const [member] = await orm.select({ speaker: callMembersTable.speaker }).from(callMembersTable).where(and(eq(callMembersTable.call_id, callId), eq(callMembersTable.user_id, target))).limit(1);
   if (!member) {
     const guest = (await view(row)).people.some((p) => p.id === target && p.guest);
     throw new HttpError(guest ? 400 : 409, guest ? ROLE_TEXTS.guest : ROLE_TEXTS.notInCall);
@@ -54,10 +57,10 @@ export async function setCoModerator(user: Identity, callId: string, clientId: s
   if (on && !member.speaker) throw new HttpError(409, ROLE_TEXTS.listener);
   const list = coModeratorsOf(row).filter((id) => id !== target);
   if (on) list.push(target);
-  await run("UPDATE calls SET co_moderators=? WHERE id=?", list.length ? JSON.stringify(list.slice(-100)) : null, callId);
+  await orm.update(callsTable).set({ co_moderators: list.length ? JSON.stringify(list.slice(-100)) : null }).where(eq(callsTable.id, callId));
   // At once (the keepalive would follow within 15 s); taken back, who
   // moderates by the context gets it again with their next keepalive.
-  await run("UPDATE call_members SET moderator=? WHERE call_id=? AND user_id=?", on || row.started_by === target ? 1 : 0, callId, target);
+  await orm.update(callMembersTable).set({ moderator: on || row.started_by === target ? 1 : 0 }).where(and(eq(callMembersTable.call_id, callId), eq(callMembersTable.user_id, target)));
   await announce((await callRow(callId)) as CallRow);
   return { ok: true };
 }

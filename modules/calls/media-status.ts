@@ -6,7 +6,10 @@
 // LiveKit's server API does not tell its version; the browsers learn it
 // when they connect (the join answer's server info) and report it
 // (POST /api/calls/server-info) – kept here as "x.y.z" only.
-import { one, run } from "@/modules/platform/db";
+import { eq, inArray, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { callRecordingsTable } from "@/modules/platform/db-schema/call-recordings";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
 import { mediaServerApi } from "./livekit";
 import { callMaxPeople, mediaServerConfig } from "@/modules/instance/media-config";
 import { effectiveTranscription, transcriptionOptions, type CallTranscription } from "./transcription";
@@ -21,13 +24,16 @@ export async function noteMediaServerVersion(value: unknown) {
   const m = typeof value === "string" ? VERSION.exec(value.trim()) : null;
   if (!m || runtime.flowplanMediaVersion === m[1]) return false;
   runtime.flowplanMediaVersion = m[1];
-  await run("INSERT INTO instance_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", KEY, JSON.stringify(m[1]));
+  await orm
+    .insert(instanceSettingsTable)
+    .values({ key: KEY, value: JSON.stringify(m[1]) })
+    .onConflictDoUpdate({ target: instanceSettingsTable.key, set: { value: sql`excluded.value` } });
   return true;
 }
 async function version() {
   if (runtime.flowplanMediaVersion !== undefined) return runtime.flowplanMediaVersion;
   try {
-    const stored = JSON.parse((await one<{ value: string }>("SELECT value FROM instance_settings WHERE key=?", KEY))?.value || "null");
+    const stored = JSON.parse((await orm.select({ value: instanceSettingsTable.value }).from(instanceSettingsTable).where(eq(instanceSettingsTable.key, KEY)).limit(1))[0]?.value || "null");
     runtime.flowplanMediaVersion = typeof stored === "string" && VERSION.test(stored) ? stored : null;
   } catch {
     runtime.flowplanMediaVersion = null;
@@ -68,7 +74,11 @@ export type MediaServerHealth = {
 };
 export async function mediaServerHealth(stored: CallTranscription | null, now = Date.now()): Promise<MediaServerHealth> {
   const config = mediaServerConfig();
-  const running = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM call_recordings WHERE status IN ('recording','stopping','processing')"))?.n || 0);
+  const [counted] = await orm
+    .select({ n: sql<number>`count(*)` })
+    .from(callRecordingsTable)
+    .where(inArray(callRecordingsTable.status, ["recording", "stopping", "processing"]));
+  const running = Number(counted?.n || 0);
   const base = { maxPeople: callMaxPeople(), recordingsRunning: running, transcription: effectiveTranscription(stored), transcriptionServices: transcriptionOptions() };
   if (!config) return { configured: false, host: null, reachable: null, ms: null, rooms: null, error: null, version: null, recording: false, ...base };
   const p = await ping(now);

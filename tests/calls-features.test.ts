@@ -267,6 +267,26 @@ test("polls: moderators start them, everyone votes (guests too), anonymous ones 
   assert.equal(await one("SELECT 1 x FROM call_polls WHERE call_id=?", call.id), undefined);
 });
 
+test("polls: at most POLLS_OPEN_MAX open at a time, POLLS_MAX in a call – closed ones count only against the second", async () => {
+  const room = await newPage("Viele Umfragen");
+  const mc = id();
+  const { call } = await store.joinCall(mara, { kind: "page", id: room }, mc);
+  const start = async () => (await polls.startPoll(mara, call.id, mc, { question: "Q?", options: ["A", "B"] })).id;
+  const open = [await start(), await start(), await start()];
+  await fails(start, 409);
+  await polls.closePoll(mara, call.id, mc, open[0]);
+  let started = 3;
+  for (;;) {
+    const pollId = await start();
+    started++;
+    await polls.closePoll(mara, call.id, mc, pollId);
+    if (started === polls.POLLS_MAX) break;
+  }
+  await fails(start, 429);
+  assert.equal((await store.callViewOf(call.id))!.polls.length, polls.POLLS_MAX);
+  await store.leaveCall(mara, call.id, mc);
+});
+
 test("polls in a conversation: the result goes into it as a message at the end", async () => {
   const dm = (await act(mara, { action: "chat.dm.open", workspaceId: wid, userIds: [ben.id] })).id as string;
   const mc = id(),
