@@ -32,10 +32,19 @@ test("create a sub-space, its overview, own access and the settings", async ({ p
   const tag = `${info.project.name}${Date.now()}`;
   const f = await setup(page, tag);
   await page.goto("/#home");
-  if (mobile) await page.locator("button.mobile-menu").first().click();
+  // The shell comes from the server: a click before React has taken it
+  // over is lost, so the drawer and the dialog are opened until they are.
+  if (mobile)
+    await expect(async () => {
+      await page.locator("button.mobile-menu").first().click();
+      await expect(page.locator(".app-shell.nav-open")).toHaveCount(1, { timeout: 1000 });
+    }).toPass();
   const section = page.locator(`[data-space-id="${f.spaceId}"]`);
-  await section.getByRole("treeitem", { name: "Unterbereich hinzufügen" }).click();
   const dialog = page.getByRole("dialog", { name: "Unterbereich hinzufügen" });
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await section.getByRole("treeitem", { name: "Unterbereich hinzufügen" }).click({ timeout: 2000 });
+    await expect(dialog).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
   await expect(dialog).toContainText(`In ${f.name}`, { timeout: 30_000 });
   await dialog.getByRole("textbox", { name: "Name" }).fill("Handbuch");
   await expect(dialog.getByRole("radio", { name: new RegExp(`Wie „${f.name}“`) })).toBeChecked();
