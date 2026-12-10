@@ -19,6 +19,7 @@ import { join } from "node:path";
 import { createServer } from "node:http";
 import * as Y from "yjs";
 import { seedAccount } from "./production-server.mjs";
+import { registerCatalog, translateCatalog } from "../modules/i18n/i18n-catalogs.ts";
 
 // The same moment as the visual tests: Thursday, 15 October 2026, 09:30 in Berlin.
 export const FIXED_TIME = new Date("2026-10-15T09:30:00+02:00");
@@ -994,20 +995,20 @@ const openDocument = async (page, ctx, id = ctx.ids.documentId) => {
 // The page's "⋯" menu.
 const pageActionsMenu = async (page, ctx) => {
   await openDocument(page, ctx);
-  await page.getByRole("button", { name: "Seitenaktionen" }).first().click();
+  await page.getByRole("button", { name: ja("Page actions") }).first().click();
   await visible(page.getByRole("menu"));
 };
 // The block menu of the paragraph on the menus page (the handle beside it).
 const blockMenu = async (page, ctx) => {
   await openDocument(page, ctx, ctx.ids.menusId);
   await docText(page).getByText("Alpha Beta Gamma", { exact: true }).hover();
-  await page.getByRole("button", { name: "Blockaktionen: Absatz · Alpha Beta Gamma", exact: true }).click();
-  await visible(page.getByRole("menu", { name: "Absatz · Alpha Beta Gamma" }));
+  await page.getByRole("button", { name: ja("Block actions: {0}", `${ja("Paragraph")} · Alpha Beta Gamma`), exact: true }).click();
+  await visible(page.getByRole("menu", { name: `${ja("Paragraph")} · Alpha Beta Gamma` }));
 };
 const recordDialog = async (page, ctx) => {
   if (!ctx.ids.rowId) throw new Error("no row id from the seed");
   await go(page, ctx, `#page=${ctx.ids.databaseId}&row=${ctx.ids.rowId}`);
-  await visible(page.getByRole("dialog", { name: "Eintrag", exact: true }));
+  await visible(page.getByRole("dialog", { name: ja("Record"), exact: true }));
 };
 const openBoard = async (page, ctx) => {
   await go(page, ctx, `#page=${ctx.ids.databaseId}`);
@@ -1033,56 +1034,56 @@ const openViewerCard = async (page, ctx, label, dialog) => {
   return viewer;
 };
 const openSlides = async (page, ctx) => {
-  const viewer = await openViewerCard(page, ctx, "Vorschau von „bericht.pptx“ öffnen", "bericht.pptx");
+  const viewer = await openViewerCard(page, ctx, ja("Open preview of “{0}”", "bericht.pptx"), "bericht.pptx");
   await visible(viewer.locator("article.office-slide h2").filter({ hasText: "Quartalsbericht" }));
   return viewer;
 };
 const openDocx = async (page, ctx) => {
-  const viewer = await openViewerCard(page, ctx, "Vorschau von „protokoll.docx“ öffnen", "protokoll.docx");
+  const viewer = await openViewerCard(page, ctx, ja("Open preview of “{0}”", "protokoll.docx"), "protokoll.docx");
   await visible(viewer.locator("article.office-page h2"));
   await reached(page, "picture", () => [...document.querySelectorAll("img.office-image")].some((img) => img.complete && img.naturalWidth > 0));
   return viewer;
 };
 const openModel = async (page, ctx) => {
-  const viewer = await openViewerCard(page, ctx, "3D-Modell „Würfel.stl“ öffnen", "Würfel.stl");
+  const viewer = await openViewerCard(page, ctx, ja("Open 3D model “{0}”", "Würfel.stl"), "Würfel.stl");
   await visible(viewer.locator(".viewer3d-size").filter({ hasText: "20 × 20 × 20 mm" }));
   await visible(viewer.locator(".viewcube"));
   return viewer;
 };
 const openDrawing = async (page, ctx) => {
-  const viewer = await openViewerCard(page, ctx, "Zeichnung „Grundriss.dxf“ öffnen", "Grundriss.dxf");
+  const viewer = await openViewerCard(page, ctx, ja("Open drawing “{0}”", "Grundriss.dxf"), "Grundriss.dxf");
   await visible(viewer.locator(".viewer2d-size").filter({ hasText: "100 × 50 mm" }));
   return viewer;
 };
 // Two points across the front face (as tests/browser/model-viewer.spec.ts),
 // then the dimension lines, measuring left on.
 const measureModel = async (page, viewer) => {
-  await viewer.getByRole("button", { name: "Ansicht", exact: true }).click();
-  await viewer.getByRole("menuitemradio", { name: "Vorne", exact: true }).click();
+  await viewer.getByRole("button", { name: ja("View||3D view"), exact: true }).click();
+  await viewer.getByRole("menuitemradio", { name: ja("Front||3D view"), exact: true }).click();
   await visible(viewer.locator('canvas.viewer3d-canvas[data-view="front"]'));
-  await viewer.getByRole("button", { name: "Messen" }).click();
+  await viewer.getByRole("button", { name: ja("Measure||3D tool") }).click();
   const box = await viewer.locator("canvas.viewer3d-canvas").boundingBox();
   const cx = box.x + box.width / 2,
     cy = box.y + box.height / 2,
     d = Math.min(box.width, box.height) * 0.12;
   await page.mouse.click(cx - d, cy);
-  await visible(viewer.getByText("Jetzt den zweiten Punkt anklicken."));
+  await visible(viewer.getByText(ja("Now click the second point.")));
   await page.mouse.click(cx + d, cy);
   await visible(viewer.locator(".viewer3d-distance"));
-  await viewer.getByRole("button", { name: "Maße" }).click();
+  await viewer.getByRole("button", { name: ja("Dimensions||3D tool") }).click();
   await visible(viewer.locator('.viewer3d-dimension[data-axis="width"]'));
 };
 // Two clicks near the room's lower corners, which snap to them (as tests/browser/drawing-viewer.spec.ts).
 const measureDrawing = async (page, viewer, touch = false) => {
   const canvas = viewer.locator("canvas.viewer2d-canvas");
-  await viewer.getByRole("button", { name: "Messen" }).click();
+  await viewer.getByRole("button", { name: ja("Measure||3D tool") }).click();
   const box = await canvas.boundingBox();
   const s = Number(await canvas.getAttribute("data-scale"));
   const cx = box.x + box.width / 2,
     cy = box.y + box.height / 2;
   const press = (x, y) => (touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
   await press(cx - 50 * s + 4, cy + 25 * s - 3);
-  await visible(viewer.getByText("Jetzt den zweiten Punkt anklicken."));
+  await visible(viewer.getByText(ja("Now click the second point.")));
   await press(cx + 50 * s - 5, cy + 25 * s + 2);
   await visible(viewer.locator(".viewer3d-distance").filter({ hasText: "100 mm" }));
 };
@@ -1130,9 +1131,12 @@ const pdfDrawn = () => {
 
 // Forms and surveys (Tailwind unit U4; seedForms).
 // The app speaks Japanese (the fork's default language, whatever the
-// browser asks for): a label of the forms by its English text in locales/ja.json.
-const JA = JSON.parse(readFileSync(new URL("../locales/ja.json", import.meta.url), "utf8"));
-const ja = (en, ...args) => (JA[en] ?? en).replace(/\{(\d)\}/g, (_, i) => String(args[Number(i)]));
+// browser asks for): a label by its English text, the values put in for
+// {0}, {1} …, translated as the app does (translateCatalog with
+// locales/ja.json – a text built with variables matched as a pattern, also
+// when a shorter, more general pattern wins).
+registerCatalog("ja", JSON.parse(readFileSync(new URL("../locales/ja.json", import.meta.url), "utf8")));
+const ja = (en, ...args) => translateCatalog("ja", en.replace(/\{(\d)\}/g, (_, i) => String(args[Number(i)])));
 const openFormView = async (page, ctx) => {
   await go(page, ctx, `#page=${ctx.ids.formId}`);
   await visible(page.getByRole("heading", { name: "Kontaktformular" }));
@@ -3097,8 +3101,8 @@ export const STATES = [
     open: async (p, c) => {
       await go(p, c, "#home");
       await p.keyboard.press("ControlOrMeta+k");
-      await p.getByLabel("Suchen oder Befehl").fill("Pro");
-      await visible(p.getByRole("dialog", { name: "Schnellsuche" }).getByText("Projektbriefing"));
+      await p.getByLabel(ja("Search or command")).fill("Pro");
+      await visible(p.getByRole("dialog", { name: ja("Quick search") }).getByText("Projektbriefing"));
     },
   },
   { name: "settings-home", open: (p, c) => go(p, c, "#settings") },
@@ -3113,7 +3117,7 @@ export const STATES = [
     dark: true,
     open: async (p, c) => {
       await go(p, c, "#home");
-      await p.locator(".mobile-tab-bar").getByRole("button", { name: "Navigation öffnen", exact: true }).click();
+      await p.locator(".mobile-tab-bar").getByRole("button", { name: ja("Open navigation"), exact: true }).click();
       await visible(p.locator("aside.sidebar"));
     },
   },
@@ -3142,7 +3146,7 @@ export const STATES = [
     name: "page-actions-menu",
     open: async (p, c) => {
       await openDocument(p, c);
-      await p.getByRole("button", { name: "Seitenaktionen" }).first().click();
+      await p.getByRole("button", { name: ja("Page actions") }).first().click();
       await visible(p.getByRole("menu"));
     },
   },
@@ -3166,8 +3170,8 @@ export const STATES = [
     name: "templates-dialog",
     open: async (p, c) => {
       await go(p, c, "#home");
-      await p.locator(".sidebar-tools").getByRole("button", { name: "Vorlagen" }).click();
-      await visible(p.getByRole("dialog", { name: "Vorlagen" }));
+      await p.locator(".sidebar-tools").getByRole("button", { name: ja("Templates") }).click();
+      await visible(p.getByRole("dialog", { name: ja("Templates") }));
     },
   },
   {
@@ -3175,14 +3179,14 @@ export const STATES = [
     open: async (p, c) => {
       if (!c.ids.rowId) throw new Error("no row id from the seed");
       await go(p, c, `#page=${c.ids.databaseId}&row=${c.ids.rowId}`);
-      await visible(p.getByRole("dialog", { name: "Eintrag", exact: true }));
+      await visible(p.getByRole("dialog", { name: ja("Record"), exact: true }));
     },
   },
   {
     name: "confirm-dialog",
     open: async (p, c) => {
       await go(p, c, "#settings/tags");
-      await p.getByRole("button", { name: "Snapshot-Tag löschen", exact: true }).click();
+      await p.getByRole("button", { name: ja("Delete {0}", "Snapshot-Tag"), exact: true }).click();
       await visible(p.getByRole("alertdialog"));
     },
     async prepare(command, ids) {
@@ -3196,7 +3200,7 @@ export const STATES = [
     name: "page-menu-submenu",
     open: async (p, c) => {
       await pageActionsMenu(p, c);
-      await p.getByRole("menu").getByRole("menuitem", { name: /^Darstellung/ }).first().click();
+      await p.getByRole("menu").getByRole("menuitem", { name: new RegExp(`^${ja("Appearance")}`) }).first().click();
       await visible(p.getByRole("menu").nth(1));
     },
   },
@@ -3204,17 +3208,17 @@ export const STATES = [
     name: "help-menu",
     open: async (p, c) => {
       await go(p, c, "#home");
-      await p.locator("aside.sidebar .sidebar-tools").getByRole("button", { name: "Hilfe & Feedback", exact: true }).click();
-      await visible(p.getByRole("menu", { name: "Hilfe" }));
+      await p.locator("aside.sidebar .sidebar-tools").getByRole("button", { name: ja("Help & feedback"), exact: true }).click();
+      await visible(p.getByRole("menu", { name: ja("Help") }));
     },
   },
   {
     name: "shortcuts-dialog",
     open: async (p, c) => {
       await go(p, c, "#home");
-      await p.locator("aside.sidebar .sidebar-tools").getByRole("button", { name: "Hilfe & Feedback", exact: true }).click();
-      await p.getByRole("menu", { name: "Hilfe" }).getByRole("menuitem", { name: "Tastenkürzel" }).click();
-      await visible(p.getByRole("dialog", { name: "Tastenkürzel" }));
+      await p.locator("aside.sidebar .sidebar-tools").getByRole("button", { name: ja("Help & feedback"), exact: true }).click();
+      await p.getByRole("menu", { name: ja("Help") }).getByRole("menuitem", { name: ja("Keyboard shortcuts") }).click();
+      await visible(p.getByRole("dialog", { name: ja("Keyboard shortcuts") }));
     },
   },
   { name: "block-menu", open: blockMenu },
@@ -3224,7 +3228,7 @@ export const STATES = [
     open: async (p, c) => {
       await openDocument(p, c, c.ids.menusId);
       await docText(p).locator("li[data-checked]").filter({ hasText: "Einkaufen" }).locator("> label").click({ button: "right" });
-      await visible(p.getByRole("menu", { name: "Status der Aufgabe" }));
+      await visible(p.getByRole("menu", { name: ja("Task status") }));
     },
   },
   { name: "record-dialog-dark", dark: true, open: recordDialog },
@@ -3244,7 +3248,7 @@ export const STATES = [
     name: "share-dialog",
     open: async (p, c) => {
       await openDocument(p, c);
-      await p.getByRole("button", { name: "Teilen" }).first().click();
+      await p.getByRole("button", { name: ja("Share") }).first().click();
       await visible(p.getByRole("dialog").filter({ has: p.locator(".modal-heading") }));
     },
   },
@@ -3253,7 +3257,7 @@ export const STATES = [
     dark: true,
     open: async (p, c) => {
       await go(p, c, "#settings/tags");
-      await p.getByRole("button", { name: "Snapshot-Tag löschen", exact: true }).click();
+      await p.getByRole("button", { name: ja("Delete {0}", "Snapshot-Tag"), exact: true }).click();
       await visible(p.getByRole("alertdialog"));
     },
   },
@@ -3262,7 +3266,7 @@ export const STATES = [
     phone: true,
     open: async (p, c) => {
       await go(p, c, "#settings/tags");
-      await p.getByRole("button", { name: "Snapshot-Tag löschen", exact: true }).click();
+      await p.getByRole("button", { name: ja("Delete {0}", "Snapshot-Tag"), exact: true }).click();
       await visible(p.getByRole("alertdialog"));
     },
   },
@@ -3270,21 +3274,21 @@ export const STATES = [
   {
     name: "pdf-viewer",
     open: async (p, c) => {
-      await openFileCard(p, c, "PDF „Angebot.pdf“ öffnen", "Angebot.pdf");
+      await openFileCard(p, c, ja("Open PDF “{0}”", "Angebot.pdf"), "Angebot.pdf");
       await reached(p, "PDF pages", pdfDrawn);
     },
   },
   {
     name: "sheet-viewer",
     open: async (p, c) => {
-      await openFileCard(p, c, "Vorschau von „staedte.csv“ öffnen", "staedte.csv");
+      await openFileCard(p, c, ja("Open preview of “{0}”", "staedte.csv"), "staedte.csv");
       await reached(p, "sheet", () => !!document.querySelector("table.sheet-grid td"));
     },
   },
   {
     name: "html-viewer",
     open: async (p, c) => {
-      await openFileCard(p, c, "Vorschau von „bericht.html“ öffnen", "bericht.html");
+      await openFileCard(p, c, ja("Open preview of “{0}”", "bericht.html"), "bericht.html");
       await reached(p, "HTML preview", () => !!document.querySelector("iframe.html-viewer-frame"));
       await visible(p.frameLocator("iframe.html-viewer-frame").getByRole("heading", { name: "Bericht" }));
     },
@@ -3293,7 +3297,7 @@ export const STATES = [
     name: "html-viewer-phone",
     phone: true,
     open: async (p, c) => {
-      await openFileCard(p, c, "Vorschau von „bericht.html“ öffnen", "bericht.html");
+      await openFileCard(p, c, ja("Open preview of “{0}”", "bericht.html"), "bericht.html");
       await visible(p.frameLocator("iframe.html-viewer-frame").getByRole("heading", { name: "Bericht" }));
     },
   },
@@ -3301,35 +3305,35 @@ export const STATES = [
     // Scripts running, and the frame holding the keys (#731).
     name: "html-viewer-scripts",
     open: async (p, c) => {
-      await openFileCard(p, c, "Vorschau von „bericht.html“ öffnen", "bericht.html");
-      await p.getByRole("button", { name: "Skripte ausführen" }).click();
+      await openFileCard(p, c, ja("Open preview of “{0}”", "bericht.html"), "bericht.html");
+      await p.getByRole("button", { name: ja("Run scripts") }).click();
       await visible(p.frameLocator('iframe[sandbox="allow-scripts"]').getByRole("heading", { name: "Bericht" }));
       await p.locator('iframe[sandbox="allow-scripts"]').focus();
-      await visible(p.getByText("Tasten gehen jetzt an die Vorschau", { exact: false }));
+      await visible(p.getByText(ja("Keys go to the preview now – Esc closes once you click beside it.")));
     },
   },
   {
     // "Always allow" refused by the server: the box unticked again, the reason beside it.
     name: "html-viewer-problem",
-    alert: { dialog: "bericht.html", text: "Auf dem Server ist etwas schiefgelaufen. Bitte erneut versuchen." },
+    alert: { dialog: "bericht.html", text: ja("Something went wrong on the server. Try again.") },
     open: async (p, c) => {
       await p.route("**/api/command", async (route) => {
         if (route.request().postDataJSON()?.action !== "profile.htmlScripts") return route.fallback();
         await route.fulfill({ status: 500, contentType: "application/json", body: "{}" });
       });
-      await openFileCard(p, c, "Vorschau von „bericht.html“ öffnen", "bericht.html");
-      await p.getByRole("checkbox", { name: "Bei dieser Datei immer zulassen" }).check({ force: true }).catch(() => {});
-      await visibleAlert(p, "bericht.html", "Auf dem Server ist etwas schiefgelaufen. Bitte erneut versuchen.");
+      await openFileCard(p, c, ja("Open preview of “{0}”", "bericht.html"), "bericht.html");
+      await p.getByRole("checkbox", { name: ja("Always allow for this file") }).check({ force: true }).catch(() => {});
+      await visibleAlert(p, "bericht.html", ja("Something went wrong on the server. Try again."));
     },
   },
   {
     // A file too large for the preview: the message and the download.
     name: "html-viewer-large",
-    alert: { dialog: "bericht.html", text: "Die Datei ist zu groß für die Vorschau. Du kannst sie herunterladen. Herunterladen" },
+    alert: { dialog: "bericht.html", text: `${ja("The file is too large for the preview. You can download it.")} ${ja("Download")}` },
     open: async (p, c) => {
       await p.route("**/html", (route) => (route.request().method() === "HEAD" ? route.fulfill({ status: 413 }) : route.fallback()));
-      await openFileCard(p, c, "Vorschau von „bericht.html“ öffnen", "bericht.html");
-      await visibleAlert(p, "bericht.html", "Die Datei ist zu groß für die Vorschau.");
+      await openFileCard(p, c, ja("Open preview of “{0}”", "bericht.html"), "bericht.html");
+      await visibleAlert(p, "bericht.html", ja("The file is too large for the preview."));
     },
   },
   {
@@ -3338,19 +3342,19 @@ export const STATES = [
     open: async (p, c) => {
       await openDocument(p, c, c.ids.filesId);
       await p.route("**/_next/static/**", () => {});
-      await p.getByRole("button", { name: "Vorschau von „bericht.html“ öffnen" }).click();
+      await p.getByRole("button", { name: ja("Open preview of “{0}”", "bericht.html") }).click();
       await visible(p.getByRole("dialog", { name: "bericht.html" }).getByRole("status"));
     },
   },
   {
     // The viewer's frame when its code cannot load (#725): the "Try again" card.
     name: "viewer-unavailable",
-    alert: { dialog: "bericht.html", text: "Dieser Teil der App konnte nicht geladen werden.Erneut versuchen" },
+    alert: { dialog: "bericht.html", text: `${ja("This part of the app could not be loaded.")}${ja("Try again")}` },
     open: async (p, c) => {
       await openDocument(p, c, c.ids.filesId);
       await p.route("**/_next/static/**", (route) => route.abort());
-      await p.getByRole("button", { name: "Vorschau von „bericht.html“ öffnen" }).click();
-      await visible(p.getByRole("dialog", { name: "bericht.html" }).getByRole("button", { name: "Erneut versuchen" }));
+      await p.getByRole("button", { name: ja("Open preview of “{0}”", "bericht.html") }).click();
+      await visible(p.getByRole("dialog", { name: "bericht.html" }).getByRole("button", { name: ja("Try again") }));
     },
   },
   // The spreadsheet, office, 3D and drawing viewers (Tailwind unit U2).
@@ -3358,7 +3362,7 @@ export const STATES = [
     // Two sheets: the tabs; sorted by a column, the letter marked.
     name: "sheet-viewer-tabs",
     open: async (p, c) => {
-      await openViewerCard(p, c, "Vorschau von „umsatz.xlsx“ öffnen", "umsatz.xlsx");
+      await openViewerCard(p, c, ja("Open preview of “{0}”", "umsatz.xlsx"), "umsatz.xlsx");
       const viewer = p.getByRole("dialog", { name: "umsatz.xlsx" });
       await visible(viewer.locator(".sheet-head th").filter({ hasText: "Region" }));
       await viewer.locator(".sheet-letters th button").nth(1).click();
@@ -3370,18 +3374,18 @@ export const STATES = [
     // A filter no row matches, typed into the focused field.
     name: "sheet-viewer-filter",
     open: async (p, c) => {
-      await openFileCard(p, c, "Vorschau von „staedte.csv“ öffnen", "staedte.csv");
+      await openFileCard(p, c, ja("Open preview of “{0}”", "staedte.csv"), "staedte.csv");
       const viewer = p.getByRole("dialog", { name: "staedte.csv" });
       await reached(p, "sheet", () => !!document.querySelector("table.sheet-grid td"));
-      await viewer.getByRole("searchbox", { name: "Zeilen filtern" }).fill("Zürich");
-      await visible(viewer.getByText("Keine Zeile enthält „Zürich“."));
+      await viewer.getByRole("searchbox", { name: ja("Filter rows") }).fill("Zürich");
+      await visible(viewer.getByText(ja("No row contains “{0}”.", "Zürich")));
     },
   },
   {
     name: "sheet-viewer-phone",
     phone: true,
     open: async (p, c) => {
-      await openViewerCard(p, c, "Vorschau von „umsatz.xlsx“ öffnen", "umsatz.xlsx");
+      await openViewerCard(p, c, ja("Open preview of “{0}”", "umsatz.xlsx"), "umsatz.xlsx");
       await visible(p.getByRole("dialog", { name: "umsatz.xlsx" }).locator(".sheet-head th").filter({ hasText: "Region" }));
     },
   },
@@ -3390,17 +3394,17 @@ export const STATES = [
     name: "sheet-viewer-loading",
     open: async (p, c) => {
       await p.route(/\/sheet(\?|$)/, () => {});
-      await openFileCard(p, c, "Vorschau von „staedte.csv“ öffnen", "staedte.csv");
-      await visible(p.getByRole("dialog", { name: "staedte.csv" }).getByText("Vorschau wird geladen …"));
+      await openFileCard(p, c, ja("Open preview of “{0}”", "staedte.csv"), "staedte.csv");
+      await visible(p.getByRole("dialog", { name: "staedte.csv" }).getByText(ja("Loading preview …")));
     },
   },
   {
     name: "sheet-viewer-large",
-    alert: { dialog: "staedte.csv", text: "Die Datei ist zu groß für die Vorschau. Du kannst sie herunterladen. Herunterladen" },
+    alert: { dialog: "staedte.csv", text: `${ja("The file is too large for the preview. You can download it.")} ${ja("Download")}` },
     open: async (p, c) => {
       await p.route(/\/sheet(\?|$)/, (route) => route.fulfill({ status: 413 }));
-      await openFileCard(p, c, "Vorschau von „staedte.csv“ öffnen", "staedte.csv");
-      await visibleAlert(p, "staedte.csv", "Die Datei ist zu groß für die Vorschau.");
+      await openFileCard(p, c, ja("Open preview of “{0}”", "staedte.csv"), "staedte.csv");
+      await visibleAlert(p, "staedte.csv", ja("The file is too large for the preview."));
     },
   },
   {
@@ -3417,7 +3421,7 @@ export const STATES = [
     name: "office-slide-table",
     open: async (p, c) => {
       const viewer = await openSlides(p, c);
-      await viewer.getByRole("button", { name: "Nächste Folie" }).click();
+      await viewer.getByRole("button", { name: ja("Next slide") }).click();
       await reached(p, "picture", () => [...document.querySelectorAll("img.office-image")].some((img) => img.complete && img.naturalWidth > 0));
     },
   },
@@ -3450,11 +3454,11 @@ export const STATES = [
   },
   {
     name: "office-large",
-    alert: { dialog: "protokoll.docx", text: "Die Datei ist zu groß für die Vorschau. Du kannst sie herunterladen. Herunterladen" },
+    alert: { dialog: "protokoll.docx", text: `${ja("The file is too large for the preview. You can download it.")} ${ja("Download")}` },
     open: async (p, c) => {
       await p.route(/\/office(\?|$)/, (route) => route.fulfill({ status: 413 }));
-      await openViewerCard(p, c, "Vorschau von „protokoll.docx“ öffnen", "protokoll.docx");
-      await visibleAlert(p, "protokoll.docx", "Die Datei ist zu groß für die Vorschau.");
+      await openViewerCard(p, c, ja("Open preview of “{0}”", "protokoll.docx"), "protokoll.docx");
+      await visibleAlert(p, "protokoll.docx", ja("The file is too large for the preview."));
     },
   },
   {
@@ -3468,8 +3472,8 @@ export const STATES = [
     name: "model-viewer-menu",
     open: async (p, c) => {
       const viewer = await openModel(p, c);
-      await viewer.getByRole("button", { name: "Ansicht", exact: true }).click();
-      await visible(viewer.getByRole("menuitemradio", { name: "Oben" }));
+      await viewer.getByRole("button", { name: ja("View||3D view"), exact: true }).click();
+      await visible(viewer.getByRole("menuitemradio", { name: ja("Top||3D view") }));
     },
   },
   {
@@ -3495,12 +3499,12 @@ export const STATES = [
   },
   {
     name: "model-viewer-problem",
-    alert: { dialog: "Würfel.stl", text: "Die Datei konnte nicht geladen werden." },
+    alert: { dialog: "Würfel.stl", text: ja("The file could not be loaded.") },
     open: async (p, c) => {
       // The model's file (/api/files/<id>, fetched by the viewer) is gone.
       await p.route(/\/api\/files\/[\w-]+$/, (route) => (route.request().resourceType() === "fetch" ? route.fulfill({ status: 404 }) : route.fallback()));
-      await openViewerCard(p, c, "3D-Modell „Würfel.stl“ öffnen", "Würfel.stl");
-      await visibleAlert(p, "Würfel.stl", "Die Datei konnte nicht geladen werden.");
+      await openViewerCard(p, c, ja("Open 3D model “{0}”", "Würfel.stl"), "Würfel.stl");
+      await visibleAlert(p, "Würfel.stl", ja("The file could not be loaded."));
     },
   },
   {
@@ -3509,15 +3513,15 @@ export const STATES = [
     open: async (p, c) => {
       const viewer = await openDrawing(p, c);
       await measureDrawing(p, viewer);
-      await viewer.getByRole("button", { name: "Layer", exact: true }).click();
-      await visible(viewer.getByRole("region", { name: "Layer" }));
+      await viewer.getByRole("button", { name: ja("Layers"), exact: true }).click();
+      await visible(viewer.getByRole("region", { name: ja("Layers") }));
     },
   },
   {
     name: "drawing-viewer-dark-paper",
     open: async (p, c) => {
       const viewer = await openDrawing(p, c);
-      await viewer.getByRole("button", { name: "Dunkles Papier" }).click();
+      await viewer.getByRole("button", { name: ja("Dark paper") }).click();
       await visible(viewer.locator('.viewer2d-stage[data-paper="dark"]'));
     },
   },
@@ -3527,8 +3531,8 @@ export const STATES = [
     open: async (p, c) => {
       const viewer = await openDrawing(p, c);
       await measureDrawing(p, viewer, true);
-      await viewer.getByRole("button", { name: "Layer", exact: true }).click();
-      await visible(viewer.getByRole("region", { name: "Layer" }));
+      await viewer.getByRole("button", { name: ja("Layers"), exact: true }).click();
+      await visible(viewer.getByRole("region", { name: ja("Layers") }));
     },
   },
   {
@@ -3536,8 +3540,8 @@ export const STATES = [
     name: "drawing-viewer-loading",
     open: async (p, c) => {
       await p.route(/\/api\/files\/[\w-]+$/, (route) => (route.request().resourceType() === "fetch" ? undefined : route.fallback()));
-      const viewer = await openViewerCard(p, c, "Zeichnung „Grundriss.dxf“ öffnen", "Grundriss.dxf");
-      await visible(viewer.getByText("Zeichnung wird geladen …"));
+      const viewer = await openViewerCard(p, c, ja("Open drawing “{0}”", "Grundriss.dxf"), "Grundriss.dxf");
+      await visible(viewer.getByText(ja("Loading drawing …")));
     },
   },
   // Forms (Tailwind unit U4): the form view with its sharing settings, the
