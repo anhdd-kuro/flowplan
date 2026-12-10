@@ -5689,6 +5689,86 @@
         "modules/admin/user-activity.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); recordWorkspaceActivity is insert().select() with NOT EXISTS; recordActivity decides the idle CASE in TypeScript (last_active_at only moves forward). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/instance-ops.ts",
+      "names": [
+        "workspaceBytes",
+        "workspaceQuotaMb",
+        "instanceMetrics",
+        "workspaceUsage",
+        "setWorkspaceQuota",
+        "prometheusMetrics"
+      ],
+      "to": [
+        "modules/admin/instance-ops.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); figure() (new) reads one number; sum and length(bytea) aggregates stay in sql`` so the driver's types are unchanged. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/admin-ops.ts",
+      "names": [
+        "opsEventSummary",
+        "sweepOpsEvents",
+        "workerRow",
+        "workerStatuses",
+        "webhookFailures",
+        "storageByWorkspace",
+        "auditExport",
+        "readSetting",
+        "writeSetting",
+        "alertSettingsForAdmin",
+        "activeAlerts",
+        "checkHealthAlerts",
+        "sendIncidentAlert"
+      ],
+      "to": [
+        "modules/admin/admin-ops.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ops_alerts in modules/admin/db-schema, the others in modules/platform/db-schema); countOf() and claimAlert() (new); the alert claim is ON CONFLICT DO NOTHING counted with changes(). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/instance-banners.ts",
+      "names": [
+        "listBanners",
+        "saveBanner",
+        "deleteBanner",
+        "showBannerAgain",
+        "bannersFor",
+        "dismissBanner"
+      ],
+      "to": [
+        "modules/admin/instance-banners.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (instance_banners and instance_banner_seen in modules/admin/db-schema, users in modules/platform/db-schema); b.* reads select BannerRow's columns (the rows only reach toBanner/stateOf); bannersFor's MIN over a UNION ALL is one min(case …) per column, the smaller taken in TypeScript (Drizzle parenthesizes UNION parts, which SQLite refuses). Raw: dismissBanner's upsert with sql.greatest (dialect SQL). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/restarts/history.ts",
+      "names": [
+        "recordPreviousRuns",
+        "currentChain",
+        "checkRestartIncident",
+        "openRestartIncident",
+        "sweepRestartEvents",
+        "restartHistory",
+        "restartDetail",
+        "COLUMNS"
+      ],
+      "to": [
+        "modules/admin/restarts/history.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (restart_events in modules/admin/db-schema); COLUMNS is an object of columns; restartHistory's LIMIT/OFFSET come from whole() (integers ≥ 0). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/admin/cluster/system.ts",
+      "names": [
+        "count",
+        "systemOverview"
+      ],
+      "to": [
+        "modules/admin/cluster/system.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); count() takes a table and a where clause. Raw: databaseVersion (catalog functions current_setting, sqlite_version). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

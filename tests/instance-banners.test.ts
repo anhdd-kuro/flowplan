@@ -57,3 +57,18 @@ test("banners: time window, pause and audience", async () => {
   assert.equal((await bannersFor({ ...mia, apiScope: "read" }, T)).length, 0, "not for API tokens");
   await assert.rejects(async () => await saveBanner(admin, { message: "x", startsAt: T + 2 * H, endsAt: T + H }, T), /Ende/);
 });
+
+test("banners: a kept answer ends at the next start or end of a banner that is not paused", async () => {
+  const { withTrackedReads } = await import("../modules/platform/read-memo");
+  const admin = await person(true);
+  const mia = await person();
+  const D = T + 100 * 24 * H;
+  await saveBanner(admin, { message: "Später", startsAt: D + 3 * H, endsAt: D + 9 * H }, D);
+  await saveBanner(admin, { message: "Pausiert", startsAt: D + H, endsAt: D + 2 * H, paused: true }, D);
+  await saveBanner(admin, { message: "Jetzt", endsAt: D + 5 * H }, D);
+  const until = async (now: number) => (await withTrackedReads(() => bannersFor(mia, now))).until;
+  assert.equal(await until(D), D + 3 * H, "the next start");
+  assert.equal(await until(D + 4 * H), D + 5 * H, "then the next end");
+  assert.equal(await until(D + 6 * H), D + 9 * H);
+  assert.equal(await until(D + 10 * H), Infinity, "nothing ahead");
+});

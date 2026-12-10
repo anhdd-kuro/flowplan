@@ -152,3 +152,26 @@ test("maintenance notice: shown until its end, then hidden", async () => {
   assert.equal(await ops.maintenanceNotice(now), null);
   await flushOpsEvents();
 });
+
+test("worker status of the calendar sync: mappings, the latest sync, failing ones and the newest error", async () => {
+  const calendar = async () => (await ops.workerStatuses()).find((w) => w.key === "calendar-sync")!;
+  const none = await calendar();
+  assert.deepEqual([none.active, none.lastRun, none.error, none.detail], [false, null, null, undefined]);
+  const wid = await createWorkspace(admin.id, "Kalender");
+  const page = id();
+  await run("INSERT INTO pages(id,workspace_id,space_id,title,kind) VALUES(?,?,(SELECT id FROM spaces WHERE workspace_id=? LIMIT 1),'Termine','database')", page, wid, wid);
+  const connection = id();
+  await run("INSERT INTO calendar_connections(id,user_id,provider,refresh_token,created_at) VALUES(?,?,?,?,?)", connection, admin.id, "google", "r", 1);
+  const mapping = (view: string, lastSync: number | null, error: string | null, failures: number, nextAt: number) =>
+    run(
+      "INSERT INTO calendar_sync_mappings(id,connection_id,user_id,page_id,view_id,calendar_id,last_sync_at,last_error,failures,next_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+      id(), connection, admin.id, page, view, `cal-${view}`, lastSync, error, failures, nextAt, 1,
+    );
+  await mapping("a", 5000, null, 0, 10);
+  await mapping("b", null, "old error", 0, 30);
+  await mapping("c", 7000, "Token abgelaufen", 2, 20);
+  await mapping("d", 6000, "Kalender gelöscht", 1, 40);
+  const now = 1_000_000;
+  const status = (await ops.workerStatuses(now)).find((w) => w.key === "calendar-sync")!;
+  assert.deepEqual([status.active, status.lastRun, status.error, status.errorAt, status.detail], [true, 7000, "Kalender gelöscht", now, "2/4"]);
+});

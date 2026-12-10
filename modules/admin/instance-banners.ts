@@ -7,7 +7,12 @@
 // that went out can be paused, shown again to everyone or deleted; the
 // administration sees how many closed and how many followed the link.
 import { z } from "zod";
-import { all, audit, id, one, run, sql } from "@/modules/platform/db";
+import { and, count, desc, eq, gt, isNull, lte, notExists, or, sql as q } from "drizzle-orm";
+import { audit, id, run, sql } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { instanceBannersTable } from "@/modules/admin/db-schema/instance-banners";
+import { instanceBannerSeenTable } from "@/modules/admin/db-schema/instance-banner-seen";
 import { keepUntil } from "@/modules/platform/read-memo";
 import { adminUserIds } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
@@ -42,6 +47,26 @@ export type AdminBanner = Banner & {
   reach: number;
   state: "active" | "planned" | "ended" | "paused";
 };
+
+const b = instanceBannersTable,
+  seen = instanceBannerSeenTable;
+// Every column of BannerRow.
+const BANNER_ROW = {
+  id: b.id,
+  title: b.title,
+  message: b.message,
+  link_url: b.link_url,
+  link_label: b.link_label,
+  tone: b.tone,
+  audience: b.audience,
+  surface: b.surface,
+  starts_at: b.starts_at,
+  ends_at: b.ends_at,
+  paused: b.paused,
+  created_at: b.created_at,
+  updated_at: b.updated_at,
+};
+const bannerExists = async (bannerId: string) => (await orm.select({ one: q`1` }).from(b).where(eq(b.id, bannerId)).limit(1)).length > 0;
 
 type BannerRow = {
   id: string;
@@ -111,11 +136,13 @@ function stateOf(r: BannerRow, now: number): AdminBanner["state"] {
 
 export async function listBanners(user: Identity, now = Date.now()): Promise<AdminBanner[]> {
   requireAdmin(user);
-  const people = (await one<{ n: number }>("SELECT COUNT(*) n FROM users WHERE disabled=0"))?.n ?? 0;
-  const rows = await all<BannerRow & { closed: number; clicked: number }>(
-    `SELECT b.*,COUNT(s.user_id) closed,COALESCE(SUM(s.clicked),0) clicked FROM instance_banners b
-     LEFT JOIN instance_banner_seen s ON s.banner_id=b.id GROUP BY b.id ORDER BY b.created_at DESC`,
-  );
+  const people = (await orm.select({ n: count() }).from(usersTable).where(eq(usersTable.disabled, 0)))[0]?.n ?? 0;
+  const rows: (BannerRow & { closed: number; clicked: number })[] = await orm
+    .select({ ...BANNER_ROW, closed: count(seen.user_id), clicked: q<number>`coalesce(sum(${seen.clicked}),0)` })
+    .from(b)
+    .leftJoin(seen, eq(seen.banner_id, b.id))
+    .groupBy(b.id)
+    .orderBy(desc(b.created_at));
   const admins = rows.some((r) => r.audience === "admins") ? (await adminCount()) : 0;
   return rows.map((r) => ({
     ...toBanner(r),
@@ -132,45 +159,47 @@ const adminCount = async () => (await adminUserIds()).length;
 
 export async function saveBanner(user: Identity, body: unknown, now = Date.now()) {
   requireAdmin(user);
-  const b = input.parse(body);
-  const link = safeBannerLink(b.linkUrl);
+  const v = input.parse(body);
+  const link = safeBannerLink(v.linkUrl);
   if (link === undefined) throw new HttpError(400, "Der Link muss mit https:// beginnen oder auf eine Seite dieser Instanz zeigen.");
-  if (b.startsAt && b.endsAt && b.endsAt <= b.startsAt) throw new HttpError(400, "Das Ende muss nach dem Beginn liegen.");
-  if (b.endsAt && b.endsAt <= now && !b.id) throw new HttpError(400, "Das Ende liegt in der Vergangenheit.");
-  const values = [b.title, b.message, link, link ? b.linkLabel || null : null, b.tone, b.audience, b.surface, b.startsAt, b.endsAt, b.paused ? 1 : 0, now] as const;
-  if (b.id) {
-    if (!(await one("SELECT 1 FROM instance_banners WHERE id=?", b.id))) throw new HttpError(404, "Banner nicht gefunden.");
-    await run(
-      "UPDATE instance_banners SET title=?,message=?,link_url=?,link_label=?,tone=?,audience=?,surface=?,starts_at=?,ends_at=?,paused=?,updated_at=? WHERE id=?",
-      ...values,
-      b.id,
-    );
-    await audit(user.id, "admin.banner.update", b.id, b.message.slice(0, 80));
-    return b.id;
+  if (v.startsAt && v.endsAt && v.endsAt <= v.startsAt) throw new HttpError(400, "Das Ende muss nach dem Beginn liegen.");
+  if (v.endsAt && v.endsAt <= now && !v.id) throw new HttpError(400, "Das Ende liegt in der Vergangenheit.");
+  const values = {
+    title: v.title,
+    message: v.message,
+    link_url: link,
+    link_label: link ? v.linkLabel || null : null,
+    tone: v.tone,
+    audience: v.audience,
+    surface: v.surface,
+    starts_at: v.startsAt,
+    ends_at: v.endsAt,
+    paused: v.paused ? 1 : 0,
+    updated_at: now,
+  };
+  if (v.id) {
+    if (!(await bannerExists(v.id))) throw new HttpError(404, "Banner nicht gefunden.");
+    await orm.update(b).set(values).where(eq(b.id, v.id));
+    await audit(user.id, "admin.banner.update", v.id, v.message.slice(0, 80));
+    return v.id;
   }
-  if (((await one<{ n: number }>("SELECT COUNT(*) n FROM instance_banners"))?.n ?? 0) >= MAX_BANNERS)
+  if (((await orm.select({ n: count() }).from(b))[0]?.n ?? 0) >= MAX_BANNERS)
     throw new HttpError(400, `Höchstens ${MAX_BANNERS} Banner – lösche zuerst alte.`);
   const bannerId = id();
-  await run(
-    "INSERT INTO instance_banners(title,message,link_url,link_label,tone,audience,surface,starts_at,ends_at,paused,updated_at,id,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-    ...values,
-    bannerId,
-    user.id,
-    now,
-  );
-  await audit(user.id, "admin.banner.create", bannerId, b.message.slice(0, 80));
+  await orm.insert(b).values({ ...values, id: bannerId, created_by: user.id, created_at: now });
+  await audit(user.id, "admin.banner.create", bannerId, v.message.slice(0, 80));
   return bannerId;
 }
 
 export async function deleteBanner(user: Identity, bannerId: string) {
   requireAdmin(user);
-  await run("DELETE FROM instance_banners WHERE id=?", bannerId);
+  await orm.delete(b).where(eq(b.id, bannerId));
   await audit(user.id, "admin.banner.delete", bannerId, "");
 }
 // Everyone sees it again, also those who closed it.
 export async function showBannerAgain(user: Identity, bannerId: string) {
   requireAdmin(user);
-  await run("DELETE FROM instance_banner_seen WHERE banner_id=?", bannerId);
+  await orm.delete(seen).where(eq(seen.banner_id, bannerId));
   await audit(user.id, "admin.banner.reset", bannerId, "");
 }
 
@@ -178,29 +207,39 @@ export async function showBannerAgain(user: Identity, bannerId: string) {
 export async function bannersFor(user: Identity, now = Date.now()): Promise<Banner[]> {
   if (user.apiScope || user.demo) return [];
   // A kept bootstrap (modules/platform/kept-answers.ts) ends when a banner starts or ends.
-  const next = await one<{ at: number | null }>(
-    "SELECT MIN(at) at FROM (SELECT starts_at at FROM instance_banners WHERE paused=0 AND starts_at>? UNION ALL SELECT ends_at at FROM instance_banners WHERE paused=0 AND ends_at>?) t",
-    now,
-    now,
-  );
-  if (next?.at != null) keepUntil(Number(next.at));
-  return (await all<BannerRow>(
-    `SELECT b.* FROM instance_banners b
-     WHERE b.paused=0 AND (b.starts_at IS NULL OR b.starts_at<=?) AND (b.ends_at IS NULL OR b.ends_at>?)
-       AND (b.audience='all' OR ?=1)
-       AND NOT EXISTS (SELECT 1 FROM instance_banner_seen s WHERE s.banner_id=b.id AND s.user_id=?)
-     ORDER BY b.created_at DESC LIMIT 3`,
-    now,
-    now,
-    user.isAdmin ? 1 : 0,
-    user.id,
-  )).map(toBanner);
+  // The earliest start and the earliest end still ahead (one MIN over both
+  // as before; Drizzle's UNION parenthesizes its parts, which SQLite refuses).
+  const [next] = await orm
+    .select({
+      start: q<number | null>`min(case when ${b.starts_at} > ${now} then ${b.starts_at} end)`,
+      end: q<number | null>`min(case when ${b.ends_at} > ${now} then ${b.ends_at} end)`,
+    })
+    .from(b)
+    .where(eq(b.paused, 0));
+  const ahead = [next?.start, next?.end].filter((at) => at != null).map(Number);
+  if (ahead.length) keepUntil(Math.min(...ahead));
+  const rows: BannerRow[] = await orm
+    .select(BANNER_ROW)
+    .from(b)
+    .where(
+      and(
+        eq(b.paused, 0),
+        or(isNull(b.starts_at), lte(b.starts_at, now)),
+        or(isNull(b.ends_at), gt(b.ends_at, now)),
+        user.isAdmin ? undefined : eq(b.audience, "all"),
+        notExists(orm.select({ one: q`1` }).from(seen).where(and(eq(seen.banner_id, b.id), eq(seen.user_id, user.id)))),
+      ),
+    )
+    .orderBy(desc(b.created_at))
+    .limit(3);
+  return rows.map(toBanner);
 }
 
 // Closed, or its link followed: gone for this person.
 export async function dismissBanner(user: Identity, bannerId: string, clicked: boolean, now = Date.now()) {
   if (user.apiScope) throw new HttpError(403, "Nicht mit einem API-Token.");
-  if (!(await one("SELECT 1 FROM instance_banners WHERE id=?", bannerId))) return { ok: false };
+  if (!(await bannerExists(bannerId))) return { ok: false };
+  // Raw: sql.greatest is dialect SQL (MAX on SQLite, greatest on PostgreSQL).
   await run(
     `INSERT INTO instance_banner_seen(banner_id,user_id,dismissed_at,clicked) VALUES(?,?,?,?) ON CONFLICT(banner_id,user_id) DO UPDATE SET clicked=${sql.greatest("instance_banner_seen.clicked", "excluded.clicked")}`,
     bannerId,

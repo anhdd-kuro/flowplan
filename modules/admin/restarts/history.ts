@@ -14,7 +14,10 @@
 // `incident` is claimed atomically), then the operator's webhook (event
 // ops.unexpected_restart), the administrators' chat apps, the landing
 // page's tile (for 24 hours) and an activity log entry.
-import { all, audit, id, one, run } from "@/modules/platform/db";
+import { and, count, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
+import { audit, id } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { restartEventsTable } from "@/modules/admin/db-schema/restart-events";
 import { ct } from "@/modules/platform/content-locale";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireOpsAdmin } from "@/modules/admin/admin-ops";
@@ -67,7 +70,25 @@ type Db = {
   line_count: number;
   incident: string | null;
 };
-const COLUMNS = "id,at,ended_at,instance,host,previous_start,uptime_ms,reason,signal,exit_code,version,heartbeat,error,line_count,incident";
+const r = restartEventsTable;
+// Every column of Db.
+const COLUMNS = {
+  id: r.id,
+  at: r.at,
+  ended_at: r.ended_at,
+  instance: r.instance,
+  host: r.host,
+  previous_start: r.previous_start,
+  uptime_ms: r.uptime_ms,
+  reason: r.reason,
+  signal: r.signal,
+  exit_code: r.exit_code,
+  version: r.version,
+  heartbeat: r.heartbeat,
+  error: r.error,
+  line_count: r.line_count,
+  incident: r.incident,
+};
 
 const parse = <T>(text: string | null): T | null => {
   try {
@@ -111,25 +132,24 @@ export async function recordPreviousRuns(runs: PreviousRun[], now = Date.now()) 
     const h = prev.heartbeat;
     const unexpected = c.reason !== "clean";
     const rowId = id();
-    await run(
-      `INSERT INTO restart_events(${COLUMNS},log_lines) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      rowId,
-      now,
-      c.endedAt,
-      String(h.instance || h.key).slice(0, 120),
-      String(h.host || "").slice(0, 80),
-      h.startedAt,
-      c.uptimeMs,
-      c.reason,
-      c.signal,
-      c.code,
-      h.version ? String(h.version).slice(0, 40) : null,
-      JSON.stringify(h),
-      c.error ? c.error.slice(0, 6000) : null,
-      unexpected ? prev.lines.length : 0,
-      null,
-      unexpected && prev.lines.length ? JSON.stringify(prev.lines) : null,
-    );
+    await orm.insert(r).values({
+      id: rowId,
+      at: now,
+      ended_at: c.endedAt,
+      instance: String(h.instance || h.key).slice(0, 120),
+      host: String(h.host || "").slice(0, 80),
+      previous_start: h.startedAt,
+      uptime_ms: c.uptimeMs,
+      reason: c.reason,
+      signal: c.signal,
+      exit_code: c.code,
+      version: h.version ? String(h.version).slice(0, 40) : null,
+      heartbeat: JSON.stringify(h),
+      error: c.error ? c.error.slice(0, 6000) : null,
+      line_count: unexpected ? prev.lines.length : 0,
+      incident: null,
+      log_lines: unexpected && prev.lines.length ? JSON.stringify(prev.lines) : null,
+    });
     written.push(rowId);
     if (unexpected)
       console.warn(
@@ -143,10 +163,12 @@ export async function recordPreviousRuns(runs: PreviousRun[], now = Date.now()) 
 // The unexpected restarts of the last week, newest first, cut where two
 // are an hour or more apart: the current chain.
 async function currentChain(now: number) {
-  const recent = await all<{ id: string; at: number; reason: RestartReason; incident: string | null; instance: string; error: string | null }>(
-    "SELECT id,at,reason,incident,instance,error FROM restart_events WHERE reason<>'clean' AND at>=? ORDER BY at DESC LIMIT 200",
-    now - 7 * DAY,
-  );
+  const recent = (await orm
+    .select({ id: r.id, at: r.at, reason: r.reason, incident: r.incident, instance: r.instance, error: r.error })
+    .from(r)
+    .where(and(ne(r.reason, "clean"), gte(r.at, now - 7 * DAY)))
+    .orderBy(desc(r.at))
+    .limit(200)) as { id: string; at: number; reason: RestartReason; incident: string | null; instance: string; error: string | null }[];
   const chain: typeof recent = [];
   for (const r of recent) {
     if (chain.length && Number(chain[chain.length - 1].at) - Number(r.at) >= INCIDENT_GAP_MS) break;
@@ -173,8 +195,8 @@ export async function checkRestartIncident(now = Date.now()) {
   const first = chain[chain.length - 1];
   const key = `restart:${first.id}`;
   // Claimed on the first row: one process opens it, once.
-  const opened = (await run("UPDATE restart_events SET incident=? WHERE id=? AND incident IS NULL", key, first.id)).changes > 0;
-  await run(`UPDATE restart_events SET incident=? WHERE incident IS NULL AND id IN (${chain.map(() => "?").join(",")})`, key, ...chain.map((r) => r.id));
+  const opened = (await changes(orm.update(r).set({ incident: key }).where(and(eq(r.id, first.id), isNull(r.incident))))) > 0;
+  await orm.update(r).set({ incident: key }).where(and(isNull(r.incident), inArray(r.id, chain.map((c) => c.id))));
   if (!opened) return null;
   const instances = [...new Set(chain.map((r) => r.instance).filter(Boolean))];
   const crash = chain.find((r) => r.reason === "crash");
@@ -198,14 +220,14 @@ export async function checkRestartIncident(now = Date.now()) {
 // For the health alerts and the landing page (modules/admin/admin-ops.ts activeAlerts):
 // an incident whose last restart is less than a day old.
 export async function openRestartIncident(now = Date.now()) {
-  const last = await one<{ incident: string; at: number }>("SELECT incident,at FROM restart_events WHERE incident IS NOT NULL ORDER BY at DESC LIMIT 1");
+  const [last] = (await orm.select({ incident: r.incident, at: r.at }).from(r).where(isNotNull(r.incident)).orderBy(desc(r.at)).limit(1)) as { incident: string; at: number }[];
   if (!last || Number(last.at) < now - INCIDENT_SHOWN_MS) return null;
-  const n = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM restart_events WHERE incident=?", last.incident))?.n || 0);
+  const n = Number((await orm.select({ n: count() }).from(r).where(eq(r.incident, last.incident)))[0]?.n || 0);
   return { key: last.incident, restarts: n, lastAt: Number(last.at) };
 }
 
 export async function sweepRestartEvents(now = Date.now()) {
-  await run("DELETE FROM restart_events WHERE at<?", now - RESTARTS_KEEP_DAYS * DAY);
+  await orm.delete(r).where(lt(r.at, now - RESTARTS_KEEP_DAYS * DAY));
   sweepLogFiles(now, RESTARTS_KEEP_DAYS * DAY);
 }
 
@@ -234,14 +256,23 @@ export async function restartHistory(now = Date.now(), page: RestartPage = {}): 
   const offset = whole(page.offset, 0, 100_000);
   const limit = Math.max(1, whole(page.limit, RESTARTS_PAGE, RESTARTS_PAGE_MAX));
   const only: RestartFilter = page.only === "unexpected" ? "unexpected" : "all";
-  const where = `at>=?${only === "unexpected" ? " AND reason<>'clean'" : ""}`;
-  const rows = await all<Db>(`SELECT ${COLUMNS} FROM restart_events WHERE ${where} ORDER BY at DESC, id DESC LIMIT ? OFFSET ?`, since, limit, offset);
+  // limit and offset are whole numbers ≥ 0 (whole()), as Drizzle needs them.
+  const rows = (await orm
+    .select(COLUMNS)
+    .from(r)
+    .where(and(gte(r.at, since), only === "unexpected" ? ne(r.reason, "clean") : undefined))
+    .orderBy(desc(r.at), desc(r.id))
+    .limit(limit)
+    .offset(offset)) as Db[];
   // Portable SQL (SQLite and PostgreSQL): no boolean sums, no "day" alias.
-  const c = await one<{ n: number; unexpected: number; last_day: number }>(
-    "SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN reason<>'clean' THEN 1 ELSE 0 END),0) AS unexpected, COALESCE(SUM(CASE WHEN reason<>'clean' AND at>=? THEN 1 ELSE 0 END),0) AS last_day FROM restart_events WHERE at>=?",
-    now - DAY,
-    since,
-  );
+  const [c] = await orm
+    .select({
+      n: count(),
+      unexpected: sql<number>`coalesce(sum(case when ${r.reason} <> 'clean' then 1 else 0 end),0)`,
+      last_day: sql<number>`coalesce(sum(case when ${r.reason} <> 'clean' and ${r.at} >= ${now - DAY} then 1 else 0 end),0)`,
+    })
+    .from(r)
+    .where(gte(r.at, since));
   const counts = { all: Number(c?.n || 0), unexpected: Number(c?.unexpected || 0) };
   const total = only === "unexpected" ? counts.unexpected : counts.all;
   return {
@@ -256,14 +287,14 @@ export async function restartHistory(now = Date.now(), page: RestartPage = {}): 
   };
 }
 export async function restartDetail(restartId: string): Promise<RestartDetail> {
-  const r = await one<Db & { log_lines: string | null }>(`SELECT ${COLUMNS},log_lines FROM restart_events WHERE id=?`, restartId);
-  if (!r) throw new HttpError(404, "Dieser Neustart ist nicht (mehr) gespeichert.");
-  const lines = parse<unknown[]>(r.log_lines);
+  const [d] = (await orm.select({ ...COLUMNS, log_lines: r.log_lines }).from(r).where(eq(r.id, restartId)).limit(1)) as (Db & { log_lines: string | null })[];
+  if (!d) throw new HttpError(404, "Dieser Neustart ist nicht (mehr) gespeichert.");
+  const lines = parse<unknown[]>(d.log_lines);
   return {
-    ...row(r),
-    errorText: r.error,
+    ...row(d),
+    errorText: d.error,
     logLines: Array.isArray(lines) ? lines.map((l) => String(l)) : [],
-    heartbeat: parse<Heartbeat>(r.heartbeat),
+    heartbeat: parse<Heartbeat>(d.heartbeat),
   };
 }
 // The route (app/api/admin/monitoring/handler.ts ?view=restarts|restart,

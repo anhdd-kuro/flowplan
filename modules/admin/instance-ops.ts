@@ -3,7 +3,27 @@ import { storageStatus, uploadsInFlightCount } from "@/modules/platform/storage"
 import { timingSafeEqual } from "node:crypto";
 import { statSync } from "node:fs";
 import { resolve } from "node:path";
-import { all, databaseBytes, lockFor, one, run } from "@/modules/platform/db";
+import { and, count as countRows, eq, gt, gte, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
+import { databaseBytes, lockFor } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
+import { dateRemindersTable } from "@/modules/platform/db-schema/date-reminders";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { notebookStickersTable } from "@/modules/platform/db-schema/notebook-stickers";
+import { notebookTemplatesTable } from "@/modules/platform/db-schema/notebook-templates";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { pushDeliveriesTable } from "@/modules/platform/db-schema/push-deliveries";
+import { rowSnapshotsTable } from "@/modules/platform/db-schema/row-snapshots";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { searchDirtyTable } from "@/modules/platform/db-schema/search-dirty";
+import { securityBlocksTable } from "@/modules/platform/db-schema/security-blocks";
+import { securityIncidentsTable } from "@/modules/platform/db-schema/security-incidents";
+import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
+import { templateFilesTable } from "@/modules/platform/db-schema/template-files";
+import { templatesTable } from "@/modules/platform/db-schema/templates";
+import { workspaceFontsTable } from "@/modules/platform/db-schema/workspace-fonts";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { HttpError } from "@/modules/platform/http-error";
 import { retentionDays } from "@/modules/documents/version-history";
 import { instanceSettings } from "@/modules/instance/instance-settings";
@@ -26,39 +46,38 @@ export async function defaultQuotaMb() {
   const value = Number(process.env.FLOWPLAN_WORKSPACE_QUOTA_MB || 0);
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
 }
+// The one figure `n` a query reads (null without rows), as a number.
+const figure = async (query: PromiseLike<{ n: unknown }[]>) => Number((await query)[0]?.n || 0);
 export async function workspaceBytes(workspaceId: string) {
+  const f = filesTable,
+    p = pagesTable,
+    tf = templateFilesTable,
+    t = templatesTable,
+    ns = notebookStickersTable,
+    nt = notebookTemplatesTable,
+    wf = workspaceFontsTable,
+    c = chatChannelsTable;
   return (
-    Number(
-      (await one<{ n: number | null }>(
-        "SELECT SUM(f.size) n FROM files f JOIN pages p ON p.id=f.page_id WHERE p.workspace_id=?",
-        workspaceId,
-      ))?.n || 0,
-    ) +
-    Number(
-      (await one<{ n: number | null }>(
-        "SELECT SUM(length(tf.data)) n FROM template_files tf JOIN templates t ON t.id=tf.template_id WHERE t.workspace_id=?",
-        workspaceId,
-      ))?.n || 0,
-    ) +
+    (await figure(orm.select({ n: sql`sum(${f.size})` }).from(f).innerJoin(p, eq(p.id, f.page_id)).where(eq(p.workspace_id, workspaceId)))) +
+    (await figure(orm.select({ n: sql`sum(length(${tf.data}))` }).from(tf).innerJoin(t, eq(t.id, tf.template_id)).where(eq(t.workspace_id, workspaceId)))) +
     // Notebook stickers and paper templates (modules/notebooks/notebook-library.ts).
-    Number((await one<{ n: number | null }>("SELECT SUM(COALESCE(length(data),0)) n FROM notebook_stickers WHERE workspace_id=?", workspaceId))?.n || 0) +
-    Number((await one<{ n: number | null }>("SELECT SUM(length(data)) n FROM notebook_templates WHERE workspace_id=?", workspaceId))?.n || 0) +
+    (await figure(orm.select({ n: sql`sum(coalesce(length(${ns.data}),0))` }).from(ns).where(eq(ns.workspace_id, workspaceId)))) +
+    (await figure(orm.select({ n: sql`sum(length(${nt.data}))` }).from(nt).where(eq(nt.workspace_id, workspaceId)))) +
     // Faces uploaded for the workspace's look (modules/appearance/workspace-fonts.ts).
-    Number((await one<{ n: number | null }>("SELECT SUM(length(data)) n FROM workspace_fonts WHERE workspace_id=?", workspaceId))?.n || 0) +
+    (await figure(orm.select({ n: sql`sum(length(${wf.data}))` }).from(wf).where(eq(wf.workspace_id, workspaceId)))) +
     // Files uploaded into chat conversations (#951, modules/chat/chat-files.ts).
-    Number(
-      (await one<{ n: number | null }>(
-        "SELECT SUM(f.size) n FROM files f JOIN chat_channels c ON c.id=f.chat_channel_id WHERE f.page_id IS NULL AND c.workspace_id=?",
-        workspaceId,
-      ))?.n || 0,
-    )
+    (await figure(
+      orm
+        .select({ n: sql`sum(${f.size})` })
+        .from(f)
+        .innerJoin(c, eq(c.id, f.chat_channel_id))
+        .where(and(isNull(f.page_id), eq(c.workspace_id, workspaceId))),
+    ))
   );
 }
 export async function workspaceQuotaMb(workspaceId: string) {
-  const own = (await one<{ quota_mb: number | null }>(
-    "SELECT quota_mb FROM workspaces WHERE id=?",
-    workspaceId,
-  ))?.quota_mb;
+  const w = workspacesTable;
+  const own = (await orm.select({ quota_mb: w.quota_mb }).from(w).where(eq(w.id, workspaceId)).limit(1))[0]?.quota_mb;
   return own ?? await defaultQuotaMb();
 }
 // Throws before a write that would exceed the workspace quota.
@@ -110,33 +129,29 @@ function fileSize(path: string) {
 export async function instanceMetrics(options: { shared?: boolean } = {}) {
   const dir = resolve(/*turbopackIgnore: true*/ process.env.FLOWPLAN_DATA_DIR || "./data");
   const shared = options.shared ?? true;
-  const count = async (sql: string, ...args: (string | number)[]) =>
-    shared ? Number((await one<{ n: number }>(sql, ...args))?.n || 0) : 0;
+  // Not run at all when not shared.
+  const count = async (table: PgTable, where?: SQL) => (shared ? await figure(orm.select({ n: countRows() }).from(table).where(where)) : 0);
+  const sum = async (table: PgTable, total: SQL) => (shared ? await figure(orm.select({ n: total }).from(table)) : 0);
+  const f = filesTable,
+    p = pagesTable,
+    pd = pushDeliveriesTable;
   const demos = await demoCounts();
   return {
     databaseBytes: shared ? await databaseBytes() : 0,
     uploadBytes:
-      (await count("SELECT COALESCE(SUM(size),0) n FROM files")) +
-      (await count("SELECT COALESCE(SUM(length(data)),0) n FROM template_files")),
-    files: await count("SELECT COUNT(*) n FROM files"),
-    pages: await count("SELECT COUNT(*) n FROM pages WHERE deleted_at IS NULL"),
+      (await sum(f, sql`coalesce(sum(${f.size}),0)`)) +
+      (await sum(templateFilesTable, sql`coalesce(sum(length(${templateFilesTable.data})),0)`)),
+    files: await count(f),
+    pages: await count(p, isNull(p.deleted_at)),
     // Of those, days of journals (shown apart: "120 Seiten · 340 Journaltage").
-    journalDays: await count("SELECT COUNT(*) n FROM pages WHERE deleted_at IS NULL AND journal_date IS NOT NULL"),
-    trashedPages: await count(
-      "SELECT COUNT(*) n FROM pages WHERE deleted_at IS NOT NULL",
-    ),
-    rows: await count("SELECT COUNT(*) n FROM rows"),
-    snapshots:
-      (await count("SELECT COUNT(*) n FROM snapshots")) +
-      (await count("SELECT COUNT(*) n FROM row_snapshots")),
-    pushPending: await count(
-      "SELECT COUNT(*) n FROM push_deliveries WHERE delivered_at IS NULL AND attempts<5",
-    ),
-    pushFailed: await count(
-      "SELECT COUNT(*) n FROM push_deliveries WHERE delivered_at IS NULL AND attempts>=5",
-    ),
-    searchBacklog: await count("SELECT COUNT(*) n FROM search_dirty"),
-    reminders: await count("SELECT COUNT(*) n FROM date_reminders"),
+    journalDays: await count(p, and(isNull(p.deleted_at), isNotNull(p.journal_date))),
+    trashedPages: await count(p, isNotNull(p.deleted_at)),
+    rows: await count(rowsTable),
+    snapshots: (await count(snapshotsTable)) + (await count(rowSnapshotsTable)),
+    pushPending: await count(pd, and(isNull(pd.delivered_at), lt(pd.attempts, 5))),
+    pushFailed: await count(pd, and(isNull(pd.delivered_at), gte(pd.attempts, 5))),
+    searchBacklog: await count(searchDirtyTable),
+    reminders: await count(dateRemindersTable),
     demosActive: demos.active,
     demosStarted: demos.started,
     retentionDays: await retentionDays(),
@@ -146,9 +161,7 @@ export async function instanceMetrics(options: { shared?: boolean } = {}) {
   };
 }
 export async function workspaceUsage() {
-  return await mapAsync(await all<{ id: string; quota_mb: number | null }>(
-    "SELECT id,quota_mb FROM workspaces",
-  ), async (w) => ({
+  return await mapAsync(await orm.select({ id: workspacesTable.id, quota_mb: workspacesTable.quota_mb }).from(workspacesTable), async (w) => ({
     id: w.id,
     bytes: await workspaceBytes(w.id),
     quotaMb: w.quota_mb,
@@ -156,10 +169,7 @@ export async function workspaceUsage() {
   }));
 }
 export async function setWorkspaceQuota(workspaceId: string, quotaMb: number | null) {
-  if (
-    !(await run("UPDATE workspaces SET quota_mb=? WHERE id=?", quotaMb, workspaceId))
-      .changes
-  )
+  if (!(await changes(orm.update(workspacesTable).set({ quota_mb: quotaMb }).where(eq(workspacesTable.id, workspaceId)))))
     throw new HttpError(404, "Arbeitsbereich nicht gefunden.");
 }
 
@@ -275,14 +285,18 @@ export async function prometheusMetrics() {
       "security_incidents_open",
       "Open security incidents by rule and severity.",
       "gauge",
-      (await all<{ rule: string; severity: string; n: number }>(
-        "SELECT rule,severity,COUNT(*) n FROM security_incidents WHERE resolved_at IS NULL GROUP BY rule,severity",
-      )).map((r) => [{ rule: r.rule, severity: r.severity }, r.n]),
+      (
+        await orm
+          .select({ rule: securityIncidentsTable.rule, severity: securityIncidentsTable.severity, n: countRows() })
+          .from(securityIncidentsTable)
+          .where(isNull(securityIncidentsTable.resolved_at))
+          .groupBy(securityIncidentsTable.rule, securityIncidentsTable.severity)
+      ).map((r) => [{ rule: r.rule, severity: r.severity }, r.n]),
     );
     gauge(
       "security_blocks",
       "Blocked addresses and networks.",
-      Number((await one<{ n: number }>("SELECT COUNT(*) n FROM security_blocks WHERE until IS NULL OR until>?", Date.now()))?.n || 0),
+      await figure(orm.select({ n: countRows() }).from(securityBlocksTable).where(or(isNull(securityBlocksTable.until), gt(securityBlocksTable.until, Date.now())))),
     );
   }
   if (cluster) {

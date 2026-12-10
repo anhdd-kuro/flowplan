@@ -3,7 +3,15 @@
 // the object storage, the instances alive, the leader and what the
 // distributed queues hold. Part of the monitoring overview
 // (modules/admin/admin-monitoring.ts); no secrets (hosts only, no credentials).
+import { and, count as countRows, eq, gt, isNull, lt, lte, type SQL } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
 import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { mailQueueTable } from "@/modules/platform/db-schema/mail-queue";
+import { messengerDeliveriesTable } from "@/modules/platform/db-schema/messenger-deliveries";
+import { pushDeliveriesTable } from "@/modules/platform/db-schema/push-deliveries";
+import { storageQueueTable } from "@/modules/platform/db-schema/storage-queue";
+import { webhookDeliveriesTable } from "@/modules/platform/db-schema/webhook-deliveries";
 import { database, poolStats } from "@/modules/platform/db-driver";
 import { postgresTimeouts } from "@/modules/platform/db-driver/postgres";
 import { clusterMode, instanceId } from "@/modules/platform/cluster/config";
@@ -43,7 +51,12 @@ export type SystemOverview = {
   litestream: LitestreamStatus | null;
 };
 
-const count = async (query: string, ...params: number[]) => Number((await one<{ n: number }>(query, ...params))?.n || 0);
+const count = async (table: PgTable, where: SQL | undefined) => Number((await orm.select({ n: countRows() }).from(table).where(where))[0]?.n || 0);
+const sq = storageQueueTable,
+  mq = mailQueueTable,
+  pd = pushDeliveriesTable,
+  wd = webhookDeliveriesTable,
+  md = messengerDeliveriesTable;
 const hostOf = (url: string) => {
   try {
     const parsed = new URL(url);
@@ -55,6 +68,7 @@ const hostOf = (url: string) => {
 
 async function databaseVersion(kind: "sqlite" | "postgres") {
   try {
+    // Raw: server catalog functions, one per database.
     if (kind === "postgres") return (await one<{ v: string }>("SELECT current_setting('server_version') AS v"))?.v ?? null;
     return (await one<{ v: string }>("SELECT sqlite_version() AS v"))?.v ?? null; // sqlite-only
   } catch {
@@ -116,12 +130,12 @@ export async function systemOverview(now = Date.now()): Promise<SystemOverview> 
       error: cluster ? leaderError() : null,
     },
     queues: {
-      storageDue: config ? await count("SELECT COUNT(*) n FROM storage_queue WHERE next_at<=?", now) : 0,
-      storageInFlight: config ? await count("SELECT COUNT(*) n FROM storage_queue WHERE next_at>? AND attempts=0", now) : 0,
-      mailDue: await count("SELECT COUNT(*) n FROM mail_queue WHERE sent_at IS NULL AND attempts<8 AND next_at<=?", now),
-      pushDue: await count("SELECT COUNT(*) n FROM push_deliveries WHERE delivered_at IS NULL AND attempts<5 AND available_at<=?", now),
-      webhooksDue: await count("SELECT COUNT(*) n FROM webhook_deliveries WHERE delivered_at IS NULL AND next_at<=?", now),
-      messengersDue: await count("SELECT COUNT(*) n FROM messenger_deliveries WHERE delivered_at IS NULL AND available_at<=?", now),
+      storageDue: config ? await count(sq, lte(sq.next_at, now)) : 0,
+      storageInFlight: config ? await count(sq, and(gt(sq.next_at, now), eq(sq.attempts, 0))) : 0,
+      mailDue: await count(mq, and(isNull(mq.sent_at), lt(mq.attempts, 8), lte(mq.next_at, now))),
+      pushDue: await count(pd, and(isNull(pd.delivered_at), lt(pd.attempts, 5), lte(pd.available_at, now))),
+      webhooksDue: await count(wd, and(isNull(wd.delivered_at), lte(wd.next_at, now))),
+      messengersDue: await count(md, and(isNull(md.delivered_at), lte(md.available_at, now))),
     },
     secondInstances: await secondInstances(now),
     waitingContainer: waitingContainer(now),

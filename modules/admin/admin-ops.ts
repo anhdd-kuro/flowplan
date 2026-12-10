@@ -7,7 +7,21 @@
 // API tokens never reach any of it (app/api/admin/operations/handler.ts).
 import { createHmac, randomBytes } from "node:crypto";
 import { z } from "zod";
-import { all, audit, one, run } from "@/modules/platform/db";
+import { and, count as countRows, desc, eq, gt, gte, isNotNull, isNull, lt, lte, sql, type SQL } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
+import { audit } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { auditTable } from "@/modules/platform/db-schema/audit";
+import { calendarSyncMappingsTable } from "@/modules/platform/db-schema/calendar-sync-mappings";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
+import { issueSyncMapsTable } from "@/modules/platform/db-schema/issue-sync-maps";
+import { opsEventsTable } from "@/modules/platform/db-schema/ops-events";
+import { opsWorkersTable } from "@/modules/platform/db-schema/ops-workers";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { webhookDeliveriesTable } from "@/modules/platform/db-schema/webhook-deliveries";
+import { webhooksTable } from "@/modules/platform/db-schema/webhooks";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
+import { opsAlertsTable } from "@/modules/admin/db-schema/ops-alerts";
 import { HttpError } from "@/modules/platform/http-error";
 import { CSV_FORMULA } from "@/modules/shared/cell-text";
 import { ct } from "@/modules/platform/content-locale";
@@ -56,12 +70,16 @@ const localDay = (ms: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
+// The number of rows of a table that match.
+const countOf = async (table: PgTable, where?: SQL) => Number((await orm.select({ n: countRows() }).from(table).where(where))[0]?.n || 0);
+const oe = opsEventsTable,
+  alerts = opsAlertsTable;
+
 /* ---------- Refused requests ---------- */
 
 export async function opsEventSummary(now = Date.now(), days = 14) {
   await flushOpsEvents();
-  const count = async (kind: OpsEventKind, since: number) =>
-    Number((await one<{ n: number }>("SELECT COUNT(*) n FROM ops_events WHERE kind=? AND at>=?", kind, since))?.n || 0);
+  const count = async (kind: OpsEventKind, since: number) => await countOf(oe, and(eq(oe.kind, kind), gte(oe.at, since)));
   const start = new Date(now);
   start.setHours(0, 0, 0, 0);
   start.setDate(start.getDate() - (days - 1));
@@ -71,7 +89,7 @@ export async function opsEventSummary(now = Date.now(), days = 14) {
     d.setDate(d.getDate() + i);
     series.set(localDay(d.getTime()), { login_failure: 0, rate_limited: 0, anonymous_refused: 0, login_success: 0 });
   }
-  for (const e of await all<{ kind: OpsEventKind; at: number }>("SELECT kind,at FROM ops_events WHERE at>=?", start.getTime())) {
+  for (const e of (await orm.select({ kind: oe.kind, at: oe.at }).from(oe).where(gte(oe.at, start.getTime()))) as { kind: OpsEventKind; at: number }[]) {
     const day = series.get(localDay(e.at));
     if (day && e.kind in day) day[e.kind]++;
   }
@@ -86,8 +104,8 @@ export async function opsEventSummary(now = Date.now(), days = 14) {
 
 export async function sweepOpsEvents(now = Date.now()) {
   await flushOpsEvents();
-  await run("DELETE FROM ops_events WHERE at<?", now - KEEP_EVENTS_DAYS * DAY);
-  await run("DELETE FROM ops_alerts WHERE sent_at<?", now - 90 * DAY);
+  await orm.delete(oe).where(lt(oe.at, now - KEEP_EVENTS_DAYS * DAY));
+  await orm.delete(alerts).where(lt(alerts.sent_at, now - 90 * DAY));
   // The restart history after 30 days, and the log files of containers
   // that are long gone (modules/admin/restarts/history.ts).
   await (await import("@/modules/admin/restarts/history")).sweepRestartEvents(now);
@@ -105,7 +123,7 @@ export type WorkerStatus = {
 };
 
 const workerRow = async (name: string) =>
-  await one<{ last_run: number; last_error: string | null; error_at: number | null }>("SELECT last_run,last_error,error_at FROM ops_workers WHERE name=?", name);
+  (await orm.select({ last_run: opsWorkersTable.last_run, last_error: opsWorkersTable.last_error, error_at: opsWorkersTable.error_at }).from(opsWorkersTable).where(eq(opsWorkersTable.name, name)).limit(1))[0];
 
 export async function workerStatuses(now = Date.now()): Promise<WorkerStatus[]> {
   const result: WorkerStatus[] = [];
@@ -134,11 +152,13 @@ export async function workerStatuses(now = Date.now()): Promise<WorkerStatus[]> 
     aiOn = (await instanceAiSettings()).enabled;
   } catch {}
   result.push({ key: "ai", active: aiOn, lastRun: ai?.last_run ?? null, error: ai?.last_error ?? null, errorAt: ai?.error_at ?? null });
-  const calendar = await one<{ n: number; last: number | null; failing: number }>(
-    "SELECT COUNT(*) n,MAX(last_sync_at) last,SUM(CASE WHEN last_error IS NOT NULL AND failures>0 THEN 1 ELSE 0 END) failing FROM calendar_sync_mappings",
-  );
+  const cs = calendarSyncMappingsTable;
+  const failingMapping = and(isNotNull(cs.last_error), gt(cs.failures, 0));
+  const [calendar] = await orm
+    .select({ n: countRows(), last: sql<number | null>`max(${cs.last_sync_at})`, failing: sql<number>`sum(case when ${failingMapping} then 1 else 0 end)` })
+    .from(cs);
   const calendarError = calendar?.failing
-    ? (await one<{ last_error: string }>("SELECT last_error FROM calendar_sync_mappings WHERE last_error IS NOT NULL AND failures>0 ORDER BY next_at DESC LIMIT 1"))?.last_error ?? null
+    ? (await orm.select({ last_error: cs.last_error }).from(cs).where(failingMapping).orderBy(desc(cs.next_at)).limit(1))[0]?.last_error ?? null
     : null;
   result.push({
     key: "calendar-sync",
@@ -150,7 +170,7 @@ export async function workerStatuses(now = Date.now()): Promise<WorkerStatus[]> 
     detail: calendar?.n ? `${calendar.failing || 0}/${calendar.n}` : undefined,
   });
   const issues = await workerRow("issue-sync");
-  const maps = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM issue_sync_maps"))?.n || 0);
+  const maps = await countOf(issueSyncMapsTable);
   result.push({ key: "issue-sync", active: maps > 0, lastRun: issues?.last_run ?? null, error: issues?.last_error ?? null, errorAt: issues?.error_at ?? null });
   const ldap = await ldapStatus();
   result.push({
@@ -166,14 +186,20 @@ export async function workerStatuses(now = Date.now()): Promise<WorkerStatus[]> 
 /* ---------- Webhooks, storage, overview ---------- */
 
 export async function webhookFailures() {
-  const count = async (sql: string) => Number((await one<{ n: number }>(sql))?.n || 0);
-  const recent = await all<{ id: string; url: string; workspace: string | null; error: string | null; status: number | null; attempts: number; at: number }>(
-    `SELECT w.id,w.url,ws.name workspace,d.error,d.status,d.attempts,d.next_at at FROM webhook_deliveries d JOIN webhooks w ON w.id=d.webhook_id
-     LEFT JOIN workspaces ws ON ws.id=w.workspace_id WHERE d.delivered_at IS NULL AND d.attempts>0 ORDER BY d.next_at DESC LIMIT 8`,
-  );
+  const d = webhookDeliveriesTable,
+    w = webhooksTable,
+    ws = workspacesTable;
+  const recent = await orm
+    .select({ id: w.id, url: w.url, workspace: ws.name, error: d.error, status: d.status, attempts: d.attempts, at: d.next_at })
+    .from(d)
+    .innerJoin(w, eq(w.id, d.webhook_id))
+    .leftJoin(ws, eq(ws.id, w.workspace_id))
+    .where(and(isNull(d.delivered_at), gt(d.attempts, 0)))
+    .orderBy(desc(d.next_at))
+    .limit(8);
   return {
-    retrying: await count("SELECT COUNT(*) n FROM webhook_deliveries WHERE delivered_at IS NULL AND attempts>0 AND attempts<6"),
-    givenUp: await count("SELECT COUNT(*) n FROM webhook_deliveries WHERE delivered_at IS NULL AND attempts>=6"),
+    retrying: await countOf(d, and(isNull(d.delivered_at), gt(d.attempts, 0), lt(d.attempts, 6))),
+    givenUp: await countOf(d, and(isNull(d.delivered_at), gte(d.attempts, 6))),
     // The host only: paths and queries of webhook addresses may hold secrets.
     recent: recent.map((r) => {
       let host = "";
@@ -186,7 +212,7 @@ export async function webhookFailures() {
 }
 
 export async function storageByWorkspace() {
-  const names = new Map((await all<{ id: string; name: string }>("SELECT id,name FROM workspaces")).map((w) => [w.id, w.name]));
+  const names = new Map((await orm.select({ id: workspacesTable.id, name: workspacesTable.name }).from(workspacesTable)).map((w) => [w.id, w.name]));
   return (await workspaceUsage())
     .map((w) => ({ id: w.id, name: names.get(w.id) || "", bytes: w.bytes, quotaMb: w.effectiveQuotaMb }))
     .sort((a, b) => b.bytes - a.bytes);
@@ -218,20 +244,15 @@ export const auditExportSchema = z.object({
 export async function auditExport(input: unknown) {
   const { from, to, format } = auditExportSchema.parse(input);
   if (from && to && from > to) throw new HttpError(400, "Das Startdatum liegt nach dem Enddatum.");
-  const where: string[] = [],
-    args: string[] = [];
-  if (from) {
-    where.push("a.created_at>=?");
-    args.push(`${from} 00:00:00`);
-  }
-  if (to) {
-    where.push("a.created_at<=?");
-    args.push(`${to} 23:59:59`);
-  }
-  const rows = await all<{ created_at: string; name: string | null; email: string | null; action: string; resource_id: string; detail: string }>(
-    `SELECT a.created_at,u.name,u.email,a.action,a.resource_id,a.detail FROM audit a LEFT JOIN users u ON u.id=a.actor_id ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY a.created_at DESC LIMIT 200000`,
-    ...args,
-  );
+  const a = auditTable,
+    u = usersTable;
+  const rows = (await orm
+    .select({ created_at: a.created_at, name: u.name, email: u.email, action: a.action, resource_id: a.resource_id, detail: a.detail })
+    .from(a)
+    .leftJoin(u, eq(u.id, a.actor_id))
+    .where(and(from ? gte(a.created_at, `${from} 00:00:00`) : undefined, to ? lte(a.created_at, `${to} 23:59:59`) : undefined))
+    .orderBy(desc(a.created_at))
+    .limit(200000)) as { created_at: string; name: string | null; email: string | null; action: string; resource_id: string; detail: string }[];
   const name = `flowplan-audit-${from || "start"}-${to || localDay(Date.now())}`;
   if (format === "json")
     return {
@@ -261,7 +282,7 @@ export async function auditExport(input: unknown) {
 /* ---------- Settings stored next to the instance settings ---------- */
 
 async function readSetting<T>(key: string): Promise<T | null> {
-  const row = await one<{ value: string }>("SELECT value FROM instance_settings WHERE key=?", key);
+  const [row] = await orm.select({ value: instanceSettingsTable.value }).from(instanceSettingsTable).where(eq(instanceSettingsTable.key, key)).limit(1);
   try {
     return row ? (JSON.parse(row.value) as T) : null;
   } catch {
@@ -269,13 +290,13 @@ async function readSetting<T>(key: string): Promise<T | null> {
   }
 }
 async function writeSetting(key: string, value: unknown) {
-  if (value === null) await run("DELETE FROM instance_settings WHERE key=?", key);
+  const t = instanceSettingsTable;
+  if (value === null) await orm.delete(t).where(eq(t.key, key));
   else
-    await run(
-      "INSERT INTO instance_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-      key,
-      JSON.stringify(value),
-    );
+    await orm
+      .insert(t)
+      .values({ key, value: JSON.stringify(value) })
+      .onConflictDoUpdate({ target: t.key, set: { value: sql`excluded.value` } });
 }
 
 /* ---------- Health alerts ---------- */
@@ -318,9 +339,11 @@ export async function alertSettingsForAdmin() {
     events: stored?.events || [...alertEvents],
     // Shown to administrators to verify the X-Flowplan-Signature header.
     secret: stored?.plainSecret || "",
-    sent: await all<{ event: string; day: string; sent_at: number; status: number | null; error: string | null }>(
-      "SELECT event,day,sent_at,status,error FROM ops_alerts ORDER BY sent_at DESC LIMIT 10",
-    ),
+    sent: await orm
+      .select({ event: alerts.event, day: alerts.day, sent_at: alerts.sent_at, status: alerts.status, error: alerts.error })
+      .from(alerts)
+      .orderBy(desc(alerts.sent_at))
+      .limit(10),
   };
 }
 const alertsSchema = z.object({
@@ -364,7 +387,7 @@ export async function activeAlerts(now = Date.now()): Promise<{ event: AlertEven
   const failing = (await workerStatuses(now)).filter((w) => w.active && w.error && (w.errorAt ?? 0) >= now - DAY);
   if (failing.length) result.push({ event: "worker_error", detail: failing.map((w) => `${w.key}: ${w.error}`).join("; ").slice(0, 500) });
   await flushOpsEvents();
-  const logins = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM ops_events WHERE kind='login_failure' AND at>=?", now - 3600_000))?.n || 0);
+  const logins = await countOf(oe, and(eq(oe.kind, "login_failure"), gte(oe.at, now - 3600_000)));
   if (logins >= LOGIN_ALERT_THRESHOLD) result.push({ event: "login_failures", detail: String(logins) });
   const replica = await (await import("./litestream-health")).openLitestreamIncident().catch(() => null);
   if (replica)
@@ -431,6 +454,11 @@ const alertTitleIn = (event: AlertEvent) => (say: (de: string, en: string) => st
     unexpected_restart: say("Unerwartete Neustarts", "Unexpected restarts"),
   })[event];
 
+// Claims an alert of an event for a day (or incident): false when it was claimed before.
+const claimAlert = async (event: AlertEvent, day: string, now: number) => (await changes(orm.insert(alerts).values({ event, day, sent_at: now }).onConflictDoNothing())) > 0;
+const alertResult = async (event: AlertEvent, day: string, result: { status: number | null; error: string | null }) =>
+  await orm.update(alerts).set({ status: result.status, error: result.error }).where(and(eq(alerts.event, event), eq(alerts.day, day)));
+
 // Sends each configured alert that holds now, once per event and day: to
 // the operator's webhook (its chosen events) and to the chat apps of
 // administrators who want operations alerts there (modules/notifications/messengers.ts).
@@ -447,11 +475,11 @@ export async function checkHealthAlerts(now = Date.now()) {
     const toWebhook = !!webhook && webhook.events.includes(alert.event);
     if (!toWebhook && !admins) continue;
     // Claimed before sending, so two runs at once do not both send.
-    if (!(await run("INSERT INTO ops_alerts(event,day,sent_at) VALUES(?,?,?) ON CONFLICT DO NOTHING", alert.event, day, now)).changes) continue;
+    if (!(await claimAlert(alert.event, day, now))) continue;
     if (admins) await queueOpsAlert(alertTitleIn(alert.event), alert.detail, now);
     if (!toWebhook) continue;
     const result = await deliver(webhook, alert.event, alert.detail, now);
-    await run("UPDATE ops_alerts SET status=?,error=? WHERE event=? AND day=?", result.status, result.error, alert.event, day);
+    await alertResult(alert.event, day, result);
     sent.push({ event: alert.event, ...result });
   }
   return sent;
@@ -466,11 +494,11 @@ export async function sendIncidentAlert(event: AlertEvent, key: string, detail: 
   const webhook = config?.plainSecret && config.events.includes(event) ? config : null;
   const admins = (await opsMessengerAdmins()).length > 0;
   if (!webhook && !admins) return null;
-  if (!(await run("INSERT INTO ops_alerts(event,day,sent_at) VALUES(?,?,?) ON CONFLICT DO NOTHING", event, key.slice(0, 80), now)).changes) return null;
+  if (!(await claimAlert(event, key.slice(0, 80), now))) return null;
   if (admins) await queueOpsAlert(alertTitleIn(event), detail, now);
   if (!webhook) return { status: null, error: null };
   const result = await deliver(webhook, event, detail, now);
-  await run("UPDATE ops_alerts SET status=?,error=? WHERE event=? AND day=?", result.status, result.error, event, key.slice(0, 80));
+  await alertResult(event, key.slice(0, 80), result);
   return result;
 }
 
