@@ -2592,6 +2592,10 @@
       "upstream": "fa9f2875ae2705b99ddc971f52f9faec846737d9",
       "fork": "7e058ec9e5608f5ba71c1e3d6ef06d16a79ae311"
     },
+    "tests/single-instance.test.ts": {
+      "upstream": "383ce4125d5761ba5a3b3546e4a92f0e8d9b2533",
+      "fork": "7dd8a4f15bfc6e48c8850a643ec0c912293149a1"
+    },
     "tests/smtp-auth-hint.test.ts": {
       "upstream": "aa83b33bbe6852fd8782a7fbd0df7235b7aaa6d3",
       "fork": "d33758204d1a3476b0f03756ac0452514391f729"
