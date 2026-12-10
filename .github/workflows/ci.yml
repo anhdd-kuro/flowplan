@@ -39,6 +39,9 @@ jobs:
         with:
           # No token left in .git on the runner.
           persist-credentials: false
+          # The whole history: tests/upstream-tests.test.ts compares
+          # upstream-tests.json with the last Upstream-Reviewed merge.
+          fetch-depth: 0
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:

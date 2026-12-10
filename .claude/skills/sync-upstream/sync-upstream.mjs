@@ -71,12 +71,8 @@ const scratch = openScratch();
 const moverOut = {}; // name → stdout of move.mjs (its warnings)
 // The move of one revision, as a commit in a scratch worktree (moved-tree.mjs).
 const moved = (rev, name) => {
-  let out;
-  try {
-    out = movedCommit(rev, name, scratch);
-  } catch (e) {
-    die(e.message);
-  }
+  // A failure throws: the finally below removes the scratch worktrees (die() would exit past it).
+  const out = movedCommit(rev, name, scratch);
   moverOut[name] = out.moverOut;
   console.log(`sync-upstream: ${name}: ${out.redirected.trim().split("\n").pop()}`);
   for (const line of out.redirected.split("\n")) if (/(CHECK|PORT) BY HAND/.test(line)) console.log(`sync-upstream: ${name}:${line}`);
@@ -118,6 +114,9 @@ try {
       console.log(`sync-upstream: upstream-moved → moved ${tip.slice(0, 8)}`);
     }
   }
+} catch (e) {
+  console.error(`sync-upstream: ${e.message}`);
+  code = 1;
 } finally {
   closeScratch(scratch);
 }
