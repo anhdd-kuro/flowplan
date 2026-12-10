@@ -17,6 +17,18 @@ import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, id, one, run, nowText, lockFor } from "@/modules/platform/db";
 import { db, uniqueViolation, type Dialect } from "@/modules/platform/db-driver";
 import { auditAsync } from "@/modules/platform/audit";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, notInArray, sql as q } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pageEditsTable } from "@/modules/platform/db-schema/page-edits";
+import { pagePropertyDefsTable } from "@/modules/platform/db-schema/page-property-defs";
+import { pagePropertyValuesTable } from "@/modules/platform/db-schema/page-property-values";
+import { pageTagLinksTable } from "@/modules/platform/db-schema/page-tag-links";
+import { pageTagsTable } from "@/modules/platform/db-schema/page-tags";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { usersTable } from "@/modules/platform/db-schema/users";
 
 // The SQL dialect of this instance (modules/platform/db-driver/dialect.ts): the
 // synchronous functions below run on SQLite and, through the transitional
@@ -68,6 +80,29 @@ import { cleanTagIcon, MAX_TAG_ICON, newTagColor, tagColorForName } from "@/modu
 export type TagRow = { id: string; workspace_id: string; space_id: string | null; name: string; color: string; position: number; color_auto?: number | null; icon?: string | null };
 export type DefRow = { id: string; workspace_id: string; space_id: string | null; name: string; type: string; options: string; position: number };
 
+const tg = pageTagsTable,
+  tl = pageTagLinksTable,
+  pd = pagePropertyDefsTable,
+  pv = pagePropertyValuesTable;
+// The next position in a workspace's list of tags or definitions.
+export const nextPosition = (table: typeof pageTagsTable | typeof pagePropertyDefsTable, workspaceId: string) =>
+  q<number>`(select coalesce(max(${table.position}),0)+1 from ${table} where ${table.workspace_id} = ${workspaceId})`;
+const tagCount = async (workspaceId: string) => (await orm.select({ n: count() }).from(tg).where(eq(tg.workspace_id, workspaceId)))[0]?.n ?? 0;
+const propertyCount = async (workspaceId: string) => (await orm.select({ n: count() }).from(pd).where(eq(pd.workspace_id, workspaceId)))[0]?.n ?? 0;
+// The members' ids and names.
+const memberNames = async (workspaceId: string) =>
+  await orm.select({ id: usersTable.id, name: usersTable.name }).from(usersTable).innerJoin(membersTable, eq(membersTable.user_id, usersTable.id)).where(eq(membersTable.workspace_id, workspaceId));
+// The tag names of a page in its order (`withTag`: ties by the tag's position).
+const tagNamesOf = async (pageId: string, withTag = true) =>
+  (
+    await orm
+      .select({ name: tg.name })
+      .from(tl)
+      .innerJoin(tg, eq(tg.id, tl.tag_id))
+      .where(eq(tl.page_id, pageId))
+      .orderBy(...(withTag ? [asc(tl.position), asc(tg.position)] : [asc(tl.position)]))
+  ).map((t) => t.name);
+
 export const asTag = (t: TagRow): PageTag => ({
   id: t.id,
   name: t.name,
@@ -93,6 +128,8 @@ export const asDef = (d: DefRow): PagePropertyDef => ({
 });
 
 // Every tag or definition of the workspace, of all scopes.
+// Raw (here, in contextTags/contextProperties and listTags): ORDER BY the
+// dialect's case-insensitive name (d().nocase) over whole rows.
 export async function workspaceTags(workspaceId: string): Promise<PageTag[]> {
   return (await all<TagRow>(`SELECT * FROM page_tags WHERE workspace_id=? ORDER BY position,${d().nocase("name")}`, workspaceId)).map(asTag);
 }
@@ -120,6 +157,7 @@ export type MetaTable = "page_tags" | "page_property_defs";
 // names are unique – a space's item with the workspace's and its own
 // space's, a workspace item with every scope (it is in every context).
 export async function scopeClash(table: MetaTable, workspaceId: string, spaceId: string | null, name: string, exceptId?: string) {
+  // Raw: the table named at run time and the dialect's name comparison (d().ieq).
   return await one<{ id: string; space_id: string | null; name: string }>(
     `SELECT id,space_id,name FROM ${table} WHERE workspace_id=? AND ${d().ieq("name")} AND ${d().isNot("id")}${spaceId ? " AND (space_id IS NULL OR space_id=?)" : ""} ORDER BY space_id IS NOT NULL LIMIT 1`,
     workspaceId,
@@ -129,7 +167,7 @@ export async function scopeClash(table: MetaTable, workspaceId: string, spaceId:
   );
 }
 export async function clashMessage(table: MetaTable, clash: { space_id: string | null }) {
-  const space = clash.space_id ? (await one<{ name: string }>("SELECT name FROM spaces WHERE id=?", clash.space_id))?.name : null;
+  const space = clash.space_id ? (await orm.select({ name: spacesTable.name }).from(spacesTable).where(eq(spacesTable.id, clash.space_id)).limit(1))[0]?.name : null;
   const what = table === "page_tags" ? "Diesen Tag" : "Eine Eigenschaft mit diesem Namen";
   return space ? `${what} gibt es schon im Bereich „${space}“.` : `${what} gibt es schon.`;
 }
@@ -143,6 +181,7 @@ export async function canManageTaxonomy(user: Identity, workspaceId: string) {
 // A live space of the workspace for a scope, else 400/404; end-to-end
 // encrypted spaces have no tags or properties.
 export async function scopeSpace(workspaceId: string, spaceId: string): Promise<Space> {
+  // Raw: whole spaces, they go to spaceRole and callers (here and below).
   const space = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=?", spaceId, workspaceId);
   if (!space || space.deleted_at) throw new HttpError(404, "Bereich nicht gefunden.");
   if (await isEncryptedPage({ space_id: space.id })) throw new HttpError(409, "Seiten verschlüsselter Bereiche haben keine Tags und Eigenschaften.");
@@ -199,20 +238,23 @@ export async function workspaceTaxonomy(user: Identity, workspaceId: string, vis
   const visible = visiblePages.filter((p) => !encrypted.has(p.space_id));
   const ids = new Set(visible.map((p) => p.id));
   const links: Record<string, string[]> = {};
-  for (const link of await all<{ page_id: string; tag_id: string }>(
-    "SELECT l.page_id,l.tag_id FROM page_tag_links l JOIN page_tags t ON t.id=l.tag_id WHERE t.workspace_id=? ORDER BY l.position,t.position",
-    workspaceId,
-  ))
+  for (const link of await orm
+    .select({ page_id: tl.page_id, tag_id: tl.tag_id })
+    .from(tl)
+    .innerJoin(tg, eq(tg.id, tl.tag_id))
+    .where(eq(tg.workspace_id, workspaceId))
+    .orderBy(asc(tl.position), asc(tg.position)))
     if (ids.has(link.page_id)) (links[link.page_id] ||= []).push(link.tag_id);
   // A space's own ones: for who may open that space, and where they are on
   // a page one may read (a page shared from a private space, #136).
   const visibleScope = await visibleScopes(user, workspaceId);
   const onPages = new Set(Object.values(links).flat());
   const scopedValues = new Set(
-    (await all<{ page_id: string; property_id: string }>(
-      "SELECT v.page_id,v.property_id FROM page_property_values v JOIN page_property_defs d ON d.id=v.property_id WHERE d.workspace_id=? AND d.space_id IS NOT NULL",
-      workspaceId,
-    ))
+    (await orm
+      .select({ page_id: pv.page_id, property_id: pv.property_id })
+      .from(pv)
+      .innerJoin(pd, eq(pd.id, pv.property_id))
+      .where(and(eq(pd.workspace_id, workspaceId), isNotNull(pd.space_id))))
       .filter((v) => ids.has(v.page_id))
       .map((v) => v.property_id),
   );
@@ -224,10 +266,7 @@ export async function workspaceTaxonomy(user: Identity, workspaceId: string, vis
     const used = new Set([...Object.values(links).flat(), ...(await taggedRecords(user, workspaceId)).flatMap((r) => r.tags)]);
     tags = tags.filter((t) => used.has(t.id));
     const valued = new Set(
-      (await all<{ page_id: string; property_id: string }>(
-        "SELECT v.page_id,v.property_id FROM page_property_values v JOIN page_property_defs d ON d.id=v.property_id WHERE d.workspace_id=?",
-        workspaceId,
-      ))
+      (await orm.select({ page_id: pv.page_id, property_id: pv.property_id }).from(pv).innerJoin(pd, eq(pd.id, pv.property_id)).where(eq(pd.workspace_id, workspaceId)))
         .filter((v) => ids.has(v.page_id))
         .map((v) => v.property_id),
     );
@@ -236,7 +275,7 @@ export async function workspaceTaxonomy(user: Identity, workspaceId: string, vis
   const manage = await canManageTaxonomy(user, workspaceId);
   const manageSpaces = manage
     ? []
-    : (await filterAsync((await all<{ id: string }>("SELECT id FROM spaces WHERE workspace_id=? AND deleted_at IS NULL AND owner_id=?", workspaceId, user.id))
+    : (await filterAsync((await orm.select({ id: spacesTable.id }).from(spacesTable).where(and(eq(spacesTable.workspace_id, workspaceId), isNull(spacesTable.deleted_at), eq(spacesTable.owner_id, user.id))))
         .map((s) => s.id), async (sid) => await canManageScope(user, workspaceId, sid)));
   return { tags, properties, links, manage, createTags: await canCreateTags(user, workspaceId), manageSpaces };
 }
@@ -249,13 +288,18 @@ function storedValue(raw: string): unknown {
   }
 }
 export async function pageInfo(pageId: string): Promise<PageInfo> {
-  const page = await one<{ created_at: string | null; created_by: string | null; updated_at: string | null }>(
-    // Pages from before schema 82 have no created_at: their first version
-    // or, without one, their last change.
-    "SELECT COALESCE(created_at,(SELECT MIN(s.created_at) FROM snapshots s WHERE s.page_id=pages.id),updated_at) created_at,created_by,updated_at FROM pages WHERE id=?",
-    pageId,
-  );
-  const editor = await one<{ user_id: string }>("SELECT user_id FROM page_edits WHERE page_id=? ORDER BY at DESC LIMIT 1", pageId);
+  const [page] = await orm
+    .select({
+      // Pages from before schema 82 have no created_at: their first version
+      // or, without one, their last change.
+      created_at: q<string | null>`coalesce(${pagesTable.created_at},(select min(${snapshotsTable.created_at}) from ${snapshotsTable} where ${snapshotsTable.page_id} = ${pagesTable.id}),${pagesTable.updated_at})`,
+      created_by: pagesTable.created_by,
+      updated_at: pagesTable.updated_at,
+    })
+    .from(pagesTable)
+    .where(eq(pagesTable.id, pageId))
+    .limit(1);
+  const [editor] = await orm.select({ user_id: pageEditsTable.user_id }).from(pageEditsTable).where(eq(pageEditsTable.page_id, pageId)).orderBy(desc(pageEditsTable.at)).limit(1);
   return {
     createdAt: page?.created_at ?? null,
     createdBy: page?.created_by ?? null,
@@ -266,12 +310,11 @@ export async function pageInfo(pageId: string): Promise<PageInfo> {
 // The tags and values of a page (no permission check: the caller read it).
 export async function pageMeta(pageId: string): Promise<PageMeta> {
   return {
-    tags: (await all<{ tag_id: string }>(
-      "SELECT l.tag_id FROM page_tag_links l JOIN page_tags t ON t.id=l.tag_id WHERE l.page_id=? ORDER BY l.position,t.position",
-      pageId,
-    )).map((l) => l.tag_id),
+    tags: (
+      await orm.select({ tag_id: tl.tag_id }).from(tl).innerJoin(tg, eq(tg.id, tl.tag_id)).where(eq(tl.page_id, pageId)).orderBy(asc(tl.position), asc(tg.position))
+    ).map((l) => l.tag_id),
     values: Object.fromEntries(
-      (await all<{ property_id: string; value: string }>("SELECT property_id,value FROM page_property_values WHERE page_id=?", pageId)).map((v) => [
+      (await orm.select({ property_id: pv.property_id, value: pv.value }).from(pv).where(eq(pv.page_id, pageId))).map((v) => [
         v.property_id,
         storedValue(v.value),
       ]),
@@ -320,7 +363,7 @@ export async function parsePropertyValue(def: PagePropertyDef, value: unknown, w
     }
     case "person": {
       if (typeof value !== "string") bad();
-      if (!(await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=?", workspaceId, String(value))))
+      if (!(await orm.select({ one: q`1` }).from(membersTable).where(and(eq(membersTable.workspace_id, workspaceId), eq(membersTable.user_id, String(value)))).limit(1)).length)
         throw new HttpError(400, `${def.name}: Mitglied fehlt.`);
       return value;
     }
@@ -359,13 +402,14 @@ async function findTag(scope: MetaScope, ref: string): Promise<string | undefine
 export type TagLook = { icon?: string | null; auto?: boolean; imported?: boolean };
 export async function resolveTag(user: Identity | null, scope: MetaScope, ref: string, color?: string, look: TagLook = {}): Promise<string | null> {
   const { workspaceId, spaceId } = scope;
-  const byId = await one<{ id: string; space_id: string | null }>("SELECT id,space_id FROM page_tags WHERE id=? AND workspace_id=?", ref, workspaceId);
+  const [byId] = await orm.select({ id: tg.id, space_id: tg.space_id }).from(tg).where(and(eq(tg.id, ref), eq(tg.workspace_id, workspaceId))).limit(1);
   if (byId) {
     if (!inScope({ spaceId: byId.space_id }, spaceId)) throw new HttpError(400, OTHER_SPACE_TAG);
     return byId.id;
   }
   const name = cleanTagName(ref);
   if (!name) return null;
+  // Raw: the dialect's name comparison (d().ieq; here and in the other name lookups).
   const byName = await one<{ id: string }>(
     `SELECT id FROM page_tags WHERE workspace_id=? AND (space_id IS NULL OR space_id=?) AND ${d().ieq("name")} ORDER BY space_id IS NOT NULL`,
     workspaceId,
@@ -382,32 +426,31 @@ export async function resolveTag(user: Identity | null, scope: MetaScope, ref: s
   await lockFor(`tags:${workspaceId}`);
   const clash = await scopeClash("page_tags", workspaceId, spaceId, name);
   if (clash) throw new HttpError(409, await clashMessage("page_tags", clash));
-  if (((await one<{ n: number }>("SELECT COUNT(*) n FROM page_tags WHERE workspace_id=?", workspaceId))?.n ?? 0) >= MAX_TAGS)
+  if ((await tagCount(workspaceId)) >= MAX_TAGS)
     throw new HttpError(400, "Höchstens 1000 Tags je Arbeitsbereich.");
   const tagId = id();
   const chosen = newTagColor(name, color, await autoColor(workspaceId), look);
-  await run(
-    "INSERT INTO page_tags(id,workspace_id,space_id,name,color,color_auto,icon,position,created_by,created_at) VALUES(?,?,?,?,?,?,?,(SELECT COALESCE(MAX(position),0)+1 FROM page_tags WHERE workspace_id=?),?,?)",
-    tagId,
-    workspaceId,
-    spaceId,
+  await orm.insert(tg).values({
+    id: tagId,
+    workspace_id: workspaceId,
+    space_id: spaceId,
     name,
-    chosen.color,
-    chosen.auto ? 1 : 0,
-    cleanTagIcon(look.icon) || null,
-    workspaceId,
-    user?.id ?? null,
-    Date.now(),
-  );
+    color: chosen.color,
+    color_auto: chosen.auto ? 1 : 0,
+    icon: cleanTagIcon(look.icon) || null,
+    position: nextPosition(tg, workspaceId),
+    created_by: user?.id ?? null,
+    created_at: Date.now(),
+  });
   // Tag-backed database properties offer it at once (modules/databases/tag-fields.ts).
   await syncTagFieldOptions(workspaceId);
   return tagId;
 }
 // New tags take the colours in turn, so neighbours differ.
 async function autoColor(workspaceId: string): Promise<PageTagColor> {
-  const count = (await one<{ n: number }>("SELECT COUNT(*) n FROM page_tags WHERE workspace_id=?", workspaceId))?.n ?? 0;
+  const n = await tagCount(workspaceId);
   const palette = PAGE_TAG_COLORS.filter((c) => c !== "gray");
-  return palette[count % palette.length];
+  return palette[n % palette.length];
 }
 
 async function setPageTags(user: Identity | null, page: Pick<Page, "id" | "workspace_id" | "space_id">, refs: string[]) {
@@ -417,26 +460,28 @@ async function setPageTags(user: Identity | null, page: Pick<Page, "id" | "works
     if (tagId && !ids.includes(tagId)) ids.push(tagId);
   }
   if (ids.length > MAX_TAGS_PER_PAGE) throw new HttpError(400, "Höchstens 50 Tags je Seite.");
-  const had = new Set((await all<{ tag_id: string }>("SELECT tag_id FROM page_tag_links WHERE page_id=?", page.id)).map((t) => t.tag_id));
-  await run(`DELETE FROM page_tag_links WHERE page_id=? AND tag_id NOT IN ${d().jsonValues()}`, page.id, JSON.stringify(ids));
+  const had = new Set((await orm.select({ tag_id: tl.tag_id }).from(tl).where(eq(tl.page_id, page.id))).map((t) => t.tag_id));
+  // At most MAX_TAGS_PER_PAGE ids: bound one by one.
+  await orm.delete(tl).where(and(eq(tl.page_id, page.id), notInArray(tl.tag_id, ids)));
   await forEachAsync(ids, async (tagId, i) =>
-    await run("INSERT INTO page_tag_links(page_id,tag_id,position) VALUES(?,?,?) ON CONFLICT(page_id,tag_id) DO UPDATE SET position=excluded.position", page.id, tagId, i),
+    await orm
+      .insert(tl)
+      .values({ page_id: page.id, tag_id: tagId, position: i })
+      .onConflictDoUpdate({ target: [tl.page_id, tl.tag_id], set: { position: q`excluded.position` } }),
   );
   // Workflows with a "tag added" trigger (modules/workflows/hooks.ts).
   const added = ids.filter((tagId) => !had.has(tagId));
   if (added.length)
-    await pageTaggedEvent(page.id, user?.id ?? null, await all<{ id: string; name: string }>(`SELECT id,name FROM page_tags WHERE id IN ${d().jsonValues()}`, JSON.stringify(added)));
+    await pageTaggedEvent(page.id, user?.id ?? null, await orm.select({ id: tg.id, name: tg.name }).from(tg).where(inArray(tg.id, added)));
   return ids;
 }
 export async function setPageValue(pageId: string, propertyId: string, value: unknown) {
-  if (value === null || isEmptyValue(value)) await run("DELETE FROM page_property_values WHERE page_id=? AND property_id=?", pageId, propertyId);
+  if (value === null || isEmptyValue(value)) await orm.delete(pv).where(and(eq(pv.page_id, pageId), eq(pv.property_id, propertyId)));
   else
-    await run(
-      "INSERT INTO page_property_values(page_id,property_id,value) VALUES(?,?,?) ON CONFLICT(page_id,property_id) DO UPDATE SET value=excluded.value",
-      pageId,
-      propertyId,
-      JSON.stringify(value),
-    );
+    await orm
+      .insert(pv)
+      .values({ page_id: pageId, property_id: propertyId, value: JSON.stringify(value) })
+      .onConflictDoUpdate({ target: [pv.page_id, pv.property_id], set: { value: q`excluded.value` } });
 }
 // Values by property id or name, of the definitions of the page's context
 // (#136), each checked against its type: page.properties, and the values
@@ -482,10 +527,7 @@ export async function addPageTags(user: Identity, page: Pick<Page, "id" | "works
 
 // The names of a page's tags, in its order.
 export async function pageTagNames(pageId: string): Promise<string[]> {
-  return (await all<{ name: string }>(
-    "SELECT t.name FROM page_tag_links l JOIN page_tags t ON t.id=l.tag_id WHERE l.page_id=? ORDER BY l.position,t.position",
-    pageId,
-  )).map((t) => t.name);
+  return await tagNamesOf(pageId);
 }
 
 // ---- Commands ----
@@ -515,6 +557,17 @@ const tagSaveSchema = z.object({
 // A renamed tag with its automatic colour takes a colour name's colour
 // (#948); a chosen colour stays.
 const renamedColor = (before: TagRow, name: string) => (before.color_auto !== 0 && before.name !== name ? tagColorForName(name) : null);
+// The columns a tag.save changes: a chosen colour (no longer automatic) or
+// the colour of a new name, and the icon when one is given.
+const renamed = (before: TagRow, name: string, b: { color?: string | null; icon?: string | null }) => {
+  const color = b.color ?? renamedColor(before, name);
+  return {
+    name,
+    ...(color != null ? { color } : {}),
+    ...(b.color ? { color_auto: 0 } : {}),
+    ...(b.icon !== undefined ? { icon: b.icon || null } : {}),
+  };
+};
 const optionsSchema = z.array(z.string().max(1000)).max(MAX_OPTIONS * 2);
 
 
@@ -528,7 +581,7 @@ export function cleanOptions(list: string[]) {
   return out;
 }
 async function touch(pageId: string) {
-  await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), pageId);
+  await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, pageId));
 }
 // The page's tags and values after a change (the command's answer).
 const metaAnswer = async (pageId: string) => {
@@ -606,20 +659,13 @@ export async function pagePropertiesCommand(user: Identity, action: string, inpu
         await audit(user.id, "tag.create", tagId!, `${name}${spaceId ? ` (${spaceId})` : ""}`);
         return { ok: true, id: tagId };
       }
+      // Raw: whole tag and definition rows (TagRow, DefRow; here and below).
       const before = await one<TagRow>("SELECT * FROM page_tags WHERE id=? AND workspace_id=?", b.tagId, b.workspaceId);
       if (!before) throw new HttpError(404, "Schlagwort (Tag) nicht gefunden.");
       await requireManage(user, b.workspaceId, before.space_id);
       const clash = await scopeClash("page_tags", b.workspaceId, before.space_id, name, b.tagId);
       if (clash) throw new HttpError(409, `${await clashMessage("page_tags", clash)} Zum Zusammenführen „Zusammenführen“ wählen.`);
-      await run(
-        "UPDATE page_tags SET name=?,color=COALESCE(?,color),color_auto=CASE WHEN ?=1 THEN 0 ELSE color_auto END,icon=CASE WHEN ?=1 THEN ? ELSE icon END WHERE id=?",
-        name,
-        b.color ?? renamedColor(before, name),
-        b.color ? 1 : 0,
-        b.icon !== undefined ? 1 : 0,
-        b.icon || null,
-        b.tagId,
-      );
+      await orm.update(tg).set(renamed(before, name, b)).where(eq(tg.id, b.tagId));
       // Records of tag-backed properties keep the tag under its new name.
       if (before.name !== name) await rewriteTagValues(user, b.workspaceId, before.name, name, before.space_id);
       await syncTagFieldOptions(b.workspaceId);
@@ -631,7 +677,7 @@ export async function pagePropertiesCommand(user: Identity, action: string, inpu
       const tag = await one<TagRow>("SELECT * FROM page_tags WHERE id=? AND workspace_id=?", b.tagId, b.workspaceId);
       if (!tag) throw new HttpError(404, "Schlagwort (Tag) nicht gefunden.");
       await requireManage(user, b.workspaceId, tag.space_id);
-      await run("DELETE FROM page_tags WHERE id=?", tag.id);
+      await orm.delete(tg).where(eq(tg.id, tag.id));
       // The tag leaves the records of tag-backed properties too.
       await rewriteTagValues(user, b.workspaceId, tag.name, null, tag.space_id);
       await syncTagFieldOptions(b.workspaceId);
@@ -650,12 +696,11 @@ export async function pagePropertiesCommand(user: Identity, action: string, inpu
       await requireManage(user, b.workspaceId, into.space_id);
       if (into.space_id && into.space_id !== from.space_id)
         throw new HttpError(409, "Nur in einen Tag des ganzen Arbeitsbereichs oder desselben Bereichs zusammenführen.");
-      await run(
-        "INSERT INTO page_tag_links(page_id,tag_id,position) SELECT page_id,?,position FROM page_tag_links WHERE tag_id=? ON CONFLICT(page_id,tag_id) DO NOTHING",
-        into.id,
-        from.id,
-      );
-      await run("DELETE FROM page_tags WHERE id=?", from.id);
+      await orm
+        .insert(tl)
+        .select(orm.select({ page_id: tl.page_id, tag_id: q<string>`${into.id}`.as("tag_id"), position: tl.position }).from(tl).where(eq(tl.tag_id, from.id)))
+        .onConflictDoNothing({ target: [tl.page_id, tl.tag_id] });
+      await orm.delete(tg).where(eq(tg.id, from.id));
       // Records with the source carry the target (once).
       await rewriteTagValues(user, b.workspaceId, from.name, into.name, from.space_id);
       await syncTagFieldOptions(b.workspaceId);
@@ -667,6 +712,7 @@ export async function pagePropertiesCommand(user: Identity, action: string, inpu
       const b = z.object({ workspaceId: uuid, order: z.array(uuid).max(MAX_TAGS) }).parse(input);
       const table = action === "tag.reorder" ? "page_tags" : "page_property_defs";
       // Space managers order their space's own ones (#136).
+      // Raw: the table named at run time.
       const scopes = new Set(
         (await all<{ space_id: string | null }>(`SELECT space_id FROM ${table} WHERE workspace_id=? AND id IN ${d().jsonValues()}`, b.workspaceId, JSON.stringify(b.order))).map(
           (r) => r.space_id,
@@ -703,21 +749,20 @@ export async function pagePropertiesCommand(user: Identity, action: string, inpu
       if (clash) throw new HttpError(409, await clashMessage("page_property_defs", clash));
       if (!stored) {
         if (!b.type) throw new HttpError(400, "Bitte einen Typ wählen.");
-        if (((await one<{ n: number }>("SELECT COUNT(*) n FROM page_property_defs WHERE workspace_id=?", b.workspaceId))?.n ?? 0) >= MAX_PROPERTIES)
+        if ((await propertyCount(b.workspaceId)) >= MAX_PROPERTIES)
           throw new HttpError(400, "Höchstens 100 Eigenschaften je Arbeitsbereich.");
         const propertyId = id();
-        await run(
-          "INSERT INTO page_property_defs(id,workspace_id,space_id,name,type,options,position,created_by,created_at) VALUES(?,?,?,?,?,?,(SELECT COALESCE(MAX(position),0)+1 FROM page_property_defs WHERE workspace_id=?),?,?)",
-          propertyId,
-          b.workspaceId,
-          spaceId,
+        await orm.insert(pd).values({
+          id: propertyId,
+          workspace_id: b.workspaceId,
+          space_id: spaceId,
           name,
-          b.type,
-          JSON.stringify(["select", "multiselect"].includes(b.type) ? cleanOptions(b.options || []) : []),
-          b.workspaceId,
-          user.id,
-          Date.now(),
-        );
+          type: b.type,
+          options: JSON.stringify(["select", "multiselect"].includes(b.type) ? cleanOptions(b.options || []) : []),
+          position: nextPosition(pd, b.workspaceId),
+          created_by: user.id,
+          created_at: Date.now(),
+        });
         await audit(user.id, "property.save", propertyId, name);
         return { ok: true, id: propertyId };
       }
@@ -729,11 +774,11 @@ export async function pagePropertiesCommand(user: Identity, action: string, inpu
         type,
         options: ["select", "multiselect"].includes(type) ? cleanOptions(b.options ?? before.options) : [],
       };
-      await run("UPDATE page_property_defs SET name=?,type=?,options=? WHERE id=?", next.name, next.type, JSON.stringify(next.options), next.id);
+      await orm.update(pd).set({ name: next.name, type: next.type, options: JSON.stringify(next.options) }).where(eq(pd.id, next.id));
       // Values that no longer fit (another type, a removed option) are
       // converted where possible, else removed.
       if (type !== before.type || JSON.stringify(next.options) !== JSON.stringify(before.options))
-        for (const v of await all<{ page_id: string; value: string }>("SELECT page_id,value FROM page_property_values WHERE property_id=?", next.id)) {
+        for (const v of await orm.select({ page_id: pv.page_id, value: pv.value }).from(pv).where(eq(pv.property_id, next.id))) {
           let value: unknown = null;
           if (!isComputedProperty(type))
             try {
@@ -751,7 +796,7 @@ export async function pagePropertiesCommand(user: Identity, action: string, inpu
       const stored = await one<DefRow>("SELECT * FROM page_property_defs WHERE id=? AND workspace_id=?", b.propertyId, b.workspaceId);
       if (!stored) throw new HttpError(404, "Eigenschaft nicht gefunden.");
       await requireManage(user, b.workspaceId, stored.space_id);
-      await run("DELETE FROM page_property_defs WHERE id=?", stored.id);
+      await orm.delete(pd).where(eq(pd.id, stored.id));
       await audit(user.id, "property.delete", stored.id, stored.name);
       return { ok: true };
     }
@@ -774,10 +819,8 @@ export function convertValue(from: PagePropertyDef, to: PagePropertyDef, value: 
 // The words of a page's tags and values in the search index (people are
 // left out, as in records).
 export async function pageMetaSearchText(pageId: string): Promise<string> {
-  const tags = (await all<{ name: string }>(
-    "SELECT t.name FROM page_tag_links l JOIN page_tags t ON t.id=l.tag_id WHERE l.page_id=? ORDER BY l.position",
-    pageId,
-  )).map((t) => `#${t.name}`);
+  const tags = (await tagNamesOf(pageId, false)).map((name) => `#${name}`);
+  // Raw: whole definition rows with the value (d.*; here and below).
   const values = (await all<DefRow & { value: string }>(
     "SELECT d.*,v.value FROM page_property_values v JOIN page_property_defs d ON d.id=v.property_id WHERE v.page_id=?",
     pageId,
@@ -793,20 +836,20 @@ export async function pageMetaSearchText(pageId: string): Promise<string> {
 export async function filteredPageIds(user: Identity, workspaceId: string, parsed: Pick<ParsedQuery, "tags" | "properties">): Promise<Set<string> | null> {
   if (!parsed.tags.length && !parsed.properties.length) return null;
   let ids = new Set(
-    (await all<{ id: string }>("SELECT id FROM pages WHERE workspace_id=? AND deleted_at IS NULL AND synced=0", workspaceId)).map((p) => p.id),
+    (await orm.select({ id: pagesTable.id }).from(pagesTable).where(and(eq(pagesTable.workspace_id, workspaceId), isNull(pagesTable.deleted_at), eq(pagesTable.synced, 0)))).map((p) => p.id),
   );
   const keep = (next: Set<string>) => {
     ids = new Set([...ids].filter((pid) => next.has(pid)));
   };
   for (const filter of parsed.tags) {
     const tagged = new Set(
-      (await all<{ page_id: string }>(`SELECT page_id FROM page_tag_links WHERE tag_id IN ${d().jsonValues()}`, JSON.stringify(tagFilterIds(filter)))).map((l) => l.page_id),
+      (await orm.select({ page_id: tl.page_id }).from(tl).where(inArray(tl.tag_id, tagFilterIds(filter)))).map((l) => l.page_id),
     );
     ids = new Set([...ids].filter((pid) => tagged.has(pid) !== filter.exclude));
   }
   if (parsed.properties.length) {
     const defs = new Map((await workspaceProperties(workspaceId)).map((d) => [d.id, d]));
-    const names = new Map((await all<{ id: string; name: string }>("SELECT u.id,u.name FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=?", workspaceId)).map((u) => [u.id, u.name]));
+    const names = new Map((await memberNames(workspaceId)).map((u) => [u.id, u.name]));
     const people = (uid: string) => names.get(uid);
     // A token names a property: the one of that name in each space (#136)
     // – a page passes with the one of its context.
@@ -824,11 +867,11 @@ export async function filteredPageIds(user: Identity, workspaceId: string, parse
         return passing;
       }
       const values = new Map(
-        (await all<{ page_id: string; value: string }>("SELECT page_id,value FROM page_property_values WHERE property_id=?", def.id)).map((v) => [v.page_id, storedValue(v.value)]),
+        (await orm.select({ page_id: pv.page_id, value: pv.value }).from(pv).where(eq(pv.property_id, def.id))).map((v) => [v.page_id, storedValue(v.value)]),
       );
       return new Set(own.filter((pid) => matchesPropertyFilter(def, values.get(pid), filter, people, user.id)));
     };
-    const pageSpaces = new Map((await all<{ id: string; space_id: string }>("SELECT id,space_id FROM pages WHERE workspace_id=?", workspaceId)).map((p) => [p.id, p.space_id]));
+    const pageSpaces = new Map((await orm.select({ id: pagesTable.id, space_id: pagesTable.space_id }).from(pagesTable).where(eq(pagesTable.workspace_id, workspaceId))).map((p) => [p.id, p.space_id]));
     for (const filter of parsed.properties) {
       if (!defs.has(filter.propertyId)) continue;
       const passing = await passingFor(filter);
@@ -933,22 +976,21 @@ export async function applyPortableMeta(
     const copy = options.createProperties?.has(foldName(name));
     if (!stored && (options.createDefinitions || copy)) {
       await lockFor(`properties:${page.workspace_id}`);
-      if (((await one<{ n: number }>("SELECT COUNT(*) n FROM page_property_defs WHERE workspace_id=?", page.workspace_id))?.n ?? 0) >= MAX_PROPERTIES) continue;
+      if ((await propertyCount(page.workspace_id)) >= MAX_PROPERTIES) continue;
       const spaceId = property.space || copy || options.definitionsScope !== "marked" ? scope.spaceId : null;
       if (await scopeClash("page_property_defs", page.workspace_id, spaceId, name)) continue;
       const propertyId = id();
-      await run(
-        "INSERT INTO page_property_defs(id,workspace_id,space_id,name,type,options,position,created_by,created_at) VALUES(?,?,?,?,?,?,(SELECT COALESCE(MAX(position),0)+1 FROM page_property_defs WHERE workspace_id=?),?,?)",
-        propertyId,
-        page.workspace_id,
-        spaceId,
+      await orm.insert(pd).values({
+        id: propertyId,
+        workspace_id: page.workspace_id,
+        space_id: spaceId,
         name,
-        property.type,
-        "[]",
-        page.workspace_id,
-        user?.id ?? null,
-        Date.now(),
-      );
+        type: property.type,
+        options: "[]",
+        position: nextPosition(pd, page.workspace_id),
+        created_by: user?.id ?? null,
+        created_at: Date.now(),
+      });
       stored = await one<DefRow>("SELECT * FROM page_property_defs WHERE id=?", propertyId);
     }
     if (!stored) continue;
@@ -960,7 +1002,7 @@ export async function applyPortableMeta(
       );
       const merged = cleanOptions([...def.options, ...wanted].slice(0, MAX_OPTIONS));
       if (merged.length !== def.options.length) {
-        await run("UPDATE page_property_defs SET options=? WHERE id=?", JSON.stringify(merged), def.id);
+        await orm.update(pd).set({ options: JSON.stringify(merged) }).where(eq(pd.id, def.id));
         def = { ...def, options: merged };
       }
     }
@@ -979,6 +1021,7 @@ export async function applyPortableMeta(
 // copy's context, else tags created for its space when allowed and
 // definitions copied into its space – the source keeps its own).
 export async function copyPageMeta(user: Identity, fromPageId: string, to: Pick<Page, "id" | "workspace_id" | "space_id">) {
+  // Raw: a whole page (isEncryptedPage) and the dialect's INSERT … ignore (d().insertIgnore).
   const from = await one<Page>("SELECT * FROM pages WHERE id=?", fromPageId);
   if (!from || await isEncryptedPage(from) || await isEncryptedPage(to)) return;
   if (from.workspace_id === to.workspace_id) {
@@ -1014,10 +1057,7 @@ export async function copyPageMeta(user: Identity, fromPageId: string, to: Pick<
 // property by its name; dates as YYYY-MM-DD…, people by name.
 export async function metaFrontmatter(pageId: string, people: (id: string) => string | undefined): Promise<Record<string, string | number | boolean | string[]>> {
   const out: Record<string, string | number | boolean | string[]> = {};
-  const tags = (await all<{ name: string }>(
-    "SELECT t.name FROM page_tag_links l JOIN page_tags t ON t.id=l.tag_id WHERE l.page_id=? ORDER BY l.position,t.position",
-    pageId,
-  )).map((t) => t.name);
+  const tags = await tagNamesOf(pageId);
   if (tags.length) out.tags = tags;
   for (const v of await all<DefRow & { value: string }>(
     "SELECT d.*,v.value FROM page_property_values v JOIN page_property_defs d ON d.id=v.property_id WHERE v.page_id=? ORDER BY d.position",
@@ -1167,7 +1207,7 @@ export async function tagListing(user: Identity, workspaceId: string, tagId?: st
 
 // Members by name (frontmatter names people).
 export async function memberByName(workspaceId: string) {
-  const members = await all<{ id: string; name: string }>("SELECT u.id,u.name FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=?", workspaceId);
+  const members = await memberNames(workspaceId);
   return (name: string) => members.find((m) => foldName(m.name) === foldName(name))?.id;
 }
 
@@ -1177,8 +1217,8 @@ export async function syncMetaFromFrontmatter(user: Identity, page: Page, data: 
   if (await isEncryptedPage(page)) return false;
   const before = JSON.stringify(await portableMeta(page.id) ?? {});
   const { meta } = await frontmatterMeta(data, page.workspace_id, await memberByName(page.workspace_id), { spaceId: page.space_id });
-  await run("DELETE FROM page_tag_links WHERE page_id=?", page.id);
-  await run("DELETE FROM page_property_values WHERE page_id=?", page.id);
+  await orm.delete(tl).where(eq(tl.page_id, page.id));
+  await orm.delete(pv).where(eq(pv.page_id, page.id));
   await applyPortableMeta(user, page, meta);
   const changed = before !== JSON.stringify(await portableMeta(page.id) ?? {});
   if (changed) await touch(page.id);
@@ -1222,19 +1262,18 @@ export async function importTaxonomy(
     const name = cleanName(property.name, MAX_PROPERTY_NAME);
     const spaceId = scopeFor(property.spaceId);
     if (!name || spaceId === undefined || await scopeClash("page_property_defs", workspaceId, spaceId, name)) continue;
-    if (((await one<{ n: number }>("SELECT COUNT(*) n FROM page_property_defs WHERE workspace_id=?", workspaceId))?.n ?? 0) >= MAX_PROPERTIES) break;
-    await run(
-      "INSERT INTO page_property_defs(id,workspace_id,space_id,name,type,options,position,created_by,created_at) VALUES(?,?,?,?,?,?,(SELECT COALESCE(MAX(position),0)+1 FROM page_property_defs WHERE workspace_id=?),?,?)",
-      id(),
-      workspaceId,
-      spaceId,
+    if ((await propertyCount(workspaceId)) >= MAX_PROPERTIES) break;
+    await orm.insert(pd).values({
+      id: id(),
+      workspace_id: workspaceId,
+      space_id: spaceId,
       name,
-      property.type,
-      JSON.stringify(["select", "multiselect"].includes(property.type) ? cleanOptions(property.options || []) : []),
-      workspaceId,
-      user.id,
-      Date.now(),
-    );
+      type: property.type,
+      options: JSON.stringify(["select", "multiselect"].includes(property.type) ? cleanOptions(property.options || []) : []),
+      position: nextPosition(pd, workspaceId),
+      created_by: user.id,
+      created_at: Date.now(),
+    });
   }
 }
 
@@ -1272,32 +1311,31 @@ async function tagClash(workspaceId: string, spaceId: string | null, name: strin
 // A new tag `name` in the scope (checks done by the caller), or the one
 // that won a race for the same name (Postgres: two requests at once).
 async function createTag(user: Identity, workspaceId: string, spaceId: string | null, name: string, color?: PageTagColor, icon?: string) {
-  const count = (await db.one<{ n: number }>("SELECT COUNT(*) n FROM page_tags WHERE workspace_id=?", workspaceId))?.n ?? 0;
-  if (count >= MAX_TAGS) throw new HttpError(400, "Höchstens 1000 Tags je Arbeitsbereich.");
+  const n = await tagCount(workspaceId);
+  if (n >= MAX_TAGS) throw new HttpError(400, "Höchstens 1000 Tags je Arbeitsbereich.");
   // New tags take the colours in turn, so neighbours differ – a name like
   // a colour that colour (#948).
   const palette = PAGE_TAG_COLORS.filter((c) => c !== "gray");
-  const chosen = newTagColor(name, color, palette[count % palette.length]);
+  const chosen = newTagColor(name, color, palette[n % palette.length]);
   const tagId = id();
   try {
     // A savepoint: on Postgres a failed statement spoils the whole
     // transaction unless it ran in one – catching the error and going on
     // needs it there (SQLite does not care).
-    await db.tx(() =>
-      db.run(
-        "INSERT INTO page_tags(id,workspace_id,space_id,name,color,color_auto,icon,position,created_by,created_at) VALUES(?,?,?,?,?,?,?,(SELECT COALESCE(MAX(position),0)+1 FROM page_tags WHERE workspace_id=?),?,?)",
-        tagId,
-        workspaceId,
-        spaceId,
+    await db.tx(async () => {
+      await orm.insert(tg).values({
+        id: tagId,
+        workspace_id: workspaceId,
+        space_id: spaceId,
         name,
-        chosen.color,
-        chosen.auto ? 1 : 0,
-        icon || null,
-        workspaceId,
-        user.id,
-        Date.now(),
-      ),
-    );
+        color: chosen.color,
+        color_auto: chosen.auto ? 1 : 0,
+        icon: icon || null,
+        position: nextPosition(tg, workspaceId),
+        created_by: user.id,
+        created_at: Date.now(),
+      });
+    });
   } catch (error) {
     if (!uniqueViolation(error)) throw error;
     const clash = await tagClash(workspaceId, spaceId, name);
@@ -1331,15 +1369,7 @@ export async function saveTag(user: Identity, input: unknown): Promise<{ ok: tru
     await requireManage(user, b.workspaceId, before.space_id);
     const clash = await tagClash(b.workspaceId, before.space_id, name, b.tagId);
     if (clash) throw new HttpError(409, `${await clashMessage("page_tags", clash)} Zum Zusammenführen „Zusammenführen“ wählen.`);
-    await db.run(
-      "UPDATE page_tags SET name=?,color=COALESCE(?,color),color_auto=CASE WHEN ?=1 THEN 0 ELSE color_auto END,icon=CASE WHEN ?=1 THEN ? ELSE icon END WHERE id=?",
-      name,
-      b.color ?? renamedColor(before, name),
-      b.color ? 1 : 0,
-      b.icon !== undefined ? 1 : 0,
-      b.icon || null,
-      b.tagId,
-    );
+    await orm.update(tg).set(renamed(before, name, b)).where(eq(tg.id, b.tagId));
     // Still synchronous (records of tag-backed properties): on Postgres it
     // refuses inside this transaction once it has records to rewrite.
     if (before.name !== name) await rewriteTagValues(user, b.workspaceId, before.name, name, before.space_id);

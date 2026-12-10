@@ -19,7 +19,16 @@
 //   and definitions are mapped, copied or removed the same way.
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
+import { and, eq, ne } from "drizzle-orm";
 import { all, audit, id, one, run, sql } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { pagePropertyDefsTable } from "@/modules/platform/db-schema/page-property-defs";
+import { pagePropertyValuesTable } from "@/modules/platform/db-schema/page-property-values";
+import { pageTagLinksTable } from "@/modules/platform/db-schema/page-tag-links";
+import { pageTagsTable } from "@/modules/platform/db-schema/page-tags";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { pageRole, requireMember, spaceRole } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
@@ -31,6 +40,7 @@ import {
   contextProperties,
   contextTags,
   convertValue,
+  nextPosition,
   parsePropertyValue,
   scopeClash,
   scopeSpace,
@@ -66,7 +76,9 @@ export function parseMetaPlan(raw: unknown): MetaPlan | undefined {
 }
 
 const tableOf = (kind: MetaKind): MetaTable => (kind === "tag" ? "page_tags" : "page_property_defs");
-const spaceName = async (spaceId: string | null) => (spaceId ? ((await one<{ name: string }>("SELECT name FROM spaces WHERE id=?", spaceId))?.name ?? "") : "");
+const spaceName = async (spaceId: string | null) =>
+  spaceId ? ((await orm.select({ name: spacesTable.name }).from(spacesTable).where(eq(spacesTable.id, spaceId)).limit(1))[0]?.name ?? "") : "";
+
 const json = (list: string[]) => JSON.stringify(list);
 
 // A name free in the context of `spaceId`: the name itself, else with the
@@ -86,39 +98,39 @@ async function createCopy(kind: MetaKind, source: TagRow | DefRow, workspaceId: 
   const name = await freeName(kind, workspaceId, spaceId, source.name, await spaceName(source.space_id));
   const newId = id();
   if (kind === "tag")
-    await run(
+    await orm.insert(pageTagsTable).values({
+      id: newId,
+      workspace_id: workspaceId,
+      space_id: spaceId,
+      name,
       // The copy looks the same: colour (chosen or not) and icon (#948).
-      "INSERT INTO page_tags(id,workspace_id,space_id,name,color,color_auto,icon,position,created_by,created_at) VALUES(?,?,?,?,?,?,?,(SELECT COALESCE(MAX(position),0)+1 FROM page_tags WHERE workspace_id=?),?,?)",
-      newId,
-      workspaceId,
-      spaceId,
-      name,
-      (source as TagRow).color,
-      (source as TagRow).color_auto === 0 ? 0 : 1,
-      (source as TagRow).icon ?? null,
-      workspaceId,
-      userId,
-      Date.now(),
-    );
+      color: (source as TagRow).color,
+      color_auto: (source as TagRow).color_auto === 0 ? 0 : 1,
+      icon: (source as TagRow).icon ?? null,
+      position: nextPosition(pageTagsTable, workspaceId),
+      created_by: userId,
+      created_at: Date.now(),
+    });
   else
-    await run(
-      "INSERT INTO page_property_defs(id,workspace_id,space_id,name,type,options,position,created_by,created_at) VALUES(?,?,?,?,?,?,(SELECT COALESCE(MAX(position),0)+1 FROM page_property_defs WHERE workspace_id=?),?,?)",
-      newId,
-      workspaceId,
-      spaceId,
+    await orm.insert(pagePropertyDefsTable).values({
+      id: newId,
+      workspace_id: workspaceId,
+      space_id: spaceId,
       name,
-      (source as DefRow).type,
-      (source as DefRow).options,
-      workspaceId,
-      userId,
-      Date.now(),
-    );
+      type: (source as DefRow).type,
+      options: (source as DefRow).options,
+      position: nextPosition(pagePropertyDefsTable, workspaceId),
+      created_by: userId,
+      created_at: Date.now(),
+    });
   return { id: newId, name };
 }
 
 // ---- Relinking pages ----
 
 // The pages' links of a tag → another tag (or none).
+// Raw (here and in relinkValues, moveForeignMeta): the pages as one JSON
+// list (sql.jsonValues), however many there are.
 async function relinkTag(pageIds: string[], from: string, to: string | null) {
   if (to)
     await run(
@@ -146,7 +158,7 @@ async function relinkValues(pageIds: string[], from: DefRow, to: DefRow | null) 
       });
       const merged = cleanOptions([...target.options, ...wanted].slice(0, MAX_OPTIONS));
       if (merged.length !== target.options.length) {
-        await run("UPDATE page_property_defs SET options=? WHERE id=?", JSON.stringify(merged), target.id);
+        await orm.update(pagePropertyDefsTable).set({ options: JSON.stringify(merged) }).where(eq(pagePropertyDefsTable.id, target.id));
         target = { ...target, options: merged };
       }
     }
@@ -170,6 +182,7 @@ async function relinkValues(pageIds: string[], from: DefRow, to: DefRow | null) 
 
 type TagDb = { page: Page; fields: Field[] };
 async function tagDatabasesOf(pageIds: string[]): Promise<TagDb[]> {
+  // Raw: whole pages, the JSON list and instr() (dialect SQL).
   return (await all<Page & { db_fields: string }>(
     `SELECT p.*,d.fields db_fields FROM databases d JOIN pages p ON p.id=d.page_id WHERE p.id IN ${sql.jsonValues()} AND ${sql.instr("d.fields", `'"tagOptions":true'`)}>0`,
     json(pageIds),
@@ -182,7 +195,7 @@ async function tagDatabasesOf(pageIds: string[]): Promise<TagDb[]> {
 async function recordTagNames(dbs: TagDb[]) {
   const counts = new Map<string, { name: string; records: number; spaceId: string; workspaceId: string }[]>();
   for (const db of dbs)
-    for (const row of await all<{ cells: string }>("SELECT cells FROM rows WHERE page_id=?", db.page.id)) {
+    for (const row of await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.page_id, db.page.id))) {
       const cells = JSON.parse(row.cells) as Record<string, unknown>;
       const names = new Set<string>();
       for (const f of db.fields) {
@@ -230,6 +243,7 @@ export async function moveForeignMeta(pageIds: string[], target: MoveTarget): Pr
   const byRecords = new Map<string, number>();
   for (const [key, list] of named)
     for (const entry of list) {
+      // Raw: a whole tag row (TagRow), ordered by space_id IS NOT NULL.
       const tag = await one<TagRow>(
         "SELECT * FROM page_tags WHERE workspace_id=? AND (space_id IS NULL OR space_id=?) AND lower(name)=lower(?) ORDER BY space_id IS NOT NULL",
         entry.workspaceId,
@@ -292,6 +306,7 @@ export async function applyMovePlan(user: Identity, pageIds: string[], items: Fo
   const dbs = new Set((await tagDatabasesOf(pageIds)).map((db) => db.page.id));
   for (const { item, choice } of choices as { item: ForeignMeta; choice: MetaChoice }[]) {
     if (item.kind === "tag") {
+      // Raw: whole tag and definition rows (TagRow, DefRow; here and below).
       const source = await one<TagRow>("SELECT * FROM page_tags WHERE id=?", item.id);
       if (!source) continue;
       let to: { id: string; name: string } | null = null;
@@ -322,6 +337,7 @@ export async function applyMovePlan(user: Identity, pageIds: string[], items: Fo
 
 type ScopeItem = (TagRow | DefRow) & { kind: MetaKind };
 async function scopeItem(kind: MetaKind, workspaceId: string, itemId: string): Promise<ScopeItem> {
+  // Raw: a whole row of the table of `kind` (here and in clashesIn).
   const row = await one<TagRow | DefRow>(`SELECT * FROM ${tableOf(kind)} WHERE id=? AND workspace_id=?`, itemId, workspaceId);
   if (!row) throw new HttpError(404, kind === "tag" ? "Schlagwort (Tag) nicht gefunden." : "Eigenschaft nicht gefunden.");
   return { ...row, kind };
@@ -340,6 +356,7 @@ export async function usageOutside(item: ScopeItem, target: string | null, reade
     if (!usage) bySpace.set(spaceId, (usage = { spaceId, spaceName: await spaceName(spaceId), pages: 0, records: 0, titles: [] }));
     return usage;
   };
+  // Raw: whole pages, they go to pageRole.
   const pages = await all<Page>(
     item.kind === "tag"
       ? "SELECT p.* FROM page_tag_links l JOIN pages p ON p.id=l.page_id WHERE l.tag_id=? AND p.space_id<>?"
@@ -353,7 +370,12 @@ export async function usageOutside(item: ScopeItem, target: string | null, reade
     if (usage.titles.length < 5 && (!reader || ((await pageRole(reader, p)) && !(await journalLocked(reader, p))))) usage.titles.push(p.title);
   }
   if (item.kind === "tag") {
-    const dbs = (await all<{ id: string; space_id: string }>("SELECT id,space_id FROM pages WHERE workspace_id=? AND space_id<>?", item.workspace_id, target)).map((p) => p.id);
+    const dbs = (
+      await orm
+        .select({ id: pagesTable.id, space_id: pagesTable.space_id })
+        .from(pagesTable)
+        .where(and(eq(pagesTable.workspace_id, item.workspace_id), ne(pagesTable.space_id, target)))
+    ).map((p) => p.id);
     for (const list of (await recordTagNames(await tagDatabasesOf(dbs))).get(foldName(item.name)) ?? [])
       if (!item.space_id || item.space_id === list.spaceId) (await entry(list.spaceId)).records += list.records;
   }
@@ -418,20 +440,23 @@ export async function changeScope(user: Identity, kind: MetaKind, input: Record<
       `„${item.name}“ wird außerhalb des Zielbereichs verwendet (${usage.map((u) => `${u.spaceName}: ${u.pages + u.records}`).join(", ")}). Wähle „Für andere Bereiche kopieren“ oder „Dort entfernen“.`,
     );
   for (const clash of clashes) {
-    const pageIds = (await all<{ id: string }>(
-      kind === "tag" ? "SELECT page_id id FROM page_tag_links WHERE tag_id=?" : "SELECT page_id id FROM page_property_values WHERE property_id=?",
-      clash.id,
-    )).map((p) => p.id);
+    const pageIds = (
+      kind === "tag"
+        ? await orm.select({ id: pageTagLinksTable.page_id }).from(pageTagLinksTable).where(eq(pageTagLinksTable.tag_id, clash.id))
+        : await orm.select({ id: pagePropertyValuesTable.page_id }).from(pagePropertyValuesTable).where(eq(pagePropertyValuesTable.property_id, clash.id))
+    ).map((p) => p.id);
     if (kind === "tag") await relinkTag(pageIds, clash.id, item.id);
     else await relinkValues(pageIds, clash as DefRow, item as DefRow);
     // Records name the tag: the same name, now the promoted one.
-    await run(`DELETE FROM ${tableOf(kind)} WHERE id=?`, clash.id);
+    if (kind === "tag") await orm.delete(pageTagsTable).where(eq(pageTagsTable.id, clash.id));
+    else await orm.delete(pagePropertyDefsTable).where(eq(pagePropertyDefsTable.id, clash.id));
   }
   // The item takes its new scope first: copies for other spaces then have
   // its name free there.
-  await run(`UPDATE ${tableOf(kind)} SET space_id=? WHERE id=?`, b.spaceId, item.id);
+  if (kind === "tag") await orm.update(pageTagsTable).set({ space_id: b.spaceId }).where(eq(pageTagsTable.id, item.id));
+  else await orm.update(pagePropertyDefsTable).set({ space_id: b.spaceId }).where(eq(pagePropertyDefsTable.id, item.id));
   for (const use of usage) {
-    const pageIds = (await all<{ id: string }>("SELECT id FROM pages WHERE space_id=?", use.spaceId)).map((p) => p.id);
+    const pageIds = (await orm.select({ id: pagesTable.id }).from(pagesTable).where(eq(pagesTable.space_id, use.spaceId))).map((p) => p.id);
     const dbs = new Set(pageIds);
     if (b.resolve === "copy") {
       const copy = await createCopy(kind, item, b.workspaceId, use.spaceId, user.id);
@@ -582,6 +607,7 @@ export async function createTemplateCopies(userId: string, copies: TemplateCopy[
 export async function canSeeScopedTemplate(user: Identity, template: { workspace_id: string; space_id?: string | null }) {
   if (!template.space_id) return true;
   if (await canManageTaxonomy(user, template.workspace_id)) return true;
+  // Raw: a whole space, it goes to spaceRole.
   const space = await one<Space>("SELECT * FROM spaces WHERE id=?", template.space_id);
   return !!space && !space.deleted_at && !!(await spaceRole(user, space));
 }

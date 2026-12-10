@@ -7244,6 +7244,51 @@
         "modules/documents/query-block-server.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); spaceNames is a fork helper for the space-name reads. Raw: the WITH RECURSIVE subtree and SELECT * of pages (whole rows go to pageRole). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/meta-scope-server.ts",
+      "names": [
+        "spaceName",
+        "createCopy",
+        "relinkValues",
+        "recordTagNames",
+        "usageOutside",
+        "changeScope"
+      ],
+      "to": [
+        "modules/documents/meta-scope-server.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); nextPosition is a fork helper for the position subquery. Raw: the page lists as one JSON list (sql.jsonValues) in relinkTag, relinkValues and moveForeignMeta, tagDatabasesOf (whole pages, instr()), whole tag/definition/page/space rows (TagRow, DefRow, pageRole, spaceRole), scopeItem and clashesIn (table named at run time). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/page-properties-server.ts",
+      "names": [
+        "clashMessage",
+        "workspaceTaxonomy",
+        "pageInfo",
+        "pageMeta",
+        "parsePropertyValue",
+        "resolveTag",
+        "autoColor",
+        "setPageTags",
+        "setPageValue",
+        "pageTagNames",
+        "touch",
+        "pagePropertiesCommand",
+        "pageMetaSearchText",
+        "filteredPageIds",
+        "applyPortableMeta",
+        "metaFrontmatter",
+        "memberByName",
+        "syncMetaFromFrontmatter",
+        "importTaxonomy",
+        "createTag",
+        "saveTag"
+      ],
+      "to": [
+        "modules/documents/page-properties-server.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); fork helpers nextPosition, tagCount, propertyCount, memberNames, tagNamesOf and renamed (the columns of tag.save, the old CASE WHEN ?=1 decided in code) hold the shared reads. Raw: ORDER BY / name comparisons through the dialect (d().nocase, d().ieq, d().insertIgnore) in workspaceTags, workspaceProperties, contextTags, contextProperties, listTags, scopeClash, tagClash, resolveTag's name lookup and the frontmatter lookups; whole tag, definition, space and page rows (TagRow, DefRow, d.*, t.*, spaceRole, pageRole); the reorder with its table named at run time; the copies of copyPageMeta. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
