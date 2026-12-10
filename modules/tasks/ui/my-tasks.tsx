@@ -143,6 +143,24 @@ import { MoveToButton, useMoveMenu } from "./move-to-menu";
 import { useTaskMenu, type TaskMenuRow, type TaskMenuTarget } from "./my-task-menu";
 import { menuSections, recordStatusChoices, titleEditable } from "@/modules/tasks/my-task-menu";
 import { TaskTitleEdit } from "./task-title-edit";
+import {
+  DRAFT_CHIP,
+  GROUP_HEADING,
+  ROW_CHECK,
+  ROW_DRAGGABLE,
+  ROW_DRAGGING,
+  ROW_FLASH,
+  ROW_SELECTED,
+  TASK_PAGE,
+  TASK_PAGE_NAME,
+  TASK_REPEAT,
+  TASK_ROW,
+  TASK_ROW_STATUS,
+  TASK_SOURCE,
+  DONE_LABEL,
+  WORKSPACE_IN,
+  WORKSPACE_LETTER,
+} from "./task-classes";
 import { MyTaskMoveDialog, type TaskMoveResult, type TaskMoveSource } from "./my-task-move-dialog";
 import { foldGroup, useFoldedGroups } from "@/modules/tasks/my-tasks-folded-client";
 import { FOLDABLE_GROUPS, isFoldableGroup } from "@/modules/shared/my-tasks-folded";
@@ -227,6 +245,27 @@ type Person = TaskPerson;
 type Filters = MyTasksFilters;
 const DEFAULTS: Filters = MY_TASKS_DEFAULTS;
 const FILTERS_KEY = "flowplan.myTasks.filters";
+// A segment of the filters and of "Ansicht": on phones the segments share
+// the row (the padding and size of .segmented label stay, as before).
+const FILTER_LABEL =
+  "[&:has(input:focus-visible)]:outline-2 [&:has(input:focus-visible)]:outline-primary [&:has(input:focus-visible)]:outline-offset-1 phone-sheet:flex-auto phone-sheet:min-w-0 phone-sheet:leading-[1.25] phone-sheet:text-center phone-sheet:text-balance tasks-touch:min-h-10";
+// The drag handle left of a row (mouse and pen), shown while hovered or dragged.
+const HANDLE =
+  "my-task-handle absolute top-1/2 left-[-1.375rem] flex items-center justify-center w-4.5 h-6 rounded-[0.25rem] text-muted-foreground opacity-0 [translate:0_-50%] cursor-grab [transition:opacity_0.12s_ease] motion-reduce:[transition:none] [li:hover>&]:opacity-100 [li.dragging>&]:opacity-100 hover-any:bg-hover hover-any:text-foreground";
+// "Verschieben nach …" of a row: in the last column, on hover only with a mouse.
+const ROW_MOVE =
+  "my-task-move row-1 col-[-2] size-6 text-muted-foreground hover-any:text-foreground focus-visible:text-foreground aria-expanded:text-foreground pointer-fine-hover:[li:not(:hover,:focus-within)>&:not([aria-expanded=true])]:opacity-0 tasks-touch:size-11 tasks-touch:-my-2.5";
+// The notes above the filters (a target that takes no tasks, what an add did).
+const NOTICE = "my-tasks-notice mt-[-0.25rem] mx-0 mb-3 text-md text-secondary-text";
+// A workspace's chip above the list in "Alle Arbeitsbereiche".
+const WORKSPACE_CHIP = "inline-flex items-center max-w-[13.75rem] phone-sheet:flex-none phone-sheet:h-8";
+const GROUP_LIST = "list-none m-0 p-0 border-t border-t-border";
+// A due group of the list (and of "Aus anderen Arbeitsbereichen").
+const GROUP = "my-tasks-group rounded-md [transition:background-color_0.12s_ease,opacity_0.12s_ease] motion-reduce:[transition:none]";
+// "Filter" and "Eigenschaften" as chips (desktop): the chip 36px high.
+const MODE_CHIP = "[&>button]:h-9 [&>button]:py-0 [&>button]:px-3.5 [&>button]:text-md";
+// The panels of "Filter" and "Eigenschaften".
+const MODE_PANEL = "max-h-tasks-filters-panel [&>div]:p-3.5";
 // Before #314 only "Alle / Aus Dokumenten & Datenbanken / Eigene" was kept;
 // "Eigene" carries over.
 const OLD_FILTER_KEY = "flowplan.myTasks.filter";
@@ -823,9 +862,9 @@ export function MyTasks({
     for (const d of records?.properties || []) out.set(d.databaseId, d.fields.filter((f) => d.shown.includes(f.id)));
     return out;
   }, [records?.properties]);
-  const recordProperties = (record: TaskRecord) =>
+  const recordProperties = (record: TaskRecord, card = false) =>
     record.properties && shownFields.get(record.pageId)?.length ? (
-      <TaskPropertyChips fields={shownFields.get(record.pageId)!} values={record.properties} onOpen={(pageId, rowId) => onOpen(pageId, rowId)} />
+      <TaskPropertyChips fields={shownFields.get(record.pageId)!} values={record.properties} onOpen={(pageId, rowId) => onOpen(pageId, rowId)} card={card} />
     ) : null;
   // The tasks from documents are filtered here, records by the server.
   const day = today();
@@ -1247,9 +1286,9 @@ export function MyTasks({
     className: string,
     describedBy?: string,
   ) => (
-    <span className={`segmented my-tasks-filter ${className}`} role="radiogroup" aria-label={label} aria-describedby={describedBy}>
+    <span className={`segmented ${className}`} role="radiogroup" aria-label={label} aria-describedby={describedBy}>
       {options.map(([option, text, hint]) => (
-        <label key={option} data-active={value === option} title={hint}>
+        <label key={option} data-active={value === option} title={hint} className={FILTER_LABEL}>
           <input type="radio" name={name} checked={value === option} onChange={() => onPick(option)} />
           {text}
         </label>
@@ -1374,13 +1413,14 @@ export function MyTasks({
   const filtered = source !== DEFAULTS.source || person !== DEFAULTS.person || range !== DEFAULTS.range || !!database || !!query;
 
   // The workspace a task or record is from, in "Alle Arbeitsbereiche".
-  const workspaceLabel = (id: string | undefined): ReactNode => {
+  // `where`: after a task's text, in a record's main part or in a card's meta.
+  const workspaceLabel = (id: string | undefined, where: keyof typeof WORKSPACE_IN = "text"): ReactNode => {
     if (!everywhere || !id) return null;
     const known = workspaces.find((w) => w.id === id);
     const name = allWorkspaces.find((w) => w.id === id)?.name ?? known?.name ?? "";
     return (
-      <span className="my-task-workspace" title={t(`Arbeitsbereich: ${name}`, `Workspace: ${name}`)}>
-        <span aria-hidden="true" className="my-task-workspace-icon">
+      <span className={`${WORKSPACE_IN[where]} ${WORKSPACE_LETTER}`} title={t(`Arbeitsbereich: ${name}`, `Workspace: ${name}`)}>
+        <span aria-hidden="true" className="inline-flex flex-none">
           <WorkspaceIcon name={name || "?"} icon={known?.icon} small />
         </span>
         <span>{name}</span>
@@ -1484,7 +1524,9 @@ export function MyTasks({
     const draggable = !phone && canDrag(m) && editing !== m.key;
     return {
       draggable: draggable || undefined,
-      className: [dragging === m.key && "dragging", flash === m.key && "flash", selected.has(m.key) && "selected"].filter(Boolean).join(" ") || undefined,
+      className:
+        [dragging === m.key && ROW_DRAGGING, flash === m.key && ROW_FLASH, selected.has(m.key) && ROW_SELECTED, draggable && ROW_DRAGGABLE].filter(Boolean).join(" ") ||
+        undefined,
       onDragStart: draggable
         ? (e: React.DragEvent<HTMLLIElement>) => {
             dragged.current = m.key;
@@ -1508,15 +1550,22 @@ export function MyTasks({
     };
   };
   // The handle (hover, mouse and pen only) and "Verschieben nach …" of a row.
-  const rowTools = (m: Mover, title: string) => (
+  // `record`: in a record's row, whose "Verschieben nach …" stays in the first line.
+  const rowTools = (m: Mover, title: string, record = false) => (
     <>
       {!phone && canDrag(m) && (
-        <span className="my-task-handle" aria-hidden="true" title={t("Ziehen, um das Datum zu ändern", "Drag to change the date")}>
+        <span className={HANDLE} aria-hidden="true" title={t("Ziehen, um das Datum zu ändern", "Drag to change the date")}>
           <DotsSixVertical size={14} weight="bold" />
         </span>
       )}
       {m.movable && !m.checked && (
-        <MoveToButton title={title} className="my-task-move" disabled={m.busy} expanded={move.openKey === m.key} onOpen={(button) => move.open(m, button)} />
+        <MoveToButton
+          title={title}
+          className={record ? ROW_MOVE : `${ROW_MOVE} tasks-narrow:row-2`}
+          disabled={m.busy}
+          expanded={move.openKey === m.key}
+          onOpen={(button) => move.open(m, button)}
+        />
       )}
     </>
   );
@@ -1525,26 +1574,28 @@ export function MyTasks({
     const key = taskKey(task);
     const checked = task.checked || settling.has(key);
     const drag = m && rowDrag(m);
+    const status = task.status && task.status !== "open" && task.status !== "done" && !settling.has(key) ? task.status : null;
     return (
       <li
         key={`${key}:${task.text}`}
         data-task-key={key}
         {...(m ? withSelect(key, taskMenu.row(taskMenuTarget(task, m))) : taskMenu.row(taskMenuTarget(task, m)))}
         data-menu-open={taskMenu.openKey === key || undefined}
-        className={[checked && "checked", drag?.className].filter(Boolean).join(" ")}
+        className={[status ? TASK_ROW_STATUS : TASK_ROW, checked && "checked", drag?.className].filter(Boolean).join(" ")}
         draggable={drag?.draggable}
         onDragStart={drag?.onDragStart}
         onDragEnd={drag?.onDragEnd}
       >
         <input
           type="checkbox"
+          className={`${ROW_CHECK} tasks-narrow:row-1 tasks-narrow:col-1 tasks-narrow:[align-self:start] tasks-narrow:mr-[0.4375rem]`}
           aria-label={`${task.text} erledigt`}
           checked={checked}
           disabled={busy === key}
           onChange={(e) => void change(task, { checked: e.target.checked })}
         />
         <span
-          className="my-task-text"
+          className="my-task-text tasks-narrow:row-1 tasks-narrow:col-[2/-1] tasks-narrow:min-w-0 tasks-narrow:wrap-anywhere"
           // #962: a double click edits it in place (mouse and pen).
           onDoubleClick={
             editing !== key && titleEditable({ kind: "task", editable: task.editable })
@@ -1567,26 +1618,31 @@ export function MyTasks({
             task.text || t("Ohne Text", "No text")
           )}
           {fresh.has(key) && !checked && (
-            <span className="my-task-new" title={t("Dir gegeben seit deinem letzten Besuch hier", "Given to you since your last visit here")}>
+            <span
+              className="inline-block ml-2 py-px px-1.5 rounded-full bg-blue-tint text-primary text-xs font-[650] align-[0.0625rem]"
+              title={t("Dir gegeben seit deinem letzten Besuch hier", "Given to you since your last visit here")}>
               {t("Neu", "New||task")}
             </span>
           )}
           {repeatOf(task) && (
-            <span className="my-task-repeat" role="img" aria-label={repeatOf(task)} title={repeatOf(task)}>
+            <span className={TASK_REPEAT} role="img" aria-label={repeatOf(task)} title={repeatOf(task)}>
               🔁
             </span>
           )}
           {workspaceLabel(task.workspaceId)}
         </span>
-        {task.status && task.status !== "open" && task.status !== "done" && !settling.has(key) && (
-          <span className="my-task-status" data-status={task.status}>
-            <TaskStatusIcon status={task.status} />
-            {statusName(t, task.status)}
+        {status && (
+          <span
+            className="my-task-status inline-flex items-center gap-1.25 shrink-0 text-sm text-secondary-text [&_.task-status-icon]:size-3.25 [&_.task-status-icon::after]:size-3.25 tasks-narrow:row-2 tasks-narrow:col-[-6]"
+            data-status={status}
+          >
+            <TaskStatusIcon status={status} />
+            {statusName(t, status)}
           </span>
         )}
         <button
           type="button"
-          className={`my-task-page${task.editable !== false ? " my-task-source" : ""}`}
+          className={`${TASK_PAGE}${task.editable !== false ? ` ${TASK_SOURCE}` : ""} tasks-narrow:row-2 tasks-narrow:col-[1/3] tasks-narrow:[justify-self:end] tasks-narrow:max-w-full tasks-touch:min-h-10 tasks-touch:-my-2.5`}
           // #969: the source label moves the task to another page (click or
           // right click); read-only tasks keep opening their page.
           title={task.editable !== false ? t("In Seite verschieben …", "Move to page …") : undefined}
@@ -1603,9 +1659,11 @@ export function MyTasks({
           }
         >
           <PageIcon name={task.icon} size={14} />
-          <span className="my-task-page-name">{task.title || t("Ohne Titel", "Untitled")}</span>
+          <span className={TASK_PAGE_NAME}>{task.title || t("Ohne Titel", "Untitled")}</span>
         </button>
-        <label className={`task-due ${task.due ? `task-due-${dueState(task.due, task.checked)}` : "task-due-add"}`}>
+        <label
+          className={`task-due ${task.due ? `task-due-${dueState(task.due, task.checked)}` : "task-due-add opacity-55 border-dashed hover-any:opacity-100"} relative m-0 tasks-narrow:row-2 tasks-narrow:col-[-5]`}
+        >
           {task.due ? (
             <>
               <CalendarBlank className="task-due-icon" size={12} aria-hidden="true" />
@@ -1616,6 +1674,7 @@ export function MyTasks({
           )}
           <input
             type="date"
+            className="absolute inset-0 opacity-0 w-full cursor-pointer tasks-touch:inset-x-[-0.25rem] tasks-touch:inset-y-[-0.625rem]"
             aria-label={t(`Fälligkeit von ${task.text}`, `Due date of ${task.text}`)}
             value={task.due || ""}
             disabled={busy === key}
@@ -1636,7 +1695,7 @@ export function MyTasks({
         {task.due && (
           <button
             type="button"
-            className="icon-button my-task-clear"
+            className="icon-button col-[-4] tasks-narrow:row-2 tasks-touch:size-10 tasks-touch:-my-2.5"
             aria-label={t(`Fälligkeit von ${task.text} entfernen`, `Remove due date of ${task.text}`)}
             title={t("Datum entfernen", "Remove date")}
             disabled={busy === key}
@@ -1645,7 +1704,7 @@ export function MyTasks({
             <X size={13} />
           </button>
         )}
-        {m && <TaskBell target={bellOfTask(task)} onError={onError} />}
+        {m && <TaskBell target={bellOfTask(task)} onError={onError} place="row" />}
         {m && rowTools(m, task.text || t("Ohne Text", "No text"))}
       </li>
     );
@@ -1663,13 +1722,13 @@ export function MyTasks({
         settling={settling.has(entry.key)}
         onToggle={(checked) => void tick(entry.record, checked)}
         onOpen={() => onOpen(entry.record.pageId, entry.record.rowId)}
-        workspace={workspaceLabel(entry.record.workspaceId)}
+        workspace={workspaceLabel(entry.record.workspaceId, "record")}
         properties={recordProperties(entry.record)}
         row={rowDrag(mover(entry))}
         menu={menuOf(entry)}
         menuOpen={taskMenu.openKey === entry.key}
         onSource={entry.record.editable === true ? () => moveRecordTo(entry.record) : undefined}
-        bell={<TaskBell target={bellOfRecord(entry.record)} onError={onError} />}
+        bell={<TaskBell target={bellOfRecord(entry.record)} onError={onError} place="record" />}
         editTitle={
           entry.record.version !== undefined && titleEditable({ kind: "record", ...entry.record })
             ? {
@@ -1681,7 +1740,7 @@ export function MyTasks({
             : undefined
         }
       >
-        {rowTools(mover(entry), entry.record.title || t("Ohne Titel", "Untitled"))}
+        {rowTools(mover(entry), entry.record.title || t("Ohne Titel", "Untitled"), true)}
       </RecordRow>
     );
   // The same entries as cards of the board (#564).
@@ -1699,7 +1758,7 @@ export function MyTasks({
         flash: flash === entry.key,
         title: task.text,
         source: { title: task.title, icon: task.icon },
-        workspace: workspaceLabel(task.workspaceId),
+        workspace: workspaceLabel(task.workspaceId, "card"),
         people: [],
         menu: menuOf(entry),
         menuOpen: taskMenu.openKey === entry.key,
@@ -1713,9 +1772,9 @@ export function MyTasks({
       flash: flash === entry.key,
       title: record.title || t("Ohne Titel", "Untitled"),
       source: { title: record.database, icon: record.icon },
-      workspace: workspaceLabel(record.workspaceId),
+      workspace: workspaceLabel(record.workspaceId, "card"),
       people: record.people,
-      properties: recordProperties(record),
+      properties: recordProperties(record, true),
       menu: menuOf(entry),
       menuOpen: taskMenu.openKey === entry.key,
       onOpen: () => onOpen(record.pageId, record.rowId),
@@ -1791,7 +1850,7 @@ export function MyTasks({
       <button
         ref={searchToggle}
         type="button"
-        className="toolbar-chip my-tasks-search-toggle"
+        className="toolbar-chip my-tasks-search-toggle justify-center tasks-touch:size-11 tasks-touch:p-0"
         aria-label={t("Aufgaben durchsuchen", "Search tasks")}
         aria-expanded={false}
         onClick={() => {
@@ -1806,7 +1865,7 @@ export function MyTasks({
       // A tap beside the input still goes to it.
       <div
         role="search"
-        className={`my-tasks-search${searching ? " active" : ""}`}
+        className={`my-tasks-search inline-flex flex-row items-center gap-1.5 w-[13.75rem] h-9 m-0 py-0 pr-1.5 pl-3 border rounded-full bg-background font-normal focus-within:border-primary focus-within:shadow-field-glow tasks-touch:h-11 tasks-touch:pr-0 phone-sheet:flex-[1_1_100%] phone-sheet:w-auto ${searching ? "border-primary text-primary" : "border-border text-muted-foreground"}`}
         onMouseDown={(e) => {
           if (e.target !== searchInput.current && !(e.target as Element).closest("button")) {
             e.preventDefault();
@@ -1818,6 +1877,7 @@ export function MyTasks({
         <input
           ref={searchInput}
           type="search"
+          className="flex-1 self-stretch min-w-0 h-auto p-0 [border:0] [outline:0] [background:transparent] text-foreground text-md shadow-off [&::-webkit-search-cancel-button]:appearance-none tasks-field-touch:text-[1rem]"
           value={search}
           maxLength={200}
           enterKeyHint="search"
@@ -1833,7 +1893,7 @@ export function MyTasks({
           onBlur={() => phone && !search.trim() && setSearchOpen(false)}
         />
         {searching && (
-          <button type="button" className="icon-button my-tasks-search-clear" aria-label={t("Suche zurücksetzen", "Reset search")} onClick={() => resetSearch(true)}>
+          <button type="button" className="icon-button my-tasks-search-clear flex-none size-6.5 text-muted-foreground tasks-touch:size-11" aria-label={t("Suche zurücksetzen", "Reset search")} onClick={() => resetSearch(true)}>
             <X size={13} />
           </button>
         )}
@@ -1869,8 +1929,8 @@ export function MyTasks({
       name={t(`Ziel: ${targetName(target)}`, `Goes to: ${targetName(target)}`)}
       active={!!target && target.kind !== "page"}
       panelLabel={t("Neue Aufgaben landen in", "New tasks go to")}
-      className="my-tasks-target"
-      panelClassName="my-tasks-target-panel"
+      className="my-tasks-target [&>button]:max-w-[12.5rem] [&>button>span]:overflow-hidden [&>button>span]:text-ellipsis [&>button>span]:whitespace-nowrap"
+      panelClassName="my-tasks-target-panel max-h-tasks-target-panel [&>div]:p-1.5"
       open={targetOpen}
       onOpenChange={setTargetOpen}
     >
@@ -1904,13 +1964,13 @@ export function MyTasks({
           </label>
         )}
         {!targetDatabases ? (
-          <p className="muted my-tasks-targets-note">{t("Wird geladen …", "Loading …")}</p>
+          <p className="muted mt-1 mx-2.5 mb-1.5 text-sm">{t("Wird geladen …", "Loading …")}</p>
         ) : (
           targetDatabases.map((d) => (
             <label key={d.id} data-active={target?.kind === "database" && target.id === d.id}>
               <input type="radio" name="my-tasks-target" checked={target?.kind === "database" && target.id === d.id} onChange={() => void chooseTarget(d.id)} />
               <span>
-                <span className="my-tasks-target-name">
+                <span className="my-tasks-target-name inline-flex items-center gap-1.5">
                   <PageIcon name={d.icon} size={14} />
                   {d.title || t("Ohne Titel", "Untitled")}
                 </span>
@@ -1929,7 +1989,7 @@ export function MyTasks({
                 onChange={() => void chooseTarget(null, j.id)}
               />
               <span>
-                <span className="my-tasks-target-name">
+                <span className="my-tasks-target-name inline-flex items-center gap-1.5">
                   <PageIcon name={j.icon} size={14} />
                   {journalChoice(j.title)}
                 </span>
@@ -1938,7 +1998,7 @@ export function MyTasks({
             </label>
           ))}
         {targetDatabases && !targetDatabases.length && (
-          <p className="muted my-tasks-targets-note">
+          <p className="muted mt-1 mx-2.5 mb-1.5 text-sm">
             {t(
               "Keine Datenbank mit Status oder Erledigt-Häkchen, in der du Einträge anlegen darfst.",
               "No database with a status or a done checkbox that you may add records to.",
@@ -1963,7 +2023,7 @@ export function MyTasks({
       ["own", t("Eigene", "My own||tasks"), t("Nur deine Seite „Aufgaben“", "Only your page “Tasks”")],
     ],
     (value) => setFilters({ person: value }),
-    "my-tasks-person",
+    "my-tasks-person phone-sheet:w-full",
   );
   const rangeFilter = segmented(
     "my-tasks-range",
@@ -1971,18 +2031,20 @@ export function MyTasks({
     range,
     DUE_RANGES.map((option): [DueRange, string, string] => [option, rangeNames[option][0], rangeNames[option][1]]),
     (value) => setFilters({ range: value }),
-    "my-tasks-range",
+    "my-tasks-range flex-wrap w-auto max-w-full phone-sheet:w-full",
     "my-tasks-range-hint",
   );
+  // In the sheet (phones) 44px high, elsewhere 40px on touch screens.
+  const checkHeight = phone ? "min-h-11" : "tasks-touch:min-h-10";
   const doneFilter = (
-    <label className="my-tasks-done">
+    <label className={`${DONE_LABEL} ${checkHeight}`}>
       <input type="checkbox" checked={done} onChange={(e) => setFilters({ done: e.target.checked })} />
       {t("Erledigte zeigen", "Show completed")}
     </label>
   );
   const unassignedFilter = (
     <label
-      className="my-tasks-done my-tasks-unassigned"
+      className={`${DONE_LABEL} ${checkHeight}`}
       title={t(
         "Offene Aufgaben ohne @Person und ohne Datum aus Seiten, die du angelegt hast – auf allen Geräten",
         "Open tasks without an @person and without a date from pages you created – on all your devices",
@@ -1993,13 +2055,14 @@ export function MyTasks({
     </label>
   );
   const linkName = target?.kind === "journal" ? journalName(target.title) : targetName(target);
+  const pageLinkClass = `text-button [justify-self:start] m-0 text-sm-plus ${phone ? " min-h-11" : ""}`;
   const pageLink = intoDatabase || intoJournal ? (
-    <button type="button" className="text-button my-tasks-page-link" onClick={() => onOpen(target!.id, null)}>
+    <button type="button" className={pageLinkClass} onClick={() => onOpen(target!.id, null)}>
       {t(`„${linkName}“ öffnen`, `Open “${linkName}”`)}
     </button>
   ) : (
     personal.pageId && (
-      <button type="button" className="text-button my-tasks-page-link" onClick={() => onOpen(personal.pageId!, null)}>
+      <button type="button" className={pageLinkClass} onClick={() => onOpen(personal.pageId!, null)}>
         {t("Seite „Aufgaben“ öffnen", "Open the page “Tasks”")}
       </button>
     )
@@ -2068,14 +2131,16 @@ export function MyTasks({
     if (unassigned) void chooseUnassigned(false);
     refocus(0);
   };
+  const FILTER_FIELD = "display-grid gap-1.5 min-w-0";
+  const FILTER_HEADING = "text-xs-plus font-semibold tracking-[0.02em] uppercase text-muted-foreground";
   const filterName = active.length ? t(`Filter, ${active.length} gesetzt`, `Filters, ${active.length} set`) : t("Filter", "Filters");
   const filterLabel = active.length ? `${t("Filter", "Filters")} (${active.length})` : t("Filter", "Filters");
   // The content of "Filter", the same in the panel and in the sheet.
   const filterBody = (
-    <div className="my-tasks-filter-body">
+    <div className="display-grid gap-3.5">
       {workspaces.length > 1 && (
-        <div className="my-tasks-filter-field">
-          <span className="my-tasks-filter-heading" aria-hidden="true">
+        <div className={FILTER_FIELD}>
+          <span className={FILTER_HEADING} aria-hidden="true">
             {t("Arbeitsbereiche", "Workspaces")}
           </span>
           {segmented(
@@ -2087,32 +2152,32 @@ export function MyTasks({
               ["all", t("Alle Arbeitsbereiche", "All workspaces"), t("Die Aufgaben aller deiner Arbeitsbereiche in einer Liste", "The tasks of all your workspaces in one list")],
             ],
             (value) => setScope(value as Scope),
-            "my-tasks-workspace-scope",
+            "my-tasks-workspace-scope phone-sheet:w-full",
           )}
         </div>
       )}
-      <div className="my-tasks-filter-field">
-        <span className="my-tasks-filter-heading" aria-hidden="true">
+      <div className={FILTER_FIELD}>
+        <span className={FILTER_HEADING} aria-hidden="true">
           {t("Quelle", "Source")}
         </span>
-        {segmented("my-tasks-source", t("Quelle", "Source"), source, sourceOptions, (value) => setFilters({ source: value }), "my-tasks-source")}
+        {segmented("my-tasks-source", t("Quelle", "Source"), source, sourceOptions, (value) => setFilters({ source: value }), "my-tasks-source phone-sheet:w-full")}
       </div>
-      <div className="my-tasks-filter-field">
-        <span className="my-tasks-filter-heading" aria-hidden="true">
+      <div className={FILTER_FIELD}>
+        <span className={FILTER_HEADING} aria-hidden="true">
           {t("Person", "Person")}
         </span>
         {personFilter}
       </div>
-      <div className="my-tasks-filter-field">
-        <span className="my-tasks-filter-heading" aria-hidden="true">
+      <div className={FILTER_FIELD}>
+        <span className={FILTER_HEADING} aria-hidden="true">
           {t("Fälligkeit", "Due")}
         </span>
         {rangeFilter}
-        <small id="my-tasks-range-hint" className="my-tasks-range-hint">
+        <small id="my-tasks-range-hint" className="my-tasks-range-hint text-sm text-muted-foreground">
           {rangeNames[range][1]}
         </small>
       </div>
-      <div className="my-tasks-filter-checks">
+      <div className="display-grid gap-2">
         {doneFilter}
         {unassignedFilter}
       </div>
@@ -2122,7 +2187,7 @@ export function MyTasks({
   );
   const propertiesBody = <TaskPropertiesPicker databases={propertyChoices} busy={propsBusy} onChange={(id, fields) => void chooseProperties(id, fields)} />;
   return (
-    <div className={`utility-content my-tasks${layout === "board" ? " my-tasks-wide" : ""}${dragging ? " my-tasks-dragging" : ""}`} ref={list}>
+    <div className={`utility-content my-tasks ${layout === "board" ? " max-w-[90rem]" : ""}${dragging ? " pb-[calc(5rem+100vh)]" : ""}`} ref={list}>
       <div className="utility-title">
         <CheckSquare size={30} />
         <h1>{t("Meine Aufgaben", "My tasks")}</h1>
@@ -2135,7 +2200,7 @@ export function MyTasks({
       </div>
       {personal.canAdd && (
         <form
-          className="my-tasks-add"
+          className="my-tasks-add relative display-grid grid-cols-[auto_1fr_auto] items-center gap-x-2.5 gap-y-1 mt-0 mx-0 mb-3 py-0 pr-1.5 pl-3 border border-border rounded-md bg-surface text-muted-foreground focus-within:border-primary focus-within:shadow-field-glow [&_input]:min-w-0 [&_input]:py-[0.6875rem] [&_input]:px-0 [&_input]:[border:0] [&_input]:[outline:0] [&_input]:[background:transparent] [&_input]:text-foreground [&_input]:text-base [&_input]:shadow-off"
           // The hint shows while there is text: not on focus alone, which
           // would move the filter below away from a click that blurs the field.
           data-typing={draft.length > 0 || undefined}
@@ -2191,20 +2256,20 @@ export function MyTasks({
           {/* What the text sets besides the task: its repeat (#978) and its
               reminder (#973), on a line of their own below the field. */}
           {(draftRepeat || draftReminder) && (
-            <span className="my-tasks-add-chips">
+            <span className="col-start-2 flex flex-wrap gap-1.5 no-select">
               {draftRepeat && (
-                <span className="my-tasks-repeat-chip" title={t("Wiederholung", "Repeat")}>
+                <span className={`my-tasks-repeat-chip ${DRAFT_CHIP}`} title={t("Wiederholung", "Repeat")}>
                   <span aria-hidden="true">🔁</span> {draftRepeat}
                 </span>
               )}
               {draftReminder && (
-                <span className="my-tasks-reminder-chip" title={t("Erinnerung", "Reminder")}>
+                <span className={`my-tasks-reminder-chip ${DRAFT_CHIP}`} title={t("Erinnerung", "Reminder")}>
                   <span aria-hidden="true">🔔</span> {draftReminder}
                 </span>
               )}
             </span>
           )}
-          <small id="my-tasks-add-hint" className="my-tasks-add-hint">
+          <small id="my-tasks-add-hint" className={`my-tasks-add-hint col-start-2 pb-[0.5625rem] text-sm text-muted-foreground ${draft.length > 0 ? "block" : "hidden"}`}>
             {intoJournal
               ? t(
                   `Enter legt sie im heutigen Tag von „${linkName}“ an – „morgen“ oder „Freitag“ setzen das Datum.`,
@@ -2220,11 +2285,11 @@ export function MyTasks({
             {t("„!“ erinnert zur Fälligkeit, „!30m“, „!1h“, „!1d“ so lange vorher.", "“!” reminds at the due time, “!30m”, “!1h”, “!1d” that long before.")}
           </small>
           {similar.length > 0 && (
-            <div className="my-tasks-similar">
-              <p className="my-tasks-similar-head" id="my-tasks-similar-head">
+            <div className="my-tasks-similar absolute top-[calc(100%+0.25rem)] left-0 right-0 z-20 p-1.5 border border-border rounded-md bg-surface shadow-similar">
+              <p className="mt-0.5 mx-2 mb-1 text-sm text-muted-foreground" id="my-tasks-similar-head">
                 {t("Schon offen – ↓ zum Auswählen", "Already open – ↓ to choose")}
               </p>
-              <ul id="my-tasks-similar" role="listbox" aria-labelledby="my-tasks-similar-head">
+              <ul id="my-tasks-similar" role="listbox" aria-labelledby="my-tasks-similar-head" className="m-0 p-0 list-none">
                 {similar.map((entry, index) => {
                   const [title, where] = searchTexts(entry);
                   return (
@@ -2233,15 +2298,16 @@ export function MyTasks({
                       id={`my-tasks-similar-${index}`}
                       role="option"
                       aria-selected={index === similarActive}
+                      className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 min-h-9 py-1.5 px-2 rounded-[0.4375rem] cursor-pointer hover-any:bg-hover aria-selected:bg-hover aria-selected:outline-2 aria-selected:outline-primary aria-selected:-outline-offset-2"
                       // The field keeps the focus.
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => showEntry(entry.key)}
                     >
-                      <span className="my-tasks-similar-title">{title || t("Ohne Text", "No text")}</span>
-                      <span className="my-tasks-similar-where">
+                      <span className="flex-[1_1_12.5rem] min-w-0 text-foreground wrap-anywhere">{title || t("Ohne Text", "No text")}</span>
+                      <span className="inline-flex items-center gap-1.25 min-w-0 text-sm text-secondary-text">
                         {entry.kind === "task" ? <PageIcon name={entry.task.icon} size={13} /> : <PageIcon name={entry.record.icon} size={13} />}
-                        <span>{where || t("Ohne Titel", "Untitled")}</span>
-                        {entry.due && <span className={`task-due task-due-${dueState(entry.due, false)}`}>{dueLabel(entry.due)}</span>}
+                        <span className="max-w-[13.75rem] overflow-hidden text-ellipsis whitespace-nowrap">{where || t("Ohne Titel", "Untitled")}</span>
+                        {entry.due && <span className={`task-due task-due-${dueState(entry.due, false)} m-0`}>{dueLabel(entry.due)}</span>}
                       </span>
                     </li>
                   );
@@ -2252,22 +2318,22 @@ export function MyTasks({
         </form>
       )}
       {personal.canAdd && target && target.kind !== "page" && target.problem && !notice && (
-        <p className="my-tasks-notice my-tasks-target-problem" role="status">
+        <p className={`${NOTICE} my-tasks-target-problem`} role="status">
           {fallbackText(target.problem, target)}
         </p>
       )}
       {notice && (
-        <p className="my-tasks-notice" role="status">
+        <p className={NOTICE} role="status">
           {notice}
         </p>
       )}
-      <div className="my-tasks-modes" ref={filterRow}>
-        <div className="my-tasks-modes-row">
+      <div className="mb-3" ref={filterRow}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {phone ? (
             <>
               <button
                 type="button"
-                className={`toolbar-chip my-tasks-more${active.length ? " active" : ""}`}
+                className={`toolbar-chip my-tasks-more inline-flex items-center px-3 text-md tasks-touch:h-10 ${active.length ? " active" : ""}`}
                 aria-haspopup="dialog"
                 aria-expanded={filtersOpen}
                 aria-label={filterName}
@@ -2276,7 +2342,7 @@ export function MyTasks({
                 <FunnelSimple size={15} aria-hidden />
                 <span className="toolbar-chip-text">{filterLabel}</span>
               </button>
-              <Modal open={filtersOpen} sheet title={t("Filter", "Filters")} className="my-tasks-sheet my-tasks-filters-sheet" onClose={() => setFiltersOpen(false)}>
+              <Modal open={filtersOpen} sheet title={t("Filter", "Filters")} onClose={() => setFiltersOpen(false)}>
                 {filterBody}
               </Modal>
             </>
@@ -2287,8 +2353,8 @@ export function MyTasks({
               name={filterName}
               active={active.length > 0}
               panelLabel={t("Filter", "Filters")}
-              className="my-tasks-more"
-              panelClassName="my-tasks-filters-panel"
+              className={`my-tasks-more ${MODE_CHIP} tasks-touch:[&>button]:h-10`}
+              panelClassName={MODE_PANEL}
               open={filtersOpen}
               onOpenChange={setFiltersOpen}
             >
@@ -2309,7 +2375,7 @@ export function MyTasks({
                   <SlidersHorizontal size={15} aria-hidden />
                   <span className="toolbar-chip-text">{t("Eigenschaften", "Properties")}</span>
                 </button>
-                <Modal open={propsOpen} sheet title={t("Eigenschaften", "Properties")} className="my-tasks-sheet my-tasks-props-sheet" onClose={() => setPropsOpen(false)}>
+                <Modal open={propsOpen} sheet title={t("Eigenschaften", "Properties")} onClose={() => setPropsOpen(false)}>
                   {propertiesBody}
                 </Modal>
               </>
@@ -2320,8 +2386,8 @@ export function MyTasks({
                 name={t("Eigenschaften der Einträge", "Properties of records")}
                 active={propertyChoices.some((d) => d.custom)}
                 panelLabel={t("Eigenschaften der Einträge", "Properties of records")}
-                className="my-tasks-props"
-                panelClassName="my-tasks-props-panel"
+                className={`my-tasks-props ${MODE_CHIP}`}
+                panelClassName={`w-[min(22.5rem,calc(100vw-1.5rem))] ${MODE_PANEL}`}
                 open={propsOpen}
                 onOpenChange={setPropsOpen}
               >
@@ -2338,18 +2404,18 @@ export function MyTasks({
               ["board", t("Board", "Board"), t("Eine Spalte je Fälligkeit; zum Verschieben ziehen oder „Verschieben nach …“", "A column per due date; drag or use “Move to …” to move a task")],
             ],
             (value) => setLayout(value as Layout),
-            "my-tasks-layout",
+            "my-tasks-layout ml-auto phone-sheet:w-auto",
           )}
         </div>
         {active.length > 0 && (
-          <div className="my-tasks-active-filters" role="group" aria-label={t("Gesetzte Filter", "Filters set")}>
+          <div className="my-tasks-active-filters flex flex-wrap items-center gap-1.5 mt-2.5" role="group" aria-label={t("Gesetzte Filter", "Filters set")}>
             {active.map((key, index) => {
               const [text, remove] = chipOf[key]();
               return (
                 <button
                   key={key}
                   type="button"
-                  className="toolbar-chip my-tasks-active-filter"
+                  className="toolbar-chip my-tasks-active-filter inline-flex items-center gap-1.5 max-w-[16.25rem] [&>span]:overflow-hidden [&>span]:text-ellipsis [&>span]:whitespace-nowrap [&>svg]:flex-none [&>svg]:text-muted-foreground [&:hover>svg]:text-foreground tasks-touch:h-10"
                   aria-label={t(`Filter entfernen: ${text}`, `Remove filter: ${text}`)}
                   disabled={key === "unassigned" && unassignedBusy}
                   onClick={() => {
@@ -2363,7 +2429,7 @@ export function MyTasks({
               );
             })}
             {active.length > 1 && (
-              <button type="button" className="text-button my-tasks-reset" onClick={resetFilters}>
+              <button type="button" className="text-button text-sm-plus" onClick={resetFilters}>
                 {t("Zurücksetzen", "Reset")}
               </button>
             )}
@@ -2371,14 +2437,18 @@ export function MyTasks({
         )}
       </div>
       {everywhere && (
-        <div className="my-tasks-workspaces" role="group" aria-label={t("Arbeitsbereiche filtern", "Filter workspaces")}>
-          <button type="button" className={`toolbar-chip${chosenShown.length ? "" : " active"}`} aria-pressed={!chosenShown.length} onClick={() => toggleWorkspace(null)}>
+        <div
+          className="my-tasks-workspaces flex flex-wrap gap-1.5 mt-2.5 mx-0 mb-0.5 phone-sheet:flex-nowrap phone-sheet:mx-[-1.3125rem] phone-sheet:pt-0 phone-sheet:px-[1.3125rem] phone-sheet:pb-0.5 phone-sheet:overflow-x-auto phone-sheet:[scrollbar-width:none]"
+          role="group"
+          aria-label={t("Arbeitsbereiche filtern", "Filter workspaces")}
+        >
+          <button type="button" className={`toolbar-chip ${WORKSPACE_CHIP} pl-2.5 ${chosenShown.length ? "" : " active"}`} aria-pressed={!chosenShown.length} onClick={() => toggleWorkspace(null)}>
             {t("Alle", "All")}
           </button>
           {(allWorkspaces.length ? allWorkspaces : workspaces).map((w) => {
             const on = chosenShown.includes(w.id);
             return (
-              <button key={w.id} type="button" className={`toolbar-chip${on ? " active" : ""}`} aria-pressed={on} onClick={() => toggleWorkspace(w.id)}>
+              <button key={w.id} type="button" className={`toolbar-chip ${WORKSPACE_CHIP} pl-1 ${WORKSPACE_LETTER}${on ? " active" : ""}`} aria-pressed={on} onClick={() => toggleWorkspace(w.id)}>
                 <WorkspaceIcon name={w.name || "?"} icon={workspaces.find((x) => x.id === w.id)?.icon} small />
                 <span className="toolbar-chip-text">{w.name}</span>
               </button>
@@ -2387,14 +2457,16 @@ export function MyTasks({
         </div>
       )}
       {wantRecords && records && !everywhere && records.views.length > 0 && (
-        <div className="my-tasks-records">
+        <div className="my-tasks-records mt-2.5 mx-0 mb-0.5 pt-2.5 border-t border-t-border [--tw-border-style:dashed]">
           <RecordViews views={records.views} active={view} onPick={pickView} onDelete={(v) => void deleteView(v)} />
         </div>
       )}
       {!everywhere && <MyReminders workspaceId={workspaceId} onOpen={onOpen} onError={onError} />}
       {selected.size > 0 && (
-        <div className="my-tasks-bulk" role="toolbar" aria-label={t("Ausgewählte Aufgaben", "Selected tasks")}>
-          <span className="my-tasks-bulk-count" role="status">
+        <div
+          className="my-tasks-bulk position-sticky bottom-3 z-5 flex flex-wrap items-center gap-x-2 gap-y-1.5 my-2.5 mx-0 py-2 px-2.5 border border-border rounded-[0.75rem] bg-surface shadow-raised"
+          role="toolbar" aria-label={t("Ausgewählte Aufgaben", "Selected tasks")}>
+          <span className="font-semibold mr-1" role="status">
             {t(`${selected.size} ausgewählt`, `${selected.size} selected`)}
           </span>
           <button type="button" className="toolbar-chip" aria-expanded={batchDue} disabled={batchBusy} onClick={() => setBatchDue((open) => !open)}>
@@ -2411,11 +2483,11 @@ export function MyTasks({
           <button type="button" className="toolbar-chip danger" disabled={batchBusy} onClick={() => batchAll({ kind: "delete" })}>
             <span className="toolbar-chip-text">{t("Löschen", "Delete")}</span>
           </button>
-          <button type="button" className="text-button my-tasks-bulk-clear" onClick={clearSelection}>
+          <button type="button" className="text-button ml-auto" onClick={clearSelection}>
             {t("Auswahl aufheben", "Clear selection")}
           </button>
           {batchDue && (
-            <div className="my-tasks-bulk-due" role="group" aria-label={t("Neue Fälligkeit", "New due date")}>
+            <div className="my-tasks-bulk-due flex flex-wrap items-center gap-1.5 basis-full" role="group" aria-label={t("Neue Fälligkeit", "New due date")}>
               <button type="button" className="toolbar-chip" disabled={batchBusy} onClick={() => batchAll({ kind: "due", due: day })}>
                 {t("Heute", "Today")}
               </button>
@@ -2430,6 +2502,7 @@ export function MyTasks({
               </button>
               <input
                 type="date"
+                className="py-1 px-1.5 border border-border rounded-[0.5rem] bg-background text-foreground font-inherit"
                 aria-label={t("Datum wählen", "Choose a date")}
                 disabled={batchBusy}
                 onChange={(e) => e.target.value && batchAll({ kind: "due", due: e.target.value })}
@@ -2460,7 +2533,7 @@ export function MyTasks({
           <div className="empty-state my-tasks-search-empty">
             <MagnifyingGlass size={28} />
             <p>{t(`Keine Aufgaben zu „${search.trim()}“`, `No tasks for “${search.trim()}”`)}</p>
-            <button type="button" className="button" onClick={() => resetSearch(true)}>
+            <button type="button" className="button mt-1" onClick={() => resetSearch(true)}>
               {t("Suche zurücksetzen", "Reset search")}
             </button>
           </div>
@@ -2483,7 +2556,7 @@ export function MyTasks({
             <section
               key={name}
               data-group={name}
-              className={`my-tasks-group${name === "Überfällig" ? " overdue" : ""}${over === name ? " over" : ""}${dragging && !target ? " closed" : ""}${group.length ? "" : " drop-only"}${isFolded ? " folded" : ""}`}
+              className={`${GROUP} ${name === "Überfällig" ? "overdue" : ""} ${over === name ? "over bg-blue-light outline-2 outline-dashed outline-primary outline-offset-4" : ""} ${dragging && !target ? "closed opacity-55" : ""} ${group.length ? "" : "drop-only pb-0.5"} ${isFolded ? "folded" : ""}`}
               onDragOver={
                 target && !phone
                   ? (e) => {
@@ -2501,17 +2574,22 @@ export function MyTasks({
               }}
               onDrop={target && !phone ? dropOn(name) : undefined}
             >
-              <h2>
+              <h2 className={`${GROUP_HEADING} mt-[1.125rem] mx-0 mb-1.5 ${name === "Überfällig" ? "text-danger" : "text-muted-foreground"}`}>
                 {foldable ? (
                   <button
                     type="button"
-                    className="my-tasks-group-toggle"
+                    className="my-tasks-group-toggle inline-flex items-baseline gap-2 my-0 mr-0 ml-[-0.375rem] py-0.5 px-1.5 [border:0] rounded-[0.375rem] [background:none] text-inherit font-inherit tracking-[inherit] [text-transform:inherit] cursor-pointer hover-any:[background:var(--hover)] tasks-touch:min-h-10 tasks-touch:items-center"
                     aria-expanded={!isFolded}
                     aria-controls={listId}
                     title={isFolded ? t("Aufklappen", "Expand") : t("Zuklappen", "Collapse")}
                     onClick={() => void foldGroup(name, !isFolded, (body) => api("/api/command", body), (e) => onError((e as Error).message))}
                   >
-                    <CaretRight className="my-tasks-group-caret" size={12} weight="bold" aria-hidden="true" />
+                    <CaretRight
+                      className="shrink-0 self-center [transform:rotate(90deg)] [transition:transform_0.15s_ease] motion-reduce:[transition:none] [[aria-expanded=false]>&]:[transform:none]"
+                      size={12}
+                      weight="bold"
+                      aria-hidden="true"
+                    />
                     {dueGroupName(name, t)} <small>{group.length}</small>
                   </button>
                 ) : (
@@ -2521,11 +2599,15 @@ export function MyTasks({
                 )}
               </h2>
               {group.length ? (
-                <ul id={foldable ? listId : undefined} hidden={isFolded || undefined}>
+                <ul id={foldable ? listId : undefined} hidden={isFolded || undefined} className={GROUP_LIST}>
                   {group.map(item)}
                 </ul>
               ) : (
-                <p className="my-tasks-drop-here">{t("Hierher ziehen", "Drop here")}</p>
+                <p
+                  className={`m-0 py-2 px-2.5 border border-dashed rounded-[0.5rem] text-muted-foreground text-sm-plus ${over === name ? "border-transparent" : "border-border"}`}
+                >
+                  {t("Hierher ziehen", "Drop here")}
+                </p>
               )}
             </section>
           );
@@ -2573,14 +2655,16 @@ export function MyTasks({
         </p>
       )}
       {!everywhere && otherShown.length > 0 && (
-        <section className="my-tasks-others" aria-labelledby="my-tasks-others">
-          <h2 id="my-tasks-others">{t("Aus anderen Arbeitsbereichen", "From other workspaces")}</h2>
+        <section className="my-tasks-others mt-9 pt-[1.125rem] border-t border-t-border" aria-labelledby="my-tasks-others">
+          <h2 id="my-tasks-others" className="m-0 text-lg font-[650] text-foreground">
+            {t("Aus anderen Arbeitsbereichen", "From other workspaces")}
+          </h2>
           {otherShown.map((w) => (
-            <section key={w.workspaceId} className="my-tasks-group" aria-label={w.name}>
-              <h3>
+            <section key={w.workspaceId} className={GROUP} aria-label={w.name}>
+              <h3 className={`${GROUP_HEADING} mt-[1.125rem] mx-0 mb-1.5 text-muted-foreground`}>
                 {w.name} <small>{w.tasks.length}</small>
               </h3>
-              <ul>{w.tasks.map((task) => taskItem(task))}</ul>
+              <ul className={GROUP_LIST}>{w.tasks.map((task) => taskItem(task))}</ul>
             </section>
           ))}
         </section>

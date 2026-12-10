@@ -167,7 +167,7 @@ export function useTaskMenu(): { row: (target: TaskMenuTarget) => TaskMenuRow; m
         <Dropdown.Portal>
           <Dropdown.Content
             collisionPadding={safeCollisionPadding()}
-            className="dropdown task-status-menu my-task-menu"
+            className="dropdown task-status-menu my-task-menu min-w-[13.75rem] max-w-[min(20rem,calc(100vw-1rem))] pointer-coarse:[&_.dropdown-item]:min-h-11"
             align="start"
             sideOffset={anchor.height ? 4 : 2}
             aria-label={t(`Aufgabe „${target.title}“`, `Task “${target.title}”`)}
@@ -198,7 +198,7 @@ export function useTaskMenu(): { row: (target: TaskMenuTarget) => TaskMenuRow; m
               <Dropdown.RadioGroup value={status.current} onValueChange={(next) => next !== status.current && status.onChoose(next)}>
                 {status.options.map((option) => (
                   <Dropdown.RadioItem key={option.name} value={option.name} className="dropdown-item task-status-item my-task-menu-option">
-                    <span className="task-status-name">
+                    <span className="task-status-name flex min-w-0">
                       <span className={choiceChipClass({ type: "select", optionColors: option.color ? { [option.name]: option.color } : undefined }, option.name)}>
                         {option.name}
                       </span>
@@ -220,7 +220,7 @@ export function useTaskMenu(): { row: (target: TaskMenuTarget) => TaskMenuRow; m
                 </Dropdown.SubTrigger>
                 <Dropdown.Portal>
                   <Dropdown.SubContent
-                    className="dropdown page-menu-sub my-task-menu-sub"
+                    className="dropdown page-menu-sub my-task-menu-sub pointer-coarse:[&_.dropdown-item]:min-h-11"
                     aria-label={t("Verschieben nach", "Move to")}
                     sideOffset={4}
                     alignOffset={-4}
@@ -256,9 +256,9 @@ export function useTaskMenu(): { row: (target: TaskMenuTarget) => TaskMenuRow; m
                   <CaretRight className="page-menu-sub-caret" aria-hidden="true" />
                 </Dropdown.SubTrigger>
                 <Dropdown.Portal>
-                  <Dropdown.SubContent className="dropdown page-menu-sub my-task-menu-sub" aria-label={t("Erinnerung", "Reminder")} sideOffset={4} alignOffset={-4} collisionPadding={safeCollisionPadding()}>
+                  <Dropdown.SubContent className="dropdown page-menu-sub my-task-menu-sub pointer-coarse:[&_.dropdown-item]:min-h-11" aria-label={t("Erinnerung", "Reminder")} sideOffset={4} alignOffset={-4} collisionPadding={safeCollisionPadding()}>
                     {target.remind.choices.map((choice) => (
-                      <Dropdown.Item key={choice.key} className={`dropdown-item${choice.key === "off" ? " danger" : ""}`} onSelect={choice.run}>
+                      <Dropdown.Item key={choice.key} className={choice.key === "off" ? "dropdown-item danger" : "dropdown-item"} onSelect={choice.run}>
                         {choice.checked ? <Check aria-hidden="true" /> : <Bell aria-hidden="true" />}
                         {choice.label}
                       </Dropdown.Item>

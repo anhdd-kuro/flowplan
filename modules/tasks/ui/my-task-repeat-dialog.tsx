@@ -82,7 +82,7 @@ export function MyTaskRepeatDialog({
       className="my-task-repeat-dialog"
     >
       <form
-        className="my-task-repeat-form"
+        className="my-task-repeat-form display-grid gap-3 [&_.sd-row-control>.fp-select]:min-w-50"
         onSubmit={(e) => {
           e.preventDefault();
           if (changed) void save(current);
@@ -100,12 +100,13 @@ export function MyTaskRepeatDialog({
           </SettingsRow>
           {rule && unit && choice !== "weekdays" && (
             <SettingsRow label={t("Intervall", "Interval")} htmlFor={`${id}-every`}>
-              <span className="my-task-repeat-every">
+              <span className="inline-flex items-center gap-1.5">
                 {t("alle", "every")}
                 <input
                   id={`${id}-every`}
                   type="number"
                   inputMode="numeric"
+                  className="w-16"
                   min={1}
                   max={99}
                   aria-label={t("Intervall der Wiederholung", "Repeat interval")}
@@ -120,7 +121,7 @@ export function MyTaskRepeatDialog({
           )}
           {rule && choice === "weekly" && (
             <SettingsRow label={t("Wochentage", "Weekdays")} hint={rule.weekdays?.length ? undefined : t("Ohne Auswahl: am Wochentag des Datums.", "None chosen: on the weekday of the date.")}>
-              <span className="record-repeat-days" role="group" aria-label={t("Wochentage", "Weekdays")}>
+              <span className="record-repeat-days justify-end phone-sheet:justify-start" role="group" aria-label={t("Wochentage", "Weekdays")}>
                 {REPEAT_WEEKDAYS.map(([de, en], i) => (
                   <button
                     key={de}
@@ -163,7 +164,7 @@ export function MyTaskRepeatDialog({
           )}
         </SettingsGroup>
         {current && (
-          <p className="my-task-repeat-summary" role="status">
+          <p className="my-task-repeat-summary m-0 leading-[1.5]" role="status">
             <span aria-hidden="true">🔁 </span>
             <strong>{taskRepeatText(current, t)}</strong>
             {!due && first && <> · {t(`Zuerst fällig: ${dueLabel(first)}`, `First due: ${dueLabel(first)}`)}</>}
@@ -181,7 +182,7 @@ export function MyTaskRepeatDialog({
             (as "Besitzer und Prüfung", modules/documents/ui/page-review.tsx). */}
         <div className="modal-actions">
           {initial && (
-            <button type="button" className="button my-task-repeat-remove" disabled={busy} onClick={() => void save(null)}>
+            <button type="button" className="button mr-auto" disabled={busy} onClick={() => void save(null)}>
               {t("Wiederholung entfernen", "Remove repeat")}
             </button>
           )}

@@ -16,6 +16,7 @@ import type { TaskPropertiesOfDatabase, TaskPropertyValue } from "@/modules/task
 import type { RecordStatuses } from "@/modules/tasks/cross-records";
 import type { TaskMenuRow } from "./my-task-menu";
 import { TaskTitleEdit } from "./task-title-edit";
+import { PEOPLE, PEOPLE_MORE, RECORD_ROW, ROW_CHECK, TASK_REPEAT } from "./task-classes";
 import { parseTaskRepeat, taskRepeatText } from "@/modules/document-model/task-repeat";
 
 export type TaskRecord = {
@@ -151,17 +152,18 @@ export function RecordRow({
   // A repeating record (#978), as a recurring task shows it.
   const rule = parseTaskRepeat(r.repeat);
   const repeats = rule ? taskRepeatText(rule, t) : "";
+  // Two lines at most; while edited in place, the field beside the key.
   const heading = (name: ReactNode) => (
-    <span className="my-record-title my-task-text">
-      {r.rowIcon && <PageIcon name={r.rowIcon} size={15} className="my-record-icon" />}
+    <span className={`my-record-title my-task-text ${editTitle?.editing ? RECORD_TITLE_EDITING : RECORD_TITLE}`}>
+      {r.rowIcon && <PageIcon name={r.rowIcon} size={15} className="mr-1.25 align-[-0.125rem]" />}
       {r.key && (
         <>
-          <span className="sprint-row-id">{r.key}</span>{" "}
+          <span className="sprint-row-id font-normal">{r.key}</span>{" "}
         </>
       )}
       {name}
       {repeats && (
-        <span className="my-task-repeat" role="img" aria-label={repeats} title={repeats}>
+        <span className={TASK_REPEAT} role="img" aria-label={repeats} title={repeats}>
           🔁
         </span>
       )}
@@ -178,7 +180,7 @@ export function RecordRow({
     : undefined;
   const database = (
     <span
-      className={`my-record-db${onSource ? " my-task-source" : ""}`}
+      className={`my-record-db inline-flex items-center gap-1.25 max-w-full text-secondary-text text-sm [&>span]:overflow-hidden [&>span]:text-ellipsis [&>span]:whitespace-nowrap [&>:is(svg,img,span:first-child)]:shrink-0 ${onSource ? " my-task-source cursor-pointer rounded-[0.25rem] hover-any:text-primary hover-any:underline hover-any:underline-offset-2" : ""}`}
       title={onSource ? t("In Seite verschieben …", "Move to page …") : undefined}
       onClick={pickTarget}
       onContextMenu={pickTarget}
@@ -188,7 +190,7 @@ export function RecordRow({
     </span>
   );
   const where = workspace ? (
-    <span className="my-record-where">
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-[0.1875rem] max-w-full min-w-0">
       {database}
       {workspace}
     </span>
@@ -196,16 +198,23 @@ export function RecordRow({
     database
   );
   return (
-    <li {...row} {...menu} data-menu-open={menuOpen || undefined} data-task-key={taskKey} className={`my-record${checked ? " checked" : ""}${row?.className ? ` ${row.className}` : ""}`}>
+    <li
+      {...row}
+      {...menu}
+      data-menu-open={menuOpen || undefined}
+      data-task-key={taskKey}
+      className={`my-record ${RECORD_ROW}${checked ? " checked" : ""}${row?.className ? ` ${row.className}` : ""}`}
+    >
       <input
         type="checkbox"
+        className={`${ROW_CHECK} [align-self:start] mt-[calc((1.4em-1rem)/2)]`}
         aria-label={t(`${title} erledigt`, `${title} completed`)}
         checked={checked}
         disabled={busy}
         onChange={(e) => onToggle(e.target.checked)}
       />
       {editTitle?.editing ? (
-        <div className="my-record-main my-record-editing">
+        <div className={`my-record-editing ${RECORD_MAIN} w-full`}>
           {heading(
             <TaskTitleEdit
               value={r.title}
@@ -219,7 +228,7 @@ export function RecordRow({
       ) : (
         <button
           type="button"
-          className="my-record-main"
+          className={RECORD_MAIN}
           onClick={click}
           onDoubleClick={(e) => {
             if (!onTitle(e)) return;
@@ -232,20 +241,20 @@ export function RecordRow({
           {where}
         </button>
       )}
-      <span className="my-record-meta">
-        {r.status && !settling && <span className={`${statusChipClass(r)} my-record-status`}>{r.status}</span>}
+      <span className="flex items-center justify-end gap-2 min-w-0 records-narrow:col-2 records-narrow:flex-wrap">
+        {r.status && !settling && <span className={`${statusChipClass(r)} my-record-status max-w-40 overflow-hidden text-ellipsis`}>{r.status}</span>}
         {r.due && (
-          <span className={`task-due task-due-${dueState(r.due, checked)}`}>
+          <span className={`task-due task-due-${dueState(r.due, checked)} m-0`}>
             <CalendarBlank className="task-due-icon" size={12} aria-hidden="true" />
             {dueLabel(r.due)}
           </span>
         )}
         {r.people.length > 0 && (
-          <span className="my-record-people">
+          <span className={PEOPLE}>
             {r.people.slice(0, 3).map((p) => (
               <Avatar key={p.id} name={p.name} userId={p.id} small />
             ))}
-            {r.people.length > 3 && <span className="my-record-more">+{r.people.length - 3}</span>}
+            {r.people.length > 3 && <span className={PEOPLE_MORE}>+{r.people.length - 3}</span>}
           </span>
         )}
         {bell}
@@ -255,6 +264,17 @@ export function RecordRow({
     </li>
   );
 }
+
+// The record's main part (a button; a block while its title is edited).
+const RECORD_MAIN =
+  "display-grid grid-cols-[minmax(0,1fr)] justify-stretch [justify-items:start] gap-[0.1875rem] min-w-0 p-0 text-foreground text-left focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
+const RECORD_TITLE_BASE = "max-w-full overflow-hidden [-webkit-box-orient:vertical] font-medium leading-[1.4] wrap-anywhere";
+const RECORD_TITLE = `${RECORD_TITLE_BASE} [display:-webkit-box] [-webkit-line-clamp:2] [line-clamp:2]`;
+const RECORD_TITLE_EDITING = `${RECORD_TITLE_BASE} flex items-baseline gap-1.25 w-full [-webkit-line-clamp:none] [line-clamp:none] [&>textarea]:flex-auto`;
+// The fields and buttons of the record tools: 32px, 40px on touch screens;
+// the fields 16px where iOS would zoom.
+const TOOL_FIELD = "h-8 text-md tasks-touch:h-10 tasks-field-touch:text-[1rem]";
+const TOOL_BUTTON = "h-8 py-0 px-3 text-md tasks-touch:h-10";
 
 // Database, search and "save as view" – labelled as applying to records
 // only, since tasks in documents have neither.
@@ -276,12 +296,21 @@ export function RecordTools({
   const t = useT();
   const [naming, setNaming] = useState<string | null>(null);
   return (
-    <div className="record-filters" role="group" aria-label={t("Nur für Einträge aus Datenbanken", "Only for records from databases")}>
-      <span className="record-filters-label" aria-hidden="true">
+    <div
+      className="record-filters flex flex-wrap items-center gap-2 m-0 pt-3 border-t border-t-border [--tw-border-style:dashed] text-md records-narrow:display-grid records-narrow:grid-cols-[auto_minmax(0,1fr)]"
+      role="group"
+      aria-label={t("Nur für Einträge aus Datenbanken", "Only for records from databases")}
+    >
+      <span className="inline-flex items-center gap-1.25 text-muted-foreground text-sm font-semibold whitespace-nowrap" aria-hidden="true">
         <Database size={14} />
         {t("Nur Datenbanken:", "Databases only:")}
       </span>
-      <Select aria-label={t("Datenbank", "Database")} value={database} onChange={(e) => onDatabase(e.target.value)}>
+      <Select
+        aria-label={t("Datenbank", "Database")}
+        className="h-8 py-0 px-2.5 text-md tasks-touch:h-10 records-narrow:min-w-0"
+        value={database}
+        onChange={(e) => onDatabase(e.target.value)}
+      >
         <option value="">{t("Alle Datenbanken", "All databases")}</option>
         {databases.map((d) => (
           <option key={d.id} value={d.id}>
@@ -289,10 +318,11 @@ export function RecordTools({
           </option>
         ))}
       </Select>
-      <span className="record-search">
-        <MagnifyingGlass size={14} aria-hidden="true" />
+      <span className="record-search relative flex items-center flex-[1_1_11.25rem] min-w-0 records-narrow:col-[1/-1]">
+        <MagnifyingGlass size={14} aria-hidden="true" className="absolute left-2.5 text-muted-foreground pointer-events-none" />
         <input
           type="search"
+          className={`w-full py-0 pr-2.5 pl-[1.875rem] ${TOOL_FIELD}`}
           aria-label={t("Einträge durchsuchen", "Search records")}
           placeholder={t("Einträge durchsuchen …", "Search records …")}
           value={query}
@@ -300,12 +330,12 @@ export function RecordTools({
         />
       </span>
       {naming === null ? (
-        <button type="button" className="button compact" onClick={() => setNaming("")}>
+        <button type="button" className={`button compact ${TOOL_BUTTON} records-narrow:col-[1/-1]`} onClick={() => setNaming("")}>
           <BookmarkSimple /> {t("Als Ansicht speichern", "Save as view")}
         </button>
       ) : (
         <form
-          className="record-view-name"
+          className="record-view-name flex items-center gap-1.5 records-narrow:col-[1/-1]"
           onSubmit={async (e) => {
             e.preventDefault();
             if (!naming.trim()) return;
@@ -314,14 +344,15 @@ export function RecordTools({
         >
           <input
             autoFocus
+            className={`py-0 px-2.5 ${TOOL_FIELD} records-narrow:flex-1 records-narrow:min-w-0`}
             aria-label={t("Name der Ansicht", "View name")}
             placeholder={t("z. B. Meine Tickets", "e.g. My tickets")}
             maxLength={80}
             value={naming}
             onChange={(e) => setNaming(e.target.value)}
           />
-          <button className="button compact primary">{t("Speichern", "Save")}</button>
-          <button type="button" className="icon-button" aria-label={t("Abbrechen", "Cancel")} onClick={() => setNaming(null)}>
+          <button className={`button compact primary ${TOOL_BUTTON}`}>{t("Speichern", "Save")}</button>
+          <button type="button" className="icon-button tasks-touch:h-10" aria-label={t("Abbrechen", "Cancel")} onClick={() => setNaming(null)}>
             <X />
           </button>
         </form>
@@ -346,20 +377,20 @@ export function RecordViews({
   const t = useT();
   if (!views.length) return null;
   return (
-    <div className="record-view-tabs" role="group" aria-label={t("Gespeicherte Ansichten", "Saved views")}>
+    <div className="record-view-tabs flex flex-wrap gap-1.5 mt-2 mx-0 mb-0" role="group" aria-label={t("Gespeicherte Ansichten", "Saved views")}>
       {views.map((v) => (
-        <span key={v.id} className="chip-group">
+        <span key={v.id} className="inline-flex items-center">
           <button
             type="button"
             aria-pressed={active === v.id}
-            className="chip-button"
+            className="chip-button inline-flex items-center gap-1.25 py-1 px-2.5 border border-border rounded-full text-sm-plus aria-pressed:border-primary aria-pressed:[background:var(--blue-light)] aria-pressed:text-accent-strong tasks-touch:min-h-10"
             onClick={() => onPick(active === v.id ? null : v)}
           >
             <BookmarkSimple aria-hidden /> {v.name}
           </button>
           <button
             type="button"
-            className="icon-button chip-remove"
+            className="icon-button chip-remove w-[1.375rem] h-[1.375rem] ml-[-0.25rem] tasks-touch:size-10 tasks-touch:ml-[-0.5rem]"
             aria-label={t(`Ansicht ${v.name} löschen`, `Delete view ${v.name}`)}
             onClick={() => onDelete(v)}
           >

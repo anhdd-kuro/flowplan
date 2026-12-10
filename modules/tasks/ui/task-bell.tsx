@@ -98,7 +98,27 @@ export function useBellChoices(onError: (message: string) => void) {
   };
 }
 
-export function TaskBell({ target, onError, disabled }: { target: BellTarget; onError: (message: string) => void; disabled?: boolean }) {
+// The bell: blue when set; on touch screens 40px and only when set.
+function bellClass(on: boolean, place: "row" | "record") {
+  const base = `icon-button my-task-bell tasks-touch:-my-2.5 ${on ? "on text-primary" : "text-muted-foreground tasks-touch:invisible"}`;
+  if (place === "record") return `${base} size-6`;
+  const hide = on ? "" : " hover-hover:[li:not(:hover,:focus-within)>&:not([aria-expanded=true])]:opacity-0";
+  return `${base} col-[-3] tasks-narrow:row-2 tasks-touch:size-10 ${hide}`;
+}
+
+// `place`: in a task's row (its own column, hidden until the row is hovered
+// on a mouse) or in a record's meta.
+export function TaskBell({
+  target,
+  onError,
+  disabled,
+  place,
+}: {
+  target: BellTarget;
+  onError: (message: string) => void;
+  disabled?: boolean;
+  place: "row" | "record";
+}) {
   const t = useT();
   const tag = localeTag(useLocale());
   const choicesOf = useBellChoices(onError);
@@ -109,15 +129,15 @@ export function TaskBell({ target, onError, disabled }: { target: BellTarget; on
   return (
     <Dropdown.Root modal={false}>
       <Dropdown.Trigger asChild disabled={disabled}>
-        <button type="button" className={`icon-button my-task-bell${on ? " on" : ""}`} aria-label={label} title={label}>
+        <button type="button" className={bellClass(on, place)} aria-label={label} title={label}>
           {on ? <BellRinging size={14} weight="fill" aria-hidden="true" /> : <Bell size={14} aria-hidden="true" />}
         </button>
       </Dropdown.Trigger>
       <Dropdown.Portal>
         <Dropdown.Content className="dropdown my-task-bell-menu" align="end" sideOffset={4} collisionPadding={safeCollisionPadding()} aria-label={t("Erinnerung", "Reminder")}>
-          {!target.due && <p className="dropdown-hint muted">{t("Ohne Fälligkeit nur zu einer eigenen Zeit.", "Without a due date only at a time of your own.")}</p>}
+          {!target.due && <p className="dropdown-hint muted max-w-[15rem] mt-1 mx-2.5 mb-1.5 text-sm">{t("Ohne Fälligkeit nur zu einer eigenen Zeit.", "Without a due date only at a time of your own.")}</p>}
           {choicesOf(target).map((choice) => (
-            <Dropdown.Item key={choice.key} className={`dropdown-item${choice.key === "off" ? " danger" : ""}`} onSelect={choice.run}>
+            <Dropdown.Item key={choice.key} className={choice.key === "off" ? "dropdown-item danger" : "dropdown-item"} onSelect={choice.run}>
               {choice.key === "off" ? <BellSlash aria-hidden="true" /> : choice.key === "custom" ? <CalendarPlus aria-hidden="true" /> : choice.checked ? <Check aria-hidden="true" /> : <Bell aria-hidden="true" />}
               {choice.label}
             </Dropdown.Item>

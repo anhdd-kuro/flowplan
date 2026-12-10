@@ -1220,6 +1220,81 @@
   box-shadow: 0 0 0 0.1875rem var(--focus-ring);
 }
 
+/* My tasks (unit U4+, modules/tasks/ui: the list and the board, the
+ * reminders, the filters and properties, the menus and dialogs of a task,
+ * "Aufgaben in eine Datenbank" and the date suggestion of a task line).
+ * tasks-narrow: a main area of 700px and below (a task's row in two lines);
+ * records-narrow: one of 640px and below (a record's row, the record tools);
+ * tasks-touch: 600px and below or a coarse pointer (bigger targets);
+ * tasks-field-touch: 767.98px and below or a coarse pointer (16px fields,
+ * no zoom on iOS); transfer-narrow: 520px and below (the field map of
+ * "Aufgaben in eine Datenbank" in one column); pointer-fine-hover: a mouse
+ * that hovers (the row's "Verschieben nach …" shows on hover only). All
+ * inclusive, as max-width of the old CSS. */
+@custom-variant tasks-narrow (@container main (width <= 43.75rem));
+@custom-variant records-narrow (@container main (width <= 40rem));
+@custom-variant tasks-touch (@media (width <= 37.5rem), (pointer: coarse));
+@custom-variant tasks-field-touch (@media (width <= 47.99875rem), (pointer: coarse));
+@custom-variant transfer-narrow (@media (width <= 32.5rem));
+@custom-variant pointer-fine-hover (@media (hover: hover) and (pointer: fine));
+/* The colours of the old CSS: the overdue column's heading on a dark theme,
+ * the "Neu" badge's tint and a board column's ground (mixes in srgb). */
+@theme inline reference {
+  --color-overdue-dark: #f97066;
+  --color-blue-tint: color-mix(in srgb, var(--blue) 14%, transparent);
+  --color-hover-soft: color-mix(in srgb, var(--hover) 70%, transparent);
+}
+/* One shadow each, as the old CSS writes it: the focus glow of the add and
+ * search fields, the similar tasks' list, a card's lift, the date
+ * suggestion's ring and lift, an avatar's ring over the one before it. */
+@utility shadow-field-glow {
+  box-shadow: 0 0 0 0.1875rem color-mix(in srgb, var(--blue) 18%, transparent);
+}
+@utility shadow-similar {
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.12);
+}
+@utility shadow-card-soft {
+  box-shadow: 0 0.0625rem 0.125rem rgb(0 0 0 / 0.04);
+}
+@utility shadow-date-suggest {
+  box-shadow:
+    0 0 0 0.0625rem var(--border),
+    0 0.75rem 1.75rem -0.75rem #1d1a1440;
+}
+@utility shadow-avatar-ring {
+  box-shadow: 0 0 0 0.125rem var(--bg);
+}
+/* A row or card shown on request (keyframes my-task-flash of
+ * app/globals.css); with reduced motion only tinted. */
+@utility animate-my-task-flash {
+  animation-name: my-task-flash;
+  animation-duration: 2s;
+  animation-timing-function: ease-out;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background: var(--blue-light);
+  }
+}
+/* A `font` shorthand and what follows it in the old rule: a card's title
+ * and the field that edits a title in place. */
+@utility font-task-card-title {
+  font: inherit;
+  font-size: var(--text-md-plus);
+  line-height: 1.4;
+}
+@utility font-task-title-edit {
+  font: inherit;
+  line-height: 1.4;
+}
+/* The panels' height: within the room below the chip (--chip-popover-room,
+ * set by modules/ui/ui/chip-popover.tsx), as the old CSS. */
+@utility max-h-tasks-target-panel {
+  max-height: max(11.25rem, min(60dvh, 30rem, var(--chip-popover-room, 60dvh)));
+}
+@utility max-h-tasks-filters-panel {
+  max-height: max(11.25rem, min(72dvh, 40rem, var(--chip-popover-room, 72dvh)));
+}
+
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
  * shadcn/ui components (U3). */
@@ -1284,6 +1359,8 @@
 @source "../../calls/ui";
 /* Chat (unit U4+). */
 @source "../../chat/ui";
+/* My tasks (unit U4+). */
+@source "../../tasks/ui";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

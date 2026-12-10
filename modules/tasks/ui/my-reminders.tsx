@@ -11,6 +11,7 @@ import { localeTag } from "@/modules/i18n/i18n";
 import { PageIcon, api } from "@/modules/ui/ui/ui";
 import { PAGE_REMINDERS_CHANGED, openPageReminder } from "@/modules/notifications/ui/page-reminder-open";
 import type { PageReminder } from "@/modules/notifications/page-reminders";
+import { TASK_PAGE } from "./task-classes";
 
 const when = (at: string, tag: string) =>
   new Date(at).toLocaleString(tag, clockOptions({ weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
@@ -42,24 +43,24 @@ export function MyReminders({ workspaceId, onOpen, onError }: { workspaceId: str
     }
   };
   return (
-    <section className="my-reminders" aria-labelledby="my-reminders-title">
-      <h2 id="my-reminders-title">
+    <section className="my-reminders mt-1 mx-0 mb-[1.125rem] py-2.5 px-3 border border-border rounded-[0.75rem] bg-surface" aria-labelledby="my-reminders-title">
+      <h2 id="my-reminders-title" className="flex items-center gap-1.5 mt-0 mx-0 mb-1.5 text-base font-[650]">
         <BellRinging size={15} aria-hidden />
         {t("Meine Erinnerungen", "My reminders")}
         <span className="muted"> {reminders.length}</span>
       </h2>
-      <ul>
+      <ul className="m-0 p-0 list-none">
         {reminders.map((r) => (
-          <li key={r.id}>
-            <time dateTime={r.at} className="my-reminder-when">
+          <li key={r.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-h-8.5 py-0.5 px-0 [li+&]:border-t [li+&]:border-t-border">
+            <time dateTime={r.at} className="text-sm font-semibold tabular-nums whitespace-nowrap">
               {when(r.at, tag)}
             </time>
-            <button type="button" className="my-task-page" onClick={() => onOpen(r.pageId, r.rowId)}>
+            <button type="button" className={TASK_PAGE} onClick={() => onOpen(r.pageId, r.rowId)}>
               <PageIcon name={r.icon} size={14} />
               {r.title || t("Ohne Titel", "Untitled")}
             </button>
-            {r.note && <span className="my-reminder-note">{r.note}</span>}
-            <span className="my-reminder-actions">
+            {r.note && <span className="flex-[1_1_8.75rem] min-w-0 text-secondary-text text-sm wrap-anywhere">{r.note}</span>}
+            <span className="no-select inline-flex gap-0.5 ml-auto">
               <button
                 type="button"
                 className="icon-button"

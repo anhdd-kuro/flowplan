@@ -14,6 +14,7 @@ import { CalendarBlank } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar, PageIcon } from "@/modules/ui/ui/ui";
 import { MoveToButton, useMoveMenu } from "./move-to-menu";
+import { PEOPLE, PEOPLE_MORE, ROW_CHECK, ROW_DRAGGABLE, ROW_DRAGGING, ROW_FLASH, ROW_SELECTED } from "./task-classes";
 import type { TaskMenuRow } from "./my-task-menu";
 import { dueLabel, dueState, localToday } from "@/modules/document-model/task-due";
 import { dueGroupName } from "@/modules/tasks/due-groups";
@@ -50,6 +51,10 @@ export type BoardCard = {
 // The list's rows use the same type (#864, modules/tasks/board-due.ts).
 const DRAG_TYPE = TASK_DRAG_TYPE;
 
+// A card: a task or record of a column.
+const CARD =
+  "my-task-card pt-2 pr-2 pb-[0.5625rem] pl-2.5 border border-border rounded-md data-menu-open:bg-hover pointer-coarse:[-webkit-touch-callout:none]";
+
 export function MyTasksBoard({ cards, touch }: { cards: BoardCard[]; touch: boolean }) {
   const t = useT();
   const today = localToday();
@@ -81,14 +86,16 @@ export function MyTasksBoard({ cards, touch }: { cards: BoardCard[]; touch: bool
     if (card && card.movable && !card.checked) moveTo(card, column);
   };
   return (
-    <div className={`my-tasks-board${touch ? " touch" : ""}`} role="group" aria-label={t("Aufgaben nach Fälligkeit", "Tasks by due date")}>
+    <div
+      className="my-tasks-board display-grid grid-flow-col auto-cols-[minmax(11.25rem,1fr)] gap-3 mt-4 pb-2 overflow-x-auto overscroll-x-contain min-w-0 [contain:inline-size] phone-sheet:auto-cols-[82%] phone-sheet:mx-[-1.3125rem] phone-sheet:pt-0 phone-sheet:px-[1.3125rem] phone-sheet:pb-2 phone-sheet:snap-x phone-sheet:snap-mandatory phone-sheet:scroll-px-[1.3125rem]"
+      role="group" aria-label={t("Aufgaben nach Fälligkeit", "Tasks by due date")}>
       {columns.map((column) => {
         const target = DROP_TARGETS.includes(column.name as BoardColumn);
         return (
           <section
             key={column.name}
             aria-label={dueGroupName(column.name, t)}
-            className={`my-tasks-column${column.name === "Überfällig" ? " overdue" : ""}${over === column.name ? " over" : ""}${dragging && !target ? " closed" : ""}`}
+            className={`my-tasks-column flex flex-col min-w-0 min-h-[11.25rem] p-2.5 border rounded-[0.75rem] [transition:background-color_0.15s_ease,border-color_0.15s_ease,opacity_0.15s_ease] phone-sheet:snap-start ${column.name === "Überfällig" ? "overdue" : ""} ${over === column.name ? "over border-primary border-dashed bg-blue-light" : "border-transparent bg-hover-soft"} ${dragging && !target ? "closed opacity-55" : ""}`}
             data-column={column.name}
             onDragOver={
               target && !touch
@@ -105,10 +112,12 @@ export function MyTasksBoard({ cards, touch }: { cards: BoardCard[]; touch: bool
             }}
             onDrop={target && !touch ? drop(column.name) : undefined}
           >
-            <h2>
+            <h2
+              className={`flex items-baseline gap-2 mt-0.5 mx-1 mb-2.5 text-sm font-[650] tracking-[0.06em] uppercase ${column.name === "Überfällig" ? "text-danger dark:text-overdue-dark" : "text-muted-foreground"}`}
+            >
               {dueGroupName(column.name, t)} <small>{column.cards.length}</small>
             </h2>
-            <ul>
+            <ul className="flex flex-col gap-2 m-0 p-0 list-none">
               {column.cards.map((card) => {
                 const title = card.title || t("Ohne Text", "No text");
                 return (
@@ -117,7 +126,16 @@ export function MyTasksBoard({ cards, touch }: { cards: BoardCard[]; touch: bool
                     {...card.menu}
                     data-menu-open={card.menuOpen || undefined}
                     data-task-key={card.key}
-                    className={`my-task-card${card.checked ? " checked" : ""}${dragging === card.key ? " dragging" : ""}${card.flash ? " flash" : ""}${card.selected ? " selected" : ""}`}
+                    className={[
+                      CARD,
+                      card.selected ? ROW_SELECTED : "bg-background shadow-card-soft",
+                      card.checked && "checked",
+                      dragging === card.key && ROW_DRAGGING,
+                      card.flash && ROW_FLASH,
+                      !touch && canDrag(card) && ROW_DRAGGABLE,
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
                     draggable={!touch && canDrag(card)}
                     onDragStart={(e) => {
                       dragged.current = card.key;
@@ -133,29 +151,34 @@ export function MyTasksBoard({ cards, touch }: { cards: BoardCard[]; touch: bool
                       setOver(null);
                     }}
                   >
-                    <div className="my-task-card-head">
+                    <div className="display-grid grid-cols-[auto_1fr_auto] [align-items:start] gap-2">
                       <input
                         type="checkbox"
+                        className={`${ROW_CHECK} mt-0.5 mx-0 mb-0`}
                         aria-label={t(`${title} erledigt`, `${title} completed`)}
                         checked={card.checked}
                         disabled={card.busy}
                         onChange={(e) => card.onToggle(e.target.checked)}
                       />
-                      <button type="button" className="my-task-card-title" onClick={card.onOpen}>
+                      <button
+                        type="button"
+                        className={`my-task-card-title block min-w-0 p-0 [border:0] [background:none] font-task-card-title text-left wrap-anywhere cursor-pointer hover:[background:var(--hover)] ${card.checked ? "text-muted-foreground line-through" : "text-foreground hover-any:text-primary"}`}
+                        onClick={card.onOpen}
+                      >
                         {title}
                       </button>
                       {card.movable && !card.checked && (
                         <MoveToButton
                           title={title}
-                          className="my-task-card-move"
+                          className="size-6 mt-[-0.125rem] mr-[-0.125rem] mb-0 ml-0 text-muted-foreground hover-any:text-foreground focus-visible:text-foreground phone-sheet:size-8 phone-sheet:mt-[-0.375rem] phone-sheet:mr-[-0.375rem] phone-sheet:mb-[-0.25rem]"
                           disabled={card.busy}
                           expanded={move.openKey === card.key}
                           onOpen={(button) => move.open(card, button)}
                         />
                       )}
                     </div>
-                    <div className="my-task-card-meta">
-                      <span className="my-task-card-source">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.25 mt-1.5 pl-6 text-sm text-secondary-text">
+                      <span className="my-task-card-source inline-flex items-center gap-1 min-w-0 max-w-full [&>span]:overflow-hidden [&>span]:text-ellipsis [&>span]:whitespace-nowrap [&>:is(svg,img,span:first-child)]:flex-none">
                         <PageIcon name={card.source.icon} size={13} />
                         <span>{card.source.title || t("Ohne Titel", "Untitled")}</span>
                       </span>
@@ -167,11 +190,11 @@ export function MyTasksBoard({ cards, touch }: { cards: BoardCard[]; touch: bool
                       )}
                       {card.workspace}
                       {card.people.length > 0 && (
-                        <span className="my-record-people">
+                        <span className={PEOPLE}>
                           {card.people.slice(0, 3).map((p) => (
                             <Avatar key={p.id} name={p.name} userId={p.id} small />
                           ))}
-                          {card.people.length > 3 && <span className="my-record-more">+{card.people.length - 3}</span>}
+                          {card.people.length > 3 && <span className={PEOPLE_MORE}>+{card.people.length - 3}</span>}
                         </span>
                       )}
                     </div>
@@ -180,7 +203,7 @@ export function MyTasksBoard({ cards, touch }: { cards: BoardCard[]; touch: bool
                 );
               })}
             </ul>
-            {!column.cards.length && <p className="my-tasks-column-empty">{t("Keine Aufgaben", "No tasks")}</p>}
+            {!column.cards.length && <p className="m-1 text-sm-plus text-muted-foreground">{t("Keine Aufgaben", "No tasks")}</p>}
           </section>
         );
       })}

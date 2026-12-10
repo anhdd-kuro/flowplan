@@ -321,6 +321,22 @@
 // chat-page-link, chat-header, chat-call-start, chat-bookmark, chat-composer, chat-composer-files,
 // chat-files, chat-file-clip, chat-nav-count, chat-status-emoji, chat-voice-bar, chat-voice-people,
 // cs-linked-page, chat-section).
+// and in modules/tasks/ui (unit U4+) also:
+//   leading-[1.*], font-[450|550|650], tracking-[*em]  the old line heights, weights and letter spacing
+//   *-[calc(*], *-[min(*]  sizes the old CSS computed (the target panel, the bottom room of the list)
+//   [--my-task-*:*]  a row's last columns (remove-date, bell, move), wider on touch
+//   grid-cols-[*], auto-cols-[*], col-[*]  the row and board grids of the old CSS
+//   [align-items:start], [align-self:start], [justify-self:start|end], [border:0], [background:*],
+//   [outline:0], [transform:*], [transition:*], [--tw-border-style:dashed]  the old shorthands and CSS's start
+//   [display:-webkit-box], [-webkit-line-clamp:*], [-webkit-box-orient:vertical]  a card title's clamp
+//   *:text-[1rem]  16 px fields on touch, so iOS does not zoom
+// Its no-unknown-classes list: shared classes of unconverted modules (toolbar-chip, chip-panel,
+// task-status-*, task-due*, card-properties, transfer-*, dropdown parts …) and the hooks of tests,
+// specs and the style-snapshot states (my-tasks*, my-task-*, my-record*, my-reminders, record-*,
+// chip-button, chip-remove, selected, dragging, flash …). no-restyle: the Dropdown parts and
+// PageIcon take their existing classes (task-status-menu, my-task-menu, my-task-bell-menu,
+// page-menu-sub, task-status-item, my-task-menu-option, page-menu-sub-trigger, danger,
+// task-status-check, relation-icon); no-raw-colors allows text-button.
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
@@ -987,6 +1003,70 @@
               { "pattern": "^Modal$", "allow": ["layout", "meeting-dialog"] },
               { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown"] },
               { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item"] },
+              { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/tasks/ui/**"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "muted", "small", "button", "primary", "compact", "icon-button", "text-button", "no-select", "empty-state", "sr-only", "active",
+              "danger", "checked", "segmented", "utility-content", "toolbar-chip", "toolbar-chip-text", "chip", "chip-panel", "chip-options",
+              "dropdown", "dropdown-item", "dropdown-hint", "dropdown-separator", "page-menu-sub", "page-menu-sub-trigger", "page-menu-sub-caret",
+              "task-status-menu", "task-status-item", "task-status-name", "task-status-check", "task-status-anchor", "task-due", "task-due-icon",
+              "task-due-add", "sprint-row-id", "card-properties", "tags", "relation-links", "relation-with-icon", "relation-icon", "person-cells",
+              "person-cell", "check-display", "date-cell", "date-cell-text", "record-repeat-days", "record-view-tabs", "modal-actions",
+              "transfer-dialog", "transfer-targets", "transfer-target", "transfer-target-name", "error", "field-error", "checkbox-label",
+              "media-target", "my-task-move-open", "my-tasks-targets", "utility-title",
+              "my-tasks", "my-tasks-add", "my-tasks-add-hint", "my-tasks-target", "my-tasks-target-panel", "my-tasks-target-name",
+              "my-tasks-target-problem", "my-tasks-notice", "my-tasks-more", "my-tasks-props", "my-tasks-props-body", "my-tasks-search",
+              "my-tasks-search-toggle", "my-tasks-search-clear", "my-tasks-search-empty", "my-tasks-similar", "my-tasks-reminder-chip",
+              "my-tasks-repeat-chip", "my-tasks-layout", "my-tasks-person", "my-tasks-range", "my-tasks-range-hint", "my-tasks-source",
+              "my-tasks-workspace-scope", "my-tasks-done", "my-tasks-active-filters", "my-tasks-active-filter", "my-tasks-workspaces",
+              "my-tasks-records", "my-tasks-bulk", "my-tasks-bulk-due", "my-tasks-group", "my-tasks-group-toggle", "closed", "my-tasks-others",
+              "my-tasks-board", "my-tasks-column", "my-task-card", "my-task-card-title", "my-task-card-source", "my-task-text", "my-task-status",
+              "my-task-page", "my-task-page-name", "my-task-source", "my-task-handle", "my-task-move", "my-task-bell", "on", "my-task-bell-menu",
+              "my-task-workspace", "my-task-props", "my-task-title-edit", "my-task-menu", "my-task-menu-option", "my-task-menu-sub",
+              "my-task-move-dialog", "my-task-repeat-dialog", "my-task-repeat-form", "my-task-repeat-summary", "my-record", "my-record-db",
+              "my-record-editing", "my-record-status", "my-record-title", "my-reminders", "record-filters", "record-search", "record-view-name",
+              "chip-button", "chip-remove", "task-date-suggest", "tasks-to-database", "tasks-to-database-map", "selected", "dragging", "flash", "overdue", "over", "drop-only", "folded"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": ["error", { "allow": ["text-button"] }],
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": [
+              "*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*:*-[*rem]", "*:*-[*rem*]", "*:*:*-[*rem*]", "leading-[1.*]", "*:leading-[1.*]",
+              "font-[450]", "font-[550]", "font-[650]", "tracking-[*em]", "tracking-[inherit]", "*-[calc(*", "*:*-[calc(*", "*-[min(*",
+              "[--my-task-*:*]", "*:[--my-task-*:*]", "grid-cols-[*", "*:grid-cols-[*", "auto-cols-[*", "*:auto-cols-[*", "flex-[1_1_*",
+              "*:flex-[1_1_*", "col-[*]", "*:col-[*]", "align-[*]", "*:[align-items:start]", "[align-items:start]", "[align-self:start]",
+              "*:[align-self:start]", "[justify-self:start]", "*:[justify-self:start]", "[justify-items:start]", "[border:0]", "*:[border:0]",
+              "[background:*", "*:[background:*", "*:[outline:0]", "[outline:0]", "[transform:*", "*:[transform:*", "[transition:*",
+              "*:[transition:*", "[translate:*", "[--tw-border-style:dashed]", "[-webkit-box-orient:vertical]", "[-webkit-line-clamp:*",
+              "[line-clamp:*", "[display:-webkit-box]", "[text-transform:inherit]", "[contain:inline-size]", "*:[scrollbar-width:none]",
+              "*:[-webkit-touch-callout:none]", "*:[justify-self:end]", "*:text-[1rem]", "*:*:text-[1rem]"
+            ]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Modal$", "allow": ["layout", "my-task-repeat-dialog"] },
+              { "pattern": "^(Content|SubContent)$", "allow": ["layout", "dropdown", "task-status-menu", "my-task-menu", "my-task-bell-menu", "page-menu-sub", "my-task-menu-sub"] },
+              { "pattern": "^(Item|CheckboxItem|RadioItem|SubTrigger)$", "allow": ["layout", "dropdown-item", "danger", "task-status-item", "my-task-menu-option", "page-menu-sub-trigger"] },
+              { "pattern": "^ItemIndicator$", "allow": ["task-status-check"] },
+              { "pattern": "^PageIcon$", "allow": ["layout", "relation-icon", "mr-*", "align-[*]"] },
               { "pattern": "^Separator$", "allow": ["dropdown-separator"] }
             ]
           }

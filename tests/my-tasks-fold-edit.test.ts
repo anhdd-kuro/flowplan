@@ -92,8 +92,8 @@ test("each person's folded groups are kept on the server and come with the boots
 
 test("the list's headers are buttons with aria-expanded; folded rows are hidden, not removed", () => {
   const src = read("modules/tasks/ui/my-tasks.tsx");
-  assert.match(src, /className="my-tasks-group-toggle"\s+aria-expanded=\{!isFolded\}\s+aria-controls=\{listId\}/);
-  assert.match(src, /<ul id=\{foldable \? listId : undefined\} hidden=\{isFolded \|\| undefined\}>/);
+  assert.match(src, /className="my-tasks-group-toggle[^"]*"\s+aria-expanded=\{!isFolded\}\s+aria-controls=\{listId\}/);
+  assert.match(src, /<ul id=\{foldable \? listId : undefined\} hidden=\{isFolded \|\| undefined\}[^>]*>/);
   assert.match(src, /foldGroup\(name, !isFolded/);
 });
 

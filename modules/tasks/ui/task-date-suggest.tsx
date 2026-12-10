@@ -147,6 +147,9 @@ export function useTaskDateSuggest() {
   return { extension, controller, suggestion };
 }
 
+// The repeat and "ohne … Uhr" beside the date.
+const SIDE_TEXT = "overflow-hidden text-ellipsis text-secondary-text font-[450]";
+
 export function TaskDateSuggest({ suggest }: { suggest: ReturnType<typeof useTaskDateSuggest> }) {
   const { controller, suggestion } = suggest;
   if (!suggestion) return null;
@@ -182,7 +185,7 @@ function TaskDateChip({ controller, suggestion, container }: { controller: TaskD
     <button
       ref={box}
       type="button"
-      className="task-date-suggest"
+      className="task-date-suggest position-fixed z-400 inline-flex items-center gap-1.5 max-w-[min(22.5rem,calc(100vw-1rem))] py-1 pr-1.5 pl-2.5 [border:0] rounded-full [background:var(--bg)] text-foreground shadow-date-suggest text-md font-[550] whitespace-nowrap cursor-pointer origin-top-left animate-menu-in hover-any:[background:var(--hover)]"
       data-no-edge-swipe=""
       // Clicks and taps keep the caret (and the keyboard) in the text.
       onMouseDown={(event) => event.preventDefault()}
@@ -193,14 +196,16 @@ function TaskDateChip({ controller, suggestion, container }: { controller: TaskD
       <span className="task-due-icon" aria-hidden="true">
         📅
       </span>
-      <span className="task-date-suggest-label">{date}</span>
+      <span>{date}</span>
       {repeat && (
-        <span className="task-date-suggest-repeat">
+        <span className={SIDE_TEXT}>
           <span aria-hidden="true">🔁</span> {repeat}
         </span>
       )}
-      {hit.time && <small className="muted">{t(`ohne ${hit.time} Uhr`, `without ${hit.time}`)}</small>}
-      <kbd aria-hidden="true">↵</kbd>
+      {hit.time && <small className={`muted ${SIDE_TEXT}`}>{t(`ohne ${hit.time} Uhr`, `without ${hit.time}`)}</small>}
+      <kbd aria-hidden="true" className="py-px px-1.5 rounded-[0.375rem] bg-surface shadow-inset-border text-muted-foreground text-xs">
+        ↵
+      </kbd>
     </button>,
     container || document.body,
   );

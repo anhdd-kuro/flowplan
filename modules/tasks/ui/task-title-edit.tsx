@@ -53,7 +53,7 @@ export function TaskTitleEdit({
   return (
     <textarea
       ref={field}
-      className="my-task-title-edit"
+      className="my-task-title-edit block box-border w-full min-w-0 my-[-0.1875rem] mx-0 py-0.5 px-1.5 border border-primary rounded-[0.375rem] bg-background text-foreground font-task-title-edit no-underline resize-none overflow-hidden field-sizing-content focus:border-ring focus:outline-2 focus:outline-blue-light focus:outline-offset-0"
       rows={1}
       value={text}
       maxLength={MAX}

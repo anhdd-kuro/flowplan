@@ -67,6 +67,13 @@ export const UTILITY_GROUPS = {
   // avatar the page-coloured ring wins over the red of "do not disturb", as
   // in the old CSS) and a box's focus ring.
   "shadow-chat": ["shadow-chat-pinned", "shadow-presence-ring", "shadow-presence-dnd", "shadow-field-focus"],
+  // My tasks (unit U4+): a field's glow, the similar list's, a card's, the date suggestion's and an
+  // avatar's ring (one shadow each); a row shown on request; a card title and the title field (each
+  // a `font` shorthand); the target and filter panels' heights.
+  "shadow-tasks": ["shadow-field-glow", "shadow-similar", "shadow-card-soft", "shadow-date-suggest", "shadow-avatar-ring"],
+  "animate-tasks": ["animate-my-task-flash"],
+  "font-tasks": ["font-task-card-title", "font-task-title-edit"],
+  "max-h": ["max-h-tasks-target-panel", "max-h-tasks-filters-panel"],
 };
 
 export default {

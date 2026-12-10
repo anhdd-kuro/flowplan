@@ -110,7 +110,8 @@ test("the entry declares none of the app's custom properties", async () => {
 
 test("no class name of the old CSS generates a utility", async () => {
   const names = oldClassNames();
-  assert.ok(names.length > 5000, `${names.length} class names`);
+  // A floor that proves the style sheets were read; it falls as units move their CSS to Tailwind.
+  assert.ok(names.length > 3000, `${names.length} class names`);
   const css = await build(names);
   const generated = names.filter((name) => rule(css, name));
   assert.deepEqual(generated, [], 'add them to @source not inline("…") in modules/ui/ui/tailwind.css');

@@ -30,6 +30,12 @@ const NONE: Plan["databases"] = [];
 type Schema = { id: string; fields: Field[]; problem?: string };
 type Mapping = { statusField: string; doneValue: string; openValue: string; dueField: string; personField: string; parentField: string };
 
+// The dialog's two groups, and a row of the mapping (one column on narrow screens).
+const FIELDSET = "display-grid gap-2 m-0 pt-2.5 px-3 pb-3 border border-border rounded-[0.5625rem] min-w-0";
+const LEGEND = "py-0 px-1 text-md font-semibold";
+const MAP_ROW =
+  "display-grid grid-cols-[minmax(6.875rem,0.8fr)_minmax(0,1.6fr)] items-center gap-2.5 m-0 [&>span:first-child]:text-md [&>span:first-child]:text-secondary-text transfer-narrow:grid-cols-[minmax(0,1fr)] transfer-narrow:gap-1";
+
 export default function TasksToDatabase({
   pageId,
   act,
@@ -166,15 +172,15 @@ export default function TasksToDatabase({
             </p>
           )}
           {current && !current.problem && mapping && (
-            <fieldset className="tasks-to-database-map">
-              <legend>{t("Zuordnung", "Mapping")}</legend>
-              <label>
+            <fieldset className={`tasks-to-database-map ${FIELDSET}`}>
+              <legend className={LEGEND}>{t("Zuordnung", "Mapping")}</legend>
+              <label className={MAP_ROW}>
                 <span>{t("Titel", "Title")}</span>
                 <span className="muted">
                   {t("Text der Aufgabe", "The task's text")} → {fields[0]?.name || t("Titel", "Title")}
                 </span>
               </label>
-              <label>
+              <label className={MAP_ROW}>
                 <span>{t("Erledigt", "Done")}</span>
                 <Select aria-label={t("Erledigt kommt in", "Done goes into")} value={status ? mapping.statusField : ""} onChange={(e) => {
                   const field = fields.find((f) => f.id === e.target.value);
@@ -191,14 +197,14 @@ export default function TasksToDatabase({
               </label>
               {status?.type === "select" && (
                 <>
-                  <label>
+                  <label className={MAP_ROW}>
                     <span>{t("Erledigte Aufgaben", "Done tasks")}</span>
                     <Select aria-label={t("Option für erledigte Aufgaben", "Option for done tasks")} value={mapping.doneValue} onChange={(e) => set({ doneValue: e.target.value })}>
                       <option value="">{t("leer lassen", "leave empty")}</option>
                       {options(status)}
                     </Select>
                   </label>
-                  <label>
+                  <label className={MAP_ROW}>
                     <span>{t("Offene Aufgaben", "Open tasks")}</span>
                     <Select aria-label={t("Option für offene Aufgaben", "Option for open tasks")} value={mapping.openValue} onChange={(e) => set({ openValue: e.target.value })}>
                       <option value="">{t("leer lassen", "leave empty")}</option>
@@ -208,7 +214,7 @@ export default function TasksToDatabase({
                 </>
               )}
               {plan.due > 0 && (
-                <label>
+                <label className={MAP_ROW}>
                   <span>{t("Fällig", "Due")}</span>
                   <Select aria-label={t("Fälligkeit kommt in", "Due date goes into")} value={mapping.dueField} onChange={(e) => set({ dueField: e.target.value })}>
                     <option value="">{t("nicht übernehmen", "do not map")}</option>
@@ -221,7 +227,7 @@ export default function TasksToDatabase({
                 </label>
               )}
               {plan.assigned > 0 && (
-                <label>
+                <label className={MAP_ROW}>
                   <span>{t("Person", "Person")}</span>
                   <Select aria-label={t("Person kommt in", "Person goes into")} value={mapping.personField} onChange={(e) => set({ personField: e.target.value })}>
                     <option value="">{t("nicht übernehmen", "do not map")}</option>
@@ -234,7 +240,7 @@ export default function TasksToDatabase({
                 </label>
               )}
               {plan.nested > 0 && (
-                <p className="muted small">
+                <p className="muted small m-0">
                   {parent
                     ? t("Unteraufgaben werden eigene Einträge, verknüpft mit ihrer übergeordneten Aufgabe.", "Sub-tasks become records of their own, linked to their parent task.")
                     : t("Unteraufgaben werden eigene Einträge neben den anderen (die Datenbank hat keine Eigenschaft für übergeordnete Einträge).", "Sub-tasks become records of their own beside the others (the database has no property for parent records).")}
@@ -242,22 +248,22 @@ export default function TasksToDatabase({
               )}
             </fieldset>
           )}
-          <fieldset className="tasks-to-database-mode">
-            <legend>{t("Im Dokument", "In the document")}</legend>
-            <label className="checkbox-label">
+          <fieldset className={FIELDSET}>
+            <legend className={LEGEND}>{t("Im Dokument", "In the document")}</legend>
+            <label className="checkbox-label m-0">
               <input type="radio" name="tasks-mode" checked={mode === "link"} onChange={() => setMode("link")} />
               {t("Durch Links auf die Einträge ersetzen", "Replace with links to the records")}
             </label>
-            <label className="checkbox-label">
+            <label className="checkbox-label m-0">
               <input type="radio" name="tasks-mode" checked={mode === "remove"} onChange={() => setMode("remove")} />
               {t("Entfernen", "Remove")}
             </label>
-            <label className="checkbox-label">
+            <label className="checkbox-label m-0">
               <input type="radio" name="tasks-mode" checked={mode === "keep"} onChange={() => setMode("keep")} />
               {t("Unverändert lassen", "Keep unchanged")}
             </label>
           </fieldset>
-          <p className="tasks-to-database-preview" role="status">
+          <p className="m-0 font-semibold" role="status">
             {plan.tasks === 1
               ? t(`1 Aufgabe (${plan.done} erledigt) → ${target ? `„${name}“` : "…"}`, `1 task (${plan.done} done) → ${target ? `“${name}”` : "…"}`)
               : t(`${plan.tasks} Aufgaben (${plan.done} erledigt) → ${target ? `„${name}“` : "…"}`, `${plan.tasks} tasks (${plan.done} done) → ${target ? `“${name}”` : "…"}`)}
