@@ -582,8 +582,10 @@ test("byte-identical: the export text, a unit change's dry run and the stored ro
     assert.equal(applied.applied, true, JSON.stringify(applied.errors));
     // Row order by random ids is not stable: each table's rows sorted after the ids are replaced.
     const stored = JSON.stringify(Object.entries(await snapshot()).map(([k, rows]) => [k, rows.map((r) => ids(JSON.stringify(r))).sort()]));
-    const actual = JSON.stringify({ text, changes, stored });
-    assert.equal(actual, LIMITS_GOLDEN);
+    // The AI quota's default time zone is the host's: named <tz> on both sides.
+    const tz = (s: string, zone: string) => s.split(zone).join("<tz>");
+    const actual = tz(JSON.stringify({ text, changes, stored }), Intl.DateTimeFormat().resolvedOptions().timeZone);
+    assert.equal(actual, tz(LIMITS_GOLDEN, "Asia/Tokyo"));
   } finally {
     await run("DELETE FROM ai_quota_rules WHERE scope='user'");
     await run("DELETE FROM group_limits WHERE target IN (?,?)", gid, solo);
