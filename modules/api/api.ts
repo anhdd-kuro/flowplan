@@ -342,7 +342,7 @@ import * as Y from "yjs";
 import { todayFavoriteIds, setTodayFavorite } from "@/modules/journal/today-favorites";
 import { all, one, run, id, transaction, transactionKeepingRefusals, audit, db, nowText, sql, lockMembership } from "@/modules/platform/db";
 // ---- Drizzle query builder (modules/platform/orm.ts) ----
-import { and, countDistinct, desc, eq, gt, isNull, max, ne, sql as dsql } from "drizzle-orm";
+import { and, countDistinct, desc, eq, gt, isNull, max, ne, notLike, sql as dsql } from "drizzle-orm";
 import { orm, changes } from "@/modules/platform/orm";
 import { commentReactionsTable } from "@/modules/platform/db-schema/comment-reactions";
 import { commentsTable } from "@/modules/platform/db-schema/comments";
@@ -351,8 +351,13 @@ import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { favoritesTable } from "@/modules/platform/db-schema/favorites";
 import { filesTable } from "@/modules/platform/db-schema/files";
 import { formsTable } from "@/modules/platform/db-schema/forms";
+import { grantsTable } from "@/modules/platform/db-schema/grants";
+import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
 import { groupsTable } from "@/modules/platform/db-schema/groups";
+import { inviteGrantsTable } from "@/modules/platform/db-schema/invite-grants";
+import { invitesTable } from "@/modules/platform/db-schema/invites";
 import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { membersTable } from "@/modules/platform/db-schema/members";
 import { notebookSheetsTable } from "@/modules/platform/db-schema/notebook-sheets";
 import { notificationsTable } from "@/modules/platform/db-schema/notifications";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
@@ -361,12 +366,15 @@ import { rowFavoritesTable } from "@/modules/platform/db-schema/row-favorites";
 import { rowTemplatesTable } from "@/modules/platform/db-schema/row-templates";
 import { rowTrashTable } from "@/modules/platform/db-schema/row-trash";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
 import { sharedCommentsTable } from "@/modules/platform/db-schema/shared-comments";
 import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
 import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { templatesTable } from "@/modules/platform/db-schema/templates";
 import { userIdentitiesTable } from "@/modules/platform/db-schema/user-identities";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { workflowDraftsTable } from "@/modules/workflows/db-schema/workflow-drafts";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
 import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 // ---- end Drizzle ----
 import { convertFormattedValues } from "@/modules/platform/formatted-text";
@@ -631,6 +639,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     navigation,
     // In the workspace's order (modules/workspaces/space-order.ts).
     spaces: spacesAsShown(await visibleSpaces(user, workspace.id, visibleSpaceIds), navigation),
+    // Whole space rows go into the response: raw.
     trashedSpaces: await filterAsync(await all<Space>(
       `SELECT * FROM spaces WHERE workspace_id=? AND deleted_at IS NOT NULL ORDER BY ${SPACE_ORDER}`,
       workspace.id,
@@ -705,6 +714,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     // modules/workspaces/sample-space.ts).
     gettingStarted: await gettingStarted(user, workspace.id),
     sampleSpace: user.demo ? null : await sampleSpaceOf(user, workspace.id),
+    // p.* goes into the response: raw.
     // Favourite records of readable databases in this workspace.
     favoriteRows: (await filterAsync(await all<Page & { row_id: string; row_icon: string | null; cells: string; fields: string }>(
       `SELECT p.*,r.id row_id,r.icon row_icon,r.cells,d.fields FROM row_favorites f
@@ -822,6 +832,7 @@ async function pageContent(user: Identity, pid: string, options: { presence?: bo
       page: p,
       role,
       // Owners of the workspace may reset the PIN from the lock screen.
+      // Whole rows go to permission checks or other modules: raw.
       locked: lock.protectedSpace
         ? { journalId: "", protected: await protectedLockInfo(user, lock.protectedSpace) }
         : { journalId: lockedBy, canReset: await mayResetJournalLock(user, (await one<Page>("SELECT * FROM pages WHERE id=?", lockedBy))!) },
@@ -1054,6 +1065,7 @@ async function moveDestination(user: Identity, p: Page, b: Record<string, unknow
     destinationParent?.space_id ||
     target?.space_id ||
     (b.spaceId ? uuid.parse(b.spaceId) : p.space_id);
+  // Whole rows go to permission checks or other modules: raw.
   const destination = await one<Space>("SELECT * FROM spaces WHERE id=?", sid);
   return { placement, target, parent, parentRow, destinationParent, sid, destination };
 }
@@ -1735,6 +1747,7 @@ async function runCommand(
         break;
       case "page.import": {
         await requireMember(user, wid(), "editor");
+        // Whole rows go to permission checks or other modules: raw.
         const sid = uuid.parse(b.spaceId),
           space = await one<Space>(
             "SELECT * FROM spaces WHERE id=? AND workspace_id=?",
@@ -1778,6 +1791,7 @@ async function runCommand(
       }
       case "workspace.import": {
         await requireMember(user, wid(), "editor");
+        // Whole rows go to permission checks or other modules: raw.
         const sid = uuid.parse(b.spaceId),
           space = await one<Space>(
             "SELECT * FROM spaces WHERE id=? AND workspace_id=?",
@@ -2075,6 +2089,7 @@ async function runCommand(
       }
       case "page.create": {
         await requireMember(user, wid(), "editor");
+        // Whole rows go to permission checks or other modules: raw.
         const sid = uuid.parse(b.spaceId),
           s = await one<Space>(
             "SELECT * FROM spaces WHERE id=? AND workspace_id=?",
@@ -2281,6 +2296,7 @@ async function runCommand(
           let count = 0,
             skipped = 0;
           for (const pageId of ids) {
+            // Whole rows go to permission checks or other modules: raw.
             const p = await one<Page>("SELECT * FROM pages WHERE id=?", pageId);
             if (!p || p.workspace_id !== wid()) {
               if (p && (await pageRole(user, p))) throw new HttpError(400, "Seiten aus einem anderen Arbeitsbereich.");
@@ -2985,6 +3001,7 @@ async function runCommand(
               !existing?.html.includes('data-mention="' + uid + '"') &&
               await pageRole({ ...user, id: uid }, p)
             ) {
+              // NOTIFICATION_FIELDS: raw.
               await run(
                 `INSERT INTO notifications(id,user_id,body,page_id,kind,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,'mention',${NOTIFICATION_FIELD_VALUES})`,
                 id(),
@@ -3448,6 +3465,7 @@ async function runCommand(
           JSON.stringify(d.fields.map((f) => [f.id, f.access?.read ?? null])) !==
           JSON.stringify(fields.map((f) => [f.id, f.access?.read ?? null]))
         ) {
+          // INSERT … SELECT: raw.
           await run(
             "INSERT INTO search_dirty(page_id,row_id) SELECT page_id,id FROM rows WHERE page_id=? ON CONFLICT DO NOTHING",
             pid(),
@@ -4062,6 +4080,7 @@ async function runCommand(
         const excerpt = (await isEncryptedPage(p)) ? null : body;
         for (const recipient of await commentRecipients(user, p, commentRow, mentioned)) {
           const mention = mentioned.includes(recipient);
+          // NOTIFICATION_FIELDS: raw.
           await run(
             `INSERT INTO notifications(id,user_id,body,page_id,row_id,kind,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,?,?,${NOTIFICATION_FIELD_VALUES})`,
             id(),
@@ -4128,6 +4147,7 @@ async function runCommand(
           const before = new Set(await mentionsOf(stored, comment.body));
           for (const recipient of new Set(await mentionsOf(formatted?.content ?? null, body)))
             if (recipient !== user.id && !before.has(recipient) && await mayHearComment(recipient, p, comment.row_id)) {
+              // NOTIFICATION_FIELDS: raw.
               await run(
                 `INSERT INTO notifications(id,user_id,body,page_id,row_id,kind,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,?,?,${NOTIFICATION_FIELD_VALUES})`,
                 id(),
@@ -4304,19 +4324,25 @@ async function runCommand(
         // A form that becomes public counts against who may share publicly
         // (#819, modules/publishing/public-sharing.ts); one that stays public does not.
         if (enabled && !internal && !(previous?.enabled && !previous.internal)) await assertMayPublish(user, formPage.workspace_id);
-        await run(
-          "INSERT INTO forms(page_id,token,enabled,internal,anonymous,config) VALUES(?,?,?,?,?,?) ON CONFLICT(page_id) DO UPDATE SET enabled=excluded.enabled,internal=excluded.internal,anonymous=excluded.anonymous,config=excluded.config",
-          pid(),
-          id(),
-          enabled,
-          internal,
-          b.anonymous === undefined
-            ? previous?.anonymous || 0
-            : b.anonymous
-              ? 1
-              : 0,
-          JSON.stringify(config),
-        );
+        await orm
+          .insert(formsTable)
+          .values({
+            page_id: pid(),
+            token: id(),
+            enabled,
+            internal,
+            anonymous:
+              b.anonymous === undefined
+                ? previous?.anonymous || 0
+                : b.anonymous
+                  ? 1
+                  : 0,
+            config: JSON.stringify(config),
+          })
+          .onConflictDoUpdate({
+            target: formsTable.page_id,
+            set: { enabled: dsql`excluded.enabled`, internal: dsql`excluded.internal`, anonymous: dsql`excluded.anonymous`, config: dsql`excluded.config` },
+          });
         break;
       }
       case "sprint.setup":
@@ -4426,18 +4452,19 @@ async function runCommand(
         // Workspace groups that come with it (#861, modules/workspaces/invite-groups.ts):
         // inviting the address again replaces them, like the role.
         const groupIds = await chosenInviteGroups(wid(), b.groupIds);
-        await run(
-          "INSERT INTO invites(id,workspace_id,email,role,created_by,guest,created_at,token,group_ids) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(workspace_id,email) DO UPDATE SET role=excluded.role,guest=excluded.guest,created_at=excluded.created_at,token=COALESCE(invites.token,excluded.token),group_ids=excluded.group_ids",
-          id(),
-          wid(),
-          email,
-          role,
-          user.id,
-          b.guest === true ? 1 : 0,
-          Date.now(),
-          inviteToken(),
-          groupIds,
-        );
+        await orm
+          .insert(invitesTable)
+          .values({ id: id(), workspace_id: wid(), email, role, created_by: user.id, guest: b.guest === true ? 1 : 0, created_at: Date.now(), token: inviteToken(), group_ids: groupIds })
+          .onConflictDoUpdate({
+            target: [invitesTable.workspace_id, invitesTable.email],
+            set: {
+              role: dsql`excluded.role`,
+              guest: dsql`excluded.guest`,
+              created_at: dsql`excluded.created_at`,
+              token: dsql`COALESCE(${invitesTable.token},excluded.token)`,
+              group_ids: dsql`excluded.group_ids`,
+            },
+          });
         securityEvent("invite.created", { actorId: user.id, subject: email, detail: `${role}${b.guest === true ? " guest" : ""} workspace ${wid()}${groupIds ? ` groups ${(JSON.parse(groupIds) as string[]).join(",")}` : ""}` });
         // An account whose address is confirmed (the rule of the take-over at
         // sign-in, modules/auth/auth.ts acceptPendingInvites) becomes a member right
@@ -4445,18 +4472,24 @@ async function runCommand(
         // open app finds the workspace with its next refresh. The answer
         // stays the same either way, so it does not tell whether the address
         // has an account; other addresses keep the invitation.
+        // The whole invitation goes to acceptInvite(): raw.
         const invited = (await one<Invite>("SELECT * FROM invites WHERE workspace_id=? AND email=?", wid(), email))!;
-        const target = await one<{ id: string }>(
-          "SELECT id FROM users WHERE lower(email)=? AND email_verified=1 AND disabled=0 AND demo_until IS NULL AND subject NOT LIKE 'deleted:%' ORDER BY created_at LIMIT 1",
-          email,
-        );
+        const u = usersTable;
+        const [target] = await orm
+          .select({ id: u.id })
+          .from(u)
+          .where(and(eq(dsql`lower(${u.email})`, email), eq(u.email_verified, 1), eq(u.disabled, 0), isNull(u.demo_until), notLike(u.subject, "deleted:%")))
+          .orderBy(u.created_at)
+          .limit(1);
         const added = !!target && (await acceptInvite(target, invited));
         if (added) afterCommit.push(() => import("@/modules/notifications/push").then((m) => m.dispatchPush()));
         // With SMTP configured the person hears about it by e-mail (once a
         // member, without the invitation's own link, which is used up).
         {
-          const ws = await one<{ name: string }>("SELECT name FROM workspaces WHERE id=?", wid());
-          const token = target ? undefined : (await one<{ token: string }>("SELECT token FROM invites WHERE workspace_id=? AND email=?", wid(), email))?.token;
+          const [ws] = await orm.select({ name: workspacesTable.name }).from(workspacesTable).where(eq(workspacesTable.id, wid())).limit(1);
+          const token = target
+            ? undefined
+            : (await orm.select({ token: invitesTable.token }).from(invitesTable).where(and(eq(invitesTable.workspace_id, wid()), eq(invitesTable.email, email))).limit(1))[0]?.token as string | undefined;
           const invite = { email, inviter: user.name, workspace: ws?.name || "Flowplan", guest: b.guest === true, token };
           if (mailAllowed(email))
             afterCommit.push(async () => {
@@ -4481,27 +4514,33 @@ async function runCommand(
       case "invite.resend": {
         await lockMembership(wid());
         await requireMember(user, wid(), "owner");
-        const invite = await one<{ email: string; guest: number }>("SELECT email,guest FROM invites WHERE id=? AND workspace_id=?", uuid.parse(b.inviteId), wid());
+        const ig = inviteGrantsTable;
+        const [invite] = await orm
+          .select({ email: invitesTable.email, guest: invitesTable.guest })
+          .from(invitesTable)
+          .where(and(eq(invitesTable.id, uuid.parse(b.inviteId)), eq(invitesTable.workspace_id, wid())))
+          .limit(1);
         if (!invite) throw new HttpError(404, "Einladung nicht gefunden.");
         if (action === "invite.cancel") {
-          await run("DELETE FROM invite_grants WHERE workspace_id=? AND lower(email)=lower(?)", wid(), invite.email);
-          await run("DELETE FROM invites WHERE id=?", uuid.parse(b.inviteId));
+          await orm.delete(ig).where(and(eq(ig.workspace_id, wid()), dsql`lower(${ig.email})=lower(${invite.email})`));
+          await orm.delete(invitesTable).where(eq(invitesTable.id, uuid.parse(b.inviteId)));
         } else {
-          const ws = await one<{ name: string }>("SELECT name FROM workspaces WHERE id=?", wid());
-          const page = await one<{ title: string }>(
-            "SELECT p.title FROM invite_grants g JOIN pages p ON p.id=g.resource_id WHERE g.workspace_id=? AND lower(g.email)=lower(?) AND p.deleted_at IS NULL",
-            wid(),
-            invite.email,
-          );
-          let token = (await one<{ token: string | null }>("SELECT token FROM invites WHERE id=?", uuid.parse(b.inviteId)))?.token;
+          const [ws] = await orm.select({ name: workspacesTable.name }).from(workspacesTable).where(eq(workspacesTable.id, wid())).limit(1);
+          const [page] = await orm
+            .select({ title: pagesTable.title })
+            .from(ig)
+            .innerJoin(pagesTable, eq(pagesTable.id, ig.resource_id))
+            .where(and(eq(ig.workspace_id, wid()), dsql`lower(${ig.email})=lower(${invite.email})`, isNull(pagesTable.deleted_at)))
+            .limit(1);
+          let token = (await orm.select({ token: invitesTable.token }).from(invitesTable).where(eq(invitesTable.id, uuid.parse(b.inviteId))).limit(1))[0]?.token;
           if (!token) {
             token = inviteToken();
-            await run("UPDATE invites SET token=? WHERE id=?", token, uuid.parse(b.inviteId));
+            await orm.update(invitesTable).set({ token }).where(eq(invitesTable.id, uuid.parse(b.inviteId)));
           }
-          const mail = { email: invite.email, inviter: user.name, workspace: ws?.name || "Flowplan", guest: !!invite.guest, page: invite.guest ? page?.title : undefined, token };
+          const mail = { email: invite.email!, inviter: user.name, workspace: ws?.name || "Flowplan", guest: !!invite.guest, page: invite.guest ? page?.title : undefined, token };
           limitInviter(user.id);
-          if (!mailAllowed(invite.email)) throw new HttpError(429, "Zu viele Einladungen in kurzer Zeit. Bitte später erneut versuchen.");
-          await run("UPDATE invites SET created_at=? WHERE id=?", Date.now(), uuid.parse(b.inviteId));
+          if (!mailAllowed(invite.email!)) throw new HttpError(429, "Zu viele Einladungen in kurzer Zeit. Bitte später erneut versuchen.");
+          await orm.update(invitesTable).set({ created_at: Date.now() }).where(eq(invitesTable.id, uuid.parse(b.inviteId)));
           afterCommit.push(async () => {
             if (await queueInviteMail(mail)) void dispatchMail();
           });
@@ -4516,19 +4555,12 @@ async function runCommand(
         await requireMember(user, wid(), "owner");
         const target = uuid.parse(b.userId),
           role = z.enum(["owner", "editor", "viewer", "remove"]).parse(b.role);
-        const old = await one<{ role: string }>(
-          "SELECT role FROM members WHERE workspace_id=? AND user_id=?",
-          wid(),
-          target,
-        );
+        const m = membersTable;
+        const [old] = await orm.select({ role: m.role }).from(m).where(and(eq(m.workspace_id, wid()), eq(m.user_id, target))).limit(1);
         if (
           old?.role === "owner" &&
           role !== "owner" &&
-          (await all(
-            "SELECT user_id FROM members WHERE workspace_id=? AND role=?",
-            wid(),
-            "owner",
-          )).length <= 1
+          (await orm.select({ user_id: m.user_id }).from(m).where(and(eq(m.workspace_id, wid()), eq(m.role, "owner")))).length <= 1
         )
           throw new HttpError(400, "Der letzte Eigentümer muss bleiben.");
         if (role === "owner" && await isGuest({ id: target }, wid()))
@@ -4540,12 +4572,7 @@ async function runCommand(
           // Grants, groups and spaces go too: re-inviting starts afresh.
           await removeFromWorkspace(target, wid(), user.id);
         } else {
-          await run(
-            "UPDATE members SET role=? WHERE workspace_id=? AND user_id=?",
-            role,
-            wid(),
-            target,
-          );
+          await orm.update(m).set({ role }).where(and(eq(m.workspace_id, wid()), eq(m.user_id, target)));
           securityEvent("role.changed", { actorId: user.id, severity: role === "owner" ? "warn" : "info", detail: `${target} → ${role} in workspace ${wid()}` });
           // An SSO-managed membership keeps its source: the next SSO
           // sign-in sets the mapped role again (modules/auth/sso-mappings.ts).
@@ -4588,29 +4615,24 @@ async function runCommand(
         await requireMember(user, wid(), "owner");
         const target = uuid.parse(b.userId),
           guest = z.boolean().parse(b.guest);
-        const member = await one<{ role: string }>(
-          "SELECT role FROM members WHERE workspace_id=? AND user_id=?",
-          wid(),
-          target,
-        );
+        const [member] = await orm
+          .select({ role: membersTable.role })
+          .from(membersTable)
+          .where(and(eq(membersTable.workspace_id, wid()), eq(membersTable.user_id, target)))
+          .limit(1);
         if (!member) throw new HttpError(404, "Mitglied nicht gefunden.");
         if (guest && member.role === "owner")
           throw new HttpError(400, "Eigentümer können keine Gäste sein.");
         // A guest manages no space: their spaces go to the owner acting.
         if (guest)
-          await run("UPDATE spaces SET owner_id=?,version=version+1 WHERE workspace_id=? AND owner_id=?", user.id, wid(), target);
+          await orm
+            .update(spacesTable)
+            .set({ owner_id: user.id, version: dsql`${spacesTable.version} + 1` })
+            .where(and(eq(spacesTable.workspace_id, wid()), eq(spacesTable.owner_id, target)));
         if (guest)
-          await run(
-            "INSERT INTO workspace_guests(workspace_id,user_id) VALUES(?,?) ON CONFLICT DO NOTHING",
-            wid(),
-            target,
-          );
+          await orm.insert(workspaceGuestsTable).values({ workspace_id: wid(), user_id: target }).onConflictDoNothing();
         else
-          await run(
-            "DELETE FROM workspace_guests WHERE workspace_id=? AND user_id=?",
-            wid(),
-            target,
-          );
+          await orm.delete(workspaceGuestsTable).where(and(eq(workspaceGuestsTable.workspace_id, wid()), eq(workspaceGuestsTable.user_id, target)));
         break;
       }
       // One page with a person, without the whole workspace (modules/workspaces/page-share.ts).
@@ -4636,6 +4658,7 @@ async function runCommand(
       }
       case "grant.set": {
         const resource = uuid.parse(b.resourceId);
+        // Whole rows go to the permission checks: raw.
         const p = await one<Page>("SELECT * FROM pages WHERE id=?", resource),
           s = await one<Space>("SELECT * FROM spaces WHERE id=?", resource);
         if (!p && !s) throw new HttpError(404, "Ressource fehlt.");
@@ -4654,45 +4677,31 @@ async function runCommand(
           throw new HttpError(400, "Mitglied oder Gruppe erforderlich.");
         if (
           uid &&
-          !(await one(
-            "SELECT 1 FROM members WHERE workspace_id=? AND user_id=?",
-            (p || s)!.workspace_id,
-            uid,
-          ))
+          !(await orm.select({ user_id: membersTable.user_id }).from(membersTable).where(and(eq(membersTable.workspace_id, (p || s)!.workspace_id), eq(membersTable.user_id, uid))).limit(1)).length
         )
           throw new HttpError(400, "Mitglied fehlt.");
         if (
           gid &&
-          !(await one(
-            "SELECT 1 FROM groups WHERE id=? AND workspace_id=?",
-            gid,
-            (p || s)!.workspace_id,
-          ))
+          !(await orm.select({ id: groupsTable.id }).from(groupsTable).where(and(eq(groupsTable.id, gid), eq(groupsTable.workspace_id, (p || s)!.workspace_id))).limit(1)).length
         )
           throw new HttpError(400, "Gruppe fehlt.");
-        await run(
-          "DELETE FROM grants WHERE resource_id=? AND user_id=? AND group_id=?",
-          resource,
-          uid,
-          gid,
-        );
+        await orm.delete(grantsTable).where(and(eq(grantsTable.resource_id, resource), eq(grantsTable.user_id, uid), eq(grantsTable.group_id, gid)));
         // Bound to the resource it is for: the page (as checked above) or the space.
         if (b.role !== "remove")
-          await run(
-            "INSERT INTO grants(resource_id,user_id,group_id,role,resource_kind,workspace_id) VALUES(?,?,?,?,?,?)",
-            resource,
-            uid,
-            gid,
-            z.enum(["editor", "viewer"]).parse(b.role),
-            p ? "page" : "space",
-            (p || s)!.workspace_id,
-          );
+          await orm.insert(grantsTable).values({
+            resource_id: resource,
+            user_id: uid,
+            group_id: gid,
+            role: z.enum(["editor", "viewer"]).parse(b.role),
+            resource_kind: p ? "page" : "space",
+            workspace_id: (p || s)!.workspace_id,
+          });
         break;
       }
       case "group.create": {
         await requireMember(user, wid(), "owner");
         const gid = id();
-        await run("INSERT INTO groups VALUES(?,?,?)", gid, wid(), str.parse(b.name));
+        await orm.insert(groupsTable).values({ id: gid, workspace_id: wid(), name: str.parse(b.name) });
         result = { id: gid };
         break;
       }
@@ -4712,20 +4721,13 @@ async function runCommand(
         break;
       case "group.member": {
         const gid = uuid.parse(b.groupId),
-          g = await one<{ workspace_id: string }>(
-            "SELECT * FROM groups WHERE id=?",
-            gid,
-          );
+          [g] = (await orm.select({ workspace_id: groupsTable.workspace_id }).from(groupsTable).where(eq(groupsTable.id, gid)).limit(1)) as { workspace_id: string }[];
         if (!g) throw new HttpError(404, "Gruppe fehlt");
         await lockMembership(g.workspace_id);
         await requireMember(user, g.workspace_id, "owner");
         const uid = uuid.parse(b.userId);
         if (
-          !(await one(
-            "SELECT 1 FROM members WHERE workspace_id=? AND user_id=?",
-            g.workspace_id,
-            uid,
-          ))
+          !(await orm.select({ user_id: membersTable.user_id }).from(membersTable).where(and(eq(membersTable.workspace_id, g.workspace_id), eq(membersTable.user_id, uid))).limit(1)).length
         )
           throw new HttpError(400, "Mitglied fehlt");
         // Joining a group that holds grants on private content one cannot
@@ -4734,13 +4736,9 @@ async function runCommand(
         if (b.enabled && uid === user.id && !(await canJoinGroup(user, gid, g.workspace_id)))
           throw new HttpError(403, "Diese Gruppe hat Rechte auf private Inhalte, die du nicht sehen darfst. Du kannst dich nicht selbst hinzufügen.");
         if (b.enabled)
-          await run("INSERT INTO group_members VALUES(?,?) ON CONFLICT DO NOTHING", gid, uid);
+          await orm.insert(groupMembersTable).values({ group_id: gid, user_id: uid }).onConflictDoNothing();
         else
-          await run(
-            "DELETE FROM group_members WHERE group_id=? AND user_id=?",
-            gid,
-            uid,
-          );
+          await orm.delete(groupMembersTable).where(and(eq(groupMembersTable.group_id, gid), eq(groupMembersTable.user_id, uid)));
         break;
       }
       case "template.save": {
@@ -4766,22 +4764,21 @@ async function runCommand(
           if (refs.length && b.spaceMeta !== "remove") throw new HttpError(409, spaceRefsMessage(refs));
           if (refs.length) storedPayload = await stripSpaceRefs(payload, refs);
         }
-        await run(
-          "INSERT INTO templates(id,workspace_id,space_id,name,kind,payload,created_by,visibility,category) VALUES(?,?,?,?,?,?,?,?,?)",
-          templateId,
-          p.workspace_id,
-          templateSpace,
-          str.parse(b.name),
-          p.kind,
-          storedPayload,
-          user.id,
-          b.private ? "private" : "workspace",
-          z
+        await orm.insert(templatesTable).values({
+          id: templateId,
+          workspace_id: p.workspace_id,
+          space_id: templateSpace,
+          name: str.parse(b.name),
+          kind: p.kind,
+          payload: storedPayload,
+          created_by: user.id,
+          visibility: b.private ? "private" : "workspace",
+          category: z
             .enum(templateCategoryIds)
             .or(z.literal(""))
             .catch("")
             .parse(b.category ?? ""),
-        );
+        });
         const quota = await quotaCheckpoint(p.workspace_id);
         await captureTemplateFiles(user, templateId, storedPayload);
         await quota();
@@ -4836,6 +4833,7 @@ async function runCommand(
         // "Teilen an Flowplan": text and link from another app as a page.
         await requireMember(user, wid(), "editor");
         const sid = uuid.parse(b.spaceId);
+        // Whole rows go to permission checks or other modules: raw.
         const shareSpace = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=? AND deleted_at IS NULL", sid, wid());
         if (!shareSpace) throw new HttpError(404, "Bereich nicht gefunden.");
         // A page (or bookmark) lands in the space: only for those who may
@@ -4894,7 +4892,7 @@ async function runCommand(
           break;
         }
         const created = await createPage(wid(), sid, user.id, title.slice(0, 200), "document");
-        await run("UPDATE documents SET html=?,state=? WHERE page_id=?", body, htmlState(body), created);
+        await orm.update(documentsTable).set({ html: body, state: htmlState(body) }).where(eq(documentsTable.page_id, created));
         result = { id: created };
         break;
       }
@@ -4949,6 +4947,7 @@ async function runCommand(
       case "bookmarks.import": {
         await requireMember(user, wid(), "editor");
         const sid = uuid.parse(b.spaceId);
+        // Whole rows go to permission checks or other modules: raw.
         const importSpace = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=? AND deleted_at IS NULL", sid, wid());
         if (!importSpace) throw new HttpError(404, "Bereich nicht gefunden.");
         // The bookmarks database is created in the space – rights first.
@@ -5099,7 +5098,7 @@ async function runCommand(
         break;
       case "admin.revoke":
         requireAdmin(user);
-        await run("DELETE FROM sessions WHERE user_id=?", uuid.parse(b.userId));
+        await orm.delete(sessionsTable).where(eq(sessionsTable.user_id, uuid.parse(b.userId)));
         securityEvent("session.revoked", { actorId: user.id, detail: `all sessions of ${b.userId}` });
         break;
       // Chat (#951, modules/chat/chat.ts): channels, direct messages, threads.
@@ -5157,7 +5156,7 @@ async function runCommand(
     // automations included –, so the next change of the same record can
     // carry it right away (modules/databases/row-queue.ts, #104).
     if (rowVersionActions.has(action) && typeof b.rowId === "string" && result && typeof result === "object" && !Array.isArray(result)) {
-      const changed = await one<{ version: number }>("SELECT version FROM rows WHERE id=?", b.rowId);
+      const [changed] = await orm.select({ version: rowsTable.version }).from(rowsTable).where(eq(rowsTable.id, b.rowId)).limit(1);
       if (changed) result = { ...result, rowVersion: changed.version };
     }
     // Content changes: who edited, and followers are told.
@@ -5166,7 +5165,7 @@ async function runCommand(
     // A changed record is a change of its database: "Recently updated" on
     // the start page and the page lists sort by the database's time (#369).
     if (recordEditActions.has(action) && typeof b.pageId === "string")
-      await run("UPDATE pages SET updated_at=? WHERE id=? AND kind='database'", nowText(), b.pageId);
+      await orm.update(pagesTable).set({ updated_at: nowText() }).where(and(eq(pagesTable.id, b.pageId), eq(pagesTable.kind, "database")));
     // Workflows: a page's content or title changed (debounced, modules/workflows/hooks.ts).
     if ((action === "document.sync" || action === "whiteboard.sync") && typeof b.pageId === "string" && b.update)
       await pageChangedEvent(b.pageId, user.id, ["content"]);
@@ -5322,10 +5321,13 @@ const reactionEmoji = z
   .max(32)
   .regex(/^(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|\p{Regional_Indicator}|\p{Emoji_Modifier}|\u200d|\ufe0f)+$/u, "Nur ein Emoji.");
 export async function commentReactions(user: Identity, commentId: string) {
-  const rows = await all<{ emoji: string; user_id: string; name: string }>(
-    "SELECT r.emoji,r.user_id,u.name FROM comment_reactions r JOIN users u ON u.id=r.user_id WHERE r.comment_id=? ORDER BY r.created_at",
-    commentId,
-  );
+  const r = commentReactionsTable;
+  const rows = await orm
+    .select({ emoji: r.emoji, user_id: r.user_id, name: usersTable.name })
+    .from(r)
+    .innerJoin(usersTable, eq(usersTable.id, r.user_id))
+    .where(eq(r.comment_id, commentId))
+    .orderBy(r.created_at);
   const byEmoji = new Map<string, { emoji: string; count: number; mine: boolean; names: string[] }>();
   for (const row of rows) {
     const entry = byEmoji.get(row.emoji) || { emoji: row.emoji, count: 0, mine: false, names: [] };
@@ -5424,12 +5426,13 @@ async function commandWebhooks(action: string, b: Record<string, unknown>, resul
   if ((action === "page.fromShare" || action === "capture.record") && typeof capturedRow === "string")
     return await commandWebhooks("row.create", b, { id: capturedRow }, actor);
   if ((action === "page.create" || action === "page.fromShare") && typeof created === "string") {
-    const page = await one<{ workspace_id: string; title: string; kind: string; parent_id: string | null }>(
-      "SELECT workspace_id,title,kind,parent_id FROM pages WHERE id=?",
-      created,
-    );
+    const [page] = await orm
+      .select({ workspace_id: pagesTable.workspace_id, title: pagesTable.title, kind: pagesTable.kind, parent_id: pagesTable.parent_id })
+      .from(pagesTable)
+      .where(eq(pagesTable.id, created))
+      .limit(1);
     if (page)
-      await emitWebhook(page.workspace_id, "page.created", {
+      await emitWebhook(page.workspace_id as string, "page.created", {
         pageId: created,
         title: page.title,
         kind: page.kind,
@@ -5439,13 +5442,15 @@ async function commandWebhooks(action: string, b: Record<string, unknown>, resul
   }
   const rowId = action === "row.create" ? created : action === "row.update" ? b.rowId : null;
   if (typeof rowId !== "string") return;
-  const row = await one<{ page_id: string; cells: string; workspace_id: string }>(
-    "SELECT r.page_id,r.cells,p.workspace_id FROM rows r JOIN pages p ON p.id=r.page_id WHERE r.id=?",
-    rowId,
-  );
+  const [row] = await orm
+    .select({ page_id: rowsTable.page_id, cells: rowsTable.cells, workspace_id: pagesTable.workspace_id })
+    .from(rowsTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, rowsTable.page_id))
+    .where(eq(rowsTable.id, rowId))
+    .limit(1);
   if (!row) return;
-  await emitWebhook(row.workspace_id, action === "row.create" ? "row.created" : "row.updated", {
-    pageId: row.page_id,
+  await emitWebhook(row.workspace_id as string, action === "row.create" ? "row.created" : "row.updated", {
+    pageId: row.page_id as string,
     rowId,
     cells: JSON.parse(row.cells),
     ...(action === "row.update" ? { changed: Object.keys((b.cells as object) || {}) } : {}),
@@ -5477,20 +5482,9 @@ const liveClient = (client: unknown) =>
 async function createWorkspaceInner(user: string, name: string) {
   const wid = id(),
     sid = id();
-  await run(
-    "INSERT INTO workspaces(id,name,created_by) VALUES(?,?,?)",
-    wid,
-    name,
-    user,
-  );
-  await run("INSERT INTO members VALUES(?,?,?)", wid, user, "owner");
-  await run(
-    "INSERT INTO spaces(id,workspace_id,name,owner_id) VALUES(?,?,?,?)",
-    sid,
-    wid,
-    "Teamspace",
-    user,
-  );
+  await orm.insert(workspacesTable).values({ id: wid, name, created_by: user });
+  await orm.insert(membersTable).values({ workspace_id: wid, user_id: user, role: "owner" });
+  await orm.insert(spacesTable).values({ id: sid, workspace_id: wid, name: "Teamspace", owner_id: user });
   await createPage(wid, sid, user, "Willkommen");
   return wid;
 }
