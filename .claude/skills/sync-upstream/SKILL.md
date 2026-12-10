@@ -7,7 +7,7 @@ description: Bring new upstream commits (yannicschuller/flowplan) into this fork
 
 Upstream keeps its sources in `lib/` and `components/`; the fork moved them to `modules/<m>/` and has since cut some files apart. A plain `git merge` conflicts everywhere. [sync-upstream.mjs](sync-upstream.mjs) moves the merge base and the upstream tip the same way first, so only real content conflicts remain, and [port-list.mjs](port-list.mjs) says, per upstream declaration, where its change has to land in the fork.
 
-This folder holds the tools (`move.mjs`, `redirect-imports.mjs`, `sync-upstream.mjs`, `port-list.mjs`, and `ts-parse.mjs`, the TypeScript parser the first two share) and the mapping they read (`modules.json`, `redirects.json`, `rewrites.json`). Commands below run from the repository root.
+This folder holds the tools (`move.mjs`, `redirect-imports.mjs`, `sync-upstream.mjs`, `port-list.mjs`, `upstream-tests.mjs`, `moved-tree.mjs` (an upstream revision moved into the fork's layout, for `sync-upstream.mjs` and `upstream-tests.mjs`), and `ts-parse.mjs`, the TypeScript parser the first two share), the mapping they read (`modules.json`, `redirects.json`, `rewrites.json`) and `upstream-tests.json` (upstream's test files at the last sync). Commands below run from the repository root.
 
 The owner's rule (2026-12-07): refactors may cause conflicts; what must hold is that **every upstream change points at the exact place in the fork that needs it**. Your job is that every upstream change ends up in the right fork file, and every one that the tools could not place is named in your report.
 
@@ -137,6 +137,23 @@ A table may leave platform (an entry in `table-owners.json`) only if converting 
 
 ## 6. Verify suite
 
+Upstream's tests are the measure of the sync: they come in with the merge as upstream wrote them, so a change the fork did not port makes one fail. First refresh the record of them, then run the ones the sync touched:
+
+```bash
+node .claude/skills/sync-upstream/upstream-tests.mjs --write    # upstream-tests.json ← tests/ of the moved tip; prints the problems
+git add .claude/skills/sync-upstream/upstream-tests.json        # commit with the merge's follow-ups (chore: upstream-tests.json takes the tests of the upstream merge)
+merge=$(git log -1 --format=%H --grep='^Upstream-Reviewed:')    # the merge commit; ^1 is the fork before it
+touched=(${(f)"$(git diff --name-only "$merge^1" "$merge" -- 'tests/*.test.ts')"})
+for f in <the fork files of your moved and rewritten items>; do touched+=(${(f)"$(git grep -l -F "${f%.*}" -- 'tests/*.test.ts')"}); done
+node --import tsx --import ./tests/helpers/cleanup.mjs --test "${(u)touched[@]}"
+```
+
+`upstream-tests.mjs` lists each upstream file under `tests/` that differs from upstream's (or that the fork deleted) without a `rewrites.json` entry, and each entry whose file is upstream's again. Fix each: restore upstream's version (usually: a conflict resolved to the fork's side dropped upstream's new lines), or record why the fork's differs (`from` = `to` = the test file, `names: []`, `note`); remove a stale entry. `tests/upstream-tests.test.ts` fails on the same list, and when `upstream-tests.json` is not of the last `Upstream-Reviewed` sha.
+
+Reading a failure of a touched upstream test: the test file is upstream's (or differs only as its note says), so the cause is in code. Code of a `moved`, `rewritten` or `gone` item from your list → missed port (step 4.2), the most likely case. Otherwise sort it as below.
+
+Then the whole suite:
+
 ```bash
 pnpm run typecheck
 pnpm test
@@ -189,6 +206,7 @@ The next sync can only point at fork code that is recorded. Any commit that move
 | converts a declaration's SQL to the query builder (`modules/platform/orm.ts`) | [rewrites.json](rewrites.json): one entry per file and conversion commit, `from` = `to` = the file, every converted top-level declaration in `names`, `note` starting "Drizzle:" and naming what stayed raw | upstream's SQL edits to those declarations show as `rewritten`; port the change into the Drizzle query (the column names are the SQL's) |
 | converts a module's styles to Tailwind (removes its rules from a style sheet, or the whole sheet) | [rewrites.json](rewrites.json): a CSS entry per style sheet (`from` the sheet's fork path; `names: ["*"]` for the whole sheet, else `selectors`; `prefixes` = the module's class prefixes; `to` the TSX that now carries the utilities; `note` starting "Tailwind:"). In the same commit: the folder as `@source` in `modules/ui/ui/tailwind.css` and as an override turning the `shadcn/*` rules on in `.oxlintrc.json` (`files: ["<folder>/**"]`; while only some files of the folder are converted, each file instead, in both places); `tests/tailwind-converted.test.ts` checks the three agree; `pnpm run cn` | upstream's edits to those rules show as `rewritten` with their diff, rule by rule; a rule upstream adds anywhere with a converted prefix too. A rule that merged cleanly back into a style sheet fails `tests/tailwind-converted.test.ts` |
 | moves rules out of a shared style sheet into a fork-owned one (the facade's menus and dialogs: `app/globals.css` → `modules/ui/ui/facade.css`) | [rewrites.json](rewrites.json): a CSS entry with `from` the sheet, `names` the moved rules' keys as the port list prints them (`.modal`, `@media (max-width: 600px) › .modal`), `to` the new sheet, `note` starting "Tailwind:". No `prefixes`: the modules' own rules on those classes stay | upstream's edits to those rules show as `rewritten`; port them to the new sheet. A moved rule back in `from` (a conflict resolved to upstream's side) fails `tests/tailwind-converted.test.ts` |
+| changes or deletes an upstream file under `tests/` (other texts, the fork's layout, an assertion for its own behaviour) | [rewrites.json](rewrites.json): `from` = `to` = the test file, `names: []`, `note` saying why (the layout, the fork's feature or decision, the commit). Fork-added lines need it too; a fork-only test file does not | `tests/upstream-tests.test.ts` fails on an unrecorded difference; the merge carries upstream's edits into the fork's version |
 | replaces an npm package by a file of its own with the same API (the Base UI dropdown menu for `@radix-ui/react-dropdown-menu`) | [redirects.json](redirects.json) `packages` (`from` the package, `to` the file, `note`) | `redirect-imports.mjs` points upstream's imports of the package at the file; a new upstream menu file merges with the fork's import |
 
 Private helpers that moved along with listed exports need no entry. `modules.json` cannot express a rename. A renamed or deleted file has no record of its own, so upstream's edits to it show up as `gone`. How to record a rename is not decided yet: ask the owner before renaming an upstream file.

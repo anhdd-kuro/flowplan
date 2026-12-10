@@ -2,6 +2,1710 @@
   "$comment": "Upstream declarations the fork re-implemented instead of moving. Read by port-list.mjs: an upstream change to one of them is reported as `rewritten` with its diff, to be ported by hand. `from` is the fork path of the upstream file (after move.mjs), `names` the top-level declarations (exported or not; \"(module scope)\" for top-level statements such as a loop), `to` the fork file or files that hold the fork's version, `note` what the fork did, in one sentence. Moved code (same text, other file) goes to redirects.json instead. Styles the fork re-implemented (a module converted to Tailwind) are CSS entries: `from` the fork path of the style sheet, and `names: [\"*\"]` (every rule), `selectors` (rules with one of these selectors) and/or `prefixes` (rules using a class with one of these prefixes, in any style sheet), `to` what holds the styles now; see css-rules.mjs.",
   "rewrites": [
     {
+      "from": "tests/about.test.ts",
+      "names": [],
+      "to": [
+        "tests/about.test.ts"
+      ],
+      "note": "Fork product: the sponsor link is removed from Settings → About (sponsorVisible, nativeAppAgent, hideSponsorInPage and aboutInfo's user agent are gone), and the source link is the fork's repository; upstream's sponsor tests and search words are dropped."
+    },
+    {
+      "from": "tests/accent-literals.test.ts",
+      "names": [],
+      "to": [
+        "tests/accent-literals.test.ts"
+      ],
+      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is); also reads the component style sheets that moved from app/ next to their components (modules/**/*.css)."
+    },
+    {
+      "from": "tests/account-create.test.ts",
+      "names": [],
+      "to": [
+        "tests/account-create.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/account-deletion.test.ts",
+      "names": [],
+      "to": [
+        "tests/account-deletion.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): b7cddb362 refactor(auth): account deletion and account merge use the Drizzle query builder."
+    },
+    {
+      "from": "tests/admin-ops.test.ts",
+      "names": [],
+      "to": [
+        "tests/admin-ops.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): d8390ab3d refactor(admin): instance operations, health alerts, banners, the restart history and the cluster queues use the Drizzle query builder."
+    },
+    {
+      "from": "tests/affine-import.test.ts",
+      "names": [],
+      "to": [
+        "tests/affine-import.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/affine-large-import.test.ts",
+      "names": [],
+      "to": [
+        "tests/affine-large-import.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/ai-actions.test.ts",
+      "names": [],
+      "to": [
+        "tests/ai-actions.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/ai-ask-journal.test.ts",
+      "names": [],
+      "to": [
+        "tests/ai-ask-journal.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/ai-ask.test.ts",
+      "names": [],
+      "to": [
+        "tests/ai-ask.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/ai-database.test.ts",
+      "names": [],
+      "to": [
+        "tests/ai-database.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/ai-device.test.ts",
+      "names": [],
+      "to": [
+        "tests/ai-device.test.ts"
+      ],
+      "note": "Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+    },
+    {
+      "from": "tests/ai-digest.test.ts",
+      "names": [],
+      "to": [
+        "tests/ai-digest.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+    },
+    {
+      "from": "tests/ai-handwriting.test.ts",
+      "names": [],
+      "to": [
+        "tests/ai-handwriting.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/ai-page-context.test.ts",
+      "names": [],
+      "to": [
+        "tests/ai-page-context.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/ai-plan.test.ts",
+      "names": [],
+      "to": [
+        "tests/ai-plan.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/ai-quota.test.ts",
+      "names": [],
+      "to": [
+        "tests/ai-quota.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/app-devices.test.ts",
+      "names": [],
+      "to": [
+        "tests/app-devices.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): a1e5eadf3 refactor(auth): second-factor policy, step-up, own sessions and security check, desktop hand-off, app devices, API tokens and avatars use the Drizzle query builder."
+    },
+    {
+      "from": "tests/archive.test.ts",
+      "names": [],
+      "to": [
+        "tests/archive.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/automations.test.ts",
+      "names": [],
+      "to": [
+        "tests/automations.test.ts"
+      ],
+      "note": "Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+    },
+    {
+      "from": "tests/block-captions.test.ts",
+      "names": [],
+      "to": [
+        "tests/block-captions.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/browser/admin-operations.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/admin-operations.spec.ts"
+      ],
+      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan."
+    },
+    {
+      "from": "tests/browser/calendar-touch.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/calendar-touch.spec.ts"
+      ],
+      "note": "Fork fix (edfcbae7a): the entry goes on a day that is not today, because a phone's month lists today's entries below the grid and the drag handle is found twice. Fork-added tests or assertions (upstream's stay): edfcbae7a fix(tests): calendar-touch puts the entry on a day that is not today."
+    },
+    {
+      "from": "tests/browser/error-details.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/error-details.spec.ts"
+      ],
+      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan."
+    },
+    {
+      "from": "tests/browser/feedback.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/feedback.spec.ts"
+      ],
+      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan."
+    },
+    {
+      "from": "tests/browser/language-loop.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/language-loop.spec.ts"
+      ],
+      "note": "Japanese default (627db4d93): the fork offers Japanese and English only, so the loop uses ja and an English browser instead of de."
+    },
+    {
+      "from": "tests/browser/language-menu.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/language-menu.spec.ts"
+      ],
+      "note": "Japanese default (627db4d93, cee8d8f91): the fork offers Japanese (default) and English only; the specs use an English or Spanish browser, check the three entries and Japanese for an unsupported browser, and reset the shared demo account's language. Upstream's French and Russian specs are dropped."
+    },
+    {
+      "from": "tests/browser/layers-labels.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/layers-labels.spec.ts"
+      ],
+      "note": "Japanese default (627db4d93): the languages checked are the offered ja and en instead of pl, pt, ru and zh."
+    },
+    {
+      "from": "tests/browser/subspaces.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/subspaces.spec.ts"
+      ],
+      "note": "Fork fix (flaky spec): the drawer and the add-sub-space dialog are opened until they are, because a click before hydration is lost. Fork-added tests or assertions (upstream's stay): 2b6e97824 fix(tests): subspaces opens the drawer and the dialog once the shell reacts."
+    },
+    {
+      "from": "tests/build-info.test.ts",
+      "names": [],
+      "to": [
+        "tests/build-info.test.ts"
+      ],
+      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan."
+    },
+    {
+      "from": "tests/calendar-sync-caldav-series.test.ts",
+      "names": [],
+      "to": [
+        "tests/calendar-sync-caldav-series.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/calendar-sync.test.ts",
+      "names": [],
+      "to": [
+        "tests/calendar-sync.test.ts"
+      ],
+      "note": "Layout: syncedAttendees moved to modules/database-model/synced-attendees.ts (redirects.json); redirect-imports.mjs re-points named imports only, not a namespace import's member (sync.syncedAttendees). Fork-added tests or assertions (upstream's stay): f7d9d357d refactor(calendar): calendar feeds, CalDAV, calendar sync and occurrence detach use the Drizzle query builder."
+    },
+    {
+      "from": "tests/calls-breakout-board.test.ts",
+      "names": [],
+      "to": [
+        "tests/calls-breakout-board.test.ts"
+      ],
+      "note": "Layout: the whiteboard change helpers moved from modules/mcp/mcp-whiteboard.ts to modules/whiteboards/whiteboard-change.ts (redirects.json); redirect-imports.mjs re-points named imports only, not a namespace import's member (wb.*). Japanese default: the test pins German content."
+    },
+    {
+      "from": "tests/calls-features.test.ts",
+      "names": [],
+      "to": [
+        "tests/calls-features.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 631cec3b3 refactor(calls): in-call features, guest links, rings, clips, page shares, history and app tokens use the Drizzle query builder."
+    },
+    {
+      "from": "tests/capture-improve.test.ts",
+      "names": [],
+      "to": [
+        "tests/capture-improve.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/chat-client.test.ts",
+      "names": [],
+      "to": [
+        "tests/chat-client.test.ts"
+      ],
+      "note": "Layout: the shell imports the chat view as @/modules/chat/ui/chat-view (moved), so the regular expressions match that specifier instead of ./chat/chat-view."
+    },
+    {
+      "from": "tests/chat-presence.test.ts",
+      "names": [],
+      "to": [
+        "tests/chat-presence.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 8940ab926 refactor(chat): extras, presence, settings, calls and typing use the query builder."
+    },
+    {
+      "from": "tests/chat-typing.test.ts",
+      "names": [],
+      "to": [
+        "tests/chat-typing.test.ts"
+      ],
+      "note": "Layout: the live signal's chat loaders are registered by modules/app-shell/watch-workspace.ts (rewrites.json, workspace-live.ts deliver), so the namespace spreads both files; redirect-imports.mjs re-points named imports only, not a namespace import's member."
+    },
+    {
+      "from": "tests/chat.test.ts",
+      "names": [],
+      "to": [
+        "tests/chat.test.ts"
+      ],
+      "note": "Layout: the live signal's chat loaders are registered by modules/app-shell/watch-workspace.ts (rewrites.json, workspace-live.ts deliver), so the namespace spreads both files; redirect-imports.mjs re-points named imports only, not a namespace import's member. Fork-added tests or assertions (upstream's stay): 7895217cf refactor(chat): chat.ts uses the query builder."
+    },
+    {
+      "from": "tests/citations.test.ts",
+      "names": [],
+      "to": [
+        "tests/citations.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/cluster-storage.test.ts",
+      "names": [],
+      "to": [
+        "tests/cluster-storage.test.ts"
+      ],
+      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is)."
+    },
+    {
+      "from": "tests/colour-tokens.test.ts",
+      "names": [],
+      "to": [
+        "tests/colour-tokens.test.ts"
+      ],
+      "note": "Layout: also reads the component style sheets that moved from app/ next to their components (modules/**/*.css)."
+    },
+    {
+      "from": "tests/columns-block.test.ts",
+      "names": [],
+      "to": [
+        "tests/columns-block.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/comment-mentions.test.ts",
+      "names": [],
+      "to": [
+        "tests/comment-mentions.test.ts"
+      ],
+      "note": "Layout: a comment names modules/page-locks/page-locks.ts, where the page lock guards moved from journal-extras.ts (3706b8dd4)."
+    },
+    {
+      "from": "tests/confluence-macros.test.ts",
+      "names": [],
+      "to": [
+        "tests/confluence-macros.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/contacts-ldap.test.ts",
+      "names": [],
+      "to": [
+        "tests/contacts-ldap.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): b898480f3 chore: the CardDAV and LDAP tables of contacts go back to platform's schema."
+    },
+    {
+      "from": "tests/content-locale.test.ts",
+      "names": [],
+      "to": [
+        "tests/content-locale.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169, 627db4d93): the request language falls back to Japanese and only ja and en are offered (offeredLocalesOnly); the first workspace is built with German content."
+    },
+    {
+      "from": "tests/content-reports.test.ts",
+      "names": [],
+      "to": [
+        "tests/content-reports.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): 4f261bb48 refactor(publishing): query builder for content reports."
+    },
+    {
+      "from": "tests/core.test.ts",
+      "names": [],
+      "to": [
+        "tests/core.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/cross-records.test.ts",
+      "names": [],
+      "to": [
+        "tests/cross-records.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): e53d65020 refactor(tasks): the module's SQL is the Drizzle query builder."
+    },
+    {
+      "from": "tests/custom-domains.test.ts",
+      "names": [],
+      "to": [
+        "tests/custom-domains.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): e9770a98c refactor(publishing): query builder for custom domains, public sharing and guest uploads."
+    },
+    {
+      "from": "tests/database-import-menu.test.ts",
+      "names": [],
+      "to": [
+        "tests/database-import-menu.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/dead-man-switch.test.ts",
+      "names": [],
+      "to": [
+        "tests/dead-man-switch.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 9b37a9954 refactor(auth): emergency access and the dead man's switch use the Drizzle query builder."
+    },
+    {
+      "from": "tests/demo.test.ts",
+      "names": [],
+      "to": [
+        "tests/demo.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): da6dc663a refactor(auth): the demo and its example content use the Drizzle query builder."
+    },
+    {
+      "from": "tests/deploy-buttons.test.ts",
+      "names": [],
+      "to": [
+        "tests/deploy-buttons.test.ts"
+      ],
+      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan."
+    },
+    {
+      "from": "tests/doc-tasks.test.ts",
+      "names": [],
+      "to": [
+        "tests/doc-tasks.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): e53d65020 refactor(tasks): the module's SQL is the Drizzle query builder."
+    },
+    {
+      "from": "tests/document-size.test.ts",
+      "names": [],
+      "to": [
+        "tests/document-size.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/dormant-accounts.test.ts",
+      "names": [],
+      "to": [
+        "tests/dormant-accounts.test.ts"
+      ],
+      "note": "Drizzle (b7cddb362): the source check of modules/auth/demo.ts matches the query builder's disabled: 1, disabled_reason: \"admin\" instead of the SQL text. Japanese default: the test pins German."
+    },
+    {
+      "from": "tests/drawio.test.ts",
+      "names": [],
+      "to": [
+        "tests/drawio.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/e2e-build.test.ts",
+      "names": [],
+      "to": [
+        "tests/e2e-build.test.ts"
+      ],
+      "note": "Fork setup (07582a060): the Dockerfile builds with pnpm, so the check looks for pnpm run build."
+    },
+    {
+      "from": "tests/effect-cleanups.test.ts",
+      "names": [],
+      "to": [
+        "tests/effect-cleanups.test.ts"
+      ],
+      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is)."
+    },
+    {
+      "from": "tests/email-change.test.ts",
+      "names": [],
+      "to": [
+        "tests/email-change.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+    },
+    {
+      "from": "tests/emergency-access.test.ts",
+      "names": [],
+      "to": [
+        "tests/emergency-access.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 9b37a9954 refactor(auth): emergency access and the dead man's switch use the Drizzle query builder."
+    },
+    {
+      "from": "tests/error-details.test.ts",
+      "names": [],
+      "to": [
+        "tests/error-details.test.ts"
+      ],
+      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan."
+    },
+    {
+      "from": "tests/error-digest.test.ts",
+      "names": [],
+      "to": [
+        "tests/error-digest.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 7230fdf95 refactor(admin): monitoring, the admin summary, storage overview, error digest and update check use the Drizzle query builder."
+    },
+    {
+      "from": "tests/excalidraw-markdown.test.ts",
+      "names": [],
+      "to": [
+        "tests/excalidraw-markdown.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/export-formats.test.ts",
+      "names": [],
+      "to": [
+        "tests/export-formats.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/export-jira-confluence.test.ts",
+      "names": [],
+      "to": [
+        "tests/export-jira-confluence.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/facts.test.ts",
+      "names": [],
+      "to": [
+        "tests/facts.test.ts"
+      ],
+      "note": "Japanese default (627db4d93): every catalogue stays (CATALOG_LOCALES), though only ja and en are offered (LOCALES)."
+    },
+    {
+      "from": "tests/feed-compact.test.ts",
+      "names": [],
+      "to": [
+        "tests/feed-compact.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/feedback.test.ts",
+      "names": [],
+      "to": [
+        "tests/feedback.test.ts"
+      ],
+      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan."
+    },
+    {
+      "from": "tests/gallery-coverage.test.ts",
+      "names": [],
+      "to": [
+        "tests/gallery-coverage.test.ts"
+      ],
+      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is)."
+    },
+    {
+      "from": "tests/helpers/affine-large-run.ts",
+      "names": [],
+      "to": [
+        "tests/helpers/affine-large-run.ts"
+      ],
+      "note": "Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+    },
+    {
+      "from": "tests/helpers/cleanup.mjs",
+      "names": [],
+      "to": [
+        "tests/helpers/cleanup.mjs"
+      ],
+      "note": "Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+    },
+    {
+      "from": "tests/helpers/cluster-instance.ts",
+      "names": [],
+      "to": [
+        "tests/helpers/cluster-instance.ts"
+      ],
+      "note": "Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+    },
+    {
+      "from": "tests/helpers/fuzz.ts",
+      "names": [],
+      "to": [
+        "tests/helpers/fuzz.ts"
+      ],
+      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is); server code is modules/ without modules/<m>/ui/; HttpError moved to modules/platform/http-error.ts (ad8ee60c7) and is no longer on the auth module object."
+    },
+    {
+      "from": "tests/helpers/migrate-fixture.ts",
+      "names": [],
+      "to": [
+        "tests/helpers/migrate-fixture.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 2b8939f45 test(db): migration fixture seeds its example pages in German."
+    },
+    {
+      "from": "tests/helpers/process-worker.ts",
+      "names": [],
+      "to": [
+        "tests/helpers/process-worker.ts"
+      ],
+      "note": "Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+    },
+    {
+      "from": "tests/helpers/workflow-instance.ts",
+      "names": [],
+      "to": [
+        "tests/helpers/workflow-instance.ts"
+      ],
+      "note": "Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+    },
+    {
+      "from": "tests/helpers/workflow-setup.ts",
+      "names": [],
+      "to": [
+        "tests/helpers/workflow-setup.ts"
+      ],
+      "note": "Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+    },
+    {
+      "from": "tests/home-layout.test.ts",
+      "names": [],
+      "to": [
+        "tests/home-layout.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 2ee8fab73 refactor(home): the module's SQL is the Drizzle query builder."
+    },
+    {
+      "from": "tests/home-tasks-widget.test.ts",
+      "names": [],
+      "to": [
+        "tests/home-tasks-widget.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/hover-cursor.test.ts",
+      "names": [],
+      "to": [
+        "tests/hover-cursor.test.ts"
+      ],
+      "note": "Layout: also reads the component style sheets that moved from app/ next to their components (modules/**/*.css)."
+    },
+    {
+      "from": "tests/i18n-literals.test.ts",
+      "names": [],
+      "to": [
+        "tests/i18n-literals.test.ts"
+      ],
+      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is); server code is modules/ without modules/<m>/ui/."
+    },
+    {
+      "from": "tests/i18n.test.ts",
+      "names": [],
+      "to": [
+        "tests/i18n.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169, 627db4d93): pickLocale falls back to Japanese and only ja and en are offered (offeredLocalesOnly), Russian keeps its catalogue but is not offered. Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is); server code is modules/ without modules/<m>/ui/."
+    },
+    {
+      "from": "tests/icon-weights.test.ts",
+      "names": [],
+      "to": [
+        "tests/icon-weights.test.ts"
+      ],
+      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is)."
+    },
+    {
+      "from": "tests/import-pdf-question.test.ts",
+      "names": [],
+      "to": [
+        "tests/import-pdf-question.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/importers.test.ts",
+      "names": [],
+      "to": [
+        "tests/importers.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/inactive-deletion.test.ts",
+      "names": [],
+      "to": [
+        "tests/inactive-deletion.test.ts"
+      ],
+      "note": "Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+    },
+    {
+      "from": "tests/incident-alerts.test.ts",
+      "names": [],
+      "to": [
+        "tests/incident-alerts.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/inline-comments.test.ts",
+      "names": [],
+      "to": [
+        "tests/inline-comments.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 67ea9b3b8 refactor(comments): inline comments, Slack replies and the comment margin preference use the Drizzle query builder."
+    },
+    {
+      "from": "tests/instance-alerts.test.ts",
+      "names": [],
+      "to": [
+        "tests/instance-alerts.test.ts"
+      ],
+      "note": "Fork fix (bfa2862cc): the privilege-change test also waits for its webhook, which otherwise lands in the next test. Japanese default: the test pins German."
+    },
+    {
+      "from": "tests/instance-banners.test.ts",
+      "names": [],
+      "to": [
+        "tests/instance-banners.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): d8390ab3d refactor(admin): instance operations, health alerts, banners, the restart history and the cluster queues use the Drizzle query builder."
+    },
+    {
+      "from": "tests/instance-modules.test.ts",
+      "names": [],
+      "to": [
+        "tests/instance-modules.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/integrations.test.ts",
+      "names": [],
+      "to": [
+        "tests/integrations.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+    },
+    {
+      "from": "tests/issue-sync.test.ts",
+      "names": [],
+      "to": [
+        "tests/issue-sync.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 1b80a76fa test: the issue mapping re-save test makes its own connection; 8965b5184 test: issue sync mapping saved again keeps its state, start and links."
+    },
+    {
+      "from": "tests/journal-ai-summary.test.ts",
+      "names": [],
+      "to": [
+        "tests/journal-ai-summary.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/journal-days.test.ts",
+      "names": [],
+      "to": [
+        "tests/journal-days.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/journal-empty-days.test.ts",
+      "names": [],
+      "to": [
+        "tests/journal-empty-days.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): d5cd418e9 refactor(journal): journal's SQL through the Drizzle query builder."
+    },
+    {
+      "from": "tests/journal-empty-rule.test.ts",
+      "names": [],
+      "to": [
+        "tests/journal-empty-rule.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): d5cd418e9 refactor(journal): journal's SQL through the Drizzle query builder."
+    },
+    {
+      "from": "tests/journal-export.test.ts",
+      "names": [],
+      "to": [
+        "tests/journal-export.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/journal-summary.test.ts",
+      "names": [],
+      "to": [
+        "tests/journal-summary.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/journal.test.ts",
+      "names": [],
+      "to": [
+        "tests/journal.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/ldap.test.ts",
+      "names": [],
+      "to": [
+        "tests/ldap.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/limits-file.test.ts",
+      "names": [],
+      "to": [
+        "tests/limits-file.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 1af670991 fix(tests): limits-file golden names the host time zone <tz>; aab903115 refactor(admin): user and group limits, the limits and settings files, scheduled Markdown export and feedback target use the Drizzle query builder."
+    },
+    {
+      "from": "tests/list-indent.test.ts",
+      "names": [],
+      "to": [
+        "tests/list-indent.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/local-auth.test.ts",
+      "names": [],
+      "to": [
+        "tests/local-auth.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 7387d59fc refactor(auth): password sign-in, login failures, e-mail tokens and passkeys use the Drizzle query builder."
+    },
+    {
+      "from": "tests/markdown-export.test.ts",
+      "names": [],
+      "to": [
+        "tests/markdown-export.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/markdown-git-export.test.ts",
+      "names": [],
+      "to": [
+        "tests/markdown-git-export.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/markdown-source.test.ts",
+      "names": [],
+      "to": [
+        "tests/markdown-source.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/marketplace-check.test.ts",
+      "names": [],
+      "to": [
+        "tests/marketplace-check.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): bbc0f8cdc refactor(marketplace): the SQL of marketplace is the Drizzle query builder."
+    },
+    {
+      "from": "tests/marketplace-official-extra.test.ts",
+      "names": [],
+      "to": [
+        "tests/marketplace-official-extra.test.ts"
+      ],
+      "note": "Layout: the import patterns match modules/marketplace/ instead of lib/ (the moved folder)."
+    },
+    {
+      "from": "tests/mcp-blocks.test.ts",
+      "names": [],
+      "to": [
+        "tests/mcp-blocks.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): d60bcfc97 refactor(mcp): the module's SQL is the Drizzle query builder."
+    },
+    {
+      "from": "tests/mcp-files.test.ts",
+      "names": [],
+      "to": [
+        "tests/mcp-files.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/mcp-properties.test.ts",
+      "names": [],
+      "to": [
+        "tests/mcp-properties.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/mcp-structure.test.ts",
+      "names": [],
+      "to": [
+        "tests/mcp-structure.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/mcp-whiteboard.test.ts",
+      "names": [],
+      "to": [
+        "tests/mcp-whiteboard.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/mcp-write-tools.test.ts",
+      "names": [],
+      "to": [
+        "tests/mcp-write-tools.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/mcp.test.ts",
+      "names": [],
+      "to": [
+        "tests/mcp.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/meeting-reminders.test.ts",
+      "names": [],
+      "to": [
+        "tests/meeting-reminders.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 3d0fdc063 refactor(meetings): the module's SQL is the Drizzle query builder."
+    },
+    {
+      "from": "tests/meetings.test.ts",
+      "names": [],
+      "to": [
+        "tests/meetings.test.ts"
+      ],
+      "note": "Layout: the citation helpers moved from meeting-core to modules/shared/meeting-cites.ts (redirects.json); redirect-imports.mjs re-points named imports only, not a namespace import's member (core.circled → cites.circled). Japanese default: the test pins German."
+    },
+    {
+      "from": "tests/member-rename.test.ts",
+      "names": [],
+      "to": [
+        "tests/member-rename.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/messengers.test.ts",
+      "names": [],
+      "to": [
+        "tests/messengers.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/mobile-intents.test.ts",
+      "names": [],
+      "to": [
+        "tests/mobile-intents.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/mobile-widgets.test.ts",
+      "names": [],
+      "to": [
+        "tests/mobile-widgets.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 13642d217 refactor(mobile): widgets, widget actions and quick capture use the Drizzle query builder."
+    },
+    {
+      "from": "tests/move-page-dialog-record.test.ts",
+      "names": [],
+      "to": [
+        "tests/move-page-dialog-record.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/move-target-picker.test.ts",
+      "names": [],
+      "to": [
+        "tests/move-target-picker.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/my-task-target.test.ts",
+      "names": [],
+      "to": [
+        "tests/my-task-target.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/no-sync-database.test.ts",
+      "names": [],
+      "to": [
+        "tests/no-sync-database.test.ts"
+      ],
+      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is)."
+    },
+    {
+      "from": "tests/notebook-audio.test.ts",
+      "names": [],
+      "to": [
+        "tests/notebook-audio.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/notebook.test.ts",
+      "names": [],
+      "to": [
+        "tests/notebook.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/notes-databases.test.ts",
+      "names": [],
+      "to": [
+        "tests/notes-databases.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): 4982c7f2d refactor(capture): capture, clipper, inbound mail and inbox sorting use the Drizzle query builder."
+    },
+    {
+      "from": "tests/notification-actions.test.ts",
+      "names": [],
+      "to": [
+        "tests/notification-actions.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+    },
+    {
+      "from": "tests/notification-feed.test.ts",
+      "names": [],
+      "to": [
+        "tests/notification-feed.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/notification-templates.test.ts",
+      "names": [],
+      "to": [
+        "tests/notification-templates.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): templates render in ja too, and the German digest and webhooks name language de in their config, because the default language is no longer German."
+    },
+    {
+      "from": "tests/notion-api-import.test.ts",
+      "names": [],
+      "to": [
+        "tests/notion-api-import.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/notion-export-relations.test.ts",
+      "names": [],
+      "to": [
+        "tests/notion-export-relations.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): cbcc574b1 refactor(import-export): the ZIP import writes with the Drizzle query builder."
+    },
+    {
+      "from": "tests/obsidian-canvas.test.ts",
+      "names": [],
+      "to": [
+        "tests/obsidian-canvas.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/obsidian-daily-embeds.test.ts",
+      "names": [],
+      "to": [
+        "tests/obsidian-daily-embeds.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/obsidian-vault.test.ts",
+      "names": [],
+      "to": [
+        "tests/obsidian-vault.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/office-preview.test.ts",
+      "names": [],
+      "to": [
+        "tests/office-preview.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/offline-assets.test.ts",
+      "names": [],
+      "to": [
+        "tests/offline-assets.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 1d2c797e3 fix(offline): the stored page counts only with its whole catalogue."
+    },
+    {
+      "from": "tests/oidc-linking.test.ts",
+      "names": [],
+      "to": [
+        "tests/oidc-linking.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 527f77c68 refactor(auth): two-factor sign-in, sign-in identities, e-mail change, account creation and member renaming use the Drizzle query builder; b7cddb362 refactor(auth): account deletion and account merge use the Drizzle query builder."
+    },
+    {
+      "from": "tests/option-colors.test.ts",
+      "names": [],
+      "to": [
+        "tests/option-colors.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/page-archive.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-archive.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 67baafe73 refactor(documents): page owners and reviews, the content manager's page list, the bibliography and the rescue of unsent changes use the Drizzle query builder."
+    },
+    {
+      "from": "tests/page-blocks.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-blocks.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/page-embed.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-embed.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/page-placeholders.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-placeholders.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/page-properties.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-properties.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): ae639893d fix(documents): a page without created_at takes its first version's date again."
+    },
+    {
+      "from": "tests/page-reminders.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-reminders.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): d9ebff247 refactor(notifications): push signing keys, page reminders and the weekly digest use the Drizzle query builder."
+    },
+    {
+      "from": "tests/page-share.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-share.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+    },
+    {
+      "from": "tests/page-template-values.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-template-values.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/page-transfer.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-transfer.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 7712e05cf refactor(documents): moving pages to another workspace, the trash and page activity use the Drizzle query builder."
+    },
+    {
+      "from": "tests/pages-reader.test.ts",
+      "names": [],
+      "to": [
+        "tests/pages-reader.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/password-forms.test.ts",
+      "names": [],
+      "to": [
+        "tests/password-forms.test.ts"
+      ],
+      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is)."
+    },
+    {
+      "from": "tests/personal-look.test.ts",
+      "names": [],
+      "to": [
+        "tests/personal-look.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): a7f3f6ba9 refactor(appearance): the SQL of appearance is the Drizzle query builder."
+    },
+    {
+      "from": "tests/personal-tasks.test.ts",
+      "names": [],
+      "to": [
+        "tests/personal-tasks.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/phone-breakpoint.test.ts",
+      "names": [],
+      "to": [
+        "tests/phone-breakpoint.test.ts"
+      ],
+      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is); also reads the component style sheets that moved from app/ next to their components (modules/**/*.css)."
+    },
+    {
+      "from": "tests/phone-media.test.ts",
+      "names": [],
+      "to": [
+        "tests/phone-media.test.ts"
+      ],
+      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is)."
+    },
+    {
+      "from": "tests/plugins.test.ts",
+      "names": [],
+      "to": [
+        "tests/plugins.test.ts"
+      ],
+      "note": "Layout: publicPluginIds moved out of the plugins module (redirects.json); redirect-imports.mjs re-points named imports only, not a namespace import's member (plugins.publicPluginIds). Japanese default: the test pins German."
+    },
+    {
+      "from": "tests/protected-pages.test.ts",
+      "names": [],
+      "to": [
+        "tests/protected-pages.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/publication-copy.test.ts",
+      "names": [],
+      "to": [
+        "tests/publication-copy.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/push-relay.test.ts",
+      "names": [],
+      "to": [
+        "tests/push-relay.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): a1fc22ff0 refactor(mobile): app registrations and widget pushes use the Drizzle query builder."
+    },
+    {
+      "from": "tests/query-block.test.ts",
+      "names": [],
+      "to": [
+        "tests/query-block.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/row-patch.test.ts",
+      "names": [],
+      "to": [
+        "tests/row-patch.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/scheduling.test.ts",
+      "names": [],
+      "to": [
+        "tests/scheduling.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): 9bce02af1 refactor(scheduling): the module's SQL is the Drizzle query builder."
+    },
+    {
+      "from": "tests/scim.test.ts",
+      "names": [],
+      "to": [
+        "tests/scim.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): ab1791ce8 refactor(auth): SCIM tokens, users, groups, the request log and the claim of provisioned accounts use the Drizzle query builder."
+    },
+    {
+      "from": "tests/search-visits.test.ts",
+      "names": [],
+      "to": [
+        "tests/search-visits.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): e8e2383ea refactor(document-model): page archive, page lists, covers, embeds, presence, view preferences, search visits and the small preference reads use the Drizzle query builder."
+    },
+    {
+      "from": "tests/search.test.ts",
+      "names": [],
+      "to": [
+        "tests/search.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 661bfe159 fix(search): a file without a name no longer stops the search index."
+    },
+    {
+      "from": "tests/service-desk.test.ts",
+      "names": [],
+      "to": [
+        "tests/service-desk.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): aff890300 fix(forms): a form without its database row fails as a server error again."
+    },
+    {
+      "from": "tests/sessions.test.ts",
+      "names": [],
+      "to": [
+        "tests/sessions.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): a1e5eadf3 refactor(auth): second-factor policy, step-up, own sessions and security check, desktop hand-off, app devices, API tokens and avatars use the Drizzle query builder."
+    },
+    {
+      "from": "tests/settings-file.test.ts",
+      "names": [],
+      "to": [
+        "tests/settings-file.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): aab903115 refactor(admin): user and group limits, the limits and settings files, scheduled Markdown export and feedback target use the Drizzle query builder."
+    },
+    {
+      "from": "tests/settings-level.test.ts",
+      "names": [],
+      "to": [
+        "tests/settings-level.test.ts"
+      ],
+      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is)."
+    },
+    {
+      "from": "tests/share-canvas.test.ts",
+      "names": [],
+      "to": [
+        "tests/share-canvas.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 01e18aa1b refactor(publishing): query builder for shared whiteboards and notebooks."
+    },
+    {
+      "from": "tests/share-links.test.ts",
+      "names": [],
+      "to": [
+        "tests/share-links.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): ab44e0499 refactor(publishing): query builder for guest content and edits; ac9049427 refactor(publishing): query builder for share links, protection and presence."
+    },
+    {
+      "from": "tests/share-requests.test.ts",
+      "names": [],
+      "to": [
+        "tests/share-requests.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/sheet-database.test.ts",
+      "names": [],
+      "to": [
+        "tests/sheet-database.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/sheet-preview.test.ts",
+      "names": [],
+      "to": [
+        "tests/sheet-preview.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/smtp-auth-hint.test.ts",
+      "names": [],
+      "to": [
+        "tests/smtp-auth-hint.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/space-export.test.ts",
+      "names": [],
+      "to": [
+        "tests/space-export.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/sso-mappings.test.ts",
+      "names": [],
+      "to": [
+        "tests/sso-mappings.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): d5db53230 refactor(auth): directory groups, person groups, SSO group mappings and the SSO group report use the Drizzle query builder."
+    },
+    {
+      "from": "tests/starter-content.test.ts",
+      "names": [],
+      "to": [
+        "tests/starter-content.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/study-ai.test.ts",
+      "names": [],
+      "to": [
+        "tests/study-ai.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/study-anki.test.ts",
+      "names": [],
+      "to": [
+        "tests/study-anki.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/study-occlusion.test.ts",
+      "names": [],
+      "to": [
+        "tests/study-occlusion.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/study-phase2.test.ts",
+      "names": [],
+      "to": [
+        "tests/study-phase2.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/study-templates.test.ts",
+      "names": [],
+      "to": [
+        "tests/study-templates.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/study.test.ts",
+      "names": [],
+      "to": [
+        "tests/study.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): 8af17a24c fix(study): a page without a workspace finds no resting learning state."
+    },
+    {
+      "from": "tests/survey.test.ts",
+      "names": [],
+      "to": [
+        "tests/survey.test.ts"
+      ],
+      "note": "Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+    },
+    {
+      "from": "tests/table-database.test.ts",
+      "names": [],
+      "to": [
+        "tests/table-database.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/task-done-sound.test.ts",
+      "names": [],
+      "to": [
+        "tests/task-done-sound.test.ts"
+      ],
+      "note": "Layout: TASK_TICKED_ATTR and TASK_TICK_SURFACES moved to modules/ui/task-tick.ts (U27, redirects.json); redirect-imports.mjs re-points named imports only, not a namespace import's member (sound.* → tick.*)."
+    },
+    {
+      "from": "tests/tasks-to-database.test.ts",
+      "names": [],
+      "to": [
+        "tests/tasks-to-database.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/template-catalog.test.ts",
+      "names": [],
+      "to": [
+        "tests/template-catalog.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/ticket-ids.test.ts",
+      "names": [],
+      "to": [
+        "tests/ticket-ids.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): e8085b515 refactor(database-model): ticket prefixes and repeating records use the Drizzle query builder."
+    },
+    {
+      "from": "tests/time-reports.test.ts",
+      "names": [],
+      "to": [
+        "tests/time-reports.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): 1b683bece fix(timetracking): a record whose database id is empty still finds its project; 589c07cd6 test: time reports pin rate and currency upserts, billing resets and entries without record or person."
+    },
+    {
+      "from": "tests/tracker-import.test.ts",
+      "names": [],
+      "to": [
+        "tests/tracker-import.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/two-factor.test.ts",
+      "names": [],
+      "to": [
+        "tests/two-factor.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+    },
+    {
+      "from": "tests/two-way-relations.test.ts",
+      "names": [],
+      "to": [
+        "tests/two-way-relations.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): b94e9bfa1 fix(relations): the relation sync locks a record before it reads it."
+    },
+    {
+      "from": "tests/unconfirmed-deletion.test.ts",
+      "names": [],
+      "to": [
+        "tests/unconfirmed-deletion.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+    },
+    {
+      "from": "tests/user-activity.test.ts",
+      "names": [],
+      "to": [
+        "tests/user-activity.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 86f6cce1c refactor(admin): usage statistics, call statistics, recommendations and user activity use the Drizzle query builder."
+    },
+    {
+      "from": "tests/whiteboard-ai.test.ts",
+      "names": [],
+      "to": [
+        "tests/whiteboard-ai.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/whiteboard-export.test.ts",
+      "names": [],
+      "to": [
+        "tests/whiteboard-export.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/whiteboard-facilitation.test.ts",
+      "names": [],
+      "to": [
+        "tests/whiteboard-facilitation.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): 6e3d8060e test(whiteboards): a writer refused while the blocker commits is handled; 77ea80a46 fix(whiteboards): a private sync whose part was moved away is refused; 8f7d5e5eb test(whiteboards): facilitation race tests cannot hang on a full pool; e2d5584dc fix(whiteboards): facilitation writes take row locks, no lost edits."
+    },
+    {
+      "from": "tests/widget-push.test.ts",
+      "names": [],
+      "to": [
+        "tests/widget-push.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): a1fc22ff0 refactor(mobile): app registrations and widget pushes use the Drizzle query builder."
+    },
+    {
+      "from": "tests/workflows-ai-title.test.ts",
+      "names": [],
+      "to": [
+        "tests/workflows-ai-title.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/workflows-ai.test.ts",
+      "names": [],
+      "to": [
+        "tests/workflows-ai.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/workflows-journal-midnight.test.ts",
+      "names": [],
+      "to": [
+        "tests/workflows-journal-midnight.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/workflows-push.test.ts",
+      "names": [],
+      "to": [
+        "tests/workflows-push.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/workspace-groups.test.ts",
+      "names": [],
+      "to": [
+        "tests/workspace-groups.test.ts"
+      ],
+      "note": "Drizzle (72d1098f6): fork-added assertions extend upstream's: group usage also lists an SSO mapping without SCIM, and space access reports each group's member count. Fork-added tests or assertions (upstream's stay): 72d1098f6 refactor(workspaces): groups, invitation groups and invite links use the Drizzle query builder."
+    },
+    {
+      "from": "tests/workspace-live-client.test.ts",
+      "names": [],
+      "to": [
+        "tests/workspace-live-client.test.ts"
+      ],
+      "note": "Layout: the banners moved from components/ to modules/admin/ui/, read by a URL that move.mjs does not rewrite."
+    },
+    {
+      "from": "tests/workspace-modules.test.ts",
+      "names": [],
+      "to": [
+        "tests/workspace-modules.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): 6eb632d51 refactor(feature-modules): the module's SQL is the Drizzle query builder."
+    },
+    {
+      "from": "tests/workspace-theme.test.ts",
+      "names": [],
+      "to": [
+        "tests/workspace-theme.test.ts"
+      ],
+      "note": "Fork-added tests or assertions (upstream's stay): a7f3f6ba9 refactor(appearance): the SQL of appearance is the Drizzle query builder."
+    },
+    {
+      "from": "tests/zip-import.test.ts",
+      "names": [],
+      "to": [
+        "tests/zip-import.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
       "from": "modules/workspaces/workspace-live.ts",
       "names": [
         "deliver",

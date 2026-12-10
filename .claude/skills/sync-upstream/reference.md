@@ -141,6 +141,13 @@ Found in review, not on upstream today, left as they are. If a sync shows one, f
 - The exact-match rule may stop the run on a shell glob (the shell skips hidden files) or on a negated pattern.
 - Sync compares the mover's warnings of base and tip as text: a warning in a file upstream renamed shows as new.
 
+## Known limits in upstream's tests
+
+Measured on `cca7948e` (`upstream-tests.mjs`): these layout differences stay in the fork's copies of upstream tests and are recorded in `rewrites.json` ("Layout:" notes). An upstream edit of such a line conflicts or merges next to the fork's; keep the fork's layout part.
+
+- A list of source roots (`["app", "components", "lib"]`, `walk("lib")`, `files("components")`): `move.mjs` leaves a whole root as is (it cannot tell a server-only `lib` from all of `modules`). 13 files.
+- A member of a namespace import whose declaration moved (`core.circled` → `cites.circled`, `wb.*`, `live.*`): `redirect-imports.mjs` re-points named imports only. 7 files.
+
 ## Known limits of port-list.mjs
 
 Found in review of `1b8a213a`. Read the diff of each item, not only its category.

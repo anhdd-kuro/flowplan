@@ -8,6 +8,7 @@ A fork of `yannicschuller/flowplan` whose sources moved from `lib/` and `compone
   - whole file to another module → `.claude/skills/sync-upstream/modules.json`
   - exports cut into another file → `.claude/skills/sync-upstream/redirects.json`
   - declarations re-implemented → `.claude/skills/sync-upstream/rewrites.json`
+  - an upstream test file changed or deleted → `.claude/skills/sync-upstream/rewrites.json` (`from` = the test file, `note` = why); `tests/upstream-tests.test.ts` fails without it
 - Bringing in upstream changes: the `sync-upstream` skill (`.claude/skills/sync-upstream/SKILL.md`).
 - Package manager: pnpm. `package-lock.json` stays deleted.
 
