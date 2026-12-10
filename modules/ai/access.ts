@@ -21,7 +21,16 @@
 import { withSubspaces } from "@/modules/workspaces/subspaces";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, audit, lockFor, one, run } from "@/modules/platform/db";
+import { and, asc, count, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { audit, lockFor, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { aiAccessRulesTable } from "@/modules/platform/db-schema/ai-access-rules";
+import { aiBlocksTable } from "@/modules/platform/db-schema/ai-blocks";
+import { journalSettingsTable } from "@/modules/platform/db-schema/journal-settings";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { memberRole, pageRole, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { canSharePage } from "@/modules/workspaces/page-share";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
@@ -32,6 +41,9 @@ import { filterAsync, mapAsync } from "@/modules/shared/each-async";
 
 export type AiTarget = { pageId: string; rowId?: string | null };
 type PageLite = { id: string; workspace_id: string; space_id: string; parent_id: string | null; deleted_at: string | null; kind: string };
+const p = pagesTable;
+const PAGE_LITE = { id: p.id, workspace_id: p.workspace_id, space_id: p.space_id, parent_id: p.parent_id, deleted_at: p.deleted_at, kind: p.kind };
+const ar = aiAccessRulesTable;
 
 export const AI_BLOCKED_MESSAGE = "Diese Seite ist für die KI gesperrt.";
 
@@ -53,7 +65,7 @@ class AccessContext {
   // Read from the database once (a constructor cannot await).
   static async create(user: Identity, device = false) {
     const rules = new Map(
-      (await all<{ target_id: string; mode: "include" | "exclude" }>("SELECT target_id,mode FROM ai_access_rules WHERE user_id=?", user.id)).map((r) => [r.target_id, r.mode]),
+      (await orm.select({ target_id: ar.target_id, mode: ar.mode }).from(ar).where(eq(ar.user_id, user.id))).map((r) => [r.target_id, r.mode as "include" | "exclude"]),
     );
     return new AccessContext(user, device, rules, await allAiBlocks(), (await userAiSettings(user.id)).scope);
   }
@@ -62,10 +74,10 @@ class AccessContext {
   private async workspace(id: string, known?: readonly PageLite[]) {
     let entry = this.workspaces.get(id);
     if (entry) return entry;
-    for (const p of known ?? await all<PageLite>("SELECT id,workspace_id,space_id,parent_id,deleted_at,kind FROM pages WHERE workspace_id=?", id)) this.pages.set(p.id, p);
+    for (const page of known ?? ((await orm.select(PAGE_LITE).from(p).where(eq(p.workspace_id, id))) as PageLite[])) this.pages.set(page.id, page);
     entry = {
       spaces: new Map(
-        (await all<{ id: string; deleted_at: string | null; encrypted: number }>("SELECT id,deleted_at,encrypted FROM spaces WHERE workspace_id=?", id)).map((s) => [
+        (await orm.select({ id: spacesTable.id, deleted_at: spacesTable.deleted_at, encrypted: spacesTable.encrypted }).from(spacesTable).where(eq(spacesTable.workspace_id, id))).map((s) => [
           s.id,
           { deleted: !!s.deleted_at, encrypted: !!s.encrypted },
         ]),
@@ -73,8 +85,12 @@ class AccessContext {
       // Journals with a PIN and protected pages (#950): never for the AI,
       // not even while unlocked.
       pinned: new Set([
-        ...(await all<{ page_id: string }>("SELECT s.page_id FROM journal_settings s JOIN pages p ON p.id=s.page_id WHERE p.workspace_id=? AND s.lock_hash IS NOT NULL", id)).map((r) => r.page_id),
-        ...(await all<{ id: string }>("SELECT id FROM pages WHERE workspace_id=? AND protected_at IS NOT NULL", id)).map((r) => r.id),
+        ...(await orm
+          .select({ page_id: journalSettingsTable.page_id })
+          .from(journalSettingsTable)
+          .innerJoin(p, eq(p.id, journalSettingsTable.page_id))
+          .where(and(eq(p.workspace_id, id), isNotNull(journalSettingsTable.lock_hash)))).map((r) => r.page_id),
+        ...(await orm.select({ id: p.id }).from(p).where(and(eq(p.workspace_id, id), isNotNull(p.protected_at)))).map((r) => r.id),
       ]),
     };
     this.workspaces.set(id, entry);
@@ -82,15 +98,16 @@ class AccessContext {
   }
   async page(id: string): Promise<PageLite | null> {
     if (!this.pages.has(id)) {
-      const p = await one<PageLite>("SELECT id,workspace_id,space_id,parent_id,deleted_at,kind FROM pages WHERE id=?", id) || null;
-      if (p) await this.workspace(p.workspace_id);
-      if (!this.pages.has(id)) this.pages.set(id, p);
+      const [page] = (await orm.select(PAGE_LITE).from(p).where(eq(p.id, id)).limit(1)) as PageLite[];
+      if (page) await this.workspace(page.workspace_id);
+      if (!this.pages.has(id)) this.pages.set(id, page || null);
     }
     return this.pages.get(id) || null;
   }
   private async visible(page: PageLite) {
     let known = this.roles.get(page.id);
     if (known === undefined) {
+      // Raw: the whole page row, read as a Page for pageRole().
       const full = await one<Page>("SELECT * FROM pages WHERE id=?", page.id);
       known = !!full && !!(await pageRole(this.user, full));
       this.roles.set(page.id, known);
@@ -149,17 +166,17 @@ class AccessContext {
   // Records: the database page must be readable, and the record visible.
   async rowsReadable(pageId: string, rowIds: string[]): Promise<Set<string>> {
     if ((await this.pageVerdict(pageId)) !== null) return new Set();
+    // Raw: the whole page row, read as a Page for rowRoleResolver().
     const page = await one<Page>("SELECT * FROM pages WHERE id=?", pageId);
     if (!page || page.kind !== "database") return new Set();
     const resolve = await rowRoleResolver(this.user, page);
     const ok = new Set<string>();
     for (let i = 0; i < rowIds.length; i += 500) {
       const chunk = rowIds.slice(i, i + 500);
-      for (const row of await all<{ id: string; access: string; created_by: string | null }>(
-        `SELECT id,access,created_by FROM rows WHERE page_id=? AND id IN (${chunk.map(() => "?").join(",")})`,
-        pageId,
-        ...chunk,
-      ))
+      for (const row of await orm
+        .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by })
+        .from(rowsTable)
+        .where(and(eq(rowsTable.page_id, pageId), inArray(rowsTable.id, chunk))))
         if (resolve(row as never)) ok.add(row.id);
     }
     return ok;
@@ -241,12 +258,13 @@ export async function setAiRule(user: Identity, raw: unknown) {
   assertSettingsCaller(user);
   const b = ruleInput.parse(raw);
   if (b.mode === null) {
-    await run("DELETE FROM ai_access_rules WHERE user_id=? AND target_id=?", user.id, b.targetId);
+    await orm.delete(ar).where(and(eq(ar.user_id, user.id), eq(ar.target_id, b.targetId)));
     return { rules: await aiRules(user) };
   }
   let kind: "workspace" | "space" | "page", workspaceId: string;
+  // Raw: the whole space row, read as a Space for spaceRole().
   const space = await one<Space>("SELECT * FROM spaces WHERE id=?", b.targetId);
-  if (await one("SELECT 1 FROM workspaces WHERE id=?", b.targetId)) {
+  if ((await orm.select({ one: sql`1` }).from(workspacesTable).where(eq(workspacesTable.id, b.targetId)).limit(1)).length) {
     if (!(await memberRole(user, b.targetId))) throw new HttpError(403, "Keine Berechtigung für diesen Arbeitsbereich.");
     kind = "workspace";
     workspaceId = b.targetId;
@@ -263,17 +281,13 @@ export async function setAiRule(user: Identity, raw: unknown) {
   }
   // In the command's transaction: a person's rules are counted one at a time.
   await lockFor(`ai-access-rules:${user.id}`);
-  const count = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM ai_access_rules WHERE user_id=?", user.id))?.n || 0);
-  if (count >= MAX_RULES && !(await one("SELECT 1 FROM ai_access_rules WHERE user_id=? AND target_id=?", user.id, b.targetId)))
+  const rules = Number((await orm.select({ n: count() }).from(ar).where(eq(ar.user_id, user.id)))[0]?.n || 0);
+  if (rules >= MAX_RULES && !(await orm.select({ one: sql`1` }).from(ar).where(and(eq(ar.user_id, user.id), eq(ar.target_id, b.targetId))).limit(1)).length)
     throw new HttpError(400, "Höchstens 500 Regeln für den KI-Zugriff.");
-  await run(
-    "INSERT INTO ai_access_rules(user_id,target_id,kind,workspace_id,mode) VALUES(?,?,?,?,?) ON CONFLICT(user_id,target_id) DO UPDATE SET mode=excluded.mode",
-    user.id,
-    b.targetId,
-    kind,
-    workspaceId,
-    b.mode,
-  );
+  await orm
+    .insert(ar)
+    .values({ user_id: user.id, target_id: b.targetId, kind, workspace_id: workspaceId, mode: b.mode })
+    .onConflictDoUpdate({ target: [ar.user_id, ar.target_id], set: { mode: sql`excluded.mode` } });
   return { rules: await aiRules(user) };
 }
 
@@ -282,8 +296,10 @@ export async function setAiRule(user: Identity, raw: unknown) {
 async function ruleTitle(user: Identity, kind: "workspace" | "space" | "page", targetId: string) {
   if (kind === "workspace") {
     if (!(await memberRole(user, targetId))) return "";
-    return (await one<{ name: string }>("SELECT name FROM workspaces WHERE id=?", targetId))?.name || "";
+    return (await orm.select({ name: workspacesTable.name }).from(workspacesTable).where(eq(workspacesTable.id, targetId)).limit(1))[0]?.name || "";
   }
+  // Raw: whole space and page rows, read as a Space and a Page for
+  // spaceRole() and pageRole().
   if (kind === "space") {
     const space = await one<Space>("SELECT * FROM spaces WHERE id=?", targetId);
     return space && await spaceRole(user, space) ? space.name : "";
@@ -292,10 +308,12 @@ async function ruleTitle(user: Identity, kind: "workspace" | "space" | "page", t
   return page && await pageRole(user, page) ? page.title : "";
 }
 export async function aiRules(user: Identity, workspaceId?: string) {
-  return await mapAsync(await all<{ target_id: string; kind: "workspace" | "space" | "page"; workspace_id: string; mode: "include" | "exclude" }>(
-    `SELECT target_id,kind,workspace_id,mode FROM ai_access_rules WHERE user_id=?${workspaceId ? " AND workspace_id=?" : ""} ORDER BY kind,target_id`,
-    ...(workspaceId ? [user.id, workspaceId] : [user.id]),
-  ), async (r) => ({
+  const rows = (await orm
+    .select({ target_id: ar.target_id, kind: ar.kind, workspace_id: ar.workspace_id, mode: ar.mode })
+    .from(ar)
+    .where(and(eq(ar.user_id, user.id), workspaceId ? eq(ar.workspace_id, workspaceId) : undefined))
+    .orderBy(asc(ar.kind), asc(ar.target_id))) as { target_id: string; kind: "workspace" | "space" | "page"; workspace_id: string; mode: "include" | "exclude" }[];
+  return await mapAsync(rows, async (r) => ({
     targetId: r.target_id,
     kind: r.kind,
     workspaceId: r.workspace_id,
@@ -309,6 +327,7 @@ export async function aiRules(user: Identity, workspaceId?: string) {
 const blockInput = z.object({ targetId: z.uuid(), kind: z.enum(["page", "space"]), blocked: z.boolean() });
 async function managedTarget(user: Identity, targetId: string, kind: "page" | "space") {
   if (kind === "space") {
+    // Raw: the whole space row, read as a Space for canManageSpace().
     const space = await one<Space>("SELECT * FROM spaces WHERE id=?", targetId);
     if (!space || !(await memberRole(user, space.workspace_id))) throw new HttpError(404, "Bereich nicht gefunden.");
     return { workspaceId: space.workspace_id, spaceId: space.id, canManage: !user.apiScope && await canManageSpace(user, space), page: null as Page | null };
@@ -323,21 +342,17 @@ export async function setAiBlock(user: Identity, raw: unknown) {
   if (!target.canManage)
     throw new HttpError(403, "Nur Eigentümer des Arbeitsbereichs oder des Bereichs dürfen das ändern.");
   if (b.blocked)
-    await run(
-      "INSERT INTO ai_blocks(target_id,kind,workspace_id,created_by,created_at) VALUES(?,?,?,?,?) ON CONFLICT(target_id) DO NOTHING",
-      b.targetId,
-      b.kind,
-      target.workspaceId,
-      user.id,
-      Date.now(),
-    );
-  else await run("DELETE FROM ai_blocks WHERE target_id=?", b.targetId);
+    await orm
+      .insert(aiBlocksTable)
+      .values({ target_id: b.targetId, kind: b.kind, workspace_id: target.workspaceId, created_by: user.id, created_at: Date.now() })
+      .onConflictDoNothing({ target: aiBlocksTable.target_id });
+  else await orm.delete(aiBlocksTable).where(eq(aiBlocksTable.target_id, b.targetId));
   await audit(user.id, b.blocked ? "ai.block" : "ai.unblock", b.targetId, b.kind);
   return await aiBlockInfo(user, b.targetId, b.kind);
 }
 // The targets of every block (a small table; by target, not by workspace).
 // A blocked space blocks its sub-spaces too (#818).
-const allAiBlocks = async () => await withSubspaces(new Set((await all<{ target_id: string }>("SELECT target_id FROM ai_blocks")).map((r) => r.target_id)));
+const allAiBlocks = async () => await withSubspaces(new Set((await orm.select({ target_id: aiBlocksTable.target_id }).from(aiBlocksTable)).map((r) => r.target_id)));
 // Whether a page or space is closed to the AI, and by what.
 export async function aiBlockInfo(user: Identity, targetId: string, kind: "page" | "space") {
   const target = await managedTarget(user, targetId, kind);
@@ -347,6 +362,7 @@ export async function aiBlockInfo(user: Identity, targetId: string, kind: "page"
     if (blocks.has(target.spaceId)) inherited = "space";
     else {
       const seen = new Set<string>();
+      // Raw: the whole page row (target.page is a Page).
       for (let p = target.page; p?.parent_id && !seen.has(p.id); p = await one<Page>("SELECT * FROM pages WHERE id=?", p.parent_id) || null) {
         seen.add(p.id);
         if (blocks.has(p.parent_id)) {

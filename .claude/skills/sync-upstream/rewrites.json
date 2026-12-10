@@ -5291,6 +5291,37 @@
         "modules/ai/ai-statistics.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: the name lookup inside aiStatistics (names(), its table chosen at run time). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/access.ts",
+      "names": [
+        "AccessContext",
+        "setAiRule",
+        "ruleTitle",
+        "aiRules",
+        "setAiBlock",
+        "allAiBlocks"
+      ],
+      "to": [
+        "modules/ai/access.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); PAGE_LITE (new) is the column list of a PageLite. Raw: the whole-row reads SELECT * FROM pages / spaces (AccessContext.visible and rowsReadable, setAiRule, ruleTitle, managedTarget, aiBlockInfo), read as a Page or Space for pageRole, rowRoleResolver, spaceRole and canManageSpace. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/settings.ts",
+      "names": [
+        "instanceRow",
+        "saveInstanceRow",
+        "setUserAiPolicy",
+        "aiAllowedUsers",
+        "userAllowedByPolicy",
+        "userRow",
+        "saveUserRow"
+      ],
+      "to": [
+        "modules/ai/settings.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ai_instance and ai_user_policy in modules/ai/db-schema, the others in modules/platform/db-schema). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

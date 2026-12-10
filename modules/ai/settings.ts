@@ -23,7 +23,13 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, audit, one, run } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { audit } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { aiInstanceTable } from "./db-schema/ai-instance";
+import { aiUserPolicyTable } from "./db-schema/ai-user-policy";
+import { aiUserSettingsTable } from "@/modules/platform/db-schema/ai-user-settings";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { AI_DEFAULTS, AI_FEATURE_IDS, AI_PROVIDER_KINDS, DEVICE_AI_MODES, FEATURE_DEFAULTS, withFeatureDefaults, withoutDerivedFeatures, type AiFeature, type AiProviderKind } from "@/modules/shared/features";
@@ -139,7 +145,9 @@ function envDefaults(): AiInstanceSettings {
 // ---- Instance ----
 
 type Row = { config: string; key_cipher: string | null; key_hint: string };
-const instanceRow = async () => await one<Row>("SELECT config,key_cipher,key_hint FROM ai_instance WHERE id=1");
+const ai = aiInstanceTable;
+const instanceRow = async (): Promise<Row | undefined> =>
+  (await orm.select({ config: ai.config, key_cipher: ai.key_cipher, key_hint: ai.key_hint }).from(ai).where(eq(ai.id, 1)).limit(1))[0];
 // Read on every use (route handlers run as separate module instances).
 export async function instanceAiSettings(): Promise<AiInstanceSettings> {
   const defaults = envDefaults();
@@ -183,13 +191,13 @@ export async function instanceKey(): Promise<{ key: string; source: "stored" | "
 }
 
 async function saveInstanceRow(config: AiInstanceSettings, keyCipher: string | null, hint: string) {
-  await run(
-    "INSERT INTO ai_instance(id,config,key_cipher,key_hint,updated_at) VALUES(1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET config=excluded.config,key_cipher=excluded.key_cipher,key_hint=excluded.key_hint,updated_at=excluded.updated_at",
-    JSON.stringify(config),
-    keyCipher,
-    hint,
-    Date.now(),
-  );
+  await orm
+    .insert(ai)
+    .values({ id: 1, config: JSON.stringify(config), key_cipher: keyCipher, key_hint: hint, updated_at: Date.now() })
+    .onConflictDoUpdate({
+      target: ai.id,
+      set: { config: sql`excluded.config`, key_cipher: sql`excluded.key_cipher`, key_hint: sql`excluded.key_hint`, updated_at: sql`excluded.updated_at` },
+    });
 }
 
 const adminInput = z.object({
@@ -233,16 +241,19 @@ export async function setUserAiPolicy(user: Identity, raw: unknown) {
   assertSettingsCaller(user);
   requireAdmin(user);
   const b = z.object({ userId: z.uuid().or(z.string().min(1).max(100)), allowed: z.boolean() }).parse(raw);
-  if (!(await one("SELECT 1 FROM users WHERE id=?", b.userId))) throw new HttpError(404, "Benutzer nicht gefunden.");
-  await run("INSERT INTO ai_user_policy(user_id,allowed) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET allowed=excluded.allowed", b.userId, b.allowed ? 1 : 0);
+  if (!(await orm.select({ one: sql`1` }).from(usersTable).where(eq(usersTable.id, b.userId)).limit(1)).length) throw new HttpError(404, "Benutzer nicht gefunden.");
+  await orm
+    .insert(aiUserPolicyTable)
+    .values({ user_id: b.userId, allowed: b.allowed ? 1 : 0 })
+    .onConflictDoUpdate({ target: aiUserPolicyTable.user_id, set: { allowed: sql`excluded.allowed` } });
   await audit(user.id, "admin.aiUser", b.userId, b.allowed ? "allowed" : "denied");
   return { ok: true, allowed: await aiAllowedUsers() };
 }
-export const aiAllowedUsers = async () => (await all<{ user_id: string }>("SELECT user_id FROM ai_user_policy WHERE allowed=1")).map((r) => r.user_id);
+export const aiAllowedUsers = async () => (await orm.select({ user_id: aiUserPolicyTable.user_id }).from(aiUserPolicyTable).where(eq(aiUserPolicyTable.allowed, 1))).map((r) => r.user_id);
 export async function userAllowedByPolicy(userId: string, settings?: Awaited<ReturnType<typeof instanceAiSettings>>) {
   if (settings === undefined) settings = await instanceAiSettings();
   if (settings.access === "everyone") return true;
-  return !!(await one("SELECT 1 FROM ai_user_policy WHERE user_id=? AND allowed=1", userId));
+  return (await orm.select({ one: sql`1` }).from(aiUserPolicyTable).where(and(eq(aiUserPolicyTable.user_id, userId), eq(aiUserPolicyTable.allowed, 1))).limit(1)).length > 0;
 }
 
 // What the administration sees: never the key, only whether one is there.
@@ -276,7 +287,9 @@ const defaultUser = (): AiUserSettings => ({
   instanceModel: "",
 });
 type UserRow = Row & { user_id: string };
-const userRow = async (userId: string) => await one<UserRow>("SELECT user_id,config,key_cipher,key_hint FROM ai_user_settings WHERE user_id=?", userId);
+const us = aiUserSettingsTable;
+const userRow = async (userId: string): Promise<UserRow | undefined> =>
+  (await orm.select({ user_id: us.user_id, config: us.config, key_cipher: us.key_cipher, key_hint: us.key_hint }).from(us).where(eq(us.user_id, userId)).limit(1))[0];
 export async function userAiSettings(userId: string): Promise<AiUserSettings> {
   let stored: Record<string, unknown> = {};
   try {
@@ -296,14 +309,13 @@ export async function userKey(userId: string): Promise<{ key: string; stored: bo
   }
 }
 async function saveUserRow(userId: string, settings: AiUserSettings, cipher: string | null, hint: string) {
-  await run(
-    "INSERT INTO ai_user_settings(user_id,config,key_cipher,key_hint,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET config=excluded.config,key_cipher=excluded.key_cipher,key_hint=excluded.key_hint,updated_at=excluded.updated_at",
-    userId,
-    JSON.stringify(settings),
-    cipher,
-    hint,
-    Date.now(),
-  );
+  await orm
+    .insert(us)
+    .values({ user_id: userId, config: JSON.stringify(settings), key_cipher: cipher, key_hint: hint, updated_at: Date.now() })
+    .onConflictDoUpdate({
+      target: us.user_id,
+      set: { config: sql`excluded.config`, key_cipher: sql`excluded.key_cipher`, key_hint: sql`excluded.key_hint`, updated_at: sql`excluded.updated_at` },
+    });
 }
 
 // AI settings are changed only in a signed-in browser session: never with
