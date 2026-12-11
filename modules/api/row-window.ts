@@ -35,7 +35,7 @@ import { hiddenFileIds } from "@/modules/databases/row-files";
 import { workspaceMembers } from "@/modules/workspaces/bootstrap-pages";
 import { ct } from "@/modules/platform/content-locale";
 import { ROWS_BULK_MAX } from "@/modules/shared/bulk-limits";
-import type { Field, Identity, Page, Row, View } from "@/modules/shared/types";
+import type { Field, Identity, Row, View } from "@/modules/shared/types";
 
 // The largest window; the views ask for WINDOW_STEP at a time.
 export const WINDOW_MAX = 1000;
@@ -74,17 +74,17 @@ async function readable(user: Identity, pageId: string) {
   const stored = await database(page.id);
   return { page, role, stored, fields: await visibleFields(user, page, stored.fields) };
 }
-function viewOf(views: View[], id: string | undefined) {
-  const view = views.find((v) => v.id === id);
+// A window and its CSV export search the same view using the same display names.
+async function viewQuery(user: Identity, { page, stored, role }: Awaited<ReturnType<typeof readable>>, request: WindowRequest) {
+  const view = stored.views.find((v) => v.id === request.view);
   if (!view) throw new HttpError(404, "Ansicht nicht gefunden.");
-  return view;
-}
-// Names of people and sprints, as the view sorts and searches by them.
-async function labels(user: Identity, page: Page, sprints: unknown) {
+  const query = (request.query || "").slice(0, 200);
   const wg = workspaceGuestsTable;
   const guest = (await orm.select({ user_id: wg.user_id }).from(wg).where(and(eq(wg.workspace_id, page.workspace_id), eq(wg.user_id, user.id))).limit(1)).length > 0;
   const { members } = await workspaceMembers(user, page.workspace_id, guest);
-  return { members, guest, sprints: Array.isArray(sprints) ? (sprints as { id: string; name: string }[]) : undefined };
+  const sprints = stored.settings?.sprints;
+  const labels = { members, sprints: Array.isArray(sprints) ? (sprints as { id: string; name: string }[]) : undefined };
+  return { view, options: { query, role, labels } };
 }
 // Whether the footer shows a calculation for this property: its own, or
 // the sum of a number column by default (columnSummary()).
@@ -94,7 +94,8 @@ const summarised = (view: View, field: Field) => {
 };
 
 export async function windowRows(user: Identity, pageId: string, request: WindowRequest): Promise<RowWindow | { ids: { id: string; version: number }[]; total: number; cursor: string }> {
-  const { page, role, stored, fields } = await readable(user, pageId);
+  const access = await readable(user, pageId);
+  const { page, role, fields } = access;
   // Read before the records: a change after it comes again with the next window.
   const cursor = await rowsCursor(user, page, role);
   const slim = (rows: Row[]) => rows.map((r) => slimRow(r as Row & Record<string, unknown>, role));
@@ -106,10 +107,7 @@ export async function windowRows(user: Identity, pageId: string, request: Window
     const shown = await presentRows(user, page, await allRows(page.id));
     return { total: shown.length, offset: 0, rows: slim(shown), cursor };
   }
-  const view = viewOf(stored.views, request.view);
-  const query = (request.query || "").slice(0, 200);
-  const names = await labels(user, page, stored.settings?.sprints);
-  const options = { query, role, labels: { members: names.members, sprints: names.sprints } };
+  const { view, options } = await viewQuery(user, access, request);
   if (request.ids) {
     // One more than a bulk action takes: the view then says it is too many.
     const found = await queryDatabaseRows(user, page, fields, view, { ...options, limit: ROWS_BULK_MAX + 1, stored: true });
@@ -146,21 +144,20 @@ async function storedRows(pageId: string, ids: string[]) {
 // its order, as the browser shows them – only visible properties count),
 // in chunks: the header, then the records CSV_CHUNK at a time.
 export async function windowCsv(user: Identity, pageId: string, request: { view?: string; query?: string; columns?: string[] }) {
-  const { page, role, stored, fields } = await readable(user, pageId);
-  const view = viewOf(stored.views, request.view);
-  const query = (request.query || "").slice(0, 200);
-  const names = await labels(user, page, stored.settings?.sprints);
+  const access = await readable(user, pageId);
+  const { page, fields } = access;
+  const { view, options } = await viewQuery(user, access, request);
   const byId = new Map(fields.map((f) => [f.id, f]));
   const wanted = (request.columns?.length ? request.columns : fields.map((f) => f.id)).flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
   if (!wanted.length) throw new HttpError(400, "Keine Spalten.");
-  const found = await queryDatabaseRows(user, page, fields, view, { query, role, labels: { members: names.members, sprints: names.sprints } });
+  const found = await queryDatabaseRows(user, page, fields, view, options);
   const { related, relatedSchemas } = await relatedForView(user, page);
   const ctx: CsvContext = {
-    members: names.members,
+    members: options.labels.members,
     related,
     relatedSchemas: { ...relatedSchemas, [page.id]: fields },
     files: (await pageFiles(page.id, await hiddenFileIds(user, page))).map((f) => ({ url: f.url, name: f.name })),
-    sprints: names.sprints,
+    sprints: options.labels.sprints,
     untitled: ct("Ohne Titel", "Untitled"),
     unavailable: ct("Nicht verfügbar", "Not available"),
   };
