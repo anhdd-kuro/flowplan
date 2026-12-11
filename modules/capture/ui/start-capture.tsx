@@ -35,9 +35,9 @@ type WorkspaceProps = ComponentProps<typeof import("@/modules/app-shell/ui/works
 function StartSplash({ motion }: { motion?: MotionPref }) {
   const t = useT();
   return (
-    <div className="start-splash" aria-busy="true" data-motion={motion ? motionAttribute(motionPrefOf(motion)) : undefined}>
+    <div className="start-splash display-grid min-h-dvh place-content-center justify-items-center gap-3.5 bg-background p-6 text-muted-foreground" aria-busy="true" data-motion={motion ? motionAttribute(motionPrefOf(motion)) : undefined}>
       <BrandMark size={56} animation="flow" />
-      <p role="status" aria-live="polite">
+      <p className="m-0 text-base" role="status" aria-live="polite">
         {t("Arbeitsbereich wird geladen …", "Loading workspace …")}
       </p>
     </div>
@@ -132,27 +132,27 @@ function StartCapture({ initial, onApp }: { initial: WorkspaceProps["initial"]; 
           while the capture start screen shows (#626). */}
       <WorkspaceThemeStyle look={shownLook(initial)} />
       <PersonalFontStyle font={initial.uiFont} />
-      <main className="start-capture" aria-labelledby="start-capture-title">
-        <header className="start-capture-head">
-          <h1 id="start-capture-title">{t("Erfassen", "Capture")}</h1>
-          <span className="muted small">{initial.workspace.name}</span>
+      <main className="start-capture mx-auto min-h-dvh max-w-140 bg-background p-start-capture text-foreground" aria-labelledby="start-capture-title">
+        <header className="mb-4 flex items-baseline justify-between gap-3">
+          <h1 className="m-0 text-[1.375rem] leading-[1.2]" id="start-capture-title">{t("Erfassen", "Capture")}</h1>
+          <span className="muted small overflow-hidden text-ellipsis whitespace-nowrap">{initial.workspace.name}</span>
         </header>
         {saved ? (
-          <div className="start-capture-done">
-            <p role="status" className="start-capture-saved">
+          <div>
+            <p role="status" className="mt-2 mb-0 flex items-center gap-2 text-lg">
               <Check size={18} weight="bold" aria-hidden />{" "}
               {saved.offline
                 ? t("Gespeichert auf diesem Gerät – wird erfasst, sobald die Verbindung zurück ist.", "Saved on this device – captured once the connection is back.")
                 : t("Erfasst.", "Captured.")}
             </p>
             <div className="modal-actions">
-              <button type="button" className="button" onClick={onApp}>
+              <button type="button" className="button min-h-11 flex-[1_1_0]" onClick={onApp}>
                 {t("Zur App", "To the app")}
               </button>
               <button
                 ref={another}
                 type="button"
-                className="button primary"
+                className="button primary min-h-11 flex-[1_1_0]"
                 onClick={() => {
                   setSaved(null);
                   setMessage("");
@@ -180,7 +180,7 @@ function StartCapture({ initial, onApp }: { initial: WorkspaceProps["initial"]; 
           />
         )}
         {message && (
-          <p className="error start-capture-message" role="alert">
+          <p className="error mt-3" role="alert">
             {message}
           </p>
         )}

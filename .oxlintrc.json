@@ -426,6 +426,21 @@
 // its first field), the SVG focus ring and cable hooks, shared wb-connector-label and wb-cable-label,
 // app/globals.css's wb-swatch (line, active), wb-sep, button, primary, muted, no-select (the chrome
 // rule's [class*="-actions"], [class*="-chip"] that the old classes matched).
+// and in modules/capture/ui (unit U4+) also:
+//   *-[*em], leading-[1.*]     the inbox preview's measures and the titles' line heights
+//   [background:transparent], [background:var(--blue-light)], [outline:none]
+//                              the share chips' and the sorter body's shorthands
+//   [&_svg]:text-primary, disabled:[&_svg]:text-inherit  the improve button's icon
+//   [&_:is(input,textarea,select,.fp-select)]:text-[1rem]  the start screen's 16 px fields (iOS zoom)
+//   [&>label:not(...)]:*, [&_.checkbox-label]:*  the share form's labels (the picker is in capture-target.tsx)
+//   capture-narrow:flex-[*]    the sorter and AI buttons on a phone sheet
+// Its no-unknown-classes list: the shared classes of unconverted modules (ws-* of the
+// settings, ai-preview/ai-writer-* of ai, chip, modal-actions, save-state, file-label, …),
+// no-select (the chrome rule's [class*="-actions"] that the old *-actions rows matched),
+// and the hooks tests find by (clipper-settings, inbox-sort, inbox-sort-destination,
+// inbox-sort-tier, quick-capture-preview-title/-text, start-splash, start-capture);
+// bookmarklet and share-target-article stay as hooks for rules that still name them
+// (the grouped a.button rule's :not(.bookmarklet), the share form's label variant).
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
@@ -2127,6 +2142,96 @@
         "shadcn/no-arbitrary-values": ["error", { "allow": ["text-[0.8125rem]", "rounded-[0.4375rem]", "[border:0]"] }],
         "shadcn/require-static-classes": "error",
         "shadcn/no-restyle": ["error", { "contracts": [{ "pattern": "^Modal$", "allow": ["layout", "drawio-dialog", "drawio-maximized", "drawio-windowed", "drawio-fullscreen", "drawio-heading"] }] }]
+      }
+    },
+    {
+      "files": ["modules/capture/ui/**"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "muted",
+              "small",
+              "checkbox-label",
+              "button",
+              "primary",
+              "compact",
+              "danger",
+              "icon-button",
+              "modal-actions",
+              "error",
+              "sr-only",
+              "chip",
+              "setting-row",
+              "wide",
+              "ws-form",
+              "ws-field",
+              "ws-form-actions",
+              "ws-list",
+              "ws-item",
+              "ws-item-icon",
+              "ws-item-text",
+              "ws-item-controls",
+              "ws-danger-icon",
+              "ws-note",
+              "ai-preview",
+              "streaming",
+              "ai-writer-job",
+              "ai-writer-buttons",
+              "save-state",
+              "saved",
+              "file-label",
+              "disabled",
+              "no-select",
+              "clipper-settings",
+              "bookmarklet",
+              "quick-capture",
+              "quick-capture-preview-title",
+              "quick-capture-preview-text",
+              "share-target-article",
+              "inbox-sort",
+              "inbox-sort-destination",
+              "inbox-sort-tier",
+              "start-splash",
+              "start-capture"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": [
+              "*-[*rem]",
+              "*-[*rem*]",
+              "*-[*em]",
+              "*-[*%]",
+              "*-[*vh]",
+              "leading-[1.*]",
+              "[background:transparent]",
+              "[background:var(--blue-light)]",
+              "[outline:none]",
+              "[align-content:start]",
+              "[box-shadow:0_0_0_0.0625rem_var(--border)]",
+              "[&_svg]:text-primary",
+              "disabled:[&_svg]:text-inherit",
+              "[&_:is(input,textarea,select,.fp-select)]:text-[1rem]",
+              "[&>label:not(.checkbox-label):not(.share-target-article)]:display-grid",
+              "[&>label:not(.checkbox-label):not(.share-target-article)]:gap-1.5",
+              "[&>label:not(.checkbox-label):not(.share-target-article)]:text-md",
+              "[&>label:not(.checkbox-label):not(.share-target-article)]:font-semibold",
+              "[&_.checkbox-label]:gap-2",
+              "[&_.checkbox-label_input]:m-0",
+              "capture-narrow:flex-[1_1_auto]",
+              "capture-narrow:flex-[1_1_calc(50%-0.5rem)]",
+              "capture-narrow:flex-[1_1_100%]",
+              "flex-[1_1_0]"
+            ]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": "error"
       }
     },
     {

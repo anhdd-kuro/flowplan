@@ -209,6 +209,7 @@ async function record(browser, state, ctx) {
   const locale = state.locale ?? "de-DE";
   const context = await browser.newContext({
     ...(state.phone ? PHONE : DESKTOP),
+    ...(state.userAgent ? { userAgent: state.userAgent } : {}),
     ...(state.width ? { viewport: { width: state.width, height: DESKTOP.viewport.height } } : {}),
     deviceScaleFactor: 1,
     locale,

@@ -19302,53 +19302,6 @@ button.task-assignee {
   font-size: 12px;
 }
 
-.share-target {
-  max-width: 520px;
-  margin: 0 auto;
-  padding: 28px 16px 40px;
-}
-.share-target header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 18px;
-}
-.share-target h1 {
-  font-size: 21px;
-  margin: 0;
-}
-.share-target form {
-  display: grid;
-  gap: 14px;
-}
-.share-target label {
-  display: grid;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-}
-.share-target-preview {
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  font-size: 14px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 40dvh;
-  overflow: auto;
-}
-.share-target-preview p {
-  margin: 0 0 8px;
-}
-.share-target-link {
-  color: var(--blue);
-}
-.share-target-actions {
-  display: flex;
-  gap: 8px;
-}
-
 .more-rows {
   margin: 8px 10px;
   font-size: 12.5px;
@@ -19961,47 +19914,6 @@ h3 .block-reactions {
 .unlinked-mentions li .button {
   grid-column: 2;
   grid-row: 1 / span 2;
-}
-
-/* Web clipper. */
-.share-target-mode {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.share-target-mode > .chip {
-  padding: 6px 13px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text);
-  font-size: 13px;
-}
-.share-target-mode > .chip.active {
-  border-color: var(--blue);
-  background: var(--blue-light);
-  color: var(--blue);
-}
-.share-target label.share-target-article,
-.share-target label.checkbox-label {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  font-weight: 400;
-}
-.share-target-article input,
-.share-target .checkbox-label input {
-  width: 16px;
-  margin: 0;
-}
-.share-target-article small {
-  color: var(--muted);
-}
-.clipper-settings .bookmarklet {
-  width: fit-content;
-  cursor: grab;
-  border-style: dashed;
 }
 
 /* Voice notes (modules/transcription/ui/voice-recorder.tsx). */
@@ -26212,54 +26124,6 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
 .record-title-suggest .ai-title-popover {
   top: 0;
   margin-top: -8px;
-}
-/* "Text verbessern" in quick capture (modules/capture/ui/quick-capture.tsx): the
-   button under the text, the answer as a preview in the writing
-   assistant's style – as plain text, the way it is captured. */
-.quick-capture-ai-row {
-  display: flex;
-  margin-top: -2px;
-}
-.quick-capture-improve svg,
-.quick-capture-ai .ai-writer-job svg {
-  color: var(--blue);
-}
-.quick-capture-improve:disabled svg {
-  color: inherit;
-}
-.quick-capture-ai {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border-radius: 12px;
-  background: var(--bg);
-  box-shadow: 0 0 0 1px var(--border);
-  animation: ai-panel-in var(--motion-fast) var(--ease-standard) both;
-}
-.quick-capture-ai .ai-preview {
-  max-height: min(34vh, 320px);
-}
-.ai-preview p.quick-capture-preview-title {
-  margin: 0 0 0.3em;
-  font-weight: 600;
-}
-.ai-preview p.quick-capture-preview-text {
-  margin: 0;
-  white-space: pre-wrap;
-}
-/* Shorthand or links the AI changed (#172): a warning, not an error. */
-.ai-preview p.quick-capture-lost {
-  margin: 0.5em 0 0;
-  font-size: 0.9em;
-  color: var(--secondary);
-}
-@media (max-width: 600px) {
-  .quick-capture-ai .ai-writer-buttons .button {
-    flex: 1 1 auto;
-    justify-content: center;
-    min-height: 40px;
-  }
 }
 /* The text the assistant works on, and what it has just inserted (a soft
    accent background fading out; decorations only, modules/ai/insert.ts). */

@@ -3,7 +3,7 @@
 // a whiteboard, Mermaid, KaTeX, the workflow canvas, dark mode, a workspace
 // look and a personal font. Fork-owned (Tailwind step, docs/research/tailwind-v4.md).
 //
-// Each state: { name, signedOut?, phone?, width?, dark?, locale?, alert?, prepare?(command, ids, { api, origin, data }), open(page, ctx) }
+// Each state: { name, signedOut?, phone?, userAgent?, width?, dark?, locale?, alert?, prepare?(command, ids, { api, origin, data }), open(page, ctx) }
 // (width: a desktop window of that many pixels instead of 1280).
 // open() leaves the page as it should be recorded; it waits for what it
 // needs – a viewer for its content (the PDF's drawn pages, the HTML file in
@@ -4760,6 +4760,191 @@ const chatDialog = async (page, ctx, name) => {
   await visible(page.getByRole("dialog"));
   await settle(page);
 };
+// Capture (Tailwind unit U4+, modules/capture/ui): the share-target page
+// (standalone), the quick capture with and without the AI improve preview,
+// the inbox sorter (item, destination picker, rules, AI compare), the start
+// splash and start screen on a phone, and the clipper and inbound-mail
+// settings. Prepares: a capture target database, a capture inbox with a
+// rule, AI on for the improve and compare states and off again after them,
+// and the start screen set to capture (restored by the clipper state).
+const captureTargetPrepare = async (command, ids) => {
+  await command({ action: "capture.target", workspaceId: ids.workspaceId, pageId: ids.databaseId });
+};
+// setup-restore's prepare sets demo_until (its states show the setup screen
+// with no account); the AI settings and the inbound-mail list refuse demo
+// accounts, so the capture prepares clear it again (workspace-look's
+// prepare does the same at the end of the run).
+const captureDemoClear = (admin) => {
+  if (admin?.data) inDatabase(admin, (db) => db.prepare("UPDATE users SET demo_until=NULL").run());
+};
+const captureAiPrepare = async (command, ids, admin) => {
+  captureDemoClear(admin);
+  await aiOn(command, ids);
+  await captureTargetPrepare(command, ids);
+};
+const captureOffPrepare = async (command, ids, admin) => {
+  captureDemoClear(admin);
+  await aiOff(command);
+  await captureTargetPrepare(command, ids);
+};
+const captureInboxPrepare = async (command, ids) => {
+  if (ids.captureInboxId) return;
+  const inbox = await command({ action: "page.create", workspaceId: ids.workspaceId, spaceId: ids.spaceId, title: "Eingang Sortieren", kind: "database" });
+  const finance = await command({ action: "page.create", workspaceId: ids.workspaceId, spaceId: ids.spaceId, title: "Finanzen Sortieren", kind: "database" });
+  await command({ action: "capture.target", workspaceId: ids.workspaceId, pageId: inbox.id });
+  await command({ action: "inbox.rules", workspaceId: ids.workspaceId, rules: [{ id: "cap-sort-1", field: "title", contains: "rechnung", target: `page:${finance.id}` }] });
+  await command({ action: "capture.record", pageId: inbox.id, title: "Stromrechnung März", text: "Bis Freitag zahlen" });
+  await command({ action: "capture.record", pageId: inbox.id, title: "Idee Startseite", text: "Neues Bild oben" });
+  ids.captureInboxId = inbox.id;
+  ids.captureFinanceId = finance.id;
+};
+const captureInboxAiPrepare = async (command, ids, admin) => {
+  captureDemoClear(admin);
+  await aiOn(command, ids);
+  await captureInboxPrepare(command, ids);
+};
+const captureInboxOffPrepare = async (command, ids, admin) => {
+  captureDemoClear(admin);
+  await aiOff(command);
+  await captureInboxPrepare(command, ids);
+};
+// In the capture database picker: choose a database other than the default,
+// so the "use as default" checkbox shows. The Select is a native select
+// under its list, so it takes selectOption by value.
+const capturePickOtherDatabase = async (page, ctx, scope) => {
+  const combo = scope.getByRole("combobox", { name: ja("Database") });
+  await visible(combo);
+  const targets = await (await page.request.get(`${ctx.origin}/api/capture?workspace=${ctx.ids.workspaceId}`)).json();
+  const other = targets.databases.find((d) => d.id !== ctx.ids.databaseId);
+  await combo.selectOption(other.id);
+  await visible(scope.getByRole("checkbox", { name: ja("Use as default for capturing") }));
+};
+const captureShare = async (page, ctx) => {
+  await page.goto(`${ctx.origin}/share-target?title=${encodeURIComponent("Artikel zum Teilen")}&text=${encodeURIComponent("Markierter Satz aus einer anderen App.")}&url=${encodeURIComponent("https://example.org/artikel")}`);
+  await visible(page.getByRole("heading", { name: ja("Save to Flowplan") }));
+  await visible(page.getByRole("checkbox", { name: ja("Include article text") }));
+  await settle(page);
+};
+const captureShareRecord = async (page, ctx) => {
+  await captureShare(page, ctx);
+  await page.getByRole("radio", { name: ja("As a record") }).click();
+  await capturePickOtherDatabase(page, ctx, page);
+  await settle(page);
+};
+const captureQuickDialog = async (page, ctx) => {
+  await page.goto(`${ctx.origin}/#capture`);
+  const dialog = page.getByRole("dialog", { name: ja("Capture") });
+  await visible(dialog);
+  await visible(dialog.getByRole("combobox", { name: ja("Database") }));
+  return dialog;
+};
+const captureQuickFill = async (dialog) => {
+  await dialog.getByLabel(ja("Title"), { exact: true }).fill("einkauf morgen");
+  await dialog.getByLabel(ja("Text"), { exact: true }).fill("milch brot #einkauf https://example.org/liste");
+};
+const captureQuick = async (page, ctx) => {
+  const dialog = await captureQuickDialog(page, ctx);
+  await captureQuickFill(dialog);
+  await capturePickOtherDatabase(page, ctx, dialog);
+  await settle(page);
+};
+const captureQuickAi = async (page, ctx) => {
+  const dialog = await captureQuickDialog(page, ctx);
+  await captureQuickFill(dialog);
+  await visible(dialog.getByRole("button", { name: ja("Improve text") }));
+  await settle(page);
+};
+const captureQuickPreview = async (page, ctx) => {
+  const dialog = await captureQuickDialog(page, ctx);
+  await captureQuickFill(dialog);
+  await dialog.getByRole("button", { name: ja("Improve text") }).click();
+  const region = dialog.getByRole("region", { name: ja("AI suggestion") });
+  await visible(region.locator(".quick-capture-preview-text"));
+  await settle(page);
+};
+const captureInboxDialog = async (page, ctx) => {
+  await go(page, ctx, `#page=${ctx.ids.captureInboxId}`);
+  await page.getByRole("button", { name: ja("Sort the inbox") }).click();
+  const dialog = page.getByRole("dialog", { name: ja("Sort the inbox") });
+  await visible(dialog);
+  await visible(dialog.locator(".inbox-sort-destination"));
+  return dialog;
+};
+const captureInboxSort = async (page, ctx) => {
+  await captureInboxDialog(page, ctx);
+  await settle(page);
+};
+const captureInboxPicker = async (page, ctx) => {
+  const dialog = await captureInboxDialog(page, ctx);
+  await dialog.getByRole("button", { name: ja("Change destination") }).click();
+  await visible(dialog.getByRole("combobox", { name: ja("Search destination") }));
+  await settle(page);
+};
+const captureInboxRules = async (page, ctx) => {
+  const dialog = await captureInboxDialog(page, ctx);
+  await dialog.getByRole("button", { name: ja("Rules") }).click();
+  await visible(dialog.getByRole("combobox", { name: ja("Where to look") }).first());
+  await dialog.getByRole("button", { name: ja("Add rule") }).click();
+  await settle(page);
+};
+const captureInboxCompare = async (page, ctx) => {
+  const queue = await (await page.request.get(`${ctx.origin}/api/capture/sort?page=${ctx.ids.captureInboxId}`)).json();
+  const target = queue.destinations.find((d) => !d.disabled)?.value || "";
+  await page.route("**/api/ai/inbox/suggest", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify({ suggestion: { target, title: "Stromrechnung Mai", content: "Bis Freitag zahlen, bitte." } }) }),
+  );
+  const dialog = await captureInboxDialog(page, ctx);
+  await visible(
+    dialog
+      .getByRole("checkbox", { name: ja("Use the new title") })
+      .or(dialog.getByRole("checkbox", { name: ja("Use the cleaned-up content (the current one stays as a version)") })),
+  );
+  await settle(page);
+};
+const captureStartPrepare = async (command, ids) => {
+  await command({ action: "profile.startScreen", startScreen: "capture" });
+  await captureTargetPrepare(command, ids);
+};
+const captureStartOffPrepare = async (command, ids, admin) => {
+  captureDemoClear(admin);
+  await command({ action: "profile.startScreen", startScreen: "home" });
+};
+const IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+const captureStartSplash = async (page, ctx) => {
+  // The splash as the server sends it, before the scripts take over: the
+  // chunks are held back (tests/browser/brand-mark-loading.spec.ts).
+  await page.route(/\/_next\/static\/chunks\/.*\.js(\?.*)?$/, () => {});
+  await page.goto(`${ctx.origin}/`, { waitUntil: "domcontentloaded" });
+  await visible(page.locator(".start-splash"));
+};
+const captureStartScreen = async (page, ctx) => {
+  await page.goto(`${ctx.origin}/`);
+  const main = page.getByRole("main", { name: ja("Capture") });
+  await visible(main.getByLabel(ja("Title"), { exact: true }));
+  await main.getByLabel(ja("Title"), { exact: true }).fill("Gedanke unterwegs");
+  await settle(page);
+};
+const captureClipper = async (page, ctx) => {
+  await go(page, ctx, "#settings/clipper");
+  await visible(page.locator(".clipper-settings"));
+  await settle(page);
+};
+// The inbound-mail card is expert level (settings-sections.ts): shown only
+// at that level, so the prepare raises the person's level (the look states
+// after this block open a document, not settings).
+const captureInboundPrepare = async (command, ids, admin) => {
+  captureDemoClear(admin);
+  await command({ action: "profile.settingsLevel", level: "expert" });
+};
+const captureInboundMail = async (page, ctx) => {
+  await go(page, ctx, "#settings/workspace");
+  await visible(page.getByText(ja("Inbound e-mail")).first());
+  const create = page.getByRole("button", { name: ja("Create address") }).first();
+  await visible(create);
+  await create.click();
+  await visible(page.getByLabel(ja("Target of the e-mails")));
+  await settle(page);
+};
 export const STATES = [
   // The visual tests' screens.
   { name: "home", open: (p, c) => go(p, c, "#home") },
@@ -8023,6 +8208,34 @@ export const STATES = [
     name: `wb-pdf-picker-${mode}`, locale: "en-US", dark: mode === "invalid", phone: mode === "phone",
     prepare: pickerPrepare, open: pickerState(mode),
   })),
+  // Capture (Tailwind unit U4+, modules/capture/ui).
+  { name: "phone-share-target", phone: true, prepare: captureOffPrepare, open: captureShare },
+  { name: "capture-share-record", prepare: captureOffPrepare, open: captureShareRecord },
+  { name: "capture-quick", prepare: captureOffPrepare, open: captureQuick },
+  { name: "capture-quick-ai", prepare: captureAiPrepare, open: captureQuickAi },
+  {
+    name: "capture-quick-preview",
+    prepare: captureAiPrepare,
+    alert: { dialog: ja("Capture"), text: ja("The AI changed or removed shorthand or links: {0}", "#einkauf https://example.org/liste") },
+    open: captureQuickPreview,
+  },
+  {
+    name: "phone-capture-quick-preview",
+    phone: true,
+    prepare: captureAiPrepare,
+    alert: { dialog: ja("Capture"), text: ja("The AI changed or removed shorthand or links: {0}", "#einkauf https://example.org/liste") },
+    open: captureQuickPreview,
+  },
+  { name: "capture-inbox-sort-compare", prepare: captureInboxAiPrepare, open: captureInboxCompare },
+  { name: "capture-inbox-sort", prepare: captureInboxOffPrepare, open: captureInboxSort },
+  { name: "phone-capture-inbox-sort", phone: true, prepare: captureInboxOffPrepare, open: captureInboxSort },
+  { name: "capture-inbox-sort-picker", prepare: captureInboxOffPrepare, open: captureInboxPicker },
+  { name: "capture-inbox-sort-rules", prepare: captureInboxOffPrepare, open: captureInboxRules },
+  { name: "phone-start-splash", phone: true, userAgent: IPHONE_UA, prepare: captureStartPrepare, open: captureStartSplash },
+  { name: "phone-start-capture", phone: true, userAgent: IPHONE_UA, prepare: captureStartPrepare, open: captureStartScreen },
+  { name: "settings-clipper", prepare: captureStartOffPrepare, open: captureClipper },
+  { name: "phone-settings-clipper", phone: true, open: captureClipper },
+  { name: "settings-inbound-mail", prepare: captureInboundPrepare, open: captureInboundMail },
   // The account's look last: they change what every later state sees.
   {
     name: "workspace-look",
@@ -8032,8 +8245,8 @@ export const STATES = [
       // left; the rack states' own device first (it needs their board).
       await aiOff(command);
       await purgeRackTemplates(admin, ids.rackBoardId);
-      await purgeFixtures(command, admin, [pickerBoardTitle, pdfDocumentTitle, pdfBoardTitle, ...MODERATION_PAGES, ...DIAGRAM_PAGES, ...PAGE_CARD_PAGES, playerBoardTitle, embedBoardTitle, richBoardTitle, richDocumentTitle, "Connected table", ...RACK_PAGES]);
-      for (const key of ["pickerBoardId", "pdfBoardId", "pdfDocumentId", "moderationId", "diagramBoardId", "diagramDataId", "rackBoardId", "connectedTableId", "pageCardBoardId", "pageCardDocId", "embedBoardId", "richBoardId", "richDocumentId"]) delete ids[key];
+      await purgeFixtures(command, admin, [pickerBoardTitle, pdfDocumentTitle, pdfBoardTitle, ...MODERATION_PAGES, ...DIAGRAM_PAGES, ...PAGE_CARD_PAGES, playerBoardTitle, embedBoardTitle, richBoardTitle, richDocumentTitle, "Connected table", ...RACK_PAGES, "Eingang Sortieren", "Finanzen Sortieren"]);
+      for (const key of ["pickerBoardId", "pdfBoardId", "pdfDocumentId", "moderationId", "diagramBoardId", "diagramDataId", "rackBoardId", "connectedTableId", "pageCardBoardId", "pageCardDocId", "embedBoardId", "richBoardId", "richDocumentId", "captureInboxId", "captureFinanceId"]) delete ids[key];
       // The administration's states above undone: the account back, banners and maintenance gone.
       inDatabase(admin, (db) => db.prepare("UPDATE users SET demo_until=NULL").run());
       for (const banner of (await adminOps(admin, { action: "banners.list" })).banners) await adminOps(admin, { action: "banners.delete", id: banner.id });

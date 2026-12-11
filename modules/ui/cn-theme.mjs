@@ -87,6 +87,7 @@ export const UTILITY_GROUPS = {
   "font-settings": ["font-scope"],
   "drawio-size-mode": ["drawio-windowed", "drawio-fullscreen"],
   "drawio-heading": ["drawio-heading"],
+  "p-capture": ["p-start-capture"],
 };
 
 export default {

@@ -32,6 +32,7 @@ import {
   Trash,
   X,
 } from "@phosphor-icons/react";
+import { cn } from "@/modules/ui/cn";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal, api, reportError } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
@@ -287,7 +288,6 @@ export default function InboxSort({ pageId, onClose, onChanged }: { pageId: stri
       open
       wide
       sheet
-      className="inbox-sort-dialog"
       title={t("Eingang sortieren", "Sort the inbox")}
       subtitle={subtitle}
       onClose={onClose}
@@ -307,20 +307,20 @@ export default function InboxSort({ pageId, onClose, onChanged }: { pageId: stri
         body.current?.focus();
       }}
     >
-      <div className="inbox-sort" ref={body} tabIndex={-1} aria-busy={busy || !queue}>
-        <div className="inbox-sort-top">
+      <div className="inbox-sort display-grid min-w-0 gap-3.5 [outline:none]" ref={body} tabIndex={-1} aria-busy={busy || !queue}>
+        <div className="flex items-center justify-between gap-2">
           {queue && item && !atEnd && (
             <span className="muted small">
               {t(`Eintrag ${index + 1} von ${left}`, `Item ${index + 1} of ${left}`)}
             </span>
           )}
-          <button type="button" className="button compact" aria-expanded={rulesOpen} onClick={() => setRulesOpen((o) => !o)} disabled={!queue}>
+          <button type="button" className="button compact ml-auto" aria-expanded={rulesOpen} onClick={() => setRulesOpen((o) => !o)} disabled={!queue}>
             <SlidersHorizontal size={16} aria-hidden="true" />
             {t("Regeln", "Rules")}
           </button>
         </div>
         {undo && (
-          <div className="inbox-sort-undo">
+          <div className="flex items-center justify-between gap-2 rounded-md bg-surface px-2.5 py-1.5 text-md">
             <span>{status}</span>
             <button type="button" className="button compact" title={undo.label} onClick={() => void runUndo()} disabled={busy}>
               <ArrowCounterClockwise size={15} aria-hidden="true" />
@@ -345,9 +345,9 @@ export default function InboxSort({ pageId, onClose, onChanged }: { pageId: stri
         ) : !queue ? (
           <p className="muted">{failed ? t("Der Eingang konnte nicht geladen werden.", "The inbox could not be loaded.") : t("Wird geladen …", "Loading …")}</p>
         ) : atEnd ? (
-          <div className="inbox-sort-empty">
+          <div className="display-grid justify-items-center gap-2.5 py-6 text-center">
             <Check size={28} aria-hidden="true" />
-            <p>
+            <p className="m-0">
               {left === 0
                 ? t("Alles einsortiert – der Eingang ist leer.", "All sorted – the inbox is empty.")
                 : t(`Durchgesehen. ${left} übersprungen.`, `Done for now. ${left} skipped.`)}
@@ -371,7 +371,7 @@ export default function InboxSort({ pageId, onClose, onChanged }: { pageId: stri
             )}
           </div>
         ) : picking && item ? (
-          <div className="inbox-sort-picker">
+          <div className="display-grid min-w-0 gap-2">
             <MoveTargetPicker
               options={destinations}
               value={suggestion?.target || ""}
@@ -381,42 +381,42 @@ export default function InboxSort({ pageId, onClose, onChanged }: { pageId: stri
               label={t("Ziel suchen", "Search destination")}
               inputRef={pickerInput}
             />
-            <div className="inbox-sort-actions">
-              <button type="button" className="button" onClick={() => setPicking(false)}>
+            <div className="no-select flex flex-wrap justify-end gap-2">
+              <button type="button" className="button capture-narrow:min-h-11 capture-narrow:flex-[1_1_calc(50%-0.5rem)] capture-narrow:justify-center" onClick={() => setPicking(false)}>
                 {t("Zurück", "Back")}
               </button>
             </div>
           </div>
         ) : item ? (
           <>
-            <article className="inbox-sort-item" aria-label={t("Eintrag", "Item")}>
-              <h3 className="inbox-sort-title">{item.title || t("Ohne Titel", "Untitled")}</h3>
-              {item.preview ? <p className="inbox-sort-preview">{item.preview}</p> : <p className="muted small">{t("Kein Inhalt", "No content")}</p>}
+            <article className="display-grid min-w-0 gap-2 rounded-md border border-border bg-surface px-4 py-3.5" aria-label={t("Eintrag", "Item")}>
+              <h3 className="m-0 text-[1.0625rem] leading-[1.35] wrap-anywhere">{item.title || t("Ohne Titel", "Untitled")}</h3>
+              {item.preview ? <p className="m-0 max-h-[12em] overflow-auto leading-[1.5] whitespace-pre-wrap wrap-anywhere">{item.preview}</p> : <p className="muted small">{t("Kein Inhalt", "No content")}</p>}
               {item.files.length > 0 && (
-                <ul className="inbox-sort-files" aria-label={t("Anhänge", "Attachments")}>
+                <ul className="m-0 flex flex-wrap gap-1.5 p-0 list-none" aria-label={t("Anhänge", "Attachments")}>
                   {item.files.map((f) => {
                     const Icon = fileIcon(f.kind);
                     return (
-                      <li key={f.id}>
+                      <li key={f.id} className="inline-flex max-w-full items-center gap-1.25 rounded-full border border-border px-2 py-0.5 text-sm-plus text-muted-foreground">
                         <Icon size={15} aria-hidden="true" />
-                        <span>{f.kind === "audio" ? t(`Sprachnotiz: ${f.name}`, `Voice note: ${f.name}`) : f.name}</span>
+                        <span className="overflow-hidden text-ellipsis whitespace-nowrap">{f.kind === "audio" ? t(`Sprachnotiz: ${f.name}`, `Voice note: ${f.name}`) : f.name}</span>
                       </li>
                     );
                   })}
                 </ul>
               )}
             </article>
-            <section className="inbox-sort-target" aria-label={t("Ziel", "Destination")}>
-              <span className="inbox-sort-label">{t("Ziel", "Destination")}</span>
+            <section className="display-grid min-w-0 gap-2" aria-label={t("Ziel", "Destination")}>
+              <span className="inline-flex items-center gap-1 text-sm-plus font-semibold text-muted-foreground">{t("Ziel", "Destination")}</span>
               {target ? (
-                <div className="inbox-sort-destination">
+                <div className="inbox-sort-destination flex min-w-0 items-center gap-2.5 rounded-md border border-border px-3 py-2.5">
                   <TargetIcon size={18} aria-hidden="true" />
-                  <span className="inbox-sort-destination-text">
-                    <span className="inbox-sort-destination-name">{target.label}</span>
-                    {target.path.length > 0 && <span className="muted small">{target.path.join(" / ")}</span>}
+                  <span className="display-grid min-w-0 flex-1">
+                    <span className="overflow-hidden text-ellipsis whitespace-nowrap font-semibold">{target.label}</span>
+                    {target.path.length > 0 && <span className="muted small overflow-hidden text-ellipsis whitespace-nowrap">{target.path.join(" / ")}</span>}
                   </span>
                   {suggestion && (
-                    <span className="inbox-sort-tier" data-tier={suggestion.tier}>
+                    <span className={cn("inbox-sort-tier inline-flex flex-none items-center gap-0.75 rounded-full px-2 py-0 text-xs-plus font-semibold leading-5", suggestion.tier === "recent" || suggestion.tier === "manual" ? "bg-hover text-foreground" : "bg-blue-light text-accent-strong")} data-tier={suggestion.tier}>
                       {suggestion.tier === "ai" && <Sparkle size={12} aria-hidden="true" />}
                       {tierLabel[suggestion.tier]}
                     </span>
@@ -431,37 +431,37 @@ export default function InboxSort({ pageId, onClose, onChanged }: { pageId: stri
               )}
             </section>
             {done && (done.title || done.content) && (
-              <section className="inbox-sort-rewrite" aria-label={t("Vorschlag der KI", "AI proposal")}>
-                <span className="inbox-sort-label">
+              <section className="display-grid min-w-0 gap-2" aria-label={t("Vorschlag der KI", "AI proposal")}>
+                <span className="inline-flex items-center gap-1 text-sm-plus font-semibold text-muted-foreground">
                   <Sparkle size={13} aria-hidden="true" /> {t("Vorschlag der KI", "AI proposal")}
                 </span>
                 {done.title && queue.titleText && (
-                  <div className="inbox-sort-compare">
-                    <div>
+                  <div className="display-grid grid-cols-2 gap-x-3 gap-y-2 rounded-md border border-border px-3 py-2.5 capture-narrow:grid-cols-1">
+                    <div className="display-grid min-w-0 [align-content:start] gap-0.5">
                       <span className="muted small">{t("Bisheriger Titel", "Current title")}</span>
-                      <p>{item.title || t("Ohne Titel", "Untitled")}</p>
+                      <p className="m-0 wrap-anywhere">{item.title || t("Ohne Titel", "Untitled")}</p>
                     </div>
-                    <div>
+                    <div className="display-grid min-w-0 [align-content:start] gap-0.5">
                       <span className="muted small">{t("Neuer Titel", "New title")}</span>
-                      <p>{done.title}</p>
+                      <p className="m-0 wrap-anywhere">{done.title}</p>
                     </div>
-                    <label className="checkbox-label">
+                    <label className="checkbox-label col-span-full">
                       <input type="checkbox" checked={takeTitle} onChange={(e) => setTakeTitle(e.target.checked)} />
                       {t("Neuen Titel übernehmen", "Use the new title")}
                     </label>
                   </div>
                 )}
                 {done.content && (
-                  <div className="inbox-sort-compare">
-                    <div>
+                  <div className="display-grid grid-cols-2 gap-x-3 gap-y-2 rounded-md border border-border px-3 py-2.5 capture-narrow:grid-cols-1">
+                    <div className="display-grid min-w-0 [align-content:start] gap-0.5">
                       <span className="muted small">{t("Bisheriger Inhalt", "Current content")}</span>
-                      <p className="inbox-sort-preview">{item.preview || t("Kein Inhalt", "No content")}</p>
+                      <p className="m-0 max-h-[12em] overflow-auto leading-[1.5] whitespace-pre-wrap wrap-anywhere">{item.preview || t("Kein Inhalt", "No content")}</p>
                     </div>
-                    <div>
+                    <div className="display-grid min-w-0 [align-content:start] gap-0.5">
                       <span className="muted small">{t("Aufgeräumter Inhalt", "Cleaned-up content")}</span>
-                      <p className="inbox-sort-preview">{done.content}</p>
+                      <p className="m-0 max-h-[12em] overflow-auto leading-[1.5] whitespace-pre-wrap wrap-anywhere">{done.content}</p>
                     </div>
-                    <label className="checkbox-label">
+                    <label className="checkbox-label col-span-full">
                       <input type="checkbox" checked={takeContent} onChange={(e) => setTakeContent(e.target.checked)} />
                       {t("Aufgeräumten Inhalt übernehmen (der bisherige bleibt als Version)", "Use the cleaned-up content (the current one stays as a version)")}
                     </label>
@@ -470,22 +470,22 @@ export default function InboxSort({ pageId, onClose, onChanged }: { pageId: stri
               </section>
             )}
             {proposal?.state === "failed" && <p className="muted small">{t("Die KI konnte keinen Vorschlag machen.", "The AI could not make a suggestion.")}</p>}
-            <div className="inbox-sort-actions">
-              <button type="button" className="button danger" onClick={() => void remove()} disabled={busy} aria-keyshortcuts="Delete">
+            <div className="no-select flex flex-wrap justify-end gap-2">
+              <button type="button" className="button danger capture-narrow:min-h-11 capture-narrow:flex-[1_1_calc(50%-0.5rem)] capture-narrow:justify-center" onClick={() => void remove()} disabled={busy} aria-keyshortcuts="Delete">
                 <Trash size={16} aria-hidden="true" />
                 {t("Löschen", "Delete")}
               </button>
-              <button type="button" className="button" onClick={skip} disabled={busy} aria-keyshortcuts="ArrowRight">
+              <button type="button" className="button capture-narrow:min-h-11 capture-narrow:flex-[1_1_calc(50%-0.5rem)] capture-narrow:justify-center" onClick={skip} disabled={busy} aria-keyshortcuts="ArrowRight">
                 <ArrowRight size={16} aria-hidden="true" />
                 {t("Überspringen", "Skip")}
               </button>
-              <button type="button" className="button" onClick={openPicker} disabled={busy} aria-keyshortcuts="E">
+              <button type="button" className="button capture-narrow:min-h-11 capture-narrow:flex-[1_1_calc(50%-0.5rem)] capture-narrow:justify-center" onClick={openPicker} disabled={busy} aria-keyshortcuts="E">
                 <PencilSimple size={16} aria-hidden="true" />
                 {t("Ziel ändern", "Change destination")}
               </button>
               <button
                 type="button"
-                className="button primary"
+                className="button primary capture-narrow:min-h-11 capture-narrow:flex-[1_1_100%] capture-narrow:-order-1 capture-narrow:justify-center"
                 onClick={() => void accept()}
                 disabled={busy || !target || !!target.disabled}
                 aria-keyshortcuts="Enter"
@@ -494,7 +494,7 @@ export default function InboxSort({ pageId, onClose, onChanged }: { pageId: stri
                 {t("Einsortieren", "Sort in")}
               </button>
             </div>
-            <p className="inbox-sort-keys muted small" aria-hidden="true">
+            <p className="muted small m-0 text-right capture-narrow:hidden" aria-hidden="true">
               {t("Enter einsortieren · → überspringen · Entf löschen · E Ziel ändern · Esc schließen", "Enter sort in · → skip · Del delete · E change destination · Esc close")}
             </p>
             {skipped > 0 && <span className="sr-only">{t(`${skipped} übersprungen`, `${skipped} skipped`)}</span>}
@@ -553,18 +553,18 @@ function SortRules({
     { value: "content", label: t("Inhalt", "Content") },
   ];
   return (
-    <section className="inbox-sort-rules" aria-label={t("Regeln", "Rules")}>
-      <p className="muted small">
+    <section className="display-grid min-w-0 gap-2" aria-label={t("Regeln", "Rules")}>
+      <p className="muted small m-0">
         {t(
           "Die erste passende Regel schlägt ihr Ziel vor. Mehrere Wörter mit Komma trennen: „Rechnung, Beleg“.",
           "The first matching rule suggests its destination. Separate several words with commas: “invoice, receipt”.",
         )}
       </p>
-      {rules.length === 0 && <p className="muted">{t("Noch keine Regeln.", "No rules yet.")}</p>}
-      <ol className="inbox-sort-rule-list">
+      {rules.length === 0 && <p className="muted m-0">{t("Noch keine Regeln.", "No rules yet.")}</p>}
+      <ol className="m-0 display-grid list-none gap-2 p-0">
         {rules.map((rule, i) => (
-          <li key={rule.id} className="inbox-sort-rule">
-            <span className="inbox-sort-rule-word">{t("Wenn", "If")}</span>
+          <li key={rule.id} className="flex flex-wrap items-center gap-1.5 rounded-md border border-border px-2.5 py-2">
+            <span className="text-md text-muted-foreground">{t("Wenn", "If")}</span>
             <Select aria-label={t("Worin suchen", "Where to look")} value={rule.field} onChange={(e) => update(i, { field: e.target.value as RuleField })}>
               {fields.map((f) => (
                 <option key={f.value} value={f.value}>
@@ -572,8 +572,9 @@ function SortRules({
                 </option>
               ))}
             </Select>
-            <span className="inbox-sort-rule-word">{t("enthält", "contains")}</span>
+            <span className="text-md text-muted-foreground">{t("enthält", "contains")}</span>
             <input
+              className="w-auto min-w-0 flex-[1_1_8.75rem]"
               type="text"
               aria-label={t("Enthält", "Contains")}
               maxLength={RULE_TEXT_MAX}
@@ -581,7 +582,7 @@ function SortRules({
               placeholder={t("z. B. Rechnung", "e.g. invoice")}
               onChange={(e) => update(i, { contains: e.target.value })}
             />
-            <span className="inbox-sort-rule-word">→</span>
+            <span className="text-md text-muted-foreground">→</span>
             <Select aria-label={t("Ziel", "Destination")} value={rule.target} onChange={(e) => update(i, { target: e.target.value })}>
               {!open.some((d) => d.value === rule.target) && <option value={rule.target}>{t("Ziel nicht mehr verfügbar", "Destination no longer available")}</option>}
               {open.map((d) => (
@@ -590,7 +591,7 @@ function SortRules({
                 </option>
               ))}
             </Select>
-            <span className="inbox-sort-rule-tools">
+            <span className="ml-auto inline-flex gap-0.5">
               <button type="button" className="icon-button" aria-label={t("Nach oben", "Move up")} disabled={i === 0} onClick={() => moveRule(i, -1)}>
                 <ArrowUp size={15} />
               </button>
@@ -604,20 +605,20 @@ function SortRules({
           </li>
         ))}
       </ol>
-      <div className="inbox-sort-actions">
+      <div className="no-select flex flex-wrap justify-end gap-2">
         <button
           type="button"
-          className="button"
+          className="button capture-narrow:min-h-11 capture-narrow:flex-[1_1_calc(50%-0.5rem)] capture-narrow:justify-center"
           disabled={rules.length >= RULES_MAX || !firstTarget}
           onClick={() => setRules((list) => [...list, { id: newRuleId(), field: "any", contains: "", target: firstTarget }])}
         >
           <Plus size={16} aria-hidden="true" />
           {t("Regel hinzufügen", "Add rule")}
         </button>
-        <button type="button" className="button" onClick={onClose}>
+        <button type="button" className="button capture-narrow:min-h-11 capture-narrow:flex-[1_1_calc(50%-0.5rem)] capture-narrow:justify-center" onClick={onClose}>
           {t("Abbrechen", "Cancel")}
         </button>
-        <button type="button" className="button primary" onClick={() => void save()} disabled={saving}>
+        <button type="button" className="button primary capture-narrow:min-h-11 capture-narrow:flex-[1_1_100%] capture-narrow:-order-1 capture-narrow:justify-center" onClick={() => void save()} disabled={saving}>
           {t("Regeln speichern", "Save rules")}
         </button>
       </div>

@@ -43,7 +43,6 @@ import "./page-embed.css";
 import "./emergency-access.css";
 import "./dead-man-switch.css";
 import "./protected-pages.css";
-import "./start-capture.css";
 import "./brand-mark.css";
 import "./onboarding-migrate.css";
 import "./study.css";
