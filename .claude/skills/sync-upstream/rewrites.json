@@ -18530,7 +18530,7 @@
         "@container main (max-width: 520px) › .mon-actions, .mon-totals"
       ],
       "classes": ["mon-totals"],
-      "to": ["modules/settings/ui/admin/monitoring-security.tsx", "modules/ui/ui/tailwind.css"],
+      "to": ["modules/settings/ui/admin/monitoring-security.tsx", "modules/ui/ui/tailwind.css", "app/globals.css"],
       "note": "Tailwind: refused request totals and their single-column container layout. The shared breakpoint still styles .mon-actions in globals.css."
     },
     {
