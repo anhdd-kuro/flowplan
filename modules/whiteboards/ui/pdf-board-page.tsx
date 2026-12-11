@@ -27,6 +27,10 @@ import { currentPage, pdfRenderWidth, shownPages } from "@/modules/whiteboards/w
 import type { WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import type { InkDoc, InkItem } from "@/modules/shared/ink/model";
 
+export const EMBED_BAR = "wb-embed-bar flex h-7 flex-none cursor-move items-center gap-1.5 pr-1.5 pl-2.5 text-sm pointer-coarse:h-8";
+export const EMBED_BAR_BUTTON = "inline-flex cursor-pointer rounded-[0.375rem] p-0.75 text-inherit";
+const PDF_BUTTON = `${EMBED_BAR_BUTTON} hover-any:enabled:bg-wb-pdf-edge hover-any:enabled:bg-position-[initial]`;
+
 const BAR = 28;
 // Pages of the PDFs shown on the board (for the page buttons).
 const pageCounts = new Map<string, number>();
@@ -280,14 +284,14 @@ export function PdfBoardPage({ item, src, interactive }: { item: WhiteboardItem;
   const label = count > 0 && pages.length < count ? `${page} · ${at + 1}/${pages.length}` : `${page}/${count}`;
   const editable = !!board?.editable && interactive;
   return (
-    <div className="wb-pdf">
-      <div className="wb-embed-bar">
+    <div className="wb-pdf flex h-full w-full flex-col overflow-hidden rounded-[0.5rem] text-wb-embed-ink">
+      <div className={`${EMBED_BAR} border-b border-b-wb-pdf-edge bg-wb-pdf-bar bg-position-[initial]`}>
         <FilePdf size={14} />
-        <span title={item.text || "PDF"}>{item.text || "PDF"}</span>
+        <span className="min-w-0 flex-1 truncate" title={item.text || "PDF"}>{item.text || "PDF"}</span>
         {editable && hasAnyInk(ink) && (
           <button
             type="button"
-            className="wb-pdf-ink"
+            className={`${PDF_BUTTON} aria-pressed:text-wb-pdf-ink`}
             data-wb-pdf="ink"
             aria-pressed={showInk}
             aria-label={showInk ? t("Anmerkungen ausblenden", "Hide annotations") : t("Anmerkungen einblenden", "Show annotations")}
@@ -297,23 +301,23 @@ export function PdfBoardPage({ item, src, interactive }: { item: WhiteboardItem;
           </button>
         )}
         {interactive && pages.length > 1 && (
-          <span className="wb-pdf-nav">
-            <button type="button" data-wb-pdf="prev" disabled={at <= 0} aria-label={t("Vorherige Seite", "Previous page")}>
+          <span className="wb-pdf-nav inline-flex min-w-0 flex-none items-center gap-0.5 truncate tabular-nums">
+            <button type="button" className={PDF_BUTTON} data-wb-pdf="prev" disabled={at <= 0} aria-label={t("Vorherige Seite", "Previous page")}>
               <CaretLeft size={12} />
             </button>
-            <span title={t(`Seite ${page} von ${count}`, `Page ${page} of ${count}`)}>{label}</span>
-            <button type="button" data-wb-pdf="next" disabled={at >= pages.length - 1} aria-label={t("Nächste Seite", "Next page")}>
+            <span className="min-w-0 flex-1 truncate" title={t(`Seite ${page} von ${count}`, `Page ${page} of ${count}`)}>{label}</span>
+            <button type="button" className={PDF_BUTTON} data-wb-pdf="next" disabled={at >= pages.length - 1} aria-label={t("Nächste Seite", "Next page")}>
               <CaretRight size={12} />
             </button>
           </span>
         )}
       </div>
       {failed ? (
-        <p className="wb-pdf-failed">{t("PDF nicht verfügbar", "PDF not available")}</p>
+        <p className="m-auto text-wb-page-note">{t("PDF nicht verfügbar", "PDF not available")}</p>
       ) : (
         <canvas
           ref={canvas}
-          className="wb-pdf-page"
+          className="wb-pdf-page min-h-0 w-full flex-1 bg-white bg-position-[initial] object-contain"
           aria-label={t(`Seite ${page} von ${item.text || "PDF"}`, `Page ${page} of ${item.text || "PDF"}`)}
         />
       )}

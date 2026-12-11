@@ -1465,6 +1465,10 @@
   --color-wb-embed-provider: #ced4da;
   --color-wb-embed-note: #adb5bd;
   --color-wb-embed-hover: #e7f5ff;
+  --color-wb-embed-bar-hover: #ffffff22;
+  --color-wb-pdf-edge: #dee2e6;
+  --color-wb-pdf-bar: #f1f3f5;
+  --color-wb-pdf-ink: #e67700;
   --color-wb-embed-bar: #111827;
   --color-wb-page-line: #e9ecef;
   --color-wb-page-note: #868e96;
@@ -1699,6 +1703,7 @@
 @source "../../whiteboards/ui/zoom-styles.ts";
 @source "../../whiteboards/ui/rich-styles.ts";
 @source "../../whiteboards/ui/rich-text.tsx";
+@source "../../whiteboards/ui/pdf-board-page.tsx";
 @source "../../whiteboards/ui/embed-item.tsx";
 @source "../../whiteboards/ui/minimap.tsx";
 @source "../../whiteboards/ui/page-card-styles.ts";
