@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CaretDown, CaretUp, Copy, FunnelSimple, ListBullets, PencilSimple, Rows, ShareNetwork, Table, Trash } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, PageIcon } from "@/modules/ui/ui/ui";
-import { TagChip } from "@/modules/documents/ui/page-properties";
+import { TagChip } from "@/modules/documents/ui/tag-picker";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { PageTag } from "@/modules/document-model/page-properties";
