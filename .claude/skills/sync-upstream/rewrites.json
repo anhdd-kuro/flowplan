@@ -13106,9 +13106,10 @@
         "WorkspaceApp"
       ],
       "to": [
-        "modules/app-shell/ui/workspace-app.tsx"
+        "modules/app-shell/ui/workspace-app.tsx",
+        "modules/app-shell/ui/use-workspace-layout.ts"
       ],
-      "note": "Untangle (pdf): listens to FLASHCARDS_AI_EVENT and FLASHCARDS_AI_PROBE_EVENT of modules/ui/ui/flashcards-ai.ts instead of the string literals."
+      "note": "Untangle (pdf): listens to FLASHCARDS_AI_EVENT and FLASHCARDS_AI_PROBE_EVENT of modules/ui/ui/flashcards-ai.ts instead of the string literals. Untangle (app-shell): useWorkspaceLayout owns drawer state, desktop collapse choice, pane widths and device layout hydration/persistence. Port those WorkspaceApp changes into the hook."
     },
     {
       "from": "tests/contacts-ldap.test.ts",

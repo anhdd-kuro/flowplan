@@ -66,11 +66,11 @@ import { FrameDrop, MIN_FRAME_HEIGHT, MIN_FRAME_WIDTH, TabBar, boxVars, frameOfE
 import { setSubPageCreator, type SubPageCreator } from "@/modules/documents/ui/sub-page-create";
 import { placeOf, tabOf } from "@/modules/app-shell/frame-tabs";
 import { openModeOf } from "@/modules/settings-kit/open-place";
-import { SIDEBAR_WIDTH_KEY, SidebarResize } from "./sidebar-resize";
+import { SidebarResize } from "./sidebar-resize";
 import { ActivityPing } from "@/modules/auth/ui/activity-ping";
 import { useDrawerSwipe } from "./drawer-swipe";
 import { useForwardSwipe } from "./forward-swipe";
-import { OVERLAY_MAX, OVERLAY_MIN, readOverlayWidth, writeOverlayWidth } from "@/modules/app-shell/edge-swipe";
+import { OVERLAY_MAX, OVERLAY_MIN } from "@/modules/app-shell/edge-swipe";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { activeKeymap, cancelPendingSequence, isMacPlatform, matchKey, shortcutLetter, SEQUENCE_TIMEOUT_MS, preferredCombo, setKeymapOverrides, shortcutHint, subscribeKeymap, type KeymapOverrides, type ShortcutAction } from "@/modules/ui/keymap";
 import { openPageReview } from "@/modules/documents/ui/page-review";
@@ -97,7 +97,7 @@ import { openPageAliases, AliasIcon } from "@/modules/documents/ui/page-aliases"
 import type { AskRequest } from "@/modules/ai/ui/ai-ask";
 import { useMedia } from "@/modules/ui/ui/use-media";
 import { PHONE_MEDIA, TABLET_UP_MEDIA, TOUCH_PHONE_MEDIA, isPhoneLayout } from "@/modules/ui/phone-media";
-import { ASK_OVERLAY_MEDIA, writeAskPinned, writeAskWidth } from "@/modules/ai/ask-panel";
+import { ASK_OVERLAY_MEDIA } from "@/modules/ai/ask-panel";
 import { dockState, evictDock, serverDockState, subscribeDock } from "@/modules/app-shell/side-dock";
 import { proposalPayload, type DatabaseProposal } from "@/modules/ai/ui/ai-database";
 import { AiProvider, useAiRoute } from "@/modules/ai/ui/ai-context";
@@ -159,7 +159,8 @@ import { announceLock } from "@/modules/page-locks/unlock-signal";
 import { useUnlockWatch } from "@/modules/documents/ui/use-unlock-watch";
 import { clearAccountData } from "@/modules/auth/ui/sign-out";
 import { workspaceCookie } from "@/modules/workspaces/last-workspace";
-import { deviceLayout, layoutCookie, layoutUpdate, writeSidebarCollapsed, writeStoredLayout, type StoredLayout } from "@/modules/app-shell/layout-cookie";
+import { useWorkspaceLayout } from "./use-workspace-layout";
+import type { StoredLayout } from "@/modules/app-shell/layout-cookie";
 import { configurePrefetch, installPrefetch, pendingPrefetch } from "./prefetch";
 import { ListSkeleton, SettingsSkeleton, ViewSkeleton, viewShapeOf } from "@/modules/ui/ui/skeleton";
 import { RoutePendingPlaceholder } from "./route-pending";
@@ -756,7 +757,6 @@ export default function WorkspaceApp({
     // A page that does not exist (any more) or is not shared with this
     // person (404/403): an empty state in its place instead of a toast.
     [missingPage, setMissingPage] = useState<{ id: string; status: number } | null>(null),
-    [mobile, setMobile] = useState(false),
     // The keyboard shortcut overlay ("?", ⌘/, command, sidebar).
     [shortcuts, setShortcuts] = useState(false),
     // The AI flashcards dialog and where it was opened from (the study
@@ -1040,96 +1040,17 @@ export default function WorkspaceApp({
   const setTreeDrop = treeDrops.set;
   // Profile pictures for every Avatar below, from the current member list.
   setAvatarDirectory([...boot.members, boot.user]);
-  // The sidebar hidden on wide screens. It starts as the person left it on
-  // this device (#331; the cookie below, so the server's first paint already
-  // has it hidden), and the app collapses or reveals it for a moment on its
-  // own (the pinned "KI fragen" panel on a narrow window, "Focus in
-  // sidebar"). Only the person's own choice – the hide button, the button
-  // that brings it back, the shortcut and the command palette, on a wide
-  // window (phones have the drawer) – is kept: `collapsedChoice`.
-  const [desktopCollapsed, setDesktopCollapsed] = useState(layout?.collapsed ?? false);
-  const [collapsedChoice, setCollapsedChoice] = useState(layout?.collapsed ?? false);
-  const desktopCollapsedRef = useRef(desktopCollapsed);
-  desktopCollapsedRef.current = desktopCollapsed;
-  const chooseCollapsed = (collapsed: boolean) => {
-    setDesktopCollapsed(collapsed);
-    if (matchMedia(TABLET_UP_MEDIA).matches) setCollapsedChoice(collapsed);
-  };
-  // In the phone layout (a narrow window too, e.g. half a screen at 150 %)
-  // the sidebar is the drawer: its buttons, the shortcut and the command
-  // palette open and close it and leave the docked sidebar as the person
-  // chose it – collapsing there would change nothing visible and hide or
-  // show the sidebar once the window gets wider again (#510).
-  const phoneLayout = () => isPhoneLayout();
-  const toggleCollapsed = () => {
-    if (phoneLayout()) setMobile((open) => !open);
-    else chooseCollapsed(!desktopCollapsedRef.current);
-  };
-  // The sidebar's width on wide screens, dragged at its right edge (null:
-  // the default from the stylesheet), the width of the "KI fragen" panel the
-  // same way (dragged at its left edge; the stylesheet keeps it within
-  // 320 px and 45 % of the window), and whether that panel is pinned beside
-  // the page on narrow windows – where it otherwise lies over the page
-  // (modules/ai/ask-panel.ts). Kept per device in localStorage and in a cookie the
-  // server renders the first paint with (modules/app-shell/layout-cookie.ts), so the
-  // sidebar does not jump from the default width after a reload.
-  const [sidebarWidth, setSidebarWidth] = useState<number | null>(layout?.sidebar ?? null);
-  const [askWidth, setAskWidth] = useState<number | null>(layout?.ask ?? null);
-  const [askPinned, setAskPinned] = useState(layout?.askPinned ?? false);
-  // The document list beside the tree (#1010, modules/app-shell/ui/document-list.tsx):
-  // on or off and its dragged width, kept with the layout.
-  const [docList, setDocList] = useState(layout?.doclist ?? false);
-  const [docListWidth, setDocListWidth] = useState<number | null>(layout?.doclistWidth ?? null);
-  const layoutRead = useRef(false);
-  useEffect(() => {
-    if (!layoutRead.current) {
-      layoutRead.current = true;
-      // The page was rendered with a layout other than the device's own:
-      // the first load without the cookie (e.g. right after the update), or
-      // – offline – an older copy of the page (the service worker's, or the
-      // iOS app's stored copy), rendered before the sidebar was hidden or
-      // resized (#641). The device's values (localStorage, else its cookie)
-      // after the first render; the next run writes them back. Online the
-      // two agree: nothing changes, no flash.
-      const update = layoutUpdate(layout, deviceLayout(document.cookie));
-      if (update) {
-        setSidebarWidth(update.sidebar);
-        setAskWidth(update.ask);
-        setAskPinned(update.askPinned);
-        setCollapsedChoice(update.collapsed);
-        setDesktopCollapsed(update.collapsed);
-        setDocList(!!update.doclist);
-        setDocListWidth(update.doclistWidth ?? null);
-        return;
-      }
-    }
-    try {
-      if (sidebarWidth === null) localStorage.removeItem(SIDEBAR_WIDTH_KEY);
-      else localStorage.setItem(SIDEBAR_WIDTH_KEY, String(sidebarWidth));
-    } catch {}
-    writeAskWidth(askWidth);
-    writeAskPinned(askPinned);
-    writeSidebarCollapsed(collapsedChoice);
-    const current = { sidebar: sidebarWidth, ask: askWidth, askPinned, collapsed: collapsedChoice, doclist: docList, doclistWidth: docListWidth };
-    writeStoredLayout(current);
-    document.cookie = layoutCookie(current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sidebarWidth, askWidth, askPinned, collapsedChoice, docList, docListWidth]);
-  // The sidebar's width while it lies over the page (phones, and tablets
-  // whose sidebar is collapsed; #285): its own, dragged at its right edge
-  // and kept per device apart from the docked width (modules/app-shell/edge-swipe.ts).
-  // null: the stylesheet's default. Read after the first render – the
-  // overlay is closed at first paint.
-  const [overlayWidth, setOverlayWidth] = useState<number | null>(null);
-  const overlayRead = useRef(false);
-  useEffect(() => {
-    if (!overlayRead.current) {
-      overlayRead.current = true;
-      setOverlayWidth(readOverlayWidth(localStorage));
-      return;
-    }
-    writeOverlayWidth(localStorage, overlayWidth);
-  }, [overlayWidth]);
+  const {
+    mobile, setMobile,
+    desktopCollapsed, setDesktopCollapsed,
+    chooseCollapsed, toggleCollapsed,
+    sidebarWidth, setSidebarWidth,
+    askWidth, setAskWidth,
+    askPinned, setAskPinned,
+    docList, setDocList,
+    docListWidth, setDocListWidth,
+    overlayWidth, setOverlayWidth,
+  } = useWorkspaceLayout(layout);
   const askNarrowWindow = useMedia(ASK_OVERLAY_MEDIA);
   // Presentation mode of the open document (modules/documents/ui/presentation.tsx).
   const [presenting, setPresenting] = useState<{ html: string; title: string } | null>(null);
@@ -4361,8 +4282,8 @@ export default function WorkspaceApp({
     // On phones the list is a screen: on, it shows at once.
     const next = !docList;
     setDocList(next);
-    setDocListScreen(next && phoneLayout());
-    if (next && phoneLayout()) setMobile(false);
+    setDocListScreen(next && isPhoneLayout());
+    if (next && isPhoneLayout()) setMobile(false);
   };
   // A click in the tree on a space or a page with sub-pages makes it the
   // list's place. On phones that shows the list instead of the page.
@@ -4370,7 +4291,7 @@ export default function WorkspaceApp({
   const placeFromTree = (place: DocPlace): boolean => {
     if (!docList) return false;
     chooseDocPlace(place);
-    if (!phoneLayout()) return false;
+    if (!isPhoneLayout()) return false;
     setMobile(false);
     setDocListScreen(true);
     return true;
@@ -5801,7 +5722,7 @@ export default function WorkspaceApp({
             title={t("Navigation schließen", "Close navigation")}
             onClick={() => {
               setMobile(false);
-              if (!phoneLayout()) chooseCollapsed(true);
+              if (!isPhoneLayout()) chooseCollapsed(true);
             }}
           >
             <SidebarSimple size={19} />
@@ -6625,7 +6546,7 @@ export default function WorkspaceApp({
               aria-label={t("Navigation öffnen", "Open navigation")}
               onClick={() => {
                 setMobile(true);
-                if (!phoneLayout()) chooseCollapsed(false);
+                if (!isPhoneLayout()) chooseCollapsed(false);
               }}
             >
               <SidebarSimple size={21} />
