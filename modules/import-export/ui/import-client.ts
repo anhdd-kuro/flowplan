@@ -7,8 +7,8 @@ import { serverMessage } from "@/modules/i18n/server-message";
 import { importRefusal } from "@/modules/import-export/import-limit";
 import { deviceOffline, OfflineNotice } from "@/modules/ui/ui/ui";
 import { uploading } from "./import-state";
-import { needsParts } from "@/modules/files/upload-progress";
-import { explainFailure } from "@/modules/files/unreadable-file";
+import { needsParts } from "@/modules/ui/upload-progress";
+import { explainFailure } from "@/modules/ui/unreadable-file";
 
 export { importErrorText, importLimitLine, importLimitOf, importTooLargeText, ImportRefused, type ImportLimit } from "@/modules/import-export/import-limit";
 const refusal = (status: number, data: unknown) => importRefusal(status, data, serverMessage);
@@ -20,12 +20,12 @@ export const warningText = (warning: string) => {
 };
 
 // A file above 64 MB goes up in parts first (#862,
-// modules/files/chunked-upload-client.ts, loaded only then): proxies refuse large
+// modules/ui/chunked-upload-client.ts, loaded only then): proxies refuse large
 // bodies (Cloudflare: 100 MB). The answer is the id of the upload kept for
 // the import, which /api/import/source and /api/import/zip take as
 // "upload" instead of the file.
 async function sendInParts(file: File, fields: Record<string, string>, onProgress: (share: number) => void) {
-  const { uploadInParts } = await import("@/modules/files/chunked-upload-client");
+  const { uploadInParts } = await import("@/modules/ui/chunked-upload-client");
   const sent = uploading();
   try {
     const response = await uploadInParts(file, { purpose: "import", fields, onProgress: ({ loaded, total }) => onProgress(total ? loaded / total : 0) });

@@ -58,7 +58,7 @@ export async function register() {
     const [{ ensureCatalog }, { DEFAULT_LOCALE }] = await Promise.all([import("./modules/i18n/i18n-catalogs-server"), import("./modules/i18n/i18n")]);
     await ensureCatalog(DEFAULT_LOCALE);
     if (!primary) {
-      // Requests per minute and this process's CPU and memory (modules/admin/metrics.ts).
+      // Requests per minute and this process's CPU and memory (modules/platform/metrics.ts).
       const { startMetricsWorker } = await import("./modules/admin/metrics-worker");
       startMetricsWorker();
       return;
@@ -190,7 +190,7 @@ export async function register() {
     const { startErrorDigestWorker } = await import("./modules/admin/error-digest");
     startErrorDigestWorker();
     // Usage statistics: requests per minute, active people, storage per day
-    // (modules/admin/metrics.ts; FLOWPLAN_METRICS=off switches them off).
+    // (modules/platform/metrics.ts; FLOWPLAN_METRICS=off switches them off).
     const { startMetricsWorker } = await import("./modules/admin/metrics-worker");
     startMetricsWorker();
   }
@@ -210,7 +210,7 @@ export async function onRequestError(error: unknown, request: { path: string; me
   // No request context (should not happen): kept on its own, with the
   // route file Next.js names – never the path as typed.
   const { captureError } = await import("./modules/platform/error-details");
-  const { routeKey } = await import("./modules/admin/metrics");
+  const { routeKey } = await import("./modules/platform/metrics");
   const route = String(request?.path || "").startsWith("/api/") ? routeKey(request.method, request.path) : `${/^[A-Z]{3,7}$/.test(request?.method || "") ? request.method : "GET"} (pages)`;
   captureError({ method: request?.method, route: context?.routePath ? `${route} [${String(context.routePath).slice(0, 80)}]` : route, status: 500, error });
 }

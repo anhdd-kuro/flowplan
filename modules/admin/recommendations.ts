@@ -1,5 +1,5 @@
 // Recommendations for the administration, derived from the measurements
-// (modules/platform/server-metrics.ts, modules/admin/metrics.ts, modules/ai/ai-statistics.ts) and the
+// (modules/platform/server-metrics.ts, modules/platform/metrics.ts, modules/ai/ai-statistics.ts) and the
 // setup: each rule is a pure function of a snapshot of those numbers and
 // the thresholds, and says why in a sentence built from the numbers, with
 // a page of the documentation. Gathering the snapshot, caching (at most
@@ -9,7 +9,7 @@
 //
 // Texts are German and English side by side ([de, en]); the browser picks
 // one (t(de, en)).
-import type { RouteStat } from "./metrics";
+import type { RouteStat } from "@/modules/platform/metrics";
 
 const DAY = 86_400_000;
 

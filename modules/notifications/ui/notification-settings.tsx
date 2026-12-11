@@ -18,7 +18,7 @@ import {
   type NotificationKind,
   type NotificationPrefs,
 } from "@/modules/platform/notification-kinds";
-import { securityRules } from "@/modules/auth/security-kinds";
+import { securityRules } from "@/modules/i18n/security-kinds";
 import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { SaveState, Switch, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { cn } from "@/modules/ui/cn";
@@ -88,7 +88,7 @@ const kindHints: Record<NotificationKind, [string, string]> = {
   ],
 };
 
-// The severities the rules use (modules/auth/security-kinds.ts): "from warning on"
+// The severities the rules use (modules/i18n/security-kinds.ts): "from warning on"
 // only makes sense once a rule reports less than a warning.
 const offeredThresholds = incidentThresholds.filter(
   (th) => th !== "warn" || Object.values(securityRules).some((r) => (r.severity as string) === "info"),

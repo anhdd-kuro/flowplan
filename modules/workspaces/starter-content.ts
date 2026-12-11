@@ -21,7 +21,7 @@ import { all, inSavepoint, one, transaction } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { spacesTable } from "@/modules/platform/db-schema/spaces";
-import { encryptedSpace } from "@/modules/auth/e2ee-server";
+import { encryptedSpace } from "./encrypted-space";
 import { forEachAsync } from "@/modules/shared/each-async";
 import { instanceSettings, type InstanceSettings } from "@/modules/instance/instance-settings";
 import { duplicatePages } from "@/modules/documents/page-tree";

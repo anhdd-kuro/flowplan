@@ -198,7 +198,7 @@ Planned: `settings/webhooks` (Webhooks out of `api`).
   instance's own key document at `APP_URL` – 5 s, no redirects, a few KB;
   unreachable from inside is a warning), the Expo fallback, Web Push and the
   deliveries of 24 hours (`metrics_push`, schema 64, via `notePushResult` in
-  `modules/admin/metrics.ts`). The landing page's tile and the monitoring's health
+  `modules/platform/metrics.ts`). The landing page's tile and the monitoring's health
   tile show the last check without making one (`pushSummary`); the summary
   route warms it for at most 1.5 s.
 - `#settings/instance/messengers` (`modules/settings/ui/admin/messengers.tsx`,
@@ -215,7 +215,7 @@ Planned: `settings/webhooks` (Webhooks out of `api`).
   colours `--chart-1…5`/`--chart-other`, axis text `--chart-text` (light and
   dark), keyboard (arrow keys) and touch, a table under every chart. Classes
   `vz-*` (the database charts own `chart-*`).
-- Collected numbers: `modules/admin/metrics.ts` (requests, 5xx and latency per minute
+- Collected numbers: `modules/platform/metrics.ts` (requests, 5xx and latency per minute
   from `modules/platform/request-metrics.ts` via Node's `diagnostics_channel` – no
   database write per request; people per hour from `modules/auth/auth.ts`; AI tokens
   from `modules/ai/run.ts`; storage per day), written once a minute by

@@ -29,7 +29,7 @@ import type { Identity, Page } from "@/modules/shared/types";
 
 const input = z.object({
   update: z.string().max(8_000_000),
-  // Which device the changes are from ("Chrome · macOS", modules/auth/device-name.ts).
+  // Which device the changes are from ("Chrome · macOS", modules/shared/device-name.ts).
   device: z.string().max(100).optional(),
 });
 export type RescueOutcome = "none" | "merged" | "kept";

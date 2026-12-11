@@ -7,7 +7,7 @@ import { run, sql } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { callMembersTable } from "@/modules/platform/db-schema/call-members";
 import { finishCall, firstNumber } from "@/modules/admin/comms-stats";
-import { metricsEnabled } from "@/modules/admin/metrics";
+import { metricsEnabled } from "@/modules/platform/metrics";
 
 // After every change of a call (modules/calls/call-features.ts): its largest
 // size so far and captions; at its end it is counted.

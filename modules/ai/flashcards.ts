@@ -46,7 +46,7 @@ import { foldChoice, htmlPlain, splitCardHtml, usesDocument } from "@/modules/st
 import { documentHtml } from "@/modules/study/study-deck";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
 import { typeOfOption, type CardType, type StudySettings } from "@/modules/shared/study-schema";
-import { estimateTokens } from "@/modules/admin/metrics";
+import { estimateTokens } from "@/modules/platform/metrics";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { mapLimited } from "@/modules/shared/each-async";
 import { AI_BLOCKED_MESSAGE, aiMayRead, requireAiRead } from "./access";

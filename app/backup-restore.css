@@ -1,5 +1,5 @@
 /* Backups via SFTP and the restore on the setup screen (#128):
-   modules/settings/ui/admin/sftp-backup.tsx and modules/admin/ui/setup-restore.tsx. */
+   modules/settings/ui/admin/sftp-backup.tsx and modules/auth/ui/setup-restore.tsx. */
 .sftp-form textarea,
 .sftp-form :is(select, .fp-select),
 .sftp-form input:not([type="checkbox"]) {

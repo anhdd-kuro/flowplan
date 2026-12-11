@@ -39,7 +39,7 @@ import { translate } from "@/modules/i18n/i18n";
 import { focusSilences } from "./mobile-focus";
 import { lockedNotification } from "@/modules/page-locks/page-locks";
 import { openSecret } from "@/modules/platform/secret-box";
-import { notePushResult, type PushResult } from "@/modules/admin/metrics";
+import { notePushResult, type PushResult } from "@/modules/platform/metrics";
 import { NOTIFICATION_CATEGORIES, notificationCategory, openApprovalOf, type NotificationCategory } from "./notification-targets";
 import { encryptForDevice, plaintextJson, pushContent, relayConfig, relayTokenAad, sendBatched, sendToRelay, type RelayCategory, type RelayMessage, type RelayResult, type RelaySender } from "./push-relay";
 import { forEachAsync } from "@/modules/shared/each-async";
@@ -271,7 +271,7 @@ const unreadCount = async (userId: string) =>
       .where(and(eq(notificationsTable.user_id, userId), isNull(notificationsTable.read_at), isNull(notificationsTable.push_only))))[0]?.n || 0,
   );
 const backoff = (attempts: number) => Math.min(600000, 30000 * 2 ** attempts);
-// Counts a Web Push or Expo answer for the push status (modules/admin/metrics.ts):
+// Counts a Web Push or Expo answer for the push status (modules/platform/metrics.ts):
 // ok, or the failure by HTTP status (404/410 gone, 403 forbidden, 429
 // rate limited) with the status or Expo's error name as its code.
 async function countPush(channel: "web" | "expo", error?: unknown) {

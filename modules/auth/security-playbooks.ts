@@ -1,7 +1,7 @@
 // What an incident of a detection rule (modules/auth/security-detect.ts) means, when
 // it is harmless and what an administrator should do, step by step – shown
 // on the incident's page in Administration → Angriffe & Vorfälle. Client-safe.
-import type { SecurityRule } from "./security-kinds";
+import type { SecurityRule } from "@/modules/i18n/security-kinds";
 
 type Text = { de: string; en: string };
 // A step can carry the action that does it right there, or a link to the

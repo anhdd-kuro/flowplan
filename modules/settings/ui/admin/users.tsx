@@ -524,7 +524,7 @@ async function copyLink(url: string, t: (de: string, en: string) => string) {
   }
 }
 
-// "Konto anlegen" (#433, modules/auth/account-create.ts): name, address, role and
+// "Konto anlegen" (#433, modules/admin/account-create.ts): name, address, role and
 // optionally a workspace; afterwards what happens next – the e-mail that
 // went out, or the link to hand over.
 function CreateAccountDialog({ mail, onClose }: { mail: boolean; onClose: () => void }) {

@@ -11,7 +11,7 @@
 // request. Outside a request (tests, workers) there is no context and every
 // function here does nothing.
 //
-// Privacy: an id, a route pattern (modules/admin/metrics.ts routeKey – never a path as
+// Privacy: an id, a route pattern (modules/platform/metrics.ts routeKey – never a path as
 // typed, no query string), a command name and a role. No address, no body,
 // no person.
 import { AsyncLocalStorage } from "node:async_hooks";

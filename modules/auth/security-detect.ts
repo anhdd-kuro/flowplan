@@ -1,4 +1,4 @@
-// Detection rules over the security events (modules/auth/security-recorder.ts). Each
+// Detection rules over the security events (modules/platform/security-recorder.ts). Each
 // rule opens an incident; the same rule and key within a day counts on the
 // open incident instead of opening a new one. A new incident is reported to
 // the instance administrators (notification kind "incident": inbox, push,
@@ -13,8 +13,8 @@ import { orm } from "@/modules/platform/orm";
 import { notificationsTable } from "@/modules/platform/db-schema/notifications";
 import { securityEventsTable } from "@/modules/platform/db-schema/security-events";
 import { securityIncidentsTable } from "@/modules/platform/db-schema/security-incidents";
-import { probingDetail, securityDetail, securityRules, type SecurityRule } from "./security-kinds";
-import { addressHash, type SecurityEvent } from "./security-recorder";
+import { probingDetail, securityDetail, securityRules, type SecurityRule } from "@/modules/i18n/security-kinds";
+import { addressHash, type SecurityEvent } from "@/modules/platform/security-recorder";
 import { notificationFields } from "@/modules/platform/notification-fields";
 import { dispatchPushNow } from "@/modules/notifications/push-dispatch";
 
@@ -119,7 +119,7 @@ const OPENED_ACCESS = /^(allowSignup|publicDemo|inviteLinks|admin\.emergency) on
 // when recorded – they were an admin at that moment) or by another admin.
 async function adminTwoFactorOff(e: SecurityEvent, account: string | null, marked: boolean) {
   if (!account) return;
-  const { adminUserIds } = await import("./admin-ids");
+  const { adminUserIds } = await import("@/modules/instance/admin-ids");
   if (!marked && !(await adminUserIds()).includes(account)) return;
   // The incident is the admin account's (its steps end its sessions), also
   // when another admin reset it.
@@ -203,9 +203,9 @@ async function newDevice(e: SecurityEvent) {
     // Leads to the signed-in devices.
     link: "#settings/account/sessions",
   });
-  const { securityEvent } = await import("./security-recorder");
+  const { securityEvent } = await import("@/modules/platform/security-recorder");
   securityEvent("login.new_device", { actorId: e.actorId, detail: where, address: "", at: e.at });
-  const { adminUserIds } = await import("./admin-ids");
+  const { adminUserIds } = await import("@/modules/instance/admin-ids");
   if ((await adminUserIds()).includes(e.actorId!)) await openIncident("admin_new_device", `${e.actorId}:${e.device}`, e, where);
   else void dispatch();
 }
@@ -278,7 +278,7 @@ function mayReport(now: number) {
 async function report(incident: string, rule: SecurityRule, detail: string, now: number) {
   if (!mayReport(now)) return;
   try {
-    const { adminUserIds } = await import("./admin-ids");
+    const { adminUserIds } = await import("@/modules/instance/admin-ids");
     const { incidentThreshold } = await import("@/modules/notifications/notification-prefs");
     const { incidentPasses } = await import("@/modules/platform/notification-kinds");
     const { de: title, severity } = securityRules[rule];
@@ -304,7 +304,7 @@ async function report(incident: string, rule: SecurityRule, detail: string, now:
         });
       }
     await dispatch();
-    const { sendSecurityAlert } = await import("@/modules/admin/ops-alerts");
+    const { sendSecurityAlert } = await import("@/modules/instance/ops-alerts");
     await sendSecurityAlert(rule, detail, now);
   } catch (error) {
     console.error("Security report failed", error);
@@ -442,6 +442,6 @@ export async function noteRefusal(address: string, status: number, path: string,
   if (probeEvidence.size > 1000) probeEvidence.clear();
   probeEvidence.set(await addressHash(address), evidenceOf(entry));
   // The numbers only: the page and the notices word them in the reader's
-  // language (modules/auth/security-kinds.ts securityDetail, #1016).
+  // language (modules/i18n/security-kinds.ts securityDetail, #1016).
   record?.(probingDetail(entry.count, entry.requests, entry.sample));
 }

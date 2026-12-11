@@ -25,8 +25,8 @@ import { HttpError } from "@/modules/platform/http-error";
 import { clientAddress } from "@/modules/platform/client-address";
 import { setUserDisabled } from "./account-deletion";
 import { mailConfig } from "@/modules/notifications/mail";
-import { metricsAuthorized } from "@/modules/admin/instance-ops";
-import { alertSettingsForAdmin } from "@/modules/admin/admin-ops";
+import { metricsAuthorized } from "@/modules/instance/metrics-token";
+import { alertSettingsForAdmin } from "@/modules/instance/ops-alerts";
 import {
   addressHash,
   countryHeaderConfigured,
@@ -38,7 +38,7 @@ import {
   securityRetentionDays,
 } from "./security-events";
 import { SECURITY_THRESHOLDS } from "./security-detect";
-import { isSecurityKind, securityRules, type SecurityRule } from "./security-kinds";
+import { isSecurityKind, securityRules, type SecurityRule } from "@/modules/i18n/security-kinds";
 import { incidentThreshold, notificationPrefs } from "@/modules/notifications/notification-prefs";
 import type { Identity } from "@/modules/shared/types";
 import { dropLiveProjections } from "@/modules/document-model/shared-live";
@@ -137,7 +137,7 @@ export const INCIDENT_PAGE = 20;
 export const incidentFilterSchema = z.object({
   q: z.string().max(200).default(""),
   status: z.enum(["all", "open", "done"]).default("all"),
-  // The rules are warnings or critical (modules/auth/security-kinds.ts).
+  // The rules are warnings or critical (modules/i18n/security-kinds.ts).
   severity: z.enum(["all", "critical", "warn"]).default("all"),
   offset: z.coerce.number().int().min(0).max(1_000_000).default(0),
   limit: z.coerce.number().int().min(1).max(500).default(INCIDENT_PAGE),

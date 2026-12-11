@@ -14,7 +14,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-security-la
 const { run } = await import("../modules/platform/db");
 const { openIncident, noteRefusal, SECURITY_THRESHOLDS } = await import("../modules/auth/security-detect");
 const { securityIncident, securityOverview } = await import("../modules/auth/security-admin");
-const { securityKinds, securityRules, securityDetail, probingDetail } = await import("../modules/auth/security-kinds");
+const { securityKinds, securityRules, securityDetail, probingDetail } = await import("../modules/i18n/security-kinds");
 const { securityPlaybooks } = await import("../modules/auth/security-playbooks");
 const { englishMessage, localizedMessage } = await import("../modules/i18n/i18n-errors");
 const { translate } = await import("../modules/i18n/i18n");
@@ -151,7 +151,7 @@ test("every refusal of the security section has an English text", () => {
 });
 
 test("every t(German, English) of the section has English in its English half", () => {
-  const files = ["modules/settings/ui/admin/security-center.tsx", "modules/auth/security-admin.ts", "modules/auth/security-kinds.ts", "modules/auth/security-playbooks.ts", "modules/notifications/notification-display.ts"];
+  const files = ["modules/settings/ui/admin/security-center.tsx", "modules/auth/security-admin.ts", "modules/i18n/security-kinds.ts", "modules/auth/security-playbooks.ts", "modules/notifications/notification-display.ts"];
   let pairs = 0;
   for (const file of files) {
     const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");

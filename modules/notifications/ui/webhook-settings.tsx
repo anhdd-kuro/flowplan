@@ -25,7 +25,7 @@ const SMALL = "text-muted-foreground text-sm-plus wrap-anywhere";
 const WIDE_NARROW = "settings-narrow:flex-[1_1_100%]";
 const BAR_NARROW = "settings-narrow:flex-[1_1_8.75rem]";
 const PREVIEW_CARD = "display-grid gap-1.5 px-3 py-2.5 border-l-3 border-l-primary rounded-[0.375rem] bg-hover text-md wrap-anywhere [&_blockquote]:m-0 [&_blockquote]:pl-2 [&_blockquote]:border-l-2 [&_blockquote]:border-l-border [&_blockquote]:text-secondary-text [&_ul]:m-0 [&_ul]:pl-4.5";
-import { FreshSecret } from "@/modules/auth/ui/integration-settings";
+import { FreshSecret } from "@/modules/settings-kit/ui/fresh-secret";
 import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
 import { LANGUAGES, LOCALES, type Locale } from "@/modules/i18n/i18n";
 import { settingsHash } from "@/modules/settings-kit/settings-sections";

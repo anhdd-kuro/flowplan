@@ -33,7 +33,7 @@ import { removePages } from "@/modules/platform/search-store";
 import { dropLiveProjectionsOfRoot } from "@/modules/document-model/shared-live";
 import { forgetPagePresence } from "@/modules/document-model/page-presence";
 import { revokeRecordSharesOfPage } from "@/modules/publishing/record-share-revoke";
-import { fileHeirs } from "@/modules/files/file-usage";
+import { fileHeirs } from "@/modules/workspaces/file-usage";
 import type { Field, Page } from "@/modules/shared/types";
 
 export async function revokePage(pageId: string) {

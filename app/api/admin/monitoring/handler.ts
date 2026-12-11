@@ -35,7 +35,7 @@ import { requireOpsAdmin } from "@/modules/admin/admin-ops";
 import { forgetMonitoringGlance, monitoringLive, monitoringOverview, monitoringStart, monitoringViewFor, MONITORING_VIEWS, type MonitoringView } from "@/modules/admin-console/admin-monitoring";
 import { aiStatistics } from "@/modules/ai/ai-statistics";
 import { applyRecommendationAction, recommendationAction, recommendations } from "@/modules/admin-console/recommendations-data";
-import { clearMetrics, metricsSetting, resetAiPing, saveMetricsSetting, REQUEST_RANGES, type RequestRange } from "@/modules/admin/metrics";
+import { clearMetrics, metricsSetting, resetAiPing, saveMetricsSetting, REQUEST_RANGES, type RequestRange } from "@/modules/platform/metrics";
 import { updateStatus } from "@/modules/admin/update-check";
 import { warmPushChecks } from "@/modules/notifications/push-status";
 import { clearErrorDetails, upstreamFailures } from "@/modules/platform/error-details";

@@ -10,7 +10,7 @@
 // (HttpError) with a German message that never contains the key.
 import { AI_DEFAULTS, reasoningEffortValue, type AiProviderKind } from "@/modules/shared/features";
 import { redactSecrets } from "@/modules/platform/redact";
-import { estimateTokens, noteAiCall } from "@/modules/admin/metrics";
+import { estimateTokens, noteAiCall } from "@/modules/platform/metrics";
 import { AI_MESSAGES, AiError, aiFetch, lines, sseEvents, type AiResponse } from "./transport";
 
 export type AiConfig = {
@@ -36,7 +36,7 @@ export type ChatInput = {
   temperature?: number;
   signal?: AbortSignal;
   // Filled with the tokens the provider reports (where it does) – for the
-  // usage statistics (modules/admin/metrics.ts).
+  // usage statistics (modules/platform/metrics.ts).
   usage?: TokenUsage;
 };
 export type TokenUsage = { input?: number; output?: number };

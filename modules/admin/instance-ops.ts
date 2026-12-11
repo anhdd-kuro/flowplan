@@ -1,6 +1,5 @@
 import { buildInfo } from "@/modules/platform/build-info";
 import { storageStatus, uploadsInFlightCount } from "@/modules/platform/storage";
-import { timingSafeEqual } from "node:crypto";
 import { statSync } from "node:fs";
 import { resolve } from "node:path";
 import { and, count as countRows, eq, gt, gte, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm";
@@ -275,12 +274,6 @@ function walBytes() {
     return 0;
   }
 }
-// The metrics endpoint is off unless FLOWPLAN_METRICS_TOKEN is set; scrapers
-// send it as a bearer token.
-export function metricsAuthorized(header: string | null) {
-  const token = process.env.FLOWPLAN_METRICS_TOKEN || "";
-  if (token.length < 16) return null;
-  const given = Buffer.from(/^Bearer (.+)$/.exec(header || "")?.[1] || ""),
-    expected = Buffer.from(token);
-  return given.length === expected.length && timingSafeEqual(given, expected);
-}
+// The metrics endpoint is off unless FLOWPLAN_METRICS_TOKEN is set
+// (modules/instance/metrics-token.ts); re-exported for its callers.
+export { metricsAuthorized } from "@/modules/instance/metrics-token";

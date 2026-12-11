@@ -2,7 +2,7 @@
 // Writing a comment or reply (page, record and text comments, #314/#450):
 // formatting, "@" for people and for pages and records, attachments (button,
 // drag & drop, paste) and previews of the first links.
-import { postUpload } from "@/modules/files/upload-progress";
+import { postUpload } from "@/modules/ui/upload-progress";
 import { resolveDropped, takeDropped, type Dropped } from "@/modules/files/dropped-files";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { serverMessage } from "@/modules/i18n/server-message";

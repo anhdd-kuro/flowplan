@@ -11,7 +11,7 @@ import { BrandMark } from "@/modules/ui/ui/brand-mark";
 import { formReturnPath, loginReturnPath } from "@/modules/ui/page-location";
 import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { ArrowRight, ArrowSquareOut, EnvelopeSimple, Fingerprint, ShieldCheck, SpinnerGap } from "@phosphor-icons/react";
-import { PlainHttpNote, SetupTokenNote } from "@/modules/admin/ui/plain-http-note";
+import { PlainHttpNote, SetupTokenNote } from "@/modules/auth/ui/plain-http-note";
 import { useT } from "@/modules/i18n/ui/i18n";
 import type { LoginOptions } from "@/modules/auth/local-auth";
 import { joinRefusalText } from "@/modules/workspaces/ui/join-refusal";
@@ -35,7 +35,7 @@ import { isAccountTabKey } from "@/modules/shared/tab-storage";
 
 // Restoring a backup at setup is rare: its code (and the table of server
 // messages it uses) loads only when chosen.
-const SetupRestore = lazy(() => import("@/modules/admin/ui/setup-restore").then((m) => ({ default: m.SetupRestore })));
+const SetupRestore = lazy(() => import("@/modules/auth/ui/setup-restore").then((m) => ({ default: m.SetupRestore })));
 
 // SSO and the app's hand-offs leave the page: the way is noted when they
 // start, and the one before it comes back when the sign-in returns with an

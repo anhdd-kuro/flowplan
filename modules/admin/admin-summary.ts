@@ -31,7 +31,7 @@ import { localLoginEnabled } from "@/modules/auth/local-auth";
 import { instanceAiSettings } from "@/modules/ai/settings";
 import { activeAlerts, opsEventSummary, requireOpsAdmin, storedMaintenance, workerStatuses } from "./admin-ops";
 import { pendingRestore } from "./instance-backup";
-import { activeSeries, aiUsage, liveNumbers, requestSeries, storageTrend } from "./metrics";
+import { activeSeries, aiUsage, liveNumbers, requestSeries, storageTrend } from "@/modules/platform/metrics";
 import { pushSummary } from "@/modules/notifications/push-status";
 import { updateHintFor, type UpdateStatus } from "./update-check";
 import { installMethod } from "./diagnostics";
@@ -188,7 +188,7 @@ export async function adminSummary(now = Date.now(), update: UpdateStatus | null
       uptimeSeconds: metrics.uptimeSeconds,
     },
     // Small series for the tiles' sparklines, oldest first; null: nothing
-    // collected yet (modules/admin/metrics.ts).
+    // collected yet (modules/platform/metrics.ts).
     charts: {
       active24h: (await activeSeries(now, 24)).map((p) => p.people),
       requests24h: hourly(requests.map((p) => p.requests)),

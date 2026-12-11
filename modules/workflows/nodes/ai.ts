@@ -25,7 +25,7 @@ import { aiComplete, requireAi, AI_LIMITS, type AiRunOptions } from "@/modules/a
 import { aiJson, AI_INVALID_JSON } from "@/modules/ai/json";
 import { redactSecrets } from "@/modules/platform/redact";
 import { AiQuotaError } from "@/modules/ai/quota";
-import { estimateTokens } from "@/modules/admin/metrics";
+import { estimateTokens } from "@/modules/platform/metrics";
 import { Temporal } from "@/modules/shared/date-values";
 import { LANGUAGES } from "@/modules/i18n/i18n";
 import type { AiField } from "../catalog";

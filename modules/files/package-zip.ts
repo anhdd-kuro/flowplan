@@ -6,7 +6,7 @@
 // a package are compressed already. Loaded only when a folder is dropped.
 import { storedZipParts } from "@/modules/shared/stored-zip";
 import { tr } from "@/modules/i18n/locale-tag";
-import { UnreadableFile } from "./unreadable-file";
+import { UnreadableFile } from "@/modules/ui/unreadable-file";
 
 class TooMuch extends Error {}
 

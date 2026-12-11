@@ -48,7 +48,7 @@ import { postgresUrl } from "@/modules/platform/db-driver/context";
 import { bucketFetch, storageConfig } from "@/modules/platform/storage";
 import { waitingContainer } from "@/modules/platform/cluster/data-dir-lock";
 import { HttpError } from "@/modules/platform/http-error";
-import { requireOpsAdmin } from "./ops-admin";
+import { requireOpsAdmin } from "@/modules/workspaces/ops-admin";
 import type { Identity } from "@/modules/shared/types";
 import {
   LITESTREAM_MEMORY,

@@ -31,7 +31,7 @@ const { proposeDatabase } = await import("../modules/ai/database");
 const { recognizeHandwriting } = await import("../modules/ai/handwriting");
 const { aiWriteResponse } = await import("../modules/ai/write");
 const { aiSummaryResponse } = await import("../modules/ai/summarize");
-const { forgetAiPerson } = await import("../modules/admin/metrics");
+const { forgetAiPerson } = await import("../modules/platform/metrics");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Identity } from "../modules/shared/types";
 import type { ModelRule } from "../modules/shared/quota-shared";

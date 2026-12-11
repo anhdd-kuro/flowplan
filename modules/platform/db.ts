@@ -910,7 +910,7 @@ function migrate(d: DatabaseSync) {
         ALTER TABLE api_tokens_scoped RENAME TO api_tokens;
         RELEASE api_token_scopes;`);
   }
-  // Usage statistics of the instance (modules/admin/metrics.ts): requests, 5xx and
+  // Usage statistics of the instance (modules/platform/metrics.ts): requests, 5xx and
   // latency per minute (kept 48 hours) and per hour with the people active
   // in it (35 days), storage and disk per day, AI tokens per day and feature.
   // Counts only – no addresses, paths or people are stored.
@@ -993,7 +993,7 @@ function migrate(d: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS push_tests_run ON push_tests(run_id);`);
   // Schema 64 – push deliveries per hour, channel (relay, expo, web) and
   // result (ok, gone, forbidden, invalid, rate_limited, error) for the push
-  // status in the administration (modules/admin/metrics.ts, modules/notifications/push-status.ts).
+  // status in the administration (modules/platform/metrics.ts, modules/notifications/push-status.ts).
   // Counts only, kept as long as metrics_hour.
   d.exec(`CREATE TABLE IF NOT EXISTS metrics_push(at INTEGER NOT NULL,channel TEXT NOT NULL,result TEXT NOT NULL,count INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(at,channel,result));`);
   // Schema 65 – idempotency keys of state-changing requests (modules/platform/idempotency.ts):
@@ -3224,7 +3224,7 @@ function migrateStudyReminders(d: DatabaseSync) {
   d.exec("CREATE INDEX IF NOT EXISTS study_prefs_reminders ON study_prefs(remind_at) WHERE page_id='' AND remind_at IS NOT NULL");
 }
 // Server metrics and detailed AI statistics (modules/platform/server-metrics.ts,
-// modules/admin/metrics.ts, Administration → Überwachung → Server and → KI):
+// modules/platform/metrics.ts, Administration → Überwachung → Server and → KI):
 // - metrics_server: one row per minute and instance (each process of a
 //   host is one; '' for a single process) with the process's CPU time and memory, the limits of its
 //   container (cgroup) or host, the parts of the memory (V8 heap, external

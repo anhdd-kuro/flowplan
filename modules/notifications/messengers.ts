@@ -44,7 +44,7 @@ import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { messengerSettingsTable } from "./db-schema/messenger-settings";
 import { telegramLinksTable } from "./db-schema/telegram-links";
-import { adminUserIds } from "@/modules/auth/auth";
+import { adminUserIds } from "@/modules/instance/admin-ids";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { pickLocale, translate, type Locale } from "@/modules/i18n/i18n";
@@ -53,11 +53,15 @@ import { userLocale } from "@/modules/i18n/user-locale";
 import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
 import { openSecret, sealSecret, keyHint } from "@/modules/platform/secrets";
 import { privateAddress } from "@/modules/platform/safe-fetch";
-import { securityEvent } from "@/modules/auth/security-events";
+import { securityEvent } from "@/modules/platform/security-recorder";
 import { notificationUrl } from "@/modules/ui/page-location";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { lockedNotification } from "@/modules/page-locks/page-locks";
-import { isEncryptedPage } from "@/modules/auth/e2ee-server";
+import { isEncryptedPage } from "@/modules/workspaces/encrypted-space";
+// Registers the live nudge of a new notification (flowplanNotificationHook, which
+// disableTarget's insert triggers): the route app/api/messengers loaded it through
+// auth/e2ee-server before isEncryptedPage moved to encrypted-space.ts.
+import "@/modules/workspaces/workspace-live";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import type { NotificationKind } from "@/modules/platform/notification-kinds";
 import type { Identity, Page } from "@/modules/shared/types";

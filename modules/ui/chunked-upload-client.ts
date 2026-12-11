@@ -10,7 +10,7 @@
 import type { Progress } from "./upload-progress";
 import { ensureReadable } from "./unreadable-file";
 
-// Which files go in parts: needsParts (modules/files/upload-progress.ts, 64 MB). The
+// Which files go in parts: needsParts (modules/ui/upload-progress.ts, 64 MB). The
 // browser specs make small files go in small parts through this global
 // (Playwright's addInitScript): { threshold, partSize } in bytes.
 type TestHook = { threshold?: number; partSize?: number };

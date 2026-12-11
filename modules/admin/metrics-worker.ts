@@ -1,9 +1,9 @@
-// Starts the usage statistics (modules/admin/metrics.ts) in the Node.js server
+// Starts the usage statistics (modules/platform/metrics.ts) in the Node.js server
 // process (instrumentation.ts): the request counter and, once a minute, the
 // writing of what was counted – and the server sample (modules/platform/server-metrics.ts),
 // which runs with the usage statistics off too – and the statistics of chat
 // and calls (modules/admin/comms-stats.ts sampleComms).
-import { flushMetrics, metricsTimer, refreshMetricsEnabled } from "./metrics";
+import { flushMetrics, metricsTimer, refreshMetricsEnabled } from "@/modules/platform/metrics";
 import { instanceMetrics } from "./instance-ops";
 import { startRequestMetrics } from "@/modules/platform/request-metrics";
 import { recordServerSample, refreshSizes } from "@/modules/platform/server-metrics";

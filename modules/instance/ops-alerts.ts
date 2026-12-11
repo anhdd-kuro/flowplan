@@ -4,16 +4,19 @@
 // verbatim out of admin-ops.ts so the detection rules can send their
 // alert without importing all of admin-ops; admin-ops imports the
 // helpers back and re-exports alertEvents, AlertEvent and
-// sendSecurityAlert for its remaining callers.
+// sendSecurityAlert for its remaining callers. Moved from modules/admin to
+// modules/instance so that auth (the detection rules, the security
+// overview) and admin both read it without an upward edge.
 import { createHmac } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
+import { opsAlertsTable } from "@/modules/platform/db-schema/ops-alerts";
 import { ct } from "@/modules/platform/content-locale";
-import { instanceSettings } from "@/modules/instance/instance-settings";
+import { instanceSettings } from "./instance-settings";
 import { safeSend } from "@/modules/platform/safe-fetch";
 import { openSecret } from "@/modules/platform/secret-box";
-import { securityDetail, securityRules, type SecurityRule } from "@/modules/auth/security-kinds";
+import { securityDetail, securityRules, type SecurityRule } from "@/modules/i18n/security-kinds";
 
 // The settings stored next to the instance settings, read and written
 // by admin-ops.ts (alerts, the maintenance notice) through these two.
@@ -108,4 +111,24 @@ export async function sendSecurityAlert(rule: SecurityRule, detail: string, now 
   if (!config?.plainSecret || !config.events.includes("security")) return null;
   const title = securityRules[rule];
   return deliver(config, "security", `${ct(title.de, title.en)}${detail ? ` – ${securityDetail(detail, ct)}` : ""}`, now, { rule, severity: title.severity });
+}
+
+// What Administration → Operations shows of the alert webhook: its settings, the
+// secret and the last ten alerts sent; the security overview of auth
+// (modules/auth/security-admin.ts) reads whether a webhook takes security
+// incidents from it.
+const alerts = opsAlertsTable;
+export async function alertSettingsForAdmin() {
+  const stored = await storedAlerts();
+  return {
+    url: stored?.url || "",
+    events: stored?.events || [...alertEvents],
+    // Shown to administrators to verify the X-Flowplan-Signature header.
+    secret: stored?.plainSecret || "",
+    sent: await orm
+      .select({ event: alerts.event, day: alerts.day, sent_at: alerts.sent_at, status: alerts.status, error: alerts.error })
+      .from(alerts)
+      .orderBy(desc(alerts.sent_at))
+      .limit(10),
+  };
 }

@@ -9,7 +9,7 @@ import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-server-metrics-"));
 delete process.env.FLOWPLAN_METRICS;
 const { run, id, one, all } = await import("../modules/platform/db");
-const metrics = await import("../modules/admin/metrics");
+const metrics = await import("../modules/platform/metrics");
 const server = await import("../modules/platform/server-metrics");
 const { aiLatency, aiStatistics } = await import("../modules/ai/ai-statistics");
 const { costOf } = await import("../modules/ai/settings");

@@ -2,7 +2,7 @@
 // server answers in German; the browser shows the reader's language.
 import { localeTag, translate, type Locale } from "./i18n";
 import { PAGE_LOCALE } from "./locale-tag";
-import { securityDetail, securityRules } from "@/modules/auth/security-kinds";
+import { securityDetail, securityRules } from "@/modules/i18n/security-kinds";
 import { REPORT_LIMITS, REPORT_REASON_TEXTS } from "@/modules/publishing/content-report-reasons";
 
 const exact: Record<string, string> = {
@@ -2574,7 +2574,7 @@ const patterns: [RegExp, string][] = [
 
 // An incident of the instance for the administrators (modules/auth/security-detect.ts
 // report): in the recipient's language piece by piece – the rule's own
-// title and the detail worded anew (modules/auth/security-kinds.ts securityDetail,
+// title and the detail worded anew (modules/i18n/security-kinds.ts securityDetail,
 // #1016: a probing incident's detail was German).
 const incidentNotice = /^(Kritischer )?Sicherheitsvorfall: (.+?)(?: – (.+))?\. Details unter (?:Administration|Einstellungen → Instanz) → Sicherheit\.$/s;
 function incidentText(message: string, locale: Locale) {

@@ -37,7 +37,7 @@ import { ct } from "@/modules/platform/content-locale";
 import { limitInviter, requireAllowed } from "@/modules/platform/action-limits";
 import { isGuest, pageRole, requirePage } from "./permissions";
 import { canSharePage, sharePage } from "./page-share";
-import { encryptedSpace } from "@/modules/auth/e2ee-server";
+import { encryptedSpace } from "./encrypted-space";
 import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { notificationsChanged } from "@/modules/workspaces/workspace-live";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";

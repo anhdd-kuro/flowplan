@@ -24,7 +24,7 @@ import { isLocalAccount } from "./local-auth";
 import { isLdapAccount } from "./ldap-auth";
 import { twoFactorStatus } from "./two-factor";
 import { notificationPrefs } from "@/modules/notifications/notification-prefs";
-import { deviceLabel } from "./device-name";
+import { deviceLabel } from "@/modules/shared/device-name";
 import { subjectHash } from "./security-events";
 import type { Identity } from "@/modules/shared/types";
 import { ct } from "@/modules/platform/content-locale";

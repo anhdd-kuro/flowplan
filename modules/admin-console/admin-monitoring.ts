@@ -5,7 +5,7 @@
 // storage, deliveries, AI tokens), the queues and recent events.
 // Numbers, states and codes only – the browser words them.
 //
-// Data sources: modules/admin/metrics.ts (requests, people, tokens, storage per day –
+// Data sources: modules/platform/metrics.ts (requests, people, tokens, storage per day –
 // collected since this version), modules/platform/ops-events.ts (sign-ins and refusals),
 // and tables the instance keeps anyway (mail, push, webhooks, workers …).
 // Expensive parts (sizes per workspace, uploads by type) are cached for a
@@ -27,7 +27,7 @@ import { searchDirtyTable } from "@/modules/platform/db-schema/search-dirty";
 import { sessionsTable } from "@/modules/platform/db-schema/sessions";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { webhookDeliveriesTable } from "@/modules/platform/db-schema/webhook-deliveries";
-import { opsAlertsTable } from "@/modules/admin/db-schema/ops-alerts";
+import { opsAlertsTable } from "@/modules/platform/db-schema/ops-alerts";
 import { restartEventsTable } from "@/modules/admin/db-schema/restart-events";
 import { buildInfo } from "@/modules/platform/build-info";
 import { instanceMetrics } from "@/modules/admin/instance-ops";
@@ -56,7 +56,7 @@ import {
   routeStats,
   storageTrend,
   type RequestRange,
-} from "@/modules/admin/metrics";
+} from "@/modules/platform/metrics";
 import { pushSummary } from "@/modules/notifications/push-status";
 import { cpuByArea, serverNow, serverSeries } from "@/modules/platform/server-metrics";
 import { aiDaily } from "@/modules/ai/ai-statistics";
@@ -580,7 +580,7 @@ export type MonitoringLive = Awaited<ReturnType<typeof monitoringLive>>;
 export const MONITORING_VIEWS = ["overview", "usage", "security", "operations"] as const;
 export type MonitoringView = (typeof MONITORING_VIEWS)[number];
 
-// The figures of the live numbers the tabs use (modules/admin/metrics.ts liveNumbers
+// The figures of the live numbers the tabs use (modules/platform/metrics.ts liveNumbers
 // plus today's sign-ins and active people) – without the start page's
 // charts, recommendations and slowest routes of monitoringLive.
 async function monitoringKpis(now: number) {

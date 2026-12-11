@@ -11,7 +11,7 @@ import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-start-glance-"));
 delete process.env.FLOWPLAN_METRICS;
 const { run, id, one } = await import("../modules/platform/db");
-const metrics = await import("../modules/admin/metrics");
+const metrics = await import("../modules/platform/metrics");
 const { accountsGlance, signinsGlance, backupsGlance, monitoringGlance, monitoringStart, forgetMonitoringGlance } = await import("../modules/admin-console/admin-monitoring");
 const { backupRuns, runScheduledBackup, BACKUP_RUNS_KEEP } = await import("../modules/admin/scheduled-backup");
 const { aiDaily } = await import("../modules/ai/ai-statistics");

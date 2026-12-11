@@ -7,7 +7,7 @@ import { withReadMemo } from "@/modules/platform/read-memo";
 import { duplicateNewOptions } from "@/modules/database-model/option-search";
 import { sidebarPages, withKeptParts, workspaceMembers } from "@/modules/workspaces/bootstrap-pages";
 import { noteRequestAction } from "@/modules/platform/request-context";
-import { noteCommand } from "@/modules/admin/metrics";
+import { noteCommand } from "@/modules/platform/metrics";
 import { shiftArea } from "@/modules/platform/server-metrics";
 import { setUserTextMenu, userTextMenu } from "@/modules/documents/user-text-menu";
 import { setUserPageIcon, userPageIcon } from "@/modules/documents/user-page-icon";
@@ -146,7 +146,7 @@ import { templateFromSaved } from "@/modules/templates/journal-saved-template";
 import { transferPages } from "@/modules/documents/page-transfer";
 import { demoAllows } from "@/modules/auth/demo";
 import { adminResetLink, isLocalAccount, setLocalAdmin } from "@/modules/auth/local-auth";
-import { adminCreateAccount, adminResendWelcome } from "@/modules/auth/account-create";
+import { adminCreateAccount, adminResendWelcome } from "@/modules/admin/account-create";
 import { adminChangeEmail } from "@/modules/auth/email-change";
 import { renameMember } from "@/modules/auth/member-name";
 import { cleanDefaults, creationTime, withDefaults } from "@/modules/database-model/field-defaults";
@@ -789,7 +789,7 @@ export async function command(
   deferred?: (() => unknown)[],
 ): Promise<unknown> {
   // Time per action and the CPU of live sync for the monitoring
-  // (modules/admin/metrics.ts, modules/platform/server-metrics.ts): two counters, no I/O.
+  // (modules/platform/metrics.ts, modules/platform/server-metrics.ts): two counters, no I/O.
   const action = typeof (input as { action?: unknown })?.action === "string" ? (input as { action: string }).action : "";
   const started = performance.now();
   const area = LIVE_ACTIONS.has(action) ? shiftArea("api", "live") : null;
@@ -4743,7 +4743,7 @@ async function runCommand(
         result = { url: await adminResetLink(uuid.parse(b.userId)) };
         securityEvent("admin.user", { actorId: user.id, detail: `password reset link ${b.userId}` });
         break;
-      // "Konto anlegen" (#433, modules/auth/account-create.ts): an account with
+      // "Konto anlegen" (#433, modules/admin/account-create.ts): an account with
       // e-mail and password for someone else, and its link once more.
       case "admin.createAccount":
         requireAdmin(user);
@@ -4857,7 +4857,7 @@ async function runCommand(
         // Written with the old and new name (modules/auth/member-name.ts).
         "admin.changeName",
         "member.changeName",
-        // Written with the new account and its address (modules/auth/account-create.ts).
+        // Written with the new account and its address (modules/admin/account-create.ts).
         "admin.createAccount",
         // Written as approved or declined (modules/workspaces/share-requests.ts).
         "share.request.decide",

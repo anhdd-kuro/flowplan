@@ -2,7 +2,7 @@
 // and the live strip): CPU and memory of the Flowplan process against the
 // limits of its container, the disk, and what uses the most of it.
 //
-// Always on, with or without the usage statistics (modules/admin/metrics.ts): these
+// Always on, with or without the usage statistics (modules/platform/metrics.ts): these
 // are numbers of the process, nothing about people – except `active` (the
 // people of the last five minutes), which is only there while the usage
 // statistics are on.
@@ -39,7 +39,7 @@ import { asc, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { sqliteCacheBytes } from "./db";
 import { orm } from "./orm";
 import { metricsServerTable } from "./db-schema/metrics-server";
-import { activeRecently, diskUsage } from "@/modules/admin/metrics";
+import { activeRecently, diskUsage } from "@/modules/platform/metrics";
 import { liveHubCounts } from "@/modules/document-model/document-live";
 import { workspaceLiveCount } from "@/modules/workspaces/workspace-live";
 import { instanceId } from "./cluster/config";

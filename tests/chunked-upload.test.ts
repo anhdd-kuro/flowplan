@@ -1,5 +1,5 @@
 // Uploads in parts (#862, modules/files/chunked-upload.ts and
-// modules/files/chunked-upload-client.ts): limits at the start, part bounds, repeated
+// modules/ui/chunked-upload-client.ts): limits at the start, part bounds, repeated
 // and out-of-order parts, resume, completion with the wrong size, sweeping,
 // ownership – on disk and in the bucket's staging (cluster mode) – and the
 // browser's side (retries, resume, cancel) against the same functions.
@@ -21,7 +21,7 @@ process.env.S3_SECRET_ACCESS_KEY = "secret";
 
 const chunked = await import("../modules/files/chunked-upload");
 const { cancelUpload, putPart, startUpload, takeUpload, uploadStatus, sweepChunkedUploads, openUploads, partBytes, MIN_PART_BYTES, DEFAULT_PART_BYTES, KEEP_MS } = chunked;
-const { uploadInParts, partsOfForm } = await import("../modules/files/chunked-upload-client");
+const { uploadInParts, partsOfForm } = await import("../modules/ui/chunked-upload-client");
 const { adoptImportUpload, importUploadPath } = await import("../modules/import-export/importers/upload");
 const { HttpError } = await import("../modules/platform/http-error");
 

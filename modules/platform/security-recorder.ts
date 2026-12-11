@@ -27,8 +27,8 @@ import { securityEventsTable } from "@/modules/platform/db-schema/security-event
 import { securityIncidentsTable } from "@/modules/platform/db-schema/security-incidents";
 import { afterTransaction } from "@/modules/platform/db-driver/context";
 import { clientAddress } from "@/modules/platform/client-address";
-import { deviceLabel } from "./device-name";
-import { securityKinds, type SecurityKind, type SecuritySeverity } from "./security-kinds";
+import { deviceLabel } from "@/modules/shared/device-name";
+import { securityKinds, type SecurityKind, type SecuritySeverity } from "@/modules/i18n/security-kinds";
 
 export type SecurityEvent = {
   id: number;

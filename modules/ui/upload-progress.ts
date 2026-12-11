@@ -28,7 +28,7 @@ type Options = {
 };
 
 // Files above 64 MB for POST /api/upload go in parts (#862,
-// modules/files/chunked-upload-client.ts, loaded only then): same answer, same
+// modules/ui/chunked-upload-client.ts, loaded only then): same answer, same
 // progress, same cancel.
 const CHUNKED_THRESHOLD = 64 * 1024 * 1024;
 const partsHook = () => (globalThis as unknown as { __flowplanChunkedUpload?: { threshold?: number } }).__flowplanChunkedUpload;

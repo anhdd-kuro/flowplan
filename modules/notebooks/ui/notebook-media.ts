@@ -6,7 +6,7 @@
 // they are), uploaded like every attachment (POST /api/upload: quota, type
 // check, size limit, placeholder), and read back as PNG/JPEG for the PDF
 // export. Calls of the sticker and template library (modules/notebooks/notebook-library.ts).
-import { postUpload } from "@/modules/files/upload-progress";
+import { postUpload } from "@/modules/ui/upload-progress";
 import { api, requireConnection } from "@/modules/ui/ui/ui";
 import { idempotencyHeaders } from "@/modules/platform/idempotency-key";
 import type { InkImageBytes } from "@/modules/notebooks/ink/pdf-export";

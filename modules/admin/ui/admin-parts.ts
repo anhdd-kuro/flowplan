@@ -1,7 +1,7 @@
 // Class names shared by the administration's components (Tailwind, unit
 // U4+): the banners above the page (instance-banners.tsx, limits-notice.tsx),
 // the storage parts' colours (admin-storage.tsx) and the setup screen's
-// check mark (setup-restore.tsx), which tests/browser/token-colours.spec.ts
+// check mark (restore-parts.ts), which tests/browser/token-colours.spec.ts
 // samples too.
 
 // The banners' column. `instance-banners` and `instance-banner` stay as
@@ -45,5 +45,6 @@ export const STORAGE_PARTS = [
   "bg-chart-other",
 ] as const;
 
-// "Wiederhergestellt": the check mark in the status green.
-export const RESTORE_DONE_ICON = "text-ok";
+// "Wiederhergestellt": the check mark in the status green (the setup screen's
+// restore, modules/auth/ui/restore-parts.ts).
+export { RESTORE_DONE_ICON } from "@/modules/auth/ui/restore-parts";

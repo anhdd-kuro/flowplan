@@ -21,11 +21,11 @@ import { mobileDevicesTable } from "@/modules/platform/db-schema/mobile-devices"
 import { pushSubscriptionsTable } from "@/modules/platform/db-schema/push-subscriptions";
 import { sessionsTable } from "@/modules/platform/db-schema/sessions";
 import { pushTestsTable } from "./db-schema/push-tests";
-import { adminGroup } from "@/modules/auth/auth";
+import { adminGroup } from "@/modules/instance/admin-ids";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { ct } from "@/modules/platform/content-locale";
-import { deviceName } from "@/modules/auth/my-sessions";
+import { deviceName } from "@/modules/shared/device-name";
 import { focusActive } from "./mobile-focus";
 import { mobilePushEnabled } from "@/modules/mobile/mobile-devices";
 import { relayConfig } from "./push-relay";
