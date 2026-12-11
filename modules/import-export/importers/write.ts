@@ -34,7 +34,7 @@ import { cleanHtml, cleanHtmlState, htmlState } from "@/modules/document-model/d
 import { DOCUMENT_TOO_LARGE, MAX_DOCUMENT_HTML, assertDocumentFits, documentFits, importedDocumentTooLarge } from "../document-limits";
 import { preparedDocumentState } from "../document-import";
 import { withToggleIds } from "@/modules/document-model/block-ids";
-import { enforceQuota } from "@/modules/admin/instance-ops";
+import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { enforceUserStorage } from "@/modules/admin/user-limits";
 import { sanitizeFileName, verifiedMime } from "@/modules/files/upload-safety";
 import { storedAliases } from "@/modules/shared/aliases";
@@ -46,7 +46,7 @@ import { esc, isImage, pageRef } from "./html";
 import { MAX_IMPORT_ROWS, importFileData, importFileHead, importFileSize, maxImportPages, tooManyPages, tooManyRecords, type ImportPage, type ImportTemplate, type ImportTree } from "./types";
 import { savedDatabaseTemplateSchema } from "@/modules/databases/saved-database-template";
 import { MAX_TEMPLATE_PAYLOAD } from "@/modules/shared/template-rules";
-import { quotaCheckpoint } from "@/modules/admin/instance-ops";
+import { quotaCheckpoint } from "@/modules/instance/workspace-quota";
 import { pageIconSchema } from "@/modules/ui/page-appearance";
 import { documentAnchors, findAnchor, type DocumentAnchors } from "../import-anchors";
 import type { Field, Identity, Page, Space } from "@/modules/shared/types";

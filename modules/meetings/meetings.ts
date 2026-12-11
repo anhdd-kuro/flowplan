@@ -78,7 +78,7 @@ import { TranscribeError, transcribe, transcribeMaxBytes, transcriptionEnabled, 
 import type { TranscriptSegment } from "@/modules/shared/transcription";
 import { webmClusters, webmHeader, webmWindow } from "@/modules/transcription/webm";
 import { speakerNumbers } from "@/modules/transcription/transcript";
-import { enforceQuota } from "@/modules/admin/instance-ops";
+import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { enforceUserStorage } from "@/modules/admin/user-limits";
 import { purgeFiles } from "@/modules/files/file-trash";
 import { sanitizeFileName } from "@/modules/files/upload-safety";

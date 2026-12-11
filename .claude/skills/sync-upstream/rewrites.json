@@ -2398,7 +2398,7 @@
       "to": [
         "tests/workspace-theme.test.ts"
       ],
-      "note": "Fork-added tests or assertions (upstream's stay): a7f3f6ba9 refactor(appearance): the SQL of appearance is the Drizzle query builder. Check the default :root rule independently of the stylesheet length."
+      "note": "Fork-added tests or assertions (upstream's stay): a7f3f6ba9 refactor(appearance): the SQL of appearance is the Drizzle query builder. Check the default :root rule independently of the stylesheet length. Layout: workspaceBytes moved from modules/admin/instance-ops.ts to modules/instance/workspace-quota.ts (cc09f7dc0, redirects.json), so this test reads it there."
     },
     {
       "from": "tests/zip-import.test.ts",
@@ -8192,8 +8192,6 @@
     {
       "from": "modules/admin/instance-ops.ts",
       "names": [
-        "workspaceBytes",
-        "workspaceQuotaMb",
         "instanceMetrics",
         "workspaceUsage",
         "setWorkspaceQuota",
@@ -8202,7 +8200,18 @@
       "to": [
         "modules/admin/instance-ops.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); figure() (new) reads one number; sum and length(bytea) aggregates stay in sql`` so the driver's types are unchanged. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. workspaceBytes and workspaceQuotaMb run workspaceFigures and ownQuota, prepared once with placeholders (a hot path, #675)."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); figure() (new) reads one number; sum and length(bytea) aggregates stay in sql`` so the driver's types are unchanged. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/instance/workspace-quota.ts",
+      "names": [
+        "workspaceBytes",
+        "workspaceQuotaMb"
+      ],
+      "to": [
+        "modules/instance/workspace-quota.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); figure() (new) reads one number; sum and length(bytea) aggregates stay in sql`` so the driver's types are unchanged. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. workspaceBytes and workspaceQuotaMb run workspaceFigures and ownQuota, prepared once with placeholders (a hot path, #675). Cut verbatim out of modules/admin/instance-ops.ts (cc09f7dc0, redirects.json)."
     },
     {
       "from": "modules/admin/admin-ops.ts",
@@ -14861,7 +14870,7 @@
       "to": [
         "tests/chat-files.test.ts"
       ],
-      "note": "Untangle chat: chat.ts was cut into chat-access.ts and chat-messages.ts, so the chat namespace spreads the three files."
+      "note": "Untangle chat: chat.ts was cut into chat-access.ts and chat-messages.ts, so the chat namespace spreads the three files. Layout: workspaceBytes moved from modules/admin/instance-ops.ts to modules/instance/workspace-quota.ts (cc09f7dc0, redirects.json), so this test reads it there."
     },
     {
       "from": "tests/chat-settings.test.ts",
@@ -14885,7 +14894,7 @@
       "to": [
         "tests/clips.test.ts"
       ],
-      "note": "Untangle chat: chat.ts was cut into chat-access.ts and chat-messages.ts, so the chat namespace spreads the three files."
+      "note": "Untangle chat: chat.ts was cut into chat-access.ts and chat-messages.ts, so the chat namespace spreads the three files. Layout: workspaceBytes moved from modules/admin/instance-ops.ts to modules/instance/workspace-quota.ts (cc09f7dc0, redirects.json), so this test reads it there."
     },
     {
       "from": "tests/chat-calls.test.ts",

@@ -202,7 +202,7 @@ async function chatChannel(user: Identity, contextId: string) {
 // A file into the conversation and a message showing it, as the person who asked.
 async function postChatFile(user: Identity, contextId: string, file: RecordingFile, text: string) {
   const channel = await chatChannel(user, contextId);
-  const { enforceQuota } = await import("@/modules/admin/instance-ops");
+  const { enforceQuota } = await import("@/modules/instance/workspace-quota");
   const { enforceUserStorage } = await import("@/modules/admin/user-limits");
   const { publishUpload, unpublishUpload, uploadPath, uploadsDir } = await import("@/modules/platform/storage");
   const { sha256File } = await import("@/modules/files/file-hashes");

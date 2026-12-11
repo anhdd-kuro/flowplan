@@ -22,7 +22,7 @@ import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { ct } from "@/modules/platform/content-locale";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember } from "@/modules/workspaces/permissions";
-import { enforceQuota } from "@/modules/admin/instance-ops";
+import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { enforceUserStorage } from "@/modules/admin/user-limits";
 import { sanitizeFileName } from "@/modules/files/upload-safety";
 import { CUSTOM_PREFIX, FONT_SLOTS } from "./theme-fonts";

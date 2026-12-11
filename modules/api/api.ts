@@ -5561,7 +5561,8 @@ import { notebookArchive, notebookCommand, notebookData } from "@/modules/notebo
 import { discardTemplateDraft, openTemplateDraft, replaceTemplateContent, requireEditableTemplate, templateDraftInfo } from "@/modules/templates/template-drafts";
 import { deleteSticker, deleteTemplate, insertSticker, listStickers, listTemplates, notebookPictures, renameSticker, saveSticker, updateTemplate } from "@/modules/notebooks/notebook-library";
 import { transferSheets } from "@/modules/notebooks/notebook-organize";
-import { quotaCheckpoint, setWorkspaceQuota } from "@/modules/admin/instance-ops";
+import { setWorkspaceQuota } from "@/modules/admin/instance-ops";
+import { quotaCheckpoint } from "@/modules/instance/workspace-quota";
 import { rowChanged, rowCreated } from "@/modules/workflows/automations";
 import { workflowCommand } from "@/modules/workflows/commands";
 import { commentEvent, pageChangedEvent, pageCreatedEvent, pageMovedEvent } from "@/modules/workflows/hooks";

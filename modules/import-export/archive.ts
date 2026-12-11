@@ -24,7 +24,7 @@ import { readableTemplateCells } from "@/modules/record-access/template-cells";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { parseRecurrence, parseRepeat } from "@/modules/shared/recurrence";
-import { quotaCheckpoint } from "@/modules/admin/instance-ops";
+import { quotaCheckpoint } from "@/modules/instance/workspace-quota";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { mapFileCell } from "@/modules/database-model/file-cells";
 import { spaceColorSchema } from "@/modules/workspaces/space-appearance";

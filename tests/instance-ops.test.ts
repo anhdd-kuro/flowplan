@@ -9,12 +9,14 @@ const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
 const {
-  enforceQuota,
   instanceMetrics,
-  workspaceBytes,
   workspaceUsage,
-  workspaceQuotaMb,
 } = await import("../modules/admin/instance-ops");
+const {
+  enforceQuota,
+  workspaceBytes,
+  workspaceQuotaMb,
+} = await import("../modules/instance/workspace-quota");
 
 async function account(name: string, isAdmin = false) {
   const uid = id();

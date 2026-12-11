@@ -1714,6 +1714,17 @@
         "visibleFields",
         "readableDatabase"
       ]
+    },
+    {
+      "from": "modules/admin/instance-ops.ts",
+      "to": "modules/instance/workspace-quota.ts",
+      "names": [
+        "defaultQuotaMb",
+        "enforceQuota",
+        "quotaCheckpoint",
+        "workspaceBytes",
+        "workspaceQuotaMb"
+      ]
     }
   ],
   "packages": [

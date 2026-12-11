@@ -36,7 +36,7 @@ import { hiddenFileIds } from "@/modules/databases/row-files";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { ensureLocal } from "@/modules/platform/storage";
 import { storeUpload } from "@/modules/files/page-upload";
-import { enforceQuota } from "@/modules/admin/instance-ops";
+import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";
 import { imageInfo, jpegInfo } from "@/modules/files/image-decode";
 import { sanitizeFileName, stripLocation, verifiedMime } from "@/modules/files/upload-safety";

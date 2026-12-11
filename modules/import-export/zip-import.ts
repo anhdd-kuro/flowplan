@@ -28,7 +28,7 @@ import { splitFrontmatter } from "./frontmatter";
 import { frontmatterAliases, storedAliases } from "@/modules/shared/aliases";
 import { numberedInFrontmatter } from "@/modules/document-model/block-captions";
 import { applyPortableMeta, canManageScope, frontmatterMeta, memberByName } from "@/modules/documents/page-properties-server";
-import { enforceQuota } from "@/modules/admin/instance-ops";
+import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { enforceUserStorage } from "@/modules/admin/user-limits";
 import { boardState, storeBoardImages } from "@/modules/whiteboards/whiteboard-import-server";
 import { writeWhiteboard } from "@/modules/whiteboards/whiteboard";

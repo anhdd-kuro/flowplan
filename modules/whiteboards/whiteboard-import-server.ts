@@ -8,7 +8,7 @@ import { orm } from "@/modules/platform/orm";
 import { filesTable } from "@/modules/platform/db-schema/files";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
-import { enforceQuota } from "@/modules/admin/instance-ops";
+import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";
 import { verifiedMime } from "@/modules/files/upload-safety";
 import { createPage } from "@/modules/workspaces/seed";

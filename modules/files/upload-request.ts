@@ -18,7 +18,7 @@ import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { createFilePage, filePagePlace } from "./file-pages";
 import { createFileRecord, fileFieldChoiceOf, resolveFileField } from "./file-records";
 import { placeholderForUpload, storePlaceholder } from "./image-placeholders";
-import { enforceQuota } from "@/modules/admin/instance-ops";
+import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { imageMimes } from "@/modules/ui/page-appearance";
 import { storeUploadFile } from "./page-upload";

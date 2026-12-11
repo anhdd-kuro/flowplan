@@ -24,7 +24,7 @@ import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { readZip } from "./archive";
 import { htmlState } from "@/modules/document-model/document-server";
 import { markdownToHtmlAsync } from "./markdown-import";
-import { enforceQuota } from "@/modules/admin/instance-ops";
+import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { enforceUserStorage } from "@/modules/admin/user-limits";
 import { cellText } from "@/modules/shared/cell-text";
 import { autoDatabaseSnapshot } from "@/modules/databases/database-operations";

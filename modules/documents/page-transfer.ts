@@ -21,7 +21,7 @@ import { rowTrashTable } from "@/modules/platform/db-schema/row-trash";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { todayFavoritesTable } from "@/modules/platform/db-schema/today-favorites";
 import { HttpError } from "@/modules/platform/http-error";
-import { enforceQuota } from "@/modules/admin/instance-ops";
+import { enforceQuota } from "@/modules/instance/workspace-quota";
 import type { Field, Identity } from "@/modules/shared/types";
 
 export async function transferPages(

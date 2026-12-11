@@ -24,7 +24,7 @@ const clips = await import("../modules/calls/clips");
 const media = await import("../modules/files/clip-media");
 const rules = await import("../modules/chat/chat-rules");
 const { acceptUpload } = await import("../modules/files/upload-request");
-const { workspaceBytes } = await import("../modules/admin/instance-ops");
+const { workspaceBytes } = await import("../modules/instance/workspace-quota");
 const { setUserLimits, userBytes } = await import("../modules/admin/user-limits");
 const { localizedMessage } = await import("../modules/i18n/i18n-errors");
 

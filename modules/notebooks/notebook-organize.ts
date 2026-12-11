@@ -27,7 +27,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { quotaCheckpoint } from "@/modules/admin/instance-ops";
+import { quotaCheckpoint } from "@/modules/instance/workspace-quota";
 import { copyPageInk, deleteSurface, pageInkDocs, writeSurface } from "./page-ink-store";
 import { emptyInk, inkFiles, parseInk, serializeInk, type InkDoc } from "@/modules/shared/ink/model";
 import { cleanRecognizedText } from "@/modules/shared/ink/recognized";
