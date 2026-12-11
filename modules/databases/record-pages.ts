@@ -21,11 +21,10 @@ import { all, one, run } from "@/modules/platform/db";
 import { requireRecordParent } from "@/modules/record-access/record-parent";
 import { rowRole } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
-import { trashPageTree } from "@/modules/documents/page-trash-tree";
+import { applyMovePlan, moveForeignMeta, trashPageTree } from "./record-hooks";
 import { purgePages } from "@/modules/workspaces/page-purge";
 import { requireProtectedMovable } from "@/modules/page-locks/protected-move";
 import { claimTicketPrefix } from "@/modules/database-model/ticket-refs";
-import { applyMovePlan, moveForeignMeta } from "@/modules/documents/meta-scope-server";
 import { filterAsync } from "@/modules/shared/each-async";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 

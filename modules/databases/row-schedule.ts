@@ -16,7 +16,7 @@ import { calendarChangeSchema, calendarPatch } from "@/modules/database-model/da
 import { assertNoNewTimes } from "./cell-patch";
 import { assertFieldsWritable } from "@/modules/record-access/field-access";
 import type { Field, Identity, View } from "@/modules/shared/types";
-import { rowChanged } from "@/modules/workflows/automations";
+import { rowChanged } from "./record-hooks";
 // The properties a write changes: property write rules apply to them as
 // they do for row.update (modules/record-access/field-access.ts, #488).
 const changedKeys = (before: Record<string, unknown>, after: Record<string, unknown>) =>

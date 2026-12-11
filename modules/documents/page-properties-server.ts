@@ -70,6 +70,9 @@ import {
 } from "@/modules/shared/fold-name";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 import { rewriteTagValues, syncTagFieldOptions, syncTagFieldOptionsAsync, taggedRecords } from "@/modules/databases/tag-fields-sync";
+// Finding and creating tags live in modules/databases/tag-resolve.ts (the tag-backed properties need them).
+import { canCreateTags, canManageTaxonomy, clashMessage, nextPosition, pageTagNames, resolveTag, scopeClash, scopeOf, tagCount, tagNamesOf, type MetaScope, type MetaTable, type TagLook } from "@/modules/databases/tag-resolve";
+export { canCreateTags, canManageTaxonomy, clashMessage, nextPosition, pageTagNames, resolveTag, scopeClash, scopeOf, type MetaScope, type MetaTable, type TagLook };
 import {
   asDef,
   asTag,
@@ -109,52 +112,15 @@ const tg = pageTagsTable,
   tl = pageTagLinksTable,
   pd = pagePropertyDefsTable,
   pv = pagePropertyValuesTable;
-// The next position in a workspace's list of tags or definitions.
-export const nextPosition = (table: typeof pageTagsTable | typeof pagePropertyDefsTable, workspaceId: string) =>
-  q<number>`(select coalesce(max(${table.position}),0)+1 from ${table} where ${table.workspace_id} = ${workspaceId})`;
-const tagCount = async (workspaceId: string) => (await orm.select({ n: count() }).from(tg).where(eq(tg.workspace_id, workspaceId)))[0]?.n ?? 0;
 const propertyCount = async (workspaceId: string) => (await orm.select({ n: count() }).from(pd).where(eq(pd.workspace_id, workspaceId)))[0]?.n ?? 0;
 // The members' ids and names.
 const memberNames = async (workspaceId: string) =>
   await orm.select({ id: usersTable.id, name: usersTable.name }).from(usersTable).innerJoin(membersTable, eq(membersTable.user_id, usersTable.id)).where(eq(membersTable.workspace_id, workspaceId));
-// The tag names of a page in its order (`withTag`: ties by the tag's position).
-const tagNamesOf = async (pageId: string, withTag = true) =>
-  (
-    await orm
-      .select({ name: tg.name })
-      .from(tl)
-      .innerJoin(tg, eq(tg.id, tl.tag_id))
-      .where(eq(tl.page_id, pageId))
-      .orderBy(...(withTag ? [asc(tl.position), asc(tg.position)] : [asc(tl.position)]))
-  ).map((t) => t.name);
 
 
-export type MetaTable = "page_tags" | "page_property_defs";
-// The item a new or renamed one would clash with (#136): within one context
-// names are unique – a space's item with the workspace's and its own
-// space's, a workspace item with every scope (it is in every context).
-export async function scopeClash(table: MetaTable, workspaceId: string, spaceId: string | null, name: string, exceptId?: string) {
-  // Raw: the table named at run time and the dialect's name comparison (d().ieq).
-  return await one<{ id: string; space_id: string | null; name: string }>(
-    `SELECT id,space_id,name FROM ${table} WHERE workspace_id=? AND ${d().ieq("name")} AND ${d().isNot("id")}${spaceId ? " AND (space_id IS NULL OR space_id=?)" : ""} ORDER BY space_id IS NOT NULL LIMIT 1`,
-    workspaceId,
-    name,
-    exceptId ?? null,
-    ...(spaceId ? [spaceId] : []),
-  );
-}
-export async function clashMessage(table: MetaTable, clash: { space_id: string | null }) {
-  const space = clash.space_id ? (await orm.select({ name: spacesTable.name }).from(spacesTable).where(eq(spacesTable.id, clash.space_id)).limit(1))[0]?.name : null;
-  const what = table === "page_tags" ? "Diesen Tag" : "Eine Eigenschaft mit diesem Namen";
-  return space ? `${what} gibt es schon im Bereich „${space}“.` : `${what} gibt es schon.`;
-}
 
 // ---- Who may do what ----
 
-// Workspace owners: every scope.
-export async function canManageTaxonomy(user: Identity, workspaceId: string) {
-  return (await memberRole(user, workspaceId)) === "owner" && !(await isGuest(user, workspaceId)) && user.apiScope !== "read";
-}
 // A live space of the workspace for a scope, else 400/404; end-to-end
 // encrypted spaces have no tags or properties.
 export async function scopeSpace(workspaceId: string, spaceId: string): Promise<Space> {
@@ -171,17 +137,6 @@ export async function canManageScope(user: Identity, workspaceId: string, spaceI
   if (!spaceId || user.apiScope === "read" || await isGuest(user, workspaceId)) return false;
   const space = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=?", spaceId, workspaceId);
   return !!space && !space.deleted_at && space.owner_id === user.id && (await memberRole(user, workspaceId)) === "editor";
-}
-// New tags while tagging: members with edit rights for a space they may
-// write in; workspace tags only owners. Without a scope: whether the person
-// may create tags at all.
-export async function canCreateTags(user: Identity, workspaceId: string, spaceId?: string | null) {
-  const role = await memberRole(user, workspaceId);
-  if (!role || role === "viewer" || await isGuest(user, workspaceId) || user.apiScope === "read") return false;
-  if (spaceId === undefined) return true;
-  if (spaceId === null) return await canManageTaxonomy(user, workspaceId);
-  const space = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=?", spaceId, workspaceId);
-  return !!space && ["editor", "owner"].includes(await spaceRole(user, space) || "");
 }
 async function requireManage(user: Identity, workspaceId: string, spaceId: string | null = null) {
   await requireMember(user, workspaceId, "editor");
@@ -311,11 +266,6 @@ export async function parsePropertyValue(def: PagePropertyDef, value: unknown, w
   }
 }
 
-// Where a tag is looked up and created: a page's workspace and space (the
-// context, #136). `spaceId` null: the workspace's tags only.
-export type MetaScope = { workspaceId: string; spaceId: string | null };
-export const scopeOf = (page: Pick<Page, "workspace_id" | "space_id">): MetaScope => ({ workspaceId: page.workspace_id, spaceId: page.space_id ?? null });
-const OTHER_SPACE_TAG = "Dieser Tag gehört zu einem anderen Bereich.";
 // An existing tag of the context by id or name.
 async function findTag(scope: MetaScope, ref: string): Promise<string | undefined> {
   return (await one<{ id: string }>(
@@ -325,67 +275,6 @@ async function findTag(scope: MetaScope, ref: string): Promise<string | undefine
     ref,
     cleanTagName(ref),
   ))?.id;
-}
-// A tag of the context by id or name; a new name creates the tag in the
-// context's space (or the workspace for spaceId null) when the person may.
-// A tag of another space is refused, never silently replaced.
-// `color`: one chosen or brought along by an import, a copy or an archive
-// (modules/document-model/tag-look.ts newTagColor); without it a colour name's colour, else
-// the next in turn. `look`: the icon, whether a brought colour was
-// automatic (archives) and whether it comes from an import (a grey or
-// unknown colour there gives way to a colour name).
-export type TagLook = { icon?: string | null; auto?: boolean; imported?: boolean };
-export async function resolveTag(user: Identity | null, scope: MetaScope, ref: string, color?: string, look: TagLook = {}): Promise<string | null> {
-  const { workspaceId, spaceId } = scope;
-  const [byId] = await orm.select({ id: tg.id, space_id: tg.space_id }).from(tg).where(and(eq(tg.id, ref), eq(tg.workspace_id, workspaceId))).limit(1);
-  if (byId) {
-    if (!inScope({ spaceId: byId.space_id }, spaceId)) throw new HttpError(400, OTHER_SPACE_TAG);
-    return byId.id;
-  }
-  const name = cleanTagName(ref);
-  if (!name) return null;
-  // Raw: the dialect's name comparison (d().ieq; here and in the other name lookups).
-  const byName = await one<{ id: string }>(
-    `SELECT id FROM page_tags WHERE workspace_id=? AND (space_id IS NULL OR space_id=?) AND ${d().ieq("name")} ORDER BY space_id IS NOT NULL`,
-    workspaceId,
-    spaceId,
-    name,
-  );
-  if (byName) return byName.id;
-  if (user && !(await canCreateTags(user, workspaceId, spaceId)))
-    throw new HttpError(
-      403,
-      spaceId ? "Neue Tags legen nur Mitglieder mit Bearbeitungsrechten an." : "Tags für den ganzen Arbeitsbereich legen nur Eigentümer an.",
-    );
-  // Names, the limit and the position: one creation at a time per workspace.
-  await lockFor(`tags:${workspaceId}`);
-  const clash = await scopeClash("page_tags", workspaceId, spaceId, name);
-  if (clash) throw new HttpError(409, await clashMessage("page_tags", clash));
-  if ((await tagCount(workspaceId)) >= MAX_TAGS)
-    throw new HttpError(400, "Höchstens 1000 Tags je Arbeitsbereich.");
-  const tagId = id();
-  const chosen = newTagColor(name, color, await autoColor(workspaceId), look);
-  await orm.insert(tg).values({
-    id: tagId,
-    workspace_id: workspaceId,
-    space_id: spaceId,
-    name,
-    color: chosen.color,
-    color_auto: chosen.auto ? 1 : 0,
-    icon: cleanTagIcon(look.icon) || null,
-    position: nextPosition(tg, workspaceId),
-    created_by: user?.id ?? null,
-    created_at: Date.now(),
-  });
-  // Tag-backed database properties offer it at once (modules/databases/tag-fields.ts).
-  await syncTagFieldOptions(workspaceId);
-  return tagId;
-}
-// New tags take the colours in turn, so neighbours differ.
-async function autoColor(workspaceId: string): Promise<PageTagColor> {
-  const n = await tagCount(workspaceId);
-  const palette = PAGE_TAG_COLORS.filter((c) => c !== "gray");
-  return palette[n % palette.length];
 }
 
 async function setPageTags(user: Identity | null, page: Pick<Page, "id" | "workspace_id" | "space_id">, refs: string[]) {
@@ -452,10 +341,6 @@ export async function addPageTags(user: Identity, page: Pick<Page, "id" | "works
   return left;
 }
 
-// The names of a page's tags, in its order.
-export async function pageTagNames(pageId: string): Promise<string[]> {
-  return await tagNamesOf(pageId);
-}
 
 // ---- Commands ----
 

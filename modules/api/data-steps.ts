@@ -41,6 +41,11 @@ import { registerCommandRunner } from "@/modules/workflows/command-runner";
 
 registerCommandRunner(command);
 
+// What a record's write paths hand to the features above databases
+// (modules/databases/record-hooks.ts): registered here for the same
+// reason, before the database is opened.
+import "./record-hooks-register";
+
 type Cells = Record<string, unknown>;
 export type DataStep = { name: string; run: () => Promise<void> };
 

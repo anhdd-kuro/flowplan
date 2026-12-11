@@ -26,6 +26,10 @@ import { command } from "../api";
 import { registerCommandRunner } from "@/modules/workflows/command-runner";
 
 registerCommandRunner(command);
+// The hooks of a record's write paths (modules/databases/record-hooks.ts)
+// a job's record write calls in this thread; registered by the data steps
+// in the serving process, which this thread never loads.
+import "../record-hooks-register";
 
 const port = parentPort!;
 // A rejection nobody awaits must not end the thread (and every job with it).

@@ -21,7 +21,7 @@ import {
   orderedRowIds,
 } from "@/modules/database-model/row-order";
 import type { Identity, Row, View, Field } from "@/modules/shared/types";
-import { rowChanged } from "@/modules/workflows/automations";
+import { rowChanged } from "./record-hooks";
 export async function validateViewRowOrders(pageId: string, views: View[]) {
   const ids = new Set(
     (await all<{ id: string }>("SELECT id FROM rows WHERE page_id=?", pageId)).map(

@@ -31,7 +31,7 @@ import { cellText } from "@/modules/shared/cell-text";
 import { fileUrls } from "@/modules/database-model/file-cells";
 import { ct } from "@/modules/platform/content-locale";
 import type { Field, Identity, Page, Space } from "@/modules/shared/types";
-import { applyPortableMeta } from "@/modules/documents/page-properties-server";
+import { applyPortableMeta } from "./record-hooks";
 import { isTagField } from "@/modules/shared/tag-field";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";
 import { localUpload, publishUpload } from "@/modules/platform/storage";

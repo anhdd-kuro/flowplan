@@ -95,6 +95,14 @@ and never run the opening steps. The container's helper scripts
 entry point that opens the database adds `await import("@/modules/api/data-steps")`
 before it does.
 
+The same file registers what a record's write paths hand to the features
+above `databases` (`modules/databases/record-hooks.ts`: workflows and rules
+after a record is created or changed, task indexing of a restored record,
+the trash and move of a record's sub-pages, the tags of a record that
+becomes a page; `modules/api/record-hooks-register.ts`, which the worker
+thread loads itself). A record write before that registration fails with
+`RecordHooksNotRegisteredError`, so every entry point above also covers it.
+
 ### Worker jobs
 
 The jobs a worker thread runs (`modules/api/worker-jobs.ts`) are the

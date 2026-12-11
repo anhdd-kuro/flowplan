@@ -246,7 +246,7 @@ export async function bulkRows(
     ...(operation === "duplicate" ? { ids: [...mapping.values()] } : {}),
   };
 }
-import { rowChanged } from "@/modules/workflows/automations";
+import { rowChanged } from "./record-hooks";
 import { autoDatabaseSnapshot, databaseSnapshot, databaseVersionJson } from "./database-snapshot";
 
 export { autoDatabaseSnapshot, databaseSnapshot, databaseVersionJson };

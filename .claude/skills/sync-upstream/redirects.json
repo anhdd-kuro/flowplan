@@ -2961,6 +2961,92 @@
         "DocumentChanges"
       ],
       "importers": []
+    },
+    {
+      "from": "modules/documents/page-properties-server.ts",
+      "to": "modules/databases/tag-resolve.ts",
+      "names": [
+        "canCreateTags",
+        "resolveTag",
+        "scopeOf"
+      ],
+      "importers": [
+        "modules/databases/tag-fields.ts"
+      ]
+    },
+    {
+      "from": "modules/documents/page-properties-server.ts",
+      "to": "modules/databases/tag-resolve.ts",
+      "names": [
+        "pageTagNames"
+      ],
+      "importers": [
+        "modules/databases/page-to-record.ts"
+      ]
+    },
+    {
+      "from": "modules/documents/page-properties-server.ts",
+      "to": "modules/databases/record-hooks.ts",
+      "names": [
+        "applyPortableMeta"
+      ],
+      "importers": [
+        "modules/databases/record-to-page.ts"
+      ]
+    },
+    {
+      "from": "modules/workflows/automations.ts",
+      "to": "modules/databases/record-hooks.ts",
+      "names": [
+        "rowChanged"
+      ],
+      "importers": [
+        "modules/databases/database-operations.ts",
+        "modules/databases/row-order-server.ts",
+        "modules/databases/row-schedule.ts"
+      ]
+    },
+    {
+      "from": "modules/workflows/automations.ts",
+      "to": "modules/databases/record-hooks.ts",
+      "names": [
+        "rowCreated"
+      ],
+      "importers": [
+        "modules/databases/page-to-record.ts",
+        "modules/databases/row-transfer.ts"
+      ]
+    },
+    {
+      "from": "modules/tasks/doc-tasks.ts",
+      "to": "modules/databases/record-hooks.ts",
+      "names": [
+        "reindexRowTasks"
+      ],
+      "importers": [
+        "modules/databases/row-trash.ts"
+      ]
+    },
+    {
+      "from": "modules/documents/page-trash-tree.ts",
+      "to": "modules/databases/record-hooks.ts",
+      "names": [
+        "trashPageTree"
+      ],
+      "importers": [
+        "modules/databases/record-pages.ts"
+      ]
+    },
+    {
+      "from": "modules/documents/meta-scope-server.ts",
+      "to": "modules/databases/record-hooks.ts",
+      "names": [
+        "applyMovePlan",
+        "moveForeignMeta"
+      ],
+      "importers": [
+        "modules/databases/record-pages.ts"
+      ]
     }
   ],
   "packages": [

@@ -24,7 +24,7 @@ import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { hiddenFileIds } from "./row-files";
 import { maintainRowOrders } from "./row-order-server";
 import { ROWS_BULK_MAX } from "@/modules/shared/bulk-limits";
-import { rowCreated } from "@/modules/workflows/automations";
+import { rowCreated } from "./record-hooks";
 import { cellText } from "@/modules/shared/cell-text";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";
