@@ -2,6 +2,7 @@
 // its vectors and text) or the paper drawn as vectors – with the ink on top
 // as vectors (modules/notebooks/ink/pdf-export.ts). Runs in the browser ("Export as PDF")
 // and on the server (Markdown export), with pdf-lib.
+import { exportSheetPaper } from "../sheet-paper";
 import {
   LineCapStyle,
   PDFDocument,
@@ -23,7 +24,7 @@ import {
 } from "pdf-lib";
 import type { Matrix, PageSize } from "@/modules/shared/ink/coords";
 import type { InkDoc, InkItem } from "@/modules/shared/ink/model";
-import { effectivePaper, paperImageTiles, paperLayout, paperSize, type Paper, type PaperLayout, type PaperOverride } from "@/modules/shared/notebook-paper";
+import { paperImageTiles, paperLayout, type Paper, type PaperLayout, type PaperOverride } from "@/modules/shared/notebook-paper";
 import { drawInk, inkPdfContext, shownPageMatrix, type InkImageLoader } from "./pdf-export";
 import { DARK_INK } from "./svg";
 
@@ -43,12 +44,11 @@ export function notebookPdfSheets(
   sheets: { id: string; paper: PaperOverride; background: { file: string; page: number; width: number; height: number } | null; ink: InkDoc }[],
 ): NotebookPdfSheet[] {
   return sheets.map((sheet) => {
-    const paper = effectivePaper(defaults, sheet.paper);
-    const size = sheet.background ? { width: sheet.background.width, height: sheet.background.height } : paperSize(paper);
+    const { paper, size } = exportSheetPaper(defaults, sheet);
     return {
       size,
-      paper: sheet.background ? { ...paperLayout({ ...paper, template: "blank", color: "light" }, size) } : paperLayout(paper, size),
-      dark: !sheet.background && paper.color === "dark",
+      paper: paperLayout(paper, size),
+      dark: paper.color === "dark",
       background: sheet.background ? { file: sheet.background.file, page: sheet.background.page } : null,
       items: sheet.ink.pages[sheet.id] || [],
     };

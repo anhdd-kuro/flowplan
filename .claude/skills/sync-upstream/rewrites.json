@@ -1232,7 +1232,7 @@
       "to": [
         "tests/notebook.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Notebook export also checks that a PDF sheet with dark grid settings keeps its dimensions and light blank backing."
     },
     {
       "from": "tests/notes-databases.test.ts",
@@ -18026,6 +18026,39 @@
         "modules/ui/ui/tailwind.css"
       ],
       "note": "Tailwind: player consent preview, live bar background and iframe. The common embed frame also styles SVG item groups, and the grip bar is shared with the PDF renderer."
+    },
+    {
+      "from": "modules/notebooks/ui/notebook-view.tsx",
+      "names": [
+        "sizeOf"
+      ],
+      "to": [
+        "modules/notebooks/sheet-paper.ts"
+      ],
+      "note": "Notebook sheet dimensions and the light blank PDF backing are resolved in sheet-paper.ts."
+    },
+    {
+      "from": "modules/notebooks/ink/notebook-pdf.ts",
+      "names": [
+        "notebookPdfSheets"
+      ],
+      "to": [
+        "modules/notebooks/ink/notebook-pdf.ts",
+        "modules/notebooks/sheet-paper.ts"
+      ],
+      "note": "Notebook sheet dimensions and the light blank PDF backing are resolved in sheet-paper.ts."
+    },
+    {
+      "from": "modules/notebooks/ink-export.ts",
+      "names": [
+        "inkPicture",
+        "publicNotebookSheets"
+      ],
+      "to": [
+        "modules/notebooks/ink-export.ts",
+        "modules/notebooks/sheet-paper.ts"
+      ],
+      "note": "Notebook sheet dimensions and the light blank PDF backing are resolved in sheet-paper.ts."
     }
   ]
 }

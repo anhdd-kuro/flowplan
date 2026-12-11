@@ -51,6 +51,7 @@ import { InkLayer } from "./ink/ink-layer";
 import { InkToolbar } from "./ink/ink-toolbar";
 import { useMenuPlacement } from "./ink/menu-placement";
 import { useInkEditor, useInkShortcuts } from "./ink/use-ink-editor";
+import { sheetSize } from "../sheet-paper";
 import { useSurfaceSync } from "./ink/use-surface-sync";
 import { convertSelection } from "./ink/convert";
 import { PaperSvg, PdfBackground } from "./paper";
@@ -67,7 +68,6 @@ import {
   effectivePaper,
   moveTo,
   paperLayout,
-  paperSize,
   MAX_IMPORT_PAGES,
   MAX_SHEETS,
   type Paper,
@@ -114,8 +114,6 @@ type CommandAnswer = {
 type Place = { at: "start" } | { after: string | null };
 
 
-const sizeOf = (paper: Paper, sheet: Pick<NotebookSheet, "paper" | "background">): PageSize =>
-  sheet.background ? { width: sheet.background.width, height: sheet.background.height } : paperSize(effectivePaper(paper, sheet.paper));
 const ZOOMS = { min: 0.5, max: 3, step: 0.25 };
 const GUEST_COMMANDS = new Set(["notebook.sheet.add", "notebook.sheet.duplicate", "notebook.sheet.delete", "notebook.sheet.move"]);
 const THUMBS_KEY = "flowplan-notebook-thumbs";
@@ -187,7 +185,7 @@ export default function NotebookView({
   }, []);
   const editor = useInkEditor(initial, { active: canEdit });
   useInkShortcuts(editor, canEdit, { tools: true });
-  const sizes = useMemo(() => new Map(sheets.map((s) => [s.id, sizeOf(paper, s)])), [sheets, paper]);
+  const sizes = useMemo(() => new Map(sheets.map((s) => [s.id, sheetSize(effectivePaper(paper, s.paper), s.background)])), [sheets, paper]);
   const sizesRef = useRef(sizes);
   sizesRef.current = sizes;
   const [notice, setNotice] = useState<{ text: string; error?: boolean; action?: { label: string; run: () => void } } | null>(null);
@@ -822,7 +820,7 @@ export default function NotebookView({
       new Map(
         sheets.map((s) => {
           const own = effectivePaper(paper, s.paper);
-          return [s.id, { paper: own, layout: s.background ? null : paperLayout(own, sizeOf(paper, s)) }];
+          return [s.id, { paper: own, layout: s.background ? null : paperLayout(own) }];
         }),
       ),
     [sheets, paper],

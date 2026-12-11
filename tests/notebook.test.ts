@@ -480,12 +480,14 @@ test("PDF export: one page per sheet, paper and PDF backgrounds, ink as vectors"
   const sheets = [
     { id: "a", paper: {}, background: null, ink: on("a", pen(1)) },
     { id: "b", paper: { template: "grid" as const, orientation: "landscape" as const, color: "dark" as const }, background: null, ink: on("b", pen(2)) },
-    { id: "c", paper: {}, background: { file: fileId, page: 2, width: 612, height: 792 }, ink: on("c", pen(3), { id: "t", type: "text", color: "#e03131", size: 14, x: 40, y: 40, text: "Notiz" }) },
+    { id: "c", paper: { template: "grid" as const, color: "dark" as const }, background: { file: fileId, page: 2, width: 612, height: 792 }, ink: on("c", pen(3), { id: "t", type: "text", color: "#e03131", size: 14, x: 40, y: 40, text: "Notiz" }) },
     { id: "d", paper: {}, background: { file: "00000000-0000-4000-8000-0000000000bb", page: 1, width: 300, height: 400 }, ink: emptyInk() },
   ];
   const pages = notebookPdfSheets(paper.DEFAULT_PAPER, sheets);
   assert.equal(pages.length, 4);
   assert.equal(pages[1].dark, true);
+  assert.equal(pages[2].dark, false);
+  assert.deepEqual(pages[2].paper, { width: 612, height: 792, background: "#ffffff", shapes: [] });
   const bytes = await notebookPdf(pages, async (file) => (file === fileId ? source : null), { title: "Heft" });
   const pdf = await PDFDocument.load(bytes);
   assert.equal(pdf.getPageCount(), 4);
