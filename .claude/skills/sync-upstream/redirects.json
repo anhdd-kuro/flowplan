@@ -1918,6 +1918,66 @@
       "importers": [
         "modules/workflows/notices.ts"
       ]
+    },
+    {
+      "from": "modules/databases/row-trash.ts",
+      "to": "modules/databases/trashed-role.ts",
+      "names": [
+        "trashedRole"
+      ],
+      "importers": [
+        "modules/databases/row-files.ts"
+      ]
+    },
+    {
+      "from": "modules/databases/database-operations.ts",
+      "to": "modules/databases/database-snapshot.ts",
+      "names": [
+        "autoDatabaseSnapshot",
+        "databaseSnapshot",
+        "databaseVersionJson"
+      ],
+      "importers": [
+        "modules/databases/tag-fields-sync.ts"
+      ]
+    },
+    {
+      "from": "modules/databases/tag-fields.ts",
+      "to": "modules/databases/tag-fields-sync.ts",
+      "names": [
+        "rewriteTagValues",
+        "syncTagFieldOptions",
+        "syncTagFieldOptionsAsync",
+        "TaggedRecord",
+        "taggedRecords"
+      ],
+      "importers": [
+        "modules/documents/page-properties-server.ts"
+      ]
+    },
+    {
+      "from": "modules/documents/page-properties-server.ts",
+      "to": "modules/document-model/page-meta-read.ts",
+      "names": [
+        "asDef",
+        "asTag",
+        "contextProperties",
+        "contextTags",
+        "DefRow",
+        "listTags",
+        "pageInfo",
+        "pageMeta",
+        "setPageValue",
+        "TagRow",
+        "workspaceProperties",
+        "workspaceTags"
+      ],
+      "importers": [
+        "modules/databases/tag-fields-sync.ts",
+        "modules/databases/tag-fields.ts",
+        "modules/tasks/my-task-properties.ts",
+        "modules/templates/page-placeholders.ts"
+      ]
     }
   ],
   "packages": [

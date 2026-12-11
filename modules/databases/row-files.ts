@@ -1,7 +1,7 @@
 import { hiddenFieldsFor, stripCells } from "@/modules/record-access/field-access";
 import { all, one, sql } from "@/modules/platform/db";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
-import { trashedRole } from "./row-trash";
+import { trashedRole } from "./trashed-role";
 import type { Identity, Page } from "@/modules/shared/types";
 
 // Files of a page hidden from the person: in the file list, downloads,

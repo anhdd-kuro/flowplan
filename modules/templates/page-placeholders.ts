@@ -14,7 +14,7 @@ import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { htmlState } from "@/modules/document-model/document-server";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { contextProperties, pageMeta, setPageValue } from "@/modules/documents/page-properties-server";
+import { contextProperties, pageMeta, setPageValue } from "@/modules/document-model/page-meta-read";
 import { MAX_TEXT_VALUE, type PageInfo, type PagePropertyDef } from "@/modules/document-model/page-properties";
 import { mapHtmlPlaceholders, mapPlaceholders, placeholderTarget, placeholderValue, type PlaceholderFormat } from "@/modules/database-model/record-placeholders";
 import { builtinValue, formatFor, placeholderZone, spaceName, type BuiltinValues } from "@/modules/databases/record-template-apply";
