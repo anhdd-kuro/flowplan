@@ -16290,8 +16290,7 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
 .whiteboard.wb-layout-dock .wb-style-scroll::-webkit-scrollbar {
   display: none;
 }
-.whiteboard.wb-layout-dock .wb-style-scroll > *,
-.whiteboard.wb-layout-dock .wb-style-scroll .wb-arrange > button {
+.whiteboard.wb-layout-dock .wb-style-scroll > * {
   flex: none;
 }
 .whiteboard.wb-layout-dock .wb-style-scroll :is(button:not(.wb-swatch), .fp-select) {
@@ -16312,9 +16311,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   content: "";
   position: absolute;
   inset: -7px;
-}
-.whiteboard.wb-layout-dock .wb-style-scroll .wb-arrange {
-  position: static;
 }
 .whiteboard.wb-layout-dock .wb-running {
   top: calc(56px + var(--wb-inset-top));
@@ -21371,55 +21367,6 @@ h3 .block-reactions {
 }
 .wb-presenting button:hover {
   background: color-mix(in srgb, var(--bg) 30%, transparent);
-}
-.wb-arrange {
-  position: relative;
-  display: inline-flex;
-}
-.wb-arrange > button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.wb-arrange-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 6;
-  display: grid;
-  min-width: 210px;
-  padding: 6px;
-  border-radius: 10px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  animation: menu-in var(--motion-fast) var(--ease-standard) both;
-}
-.wb-arrange-menu small {
-  padding: 6px 6px 2px;
-  font-size: 10.5px;
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.wb-arrange-menu > button {
-  padding: 6px 8px;
-  border-radius: 7px;
-  text-align: left;
-  font-size: 12.5px;
-}
-.wb-arrange-menu > button:hover,
-.wb-arrange-row button:hover {
-  background: var(--hover);
-}
-.wb-arrange-row {
-  display: flex;
-  gap: 2px;
-}
-.wb-arrange-row button {
-  padding: 6px;
-  border-radius: 7px;
 }
 .wb-row-card strong {
   white-space: normal;
@@ -35694,10 +35641,6 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
 }
 .wb-ai-problem {
   color: var(--signal);
-}
-.wb-arrange-menu > button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
 }
 @media (max-width: 600px) {
   /* Phones: the mapping stacks, the arrow drops. */

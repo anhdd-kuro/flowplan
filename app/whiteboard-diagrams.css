@@ -14,42 +14,6 @@
   overflow: visible;
 }
 
-/* ---- style bar additions ---- */
-.wb-arrange {
-  position: relative;
-  display: inline-flex;
-}
-.wb-arrange > button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-}
-.wb-arrange-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  min-width: 180px;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  z-index: 7;
-}
-.wb-arrange-menu button {
-  text-align: left;
-  padding: 7px 10px;
-  border-radius: 6px;
-  font-size: 13px;
-  color: var(--text);
-}
-.wb-arrange-menu button:hover,
-.wb-arrange-menu button:focus-visible {
-  background: var(--hover);
-}
 .wb-link-badge {
   fill: var(--blue);
   stroke: #ffffff;

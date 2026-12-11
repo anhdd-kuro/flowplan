@@ -6,6 +6,7 @@
 // - DiagramStyleControls: connector ends, "Automatisch anordnen", click
 //   links and the timeline button in the style bar,
 // - pasting and dropping diagram texts, "Als Mermaid kopieren".
+import { ARRANGE_ANCHOR, ARRANGE_MENU } from "./arrange-styles";
 import { useMemo, useRef, useState } from "react";
 import { useMenuKeys } from "@/modules/ui/ui/menu-keys";
 import { FlowArrow, PencilSimple, TreeStructure } from "@phosphor-icons/react";
@@ -353,12 +354,12 @@ export function DiagramStyleControls({ board, selected }: { board: BoardApi; sel
       {canLayout && (
         <>
           <span className="wb-sep" />
-          <span className="wb-arrange">
+          <span className={ARRANGE_ANCHOR}>
             <button ref={layoutButton} aria-label={t("Automatisch anordnen", "Arrange automatically")} aria-haspopup="menu" aria-expanded={layoutOpen} title={t("Diagramm automatisch anordnen", "Arrange the diagram automatically")} onClick={() => setLayoutOpen(!layoutOpen)}>
               <TreeStructure size={16} /> {t("Automatisch anordnen", "Arrange automatically")}
             </button>
             {layoutOpen && (
-              <span ref={layoutMenu.ref} className="wb-arrange-menu" role="menu" aria-label={t("Automatisch anordnen", "Arrange automatically")} onKeyDown={layoutMenu.onKeyDown}>
+              <span ref={layoutMenu.ref} className={ARRANGE_MENU} role="menu" aria-label={t("Automatisch anordnen", "Arrange automatically")} onKeyDown={layoutMenu.onKeyDown}>
                 <button role="menuitem" onClick={(e) => (refocus(e), setLayoutOpen(false), runAutoLayout(board, "TB", t))}>
                   {t("Von oben nach unten", "Top to bottom")}
                 </button>

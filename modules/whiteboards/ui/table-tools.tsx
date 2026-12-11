@@ -3,6 +3,7 @@
 // header column, and background colours of whole rows and columns (#455)
 // from the board's fill palette or the colour wheel. The colour goes to the row or column of
 // the cell last clicked or edited (modules/whiteboards/whiteboard-tables.ts).
+import { ARRANGE_ANCHOR, ARRANGE_TABLE_MENU } from "./arrange-styles";
 import { useState } from "react";
 import { PaintBucket } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -91,7 +92,7 @@ export function TableTools({
       <button className={item.headerCol ? "active" : ""} aria-pressed={!!item.headerCol} onClick={() => set({ headerCol: !item.headerCol })}>
         {t("Kopfspalte", "Header column")}
       </button>
-      <span className="wb-arrange">
+      <span className={ARRANGE_ANCHOR}>
         <button
           aria-label={t("Farbe von Zeile oder Spalte", "Colour of row or column")}
           title={t("Zeilen und Spalten färben", "Colour rows and columns")}
@@ -101,7 +102,7 @@ export function TableTools({
           <PaintBucket size={16} />
         </button>
         {open && (
-          <span ref={fitBarMenu} className="wb-arrange-menu wb-table-colors" role="dialog" aria-label={t("Tabellenfarben", "Table colours")}>
+          <span ref={fitBarMenu} className={ARRANGE_TABLE_MENU} role="dialog" aria-label={t("Tabellenfarben", "Table colours")}>
             <small>{t("Färben", "Colour")}</small>
             <Select aria-label={t("Zeile oder Spalte", "Row or column")} value={`${kind}:${index}`} onChange={(e) => setTarget(e.target.value as Target)}>
               <optgroup label={t("Zeilen", "Rows")}>

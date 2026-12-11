@@ -16881,6 +16881,40 @@
         "modules/settings/ui/admin/monitoring-kpis.tsx"
       ],
       "note": "Tailwind: the five overview key figures own their grid, links, labels, values, trends, warning meter and delta tones. The 340px container rule still applies to the shared health list."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".whiteboard.wb-layout-dock .wb-style-scroll > *, .whiteboard.wb-layout-dock .wb-style-scroll .wb-arrange > button",
+        ".whiteboard.wb-layout-dock .wb-style-scroll .wb-arrange",
+        ".wb-arrange",
+        ".wb-arrange > button",
+        ".wb-arrange-menu",
+        ".wb-arrange-menu small",
+        ".wb-arrange-menu > button",
+        ".wb-arrange-menu > button:hover, .wb-arrange-row button:hover",
+        ".wb-arrange-row",
+        ".wb-arrange-row button",
+        ".wb-arrange-menu > button:disabled"
+      ],
+      "to": [
+        "modules/whiteboards/ui/arrange-styles.ts"
+      ],
+      "note": "Whiteboard arrange controls share toolbar anchor, heading, row and menu utilities. The dock scroller still owns flex sizing for all its direct children."
+    },
+    {
+      "from": "app/whiteboard-diagrams.css",
+      "names": [
+        ".wb-arrange",
+        ".wb-arrange > button",
+        ".wb-arrange-menu",
+        ".wb-arrange-menu button",
+        ".wb-arrange-menu button:hover, .wb-arrange-menu button:focus-visible"
+      ],
+      "to": [
+        "modules/whiteboards/ui/arrange-styles.ts"
+      ],
+      "note": "The diagram sheet supplied the effective column layout and button styles for all six arrange menus. The link, tag, table and colour dialogs retain their specialised styles."
     }
   ]
 }

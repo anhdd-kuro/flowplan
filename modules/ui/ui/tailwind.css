@@ -1626,6 +1626,7 @@
 @source "../../whiteboards/ui/rack-panels.tsx";
 @source "../../whiteboards/ui/rack-card.tsx";
 @source "../../whiteboards/ui/rack-cable.tsx";
+@source "../../whiteboards/ui/arrange-styles.ts";
 @source "../../whiteboards/ui/draft-field.tsx";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";

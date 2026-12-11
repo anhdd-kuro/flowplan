@@ -1543,6 +1543,69 @@ const diagramBoard = async (page, ctx) => {
   await visible(wb.locator(".wb-item.wb-timeline"));
   return wb;
 };
+// Exercise the actual selection toolbar. The frame on this board also gives
+// the link dialog a heading and a direct action below its nested form.
+const arrangeControl = async (page, ctx, name, hover) => {
+  const wb = await diagramBoard(page, ctx);
+  await wb.locator(".wb-item.wb-sticky").click();
+  if (name === "Arrange") await page.keyboard.press("ControlOrMeta+a");
+  const bar = wb.locator(".wb-style-bar");
+  const trigger = bar.getByRole("button", { name, exact: true });
+  await trigger.click();
+  const menu = bar.getByRole(name === "Arrange" ? "menu" : "dialog", { name, exact: true });
+  await visible(menu);
+  if (hover) await menu.getByRole("menuitem", { name: hover, exact: true }).hover();
+  await settle(page);
+};
+// A table connected to a note exposes the two other users of the same menu.
+const connectedTablePrepare = async (command, ids, admin) => {
+  if (ids.connectedTableId) return;
+  await purgeFixtures(command, admin, ["Connected table"]);
+  const { workspaceId, spaceId } = ids;
+  const board = await command({ action: "page.create", workspaceId, spaceId, title: "Connected table", kind: "whiteboard" });
+  const { whiteboard } = await (await admin.api.get(`/api/pages/${board.id}`)).json();
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, Buffer.from(whiteboard.state, "base64"));
+  const before = Y.encodeStateVector(doc);
+  for (const [id, props] of Object.entries({
+    table: { type: "table", x: 0, y: 0, w: 180, h: 80, z: 0, cells: [["A", "B"], ["1", "2"]] },
+    note: { type: "sticky", x: 240, y: 0, w: 120, h: 100, z: 1, text: "Note" },
+    second: { type: "sticky", x: 240, y: 120, w: 120, h: 100, z: 3, text: "Second note" },
+    edge: { type: "connector", x: 180, y: 40, w: 60, h: 1, z: 2, from: { id: "table", x: 1, y: 0.5 }, to: { id: "note", x: 0, y: 0.5 } },
+  })) doc.getMap("items").set(id, new Y.Map(Object.entries(props)));
+  await command({ action: "whiteboard.sync", pageId: board.id, generation: whiteboard.generation, update: Buffer.from(Y.encodeStateAsUpdate(doc, before)).toString("base64") });
+  const at = new Date(FIXED_TIME.getTime() - 5000).toISOString().slice(0, 19).replace("T", " ");
+  inDatabase(admin, (db) => db.prepare("UPDATE pages SET updated_at=? WHERE id=?").run(at, board.id));
+  ids.connectedTableId = board.id;
+};
+const connectedTableMenu = async (page, ctx, layout) => {
+  await go(page, ctx, `#page=${ctx.ids.connectedTableId}`);
+  const wb = page.locator(".whiteboard");
+  await wb.locator(".wb-item.wb-table").click();
+  if (layout) await page.keyboard.press("ControlOrMeta+a");
+  const bar = wb.locator(".wb-style-bar");
+  await bar.getByRole("button", { name: layout ? "Arrange automatically" : "Colour of row or column", exact: true }).click();
+  if (layout) {
+    await page.keyboard.press("ArrowDown");
+    await visible(bar.getByRole("menuitem", { name: "Left to right" }).and(page.locator(":focus-visible")));
+  } else await visible(bar.getByRole("dialog", { name: "Table colours" }));
+  await settle(page);
+};
+const disabledArrangePrepare = async (command, ids, admin) => {
+  await connectedTablePrepare(command, ids, admin);
+  await aiOn(command, ids);
+  await command({ action: "ai.rule", targetId: ids.connectedTableId, mode: "exclude" });
+};
+const disabledArrangeAction = async (page, ctx) => {
+  const id = ctx.ids.connectedTableId;
+  await go(page, ctx, `#page=${id}`);
+  const wb = page.locator(".whiteboard");
+  await wb.locator(".wb-item.wb-table").click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await wb.getByRole("button", { name: "Arrange", exact: true }).click();
+  await visible(wb.getByRole("menuitem", { name: "Group by theme (AI)", disabled: true }));
+  await settle(page);
+};
 // "Insert and more" (desktop) or "More tools" (phones), then the entry.
 const diagramInsert = async (page, ctx, name) => {
   const wb = await diagramBoard(page, ctx);
@@ -7175,6 +7238,15 @@ export const STATES = [
   { name: "wb-rack-details-cable", prepare: rackPrepare, open: (p, c) => rackDetails(p, c, "cable") },
   { name: "wb-rack-details-cable-dark", dark: true, prepare: rackPrepare, open: (p, c) => rackDetails(p, c, "cable") },
   { name: "phone-wb-rack-details-cable", phone: true, prepare: rackPrepare, open: (p, c) => rackDetails(p, c, "cable") },
+  { name: "wb-arrange-row-hover", locale: "en-US", prepare: diagramPrepare, open: (p, c) => arrangeControl(p, c, "Arrange", "Align left") },
+  { name: "wb-arrange-action-dark", locale: "en-US", dark: true, prepare: diagramPrepare, open: (p, c) => arrangeControl(p, c, "Arrange", "Stack as a row") },
+  { name: "phone-wb-arrange", locale: "en-US", phone: true, prepare: diagramPrepare, open: (p, c) => arrangeControl(p, c, "Arrange") },
+  { name: "wb-arrange-link", locale: "en-US", prepare: diagramPrepare, open: (p, c) => arrangeControl(p, c, "Link") },
+  { name: "wb-arrange-tags", locale: "en-US", prepare: diagramPrepare, open: (p, c) => arrangeControl(p, c, "Tags") },
+  { name: "wb-arrange-colour", locale: "en-US", prepare: diagramPrepare, open: (p, c) => arrangeControl(p, c, "Custom note colour") },
+  { name: "wb-arrange-table", locale: "en-US", prepare: connectedTablePrepare, open: (p, c) => connectedTableMenu(p, c, false) },
+  { name: "wb-arrange-layout-focus", locale: "en-US", prepare: connectedTablePrepare, open: (p, c) => connectedTableMenu(p, c, true) },
+  { name: "wb-arrange-disabled", locale: "en-US", prepare: disabledArrangePrepare, open: disabledArrangeAction },
   // The account's look last: they change what every later state sees.
   {
     name: "workspace-look",
@@ -7182,9 +7254,10 @@ export const STATES = [
       // The facilitation, diagram and rack states' pages gone, from the
       // trash too: every page of those titles, also one a failed prepare
       // left; the rack states' own device first (it needs their board).
+      await aiOff(command);
       await purgeRackTemplates(admin, ids.rackBoardId);
-      await purgeFixtures(command, admin, [...MODERATION_PAGES, ...DIAGRAM_PAGES, ...RACK_PAGES]);
-      for (const key of ["moderationId", "diagramBoardId", "diagramDataId", "rackBoardId"]) delete ids[key];
+      await purgeFixtures(command, admin, [...MODERATION_PAGES, ...DIAGRAM_PAGES, "Connected table", ...RACK_PAGES]);
+      for (const key of ["moderationId", "diagramBoardId", "diagramDataId", "rackBoardId", "connectedTableId"]) delete ids[key];
       // The administration's states above undone: the account back, banners and maintenance gone.
       inDatabase(admin, (db) => db.prepare("UPDATE users SET demo_until=NULL").run());
       for (const banner of (await adminOps(admin, { action: "banners.list" })).banners) await adminOps(admin, { action: "banners.delete", id: banner.id });

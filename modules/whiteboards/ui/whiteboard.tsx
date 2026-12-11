@@ -1,4 +1,5 @@
 "use client";
+import { ARRANGE_ANCHOR, ARRANGE_MENU, ARRANGE_ROW } from "./arrange-styles";
 import { postUpload } from "@/modules/files/upload-progress";
 import { enterFullscreen, leaveFullscreen } from "@/modules/shared/fullscreen";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
@@ -3748,7 +3749,7 @@ export default function Whiteboard({
           {movable().length >= 2 && (
             <>
               <span className="wb-sep" />
-              <span className="wb-arrange">
+              <span className={ARRANGE_ANCHOR}>
                 <button
                   ref={arrangeButton}
                   aria-label={t("Anordnen", "Arrange")}
@@ -3760,9 +3761,9 @@ export default function Whiteboard({
                   <Rows size={16} /> {t("Anordnen", "Arrange")}
                 </button>
                 {arrangeOpen && (
-                  <span ref={arrangeMenuRef} className="wb-arrange-menu" role="menu" aria-label={t("Anordnen", "Arrange")} onKeyDown={arrangeMenu.onKeyDown}>
+                  <span ref={arrangeMenuRef} className={ARRANGE_MENU} role="menu" aria-label={t("Anordnen", "Arrange")} onKeyDown={arrangeMenu.onKeyDown}>
                     <small>{t("Ausrichten", "Align")}</small>
-                    <span className="wb-arrange-row">
+                    <span className={ARRANGE_ROW}>
                       <button role="menuitem" title={t("Links", "Left")} aria-label={t("Links ausrichten", "Align left")} onClick={() => arrange("left")}><AlignLeft size={16} /></button>
                       <button role="menuitem" title={t("Mitte", "Centre")} aria-label={t("Horizontal zentrieren", "Centre horizontally")} onClick={() => arrange("center")}><AlignCenterHorizontal size={16} /></button>
                       <button role="menuitem" title={t("Rechts", "Right")} aria-label={t("Rechts ausrichten", "Align right")} onClick={() => arrange("right")}><AlignRight size={16} /></button>
