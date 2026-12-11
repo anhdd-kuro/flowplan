@@ -8,6 +8,7 @@ import { Trash } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { ResponsiveTable, SaveState, useSaveState } from "@/modules/ui/ui/form-primitives";
+import { AdminTableFrame } from "./admin-table-frame";
 import { useAdminData } from "../admin-context";
 import { AdminLoading } from "../shell";
 import { AdminStatus, InstanceNumber, InstanceText, NumberInput } from "./parts";
@@ -247,7 +248,7 @@ function GroupLimits() {
       actions={<SaveState status={status} />}
     >
       {rows.length > 0 && (
-        <div className="mon-table group-limits-table">
+        <AdminTableFrame className="group-limits-table">
           <ResponsiveTable
             label={t("Grenzen pro Gruppe", "Limits per group")}
             rows={rows}
@@ -412,7 +413,7 @@ function GroupLimits() {
               "Additional (add-on): the group’s storage is added to the person’s limit (a group or the default) instead of being compared with their other groups – not when the person has their own value.",
             )}
           </p>
-        </div>
+        </AdminTableFrame>
       )}
       <GroupPicker
         label={t("Gruppe hinzufügen", "Add a group")}

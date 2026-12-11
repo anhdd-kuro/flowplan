@@ -1718,6 +1718,9 @@
   --color-health-off: var(--chip-gray-bg);
   --color-health-off-foreground: var(--chip-gray-fg);
 }
+/* Match the shared .responsive-table switch in globals.css, including when the root font size changes. */
+@custom-variant admin-table-narrow (@container main (width <= 767.98px));
+@source "../../settings/ui/admin/admin-table-frame.tsx";
 @source "../../settings/ui/admin/monitoring-server.tsx";
 @source "../../settings/ui/admin/monitoring-share-bar.tsx";
 @source "../../settings/ui/admin/monitoring-traffic.tsx";

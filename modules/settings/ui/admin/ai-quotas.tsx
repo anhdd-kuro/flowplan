@@ -13,6 +13,7 @@ import { api, reportError } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { ResponsiveTable, SaveState, Switch, useSaveState } from "@/modules/ui/ui/form-primitives";
+import { AdminTableFrame } from "./admin-table-frame";
 import { NumberInput } from "./parts";
 import { AfterLimitField, AfterSelect, choiceText, DefaultModelSelect, LimitInput, modelSource, PERIOD_NAMES, ROLE_NAMES } from "./ai-rule";
 import { upToLabel } from "@/modules/ai/ui/ai-model-choice";
@@ -124,7 +125,7 @@ export function AiQuotasSection({ part }: { part: "limits" | "usage" }) {
         </p>
         <PeopleTable view={view} amount={amount} />
         <h3 className="mon-subhead ai-quota-sub">{t("Nach Gruppe", "By group")}</h3>
-        <div className="mon-table">
+        <AdminTableFrame>
           <ResponsiveTable
             label={t("Nach Gruppe", "By group")}
             rows={view.groups.filter((g) => g.used > 0 || g.tokens > 0)}
@@ -150,9 +151,9 @@ export function AiQuotasSection({ part }: { part: "limits" | "usage" }) {
               { key: "tokens", header: t("Tokens", "Tokens"), align: "end", hideOnPhone: true, render: (g) => g.tokens.toLocaleString(LOCALE_TAG) },
             ]}
           />
-        </div>
+        </AdminTableFrame>
         <h3 className="mon-subhead ai-quota-sub">{t("Nach Modell", "By model")}</h3>
-        <div className="mon-table">
+        <AdminTableFrame>
           <ResponsiveTable
             label={t("Nach Modell", "By model")}
             rows={view.models}
@@ -174,7 +175,7 @@ export function AiQuotasSection({ part }: { part: "limits" | "usage" }) {
               { key: "cost", header: t("Kosten (geschätzt)", "Cost (estimated)"), align: "end", render: (m) => (m.cost === null ? "–" : m.cost.toLocaleString(LOCALE_TAG, { style: "currency", currency: view.currency, maximumFractionDigits: 2 })) },
             ]}
           />
-        </div>
+        </AdminTableFrame>
       </SettingGroup>
     </>
   );
@@ -327,7 +328,7 @@ function QuotaLimitsTable({ view, save, saveRule }: { view: AdminQuotaView; save
       )}
       actions={<a href="#settings/instance/limits/limits-file">{t("Export / Import der Tarife", "Export / import of the plans")}</a>}
     >
-      <div className="mon-table ai-quota-limits">
+      <AdminTableFrame className="ai-quota-limits">
         <ResponsiveTable
           label={t("Grenzen", "Limits")}
           rows={rows}
@@ -402,7 +403,7 @@ function QuotaLimitsTable({ view, save, saveRule }: { view: AdminQuotaView; save
             },
           ]}
         />
-      </div>
+      </AdminTableFrame>
       <p className="ai-quota-model-note muted">
         {t(
           `Modell: Eine Person nutzt ihr eigenes Modell, sonst das leistungsfähigste ihrer Gruppen und Rollen (das teuerste laut Preisliste), sonst den Standard der Instanz (${view.model.provider?.model || "–"}). „Bis … – frei wählbar“ erlaubt auch die kleineren Modelle der Instanz: Wer mehr als ein Modell darf, wählt selbst im KI-Fenster (Standard: das leistungsfähigste; Workflows nutzen immer den Standard). Nur für den Anbieter der Instanz; eigene Anbieter und die KI auf dem Gerät wählen selbst.`,
@@ -478,7 +479,7 @@ function PeopleTable({ view, amount }: { view: AdminQuotaView; amount: (n: numbe
           </Select>
         </label>
       </div>
-      <div className="mon-table">
+      <AdminTableFrame>
         <ResponsiveTable
           label={t("Nach Person", "By person")}
           rows={rows}
@@ -493,7 +494,7 @@ function PeopleTable({ view, amount }: { view: AdminQuotaView; amount: (n: numbe
             { key: "model", header: t("Modell", "Model"), hideOnPhone: true, render: (p) => (p.model ? <span title={p.model.allowed ? `${modelSource(p.model, t)} · ${choiceText(p.model, t)}` : modelSource(p.model, t)}>{p.model.allowed ? upToLabel(p.model.allowed[0], t) : p.model.model}</span> : "–") },
           ]}
         />
-      </div>
+      </AdminTableFrame>
     </>
   );
 }

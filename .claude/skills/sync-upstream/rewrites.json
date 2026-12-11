@@ -18947,6 +18947,24 @@
       "names": ["Bar"],
       "to": ["modules/settings/ui/admin/monitoring-share-bar.tsx"],
       "note": "The server memory and CPU lists use ShareBar for the same fixed-height, percentage-width SVG."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".mon-table",
+        ".mon-table .responsive-table tr:last-child td",
+        ".mon-table .responsive-table :is(th, td):first-child",
+        ".mon-table .responsive-table :is(th, td):last-child",
+        "@container main (max-width: 767.98px) › .mon-table .responsive-table",
+        "@container main (max-width: 767.98px) › .mon-table .responsive-table :is(th, td):is(:first-child, :last-child)"
+      ],
+      "classes": [
+        "mon-table"
+      ],
+      "to": [
+        "modules/settings/ui/admin/admin-table-frame.tsx"
+      ],
+      "note": "The shared admin table frame clips the lower corners and spaces responsive table cells in monitoring, push, limits, AI quotas and AI statistics."
     }
   ]
 }

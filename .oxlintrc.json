@@ -1580,7 +1580,7 @@
     {
       "files": ["modules/settings/ui/admin/monitoring-operations.tsx"],
       "rules": {
-        "shadcn/no-unknown-classes": ["error", { "allow": ["button", "danger", "mon-error", "mon-sent", "mon-table", "mon-value", "muted"] }],
+        "shadcn/no-unknown-classes": ["error", { "allow": ["button", "danger", "mon-error", "mon-sent", "mon-value", "muted"] }],
         "shadcn/no-raw-colors": "error",
         "shadcn/no-arbitrary-values": ["error", { "allow": ["grid-cols-[0.5rem_minmax(0,1fr)_auto]", "first:[border-top:0]", "rounded-[50%]", "bg-position-[initial]", "font-[550]"] }],
         "shadcn/require-static-classes": "error",
@@ -1598,7 +1598,7 @@
       }
     },
     {
-      "files": ["modules/settings/ui/admin/monitoring-event-list.tsx", "modules/settings/ui/admin/monitoring-icon-colors.ts", "modules/settings/ui/admin/monitoring-disclosure.ts"],
+      "files": ["modules/settings/ui/admin/admin-table-frame.tsx", "modules/settings/ui/admin/monitoring-event-list.tsx", "modules/settings/ui/admin/monitoring-icon-colors.ts", "modules/settings/ui/admin/monitoring-disclosure.ts"],
       "rules": {
         "shadcn/no-unknown-classes": ["error", { "allow": ["mon-events", "sr-only"] }],
         "shadcn/no-raw-colors": "error",
@@ -1610,7 +1610,7 @@
     {
       "files": ["modules/settings/ui/admin/monitoring-server.tsx"],
       "rules": {
-        "shadcn/no-unknown-classes": ["error", { "allow": ["muted", "setting-group", "mon-card", "mon-card-body", "mon-table", "mon-finding"] }],
+        "shadcn/no-unknown-classes": ["error", { "allow": ["muted", "setting-group", "mon-card", "mon-card-body", "mon-finding"] }],
         "shadcn/no-raw-colors": "error",
         "shadcn/no-arbitrary-values": ["error", { "allow": ["grid-cols-[minmax(0,1fr)_auto]", "bg-position-[initial]"] }],
         "shadcn/require-static-classes": "error",
