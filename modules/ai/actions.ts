@@ -41,7 +41,7 @@ import { requireRow } from "@/modules/record-access/require-row";
 import { readOnlyFieldIds } from "@/modules/record-access/field-access";
 import { readableDatabase } from "@/modules/record-access/visible-fields";
 import { validateCellPatch } from "@/modules/databases/database-operations";
-import { markdownToHtml } from "@/modules/import-export/markdown-import";
+import { markdownToHtml } from "@/modules/document-model/markdown-import";
 import { aiAnswerHref } from "./insert";
 import { cleanHtml, htmlState, htmlJson } from "@/modules/document-model/document-server";
 import { documentSchema } from "@/modules/document-model/document-schema";

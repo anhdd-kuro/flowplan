@@ -44,7 +44,7 @@ import { isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import { clozeFilled, clozeNumbers } from "@/modules/study/study-cloze";
 import { foldChoice, htmlPlain, splitCardHtml, usesDocument } from "@/modules/study/study-content";
 import { documentHtml } from "@/modules/study/study-deck";
-import { markdownToHtml } from "@/modules/import-export/markdown-import";
+import { markdownToHtml } from "@/modules/document-model/markdown-import";
 import { typeOfOption, type CardType, type StudySettings } from "@/modules/shared/study-schema";
 import { estimateTokens } from "@/modules/admin/metrics";
 import type { Field, Identity, Page } from "@/modules/shared/types";

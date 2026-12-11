@@ -6,7 +6,7 @@
 import { Slice, type Fragment, type Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, Selection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { markdownToRawHtml } from "@/modules/import-export/markdown-html";
+import { markdownToRawHtml } from "@/modules/document-model/markdown-html";
 import { fenceLanguage } from "@/modules/document-model/code-languages";
 import { markdownSymbol } from "@/modules/document-model/task-status";
 import { expandLinkHandles, pageLinkHref, type LinkTarget } from "./links";
