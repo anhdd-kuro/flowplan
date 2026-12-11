@@ -18092,6 +18092,25 @@
       "note": "Tailwind: queue list layout, status dots and status text in the operations tab."
     },
     {
+      "from": "app/globals.css",
+      "names": [
+        ".mon-sent",
+        ".mon-sent h3",
+        ".mon-sent ul",
+        ".mon-sent li",
+        ".mon-sent small",
+        "@container main (max-width: 767.98px) › .mon-sent, .mon-form-actions"
+      ],
+      "prefixes": [
+        "mon-sent"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-operations.tsx",
+        "app/globals.css"
+      ],
+      "note": "Tailwind: worker delivery history uses utilities. The same declarations still style the admin alert history under [data-alert-history]. Keep .mon-form-actions in the grouped container rule."
+    },
+    {
       "from": "modules/onboarding/getting-started.ts",
       "names": [
         "gettingStartedAfterCommand"

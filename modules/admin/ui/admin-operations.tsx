@@ -12,8 +12,7 @@ import { confirmAsk } from "@/modules/ui/ui/confirm-dialog";
 
 // The form's parts (Tailwind, unit U4+). The actions row keeps `no-select`:
 // the chrome rule of app/globals.css matched the old class name (`-actions`).
-// "Zuletzt gesendet" keeps `mon-sent`, whose rules the monitoring's
-// operations tab shares (modules/settings/ui/admin/monitoring-operations.tsx).
+// The alert history keeps its legacy styling and the shared mon-sent hook.
 const ACTIONS = "no-select flex flex-wrap items-center gap-2 py-3.5 px-5.5 border-t border-t-border admin-main-narrow:py-3 admin-main-narrow:px-4";
 const CHECK = "flex flex-row items-center gap-2.5 min-h-9 m-0 text-md-plus font-normal cursor-pointer admin-main-narrow:min-h-11";
 const CHECK_INPUT = "flex-none size-4.5 m-0";
@@ -121,7 +120,7 @@ export function AlertsForm({
         </div>
       </form>
       {!!alerts.sent.length && (
-        <div className="mon-sent">
+        <div className="mon-sent" data-alert-history>
           <h3>{t("Zuletzt gesendet", "Last sent")}</h3>
           <ul>
             {alerts.sent.map((s) => (
