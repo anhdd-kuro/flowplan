@@ -1,11 +1,13 @@
 // The executions of the node types (modules/workflows/catalog.ts describes them).
+// Not here: the two journal steps (action.journal.append, action.journal.read),
+// which need the journal and the Markdown import, both above workflows; they
+// register themselves from modules/import-export/nodes/journal.ts.
 import { logicApproval, logicForeach, logicIf, logicSet, logicStop, logicSwitch, logicWait } from "./logic";
 import { notifyChat, notifyEmail, notifyPerson } from "./notify";
 import { pageAppend, pageCreate, pageMove, pageTag, taskCreate } from "./pages";
 import { recordCreate, recordFind, recordTemplate, recordUpdate } from "./records";
 import { aiClassify, aiExtract, aiPrompt, aiSummarize, aiTitle } from "./ai";
 import { httpRequest } from "./http";
-import { journalAppend, journalRead } from "./journal";
 import type { NodeImpl } from "./types";
 import { registerNodeImpls } from "../node-registry";
 
@@ -26,8 +28,6 @@ export const NODE_IMPLS: Record<string, NodeImpl> = {
   "action.page.tag": pageTag,
   "action.page.move": pageMove,
   "action.task.create": taskCreate,
-  "action.journal.append": journalAppend,
-  "action.journal.read": journalRead,
   "notify.person": notifyPerson,
   "notify.email": notifyEmail,
   "notify.chat": notifyChat,

@@ -402,7 +402,7 @@ const OUT: Record<string, [string, string]> = {
   titleChanged: ["Titel gesetzt", "Title set"],
 };
 // A journal day's "An diesem Tag erledigt" (#273): "Title (page or database)"
-// each, as the run's person sees the list (modules/workflows/nodes/journal.ts).
+// each, as the run's person sees the list (modules/import-export/nodes/journal.ts).
 const completedOut: OutputField = { key: "completed", label: OUT.completed, type: "list", item: "text" };
 
 // Typed fields that an AI answer fills (ai.extract, ai.prompt as JSON).

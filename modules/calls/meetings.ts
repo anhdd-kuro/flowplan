@@ -648,14 +648,14 @@ export async function takeActionItems(user: Identity, input: unknown) {
     .from(docTasksTable)
     .where(and(eq(docTasksTable.page_id, b.pageId), eq(docTasksTable.row_id, ""), eq(docTasksTable.checked, 0)))
     .orderBy(asc(docTasksTable.idx));
-  const { captureRecord } = await import("@/modules/capture/capture");
+  const command = registeredCommandRunner();
   const created: { text: string; rowId: string }[] = [];
   for (const task of tasks) {
     const text = task.text.trim();
     if (!text) continue;
     const key = taskKey(text);
     if ((await orm.select({ x: sql`1` }).from(schedActionsTable).where(and(eq(schedActionsTable.page_id, b.pageId), eq(schedActionsTable.task_key, key))).limit(1))[0]) continue;
-    const record = await captureRecord(user, { pageId: b.databaseId, title: text.slice(0, 300), article: `<p><a href="/${meetingHash(m.id)}">${esc(m.title)}</a></p>` });
+    const record = (await command(user, { action: "capture.record", pageId: b.databaseId, title: text.slice(0, 300), article: `<p><a href="/${meetingHash(m.id)}">${esc(m.title)}</a></p>` }, true)) as { rowId: string };
     await orm
       .insert(schedActionsTable)
       .values({ meeting_id: m.id, page_id: b.pageId, task_key: key, record_page: b.databaseId, row_id: record.rowId, created_by: user.id, created_at: Date.now() })

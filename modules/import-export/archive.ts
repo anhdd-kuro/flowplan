@@ -5,7 +5,7 @@ import { exportNavigation, importNavigation } from "@/modules/workspaces/workspa
 import { IN_MEMORY_FILE_MB } from "@/modules/instance/upload-limit";
 import { exportLook, FONT_LIMITS, importLook, storedTheme } from "@/modules/appearance/workspace-fonts";
 import { importLinkRules, workspaceLinkRules } from "@/modules/editor-kit/auto-link-rules";
-import { chatArchive } from "@/modules/chat/chat-archive";
+import { registeredChatArchive } from "./archive-chat";
 import { importPrintPresets, workspacePrintPresets } from "./print-settings";
 import { importWorkflow, workflowArchive, workflowArchiveSchema } from "@/modules/workflows/archive";
 import { reconcileTagFields } from "@/modules/databases/tag-fields";
@@ -635,7 +635,7 @@ async function snapshotFor(user: Identity, wid: string) {
     // encrypted spaces. Kept for reading; an import leaves it out.
     // Files uploaded into those channels go along as chat-files/<id>.
     ...(await (async () => {
-      const chat = await chatArchive(user, wid);
+      const chat = await registeredChatArchive()(user, wid);
       if (!chat) return {};
       for (const channel of chat.channels)
         for (const message of channel.messages)

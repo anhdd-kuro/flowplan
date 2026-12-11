@@ -372,10 +372,6 @@
    "calls",
    "shared"
   ],
-  "modules/calls/ui/call-conversation-chat.tsx": [
-   "calls",
-   "shared"
-  ],
   "modules/calls/ui/call-extras.tsx": [
    "calls",
    "shared"
@@ -453,6 +449,10 @@
   ],
   "modules/chat/chat-typing-client.ts": [
    "chat"
+  ],
+  "modules/chat/ui/call-conversation-chat.tsx": [
+   "chat",
+   "shared"
   ],
   "modules/chat/ui/channel-settings.tsx": [
    "chat",
@@ -17672,7 +17672,6 @@
    "Camera off",
    "Camera on",
    "Chat ({0} new)",
-   "Chat in the call",
    "Choose camera, microphone and speaker",
    "Close devices and settings",
    "Close the notice",
@@ -17694,7 +17693,6 @@
    "Full screen (F)",
    "Full screen (double-click)",
    "Gallery view",
-   "Goes into the conversation – everyone who may read it sees it.",
    "Good connection",
    "Guest link for this call",
    "Guest link withdrawn – guests are no longer in.",
@@ -17715,7 +17713,6 @@
    "Make {0} a co-moderator",
    "Message to all rooms",
    "Message to everyone in the call",
-   "Message to the conversation",
    "Messages to everyone",
    "Microphone is on",
    "Microphone level",
@@ -17864,7 +17861,6 @@
    "video and audio",
    "{0} (you)",
    "{0} are waiting in the waiting room.",
-   "{0} file(s)",
    "{0} h {1} min",
    "{0} hands raised",
    "{0} in full screen",
@@ -18041,6 +18037,7 @@
    "Format and insert",
    "Go to the voice room",
    "Go to the voice room {0}",
+   "Goes into the conversation – everyone who may read it sees it.",
    "How long messages stay, and the history as a file.",
    "Icon: {0}. Change",
    "In 3 hours",
@@ -18072,6 +18069,7 @@
    "Mentions only",
    "Message #{0}",
    "Message actions",
+   "Message to the conversation",
    "Message {0}",
    "More than {0} people",
    "Mute for a while",
@@ -18188,6 +18186,7 @@
    "Working from home",
    "Write to someone directly",
    "You can add people later too.",
+   "You can only read here.",
    "You can reply in threads.",
    "You can't add records to any database.",
    "You can't create pages in any space.",
@@ -18201,6 +18200,7 @@
    "started a call",
    "{0} (Slack)",
    "{0} and {1} are typing …",
+   "{0} file(s)",
    "{0} is typing …",
    "{0} mentions",
    "{0} messages scheduled",
@@ -28859,6 +28859,7 @@
    "Chat",
    "Chat app",
    "Chat apps",
+   "Chat in the call",
    "Chat is switched off in this workspace.",
    "Check",
    "Check again",
@@ -30049,7 +30050,6 @@
    "Yes / no",
    "You",
    "You are already in this call on another device.",
-   "You can only read here.",
    "You have already created {0} public links or publications today. The next one is possible from {1}.",
    "You switched AI off in your settings.",
    "You switched this AI feature off in your settings.",

@@ -1,6 +1,6 @@
 // Where new blocks go in a journal day (#247, #250): the open tasks carried
 // over into a new day (journal option `carried`) and what the workflow step
-// "An Journaltag anhängen" adds (modules/workflows/nodes/journal.ts). Shared
+// "An Journaltag anhängen" adds (modules/import-export/nodes/journal.ts). Shared
 // and pure: works on the day's top-level blocks.
 import type { Node as PMNode } from "@tiptap/pm/model";
 

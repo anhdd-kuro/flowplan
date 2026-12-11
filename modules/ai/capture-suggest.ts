@@ -44,7 +44,7 @@ type Candidate = { id: string; name: string; workspaceId: string; properties: Ca
 // Lazy: modules/capture/desktop-capture imports this file for
 // captureSuggestMode; only a suggestion needs the capture properties.
 async function propertiesOf(user: Identity, page: Page) {
-  const { captureProperties } = await import("@/modules/capture/capture-properties");
+  const { captureProperties } = await import("@/modules/databases/capture-properties");
   return await captureProperties(user, page);
 }
 // Databases of workspaces where this AI may run for the person: the switch

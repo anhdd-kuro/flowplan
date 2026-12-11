@@ -3097,6 +3097,10 @@
       "upstream": "1343d7aaaa8496d45b04e92a8c9a2aaef23aea8d",
       "fork": "b83d9237c1eab7fd2793c93c4cdcb3b0611dda58"
     },
+    "tests/workflows-journal-node.test.ts": {
+      "upstream": "86896ce553ee9b98e49a9e675550e47aed191d66",
+      "fork": "30ae78b953c0dc3184841ca1c5cd0b2a018d8dc8"
+    },
     "tests/workflows-push.test.ts": {
       "upstream": "802360b32920612b59d01eeeebbc244e5de53663",
       "fork": "8e8098a5b8374e71de11d5f5ab2daa5eb632ea4e"

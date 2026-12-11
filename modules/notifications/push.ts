@@ -1,5 +1,5 @@
 import { notificationUrl } from "@/modules/ui/page-location";
-import { silencedNow } from "@/modules/chat/chat-presence";
+import { silencedNow } from "@/modules/notifications/do-not-disturb";
 import { RING_TTL_S } from "@/modules/chat/chat-calls";
 import webpush from "web-push";
 import { createECDH } from "node:crypto";

@@ -38,7 +38,7 @@
 //              like members (call_guest_consents – they have no account);
 //              a guest who does not agree cannot join while a recording is
 //              asked for or runs.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
@@ -47,7 +47,6 @@ import { id as newId, one } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
 import { callMembersTable } from "@/modules/platform/db-schema/call-members";
 import { callRecordingsTable } from "@/modules/platform/db-schema/call-recordings";
-import { chatAttachmentsTable } from "@/modules/platform/db-schema/chat-attachments";
 import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { filesTable } from "@/modules/platform/db-schema/files";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
@@ -124,10 +123,10 @@ function targetFor(kind: string): RecordingTarget {
   return target;
 }
 
-const dataDir = () => resolve(/* turbopackIgnore: true */ process.env.FLOWPLAN_DATA_DIR || "./data");
+export const dataDir = () => resolve(/* turbopackIgnore: true */ process.env.FLOWPLAN_DATA_DIR || "./data");
 // A copy of the egress's file next to the uploads (the same file system:
 // storing it links instead of copying again).
-async function localCopy(file: RecordingFile): Promise<RecordingFile> {
+export async function localCopy(file: RecordingFile): Promise<RecordingFile> {
   const { uploadsDir } = await import("@/modules/platform/storage");
   const { incomingDir } = await import("@/modules/files/multipart-stream");
   const dir = incomingDir(uploadsDir());
@@ -137,7 +136,7 @@ async function localCopy(file: RecordingFile): Promise<RecordingFile> {
   return { ...file, path };
 }
 
-const when = (at: number) => new Date(at).toISOString().slice(0, 10);
+export const when = (at: number) => new Date(at).toISOString().slice(0, 10);
 
 const pageTarget: RecordingTarget = {
   async check(user, contextId) {
@@ -193,78 +192,7 @@ export function resultsHtml(info: { fileId: string; summary: string | null; tran
   return parts.join("");
 }
 
-async function chatChannel(user: Identity, contextId: string) {
-  const { requireChannel } = await import("@/modules/chat/chat-access");
-  const { encryptedSpace } = await import("@/modules/auth/e2ee-server");
-  const { channel } = await requireChannel(user, contextId);
-  if (await encryptedSpace(channel.space_id)) throw new HttpError(409, RECORDING_TEXTS.notHere);
-  return channel;
-}
-// A file into the conversation and a message showing it, as the person who asked.
-async function postChatFile(user: Identity, contextId: string, file: RecordingFile, text: string) {
-  const channel = await chatChannel(user, contextId);
-  const { enforceQuota } = await import("@/modules/instance/workspace-quota");
-  const { enforceUserStorage } = await import("@/modules/admin/user-limits");
-  const { publishUpload, unpublishUpload, uploadPath, uploadsDir } = await import("@/modules/platform/storage");
-  const { sha256File } = await import("@/modules/files/file-hashes");
-  const { sendMessage } = await import("@/modules/chat/chat-messages");
-  const { linkSync } = await import("node:fs");
-  const { transaction } = await import("@/modules/platform/db");
-  const copy = await localCopy(file);
-  const fileId = newId();
-  const path = uploadPath(fileId);
-  mkdirSync(uploadsDir(), { recursive: true });
-  try {
-    const sha256 = await sha256File(copy.path);
-    linkSync(copy.path, path);
-    await publishUpload(fileId);
-    await transaction(async () => {
-      await enforceQuota(channel.workspace_id, file.size);
-      await enforceUserStorage(user, file.size);
-      await orm
-        .insert(filesTable)
-        .values({ id: fileId, page_id: null, chat_channel_id: channel.id, name: file.name, mime: file.mime, size: file.size, created_by: user.id, sha256 });
-    }, user);
-  } catch (error) {
-    rmSync(path, { force: true });
-    await unpublishUpload(fileId).catch(() => {});
-    throw error;
-  } finally {
-    rmSync(copy.path, { force: true });
-  }
-  await sendMessage(user, { channelId: channel.id, text, attachments: [fileId] });
-  return fileId;
-}
-const chatTarget: RecordingTarget = {
-  async check(user, contextId) {
-    await chatChannel(user, contextId);
-  },
-  async store(user, contextId, file) {
-    const { ct } = await import("@/modules/platform/content-locale");
-    return { fileId: await postChatFile(user, contextId, file, ct("Aufzeichnung des Anrufs", "Recording of the call")), pageId: null };
-  },
-  async results(user, contextId, info) {
-    const { ct } = await import("@/modules/platform/content-locale");
-    const md = [info.summary ? `## ${ct("Zusammenfassung", "Summary")}\n\n${info.summary}` : "", `## ${ct("Transkript", "Transcript")}\n\n${info.transcript}`].filter(Boolean).join("\n\n");
-    const dir = resolve(dataDir(), "uploads");
-    mkdirSync(dir, { recursive: true });
-    const path = resolve(dir, `.transcript-${newId()}.md`);
-    writeFileSync(path, md);
-    try {
-      await postChatFile(user, contextId, { path, name: `${ct("Transkript", "Transcript")} ${when(info.startedAt)}.md`, mime: "text/markdown", size: statSync(path).size }, ct("Transkript und Zusammenfassung des Anrufs", "Transcript and summary of the call"));
-    } finally {
-      rmSync(path, { force: true });
-    }
-    return { pageId: null };
-  },
-  async purge(fileId) {
-    const { purgeChatFiles } = await import("@/modules/chat/chat-files");
-    await orm.delete(chatAttachmentsTable).where(eq(chatAttachmentsTable.file_id, fileId));
-    await purgeChatFiles([fileId]);
-  },
-};
-registerRecordingTarget("channel", chatTarget);
-registerRecordingTarget("direct", chatTarget);
+// A conversation of the chat is a target of its own: modules/chat/chat-recording.ts registers it ("channel", "direct").
 
 // A scheduled meeting's call (#953): its minutes page – for a series, the
 // page of the occurrence that was running (made when missing).

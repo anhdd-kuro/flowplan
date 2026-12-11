@@ -154,6 +154,16 @@ that load it are the ones that run steps:
 | everything that opens the database (the Next server, the tests through `tests/helpers/cleanup.mjs`, the test children and the scripts of "Data steps") | `modules/api/data-steps.ts` imports it; no step runs before the database is opened |
 | a worker thread (`modules/platform/worker-pool.ts`) | `modules/api/workers/job-worker.ts` imports it (a job may write a record and run a workflow's inline part there) |
 
+The two journal steps (`action.journal.append`, `action.journal.read`) are
+not in that aggregation: they need the journal and the Markdown import, both
+above `workflows`, so they live in `modules/import-export/nodes/journal.ts`
+and register their implementations into the same registry when it loads
+(`registerNodeImpls` adds to what is registered). `modules/api/data-steps.ts`
+and `modules/api/workers/job-worker.ts` import it next to `nodes/index`; the
+queue gets it through the data steps that `instrumentation.ts` loads first. A
+step whose file was not loaded fails with "Knotentyp … ist hier nicht
+verfügbar" (`engine.ts`), it is never skipped.
+
 Without a registration the getter throws
 `NodeImplsNotRegisteredError` (`NODE_IMPLS_NOT_REGISTERED`), naming
 `@/modules/workflows/nodes/index` to import, as a missing data-steps
@@ -162,6 +172,31 @@ deliberately do not load it: they sit inside the import cycle the
 registry cuts (the implementations reach them back through
 `modules/api/api.ts`), so loading it there would put the aggregation
 back into the cycle.
+
+### What chat registers with calls and the archive
+
+`calls` and `import-export` sit below `chat`, so they do not import it. What
+they need of it, `chat` registers when `modules/chat/chat-registrations.ts`
+loads (`modules/api/api.ts` and `modules/api/data-steps.ts` import it; so
+does every entry that reaches them):
+
+- a conversation as the context of a call (`chat-calls.ts`:
+  `registerCallContext`), what the call log and a poll's result ask of the
+  chat (`chat-call-conversation.ts`: `registerCallConversation` of
+  `modules/calls/call-context-registry.ts`, the readable conversations and a
+  message as the person) and where a conversation's recording goes
+  (`chat-recording.ts`: `registerRecordingTarget` of `calls/recording.ts`);
+- the chat part of a workspace archive (`chat-archive.ts`:
+  `registerChatArchive` of `modules/import-export/archive-chat.ts`, loaded by
+  `data-steps.ts` and by the files that import the archive).
+
+Without a registration they throw `CallConversationNotRegisteredError` and
+`ChatArchiveNotRegisteredError` naming the file to import. The chat of a
+conversation's call (`chat/ui/call-conversation-chat.tsx`) reaches the call
+panel through the shell's slot `ConversationCallChat`
+(`app-shell/ui/host-registration.ts`, "Hosts and slots" below). Do not-disturb
+(`notifications/do-not-disturb.ts`) is below `chat` for the same reason: the
+ringing of calls and push read it.
 
 ### Hosts and slots
 

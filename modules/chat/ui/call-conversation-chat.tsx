@@ -2,7 +2,7 @@
 // The chat of a conversation's call (#951 with #952): a call of a channel or
 // a direct conversation writes into that conversation – what is said there
 // stays with it, for everyone who may read it, like any message. A page's
-// call keeps its own chat, in this tab only (modules/calls/ui/call-panel.tsx).
+// call keeps its own chat, in this tab only (modules/calls/ui/call-panel.tsx, which shows this through the shell's slot, modules/app-shell/ui/host-registration.ts).
 // In an end-to-end encrypted space, and while the chat is switched off,
 // the call's chat stays the ephemeral one (call-panel.tsx CallChat decides).
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -10,10 +10,10 @@ import { PaperPlaneRight } from "@phosphor-icons/react";
 import type { ChannelSummary } from "@/modules/chat/chat";
 import type { ChatMessage } from "@/modules/chat/chat-client";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { CHAT, CHAT_FIELD, CHAT_FORM, CHAT_LINE, CHAT_LIST, CHAT_TEXT, chatName, hint } from "./call-parts";
+import { CHAT, CHAT_FIELD, CHAT_FORM, CHAT_LINE, CHAT_LIST, CHAT_TEXT, chatName, hint } from "@/modules/calls/ui/call-parts";
 import { api, reportError } from "@/modules/ui/ui/ui";
 import { CHAT_CHANGED_EVENT } from "@/modules/ui/ui/use-workspace-signals";
-import { ChatText, NO_REFS, type ChatRefs } from "@/modules/chat/ui/chat-text";
+import { ChatText, NO_REFS, type ChatRefs } from "./chat-text";
 
 const SHOWN = 40;
 const NO_PEOPLE: ReadonlyMap<string, string> = new Map();

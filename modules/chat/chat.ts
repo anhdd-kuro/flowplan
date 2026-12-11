@@ -598,7 +598,6 @@ const backLink = (channelId: string, messageId: string) => `<p><a href="/${messa
 export async function messageToTask(user: Identity, input: unknown) {
   const b = z.object({ messageId: uuid, databaseId: uuid.optional(), title: z.string().trim().max(300).optional() }).parse(input);
   const { message, channel } = await plainMessage(user, b.messageId);
-  const { captureRecord } = await import("@/modules/capture/capture");
   let databaseId = b.databaseId;
   if (!databaseId)
     databaseId = (
@@ -612,7 +611,8 @@ export async function messageToTask(user: Identity, input: unknown) {
   const database = await one<Page>("SELECT * FROM pages WHERE id=?", databaseId!);
   if (!database || database.workspace_id !== channel.workspace_id) fail(404, "Seite nicht gefunden.");
   const text = await readableText(user, channel.workspace_id, message.text!);
-  const created = await captureRecord(user, { pageId: databaseId!, title: b.title || undefined, text, article: backLink(channel.id, message.id) });
+  const command = registeredCommandRunner();
+  const created = (await command(user, { action: "capture.record", pageId: databaseId!, title: b.title || undefined, text, article: backLink(channel.id, message.id) }, true)) as { id: string; rowId: string };
   await orm.insert(chatLinksTable).values({ message_id: message.id, page_id: created.id, row_id: created.rowId, created_by: user.id, created_at: Date.now() }).onConflictDoNothing();
   chatsChanged([channel.id]);
   return { pageId: created.id, rowId: created.rowId };

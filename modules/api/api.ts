@@ -89,6 +89,8 @@ import { studyCommand } from "@/modules/study/study";
 import { saveStudySettings } from "@/modules/study/study-deck";
 import { studyOptimize } from "@/modules/study/study-optimize";
 import { chatCommand, isChatAction, UNAUDITED_CHAT_ACTIONS } from "@/modules/chat/chat";
+// The chat's conversations as the context of a call, what calls ask of the chat and where their recordings go (modules/chat/chat-registrations.ts).
+import "@/modules/chat/chat-registrations";
 import { MAILING_ACTIONS, isSchedulingAction, schedulingCommand } from "@/modules/scheduling/commands";
 import { clearHtmlScripts, htmlScriptsHash, setHtmlScripts } from "@/modules/viewers/html-scripts-trust";
 import { gitSetup } from "@/modules/issues/git-setup";

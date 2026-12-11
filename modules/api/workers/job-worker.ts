@@ -17,6 +17,8 @@ import type { Locale } from "@/modules/i18n/i18n";
 // never open the database through the data steps, which load them in
 // the serving process).
 import "@/modules/workflows/nodes/index";
+// The journal steps register from the import-export module (modules/import-export/nodes/journal.ts).
+import "@/modules/import-export/nodes/journal";
 // The command runner the task actions of the database rules write
 // through (modules/workflows/command-runner.ts) when a job's record
 // write runs a rule inline in this thread; worker threads never load
