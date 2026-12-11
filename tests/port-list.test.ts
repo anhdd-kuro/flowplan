@@ -514,7 +514,7 @@ test("the page-lock checks are recorded in modules/page-locks/page-lock-check.ts
       ["inPinJournal", "moved", LOCK],
       ["pinJournalPageIds", "rewritten", LOCK],
       ["lockedPageIds", "rewritten", LOCK],
-      ["journalSettings", "rewritten", "modules/journal/journal-settings.ts"],
+      ["journalSettings", "rewritten", "modules/journal/journal-extras.ts"],
     ],
   );
   // journalUnlockRow is the fork's private helper: derived from the leaf's names.

@@ -46,7 +46,7 @@ import { pendingFileDeletionsTable } from "@/modules/platform/db-schema/pending-
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
-import { adminUserIds } from "@/modules/auth/admin-users";
+import { adminUserIds } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";

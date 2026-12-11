@@ -24,7 +24,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { validZone } from "@/modules/shared/date-values";
-import { journalSettings } from "./journal-settings";
+import { journalSettings } from "./journal-extras";
 import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
 import { dayStart, journalDate, journalDayTitle, rollJournal } from "./journal";
 import type { Identity, Page, PageCounts } from "@/modules/shared/types";

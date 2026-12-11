@@ -20,7 +20,7 @@ import { securityIncidentsTable } from "@/modules/platform/db-schema/security-in
 import { sessionsTable } from "@/modules/platform/db-schema/sessions";
 import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
 import { usersTable } from "@/modules/platform/db-schema/users";
-import { adminUserIds } from "./admin-users";
+import { adminUserIds } from "./auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { clientAddress } from "@/modules/platform/client-address";
 import { setUserDisabled } from "./account-deletion";

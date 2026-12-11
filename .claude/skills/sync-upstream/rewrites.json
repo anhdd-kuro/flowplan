@@ -9675,7 +9675,7 @@
       "to": [
         "modules/auth/auth.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: adminUserIds (LIKE … ESCAPE over a correlated ORDER BY … LIMIT subquery), identityFromToken's session read (u.* becomes the Identity), the SELECT * reads of users in upsertUser and acceptPendingInvites and of invites in acceptInvites and acceptInviteToken (rows handed on). Port an upstream SQL change into the query; the column names are the SQL's. adminGroup and adminUserIds are cut verbatim into modules/auth/admin-users.ts (redirects.json); auth.ts re-exports them."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: adminUserIds (LIKE … ESCAPE over a correlated ORDER BY … LIMIT subquery), identityFromToken's session read (u.* becomes the Identity), the SELECT * reads of users in upsertUser and acceptPendingInvites and of invites in acceptInvites and acceptInviteToken (rows handed on). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/auth/proxy-auth.ts",
@@ -18388,9 +18388,9 @@
         "journalSettings"
       ],
       "to": [
-        "modules/journal/journal-settings.ts"
+        "modules/journal/journal-extras.ts"
       ],
-      "note": "Read default options from the schema for missing or unreadable settings. Cut verbatim out of modules/journal/journal-extras.ts into modules/journal/journal-settings.ts with trackerSchema, Tracker, defaultTrackers, JournalOptions and journalOptionsSchema (redirects.json); journal-extras.ts re-exports them for its remaining callers."
+      "note": "Read default options from the schema for missing or unreadable settings."
     },
     {
       "from": "tests/journal-carried.test.ts",
@@ -18478,6 +18478,7 @@
     {
       "from": "modules/journal/ui/journal-parts.tsx",
       "names": [
+        "Tracker",
         "DayEntry",
         "EventSource",
         "DayEvent"
@@ -18486,16 +18487,6 @@
         "modules/journal/journal-extras.ts"
       ],
       "note": "The client uses the server types directly; DayEntry is EntryData."
-    },
-    {
-      "from": "modules/journal/ui/journal-parts.tsx",
-      "names": [
-        "Tracker"
-      ],
-      "to": [
-        "modules/journal/journal-settings.ts"
-      ],
-      "note": "The client uses the server type directly. Cut verbatim out of modules/journal/journal-extras.ts into modules/journal/journal-settings.ts (redirects.json); journal-extras.ts re-exports it for its remaining callers."
     },
     {
       "from": "modules/journal/ui/journal-parts.tsx",

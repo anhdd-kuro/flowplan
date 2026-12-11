@@ -7,12 +7,30 @@
 import type { IncomingMessage } from "node:http";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
-import { pinnedLookup } from "@/modules/platform/safe-fetch";
-import { AI_MESSAGES, AiError, checkAiUrl } from "./ai-url";
+import { isIP } from "node:net";
+import { HttpError } from "@/modules/platform/http-error";
+import { pinnedLookup, privateAddress } from "@/modules/platform/safe-fetch";
 
-// The provider address check and its error (./ai-url.ts), re-exported
-// for the callers that take them from here.
-export { AI_MESSAGES, AiError, checkAiUrl };
+// 502/504: the AI provider (or Ollama) failed – a failing third-party
+// service, counted apart from Flowplan's own errors (#514); `host` where
+// the address is known.
+export class AiError extends HttpError {
+  constructor(status: number, message: string, host?: string | URL | null) {
+    super(status, message, status >= 502 && status <= 504 ? { service: "ai", host } : undefined);
+  }
+}
+
+export const AI_MESSAGES = {
+  unreachable: "Der KI-Anbieter ist nicht erreichbar.",
+  timeout: "Der KI-Anbieter antwortet nicht rechtzeitig.",
+  tooLarge: "Die Antwort des KI-Anbieters ist zu groß.",
+  redirect: "Der KI-Anbieter leitet weiter. Weiterleitungen sind nicht erlaubt.",
+  httpsOnly: "Nur https-Adressen ohne Zugangsdaten sind erlaubt.",
+  internal: "Interne Adressen sind für eigene KI-Anbieter nicht erlaubt.",
+  badUrl: "Ungültige Adresse des KI-Anbieters.",
+  aborted: "Die KI-Anfrage wurde abgebrochen.",
+  garbled: "Die Antwort des KI-Anbieters ist unverständlich.",
+} as const;
 
 export type AiResponse = {
   status: number;
@@ -33,6 +51,20 @@ type Options = {
   // Longest silence while the response streams.
   idleTimeout?: number;
 };
+
+export function checkAiUrl(raw: string, trusted: boolean): URL {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new AiError(400, AI_MESSAGES.badUrl);
+  }
+  if (url.username || url.password || !(url.protocol === "https:" || (trusted && url.protocol === "http:")))
+    throw new AiError(400, AI_MESSAGES.httpsOnly);
+  const host = url.hostname.replace(/^\[|\]$/g, "");
+  if (!trusted && isIP(host) && privateAddress(host)) throw new AiError(400, AI_MESSAGES.internal);
+  return url;
+}
 
 export function aiFetch(raw: string, options: Options): Promise<AiResponse> {
   const url = checkAiUrl(raw, options.trusted);

@@ -15,7 +15,7 @@ import { one } from "@/modules/platform/db";
 import { translate, type Locale } from "@/modules/i18n/i18n";
 import { contentLocale } from "@/modules/platform/content-locale";
 import { completedMineChoice, completedOn, type CompletedRecord } from "@/modules/journal/journal-completed";
-import { journalSettings } from "@/modules/journal/journal-settings";
+import { journalSettings } from "@/modules/journal/journal-extras";
 import { validZone } from "@/modules/shared/date-values";
 import type { Identity, Page } from "@/modules/shared/types";
 import { aiFilter, aiMayRead } from "./access";

@@ -301,7 +301,7 @@ const reasonIn = (reason: string, say: (de: string, en: string) => string) => (i
 const untitled = (title: string) => title || "Ohne Titel";
 
 async function notifyAdmins(reportId: string, reference: string, reason: ReportReason, title: string) {
-  const { adminUserIds } = await import("@/modules/auth/admin-users");
+  const { adminUserIds } = await import("@/modules/auth/auth");
   // Each administrator's channels for the kind "content_report" apply
   // (inbox through the trigger, push, the e-mail summary).
   for (const admin of await adminUserIds())

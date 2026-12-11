@@ -14,7 +14,7 @@ import { usersTable } from "@/modules/platform/db-schema/users";
 import { instanceBannersTable } from "@/modules/admin/db-schema/instance-banners";
 import { instanceBannerSeenTable } from "@/modules/admin/db-schema/instance-banner-seen";
 import { keepUntil } from "@/modules/platform/read-memo";
-import { adminUserIds } from "@/modules/auth/admin-users";
+import { adminUserIds } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
 

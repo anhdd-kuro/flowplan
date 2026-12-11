@@ -10,7 +10,7 @@ import { journalDayMetaTable } from "./db-schema/journal-day-meta";
 import { journalDraftsTable } from "./db-schema/journal-drafts";
 import { journalTemplatesTable } from "./db-schema/journal-templates";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { journalSettings } from "./journal-settings";
+import { journalSettings } from "./journal-extras";
 import type { Identity, Page } from "@/modules/shared/types";
 import { shiftDate } from "@/modules/shared/journal-nav";
 

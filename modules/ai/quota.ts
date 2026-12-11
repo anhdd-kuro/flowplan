@@ -590,7 +590,7 @@ async function alertInstance(settings: QuotaSettings, now: number) {
         .onConflictDoUpdate({ target: al.period_key, set: { level: excluded("level"), at: excluded("at") }, setWhere: sql`${al.level} < ${excluded("level")}` }),
     );
     if (!moved) continue;
-    const { adminUserIds } = await import("@/modules/auth/admin-users");
+    const { adminUserIds } = await import("@/modules/auth/auth");
     for (const admin of await adminUserIds())
       await orm.insert(notificationsTable).values({ id: id(), user_id: admin, body: instanceAlertText(state.period, level, end), kind: "ai_quota", link: "#settings/instance/ai/quotas" });
     try {

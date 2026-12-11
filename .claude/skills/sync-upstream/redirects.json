@@ -1758,62 +1758,6 @@
         "visibleFields",
         "readableDatabase"
       ]
-    },
-    {
-      "from": "modules/ai/transport.ts",
-      "to": "modules/ai/ai-url.ts",
-      "names": [
-        "AI_MESSAGES",
-        "AiError",
-        "checkAiUrl"
-      ],
-      "importers": [
-        "modules/ai/resolve.ts",
-        "modules/ai/settings.ts"
-      ]
-    },
-    {
-      "from": "modules/journal/journal-extras.ts",
-      "to": "modules/journal/journal-settings.ts",
-      "names": [
-        "JournalOptions",
-        "Tracker",
-        "defaultTrackers",
-        "journalOptionsSchema",
-        "journalSettings",
-        "trackerSchema"
-      ],
-      "importers": [
-        "modules/ai/journal-completed.ts",
-        "modules/journal/journal-completed.ts",
-        "modules/journal/journal-day-state.ts",
-        "modules/journal/journal-days.ts"
-      ]
-    },
-    {
-      "from": "modules/auth/auth.ts",
-      "to": "modules/auth/admin-users.ts",
-      "names": [
-        "adminGroup",
-        "adminUserIds"
-      ],
-      "importers": [
-        "modules/admin/instance-banners.ts",
-        "modules/ai/admin-rule.ts",
-        "modules/ai/quota.ts",
-        "modules/auth/dormant-accounts.ts",
-        "modules/auth/ldap-auth.ts",
-        "modules/auth/local-auth.ts",
-        "modules/auth/proxy-auth.ts",
-        "modules/auth/security-admin.ts",
-        "modules/auth/security-detect.ts",
-        "modules/auth/sso-group-report.ts",
-        "modules/auth/two-factor.ts",
-        "modules/auth/unconfirmed-deletion.ts",
-        "modules/contacts/contacts-ldap.ts",
-        "modules/notifications/messengers.ts",
-        "modules/publishing/content-reports.ts"
-      ]
     }
   ],
   "packages": [
