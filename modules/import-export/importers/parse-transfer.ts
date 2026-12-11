@@ -1,4 +1,4 @@
-// Reading an import (modules/import-export/importers/index.ts parseImport) in a worker thread
+// Reading an import (modules/import-export/importers/parse-import.ts parseImport) in a worker thread
 // (modules/platform/worker-pool.ts, #383): unpacking, converting Word, Evernote,
 // Confluence and Obsidian pages and their Markdown/HTML is CPU work of
 // seconds for a large archive. The tree crosses the thread as plain data:
@@ -8,7 +8,7 @@
 // A workspace file on disk (AFFiNE) is opened where it lies, on this thread.
 import { closeSync, openSync, readSync } from "node:fs";
 import { offThread, type PoolJobOptions } from "@/modules/platform/worker-pool";
-import { parseImport, type ParseOptions } from "./index";
+import { parseImport, type ParseOptions } from "./parse-import";
 import { isSqlite } from "./affine-read";
 import { importFileData, importReport, zipImportFile, type ImportFile, type ImportReport, type ImportSource, type ImportTree, type ReportEntry, type ReportKind } from "./types";
 import { lazyZipEntry, type ZipEntryRef } from "../zip-file";
