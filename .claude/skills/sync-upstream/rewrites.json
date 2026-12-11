@@ -2437,10 +2437,10 @@
         "deferRestoreToLeader"
       ],
       "to": [
-        "modules/platform/cluster/duties.ts",
+        "modules/platform/db.ts",
         "modules/platform/data-steps-registry.ts"
       ],
-      "note": "The lazy import(\"../data-steps\") (runDataSteps) after a restore became registeredDataSteps().runDataSteps(), registered by modules/api/data-steps.ts; the same change in modules/platform/db.ts (dbContext.hooks.open, a statement, not a declaration) is not listed here."
+      "note": "The lazy import(\"../data-steps\") (runDataSteps) after a restore became registeredDataSteps().runDataSteps(), registered by modules/api/data-steps.ts; the same change in modules/platform/db.ts (dbContext.hooks.open, a statement, not a declaration) is not listed here. Platform SCC cut moved the declaration to modules/platform/db.ts (with the other opening steps); cluster/duties.ts re-exports it."
     },
     {
       "from": "modules/platform/db-driver/index.ts",
@@ -3573,9 +3573,6 @@
     {
       "from": "modules/record-access/row-access.ts",
       "names": [
-        "restrictedGrants",
-        "roleWithGrants",
-        "subPageRecordRole",
         "hiddenRowIds",
         "assertRowsWritable",
         "rowGrants",
@@ -3585,6 +3582,18 @@
         "modules/record-access/row-access.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). access<>'inherit' (partial index rows_restricted) is the literal restrictedRows() of record-access-indexes.ts. restrictedGrants and roleWithGrants use groupsOf() in modules/workspaces/permissions.ts. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/record-access/row-access.ts",
+      "names": [
+        "restrictedGrants",
+        "roleWithGrants",
+        "subPageRecordRole"
+      ],
+      "to": [
+        "modules/workspaces/permissions.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). access<>'inherit' (partial index rows_restricted) is the literal restrictedRows() – of workspaces-indexes.ts in modules/workspaces/permissions.ts, with the same SQL. restrictedGrants and roleWithGrants use groupsOf() there. Port an upstream SQL change into the query. Platform SCC cut moved these declarations to modules/workspaces/permissions.ts (pageRole() needs subPageRecordRole()); modules/record-access/row-access.ts re-exports them."
     },
     {
       "from": "modules/calendar/calendar-feed.ts",

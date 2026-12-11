@@ -20,11 +20,14 @@ export type TxScope = {
   // onTransactionRollback() callbacks (modules/platform/db.ts), run when it rolls back.
   rollback?: (() => void)[];
 };
-// What modules/platform/db.ts adds to every transaction of both drivers (registered
-// there, so the drivers need not import the features): the relation sync
-// before the commit, the upload cleanup after it, and what the first use
-// of the database does (PostgreSQL: a staged restore, the object storage
-// queue; both: the data steps of modules/api/data-steps.ts).
+// What is added to every transaction of both drivers (registered by the
+// modules that provide it, so the drivers need not import the features): the
+// relation sync before the commit (modules/database-model/relation-sync.ts
+// registers itself where it loads; the opening asserts it), the upload
+// cleanup after it and what the first use of the database does (PostgreSQL: a
+// staged restore, the object storage queue; both: the data steps of
+// modules/api/data-steps.ts) – the last two registered by
+// modules/platform/db.ts.
 export type DbHooks = {
   beforeCommit?: (actor: unknown) => Promise<void>;
   afterCommit?: () => Promise<void>;

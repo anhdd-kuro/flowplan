@@ -4,14 +4,16 @@ import { audit } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { rowGrantsTable } from "@/modules/platform/db-schema/row-grants";
-import { rowTrashTable } from "@/modules/platform/db-schema/row-trash";
 import { groupsTable } from "@/modules/platform/db-schema/groups";
 import { membersTable } from "@/modules/platform/db-schema/members";
 import { restrictedRows } from "./record-access-indexes";
 import { HttpError } from "@/modules/platform/http-error";
-import { groupsOf, pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { memoized } from "@/modules/platform/read-memo";
-import { rowAccessModes, type RowAccessMode } from "@/modules/shared/row-access-modes";
+import { ACCESS_ROW, GRANT, pageRole, rank, requirePage, rowRole, rowRoleResolver, type AccessRow, type RowGrant } from "@/modules/workspaces/permissions";
+import { rowAccessModes } from "@/modules/shared/row-access-modes";
+// The record's role (modules/workspaces/permissions.ts: pageRole() needs it
+// for pages below a record) – re-exported for the importers that named it here.
+export { combine, restrictedGrants, roleWithGrants, subPageRecordRole } from "@/modules/workspaces/permissions";
+export { rowRole, rowRoleResolver, type RowGrant };
 import { hiddenFieldsFor, stripCells } from "./field-access";
 import type { Identity, Page, Role } from "@/modules/shared/types";
 
@@ -19,123 +21,9 @@ import type { Identity, Page, Role } from "@/modules/shared/types";
 // are changed only by their managers and editor grants, "private" records
 // are seen only by managers and grants. Managers are the page owners and
 // whoever created the record. Grants never exceed the database page role.
-export type RowGrant = {
-  user_id: string;
-  group_id: string;
-  role: "viewer" | "editor";
-};
-type AccessRow = { id: string; access?: string; created_by?: string | null };
-const rank: Record<Role, number> = { viewer: 1, editor: 2, owner: 3 };
-const lower = (a: Role, b: Role) => (rank[a] < rank[b] ? a : b);
-const ACCESS_ROW = { id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by };
-const GRANT = { user_id: rowGrantsTable.user_id, group_id: rowGrantsTable.group_id, role: rowGrantsTable.role };
 // A record of the database.
 const rowIn = async (rowId: string, pageId: string): Promise<AccessRow | undefined> =>
   (await orm.select(ACCESS_ROW).from(rowsTable).where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, pageId))).limit(1))[0];
-
-export async function rowRoleResolver(
-  user: Identity,
-  page: Page,
-  role?: Awaited<ReturnType<typeof pageRole>>,
-) {
-  if (role === undefined) role = await pageRole(user, page);
-  const restricted = await restrictedGrants(user, page.id);
-  return (row: AccessRow): Role | null =>
-    combine(user, role, row, restricted.get(row.id) || []);
-}
-// The record grants of a database that match this person, by record (only
-// records with their own access). Remembered within a request until the
-// next write (modules/platform/read-memo.ts): the sidebar, the search and the backlinks
-// ask once per database, not once per record or sub-page (#383). Never
-// changed once built.
-export async function restrictedGrants(user: Identity, pageId: string) {
-  return await memoized(`row-grants:${pageId}:${user.id}`, async () => {
-    const restricted = new Map<string, RowGrant[]>();
-    const grants = (await orm
-      .select({ row_id: rowGrantsTable.row_id, ...GRANT })
-      .from(rowGrantsTable)
-      .innerJoin(rowsTable, eq(rowsTable.id, rowGrantsTable.row_id))
-      .where(
-        and(
-          eq(rowsTable.page_id, pageId),
-          restrictedRows(),
-          or(eq(rowGrantsTable.user_id, user.id), inArray(rowGrantsTable.group_id, groupsOf(user.id))),
-        ),
-      )) as (RowGrant & { row_id: string })[];
-    for (const g of grants)
-      restricted.set(g.row_id, [...(restricted.get(g.row_id) || []), g]);
-    return restricted;
-  });
-}
-// `grants` are the ones matching this person. Also for the roles of all
-// pages at once (modules/workspaces/permissions.ts workspaceRoles()).
-export function combine(
-  user: Identity,
-  role: Role | null,
-  row: AccessRow,
-  grants: RowGrant[],
-): Role | null {
-  if (!role) return null;
-  const access = (row.access || "inherit") as RowAccessMode;
-  if (access === "inherit" || role === "owner" || row.created_by === user.id)
-    return role;
-  const granted = grants.some((g) => g.role === "editor")
-    ? "editor"
-    : grants.length
-      ? "viewer"
-      : null;
-  if (access === "readonly")
-    return granted === "editor" ? lower("editor", role) : "viewer";
-  return granted ? lower(granted, role) : null;
-}
-// Role for a record outside the rows table (e.g. in the trash) with its
-// stored grants.
-export async function roleWithGrants(
-  user: Identity,
-  page: Page,
-  row: AccessRow,
-  grants: RowGrant[],
-) {
-  const groups = new Set(
-    (await groupsOf(user.id)).map((g) => g.group_id),
-  );
-  return combine(
-    user,
-    await pageRole(user, page),
-    row,
-    grants.filter(
-      (g) => g.user_id === user.id || (!!g.group_id && groups.has(g.group_id)),
-    ),
-  );
-}
-// The role on a page below a record (#231, pages.parent_row_id): the
-// record's role. A record in the trash counts with the access it had
-// (its sub-pages wait there with it); a record gone otherwise (replaced by
-// a template, an old database version) leaves its pages to the database.
-export async function subPageRecordRole(user: Identity, database: Page, rowId: string): Promise<Role | null> {
-  return await memoized(`record-role:${database.id}:${rowId}:${user.id}`, async () => {
-    const [row] = await orm.select({ ...ACCESS_ROW, page_id: rowsTable.page_id }).from(rowsTable).where(eq(rowsTable.id, rowId)).limit(1);
-    if (row?.page_id === database.id) return await rowRole(user, database, row);
-    const [trashed] = await orm
-      .select({ payload: rowTrashTable.payload })
-      .from(rowTrashTable)
-      .where(and(eq(rowTrashTable.id, rowId), eq(rowTrashTable.page_id, database.id)))
-      .limit(1);
-    if (trashed) {
-      const payload = JSON.parse(trashed.payload) as { row: Record<string, unknown>; grants?: RowGrant[] };
-      return await roleWithGrants(
-        user,
-        database,
-        { id: rowId, access: String(payload.row.access || "inherit"), created_by: (payload.row.created_by as string | null) ?? null },
-        payload.grants || [],
-      );
-    }
-    return await pageRole(user, database);
-  });
-}
-export async function rowRole(user: Identity, page: Page, row: AccessRow) {
-  return (await rowRoleResolver(user, page))(row);
-}
 // Rows a person may see, each with the role they have on it, without the
 // cells of properties hidden from them (modules/record-access/field-access.ts).
 export async function visibleRows<T extends AccessRow>(

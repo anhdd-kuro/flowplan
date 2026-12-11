@@ -2,6 +2,7 @@ import { z } from "zod";
 import { and, eq, ne, sql as q } from "drizzle-orm";
 import { all, run, nowText, sql } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
+import { dbContext } from "@/modules/platform/db-driver/context";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
@@ -360,6 +361,14 @@ export async function flushRelationChanges(actor?: Identity) {
     await setSyncing(0);
   }
 }
+// Before every commit of both drivers (modules/platform/db-driver/context.ts).
+// Registered here, where this module loads, not by modules/platform/db.ts –
+// the platform must not import this higher layer. The opening of the
+// database asserts the registration after the data steps and fails loudly
+// without it (openSteps in modules/platform/db.ts), so an entry point that
+// transacts without loading this module (through the data steps) does not
+// skip the flush silently.
+dbContext.hooks.beforeCommit = (actor) => flushRelationChanges(actor as Identity | undefined);
 
 // Portable archives/templates must contain a complete, symmetric relation graph.
 export function validateRelationGraph(
