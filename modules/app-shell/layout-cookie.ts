@@ -10,16 +10,11 @@
 // the device's layout once the app runs (#641).
 // Runs in the browser and on the server.
 import { ASK_MIN, readAskPinned, readAskWidth } from "@/modules/ai/ask-panel";
+import { SIDEBAR_WIDTH_KEY, SIDEBAR_MIN, SIDEBAR_MAX, clampSidebar } from "@/modules/ui/sidebar-width";
 
 export const LAYOUT_COOKIE = "flowplan-layout";
 
-// The sidebar's width bounds (modules/app-shell/ui/sidebar-resize.tsx); here so the
-// server can use them too.
-export const SIDEBAR_WIDTH_KEY = "flowplan-sidebar-width";
-export const SIDEBAR_MIN = 200;
-export const SIDEBAR_MAX = 480;
-export const clampSidebar = (value: number) =>
-  Math.round(Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, value)));
+export { SIDEBAR_WIDTH_KEY, SIDEBAR_MIN, SIDEBAR_MAX, clampSidebar };
 // The document list's width bounds (#1010, modules/app-shell/ui/document-list.tsx).
 export const DOCLIST_MIN = 220;
 export const DOCLIST_MAX = 560;

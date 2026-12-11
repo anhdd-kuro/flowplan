@@ -1,53 +1,15 @@
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
+import { currencies } from "@/modules/i18n/currencies";
 import { formatDateValue, sqlTimestampToIso } from "@/modules/shared/date-values";
 import { cellText } from "@/modules/shared/cell-text";
 import { isTimestampType } from "./date-field-types";
 import { LINK_FORMAT } from "./cell-links";
 import type { Field } from "@/modules/shared/types";
 
-export { isTimestampType };
+export { isTimestampType, currencies };
 
 // Display formats of number and date properties. Stored values never change;
 // only their presentation does.
-export const currencies = {
-  eur: ["Euro", "EUR"],
-  usd: ["US-Dollar", "USD"],
-  gbp: ["Britisches Pfund", "GBP"],
-  chf: ["Schweizer Franken", "CHF"],
-  jpy: ["Japanischer Yen", "JPY"],
-  cny: ["Chinesischer Yuan", "CNY"],
-  cad: ["Kanadischer Dollar", "CAD"],
-  aud: ["Australischer Dollar", "AUD"],
-  nzd: ["Neuseeland-Dollar", "NZD"],
-  hkd: ["Hongkong-Dollar", "HKD"],
-  sgd: ["Singapur-Dollar", "SGD"],
-  sek: ["Schwedische Krone", "SEK"],
-  nok: ["Norwegische Krone", "NOK"],
-  dkk: ["Dänische Krone", "DKK"],
-  pln: ["Polnischer Złoty", "PLN"],
-  czk: ["Tschechische Krone", "CZK"],
-  huf: ["Ungarischer Forint", "HUF"],
-  ron: ["Rumänischer Leu", "RON"],
-  try: ["Türkische Lira", "TRY"],
-  rub: ["Russischer Rubel", "RUB"],
-  inr: ["Indische Rupie", "INR"],
-  idr: ["Indonesische Rupiah", "IDR"],
-  krw: ["Südkoreanischer Won", "KRW"],
-  twd: ["Neuer Taiwan-Dollar", "TWD"],
-  thb: ["Thailändischer Baht", "THB"],
-  php: ["Philippinischer Peso", "PHP"],
-  myr: ["Malaysischer Ringgit", "MYR"],
-  brl: ["Brasilianischer Real", "BRL"],
-  mxn: ["Mexikanischer Peso", "MXN"],
-  ars: ["Argentinischer Peso", "ARS"],
-  clp: ["Chilenischer Peso", "CLP"],
-  cop: ["Kolumbianischer Peso", "COP"],
-  uyu: ["Uruguayischer Peso", "UYU"],
-  zar: ["Südafrikanischer Rand", "ZAR"],
-  ils: ["Israelischer Schekel", "ILS"],
-  aed: ["VAE-Dirham", "AED"],
-  sar: ["Saudi-Riyal", "SAR"],
-} as const;
 export const numberFormats: Record<string, string> = {
   "": "Zahl",
   plain: "Zahl ohne Tausendertrennzeichen",

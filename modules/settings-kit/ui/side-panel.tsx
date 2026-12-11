@@ -11,12 +11,12 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SidebarResize } from "./sidebar-resize";
+import { SidebarResize } from "@/modules/ui/ui/sidebar-resize";
 import { useSheetDrag } from "@/modules/ui/ui/sheet-drag";
 import { SHEET_HANDLE } from "@/modules/ui/ui/sheet-drag-shared";
 import { useMedia } from "@/modules/ui/ui/use-media";
-import { addBackCloser } from "@/modules/settings-kit/app-back";
-import { claimDock, releaseDock, updateDock } from "@/modules/app-shell/side-dock";
+import { addBackCloser } from "../app-back";
+import { claimDock, releaseDock, updateDock } from "@/modules/ui/side-dock";
 import {
   clampSidePanel,
   readSidePanelWidth,

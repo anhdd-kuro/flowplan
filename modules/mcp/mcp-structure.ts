@@ -16,7 +16,8 @@ import { one, transaction } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { membersTable } from "@/modules/platform/db-schema/members";
 import { usersTable } from "@/modules/platform/db-schema/users";
-import { command, database } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
+import { database } from "@/modules/databases/database-row";
 import { view as viewSchema } from "@/modules/databases/database-schema";
 import { calendarSchema } from "@/modules/database-model/database-calendar";
 import { timelineSchema, NEW_TIMELINE } from "@/modules/database-model/database-timeline";
@@ -472,7 +473,7 @@ export async function setView(user: Identity, args: SetViewArgs) {
 // The command the view settings send: the properties as this person sees
 // them (the server keeps the hidden ones), the views as they are to be.
 async function save(user: Identity, page: Page, version: number, fields: Field[], views: View[]) {
-  await command(user, { action: "database.update", pageId: page.id, version, fields: structuredClone(fields), views });
+  await registeredCommandRunner()(user, { action: "database.update", pageId: page.id, version, fields: structuredClone(fields), views });
 }
 
 // ---- Spaces ----
@@ -520,7 +521,7 @@ async function spaceAnswer(user: Identity, spaceId: string) {
 
 export async function createSpace(user: Identity, args: z.infer<typeof createSpaceInput>) {
   const id = await transaction(async () => {
-    const { id } = (await command(
+    const { id } = (await registeredCommandRunner()(
       user,
       {
         action: "space.create",
@@ -537,7 +538,7 @@ export async function createSpace(user: Identity, args: z.infer<typeof createSpa
     if (args.library) {
       // Raw: the whole space row, read as a Space.
       const s = (await one<Space & { version: number }>("SELECT * FROM spaces WHERE id=?", id))!;
-      await command(user, { action: "space.update", spaceId: id, name: s.name, private: s.visibility === "private", library: true, version: s.version }, true);
+      await registeredCommandRunner()(user, { action: "space.update", spaceId: id, name: s.name, private: s.visibility === "private", library: true, version: s.version }, true);
     }
     return id;
   }, user);
@@ -552,7 +553,7 @@ export async function updateSpace(user: Identity, args: z.infer<typeof updateSpa
   // Spaces this person cannot see are not found, like everywhere in MCP.
   if (!s || s.deleted_at || !(await spaceRole(user, s))) throw new HttpError(404, "Bereich nicht gefunden.");
   await requirePlaintextSpace(s);
-  await command(user, {
+  await registeredCommandRunner()(user, {
     action: "space.update",
     spaceId: s.id,
     name: args.name ?? s.name,

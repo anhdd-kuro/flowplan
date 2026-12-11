@@ -15,36 +15,7 @@ import { SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { SaveState, StatusBadge, Switch, useSaveState, type Tone } from "@/modules/ui/ui/form-primitives";
 import { useAdmin } from "../admin-context";
 
-// The state of a section in one line: badges, a sentence and – for a
-// problem – the way to fix it ("SMTP nicht eingerichtet · So richtest du es ein").
-export type StatusItem = { tone: Tone; label: string };
-export function AdminStatus({ items, children, action }: { items: StatusItem[]; children?: ReactNode; action?: ReactNode }) {
-  const t = useT();
-  return (
-    <div className="admin-status" role="status" aria-label={t("Zustand", "State")}>
-      <div className="admin-status-badges">
-        {items.map((item) => (
-          <StatusBadge key={item.label} tone={item.tone}>
-            {item.label}
-          </StatusBadge>
-        ))}
-      </div>
-      {children && <p>{children}</p>}
-      {action && <div className="admin-status-action">{action}</div>}
-    </div>
-  );
-}
-
-// A link to another section (or anchor) of the administration, or outside.
-export function FixLink({ href, children }: { href: string; children: ReactNode }) {
-  const external = /^https?:/.test(href);
-  return (
-    <a className="admin-fix-link" href={href} {...(external ? { target: "_blank", rel: "noreferrer" } : {})}>
-      {children}
-      <ArrowRight size={14} aria-hidden />
-    </a>
-  );
-}
+export { AdminStatus, FixLink, type StatusItem } from "@/modules/settings-kit/ui/admin-status";
 
 // Docs pages (docs.flowplan.org) in the reader's language, with the
 // heading's anchor: German, or the English text (also under /fr and /zh,

@@ -80,7 +80,7 @@ import { assertMayCreateWorkspace, limitGroupNames, ownedWorkspaces, setGroupLim
 import { exportLimitsFile, importLimitsFile } from "@/modules/admin/limits-file";
 import { exportSettingsFile, importSettingsFile } from "@/modules/admin/settings-file";
 import { instanceSettingsChanged } from "@/modules/admin/instance-settings-events";
-import { fixedLanguage, setFixedLanguage } from "@/modules/i18n/user-locale";
+import { fixedLanguage, setFixedLanguage } from "@/modules/platform/user-locale";
 import { validateTicketPrefix } from "@/modules/database-model/ticket-refs";
 import { prepareSubtaskFields } from "@/modules/databases/subtasks-server";
 import { timeCommand } from "@/modules/timetracking/time-tracking";
@@ -113,7 +113,7 @@ import { restoreWhiteboardSnapshot, syncWhiteboard } from "@/modules/whiteboards
 import { journalDate, openJournalDay, rollJournal, rollJournals } from "@/modules/journal/journal";
 import { journalDayLink, journalZone, pageCounts, removeEmptyJournalDays } from "@/modules/journal/journal-days";
 import { OFFLINE_JOURNAL_MAX, offlineEntryHasText } from "@/modules/journal/journal-offline";
-import { recentVisits, recordPageEdit, setFollowing } from "@/modules/documents/page-activity";
+import { editActions, recentVisits, recordPageEdit, setFollowing } from "@/modules/documents/page-activity";
 import { commentRecipients, commentTextMentions, mayHearComment } from "@/modules/document-model/comment-recipients";
 import { MAX_ARCHIVE_ROWS } from "@/modules/import-export/archive-limits";
 import { setPropertiesCollapsed, setRecordPropertiesCollapsed, setRecordRelatedCollapsed } from "@/modules/document-model/page-view-prefs";
@@ -137,7 +137,7 @@ import { recordToPage } from "@/modules/databases/record-to-page";
 import { addBookmarks, bookmarksDatabase, parseBookmarksHtml } from "@/modules/capture/web-clip";
 import { transcriptionEnabled } from "@/modules/transcription/transcribe";
 import { drawioServerConfig } from "@/modules/drawio/drawio-bundle";
-import { journalOf, journalSettings, journalSidebarModes, journalDayTitleFormats, lockJournalNow, pinAttemptKey, pinSchema, saveDayEntry, setJournalCalendar, setJournalLock, setJournalOptions, setJournalTemplate, setJournalTrackers, templateFromDay, trackerSchema, unlockJournal } from "@/modules/journal/journal-extras";
+import { journalOf, journalSettings, journalSidebarModes, journalDayTitleFormats, lockJournalNow, pinAttemptKey, pinSchema, revokePublicAccess, saveDayEntry, setJournalCalendar, setJournalLock, setJournalOptions, setJournalTemplate, setJournalTrackers, templateFromDay, trackerSchema, unlockJournal } from "@/modules/journal/journal-extras";
 import { inPinJournal, PIN_JOURNAL_NOT_SHARED, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { underProtection } from "@/modules/page-locks/lock-ancestors";
 import { lockSpaceNow, PROTECTED_NO_TEMPLATE, renewWhileEditing, protectionAttemptKey, protectionStatus, reindexIfShielded, requireProtectionIn, setPageProtected, setSpaceProtection, unlockSpace } from "@/modules/page-locks/protected-pages";
@@ -2454,7 +2454,7 @@ async function runCommand(
         break;
       case "protection.page": {
         const page = await requirePage(user, pid(), true);
-        result = await setPageProtected(user, page, z.boolean().parse(b.protected));
+        result = await setPageProtected(user, page, z.boolean().parse(b.protected), revokePublicAccess);
         break;
       }
       case "journal.entry": {
@@ -5016,9 +5016,6 @@ const rowVersionActions = new Set([
   "row.move",
   "row.schedule",
 ]);
-// Commands that change a page's content (`pageId`): recorded as an edit
-// (modules/documents/page-activity.ts); "My activity" counts them from the activity log
-// (modules/home/my-activity.ts).
 // Actions that change a database's records (#369).
 const recordEditActions = new Set([
   "row.create",
@@ -5030,50 +5027,6 @@ const recordEditActions = new Set([
   "rows.bulk",
   "rows.transfer",
   "rows.import",
-]);
-export const editActions = new Set([
-  "document.sync",
-  "database.update",
-  "database.settings",
-  "study.settings",
-  "survey.save",
-  "row.schedule",
-  "timeline.cascade",
-  "timeline.link",
-  "timeline.unlink",
-  "timeline.restore",
-  "row.move",
-  "rows.bulk",
-  "rows.transfer",
-  "row.create",
-  "row.document.sync",
-  "rows.import",
-  "row.update",
-  "row.delete",
-  "whiteboard.sync",
-  "notebook.sheet.add",
-  "notebook.sheet.duplicate",
-  "notebook.sheet.delete",
-  "notebook.sheet.move",
-  "notebook.sheet.paper",
-  "notebook.paper",
-  "notebook.import",
-  "notebook.sheet.meta",
-  "notebook.sheet.links",
-  "notebook.sheet.tapes",
-  "notebook.outline",
-  "notebook.outline.add",
-  "notebook.sheets.duplicate",
-  "notebook.sheets.delete",
-  "notebook.trash.restore",
-  "notebook.sheets.transfer",
-  "row.recurrence",
-  "row.repeat",
-  "row.detachOccurrence",
-  "row.appearance",
-  "snapshot.restore",
-  "row.snapshot.restore",
-  "page.update",
 ]);
 // Webhooks for records and pages changed through commands.
 async function commandWebhooks(action: string, b: Record<string, unknown>, result: unknown, actor?: string) {

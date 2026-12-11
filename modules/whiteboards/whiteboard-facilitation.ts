@@ -43,7 +43,7 @@ import {
   type Estimation,
   type EstimationView,
 } from "./whiteboard-estimation";
-import { command } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { onBus } from "@/modules/platform/cluster/bus";
 
@@ -559,5 +559,5 @@ async function writeEstimate(user: Identity, ref: { pageId: string; rowId: strin
     .where(and(eq(rowsTable.id, ref.rowId), eq(rowsTable.page_id, ref.pageId)))
     .limit(1);
   if (!row) throw new HttpError(404, "Datensatz fehlt.");
-  await command(user, { action: "row.update", pageId: ref.pageId, rowId: ref.rowId, version: row.version!, cells: { [field.id]: cell } });
+  await registeredCommandRunner()(user, { action: "row.update", pageId: ref.pageId, rowId: ref.rowId, version: row.version!, cells: { [field.id]: cell } });
 }

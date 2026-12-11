@@ -24,7 +24,7 @@ import { callViewState, fullscreenSupported, resetCallView, setAutoPip, setCallF
 import { pipSupported, usePipControls } from "./call-pip";
 
 const panelElement = () => document.querySelector<HTMLElement>(".side-panel-call");
-// Dialogs, menus and lists that take Escape themselves (as modules/app-shell/ui/side-panel.tsx).
+// Dialogs, menus and lists that take Escape themselves (as modules/settings-kit/ui/side-panel.tsx).
 const OWN_ESCAPE = "[aria-modal=true], [role=menu], [role=listbox], [role=dialog], [data-radix-popper-content-wrapper], .dropdown";
 const LANDSCAPE_PHONE = "(orientation: landscape) and (max-height: 500px)";
 // The network's notice over the controls (call-network: the hook of specs).

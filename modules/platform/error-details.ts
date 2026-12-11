@@ -3,7 +3,7 @@
 // the chart count them (modules/admin/metrics.ts); this keeps, per kind of error,
 // what an administrator needs to find it – and to report it.
 //
-// Captured (modules/platform/request-metrics.ts, when a response with status ≥ 500 is
+// Captured (modules/admin/request-metrics.ts, when a response with status ≥ 500 is
 // finished; instrumentation.ts onRequestError; the `catch` of the route
 // handlers through serverError(), modules/platform/request-context.ts; failing
 // background workers and jobs): the time, method, route pattern (routeKey –

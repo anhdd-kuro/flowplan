@@ -1,5 +1,5 @@
 "use client";
-// A PDF in the docked side panel (#392, modules/app-shell/ui/side-panel.tsx), opened
+// A PDF in the docked side panel (#392, modules/settings-kit/ui/side-panel.tsx), opened
 // with "Im Seitenfenster öffnen" (openPdfPanel, modules/ui/ui/pdf-loader.tsx): it keeps its
 // page and zoom while the page or notebook beside it is written in. The
 // annotations are those of the viewer's "Anmerken" (pdf-annotations.tsx):
@@ -25,7 +25,7 @@ import {
 } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { cn } from "@/modules/ui/cn";
-import { SidePanel } from "@/modules/app-shell/ui/side-panel";
+import { SidePanel } from "@/modules/settings-kit/ui/side-panel";
 import { useInkShortcuts, setPanelInkFocus } from "@/modules/notebooks/ui/ink/use-ink-editor";
 import { loadPdf, openPdf, type PdfDocument } from "@/modules/ui/ui/pdf-loader";
 import { AnnotateBar, currentPageOf, PAGE_SELECTOR, PdfNotice, scrollToPage, scrollToPlace, useFirstPageSize, usePdfAnnotations, ViewerPage } from "./pdf-annotations";

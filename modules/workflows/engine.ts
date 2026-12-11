@@ -16,7 +16,7 @@ import { workflowStepsTable } from "./db-schema/workflow-steps";
 import { redactSecrets } from "@/modules/platform/redact";
 import { recordUrl } from "@/modules/notifications/notification-events";
 import type { Identity, Page } from "@/modules/shared/types";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import type { Locale } from "@/modules/i18n/i18n";
 import { nodeSpec, skipPort } from "./catalog";
 import { innermostLoops, outgoing, type WorkflowGraph, type WorkflowNode } from "./graph";

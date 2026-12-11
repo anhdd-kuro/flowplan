@@ -2195,7 +2195,7 @@
     },
     "tests/css-tokens.test.ts": {
       "upstream": "927d08eb6edbf3e8621d6a01b6b5319605792e01",
-      "fork": "eea28f71312ef3b165ef4d0951ed08acc5f15f61"
+      "fork": "a4c84a1adbb7ddb3182a014e9e2e89ee9796216d"
     },
     "tests/cursors.test.ts": {
       "upstream": "786d61736721b3a54f7180d023284f0e7c1beb64",
@@ -2271,7 +2271,7 @@
     },
     "tests/error-details.test.ts": {
       "upstream": "d9b24a7974979921573020fbbc2d49d4b0567296",
-      "fork": "628d08898c5b0525eaa0b670d83d2e6dd08239cb"
+      "fork": "3661bd2069b536b4659a0163278af96cb15c156d"
     },
     "tests/error-digest.test.ts": {
       "upstream": "7a408e1e6fd2bfdd59f4dba4ef1ab59ee4d29105",
@@ -2592,6 +2592,10 @@
     "tests/messengers.test.ts": {
       "upstream": "5c86e810417029bb05015a8309c2da300338b987",
       "fork": "11d7820f7f02d3808eee36f59d32f2f3540fcadf"
+    },
+    "tests/metrics.test.ts": {
+      "upstream": "e6c681b5debfef1250c8fd8e7afcbe7adf70858f",
+      "fork": "f69f32acfea5820eeb79c50127b916bcfcab20d2"
     },
     "tests/migration-glossary.test.ts": {
       "upstream": "e46d99d3231294cde31e898a577771d1fa6f0083",
@@ -3048,6 +3052,10 @@
     "tests/unconfirmed-deletion.test.ts": {
       "upstream": "67bfceaaa4296f971256a0713b01d32d2cf49bd3",
       "fork": "661211edd4e8db8e74a6e6e32a101dada2044a10"
+    },
+    "tests/upstream-failures.test.ts": {
+      "upstream": "7b464f1249c4ec74dd44fb1333a5063635d8215e",
+      "fork": "7d8e94cddf5f1113f2bbe423372da52b0cb4fb59"
     },
     "tests/user-activity.test.ts": {
       "upstream": "58329719e196973d0cec4bdd14c4fe89c918bf04",

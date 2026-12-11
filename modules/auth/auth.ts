@@ -32,9 +32,9 @@ import { adminGroup } from "./admin-ids";
 import { proxySessionEnds } from "./proxy-auth-config";
 import { notificationFields } from "@/modules/platform/notification-fields";
 import { addInviteGroups } from "@/modules/workspaces/invite-groups";
-import { cookieName } from "./session-cookie";
+import { cookieName } from "@/modules/platform/session-cookie";
 
-export { cookieName } from "./session-cookie";
+export { cookieName } from "@/modules/platform/session-cookie";
 import { hash } from "./hash";
 export { hash };
 // The admin group and who belongs to it (modules/auth/admin-ids.ts):

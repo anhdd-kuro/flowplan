@@ -5,7 +5,7 @@
 // and calls (modules/admin/comms-stats.ts sampleComms).
 import { flushMetrics, metricsTimer, refreshMetricsEnabled } from "./metrics";
 import { instanceMetrics } from "./instance-ops";
-import { startRequestMetrics } from "@/modules/platform/request-metrics";
+import { startRequestMetrics } from "./request-metrics";
 import { recordServerSample, refreshSizes } from "@/modules/platform/server-metrics";
 
 export function startMetricsWorker() {

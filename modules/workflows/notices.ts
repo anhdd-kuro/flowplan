@@ -4,7 +4,7 @@
 // to the people responsible, cascade and rate limits hourly, an exhausted
 // AI budget once a day. Throttled per workflow and kind in
 // workflow_notices, so a cluster sends each message once; in the language
-// of each recipient (modules/i18n/user-locale.ts).
+// of each recipient (modules/platform/user-locale.ts).
 import { and, desc, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { one } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";

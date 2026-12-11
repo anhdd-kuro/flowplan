@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { writeAskPinned, writeAskWidth } from "@/modules/ai/ask-panel";
-import { readOverlayWidth, writeOverlayWidth } from "@/modules/app-shell/edge-swipe";
+import { readOverlayWidth, writeOverlayWidth } from "@/modules/ui/edge-swipe";
 import { SIDEBAR_WIDTH_KEY, deviceLayout, layoutCookie, layoutUpdate, writeSidebarCollapsed, writeStoredLayout, type StoredLayout } from "@/modules/app-shell/layout-cookie";
 import { TABLET_UP_MEDIA, isPhoneLayout } from "@/modules/ui/phone-media";
 

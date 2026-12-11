@@ -10,9 +10,10 @@
 import { lazy } from "react";
 import { registerHosts, registerSlots } from "@/modules/ui/host-slots";
 import { useSoftKeyboard } from "@/modules/app-shell/ui/mobile-tab-bar";
+import { undoFor } from "@/modules/app-shell/undo";
 
 // The docked side panel (#392) loads with its first record.
-const SidePanel = lazy(() => import("@/modules/app-shell/ui/side-panel"));
+const SidePanel = lazy(() => import("@/modules/settings-kit/ui/side-panel"));
 
 declare module "@/modules/ui/host-slots" {
   interface Hosts {
@@ -23,6 +24,8 @@ declare module "@/modules/ui/host-slots" {
     SidePanel: typeof SidePanel;
     // The editor's: whether the on-screen keyboard is open (the hook itself).
     useSoftKeyboard: typeof useSoftKeyboard;
+    // The inbox sorter's: what takes an applied command back (the shell's undo).
+    undoFor: typeof undoFor;
   }
 }
 
@@ -31,4 +34,4 @@ registerHosts({
   databaseView: () => import("@/modules/screens/ui/database-view"),
 });
 
-registerSlots({ SidePanel, useSoftKeyboard });
+registerSlots({ SidePanel, useSoftKeyboard, undoFor });

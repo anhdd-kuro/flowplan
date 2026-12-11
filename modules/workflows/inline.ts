@@ -18,7 +18,7 @@ import { computedCells } from "@/modules/database-model/database";
 import { databaseSettings } from "@/modules/databases/database-settings-store";
 import { doneRule, type Automation } from "@/modules/database-model/database-settings-schema";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import { recordStatusChange } from "./status-log";
 import { nodeSpec, runsInline, skipPort } from "./catalog";
 import { nodeMap, outgoing, type WorkflowGraph, type WorkflowNode } from "./graph";

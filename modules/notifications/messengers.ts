@@ -49,7 +49,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { pickLocale, translate, type Locale } from "@/modules/i18n/i18n";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
 import { openSecret, sealSecret, keyHint } from "@/modules/platform/secrets";
 import { privateAddress } from "@/modules/platform/safe-fetch";

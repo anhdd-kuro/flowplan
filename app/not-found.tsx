@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BrandMark } from "@/modules/ui/ui/brand-mark";
-import { serverT } from "@/modules/i18n/i18n-server";
+import { serverT } from "@/modules/auth/i18n-server";
 import { currentUser } from "@/modules/auth/auth";
 import { HistoryBackLink } from "@/modules/app-shell/ui/history-back-link";
 

@@ -27,7 +27,7 @@
 import { z } from "zod";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
-import { command } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { ct } from "@/modules/platform/content-locale";
 import { FEATURE_BLOCKS, FEATURE_GROUPS, GROUP_TEXTS, dependentsOf, featureBlock, isFixedBlock, requirementsOf, withDependents, withRequirements, type BlockId } from "../feature-blocks";
 import { cardState, offReason, resolveLevels } from "../feature-levels";
@@ -145,7 +145,7 @@ export async function setMyFeatures(user: Identity, args: { hide?: BlockId[]; sh
     .map((m) => ({ id: m, why: instanceOff.includes(m) ? "already switched off for the instance" : "already switched off in this workspace" }));
   // Nothing to store when nothing changes (a choice of one's own stays as it is).
   const changed = hidden === null ? before.state.own : newlyHidden.length > 0 || shown.length > 0;
-  if (changed) await command(user, { action: "profile.modules", hidden });
+  if (changed) await registeredCommandRunner()(user, { action: "profile.modules", hidden });
 
   // What the person has of what is newly hidden: it stays.
   const counts = newlyHidden.length ? await countFeatureContent({ kind: "me", userId: user.id }) : {};

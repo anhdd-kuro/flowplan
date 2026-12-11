@@ -6,7 +6,7 @@
 // files. The feature switch "scheduling" applies (modules/feature-modules/instance-modules.ts
 // toolModule: names with "scheduled_meeting").
 import { z } from "zod";
-import { command } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { listMeetings } from "@/modules/calls/meetings";
 import type { Identity } from "@/modules/shared/types";
 
@@ -73,7 +73,7 @@ export const schedulingTools: SchedulingTool[] = [
     write: true,
     run: (async (user: Identity, args: Record<string, unknown>) => {
       const { repeat, ...rest } = args;
-      const m = (await command(user, { action: "scheduling.create", ...rest, ...(repeat ? { rule: repeat } : {}) })) as { id: string; title: string; startsAt: number; pageId: string | null; link: string };
+      const m = (await registeredCommandRunner()(user, { action: "scheduling.create", ...rest, ...(repeat ? { rule: repeat } : {}) })) as { id: string; title: string; startsAt: number; pageId: string | null; link: string };
       return { id: m.id, title: m.title, start: new Date(m.startsAt).toISOString(), pageId: m.pageId, link: m.link };
     }) as SchedulingTool["run"],
   },

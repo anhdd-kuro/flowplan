@@ -25,7 +25,7 @@
 // - "Datei hochladen …" in "Neue Seite" with the kind "Datenbank"
 //   (POST /api/import/sheet-database): a .csv, .xlsx or .numbers becomes a new
 //   database where the dialog would have made the page; nothing is kept.
-import { command } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { eq, sql } from "drizzle-orm";
@@ -121,7 +121,7 @@ async function createSheetDatabase(
   return await transaction(async () => {
     // Created like any page (rights in the space, modules, the page tree).
     const created = (
-      (await command(user, { action: "page.create", ...place, title, kind: "database", databaseKind: "empty" }, true)) as { id: string }
+      (await registeredCommandRunner()(user, { action: "page.create", ...place, title, kind: "database", databaseKind: "empty" }, true)) as { id: string }
     ).id;
     const db = databasesTable;
     await orm

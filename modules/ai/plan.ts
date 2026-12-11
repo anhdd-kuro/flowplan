@@ -35,7 +35,8 @@ import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { usersTable } from "@/modules/platform/db-schema/users";
-import { command, database } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
+import { database } from "@/modules/databases/database-row";
 import { requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireRow } from "@/modules/record-access/require-row";
@@ -625,7 +626,7 @@ async function execute(user: Identity, workspaceId: string, step: PlanStep, view
   switch (step.tool) {
     case "create_page":
     case "create_database": {
-      const { id } = (await command(user, {
+      const { id } = (await registeredCommandRunner()(user, {
         action: "page.create",
         workspaceId,
         spaceId: step.spaceId,
@@ -647,13 +648,13 @@ async function execute(user: Identity, workspaceId: string, step: PlanStep, view
       return { pageId: step.pageId, undo: { kind: "remove_blocks", pageId: step.pageId, blockIds } };
     }
     case "create_record": {
-      const { id } = (await command(user, { action: "row.create", pageId: step.databaseId, cells: step.cells })) as { id: string };
+      const { id } = (await registeredCommandRunner()(user, { action: "row.create", pageId: step.databaseId, cells: step.cells })) as { id: string };
       return { pageId: step.databaseId, rowId: id, title: view.title, undo: { kind: "trash_row", pageId: step.databaseId, rowId: id }, created: { kind: "record", id, databaseId: step.databaseId } };
     }
     case "update_record": {
       const { row } = await requireRow(user, step.databaseId, step.recordId, true);
       const before = storedCells(row.cells);
-      await command(user, { action: "row.update", pageId: step.databaseId, rowId: row.id, version: row.version, cells: step.cells });
+      await registeredCommandRunner()(user, { action: "row.update", pageId: step.databaseId, rowId: row.id, version: row.version, cells: step.cells });
       return { pageId: step.databaseId, rowId: row.id, undo: { kind: "cells", pageId: step.databaseId, rowId: row.id, cells: Object.fromEntries(Object.keys(step.cells).map((k) => [k, before[k] ?? null])) } };
     }
     case "insert_link": {
@@ -667,12 +668,12 @@ async function execute(user: Identity, workspaceId: string, step: PlanStep, view
       const { row } = await requireRow(user, step.databaseId, step.recordId, true);
       const before = storedCells(row.cells);
       const old = Array.isArray(before[step.field]) ? (before[step.field] as string[]) : [];
-      await command(user, { action: "row.update", pageId: step.databaseId, rowId: row.id, version: row.version, cells: { [step.field]: [...new Set([...old, ...step.targets])] } });
+      await registeredCommandRunner()(user, { action: "row.update", pageId: step.databaseId, rowId: row.id, version: row.version, cells: { [step.field]: [...new Set([...old, ...step.targets])] } });
       return { pageId: step.databaseId, rowId: row.id, undo: { kind: "cells", pageId: step.databaseId, rowId: row.id, cells: { [step.field]: old } } };
     }
     case "rename_page": {
       const page = await requirePage(user, step.pageId, true);
-      await command(user, { action: "page.update", pageId: page.id, patch: { title: step.title } });
+      await registeredCommandRunner()(user, { action: "page.update", pageId: page.id, patch: { title: step.title } });
       return { pageId: page.id, title: step.title, undo: { kind: "rename", pageId: page.id, title: page.title } };
     }
     case "move_page": {
@@ -693,12 +694,12 @@ async function execute(user: Identity, workspaceId: string, step: PlanStep, view
         )
         .orderBy(desc(p.position), desc(p.id))
         .limit(1);
-      await command(user, { action: "page.move", pageId: page.id, ...(step.parentId ? { parentId: step.parentId } : { spaceId: step.spaceId }), meta: "auto" });
+      await registeredCommandRunner()(user, { action: "page.move", pageId: page.id, ...(step.parentId ? { parentId: step.parentId } : { spaceId: step.spaceId }), meta: "auto" });
       return { pageId: page.id, title: page.title, undo: { kind: "move", pageId: page.id, spaceId: page.space_id, parentId: page.parent_id, afterId: before?.id ?? null } };
     }
     case "set_properties": {
       const meta = await pageMeta(step.pageId);
-      await command(user, { action: "page.properties", pageId: step.pageId, addTags: step.addTags, removeTags: step.removeTags, ...(Object.keys(step.values).length ? { values: step.values } : {}) });
+      await registeredCommandRunner()(user, { action: "page.properties", pageId: step.pageId, addTags: step.addTags, removeTags: step.removeTags, ...(Object.keys(step.values).length ? { values: step.values } : {}) });
       return {
         pageId: step.pageId,
         undo: { kind: "properties", pageId: step.pageId, tags: meta.tags, values: Object.fromEntries(Object.keys(step.values).map((k) => [k, meta.values[k] ?? null])) },
@@ -793,29 +794,29 @@ async function undoOne(user: Identity, workspaceId: string, op: PlanUndo) {
   if (page.workspace_id !== workspaceId) throw new HttpError(404, "Seite nicht gefunden.");
   switch (op.kind) {
     case "trash_page":
-      if (!page.deleted_at) await command(user, { action: "page.delete", pageId: page.id });
+      if (!page.deleted_at) await registeredCommandRunner()(user, { action: "page.delete", pageId: page.id });
       return;
     case "trash_row":
-      if ((await orm.select({ one: sql`1` }).from(rowsTable).where(and(eq(rowsTable.id, op.rowId), eq(rowsTable.page_id, page.id))).limit(1)).length) await command(user, { action: "row.delete", pageId: page.id, rowId: op.rowId });
+      if ((await orm.select({ one: sql`1` }).from(rowsTable).where(and(eq(rowsTable.id, op.rowId), eq(rowsTable.page_id, page.id))).limit(1)).length) await registeredCommandRunner()(user, { action: "row.delete", pageId: page.id, rowId: op.rowId });
       return;
     case "rename":
-      await command(user, { action: "page.update", pageId: page.id, patch: { title: op.title } });
+      await registeredCommandRunner()(user, { action: "page.update", pageId: page.id, patch: { title: op.title } });
       return;
     case "move": {
       const back = op.parentId ? { parentId: op.parentId } : { spaceId: op.spaceId };
       // Next to the page it followed, else at the end of its old place.
       if (op.afterId && (await orm.select({ one: sql`1` }).from(pagesTable).where(and(eq(pagesTable.id, op.afterId), isNull(pagesTable.deleted_at))).limit(1)).length)
         try {
-          await command(user, { action: "page.move", pageId: page.id, targetId: op.afterId, placement: "after", meta: "auto" });
+          await registeredCommandRunner()(user, { action: "page.move", pageId: page.id, targetId: op.afterId, placement: "after", meta: "auto" });
           return;
         } catch (error) {
           if (!(error instanceof HttpError) || error.status !== 403) throw error;
         }
-      await command(user, { action: "page.move", pageId: page.id, ...back, meta: "auto" });
+      await registeredCommandRunner()(user, { action: "page.move", pageId: page.id, ...back, meta: "auto" });
       return;
     }
     case "properties":
-      await command(user, { action: "page.properties", pageId: page.id, tags: op.tags, ...(Object.keys(op.values).length ? { values: op.values } : {}) });
+      await registeredCommandRunner()(user, { action: "page.properties", pageId: page.id, tags: op.tags, ...(Object.keys(op.values).length ? { values: op.values } : {}) });
       return;
     case "remove_blocks":
       if (page.locked) throw new HttpError(409, "Diese Seite ist gesperrt.");
@@ -836,7 +837,7 @@ async function undoOne(user: Identity, workspaceId: string, op: PlanUndo) {
     }
     case "cells": {
       const { row } = await requireRow(user, page.id, op.rowId, true);
-      await command(user, { action: "row.update", pageId: page.id, rowId: row.id, version: row.version, cells: op.cells });
+      await registeredCommandRunner()(user, { action: "row.update", pageId: page.id, rowId: row.id, version: row.version, cells: op.cells });
       return;
     }
   }

@@ -39,7 +39,7 @@ import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { fileTextsTable } from "@/modules/files/db-schema/file-texts";
 import { HttpError } from "@/modules/platform/http-error";
-import { command } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { ct } from "@/modules/platform/content-locale";
 import { cleanHtml, escaped } from "@/modules/document-model/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
@@ -280,7 +280,7 @@ export async function saveCapture(user: Identity, raw: unknown, files: UploadFil
     }
     if (page.kind === "database") {
       await store(page.id);
-      const created = (await command(
+      const created = (await registeredCommandRunner()(
         writer,
         { action: "capture.record", pageId: page.id, title, text, url: link || undefined, article: mediaHtml(prepared) || undefined },
         true,
@@ -288,7 +288,7 @@ export async function saveCapture(user: Identity, raw: unknown, files: UploadFil
       const filesField = (await visibleFields(user, page, await fieldsOf(page.id))).find((f) => f.type === "files" && !f.access?.write);
       if (filesField && prepared.length) {
         const version = (await orm.select({ version: rowsTable.version }).from(rowsTable).where(eq(rowsTable.id, created.rowId)).limit(1))[0]!.version;
-        await command(writer, { action: "row.update", pageId: page.id, rowId: created.rowId, version, cells: { [filesField.id]: prepared.map((f) => f.url) } }, true);
+        await registeredCommandRunner()(writer, { action: "row.update", pageId: page.id, rowId: created.rowId, version, cells: { [filesField.id]: prepared.map((f) => f.url) } }, true);
       }
       return { pageId: page.id, rowId: created.rowId, url: url(page.id, created.rowId) };
     }

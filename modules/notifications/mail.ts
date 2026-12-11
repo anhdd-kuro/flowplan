@@ -17,7 +17,7 @@ import { instanceSettings } from "@/modules/instance/instance-settings";
 import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { translate, type Locale } from "@/modules/i18n/i18n";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import { notificationOn } from "@/modules/platform/notification-kinds";
 import { notificationUrl } from "@/modules/ui/page-location";
 import { LOCKED_NOTICE, lockedNotification } from "@/modules/page-locks/page-locks";

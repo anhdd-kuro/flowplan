@@ -105,7 +105,7 @@ import {
   twoFactorStatus,
 } from "@/modules/auth/two-factor";
 import { totpEnabled } from "@/modules/auth/two-factor-policy";
-import { requestLocale } from "@/modules/i18n/i18n-server";
+import { requestLocale } from "@/modules/auth/i18n-server";
 import { DEFAULT_LOCALE, translate } from "@/modules/i18n/i18n";
 import {
   createDesktopCode,

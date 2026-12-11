@@ -1,4 +1,4 @@
-// The docked side panel (#392, modules/app-shell/ui/side-panel.tsx): a record of a
+// The docked side panel (#392, modules/settings-kit/ui/side-panel.tsx): a record of a
 // database view or a PDF beside the page – the page (a timeline, a notebook,
 // a document) narrows to the room left, nothing is covered. One panel at a
 // time; it takes the app shell's right column, which "KI fragen" and the

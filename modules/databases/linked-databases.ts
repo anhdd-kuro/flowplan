@@ -11,7 +11,7 @@ import {
   linkedViewsSchema,
   parseLinkedAttributes,
 } from "./linked-views";
-import { pageData } from "@/modules/api/page-data";
+import { registeredPageDataReader } from "@/modules/platform/page-data-reader";
 import { database } from "@/modules/databases/database-row";
 import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { moveRow, validateViewRowOrders } from "./row-order-server";
@@ -105,7 +105,7 @@ export async function linkedDatabaseData(
 ) {
   const context = await open(user, hostId, blockId, false, rowId);
   try {
-    const source = await pageData(user, context.source.id);
+    const source = await registeredPageDataReader()(user, context.source.id);
     if (!("database" in source)) throw new HttpError(400, "Keine Datenbank.");
     return {
       ...source,

@@ -62,7 +62,7 @@ import { OfflineOfferPanel, useOfflineOffer } from "@/modules/offline/ui/offline
 import { readOfferAnswer, saveOfferAnswer } from "@/modules/offline/offline-offer";
 import { importLimitOf, type ImportOutcome } from "@/modules/import-export/ui/import-client";
 import { suggestedLevel, type SettingsLevel } from "@/modules/settings-kit/settings-level";
-import { setOwnSettingsLevel } from "@/modules/settings/settings-level-client";
+import { setOwnSettingsLevel } from "@/modules/settings-kit/settings-level-client";
 import { SquaresFour } from "@phosphor-icons/react";
 import type { AiStatus } from "@/modules/shared/features";
 import { aiUsable } from "@/modules/ai/client";

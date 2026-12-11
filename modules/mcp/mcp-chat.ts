@@ -6,7 +6,7 @@
 // one), and nothing can be posted there. Posting goes through the chat.send
 // command, as in the browser: notifications, live signal, read mark.
 import { z } from "zod";
-import { command } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { channelMessages, listChannels, searchChat, threadMessages } from "@/modules/chat/chat";
 import type { ChatMessageView } from "@/modules/chat/chat-messages";
 import type { Identity } from "@/modules/shared/types";
@@ -112,7 +112,7 @@ export const chatTools: ChatTool[] = [
     }),
     write: true,
     run: (async (user: Identity, args: { channelId: string; text: string; threadId?: string; alsoChannel?: boolean }) => {
-      const { message } = (await command(user, { action: "chat.send", ...args })) as { message: ChatMessageView };
+      const { message } = (await registeredCommandRunner()(user, { action: "chat.send", ...args })) as { message: ChatMessageView };
       return { ok: true, id: message.id, seq: message.seq };
     }) as ChatTool["run"],
   },

@@ -11,7 +11,7 @@ import { PAGES_BULK_MAX } from "@/modules/shared/bulk-limits";
 import { findSection, parseSettingsHash, redirectedSettingsHash, settingsHash } from "@/modules/settings-kit/settings-sections";
 import { connectDesktop, goBack, goForward, installHistory, installMouseButtons, rememberedTitle } from "@/modules/settings-kit/history-nav";
 import { usePaneScroll } from "@/modules/app-shell/pane-scroll";
-import { HistoryButtons, type StepLook } from "./history-buttons";
+import { HistoryButtons, type StepLook } from "@/modules/settings-kit/ui/history-buttons";
 import { addBackCloser, installAppBack } from "@/modules/settings-kit/app-back";
 import { firstRun, installAppShortcuts } from "@/modules/mobile/app-shortcuts";
 import { desktopApp, desktopPageLink, inDesktopApp, nativeApp, nativeQuickCapture, offerDesktopApp, openInWindow, openProfileSwitcher, useProfileSwitcherWay } from "@/modules/ui/native-app";
@@ -66,11 +66,11 @@ import { FrameDrop, MIN_FRAME_HEIGHT, MIN_FRAME_WIDTH, TabBar, boxVars, frameOfE
 import { setSubPageCreator, type SubPageCreator } from "@/modules/documents/ui/sub-page-create";
 import { placeOf, tabOf } from "@/modules/app-shell/frame-tabs";
 import { openModeOf } from "@/modules/settings-kit/open-place";
-import { SidebarResize } from "./sidebar-resize";
+import { SidebarResize } from "@/modules/ui/ui/sidebar-resize";
 import { ActivityPing } from "@/modules/auth/ui/activity-ping";
 import { useDrawerSwipe } from "./drawer-swipe";
 import { useForwardSwipe } from "./forward-swipe";
-import { OVERLAY_MAX, OVERLAY_MIN } from "@/modules/app-shell/edge-swipe";
+import { OVERLAY_MAX, OVERLAY_MIN } from "@/modules/ui/edge-swipe";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { activeKeymap, cancelPendingSequence, isMacPlatform, matchKey, shortcutLetter, SEQUENCE_TIMEOUT_MS, preferredCombo, setKeymapOverrides, shortcutHint, subscribeKeymap, type KeymapOverrides, type ShortcutAction } from "@/modules/ui/keymap";
 import { openPageReview } from "@/modules/documents/ui/page-review";
@@ -98,7 +98,7 @@ import type { AskRequest } from "@/modules/ai/ui/ai-ask";
 import { useMedia } from "@/modules/ui/ui/use-media";
 import { PHONE_MEDIA, TABLET_UP_MEDIA, TOUCH_PHONE_MEDIA, isPhoneLayout } from "@/modules/ui/phone-media";
 import { ASK_OVERLAY_MEDIA } from "@/modules/ai/ask-panel";
-import { dockState, evictDock, serverDockState, subscribeDock } from "@/modules/app-shell/side-dock";
+import { dockState, evictDock, serverDockState, subscribeDock } from "@/modules/ui/side-dock";
 import { proposalPayload, type DatabaseProposal } from "@/modules/ai/ui/ai-database";
 import { AiProvider, useAiRoute } from "@/modules/ai/ui/ai-context";
 import type { AiSummaryTarget } from "@/modules/ai/ui/ai-summary";
@@ -395,7 +395,7 @@ import { setFormattingToolbarLocal } from "@/modules/documents/toolbar-pref-clie
 import { setToolbarLayoutFromServer } from "@/modules/documents/toolbar-layout-client";
 import { hiddenSidebarTools, primeHiddenSidebarTools, saveHiddenSidebarTools, setHiddenSidebarToolsFromServer, useHiddenSidebarTools } from "@/modules/ui/sidebar-tools-pref-client";
 import { isSidebarToolId, moreSheetOf, setSidebarToolShown, settingsInMenu, toolRowOf } from "@/modules/shared/sidebar-tools-pref";
-import { setSettingsLevelFromServer } from "@/modules/settings/settings-level-client";
+import { setSettingsLevelFromServer } from "@/modules/settings-kit/settings-level-client";
 import { primeFeatureModules, setFeatureModulesFromServer, useFeatureModules } from "@/modules/feature-modules/feature-modules-client";
 import { moduleShownIn, PAGE_KIND_MODULE, type FeatureModule } from "@/modules/instance/feature-modules";
 import { placeShownIn, type WorkspacePlace } from "@/modules/workspaces/workspace-navigation";
@@ -409,7 +409,7 @@ import { setWhiteboardCanvasLocal } from "@/modules/whiteboards/whiteboard-canva
 import { boardFillsPage } from "@/modules/whiteboards/whiteboard-title-card";
 import { pageOpen as pageOpenPref, setPageOpenLocal } from "@/modules/database-model/page-open-pref-client";
 import { pageClickOpen } from "@/modules/database-model/page-open-pref";
-import { OpenAsMenu, openAsLabel } from "./open-as-menu";
+import { OpenAsMenu, openAsLabel } from "@/modules/databases/ui/open-as-menu";
 import { setNotificationSoundLocal } from "@/modules/notifications/notification-sound-client";
 import { setTaskDoneSoundLocal } from "@/modules/notifications/task-done-sound-client";
 import { formatDateTime, primeClockPref, setClockPrefLocal } from "@/modules/ui/clock";
@@ -7931,7 +7931,7 @@ export default function WorkspaceApp({
           onClose={() => setConnectingCalendar(null)}
         />
       )}
-      {/* The docked side panel's place (modules/app-shell/ui/side-panel.tsx). */}
+      {/* The docked side panel's place (modules/settings-kit/ui/side-panel.tsx). */}
       <div id={SIDE_DOCK_ROOT} className="side-dock-root" />
       {!signedOut && <CallHost self={{ id: boot.user.id, name: boot.user.name, admin: !!boot.user.isAdmin }} />}
       <AppPromo paused={onboarding} />

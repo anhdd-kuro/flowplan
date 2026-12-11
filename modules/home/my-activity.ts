@@ -20,7 +20,7 @@
 // else saved the same page later that day.
 import { Temporal } from "@js-temporal/polyfill";
 import { all, one, sql } from "@/modules/platform/db";
-import { editActions } from "@/modules/api/api";
+import { editActions } from "@/modules/documents/page-activity";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { pageRole } from "@/modules/workspaces/permissions";
 import type { ActivityPeriod } from "@/modules/shared/home-layout-schema";

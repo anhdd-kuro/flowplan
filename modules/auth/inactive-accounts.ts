@@ -24,7 +24,7 @@ import {
 } from "@/modules/notifications/mail";
 import { deleteInactiveAccount } from "./account-deletion";
 import { fireBeforeDeletion } from "./dead-man-switch";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import { DORMANT, keepLink } from "./dormant-accounts";
 import { db } from "@/modules/platform/db-driver";
 import { localeTag, type Locale } from "@/modules/i18n/i18n";

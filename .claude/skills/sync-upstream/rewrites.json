@@ -303,12 +303,12 @@
       "note": "The hook memoizes the label-aware translator shared with serverT."
     },
     {
-      "from": "modules/i18n/i18n-server.ts",
+      "from": "modules/auth/i18n-server.ts",
       "names": [
         "serverT"
       ],
       "to": [
-        "modules/i18n/i18n-server.ts",
+        "modules/auth/i18n-server.ts",
         "modules/i18n/i18n-labels.ts"
       ],
       "note": "The request selects the locale and uses the label-aware translator shared with useT."
@@ -806,7 +806,7 @@
       "to": [
         "tests/browser/admin-operations.spec.ts"
       ],
-      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan."
+      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan. Layering: request-metrics.ts moved from modules/platform to modules/admin, so the import path differs."
     },
     {
       "from": "tests/browser/drawio-offline.spec.ts",
@@ -822,7 +822,7 @@
       "to": [
         "tests/browser/error-details.spec.ts"
       ],
-      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan."
+      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan. Layering: request-metrics.ts moved from modules/platform to modules/admin, so the import path differs."
     },
     {
       "from": "tests/browser/feature-media.spec.ts",
@@ -838,7 +838,7 @@
       "to": [
         "tests/browser/feedback.spec.ts"
       ],
-      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan."
+      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan. Layering: request-metrics.ts moved from modules/platform to modules/admin, so the import path differs."
     },
     {
       "from": "tests/browser/language-loop.spec.ts",
@@ -902,7 +902,7 @@
       "to": [
         "tests/build-info.test.ts"
       ],
-      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan."
+      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan. Layering: request-metrics.ts moved from modules/platform to modules/admin, so the import path differs."
     },
     {
       "from": "tests/calendar-sync-caldav-series.test.ts",
@@ -1102,7 +1102,7 @@
       "to": [
         "tests/deploy-buttons.test.ts"
       ],
-      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan."
+      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan. Layering: request-metrics.ts moved from modules/platform to modules/admin, so the import path differs."
     },
     {
       "from": "tests/doc-tasks.test.ts",
@@ -1174,7 +1174,7 @@
       "to": [
         "tests/error-details.test.ts"
       ],
-      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan."
+      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan. Layering: request-metrics.ts moved from modules/platform to modules/admin, so the import path differs."
     },
     {
       "from": "tests/error-digest.test.ts",
@@ -1246,7 +1246,7 @@
       "to": [
         "tests/feedback.test.ts"
       ],
-      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan."
+      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan. Layering: request-metrics.ts moved from modules/platform to modules/admin, so the import path differs."
     },
     {
       "from": "tests/fuzz-api.test.ts",
@@ -2553,7 +2553,7 @@
         "modules/screens/ui/database-view.tsx",
         "modules/app-shell/ui/host-registration.ts"
       ],
-      "note": "The lazy(() => import(\"@/modules/app-shell/ui/side-panel\")) moved verbatim to modules/app-shell/ui/host-registration.ts and is registered there as the slot SidePanel (registerSlots); the host reads it once at module level with slot(\"SidePanel\"), so it does not import the shell. An upstream edit of that lazy line belongs in modules/app-shell/ui/host-registration.ts."
+      "note": "The lazy(() => import(\"@/modules/settings-kit/ui/side-panel\")) moved verbatim to modules/app-shell/ui/host-registration.ts and is registered there as the slot SidePanel (registerSlots); the host reads it once at module level with slot(\"SidePanel\"), so it does not import the shell. An upstream edit of that lazy line belongs in modules/app-shell/ui/host-registration.ts."
     },
     {
       "from": "modules/screens/ui/editor.tsx",
@@ -4987,7 +4987,7 @@
       "to": [
         "tests/css-tokens.test.ts"
       ],
-      "note": "Tailwind: \"the runtime list is current\" also counts a property as read when converted code (the @source files of modules/ui/ui/tailwind.css) reads it in its classes (convertedReads): the viewers' --viewcube-transform, --viewer3d-menu-x, --dimension-x/-y, --sheet-before/-after/-width and --w are no longer read by a style sheet. Unit U4+ (comments): a folder @source counts its .ts/.tsx files too (the comment margin's --card-top, --margin-extent and the popover's --popover-left/-top, --popover-max-height, --sheet-bottom, --sheet-height; U4+ ai: the Ask panel’s --ask-field-height, --ask-vv-height, --ask-vv-top). Port an upstream edit of that test keeping convertedReads."
+      "note": "Tailwind: \"the runtime list is current\" also counts a property as read when converted code (the @source files of modules/ui/ui/tailwind.css) reads it in its classes (convertedReads): the viewers' --viewcube-transform, --viewer3d-menu-x, --dimension-x/-y, --sheet-before/-after/-width and --w are no longer read by a style sheet. Unit U4+ (comments): a folder @source counts its .ts/.tsx files too (the comment margin's --card-top, --margin-extent and the popover's --popover-left/-top, --popover-max-height, --sheet-bottom, --sheet-height; U4+ ai: the Ask panel’s --ask-field-height, --ask-vv-height, --ask-vv-top). Port an upstream edit of that test keeping convertedReads. The side panel's path is modules/settings-kit/ui/side-panel.tsx (pushed below the shell), the resize handle's modules/ui/ui/sidebar-resize.tsx."
     },
     {
       "from": "modules/workflows/engine.ts",
@@ -5803,12 +5803,12 @@
       "note": "Japanese (ja) UI language, the fork default: a loader for locales/ja.json."
     },
     {
-      "from": "modules/i18n/user-locale.ts",
+      "from": "modules/platform/user-locale.ts",
       "names": [
         "userLocale"
       ],
       "to": [
-        "modules/i18n/user-locale.ts"
+        "modules/platform/user-locale.ts"
       ],
       "note": "Japanese (ja) UI language, the fork default: a person without a stored language gets DEFAULT_LOCALE instead of \"de\" (e-mails, push)."
     },
@@ -20231,6 +20231,66 @@
         "tests/port-list.test.ts"
       ],
       "note": "journalSettings is recorded in modules/journal/journal-options.ts (cut out of journal-extras.ts), so its expected destination in the page-lock origins test follows it; all assertions stay in place."
+    },
+    {
+      "from": "tests/metrics.test.ts",
+      "names": [],
+      "to": [
+        "tests/metrics.test.ts"
+      ],
+      "note": "Layering: request-metrics.ts moved from modules/platform to modules/admin (platform must not import admin or auth); only the import path differs."
+    },
+    {
+      "from": "tests/upstream-failures.test.ts",
+      "names": [],
+      "to": [
+        "tests/upstream-failures.test.ts"
+      ],
+      "note": "Layering: request-metrics.ts moved from modules/platform to modules/admin (platform must not import admin or auth); only the import path differs."
+    },
+    {
+      "from": "modules/page-locks/protected-pages.ts",
+      "names": [
+        "setPageProtected"
+      ],
+      "to": [
+        "modules/page-locks/protected-pages.ts",
+        "modules/api/api.ts"
+      ],
+      "note": "Layering: it no longer imports journal-extras (page-locks sits below the features); modules/api/api.ts passes revokePublicAccess as the fourth argument."
+    },
+    {
+      "from": "modules/databases/page-open.ts",
+      "names": [
+        "openedDatabaseJson"
+      ],
+      "to": [
+        "modules/databases/page-open.ts",
+        "modules/platform/page-data-reader.ts"
+      ],
+      "note": "Layering: pageData() is read through registeredPageDataReader() (modules/api/page-data.ts registers it), not imported from modules/api/api.ts."
+    },
+    {
+      "from": "modules/databases/linked-databases.ts",
+      "names": [
+        "linkedDatabaseData"
+      ],
+      "to": [
+        "modules/databases/linked-databases.ts",
+        "modules/platform/page-data-reader.ts"
+      ],
+      "note": "Layering: pageData() is read through registeredPageDataReader() (modules/api/page-data.ts registers it), not imported from modules/api/page-data.ts."
+    },
+    {
+      "from": "modules/capture/ui/inbox-sort.tsx",
+      "names": [
+        "InboxSort"
+      ],
+      "to": [
+        "modules/capture/ui/inbox-sort.tsx",
+        "modules/app-shell/ui/host-registration.ts"
+      ],
+      "note": "Layering: undoFor of the shell's undo.ts is the slot \"undoFor\" (slot() of modules/ui/host-slots.ts) instead of import(\"@/modules/app-shell/undo\"); the types of its arguments come from the slot."
     }
   ]
 }

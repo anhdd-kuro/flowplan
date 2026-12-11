@@ -14,12 +14,12 @@
 // most of their life and are only counted as open streams.
 import diagnosticsChannel from "node:diagnostics_channel";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { COMMAND_ROUTE, noteRequest, routeKey } from "@/modules/admin/metrics";
-import { enterArea, noteStream, type CpuArea } from "./server-metrics";
-import { clientAddress } from "./client-address";
+import { COMMAND_ROUTE, noteRequest, routeKey } from "./metrics";
+import { enterArea, noteStream, type CpuArea } from "@/modules/platform/server-metrics";
+import { clientAddress } from "@/modules/platform/client-address";
 import { noteRefusal } from "@/modules/auth/security-detect";
 import { securityEvent } from "@/modules/auth/security-events";
-import { enterRequest, newRequestId, roleOf, upstreamFailure, REQUEST_ID_HEADER, type RequestContext } from "./request-context";
+import { enterRequest, newRequestId, roleOf, upstreamFailure, REQUEST_ID_HEADER, type RequestContext } from "@/modules/platform/request-context";
 import { captureError, captureUpstream } from "@/modules/platform/error-details";
 
 const SKIP = /^\/(?:_next\/(?:static|image|webpack-hmr)|__nextjs|fonts\/|icons\/|favicon\.ico|sw\.js|manifest\.webmanifest|icon\.svg|fonts\.css|api\/health(?:[/?]|$)|api\/metrics(?:[/?]|$))/;

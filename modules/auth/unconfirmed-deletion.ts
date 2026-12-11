@@ -54,7 +54,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { mailConfig, queueLinkMail } from "@/modules/notifications/mail";
 import { securityEvent } from "./security-events";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import { localeTag, translate, type Locale } from "@/modules/i18n/i18n";
 import { allow } from "@/modules/platform/action-limits";
 import { deleteInactiveAccount } from "./account-deletion";

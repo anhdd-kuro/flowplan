@@ -2,8 +2,8 @@
 // server answers in German; the browser shows the reader's language.
 import { localeTag, translate, type Locale } from "./i18n";
 import { PAGE_LOCALE } from "./locale-tag";
-import { securityDetail, securityRules } from "@/modules/auth/security-kinds";
-import { REPORT_LIMITS, REPORT_REASON_TEXTS } from "@/modules/publishing/content-report-reasons";
+import { securityDetail, securityRules } from "@/modules/i18n/security-kinds";
+import { REPORT_LIMITS, REPORT_REASON_TEXTS } from "@/modules/i18n/content-report-reasons";
 
 const exact: Record<string, string> = {
   // Chat (#951, modules/chat/chat.ts).

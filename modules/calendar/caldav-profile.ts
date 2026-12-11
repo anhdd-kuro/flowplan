@@ -22,7 +22,7 @@ import { caldavProfileLinksTable } from "./db-schema/caldav-profile-links";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { translate } from "@/modules/i18n/i18n";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import type { Identity, Page, View } from "@/modules/shared/types";
 import { filterAsync, flatMapAsync } from "@/modules/shared/each-async";
 

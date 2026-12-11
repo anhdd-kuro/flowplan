@@ -3,7 +3,7 @@
 // pattern, the command it runs and the kind of caller – and the exception
 // that made it answer with a 5xx.
 //
-// The context starts with the request (modules/platform/request-metrics.ts, from Node's
+// The context starts with the request (modules/admin/request-metrics.ts, from Node's
 // diagnostics channel "http.server.request.start") and travels with the
 // async work of that request (AsyncLocalStorage), so a route handler's
 // `catch` (serverError below), the command handler (modules/api/api.ts) and Next's
@@ -45,7 +45,7 @@ const storage = (holder.flowplanRequestContext ??= new AsyncLocalStorage<Request
 export const newRequestId = () => randomBytes(9).toString("base64url").replace(/[-_]/g, "x").slice(0, 12);
 export const REQUEST_ID_HEADER = "X-Request-Id";
 
-// From the start of a request on (modules/platform/request-metrics.ts): the rest of this
+// From the start of a request on (modules/admin/request-metrics.ts): the rest of this
 // synchronous turn – Node emits "request" right after the channel – and all
 // async work started from it carry the context.
 // Requests that are not followed (build files, the health check) start

@@ -29,6 +29,7 @@ import { personCell, personIds } from "@/modules/database-model/person-values";
 import { databaseFields, recordValue, refId } from "./data";
 import { dryRun, SAMPLE_RECORD, SAMPLE_TEXT, StepError, type NodeImpl, type NodeRun } from "./types";
 import { clearedRequired, requiredMessage } from "@/modules/database-model/field-required";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 
 type Cells = Record<string, unknown>;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -179,16 +180,11 @@ export const recordUpdate: NodeImpl = async (ctx) => {
   return { port: "out", output: { record: await recordValue(ctx.runner, row.id), before } };
 };
 
-// modules/api/api.ts is loaded lazily: it imports nearly everything, and this
-// module is reached from low-level ones (modules/workflows/automations.ts) – a static
-// import would make an import cycle that breaks module initialisation. The
-// promise starts now, so inside a transaction it is long resolved.
-const api = import("@/modules/api/api");
 // A command as the run's person, inside the step's transaction.
 export async function asCommand(ctx: NodeRun, body: Record<string, unknown>) {
   if (!ctx.runner) throw new StepError("Keine ausführende Person.", "permission");
   try {
-    return await (await api).command(ctx.runner, body, true);
+    return await registeredCommandRunner()(ctx.runner, body, true);
   } catch (e) {
     const status = (e as { status?: number }).status;
     if (status === 403 || status === 423) throw new StepError((e as Error).message, "permission");

@@ -32,7 +32,7 @@ import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { filesTable } from "@/modules/platform/db-schema/files";
 import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
-import { command } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { databaseSettings } from "@/modules/databases/database-settings-store";
@@ -406,7 +406,7 @@ export async function addFlashcards(user: Identity, raw: unknown) {
   let deckId = input.deckId || null;
   if (!deckId) {
     if (!input.newDeck) throw new HttpError(400, "Wähle einen Stapel.");
-    deckId = ((await command(user, { action: "page.create", workspaceId: input.workspaceId, spaceId: input.newDeck.spaceId, kind: "database", title: input.newDeck.title, databaseKind: "flashcards" })) as { id: string }).id;
+    deckId = ((await registeredCommandRunner()(user, { action: "page.create", workspaceId: input.workspaceId, spaceId: input.newDeck.spaceId, kind: "database", title: input.newDeck.title, databaseKind: "flashcards" })) as { id: string }).id;
   }
   const deck = await deckFor(user, input.workspaceId, deckId, true);
   const { settings, fields } = deck;
@@ -438,7 +438,7 @@ export async function addFlashcards(user: Identity, raw: unknown) {
     return cells;
   });
   const documents = inDocument ? input.cards.map((card) => cardDocument(settings, card)) : undefined;
-  await command(user, { action: "rows.import", pageId: deck.page.id, rows, ...(documents ? { documents } : {}), ...(input.timeZone ? { timeZone: input.timeZone } : {}) });
+  await registeredCommandRunner()(user, { action: "rows.import", pageId: deck.page.id, rows, ...(documents ? { documents } : {}), ...(input.timeZone ? { timeZone: input.timeZone } : {}) });
   await audit(user.id, "ai.cards", deck.page.id, String(rows.length));
   return { deckId: deck.page.id, title: deck.page.title, added: rows.length };
 }

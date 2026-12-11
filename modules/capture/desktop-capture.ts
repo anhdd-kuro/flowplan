@@ -36,7 +36,7 @@ import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
-import { command } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { ct } from "@/modules/platform/content-locale";
 import { cleanHtml, escaped, htmlJson } from "@/modules/document-model/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
@@ -139,7 +139,7 @@ async function resolveTarget(user: Identity, targetId: string, today: string, cr
     if (access.locked) throw new HttpError(423, ct("Dieses Journal ist gesperrt.", "This journal is locked."));
     if (!(await writableJournals(user)).some((j) => j.id === access.page.id)) throw new HttpError(403, ct("Keine Berechtigung für diese Seite.", "No permission for this page."));
     if (!create) return { page: access.page, journal: access.page, properties: [] };
-    const { dayId } = (await command(writerOf(user), { action: "journal.roll", pageId: access.page.id, date: today, write: true }, true)) as { dayId: string };
+    const { dayId } = (await registeredCommandRunner()(writerOf(user), { action: "journal.roll", pageId: access.page.id, date: today, write: true }, true)) as { dayId: string };
     return { page: (await captureTarget(user, dayId)).page, journal: access.page, properties: [] };
   }
   const { page } = await captureTarget(user, targetId);
@@ -396,7 +396,7 @@ export async function desktopCaptureSave(user: Identity, raw: unknown, files: Up
         extraHtml,
         mediaHtml(prepared),
       ].join("");
-      const created = (await command(
+      const created = (await registeredCommandRunner()(
         writer,
         {
           action: "capture.record",
@@ -416,7 +416,7 @@ export async function desktopCaptureSave(user: Identity, raw: unknown, files: Up
       const patch = { ...cells, ...(filesField && prepared.length ? { [filesField.id]: prepared.map((f) => f.url) } : {}) };
       if (Object.keys(patch).length) {
         const version = (await orm.select({ version: rowsTable.version }).from(rowsTable).where(eq(rowsTable.id, created.rowId)).limit(1))[0]!.version;
-        await command(writer, { action: "row.update", pageId: page.id, rowId: created.rowId, version, cells: patch }, true);
+        await registeredCommandRunner()(writer, { action: "row.update", pageId: page.id, rowId: created.rowId, version, cells: patch }, true);
       }
       return { kind: "record" as const, pageId: page.id, rowId: created.rowId, url: url(page.id, created.rowId), title, target: page.title, skipped: set.skipped };
     }
@@ -482,7 +482,7 @@ export async function captureUndo(user: Identity, raw: unknown) {
       .limit(1);
     if (!row) return { undone: false, reason: "gone" as const };
     if (row.created_by !== user.id) throw new HttpError(403, ct("Nur eigene Einträge.", "Only your own records."));
-    await command(writer, { action: "row.delete", pageId: page.id, rowId: input.rowId });
+    await registeredCommandRunner()(writer, { action: "row.delete", pageId: page.id, rowId: input.rowId });
     return { undone: true };
   }
   const { page } = await captureTarget(user, input.pageId);

@@ -1,5 +1,5 @@
 // Error details of the monitoring (modules/platform/error-details.ts, modules/platform/request-context.ts,
-// modules/platform/request-metrics.ts, app/api/admin/monitoring): what a 5xx keeps, how
+// modules/admin/request-metrics.ts, app/api/admin/monitoring): what a 5xx keeps, how
 // it is grouped, kept and shown – and what it never keeps.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -13,7 +13,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-errors-"));
 const { run, one, all } = await import("../modules/platform/db");
 const details = await import("../modules/platform/error-details");
 const context = await import("../modules/platform/request-context");
-const { startRequestMetrics } = await import("../modules/platform/request-metrics");
+const { startRequestMetrics } = await import("../modules/admin/request-metrics");
 const { noteWorkerRun } = await import("../modules/platform/worker-run-notes");
 const { classifyError, describeError } = await import("../modules/shared/error-kinds");
 

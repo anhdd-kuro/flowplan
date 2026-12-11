@@ -1,6 +1,6 @@
-import { serverT } from "@/modules/i18n/i18n-server";
+import { serverT } from "@/modules/auth/i18n-server";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
-import { PublicLegalFooter } from "@/modules/ui/ui/legal-footer-server";
+import { PublicLegalFooter } from "@/modules/publishing/ui/legal-footer-server";
 import { ExternalLinkGuard } from "@/modules/publishing/ui/external-link-guard";
 import { activeUser } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";

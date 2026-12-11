@@ -34,7 +34,7 @@ import { DORMANT, LOCKED, isDormant, lockedOut, type Disabled } from "./dormant-
 export { DORMANT, LOCKED, isDormant, lockedOut };
 import { securityEvent } from "./security-events";
 import { signValue, validSignature } from "@/modules/platform/secret-box";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import { translate, type Locale } from "@/modules/i18n/i18n";
 
 export const REACTIVATION_HOURS = 24;

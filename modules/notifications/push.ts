@@ -33,7 +33,7 @@ const deleteDevice = async (deviceId: string | null) => await orm.delete(md).whe
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import type { Identity, Page } from "@/modules/shared/types";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { translate } from "@/modules/i18n/i18n";
 import { focusSilences } from "./mobile-focus";

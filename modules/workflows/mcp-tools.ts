@@ -10,7 +10,7 @@
 // outside Flowplan – a client that read injected text must not be able to
 // send anything by "testing" a draft it wrote itself.
 import { z } from "zod";
-import { command } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import type { Identity } from "@/modules/shared/types";
 import { catalogJson, type OutputField } from "./catalog";
 import { listRuns, listWorkflows, runDetail, workflowState } from "./store";
@@ -77,9 +77,9 @@ export const workflowTools: WorkflowTool[] = [
       let pageId = a.pageId;
       if (!pageId) {
         if (!a.workspaceId || !a.spaceId || !a.title) throw new z.ZodError([{ code: "custom", path: ["pageId"], message: "pageId, or workspaceId, spaceId and title for a new workflow", input: undefined }]);
-        pageId = ((await command(user, { action: "page.create", workspaceId: a.workspaceId, spaceId: a.spaceId, parentId: a.parentId, kind: "workflow", title: a.title })) as { id: string }).id;
+        pageId = ((await registeredCommandRunner()(user, { action: "page.create", workspaceId: a.workspaceId, spaceId: a.spaceId, parentId: a.parentId, kind: "workflow", title: a.title })) as { id: string }).id;
       }
-      const saved = (await command(user, { action: "workflow.draft", pageId, graph: a.graph })) as { issues: unknown[] };
+      const saved = (await registeredCommandRunner()(user, { action: "workflow.draft", pageId, graph: a.graph })) as { issues: unknown[] };
       return { pageId, issues: saved.issues, note: "Saved as draft. It runs for real only once a person activates it in Flowplan." };
     }) as WorkflowTool["run"],
   },
@@ -105,7 +105,7 @@ export const workflowTools: WorkflowTool[] = [
     write: true,
     // Its AI nodes ask the AI provider.
     openWorld: true,
-    run: (async (user: Identity, a: Record<string, unknown>) => await command(user, { ...a, action: "workflow.test", mode: "dry", offline: true })) as WorkflowTool["run"],
+    run: (async (user: Identity, a: Record<string, unknown>) => await registeredCommandRunner()(user, { ...a, action: "workflow.test", mode: "dry", offline: true })) as WorkflowTool["run"],
   },
   {
     name: "run_workflow",
@@ -118,7 +118,7 @@ export const workflowTools: WorkflowTool[] = [
     }),
     write: true,
     openWorld: true,
-    run: (async (user: Identity, a: Record<string, unknown>) => await command(user, { ...a, action: "workflow.run", mode: "live", source: "api" })) as WorkflowTool["run"],
+    run: (async (user: Identity, a: Record<string, unknown>) => await registeredCommandRunner()(user, { ...a, action: "workflow.run", mode: "live", source: "api" })) as WorkflowTool["run"],
   },
   {
     name: "list_workflow_runs",

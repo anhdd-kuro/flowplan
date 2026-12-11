@@ -1,4 +1,4 @@
-import { requestLocale, serverT } from "@/modules/i18n/i18n-server";
+import { requestLocale, serverT } from "@/modules/auth/i18n-server";
 import { localeTag } from "@/modules/i18n/i18n";
 import { Temporal } from "@/modules/shared/date-values";
 import { calendarWeekStart, weekdayLabels } from "@/modules/database-model/database-calendar";

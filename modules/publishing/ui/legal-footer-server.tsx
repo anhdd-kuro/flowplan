@@ -4,9 +4,9 @@
 // `userContent` (published and shared pages, public forms) the note that
 // users wrote the content (#819).
 import { legalLinks } from "@/modules/platform/legal-links";
-import { requestLocale } from "@/modules/i18n/i18n-server";
+import { requestLocale } from "@/modules/auth/i18n-server";
 import { reportHref, reportsEnabled, type ReportTargetInput } from "@/modules/publishing/content-reports";
-import { LegalFooter } from "./legal-footer";
+import { LegalFooter } from "@/modules/ui/ui/legal-footer";
 
 export async function PublicLegalFooter({ report, customHost, userContent = false }: { report?: ReportTargetInput; customHost?: string | null; userContent?: boolean } = {}) {
   const href = report && (await reportsEnabled()) ? reportHref(report, !!customHost) : undefined;

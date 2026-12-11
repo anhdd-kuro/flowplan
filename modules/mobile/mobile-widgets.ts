@@ -67,7 +67,7 @@ import { pageRole } from "@/modules/workspaces/permissions";
 import { occurrenceDates, parseRecurrence } from "@/modules/shared/recurrence";
 import { relatedData } from "@/modules/database-model/related-data";
 import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";
-import { fixedLanguage } from "@/modules/i18n/user-locale";
+import { fixedLanguage } from "@/modules/platform/user-locale";
 import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
 import { personJobs } from "@/modules/platform/background-jobs";
 import { activeAlerts, workerStatuses } from "@/modules/admin/admin-ops";

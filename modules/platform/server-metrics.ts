@@ -64,7 +64,7 @@ type State = {
   mark: NodeJS.CpuUsage;
   active: Record<CpuArea, number>;
   charged: Charged;
-  // Open event streams (modules/platform/request-metrics.ts).
+  // Open event streams (modules/admin/request-metrics.ts).
   streams: number;
   last?: { at: number; cpu: NodeJS.CpuUsage; elu: EventLoopUtilization };
   limits?: Limits;

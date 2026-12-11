@@ -28,7 +28,7 @@ import { isContactsDatabase, requireContactsPage } from "./contacts";
 import { contactsAsVCards, readableContactRows } from "./contacts-io";
 import { serializeVCard } from "./vcard";
 import { translate } from "@/modules/i18n/i18n";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import type { Identity, Page, Row } from "@/modules/shared/types";
 
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");

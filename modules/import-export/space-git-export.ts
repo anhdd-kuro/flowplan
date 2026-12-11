@@ -43,7 +43,7 @@ import { pinnedLookup, privateAddress } from "@/modules/platform/safe-fetch";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 import { exportMarkdown, readMarkdownExport } from "./markdown-export";
 import { withContentLocale } from "@/modules/platform/content-locale";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import { commitAndPush, prepareRepo, type GitTarget } from "./git-transport";
 import type { Identity, Space, User } from "@/modules/shared/types";
 
