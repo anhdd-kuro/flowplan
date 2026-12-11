@@ -1642,6 +1642,8 @@
 /* Whiteboards (unit U4+): facilitation (part 1), the diagram panels (part 2),
  * the rack panels (part 3), the rack details and the board's text fields (part 4). */
 @source "../../whiteboards/ui/facilitation.tsx";
+@source "../../whiteboards/ui/library-shape.tsx";
+@source "../../whiteboards/ui/connect-handles.tsx";
 @source "../../whiteboards/ui/shape-library.tsx";
 @source "../../whiteboards/ui/diagram-panels.tsx";
 @source "../../whiteboards/ui/timeline-item.tsx";
