@@ -2416,6 +2416,18 @@
     {
       "from": "modules/screens/ui/editor.tsx",
       "names": [
+        "BlockHit",
+        "useBlockReferences"
+      ],
+      "to": [
+        "modules/documents/block-links.ts",
+        "modules/screens/ui/editor.tsx"
+      ],
+      "note": "The editor uses the block search response type for remote hits and adds an optional editor position for headings on the current page."
+    },
+    {
+      "from": "modules/screens/ui/editor.tsx",
+      "names": [
         "useSoftKeyboard"
       ],
       "to": [
