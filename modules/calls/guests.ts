@@ -38,7 +38,9 @@ import { moduleOffIn } from "@/modules/feature-modules/workspace-modules";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
 import type { Identity } from "@/modules/shared/types";
 import { guestKey, readToken, signToken, validGuestKey } from "./tokens";
-import { meetingRow, requireMeeting, type MeetingRow } from "./meetings";
+import { meetingRow, requireMeeting, type MeetingRow } from "./meeting-read";
+// Registers the live nudge of a new notification (flowplanNotificationHook), which the guest notices need.
+import "@/modules/workspaces/workspace-live";
 import { GUEST_NAME_MAX, meetingHash } from "./meeting-rules";
 
 // Where a guest came in: a meeting's guest link, or the link of a running
@@ -202,7 +204,7 @@ export async function guestLanding(token: unknown, now = Date.now()) {
   const m = host.meeting!;
   const { runningCall } = await import("./store");
   const { nextOccurrence, runningAt } = await import("@/modules/shared/time");
-  const { timeOf } = await import("./meetings");
+  const { timeOf } = await import("./meeting-read");
   const next = m.status === "scheduled" ? nextOccurrence(timeOf(m), now) : null;
   return {
     kind: "meeting" as const,

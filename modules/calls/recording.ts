@@ -61,7 +61,8 @@ import { identityOwner, mediaServerApi, parseRoomName, roomName, type MediaEvent
 import { mediaServerConfig } from "@/modules/instance/media-config";
 import { routeOfRow, usesMediaServer } from "./route";
 import { consentOutcome, recordingDeleteAt, type RecordingStatus } from "./media-rules";
-import { requireModerator, announce, callRow, contextOf, participant, registerCallTick, type CallRow } from "./store";
+import { requireModerator, announce, contextOf, participant, registerCallTick, type CallRow } from "./store";
+import { callRow } from "./call-row";
 import { callTranscriber } from "./transcription";
 
 export const RECORDING_TEXTS = {
@@ -268,7 +269,8 @@ registerRecordingTarget("direct", chatTarget);
 // A scheduled meeting's call (#953): its minutes page – for a series, the
 // page of the occurrence that was running (made when missing).
 export async function minutesPage(contextId: string, at: number, user: Identity) {
-  const { meetingRow, ruleOf, timeOf, ensureOccurrencePage } = await import("./meetings");
+  const { meetingRow, ruleOf, timeOf } = await import("./meeting-read");
+  const { ensureOccurrencePage } = await import("./meetings");
   const { nextOccurrence } = await import("@/modules/shared/time");
   const m = await meetingRow(contextId);
   if (!m) throw new HttpError(404, RECORDING_TEXTS.notHere);

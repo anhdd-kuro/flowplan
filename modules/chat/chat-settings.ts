@@ -24,7 +24,7 @@ import { usersTable } from "@/modules/platform/db-schema/users";
 import { chatAdminsTable } from "./db-schema/chat-admins";
 import { chatReadsTable } from "./db-schema/chat-reads";
 import { asUser, CHAT_TEXTS, chatAccess, fail, spaceRow, uuid, readers, requireChannel, type ChatChannel, type ChatMessageRow } from "./chat-access";
-import { readableText } from "./chat-messages";
+import { readableText } from "./chat-refs";
 import { CHAT_LIMITS } from "./chat-client";
 import { canManageSpace } from "@/modules/workspaces/space-manage";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";

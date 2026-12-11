@@ -16,19 +16,10 @@ import { isGuest, pageRole, requirePage } from "@/modules/workspaces/permissions
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { moduleOffIn, requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 import type { Identity, Role } from "@/modules/shared/types";
-
-export type CallRight = "speak" | "listen";
-// "meeting": a scheduled meeting's call (#953, modules/calls/call-context.ts).
-export type CallContextKind = "page" | "channel" | "direct" | "meeting";
-export const CALL_CONTEXT_KINDS: readonly CallContextKind[] = ["page", "channel", "direct", "meeting"];
-export type CallContext = { kind: CallContextKind; id: string };
-// What a context says about one person: their right and where it lives.
-// `moderate`: they moderate its calls (#954, modules/calls/media-rules.ts) – on
-// a page its owners and editors; a context of its own (a meeting, #953)
-// names its organisers. Who started a call moderates it anyway.
-// `start`: false – they may join a running call but not start one (a
-// channel's call rule, modules/chat/chat-rules.ts); missing: who speaks starts.
-export type ContextAccess = { right: CallRight; workspaceId: string; title: string; moderate?: boolean; start?: boolean };
+import { resolvers } from "./call-context-registry";
+import type { CallContext, CallContextKind, CallRight, ContextAccess } from "./call-context-registry";
+export { CALL_CONTEXT_KINDS, registerCallContext } from "./call-context-registry";
+export type { CallContext, CallContextKind, CallRight, ContextAccess } from "./call-context-registry";
 
 // The rule for a page, pure (tests/calls.test.ts).
 export function pageCallRight(input: { role: Role | null; guest: boolean; commentsOn: boolean; readToken?: boolean }): CallRight | null {
@@ -36,16 +27,6 @@ export function pageCallRight(input: { role: Role | null; guest: boolean; commen
   if (input.readToken) return "listen";
   if (input.role === "owner" || input.role === "editor") return "speak";
   return input.commentsOn && !input.guest ? "speak" : "listen";
-}
-
-type Resolver = (user: Identity, id: string) => Promise<ContextAccess>;
-const runtime = globalThis as { flowplanCallContexts?: Map<CallContextKind, Resolver> };
-const resolvers = (runtime.flowplanCallContexts ??= new Map());
-
-// A context kind of its own (the chat's channels and direct messages): the
-// resolver throws an HttpError when the person may not take part.
-export function registerCallContext(kind: CallContextKind, resolver: Resolver) {
-  resolvers.set(kind, resolver);
 }
 
 async function pageAccess(user: Identity, id: string): Promise<ContextAccess> {

@@ -27,7 +27,7 @@ export type CallExtrasView = {
 };
 
 export async function callExtrasView(row: CallRow): Promise<CallExtrasView> {
-  const { coModeratorsOf } = await import("./store");
+  const { coModeratorsOf } = await import("./call-row");
   const { captionsOf, captionsAvailable } = await import("./captions-state");
   const { pollsView } = await import("./polls");
   const { pageShareView } = await import("./page-share-state");

@@ -32,7 +32,11 @@ import { callHistoryRingsTable } from "./db-schema/call-history-rings";
 import type { Identity } from "@/modules/shared/types";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
 import { notificationOn } from "@/modules/platform/notification-kinds";
-import { callRow, registerCallRingHook, type CallRow } from "./store";
+import { callRow } from "./call-row";
+// The live nudge of a new notification (flowplanNotificationHook) is registered there; notifyMissed inserts one.
+import "@/modules/workspaces/workspace-live";
+import { registerCallRingHook } from "./ring-hooks";
+import type { CallRow } from "./store";
 
 export const CALL_HISTORY_DAYS = 180;
 const DAY = 86_400_000;
@@ -224,7 +228,7 @@ export type AttendanceView = { callId: string; startedAt: number; endedAt: numbe
 // The attendance of a meeting's calls, newest first: its organiser and who
 // may edit it only.
 export async function meetingAttendance(user: Identity, meetingId: unknown, now = Date.now()): Promise<AttendanceView[]> {
-  const { requireMeeting } = await import("./meetings");
+  const { requireMeeting } = await import("./meeting-read");
   const { m } = await requireMeeting(user, z.uuid().parse(meetingId), true);
   const calls = await orm
     .select({ call_id: callHistoryTable.call_id, started_at: callHistoryTable.started_at, ended_at: callHistoryTable.ended_at })

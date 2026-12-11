@@ -2596,6 +2596,84 @@
       ]
     },
     {
+      "from": "modules/calls/meetings.ts",
+      "to": "modules/calls/meeting-read.ts",
+      "names": [
+        "Access",
+        "AttendeeRow",
+        "MeetingRow",
+        "Response",
+        "TEXTS",
+        "attendeesOf",
+        "fullMember",
+        "isModerator",
+        "meetingAccess",
+        "meetingRow",
+        "requireMeeting",
+        "ruleOf",
+        "timeOf"
+      ],
+      "importers": [
+        "modules/calls/call-context.ts",
+        "modules/calls/guests.ts",
+        "modules/calls/history.ts",
+        "modules/calls/recording.ts",
+        "modules/chat/presence.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/store.ts",
+      "to": "modules/calls/call-row.ts",
+      "names": [
+        "callRow",
+        "coModeratorsOf"
+      ],
+      "importers": [
+        "modules/calls/call-features.ts",
+        "modules/calls/history.ts",
+        "modules/calls/recording.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/store.ts",
+      "to": "modules/calls/ring-hooks.ts",
+      "names": [
+        "RingHook",
+        "registerCallRingHook"
+      ],
+      "importers": [
+        "modules/calls/history.ts"
+      ]
+    },
+    {
+      "from": "modules/chat/chat-messages.ts",
+      "to": "modules/chat/chat-refs.ts",
+      "names": [
+        "readableText",
+        "refsOf",
+        "userName"
+      ],
+      "importers": [
+        "modules/chat/chat-settings.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/rights.ts",
+      "to": "modules/calls/call-context-registry.ts",
+      "names": [
+        "CALL_CONTEXT_KINDS",
+        "CallContext",
+        "CallContextKind",
+        "CallRight",
+        "ContextAccess",
+        "registerCallContext"
+      ],
+      "importers": [
+        "modules/calls/call-context.ts",
+        "modules/chat/chat-calls.ts"
+      ]
+    },
+    {
       "from": "modules/workflows/nodes/records.ts",
       "to": "modules/workflows/apply-template-once.ts",
       "names": [

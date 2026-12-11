@@ -3,7 +3,7 @@
 // workspace they organise or accepted (meetingStatusFor's rule). Only that
 // a person is in a meeting reaches others – never which one.
 import { all } from "@/modules/platform/db";
-import { timeOf, type MeetingRow } from "@/modules/calls/meetings";
+import { timeOf, type MeetingRow } from "@/modules/calls/meeting-read";
 import { occurrenceStarts } from "@/modules/shared/time";
 
 export async function inMeetingNow(workspaceId: string, userIds: string[], now = Date.now()) {

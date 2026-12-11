@@ -27,7 +27,7 @@ import { callMembersTable } from "@/modules/platform/db-schema/call-members";
 import { callsTable } from "@/modules/platform/db-schema/calls";
 import { chatMembersTable } from "@/modules/platform/db-schema/chat-members";
 import { usersTable } from "@/modules/platform/db-schema/users";
-import { registerCallContext, type ContextAccess } from "@/modules/calls/rights";
+import { registerCallContext, type ContextAccess } from "@/modules/calls/call-context-registry";
 import { registerCallRingHook, ringInCall } from "@/modules/calls/store";
 import { registerCallReaders } from "@/modules/workspaces/workspace-live";
 import { notificationOn } from "@/modules/platform/notification-kinds";

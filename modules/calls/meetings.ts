@@ -38,7 +38,7 @@ import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-gue
 import { schedActionsTable } from "./db-schema/sched-actions";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
-import { memberRole, isGuest, spaceRole } from "@/modules/workspaces/permissions";
+import { spaceRole } from "@/modules/workspaces/permissions";
 import { requireModuleIn, moduleOffIn } from "@/modules/feature-modules/workspace-modules";
 import { requireAllowed } from "@/modules/platform/action-limits";
 import { mailConfig, mailEscape, mailLayout, queueMail, senderAddress } from "@/modules/notifications/mail";
@@ -50,38 +50,15 @@ import { recurrenceSchema, recurrenceText, type Recurrence } from "@/modules/sha
 import { treeChanged } from "@/modules/workspaces/workspace-live";
 import type { Identity, Space } from "@/modules/shared/types";
 import { buildIcs, type IcsAttendee } from "./ics";
-import { isOccurrence, localToMs, msToLocal, nextOccurrence, occurrenceStarts, parseRule, runningAt, seriesEndMs, validLocal, validZone, type MeetingTime } from "@/modules/shared/time";
+import { isOccurrence, localToMs, msToLocal, nextOccurrence, occurrenceStarts, runningAt, seriesEndMs, validLocal, validZone, type MeetingTime } from "@/modules/shared/time";
 import { signToken } from "./tokens";
 import { DEFAULT_REMIND, MAX_DURATION_MIN, MEETING_LIMITS, MIN_DURATION_MIN, meetingHash, type Vote } from "./meeting-rules";
+import { TEXTS, attendeesOf, fullMember, meetingAccess, meetingRow, requireMeeting, ruleOf, timeOf } from "./meeting-read";
+import type { AttendeeRow, MeetingRow, Response } from "./meeting-read";
+export { TEXTS, attendeesOf, fullMember, isModerator, meetingAccess, meetingRow, requireMeeting, ruleOf, timeOf } from "./meeting-read";
+export type { Access, AttendeeRow, MeetingRow, Response } from "./meeting-read";
 
-export type Response = "needs" | "accepted" | "declined" | "tentative";
 export const RESPONSES: readonly Response[] = ["needs", "accepted", "declined", "tentative"];
-export type MeetingRow = {
-  id: string;
-  workspace_id: string;
-  space_id: string | null;
-  organizer_id: string | null;
-  title: string;
-  agenda: string;
-  start_local: string;
-  time_zone: string;
-  duration_min: number;
-  rrule: string | null;
-  starts_at: number;
-  ends_at: number | null;
-  uid: string;
-  sequence: number;
-  status: "scheduled" | "poll";
-  page_id: string | null;
-  db_page_id: string | null;
-  row_id: string | null;
-  remind_min: number;
-  guest_nonce: string | null;
-  guest_share: string | null;
-  created_at: number;
-  updated_at: number;
-};
-export type AttendeeRow = { id: string; meeting_id: string; user_id: string | null; email: string | null; name: string; response: Response; responded_at: number | null; nonce: string; created_at: number };
 
 const DAY = 86_400_000;
 // Invited addresses are forgotten this long after the last occurrence.
@@ -89,64 +66,10 @@ export const KEEP_ADDRESSES_MS = 30 * DAY;
 const fail = (status: number, message: string): never => {
   throw new HttpError(status, message);
 };
-export const TEXTS = {
-  notFound: "Meeting nicht gefunden.",
-  members: "Eingeladen werden können nur Mitglieder dieses Arbeitsbereichs.",
-  moderators: "Das können nur die Organisatorin, der Organisator und wer den Bereich bearbeiten darf.",
-  smtp: "Einladungen per E-Mail brauchen einen eingerichteten Mailversand (SMTP).",
-  notInvited: "Du bist zu diesem Meeting nicht eingeladen.",
-  series: "Nur Termine einer Serie lassen sich einzeln absagen.",
-  occurrence: "Zu dieser Zeit findet kein Termin der Serie statt.",
-  poll: "Für dieses Meeting läuft keine Terminabstimmung.",
-  slot: "Diese Zeit steht nicht zur Wahl.",
-  space: "Wähle einen Bereich, in dem du Seiten anlegen darfst.",
-  past: "Der Beginn liegt zu weit in der Vergangenheit.",
-};
 
 // ---- Reading ----
-
-// Raw: whole rows (SELECT *) of meetings, attendees, spaces and pages – they go to other modules (scheduling) and the views.
-export const meetingRow = async (id: string) => await one<MeetingRow>("SELECT * FROM sched_meetings WHERE id=?", id);
-export const ruleOf = (m: Pick<MeetingRow, "rrule">) => parseRule(m.rrule);
-export const timeOf = (m: MeetingRow): MeetingTime => ({ start_local: m.start_local, time_zone: m.time_zone, duration_min: m.duration_min, rrule: ruleOf(m) });
-export const attendeesOf = async (meetingId: string) => await all<AttendeeRow>("SELECT * FROM sched_attendees WHERE meeting_id=? ORDER BY CASE WHEN user_id IS NULL THEN 1 ELSE 0 END,created_at,name,id", meetingId);
-
-// A full member of the workspace (not a workspace guest): their role.
-export async function fullMember(user: Identity, workspaceId: string) {
-  const role = await memberRole(user, workspaceId);
-  if (!role || (await isGuest(user, workspaceId))) return null;
-  return role;
-}
-// Moderators: the organiser, and who may edit the meeting's space (without
-// one: the workspace's owners and editors).
-export async function isModerator(user: Identity, m: MeetingRow) {
-  if (m.organizer_id === user.id) return true;
-  const role = await fullMember(user, m.workspace_id);
-  if (!role) return false;
-  if (m.space_id) {
-    const space = await one<Space>("SELECT * FROM spaces WHERE id=?", m.space_id);
-    const r = space ? await spaceRole(user, space) : null;
-    return r === "owner" || r === "editor";
-  }
-  return role === "owner" || role === "editor";
-}
-export type Access = { organizer: boolean; moderator: boolean; attendee: AttendeeRow | undefined };
-// What this person may do with the meeting; null: they may not see it.
-export async function meetingAccess(user: Identity, m: MeetingRow): Promise<Access | null> {
-  if (!(await fullMember(user, m.workspace_id))) return null;
-  const attendee = await one<AttendeeRow>("SELECT * FROM sched_attendees WHERE meeting_id=? AND user_id=?", m.id, user.id);
-  const moderator = await isModerator(user, m);
-  if (!attendee && !moderator) return null;
-  return { organizer: m.organizer_id === user.id, moderator, attendee };
-}
-export async function requireMeeting(user: Identity, meetingId: unknown, moderate = false) {
-  const id = z.uuid().parse(meetingId);
-  const m = await meetingRow(id);
-  const access = m ? await meetingAccess(user, m) : null;
-  if (!m || !access) return fail(404, TEXTS.notFound);
-  if (moderate && !access.moderator) fail(403, TEXTS.moderators);
-  return { m: m!, access: access! };
-}
+// The meeting's row, its attendees and who may do what with it live in
+// modules/calls/meeting-read.ts (re-exported above).
 
 // ---- Links and texts ----
 

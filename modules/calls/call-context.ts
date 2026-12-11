@@ -4,11 +4,11 @@
 // it. Guests come through the guest link (modules/calls/guest-call.ts).
 // The feature switches "scheduling" and "calls" both have to be on.
 import { HttpError } from "@/modules/platform/http-error";
-import { registerCallContext } from "./rights";
+import { registerCallContext } from "./call-context-registry";
 import { registerCallReaders } from "@/modules/workspaces/workspace-live";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 import type { Identity } from "@/modules/shared/types";
-import { meetingAccess, meetingRow } from "./meetings";
+import { meetingAccess, meetingRow } from "./meeting-read";
 
 export async function meetingCallAccess(user: Identity, id: string) {
   const m = await meetingRow(id);

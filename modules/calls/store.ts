@@ -79,8 +79,12 @@ import { endRings, noteRings, ringsOpen } from "./ring-end";
 import { revokeCallTokens } from "./app-token-revoke";
 import { mediaSchema, STALE_MS } from "./media-schema";
 import { contextOf } from "./row-context";
+import { callRow, coModeratorsOf } from "./call-row";
+import { ringHooks, rung } from "./ring-hooks";
 export { mediaSchema, STALE_MS } from "./media-schema";
 export { contextOf } from "./row-context";
+export { callRow, coModeratorsOf } from "./call-row";
+export { registerCallRingHook, type RingHook } from "./ring-hooks";
 import type { CallExtrasView } from "./call-features";
 
 export const KEEPALIVE_MS = 15_000;
@@ -188,15 +192,6 @@ export function removedFrom(row: Pick<CallRow, "removed">): string[] {
     return [];
   }
 }
-// Who a moderator made co-moderators of this call (modules/calls/roles.ts).
-export function coModeratorsOf(row: Pick<CallRow, "co_moderators">): string[] {
-  try {
-    const list = JSON.parse(row.co_moderators || "[]") as unknown;
-    return Array.isArray(list) ? list.filter((v): v is string => typeof v === "string") : [];
-  } catch {
-    return [];
-  }
-}
 export const RECORDING_CONSENT = "Dieser Anruf wird aufgezeichnet. Beitreten kannst du, wenn du der Aufzeichnung zustimmst.";
 export const REMOVED = "Du wurdest aus diesem Anruf entfernt.";
 
@@ -209,8 +204,6 @@ function mediaOf(value: string | null): CallMedia {
     return { ...NO_MEDIA };
   }
 }
-// Raw: the whole row (SELECT *) – the call view, the hooks and other modules read it (columns of later migrations included).
-export const callRow = async (callId: string) => await one<CallRow>("SELECT * FROM calls WHERE id=?", callId);
 // A person's row in call_members, a tab's in call_devices.
 const memberOf = (callId: string, userId: string) => and(eq(callMembersTable.call_id, callId), eq(callMembersTable.user_id, userId));
 const deviceOf = (callId: string, clientId: string) => and(eq(callDevicesTable.call_id, callId), eq(callDevicesTable.client_id, clientId));
@@ -957,21 +950,6 @@ export async function allowSpeaking(user: Identity, callId: string, clientId: st
 // (registerCallRingHook) add what else should happen – a push to the app
 // (#955), a notification.
 export const RING_GAP_MS = 30_000;
-export type RingHook = (ring: {
-  callId: string;
-  context: CallContext;
-  workspaceId: string;
-  by: { id: string; name: string };
-  to: string[];
-  quiet: string[];
-}) => void | Promise<void>;
-const runtime = globalThis as { flowplanCallRingHooks?: Set<RingHook>; flowplanCallRings?: Map<string, number> };
-const ringHooks = (runtime.flowplanCallRingHooks ??= new Set());
-const rung = (runtime.flowplanCallRings ??= new Map());
-export function registerCallRingHook(hook: RingHook) {
-  ringHooks.add(hook);
-  return () => void ringHooks.delete(hook);
-}
 // POST /api/calls/ring: someone in the call rings people. In a channel
 // nobody is rung this way – only the announcement's mentions ring there.
 export const RING_CHANNEL = "In Kanälen klingelt es nur bei den Personen, die die Ankündigung des Anrufs erwähnt.";
