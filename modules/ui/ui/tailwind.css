@@ -1604,6 +1604,17 @@
 @source "../../settings/ui/previews.tsx";
 @source "../../settings/ui/shell.tsx";
 @source "../../settings/ui/admin/live-panels.tsx";
+@source "../../settings/ui/admin/monitoring-kpis.tsx";
+
+/* The five monitoring figures follow the width of the main column. */
+@custom-variant figures-medium (@container main (40rem < width <= 65rem));
+@custom-variant figures-small (@container main (21.25rem < width <= 40rem));
+@custom-variant figures-single (@container main (width <= 21.25rem));
+@theme inline reference {
+  --color-figures-error: color-mix(in srgb, #c43a3a 45%, var(--border));
+  --color-figures-alert: #d1544f;
+  --color-figures-alert-dark: #eb6e6e;
+}
 @source "../../settings/ui/settings-tabs.tsx";
 @custom-variant at-sm (@media (width <= 40rem));
 /* Whiteboards (unit U4+): facilitation (part 1), the diagram panels (part 2),
