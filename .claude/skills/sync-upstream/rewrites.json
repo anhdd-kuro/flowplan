@@ -3388,13 +3388,24 @@
         "calendarView",
         "createCalendarFeed",
         "revokeCalendarFeed",
-        "hasCalendarFeed",
-        "calendarFeed"
+        "hasCalendarFeed"
       ],
       "to": [
         "modules/calendar/calendar-feed.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: calendarFeed's SELECT * FROM users and SELECT * FROM pages (read as an Identity and a Page). The person/page/view filter is the helper feedOf(). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). The person/page/view filter is the helper feedOf(). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/calendar/calendar-feed.ts",
+      "names": ["calendarFeed"],
+      "to": ["modules/calendar/calendar-feed.ts", "modules/calendar/ical-row.ts"],
+      "note": "calendarFeed reads the user and page using raw SQL and the feed using Drizzle. It selects visible rows and supplies feed UIDs. rowEventLines writes the VEVENT shared with CalDAV."
+    },
+    {
+      "from": "modules/calendar/caldav.ts",
+      "names": ["eventIcs"],
+      "to": ["modules/calendar/caldav.ts", "modules/calendar/ical-row.ts"],
+      "note": "eventIcs wraps the shared rowEventLines VEVENT with the CalDAV calendar headers and supplies the bare row UID."
     },
     {
       "from": "modules/calendar/caldav.ts",

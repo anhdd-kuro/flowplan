@@ -16,11 +16,10 @@ import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { queryDatabaseRows } from "@/modules/databases/database-query";
 import { calendarRange, calendarSchema } from "@/modules/database-model/database-calendar";
-import { cellText } from "@/modules/shared/cell-text";
-import { addDays, compactDate, fold, icsText, utc } from "./ical-format";
+import { rowEventLines } from "./ical-row";
+import { fold, icsText, utc } from "./ical-format";
 import { eventDecor } from "./calendar-event-context";
-import { icsRecurrenceLines, parseRecurrence } from "@/modules/shared/recurrence";
-import type { Field, Identity, Page, Row, View } from "@/modules/shared/types";
+import type { Field, Identity, Page, View } from "@/modules/shared/types";
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 const appUrl = () => (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
@@ -102,23 +101,11 @@ export async function calendarFeed(token: string) {
   for (const row of shown) {
     const range = calendarRange(row, fields, view, zone);
     if (!range) continue;
-    const title = cellText(row.cells[titleField?.id || ""]) || "Ohne Titel";
-    const link = `${appUrl()}/#page=${page.id}&row=${row.id}`;
-    lines.push(
-      "BEGIN:VEVENT",
-      `UID:${row.id}@${host}`,
-      `DTSTAMP:${stamp}`,
-      `SUMMARY:${icsText(decor ? decor.title(row, title) : title)}`,
-      `URL:${link}`,
-      `DESCRIPTION:${icsText(decor ? decor.description(row, link) : link)}`,
-    );
-    if (range.timed)
-      lines.push(`DTSTART:${utc(range.start)}`, `DTEND:${utc(range.end)}`);
-    else
-      lines.push(`DTSTART;VALUE=DATE:${compactDate(range.start)}`, `DTEND;VALUE=DATE:${compactDate(addDays(range.end, 1))}`);
-    const rule = parseRecurrence((row as Row & { recurrence?: string }).recurrence);
-    if (rule) lines.push(...icsRecurrenceLines(rule, range.start, range.timed, zone));
-    lines.push("END:VEVENT");
+    lines.push(...rowEventLines(row, range, {
+      titleFieldId: titleField?.id || "",
+      decor, zone, uid: `${row.id}@${host}`, stamp,
+      link: `${appUrl()}/#page=${page.id}&row=${row.id}`,
+    }));
   }
   lines.push("END:VCALENDAR");
   return lines.map(fold).join("\r\n") + "\r\n";

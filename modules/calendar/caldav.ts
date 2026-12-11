@@ -7,7 +7,7 @@
 //
 // Served from proxy.ts, because route handlers do not accept the WebDAV
 // methods PROPFIND and REPORT.
-import { addDays, compactDate, fold, icsText, unText, utc } from "./ical-format";
+import { addDays, fold, unText, utc } from "./ical-format";
 import { serverError } from "@/modules/platform/request-context";
 import { assertFieldsWritable } from "@/modules/record-access/field-access";
 import { createHash, randomBytes } from "node:crypto";
@@ -28,9 +28,9 @@ import { visibleRows, assertRowAccess } from "@/modules/record-access/row-access
 import { queryRows } from "@/modules/database-model/database";
 import { calendarRange, calendarSchema } from "@/modules/database-model/database-calendar";
 import { scheduleFields } from "@/modules/database-model/database-timeline";
-import { cellText } from "@/modules/shared/cell-text";
+import { rowEventLines } from "./ical-row";
 import { eventDecor, type EventDecor } from "./calendar-event-context";
-import { icsRecurrenceLines, localDay, parseRecurrence, recurrenceSchema, type Recurrence } from "@/modules/shared/recurrence";
+import { localDay, recurrenceSchema, type Recurrence } from "@/modules/shared/recurrence";
 import { rowChanged, rowCreated } from "@/modules/workflows/automations";
 import { trashRow } from "@/modules/databases/row-trash";
 import { maintainRowOrders } from "@/modules/databases/row-order-server";
@@ -124,25 +124,17 @@ const ctag = (ctx: Context, rows: Row[]) => hash(rows.map((r) => etag(ctx, r)).j
 
 function eventIcs(ctx: Context, row: Row) {
   const range = calendarRange(row, ctx.fields, ctx.view, ctx.zone)!;
-  const name = cellText(row.cells[ctx.fields[0]?.id || ""]) || "Ohne Titel";
-  const link = `${appUrl()}/#page=${ctx.page.id}&row=${row.id}`;
-  const title = ctx.decor ? ctx.decor.title(row, name) : name;
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//Flowplan//CalDAV//DE",
-    "BEGIN:VEVENT",
-    `UID:${row.id}`,
-    `DTSTAMP:${utc(new Date().toISOString())}`,
-    `SUMMARY:${icsText(title)}`,
-    `URL:${link}`,
-    `DESCRIPTION:${icsText(ctx.decor ? ctx.decor.description(row, link) : link)}`,
+    ...rowEventLines(row, range, {
+      titleFieldId: ctx.fields[0]?.id || "",
+      decor: ctx.decor, zone: ctx.zone, uid: row.id, stamp: utc(new Date().toISOString()),
+      link: `${appUrl()}/#page=${ctx.page.id}&row=${row.id}`,
+    }),
+    "END:VCALENDAR",
   ];
-  if (range.timed) lines.push(`DTSTART:${utc(range.start)}`, `DTEND:${utc(range.end)}`);
-  else lines.push(`DTSTART;VALUE=DATE:${compactDate(range.start)}`, `DTEND;VALUE=DATE:${compactDate(addDays(range.end, 1))}`);
-  const rule = parseRecurrence((row as Row & { recurrence?: string }).recurrence);
-  if (rule) lines.push(...icsRecurrenceLines(rule, range.start, range.timed, ctx.zone));
-  lines.push("END:VEVENT", "END:VCALENDAR");
   return lines.map(fold).join("\r\n") + "\r\n";
 }
 
