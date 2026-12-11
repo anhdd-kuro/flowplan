@@ -12,7 +12,7 @@ import type { Node } from "@tiptap/pm/model";
 import { STATUS_BOX, continuedSuffix, shownStatusOf } from "@/modules/document-model/task-status";
 import { audit } from "@/modules/platform/db";
 import { offThread, type PoolJobOptions } from "@/modules/platform/worker-pool";
-import { appUrl } from "@/modules/platform/app-url";
+import { imageSize } from "./image-size";
 import { HttpError } from "@/modules/platform/http-error";
 import { writeZip } from "./archive";
 import { calloutType } from "@/modules/document-model/document-schema";
@@ -24,13 +24,15 @@ import { footnoteText } from "@/modules/document-model/footnotes";
 import { noteSpans } from "@/modules/document-model/footnote-format";
 import { exportName } from "@/modules/shared/export-name";
 import { CAPTION_KINDS, captionCounter, captionText, type CaptionKind } from "@/modules/document-model/block-captions";
-import { collectExportContent, withExportLookups, documentNode, imageExtension, type ExportFile } from "./export-content";
+import { exportUrl, collectExportContent, withExportLookups, documentNode, imageExtension, type ExportFile } from "./export-content";
 import type { Identity } from "@/modules/shared/types";
 import { citeScope } from "@/modules/shared/meeting-cites";
 import { formatTimestamp } from "@/modules/shared/format-timestamp";
 import { exportImageSource } from "@/modules/files/image-view";
 import { TAG_MENTION, tagMentionText } from "@/modules/document-model/tag-mention";
 import { taskAssigneesText } from "@/modules/document-model/task-assignee";
+
+export { exportUrl, imageSize };
 
 export type DocxSection = {
   title: string;
@@ -88,45 +90,6 @@ const calloutTitle = (type: string) =>
     warning: ct("Warnung", "Warning"),
     caution: ct("Achtung", "Caution"),
   })[type] || ct("Hinweis", "Note");
-
-// Width and height in pixels from the file's header (PNG, JPEG, GIF, WebP);
-// null when the picture is of another kind or damaged.
-export function imageSize(bytes: Buffer): { width: number; height: number } | null {
-  if (bytes.length >= 24 && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])))
-    return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
-  if (bytes.length >= 10 && bytes.subarray(0, 6).toString("latin1").startsWith("GIF8"))
-    return { width: bytes.readUInt16LE(6), height: bytes.readUInt16LE(8) };
-  if (bytes.length >= 30 && bytes.subarray(0, 4).toString("latin1") === "RIFF" && bytes.subarray(8, 12).toString("latin1") === "WEBP") {
-    const kind = bytes.subarray(12, 16).toString("latin1");
-    if (kind === "VP8 ") return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff };
-    if (kind === "VP8L") {
-      const bits = bytes.readUInt32LE(21);
-      return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
-    }
-    if (kind === "VP8X") return { width: (bytes.readUIntLE(24, 3) & 0xffffff) + 1, height: (bytes.readUIntLE(27, 3) & 0xffffff) + 1 };
-    return null;
-  }
-  if (bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8) {
-    let offset = 2;
-    while (offset + 9 < bytes.length) {
-      if (bytes[offset] !== 0xff) {
-        offset++;
-        continue;
-      }
-      const marker = bytes[offset + 1];
-      if (marker === 0xd8 || (marker >= 0xd0 && marker <= 0xd7) || marker === 0x01 || marker === 0xff) {
-        offset += marker === 0xff ? 1 : 2;
-        continue;
-      }
-      const length = bytes.readUInt16BE(offset + 2);
-      // SOF0–SOF15 (without the DHT, JPG and DAC markers) carry the size.
-      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc)
-        return { height: bytes.readUInt16BE(offset + 5), width: bytes.readUInt16BE(offset + 7) };
-      offset += 2 + length;
-    }
-  }
-  return null;
-}
 
 type Block = {
   // Paragraph properties of the surrounding blocks: list numbering, indent,
@@ -806,25 +769,4 @@ async function docxHere(user: Identity, options: { pageId: string; rowId?: strin
   }));
   await audit(user.id, options.rowId ? "record.docx.export" : "page.docx.export", options.pageId);
   return { bytes, name: `${exportName(collected.name)}.docx`, mime: DOCX_MIME };
-}
-
-// Links an export keeps: web addresses, mail, and pages of Flowplan the
-// person may read (as absolute addresses); files only when readable.
-export function exportUrl(raw: string, readable: (idOrUrl: string) => unknown, pageUrl: (id: string) => string, file?: (raw: string) => unknown) {
-  const base = appUrl();
-  let url: URL;
-  try {
-    url = new URL(raw, base);
-  } catch {
-    return null;
-  }
-  if (!["http:", "https:", "mailto:"].includes(url.protocol) || url.username || url.password) return null;
-  if (url.origin === new URL(base).origin) {
-    if (/^\/api\/files\/[a-f0-9-]{36}$/i.test(url.pathname)) return file && file(url.pathname) ? url.href : null;
-    if (url.hash.startsWith("#page=")) {
-      const id = new URLSearchParams(url.hash.slice(1)).get("page") || "";
-      return readable(id) ? pageUrl(id) : null;
-    }
-  }
-  return url.href;
 }
