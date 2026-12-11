@@ -12,7 +12,7 @@
 //     only reads. Creating channels: whoever may edit the space (editor,
 //     owner). Renaming, archiving and the members of a private channel:
 //     the same. Deleting a channel and other people's messages: who manages
-//     the space (modules/workspaces/workspace-lifecycle.ts canManageSpace – the workspace's
+//     the space (modules/workspaces/space-manage.ts canManageSpace – the workspace's
 //     owners, the space's owner).
 //   - A private channel: the same, and only for its members (chat_members);
 //     losing access to the space ends access to the channel.
@@ -34,7 +34,7 @@ import { usersTable } from "@/modules/platform/db-schema/users";
 import { chatAdminsTable } from "./db-schema/chat-admins";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, memberRole, spaceRole } from "@/modules/workspaces/permissions";
-import { canManageSpace } from "@/modules/workspaces/workspace-lifecycle";
+import { canManageSpace } from "@/modules/workspaces/space-manage";
 import { encryptedSpace } from "@/modules/auth/e2ee-server";
 import { pageShielded } from "@/modules/page-locks/page-locks";
 import { moduleOffWhere, requireModuleIn } from "@/modules/feature-modules/workspace-modules";

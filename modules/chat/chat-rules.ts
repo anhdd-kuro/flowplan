@@ -6,7 +6,7 @@
 // and tests/chat-settings.test.ts checks every rule.
 //
 // "Channel admins": who manages the space (the workspace's owners, the
-// space's owner – modules/workspaces/workspace-lifecycle.ts canManageSpace), who created
+// space's owner – modules/workspaces/space-manage.ts canManageSpace), who created
 // the channel, and people a channel admin promoted (chat_admins). They
 // change the rules, are never slowed down and may always post.
 

@@ -24,7 +24,7 @@ import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-gue
 import { memoized } from "@/modules/platform/read-memo";
 import { HttpError } from "@/modules/platform/http-error";
 import { memberRole, pageRole, requirePage, spaceRole } from "@/modules/workspaces/permissions";
-import { canManageSpace } from "@/modules/workspaces/workspace-lifecycle";
+import { canManageSpace } from "@/modules/workspaces/space-manage";
 import { publishEncryptedUpdate } from "@/modules/document-model/document-live";
 import { documentKey } from "@/modules/shared/live-key";
 import type { Identity, Page, Space } from "@/modules/shared/types";

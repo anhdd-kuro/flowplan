@@ -48,28 +48,22 @@ import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { spaceTrashPagesTable } from "./db-schema/space-trash-pages";
 import { removePages } from "@/modules/platform/search-store";
 import { HttpError } from "@/modules/platform/http-error";
-import { memberRole, requireMember, spaceRole } from "./permissions";
+import { requireMember, spaceRole } from "./permissions";
 import type { Field, Identity, Page, Space } from "@/modules/shared/types";
 import { dropLiveProjectionsOfRoot } from "@/modules/document-model/shared-live";
-import { emptyIntoParent, storedAncestors, storedDescendants } from "./subspaces";
+import { emptyIntoParent, storedDescendants } from "./subspaces";
+import { canManageSpace, storedAncestors } from "./space-manage";
 import { pinnedIds } from "./subspace-tree";
 import { fileHeirs } from "@/modules/files/file-usage";
 import { inWorkspaceOrder } from "./user-workspace-order";
+
+export { canManageSpace };
 const uuid = z.string().uuid();
 // The ids of the pages and of the spaces of a workspace (`IN (SELECT id FROM pages … UNION SELECT id FROM spaces …)` as two lists).
 const pagesOf = (wid: string) => orm.select({ id: pagesTable.id }).from(pagesTable).where(eq(pagesTable.workspace_id, wid));
 const spacesOf = (wid: string) => orm.select({ id: spacesTable.id }).from(spacesTable).where(eq(spacesTable.workspace_id, wid));
 // A space with its version counted up.
 const bumped = <T extends Record<string, unknown>>(set: T) => ({ ...set, version: sql`${spacesTable.version} + 1` });
-// Workspace owners, and editors who own the space – or, for a sub-space
-// (#818), a space it sits in.
-export async function canManageSpace(user: Identity, space: Space) {
-  const role = await memberRole(user, space.workspace_id);
-  if (role === "owner") return true;
-  if (role !== "editor") return false;
-  if (space.owner_id === user.id) return true;
-  return space.parent_id ? (await storedAncestors(space)).some((s) => s.owner_id === user.id) : false;
-}
 export async function requireSpaceManager(user: Identity, spaceId: string) {
   const space = await one<Space>("SELECT * FROM spaces WHERE id=?", spaceId);
   if (!space) throw new HttpError(404, "Bereich nicht gefunden.");
