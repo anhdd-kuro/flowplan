@@ -20,7 +20,7 @@ import { createPortal } from "react-dom";
 import { CaretDown, Check, Plus, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { listPlacement, visibleArea, type ListPlacement } from "@/modules/ui/ui/select";
-import { onKeyboardMove, scrollPane } from "@/modules/app-shell/ui/mobile-tab-bar";
+import { onKeyboardMove, scrollPane } from "@/modules/ui/ui/keyboard-area";
 import { safeInsets } from "@/modules/ui/ui/safe-area";
 import { choiceChipClass } from "@/modules/database-model/option-colors";
 import { MAX_OPTION_LENGTH, searchOptions } from "@/modules/database-model/option-search";

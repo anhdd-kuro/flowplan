@@ -8,8 +8,8 @@
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
-import { absolutePositionToRelativePosition, relativePositionToAbsolutePosition, ySyncPluginKey } from "@tiptap/y-tiptap";
 import type * as Y from "yjs";
+import { liveBinding, toAbsolute, toRelative } from "@/modules/editor-kit/yjs-positions";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { sizeText } from "@/modules/shared/size-text";
 
@@ -17,30 +17,12 @@ type Entry = { pos: number; anchor: Y.RelativePosition | null; element: HTMLElem
 type Meta = { add: { id: string; pos: number; anchor: Y.RelativePosition | null; element: HTMLElement } } | { remove: string };
 const key = new PluginKey<Map<string, Entry>>("uploadPlaceholders");
 
-type SyncState = {
-  doc: Y.Doc;
-  type: Y.XmlFragment;
-  binding?: { mapping: Parameters<typeof relativePositionToAbsolutePosition>[3] };
-  isChangeOrigin?: boolean;
-  snapshot?: unknown;
-  prevSnapshot?: unknown;
-};
-const syncOf = (state: EditorState) => {
-  const sync = ySyncPluginKey.getState(state) as SyncState | undefined;
-  return sync?.binding?.mapping.size && !sync.snapshot && !sync.prevSnapshot ? sync : null;
-};
-
 function move(entry: Entry, tr: Transaction, state: EditorState): Entry {
   const size = state.doc.content.size;
   let pos: number | null = null;
-  const sync = syncOf(state);
+  const binding = liveBinding(state);
   // Changes of others replace whole blocks: the Yjs position knows better.
-  if (sync?.isChangeOrigin && entry.anchor)
-    try {
-      pos = relativePositionToAbsolutePosition(sync.doc, sync.type, entry.anchor, sync.binding!.mapping);
-    } catch {
-      pos = null;
-    }
+  if (binding?.isChangeOrigin && entry.anchor) pos = toAbsolute(binding, entry.anchor);
   // Text typed right there goes before the file, as before (#561).
   pos ??= tr.mapping.map(entry.pos, 1);
   return { ...entry, pos: Math.max(0, Math.min(size, pos)) };
@@ -151,15 +133,9 @@ export function addPlaceholder(view: EditorView, name: string, size: number, tex
     status.textContent = `${percent(share)} · ${of}`;
   };
   progress(0, size);
-  const sync = syncOf(view.state);
+  const binding = liveBinding(view.state);
   const pos = view.state.selection.from;
-  let anchor: Y.RelativePosition | null = null;
-  if (sync)
-    try {
-      anchor = absolutePositionToRelativePosition(pos, sync.type, sync.binding!.mapping);
-    } catch {
-      anchor = null;
-    }
+  const anchor = binding ? toRelative(binding, pos) : null;
   view.dispatch(view.state.tr.setMeta(key, { add: { id, pos, anchor, element } } satisfies Meta).setMeta("addToHistory", false));
   return {
     id,

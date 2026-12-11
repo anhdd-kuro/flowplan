@@ -10,6 +10,7 @@ import { coveredBelow } from "@/modules/documents/keyboard-caret";
 import { keyboardViewport, softKeyboardOpen } from "@/modules/app-shell/soft-keyboard";
 import { isMobileApp } from "@/modules/mobile/app-zoom";
 import { nextShellHeight, shellViewportApplies } from "@/modules/app-shell/shell-viewport";
+import { keyboardMoved, scrollPane, setKeyboardMeasure } from "@/modules/ui/ui/keyboard-area";
 
 const TEXT_INPUT = /^(text|search|email|url|tel|password|number|date|datetime-local|month|time|week)$/;
 // Whether a text field has the focus (the on-screen keyboard is up for it).
@@ -48,27 +49,7 @@ const viewport =
 // often 0 while the keyboard covers the end of the pane.
 // One shared listener for every component that asks.
 let keyboardOpen = false;
-let measureKeyboard: (() => void) | null = null;
-// Measures at once (before scrolling the caret into view, #181).
-export function remeasureKeyboard() {
-  measureKeyboard?.();
-}
-const SCROLLING = /^(auto|scroll|overlay)$/;
-// The nearest element around `from` that scrolls vertically.
-export function scrollPane(from: Element | null): HTMLElement | null {
-  for (let el = from?.parentElement ?? null; el && el !== document.body; el = el.parentElement)
-    if (SCROLLING.test(getComputedStyle(el).overflowY)) return el;
-  return null;
-}
 const keyboardListeners = new Set<(open: boolean) => void>();
-// Told whenever a measurement moved the keyboard's edges or its reach into
-// the pane – also the late ones the follow-up timers below find, which iOS
-// reports without a resize or scroll event (#181: the caret follows).
-const keyboardMoveListeners = new Set<() => void>();
-export function onKeyboardMove(listener: () => void) {
-  keyboardMoveListeners.add(listener);
-  return () => void keyboardMoveListeners.delete(listener);
-}
 let stopKeyboardWatch: (() => void) | null = null;
 function watchKeyboard() {
   const vv = window.visualViewport;
@@ -160,7 +141,7 @@ function watchKeyboard() {
       keyboardOpen = open;
       for (const listener of keyboardListeners) listener(open);
     }
-    if (moved && end) for (const listener of keyboardMoveListeners) listener();
+    if (moved && end) keyboardMoved();
   };
   const update = () => {
     cancelAnimationFrame(frame);
@@ -183,9 +164,9 @@ function watchKeyboard() {
   document.addEventListener("focusin", settle);
   document.addEventListener("focusout", settle);
   measure();
-  measureKeyboard = measure;
+  setKeyboardMeasure(measure);
   return () => {
-    measureKeyboard = null;
+    setKeyboardMeasure(null);
     cancelAnimationFrame(frame);
     for (const t of followUps) clearTimeout(t);
     vv?.removeEventListener("resize", settle);

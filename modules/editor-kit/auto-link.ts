@@ -16,15 +16,7 @@
 // around what was just typed or pasted, capped in length.
 import { z } from "zod";
 import { safeHref } from "@/modules/shared/inline-markdown";
-
-export type AutoLinkRule = {
-  id: string;
-  // Optional label shown in the settings.
-  name: string;
-  pattern: string;
-  template: string;
-  enabled: boolean;
-};
+import type { AutoLinkRule } from "@/modules/shared/types";
 
 export const AUTO_LINK_LIMITS = { rules: 50, pattern: 200, template: 500, name: 60 };
 // What the API takes (workspace.linkRules); ruleProblems() checks the rest.

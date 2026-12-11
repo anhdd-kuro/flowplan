@@ -1007,7 +1007,7 @@
       "to": [
         "tests/mcp-write-tools.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Editor-kit untangle: import the tested symbol from its owning module."
     },
     {
       "from": "tests/mcp.test.ts",
@@ -12653,9 +12653,10 @@
         "FunctionPlotView"
       ],
       "to": [
-        "modules/math/ui/function-plot-view.ts"
+        "modules/math/ui/function-plot-view.ts",
+        "modules/editor-kit/ui/editor-editable.ts"
       ],
-      "note": "Untangle math: parsePlot and plotJson come from plot-config.ts without loading the graph code; a change from outside updates the drawn graph at once instead of after an import()."
+      "note": "Untangle math: parsePlot and plotJson come from plot-config.ts without loading the graph code; a change from outside updates the drawn graph at once instead of after an import(). Editor-kit untangle: use the node views’ shared drag-handle event predicate."
     },
     {
       "from": "modules/documents/ui/text-menu.tsx",
@@ -16603,6 +16604,153 @@
         "modules/workflows/wake.ts"
       ],
       "note": "The wake signal targets the registered worker and publishes after the enclosing transaction."
+    },
+    {
+      "from": "modules/editor-kit/task-assignee-menu.ts",
+      "names": [
+        "assigneeMenu"
+      ],
+      "to": [
+        "modules/editor-kit/task-assignee-menu.ts",
+        "modules/editor-kit/task-popover.ts"
+      ],
+      "note": "Editor-kit untangle: share a dialog lifecycle which follows the opened task."
+    },
+    {
+      "from": "modules/editor-kit/task-due-picker.ts",
+      "names": [
+        "pickDate"
+      ],
+      "to": [
+        "modules/editor-kit/task-due-picker.ts",
+        "modules/editor-kit/task-popover.ts"
+      ],
+      "note": "Editor-kit untangle: share a dialog lifecycle which follows the opened task."
+    },
+    {
+      "from": "modules/editor-kit/collaboration-cursors.ts",
+      "names": [
+        "decorations",
+        "localCursor"
+      ],
+      "to": [
+        "modules/editor-kit/collaboration-cursors.ts",
+        "modules/editor-kit/yjs-positions.ts"
+      ],
+      "note": "Editor-kit untangle: use a single live binding for collaborative positions."
+    },
+    {
+      "from": "modules/editor-kit/remote-selection.ts",
+      "names": [
+        "RemoteSelection"
+      ],
+      "to": [
+        "modules/editor-kit/remote-selection.ts",
+        "modules/editor-kit/yjs-positions.ts"
+      ],
+      "note": "Editor-kit untangle: use a single live binding for collaborative positions."
+    },
+    {
+      "from": "modules/editor-kit/target.ts",
+      "names": [
+        "absolute",
+        "relative"
+      ],
+      "to": [
+        "modules/editor-kit/target.ts",
+        "modules/editor-kit/yjs-positions.ts"
+      ],
+      "note": "Editor-kit untangle: use a single live binding for collaborative positions."
+    },
+    {
+      "from": "modules/documents/upload-placeholders.ts",
+      "names": [
+        "SyncState",
+        "syncOf",
+        "move",
+        "addPlaceholder"
+      ],
+      "to": [
+        "modules/documents/upload-placeholders.ts",
+        "modules/editor-kit/yjs-positions.ts"
+      ],
+      "note": "Editor-kit untangle: use a single live binding for collaborative positions."
+    },
+    {
+      "from": "modules/editor-kit/ui/flow-diagram-view.ts",
+      "names": [
+        "FlowDiagramView"
+      ],
+      "to": [
+        "modules/editor-kit/ui/flow-diagram-view.ts",
+        "modules/editor-kit/ui/editor-editable.ts"
+      ],
+      "note": "Editor-kit untangle: use the node views’ shared drag-handle event predicate."
+    },
+    {
+      "from": "modules/editor-kit/ui/metric-view.ts",
+      "names": [
+        "MetricView"
+      ],
+      "to": [
+        "modules/editor-kit/ui/metric-view.ts",
+        "modules/editor-kit/ui/editor-editable.ts"
+      ],
+      "note": "Editor-kit untangle: use the node views’ shared drag-handle event predicate."
+    },
+    {
+      "from": "modules/editor-kit/ui/workflow-button.ts",
+      "names": [
+        "WorkflowButtonView"
+      ],
+      "to": [
+        "modules/editor-kit/ui/workflow-button.ts",
+        "modules/editor-kit/ui/editor-editable.ts"
+      ],
+      "note": "Editor-kit untangle: use the node views’ shared drag-handle event predicate."
+    },
+    {
+      "from": "modules/editor-kit/ui/plugin-block.ts",
+      "names": [
+        "PluginBlockView"
+      ],
+      "to": [
+        "modules/editor-kit/ui/plugin-block.ts",
+        "modules/editor-kit/ui/editor-editable.ts"
+      ],
+      "note": "Editor-kit untangle: use the node views’ shared drag-handle event predicate."
+    },
+    {
+      "from": "tests/auto-link.test.ts",
+      "names": [],
+      "to": [
+        "tests/auto-link.test.ts"
+      ],
+      "note": "Editor-kit untangle: import the tested symbol from its owning module."
+    },
+    {
+      "from": "tests/cursors.test.ts",
+      "names": [],
+      "to": [
+        "tests/cursors.test.ts"
+      ],
+      "note": "Editor-kit untangle: import the tested symbol from its owning module."
+    },
+    {
+      "from": "tests/page-link-icons.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-link-icons.test.ts"
+      ],
+      "note": "Editor-kit untangle: import the tested symbol from its owning module."
+    },
+    {
+      "from": "tests/request-dedupe.test.ts",
+      "names": [],
+      "to": [
+        "tests/request-dedupe.test.ts"
+      ],
+      "note": "Editor-kit untangle: import the tested symbol from its owning module."
     }
   ]
 }

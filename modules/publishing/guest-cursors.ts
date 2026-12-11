@@ -7,7 +7,8 @@ import { DecorationSet } from "@tiptap/pm/view";
 import { decorations, type Peer } from "@/modules/editor-kit/collaboration-cursors";
 import { toTextCursor } from "@/modules/editor-kit/text-anchors";
 import { followCarets, type Point } from "@/modules/ui/motion";
-import { CURSOR_LEASE_MS, type CursorPeer } from "@/modules/document-model/cursor-protocol";
+import { leaseDeadline, type CursorPeer } from "@/modules/document-model/cursor-protocol";
+import { guestPresenceKey, PRESENCE_EVENT } from "@/modules/editor-kit/live-state";
 import { registerRider, RIDE_FALLBACK_MS, RIDE_WINDOW_MS, savePending } from "@/modules/editor-kit/cursor-ride";
 
 type State = { peers: Peer[]; decorations: DecorationSet };
@@ -41,13 +42,13 @@ export function guestCursors(scope: { token: string; pageId: string; rowId?: str
               riding = false,
               due = Infinity,
               last = "";
-            const liveKey = `guest:${scope.pageId}:${scope.rowId || ""}`;
+            const liveKey = guestPresenceKey(scope.pageId, scope.rowId);
             const show = (peers: CursorPeer[]) => {
               if (destroyed || view.isDestroyed) return;
               view.dispatch(
                 view.state.tr.setMeta(
                   key,
-                  peers.map((p) => ({ ...p, deadline: Date.now() + Math.min(CURSOR_LEASE_MS, p.expiresInMs) })),
+                  peers.map((p) => ({ ...p, deadline: leaseDeadline(p.expiresInMs) })),
                 ),
               );
             };
@@ -118,7 +119,7 @@ export function guestCursors(scope: { token: string; pageId: string; rowId?: str
             const heartbeat = setInterval(() => {
               if (!document.hidden) void send();
             }, 5000);
-            window.addEventListener("flowplan:presence", ping);
+            window.addEventListener(PRESENCE_EVENT, ping);
             view.dom.addEventListener("focusin", () => schedule(0));
             view.dom.addEventListener("focusout", () => schedule(0));
             schedule(0);
@@ -141,7 +142,7 @@ export function guestCursors(scope: { token: string; pageId: string; rowId?: str
                 cancelAnimationFrame(frame);
                 clearTimeout(timer);
                 clearInterval(heartbeat);
-                window.removeEventListener("flowplan:presence", ping);
+                window.removeEventListener(PRESENCE_EVENT, ping);
                 void fetch(`/api/share/${scope.token}`, {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },

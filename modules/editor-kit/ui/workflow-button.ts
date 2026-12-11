@@ -8,7 +8,7 @@
 // nothing. In the editor, an unconfigured button offers the workflows of
 // the workspace that have a manual trigger.
 import { WorkflowButton } from "@/modules/document-model/workflow-button-node";
-import { onEditableChange } from "./editor-editable";
+import { onEditableChange, nodeViewStopsEvent } from "./editor-editable";
 import { cn } from "@/modules/ui/cn";
 import { tr } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";
@@ -205,7 +205,7 @@ export const WorkflowButtonView = WorkflowButton.extend<{ pageId: string; worksp
           handle.destroy();
         },
         ignoreMutation: () => true,
-        stopEvent: (event) => !(event.type === "dragstart" && (event.target as HTMLElement)?.dataset?.dragHandle !== undefined),
+        stopEvent: nodeViewStopsEvent,
       };
     };
   },

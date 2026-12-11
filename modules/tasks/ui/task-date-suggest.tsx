@@ -16,7 +16,7 @@ import { Extension } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
-import { popoverArea } from "@/modules/editor-kit/ui/slash-menu";
+import { popoverArea } from "@/modules/ui/ui/keyboard-area";
 import { placeAtCaret } from "@/modules/ui/caret-popover";
 import { dueLabel } from "@/modules/document-model/task-due";
 import { taskRepeatText } from "@/modules/document-model/task-repeat";

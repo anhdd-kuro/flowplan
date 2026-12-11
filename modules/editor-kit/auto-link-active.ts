@@ -2,7 +2,8 @@
 // by the app from the bootstrap and read by the editors' plugin
 // (modules/editor-kit/auto-link-plugin.ts). Apart from the plugin, so the workspace sets
 // them without loading TipTap.
-import { compileRules, type AutoLinkRule, type CompiledRule } from "./auto-link";
+import { compileRules, type CompiledRule } from "./auto-link";
+import type { AutoLinkRule } from "@/modules/shared/types";
 
 // Compiled once per rule set.
 let current: { key: string; rules: CompiledRule[] } = { key: "[]", rules: [] };

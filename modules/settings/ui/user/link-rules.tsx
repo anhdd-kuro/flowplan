@@ -10,7 +10,8 @@ import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { EmptyState, SaveBar, Switch } from "@/modules/ui/ui/form-primitives";
 import { useUserSettings } from "../user-context";
 import { PublishButton } from "@/modules/editor-kit/ui/marketplace";
-import { AUTO_LINK_LIMITS, compileRules, findAutoLinks, ruleProblems, type AutoLinkProblem, type AutoLinkRule } from "@/modules/editor-kit/auto-link";
+import { AUTO_LINK_LIMITS, compileRules, findAutoLinks, ruleProblems, type AutoLinkProblem } from "@/modules/editor-kit/auto-link";
+import type { AutoLinkRule } from "@/modules/shared/types";
 
 type Say = (de: string, en: string) => string;
 function problemText(problem: AutoLinkProblem, t: Say) {

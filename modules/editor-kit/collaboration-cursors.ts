@@ -1,25 +1,25 @@
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
-import {
-  absolutePositionToRelativePosition,
-  relativePositionToAbsolutePosition,
-  isStructuralTransaction,
-  ySyncPluginKey,
-} from "@tiptap/y-tiptap";
+import { isStructuralTransaction, ySyncPluginKey } from "@tiptap/y-tiptap";
 import * as Y from "yjs";
 import {
   cursorColor,
-  CURSOR_LEASE_MS,
   HEARTBEAT_ALONE_MS,
   HEARTBEAT_WITH_PEERS_MS,
   POLL_ALONE_WITHOUT_LIVE_MS,
   POLL_WITH_PEERS_MS,
   type Cursor,
   type CursorPeer,
+  leaseDeadline,
   type CursorRequest,
 } from "@/modules/document-model/cursor-protocol";
-import { AUDIENCE_EVENT, audienceOthers, CURSOR_EVENT, LIVE_EVENT, liveOpen as isLiveOpen, type LiveCursor, type LiveState } from "./live-state";
+import { documentKey } from "@/modules/shared/live-key";
+import { followCarets, type Point } from "@/modules/ui/motion";
+import { AUDIENCE_EVENT, audienceOthers, CURSOR_EVENT, LIVE_EVENT, liveOpen as isLiveOpen, PRESENCE_EVENT, type LiveCursor, type LiveState } from "./live-state";
+import { fromTextPoint, toTextCursor } from "./text-anchors";
+import { registerRider, RIDE_FALLBACK_MS, RIDE_WINDOW_MS, savePending, type Ride } from "./cursor-ride";
+import { liveBinding, toAbsolute, toRelative } from "./yjs-positions";
 
 // The editor's live channel (modules/editor-kit/live-state.ts) tells whether it is open:
 // then the others' cursors arrive with its signals (modules/document-model/document-live.ts
@@ -58,7 +58,7 @@ export function mergePushed(current: Peer[], peer: LiveCursor["peer"], now = Dat
   if (!peer.cursor) return rest;
   const pushed = peer as CursorPeer;
   const at = current.findIndex((p) => p.id === peer.id);
-  const next = { ...pushed, deadline: now + Math.min(CURSOR_LEASE_MS, Math.max(0, pushed.expiresInMs)) };
+  const next = { ...pushed, deadline: leaseDeadline(pushed.expiresInMs, now) };
   if (at < 0) return [...rest, next];
   return [...current.slice(0, at), next, ...current.slice(at + 1)];
 }
@@ -66,31 +66,23 @@ export function mergePushed(current: Peer[], peer: LiveCursor["peer"], now = Dat
 // (only the expiry moved on) needs no new decorations.
 export const peerSignature = (peers: CursorPeer[]) =>
   JSON.stringify(peers.map((p) => [p.id, p.userId, p.name, p.cursor ?? null, p.text ?? null]));
-import { fromTextPoint, toTextCursor } from "./text-anchors";
-import { followCarets, type Point } from "@/modules/ui/motion";
-import { registerRider, RIDE_FALLBACK_MS, RIDE_WINDOW_MS, savePending, type Ride } from "./cursor-ride";
 
 export type Peer = CursorPeer & { deadline: number };
 type PresenceState = { peers: Peer[]; decorations: DecorationSet };
 const key = new PluginKey<PresenceState>("flowplanCursors");
 
 export function decorations(state: EditorState, peers: Peer[]) {
-  const sync = ySyncPluginKey.getState(state);
-  const yjs = !!sync?.binding?.mapping.size && !sync.snapshot && !sync.prevSnapshot;
-  if (sync && !yjs) return DecorationSet.empty;
+  const binding = liveBinding(state);
+  if (ySyncPluginKey.getState(state) && !binding) return DecorationSet.empty;
   const marks: Decoration[] = [];
   for (const peer of peers) {
     if (peer.deadline <= Date.now()) continue;
     const resolve = (position: Cursor["anchor"]) => {
-      if (!yjs) return null;
+      if (!binding) return null;
       try {
-        return relativePositionToAbsolutePosition(
-          sync.doc,
-          sync.type,
-          Y.createRelativePositionFromJSON(position),
-          sync.binding.mapping,
-        );
+        return toAbsolute(binding, Y.createRelativePositionFromJSON(position));
       } catch {
+        // An unreadable position from one peer must not hide the other cursors.
         return null;
       }
     };
@@ -140,26 +132,11 @@ export function decorations(state: EditorState, peers: Peer[]) {
 }
 
 function localCursor(view: EditorView): Cursor | null {
-  const sync = ySyncPluginKey.getState(view.state);
-  if (
-    !view.hasFocus() ||
-    !sync?.binding?.mapping.size ||
-    sync.snapshot ||
-    sync.prevSnapshot
-  )
-    return null;
-  const position = (pos: number) =>
-    Y.relativePositionToJSON(
-      absolutePositionToRelativePosition(pos, sync.type, sync.binding.mapping),
-    );
-  try {
-    return {
-      anchor: position(view.state.selection.anchor),
-      head: position(view.state.selection.head),
-    } as Cursor;
-  } catch {
-    return null;
-  }
+  const binding = liveBinding(view.state);
+  if (!view.hasFocus() || !binding) return null;
+  const anchor = toRelative(binding, view.state.selection.anchor),
+    head = toRelative(binding, view.state.selection.head);
+  return anchor && head ? ({ anchor: Y.relativePositionToJSON(anchor), head: Y.relativePositionToJSON(head) } as Cursor) : null;
 }
 
 // Presence is intentionally separate from Y.Doc: no cursor data enters content,
@@ -227,7 +204,7 @@ export function collaborationCursors(
             let controller: AbortController | null = null;
             let timer: ReturnType<typeof setTimeout> | undefined;
             let scheduledAt = Infinity;
-            const liveKey = `${scope.pageId}:${scope.rowId || ""}:${scope.generation}`;
+            const liveKey = documentKey(scope.pageId, scope.rowId, scope.generation);
             let lastCursor = "",
               nextSend = 0,
               liveOpen = isLiveOpen(liveKey),
@@ -271,7 +248,7 @@ export function collaborationCursors(
                   peersNow(),
                   peers.map((p) => ({
                     ...p,
-                    deadline: Date.now() + Math.min(CURSOR_LEASE_MS, Math.max(0, p.expiresInMs)),
+                    deadline: leaseDeadline(p.expiresInMs),
                   })),
                   pushedAt,
                   started,
@@ -417,7 +394,7 @@ export function collaborationCursors(
               // Opened: one request now (what was missed); closed: back to asking.
               schedule(liveOpen ? 0 : POLL_ALONE_WITHOUT_LIVE_MS);
             };
-            window.addEventListener("flowplan:presence", ping);
+            window.addEventListener(PRESENCE_EVENT, ping);
             window.addEventListener(CURSOR_EVENT, pushed);
             window.addEventListener(AUDIENCE_EVENT, audience);
             window.addEventListener(LIVE_EVENT, liveState);
@@ -443,7 +420,7 @@ export function collaborationCursors(
                 leave();
                 clearInterval(expiry);
                 cancelAnimationFrame(layoutFrame);
-                window.removeEventListener("flowplan:presence", ping);
+                window.removeEventListener(PRESENCE_EVENT, ping);
                 window.removeEventListener(CURSOR_EVENT, pushed);
                 window.removeEventListener(AUDIENCE_EVENT, audience);
                 window.removeEventListener(LIVE_EVENT, liveState);

@@ -8,8 +8,8 @@ import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { membersTable } from "@/modules/platform/db-schema/members";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember } from "@/modules/workspaces/permissions";
-import { AUTO_LINK_LIMITS, autoLinkRuleSchema, autoLinkRulesSchema, ruleProblems, type AutoLinkProblem, type AutoLinkRule, type AutoLinkRuleInput } from "./auto-link";
-import type { Identity } from "@/modules/shared/types";
+import { AUTO_LINK_LIMITS, autoLinkRuleSchema, autoLinkRulesSchema, ruleProblems, type AutoLinkProblem, type AutoLinkRuleInput } from "./auto-link";
+import type { AutoLinkRule, Identity } from "@/modules/shared/types";
 
 // The server's (German) message for the first problem of a rule
 // (English in modules/i18n/i18n-errors.ts).

@@ -19,9 +19,6 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { AUTO_LINK_SCAN, findAutoLinks, type CompiledRule } from "./auto-link";
 import { workspaceAutoLinkRules } from "./auto-link-active";
 
-// The rules of the open workspace (set by the app from the bootstrap).
-export { setAutoLinkRules, workspaceAutoLinkRules } from "./auto-link-active";
-
 type Range = { from: number; to: number };
 type State = { added: Range[] | null };
 export const autoLinkKey = new PluginKey<State>("autoLinkRules");

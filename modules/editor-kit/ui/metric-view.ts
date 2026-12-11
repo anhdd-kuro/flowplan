@@ -3,7 +3,7 @@
 // calculation, property, label). The number is fetched from the server –
 // only for people who can read the database – and refreshed every minute.
 import { MetricBlock } from "@/modules/document-model/metric-node";
-import { onEditableChange } from "./editor-editable";
+import { onEditableChange, nodeViewStopsEvent } from "./editor-editable";
 import { cn } from "@/modules/ui/cn";
 import { tr } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";
@@ -251,7 +251,7 @@ export const MetricView = MetricBlock.extend<{ pageId: string }>({
           handle.destroy();
         },
         ignoreMutation: () => true,
-        stopEvent: (event) => !(event.type === "dragstart" && (event.target as HTMLElement)?.dataset?.dragHandle !== undefined),
+        stopEvent: nodeViewStopsEvent,
       };
     };
   },

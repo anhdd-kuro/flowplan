@@ -1,7 +1,7 @@
 "use client";
 // The editor's side of the link icons (#96): a widget at the start of each
 // link. The store (pages, records asked for, read-only HTML, React links)
-// is modules/editor-kit/ui/page-link-icons-store.tsx, re-exported here.
+// is modules/editor-kit/ui/page-link-icons-store.tsx.
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
@@ -10,8 +10,6 @@ import type { NodeView } from "@tiptap/pm/view";
 import { PAGE_CHIP, chipDisplay } from "@/modules/document-model/page-chip";
 import { addImeGuards, androidKeyboard } from "@/modules/document-model/ime-guard";
 import { destroyLinkIcon, linkIconElement, linkIconFor, subscribeLinkTargets } from "./page-link-icons-store";
-
-export * from "./page-link-icons-store";
 
 // A page link as a chip (#466, modules/document-model/page-chip.ts): the <a> it is stored as,
 // with the target's icon in front of its text, both kept up to date. The

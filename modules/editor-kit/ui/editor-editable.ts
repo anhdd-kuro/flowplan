@@ -1,7 +1,8 @@
 "use client";
-// Whether the editor around a node view is editable – live. Node views are
-// not drawn again when the editor turns read-only (reading mode on or off);
-// editor.setEditable() announces it with an "update" event (issue #67).
+// What every node view with controls of its own shares. Whether the editor
+// around it is editable – live: node views are not drawn again when the
+// editor turns read-only (reading mode on or off); editor.setEditable()
+// announces it with an "update" event (issue #67).
 import { useSyncExternalStore } from "react";
 import type { Editor } from "@tiptap/core";
 
@@ -24,4 +25,11 @@ export function useEditorEditable(editor: Editor): boolean {
     () => editor.isEditable,
     () => editor.isEditable,
   );
+}
+
+// Typing and clicks inside the node view belong to its controls, not the
+// editor; only a drag that starts at the block's handle (data-drag-handle)
+// goes to the editor, which moves the block.
+export function nodeViewStopsEvent(event: Event): boolean {
+  return !(event.type === "dragstart" && (event.target as HTMLElement)?.dataset?.dragHandle !== undefined);
 }

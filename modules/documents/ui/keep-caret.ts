@@ -9,7 +9,7 @@
 // (modules/documents/keyboard-caret.ts has the arithmetic).
 import type { EditorView } from "@tiptap/pm/view";
 import { caretLine, caretScroll, visibleBand } from "@/modules/documents/keyboard-caret";
-import { onKeyboardMove, remeasureKeyboard, scrollPane } from "@/modules/app-shell/ui/mobile-tab-bar";
+import { onKeyboardMove, remeasureKeyboard, scrollPane } from "@/modules/ui/ui/keyboard-area";
 import { TABLET_UP_MEDIA } from "@/modules/ui/phone-media";
 
 // Whether it took care of the scrolling (for handleScrollToSelection).

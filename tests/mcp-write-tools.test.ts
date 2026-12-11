@@ -15,7 +15,8 @@ const { identityFromToken } = await import("../modules/auth/auth");
 const { command } = await import("../modules/api/api");
 const { identityFromApiToken } = await import("../modules/auth/api-tokens");
 const { handleMcpMessage, mcpToolNames, appendToPage } = await import("../modules/mcp/mcp");
-const { documentKey, watchDocument } = await import("../modules/document-model/document-live");
+const { watchDocument } = await import("../modules/document-model/document-live");
+const { documentKey } = await import("../modules/shared/live-key");
 import type { Identity } from "../modules/shared/types";
 const { enterContentLocale } = await import("../modules/platform/content-locale");
 // German texts expected: content outside of a request in German, not in the default language.

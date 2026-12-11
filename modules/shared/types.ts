@@ -416,7 +416,7 @@ export type Bootstrap = {
   // the symbols this person hid from the sidebar's bottom row.
   hiddenSidebarTools?: import("./sidebar-tools-pref").SidebarToolId[];
   // The workspace's automatic link rules (#202, modules/editor-kit/auto-link.ts).
-  linkRules?: import("@/modules/editor-kit/auto-link").AutoLinkRule[];
+  linkRules?: AutoLinkRule[];
   // "Menü bei Textauswahl" (#200, modules/shared/text-menu-pref.ts).
   textMenu?: import("./text-menu-pref").TextMenuPref;
   // Print options (#215, modules/shared/print-options.ts): the person's last choice
@@ -617,4 +617,15 @@ export type Bootstrap = {
   notificationsMore?: boolean;
   // Unread notifications in all, also beyond the first page (the badges).
   notificationsUnread?: number;
+};
+
+// An automatic link rule of a workspace (#202, modules/editor-kit/auto-link.ts):
+// text matching `pattern` becomes a link to `template`.
+export type AutoLinkRule = {
+  id: string;
+  // Optional label shown in the settings.
+  name: string;
+  pattern: string;
+  template: string;
+  enabled: boolean;
 };

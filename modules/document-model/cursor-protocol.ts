@@ -52,6 +52,8 @@ export type CursorPeer = {
   expiresInMs: number;
 };
 export const CURSOR_LEASE_MS = 15_000;
+// Until when a peer's cursor shows here: its remaining lease, at most one.
+export const leaseDeadline = (expiresInMs: number, now = Date.now()) => now + Math.min(CURSOR_LEASE_MS, Math.max(0, expiresInMs));
 // The member editors' requests (modules/editor-kit/collaboration-cursors.ts): alone with
 // the live channel open only a heartbeat – longer than the lease, so its
 // cursor lapses while nobody looks – and no moves; a newcomer's arrival is

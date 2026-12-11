@@ -101,8 +101,7 @@ export function MarketplaceLink({ config, path, className, children }: { config?
   const href = browseAddress(config, useInstanceOrigin(), path);
   // Hidden with the marketplace block (#836).
   const shown = moduleShownIn(useHiddenModules(), "marketplace");
-  if (!shown) return null;
-  if (!href) return null;
+  if (!shown || !href) return null;
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
       {children}

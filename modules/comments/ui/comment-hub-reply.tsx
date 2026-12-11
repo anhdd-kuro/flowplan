@@ -8,7 +8,8 @@
 import { useState } from "react";
 import { commentReady, type CommentNode } from "@/modules/document-model/comment-content";
 import type { InlineMessage, InlineThread } from "@/modules/document-model/inline-comment-types";
-import { CommentBody, CommentComposer } from "@/modules/editor-kit/ui/comment-composer";
+import { CommentBody } from "@/modules/editor-kit/ui/comment-body";
+import { CommentComposer } from "@/modules/editor-kit/ui/comment-composer";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { threadsUrl } from "./thread-feed";

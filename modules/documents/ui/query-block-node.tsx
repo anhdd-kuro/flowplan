@@ -8,7 +8,7 @@ import dynamic from "next/dynamic";
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
 import { QueryBlock } from "@/modules/document-model/query-block-node";
 import { loadView } from "@/modules/ui/ui/view-fallback";
-import { useEditorEditable } from "@/modules/editor-kit/ui/editor-editable";
+import { useEditorEditable, nodeViewStopsEvent } from "@/modules/editor-kit/ui/editor-editable";
 
 const QueryBlockView = dynamic(() => loadView(() => import("./query-block-view")), { ssr: false, loading: () => <div className="query-block-loading" aria-busy="true" /> });
 
@@ -47,7 +47,7 @@ export const QueryBlockNodeView = QueryBlock.extend<{ pageId: string }>({
     return ReactNodeViewRenderer(QueryNodeView, {
       // The block's own fields and buttons keep their events; only a drag by
       // the handle reaches the editor.
-      stopEvent: ({ event }) => !(event.type === "dragstart" && (event.target as HTMLElement)?.dataset?.dragHandle !== undefined),
+      stopEvent: ({ event }) => nodeViewStopsEvent(event),
     });
   },
 });
