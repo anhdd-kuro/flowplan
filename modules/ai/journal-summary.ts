@@ -25,7 +25,7 @@ import { aiPageParts } from "./content";
 import { journalSummaryPrompt, type AiLocale } from "./prompts";
 import { localModel } from "./resolve";
 import { aiComplete, aiStreamResponse, requireAi, type AiRunOptions } from "./run";
-import { reduceContent, SUMMARY_LIMITS } from "./summarize";
+import { reduceContent, SUMMARY_LIMITS } from "./summarize-reduce";
 
 const journalDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const journalSummaryInput = z.object({

@@ -208,7 +208,7 @@
     "modules/calls/recording.ts -> modules/ai/prompts.ts",
     "modules/calls/recording.ts -> modules/ai/resolve.ts",
     "modules/calls/recording.ts -> modules/ai/run.ts",
-    "modules/calls/recording.ts -> modules/ai/summarize.ts",
+    "modules/calls/recording.ts -> modules/ai/summarize-reduce.ts",
     "modules/calls/recording.ts -> modules/chat/chat-access.ts",
     "modules/calls/recording.ts -> modules/chat/chat-files.ts",
     "modules/calls/recording.ts -> modules/chat/chat-messages.ts",

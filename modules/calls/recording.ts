@@ -667,7 +667,7 @@ async function transcriptAndSummary(user: Identity, r: RecordingRow, audioPath: 
 }
 async function summarize(user: Identity, workspaceId: string, title: string, transcript: string) {
   const { aiComplete } = await import("@/modules/ai/run");
-  const { reduceContent, SUMMARY_LIMITS } = await import("@/modules/ai/summarize");
+  const { reduceContent, SUMMARY_LIMITS } = await import("@/modules/ai/summarize-reduce");
   const { summaryPrompt, cleanAnswer } = await import("@/modules/ai/prompts");
   const { resolveAi, isLocalProvider } = await import("@/modules/ai/resolve");
   const resolved = await resolveAi(user, "summarize", { workspaceId });
