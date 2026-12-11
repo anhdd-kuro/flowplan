@@ -6,6 +6,7 @@
 // sees: modules/settings-kit/getting-started-items.ts.
 import { z } from "zod";
 import { and, eq, sql } from "drizzle-orm";
+import { db } from "@/modules/platform/db-driver";
 import { orm } from "@/modules/platform/orm";
 import { gettingStartedTable } from "@/modules/platform/db-schema/getting-started";
 import { HttpError } from "@/modules/platform/http-error";
@@ -63,16 +64,27 @@ export async function gettingStarted(user: Identity, workspaceId: string) {
   return checklistView(stateOf(row), { owner: role === "owner", guest: await isGuest(user, workspaceId), canWrite: role !== "viewer" });
 }
 
-// Ticks an item, once (the first time counts). Without a checklist nothing
-// happens: people who never saw the introduction get no list.
-export async function noteGettingStarted(userId: string, workspaceId: string, item: ChecklistItem, at = Date.now()) {
-  const row = await rowOf(userId, workspaceId);
-  if (!row) return false;
+// Called inside the command or event transaction. All items share one JSON
+// column, so hold the row lock until the updated object has been written.
+async function setCompletion(userId: string, workspaceId: string, item: ChecklistItem, at: number | null) {
+  const key = theRow(userId, workspaceId);
+  const [row] = await orm.select({ done: gettingStartedTable.done }).from(gettingStartedTable).where(key).for("update");
+  if (!row) return null;
   const done = parseDone(row.done);
-  if (done[item] !== undefined) return false;
-  done[item] = at;
-  await orm.update(gettingStartedTable).set({ done: JSON.stringify(done) }).where(theRow(userId, workspaceId));
+  if (at === null) {
+    if (done[item] === undefined) return false;
+    delete done[item];
+  } else {
+    if (done[item] !== undefined) return false;
+    done[item] = at;
+  }
+  await orm.update(gettingStartedTable).set({ done: JSON.stringify(done) }).where(key);
   return true;
+}
+
+// Without a checklist nothing happens: people who never saw the introduction get no list.
+export async function noteGettingStarted(userId: string, workspaceId: string, item: ChecklistItem, at = Date.now()) {
+  return db.tx(async () => (await setCompletion(userId, workspaceId, item, at)) === true);
 }
 
 const startSchema = z.object({
@@ -89,42 +101,29 @@ export async function gettingStartedCommand(user: Identity, action: string, inpu
   if (action === "gettingStarted.start") {
     const b = startSchema.parse(input);
     await requireMember(user, b.workspaceId);
-    const row = await rowOf(user.id, b.workspaceId);
-    if (!row) {
-      await orm.insert(gettingStartedTable).values({
-        user_id: user.id,
-        workspace_id: b.workspaceId,
-        started_at: now,
-        goal: b.goal ?? null,
-        source: b.source ?? null,
-        done: JSON.stringify(b.imported ? { import: now } : {}),
-      });
-    } else {
-      // The introduction again (Settings, command palette): the list shows
-      // again, with what was done; new answers replace the old ones.
-      const done = parseDone(row.done);
-      if (b.imported && done.import === undefined) done.import = now;
-      await orm
-        .update(gettingStartedTable)
-        .set({
-          hidden_at: null,
-          goal: sql`COALESCE(${b.goal ?? null}, ${gettingStartedTable.goal})`,
-          source: sql`COALESCE(${b.source ?? null}, ${gettingStartedTable.source})`,
-          done: JSON.stringify(done),
-        })
-        .where(theRow(user.id, b.workspaceId));
-    }
+    await orm.insert(gettingStartedTable).values({
+      user_id: user.id,
+      workspace_id: b.workspaceId,
+      started_at: now,
+      goal: b.goal ?? null,
+      source: b.source ?? null,
+      done: JSON.stringify(b.imported ? { import: now } : {}),
+    }).onConflictDoUpdate({
+      target: [gettingStartedTable.user_id, gettingStartedTable.workspace_id],
+      set: {
+        hidden_at: null,
+        goal: sql`COALESCE(${b.goal ?? null}, ${gettingStartedTable.goal})`,
+        source: sql`COALESCE(${b.source ?? null}, ${gettingStartedTable.source})`,
+      },
+    });
+    if (b.imported) await setCompletion(user.id, b.workspaceId, "import", now);
     return await gettingStarted(user, b.workspaceId);
   }
   if (action === "gettingStarted.mark") {
     const b = markSchema.parse(input);
     await requireMember(user, b.workspaceId);
-    const row = await rowOf(user.id, b.workspaceId);
-    if (!row) throw new HttpError(404, "Keine Checkliste „Erste Schritte“ in diesem Arbeitsbereich.");
-    const done = parseDone(row.done);
-    if (b.done) done[b.item] ??= now;
-    else delete done[b.item];
-    await orm.update(gettingStartedTable).set({ done: JSON.stringify(done) }).where(theRow(user.id, b.workspaceId));
+    const changed = await setCompletion(user.id, b.workspaceId, b.item, b.done ? now : null);
+    if (changed === null) throw new HttpError(404, "Keine Checkliste „Erste Schritte“ in diesem Arbeitsbereich.");
     return await gettingStarted(user, b.workspaceId);
   }
   if (action === "gettingStarted.hide") {

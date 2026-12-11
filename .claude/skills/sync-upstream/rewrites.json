@@ -3268,7 +3268,7 @@
       "to": [
         "modules/onboarding/getting-started.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). The rows of one person and workspace are theRow(). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). The rows of one person and workspace are theRow(). setCompletion locks the checklist row inside the transaction for automatic and manual marks. Restarting upserts the answers and preserves existing completion timestamps. Port an upstream SQL change into the query."
     },
     {
       "from": "modules/transcription/transcription-quota.ts",
