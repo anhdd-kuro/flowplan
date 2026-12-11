@@ -19,7 +19,7 @@ import type { Field } from "../modules/shared/types";
 const alfa: PageTag = { id: "a", name: "Alfa", color: "blue", position: 0 };
 const beta: PageTag = { id: "b", name: "Beta", color: "green", position: 1, icon: "🚀" };
 
-const inEnglish = (node: ReactNode) => renderToStaticMarkup(createElement(LocaleProvider, { locale: "en" }, node));
+const inEnglish = (node: ReactNode) => renderToStaticMarkup(createElement(LocaleProvider, { locale: "en", children: node }));
 
 test("the chip: coloured, with its icon, removable, and a button to its view when asked", () => {
   const plain = inEnglish(createElement(TagChip, { tag: beta }));
@@ -72,4 +72,3 @@ test("the tag cell: saved tags as chips (unknown grey), plus the add button – 
   assert.doesNotMatch(locked, /page-tag-remove/);
   assert.doesNotMatch(locked, /tag-cell-add/);
 });
-
