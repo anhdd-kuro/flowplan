@@ -1,12 +1,14 @@
 // The properties of a database the capture shorthand may fill: those the
-// person may write (modules/record-access/field-access.ts readableDatabase
-// and readOnlyFieldIds gate them; a date goes into the database's due date,
+// person may write (modules/record-access/visible-fields.ts readableDatabase
+// and modules/record-access/field-access.ts readOnlyFieldIds gate them; a
+// date goes into the database's due date,
 // modules/database-model/database-settings-schema.ts writableDueField). Cut
 // out of ./desktop-capture.ts, which re-exports it: the mobile capture, My
 // tasks and the AI capture suggestion read it without loading the desktop
 // capture (and the API it drives).
 import { database } from "@/modules/databases/database-row";
-import { readableDatabase, readOnlyFieldIds } from "@/modules/record-access/field-access";
+import { readableDatabase } from "@/modules/record-access/visible-fields";
+import { readOnlyFieldIds } from "@/modules/record-access/field-access";
 import { writableDueField } from "@/modules/database-model/database-settings-schema";
 import type { CaptureProperty } from "@/modules/database-model/capture-parse";
 import type { Identity, Page, View } from "@/modules/shared/types";
