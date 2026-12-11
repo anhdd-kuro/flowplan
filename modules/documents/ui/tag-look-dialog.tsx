@@ -9,7 +9,7 @@ import { useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
 import { IconChoice } from "@/modules/ui/ui/icon-choice";
-import { TagChip } from "./page-properties";
+import { TagChip } from "./tag-picker";
 import { colorLabel } from "@/modules/document-model/ui/color-label";
 import { PAGE_TAG_COLORS, type PageTag, type PageTagColor } from "@/modules/document-model/page-properties";
 

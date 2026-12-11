@@ -1607,6 +1607,14 @@
         "zipEntries",
         "zipFileEntries"
       ]
+    },
+    {
+      "from": "modules/documents/ui/page-properties.tsx",
+      "to": "modules/documents/ui/tag-picker.tsx",
+      "names": [
+        "TagChip",
+        "TagPicker"
+      ]
     }
   ],
   "packages": [

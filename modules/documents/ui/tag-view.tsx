@@ -14,7 +14,7 @@ import dynamic from "next/dynamic";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, PageIcon } from "@/modules/ui/ui/ui";
 import { pageLocationHash } from "@/modules/ui/page-location";
-import { TagChip } from "./page-properties";
+import { TagChip } from "./tag-picker";
 import { ScopeBadge } from "./meta-scope";
 import { TagSymbol } from "@/modules/document-model/ui/tag-symbol";
 import { loadView } from "@/modules/ui/ui/view-fallback";
