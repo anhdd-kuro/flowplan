@@ -4484,7 +4484,7 @@
       "to": [
         "tests/chart-accent.test.ts"
       ],
-      "note": "Upstream a81666e6 left .mon-bars b and .mon-kpi-meter b in the meter list after the monitoring tabs replaced them with ShareBar (.mon-share-fill); the fork drops both entries. Take upstream's own fix when it lands."
+      "note": "Monitoring meters use ShareBar. Check its default fill utility and chart accent token in place of the upstream legacy meter selectors."
     },
     {
       "from": "tests/data-dir-lock.test.ts",
@@ -18923,16 +18923,22 @@
     },
     {
       "from": "app/globals.css",
-      "selectors": [
+      "names": [
         ".mon-share",
         ".mon-share-track",
         ".mon-share-fill"
       ],
+      "classes": ["mon-share", "mon-share-track", "mon-share-fill"],
       "to": [
-        "modules/settings/ui/admin/monitoring-share-bar.tsx",
-        "app/globals.css"
+        "modules/settings/ui/admin/monitoring-share-bar.tsx"
       ],
-      "note": "The usage and KPI bars use utilities. The server tab still uses the shared CSS selectors."
+      "note": "The server, usage and KPI meters use the same ShareBar SVG and chart color utilities."
+    },
+    {
+      "from": "modules/settings/ui/admin/monitoring-server.tsx",
+      "names": ["Bar"],
+      "to": ["modules/settings/ui/admin/monitoring-share-bar.tsx"],
+      "note": "The server memory and CPU lists use ShareBar for the same fixed-height, percentage-width SVG."
     }
   ]
 }

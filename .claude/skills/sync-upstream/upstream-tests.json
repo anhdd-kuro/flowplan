@@ -2075,7 +2075,7 @@
     },
     "tests/chart-accent.test.ts": {
       "upstream": "9a37f5ed450ddf66e32bfc907a232c5e56221fc4",
-      "fork": "75b8ebbee62f30ed1cf8ae8fe9047024607ea51f"
+      "fork": "fd2daa3ba2c59d362a03cd06d68b0ecc1e9d5c88"
     },
     "tests/chat-calls.test.ts": {
       "upstream": "0c949670b450b92bf5265272e4b4dc53107d29ff",
