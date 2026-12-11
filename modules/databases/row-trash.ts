@@ -4,7 +4,7 @@ import { all, id, one, run, nowText, daysAgoText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
-import { maintainRowOrders } from "./row-order-server";
+import { maintainRowOrders } from "./row-order-maintain";
 import { reindexRowTasks } from "@/modules/tasks/doc-tasks";
 import { rowGrants } from "@/modules/record-access/row-access";
 import { trashedRole, type Payload } from "./trashed-role";

@@ -5,7 +5,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { settingsSchema, type DatabaseSettings, type TaskAction } from "@/modules/database-model/database-settings-schema";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { validZone } from "@/modules/shared/date-values";
-import { validateCellPatch } from "./database-operations";
+import { validateCellPatch } from "./cell-patch";
 import { databaseSettings, stampAutomation, storeSettings } from "./database-settings-store";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 

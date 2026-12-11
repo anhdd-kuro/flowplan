@@ -13,7 +13,7 @@ import {
 } from "@/modules/database-model/database-timeline";
 import { followShifts, linkedDelta, planInputs, planShifts, rangePatch, shiftModeOf } from "@/modules/database-model/timeline-plan";
 import { calendarChangeSchema, calendarPatch } from "@/modules/database-model/database-calendar";
-import { assertNoNewTimes } from "./database-operations";
+import { assertNoNewTimes } from "./cell-patch";
 import { assertFieldsWritable } from "@/modules/record-access/field-access";
 import type { Field, Identity, View } from "@/modules/shared/types";
 import { rowChanged } from "@/modules/workflows/automations";
