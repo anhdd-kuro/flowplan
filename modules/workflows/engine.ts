@@ -6,7 +6,7 @@
 // step is open any more. Retries with backoff for transient errors; the
 // node's onError decides what happens after that.
 import { DEFAULT_LOCALE, isLocale } from "@/modules/i18n/i18n";
-import { and, count, eq, gt, inArray, isNull, max, ne, notExists, notInArray, sql as q } from "drizzle-orm";
+import { and, count, eq, gt, inArray, max, notExists, sql as q } from "drizzle-orm";
 import { id, inSavepoint, lockFor, one, transaction } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
 import { workflowApprovalsTable } from "@/modules/platform/db-schema/workflow-approvals";
@@ -20,12 +20,11 @@ import type { Identity, Page } from "@/modules/shared/types";
 import { userLocale } from "@/modules/i18n/user-locale";
 import type { Locale } from "@/modules/i18n/i18n";
 import { nodeSpec, skipPort } from "./catalog";
-import { configTexts, innermostLoops, outgoing, parseGraph, type WorkflowGraph, type WorkflowNode } from "./graph";
+import { innermostLoops, outgoing, parseGraph, type WorkflowGraph, type WorkflowNode } from "./graph";
 import { NODE_IMPLS, EXTERNAL_NODES } from "./nodes";
-import { personValue, recordValue } from "./nodes/data";
+import { personValue } from "./nodes/data";
 import { triggerOutput, type WorkflowEvent } from "./nodes/triggers";
 import { FAR, StepError, type ErrorKind, type NodeResult, type NodeRun } from "./nodes/types";
-export { FAR };
 import { PlaceholderError, renderText, type RenderScope } from "./placeholders";
 import { ValueError } from "./values";
 import { withinRun } from "./context";
@@ -33,15 +32,13 @@ import { lower, workflowLimits } from "@/modules/platform/limits";
 import { mayObserve, runnerIdentity, runnerProblem } from "./runner";
 import { builtins, flushInline, inlineBatch, walkInline } from "./inline";
 import { noteWorkflow } from "./monitoring";
-import { pauseWorkflow } from "./store";
-import { wakeAfterCommit } from "./queue";
-import { checkFailureRate, noteLimit, noteRunFailed } from "./notices";
+import { cancelApprovals, cancelOpenSteps, failRun, OPEN, pauseWorkflow } from "./run-control";
+import { wakeAfterCommit } from "./wake";
+import { noteLimit } from "./notices";
 
 // The lease of a claimed step (§8.3); FLOWPLAN_WORKFLOW_LEASE_MS shortens it for tests.
 export const LEASE_MS = Number(process.env.FLOWPLAN_WORKFLOW_LEASE_MS) || 2 * 60_000;
 const OUTPUT_LIMIT = 256 * 1024;
-const OPEN = ["queued", "running", "waiting"];
-const ENDED = ["succeeded", "failed", "cancelled"];
 const steps_ = workflowStepsTable;
 const runs_ = workflowRunsTable;
 const workflows_ = workflowsTable;
@@ -281,48 +278,6 @@ async function finishIfDone(runId: string, live: { pageId: string } | null) {
   if (changed) noteWorkflow("succeeded");
   return true;
 }
-async function cancelOpenSteps(runId: string, except?: string) {
-  await orm
-    .update(steps_)
-    .set({ status: "cancelled", finished_at: Date.now(), lease_token: null })
-    .where(and(eq(steps_.run_id, runId), inArray(steps_.status, OPEN), except ? ne(steps_.id, except) : undefined));
-}
-// The run fails (§8.6): open steps are cancelled; ten failed live runs in a
-// row pause the workflow (limit errors do not count).
-export async function failRun(runId: string, nodeId: string | null, message: string, kind: ErrorKind, exceptStep?: string) {
-  // raw: a whole run row, read as RunRow.
-  const r = await one<RunRow>("SELECT * FROM workflow_runs WHERE id=?", runId);
-  if (!r) return;
-  await cancelOpenSteps(runId, exceptStep);
-  const changed = await changes(
-    orm
-      .update(runs_)
-      .set({ status: "failed", failed_node_id: nodeId, error: message.slice(0, 2000), error_kind: kind, finished_at: Date.now() })
-      .where(and(eq(runs_.id, runId), notInArray(runs_.status, ENDED))),
-  );
-  if (!changed) return;
-  await cancelApprovals(eq(approvals_.run_id, runId));
-  noteWorkflow("failed");
-  if (r.mode !== "live" || kind === "limit") return;
-  await orm.update(workflows_).set({ failure_streak: q`${workflows_.failure_streak}+1` }).where(eq(workflows_.page_id, r.page_id));
-  const [wf] = await orm.select({ failure_streak: workflows_.failure_streak, status: workflows_.status }).from(workflows_).where(eq(workflows_.page_id, r.page_id)).limit(1);
-  // The person it runs as hears of it (§8.6): the first failure after a
-  // success, then at most once an hour with a summary.
-  await noteRunFailed(r.page_id, message, wf?.failure_streak === 1);
-  if (wf && wf.status === "active" && wf.failure_streak >= 10) {
-    await pauseWorkflow(r.page_id, { status: "auto_paused", reason: "10 Läufe in Folge fehlgeschlagen.", by: null });
-    return;
-  }
-  // More than half of the last 20 runs within an hour failed.
-  if (wf && wf.status === "active" && (await checkFailureRate(r.page_id)))
-    await pauseWorkflow(r.page_id, { status: "auto_paused", reason: "Mehr als die Hälfte der letzten Läufe in einer Stunde ist fehlgeschlagen.", by: null });
-}
-
-// The open approvals that match end as cancelled.
-async function cancelApprovals(which: ReturnType<typeof eq>) {
-  await orm.update(approvals_).set({ decision: "cancelled", decided_at: Date.now() }).where(and(which, isNull(approvals_.decision)));
-}
-
 export type StartRun = {
   workflow: Pick<WorkflowRow, "page_id" | "workspace_id" | "runner_id"> & { settings?: string };
   page: Page;
@@ -984,28 +939,3 @@ async function handleFailure(step: StepRow, runRow: RunRow, graph: WorkflowGraph
     await failRun(runRow.id, node.id, message, kind, step.id);
   });
 }
-
-/* ---------- Pause, hold, cancel ---------- */
-
-export async function holdRuns(pageId: string) {
-  await orm.update(runs_).set({ status: "held" }).where(and(eq(runs_.page_id, pageId), eq(runs_.mode, "live"), inArray(runs_.status, OPEN)));
-}
-export async function resumeRuns(pageId: string) {
-  await orm.update(runs_).set({ status: "running" }).where(and(eq(runs_.page_id, pageId), eq(runs_.status, "held")));
-}
-export async function cancelRun(runId: string) {
-  await cancelOpenSteps(runId);
-  const changed = await changes(orm.update(runs_).set({ status: "cancelled", finished_at: Date.now() }).where(and(eq(runs_.id, runId), notInArray(runs_.status, ENDED))));
-  await cancelApprovals(eq(approvals_.run_id, runId));
-  return !!changed;
-}
-export async function cancelOpenRuns(pageId: string) {
-  for (const r of await orm
-    .select({ id: runs_.id })
-    .from(runs_)
-    .where(and(eq(runs_.page_id, pageId), inArray(runs_.status, [...OPEN, "held"]))))
-    await cancelRun(r.id);
-}
-
-// A record's output as the run sees it (for test runs and the API).
-export { recordValue, configTexts };

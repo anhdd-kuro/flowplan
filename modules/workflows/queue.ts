@@ -15,15 +15,16 @@ import { changes, orm } from "@/modules/platform/orm";
 import { workflowRunsTable } from "@/modules/platform/db-schema/workflow-runs";
 import { workflowStepsTable } from "./db-schema/workflow-steps";
 import { instanceId } from "@/modules/platform/cluster/config";
-import { onBus, publish } from "@/modules/platform/cluster/bus";
+import { onBus } from "@/modules/platform/cluster/bus";
 import { onShutdown, onShutdownTask, SHUTDOWN_PHASE, untilDeadline } from "@/modules/platform/cluster/runtime";
-import { afterTransaction } from "@/modules/platform/db-driver/context";
 import { backoff, executeStep, LEASE_MS, type StepRow } from "./engine";
-import { dispatchEvents } from "./events";
+import { dispatchEvents } from "./dispatch";
 import { workflowLimits } from "@/modules/platform/limits";
 import { workersPaused } from "@/modules/instance/instance-read-only";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { noteWorkflow } from "./monitoring";
+import { setPump, wake } from "./wake";
+import { startWorkflowSchedules } from "./schedules";
 import { inArea } from "@/modules/platform/server-metrics";
 
 type State = {
@@ -201,28 +202,11 @@ async function armTimer() {
   s.timer.unref?.();
 }
 
-// Wakes this instance's queue (soon, not inside the caller's transaction).
-export function wake() {
-  const s = state();
-  if (!s.started || s.stopping) return;
-  setTimeout(() => void pump(), 0).unref?.();
-}
-// After a write that queued something: this instance and the others – once
-// the caller's transaction has ended (right away without one). Sent before
-// the COMMIT, the others would claim before the row is visible, find
-// nothing and sleep until their next poll.
-export function wakeAfterCommit() {
-  afterTransaction(() => {
-    const s = state();
-    if (s.started) setTimeout(() => void pump(), 0).unref?.();
-    publish("workflow:wake", 1);
-  });
-}
-
 export function startWorkflowWorker() {
   const s = state();
   if (s.started) return;
   s.started = true;
+  setPump(pump);
   onBus("workflow:wake", () => wake());
   s.poll = setInterval(() => wake(), Number(process.env.FLOWPLAN_WORKFLOW_POLL_MS) || 5_000);
   s.poll.unref?.();
@@ -239,7 +223,7 @@ export function startWorkflowWorker() {
   // At once: no more claims. Then the running steps get the budget.
   onShutdown(() => haltWorkflowWorker());
   onShutdownTask("workflows", SHUTDOWN_PHASE.work, (deadline) => stopWorkflowWorker(deadline));
-  void import("./schedules").then((m) => m.startWorkflowSchedules());
+  startWorkflowSchedules();
   wake();
 }
 function haltWorkflowWorker() {

@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { and, asc, count, desc, eq, gt, isNull, ne, sql } from "drizzle-orm";
 import { all, audit, id, nowText, one } from "@/modules/platform/db";
-import { changes, orm } from "@/modules/platform/orm";
+import { orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
@@ -30,7 +30,7 @@ import { createPage } from "@/modules/workspaces/seed";
 import { databaseSettings, storeSettings } from "@/modules/databases/database-settings";
 import type { Identity, Page } from "@/modules/shared/types";
 import { contentLocale } from "@/modules/platform/content-locale";
-import { AI_TYPES, isTrigger, nodeSpec, triggerScope } from "./catalog";
+import { AI_TYPES, isTrigger, nodeSpec, runsInline, triggerScope } from "./catalog";
 import { requireTokenAi, tokenAiAllowed } from "@/modules/ai/token-access";
 import { instanceAiSettings } from "@/modules/ai/settings";
 import { emptyGraph, graphFingerprint, issueMessage, outgoing, parseGraph, type GraphIssue, type WorkflowGraph } from "./graph";
@@ -38,16 +38,14 @@ import { draftGraph, graphDoc, graphSummary, writeGraph } from "./draft";
 import { automationToGraph } from "./legacy";
 import { hasErrors, validateGraph } from "./validate";
 import { needsUntrustedSetting } from "./provenance";
-import { runsInline } from "./inline";
-import { cancelOpenRuns, cancelRun, createRun, holdRuns, resumeRuns, type RunRow, type WorkflowRow } from "./engine";
+import { createRun, graphOf, type RunRow, type WorkflowRow } from "./engine";
+import { cancelRun, pauseWorkflow, resumeRuns } from "./run-control";
 import { emitWorkflowEvent } from "./events";
-import { wakeAfterCommit } from "./queue";
-import { graphOf } from "./engine";
+import { wakeAfterCommit } from "./wake";
 import { workflowLimits } from "@/modules/platform/limits";
-import { mayObserve, runnerIdentity } from "./runner";
+import { mayObserve } from "./runner";
 import { personValue } from "./nodes/data";
 import { outputFor, sampleOutput, triggerOutput } from "./nodes/triggers";
-import { notePause } from "./notices";
 import { cleanNotifyGraph } from "@/modules/notifications/notify-text";
 
 const uuid = z.string().uuid();
@@ -364,26 +362,6 @@ export async function activateWorkflow(user: Identity, raw: unknown) {
 
 // Pauses a workflow: no new runs (its triggers leave the lookup table),
 // open runs are held – or cancelled when asked (§8.11).
-export async function pauseWorkflow(pageId: string, options: { status: "paused" | "auto_paused"; reason: string; by: string | null; cancelRuns?: boolean }) {
-  const [wf] = await orm.select({ status: workflowsTable.status }).from(workflowsTable).where(eq(workflowsTable.page_id, pageId)).limit(1);
-  if (!wf) return false;
-  await orm.delete(workflowTriggersTable).where(eq(workflowTriggersTable.page_id, pageId));
-  if (options.cancelRuns) await cancelOpenRuns(pageId);
-  else await holdRuns(pageId);
-  if (wf.status === "draft") return false;
-  const changed = await changes(
-    orm
-      .update(workflowsTable)
-      .set({ status: options.status, paused_at: Date.now(), paused_by: options.by, pause_reason: options.reason.slice(0, 500), updated_at: Date.now() })
-      .where(and(eq(workflowsTable.page_id, pageId), ne(workflowsTable.status, "draft"))),
-  );
-  if (changed && wf.status === "active") {
-    await audit(options.by || "system", options.status === "auto_paused" ? "workflow.auto_paused" : "workflow.paused", pageId, options.reason.slice(0, 300));
-    // Paused by itself (rights lost, failures): the people responsible hear it.
-    if (!options.by) await notePause(pageId, options.status, options.reason);
-  }
-  return !!changed;
-}
 export async function pauseCommand(user: Identity, raw: unknown) {
   const b = z.object({ pageId: uuid, cancelRuns: z.boolean().default(false), reason: z.string().trim().max(300).default("") }).parse(raw);
   const page = await requireWorkflow(user, b.pageId, true);

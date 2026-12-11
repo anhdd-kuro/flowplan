@@ -8,52 +8,32 @@
 // Writes on the triggering record are collected and made in one update at
 // the end; they cause no further rules or immediate parts (no loops).
 import { DEFAULT_LOCALE } from "@/modules/i18n/i18n";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { nowText, one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
-import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
-import { workflowTriggersTable } from "@/modules/platform/db-schema/workflow-triggers";
-import { workflowsTable } from "@/modules/platform/db-schema/workflows";
-import { workflowVersionsTable } from "./db-schema/workflow-versions";
 import { cellText } from "@/modules/shared/cell-text";
 import { computedCells } from "@/modules/database-model/database";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { doneRule, type Automation } from "@/modules/database-model/database-settings-schema";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 import { userLocale } from "@/modules/i18n/user-locale";
-import { recordStatusChange } from "./automations";
-import { nodeSpec, RECORD_TRIGGERS, skipPort } from "./catalog";
-import { nodeMap, outgoing, parseGraph, type WorkflowGraph, type WorkflowNode } from "./graph";
+import { recordStatusChange } from "./status-log";
+import { nodeSpec, runsInline, skipPort } from "./catalog";
+import { nodeMap, outgoing, type WorkflowGraph, type WorkflowNode } from "./graph";
 import { automationToGraph } from "./legacy";
 import { NODE_IMPLS } from "./nodes";
-import { personValue, recordValue } from "./nodes/data";
 import { applyTemplateOnce } from "./nodes/records";
-import { triggerMatches, triggerOutput } from "./nodes/triggers";
 import type { InlineBatch, NodeRun } from "./nodes/types";
-import { currentRun } from "./context";
-import { recordEventKinds } from "./hooks";
-import { workflowListeners } from "./events";
-import { startInlineRun } from "./engine";
+import type { RecordEventKind } from "./hooks";
 import type { RenderScope } from "./placeholders";
 import { runTaskActions } from "./automation-task";
 
 type Cells = Record<string, unknown>;
-export type RecordEvent = "created" | "form" | "updated" | "overdue";
 const text = (v: unknown) => (typeof v === "boolean" ? String(v) : cellText(v));
 
-// Whether a node runs inline here: inline-capable, and record actions only
-// on the triggering record.
-export function runsInline(node: WorkflowNode) {
-  const s = nodeSpec(node.type);
-  if (!s?.inline) return false;
-  if (node.type === "action.record.update" || node.type === "action.record.template") return !String(node.config.record || "").trim();
-  return true;
-}
-
-// The rules' trigger check (modules/workflows/automations.ts triggered(), unchanged).
-function ruleTriggered(a: Automation, event: RecordEvent, before: Cells | null, after: Cells, fields: Field[]) {
+function ruleTriggered(a: Automation, event: RecordEventKind, before: Cells | null, after: Cells, fields: Field[]) {
   const t = a.trigger;
   if (t.type === "created") return event === "created" || event === "form";
   if (t.type === "form") return event === "form";
@@ -163,10 +143,8 @@ const zonedToday = (timeZone: string, at: number) => {
 // time zone; $now is always the current moment.
 export const builtins = (timeZone: string, at = Date.now()) => ({ $today: zonedToday(timeZone, at), $now: new Date().toISOString() });
 
-// The database rules of a record's database for one event, through the
-// engine: each rule a graph, all of them writing into one batch (the old
-// runAutomations, same results). Returns how many rules fired.
-export async function runRuleAutomations(input: { page: Page; rowId: string; actor: Identity | null; event: RecordEvent; before?: Cells | null; only?: string }) {
+// Each matching database rule runs as a graph. Their writes share one batch.
+export async function runRuleAutomations(input: { page: Page; rowId: string; actor: Identity | null; event: RecordEventKind; before?: Cells | null; only?: string }) {
   const settings = await databaseSettings(input.page.id);
   const automations = (settings.automations || []).filter((a) => a.enabled && (!input.only || a.id === input.only) && !a.workflow);
   if (!automations.length) return 0;
@@ -266,57 +244,6 @@ export async function runScheduledRule(a: Automation, page: Page, who: Identity,
   return created.ids.slice(before);
 }
 
-/* ---------- Workflows with an immediate part ---------- */
-
-type InlineTrigger = { page_id: string; node_id: string; version_id: string; kind: string; config: string; runner_id: string | null; graph: string; settings: string };
-
-// The workflows of this database whose trigger has an immediate part, for a
-// record event (and "done" when it just became done). One indexed lookup
-// when there are none.
-export async function runInlineWorkflows(input: { page: Page; rowId: string; actor: Identity | null; event: RecordEvent; before?: Cells | null; after?: Cells; done?: boolean }) {
-  const kinds = recordEventKinds(input.event, input.done);
-  if (!kinds.length) return 0;
-  if (!(await workflowListeners(input.page.workspace_id, kinds, input.page.id)).inline.size) return 0;
-  const wt = workflowTriggersTable;
-  const wf = workflowsTable;
-  const wv = workflowVersionsTable;
-  const wp = pagesTable;
-  const triggers: InlineTrigger[] = await orm
-    .select({ page_id: wt.page_id, node_id: wt.node_id, version_id: wt.version_id, kind: wt.kind, config: wt.config, runner_id: wf.runner_id, graph: wv.graph, settings: wf.settings })
-    .from(wt)
-    .innerJoin(wf, and(eq(wf.page_id, wt.page_id), eq(wf.status, "active"), eq(wf.active_version_id, wt.version_id)))
-    .innerJoin(wv, eq(wv.id, wt.version_id))
-    .innerJoin(wp, and(eq(wp.id, wt.page_id), isNull(wp.deleted_at)))
-    .where(and(eq(wt.workspace_id, input.page.workspace_id), inArray(wt.kind, kinds), eq(wt.scope_id, input.page.id), eq(wt.inline, 1)))
-    .orderBy(asc(wt.page_id), asc(wt.node_id));
-  if (!triggers.length) return 0;
-  let started = 0;
-  const origin = currentRun();
-  for (const t of triggers) {
-    const graph = parseGraph(JSON.parse(t.graph));
-    const node = graph.nodes.find((n) => n.id === t.node_id);
-    if (!node || !RECORD_TRIGGERS.has(node.type)) continue;
-    // Own changes do not trigger the own workflow (unless asked to).
-    if (origin?.pageId === t.page_id && !graph.settings.triggerOnOwnChanges) continue;
-    const event = {
-      id: "",
-      workspace_id: input.page.workspace_id,
-      kind: t.kind,
-      scope_id: input.page.id,
-      page_id: input.page.id,
-      row_id: input.rowId,
-      payload: "",
-      actor_id: input.actor?.id ?? null,
-      origin_run_id: origin?.runId ?? null,
-      depth: origin ? origin.depth + 1 : 0,
-    };
-    const payload = { before: input.before || {}, after: input.after || {}, changed: Object.keys({ ...(input.before || {}), ...(input.after || {}) }), via: input.event === "form" ? "form" : "app" };
-    if (!(await triggerMatches(node.type, node.config, event, payload, null))) continue;
-    if (await startInlineRun({ trigger: t, graph, node, event, payload, actor: input.actor, record: input })) started++;
-  }
-  return started;
-}
-
 // The walk of a workflow's immediate part (used by the engine): returns
 // what ran and what was queued.
 export async function walkInline(input: {
@@ -352,4 +279,3 @@ export async function walkInline(input: {
 }
 export { flush as flushInline, batchFor as inlineBatch };
 export const runnerLocale = async (userId: string | null | undefined) => (userId ? await userLocale(userId) : DEFAULT_LOCALE);
-export { personValue, recordValue, triggerOutput };

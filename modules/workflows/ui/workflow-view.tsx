@@ -126,7 +126,6 @@ export default function WorkflowView(props: WorkflowViewProps) {
     opened.current = true;
     if (waitingForMe) setTab("approvals");
   }, [approvals, waitingForMe]);
-  const [busy, setBusy] = useState(false);
   // The editor reports its live graph and how to save at once.
   const live = useRef<{ graph: WorkflowGraph; flush: () => Promise<void>; select: (id: string) => void } | null>(null);
   const manage = state.canEdit;
@@ -192,14 +191,14 @@ export default function WorkflowView(props: WorkflowViewProps) {
                     className="switch"
                     aria-checked={state.status === "active"}
                     aria-label={t("Workflow aktiv", "Workflow active")}
-                    disabled={busy || (!state.draft && state.status !== "active")}
+                    disabled={!state.draft && state.status !== "active"}
                     onClick={() => (state.status === "active" ? setPausing(true) : setActivating(true))}
                   >
                     <span aria-hidden />
                   </button>
                 </label>
               ) : state.status === "active" ? (
-                <button type="button" className="button compact" disabled={busy} onClick={() => setPausing(true)}>
+                <button type="button" className="button compact" onClick={() => setPausing(true)}>
                   <Pause /> {t("Pausieren", "Pause")}
                 </button>
               ) : null}

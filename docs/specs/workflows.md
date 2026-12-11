@@ -100,7 +100,7 @@ Inhalt
 - `modules/workflows/automations.ts`: `rowChanged()`/`rowCreated()` laufen **in der
   Transaktion** des Schreibvorgangs; `checkWorkflow`, `checkParent`,
   `checkWipLimits` werfen und machen die Änderung rückgängig;
-  `runAutomations()` sammelt `set`-Werte in *einem* `UPDATE`, eigene
+  `runRuleAutomations()` sammelt `set`-Werte in *einem* `UPDATE`, eigene
   Änderungen lösen keine weiteren Automationen aus (keine Kaskaden).
   Überfällig- und Zeitplanregeln prüft ein Leader-Takt alle 5 Minuten
   (`startAutomationWorker`, `isLeader()`); „einmal je Regel und Schlüssel“
@@ -157,7 +157,7 @@ als das Formular). Abbildung:
   `notifications` auf – `queue_notification_push` in `modules/platform/db.ts`.)
 - Der **Sofortteil** eines Graphen ist alles, was vom Auslöser aus nur über
   inline-fähige Knoten erreichbar ist. Er läuft wie heute **synchron in der
-  Transaktion** des Schreibvorgangs (in `runAutomations`), mit denselben
+  Transaktion** des Schreibvorgangs (in `runRuleAutomations`), mit denselben
   Regeln: `set`-Werte sammeln sich in einem Update, keine erneute Auslösung
   von Sofortteilen durch eigene Änderungen. Eine Regel, die nur aus
   Sofortknoten besteht (= jede heutige Regel), verhält sich exakt wie heute –
