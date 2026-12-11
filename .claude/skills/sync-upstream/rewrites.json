@@ -19421,6 +19421,24 @@
         "modules/ui/ui/tailwind.css"
       ],
       "note": "The editor shell uses Tailwind for its windowed and maximized sizes, fixed-pixel phone cutoff, safe-area gutters and heading. drawio-dialog and drawio-maximized remain modal and browser hooks."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".caldav-profile",
+        ".caldav-profile fieldset",
+        ".caldav-profile .checkbox-row",
+        ".caldav-profile-link",
+        ".caldav-profile-link p"
+      ],
+      "classes": [
+        "caldav-profile",
+        "caldav-profile-link"
+      ],
+      "to": [
+        "modules/calendar/ui/caldav-profile.tsx"
+      ],
+      "note": "The profile panel owns its calendar grid, checkbox rows and wrapping QR instructions. The settings anchor and shared QR class stay in the markup."
     }
   ]
 }

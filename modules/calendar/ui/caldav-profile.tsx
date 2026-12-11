@@ -93,11 +93,11 @@ export function CalDavProfile({ onError }: { onError: (message: string) => void 
         </div>
       ) : (
         <div className="setting-row wide">
-          <div className="setting-control caldav-profile">
-            <fieldset>
+          <div className="setting-control display-grid justify-items-start gap-3">
+            <fieldset className="m-0 display-grid w-full gap-2 border-0 p-0">
               <legend className="sr-only">{t("Kalender", "Calendars")}</legend>
               {calendars.map((c) => (
-                <label key={key(c)} className="checkbox-row">
+                <label key={key(c)} className="flex items-start gap-2 text-[0.875rem]">
                   <input type="checkbox" checked={chosen.has(key(c))} onChange={(e) => toggle(c, e.target.checked)} />
                   <span>
                     {c.page || t("Ohne Titel", "Untitled")} · {c.view}
@@ -116,14 +116,14 @@ export function CalDavProfile({ onError }: { onError: (message: string) => void 
               )}
             </p>
             {link && (
-              <div className="caldav-profile-link" role="status">
+              <div className="flex flex-wrap items-center gap-4" role="status">
                 {qr && (
                   <svg className="totp-qr" role="img" aria-label={t("QR-Code für das Profil", "QR code for the profile")} viewBox={`-4 -4 ${qr.size + 8} ${qr.size + 8}`} shapeRendering="crispEdges">
-                    <rect x={-4} y={-4} width={qr.size + 8} height={qr.size + 8} fill="#fff" />
-                    <path d={qr.path} fill="#000" />
+                    <rect x={-4} y={-4} width={qr.size + 8} height={qr.size + 8} className="fill-white" />
+                    <path d={qr.path} className="fill-black" />
                   </svg>
                 )}
-                <p className="muted small">
+                <p className="muted small m-0 flex-[1_1_12.5rem]">
                   {t(
                     "Mit der Kamera des iPhones oder iPads scannen und in Safari öffnen. Der Link gilt zehn Minuten und nur einmal.",
                     "Scan with the camera of the iPhone or iPad and open it in Safari. The link works for ten minutes and only once.",
