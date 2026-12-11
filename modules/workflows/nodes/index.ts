@@ -7,6 +7,7 @@ import { aiClassify, aiExtract, aiPrompt, aiSummarize, aiTitle } from "./ai";
 import { httpRequest } from "./http";
 import { journalAppend, journalRead } from "./journal";
 import type { NodeImpl } from "./types";
+import { registerNodeImpls } from "../node-registry";
 
 export const NODE_IMPLS: Record<string, NodeImpl> = {
   "logic.if": logicIf,
@@ -42,3 +43,8 @@ export const NODE_IMPLS: Record<string, NodeImpl> = {
 // internal: they queue into mail_queue / webhook_deliveries in the step's
 // transaction, the existing queues deliver.
 export const EXTERNAL_NODES = new Set<string>(["ai.summarize", "ai.classify", "ai.extract", "ai.prompt", "ai.title", "http.request"]);
+// The engine and the inline walker take both from the registry
+// (../node-registry.ts) instead of importing this file – it is loaded by
+// the entries that run workflows (../queue.ts, modules/api/data-steps.ts,
+// modules/api/workers/job-worker.ts).
+registerNodeImpls(NODE_IMPLS, EXTERNAL_NODES);

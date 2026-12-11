@@ -135,6 +135,34 @@ Every file that loads `modules/api/data-steps.ts` reaches the senders of
 jobs (through `api/api.ts`), so an entry point that adds the data steps
 adds `await import("@/modules/api/job-worker-start")` with them.
 
+### Workflow node implementations
+
+The executions of the workflow node types (`modules/workflows/nodes/`)
+read features, so the engine (`modules/workflows/engine.ts`) and the
+inline walker (`modules/workflows/inline.ts`) do not import them: the
+aggregation (`modules/workflows/nodes/index.ts`, `NODE_IMPLS` and
+`EXTERNAL_NODES`) registers both with the registry
+(`modules/workflows/node-registry.ts`) when it loads, and they take them
+from there (`registeredNodeImpls()`, `registeredExternalNodes()`). The
+object the file registers is the object every caller gets, so every
+entry that runs workflows sees the same 26 implementations. The entries
+that load it are the ones that run steps:
+
+| Entry point | Registration |
+|---|---|
+| the workflow worker (every instance, started by `instrumentation.ts`) | `modules/workflows/queue.ts` imports `./nodes/index` |
+| everything that opens the database (the Next server, the tests through `tests/helpers/cleanup.mjs`, the test children and the scripts of "Data steps") | `modules/api/data-steps.ts` imports it; no step runs before the database is opened |
+| a worker thread (`modules/platform/worker-pool.ts`) | `modules/api/workers/job-worker.ts` imports it (a job may write a record and run a workflow's inline part there) |
+
+Without a registration the getter throws
+`NodeImplsNotRegisteredError` (`NODE_IMPLS_NOT_REGISTERED`), naming
+`@/modules/workflows/nodes/index` to import, as a missing data-steps
+registration does for the database. `dispatch.ts` and `automations.ts`
+deliberately do not load it: they sit inside the import cycle the
+registry cuts (the implementations reach them back through
+`modules/api/api.ts`), so loading it there would put the aggregation
+back into the cycle.
+
 ### Hosts and slots
 
 The editor (`modules/screens/ui/editor.tsx`) and the database view

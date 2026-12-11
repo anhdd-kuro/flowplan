@@ -500,7 +500,8 @@ test("noteWorkerRun is recorded in modules/platform/worker-run-notes.ts at its u
 // protectedTreeIds, lockedProtectedRoots) left protected-pages.ts for the
 // leaf protected-tree.ts at the same origin, lib/protected-pages.ts, and
 // encryptedPageIds left e2ee-server.ts for e2ee-encrypted.ts at its origin
-// lib/e2ee-server.ts.
+// lib/e2ee-server.ts. journalSettings left journal-extras.ts for
+// journal-options.ts (the settings cut), at the same origin.
 test("the page-lock checks are recorded in modules/page-locks/page-lock-check.ts at their upstream origins", async () => {
   const { readFileSync } = await import("node:fs");
   const conf = (name: string) => JSON.parse(readFileSync(`.claude/skills/sync-upstream/${name}`, "utf8"));
@@ -513,7 +514,7 @@ test("the page-lock checks are recorded in modules/page-locks/page-lock-check.ts
   const TREE = "modules/page-locks/protected-tree.ts";
   const ENCRYPTED = "modules/auth/e2ee-encrypted.ts";
   const forkSets: Record<string, string[]> = {
-    "modules/journal/journal-extras.ts": ["journalSettings"],
+    "modules/journal/journal-options.ts": ["journalSettings"],
     [LOCK]: ["inPinJournal", "pinJournalPageIds", "PIN_JOURNAL_NOT_SHARED", "shieldsCover", "pageShielded", "SHIELDED_FILE", "LOCKED_NOTICE", "lockedNotification", "lockedPageIds"],
     [CHECK]: ["PROTECTED_LOCKED", "PROTECTED_TOKEN", "spaceUnlocked", "unlockedUntil", "settingsRow", "journalUnlockRow", "PageLock", "pageLock", "journalUnlock", "lockingJournal", "journalLocked", "requireUnlocked"],
     "modules/page-locks/protected-pages.ts": ["spaceProtection", "unlockFor", "unlockSpace"],
@@ -564,7 +565,7 @@ test("the page-lock checks are recorded in modules/page-locks/page-lock-check.ts
       ["inPinJournal", "moved", LOCK],
       ["pinJournalPageIds", "rewritten", LOCK],
       ["lockedPageIds", "rewritten", LOCK],
-      ["journalSettings", "rewritten", "modules/journal/journal-extras.ts"],
+      ["journalSettings", "rewritten", "modules/journal/journal-options.ts"],
     ],
   );
   // journalUnlockRow is the fork's private helper: derived from the leaf's names.
