@@ -2476,6 +2476,18 @@
       "importers": [
         "modules/workflows/store.ts"
       ]
+    },
+    {
+      "from": "modules/import-export/git-export.ts",
+      "to": "modules/import-export/git-transport.ts",
+      "names": [
+        "GitTarget",
+        "commitAndPush",
+        "prepareRepo"
+      ],
+      "importers": [
+        "modules/import-export/space-git-export.ts"
+      ]
     }
   ],
   "packages": [
