@@ -12,7 +12,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-archive-man
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { importArchive, readZip, readArchiveFile, writeZip } = await import("../modules/import-export/archive");
-const { MANIFEST_LIMIT, MANIFEST_LIMIT_MB, MANIFEST_TOO_LARGE } = await import("../modules/import-export/archive-limits");
+const { MANIFEST_LIMIT, MANIFEST_LIMIT_MB, MANIFEST_TOO_LARGE } = await import("../modules/platform/zip-write");
 const { localizedMessage } = await import("../modules/i18n/i18n-errors");
 
 const uid = id();

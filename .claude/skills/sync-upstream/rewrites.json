@@ -20630,6 +20630,40 @@
         "modules/platform/live-counts.ts"
       ],
       "note": "Layering: the server metrics (platform) count the open workspace channels from the hub's globalThis state (flowplanWorkspaceLive.listeners) in modules/platform/live-counts.ts instead of importing workspace-live.ts. An upstream change to what counts goes into live-counts.ts."
+    },
+    {
+      "from": "modules/import-export/archive.ts",
+      "names": [
+        "archiveFileLimit",
+        "FOREIGN_LIMIT",
+        "MAX_RATIO"
+      ],
+      "to": "modules/instance/read-zip.ts",
+      "note": "Upward-edge cut (files/office-text → import-export/archive): readZip with its zip-bomb checks and the per-entry limit (archiveFileLimit, FOREIGN_LIMIT, MAX_RATIO) moved verbatim to instance/read-zip.ts (the limit reads the instance's upload size, so not platform); archive.ts re-exports readZip and ZipOptions, imports archiveFileLimit and MAX_RATIO back for readArchiveFile and readZipFile. An upstream edit to those lines is ported to read-zip.ts."
+    },
+    {
+      "from": "modules/import-export/archive.ts",
+      "names": [
+        "EXPANDED_LIMIT"
+      ],
+      "to": "modules/platform/zip-write.ts",
+      "note": "EXPANDED_LIMIT (4 GB, a const of archive.ts) is now exported from platform/zip-write.ts next to ARCHIVE_LIMIT and MANIFEST_LIMIT, because readZip (instance/read-zip.ts) and archive.ts both check it."
+    },
+    {
+      "from": "tests/archive-manifest-limit.test.ts",
+      "names": [],
+      "to": [
+        "tests/archive-manifest-limit.test.ts"
+      ],
+      "note": "Layers (files upward edge): MANIFEST_LIMIT, MANIFEST_LIMIT_MB and MANIFEST_TOO_LARGE moved from modules/import-export/archive-limits.ts to modules/platform/zip-write.ts (readZip, now in modules/instance/read-zip.ts, checks them); only the import path differs."
+    },
+    {
+      "from": "tests/properties-file-names.test.ts",
+      "names": [],
+      "to": [
+        "tests/properties-file-names.test.ts"
+      ],
+      "note": "Layers (files upward edge): zip-names.ts moved from modules/import-export to modules/platform (readZip in modules/instance/read-zip.ts needs it); only the import path and the comment's path differ."
     }
   ]
 }

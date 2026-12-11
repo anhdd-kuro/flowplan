@@ -20,7 +20,7 @@ import {
   STATUS_MACRO, excerptRef, htmlMacro, labelsByPage, pagePropertiesOf, recentHtml, reportLabel, statusHtml, subPagesHtml, tocHtml, type MacroParam,
 } from "./confluence-macros";
 import { zipText, type ZipData } from "../zip-file";
-import { decodeName } from "../zip-names";
+import { decodeName } from "@/modules/platform/zip-names";
 
 const CALLOUTS: Record<string, string> = { info: "note", information: "note", tip: "tip", note: "warning", warning: "caution", panel: "note" };
 const decodePath = (href: string) => {

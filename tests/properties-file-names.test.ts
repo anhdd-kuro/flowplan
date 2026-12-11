@@ -1,7 +1,7 @@
 // Property-based tests (fast-check, tests/helpers/properties.ts) of file
 // names: sanitizeFileName and uploadMime (modules/files/upload-safety.ts), the title of
 // a page made from a file (modules/files/file-blocks.ts) and the names of ZIP entries
-// from macOS, Windows and Info-ZIP (modules/import-export/zip-names.ts, #556). First the bugs
+// from macOS, Windows and Info-ZIP (modules/platform/zip-names.ts, #556). First the bugs
 // they found.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -10,7 +10,7 @@ import { getFileNameLowLevel, validateFileName } from "yauzl";
 import { check, nastyText } from "./helpers/properties";
 import { sanitizeFileName, uploadMime } from "../modules/files/upload-safety";
 import { filePageTitle } from "../modules/files/file-blocks";
-import { decodeName, nameKey, zipEntryName } from "../modules/import-export/zip-names";
+import { decodeName, nameKey, zipEntryName } from "../modules/platform/zip-names";
 
 /* ---------- Regressions found by the properties ---------- */
 

@@ -1913,6 +1913,10 @@
       "upstream": "a9951d6b9db807bc4f2786ea30150a99c7210090",
       "fork": "11f0048e0f0aed7c75a7845b20625fa539a7cb1d"
     },
+    "tests/archive-manifest-limit.test.ts": {
+      "upstream": "997ba156bd3feb42cf108213d50ddcb75d0b4703",
+      "fork": "634e1606af20910c449d234523d0c17bb3f2a7cf"
+    },
     "tests/archive.test.ts": {
       "upstream": "349b51375014a64a875b6cda267504700c25d4dc",
       "fork": "8ba692f27c3db9c2c827cbbced481bb68324d273"
@@ -2860,6 +2864,10 @@
     "tests/plugins.test.ts": {
       "upstream": "ae4e0264d1fa06d40305a40fc780b9a94ab3fe80",
       "fork": "3287c71de28c8e79820d17d0a24cb216eb284cbc"
+    },
+    "tests/properties-file-names.test.ts": {
+      "upstream": "0445166ba124e72f23084bdea3fd7589868ecb95",
+      "fork": "98e4683db190f9c5c323f6e2db59327d451262c4"
     },
     "tests/protected-pages-integrations.test.ts": {
       "upstream": "b9b756cd69cfd9e1a254e013e88c0aa77d5b9373",

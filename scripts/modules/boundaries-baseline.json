@@ -48,7 +48,6 @@
     "modules/files/file-records.ts -> modules/document-model/document-server.ts",
     "modules/files/file-records.ts -> modules/document-model/row-document.ts",
     "modules/files/media-reuse.ts -> modules/document-model/document-rewrite.ts",
-    "modules/files/office-text.ts -> modules/import-export/archive.ts",
     "modules/import-export/archive-extras.ts -> modules/journal/journal-extras.ts",
     "modules/import-export/archive-extras.ts -> modules/study/study-content.ts",
     "modules/import-export/archive.ts -> modules/documents/page-properties-server.ts",

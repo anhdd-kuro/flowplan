@@ -18,7 +18,7 @@ import { extractZipEntry, writeZipData, zipText, type ZipData } from "./zip-file
 import { importRun } from "./importers/batches";
 import { importScratchDir } from "./importers/upload";
 import { jobProgress } from "@/modules/platform/background-jobs";
-import { decodeName, nameKey } from "./zip-names";
+import { decodeName, nameKey } from "@/modules/platform/zip-names";
 import { exportTitle, NOTION_ID } from "./zip-import-fields";
 export { exportTitle };
 import { createPage } from "@/modules/workspaces/seed";

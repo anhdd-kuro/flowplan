@@ -2214,5 +2214,5 @@
   "lib/zip-file.ts": "import-export",
   "lib/zip-import-fields.ts": "import-export",
   "lib/zip-import.ts": "import-export",
-  "lib/zip-names.ts": "import-export"
+  "lib/zip-names.ts": "platform"
 }
