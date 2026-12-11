@@ -13,6 +13,24 @@
       "note": "Block restore reads formatted paragraph text with the shared stored HTML paragraph extractor."
     },
     {
+      "from": "tests/media-reuse.test.ts",
+      "names": [],
+      "to": [
+        "tests/media-reuse.test.ts"
+      ],
+      "note": "Checks the duplicate response key and ordering for pending and unreadable hashes alongside a known hash."
+    },
+    {
+      "from": "modules/files/file-duplicates.ts",
+      "names": [
+        "duplicateGroups"
+      ],
+      "to": [
+        "modules/files/file-duplicates.ts"
+      ],
+      "note": "Groups visible files by known hash and by name and size without copying a growing group for each file."
+    },
+    {
       "from": "modules/i18n/ui/i18n.tsx",
       "names": [
         "useT"

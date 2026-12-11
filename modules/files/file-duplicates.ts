@@ -111,14 +111,9 @@ export async function duplicateGroups(
   await requireMember(user, workspaceId);
   await hashSome(workspaceId, options.budgetMs ?? 2000);
   const entries = (await mediaEntries(user, workspaceId, { kind: options.kind, query: options.query })).filter((e) => !e.encrypted);
-  const byHash = new Map<string, typeof entries>(),
-    byName = new Map<string, typeof entries>();
-  for (const entry of entries) {
-    if (entry.sha256) byHash.set(entry.sha256, [...(byHash.get(entry.sha256) || []), entry]);
-    const key = `${entry.name.toLocaleLowerCase()}\u0000${entry.size}`;
-    byName.set(key, [...(byName.get(key) || []), entry]);
-  }
-  const exactGroups = [...byHash.entries()].filter(([, list]) => list.length > 1);
+  const byHash = Map.groupBy(entries, (e) => e.sha256 || "");
+  const byName = Map.groupBy(entries, (e) => `${e.name.toLocaleLowerCase()}\u0000${e.size}`);
+  const exactGroups = [...byHash].filter(([hash, list]) => hash && list.length > 1);
   // Same name and size, unless every one of them has the same known hash.
   const maybeGroups = [...byName.entries()].filter(
     ([, list]) => list.length > 1 && !(list[0].sha256 && list.every((e) => e.sha256 === list[0].sha256)),
@@ -128,11 +123,9 @@ export async function duplicateGroups(
     // for files of the same second): reversed and sorted stably, the
     // oldest is first – not whichever random id sorts first.
     list.map(({ page: _page, sha256: _sha, encrypted: _enc, ...item }) => item).reverse().sort(byAge);
-  const uses = await fileUses(
-    workspaceId,
-    exactGroups.flatMap(([, list]) => list.map((e) => e.id)),
-  );
-  const annotated = await annotatedFiles(exactGroups.flatMap(([, list]) => list.map((e) => e.id)));
+  const exactIds = exactGroups.flatMap(([, list]) => list.map((e) => e.id));
+  const uses = await fileUses(workspaceId, exactIds);
+  const annotated = await annotatedFiles(exactIds);
   const exact: DuplicateGroup[] = [];
   for (const [hash, list] of exactGroups) {
     const files = strip(list);

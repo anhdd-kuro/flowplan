@@ -186,6 +186,22 @@ test("duplicates: exact groups by hash, 'maybe the same' by name and size, the h
   }
 });
 
+test("pending and unreadable files share a name-and-size group but never an exact group", async () => {
+  const p = await page("Pending hashes");
+  const created = "2026-04-01 10:00:00";
+  const pending = await file(p, "Pending.PNG", "ab", { created });
+  const unreadable = await file(p, "pending.png", "cd", { created });
+  await run("UPDATE files SET sha256='' WHERE id=?", unreadable);
+  const known = await file(p, "PENDING.png", "ef", { created, hashed: true });
+  await file(p, "pending.png", "longer", { created });
+  const groups = await duplicateGroups(owner, wid, { query: "pending.png", budgetMs: 0 });
+  assert.deepEqual(groups.exact, []);
+  assert.deepEqual(groups.maybe.map(({ key, files }) => [key, files.map((f) => f.id)]), [
+    ["pending.png\u00002", [pending, unreadable, known]],
+  ]);
+  assert.equal(groups.maybeCount, 2);
+});
+
 test("merging rewrites every reference to the kept file, links it, and trashes the others (restorable)", async () => {
   const home = await page("Quelle");
   const keep = await file(home, "logo.png", "LOGO", { hashed: true, created: "2025-01-01 00:00:00" });
