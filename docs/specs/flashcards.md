@@ -1016,7 +1016,7 @@ commenter/editor, Passwort, Ablauf) und Veröffentlichungen
   speichert nichts davon.“ mit „Fortschritt löschen“. Wenn `localStorage`
   nicht verfügbar ist, läuft die Übung als einmalige Sitzung.
 - Nur öffentliche Felder (`publicHiddenFieldIds`, `modules/record-access/field-access.ts`;
-  `publicField` in `modules/publishing/shared-content.ts`), private Einträge nie.
+  `publicField` in `modules/record-access/public-fields.ts`), private Einträge nie.
 - Kartenindex für den Link: der Server liefert die Karten (Vorder-/Rückseite
   bereits aufgeteilt und bereinigt) als JSON über die vorhandene
   Freigabe-API; Größe begrenzt (z. B. 2 000 Karten, danach seitenweise).
