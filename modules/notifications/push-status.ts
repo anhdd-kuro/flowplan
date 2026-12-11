@@ -29,7 +29,7 @@ import { pushSubscriptionsTable } from "@/modules/platform/db-schema/push-subscr
 import { sessionsTable } from "@/modules/platform/db-schema/sessions";
 import { mobilePushRelayTable } from "./db-schema/mobile-push-relay";
 import { mobileWidgetPushTable } from "./db-schema/mobile-widget-push";
-import { mobilePushEnabled } from "@/modules/mobile/mobile-devices";
+import { mobilePushEnabled } from "./push-endpoints";
 import { pushIdentityStatus } from "./push-identity";
 import { DEFAULT_PUSH_RELAY, relayConfig, strictOrigin } from "./push-relay";
 import { EXPO_ENDPOINT, RELAY_ENDPOINT } from "./push";

@@ -65,7 +65,7 @@
     },
     {
       "from": "modules/page-locks/protected-pages.ts",
-      "to": "modules/page-locks/lock-ancestors.ts",
+      "to": "modules/platform/lock-ancestors.ts",
       "names": [
         "underProtection",
         "protectingRoot"
@@ -96,14 +96,20 @@
         "shieldsCover",
         "pageShielded",
         "SHIELDED_FILE",
-        "LOCKED_NOTICE",
-        "lockedNotification",
         "lockedPageIds"
       ]
     },
     {
       "from": "modules/journal/journal-extras.ts",
-      "to": "modules/page-locks/page-lock-check.ts",
+      "to": "modules/notifications/locked-notification.ts",
+      "names": [
+        "LOCKED_NOTICE",
+        "lockedNotification"
+      ]
+    },
+    {
+      "from": "modules/journal/journal-extras.ts",
+      "to": "modules/platform/page-lock-check.ts",
       "names": [
         "settingsRow",
         "PageLock",
@@ -1534,7 +1540,7 @@
     },
     {
       "from": "modules/workflows/runner.ts",
-      "to": "modules/page-locks/lock-ancestors.ts",
+      "to": "modules/platform/lock-ancestors.ts",
       "names": [
         "behindJournalPin"
       ]
@@ -1614,7 +1620,7 @@
     },
     {
       "from": "modules/page-locks/protected-pages.ts",
-      "to": "modules/page-locks/page-lock-check.ts",
+      "to": "modules/platform/page-lock-check.ts",
       "names": [
         "PROTECTED_LOCKED",
         "PROTECTED_TOKEN",
@@ -1624,7 +1630,7 @@
     },
     {
       "from": "modules/page-locks/protected-pages.ts",
-      "to": "modules/page-locks/protected-tree.ts",
+      "to": "modules/platform/protected-tree.ts",
       "names": [
         "anyProtected",
         "protectedRoots",
@@ -2837,6 +2843,91 @@
       ],
       "importers": [
         "modules/databases/linked-databases.ts"
+      ]
+    },
+    {
+      "from": "modules/database-model/database-settings-schema.ts",
+      "to": "modules/shared/done-rule.ts",
+      "names": [
+        "doneSchema",
+        "dueSchema",
+        "plainName",
+        "doneRule",
+        "guessDueField",
+        "dueSetting",
+        "dueField",
+        "writableDueField",
+        "isDone"
+      ],
+      "importers": [
+        "modules/notifications/notification-events.ts",
+        "modules/notifications/notification-targets.ts",
+        "modules/notifications/page-reminders.ts"
+      ]
+    },
+    {
+      "from": "modules/record-access/field-access.ts",
+      "to": "modules/shared/field-visibility.ts",
+      "names": [
+        "canWriteField",
+        "hasFieldAccess",
+        "hiddenFieldIds",
+        "publicHiddenFieldIds",
+        "publicViewer",
+        "readableFieldIds",
+        "readRestricted",
+        "ruleAllows",
+        "stripCells",
+        "writeRestricted",
+        "FieldViewer"
+      ],
+      "importers": [
+        "modules/notifications/webhook-emit.ts"
+      ]
+    },
+    {
+      "from": "modules/mobile/mobile-devices.ts",
+      "to": "modules/notifications/push-endpoints.ts",
+      "names": [
+        "mobilePushEnabled"
+      ],
+      "importers": [
+        "modules/notifications/push-status.ts",
+        "modules/notifications/push-test.ts"
+      ]
+    },
+    {
+      "from": "modules/chat/chat-calls.ts",
+      "to": "modules/notifications/push-endpoints.ts",
+      "names": [
+        "RING_TTL_S"
+      ]
+    },
+    {
+      "from": "modules/ai/client.ts",
+      "to": "modules/shared/features.ts",
+      "names": [
+        "aiUsable"
+      ],
+      "importers": [
+        "modules/notifications/ui/weekly-digest-settings.tsx"
+      ]
+    },
+    {
+      "from": "modules/tasks/doc-tasks.ts",
+      "to": "modules/notifications/notification-targets.ts",
+      "names": [
+        "taskKey"
+      ],
+      "importers": [
+        "modules/notifications/notification-actions.ts"
+      ]
+    },
+    {
+      "from": "modules/notifications/weekly-digest.ts",
+      "to": "modules/ai/digest-summary.ts",
+      "names": [
+        "DIGEST_SYSTEM"
       ]
     }
   ],

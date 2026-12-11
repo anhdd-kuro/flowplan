@@ -5,7 +5,7 @@ import { all } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { journalLocked } from "@/modules/page-locks/page-lock-check";
+import { journalLocked } from "@/modules/platform/page-lock-check";
 import { HttpError } from "@/modules/platform/http-error";
 import { allowedAggregates } from "./rollups";
 import { formulaReferences } from "@/modules/shared/formula";

@@ -10,8 +10,15 @@ import { orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { workflowApprovalsTable } from "@/modules/platform/db-schema/workflow-approvals";
 import { notificationTargetsTable } from "./db-schema/notification-targets";
-import { doneRule } from "@/modules/database-model/database-settings-schema";
+import { createHash } from "node:crypto";
+import { doneRule } from "@/modules/shared/done-rule";
+import { TASK_TEXT_MAX } from "@/modules/shared/task-text-max";
 import type { Field } from "@/modules/shared/types";
+
+// A task's identity for clients that only show it shortened (the widgets of
+// the mobile apps): a hash of its stored text, checked together with its
+// position like the text itself. The notification buttons name a task by it.
+export const taskKey = (text: string) => createHash("sha256").update(text.slice(0, TASK_TEXT_MAX)).digest("base64url").slice(0, 22);
 
 // The categories the app registers with their buttons
 // (src/native/notification-actions.ts in flowplan-app); the ids must stay.

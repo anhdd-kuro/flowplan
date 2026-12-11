@@ -56,7 +56,7 @@ import { privateAddress } from "@/modules/platform/safe-fetch";
 import { securityEvent } from "@/modules/auth/security-events";
 import { notificationUrl } from "@/modules/ui/page-location";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { lockedNotification } from "@/modules/page-locks/page-locks";
+import { lockedNotification } from "./locked-notification";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import type { NotificationKind } from "@/modules/platform/notification-kinds";

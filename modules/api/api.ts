@@ -139,7 +139,7 @@ import { transcriptionEnabled } from "@/modules/transcription/transcribe";
 import { drawioServerConfig } from "@/modules/drawio/drawio-bundle";
 import { journalOf, journalSettings, journalSidebarModes, journalDayTitleFormats, lockJournalNow, pinAttemptKey, pinSchema, saveDayEntry, setJournalCalendar, setJournalLock, setJournalOptions, setJournalTemplate, setJournalTrackers, templateFromDay, trackerSchema, unlockJournal } from "@/modules/journal/journal-extras";
 import { inPinJournal, PIN_JOURNAL_NOT_SHARED, requireUnlocked } from "@/modules/page-locks/page-locks";
-import { underProtection } from "@/modules/page-locks/lock-ancestors";
+import { underProtection } from "@/modules/platform/lock-ancestors";
 import { lockSpaceNow, PROTECTED_NO_TEMPLATE, renewWhileEditing, protectionAttemptKey, protectionStatus, reindexIfShielded, requireProtectionIn, setPageProtected, setSpaceProtection, unlockSpace } from "@/modules/page-locks/protected-pages";
 import { setCompletedMine } from "@/modules/journal/journal-completed";
 import { templateFromSaved } from "@/modules/templates/journal-saved-template";

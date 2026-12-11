@@ -26,6 +26,8 @@ import { command } from "../api";
 import { registerCommandRunner } from "@/modules/workflows/command-runner";
 
 registerCommandRunner(command);
+// The hooks the notification channels ask the features through (modules/notifications/notification-hooks.ts).
+import "../notification-hooks";
 
 const port = parentPort!;
 // A rejection nobody awaits must not end the thread (and every job with it).

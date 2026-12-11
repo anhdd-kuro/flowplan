@@ -21,7 +21,7 @@ import type { Field, Identity, Page } from "@/modules/shared/types";
 import type { WorkflowBlock } from "../catalog";
 import { evaluatePlaceholder, isEmpty, parseTemplate, renderText, renderValue, valueText, type RenderScope } from "../placeholders";
 import { coerceToField } from "../values";
-import { behindJournalPin } from "@/modules/page-locks/lock-ancestors";
+import { behindJournalPin } from "@/modules/platform/lock-ancestors";
 import { pageValue, personValue, refId } from "./data";
 import { recipients } from "./notify";
 import { asCommand } from "./records";

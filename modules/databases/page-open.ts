@@ -25,7 +25,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { notePresence, pagePresence } from "@/modules/document-model/page-presence";
 import { withActivity } from "@/modules/documents/page-activity";
 import { lockingJournal } from "@/modules/page-locks/page-locks";
-import { underProtection } from "@/modules/page-locks/lock-ancestors";
+import { underProtection } from "@/modules/platform/lock-ancestors";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { contentTag } from "@/modules/platform/etag";
 import { offThread } from "@/modules/platform/worker-pool";

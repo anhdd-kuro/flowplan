@@ -24,13 +24,11 @@ import { notificationsTable } from "@/modules/platform/db-schema/notifications";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
-import { command } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { ct } from "@/modules/platform/content-locale";
 import { validDateValue } from "@/modules/shared/date-values";
-import { taskKey } from "@/modules/tasks/doc-tasks";
-import { widgetAction } from "@/modules/mobile/mobile-widget-actions";
-import { approvalTarget, chatMessageOf, taskTarget, type CategoryInput, type TaskTarget } from "./notification-targets";
-import type { MobileDevice } from "@/modules/mobile/mobile-devices";
+import { approvalTarget, chatMessageOf, taskKey, taskTarget, type CategoryInput, type TaskTarget } from "./notification-targets";
+import { notificationHooks, type ApprovalDevice } from "./notification-hooks";
 import type { Identity } from "@/modules/shared/types";
 
 const notificationId = z.string().min(1).max(100);
@@ -84,12 +82,12 @@ async function docTask(target: Extract<TaskTarget, { type: "doc" }>) {
 
 async function complete(user: Identity, target: TaskTarget) {
   if (target.type === "row") {
-    await widgetAction(user, { action: "task.complete", source: "row", pageId: target.pageId, rowId: target.rowId, done: true });
+    await notificationHooks().mobile.widgetAction(user, { action: "task.complete", source: "row", pageId: target.pageId, rowId: target.rowId, done: true });
     return;
   }
   const task = await docTask(target);
   if (!task.checked)
-    await widgetAction(user, { action: "task.complete", source: "doc", pageId: target.pageId, rowId: target.rowId, index: task.idx, key: target.key, done: true });
+    await notificationHooks().mobile.widgetAction(user, { action: "task.complete", source: "doc", pageId: target.pageId, rowId: target.rowId, index: task.idx, key: target.key, done: true });
 }
 
 async function postpone(user: Identity, target: TaskTarget, today?: string) {
@@ -97,7 +95,7 @@ async function postpone(user: Identity, target: TaskTarget, today?: string) {
   if (target.type === "doc") {
     const task = await docTask(target);
     const due = task.due ? postponed(task.due, tomorrow) : tomorrow;
-    await command(writerOf(user), { action: "task.update", pageId: target.pageId, rowId: target.rowId, index: task.idx, key: target.key, due });
+    await registeredCommandRunner()(writerOf(user), { action: "task.update", pageId: target.pageId, rowId: target.rowId, index: task.idx, key: target.key, due });
     return due;
   }
   const r = rowsTable;
@@ -106,7 +104,7 @@ async function postpone(user: Identity, target: TaskTarget, today?: string) {
   if (!row || !validDateValue(value)) throw changed();
   // The time of day stays: "2026-05-04T09:30" becomes "2026-05-05T09:30".
   const due = postponed(value, tomorrow) + value.slice(10);
-  await command(writerOf(user), { action: "row.update", pageId: target.pageId, rowId: target.rowId, version: row.version, cells: { [target.fieldId]: due } });
+  await registeredCommandRunner()(writerOf(user), { action: "row.update", pageId: target.pageId, rowId: target.rowId, version: row.version, cells: { [target.fieldId]: due } });
   return due;
 }
 
@@ -122,14 +120,14 @@ async function reply(user: Identity, notification: CategoryInput, text: string) 
       .where(and(eq(m.id, chat.messageId), eq(m.channel_id, chat.channelId), isNull(m.deleted_at)))
       .limit(1);
     if (!message) throw gone();
-    await command(writerOf(user), { action: "chat.send", channelId: chat.channelId, messageId: randomUUID(), text, ...(message.thread_id ? { threadId: message.thread_id } : {}) });
+    await registeredCommandRunner()(writerOf(user), { action: "chat.send", channelId: chat.channelId, messageId: randomUUID(), text, ...(message.thread_id ? { threadId: message.thread_id } : {}) });
     return;
   }
   if (!notification.page_id) throw gone();
   const row = notification.row_id ? { rowId: notification.row_id } : {};
   if (notification.thread_id)
-    await command(writerOf(user), { action: "thread.reply", pageId: notification.page_id, ...row, threadId: notification.thread_id, messageId: randomUUID(), body: text });
-  else if (notification.kind === "comment") await command(writerOf(user), { action: "comment.create", pageId: notification.page_id, ...row, body: text });
+    await registeredCommandRunner()(writerOf(user), { action: "thread.reply", pageId: notification.page_id, ...row, threadId: notification.thread_id, messageId: randomUUID(), body: text });
+  else if (notification.kind === "comment") await registeredCommandRunner()(writerOf(user), { action: "comment.create", pageId: notification.page_id, ...row, body: text });
   else throw new HttpError(400, ct("Auf diese Benachrichtigung kann man nicht antworten.", "This notification cannot be answered."));
 }
 
@@ -143,7 +141,7 @@ async function approvalOf(notification: CategoryInput, named?: string) {
 
 // `device`: the installation behind the device token (modules/mobile/mobile-devices.ts
 // deviceFromToken); approvals are decided only with it.
-export async function notificationAction(user: Identity, input: unknown, device?: MobileDevice) {
+export async function notificationAction(user: Identity, input: unknown, device?: ApprovalDevice) {
   // As often as the widgets' buttons.
   if (!allow(`notification-actions:${user.id}`, 30, 60_000))
     throw new HttpError(429, ct("Zu viele Anfragen in kurzer Zeit. Bitte später erneut versuchen.", "Too many requests in a short time. Please try again later."));
@@ -164,8 +162,7 @@ export async function notificationAction(user: Identity, input: unknown, device?
   else if (body.action === "approve" || body.action === "reject") {
     if (!device) throw new HttpError(403, ct("Freigaben aus der App nur mit dem Gerät.", "Approvals from the app only with the device."));
     const approvalId = await approvalOf(notification, body.approvalId);
-    const { decideApprovalOnDevice } = await import("@/modules/workflows/actions");
-    const decided = await decideApprovalOnDevice(user, device, {
+    const decided = await notificationHooks().workflows.decideApprovalOnDevice(user, device, {
       approvalId,
       decision: body.action === "approve" ? "approved" : "rejected",
       confirmation: body.action === "approve" ? body.confirmation : undefined,

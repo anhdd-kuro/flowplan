@@ -11,8 +11,8 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { spaceProtectionTable } from "@/modules/platform/db-schema/space-protection";
-import { protectedPages } from "./page-locks-indexes";
-import { PROTECTED_LOCKED, PROTECTED_TOKEN, spaceUnlocked } from "./page-lock-check";
+import { protectedPages } from "@/modules/platform/page-locks-indexes";
+import { PROTECTED_LOCKED, PROTECTED_TOKEN, spaceUnlocked } from "@/modules/platform/page-lock-check";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
 

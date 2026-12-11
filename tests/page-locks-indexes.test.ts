@@ -9,7 +9,7 @@ import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-page-locks-indexes-"));
 const { orm } = await import("../modules/platform/orm");
 const { pagesTable } = await import("../modules/platform/db-schema/pages");
-const { protectedPages } = await import("../modules/page-locks/page-locks-indexes");
+const { protectedPages } = await import("../modules/platform/page-locks-indexes");
 
 test("the predicate of pages_protected is literal", () => {
   const q = orm.select({ id: pagesTable.id }).from(pagesTable).where(protectedPages()).toSQL();
@@ -18,8 +18,15 @@ test("the predicate of pages_protected is literal", () => {
 });
 
 test("page-locks' queries name protected pages through the helper", () => {
-  for (const file of readdirSync("modules/page-locks").filter((f) => f.endsWith(".ts") && f !== "page-locks-indexes.ts")) {
-    const source = readFileSync(join("modules/page-locks", file), "utf8");
+  // The lock checks that notifications ask moved to platform (protected-tree.ts, with the helper).
+  const files = [
+    ...readdirSync("modules/page-locks").filter((f) => f.endsWith(".ts")).map((f) => join("modules/page-locks", f)),
+    join("modules/platform", "protected-tree.ts"),
+    join("modules/platform", "page-lock-check.ts"),
+    join("modules/platform", "lock-ancestors.ts"),
+  ];
+  for (const file of files) {
+    const source = readFileSync(file, "utf8");
     assert.doesNotMatch(source, /isNotNull\(pagesTable\.protected_at\)/, file);
   }
 });

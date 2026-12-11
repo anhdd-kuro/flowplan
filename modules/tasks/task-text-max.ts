@@ -1,4 +1,2 @@
-// The longest task text that is stored and keyed. A module of its own so
-// that doc-tasks and personal-tasks, which import each other, can both use
-// it while the other is still loading.
-export const TASK_TEXT_MAX = 500;
+// The longest task text that is stored and keyed: modules/shared/task-text-max.ts.
+export { TASK_TEXT_MAX } from "@/modules/shared/task-text-max";

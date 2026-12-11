@@ -266,3 +266,7 @@ export function aiProviderLabel(
 // Separates the answer from a late error in the plain-text stream of the AI
 // routes (modules/ai/run.ts writes it, modules/ai/client.ts reads it).
 export const AI_STREAM_ERROR_MARK = "\u001e";
+
+// Whether the feature can be used (boot.ai from the bootstrap). The weekly
+// digest's settings (modules/notifications/ui/weekly-digest-settings.tsx) ask it too.
+export const aiUsable = (status: AiStatus | null | undefined, feature: AiFeature) => !!status?.features[feature]?.ok;

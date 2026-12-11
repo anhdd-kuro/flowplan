@@ -21,8 +21,8 @@ import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { notificationOn } from "@/modules/platform/notification-kinds";
 import { notificationUrl } from "@/modules/ui/page-location";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { hiddenRowIds } from "@/modules/record-access/row-access";
-import { LOCKED_NOTICE, lockedNotification } from "@/modules/page-locks/page-locks";
+import { notificationHooks } from "./notification-hooks";
+import { LOCKED_NOTICE, lockedNotification } from "./locked-notification";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
 
@@ -90,20 +90,20 @@ export async function notificationFeed(user: Identity, since: number | null, opt
     return pages.get(pid)!;
   };
   const locked = await lockedNotification();
-  const chat = options.pushOnly ? await import("@/modules/chat/chat-access") : null;
+  const chat = options.pushOnly ? notificationHooks().chat : null;
   return {
     now: new Date().toISOString(),
     unread,
-    ...(options.pushOnly ? { quiet: await (await import("@/modules/chat/chat-presence")).silencedNow(user.id, Date.now()) } : {}),
+    ...(options.pushOnly ? { quiet: await notificationHooks().chat.silencedNow(user.id, Date.now()) } : {}),
     notifications: await mapAsync(rows, async (n) => {
       const page = n.page_id ? (await pageOf(n.page_id)) : null;
       // Behind a journal PIN not entered: neither its text nor the record.
       const secret = !!page && await locked(n, user.id);
       // Like push (modules/notifications/push.ts): nothing for a page that is gone or no
       // longer readable, and nothing about a record hidden from the reader.
-      const hidden = !!n.row_id && !!page && (await hiddenRowIds(user, page)).has(n.row_id);
+      const hidden = !!n.row_id && !!page && (await notificationHooks().recordAccess.hiddenRowIds(user, page)).has(n.row_id);
       // A chat message deleted meanwhile, or a conversation no longer readable.
-      const chatGone = !!chat && !n.page_id && !!n.link?.startsWith("#chat/") && !(await chat.chatLinkReadable(user.id, n.link));
+      const chatGone = !!chat && !n.page_id && !!n.link?.startsWith("#chat/") && !(await chat.linkReadable(user.id, n.link));
       const gone = (!!n.page_id && !page) || hidden || chatGone;
       let detail = "";
       if (page && n.row_id && !hidden && !secret) {

@@ -5,7 +5,7 @@
 import { and, eq } from "drizzle-orm";
 import { one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
-import { behindJournalPin } from "@/modules/page-locks/lock-ancestors";
+import { behindJournalPin } from "@/modules/platform/lock-ancestors";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { isGuest, memberRole, pageRole } from "@/modules/workspaces/permissions";
 import { rowRoleResolver } from "@/modules/record-access/row-access";

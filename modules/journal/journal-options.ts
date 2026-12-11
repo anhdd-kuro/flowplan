@@ -10,7 +10,7 @@ import { orm } from "@/modules/platform/orm";
 import { journalSettingsTable } from "@/modules/platform/db-schema/journal-settings";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { ct } from "@/modules/platform/content-locale";
-import { settingsRow } from "@/modules/page-locks/page-lock-check";
+import { settingsRow } from "@/modules/platform/page-lock-check";
 import { DEFAULT_SIDEBAR_MODE, SIDEBAR_MODES, sidebarMode, type SidebarMode } from "@/modules/shared/journal-nav";
 import { DAY_TITLE_FORMATS, MAX_DAY_TITLE_PATTERN, type DayTitleFormat } from "./journal-title";
 import type { Page } from "@/modules/shared/types";

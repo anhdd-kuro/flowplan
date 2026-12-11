@@ -40,6 +40,9 @@ import { command } from "./api";
 import { registerCommandRunner } from "@/modules/workflows/command-runner";
 
 registerCommandRunner(command);
+// The notification hooks (modules/notifications/notification-hooks.ts): the channels
+// ask the chat, the app widgets and the record access through them.
+import "./notification-hooks";
 
 type Cells = Record<string, unknown>;
 export type DataStep = { name: string; run: () => Promise<void> };

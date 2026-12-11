@@ -143,7 +143,7 @@ test("redirects.json records the page-lock checks at their upstream origins, not
     journal.text,
     [
       'import { journalSettings } from "@/modules/journal/journal-extras";',
-      'import { journalLocked, settingsRow } from "@/modules/page-locks/page-lock-check";',
+      'import { journalLocked, settingsRow } from "@/modules/platform/page-lock-check";',
       'import { inPinJournal } from "@/modules/page-locks/page-locks";',
       "",
     ].join("\n"),
@@ -152,8 +152,8 @@ test("redirects.json records the page-lock checks at their upstream origins, not
   assert.equal(
     prot.text,
     [
-      'import { anyProtected } from "@/modules/page-locks/protected-tree";',
-      'import { spaceUnlocked, PROTECTED_LOCKED } from "@/modules/page-locks/page-lock-check";',
+      'import { anyProtected } from "@/modules/platform/protected-tree";',
+      'import { spaceUnlocked, PROTECTED_LOCKED } from "@/modules/platform/page-lock-check";',
       "",
     ].join("\n"),
   );

@@ -4,7 +4,7 @@
 // The browser's time zone is saved with it (Monday 07:00 local time).
 import { useEffect, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { aiUsable } from "@/modules/ai/client";
+import { aiUsable } from "@/modules/shared/features";
 import type { AiStatus } from "@/modules/shared/features";
 import type { WeeklyDigestPrefs } from "@/modules/notifications/weekly-digest";
 import { SettingGroup, SwitchRow } from "@/modules/settings-kit/ui/settings-ui";

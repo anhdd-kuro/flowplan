@@ -7,7 +7,7 @@ import { all, nowText } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
 import { notificationsTable } from "@/modules/platform/db-schema/notifications";
 import { HttpError } from "@/modules/platform/http-error";
-import { LOCKED_NOTICE, lockedNotification } from "@/modules/page-locks/page-locks";
+import { LOCKED_NOTICE, lockedNotification } from "./locked-notification";
 import { mapAsync } from "@/modules/shared/each-async";
 import type { Bootstrap, Identity } from "@/modules/shared/types";
 
