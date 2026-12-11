@@ -48,6 +48,7 @@ import { markdownToHtml } from "@/modules/import-export/markdown-import";
 import { typeOfOption, type CardType, type StudySettings } from "@/modules/shared/study-schema";
 import { estimateTokens } from "@/modules/admin/metrics";
 import type { Field, Identity, Page } from "@/modules/shared/types";
+import { mapLimited } from "@/modules/shared/each-async";
 import { AI_BLOCKED_MESSAGE, aiMayRead, requireAiRead } from "./access";
 import { aiPageMarkdown } from "./content";
 import { aiJson } from "./json";
@@ -294,20 +295,6 @@ export function checkCard(raw: unknown, allowed: readonly AiCardType[]): Omit<Ca
   };
 }
 
-// Runs `task` over the items, at most `limit` at a time, keeping the order.
-async function mapLimit<T, R>(items: T[], limit: number, task: (item: T, index: number) => Promise<R>) {
-  const results: R[] = new Array(items.length);
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await task(items[index], index);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return results;
-}
-
 export async function proposeFlashcards(user: Identity, raw: ProposeCardsInput, signal?: AbortSignal): Promise<ProposeCardsResult> {
   const input = proposeCardsInput.parse(raw);
   await requireMember(user, input.workspaceId);
@@ -338,7 +325,7 @@ export async function proposeFlashcards(user: Identity, raw: ProposeCardsInput, 
   const tokens = estimateTokens(prompts.reduce((n, p) => n + p.length + FLASHCARDS_SYSTEM.length, 0)) + input.count * 60;
   const result = { parts: chunks.length, chars: text.length, tokens, title: source.title, deck: deck ? { id: deck.page.id, title: deck.page.title } : null };
   if (input.estimate) return { ...result, cards: [] };
-  const answers = await mapLimit(prompts, FLASHCARD_LIMITS.parallel, (prompt, i) =>
+  const answers = await mapLimited(prompts, FLASHCARD_LIMITS.parallel, (prompt, i) =>
     aiJson(
       user,
       "flashcards",

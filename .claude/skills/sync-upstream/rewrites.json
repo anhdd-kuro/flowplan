@@ -19485,6 +19485,26 @@
         "modules/calendar/ui/caldav-profile.tsx"
       ],
       "note": "The profile panel owns its calendar grid, checkbox rows and wrapping QR instructions. The settings anchor and shared QR class stay in the markup."
+    },
+    {
+      "from": "modules/ai/summarize.ts",
+      "names": [
+        "mapLimit"
+      ],
+      "to": [
+        "modules/shared/each-async.ts"
+      ],
+      "note": "Untangle: the concurrency-limited map is mapLimited in shared/each-async.ts (one copy with flashcards.ts); its lanes keep taking items after a failure, unlike forEachLimited."
+    },
+    {
+      "from": "modules/ai/flashcards.ts",
+      "names": [
+        "mapLimit"
+      ],
+      "to": [
+        "modules/shared/each-async.ts"
+      ],
+      "note": "Untangle: the concurrency-limited map is mapLimited in shared/each-async.ts (one copy with summarize.ts); its lanes keep taking items after a failure, unlike forEachLimited."
     }
   ]
 }
