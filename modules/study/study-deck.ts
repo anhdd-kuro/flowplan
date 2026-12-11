@@ -24,7 +24,7 @@ import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { databaseSettings, storeSettings } from "@/modules/databases/database-settings-store";
 import { hiddenFieldsFor, stripCells } from "@/modules/record-access/field-access";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
-import { cleanHtml, escaped } from "@/modules/document-model/document-server";
+import { documentHtml } from "@/modules/document-model/row-document-html";
 import { effectiveFilterGroup, filterCount, matchesFilterGroup } from "@/modules/database-model/database-filters";
 import { cardKey, type QueueCard } from "./study-queue";
 import { deriveCards, needsDocument, studyFieldIds, type DerivedCard } from "./study-content";
@@ -88,13 +88,8 @@ const hashOf = (card: DerivedCard) =>
     )
     .digest("hex")
     .slice(0, 32);
-// The HTML of a record's document as modules/document-model/row-document.ts ensureRowDocument
-// would create it, without creating it.
-export function documentHtml(row: Pick<StoredRow, "content">, stored: string | undefined) {
-  if (stored !== undefined) return stored;
-  const source = row.content || "";
-  return source.startsWith("<") ? cleanHtml(source) : source ? `<p>${escaped(source).replaceAll("\n", "</p><p>")}</p>` : "";
-}
+// The HTML of a record's document without creating it: modules/document-model/row-document-html.ts.
+export { documentHtml };
 async function documentsOf(rows: Pick<StoredRow, "id">[]) {
   const out = new Map<string, string>();
   for (let i = 0; i < rows.length; i += 500) {

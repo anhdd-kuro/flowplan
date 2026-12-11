@@ -2838,6 +2838,26 @@
       "importers": [
         "modules/databases/linked-databases.ts"
       ]
+    },
+    {
+      "from": "modules/study/study-deck.ts",
+      "to": "modules/document-model/row-document-html.ts",
+      "names": [
+        "documentHtml"
+      ],
+      "importers": [
+        "modules/ai/flashcards.ts"
+      ]
+    },
+    {
+      "from": "modules/study/fsrs/index.ts",
+      "to": "modules/shared/study-memory.ts",
+      "names": [
+        "Memory"
+      ],
+      "importers": [
+        "modules/document-model/study-content.ts"
+      ]
     }
   ],
   "packages": [
