@@ -310,6 +310,53 @@ async function seedDiagramBoard(api, command, where) {
   return { diagramBoardId: board.id, diagramDataId: db.id };
 }
 
+// Rack panels (Tailwind unit U4+, whiteboards part 3: the device library, ports
+// and cables, the NetBox import, the device card): a board of its own with a
+// 12U rack holding a switch and a server (roles, host name, IP and MAC
+// addresses, notes; a port with its own IP and MAC), a cable between them,
+// and one own device of the workspace (the library's delete button). Made by
+// the first rack state's prepare and purged by workspace-look's.
+async function seedRackBoard(api, origin, command, where) {
+  const board = await command({ action: "page.create", ...where, title: "Serverraum", kind: "whiteboard" });
+  const data = await (await api.get(`/api/pages/${board.id}`)).json();
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, Buffer.from(data.whiteboard.state, "base64"));
+  const before = Y.encodeStateVector(doc);
+  const port = (id, name, type, face, extra = {}) => ({ id, name, type, face, ...extra });
+  const items = {
+    "rack-a": { type: "rack", x: 0, y: 0, w: 300, h: 300, z: 0, text: "Rack A", rack: { u: 12, width: 19, face: "front", location: "RZ 1" } },
+    "rack-sw": {
+      type: "device", x: 0, y: 0, w: 260, h: 22, z: 1, text: "sw-01", rackId: "rack-a", u: 10,
+      device: { kind: "switch", height: 1, powerW: 45, ports: [port("p1", "1", "rj45", "front", { vlan: "10" }), port("p2", "2", "rj45", "front"), port("p3", "SFP1", "sfp+", "front"), port("p4", "PSU", "c14", "rear")] },
+    },
+    "rack-srv": {
+      type: "device", x: 0, y: 0, w: 260, h: 44, z: 2, text: "srv-01", rackId: "rack-a", u: 4, fill: "#2b8a3e",
+      device: {
+        kind: "server", height: 2, powerW: 500, manufacturer: "Dell", model: "R650", hostname: "srv-01.lan", ips: ["10.0.0.11/24"], mac: "aa:bb:cc:dd:ee:01",
+        roles: ["Hypervisor", "Docker-Host"], notes: "Produktiver Host für die Fachanwendungen; Wartung jeden ersten Dienstag im Monat.",
+        ports: [port("e1", "eth1", "rj45", "rear", { label: "Uplink", ip: "10.0.0.11", mac: "aa:bb:cc:dd:ee:02" }), port("e2", "eth2", "rj45", "rear"), port("ps", "PSU", "c14", "rear")],
+      },
+    },
+    "rack-cable": {
+      type: "connector", x: 0, y: 0, w: 0, h: 0, z: 3,
+      from: { id: "rack-srv", x: 0, y: 0, port: "e1" }, to: { id: "rack-sw", x: 0, y: 0, port: "p1" },
+      cable: { type: "cat6", label: "K-0001", length: 2, vlan: "10" },
+    },
+  };
+  for (const [key, props] of Object.entries(items)) {
+    const map = new Y.Map();
+    for (const [k, v] of Object.entries(props)) map.set(k, v);
+    doc.getMap("items").set(key, map);
+  }
+  await command({ action: "whiteboard.sync", pageId: board.id, generation: data.whiteboard.generation, update: Buffer.from(Y.encodeStateAsUpdate(doc, before)).toString("base64") });
+  const saved = await api.post(`/api/whiteboards/${board.id}/rack-templates`, {
+    headers: { origin },
+    data: { action: "save", name: "Eigener Switch", device: { kind: "switch", height: 1, powerW: 30, ports: [port("q1", "1", "rj45", "front"), port("q2", "2", "rj45", "front")] }, fill: "#1971c2" },
+  });
+  if (!saved.ok()) throw new Error(`rack-templates: ${saved.status()} ${await saved.text()}`);
+  return { rackBoardId: board.id };
+}
+
 // PDF (Tailwind unit U4+, modules/pdf/ui): a document with a PDF that has
 // links and an outline (tests/helpers/pdf-links.ts), and one saved version
 // of its annotations (empty), so the viewer's versions list has an entry.
@@ -1507,6 +1554,74 @@ const timelineEditor = async (page, ctx, which = 0) => {
   await visible(editor.getByLabel(ja("Mark today")));
   await settle(page);
   return editor;
+};
+// The rack panels on the "Serverraum" board (seedRackBoard). The own device
+// lives in the workspace, not on the board: removed by workspace-look's
+// prepare with the board.
+const RACK_PAGES = ["Serverraum"];
+const purgeRackTemplates = async (admin, boardId) => {
+  if (!boardId) return;
+  const url = `/api/whiteboards/${boardId}/rack-templates`;
+  const list = await (await admin.api.get(url)).json();
+  for (const template of list.templates || []) await admin.api.post(url, { headers: { origin: admin.origin }, data: { action: "delete", templateId: template.id } });
+};
+const rackPrepare = async (command, ids, admin) => {
+  if (ids.rackBoardId) return;
+  await purgeFixtures(command, admin, RACK_PAGES);
+  Object.assign(ids, await seedRackBoard(admin.api, admin.origin, command, { workspaceId: ids.workspaceId, spaceId: ids.spaceId }));
+  const at = new Date(FIXED_TIME.getTime() - 5000).toISOString().slice(0, 19).replace("T", " ");
+  inDatabase(admin, (db) => db.prepare("UPDATE pages SET updated_at=? WHERE id=?").run(at, ids.rackBoardId));
+};
+const rackBoard = async (page, ctx) => {
+  await go(page, ctx, `#page=${ctx.ids.rackBoardId}`);
+  const wb = page.locator(".whiteboard");
+  await visible(wb.locator(".wb-item.wb-device"));
+  return wb;
+};
+// The device library: "Racks" under "Insert and more" (desktop) or "More tools" (phones).
+const rackLibrary = async (page, ctx) => {
+  const wb = await rackBoard(page, ctx);
+  await wb.getByRole("button", { name: ja("Insert and more"), exact: true }).or(wb.getByRole("button", { name: ja("More tools"), exact: true })).click();
+  await wb.locator(".wb-plus, .wb-sheet").getByRole("button", { name: ja("Racks"), exact: true }).click();
+  const library = page.getByRole("dialog", { name: ja("Racks and devices") });
+  // The own device too (loaded after the dialog opens).
+  await visible(library.getByTitle(ja("Delete own device")));
+  await settle(page);
+  return library;
+};
+// "Ports & cables" from the library, on the ports or the cables tab.
+const rackTable = async (page, ctx, tab = "ports") => {
+  const library = await rackLibrary(page, ctx);
+  await library.getByRole("button", { name: ja("Ports & cables") }).click();
+  const dialog = page.getByRole("dialog", { name: ja("Ports & cables") });
+  await visible(dialog.locator("tbody tr"));
+  if (tab === "cables") {
+    await dialog.getByRole("tab", { name: new RegExp(`^${ja("Cables")}`) }).click();
+    await visible(dialog.locator("tbody tr").filter({ hasText: "K-0001" }));
+  }
+  await settle(page);
+  return dialog;
+};
+const rackNetbox = async (page, ctx) => {
+  const library = await rackLibrary(page, ctx);
+  await library.getByRole("button", { name: ja("From NetBox …") }).click();
+  const dialog = page.getByRole("dialog", { name: ja("Import racks from NetBox") });
+  await visible(dialog.locator("input[type=url]"));
+  await settle(page);
+  return dialog;
+};
+// The server's card: the pointer rests on it (desktop), or it is selected and I pressed.
+const deviceCard = async (page, ctx, viaKey = false) => {
+  const wb = await rackBoard(page, ctx);
+  const server = wb.locator(".wb-item.wb-device").nth(1);
+  if (viaKey) {
+    await server.click();
+    await page.keyboard.press("i");
+  } else await server.hover();
+  const card = page.getByRole("dialog", { name: ja("Device card: {0}", "srv-01") });
+  await visible(card);
+  await settle(page);
+  return card;
 };
 // The settings' sidebar (modules/settings/ui/nav.tsx): its search, a group
 // folded by its heading (the first one that may fold).
@@ -6724,14 +6839,72 @@ export const STATES = [
       await settle(p);
     },
   },
+  // Rack panels (Tailwind unit U4+, whiteboards part 3: the device library,
+  // ports and cables, the NetBox import of rack-panels.tsx, the device card of
+  // rack-card.tsx): the library with an own device (a device focused by
+  // keyboard, the own device's delete button hovered), the port and cable
+  // tables (a row hovered), the NetBox import, the device card; dark, and on
+  // phones (sheets).
+  { name: "wb-rack-library", prepare: rackPrepare, open: rackLibrary },
+  { name: "wb-rack-library-dark", dark: true, prepare: rackPrepare, open: rackLibrary },
+  { name: "phone-wb-rack-library", phone: true, prepare: rackPrepare, open: rackLibrary },
+  {
+    name: "wb-rack-library-focus",
+    prepare: rackPrepare,
+    open: async (p, c) => {
+      const library = await rackLibrary(p, c);
+      // The first rack preset hovered, the first device focused by keyboard.
+      await library.getByRole("searchbox").focus();
+      await p.keyboard.press("Tab");
+      await p.keyboard.press("Tab");
+      await p.keyboard.press("Tab");
+      await p.keyboard.press("Tab");
+      await library.getByTitle(ja("Delete own device")).hover();
+      // Search, the three rack presets, then the first device.
+      const focused = await p.evaluate(() => {
+        const el = document.activeElement;
+        return el?.tagName === "BUTTON" && el.closest("section")?.getAttribute("aria-label") !== "Racks" ? el.textContent : null;
+      });
+      if (!focused) throw new Error("No device of the library focused");
+      await settle(p);
+    },
+  },
+  {
+    name: "wb-rack-ports",
+    prepare: rackPrepare,
+    open: async (p, c) => {
+      const dialog = await rackTable(p, c);
+      await dialog.locator("tbody tr").nth(1).hover();
+      await settle(p);
+    },
+  },
+  { name: "wb-rack-ports-dark", dark: true, prepare: rackPrepare, open: (p, c) => rackTable(p, c) },
+  { name: "phone-wb-rack-ports", phone: true, prepare: rackPrepare, open: (p, c) => rackTable(p, c) },
+  { name: "wb-rack-cables", prepare: rackPrepare, open: (p, c) => rackTable(p, c, "cables") },
+  { name: "wb-rack-netbox", prepare: rackPrepare, open: rackNetbox },
+  { name: "wb-rack-netbox-dark", dark: true, prepare: rackPrepare, open: rackNetbox },
+  { name: "phone-wb-rack-netbox", phone: true, prepare: rackPrepare, open: rackNetbox },
+  {
+    name: "wb-device-card",
+    prepare: rackPrepare,
+    open: async (p, c) => {
+      const card = await deviceCard(p, c);
+      // The first copy button (after the close button) hovered.
+      await card.getByRole("button").nth(1).hover();
+      await settle(p);
+    },
+  },
+  { name: "wb-device-card-dark", dark: true, prepare: rackPrepare, open: (p, c) => deviceCard(p, c, true) },
   // The account's look last: they change what every later state sees.
   {
     name: "workspace-look",
     async prepare(command, ids, admin) {
-      // The facilitation and diagram states' pages gone, from the trash
-      // too: every page of those titles, also one a failed prepare left.
-      await purgeFixtures(command, admin, [...MODERATION_PAGES, ...DIAGRAM_PAGES]);
-      for (const key of ["moderationId", "diagramBoardId", "diagramDataId"]) delete ids[key];
+      // The facilitation, diagram and rack states' pages gone, from the
+      // trash too: every page of those titles, also one a failed prepare
+      // left; the rack states' own device first (it needs their board).
+      await purgeRackTemplates(admin, ids.rackBoardId);
+      await purgeFixtures(command, admin, [...MODERATION_PAGES, ...DIAGRAM_PAGES, ...RACK_PAGES]);
+      for (const key of ["moderationId", "diagramBoardId", "diagramDataId", "rackBoardId"]) delete ids[key];
       // The administration's states above undone: the account back, banners and maintenance gone.
       inDatabase(admin, (db) => db.prepare("UPDATE users SET demo_until=NULL").run());
       for (const banner of (await adminOps(admin, { action: "banners.list" })).banners) await adminOps(admin, { action: "banners.delete", id: banner.id });
