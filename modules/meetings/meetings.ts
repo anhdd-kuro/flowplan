@@ -90,7 +90,7 @@ import { aiStreamResponse } from "@/modules/ai/run";
 import { resolveAi } from "@/modules/ai/resolve";
 import { AI_REASON_TEXT } from "@/modules/shared/features";
 import { command, database } from "@/modules/api/api";
-import { readableDatabase } from "@/modules/record-access/field-access";
+import { readableDatabase } from "@/modules/record-access/visible-fields";
 import { writableFields } from "@/modules/ai/actions";
 import { validateCellPatch } from "@/modules/databases/database-operations";
 import { recordingRoom } from "@/modules/notebooks/notebook-audio";

@@ -6,7 +6,7 @@
 // hidden records stay out.
 import { linksFromChips } from "@/modules/document-model/page-chip";
 import { withLookups, type Awaitable } from "@/modules/shared/resolve-ahead";
-import { readableDatabase } from "@/modules/record-access/field-access";
+import { readableDatabase } from "@/modules/record-access/visible-fields";
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { eq } from "drizzle-orm";

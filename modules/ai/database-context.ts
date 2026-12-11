@@ -26,7 +26,7 @@ import { one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { database, rows as databaseRows } from "@/modules/api/api";
-import { visibleFields } from "@/modules/record-access/field-access";
+import { visibleFields } from "@/modules/record-access/visible-fields";
 import { visibleRows } from "@/modules/record-access/row-access";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { aiFilter } from "./access";

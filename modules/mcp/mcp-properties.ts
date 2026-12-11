@@ -11,7 +11,7 @@ import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { command, database } from "@/modules/api/api";
 import { databaseSnapshot } from "@/modules/databases/database-operations";
-import { readableDatabase } from "@/modules/record-access/field-access";
+import { readableDatabase } from "@/modules/record-access/visible-fields";
 import { dateFormats, formulaFormats, numberFormats } from "@/modules/database-model/field-format";
 import { LINK_FORMAT } from "@/modules/database-model/cell-links";
 import { FORMULA_MAX_LENGTH, rewriteFormulaReferences, validateFormula } from "@/modules/shared/formula";

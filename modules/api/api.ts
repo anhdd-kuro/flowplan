@@ -202,8 +202,8 @@ import {
   stripCells,
   unwritableFieldIds,
   validateFieldAccess,
-  visibleFields,
 } from "@/modules/record-access/field-access";
+import { visibleFields } from "@/modules/record-access/visible-fields";
 import { cellText } from "@/modules/shared/cell-text";
 import { scheduleRow, cascadeTimeline, linkTimeline, restoreTimeline, unlinkTimeline } from "@/modules/databases/row-schedule";
 import { recordDocumentAuthors } from "@/modules/document-model/document-authors";

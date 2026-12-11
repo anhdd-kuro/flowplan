@@ -2213,6 +2213,10 @@
       "upstream": "23993fccf6c605b59e8d00136683b0f0027fa183",
       "fork": "79e54186cc11fe50f8a7f11edce0c0993e37e772"
     },
+    "tests/database-query.test.ts": {
+      "upstream": "54eb6283040327bc07997672cb2de7cf8df66667",
+      "fork": "0b210227a6319f6b8f6fdd4a2db971ace8eea09f"
+    },
     "tests/dead-man-switch.test.ts": {
       "upstream": "288bebb65535d6772ee6741f56a8beb7ec59665d",
       "fork": "c3bba14d883bffa1661098e7a7a6533e8b1ba4f6"
@@ -2308,6 +2312,10 @@
     "tests/feedback.test.ts": {
       "upstream": "2d9072a7be3d0ec0c3ad0a2b668839f3f76134de",
       "fork": "7dfb2e5f81a8ff426ba4043402caff2145d629be"
+    },
+    "tests/field-access.test.ts": {
+      "upstream": "9782238eaa0c45c1decf288f86a233f101028520",
+      "fork": "83957b6cc0b250b1d647d0a54f3cdfc12713a1cf"
     },
     "tests/form-protection.test.ts": {
       "upstream": "5618ccb9042d6236153c66c06d6477bd658197e9",
@@ -2829,6 +2837,10 @@
       "upstream": "c0a192257967fe69a1e7159a6cd9560f68c618c4",
       "fork": "50b055656d9931ba607193ddcf954be69fac6802"
     },
+    "tests/row-window.test.ts": {
+      "upstream": "f556888438df0d6be42378ade435bffa597624d6",
+      "fork": "05950826c10b3927c2d2ae6bf48d29fc7c3a763f"
+    },
     "tests/scheduling-wizards.test.ts": {
       "upstream": "35b11915e8294951a119cc9d0e313dcfe59c085d",
       "fork": "f6501314e8cf8f207ef48ed8d3b167f31cf395a4"
@@ -2936,6 +2948,10 @@
     "tests/study-export-access.test.ts": {
       "upstream": "2eabb2e9afad9aea074da0ca565010e6ab2e2975",
       "fork": "60ebed2e2b0b003505855564dfdf79ee3b5e7345"
+    },
+    "tests/study-hidden-filter.test.ts": {
+      "upstream": "adf7957dfbbcff6032394f72d7a8d487eda048aa",
+      "fork": "60bf5e0d55a6b1ef436a9a4ccad863162720f359"
     },
     "tests/study-occlusion.test.ts": {
       "upstream": "87a53722e7dfdb96200456acdb91334b86bd4313",

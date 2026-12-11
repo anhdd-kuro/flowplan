@@ -7,7 +7,6 @@ import { HttpError } from "@/modules/platform/http-error";
 import { groupsOf, pageRole } from "@/modules/workspaces/permissions";
 import { formulaReferences } from "@/modules/shared/formula";
 import type { Field, Identity, Page, Role } from "@/modules/shared/types";
-import { guestTagOptions } from "./guest-tags";
 
 // Field-level permissions: a property may be readable or writable only for
 // some people. Rules, per property (`Field.access`):
@@ -201,16 +200,6 @@ export async function hiddenFieldsFor(
     fields,
     await remoteResolver(user, fields),
   );
-}
-// The properties a person sees, in order.
-// Guests see as options of tag-backed properties only the tags used in the
-// records they see (modules/databases/tag-fields.ts).
-export async function visibleFields(user: Identity, page: Page, fields: Field[]) {
-  const hidden = await hiddenFieldsFor(user, page, fields);
-  return await guestTagOptions(user, page, hidden.size ? fields.filter((f) => !hidden.has(f.id)) : fields);
-}
-export async function readableDatabase<D extends { fields: Field[] }>(user: Identity, page: Page, d: D): Promise<D> {
-  return { ...d, fields: await visibleFields(user, page, d.fields) };
 }
 export function stripCells<T>(cells: T, hidden: Set<string>): T {
   if (!hidden.size || !cells) return cells;
