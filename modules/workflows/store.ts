@@ -5,7 +5,6 @@
 // manual runs, the run list and run details, "open in canvas" for a
 // database rule and the rule's replacement when the workflow is activated.
 import * as Y from "yjs";
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { and, asc, count, desc, eq, gt, isNull, ne, sql } from "drizzle-orm";
 import { all, audit, id, nowText, one } from "@/modules/platform/db";
@@ -33,8 +32,11 @@ import { contentLocale } from "@/modules/platform/content-locale";
 import { AI_TYPES, isTrigger, nodeSpec, runsInline, triggerScope } from "./catalog";
 import { requireTokenAi, tokenAiAllowed } from "@/modules/ai/token-access";
 import { instanceAiSettings } from "@/modules/ai/settings";
-import { emptyGraph, graphFingerprint, issueMessage, outgoing, parseGraph, type GraphIssue, type WorkflowGraph } from "./graph";
-import { draftGraph, graphDoc, graphSummary, writeGraph } from "./draft";
+import { issueMessage, outgoing, parseGraph, type GraphIssue, type WorkflowGraph } from "./graph";
+import { draftGraph, graphSummary, writeGraph } from "./draft";
+import { createWorkflowRecord, hashGraph } from "./workflow-record";
+
+export { createWorkflowRecord, hashGraph } from "./workflow-record";
 import { automationToGraph } from "./legacy";
 import { hasErrors, validateGraph } from "./validate";
 import { needsUntrustedSetting } from "./provenance";
@@ -58,24 +60,6 @@ export async function assertWorkflowsEnabled() {
   if (!(await workflowLimits()).enabled) throw new HttpError(409, "Workflows sind auf dieser Instanz abgeschaltet.");
 }
 
-export async function createWorkflowRecord(pageId: string, workspaceId: string, userId: string | null, graph: WorkflowGraph = emptyGraph()) {
-  const now = Date.now();
-  await orm
-    .insert(workflowsTable)
-    .values({ page_id: pageId, workspace_id: workspaceId, status: "draft", settings: "{}", created_at: now, updated_at: now })
-    .onConflictDoNothing({ target: workflowsTable.page_id });
-  const doc = graphDoc(graph);
-  const d = workflowDraftsTable;
-  await orm
-    .insert(d)
-    .values({ page_id: pageId, state: Y.encodeStateAsUpdate(doc), generation: id(), updated_by: userId, updated_at: now })
-    .onConflictDoUpdate({
-      target: d.page_id,
-      set: { state: sql`excluded.state`, generation: sql`excluded.generation`, updated_by: sql`excluded.updated_by`, updated_at: sql`excluded.updated_at` },
-    });
-  await orm.update(documentsTable).set({ html: graphSummary(graph) }).where(eq(documentsTable.page_id, pageId));
-  doc.destroy();
-}
 // A workflow page for `user`: readable (never for guests – 404, §3) and,
 // for `write`, editable by a full member (requireMember editor).
 export async function requireWorkflow(user: Identity, pageId: string, write = false, allowDeleted = false): Promise<Page> {
@@ -236,8 +220,6 @@ async function tokenAiIssues(user: Identity, graph: WorkflowGraph): Promise<Grap
       return { ...issue, message: issueMessage(issue, locale) };
     });
 }
-
-export const hashGraph = (graph: WorkflowGraph) => createHash("sha256").update(graphFingerprint(graph)).digest("hex");
 
 // The triggers of the active version in the lookup table (§4.1).
 async function writeTriggers(page: Page, versionId: string, graph: WorkflowGraph) {

@@ -10,7 +10,7 @@ import { cellText } from "@/modules/shared/cell-text";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import type { Identity, Page } from "@/modules/shared/types";
 import { emitWorkflowEvent, workflowListeners } from "./events";
-import { pageChangedWait } from "./nodes/triggers";
+import { pageChangedWait } from "./page-changed-wait";
 
 type Cells = Record<string, unknown>;
 export type RecordEventKind = "created" | "form" | "updated" | "overdue";
