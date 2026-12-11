@@ -513,7 +513,7 @@ export function MyTasksAdd({
               repeat (#978) and its reminder (#973), on a line of their own
               below the field. */}
           {(draftDate || draftRepeat || draftReminder) && (
-            <span className="col-start-2 flex flex-wrap gap-1.5 no-select">
+            <span className="my-tasks-add-chips col-start-2 flex flex-wrap gap-1.5 no-select">
               {draftDate && (
                 <span className={`my-tasks-date-chip ${DRAFT_CHIP}`} title={t("Fälligkeit", "Due date")}>
                   <span aria-hidden="true">📅</span> {draftDate}

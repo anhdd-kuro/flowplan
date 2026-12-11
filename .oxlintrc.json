@@ -1096,7 +1096,7 @@
               "person-cell", "check-display", "date-cell", "date-cell-text", "record-repeat-days", "record-view-tabs", "modal-actions",
               "transfer-dialog", "transfer-targets", "transfer-target", "transfer-target-name", "error", "field-error", "checkbox-label",
               "media-target", "my-task-move-open", "my-tasks-targets", "utility-title",
-              "my-tasks", "my-tasks-add", "my-tasks-add-hint", "my-tasks-target", "my-tasks-target-panel", "my-tasks-target-name",
+              "my-tasks", "my-tasks-add", "my-tasks-add-chips", "my-tasks-add-hint", "my-tasks-target", "my-tasks-target-panel", "my-tasks-target-name",
               "my-tasks-target-problem", "my-tasks-notice", "my-tasks-more", "my-tasks-props", "my-tasks-props-body", "my-tasks-search",
               "my-tasks-search-toggle", "my-tasks-search-clear", "my-tasks-search-empty", "my-tasks-similar", "my-tasks-reminder-chip",
               "my-tasks-repeat-chip", "my-tasks-layout", "my-tasks-person", "my-tasks-range", "my-tasks-range-hint", "my-tasks-source",
