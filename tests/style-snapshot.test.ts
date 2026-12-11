@@ -109,6 +109,51 @@ test("the administration's live measurements are the same on every run, times ar
   assert.deepEqual(pinLiveAdmin("/api/admin/operations", { workers: [{ lastRun: 3 }] }), { workers: [{ lastRun: 3 }] });
 });
 
+test("the capture states set their own settings, so a filtered run preserves the initial ones", async () => {
+  const { STATES } = (await import("../scripts/style-snapshot-states.mjs")) as {
+    STATES: { name: string; prepare?: (command: (data: Record<string, unknown>) => Promise<unknown>, ids: Record<string, unknown>, admin: unknown) => Promise<unknown> }[];
+  };
+  const { mkdtempSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { DatabaseSync } = await import("node:sqlite");
+  // workspace-look's prepare purges fixture pages and banners in the data dir.
+  const data = mkdtempSync(join(tmpdir(), "snap-capture-"));
+  const db = new DatabaseSync(join(data, "flowplan.sqlite"));
+  db.exec("CREATE TABLE pages (id TEXT, title TEXT, deleted_at TEXT); CREATE TABLE users (demo_until TEXT); INSERT INTO users VALUES (NULL);");
+  db.close();
+  // The seed's initial settings, mutated by the prepares' commands.
+  const settings: Record<string, unknown> = { aiEnabled: false, startScreen: "home", settingsLevel: "normal" };
+  let seq = 0;
+  const command = async (body: Record<string, unknown>) => {
+    if (body.action === "admin.ai") settings.aiEnabled = (body.settings as { enabled?: unknown } | undefined)?.enabled;
+    else if (body.action === "profile.startScreen") settings.startScreen = body.startScreen;
+    else if (body.action === "profile.settingsLevel") settings.settingsLevel = body.level;
+    else if (body.action === "page.create") return { id: `created-${++seq}` };
+    return {};
+  };
+  const ids: Record<string, unknown> = { workspaceId: "ws", spaceId: "sp", databaseId: "db", aiBase: "http://ai.invalid" };
+  const admin = {
+    data,
+    origin: "http://x.invalid",
+    api: { post: async (_url: string, opts: { data: { action?: string } }) => ({ ok: () => true, json: async () => (opts.data?.action === "banners.list" ? { banners: [] } : {}) }) },
+  };
+  // A filtered run: only the named states' prepares, in STATES order.
+  const runOnly = async (...names: string[]) => {
+    const wanted = new Set(names);
+    for (const state of STATES) if (wanted.has(state.name)) await state.prepare?.(command, ids, admin);
+  };
+  await runOnly("capture-quick-ai", "phone-start-capture");
+  assert.equal(settings.aiEnabled, false, "the start screen does not inherit the AI state above it");
+  assert.equal(settings.startScreen, "capture");
+  await runOnly("phone-settings-clipper");
+  assert.equal(settings.startScreen, "home", "the phone clipper state restores the start screen on its own");
+  await runOnly("settings-inbound-mail", "workspace-look");
+  assert.equal(settings.settingsLevel, "normal", "the look cleanup restores the level after the inbound-mail state");
+  assert.equal(settings.startScreen, "home");
+  assert.equal(settings.aiEnabled, false);
+});
+
 test("a snapshot is saved as lines and loads again, also in the old one-object form", async () => {
   const { mkdtempSync, writeFileSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
