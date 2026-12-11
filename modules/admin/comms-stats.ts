@@ -217,7 +217,7 @@ async function liveCalls(now: number) {
   const running = await firstNumber(orm.select({ n: count() }).from(calls));
   if (!running) return { calls: 0, people: 0, guests: 0 };
   const members = await firstNumber(orm.select({ n: count() }).from(callMembersTable));
-  const { STALE_MS } = await import("@/modules/calls/store");
+  const { STALE_MS } = await import("@/modules/calls/media-schema");
   const g = schedGuestsTable;
   const guests = await firstNumber(
     orm
