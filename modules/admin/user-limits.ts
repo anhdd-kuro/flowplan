@@ -133,14 +133,18 @@ const parseLimits = (raw: string | null | undefined): UserLimits => {
     return {};
   }
 };
+// Stable field order also lets catalogue imports compare stored limits by JSON.
+export function normalizeGroupLimits(limits: GroupLimits): GroupLimits {
+  const fields = Object.fromEntries(USER_LIMIT_FIELDS.filter((key) => limits[key] != null).map((key) => [key, limits[key]]));
+  return limits.storageMode === "add" ? { ...fields, storageMode: "add" } : fields;
+}
+
 // A group's row; "limit" is the default and not stored.
 const parseGroupLimits = (raw: string | null | undefined): GroupLimits => {
   try {
     const parsed = groupLimitsSchema.safeParse(JSON.parse(raw || "{}"));
     if (!parsed.success) return parseLimits(raw);
-    const out = clean(parsed.data);
-    if (out.storageMode !== "add") delete out.storageMode;
-    return out;
+    return normalizeGroupLimits(parsed.data);
   } catch {
     return {};
   }
@@ -344,7 +348,7 @@ export async function usersUsage() {
 
 const groupTarget = z.string().min(1).max(MAX_DIRECTORY_NAME + 10);
 const groupLimitInput = z.object({ target: groupTarget, limits: groupLimitsSchema.nullable() });
-const upsertGroupLimits = (target: string, limits: string, at: number) =>
+export const upsertGroupLimits = (target: string, limits: string, at: number) =>
   orm
     .insert(groupLimitsTable)
     .values({ target, limits, updated_at: at })
@@ -356,13 +360,13 @@ export async function setGroupLimits(actorId: string, raw: unknown) {
   // 0 means unlimited for a limit; as an add-on it would mean nothing.
   if (b.limits?.storageMode === "add" && b.limits.storageMb === 0) throw new HttpError(400, "Ein Add-on braucht mindestens 1 MB.");
   // "limit" is the default: stored rows only carry storageMode "add".
-  const clean: GroupLimits = Object.fromEntries(Object.entries(b.limits || {}).filter(([k, v]) => v !== null && v !== undefined && !(k === "storageMode" && v !== "add")));
+  const stored = JSON.stringify(normalizeGroupLimits(b.limits ?? {}));
   if (b.limits === null) await orm.delete(groupLimitsTable).where(eq(groupLimitsTable.target, b.target));
   else {
     if (!(await validGroupKey(b.target))) throw new HttpError(404, "Gruppe nicht gefunden.");
-    await upsertGroupLimits(b.target, JSON.stringify(clean), Date.now());
+    await upsertGroupLimits(b.target, stored, Date.now());
   }
-  await audit(actorId, "admin.groupLimits", b.target, b.limits === null ? "removed" : JSON.stringify(clean));
+  await audit(actorId, "admin.groupLimits", b.target, b.limits === null ? "removed" : stored);
   return await groupLimitsView();
 }
 // The rules and the groups to choose from (names for both).
