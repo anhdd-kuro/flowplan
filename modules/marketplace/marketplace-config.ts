@@ -36,9 +36,8 @@ export function marketplaceOrigin(raw: string | undefined = process.env.FLOWPLAN
 export async function marketplaceConfig(): Promise<MarketplaceClientConfig | null> {
   const origin = marketplaceOrigin();
   if (!origin) return null;
-  if (!(await instanceSettings()).marketplace) return null;
-  // The building block "Marketplace & Erweiterungen" off for the instance (#836).
-  if ((await instanceSettings()).modulesOff.includes("marketplace")) return null;
+  const settings = await instanceSettings();
+  if (!settings.marketplace || settings.modulesOff.includes("marketplace")) return null;
   return { origin, version: buildInfo().version || "" };
 }
 

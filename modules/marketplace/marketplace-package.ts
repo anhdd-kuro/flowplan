@@ -41,7 +41,8 @@ import { exportTemplate, importTemplate, TEMPLATE_FORMAT } from "@/modules/templ
 import { exportWorkflow, parseExport, type WorkflowExport } from "@/modules/workflows/portable";
 import { requireWorkflow } from "@/modules/workflows/store";
 import { parseGraph, type WorkflowGraph } from "@/modules/workflows/graph";
-import { nodeSpec } from "@/modules/workflows/catalog";
+import { LINK_RULES_FORMAT, LOOK_FORMAT, MARKETPLACE_FORMAT, MARKETPLACE_KINDS, PACKAGE_LIMITS, type MarketplaceKind } from "@/modules/shared/marketplace-format";
+import { fixedHost, nodeSpec } from "@/modules/workflows/catalog";
 import { BOARD_TEMPLATE_FORMAT, cleanTemplateItems, exportBoardTemplate, importBoardTemplate, portableTemplateItems } from "@/modules/whiteboards/whiteboard-user-templates";
 import { exportLook, FONT_LIMITS, importLook, sniffFont } from "@/modules/appearance/workspace-fonts";
 import { themeCustomFonts, workspaceThemeSchema } from "@/modules/appearance/workspace-theme";
@@ -49,33 +50,12 @@ import { importLinkRules, workspaceLinkRules } from "@/modules/editor-kit/auto-l
 import { AUTO_LINK_LIMITS, autoLinkRuleSchema, ruleProblems } from "@/modules/editor-kit/auto-link";
 import { packageMinVersion } from "./marketplace-config";
 import { referenceGaps, workflowMeta, workflowMetaBytes, WORKFLOW_META_PATH } from "./marketplace-workflow-meta";
-import { MAX_PACKAGE_BYTES, packageFileName, packageTitle } from "@/modules/shared/marketplace-handover";
+import { packageFileName, packageTitle } from "@/modules/shared/marketplace-handover";
 import { STUDY_META_PATH, studyMetaBytes, templateStudyMeta } from "./marketplace-study-meta";
 import { peopleCleaner, publicTemplateContent, type People } from "./marketplace-public-template";
 import type { Identity } from "@/modules/shared/types";
 
-export const MARKETPLACE_FORMAT = "flowplan-marketplace-1";
-export const MARKETPLACE_KINDS = ["document", "database", "workflow", "whiteboard", "appearance", "link-rules"] as const;
-export type MarketplaceKind = (typeof MARKETPLACE_KINDS)[number];
 export const MARKETPLACE_LANGUAGES = ["de", "en", "fr", "zh", "multi"] as const;
-export const LOOK_FORMAT = "flowplan.workspace-look";
-export const LINK_RULES_FORMAT = "flowplan.link-rules";
-export const PACKAGE_LIMITS = {
-  packageBytes: MAX_PACKAGE_BYTES,
-  manifestBytes: 64 * 1024,
-  previewBytes: 1024 * 1024,
-  previews: 4,
-  title: 120,
-  summary: 300,
-  description: 10_000,
-  tags: 10,
-  tag: 32,
-  entries: 300,
-  // Everything unpacked together, nested ZIPs included.
-  unpacked: 60 * 1024 * 1024,
-  workflowBytes: 2 * 1024 * 1024,
-  jsonBytes: 5 * 1024 * 1024,
-} as const;
 
 const localized = (max: number) => z.object({ de: z.string().max(max).optional(), en: z.string().max(max).optional() }).passthrough();
 // Unknown fields are kept (the marketplace adds license, author, marketplace).
@@ -284,7 +264,7 @@ async function publicTemplateZip(zip: Buffer, workspaceId: string) {
 // an import can match by title where one is left.
 export function publicWorkflow(data: WorkflowExport): WorkflowExport {
   const references = Object.fromEntries(
-    Object.entries(data.references).map(([id, ref]) => [id, ref.kind === "person" ? { ...ref, title: "" } : ref.kind === "address" ? { ...ref, title: "" } : ref]),
+    Object.entries(data.references).map(([id, ref]) => [id, ref.kind === "person" || ref.kind === "address" ? { ...ref, title: "" } : ref]),
   );
   const { source: _source, ...rest } = data;
   void _source;
@@ -400,7 +380,7 @@ export async function readPackage(input: Buffer): Promise<ParsedPackage> {
   const payloadBytes = entries.get(manifest.payload);
   if (!payloadBytes) throw fail("Der Inhalt der Vorlage fehlt im Paket.");
   const previews: ParsedPackage["previews"] = [];
-  for (const n of [1, 2, 3, 4]) {
+  for (let n = 1; n <= PACKAGE_LIMITS.previews; n++) {
     const name = [...entries.keys()].find((k) => new RegExp(`^preview/${n}\\.(png|webp|jpe?g)$`, "i").test(k));
     if (!name) continue;
     const bytes = entries.get(name)!;
@@ -539,7 +519,6 @@ export function clearTokens(graph: WorkflowGraph): WorkflowGraph {
 
 // ---- The preview dialog ----
 
-const fixedHost = (url: string) => /^https?:\/\/([^/?#{}\\@\s]+)(?:[/?#]|$)/i.exec(url.trim())?.[1]?.toLowerCase() ?? null;
 export function workflowSummary(data: WorkflowExport) {
   const graph = parseGraph(data.graph);
   const hosts = new Set<string>();

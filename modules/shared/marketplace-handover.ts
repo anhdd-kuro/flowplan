@@ -14,7 +14,9 @@
 //   {type: "flowplan-marketplace-template", id, version, bytes, sha256, …},
 //   accepted only from that origin and from the opener, and only when the
 //   bytes match the checksum.
-export const MAX_PACKAGE_BYTES = 25 * 1024 * 1024;
+import { PACKAGE_LIMITS } from "./marketplace-format";
+
+export const MAX_PACKAGE_BYTES = PACKAGE_LIMITS.packageBytes;
 export const PACKAGE_EXTENSION = ".flowplan-template";
 export const IMPORT_HASH = "#marketplace-import";
 
@@ -121,13 +123,13 @@ export async function checksumMatches(message: TemplateMessage) {
 // template.json `title` of a package built here: the title in the
 // template's own language – the German one for German content when there
 // is one, else the English one (which every new package has, `titles.en`).
-export const packageTitle = (language: string, titles: { de?: string; en?: string }) => ((language === "de" && titles.de?.trim()) || titles.en?.trim() || titles.de?.trim() || "").slice(0, 120);
+export const packageTitle = (language: string, titles: { de?: string; en?: string }) => ((language === "de" && titles.de?.trim()) || titles.en?.trim() || titles.de?.trim() || "").slice(0, PACKAGE_LIMITS.title);
 
 // The publish dialog's title fields, prefilled from the page's title: into
 // the field of the interface language – German for German, English for
 // every other one (the English title is the required one).
 export const publishTitles = (locale: string, name: string) => {
-  const title = name.trim().slice(0, 120);
+  const title = name.trim().slice(0, PACKAGE_LIMITS.title);
   return locale === "de" ? { de: title, en: "" } : { de: "", en: title };
 };
 // What the publish dialog sends to /api/marketplace/package as `meta`.
@@ -136,7 +138,7 @@ export const publishMeta = (f: PublishFields) => ({
   titles: { de: f.titleDe.trim(), en: f.titleEn.trim() },
   summary: { de: f.summaryDe.trim(), en: f.summaryEn.trim() },
   category: f.category,
-  tags: [...new Set(f.tags.split(",").map((x) => x.trim()).filter(Boolean))].slice(0, 10).map((x) => x.slice(0, 32)),
+  tags: [...new Set(f.tags.split(",").map((x) => x.trim()).filter(Boolean))].slice(0, PACKAGE_LIMITS.tags).map((x) => x.slice(0, PACKAGE_LIMITS.tag)),
   language: f.language,
 });
 

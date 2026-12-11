@@ -1319,6 +1319,25 @@
       "names": [
         "DRAWIO_OFFLINE_LIST"
       ]
+    },
+    {
+      "from": "modules/marketplace/marketplace-package.ts",
+      "to": "modules/shared/marketplace-format.ts",
+      "names": [
+        "MARKETPLACE_FORMAT",
+        "MARKETPLACE_KINDS",
+        "MarketplaceKind",
+        "LOOK_FORMAT",
+        "LINK_RULES_FORMAT",
+        "PACKAGE_LIMITS"
+      ]
+    },
+    {
+      "from": "modules/editor-kit/ui/marketplace.tsx",
+      "to": "modules/shared/marketplace-format.ts",
+      "names": [
+        "MarketplaceKind"
+      ]
     }
   ],
   "packages": [

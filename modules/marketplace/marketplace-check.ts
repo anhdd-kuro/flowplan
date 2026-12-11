@@ -41,6 +41,7 @@ import { allow } from "@/modules/platform/action-limits";
 import { buildInfo } from "@/modules/platform/build-info";
 import { englishMessage } from "@/modules/i18n/i18n-errors";
 import { isGuest, requireMember, spaceRole } from "@/modules/workspaces/permissions";
+import { MAX_PACKAGE_BYTES } from "@/modules/shared/marketplace-handover";
 import { readPackage, type ParsedPackage } from "./marketplace-package";
 import { importTemplate } from "@/modules/templates/template-exchange";
 import { applyPageTemplate, type PageTemplate } from "@/modules/templates/page-templates";
@@ -56,7 +57,7 @@ import { workflowLimits } from "@/modules/platform/limits";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 
 export const TOKEN_MARKETPLACE_MISSING = "Dieses API-Token hat keine Berechtigung „Marketplace-Prüfung“.";
-export const CHECK_LIMITS = { bytes: 25 * 1024 * 1024, perWindow: 30, windowMs: 10 * 60_000, issues: 40 } as const;
+export const CHECK_LIMITS = { bytes: MAX_PACKAGE_BYTES, perWindow: 30, windowMs: 10 * 60_000, issues: 40 } as const;
 
 export type CheckIssue = { code: string; de: string; en: string; at?: string };
 export type CheckResult = {
