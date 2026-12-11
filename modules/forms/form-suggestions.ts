@@ -17,30 +17,27 @@ import { cellText } from "@/modules/shared/cell-text";
 import { isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import { databaseFields, getForm } from "./forms";
 import { formSuggestionsAllowed, suggestionScope } from "@/modules/database-model/form-settings";
+import { suggestionKey, SUGGESTION_MIN_CHARS, SUGGESTION_SHOWN } from "@/modules/database-model/form-suggestion-list";
 import type { Identity, Page } from "@/modules/shared/types";
 
-const SUGGESTION_MIN_CHARS = 2;
-const SUGGESTION_LIMIT = 8;
 // Longer values are not suggested; the query is cut to this length too.
-const SUGGESTION_MAX_LENGTH = 200;
+export const SUGGESTION_MAX_LENGTH = 200;
 // The most recent records looked at.
 const SCAN_ROWS = 5000;
 // Requests per person and minute (typing sends one after a short pause).
 export const SUGGESTION_REQUESTS_PER_MINUTE = 60;
 
-const fold = (text: string) => text.trim().replace(/\s+/g, " ").toLocaleLowerCase();
-
 // Distinct values matching the query: those starting with it first, then
 // those containing it; each group by frequency, then by recency. `values`
 // are ordered newest first.
-export function rankSuggestions(values: string[], query: string, limit = SUGGESTION_LIMIT) {
-  const q = fold(query.slice(0, SUGGESTION_MAX_LENGTH));
+export function rankSuggestions(values: string[], query: string, limit = SUGGESTION_SHOWN) {
+  const q = suggestionKey(query.slice(0, SUGGESTION_MAX_LENGTH));
   if (q.length < SUGGESTION_MIN_CHARS) return [];
   const seen = new Map<string, { text: string; count: number; newest: number; prefix: boolean }>();
   values.forEach((raw, index) => {
     const text = raw.trim().replace(/\s+/g, " ");
     if (!text || text.length > SUGGESTION_MAX_LENGTH) return;
-    const key = fold(text);
+    const key = suggestionKey(text);
     // What was typed already is no suggestion.
     if (key === q || !key.includes(q)) return;
     const entry = seen.get(key);
@@ -67,7 +64,7 @@ export async function formSuggestions(token: string, user: Identity | null, fiel
   const field = form.fields.find((f) => f.id === fieldId);
   const scope = field && suggestionScope(field, form.config);
   if (!field || !scope) throw new HttpError(404, "Keine Vorschläge für diese Frage.");
-  if (fold(query).length < SUGGESTION_MIN_CHARS) return [];
+  if (suggestionKey(query).length < SUGGESTION_MIN_CHARS) return [];
   // Raw: the whole row, read as a Page.
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", form.page_id);
   if (!page || await journalLocked(user, page)) return [];
