@@ -18,8 +18,7 @@ import {
   unregisterByDeviceToken,
   unregisterMobileDevice,
 } from "@/modules/mobile/mobile-devices";
-import { isInstanceAdmin, mobileAdminSummary } from "@/modules/mobile/mobile-admin";
-import { updateStatus } from "@/modules/admin/update-check";
+import { isInstanceAdmin, mobileAdminSummary, widgetUpdate } from "@/modules/mobile/mobile-admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -60,8 +59,8 @@ async function handleGET(req: Request, { params }: { params: Promise<{ action: s
     if (action === "admin-summary") {
       // Checked on every call: the admin group of the device's session now.
       if (!isInstanceAdmin(user)) throw new HttpError(403, "Administrator-Gruppe erforderlich.");
-      const update = await updateStatus().catch(() => null);
-      return NextResponse.json(await mobileAdminSummary(Date.now(), update), { headers: { "Cache-Control": "no-store" } });
+      // The stored result of the update check: GitHub is asked in the background (#1055).
+      return NextResponse.json(await mobileAdminSummary(Date.now(), await widgetUpdate()), { headers: { "Cache-Control": "no-store" } });
     }
     const query = new URL(req.url).searchParams;
     return NextResponse.json(await mobileSummary(user, query.get("today"), query.get("zone")), {

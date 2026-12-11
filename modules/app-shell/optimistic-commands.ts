@@ -5,7 +5,7 @@
 // one; everything else waits for the server as before.
 import { cellText } from "@/modules/shared/cell-text";
 import { withDefaults } from "@/modules/database-model/field-defaults";
-import { databaseGroups, groupCellValue, groupingField, subgroupingField } from "@/modules/databases/database-groups";
+import { databaseGroups, groupCellValue, groupingField, subgroupingField } from "@/modules/database-model/database-groups";
 import { orderedGroupRows, orderedRowIds } from "@/modules/database-model/row-order";
 import { orderWorkspaces } from "@/modules/workspaces/workspace-order";
 import type { Bootstrap, Comment, Database, Page, Reaction, Row, View } from "@/modules/shared/types";

@@ -299,8 +299,11 @@ export type View = {
     | "chart"
     | "feed"
     | "sprint"
-    | "study";
+    | "study"
+    | "checklist";
   study?: import("@/modules/shared/study-schema").StudyViewConfig;
+  // "Checkliste" (#1050, modules/database-model/checklist-view.ts).
+  checklist?: import("@/modules/shared/checklist-schema").ChecklistConfig;
   gallery?: import("@/modules/database-model/database-gallery").GalleryConfig;
   feed?: import("@/modules/database-model/database-feed").FeedConfig;
   timeline?: import("@/modules/database-model/database-timeline").TimelineConfig;

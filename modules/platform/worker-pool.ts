@@ -41,6 +41,7 @@ import { contentLocale } from "@/modules/platform/content-locale";
 import { currentTx } from "./db-driver/context";
 import type { AuditEntry } from "./db";
 import { registeredJobWorker, type JobWorkerOptions, type WorkerJobName } from "./job-worker-registry";
+import { measureNative } from "./native-memory";
 
 const IDLE_MS = 60_000;
 export const QUEUE_PER_WORKER = 16;
@@ -314,6 +315,17 @@ export function offThread<T>(
   args: unknown[],
   here: () => Promise<T>,
   options: { timeoutMs?: number; ifFree?: boolean } & PoolJobOptions = {},
+): Promise<T> {
+  // Long jobs: the process's native memory before and after (#1054,
+  // modules/platform/native-memory.ts); the short ones of busy requests (ifFree) not.
+  if (!options.ifFree && isMainThread) return measureNative(`thread.${name}`, () => poolJob(name, args, here, options));
+  return poolJob(name, args, here, options);
+}
+function poolJob<T>(
+  name: WorkerJobName,
+  args: unknown[],
+  here: () => Promise<T>,
+  options: { timeoutMs?: number; ifFree?: boolean } & PoolJobOptions,
 ): Promise<T> {
   const p = pool();
   if (!isMainThread || p.broken || currentTx() || workerCount() === 0) return here();

@@ -59,7 +59,7 @@ import { SPACE_ORDER } from "@/modules/workspaces/space-order";
 import { myTaskTarget, type TaskTargetProblem } from "./my-task-target";
 import { selectedRowTemplate } from "@/modules/databases/row-documents";
 import { databaseSettings } from "@/modules/databases/database-settings";
-import { taskFields } from "./task-database-fields";
+import { taskFields } from "@/modules/database-model/task-database-fields";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
 const api = import("@/modules/api/api");

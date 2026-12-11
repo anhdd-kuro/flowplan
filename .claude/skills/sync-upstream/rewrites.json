@@ -1834,7 +1834,8 @@
       "from": "modules/platform/worker-pool.ts",
       "names": [
         "spawn",
-        "offThread"
+        "offThread",
+        "poolJob"
       ],
       "to": [
         "modules/platform/worker-pool.ts",
@@ -2897,7 +2898,8 @@
         "pushLocal",
         "syncCalendarMapping",
         "syncOwnMapping",
-        "syncDueCalendars"
+        "syncDueCalendars",
+        "caldavAddresses"
       ],
       "to": [
         "modules/calendar/calendar-sync.ts"
@@ -5645,12 +5647,14 @@
     {
       "from": "modules/mobile/mobile-admin.ts",
       "names": [
-        "mobileAdminSummary"
+        "mobileAdminSummary",
+        "count",
+        "measureStorage"
       ],
       "to": [
         "modules/mobile/mobile-admin.ts"
       ],
-      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts); the sign-in count is signinsSince() (new). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: count is split into signinsSince and failingDomains. Storage measurements use the shared uploadBytes query."
     },
     {
       "from": "modules/mobile/mobile-widget-theme.ts",
@@ -7430,7 +7434,8 @@
         "instanceMetrics",
         "workspaceUsage",
         "setWorkspaceQuota",
-        "prometheusMetrics"
+        "prometheusMetrics",
+        "uploadBytes"
       ],
       "to": [
         "modules/admin/instance-ops.ts"
@@ -9386,7 +9391,9 @@
         "syncMetaFromFrontmatter",
         "importTaxonomy",
         "createTag",
-        "saveTag"
+        "saveTag",
+        "tagBranchRenames",
+        "renameTagBranch"
       ],
       "to": [
         "modules/documents/page-properties-server.ts"
@@ -9879,7 +9886,12 @@
         "@media (max-width: 600px) › .instance-banner-text",
         "@media (max-width: 600px) › .instance-banner-link",
         ".main > .instance-banners:first-child .instance-banner:first-child",
-        ".login-column .login-http-note"
+        ".login-column .login-http-note",
+        ".storage-tables",
+        ".storage-tables summary",
+        ".storage-tables ul",
+        ".storage-breakdown .storage-tables li",
+        ".storage-tables code"
       ],
       "to": [
         "modules/admin/ui/admin-operations.tsx",
@@ -13818,7 +13830,11 @@
         ".chat-voice-people",
         ".chat-voice-people li",
         ".chat-voice-people li > span",
-        ".chat-voice-bar"
+        ".chat-voice-bar",
+        ".chat-nav-icon.direct",
+        ".favorite-nav.chat-nav-row span:is(.chat-nav-icon, .chat-avatar-presence)",
+        ".chat-nav-row.selected",
+        ".chat-nav-row:hover"
       ],
       "to": [
         "modules/chat/ui/chat-view.tsx",
@@ -13886,7 +13902,8 @@
         ".chat-presence.dnd",
         ".chat-avatar-presence",
         ".chat-avatar-presence > .chat-presence",
-        ".chat-status-emoji"
+        ".chat-status-emoji",
+        ".chat-avatar-presence > .chat-presence.dnd"
       ],
       "to": [
         "modules/chat/ui/presence.tsx",
@@ -15303,14 +15320,6 @@
       "note": "Untangle (offline, 2026-12-11): OFFLINE_HEADER and the No-Copy header name come from modules/offline/offline-kind.ts; every request of a refresh goes through refreshFetch (credentials and the header), the conflicts/failed storage names through offline-queue.ts queueKeys. Port an upstream fetch of the refresh as a refreshFetch call."
     },
     {
-      "from": "tests/offline-create-server.test.ts",
-      "names": [],
-      "to": [
-        "tests/offline-create-server.test.ts"
-      ],
-      "note": "Untangle (offline, 2026-12-11): claimFileId is imported from modules/files/upload-request.ts (moved there from offline/client-ids.ts)."
-    },
-    {
       "from": "tests/offline-app.test.ts",
       "names": [],
       "to": [
@@ -16048,44 +16057,12 @@
       "note": "Untangle (viewers): removed: nothing called it."
     },
     {
-      "from": "tests/html-scripts-trust.test.ts",
-      "names": [],
-      "to": [
-        "tests/html-scripts-trust.test.ts"
-      ],
-      "note": "Untangle (viewers): HTML_PREVIEW_REMEMBERED_HEADER is read from modules/files/html-files.ts, its owner with the viewer that reads the header (redirects.json)."
-    },
-    {
-      "from": "tests/time-undo-start-1030.test.ts",
-      "names": [],
-      "to": [
-        "tests/time-undo-start-1030.test.ts"
-      ],
-      "note": "Postgres (CI postgres-tests): reset() wrote the time total with json_set(), SQLite-only SQL that the fork's Postgres layer refuses; it reads the cells, sets spent to 0 and writes them back, as the fork's other tests do. Upstream's assertions stay."
-    },
-    {
-      "from": "tests/browser/time-undo-start.spec.ts",
-      "names": [],
-      "to": [
-        "tests/browser/time-undo-start.spec.ts"
-      ],
-      "note": "Upstream's spec looked for the record dialog by the record's title (name /Rechnung/), but the record dialog is named \"Eintrag\" in upstream as in the fork (the Modal title in database-view.tsx); the spec takes the dialog \"Eintrag\" that shows \"Rechnung\". Upstream's steps stay."
-    },
-    {
       "from": "tests/browser/expand-viewer.spec.ts",
       "names": [],
       "to": [
         "tests/browser/expand-viewer.spec.ts"
       ],
-      "note": "Two races of upstream's spec: (1) the viewer's dialog is named after the item it shows (upstream too): after ArrowRight it is \"Ablauf\", so the counter and the picture are no longer inside the dialog \"breit.png\"; the spec reads them from the open viewer (.expand-viewer-count, img.expand-viewer-content), as its later steps do. (2) The panel's width was measured while it still scaled in (menu-in): the spec polls it. Upstream's expectations stay."
-    },
-    {
-      "from": "tests/browser/files-image-viewer.spec.ts",
-      "names": [],
-      "to": [
-        "tests/browser/files-image-viewer.spec.ts"
-      ],
-      "note": "#1046 (upstream) gives the viewer a 6px margin on phones (app/expand-viewer.css), so the click beside the image at 8,8 hit the panel and the viewer stayed open; the spec clicks at 4,4, inside the margin, as expand-viewer.spec.ts does."
+      "note": "Poll the panel width until the opening animation reaches the size upstream asserts."
     },
     {
       "from": "tests/browser/page-tree-drag-render.spec.ts",

@@ -178,7 +178,7 @@ function cellLabels(
   const formatted = new Set(fields.filter((f) => isFormattedText(f, fields)).map((f) => f.id));
   const textOf = (id: string, v: unknown) => (formatted.has(id) ? toPlain(cellText(v)) : cellText(v));
   // People, related records and sprints by the names the table shows
-  // (modules/databases/database-groups.ts); undefined for other properties.
+  // (modules/database-model/database-groups.ts); undefined for other properties.
   const members = new Map(labels.members?.map((m) => [m.id, m.name])),
     sprints = new Map(labels.sprints?.map((m) => [m.id, m.name])),
     byId = new Map(fields.map((f) => [f.id, f]));

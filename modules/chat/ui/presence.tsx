@@ -130,12 +130,12 @@ export function PresenceDot({ presence, withStatus = false, className }: { prese
     <>
       <span
         className={cn(
-          "inline-block size-2 flex-none rounded-[50%] border-[0.09375rem] border-muted-foreground bg-transparent align-middle",
+          "chat-presence inline-block size-2 flex-none rounded-[50%] border-[0.09375rem] border-muted-foreground bg-transparent align-middle",
           state === "online" && "border-ok bg-ok",
           state === "away" && "border-warn",
           state === "busy" && "border-danger bg-danger",
-          presence?.dnd && "shadow-presence-dnd",
           className,
+          presence?.dnd && "shadow-presence-dnd",
         )}
         role="img"
         aria-label={label}

@@ -81,7 +81,13 @@ function partLabel(t: Awaited<ReturnType<typeof useT>>, label: string): string {
 }
 
 // A stacked bar with its legend: shares of a total.
-function Breakdown({ parts, label }: { parts: { key: string; label: string; bytes: number; files?: number }[]; label: string }) {
+function Breakdown({
+  parts,
+  label,
+}: {
+  parts: { key: string; label: string; bytes: number; files?: number; tables?: { table: string; bytes: number }[] }[];
+  label: string;
+}) {
   const t = useT();
   const total = parts.reduce((sum, p) => sum + p.bytes, 0);
   const shown = parts.filter((p) => p.bytes > 0).map((p) => ({ ...p, label: partLabel(t, p.label) }));
@@ -115,6 +121,21 @@ function Breakdown({ parts, label }: { parts: { key: string; label: string; byte
           <li className={cn(LEGEND_ITEM, "block text-muted-foreground")}>{t("Noch nichts gespeichert", "Nothing stored yet")}</li>
         )}
       </ul>
+      {shown
+        .filter((p) => p.tables?.length)
+        .map((p) => (
+          <details key={`${p.key}-tables`} className="mt-2 text-sm-plus">
+            <summary className="cursor-pointer text-muted-foreground">{t("Größte Tabellen in „{group}“", "Largest tables in “{group}”").replace("{group}", p.label)}</summary>
+            <ul className="list-none m-0 mt-1.5 pl-4.5 display-grid gap-1">
+              {p.tables!.map((row) => (
+                <li key={row.table} className="display-grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-sm-plus">
+                  <code className="text-sm wrap-anywhere">{row.table}</code>
+                  <strong className="font-[550] tabular-nums min-w-16 text-right">{bytes(row.bytes)}</strong>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))}
     </div>
   );
 }

@@ -72,7 +72,7 @@ export function ChatOverview({ ctx }: { ctx: ChatContext }) {
     return (
       <li key={c.id}>
         <a href={`#${chatHash(c.id)}`} className={cn("flex items-center gap-2.5 rounded-md px-2.5 py-2 text-secondary-text no-underline hover-any:bg-hover focus-visible:bg-hover", (badge.count || badge.dot) && "font-semibold text-foreground")}>
-          <span className={NAV_ICON} aria-hidden="true">
+          <span className={cn(NAV_ICON, c.kind === "direct" && "w-[1.4375rem]")} aria-hidden="true">
             {c.kind === "direct" ? (
               others.length === 1 ? (
                 <span className={AVATAR_PRESENCE}>

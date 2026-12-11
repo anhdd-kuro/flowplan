@@ -23,7 +23,7 @@ import { matchesFilterGroup } from "@/modules/database-model/database-filters";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { doneRule, isDone, type Automation, type AutomationAction, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import { createsCycle, parentField } from "@/modules/database-model/subtasks";
-import { groupKey, groupingField } from "@/modules/databases/database-groups";
+import { groupKey, groupingField } from "@/modules/database-model/database-groups";
 import type { Field, Identity, Page, Row, View } from "@/modules/shared/types";
 import { latestSlot } from "./automation-schedule";
 import { spawnNextRecord } from "@/modules/database-model/repeat-records";

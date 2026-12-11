@@ -14,7 +14,7 @@ const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, database, pageData } = await import("../modules/api/api");
 const { addGroupSource, freeFieldName, GROUP_SOURCE_NAME } = await import("../modules/databases/board-group-source");
-const { groupingField, databaseGroups, configuredGroups } = await import("../modules/databases/database-groups");
+const { groupingField, databaseGroups, configuredGroups } = await import("../modules/database-model/database-groups");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

@@ -5,7 +5,8 @@ import { eq } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { calendarSyncItemsTable } from "@/modules/platform/db-schema/calendar-sync-items";
 
-export type Attendee = { email: string; name: string };
+// Only the sync stores own, for addresses the record contributed at the last agreement (#1035).
+export type Attendee = { email: string; name: string; own?: boolean };
 // Attendees of the calendar events behind a record (meeting notes).
 export async function syncedAttendees(rowId: string): Promise<Attendee[]> {
   const seen = new Map<string, Attendee>();
@@ -14,7 +15,7 @@ export async function syncedAttendees(rowId: string): Promise<Attendee[]> {
     .from(calendarSyncItemsTable)
     .where(eq(calendarSyncItemsTable.row_id, rowId)))
     try {
-      for (const a of JSON.parse(item.attendees) as Attendee[]) if (a.email && !seen.has(a.email)) seen.set(a.email, a);
+      for (const a of JSON.parse(item.attendees) as Attendee[]) if (a.email && !seen.has(a.email)) seen.set(a.email, { email: a.email, name: a.name || "" });
     } catch {}
   return [...seen.values()];
 }

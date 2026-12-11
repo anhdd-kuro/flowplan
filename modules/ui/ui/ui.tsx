@@ -51,6 +51,7 @@ import {
   ChartBar,
   Article,
   ClipboardText,
+  ListChecks,
   WarningCircle,
   Info,
   Rows,
@@ -147,6 +148,7 @@ export const viewIcons = {
   feed: Article,
   sprint: Flag,
   study: Cards,
+  checklist: ListChecks,
 };
 // Where a Modal with `sheet` is a bottom sheet (app/mobile-ux.css, "Sheets").
 export const SHEET_MEDIA = "(max-width: 600px)";
@@ -319,7 +321,10 @@ export function Modal({
         if (v) return;
         // Escape is the layer's (above); focus leaving a modal dialog closes
         // nothing; nor does the end of a press that began before it opened.
-        if (details.reason === "escape-key" || details.reason === "focus-out" || (details.reason === "outside-press" && !outsidePressCounts())) {
+        // A toast action (such as undoing a timer start) leaves the record open.
+        const target = details.event.target;
+        if (details.reason === "escape-key" || details.reason === "focus-out" ||
+          (details.reason === "outside-press" && (!outsidePressCounts() || (target instanceof Element && target.closest(".toast"))))) {
           details.cancel();
           details.allowPropagation();
           return;
@@ -423,7 +428,8 @@ function hiddenIn(el: HTMLElement, upTo: HTMLElement) {
 // inline alert at the dialog's top; otherwise an error toast of the shell.
 //   showNotice(text)                    – a confirmation, the same way: a neutral
 //                                         notice in the dialog, else an info toast
-// (a toast above a modal takes no clicks: they would reach the dialog).
+// (an alert inside the dialog is read where the reader works; a toast's
+// action above a modal still takes clicks, see the Modal's onOpenChange).
 export type ShownError = ErrorText & { kind: ErrorKind; retry?: () => void };
 type DialogSink = { el: () => HTMLElement | null; show: (e: ShownError) => void; notice: (text: string) => void };
 const dialogSinks: DialogSink[] = [];

@@ -14,7 +14,7 @@ import {
 } from "../modules/databases/database-summary";
 import { view as viewSchema } from "../modules/databases/database-schema";
 import { computedCells, queryRows } from "../modules/database-model/database";
-import { databaseGroups } from "../modules/databases/database-groups";
+import { databaseGroups } from "../modules/database-model/database-groups";
 import { availableLinkedViews } from "../modules/databases/linked-views";
 import { htmlState, escaped } from "../modules/document-model/document-server";
 import type { Field, Row, View, Identity } from "../modules/shared/types";

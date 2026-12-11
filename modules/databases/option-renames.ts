@@ -3,7 +3,7 @@
 // and the server carries everything that stores the old name over to the
 // new one (modules/databases/option-renames-server.ts). Client-safe (no server imports).
 import { z } from "zod";
-import { groupKey, pathCollapseKey } from "./database-groups";
+import { groupKey, pathCollapseKey } from "@/modules/database-model/database-groups";
 import { MAX_ORDERED_ROWS } from "@/modules/database-model/row-order";
 import type { DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import type { FilterGroup, FilterNode, View } from "@/modules/shared/types";

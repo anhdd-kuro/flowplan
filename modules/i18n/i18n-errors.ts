@@ -433,6 +433,7 @@ const exact: Record<string, string> = {
     "This deck reads a side of its cards from the records' document; AI cards need properties for front and back.",
   // The PDF worker thread (modules/files/pdf-text.ts).
   "Der PDF-Worker wurde beendet.": "The PDF worker was stopped.",
+  "Der Prozess für die Dateitexte wurde beendet.": "The process for the file texts was stopped.",
   "Zeitüberschreitung beim Lesen der PDF-Datei.": "Reading the PDF file timed out.",
   // Telling the people the AI meeting summary gave a task to (modules/meetings/meetings.ts).
   "Das kann nur eine Person in Flowplan bestätigen.": "Only a person in Flowplan can confirm this.",
@@ -1003,6 +1004,8 @@ const exact: Record<string, string> = {
   "Dieses API-Token darf nur lesen.": "This API token may only read.",
   "Für eine neue Adresse oder ein anderes Format bitte die Zugangsdaten erneut eingeben.": "For a new address or another format, please enter the credentials again.",
   "Diese Seite ist gesperrt.": "This page is locked.",
+  "Eine Checkliste braucht eine Erledigt-Eigenschaft: ein Kontrollkästchen „Erledigt“ oder einen Status mit einer Option wie „Erledigt“.":
+    "A checklist needs a done property: a checkbox “Done” or a status with an option like “Done”.",
   "Neue Arbeitsbereiche legen auf dieser Instanz nur Admins an.": "On this instance only administrators create new workspaces.",
   "Als Symbol sind ein Emoji, ein Bibliothekssymbol oder ein Bild (PNG, JPEG, WebP bis 100 KB) möglich.": "An icon can be an emoji, a library icon or an image (PNG, JPEG, WebP up to 100 KB).",
   "Kein Zugriff": "No access",
@@ -2166,6 +2169,7 @@ const patterns: [RegExp, string][] = [
   [/^Eine Ansicht „(.+)“ braucht eine Datumseigenschaft; lege zuerst eine an \(add_property mit type date\)\.$/, "A “$1” view needs a date property; create one first (add_property with type date)."],
   [/^Nach „(.+)“ \((.+)\) lässt sich nicht gruppieren\. Möglich: (.*)\.$/s, "“$1” ($2) cannot be grouped by. Possible: $3."],
   [/^„(.+)“ ist keine Datumseigenschaft\. Möglich: (.*)\.$/s, "“$1” is not a date property. Possible: $2."],
+  [/^Eine Checkliste gruppiert nach einer Auswahl-Eigenschaft\. Möglich: (.*)\.$/s, "A checklist groups by a select property. Possible: $1."],
   [/^Das Titelbild kommt aus einer Dateieigenschaft\. Möglich: (.*)\.$/s, "The cover comes from a files property. Possible: $1."],
   [/^Ungültige Ansicht: (.*)$/s, "Invalid view: $1"],
   [/^Eine Datenbank hat höchstens (\d+) Ansichten\.$/, "A database has at most $1 views."],
@@ -2279,7 +2283,9 @@ const patterns: [RegExp, string][] = [
   // Scopes (#136).
   [/^Diesen Tag gibt es schon im Bereich „(.+)“\.$/, "This tag already exists in the space “$1”."],
   [/^Diesen Tag gibt es schon im Bereich „(.+)“\. Zum Zusammenführen „Zusammenführen“ wählen\.$/, "This tag already exists in the space “$1”. To combine them, choose “Merge”."],
-  [/^Eine Eigenschaft mit diesem Namen gibt es schon im Bereich „(.+)“\.$/, "A property with this name already exists in the space “$1”."],
+  // Renaming a tag renames the tags below it (#1045).
+  [/^Einen Tag „(.+)“ gibt es schon – so hieße ein Tag darunter\.$/, "A tag “$1” already exists – a tag below would get this name."],
+  [/^Eine Eigenschaft mit diesem Namen gibt es schon im Bereich „(.+)“\.$/,"A property with this name already exists in the space “$1”."],
   [/^Gleichnamige gibt es schon \((.+)\)\. Wähle „Gleichnamige zusammenführen“ oder benenne sie um\.$/, "Items of the same name exist already ($1). Choose “Merge same-named” or rename them."],
   [/^„(.+)“ wird außerhalb des Zielbereichs verwendet \((.+)\)\. Wähle „Für andere Bereiche kopieren“ oder „Dort entfernen“\.$/, "“$1” is used outside the target space ($2). Choose “Copy for other spaces” or “Remove there”."],
   [/^Die Seiten verwenden Tags oder Eigenschaften, die es am Ziel nicht gibt \((.+)\)\. Wähle für jede: zuordnen, kopieren oder entfernen\.$/, "The pages use tags or properties the destination does not have ($1). Choose for each: map, copy or remove."],

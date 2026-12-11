@@ -11,13 +11,33 @@
 //   addresses or workspace names;
 // - with the statistics switched off (FLOWPLAN_METRICS=off or in the
 //   administration) the live numbers and the chart are left out.
+//
+// Fast (#1055): only what the widgets show, independent parts at once, the
+// workspaces' storage (a pass over every file) kept for a minute per
+// process and refreshed in the background, and the update check answered
+// from its stored result – the request never waits on GitHub.
+
 import { adminGroup } from "@/modules/auth/auth";
-import { adminSummary } from "@/modules/admin/admin-summary";
-import { diskUsage, liveNumbers, metricsSetting } from "@/modules/admin/metrics";
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, count, eq, gte, isNotNull, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { opsEventsTable } from "@/modules/platform/db-schema/ops-events";
-import type { UpdateStatus } from "@/modules/admin/update-check";
+import { customDomainsTable } from "@/modules/platform/db-schema/custom-domains";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { databaseBytes } from "@/modules/platform/db";
+import { hourly } from "@/modules/admin/admin-summary";
+import { activeAlerts, storedMaintenance, workerStatuses } from "@/modules/admin/admin-ops";
+import { buildInfo } from "@/modules/platform/build-info";
+import { encryptionKeyStatus } from "@/modules/platform/encryption";
+import { pendingRestore } from "@/modules/admin/instance-backup";
+import { uploadBytes, workspaceUsage } from "@/modules/admin/instance-ops";
+import { ldapStatus } from "@/modules/auth/ldap-auth";
+import { mailStatus } from "@/modules/notifications/mail";
+import { diskUsage, liveNumbers, metricsSetting, requestSeries } from "@/modules/admin/metrics";
+import { scheduledBackupStatus } from "@/modules/admin/scheduled-backup";
+import { markdownExportStatus } from "@/modules/admin/scheduled-markdown-export";
+import { storageStatus } from "@/modules/platform/storage";
+import { knownUpdate, updateStatus, type UpdateStatus } from "@/modules/admin/update-check";
 import type { Identity } from "@/modules/shared/types";
 
 // The person behind a device token administers the instance (the same rule
@@ -33,11 +53,92 @@ export const ADMIN_NOTICES = ["restore", "quota", "backupOff", "mailOff", "domai
 export type AdminProblem = (typeof ADMIN_PROBLEMS)[number];
 export type AdminNotice = (typeof ADMIN_NOTICES)[number];
 
+const DAY = 86_400_000;
+// As modules/admin/admin-summary.ts: from this share of its quota a workspace counts
+// as nearly full.
+const NEARLY_FULL = 0.9;
+// How long the storage figures are reused before a refresh starts.
+export const STORAGE_MAX_AGE_MS = 60_000;
+
 const midnight = (now: number) => {
   const d = new Date(now);
   d.setHours(0, 0, 0, 0);
   return d.getTime();
 };
+async function failingDomains() {
+  const [row] = await orm.select({ n: count() }).from(customDomainsTable).where(isNotNull(customDomainsTable.last_error));
+  return row?.n ?? 0;
+}
+
+// The storage figures of the widgets, measured together: the sizes, the
+// workspaces' usage against their quotas (also for the storage alert) and
+// the fullest one's share.
+async function measureStorage(now: number) {
+  const [usage, demos, database, uploads] = await Promise.all([
+    workspaceUsage(),
+    orm.select({ id: workspacesTable.id }).from(workspacesTable)
+      .innerJoin(usersTable, eq(usersTable.id, workspacesTable.created_by))
+      .where(isNotNull(usersTable.demo_until)),
+    databaseBytes(),
+    uploadBytes(),
+  ]);
+  const demo = new Set(demos.map((w) => w.id));
+  const limit = (w: (typeof usage)[number]) => w.effectiveQuotaMb * 1024 * 1024;
+  // Demo workspaces don't count, nor one that uses nothing of its quota
+  // (as the tile of modules/admin/admin-summary.ts).
+  const fullest = usage
+    .filter((w) => w.effectiveQuotaMb > 0 && !demo.has(w.id))
+    .map((w) => w.bytes / limit(w))
+    .filter((share) => share >= 0.0005)
+    .sort((a, b) => b - a)[0];
+  return {
+    at: now,
+    bytes: database + uploads,
+    workspaces: usage.length,
+    nearlyFull: usage.filter((w) => w.effectiveQuotaMb > 0 && w.bytes >= limit(w) * NEARLY_FULL).length,
+    fullest: fullest === undefined ? null : Math.round(fullest * 1000) / 1000,
+    // For activeAlerts (names only go into the alert's detail, not here).
+    usage: usage.map((w) => ({ id: w.id, name: "", bytes: w.bytes, quotaMb: w.effectiveQuotaMb })),
+  };
+}
+type StorageFacts = Awaited<ReturnType<typeof measureStorage>>;
+const cache = globalThis as unknown as { flowplanMobileAdminStorage?: { value: StorageFacts | null; pending: Promise<StorageFacts> | null } };
+const storageCache = () => (cache.flowplanMobileAdminStorage ??= { value: null, pending: null });
+
+// Younger than a minute: as it is. Older: the last figures now and a new
+// measurement in the background (after this answer has gone). None yet
+// (the first call of a process): measured now.
+async function storageFacts(now: number): Promise<StorageFacts> {
+  const c = storageCache();
+  if (c.value && now - c.value.at < STORAGE_MAX_AGE_MS && now >= c.value.at) return c.value;
+  if (!c.pending) {
+    const stale = !!c.value;
+    c.pending = (async () => {
+      if (stale) await new Promise((resolve) => setTimeout(resolve, 0));
+      return (c.value = await measureStorage(now));
+    })().finally(() => {
+      c.pending = null;
+    });
+  }
+  if (c.value) {
+    c.pending.catch(() => {});
+    return c.value;
+  }
+  return await c.pending;
+}
+// For tests: the running refresh, and forgetting the figures.
+export const storageRefresh = () => storageCache().pending;
+export function resetMobileAdminCache() {
+  cache.flowplanMobileAdminStorage = { value: null, pending: null };
+}
+
+// The newer release as the last check found it; when that answer is older
+// than a day, the check runs in the background (with its own timeout) and
+// the next call shows its result.
+export async function widgetUpdate(fetcher: typeof fetch = fetch): Promise<UpdateStatus | null> {
+  updateStatus(fetcher).catch(() => null);
+  return await knownUpdate().catch(() => null);
+}
 
 // Successful sign-ins since `at`.
 async function signinsSince(at: number) {
@@ -50,25 +151,43 @@ async function signinsSince(at: number) {
 }
 
 export async function mobileAdminSummary(now = Date.now(), update: UpdateStatus | null = null) {
-  const s = await adminSummary(now, update);
+  const [storage, workers, backup, mirror, mail, exports, ldap, domainsFailing, maintenance, metrics] = await Promise.all([
+    storageFacts(now),
+    workerStatuses(now),
+    scheduledBackupStatus(),
+    storageStatus(),
+    mailStatus(),
+    markdownExportStatus(),
+    ldapStatus(),
+    failingDomains(),
+    storedMaintenance(),
+    metricsSetting(),
+  ]);
+  const [alerts, live] = await Promise.all([
+    activeAlerts(now, storage.usage),
+    metrics.enabled
+      ? Promise.all([liveNumbers(now), requestSeries("24h", now), signinsSince(midnight(now))])
+      : null,
+  ]);
+  const failingWorkers = workers.filter((w) => w.active && w.error && (w.errorAt ?? 0) >= now - DAY).length;
+  const lastExport = exports.runs.reduce<(typeof exports.runs)[number] | null>((a, r) => (!a || r.at > a.at ? r : a), null);
   const problems: AdminProblem[] = [];
   const notices: AdminNotice[] = [];
-  if (s.monitoring.failingWorkers.length) problems.push("workers");
-  if (s.monitoring.alerts.length) problems.push("alerts");
-  if (s.storage.backup.failed) problems.push("backup");
-  if (s.storage.s3?.failing) problems.push("s3");
-  if (s.security.problem) problems.push("key");
-  if (s.mail.configured && s.mail.failed) problems.push("mail");
-  if (s.export.failed) problems.push("export");
-  if (s.signin.ldapError) problems.push("ldap");
-  if (s.storage.restorePending) notices.push("restore");
-  if (s.workspaces.nearlyFull) notices.push("quota");
-  if (!s.storage.backup.enabled) notices.push("backupOff");
-  if (!s.mail.configured) notices.push("mailOff");
-  if (s.extensions.domainsFailing) notices.push("domains");
-  if (s.maintenance.state) notices.push("maintenance");
-  const metrics = (await metricsSetting()).enabled;
-  const live = metrics ? (await liveNumbers(now)) : null;
+  if (failingWorkers) problems.push("workers");
+  if (alerts.length) problems.push("alerts");
+  if (backup.last?.error) problems.push("backup");
+  if (mirror.enabled && mirror.failing) problems.push("s3");
+  if (encryptionKeyStatus().problem) problems.push("key");
+  if (mail.configured && mail.failed) problems.push("mail");
+  // A failed run only counts while the export is on (#73).
+  if (exports.pages.length > 0 && lastExport?.error) problems.push("export");
+  if (ldap.lastSync && !ldap.lastSync.ok) problems.push("ldap");
+  if (pendingRestore()) notices.push("restore");
+  if (storage.nearlyFull) notices.push("quota");
+  if (!backup.enabled) notices.push("backupOff");
+  if (!mail.configured) notices.push("mailOff");
+  if (domainsFailing) notices.push("domains");
+  if (maintenance && maintenance.end > now) notices.push("maintenance");
   const disk = diskUsage();
   return {
     at: now,
@@ -77,32 +196,35 @@ export async function mobileAdminSummary(now = Date.now(), update: UpdateStatus 
       problems,
       notices,
       // For the badges: how many workers fail, how many workspaces are nearly full.
-      failingWorkers: s.monitoring.failingWorkers.length,
-      nearlyFull: s.workspaces.nearlyFull,
+      failingWorkers,
+      nearlyFull: storage.nearlyFull,
     },
-    version: s.general.version,
-    update: s.general.update,
-    uptimeSeconds: s.general.uptimeSeconds,
-    backup: { enabled: s.storage.backup.enabled, lastAt: s.storage.backup.lastAt, failed: s.storage.backup.failed },
+    version: buildInfo().version,
+    update: update ? update.latest : null,
+    uptimeSeconds: Math.round(process.uptime()),
+    backup: { enabled: backup.enabled, lastAt: backup.last?.at ?? null, failed: !!backup.last?.error },
     // null: statistics switched off.
     live: live
       ? {
-          activeNow: live.activeNow,
-          requestsPerMinute: live.requestsPerMinute,
-          errorRate: Math.round(live.errorRate * 10_000) / 10_000,
-          errorsHour: live.errorsHour,
-          signinsToday: await signinsSince(midnight(now)),
+          activeNow: live[0].activeNow,
+          requestsPerMinute: live[0].requestsPerMinute,
+          errorRate: Math.round(live[0].errorRate * 10_000) / 10_000,
+          errorsHour: live[0].errorsHour,
+          signinsToday: live[2],
           // Requests per hour, the last 24 hours, oldest first (null: not collected).
-          requests24h: s.charts.requests24h,
+          requests24h: hourly(live[1].points.map((p) => p.requests)),
         }
       : null,
     storage: {
-      bytes: s.storage.bytes,
+      bytes: storage.bytes,
       disk: disk ? { total: disk.total, free: disk.free } : null,
       // The fullest workspace with a quota: its share only, not its name.
-      fullestQuota: s.workspaces.fullest ? s.workspaces.fullest.share : null,
-      nearlyFull: s.workspaces.nearlyFull,
-      workspaces: s.workspaces.total,
+      fullestQuota: storage.fullest,
+      nearlyFull: storage.nearlyFull,
+      workspaces: storage.workspaces,
+      // When these figures were measured (kept up to a minute, a little
+      // longer between rare calls).
+      measuredAt: storage.at,
     },
   };
 }

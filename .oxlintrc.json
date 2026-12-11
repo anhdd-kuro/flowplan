@@ -320,7 +320,7 @@
 // modules/calls/ui and chat-call.tsx (chat-message, chat-message-text for .ai-md, chat-mention,
 // chat-page-link, chat-header, chat-call-start, chat-bookmark, chat-composer, chat-composer-files,
 // chat-files, chat-file-clip, chat-nav-count, chat-status-emoji, chat-voice-bar, chat-voice-people,
-// cs-linked-page, chat-section).
+// cs-linked-page, chat-section, chat-avatar-presence, chat-presence, chat-nav-title).
 // and in modules/tasks/ui (unit U4+) also:
 //   leading-[1.*], font-[450|550|650], tracking-[*em]  the old line heights, weights and letter spacing
 //   *-[calc(*], *-[min(*]  sizes the old CSS computed (the target panel, the bottom room of the list)
@@ -1349,7 +1349,7 @@
               "space-caret", "reaction-picker", "call-running", "mine", "call-running-dot", "avatar", "small",
               "chat-message", "chat-message-text", "chat-mention", "chat-page-link", "chat-header", "chat-call-start", "chat-bookmark", "chat-composer",
               "chat-composer-files", "chat-files", "chat-file-clip", "chat-nav-count", "chat-status-emoji", "chat-voice-bar", "chat-voice-people",
-              "cs-linked-page", "chat-section", "self", "channel", "locked", "nav-section-title", "nav-section-tools", "space-name", "space-tree", "sidebar-empty"
+              "chat-avatar-presence", "chat-presence", "chat-nav-title", "cs-linked-page", "chat-section", "self", "channel", "locked", "nav-section-title", "nav-section-tools", "space-name", "space-tree", "sidebar-empty"
             ]
           }
         ],

@@ -12,7 +12,7 @@ import {
   groupingField,
   subgroupingField,
   databaseSubgroups,
-} from "./database-groups";
+} from "@/modules/database-model/database-groups";
 import { validateCellPatch } from "./database-operations";
 import {
   MAX_ORDERED_ROWS,

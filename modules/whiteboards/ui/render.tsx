@@ -5,7 +5,7 @@ import { LibraryIcon } from "@/modules/ui/ui/library-icons";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { placeholderKey, usePlaceholder } from "@/modules/files/ui/image-placeholder";
 import { safeImageSource, type WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
-import { connectorGeometry, contentBounds, shapePath } from "@/modules/whiteboards/whiteboard-geometry";
+import { connectorGeometry, connectorLabelBox, contentBounds, shapePath } from "@/modules/whiteboards/whiteboard-geometry";
 import { gridDotRadius, gridLevels } from "@/modules/whiteboards/whiteboard-grid";
 import { displayText } from "@/modules/database-model/field-format";
 import type { RowCardData, RowCardProp } from "@/modules/whiteboards/whiteboard-cards";
@@ -379,16 +379,19 @@ function ShapeBody({
               __html: markerSvg(connectorEnds(item).end, b, endDir, width, color, colors.fill("#ffffff")) + markerSvg(connectorEnds(item).start, a, startDir, width, color, colors.fill("#ffffff")),
             }}
           />
-          {item.text && (
-            <foreignObject
-              x={(a.x + b.x) / 2 - 80}
-              y={(a.y + b.y) / 2 - 14}
-              width={160}
-              height={28}
-            >
-              <div className="wb-connector-label">{item.text}</div>
-            </foreignObject>
-          )}
+          {/* Centred on the route on a pill of the canvas colour, so the
+              line never touches the text (#1053, modules/whiteboards/whiteboard-geometry.ts). */}
+          {item.text &&
+            (() => {
+              const box = connectorLabelBox({ a, b, d }, item.text);
+              return (
+                <foreignObject x={box.x} y={box.y} width={box.w} height={box.h} className="wb-connector-label-box">
+                  <div className="wb-connector-label">
+                    <span className="wb-connector-pill">{item.text}</span>
+                  </div>
+                </foreignObject>
+              );
+            })()}
         </g>
       );
     }

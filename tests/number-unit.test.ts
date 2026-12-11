@@ -11,7 +11,7 @@ import {
 } from "../modules/database-model/field-format";
 import { columnSummary, summaryText } from "../modules/databases/database-summary";
 import { field as fieldSchema } from "../modules/databases/database-schema";
-import { databaseGroups } from "../modules/databases/database-groups";
+import { databaseGroups } from "../modules/database-model/database-groups";
 import { clipboardCell } from "../modules/databases/database-clipboard";
 import { csvImporter, databaseCsv } from "../modules/databases/database-csv";
 import type { Field, Row } from "../modules/shared/types";

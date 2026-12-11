@@ -8,6 +8,24 @@
       "issues": [
         1046
       ]
+    },
+    {
+      "de": "Verschachtelte Tags: Schreib einen Tag als Pfad, etwa „Gesundheit/Haut/Ekzem“ – er zählt dann auch als „Gesundheit/Haut“ und „Gesundheit“. #Gesundheit in der Suche, die Tag-Übersicht (jetzt als Baum) und Filter wie „ist eines von“ finden alles darunter; Umbenennen nimmt die Tags darunter mit.",
+      "en": "Nested tags: write a tag as a path, such as “Health/Skin/Eczema” – it then also counts as “Health/Skin” and “Health”. #Health in the search, the tag overview (now a tree) and filters such as “is any of” find everything below; renaming a tag renames the tags below it.",
+      "fr": "Étiquettes imbriquées : écris une étiquette comme un chemin, par ex. « Santé/Peau/Eczéma » : elle compte aussi comme « Santé/Peau » et « Santé ». #Santé en recherche, la vue des étiquettes (en arbre) et les filtres « est l’un de » trouvent tout le dessous ; renommer emporte les sous-étiquettes.",
+      "zh": "嵌套标签：把标签写成路径，例如“健康/皮肤/湿疹”——它同时也算作“健康/皮肤”和“健康”。搜索中的 #健康、标签总览（现为树形）以及“是其中之一”等筛选都会找到其下的所有内容；重命名标签时其下的标签也会一并重命名。",
+      "issues": [
+        1045
+      ]
+    },
+    {
+      "de": "Neue Ansicht „Checkliste“ für Aufgabendatenbanken: große Kästchen zum Abhaken, kleine Angaben wie Menge, Gruppen nach einer Auswahl. Erledigtes klappt als „Erledigt (n)“ ans Ende, „+ Hinzufügen“ übernimmt Gruppe und Filter, dazu „Erledigte löschen“ und „Alle wieder öffnen“. Auch offline.",
+      "en": "New “Checklist” view for task databases: large boxes to tick off, small details such as quantity or due date, groups by a select property. Completed records fold into “Completed (n)”, “+ Add” takes the group’s and filters’ values, “Delete completed” and “Mark all as open” tidy up. Offline too.",
+      "fr": "Nouvelle vue « Liste de contrôle » pour les bases de tâches : grandes cases à cocher, petits détails (quantité, échéance), groupes par sélection. Les terminées se replient dans « Terminées (n) », « + Ajouter » reprend groupe et filtres, « Supprimer les terminées » fait le tri. Aussi hors ligne.",
+      "zh": "任务数据库新增“清单”视图：用大复选框逐项勾选，每条记录一行，最多显示三项小信息（例如数量、截止日期、负责人），可按单选属性分组。已完成的记录折叠到末尾的“已完成 (n)”中；“+ 添加”会按分组和筛选条件的值创建记录；“删除已完成”和“全部标为未完成”帮你整理清单。离线时同样可用。",
+      "issues": [
+        1050
+      ]
     }
   ],
   "improvements": [
@@ -73,7 +91,70 @@
       "issues": [
         1031
       ]
+    },
+    {
+      "de": "CalDAV-Synchronisierung: Unter „Ort und Teilnehmer“ einer Kalender-Ansicht wird eine Text-Eigenschaft zum Ort (in beide Richtungen) und – eingeschaltet – E-Mail-, Personen- oder Relations-Eigenschaften zu Teilnehmern. Mit deinem Kalender-Konto als Organisator kann der Server einladen.",
+      "en": "CalDAV sync: “Location and attendees” in a calendar view’s settings turns a text property into the event’s location (both ways) and – when switched on – e-mail, person or relation properties into attendees. Your calendar account is the organizer, so the server can send invitations.",
+      "fr": "Synchro CalDAV : « Lieu et participants » d’une vue calendrier fait d’une propriété texte le lieu (dans les deux sens) et – une fois activé – de propriétés e-mail, personne ou relation les participants. Votre compte est l’organisateur : le serveur peut envoyer des invitations.",
+      "zh": "CalDAV 同步：日历视图设置中的“地点和参与者”可将文本属性作为日程地点（双向同步），开启后还可将电子邮件、人员或关联属性中的地址作为参与者。你的日历账户是组织者，因此服务器可以发送邀请。",
+      "issues": [
+        1035
+      ]
+    },
+    {
+      "de": "Checklisten in Dokumenten: „Erledigte löschen“ im Blockmenü und im Rechtsklick-Menü nimmt die abgehakten Aufgaben einer Liste in einem Schritt heraus – nach einer Rückfrage mit der Anzahl, rückgängig mit ⌘Z / Strg+Z. Offene Unteraufgaben bleiben und rücken eine Ebene hoch.",
+      "en": "Checklists in documents: “Delete checked items” in the block menu and the right-click menu removes the ticked tasks of one list in one step – after a question with the count, undone with ⌘Z / Ctrl+Z. Open subtasks stay and move up one level.",
+      "fr": "Listes de contrôle dans les documents : « Supprimer les éléments cochés » dans le menu du bloc et le menu contextuel retire d’un coup les tâches cochées d’une liste – après confirmation avec leur nombre, annulable avec ⌘Z / Ctrl+Z. Les sous-tâches ouvertes restent et remontent d’un niveau.",
+      "zh": "文档中的清单：在块菜单和右键菜单中选择“删除已勾选项”，即可一步移除该清单中已勾选的任务——会先显示数量并请你确认，可用 ⌘Z / Ctrl+Z 撤销。未完成的子任务会保留并上移一级。",
+      "issues": [
+        1052
+      ]
+    },
+    {
+      "de": "Einstellungen → Instanz → Benutzer: Statt „Gerade da“ gibt es die Filter „Live“ (Flowplan gerade offen und in Benutzung), „Heute aktiv“ (seit Mitternacht) und „Aktiv (30 Tage)“, dazu DAU, WAU und MAU neben der Zahl der Konten. Einen grünen Punkt hat nur, wer live ist.",
+      "en": "Settings → Instance → Users: instead of “Here now”, the filters are “Live” (Flowplan open and in use right now), “Active today” (since midnight) and “Active (30 days)”, with DAU, WAU and MAU next to the number of accounts. Only people who are live get a green dot.",
+      "fr": "Paramètres → Instance → Utilisateurs : au lieu de « En ce moment », les filtres sont « En direct » (Flowplan ouvert et utilisé), « Actifs aujourd’hui » (depuis minuit) et « Actifs (30 jours) », avec DAU, WAU et MAU à côté du nombre de comptes. Seules les personnes en direct ont un point vert.",
+      "zh": "设置 → 实例 → 用户：“正在这里”换成了筛选项“实时”（Flowplan 正打开并在使用中）、“今日活跃”（自午夜起）和“活跃（30 天）”，账户数旁边还显示 DAU、WAU 和 MAU。只有在线的人才显示绿点。",
+      "issues": [
+        1056
+      ]
     }
   ],
-  "fixes": []
+  "fixes": [
+    {
+      "de": "Formatierte Textfelder: Ein Unterstrich mitten im Wort wird nicht mehr mit einem Backslash davor gespeichert. API und MCP lesen IDs und Slugs wieder unverändert; bereits gespeicherte Werte werden einmalig bereinigt.",
+      "en": "Formatted text properties: an underscore inside a word is no longer stored with a backslash in front of it, so the API and MCP read IDs and slugs back unchanged; values already stored are cleaned up once.",
+      "issues": [
+        1051
+      ]
+    },
+    {
+      "de": "Whiteboard: Die Beschriftung einer Verbindungslinie liegt jetzt mittig auf der Linie, auf einem Hintergrund in der Farbe der Fläche – Linie und Text berühren sich nicht mehr. Für gerade, gewinkelte und gebogene Linien, hell und dunkel, in jedem Zoom und in den Exporten.",
+      "en": "Whiteboard: a connector’s label now sits centred on its line, on a background in the board’s colour, so line and text no longer touch. For straight, elbow and curved connectors, light and dark, at any zoom and in the exports.",
+      "issues": [
+        1053
+      ]
+    },
+    {
+      "de": "App-Widgets für Administratoren: Die Übersicht der Instanz lädt auch bei großen Datenbanken in Millisekunden statt Sekunden. Der Speicher pro Arbeitsbereich wird einmal pro Minute im Hintergrund gezählt, und die Suche nach neuen Versionen hält die Antwort nicht mehr auf.",
+      "en": "Admin widgets in the app: the instance overview now loads in milliseconds instead of seconds, even with large databases. Storage per workspace is counted once a minute in the background, and the check for new versions no longer holds up the answer.",
+      "issues": [
+        1055
+      ]
+    },
+    {
+      "de": "Arbeitsspeicher: Texterkennung und das Lesen von PDFs für die Suche laufen jetzt in einem kurzlebigen eigenen Prozess, der seinen Speicher beim Beenden zurückgibt; vorher behielt der Hauptprozess nach großen Fotos dauerhaft Hunderte MB. Die Überwachung zeigt, was den nativen Speicher wachsen ließ.",
+      "en": "Memory: text recognition and reading PDFs for the search now run in a short-lived process of their own that gives its memory back when it ends; before, the main process kept hundreds of MB for good after large photos. The monitoring shows what grew native memory.",
+      "issues": [
+        1054
+      ]
+    },
+    {
+      "de": "Chat: In der Seitenleiste zeigen Direktnachrichten das Bild oder die Initialen der Person wieder als ganzen Kreis, mit dem vollständigen Statuspunkt unten rechts. Lange Namen werden mit … gekürzt, hell und dunkel, bei jeder Breite der Seitenleiste.",
+      "en": "Chat: direct messages in the sidebar show the person’s picture or initials as a whole circle again, with the full status dot at its bottom right. Long names are shortened with …, light and dark, at any sidebar width.",
+      "issues": [
+        1081
+      ]
+    }
+  ]
 }
