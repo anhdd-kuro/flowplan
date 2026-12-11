@@ -25,21 +25,21 @@ export function ErrorIssueDialog({ report, onClose }: { report: PublicErrorRepor
     [t("Protokoll", "Logs"), issue.fields.logs],
   ];
   return (
-    <Modal open onClose={onClose} title={t("GitHub-Issue: Vorschau", "GitHub issue: preview")} className="error-issue-dialog" wide sheet>
-      <div className="error-issue">
+    <Modal open onClose={onClose} title={t("GitHub-Issue: Vorschau", "GitHub issue: preview")} wide sheet>
+      <div className="display-grid min-w-0 grid-cols-1 gap-2">
         <p className="muted">
           {t(
             "Genau das steht im neuen Issue, das GitHub in einem neuen Tab öffnet – erst dein Klick dort auf „Create“ schickt es ab. Keine Fehler-IDs, keine Instanz- oder Hostnamen, keine Rollen.",
             "Exactly this goes into the new issue that GitHub opens in a new tab – only your click on “Create” there sends it. No error IDs, no instance or host names, no roles.",
           )}
         </p>
-        <h3 className="mon-subhead">{t("Titel", "Title")}</h3>
+        <h3 className="mon-subhead m-0 mt-1.5">{t("Titel", "Title")}</h3>
         <pre className={issuePreviewStack} tabIndex={0}>
           {issue.title}
         </pre>
         {fields.map(([label, text]) => (
           <section key={label} aria-label={label}>
-            <h3 className="mon-subhead">{label}</h3>
+            <h3 className="mon-subhead m-0 mt-1.5">{label}</h3>
             <pre className={issuePreviewStack} tabIndex={0}>
               {text}
             </pre>

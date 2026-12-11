@@ -18462,6 +18462,17 @@
     {
       "from": "app/admin-monitoring.css",
       "names": [
+        ".error-issue",
+        ".error-issue .mon-subhead"
+      ],
+      "to": [
+        "modules/settings/ui/admin/error-issue-dialog.tsx"
+      ],
+      "note": "Tailwind: the issue preview owns its single-column layout and heading margins. Monitoring keeps the shared subheading typography."
+    },
+    {
+      "from": "app/admin-monitoring.css",
+      "names": [
         ".mon-errors-tools",
         ".mon-errors-slot",
         ".mon-error-marks",
