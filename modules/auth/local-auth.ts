@@ -42,7 +42,8 @@ import { loopbackHost, plainHttpInstance } from "@/modules/platform/instance-htt
 import { mailConfig, queueLinkMail } from "@/modules/notifications/mail";
 import type { User } from "@/modules/shared/types";
 import { allow } from "@/modules/platform/action-limits";
-import { lockedOut } from "./dormant-accounts";
+import { lockedOut } from "./dormant-state";
+import { keepConfirmed, takeKeepToken } from "./unconfirmed-keep";
 import { addressKey } from "@/modules/platform/client-address";
 import { recordOpsEvent } from "@/modules/platform/ops-events";
 import { blockedAddress, securityEvent } from "./security-events";
@@ -559,7 +560,7 @@ export async function confirmAddress(userId: string) {
   await orm.update(la).set({ email_verified: 1 }).where(eq(la.user_id, userId));
   await orm.update(usersTable).set({ email_verified: 1 }).where(eq(usersTable.id, userId));
   // A pending deletion for the unconfirmed address ends (#436).
-  await (await import("./unconfirmed-deletion")).keepConfirmed(userId);
+  await keepConfirmed(userId);
   // Raw: a whole-row read of users (the User handed on).
   const user = await one<User>("SELECT * FROM users WHERE id=?", userId);
   if (user) await acceptInvites(user, true);
@@ -581,7 +582,7 @@ export async function verifyEmail(token: string, registrant?: string | null, sig
   let userId = await takeToken(token, "verify");
   let here = false;
   if (!userId) {
-    userId = await (await import("./unconfirmed-deletion")).takeKeepToken(token);
+    userId = await takeKeepToken(token);
     if (userId && signedIn === undefined) signedIn = (await currentUser().catch(() => null))?.id ?? null;
     here = !!userId && signedIn === userId;
     if (here) registrant = userId;
@@ -596,7 +597,7 @@ export async function verifyEmail(token: string, registrant?: string | null, sig
       for (const table of ["sessions", "passkeys", "api_tokens", "mobile_devices", "app_devices", "user_totp", "user_identities"])
         await run(`DELETE FROM ${table} WHERE user_id=?`, userId);
     });
-    await (await import("./unconfirmed-deletion")).keepConfirmed(userId);
+    await keepConfirmed(userId);
     return { userId, setPassword: await issueToken(userId, "reset") };
   }
   await confirmAddress(userId);

@@ -35,8 +35,8 @@ import { addInviteGroups } from "@/modules/workspaces/invite-groups";
 import { cookieName } from "./session-cookie";
 
 export { cookieName } from "./session-cookie";
-export const hash = (value: string) =>
-  createHash("sha256").update(value).digest("hex");
+import { hash } from "./hash";
+export { hash };
 // The admin group and who belongs to it (modules/auth/admin-ids.ts):
 // cut out so the security detection rules can name the administrators
 // without importing all of this file; re-exported here for the

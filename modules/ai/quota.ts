@@ -65,6 +65,7 @@ import type { Identity } from "@/modules/shared/types";
 import { Temporal, validZone } from "@/modules/shared/date-values";
 import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
+import { dispatchPushNow } from "@/modules/notifications/push-dispatch";
 import { costOf, instanceAiSettings, priceRank, type AiPrice } from "./settings";
 import { personGroupKeys, validGroupKey } from "@/modules/auth/person-groups";
 import {
@@ -594,8 +595,7 @@ async function alertInstance(settings: QuotaSettings, now: number) {
     for (const admin of await adminUserIds())
       await orm.insert(notificationsTable).values({ id: id(), user_id: admin, body: instanceAlertText(state.period, level, end), kind: "ai_quota", link: "#settings/instance/ai/quotas" });
     try {
-      const { dispatchPush } = await import("@/modules/notifications/push");
-      await dispatchPush();
+      await dispatchPushNow();
     } catch {}
   }
   // Old periods' rows go.

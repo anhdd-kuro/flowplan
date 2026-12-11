@@ -6642,7 +6642,7 @@
       "to": [
         "modules/mobile/mobile-devices.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the installation read and its removal with the push subscription are installation() and removeDevice() (new); \"end\" IS NULL is runningTimeEntries() of mobile-indexes.ts (partial index time_entries_running). Raw: deviceIdentity's and deviceFromToken's SELECT u.* (read as a User), runningTimer's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's. deviceIdentity and sessionUser are cut verbatim into modules/mobile/device-identity.ts (redirects.json); device-session.ts re-exports deviceIdentity and imports sessionUser back. openWidgetToken and widgetTokenAad are cut verbatim into modules/mobile/widget-token.ts (redirects.json; openSecret of modules/platform/secrets.ts, re-exported by secret-box.ts before); mobile-devices.ts re-exports both."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the installation read and its removal with the push subscription are installation() and removeDevice() (new); \"end\" IS NULL is runningTimeEntries() of mobile-indexes.ts (partial index time_entries_running). Raw: deviceIdentity's and deviceFromToken's SELECT u.* (read as a User), runningTimer's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's. deviceIdentity and sessionUser are cut verbatim into modules/mobile/device-identity.ts (redirects.json); device-session.ts re-exports deviceIdentity and imports sessionUser back. openWidgetToken and widgetTokenAad are cut verbatim into modules/mobile/widget-token.ts (redirects.json; openSecret of modules/platform/secrets.ts, re-exported by secret-box.ts before); mobile-devices.ts re-exports both. EXPO_ENDPOINT and RELAY_ENDPOINT come from modules/notifications/push-endpoints.ts (redirects.json) instead of push.ts."
     },
     {
       "from": "modules/mobile/mobile-capture.ts",
@@ -7901,7 +7901,7 @@
       "to": [
         "modules/ai/quota.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ai_quota_usage, ai_quota_after_usage and ai_quota_alerts in modules/ai/db-schema, the others in modules/platform/db-schema); notGuest() (new) is the NOT EXISTS of fullMember, the alert upsert counts its change with changes(). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ai_quota_usage, ai_quota_after_usage and ai_quota_alerts in modules/ai/db-schema, the others in modules/platform/db-schema); notGuest() (new) is the NOT EXISTS of fullMember, the alert upsert counts its change with changes(). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's. alertInstance() dispatches through the slot of modules/notifications/push-dispatch.ts (dispatchPushNow, which push.ts registers at load) instead of importing push.ts; the administrators' notification rows are inserted before the call, as before, and the notifications trigger queues their push_deliveries in the same transaction."
     },
     {
       "from": "modules/ai/quota-forget.ts",
@@ -9365,7 +9365,7 @@
       "to": [
         "modules/api/api.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema), each query in the order of the SQL it replaced; version=version+1 and SUMs stay in sql``. Raw: whole-row reads (SELECT * / p.* / w.*) whose rows reach a response, another module or a permission check; UNION ALL reads; INSERT … SELECT (Drizzle's needs every column); updates whose column is a variable; inserts with NOTIFICATION_FIELDS; WITH RECURSIVE (descendants, pageAncestors); the document.sync read with sql.forUpdate(). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema), each query in the order of the SQL it replaced; version=version+1 and SUMs stay in sql``. Raw: whole-row reads (SELECT * / p.* / w.*) whose rows reach a response, another module or a permission check; UNION ALL reads; INSERT … SELECT (Drizzle's needs every column); updates whose column is a variable; inserts with NOTIFICATION_FIELDS; WITH RECURSIVE (descendants, pageAncestors); the document.sync read with sql.forUpdate(). Port an upstream SQL change into the query; the column names are the SQL's. The invite-added push dispatch in runCommand() is repointed to modules/notifications/push-dispatch.ts (dispatchPushNow) in the same afterCommit callback; acceptInvite()'s notifications and their queued push_deliveries are written before it, as before."
     },
     {
       "from": "modules/auth/sso-group-report.ts",
@@ -9532,7 +9532,7 @@
       "to": [
         "modules/auth/dormant-accounts.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the users' disabled state is read by disabledOf(). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the users' disabled state is read by disabledOf(). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. lockedOut, isDormant, DORMANT and LOCKED are cut verbatim into modules/auth/dormant-state.ts (redirects.json); dormant-accounts imports them back and re-exports them. requestReactivation() dispatches through the slot of modules/notifications/push-dispatch.ts after inserting the administrators' notifications, as before."
     },
     {
       "from": "modules/auth/inactive-accounts.ts",
@@ -9560,7 +9560,7 @@
       "to": [
         "modules/auth/unconfirmed-deletion.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (unconfirmed_deletions in modules/auth/db-schema, the others in modules/platform/db-schema); the conditional upsert of mark() is onConflictDoUpdate with setWhere, cancel() and dropKeepTokens() are shared, sharedContent's EXISTS are Drizzle subqueries (members o aliased). Raw: candidates() (the dialect's textMs()). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (unconfirmed_deletions in modules/auth/db-schema, the others in modules/platform/db-schema); the conditional upsert of mark() is onConflictDoUpdate with setWhere, cancel() and dropKeepTokens() are shared, sharedContent's EXISTS are Drizzle subqueries (members o aliased). Raw: candidates() (the dialect's textMs()). Port an upstream SQL change into the query; the column names are the SQL's. takeKeepToken, keepConfirmed, auditEntry, dropKeepTokens and KEEP_KIND are cut verbatim into modules/auth/unconfirmed-keep.ts (redirects.json); unconfirmed-deletion imports them back and re-exports keepConfirmed and takeKeepToken, and local-auth takes them from the leaf. Port an upstream change to them there."
     },
     {
       "from": "modules/auth/emergency-access.ts",

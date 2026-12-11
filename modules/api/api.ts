@@ -4469,7 +4469,7 @@ async function runCommand(
           .orderBy(u.created_at)
           .limit(1);
         const added = !!target && (await acceptInvite(target, invited));
-        if (added) afterCommit.push(() => import("@/modules/notifications/push").then((m) => m.dispatchPush()));
+        if (added) afterCommit.push(() => import("@/modules/notifications/push-dispatch").then((m) => m.dispatchPushNow()));
         // With SMTP configured the person hears about it by e-mail (once a
         // member, without the invitation's own link, which is used up).
         {

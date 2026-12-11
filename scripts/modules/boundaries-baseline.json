@@ -148,7 +148,7 @@
     "modules/auth/demo.ts -> modules/workspaces/seed.ts",
     "modules/auth/demo.ts -> modules/workspaces/workspace-lifecycle.ts",
     "modules/auth/dormant-accounts.ts -> modules/notifications/mail.ts",
-    "modules/auth/dormant-accounts.ts -> modules/notifications/push.ts",
+    "modules/auth/dormant-accounts.ts -> modules/notifications/push-dispatch.ts",
     "modules/auth/e2ee-markdown.ts -> modules/document-model/task-status.ts",
     "modules/auth/e2ee-server.ts -> modules/document-model/document-live.ts",
     "modules/auth/e2ee-server.ts -> modules/workspaces/permissions.ts",
