@@ -37,7 +37,7 @@ const { setWorkspaceModules } = await import("../modules/feature-modules/workspa
 const config = await import("../modules/instance/media-config");
 const livekit = await import("../modules/calls/livekit");
 const rules = await import("../modules/calls/media-rules");
-const transcription = await import("../modules/calls/transcription");
+const transcription = await import("../modules/shared/call-transcription");
 const store = await import("../modules/calls/store");
 const media = await import("../modules/calls/media");
 const recording = await import("../modules/calls/recording");
@@ -707,7 +707,7 @@ test("webinar: only with LiveKit; the audience watches, asks and votes; moderato
 });
 
 test("monitoring shows the media server: configured, reachable, version as reported", async () => {
-  const { mediaServerHealth, noteMediaServerVersion } = await import("../modules/calls/media-status");
+  const { mediaServerHealth, noteMediaServerVersion } = await import("../modules/instance/media-status");
   assert.equal((await mediaServerHealth(null)).configured, false);
   mediaServerOn();
   const health = await mediaServerHealth(null, Date.now() + 10 * 60_000);

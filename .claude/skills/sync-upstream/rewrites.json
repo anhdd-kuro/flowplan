@@ -228,7 +228,7 @@
       "to": [
         "tests/calls-media.test.ts"
       ],
-      "note": "Recording permission coverage includes a stored moderator flag with a current listen-only context right."
+      "note": "Recording permission coverage includes a stored moderator flag with a current listen-only context right. Layers (admin upward edges): imports follow files that moved out of modules/calls: transcription → modules/shared/call-transcription.ts, turn and media-status → modules/instance."
     },
     {
       "from": "modules/calls/page-share.ts",
@@ -7794,14 +7794,14 @@
       "note": "Tailwind (U3): the rules of the facade's menus and dialogs (.dropdown*, .modal*, .dialog-actions; selectors naming no other class) moved to modules/ui/ui/facade.css, in their order, imported by the Tailwind entry into @layer legacy in front of globals.css. Values on the theme's scales: spacing --spacing(n); 11px → --text-xs, 18px → 1.125rem; radii 12/9/5px → rem; shadow offsets and blur in rem; max-width 767.98px → max-phone, 600px/620px → max-sm. Two ties with module rules of the same specificity are kept by rules at the end of facade.css (.dropdown.task-status-menu, .dropdown:is(.block-menu, .readers-menu, .text-menu-sub)). Port an upstream edit of one of these rules to facade.css."
     },
     {
-      "from": "modules/calls/media-status.ts",
+      "from": "modules/instance/media-status.ts",
       "names": [
         "noteMediaServerVersion",
         "version",
         "mediaServerHealth"
       ],
       "to": [
-        "modules/calls/media-status.ts"
+        "modules/instance/media-status.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -7818,7 +7818,6 @@
     {
       "from": "modules/calls/failures.ts",
       "names": [
-        "stored",
         "noteCallFailure"
       ],
       "to": [
@@ -20720,6 +20719,42 @@
         "tests/upload-limit-message.test.ts"
       ],
       "note": "Layers (files upward edges): imports follow files that moved out of modules/files: upload-request, file-pages, media-reuse and file-records → modules/databases, file-duplicates → modules/whiteboards."
+    },
+    {
+      "from": "modules/calls/failures.ts",
+      "names": [
+        "KEY",
+        "DAY",
+        "dayOf"
+      ],
+      "to": "modules/instance/call-failures.ts",
+      "note": "Upward-edge cut (admin/comms-stats → calls/failures): the read side of the per-day counts (stored, callFailures, KEY, DAY, dayOf, KEEP_DAYS) moved verbatim to instance/call-failures.ts, which the administration reads without importing the calls; calls/failures.ts imports it, keeps noteCallFailure and re-exports callFailures. An upstream edit to those lines is ported to call-failures.ts."
+    },
+    {
+      "from": "modules/calls/livekit.ts",
+      "names": [
+        "realApi"
+      ],
+      "to": "modules/instance/media-server-api.ts",
+      "note": "Upward-edge cut (admin/comms-stats → calls/media-status → calls/livekit): the server API client (MediaServerApi, realApi, setMediaServerApi, mediaServerApi) moved verbatim to instance/media-server-api.ts so media-status.ts (instance) can ping the media server; calls/livekit.ts imports and re-exports it. An upstream edit to those lines is ported to media-server-api.ts."
+    },
+    {
+      "from": "tests/calls.test.ts",
+      "names": [],
+      "to": [
+        "tests/calls.test.ts"
+      ],
+      "note": "Layers (admin upward edges): imports follow files that moved out of modules/calls: transcription → modules/shared/call-transcription.ts, turn and media-status → modules/instance."
+    },
+    {
+      "from": "modules/calls/failures.ts",
+      "names": [
+        "stored"
+      ],
+      "to": [
+        "modules/instance/call-failures.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's. (Moved with the read side of the counts, see the entry for KEY, DAY and dayOf.)"
     }
   ]
 }

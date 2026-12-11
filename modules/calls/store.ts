@@ -71,7 +71,7 @@ import { ADMITTED, LISTENS, isModerator, joinNeedsConsent, orderQuestions, speak
 import { contextAccess, contextRight, CALL_CONTEXT_KINDS, type CallContext, type CallRight } from "./rights";
 import { delivered, isDirect, overBudget, refusal, signalSchema } from "./signal";
 import { deliver } from "./hub";
-import { iceConfig, type IceConfig } from "./turn";
+import { iceConfig, type IceConfig } from "@/modules/instance/turn";
 import { boardOf, boardOptions, type BoardOptions, type BreakoutBoard } from "./breakout-board-options";
 import { extraParticipants } from "./extras";
 import { silencedPeople } from "@/modules/notifications/do-not-disturb";

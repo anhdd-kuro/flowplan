@@ -3878,6 +3878,54 @@
       "importers": [
         "modules/files/ui/media-duplicates.tsx"
       ]
+    },
+    {
+      "from": "modules/calls/transcription.ts",
+      "to": "modules/shared/call-transcription.ts",
+      "names": [
+        "CALL_TRANSCRIPTION",
+        "CallTranscription",
+        "LOCAL_MODEL",
+        "Transcriber",
+        "localTranscriber",
+        "externalTranscriber",
+        "effectiveTranscription",
+        "callTranscriber",
+        "transcriptionOptions"
+      ],
+      "importers": [
+        "modules/calls/captions.ts",
+        "modules/calls/captions-state.ts",
+        "modules/calls/recording.ts",
+        "modules/calls/clips.ts",
+        "modules/transcription/transcribe.ts",
+        "modules/instance/instance-settings.ts",
+        "modules/shared/types.ts",
+        "modules/instance/media-status.ts",
+        "modules/admin/comms-stats.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/failures.ts",
+      "to": "modules/instance/call-failures.ts",
+      "names": [
+        "KEEP_DAYS",
+        "callFailures"
+      ],
+      "importers": [
+        "modules/admin-console/recommendations-data.ts",
+        "modules/admin/comms-stats.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/livekit.ts",
+      "to": "modules/instance/media-server-api.ts",
+      "names": [
+        "EgressStarted",
+        "MediaServerApi",
+        "mediaServerApi",
+        "setMediaServerApi"
+      ]
     }
   ],
   "packages": [

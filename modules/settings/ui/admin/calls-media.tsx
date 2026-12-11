@@ -3,7 +3,7 @@
 // kept and which speech recognition makes their transcripts. The media
 // server itself (LiveKit) is set up with environment variables only; its
 // state shows in the monitoring. While calls reach Google's STUN server
-// (no STUN or TURN of the instance, modules/calls/turn.ts), a hint says so.
+// (no STUN or TURN of the instance, modules/instance/turn.ts), a hint says so.
 import { Info } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";

@@ -15,7 +15,7 @@
 //              its transcript. Only who uploaded the file registers it,
 //              only a video, only once.
 //   Transcript only with a local Whisper: the calls' speech recognition set
-//              to "local" (modules/calls/transcription.ts: CALLS_WHISPER_URL,
+//              to "local" (modules/shared/call-transcription.ts: CALLS_WHISPER_URL,
 //              or the instance's WHISPER_URL without a key) – never an
 //              external service: with "external", "off" or nothing set up
 //              a clip gets no transcript and nothing is sent anywhere.
@@ -70,7 +70,7 @@ export function clipSecondsAllowed(seconds: number) {
 // "local" (null otherwise – external services never get a clip).
 export async function clipTranscriber() {
   const { instanceSettings } = await import("@/modules/instance/instance-settings");
-  const { callTranscriber } = await import("./transcription");
+  const { callTranscriber } = await import("@/modules/shared/call-transcription");
   const transcriber = callTranscriber((await instanceSettings()).callTranscription);
   return transcriber?.kind === "local" ? transcriber : null;
 }

@@ -38,7 +38,7 @@ export type AdminData = {
   installMethod?: string;
   // APP_URL is plain http on another machine (modules/platform/instance-https.ts).
   plainHttp?: boolean;
-  // Calls reach Google's STUN server (modules/calls/turn.ts googleStunUsed).
+  // Calls reach Google's STUN server (modules/instance/turn.ts googleStunUsed).
   callsGoogleStun?: boolean;
   // The marketplace FLOWPLAN_MARKETPLACE_URL names; null: switched off there.
   marketplaceOrigin?: string | null;

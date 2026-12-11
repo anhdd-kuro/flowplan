@@ -1,9 +1,5 @@
 {
   "runtime": [
-    "modules/admin/comms-stats.ts -> modules/calls/failures.ts",
-    "modules/admin/comms-stats.ts -> modules/calls/media-status.ts",
-    "modules/admin/comms-stats.ts -> modules/calls/transcription.ts",
-    "modules/admin/comms-stats.ts -> modules/calls/turn.ts",
     "modules/ai/ask.ts -> modules/search/search-index.ts",
     "modules/ai/content.ts -> modules/import-export/markdown-export.ts",
     "modules/ai/sources.ts -> modules/notebooks/notebook.ts",
@@ -253,28 +249,15 @@
   ],
   "moduleCycles": [
     [
-      "admin",
       "ai",
-      "appearance",
       "calls",
-      "database-model",
-      "databases",
-      "document-model",
       "documents",
-      "drawio",
-      "editor-kit",
-      "files",
       "import-export",
       "journal",
-      "math",
       "notebooks",
-      "offline",
       "publishing",
       "search",
       "study",
-      "tasks",
-      "transcription",
-      "viewers",
       "whiteboards",
       "workflows"
     ]

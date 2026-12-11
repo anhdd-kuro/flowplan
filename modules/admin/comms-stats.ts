@@ -244,7 +244,7 @@ export type CommsLive = Awaited<ReturnType<typeof commsLive>>;
 type WhisperPing = { at: number; url: string; ok: boolean; ms: number };
 const pings = globalThis as { flowplanWhisperPing?: WhisperPing };
 async function whisperHealth(now: number) {
-  const { localTranscriber } = await import("@/modules/calls/transcription");
+  const { localTranscriber } = await import("@/modules/shared/call-transcription");
   const local = localTranscriber();
   if (!local) return { configured: false, reachable: null as boolean | null, ms: null as number | null };
   const last = pings.flowplanWhisperPing;
@@ -264,10 +264,10 @@ async function whisperHealth(now: number) {
 }
 
 export async function commsHealth(now = Date.now()) {
-  const { mediaServerHealth } = await import("@/modules/calls/media-status");
+  const { mediaServerHealth } = await import("@/modules/instance/media-status");
   const { instanceSettings } = await import("@/modules/instance/instance-settings");
-  const { iceConfig, isGoogleStun } = await import("@/modules/calls/turn");
-  const { callFailures } = await import("@/modules/calls/failures");
+  const { iceConfig, isGoogleStun } = await import("@/modules/instance/turn");
+  const { callFailures } = await import("@/modules/instance/call-failures");
   const media = await mediaServerHealth((await instanceSettings()).callTranscription, now);
   const ice = iceConfig();
   const stun = ice.iceServers.flatMap((s) => s.urls).filter((u) => /^stuns?:/.test(u));

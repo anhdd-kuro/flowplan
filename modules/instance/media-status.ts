@@ -10,9 +10,9 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { callRecordingsTable } from "@/modules/platform/db-schema/call-recordings";
 import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
-import { mediaServerApi } from "./livekit";
+import { mediaServerApi } from "./media-server-api";
 import { callMaxPeople, mediaServerConfig } from "@/modules/instance/media-config";
-import { effectiveTranscription, transcriptionOptions, type CallTranscription } from "./transcription";
+import { effectiveTranscription, transcriptionOptions, type CallTranscription } from "@/modules/shared/call-transcription";
 
 const PING_EVERY_MS = 60_000;
 const KEY = "calls-media-version";

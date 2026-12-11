@@ -203,7 +203,7 @@ import { listFileTrash } from "@/modules/files/file-trash";
 import { ARCHIVE_LIMIT, jsonExportWorkspace } from "@/modules/import-export/archive";
 import { buildInfo } from "@/modules/platform/build-info";
 import { plainHttpInstance } from "@/modules/platform/instance-https";
-import { googleStunUsed } from "@/modules/calls/turn";
+import { googleStunUsed } from "@/modules/instance/turn";
 import { mediaServerConfig } from "@/modules/instance/media-config";
 import { lastUpdateCheck, updateCheckForcedOff, updateHintFor, updateStatus } from "@/modules/admin/update-check";
 import { groupLimitsView, maxUploadMbFor, usersUsage } from "@/modules/admin/user-limits";

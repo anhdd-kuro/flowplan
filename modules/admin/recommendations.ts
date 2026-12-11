@@ -165,7 +165,7 @@ export type RecommendationInput = {
   // (TURN_URLS and TURN_SECRET) and how many connections of calls did not
   // come about in the last 7 days (modules/calls/failures.ts). Optional: older
   // snapshots have none. `googleStun`: calls reach Google's STUN server
-  // (no STUN or TURN of the instance, no media server, modules/calls/turn.ts);
+  // (no STUN or TURN of the instance, no media server, modules/instance/turn.ts);
   // `on`: calls are switched on in at least one workspace.
   calls?: { turn: boolean; failed: number; googleStun?: boolean; on?: boolean };
   routes: RouteStat[];
