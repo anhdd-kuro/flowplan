@@ -375,7 +375,7 @@ import { CONNECT_CALENDAR_EVENT, connectCalendar, type ConnectCalendar } from "@
 import type { ChatContext } from "@/modules/chat/ui/chat-view";
 import { PROTECTABLE_KINDS } from "@/modules/page-locks/protected-kinds";
 import { PAGE_REMINDER_EVENT, openPageReminder, type PageReminderTarget } from "@/modules/notifications/ui/page-reminder-open";
-import { queueDrawioOpen, setDrawioEditor } from "@/modules/drawio/drawio-prefs";
+import { queueDrawioOpen, setDrawioEditor } from "@/modules/drawio/editor-session";
 import { PersonalFontStyle } from "@/modules/settings/ui/personal-font-style";
 import { TextSizeStyle } from "@/modules/appearance/ui/text-size-style";
 import { setTextSizeLocal, useTextSize } from "@/modules/appearance/text-size-pref-client";
@@ -1020,7 +1020,7 @@ export default function WorkspaceApp({
     root.classList.toggle(DONE_TASKS_PLAIN_CLASS, !strikeDone);
     return () => root.classList.remove(DONE_TASKS_PLAIN_CLASS);
   }, [strikeDone]);
-  // The draw.io editor the documents' blocks open (modules/drawio/drawio-prefs.ts).
+  // The draw.io editor the documents' blocks open (modules/drawio/editor-session.ts).
   setDrawioEditor(boot.instance?.drawio);
   const data = useMemo(
     () => (dataState ? layers.reduce((d, layer) => (layer.page ? safeLayer(layer.page, d) : d), dataState) : null),

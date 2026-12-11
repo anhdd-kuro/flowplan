@@ -1,13 +1,9 @@
-// The shipped draw.io offline (#454, modules/drawio/drawio-offline.ts): the service
-// worker keeps its files in a cache per version – only on a device with
-// offline use on, only the shipped copy's answers, older versions removed –
-// and answers from it without a connection. public/sw.js repeats the
-// plan of modules/drawio/drawio-offline.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import * as plan from "../modules/drawio/drawio-offline";
+import { bundledDrawioUrl, DRAWIO_OFFLINE_LIST } from "../modules/document-model/drawio";
+import * as client from "../modules/drawio/drawio-offline";
 
 const ORIGIN = "https://example.test";
 const keyOf = (r: string | Request) => {
@@ -48,6 +44,12 @@ class FakeCaches {
   }
 }
 
+type WorkerPlan = {
+  drawioRequest(path: string): { version: string; key: string; fresh: boolean } | null;
+  staleDrawioCaches(names: string[], version: string): string[];
+  drawioCacheName(version: string): string;
+};
+
 function worker(caches: FakeCaches, fetch: (request: Request) => Promise<Response>) {
   const listeners: Record<string, (event: unknown) => void> = {};
   const context: Record<string, unknown> = {
@@ -72,33 +74,74 @@ function worker(caches: FakeCaches, fetch: (request: Request) => Promise<Respons
     listeners.fetch({ request: req, respondWith: (p: Promise<Response>) => (answer = p) });
     return answer ? await (answer as Promise<Response>) : null;
   };
-  return { request, plan: (context.self as { drawioOffline: typeof plan }).drawioOffline };
+  return { request, plan: (context.self as { drawioOffline: WorkerPlan }).drawioOffline };
 }
 
-test("the plan: a cache per version, keys without draw.io's parameters", () => {
-  assert.equal(plan.drawioCacheName("32.6.9"), "flowplan-drawio-32.6.9");
-  assert.deepEqual(plan.staleDrawioCaches(["flowplan-data-v1", "flowplan-static-A", "flowplan-drawio-32.6.8", "flowplan-drawio-32.6.9"], "32.6.9"), [
-    "flowplan-drawio-32.6.8",
-  ]);
-  assert.deepEqual(plan.drawioRequest("/drawio/32.6.9/"), { version: "32.6.9", key: "/drawio/32.6.9/", fresh: true });
-  assert.deepEqual(plan.drawioRequest("/drawio/32.6.9/js/PreConfig.js"), { version: "32.6.9", key: "/drawio/32.6.9/js/PreConfig.js", fresh: true });
-  assert.deepEqual(plan.drawioRequest("/drawio/32.6.9/js/app.min.js"), { version: "32.6.9", key: "/drawio/32.6.9/js/app.min.js", fresh: false });
-  for (const path of ["/drawio/", "/drawio/x/app.js", "/api/drawio/32.6.9/a.js", "/drawio/32.6.9"]) assert.equal(plan.drawioRequest(path), null, path);
-  assert.equal(plan.drawioLanguageFile("de"), "resources/dia_de.txt");
-  assert.equal(plan.drawioLanguageFile("en"), "resources/dia.txt");
-  assert.equal(plan.drawioLanguageFile(undefined), "resources/dia.txt");
-  assert.equal(plan.drawioLanguageFile("zh"), "resources/dia_zh.txt");
+test("worker cache names match offline settings and cleanup preserves unrelated caches", () => {
+  const { plan } = worker(new FakeCaches(), async () => new Response(""));
+  const version = "32.6.9";
+  const name = plan.drawioCacheName(version);
+  assert.equal(name, "flowplan-drawio-32.6.9");
+  assert.equal(name, client.drawioCacheName(version));
+  assert.ok(client.isDrawioCache(name));
+  assert.equal(client.isDrawioCache("flowplan-static-B"), false);
+  assert.deepEqual(plan.staleDrawioCaches(["flowplan-data-v1", "flowplan-static-A", "flowplan-drawio-32.6.8", name], version), ["flowplan-drawio-32.6.8"]);
 });
 
-test("public/sw.js plans the same way", () => {
-  const { plan: same } = worker(new FakeCaches(), async () => new Response(""));
-  const names = ["flowplan-drawio-1.0.0", "flowplan-drawio-2.0.0", "flowplan-static-B"];
-  assert.deepEqual(same.staleDrawioCaches(names, "2.0.0"), plan.staleDrawioCaches(names, "2.0.0"));
-  assert.equal(same.drawioCacheName("2.0.0"), plan.drawioCacheName("2.0.0"));
-  for (const path of ["/drawio/2.0.0/", "/drawio/2.0.0/index.html", "/drawio/2.0.0/flowplan-offline.json", "/drawio/2.0.0/img/a b.svg", "/drawio/x/", "/x"])
-    assert.deepEqual(JSON.parse(JSON.stringify(same.drawioRequest(path))), plan.drawioRequest(path), path);
-  assert.equal(same.isDrawioCache("flowplan-drawio-2.0.0"), true);
-  assert.equal(same.isDrawioCache("flowplan-static-2.0.0"), false);
+test("the worker refreshes mutable files and recognizes versioned editor paths only", () => {
+  const { plan } = worker(new FakeCaches(), async () => new Response(""));
+  for (const [file, fresh] of [["", true], ["index.html", true], ["js/PreConfig.js", true], [DRAWIO_OFFLINE_LIST, true], ["img/a b.svg", false]] as const) {
+    const key = bundledDrawioUrl("32.6.9") + file;
+    const request = plan.drawioRequest(key);
+    assert.ok(request);
+    assert.equal(request.key, key);
+    assert.equal(request.version, "32.6.9");
+    assert.equal(request.fresh, fresh);
+  }
+  for (const path of ["/drawio/", "/drawio/x/app.js", "/api/drawio/32.6.9/a.js", "/drawio/32.6.9"]) assert.equal(plan.drawioRequest(path), null, path);
+});
+
+test("warm-up requests draw.io's language resource", () => {
+  assert.equal(client.drawioLanguageFile("de"), "resources/dia_de.txt");
+  assert.equal(client.drawioLanguageFile("en"), "resources/dia.txt");
+  assert.equal(client.drawioLanguageFile(undefined), "resources/dia.txt");
+  assert.equal(client.drawioLanguageFile("zh"), "resources/dia_zh.txt");
+});
+
+test("warm-up follows the device offline setting and fetches only missing files once", async (t) => {
+  const storage = new FakeCaches();
+  const fetched: string[] = [];
+  const config = (version: string) => ({ url: bundledDrawioUrl(version), origin: ORIGIN, external: false, bundled: version });
+  const globals = {
+    caches: storage,
+    navigator: { onLine: true, serviceWorker: { controller: {} } },
+    window: { isSecureContext: true, caches: storage },
+    location: new URL(ORIGIN),
+    fetch: async (url: string) => {
+      fetched.push(url);
+      return url.endsWith(DRAWIO_OFFLINE_LIST) ? Response.json({ files: ["", "js/app.min.js"] }) : new Response("");
+    },
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    const old = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+    t.after(() => {
+      if (old) Object.defineProperty(globalThis, key, old);
+      else Reflect.deleteProperty(globalThis, key);
+    });
+  }
+  await client.warmDrawio(config("1.0.0"), "de");
+  assert.deepEqual(fetched, []);
+  await (await storage.open("flowplan-settings")).put("/__flowplan-offline", Response.json({ user: "u" }));
+  const current = config("2.0.0");
+  const cache = await storage.open(client.drawioCacheName(current.bundled));
+  await cache.put(current.url, new Response(""));
+  assert.equal(await client.drawioKeptOffline(current), false);
+  await client.warmDrawio(current, "de");
+  await client.warmDrawio(current, "de");
+  assert.deepEqual(fetched, [DRAWIO_OFFLINE_LIST, "js/app.min.js", "resources/dia_de.txt"].map(file => current.url + file));
+  await cache.put(current.url + "js/app.min.js", new Response(""));
+  assert.equal(await client.drawioKeptOffline(current), true);
 });
 
 // A same-origin answer as the browser's fetch gives it (type "basic").

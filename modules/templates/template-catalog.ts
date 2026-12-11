@@ -23,7 +23,7 @@ export type CatalogTemplate = {
   // The page starts in full width (Page menu → Full width).
   fullWidth?: boolean;
   // Opens draw.io for the page's empty diagram as soon as the new page
-  // shows (modules/drawio/drawio-prefs.ts, queueDrawioOpen).
+  // shows (modules/drawio/editor-session.ts, queueDrawioOpen).
   openDiagram?: boolean;
   // Database templates: database settings to start with (the card mapping
   // of a flashcard deck, settings.study – modules/shared/study-schema.ts).

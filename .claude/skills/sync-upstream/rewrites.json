@@ -17279,6 +17279,76 @@
         "mon-subhead",
         "mon-small"
       ]
+    },
+    {
+      "from": "modules/drawio/drawio-offline.ts",
+      "names": [
+        "DRAWIO_FILE",
+        "staleDrawioCaches",
+        "drawioRequest"
+      ],
+      "to": [
+        "public/sw.js"
+      ],
+      "note": "Only the classic worker routes requests and drops older versions. Its behavior is tested directly."
+    },
+    {
+      "from": "modules/drawio/drawio-offline.ts",
+      "names": [
+        "warmDrawio"
+      ],
+      "to": [
+        "modules/drawio/drawio-offline.ts"
+      ],
+      "note": "Warm-up reads the offline marker itself with a lazy import."
+    },
+    {
+      "from": "modules/drawio/ui/drawio-editor.tsx",
+      "names": [
+        "offlineOn"
+      ],
+      "to": [
+        "modules/drawio/drawio-offline.ts"
+      ],
+      "note": "The offline marker check moved into warmDrawio."
+    },
+    {
+      "from": "modules/drawio/drawio-bundle.ts",
+      "names": [
+        "DRAWIO_PRECONFIG"
+      ],
+      "to": [
+        "modules/drawio/drawio-bundle.ts"
+      ],
+      "note": "Generate the bundled editor switches from the frame URL settings."
+    },
+    {
+      "from": "tests/drawio-offline.test.ts",
+      "names": [],
+      "to": [
+        "tests/drawio-offline.test.ts"
+      ],
+      "note": "Exercise the classic worker routing directly and verify the cache naming contract with the client."
+    },
+    {
+      "from": "modules/drawio/ui/drawio-editor.tsx",
+      "names": [
+        "DrawioEditorDialog"
+      ],
+      "to": [
+        "modules/drawio/ui/drawio-editor.tsx"
+      ],
+      "note": "Capture the frame URL when the dialog opens with a lazy state initializer."
+    },
+    {
+      "from": "modules/drawio/drawio-preview.ts",
+      "names": [
+        "mountDrawioPreview"
+      ],
+      "to": [
+        "modules/drawio/drawio-preview.ts"
+      ],
+      "note": "Mount the preview in place; all callers use its DOM effect."
     }
   ]
 }

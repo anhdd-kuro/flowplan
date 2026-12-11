@@ -2233,6 +2233,10 @@
       "upstream": "4b5af8770e05f15acc413c79a9f4fe61b8b62c3f",
       "fork": "08a28d3998850ab6ec775c60ac4c63942d9683bc"
     },
+    "tests/drawio-offline.test.ts": {
+      "upstream": "2683f2773d3ec2b8be9709f74440e2b797fdcd2a",
+      "fork": "d149e951f068c84f0844d5bccabaf0ff27111fb5"
+    },
     "tests/drawio.test.ts": {
       "upstream": "e08e365ce797a24ef659054d19f07b6df2d9d433",
       "fork": "13f77e8dcb1c10e38b593a631039257f13b32d87"

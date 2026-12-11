@@ -19,6 +19,7 @@ export const DEFAULT_DRAWIO_URL = "https://embed.diagrams.net";
 // Where the shipped copy is served; the version keeps the browser's and the
 // service worker's copies of different releases apart.
 export const DRAWIO_BUNDLE_PATH = "/drawio/";
+export const DRAWIO_OFFLINE_LIST = "flowplan-offline.json";
 export const isDrawioVersion = (value: unknown): value is string => typeof value === "string" && /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(value);
 export const bundledDrawioUrl = (version: string) => `${DRAWIO_BUNDLE_PATH}${version}/`;
 // Hosts of the public service: the editor tells that the diagram is sent

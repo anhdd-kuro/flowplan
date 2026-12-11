@@ -8,11 +8,10 @@
 import { readFile, stat } from "node:fs/promises";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { extname, join, normalize, sep } from "node:path";
-import { drawioConfig, isDrawioVersion, type DrawioConfig } from "../document-model/drawio";
-import { DRAWIO_OFFLINE_LIST } from "./drawio-offline";
+import { BUNDLED_DRAWIO_PARAMS, DRAWIO_OFFLINE_LIST, drawioConfig, isDrawioVersion, type DrawioConfig } from "../document-model/drawio";
 
-export const DRAWIO_MARKER = ".flowplan-drawio.json";
-export const drawioBundleDir = () =>
+const DRAWIO_MARKER = ".flowplan-drawio.json";
+const drawioBundleDir = () =>
   process.env.FLOWPLAN_DRAWIO_DIR?.trim() || join(/*turbopackIgnore: true*/ process.cwd(), "vendor", "drawio");
 
 // The shipped copy's version, read from the marker the fetch script
@@ -101,15 +100,13 @@ window.DRAWIO_VIEWER_URL = null;
 window.DRAW_MATH_URL = "math4/es5";
 window.DRAWIO_CONFIG = null;
 urlParams["sync"] = "manual";
-urlParams["stealth"] = "1";
-urlParams["lockdown"] = "1";
-urlParams["pwa"] = "0";
+${Object.entries(BUNDLED_DRAWIO_PARAMS).map(([key, value]) => `urlParams[${JSON.stringify(key)}] = ${JSON.stringify(value)};`).join("\n")}
 `;
 
 // The files draw.io loads to start in embed mode, for the warm-up of the
 // offline copy (modules/drawio/drawio-offline.ts): "" is its page. Those that exist in
 // this copy (the shape bundle's name carries a version).
-export function drawioStartFiles(dir: string): string[] {
+function drawioStartFiles(dir: string): string[] {
   let shapes: string[] = [];
   try {
     shapes = readdirSync(join(/*turbopackIgnore: true*/ dir, "js")).filter((name) => /^shapes-[\d-]+\.min\.js$/.test(name)).map((name) => `js/${name}`);
