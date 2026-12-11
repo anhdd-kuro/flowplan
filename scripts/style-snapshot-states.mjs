@@ -1656,9 +1656,9 @@ const pdfState = (mode) => async (page, ctx) => {
     format: "flowplan-ink", version: 1, unit: "pt",
     pages: { "1": [{ id: "red", type: "pen", color: "#e03131", width: 30, points: [100, 300, 0.5, 500, 300, 0.5] }] },
   } } }));
-  // Keep navigation and ink toggles local to each snapshot.
+  // Keep navigation and ink toggles local to each snapshot. AAA= encodes an empty Yjs update.
   await page.route("**/api/command", route => route.request().postDataJSON()?.action === "whiteboard.sync"
-    ? route.fulfill({ json: { ok: true } }) : route.fallback());
+    ? route.fulfill({ json: { state: "AAA=", presence: [] } }) : route.fallback());
   await go(page, ctx, `#page=${embedded ? ctx.ids.pdfDocumentId : ctx.ids.pdfBoardId}`);
   const pdf = page.locator(embedded ? ".wb-static .wb-pdf" : ".wb-item .wb-pdf").first();
   if (failed) {
