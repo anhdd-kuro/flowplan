@@ -16279,6 +16279,29 @@
         "modules/settings/ui/start.tsx"
       ],
       "note": "Tailwind (U4+, settings part 4): the instance status strip shares its layout, status colours and mobile link target between the settings start page and live panels. Other controls keep the grouped minimum-height rule."
+    },
+    {
+      "from": "app/settings-screen.css",
+      "names": [
+        ".settings-tabbed",
+        ".settings-tabs",
+        ".settings-tabs::-webkit-scrollbar",
+        ".settings-tabs [role=\"tab\"]",
+        "@media (hover: hover) › .settings-tabs [role=\"tab\"]:not([aria-selected=\"true\"]):hover",
+        ".settings-tabs [role=\"tab\"][aria-selected=\"true\"]",
+        ".settings-tabs [role=\"tab\"][aria-selected=\"true\"]::after",
+        ".settings-tabs [role=\"tab\"]:focus-visible",
+        ".settings-tab-panel",
+        ".settings-tab-panel > :last-child",
+        "@media (max-width: 640px) › .settings-tabs",
+        "@media (max-width: 640px) › .settings-tabs [role=\"tab\"]",
+        ".security-center .settings-tabbed, .security-center .settings-tab-panel",
+        ".security-center .settings-tabs"
+      ],
+      "to": [
+        "modules/settings/ui/settings-tabs.tsx"
+      ],
+      "note": "Tailwind (U4+, settings part 5): section tabs retain keyboard and pointer states, the scrollable phone row and the security center grid."
     }
   ]
 }

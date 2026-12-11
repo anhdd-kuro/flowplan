@@ -1382,6 +1382,16 @@
       }
     },
     {
+      "files": ["modules/settings/ui/settings-tabs.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": "error",
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[*rem]", "*:*-[*rem]", "[background:none]", "font-[550]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/settings/ui/admin/live-panels.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": ["error", { "allow": ["sv-glance-panel", "sv-glance-grid", "sv-glance-state", "placeholder", "sv-hbar", "button", "selectable"] }],

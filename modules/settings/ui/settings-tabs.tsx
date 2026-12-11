@@ -5,11 +5,16 @@
 // forward go through the tabs and links can name one; an address of a card
 // inside a tab opens that tab (the settings shell then scrolls to the card).
 // Only the chosen tab's content is drawn. On narrow screens the row scrolls
-// sideways by itself, never the page. The look follows the monitoring's
-// tabs (app/settings-screen.css, .settings-tabs).
+// sideways by itself, never the page.
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { parseSettingsHash, settingsHash } from "@/modules/settings-kit/settings-sections";
 import { tabOfAnchor, type SectionTabs } from "@/modules/settings/settings-tabs";
+
+const FRAME = "min-w-0 [.security-center_&]:display-grid [.security-center_&]:gap-4.5";
+const LIST = "relative flex gap-0.5 mb-4 border-b border-b-border overflow-x-auto overscroll-x-contain scrollbar-none [&::-webkit-scrollbar]:hidden at-sm:-mx-0.5 [.security-center_&]:mb-0";
+const TAB = "relative flex-none min-h-10.5 m-0 rounded-t-[0.5rem] rounded-b-none px-3.5 py-0 [background:none] text-base font-[550] whitespace-nowrap focus-visible:-outline-offset-3 at-sm:px-3";
+const SELECTED = "text-foreground after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:rounded-[0.125rem] after:bg-primary";
+const INACTIVE = "text-secondary-text hover:bg-hover hover:text-foreground";
 
 // The anchor of the address while it is this section.
 function anchorOf(def: SectionTabs): string | null {
@@ -81,11 +86,12 @@ export function SettingsTabs({
     refs.current[ids[next]]?.focus();
   };
   return (
-    <div className="settings-tabbed" data-tabs={def.section}>
-      <div className="settings-tabs" ref={list} role="tablist" aria-label={label} onKeyDown={onKey}>
+    <div className={FRAME} data-tabs={def.section}>
+      <div className={LIST} ref={list} role="tablist" aria-label={label} onKeyDown={onKey}>
         {ids.map((id) => (
           <button
             key={id}
+            className={`${TAB} ${tab === id ? SELECTED : INACTIVE}`}
             ref={(el) => {
               refs.current[id] = el;
             }}
@@ -102,7 +108,7 @@ export function SettingsTabs({
           </button>
         ))}
       </div>
-      <div className="settings-tab-panel" role="tabpanel" id={`${prefix}-panel`} aria-labelledby={`${prefix}-${tab}`} data-tab={tab}>
+      <div className={`${FRAME} [&>:last-child]:mb-0`} role="tabpanel" id={`${prefix}-panel`} aria-labelledby={`${prefix}-${tab}`} data-tab={tab}>
         {children(tab)}
       </div>
     </div>
