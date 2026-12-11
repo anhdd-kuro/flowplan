@@ -174,7 +174,8 @@ import { whiteboardRowCards } from "@/modules/whiteboards/whiteboard-cards";
 import { transcribe } from "@/modules/transcription/transcribe";
 import { requireTokenAi } from "@/modules/ai/token-access";
 import { journalDate } from "@/modules/journal/journal";
-import { dayOrDraft, emptyJournalDays, journalDraftPage, journalZone } from "@/modules/journal/journal-days";
+import { emptyJournalDays, journalDraftPage, journalZone } from "@/modules/journal/journal-days";
+import { dayOrDraft } from "@/modules/journal/journal-day-state";
 import {
   calendarEvents,
   databaseEvents,

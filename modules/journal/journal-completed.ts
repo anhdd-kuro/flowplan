@@ -36,7 +36,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { journalSettings } from "./journal-extras";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
-import { dayOrDraft } from "./journal-days";
+import { dayOrDraft } from "@/modules/journal/journal-day-state";
 import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { doneRule, isDone } from "@/modules/database-model/database-settings-schema";

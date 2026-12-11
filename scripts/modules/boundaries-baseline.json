@@ -551,7 +551,6 @@
     "modules/mobile/mobile-widget-kinds.ts -> modules/documents/library-server.ts",
     "modules/mobile/mobile-widget-kinds.ts -> modules/tasks/doc-tasks.ts",
     "modules/mobile/mobile-widgets.ts -> modules/journal/journal-extras.ts",
-    "modules/mobile/mobile-widgets.ts -> modules/journal/journal.ts",
     "modules/mobile/mobile-widgets.ts -> modules/study/study-stats.ts",
     "modules/mobile/mobile-widgets.ts -> modules/tasks/cross-records.ts",
     "modules/mobile/mobile-widgets.ts -> modules/tasks/doc-tasks.ts",

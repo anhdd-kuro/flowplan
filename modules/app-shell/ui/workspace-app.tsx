@@ -1,4 +1,6 @@
 "use client";
+import { JournalDayBar } from "@/modules/journal/ui/journal-day-bar";
+import type { EntryData } from "@/modules/journal/journal-extras";
 import { setCanCreatePages } from "@/modules/workspaces/ui/create-rights";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { applyTheme, setThemeChoice, syncThemeColor, themeChoice, watchTheme, type ThemeChoice } from "@/modules/appearance/theme";
@@ -353,9 +355,7 @@ import {
   ago,
 } from "@/modules/ui/ui/format";
 import {
-  JournalDayBar,
   JournalLockScreen,
-  type DayEntry,
   type JournalSettings,
 } from "@/modules/journal/ui/journal-parts";
 import { JournalCompleted } from "@/modules/journal/ui/journal-completed";
@@ -574,7 +574,7 @@ type PageData = DatabaseData & {
     date: string;
     trackers: JournalSettings["trackers"];
     options?: { place: boolean; events: boolean; completed?: boolean };
-    entry: DayEntry;
+    entry: EntryData;
   };
   // Behind a journal PIN that was not entered yet – or a protected page
   // whose space this session has not unlocked (#950).

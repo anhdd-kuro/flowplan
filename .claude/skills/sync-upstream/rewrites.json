@@ -847,7 +847,7 @@
       "to": [
         "tests/journal-days.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Import the moved journal helpers from their owners; all behavior assertions stay in place. Cover a disappearing draft reservation, recovery on retry, and malformed settings."
     },
     {
       "from": "tests/journal-empty-days.test.ts",
@@ -887,7 +887,7 @@
       "to": [
         "tests/journal.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Import the moved journal helpers from their owners; all behavior assertions stay in place."
     },
     {
       "from": "tests/ldap.test.ts",
@@ -2590,8 +2590,6 @@
     {
       "from": "modules/journal/journal.ts",
       "names": [
-        "loadDocument",
-        "storeDocument",
         "restoredByPerson",
         "trashDay",
         "restoreAutoTrashed",
@@ -2607,15 +2605,8 @@
     {
       "from": "modules/journal/journal-days.ts",
       "names": [
-        "ensureDraft",
-        "draftId",
-        "rememberTemplate",
-        "rememberDay",
-        "dayTemplateHtml",
         "journalDraftPage",
-        "dayOrDraft",
         "journalDayLink",
-        "emptyJournalDay",
         "removeEmptyJournalDays"
       ],
       "to": [
@@ -17452,6 +17443,168 @@
         "modules/settings/ui/admin/monitoring-health.tsx"
       ],
       "note": "The tab prepares the tile data and accessible labels. HealthTiles renders the shared list."
+    },
+    {
+      "from": "modules/journal/journal.ts",
+      "names": [
+        "loadDocument",
+        "storeDocument"
+      ],
+      "to": [
+        "modules/journal/journal-document.ts"
+      ],
+      "note": "Drizzle: port upstream query changes to the journal query builder in its new owner."
+    },
+    {
+      "from": "modules/journal/journal-days.ts",
+      "names": [
+        "ensureDraft",
+        "draftId",
+        "rememberTemplate",
+        "rememberDay",
+        "dayTemplateHtml",
+        "dayOrDraft"
+      ],
+      "to": [
+        "modules/journal/journal-day-state.ts"
+      ],
+      "note": "Drizzle: port upstream query changes to the journal query builder in its new owner."
+    },
+    {
+      "from": "modules/journal/journal-days.ts",
+      "names": [
+        "emptyJournalDay"
+      ],
+      "to": [
+        "modules/journal/journal-empty-day.ts"
+      ],
+      "note": "Drizzle: port upstream query changes to the journal query builder in its new owner."
+    },
+    {
+      "from": "modules/journal/journal-extras.ts",
+      "names": [
+        "journalSettings"
+      ],
+      "to": [
+        "modules/journal/journal-extras.ts"
+      ],
+      "note": "Read default options from the schema for missing or unreadable settings."
+    },
+    {
+      "from": "tests/journal-carried.test.ts",
+      "names": [],
+      "to": [
+        "tests/journal-carried.test.ts"
+      ],
+      "note": "Import the moved journal helpers from their owners; all behavior assertions stay in place."
+    },
+    {
+      "from": "tests/journal-continued-status.test.ts",
+      "names": [],
+      "to": [
+        "tests/journal-continued-status.test.ts"
+      ],
+      "note": "Import the moved journal helpers from their owners; all behavior assertions stay in place."
+    },
+    {
+      "from": "tests/journal-copy.test.ts",
+      "names": [],
+      "to": [
+        "tests/journal-copy.test.ts"
+      ],
+      "note": "Import the moved journal helpers from their owners; all behavior assertions stay in place."
+    },
+    {
+      "from": "tests/task-status.test.ts",
+      "names": [],
+      "to": [
+        "tests/task-status.test.ts"
+      ],
+      "note": "Import the moved journal helpers from their owners; all behavior assertions stay in place."
+    },
+    {
+      "from": "modules/journal/journal.ts",
+      "names": [
+        "shiftDay"
+      ],
+      "to": [
+        "modules/shared/journal-nav.ts"
+      ],
+      "note": "The shared shiftDate owns UTC day arithmetic."
+    },
+    {
+      "from": "modules/journal/journal-days.ts",
+      "names": [
+        "shiftDay"
+      ],
+      "to": [
+        "modules/shared/journal-nav.ts"
+      ],
+      "note": "The shared shiftDate owns UTC day arithmetic."
+    },
+    {
+      "from": "modules/journal/ui/journal-parts.tsx",
+      "names": [
+        "shiftDay"
+      ],
+      "to": [
+        "modules/shared/journal-nav.ts"
+      ],
+      "note": "The shared shiftDate owns UTC day arithmetic."
+    },
+    {
+      "from": "modules/journal/ui/journal-view.tsx",
+      "names": [
+        "shiftDay"
+      ],
+      "to": [
+        "modules/shared/journal-nav.ts"
+      ],
+      "note": "The shared shiftDate owns UTC day arithmetic."
+    },
+    {
+      "from": "modules/journal/journal.ts",
+      "names": [
+        "schema",
+        "cachedSchema"
+      ],
+      "to": [
+        "modules/journal/journal-document.ts"
+      ],
+      "note": "journalDocumentSchema keeps the schema used for journal nodes."
+    },
+    {
+      "from": "modules/journal/ui/journal-parts.tsx",
+      "names": [
+        "Tracker",
+        "DayEntry",
+        "EventSource",
+        "DayEvent"
+      ],
+      "to": [
+        "modules/journal/journal-extras.ts"
+      ],
+      "note": "The client uses the server types directly; DayEntry is EntryData."
+    },
+    {
+      "from": "modules/journal/ui/journal-parts.tsx",
+      "names": [
+        "moodNames"
+      ],
+      "to": [
+        "modules/journal/ui/journal-day-bar.tsx"
+      ],
+      "note": "The labels live with the day bar that displays them."
+    },
+    {
+      "from": "modules/journal/journal-summary.ts",
+      "names": [
+        "moodFaces"
+      ],
+      "to": [
+        "modules/journal/journal-trackers.ts"
+      ],
+      "note": "Web and generated summaries use the same tracker faces."
     }
   ]
 }

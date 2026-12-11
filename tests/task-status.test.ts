@@ -17,7 +17,7 @@ const { htmlJson, jsonHtml, cleanHtml } = await import("../modules/document-mode
 const { htmlToMarkdown } = await import("../modules/import-export/markdown");
 const { markdownToHtml } = await import("../modules/import-export/markdown-import");
 const { extractTasks } = await import("../modules/tasks/doc-tasks");
-const { openTasks, withoutOpenTasks } = await import("../modules/journal/journal");
+const { openTasks, withoutOpenTasks } = await import("../modules/journal/journal-document");
 
 const schema = documentSchema();
 const p = (text: string) => schema.nodes.paragraph.create(null, text ? schema.text(text) : null);
