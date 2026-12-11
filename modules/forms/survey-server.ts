@@ -12,7 +12,7 @@ import { formsTable } from "@/modules/platform/db-schema/forms";
 import { HttpError } from "@/modules/platform/http-error";
 import { field as fieldSchema } from "@/modules/databases/database-schema";
 import { formConfigSchema, formFollowUpSchema, publicFormFields } from "@/modules/database-model/form-settings";
-import { formSettings } from "./forms";
+import { formSettings } from "./form-settings-read";
 import { cleanFormConfigTexts, cleanSurveyTexts } from "./form-text";
 import { isQuestion, newQuestion, optionTypes, questionFields, storageType, surveySchema, type Survey, type SurveyItem } from "@/modules/database-model/survey";
 import { colorOptions } from "@/modules/database-model/option-colors";

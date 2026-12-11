@@ -12,7 +12,7 @@
 //
 // Route handlers and the public page run their work inside
 // withShareCookie(), which hands the request's cookie to the check.
-import { pruneLoginFailures, reserveAttempt } from "@/modules/auth/local-auth";
+import { pruneLoginFailures, reserveAttempt } from "@/modules/auth/login-failures";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { z } from "zod";
 import { and, eq, isNull, sql } from "drizzle-orm";
@@ -23,7 +23,7 @@ import { recordSharesTable } from "@/modules/platform/db-schema/record-shares";
 import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
-import { DUMMY_HASH, hashPasswordSync, verifyPassword } from "@/modules/auth/local-auth";
+import { DUMMY_HASH, hashPasswordSync, verifyPassword } from "@/modules/auth/password-hash";
 import { signValue, validSignature } from "@/modules/platform/secret-box";
 
 export const SHARE_COOKIE = "flowplan_share";
@@ -106,7 +106,7 @@ export async function unlockShare(token: string, password: unknown, address: str
   const key = `share:${token}:${address}`.slice(0, 300);
   await pruneLoginFailures(now - FAILURE_WINDOW, now);
   // Reserved before the password is checked, so that parallel guesses
-  // count against each other (modules/auth/local-auth.ts reserveAttempt).
+  // count against each other (modules/auth/login-failures.ts reserveAttempt).
   const attempt = await reserveAttempt([{ key, limit: MAX_FAILURES, windowMs: FAILURE_WINDOW }], now);
   if (!attempt) throw new HttpError(429, "Zu viele Versuche. Bitte in 15 Minuten erneut versuchen.");
   try {

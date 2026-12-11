@@ -2076,6 +2076,53 @@
       "importers": [
         "modules/mobile/widget-push-flush.ts"
       ]
+    },
+    {
+      "from": "modules/forms/forms.ts",
+      "to": "modules/forms/form-settings-read.ts",
+      "names": [
+        "FormSettings",
+        "formSettings"
+      ],
+      "importers": [
+        "modules/forms/survey-server.ts"
+      ]
+    },
+    {
+      "from": "modules/auth/local-auth.ts",
+      "to": "modules/auth/password-hash.ts",
+      "names": [
+        "DUMMY_HASH",
+        "hashPassword",
+        "hashPasswordSync",
+        "verifyPassword"
+      ],
+      "importers": [
+        "modules/publishing/share-access.ts"
+      ]
+    },
+    {
+      "from": "modules/auth/local-auth.ts",
+      "to": "modules/auth/login-failures.ts",
+      "names": [
+        "Attempt",
+        "AttemptCounter",
+        "pruneLoginFailures",
+        "reserveAttempt"
+      ],
+      "importers": [
+        "modules/publishing/share-access.ts"
+      ]
+    },
+    {
+      "from": "modules/auth/auth.ts",
+      "to": "modules/auth/session-cookie.ts",
+      "names": [
+        "cookieName"
+      ],
+      "importers": [
+        "modules/platform/idempotency.ts"
+      ]
     }
   ],
   "packages": [
