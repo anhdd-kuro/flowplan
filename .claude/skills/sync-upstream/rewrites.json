@@ -4985,9 +4985,6 @@
       "names": [
         "dayAnchor",
         "pathValues",
-        "enqueueSuccessors",
-        "finishIfDone",
-        "createRun",
         "admitLiveRun",
         "startInlineRun",
         "fence",
@@ -5007,6 +5004,18 @@
         "modules/workflows/engine.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts), with fork helpers queueStep, cancelApprovals, held, addStep and failClaimed; OPEN is a list for inArray. Kept raw: the whole-row reads SELECT * FROM workflow_runs / workflows / pages (failRun, startInlineRun, executeStep; read as RunRow, WorkflowRow, Page). The row-lock writes (steps=steps, open_children=open_children), lease fences and changes() counts are unchanged. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/engine.ts",
+      "names": [
+        "enqueueSuccessors",
+        "finishIfDone",
+        "createRun"
+      ],
+      "to": [
+        "modules/workflows/run-create.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts), with fork helpers queueStep, cancelApprovals, held, addStep and failClaimed; OPEN is a list for inArray. Kept raw: the whole-row reads SELECT * FROM workflow_runs / workflows / pages (failRun, startInlineRun, executeStep; read as RunRow, WorkflowRow, Page). The row-lock writes (steps=steps, open_children=open_children), lease fences and changes() counts are unchanged. Port an upstream SQL change into the query. Workflow SCC cut moved these declarations to run-create.ts so the workflow store does not import the engine."
     },
     {
       "from": "modules/workflows/engine.ts",
