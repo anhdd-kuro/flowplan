@@ -17078,10 +17078,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
 .settings-detail[data-detail="monitoring"] .settings-detail-layout {
   grid-template-columns: minmax(0, 1fr);
 }
-.mon-card-body {
-  min-width: 0;
-  padding: 0 20px 16px;
-}
 .mon-subhead {
   margin: 14px 0 4px;
   color: var(--secondary);
@@ -17103,9 +17099,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   }
   .settings-tile-meter {
     margin: 0;
-  }
-  .mon-card-body {
-    padding: 0 16px 14px;
   }
   .mon-value {
     text-align: left;

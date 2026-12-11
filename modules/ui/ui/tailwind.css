@@ -1689,6 +1689,7 @@
 @source "../../settings/ui/admin/monitoring-health.tsx";
 @source "../../settings/ui/admin/monitoring-comms.tsx";
 @source "../../settings/ui/admin/monitoring-parts.tsx";
+@source "../../settings/ui/admin/monitoring-card-body.ts";
 /* Communications charts and the shared monitoring card grid stack together. */
 @custom-variant comms-narrow (@container main (width <= 875px));
 @source "../../settings/ui/admin/monitoring-icon-colors.ts";

@@ -19236,6 +19236,20 @@
         "modules/settings/ui/admin/monitoring-note.ts"
       ],
       "note": "The chat and calls note keeps its own margins in commsNote."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".mon-card-body",
+        "@container main (max-width: 767.98px) › .mon-card-body"
+      ],
+      "classes": [
+        "mon-card-body"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-card-body.ts"
+      ],
+      "note": "All seven Monitoring card bodies share the padding utilities and named main-container breakpoint. Recommendations retains the snapshot selector."
     }
   ]
 }

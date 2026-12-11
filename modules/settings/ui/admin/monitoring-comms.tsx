@@ -7,6 +7,7 @@
 // name or content (modules/admin/comms-stats.ts, /api/admin/monitoring?view=comms,
 // every 30 s while visible). Loaded once the card is near the screen
 // (monitoring.tsx): the dashboard's JavaScript budget is tight.
+import { monitoringCardBody } from "./monitoring-card-body";
 import { commsNote } from "./monitoring-note";
 import { monitoringRange } from "./monitoring-toolbar";
 import { useState, type ReactNode } from "react";
@@ -50,7 +51,7 @@ export function CommsCard() {
           <LiveBadge state={live.state} label={live.updatedAt ? t(`aktualisiert ${clock(live.updatedAt)}`, `updated ${clock(live.updatedAt)}`) : undefined} />
         </div>
       </header>
-      <div className="mon-card-body">
+      <div className={monitoringCardBody}>
         {!s ? (
           live.state === "error" ? (
             <EmptyState icon={<WarningCircle size={20} />} title={t("Die Zahlen sind gerade nicht erreichbar.", "The numbers are not reachable right now.")} action={<button type="button" className="button" onClick={() => void live.reload()}>{t("Erneut versuchen", "Try again")}</button>}>

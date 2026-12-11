@@ -8,6 +8,7 @@
 // sentence that names the biggest part.
 // Data: modules/platform/server-metrics.ts and modules/admin/metrics.ts routeStats (with the
 // dashboard's answer, /api/admin/monitoring).
+import { monitoringCardBody } from "./monitoring-card-body";
 import type { MonitoringServer } from "@/modules/admin/admin-monitoring";
 import type { CpuArea, ProcessMemory } from "@/modules/platform/server-metrics";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -206,7 +207,7 @@ export function ServerCard({ s, range }: { s: MonitoringServer; range: "1h" | "2
           <p>{t(`CPU, Arbeitsspeicher und Speicherplatz von Flowplan, ${rangeLabel(range, t)} · ${limits}`, `CPU, memory and disk of Flowplan, ${rangeLabel(range, t)} · ${limits}`)}</p>
         </div>
       </header>
-      <div className="mon-card-body">
+      <div className={monitoringCardBody}>
         <div className="mon-finding mb-3 display-grid gap-1 rounded-md bg-surface bg-position-[initial] px-3 py-2.5 text-md-plus" role="note">
           {serverFinding(s, t).map((line) => (
             <p key={line} className="m-0">{line}</p>

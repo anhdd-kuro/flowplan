@@ -20,6 +20,7 @@
 // linked site, image search, calendar server …) – counted apart from the
 // server errors, per place, service and host with count and last time.
 // Data: /api/admin/monitoring?view=upstream.
+import { monitoringCardBody } from "./monitoring-card-body";
 import { monitoringRange } from "./monitoring-toolbar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowClockwise, ArrowSquareOut, CheckCircle, Copy, GithubLogo, MagnifyingGlass, Trash, X } from "@phosphor-icons/react";
@@ -134,7 +135,7 @@ export function ErrorDetailsCard({ range, refreshKey, slot, onSlot }: { range: R
           )}
         </div>
       </header>
-      <div className="mon-card-body">
+      <div className={monitoringCardBody}>
         {!data ? (
           failed ? <p className="muted">{failed}</p> : <p className="muted">{t("Lädt …", "Loading …")}</p>
         ) : !data.groups.length ? (
@@ -452,7 +453,7 @@ export function UpstreamFailuresCard({ range, refreshKey }: { range: Range; refr
           </button>
         </div>
       </header>
-      <div className="mon-card-body">
+      <div className={monitoringCardBody}>
         {!data ? (
           failed ? <p className="muted">{failed}</p> : <p className="muted">{t("Lädt …", "Loading …")}</p>
         ) : !data.items.length ? (

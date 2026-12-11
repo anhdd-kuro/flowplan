@@ -6,6 +6,7 @@
 // Tagen"; anomalies offer their numbers for a bug report. Below, the
 // thresholds and a switch per rule. The landing page's strip shows the same
 // recommendations as notices.
+import { monitoringCardBody } from "./monitoring-card-body";
 import { useEffect, useState } from "react";
 import { ArrowSquareOut, Lightbulb } from "@phosphor-icons/react";
 import type { Recommendations } from "@/modules/admin/recommendations-data";
@@ -82,7 +83,7 @@ export function Recommendations({ data, onChange }: { data: Recommendations; onC
           <p>{t(`Aus den Messwerten abgeleitet, zuletzt geprüft ${dateTime(data.at)} (höchstens alle 15 Minuten).`, `Derived from the measurements, last checked ${dateTime(data.at)} (at most every 15 minutes).`)}</p>
         </div>
       </header>
-      <div className="mon-card-body">
+      <div className={`mon-card-body ${monitoringCardBody}`}>
         {!data.items.length ? (
           <EmptyState icon={<Lightbulb size={20} />} title={t("Keine Empfehlungen.", "No recommendations.")}>
             {t("Die Messwerte und die Einrichtung sehen gut aus.", "The measurements and the setup look fine.")}

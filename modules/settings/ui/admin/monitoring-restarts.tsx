@@ -11,6 +11,7 @@
 // incidents in security-center.tsx). Its code loads only when the card comes into
 // view (monitoring.tsx, RestartsWhenVisible): the dashboard's JavaScript
 // budget is tight.
+import { monitoringCardBody } from "./monitoring-card-body";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowClockwise, CheckCircle, DownloadSimple } from "@phosphor-icons/react";
 import type { RestartDetail, RestartFilter, RestartHistory, RestartRow } from "@/modules/admin/restarts/history";
@@ -92,7 +93,7 @@ export function RestartsCard() {
           </button>
         </div>
       </header>
-      <div className="mon-card-body">
+      <div className={monitoringCardBody}>
         {!data ? (
           failed ? <p className="muted">{failed}</p> : <p className="muted">{t("Lädt …", "Loading …")}</p>
         ) : !data.counts.all ? (
