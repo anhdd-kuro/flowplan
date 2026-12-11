@@ -4,6 +4,7 @@
 // the colours used lately – the same list on this device as there
 // (modules/notebooks/ink/presets.ts). In the style bar it opens as a small menu under the
 // bar; in a tool's options (pen, notes) it unfolds in place.
+import { ARRANGE_ANCHOR, ARRANGE_COLOUR_MENU } from "./arrange-styles";
 import { useEffect, useRef, useState } from "react";
 import { Plus } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -64,7 +65,7 @@ export function BoardColorPicker({
     <ColorPicker value={isHexColor(value) ? value.toLowerCase() : FALLBACK} onChange={(c) => onPick(c, false)} onCommit={commit} recent={recent} />
   );
   return (
-    <span className={inline ? "wb-own-color inline" : "wb-arrange wb-own-color"} ref={anchor}>
+    <span className={inline ? "wb-own-color inline" : `${ARRANGE_ANCHOR} wb-own-color`} ref={anchor}>
       <button
         ref={trigger}
         type="button"
@@ -85,7 +86,7 @@ export function BoardColorPicker({
             {picker}
           </span>
         ) : (
-          <span ref={fitBarMenu} className="wb-arrange-menu wb-own-color-menu" role="dialog" aria-label={label} onKeyDown={(e) => e.stopPropagation()}>
+          <span ref={fitBarMenu} className={ARRANGE_COLOUR_MENU} role="dialog" aria-label={label} onKeyDown={(e) => e.stopPropagation()}>
             {picker}
             <small className="wb-own-color-hint">{t("Bleibt auch auf der dunklen Fläche so.", "Stays like this on the dark canvas too.")}</small>
           </span>

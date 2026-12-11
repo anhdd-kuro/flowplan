@@ -5,6 +5,7 @@
 // zu diesem Element kopieren", cropping pictures, exporting the selection
 // and saving it as a template.
 // While a text is being edited, lists and links go into the text itself.
+import { ARRANGE_ANCHOR, ARRANGE_LINK_MENU, ARRANGE_TAGS_MENU } from "./arrange-styles";
 import { useState } from "react";
 import {
   Crop,
@@ -158,7 +159,7 @@ export function ItemTools(props: Props) {
         </>
       )}
       {single && single.type !== "comment" && (
-        <span className="wb-arrange">
+        <span className={ARRANGE_ANCHOR}>
           <button
             {...keep}
             className={single.link ? "active" : ""}
@@ -173,7 +174,7 @@ export function ItemTools(props: Props) {
             <LinkSimple size={16} />
           </button>
           {open === "link" && (
-            <span ref={fitBarMenu} className="wb-arrange-menu wb-link-menu" role="dialog" aria-label={t("Link", "Link")}>
+            <span ref={fitBarMenu} className={ARRANGE_LINK_MENU} role="dialog" aria-label={t("Link", "Link")}>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -218,12 +219,12 @@ export function ItemTools(props: Props) {
         </span>
       )}
       {single?.type === "sticky" && (
-        <span className="wb-arrange">
+        <span className={ARRANGE_ANCHOR}>
           <button className={tags.length ? "active" : ""} aria-label={t("Schlagwörter", "Tags")} aria-expanded={open === "tags"} title={t("Schlagwörter", "Tags")} onClick={() => setOpen(open === "tags" ? null : "tags")}>
             <Tag size={16} />
           </button>
           {open === "tags" && (
-            <span ref={fitBarMenu} className="wb-arrange-menu wb-tags-menu" role="dialog" aria-label={t("Schlagwörter", "Tags")}>
+            <span ref={fitBarMenu} className={ARRANGE_TAGS_MENU} role="dialog" aria-label={t("Schlagwörter", "Tags")}>
               {tags.length > 0 && (
                 <span className="wb-tags-edit">
                   {tags.map((x) => {

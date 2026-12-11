@@ -16808,6 +16808,40 @@
         "modules/whiteboards/ui/rack-cable.tsx"
       ],
       "note": "Tailwind (whiteboards part 5): rackItemClass styles the interactive wrapper around shared rack/device SVG, hides unselected cables and leaves static drawings alone. RackWorld styles the focus ring. RackCable keeps the hit path separate, highlights both endpoints and styles preview and board labels. The shared nonempty connector label wins font-size (13px), and dark canvas labels retain their board stylesheet colours and shadow. The device card keyframes remain in this sheet."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".whiteboard.wb-layout-dock .wb-style-scroll > *, .whiteboard.wb-layout-dock .wb-style-scroll .wb-arrange > button",
+        ".whiteboard.wb-layout-dock .wb-style-scroll .wb-arrange",
+        ".wb-arrange",
+        ".wb-arrange > button",
+        ".wb-arrange-menu",
+        ".wb-arrange-menu small",
+        ".wb-arrange-menu > button",
+        ".wb-arrange-menu > button:hover, .wb-arrange-row button:hover",
+        ".wb-arrange-row",
+        ".wb-arrange-row button",
+        ".wb-arrange-menu > button:disabled"
+      ],
+      "to": [
+        "modules/whiteboards/ui/arrange-styles.ts"
+      ],
+      "note": "Whiteboard arrange controls share toolbar anchor, heading, row and menu utilities. The dock scroller still owns flex sizing for all its direct children."
+    },
+    {
+      "from": "app/whiteboard-diagrams.css",
+      "names": [
+        ".wb-arrange",
+        ".wb-arrange > button",
+        ".wb-arrange-menu",
+        ".wb-arrange-menu button",
+        ".wb-arrange-menu button:hover, .wb-arrange-menu button:focus-visible"
+      ],
+      "to": [
+        "modules/whiteboards/ui/arrange-styles.ts"
+      ],
+      "note": "The diagram sheet supplied the effective column layout and button styles for all six arrange menus. The link, tag, table and colour dialogs retain their specialised styles."
     }
   ]
 }
