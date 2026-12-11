@@ -1869,6 +1869,36 @@ const monitoringQueues = (empty = false) => async (page, ctx) => {
   if (values.some((value, i) => (value.match(/\d+/g) ?? []).join(",") !== counts[i]))
     throw new Error("Unexpected queue counts");
 };
+const monitoringWorkerHistory = (empty = false) => async (page, ctx) => {
+  const at = FIXED_TIME.getTime();
+  const recent = empty ? [] : [
+    { host: "retry.example", workspace: "Operations", attempts: 5, at, error: null },
+    { host: "failed.example", workspace: "Support", attempts: 6, at, error: "timeout-" + "x".repeat(150) },
+  ];
+  const url = `${ctx.origin}/api/admin/operations`;
+  const response = await page.request.get(url);
+  if (!response.ok()) throw new Error(`Worker history fixture: HTTP ${response.status()}`);
+  const ops = await response.json();
+  await page.route(url, (route) => route.fulfill({ json: {
+    ...ops,
+    workers: [{ key: "backup", active: true, lastRun: at, error: null, errorAt: null }],
+    webhooks: { ...ops.webhooks, recent },
+    alerts: { ...ops.alerts, sent: [{ event: "unexpected_restart", day: "2026-10-15", sent_at: at, status: 204, error: null }] },
+  } }));
+  await settingsSection(page, ctx, "#settings/instance/monitoring/operations", "#alerts .mon-sent li");
+  const history = page.locator("#workers .mon-sent");
+  if (await history.count() !== (empty ? 0 : 1)) throw new Error("Unexpected worker history visibility");
+  if (empty) return;
+  const rows = history.locator("li");
+  if (await rows.count() !== recent.length) throw new Error("Unexpected worker history length");
+  for (const [i, delivery] of recent.entries()) {
+    const row = rows.nth(i);
+    await visible(row.locator(i ? ".status-badge.error" : ".status-badge.warn"));
+    if (await row.locator("strong").textContent() !== delivery.host ||
+        (delivery.error && !(await row.locator("small").textContent()).endsWith(delivery.error)))
+      throw new Error("Unexpected worker history entry");
+  }
+};
 const monitoringRestarts = (mode = "list") => async (page, ctx) => {
   const logLines = Array.from({ length: 40 }, (_, i) => `worker: retry ${i + 1}`);
   const rows = ["crash", "clean"].map((reason, i) => {
@@ -4304,6 +4334,10 @@ export const STATES = [
       await p.locator(".sv-start-setup a").nth(1).hover();
     },
   },
+  { name: "monitoring-worker-history", open: monitoringWorkerHistory() },
+  { name: "monitoring-worker-history-empty", open: monitoringWorkerHistory(true) },
+  { name: "monitoring-worker-history-dark", dark: true, open: monitoringWorkerHistory() },
+  { name: "phone-monitoring-worker-history", phone: true, open: monitoringWorkerHistory() },
   { name: "monitoring-queues", open: monitoringQueues() },
   { name: "monitoring-queues-empty", open: monitoringQueues(true) },
   { name: "monitoring-queues-dark", dark: true, open: monitoringQueues() },
