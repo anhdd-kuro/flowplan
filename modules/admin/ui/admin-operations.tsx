@@ -12,7 +12,6 @@ import { confirmAsk } from "@/modules/ui/ui/confirm-dialog";
 
 // The form's parts (Tailwind, unit U4+). The actions row keeps `no-select`:
 // the chrome rule of app/globals.css matched the old class name (`-actions`).
-// The alert history keeps its legacy styling and the shared mon-sent hook.
 const ACTIONS = "no-select flex flex-wrap items-center gap-2 py-3.5 px-5.5 border-t border-t-border admin-main-narrow:py-3 admin-main-narrow:px-4";
 const CHECK = "flex flex-row items-center gap-2.5 min-h-9 m-0 text-md-plus font-normal cursor-pointer admin-main-narrow:min-h-11";
 const CHECK_INPUT = "flex-none size-4.5 m-0";
@@ -120,14 +119,14 @@ export function AlertsForm({
         </div>
       </form>
       {!!alerts.sent.length && (
-        <div className="mon-sent" data-alert-history>
-          <h3>{t("Zuletzt gesendet", "Last sent")}</h3>
-          <ul>
+        <div className="mon-sent border-t border-t-border px-5.5 pt-3 pb-4 admin-main-narrow:px-4 admin-main-narrow:pb-3" data-alert-history>
+          <h3 className="m-0 mb-2 text-[0.8125rem]">{t("Zuletzt gesendet", "Last sent")}</h3>
+          <ul className="display-grid m-0 list-none gap-2 p-0">
             {alerts.sent.map((s) => (
-              <li key={`${s.event}:${s.day}`}>
+              <li key={`${s.event}:${s.day}`} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem]">
                 <StatusBadge tone={s.error ? "error" : "ok"}>{s.error ? t("Fehler", "Error") : `HTTP ${s.status}`}</StatusBadge>
                 <span>{labels.find(([e]) => e === s.event)?.[1] || s.event}</span>
-                <small className="muted">
+                <small className="muted wrap-anywhere">
                   {when(s.sent_at)}
                   {s.error ? ` · ${s.error}` : ""}
                 </small>
