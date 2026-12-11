@@ -1693,6 +1693,9 @@
 @source "../../editor-kit/ui/plugin-block.ts";
 /* Administration (unit U4+). */
 @source "../../admin/ui";
+@source "../../auth/ui/plain-http-note.tsx";
+@source "../../auth/ui/setup-restore.tsx";
+@source "../../auth/ui/restore-parts.ts";
 /* Formulas (unit U4+). */
 @source "../../math/ui";
 /* Templates (unit U4+), with their placeholder menu. */

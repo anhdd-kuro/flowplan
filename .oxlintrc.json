@@ -1760,7 +1760,7 @@
       }
     },
     {
-      "files": ["modules/admin/ui/**"],
+      "files": ["modules/admin/ui/**", "modules/auth/ui/plain-http-note.tsx", "modules/auth/ui/setup-restore.tsx", "modules/auth/ui/restore-parts.ts"],
       "rules": {
         "shadcn/no-unknown-classes": [
           "error",
