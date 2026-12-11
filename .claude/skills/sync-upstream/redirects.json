@@ -1811,6 +1811,19 @@
       "importers": [
         "modules/mobile/mobile-widget-kinds.ts"
       ]
+    },
+    {
+      "from": "modules/calls/breakout-board.ts",
+      "to": "modules/calls/breakout-board-options.ts",
+      "names": [
+        "BoardOptions",
+        "BreakoutBoard",
+        "boardOf",
+        "boardOptions"
+      ],
+      "importers": [
+        "modules/calls/store.ts"
+      ]
     }
   ],
   "packages": [
