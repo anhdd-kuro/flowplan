@@ -1,0 +1,76 @@
+// A template on a record, once per rule (or node) and record, and the
+// scheduled rules' new record with its template: cut verbatim out of
+// ./nodes/records.ts so the inline walker (./inline.ts, flush) takes
+// applyTemplateOnce from here instead of importing the node implementations
+// file. ./nodes/records.ts imports legacyCreate back and re-exports
+// applyTemplateOnce.
+import { eq, sql } from "drizzle-orm";
+import { id, nowText, one } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { automationRunsTable } from "./db-schema/automation-runs";
+import { databaseSettings } from "@/modules/databases/database-settings-store";
+import { applyTemplate, auditApply, fillNewRecord } from "@/modules/databases/record-template-apply";
+import { recordStatusChange } from "./status-log";
+import { hasPlaceholders, renderValue } from "./placeholders";
+import { databaseFields } from "./nodes/data";
+import { withDefaults } from "@/modules/database-model/field-defaults";
+import { replaceRowDocument } from "@/modules/document-model/row-document";
+import type { ApplyMode } from "@/modules/database-model/record-placeholders";
+import type { RowTemplate } from "@/modules/databases/row-documents";
+import type { Field, Identity, Page, Row } from "@/modules/shared/types";
+import type { NodeRun } from "./nodes/types";
+
+type Cells = Record<string, unknown>;
+
+// The scheduled rules' record (processScheduledAutomations, unchanged):
+// template + fixed values + relative dates, as the rule's creator.
+export async function legacyCreate(ctx: NodeRun): Promise<{ port: string; output: unknown }> {
+  const c = ctx.config as { database: string; values: Record<string, unknown>; template?: string };
+  const who = ctx.runner!;
+  // raw: whole-row reads (Page, RowTemplate), as other modules read them
+  const page = (await one<Page>("SELECT * FROM pages WHERE id=?", c.database))!;
+  const template = c.template ? await one<RowTemplate>("SELECT * FROM row_templates WHERE id=? AND page_id=?", c.template, c.database) : undefined;
+  const cells: Cells = { ...(template ? JSON.parse(template.cells) : {}) };
+  for (const [fieldId, raw] of Object.entries(c.values || {})) cells[fieldId] = typeof raw === "string" && hasPlaceholders(raw) ? renderValue(raw, ctx.scope) : raw;
+  const rid = id();
+  await orm.insert(rowsTable).values({
+    id: rid,
+    page_id: c.database,
+    // Properties without a value get their default (#411), as with row.create.
+    cells: JSON.stringify(withDefaults(await databaseFields(c.database), cells, { creator: who.id, timeZone: ctx.scope.timeZone })),
+    position: Date.now() + (ctx.legacy?.created.n ?? 0),
+    created_by: who.id,
+    updated_by: who.id,
+  });
+  if (template?.html) await replaceRowDocument(rid, await fillNewRecord({ page, rowId: rid, template, actor: who, zone: ctx.scope.timeZone }), who.id);
+  if (ctx.legacy) {
+    ctx.legacy.created.n++;
+    ctx.legacy.created.ids.push(rid);
+  }
+  return { port: "out", output: { record: { id: rid }, created: rid } };
+}
+
+// A template on the triggering record, once per rule (or node) and record:
+// the rules' applyTemplateOnce, unchanged.
+export async function applyTemplateOnce(page: Page, rowId: string, key: string, label: string, templateId: string, mode: ApplyMode, actor: Identity | null, fields: Field[], by: string | null = null) {
+  const settings = await databaseSettings(page.id);
+  // raw: whole-row reads (RowTemplate, Row), as other modules read them
+  const template = await one<RowTemplate>("SELECT * FROM row_templates WHERE id=? AND page_id=?", templateId, page.id);
+  if (!template) return;
+  const fresh = await changes(orm.insert(automationRunsTable).values({ automation_id: key, row_id: rowId, key: `template:${templateId}`, at: Date.now() }).onConflictDoNothing());
+  if (!fresh) return;
+  const raw = await one<Row & { cells: string }>("SELECT * FROM rows WHERE id=? AND page_id=?", rowId, page.id);
+  if (!raw) return;
+  const row: Row = { ...raw, cells: JSON.parse(raw.cells) };
+  const applied = await applyTemplate({ page, row, template, actor, mode });
+  if (Object.keys(applied.cells).length) {
+    const next = { ...row.cells, ...applied.cells };
+    await orm
+      .update(rowsTable)
+      .set({ cells: JSON.stringify(next), version: sql`${rowsTable.version}+1`, updated_at: nowText() })
+      .where(eq(rowsTable.id, row.id));
+    await recordStatusChange(page.id, row.id, fields, settings, row.cells, next, by);
+  }
+  await auditApply(actor?.id || "system", row.id, template, `${label} · ${applied.document}`);
+}

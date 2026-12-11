@@ -24,11 +24,11 @@ import { nodeSpec, runsInline, skipPort } from "./catalog";
 import { nodeMap, outgoing, type WorkflowGraph, type WorkflowNode } from "./graph";
 import { automationToGraph } from "./legacy";
 import { registeredNodeImpls } from "./node-registry";
-import { applyTemplateOnce } from "./nodes/records";
+import { applyTemplateOnce } from "./apply-template-once";
 import type { InlineBatch, NodeRun } from "./nodes/types";
 import type { RecordEventKind } from "./hooks";
 import type { RenderScope } from "./placeholders";
-import { runTaskActions } from "./automation-task";
+import type { TaskRun } from "./automation-task";
 
 type Cells = Record<string, unknown>;
 const text = (v: unknown) => (typeof v === "boolean" ? String(v) : cellText(v));
@@ -147,12 +147,14 @@ export const builtins = (timeZone: string, at = Date.now()) => ({ $today: zonedT
 export async function runRuleAutomations(input: { page: Page; rowId: string; actor: Identity | null; event: RecordEventKind; before?: Cells | null; only?: string }) {
   const settings = await databaseSettings(input.page.id);
   const automations = (settings.automations || []).filter((a) => a.enabled && (!input.only || a.id === input.only) && !a.workflow);
-  if (!automations.length) return 0;
+  if (!automations.length) return { fired: 0, tasks: [] as TaskRun[] };
   const batch = await batchFor(input.page, input.rowId);
-  if (!batch) return 0;
+  if (!batch) return { fired: 0, tasks: [] as TaskRun[] };
   let fired = 0;
-  // Rules with "Aufgabe erstellen" that fired: their tasks after the batch.
-  const tasks: Automation[] = [];
+  // Rules with "Aufgabe erstellen" that fired: their tasks run after the
+  // batch (below), handed back to the caller, which runs them through
+  // ./automation-task.ts right after this returns (./automations.ts).
+  const tasks: TaskRun[] = [];
   const record = { id: batch.rowId, database: { id: input.page.id }, fields: batch.cells };
   for (const a of automations) {
     if (!ruleTriggered(a, input.event, input.before ?? null, batch.row.cells, batch.fields)) continue;
@@ -193,14 +195,13 @@ export async function runRuleAutomations(input: { page: Page; rowId: string; act
       throw error instanceof InlineFailure ? error.error : error;
     }
     if (passed) fired++;
-    if (passed && a.actions.some((x) => x.type === "task")) tasks.push(a);
+    if (passed && a.actions.some((x) => x.type === "task")) tasks.push({ rule: a, page: input.page, fields: batch.fields, rowId: batch.rowId, actor: input.actor });
   }
   await flush(batch, input.actor);
-  // The tasks (modules/workflows/automation-task.ts) after the values and templates: a
-  // template for an empty document still finds it empty, the task's text
-  // sees the values just set.
-  for (const a of tasks) await runTaskActions({ rule: a, page: input.page, fields: batch.fields, rowId: batch.rowId, actor: input.actor });
-  return fired;
+  // The tasks run in the caller right after this returns, after the values
+  // and templates above: a template for an empty document still finds it
+  // empty, the task's text sees the values just set.
+  return { fired, tasks };
 }
 
 // A scheduled rule's slot: its graph run once for its creator (the old
