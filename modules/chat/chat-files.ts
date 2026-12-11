@@ -34,7 +34,7 @@ import { filesTable } from "@/modules/platform/db-schema/files";
 import { pendingFileDeletionsTable } from "@/modules/platform/db-schema/pending-file-deletions";
 import { chatScheduledTable } from "./db-schema/chat-scheduled";
 import { HttpError } from "@/modules/platform/http-error";
-import { enforceQuota } from "@/modules/admin/instance-ops";
+import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";
 import { publishUpload, unpublishUpload, uploadPath, uploadsDir } from "@/modules/platform/storage";
 import { sanitizeFileName, stripLocationFile, uploadMime } from "@/modules/files/upload-safety";

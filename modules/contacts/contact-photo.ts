@@ -9,7 +9,7 @@ import { filesTable } from "@/modules/platform/db-schema/files";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { publishUpload, uploadPath, uploadSource, uploadsDir } from "@/modules/platform/storage";
-import { enforceQuota } from "@/modules/admin/instance-ops";
+import { enforceQuota } from "@/modules/instance/workspace-quota";
 import type { VCardContact } from "./vcard";
 
 const MAX_PHOTO = 256 * 1024;

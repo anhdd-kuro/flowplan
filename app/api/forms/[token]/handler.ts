@@ -15,7 +15,7 @@ import {
   FORM_TOTAL_BYTES,
 } from "@/modules/database-model/form-settings";
 import { one, run, id, transaction, onTransactionRollback } from "@/modules/platform/db";
-import { enforceQuota } from "@/modules/admin/instance-ops";
+import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { takeAnonymousBudget } from "@/modules/platform/anonymous-budget";
 import { enforceUserStorage } from "@/modules/admin/user-limits";
 import { clientAddress } from "@/modules/platform/client-address";

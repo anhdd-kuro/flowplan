@@ -42,7 +42,7 @@ import { escaped, cleanHtml, htmlState } from "@/modules/document-model/document
 import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { rowCreated } from "@/modules/workflows/automations";
 import { emitWebhook } from "@/modules/notifications/webhooks";
-import { enforceQuota } from "@/modules/admin/instance-ops";
+import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { takeAnonymousBudget } from "@/modules/platform/anonymous-budget";
 import { sanitizeFileName, stripLocation, verifiedMime } from "@/modules/files/upload-safety";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";

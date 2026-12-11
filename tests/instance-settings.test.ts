@@ -14,7 +14,7 @@ process.env.FLOWPLAN_DRAWIO_DIR = join(process.env.FLOWPLAN_DATA_DIR, "no-drawio
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const { defaultQuotaMb } = await import("../modules/admin/instance-ops");
+const { defaultQuotaMb } = await import("../modules/instance/workspace-quota");
 const { retentionDays } = await import("../modules/documents/version-history");
 
 async function account(name: string, isAdmin = false) {

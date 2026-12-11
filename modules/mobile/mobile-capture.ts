@@ -45,7 +45,7 @@ import { cleanHtml, escaped } from "@/modules/document-model/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { openTasksEverywhere } from "@/modules/tasks/doc-tasks";
 import { visibleFields } from "@/modules/record-access/field-access";
-import { enforceQuota } from "@/modules/admin/instance-ops";
+import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { captureTarget, subPage, type UploadFile } from "./mobile-widget-actions";
 import { captureTargetList, myRecordTasks, pageAccess, writerOf } from "./mobile-widgets";

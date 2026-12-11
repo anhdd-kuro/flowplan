@@ -9,7 +9,7 @@ import { shareUploadsTable } from "./db-schema/share-uploads";
 import { HttpError } from "@/modules/platform/http-error";
 import { publicPage } from "./publication";
 import { recordScope } from "./record-share";
-import { enforceQuota } from "@/modules/admin/instance-ops";
+import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { takeAnonymousBudget } from "@/modules/platform/anonymous-budget";
 import { limitShareRequests } from "./shared-content";
 import { publishUpload } from "@/modules/platform/storage";

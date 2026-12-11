@@ -34,7 +34,7 @@ import { requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { createPage } from "@/modules/workspaces/seed";
 import { requirePlaintextSpace } from "@/modules/auth/e2ee-server";
 import { purgeTemplateDraft } from "@/modules/documents/trash";
-import { quotaCheckpoint } from "@/modules/admin/instance-ops";
+import { quotaCheckpoint } from "@/modules/instance/workspace-quota";
 import { captureTemplateFiles } from "./template-files";
 import {
   applyPageTemplate,

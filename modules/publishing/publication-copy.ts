@@ -1,7 +1,7 @@
 import { ct } from "@/modules/platform/content-locale";
 import { embedPageId } from "@/modules/document-model/page-embed";
 import { copyFileSync, mkdirSync, unlinkSync } from "node:fs";
-import { quotaCheckpoint } from "@/modules/admin/instance-ops";
+import { quotaCheckpoint } from "@/modules/instance/workspace-quota";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { and, eq, isNull } from "drizzle-orm";

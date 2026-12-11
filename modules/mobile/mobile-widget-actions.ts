@@ -27,7 +27,7 @@ import { databaseSettings } from "@/modules/databases/database-settings-store";
 import { cleanHtml, escaped, htmlState } from "@/modules/document-model/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { indexPageTasks, syncDocTasks } from "@/modules/tasks/doc-tasks";
-import { enforceQuota } from "@/modules/admin/instance-ops";
+import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { pageModule, requireModule } from "@/modules/feature-modules/instance-modules";
 import { dayTitle } from "@/modules/journal/journal";
 import { recordPageEdit } from "@/modules/documents/page-activity";

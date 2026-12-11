@@ -4,7 +4,7 @@ import { ct } from "@/modules/platform/content-locale";
 import { copyWhiteboard } from "@/modules/whiteboards/whiteboard";
 import { visibleRows } from "@/modules/record-access/row-access";
 import { mapFileCell } from "@/modules/database-model/file-cells";
-import { quotaCheckpoint } from "@/modules/admin/instance-ops";
+import { quotaCheckpoint } from "@/modules/instance/workspace-quota";
 import { remapViewReferences } from "@/modules/database-model/view-references";
 import { remapLinkedAttributes } from "@/modules/databases/linked-view-references";
 import { copyFileSync, mkdirSync, unlinkSync } from "node:fs";

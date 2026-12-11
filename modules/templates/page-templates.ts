@@ -3,7 +3,7 @@ import { reindexRowTasks } from "@/modules/tasks/doc-tasks";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { appearanceSchema, pageIconSchema } from "@/modules/ui/page-appearance";
 import { templateCategoryIds, type TemplateCategory } from "@/modules/platform/template-categories";
-import { quotaCheckpoint } from "@/modules/admin/instance-ops";
+import { quotaCheckpoint } from "@/modules/instance/workspace-quota";
 import { applyAppearance } from "@/modules/document-model/page-covers";
 import { remapViewReferences } from "@/modules/database-model/view-references";
 import { instantiateTemplateFiles } from "./template-files";

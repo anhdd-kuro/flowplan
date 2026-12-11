@@ -51,7 +51,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { enforceQuota, workspaceBytes, workspaceQuotaMb } from "@/modules/admin/instance-ops";
+import { enforceQuota, workspaceBytes, workspaceQuotaMb } from "@/modules/instance/workspace-quota";
 import { effectiveUserLimits, enforceUserStorage, userBytes } from "@/modules/admin/user-limits";
 import { recordingMime, sanitizeFileName } from "@/modules/files/upload-safety";
 import { webmDurationPatch } from "./webm-duration";

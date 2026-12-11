@@ -21,7 +21,7 @@ const files = await import("../modules/chat/chat-files");
 const { readableFile } = await import("../modules/files/file-access");
 const { acceptUpload, checkUploadStart } = await import("../modules/files/upload-request");
 const { mediaLibrary } = await import("../modules/files/media-library");
-const { workspaceBytes } = await import("../modules/admin/instance-ops");
+const { workspaceBytes } = await import("../modules/instance/workspace-quota");
 const { uploadPath } = await import("../modules/platform/storage");
 const { localizedMessage } = await import("../modules/i18n/i18n-errors");
 

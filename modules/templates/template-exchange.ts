@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { templateCategoryIds } from "@/modules/platform/template-categories";
-import { quotaCheckpoint } from "@/modules/admin/instance-ops";
+import { quotaCheckpoint } from "@/modules/instance/workspace-quota";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { id, transaction } from "@/modules/platform/db";

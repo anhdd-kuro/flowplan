@@ -11,7 +11,7 @@ import { resolve } from "node:path";
 import { audit, onTransactionRollback, transaction } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { filesTable } from "@/modules/platform/db-schema/files";
-import { enforceQuota } from "@/modules/admin/instance-ops";
+import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { enforceUserStorage } from "@/modules/admin/user-limits";
 import type { Identity, Page } from "@/modules/shared/types";
 import { publishUpload, unpublishUpload, uploadPath, uploadsDir } from "@/modules/platform/storage";

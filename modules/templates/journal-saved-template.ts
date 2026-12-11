@@ -4,7 +4,7 @@
 import { HttpError } from "@/modules/platform/http-error";
 import { requireTemplate, savedDocumentTemplateSchema } from "./page-templates";
 import { instantiateTemplateFiles } from "./template-files";
-import { quotaCheckpoint } from "@/modules/admin/instance-ops";
+import { quotaCheckpoint } from "@/modules/instance/workspace-quota";
 import { setJournalTemplate } from "@/modules/journal/journal-extras";
 import type { Identity, Page } from "@/modules/shared/types";
 
