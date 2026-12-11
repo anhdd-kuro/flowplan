@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { noteOwnAction, ownActionAgo } from "../modules/ui/own-action";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notification-sound-"));
 const { run, id, one } = await import("../modules/platform/db");
@@ -106,9 +107,9 @@ test("stored values: only the four known ones, anything else is the default", ()
 });
 
 test("own changes in this browser are noted (without a browser: in memory)", () => {
-  assert.equal(sound.ownActionAgo(1000), Infinity);
-  sound.noteOwnAction(5000);
-  assert.equal(sound.ownActionAgo(7000), 2000);
+  assert.equal(ownActionAgo(1000), Infinity);
+  noteOwnAction(5000);
+  assert.equal(ownActionAgo(7000), 2000);
 });
 
 test("the live signal tells about every change of the notifications", () => {

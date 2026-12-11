@@ -12,7 +12,7 @@ import {
 import { tr } from "@/modules/i18n/locale-tag";
 import { noticeBuild } from "@/modules/platform/stale-copy";
 import { nativeApp, nativeRefresh, nativeSaveFile } from "@/modules/ui/native-app";
-import { noteOwnAction } from "@/modules/notifications/notification-sound-client";
+import { noteOwnAction } from "@/modules/ui/own-action";
 import { appCopyUnreachable } from "@/modules/ui/offline-store";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { LibraryIcon } from "./library-icons";
@@ -799,7 +799,7 @@ export async function api<T = Record<string, unknown>>(
     : { cache: "no-store", headers };
   if (heldBySession(url)) throw new ApiError(signedOutMessage(), 401);
   // A change of one's own: a rule or workflow it sets off makes no sound
-  // (#401, modules/notifications/notification-sound-client.ts). Noted again with the answer –
+  // (#401). Noted again with the answer –
   // what it set off may come in only then.
   if (body) noteOwnAction();
   let r = await fetch(url, init);

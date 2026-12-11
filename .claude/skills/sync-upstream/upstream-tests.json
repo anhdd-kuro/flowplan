@@ -2641,6 +2641,10 @@
       "upstream": "db82d54157c28531c8835339191f6262039eae10",
       "fork": "7d165b56cfbdfee4ccd5f400a9714d2bc8c33145"
     },
+    "tests/notification-sound.test.ts": {
+      "upstream": "1f8c66646cf35b6f4c7c9df2cf4f212c86cffadd",
+      "fork": "1e317eeffd11a370866a1c6cd9432194faefc4c2"
+    },
     "tests/notification-templates.test.ts": {
       "upstream": "684ec4828a896b0b88c0b5e15fd72cd237a88b22",
       "fork": "7f12f09e800c0a7104e5a930c3d206093b5a3130"
