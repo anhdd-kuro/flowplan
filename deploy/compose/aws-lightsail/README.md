@@ -12,7 +12,7 @@ Mô phỏng topology AWS trên một Docker host (Kiri).
 
 ```sh
 ./setup-env.sh                 # tạo .env với secret ngẫu nhiên (không ghi đè)
-./np-migrate.sh                # chuyển .env vào NordPass (flowplan-poc-local-env), hỏi Google OAuth client, xoá .env
+./np-migrate.sh ~/Downloads/client_secret_google.json  # chuyển .env vào NordPass (flowplan-poc-local-env), đọc Google OAuth client, xoá .env
 ./up.sh                        # chạy compose với secret từ NordPass (.env.refs)
 open http://localhost:3000     # tài khoản đăng ký đầu tiên = admin
 ```
@@ -25,7 +25,7 @@ SSO Google Workspace: GCP project `notion-flow-plan`, consent screen Internal (c
 | 15432 | PostgreSQL (`psql -h 127.0.0.1 -p 15432 -U flowplan flowplan`) |
 | 9100 / 9101 | MinIO API / console |
 
-Build từ fork thay vì pull image: `docker compose up -d --build`.
+Lệnh mặc định dùng image POC đã ghim ở bảng trên. Để kiểm tra đúng mã ở checkout hiện tại, chạy `./up.sh --build`.
 
 Dừng: `docker compose down`. Xoá cả dữ liệu: `docker compose down -v`.
 

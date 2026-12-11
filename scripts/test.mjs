@@ -20,8 +20,35 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const BUNDLE_FROM = 3;
 
 const args = process.argv.slice(2);
-const flags = [...(process.env.TEST_FLAGS || "").split(/\s+/).filter(Boolean), ...args.filter((arg) => arg.startsWith("-"))];
-const named = args.filter((arg) => !arg.startsWith("-")).map((file) => relative(root, resolve(file)));
+// Node accepts both --option=value and --option value for these test options.
+const valueOptions = new Set([
+  "--test-concurrency", "--test-name-pattern", "--test-skip-pattern", "--test-shard",
+  "--test-timeout", "--test-reporter", "--test-reporter-destination", "--test-isolation",
+  "--test-coverage-include", "--test-coverage-exclude", "--test-coverage-branches",
+  "--test-coverage-functions", "--test-coverage-lines",
+]);
+const flags = (process.env.TEST_FLAGS || "").split(/\s+/).filter(Boolean);
+const named = [];
+for (let i = 0; i < args.length; i++) {
+  const arg = args[i];
+  if (arg === "--") {
+    named.push(...args.slice(i + 1).map(file => relative(root, resolve(file))));
+    break;
+  }
+  if (!arg.startsWith("-")) {
+    named.push(relative(root, resolve(arg)));
+    continue;
+  }
+  flags.push(arg);
+  if (valueOptions.has(arg)) {
+    const value = args[++i];
+    if (value === undefined) {
+      console.error(`test: missing value for ${arg}`);
+      process.exit(1);
+    }
+    flags[flags.length - 1] = `${arg}=${value}`;
+  }
+}
 const missing = named.filter((file) => !existsSync(resolve(root, file)));
 if (missing.length) {
   console.error(`test: no such file: ${missing.join(", ")}`);

@@ -3,6 +3,7 @@
 set -eu
 cd "$(dirname "$0")"
 [ -e .env ] && { echo ".env exists, keeping it"; exit 0; }
+[ -e .env.refs ] && { echo ".env.refs exists, keeping migrated settings"; exit 0; }
 umask 077
 rand() { openssl rand -hex "$1"; }
 cat > .env <<EOF

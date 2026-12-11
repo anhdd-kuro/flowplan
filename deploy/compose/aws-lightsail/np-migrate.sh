@@ -43,9 +43,19 @@ for k in OIDC_CLIENT_ID OIDC_CLIENT_SECRET; do
 done
 
 np run --env-file .env.refs -- env -u PKG_EXECPATH bash -c '
-  for k in RDS_MASTER_PASSWORD FLOWPLAN_DB_PASSWORD S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY FLOWPLAN_ENCRYPTION_KEY OIDC_ISSUER OIDC_CLIENT_ID OIDC_CLIENT_SECRET; do
+  for k in RDS_MASTER_PASSWORD FLOWPLAN_DB_PASSWORD S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY FLOWPLAN_ENCRYPTION_KEY OIDC_CLIENT_ID OIDC_CLIENT_SECRET; do
     if [ -n "$(printenv "$k")" ]; then echo "$k set"; else echo "$k missing"; exit 1; fi
-  done'
+  done
+  if [[ -f .env ]]; then
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      [[ -z "$line" || "$line" == \#* ]] && continue
+      key=${line%%=*}
+      if [[ ! "$key" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ || "$line" != *=* || ${!key-} != "${line#*=}" || -z ${!key+x} ]] || ! grep -q "^${key}=item:" .env.refs; then
+        echo "Local .env differs from the migrated fields; keeping .env." >&2
+        exit 1
+      fi
+    done < .env
+  fi'
 
 rm -f .env
 echo "Done: NordPass item $ID, refs in .env.refs, plaintext .env removed."
