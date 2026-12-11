@@ -20,6 +20,7 @@
 // linked site, image search, calendar server …) – counted apart from the
 // server errors, per place, service and host with count and last time.
 // Data: /api/admin/monitoring?view=upstream.
+import { monitoringRange } from "./monitoring-toolbar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowClockwise, ArrowSquareOut, CheckCircle, Copy, GithubLogo, MagnifyingGlass, Trash, X } from "@phosphor-icons/react";
 import type { ErrorDetails, UpstreamFailures } from "@/modules/platform/error-details";
@@ -153,7 +154,7 @@ export function ErrorDetailsCard({ range, refreshKey, slot, onSlot }: { range: R
               ) : (
                 <span className="muted">{t("Tipp: Ein Klick ins Fehlerdiagramm zeigt nur diesen Zeitraum.", "Tip: a click into the error chart shows only that time slot.")}</span>
               )}
-              <label className="mon-range">
+              <label className={monitoringRange}>
                 <span>{t("Sortieren", "Sort")}</span>
                 <select value={sort} onChange={(e) => setSort(e.target.value as "last" | "count")}>
                   <option value="last">{t("zuletzt aufgetreten", "last seen")}</option>
@@ -355,7 +356,7 @@ function ErrorGroup({
                 {t("Stummschaltung aufheben", "Unmute")}
               </button>
             ) : (
-              <label className="mon-range">
+              <label className={monitoringRange}>
                 <span>{t("Stummschalten", "Mute||error")}</span>
                 <select value="" disabled={busy} onChange={(e) => e.target.value && act({ action: "errors.mute", weeks: Number(e.target.value) })}>
                   <option value="">{t("nicht stumm", "not muted")}</option>

@@ -17078,23 +17078,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
 .settings-detail[data-detail="monitoring"] .settings-detail-layout {
   grid-template-columns: minmax(0, 1fr);
 }
-.mon-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  margin-bottom: 14px;
-}
-.mon-range {
-  display: inline-flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 0 auto;
-  font-weight: 400;
-  color: var(--secondary);
-  font-size: 13px;
-}
 .mon-note {
   display: flex;
   flex-wrap: wrap;
@@ -17172,9 +17155,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
 [data-alert-history] small {
   overflow-wrap: anywhere;
 }
-.mon-range select {
-  width: auto;
-}
 .mon-value {
   font-size: 13.5px;
   text-align: right;
@@ -17186,13 +17166,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   }
   .settings-tile-meter {
     margin: 0;
-  }
-  .mon-range {
-    margin-left: 0;
-    width: 100%;
-  }
-  .mon-range select {
-    flex: 1;
   }
   .mon-card-body {
     padding: 0 16px 14px;

@@ -19016,6 +19016,37 @@
         "modules/ui/ui/tailwind.css"
       ],
       "note": "The shared admin table frame clips the lower corners and spaces responsive table cells in monitoring, push, limits, AI quotas and AI statistics."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".mon-toolbar",
+        ".mon-range",
+        ".mon-range select",
+        "@container main (max-width: 767.98px) › .mon-range",
+        "@container main (max-width: 767.98px) › .mon-range select"
+      ],
+      "classes": [
+        "mon-toolbar",
+        "mon-range"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-toolbar.ts"
+      ],
+      "note": "Shared toolbar and range label utilities preserve the native select sizing, physical left margin and named container breakpoint. The toolbar class remains a Litestream test hook."
+    },
+    {
+      "from": "app/ai-quota.css",
+      "names": [
+        ".ai-quota-people-head .mon-range"
+      ],
+      "classes": [
+        "mon-range"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-toolbar.ts"
+      ],
+      "note": "The quota people sort label uses the shared range layout with zero margins and no wrapping."
     }
   ]
 }

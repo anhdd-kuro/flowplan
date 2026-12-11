@@ -9,6 +9,7 @@
 // in) and Sperren & Regeln (addresses with failures, blocks, detection).
 // Anchors: #settings/instance/threats/<incidents|addresses|events|sessions|access|blocks|setup>;
 // an incident's own page: #settings/instance/threats/incident/<id>.
+import { monitoringToolbar } from "./monitoring-toolbar";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, CheckCircle, DownloadSimple, Info, MagnifyingGlass, ShieldCheck, ShieldWarning, WarningCircle } from "@phosphor-icons/react";
 import type { securityIncident, securityOverview, securityEvents } from "@/modules/auth/security-admin";
@@ -76,7 +77,7 @@ export default function SecurityCenterSection() {
   if (incidentId) return <IncidentPage id={incidentId} live={d} act={act} busy={busy} />;
   return (
     <div className="mon security-center" aria-busy={busy}>
-      <div className="mon-toolbar">
+      <div className={monitoringToolbar}>
         <LiveBadge state={live.state} label={live.updatedAt ? t(`aktualisiert ${clock(live.updatedAt)}`, `updated ${clock(live.updatedAt)}`) : undefined} />
         <span className="security-export">
           <a className="text-button" href={`${URL}?export=csv`} download>
