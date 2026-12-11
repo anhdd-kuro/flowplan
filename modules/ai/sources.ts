@@ -2,7 +2,7 @@
 // semantic index). This module only reads; whether the AI may read a source
 // is decided elsewhere (modules/ai/access.ts) – callers check before using it.
 import { mapAsync } from "@/modules/shared/each-async";
-import { pageMetaSearchText } from "@/modules/documents/page-properties-server";
+import { pageMetaSearchText } from "@/modules/document-model/page-meta-search-text";
 import { notebookText } from "@/modules/notebooks/notebook";
 import { pageInkSearchText } from "@/modules/notebooks/page-ink-store";
 import { parseRecognizedMap } from "@/modules/shared/ink/recognized";

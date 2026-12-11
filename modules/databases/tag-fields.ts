@@ -29,7 +29,8 @@ import {
   taggedRecords,
   type TaggedRecord,
 } from "./tag-fields-sync";
-import { canCreateTags, resolveTag, scopeOf } from "./tag-resolve";
+import { canCreateTags } from "@/modules/document-model/tag-rights";
+import { resolveTag, scopeOf } from "./tag-resolve";
 import { contextTags } from "@/modules/document-model/page-meta-read";
 import { cleanTagName, MAX_OPTIONS } from "@/modules/document-model/page-properties";
 import { isTagField } from "@/modules/shared/tag-field";

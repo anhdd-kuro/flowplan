@@ -34,7 +34,7 @@ import { database, rows as databaseRows } from "@/modules/databases/database-row
 import { requireMember, spaceRole } from "@/modules/workspaces/permissions";
 import { visibleFields } from "@/modules/record-access/visible-fields";
 import { visibleRows } from "@/modules/record-access/row-access";
-import { contextProperties, contextTags, pageMeta } from "@/modules/documents/page-properties-server";
+import { contextProperties, contextTags, pageMeta } from "@/modules/document-model/page-meta-read";
 import { propertyText } from "@/modules/document-model/page-properties";
 import type { Field, Identity, Page, Space } from "@/modules/shared/types";
 import { aiFilter } from "./access";

@@ -55,7 +55,7 @@ import { transcribe, transcriptionEnabled } from "@/modules/transcription/transc
 import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";
 import { allDayRange, parseCapture, type CaptureMember, type CaptureProperty } from "@/modules/database-model/capture-parse";
 import { captureFieldCells, captureFieldsOf, captureRecordsOf, relationProperties } from "./capture-fields";
-import { captureProperties } from "./capture-properties";
+import { captureProperties } from "@/modules/databases/capture-properties";
 export { captureProperties };
 import { captureSuggestMode } from "@/modules/ai/capture-suggest";
 import { captureImproveMode } from "@/modules/ai/capture-improve";

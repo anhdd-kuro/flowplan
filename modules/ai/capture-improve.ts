@@ -19,7 +19,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { requirePage } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
-import { lostCaptureTokens } from "@/modules/capture/capture-improve";
+import { lostCaptureTokens } from "@/modules/database-model/capture-improve";
 import { AI_BLOCKED_MESSAGE, aiMayRead } from "./access";
 import { deviceWriteFits, deviceWritePrompt } from "./device-prompts";
 import { writePrompt, type WriteRequest } from "./prompts";

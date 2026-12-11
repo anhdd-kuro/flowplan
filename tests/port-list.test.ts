@@ -268,7 +268,7 @@ test("forgetQuotaPerson is recorded as rewritten in modules/ai/quota-forget.ts",
 // modules/databases/database-row.ts (api.ts re-exports them as a facade):
 // they classify as moved there, with no rewrites.json entry naming them at
 // the origin. captureProperties was cut into
-// modules/capture/capture-properties.ts, where the fork's pairedDateField
+// modules/databases/capture-properties.ts, where the fork's pairedDateField
 // replaces upstream's endFieldOf/startFieldOf: those three classify as
 // rewritten there, and its private PROPERTY_TYPES, found only in the
 // destination, as moved (derived). clientSettings (no facade) stays moved.
@@ -288,7 +288,7 @@ test("the database-row and capture-properties cuts classify from the real redire
     "modules/databases/database-settings.ts",
     "modules/databases/database-settings-store.ts",
     "modules/capture/desktop-capture.ts",
-    "modules/capture/capture-properties.ts",
+    "modules/databases/capture-properties.ts",
   ];
   const parsedFork = parseFiles(forkFiles.map((f) => ({ id: f, file: f, text: readFileSync(f, "utf8") })));
   const fork = { names: (p: string) => (parsedFork.has(p) ? namesIn(parsedFork.get(p) as Decl[]) : null) };
@@ -327,10 +327,10 @@ test("the database-row and capture-properties cuts classify from the real redire
   assert.deepEqual(
     capture.map((i) => [i.declaration, i.category, i.to, i.derived ?? false]),
     [
-      ["PROPERTY_TYPES", "moved", "modules/capture/capture-properties.ts", true],
-      ["captureProperties", "rewritten", "modules/capture/capture-properties.ts", false],
-      ["endFieldOf", "rewritten", "modules/capture/capture-properties.ts", false],
-      ["startFieldOf", "rewritten", "modules/capture/capture-properties.ts", false],
+      ["PROPERTY_TYPES", "moved", "modules/databases/capture-properties.ts", true],
+      ["captureProperties", "rewritten", "modules/databases/capture-properties.ts", false],
+      ["endFieldOf", "rewritten", "modules/databases/capture-properties.ts", false],
+      ["startFieldOf", "rewritten", "modules/databases/capture-properties.ts", false],
     ],
   );
   assert.match(capture[1].note ?? "", /pairedDateField/);
@@ -514,7 +514,7 @@ test("the page-lock checks are recorded in modules/page-locks/page-lock-check.ts
   const TREE = "modules/workspaces/protected-tree.ts";
   const ENCRYPTED = "modules/workspaces/e2ee-encrypted.ts";
   const forkSets: Record<string, string[]> = {
-    "modules/journal/journal-options.ts": ["journalSettings"],
+    "modules/document-model/journal-options.ts": ["journalSettings"],
     [LOCK]: ["inPinJournal", "pinJournalPageIds", "PIN_JOURNAL_NOT_SHARED", "shieldsCover", "pageShielded", "SHIELDED_FILE", "LOCKED_NOTICE", "lockedNotification", "lockedPageIds"],
     [CHECK]: ["PROTECTED_LOCKED", "PROTECTED_TOKEN", "spaceUnlocked", "unlockedUntil", "settingsRow", "journalUnlockRow", "PageLock", "pageLock", "journalUnlock", "lockingJournal", "journalLocked", "requireUnlocked"],
     "modules/page-locks/protected-pages.ts": ["spaceProtection", "unlockFor", "unlockSpace"],
@@ -565,7 +565,7 @@ test("the page-lock checks are recorded in modules/page-locks/page-lock-check.ts
       ["inPinJournal", "moved", LOCK],
       ["pinJournalPageIds", "rewritten", LOCK],
       ["lockedPageIds", "rewritten", LOCK],
-      ["journalSettings", "rewritten", "modules/journal/journal-options.ts"],
+      ["journalSettings", "rewritten", "modules/document-model/journal-options.ts"],
     ],
   );
   // journalUnlockRow is the fork's private helper: derived from the leaf's names.

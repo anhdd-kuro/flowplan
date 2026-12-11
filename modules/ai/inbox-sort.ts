@@ -20,7 +20,7 @@ import { orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import type { Field, Identity } from "@/modules/shared/types";
-import { itemOf, requireInbox, sortDestinations, SORT_LIMITS } from "@/modules/capture/inbox-sort";
+import { itemOf, requireInbox, sortDestinations, SORT_LIMITS } from "./inbox-sort-read";
 import { aiFilter, aiMayRead } from "./access";
 import { aiJson } from "./json";
 import { resolveAi } from "./resolve";

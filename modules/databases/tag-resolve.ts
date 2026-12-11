@@ -1,6 +1,6 @@
-// Finding and creating tags, who may create them, and the names of a page's
-// tags. Cut verbatim out of modules/documents/page-properties-server.ts, which
-// imports and re-exports them: the tag-backed database properties
+// Finding and creating tags. Cut verbatim out of modules/documents/page-properties-server.ts,
+// which imports and re-exports them (who may create tags and the names of a page's tags are in
+// modules/document-model/tag-rights.ts and page-meta-search-text.ts, below databases): the tag-backed database properties
 // (modules/databases/tag-fields.ts) and the conversion of a page into a record
 // (modules/databases/page-to-record.ts) need them and sit below documents.
 // A new tag makes the tag-backed properties offer it at once
@@ -14,7 +14,8 @@ import { pagePropertyDefsTable } from "@/modules/platform/db-schema/page-propert
 import { pageTagLinksTable } from "@/modules/platform/db-schema/page-tag-links";
 import { pageTagsTable } from "@/modules/platform/db-schema/page-tags";
 import { spacesTable } from "@/modules/platform/db-schema/spaces";
-import { isGuest, memberRole, spaceRole } from "@/modules/workspaces/permissions";
+import { canCreateTags } from "@/modules/document-model/tag-rights";
+import { tagNamesOf } from "@/modules/document-model/page-meta-search-text";
 import { cleanTagName, inScope, MAX_TAGS, PAGE_TAG_COLORS, type PageTagColor } from "@/modules/document-model/page-properties";
 import { cleanTagIcon, newTagColor } from "@/modules/document-model/tag-look";
 import type { Identity, Page, Space } from "@/modules/shared/types";
@@ -28,16 +29,6 @@ const tg = pageTagsTable,
 export const nextPosition = (table: typeof pageTagsTable | typeof pagePropertyDefsTable, workspaceId: string) =>
   q<number>`(select coalesce(max(${table.position}),0)+1 from ${table} where ${table.workspace_id} = ${workspaceId})`;
 export const tagCount = async (workspaceId: string) => (await orm.select({ n: count() }).from(tg).where(eq(tg.workspace_id, workspaceId)))[0]?.n ?? 0;
-// The tag names of a page in its order (`withTag`: ties by the tag's position).
-export const tagNamesOf = async (pageId: string, withTag = true) =>
-  (
-    await orm
-      .select({ name: tg.name })
-      .from(tl)
-      .innerJoin(tg, eq(tg.id, tl.tag_id))
-      .where(eq(tl.page_id, pageId))
-      .orderBy(...(withTag ? [asc(tl.position), asc(tg.position)] : [asc(tl.position)]))
-  ).map((t) => t.name);
 
 export type MetaTable = "page_tags" | "page_property_defs";
 // The item a new or renamed one would clash with (#136): within one context
@@ -57,22 +48,6 @@ export async function clashMessage(table: MetaTable, clash: { space_id: string |
   const space = clash.space_id ? (await orm.select({ name: spacesTable.name }).from(spacesTable).where(eq(spacesTable.id, clash.space_id)).limit(1))[0]?.name : null;
   const what = table === "page_tags" ? "Diesen Tag" : "Eine Eigenschaft mit diesem Namen";
   return space ? `${what} gibt es schon im Bereich „${space}“.` : `${what} gibt es schon.`;
-}
-
-// Workspace owners: every scope.
-export async function canManageTaxonomy(user: Identity, workspaceId: string) {
-  return (await memberRole(user, workspaceId)) === "owner" && !(await isGuest(user, workspaceId)) && user.apiScope !== "read";
-}
-// New tags while tagging: members with edit rights for a space they may
-// write in; workspace tags only owners. Without a scope: whether the person
-// may create tags at all.
-export async function canCreateTags(user: Identity, workspaceId: string, spaceId?: string | null) {
-  const role = await memberRole(user, workspaceId);
-  if (!role || role === "viewer" || await isGuest(user, workspaceId) || user.apiScope === "read") return false;
-  if (spaceId === undefined) return true;
-  if (spaceId === null) return await canManageTaxonomy(user, workspaceId);
-  const space = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=?", spaceId, workspaceId);
-  return !!space && ["editor", "owner"].includes(await spaceRole(user, space) || "");
 }
 
 // Where a tag is looked up and created: a page's workspace and space (the

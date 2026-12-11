@@ -50,20 +50,10 @@ import { keepLoggedDue } from "./balance";
 
 export const ratings = [1, 2, 3, 4] as const;
 export type StudyRating = (typeof ratings)[number];
-// 0 new (no stored state), 1 learning, 2 review, 3 relearning.
-type MemoryState = 1 | 2 | 3;
-export type Memory = {
-  state: MemoryState;
-  step: number;
-  due: number;
-  // The study day a card in review is due on; null while learning.
-  dueDay: string | null;
-  stability: number;
-  difficulty: number;
-  reps: number;
-  lapses: number;
-  lastReview: number;
-};
+// Memory and its states: modules/shared/study-memory.ts (the card content in
+// modules/document-model/study-content.ts shows it without importing study).
+import type { Memory, MemoryState } from "@/modules/shared/study-memory";
+export type { Memory };
 export type FsrsParams = {
   retention: number;
   // Minutes.
