@@ -2291,6 +2291,34 @@ const monitoringAdvice = (empty = false) => async (page, ctx) => {
     throw new Error("Unexpected hidden or snoozed advice");
   await visible(restored.nth(1).getByRole("button"));
 };
+const monitoringAdviceSettings = (state = "expanded") => async (page, ctx) => {
+  await monitoringAdvice(true)(page, ctx);
+  const settings = page.locator("#recommendations details");
+  await settings.locator("summary").click();
+  const rule = settings.getByRole("switch").first();
+  const threshold = settings.getByRole("spinbutton").first();
+  const save = settings.locator('button[type="submit"]');
+  if (!await save.isDisabled() || await rule.getAttribute("aria-checked") !== "true")
+    throw new Error("Expected clean recommendation settings");
+  if (state === "expanded") return;
+  const original = await threshold.inputValue();
+  await rule.click();
+  await threshold.fill("75");
+  if (!await save.isEnabled() || await rule.getAttribute("aria-checked") !== "false")
+    throw new Error("Expected edited recommendation settings");
+  if (state === "dirty") return;
+  // Keep the instance settings of the other snapshots intact.
+  const url = `${ctx.origin}/api/admin/monitoring`;
+  await page.route(url, (route) => route.fulfill({ json: { ok: true } }));
+  const reset = page.waitForRequest((req) => req.url() === url && req.method() === "POST");
+  await settings.getByRole("button", { name: ja("Defaults"), exact: true }).click();
+  const body = (await reset).postDataJSON();
+  if (body.action !== "recommendations.settings" || body.off.length || body.thresholds.cpuHigh !== Number(original) / 100)
+    throw new Error("Unexpected recommendation defaults");
+  await page.waitForFunction(() => document.querySelector('#recommendations button[type="submit"]')?.disabled &&
+    document.querySelector('#recommendations [role="switch"]')?.getAttribute("aria-checked") === "true");
+  if (await threshold.inputValue() !== original) throw new Error("Threshold was not reset");
+};
 const monitoringWorkerHistory = (empty = false) => async (page, ctx) => {
   const at = FIXED_TIME.getTime();
   const recent = empty ? [] : [
@@ -4788,6 +4816,10 @@ export const STATES = [
   { name: "phone-monitoring-usage-cards", phone: true, open: monitoringUsageCards() },
   { name: "monitoring-usage-cards-empty", open: monitoringUsageCards(true) },
   { name: "monitoring-advice", open: monitoringAdvice() },
+  { name: "monitoring-advice-settings", open: monitoringAdviceSettings() },
+  { name: "monitoring-advice-settings-dirty", open: monitoringAdviceSettings("dirty") },
+  { name: "monitoring-advice-settings-reset", open: monitoringAdviceSettings("reset") },
+  { name: "phone-monitoring-advice-settings", phone: true, open: monitoringAdviceSettings() },
   { name: "monitoring-advice-empty", open: monitoringAdvice(true) },
   { name: "monitoring-advice-dark", dark: true, open: monitoringAdvice() },
   { name: "phone-monitoring-advice", phone: true, open: monitoringAdvice() },

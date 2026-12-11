@@ -1480,9 +1480,9 @@
     {
       "files": ["modules/settings/ui/admin/monitoring-advice.tsx"],
       "rules": {
-        "shadcn/no-unknown-classes": ["error", { "allow": ["setting-group", "mon-card", "mon-card-body", "muted", "button", "compact", "primary", "mon-advice-settings", "mon-advice-rules", "mon-advice-thresholds", "mon-advice-actions"] }],
+        "shadcn/no-unknown-classes": ["error", { "allow": ["setting-group", "mon-card", "mon-card-body", "muted", "button", "compact", "primary"] }],
         "shadcn/no-raw-colors": "error",
-        "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[*rem]"] }],
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[*rem]", "grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]", "grid-cols-[repeat(auto-fill,minmax(min(100%,13.75rem),1fr))]"] }],
         "shadcn/require-static-classes": "error",
         "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
       }

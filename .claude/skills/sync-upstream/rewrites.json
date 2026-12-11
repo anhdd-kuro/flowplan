@@ -18223,32 +18223,6 @@
       "note": "The personal font tests import the preference from its appearance module."
     },
     {
-      "from": "app/globals.css",
-      "names": [
-        ".mon-advice",
-        ".mon-advice > li",
-        ".mon-advice > li.warn",
-        ".mon-advice p",
-        ".mon-advice a",
-        ".mon-advice-head",
-        ".mon-advice-quiet, .mon-advice-settings",
-        ".mon-advice-quiet summary, .mon-advice-settings summary",
-        ".mon-advice-quiet ul, .mon-advice-rules",
-        ".mon-advice-quiet li, .mon-advice-rules li"
-      ],
-      "classes": [
-        "mon-advice",
-        "mon-advice-head",
-        "mon-advice-quiet",
-        "mon-advice-actions"
-      ],
-      "to": [
-        "modules/settings/ui/admin/monitoring-advice.tsx",
-        "app/globals.css"
-      ],
-      "note": "Tailwind: Port list and quiet recommendation styles to the component. Shared action and settings form styles also live in globals.css."
-    },
-    {
       "from": "app/whiteboard-board.css",
       "names": [
         ".wb-embed-bar",
@@ -18270,6 +18244,41 @@
         "modules/ui/ui/tailwind.css"
       ],
       "note": "Tailwind: PDF page, canvas, annotations and navigation, and the grip bar shared with embedded players. Standalone export keeps its own CSS."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".mon-advice",
+        ".mon-advice > li",
+        ".mon-advice > li.warn",
+        ".mon-advice p",
+        ".mon-advice a",
+        ".mon-advice-head",
+        ".mon-advice-quiet, .mon-advice-settings",
+        ".mon-advice-quiet summary, .mon-advice-settings summary",
+        ".mon-advice-quiet ul, .mon-advice-rules",
+        ".mon-advice-quiet li, .mon-advice-rules li",
+        ".mon-advice-actions",
+        ".mon-advice-settings fieldset",
+        ".mon-advice-settings legend",
+        ".mon-advice-rules",
+        ".mon-advice-thresholds",
+        ".mon-advice-thresholds label",
+        ".mon-advice-thresholds input"
+      ],
+      "classes": [
+        "mon-advice",
+        "mon-advice-head",
+        "mon-advice-quiet",
+        "mon-advice-actions",
+        "mon-advice-settings",
+        "mon-advice-rules",
+        "mon-advice-thresholds"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-advice.tsx"
+      ],
+      "note": "Tailwind: Recommendation lists, shared actions, thresholds and rule switches use utilities in the component."
     }
   ]
 }
