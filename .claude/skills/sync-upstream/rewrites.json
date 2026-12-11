@@ -19323,6 +19323,22 @@
         "modules/settings/ui/admin/monitoring-operations.tsx"
       ],
       "note": "Worker and cluster instance errors use text-danger and wrap-anywhere. The selectable class preserves the global error suffix rule's text selection and touch callout."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".drawio-privacy",
+        ".drawio-frame",
+        ".drawio-frame iframe"
+      ],
+      "classes": [
+        "drawio-privacy",
+        "drawio-frame"
+      ],
+      "to": [
+        "modules/drawio/ui/drawio-editor.tsx"
+      ],
+      "note": "The editor dialog styles its privacy notices, frame and iframe with utilities. Both notices retain their fixed font size on touch screens."
     }
   ]
 }

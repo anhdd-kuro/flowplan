@@ -260,7 +260,7 @@ export function DrawioEditorDialog({
     <Modal
       open
       wide
-      className={`drawio-dialog${maximized ? " drawio-maximized" : ""}`}
+      className={maximized ? "drawio-dialog drawio-maximized" : "drawio-dialog"}
       title={t("draw.io-Diagramm", "draw.io diagram")}
       actions={
         <button
@@ -281,7 +281,7 @@ export function DrawioEditorDialog({
       }}
     >
       {config?.external && (
-        <p className="drawio-privacy">
+        <p className="drawio-privacy mx-0 mt-0 mb-2.5 text-[0.8125rem] text-secondary-text">
           {t(
             "Während du bearbeitest, wird der Inhalt des Diagramms an diagrams.net (draw.io) gesendet. Zum Anzeigen braucht Flowplan diagrams.net nicht.",
             "While you edit, the diagram's content is sent to diagrams.net (draw.io). Flowplan does not need diagrams.net to show it.",
@@ -289,7 +289,7 @@ export function DrawioEditorDialog({
         </p>
       )}
       {unreachable && (
-        <p className="drawio-privacy" role="alert">
+        <p className="drawio-privacy mx-0 mt-0 mb-2.5 text-[0.8125rem] text-secondary-text" role="alert">
           {unreachable === "online-only"
             ? t(
                 "Ohne Verbindung kann draw.io nicht geladen werden. Deine Diagramme bleiben als Bilder sichtbar.",
@@ -307,8 +307,9 @@ export function DrawioEditorDialog({
         </p>
       )}
       {config ? (
-        <div className="drawio-frame" data-state={state}>
+        <div className="drawio-frame min-h-0 flex-1 overflow-hidden rounded-[0.4375rem] border border-solid border-border" data-state={state}>
           <iframe
+            className="block h-full w-full [border:0]"
             ref={frame}
             src={src}
             title={t("draw.io-Editor", "draw.io editor")}
