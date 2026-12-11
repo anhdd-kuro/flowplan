@@ -1,4 +1,5 @@
 "use client";
+import { cn } from "@/modules/ui/cn";
 import { useState } from "react";
 import { DotsSixVertical, Plus, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -84,7 +85,7 @@ export function CalendarEventSettings({
               <option value="suffix">{t("Titel (POST)", "Title (POST)")}</option>
             </Select>
           </label>
-          <p className="muted small event-text-preview" role="status">
+          <p className="muted small wrap-anywhere" role="status">
             {t(`Beispiel: ${preview}`, `Example: ${preview}`)}
           </p>
         </>
@@ -130,14 +131,14 @@ function PropertyPicker({
     onChange(next);
   };
   return (
-    <div className="event-text-picker" role="group" aria-label={label}>
-      <h4>{label}</h4>
+    <div role="group" aria-label={label}>
+      <h4 className="mx-0 mt-3 mb-1.5 text-sm">{label}</h4>
       {chosen.length > 0 && (
-        <ol className="event-text-list">
+        <ol className="mx-0 mt-0 mb-2 list-none p-0">
           {chosen.map((f, i) => (
             <li
               key={f.id}
-              className={dragged === f.id ? "dragging" : undefined}
+              className={cn("flex items-center gap-1.5 px-0 py-1", dragged === f.id && "opacity-50")}
               draggable={!disabled}
               onDragStart={(e) => {
                 setDragged(f.id);
@@ -154,8 +155,8 @@ function PropertyPicker({
               }}
               onDragEnd={() => setDragged(null)}
             >
-              <DotsSixVertical size={14} aria-hidden="true" className="event-text-grip" />
-              <span className="event-text-name">{f.name}</span>
+              <DotsSixVertical size={14} aria-hidden="true" className="flex-none cursor-grab text-muted-foreground" />
+              <span className="min-w-0 flex-1 wrap-anywhere">{f.name}</span>
               <button
                 type="button"
                 className="icon-button"
@@ -188,7 +189,7 @@ function PropertyPicker({
         </ol>
       )}
       {rest.length > 0 && (
-        <div className="event-text-add">
+        <div className="mb-2 flex flex-wrap gap-1.5">
           {rest.map((f) => (
             <button
               type="button"

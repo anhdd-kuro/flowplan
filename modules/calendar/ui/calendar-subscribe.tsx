@@ -56,15 +56,15 @@ function Subscribe({ pageId, viewId }: { pageId: string; viewId: string }) {
         <CalendarPlus size={15} /> {t("Abonnieren", "Subscribe")}
       </button>
       <Modal sheet open={open} onClose={() => setOpen(false)} title={t("Kalender abonnieren", "Subscribe to calendar")}>
-        <div className="calendar-subscribe">
+        <div className="display-grid gap-3.5">
           <p className="muted">
             {t("Dein persönlicher Link zeigt die Einträge dieser Ansicht in Apple Kalender, Google Kalender oder Outlook – nur, was du sehen darfst, mit Wiederholungen. Kalender-Apps holen Änderungen je nach Anbieter alle 30 Minuten bis einige Stunden.", "Your personal link shows the records of this view in Apple Calendar, Google Calendar or Outlook – only what you may see, with recurrences. Calendar apps fetch changes every 30 minutes to a few hours, depending on the provider.")}
           </p>
           {url ? (
             <>
-              <label>
+              <label className="display-grid gap-1.5 text-[0.8125rem] font-semibold">
                 {t("Abo-Link (nur jetzt sichtbar)", "Subscription link (visible only now)")}
-                <input ref={linkField} readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label={t("Abo-Link", "Subscription link")} />
+                <input className="font-code text-[0.75rem]" ref={linkField} readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label={t("Abo-Link", "Subscription link")} />
               </label>
               <div className="calendar-subscribe-actions">
                 <button
@@ -146,7 +146,7 @@ function CalDavSync({ pageId, viewId, active, onChange }: { pageId: string; view
     }
   };
   const field = (label: string, value: string) => (
-    <label>
+    <label className="display-grid gap-1 text-[0.8125rem]">
       {label}
       <span className="copy-field">
         <input readOnly value={value} onFocus={(e) => e.currentTarget.select()} />
@@ -157,8 +157,8 @@ function CalDavSync({ pageId, viewId, active, onChange }: { pageId: string; view
     </label>
   );
   return (
-    <section className="caldav-sync">
-      <h3>{t("In beide Richtungen synchronisieren (CalDAV)", "Sync both ways (CalDAV)")}</h3>
+    <section className="mt-4.5 display-grid gap-2.5 border-t border-border pt-4">
+      <h3 className="m-0 text-[0.9375rem]">{t("In beide Richtungen synchronisieren (CalDAV)", "Sync both ways (CalDAV)")}</h3>
       <p className="muted small">
         {t(
           "Termine erscheinen in Apple Kalender, Thunderbird oder DAVx⁵ (Android) – und was du dort verschiebst, umbenennst, anlegst oder löschst, landet in dieser Datenbank. Google Kalender unterstützt CalDAV-Konten nicht; dafür bleibt das Abo oben.",

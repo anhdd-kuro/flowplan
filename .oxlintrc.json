@@ -688,7 +688,7 @@
           {
             "allow": [
               "muted", "small", "error", "button", "primary", "compact", "icon-button", "checkbox-label", "text-button", "no-select",
-              "dropdown", "dropdown-item", "dropdown-separator", "dropdown-hint", "modal-actions", "copy-field", "caldav-sync",
+              "dropdown", "dropdown-item", "dropdown-separator", "dropdown-hint", "modal-actions", "copy-field",
               "calendar-subscribe-actions", "totp-qr", "ldap-marker", "missing"
             ]
           }
@@ -2075,6 +2075,46 @@
         "shadcn/no-unknown-classes": ["error", { "allow": ["setting-row", "wide", "setting-control", "sr-only", "muted", "small", "button", "primary", "totp-qr"] }],
         "shadcn/no-raw-colors": "error",
         "shadcn/no-arbitrary-values": ["error", { "allow": ["text-[0.875rem]", "flex-[1_1_12.5rem]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": "error"
+      }
+    },
+    {
+      "files": ["modules/calendar/ui/calendar-event-settings.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["settings-section", "event-text-settings", "muted", "small", "checkbox-label", "icon-button", "button", "compact"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": "error",
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": "error"
+      }
+    },
+    {
+      "files": ["modules/calendar/ui/calendar-connections.tsx", "modules/calendar/ui/calendar-mapping-status.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["setting-row", "wide", "muted", "error", "text-button", "button"] }],
+        "shadcn/no-raw-colors": ["error", { "allow": ["text-button"] }],
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["text-[0.8125rem]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": "error"
+      }
+    },
+    {
+      "files": ["modules/calendar/ui/calendar-subscribe.tsx", "modules/calendar/ui/calendar-sync-dialog.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["button", "compact", "muted", "small", "calendar-subscribe-actions", "primary", "copy-field", "error", "calendar-sync-current"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["text-[0.8125rem]", "text-[0.75rem]", "text-[0.9375rem]", "rounded-[0.5rem]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": "error"
+      }
+    },
+    {
+      "files": ["modules/calendar/ui/calendar-wizard.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["calendar-wizard", "step-dialog-failed", "wizard-hint", "assistant-tiles", "wizard-tiles", "assistant-tile", "wizard-tile", "wizard-tile-text", "assistant-tile-check", "button", "mw-summary", "full", "wizard-preview-caption", "mw-card", "mw-card-title", "mw-note", "wizard-created", "modal-actions", "primary"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["font-[550]", "rounded-[0.5rem]", "grid-cols-[7.5rem_minmax(0,1fr)]", "calendar-narrow:[&_:is(input,select)]:text-[1rem]"] }],
         "shadcn/require-static-classes": "error",
         "shadcn/no-restyle": "error"
       }

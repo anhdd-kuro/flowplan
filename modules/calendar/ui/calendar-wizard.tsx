@@ -53,6 +53,7 @@ import {
   type KindTile,
 } from "@/modules/calendar/calendar-connect";
 import type { Field, View } from "@/modules/shared/types";
+import { cn } from "@/modules/ui/cn";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
@@ -344,7 +345,7 @@ export function CalendarWizard({
   return (
     <StepDialog
       title={t("Kalender verbinden", "Connect a calendar")}
-      className="calendar-wizard"
+      className="calendar-wizard calendar-narrow:[&_:is(input,select)]:text-[1rem]"
       steps={steps}
       step={Math.min(step, ids.length - 1)}
       onStepChange={(n) => {
@@ -385,6 +386,11 @@ export function CalendarWizard({
 
 type StepProps = { draft: CalendarDraft; change: Change };
 
+const STEP = cn("display-grid min-w-0 gap-3.5");
+const FIELD = cn("m-0 display-grid min-w-0 gap-1.5 font-[550]");
+const FACT_ROW = cn("display-grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3 calendar-narrow:grid-cols-1 calendar-narrow:gap-0.5");
+const NOTE = cn("m-0 rounded-[0.5rem] border border-border bg-surface px-3 py-2.5 text-sm-plus text-secondary-text");
+
 function KindStep({
   tiles,
   draft,
@@ -417,15 +423,15 @@ function KindStep({
           ? t("Nextcloud, iCloud, Fastmail, mailbox.org … – in beide Richtungen.", "Nextcloud, iCloud, Fastmail, mailbox.org … – both ways.")
           : t("Anmelden beim Anbieter – in beide Richtungen.", "Sign in with the provider – both ways.");
   return (
-    <div className="cw-kind">
-      <fieldset className="cw-kinds">
-        <legend className="wizard-hint">{t("Welche Art von Kalender?", "What kind of calendar?")}</legend>
-        <div className="assistant-tiles wizard-tiles">
+    <div className={STEP}>
+      <fieldset className="m-0 display-grid min-w-0 gap-2.5 border-0 p-0">
+        <legend className="wizard-hint mb-2.5 p-0">{t("Welche Art von Kalender?", "What kind of calendar?")}</legend>
+        <div className="assistant-tiles wizard-tiles calendar-narrow:grid-cols-1">
           {tiles.map((tile) => {
             const value = tileValue(tile);
             const on = chosen === value;
             return (
-              <label key={value} className="assistant-tile wizard-tile" data-checked={on || undefined} data-kind={tile.kind} data-disabled={tile.disabled || undefined}>
+              <label key={value} className="assistant-tile wizard-tile data-disabled:cursor-default data-disabled:opacity-60" data-checked={on || undefined} data-kind={tile.kind} data-disabled={tile.disabled || undefined}>
                 <input type="radio" name={name} value={value} checked={on} disabled={tile.disabled} onChange={() => choose(tile)} />
                 {icon(tile, on)}
                 <span className="wizard-tile-text">
@@ -442,8 +448,8 @@ function KindStep({
         {loading && <p className="wizard-hint">{t("Lädt die Konten …", "Loading the accounts …")}</p>}
       </fieldset>
       {draft.kind === "ics" && !tiles[0]?.disabled && (
-        <div className="cw-quick">
-          <label className="cw-field">
+        <div className="display-grid gap-2 pt-1">
+          <label className={FIELD}>
             {t("iCal-Link", "iCal link")}
             <input
               ref={urlField}
@@ -476,8 +482,8 @@ function IcsStep({ draft, change, busy, tested, onTest, missing }: StepProps & {
   const t = useT();
   const current = tested && tested.url === icsAddress(draft.icsUrl).url;
   return (
-    <div className="cw-address">
-      <label className="cw-field">
+    <div className={STEP}>
+      <label className={FIELD}>
         {t("iCal-Link", "iCal link")}
         <input
           type="url"
@@ -497,12 +503,12 @@ function IcsStep({ draft, change, busy, tested, onTest, missing }: StepProps & {
           "Google Calendar: the calendar's settings → “Secret address in iCal format”. Outlook: publish a calendar → ICS link. Apple: share a calendar → public calendar. Whoever has the link sees the events – share it with nobody else.",
         )}
       </p>
-      <div className="cw-test">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <button type="button" className="button" disabled={busy || !!icsAddress(draft.icsUrl).problem} onClick={onTest}>
           <CloudArrowDown size={15} aria-hidden /> {t("Verbindung testen", "Test the connection")}
         </button>
         {current && (
-          <p className="cw-ok" role="status">
+          <p className="m-0 inline-flex items-center gap-1.5 text-sm-plus text-ok" role="status">
             <CheckCircle size={16} weight="fill" aria-hidden /> {t(`Erreichbar – ${tested!.events} Termine gefunden.`, `Reachable – ${tested!.events} events found.`)}
           </p>
         )}
@@ -515,8 +521,8 @@ function CaldavStep({ draft, change, busy, connected, onConnect, missing }: Step
   const t = useT();
   const ok = connected && draft.connectionId === connected.id;
   return (
-    <div className="cw-address">
-      <label className="cw-field">
+    <div className={STEP}>
+      <label className={FIELD}>
         {t("Server-Adresse", "Server address")}
         <input
           type="text"
@@ -530,14 +536,14 @@ function CaldavStep({ draft, change, busy, connected, onConnect, missing }: Step
           placeholder="https://cloud.example.org"
           onChange={(e) => change({ server: e.target.value, connectionId: "", calendarId: "" })}
         />
-        <small className="wizard-hint">
+        <small className="wizard-hint font-normal">
           {t(
             "Die Adresse des Servers genügt meist (z. B. caldav.icloud.com, caldav.fastmail.com, dav.mailbox.org oder deine Nextcloud) – die Kalender werden gesucht.",
             "The server's address is usually enough (e.g. caldav.icloud.com, caldav.fastmail.com, dav.mailbox.org or your Nextcloud) – the calendars are looked up.",
           )}
         </small>
       </label>
-      <label className="cw-field">
+      <label className={FIELD}>
         {t("Benutzername", "Username")}
         <input
           autoComplete="username"
@@ -549,7 +555,7 @@ function CaldavStep({ draft, change, busy, connected, onConnect, missing }: Step
           onChange={(e) => change({ username: e.target.value, connectionId: "", calendarId: "" })}
         />
       </label>
-      <label className="cw-field">
+      <label className={FIELD}>
         {t("App-Passwort", "App password")}
         <input
           type="password"
@@ -561,19 +567,19 @@ function CaldavStep({ draft, change, busy, connected, onConnect, missing }: Step
           placeholder={ok ? t("Gespeichert – nur zum Ändern neu eingeben", "Saved – enter again only to change it") : undefined}
           onChange={(e) => change({ password: e.target.value, ...(ok ? {} : { connectionId: "", calendarId: "" }) })}
         />
-        <small className="wizard-hint">
+        <small className="wizard-hint font-normal">
           {t(
             "Lege dafür beim Anbieter ein eigenes App-Passwort an (bei iCloud Pflicht). Flowplan speichert es verschlüsselt und nutzt es nur für die Synchronisierung.",
             "Create an app password of its own for this at your provider (required for iCloud). Flowplan stores it encrypted and only uses it for the sync.",
           )}
         </small>
       </label>
-      <div className="cw-test">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <button type="button" className="button" disabled={busy || (!!ok && !draft.password) || !draft.server.trim() || !draft.username.trim() || !draft.password} onClick={onConnect}>
           <PlugsConnected size={15} aria-hidden /> {busy ? t("Verbinde …", "Connecting …") : t("Verbinden und prüfen", "Connect and check")}
         </button>
         {ok && (
-          <p className="cw-ok" role="status">
+          <p className="m-0 inline-flex items-center gap-1.5 text-sm-plus text-ok" role="status">
             <CheckCircle size={16} weight="fill" aria-hidden /> {t(`${connected!.account} verbunden (${connected!.calendars.length} Kalender).`, `${connected!.account} connected (${connected!.calendars.length} calendars).`)}
           </p>
         )}
@@ -586,7 +592,7 @@ function SignInStep({ kind }: { kind: CalendarDraft["kind"] }) {
   const t = useT();
   const name = kind === "google" || kind === "microsoft" ? providerName(kind) : "";
   return (
-    <div className="cw-signin">
+    <div className={STEP}>
       <p className="wizard-hint">
         {t(
           `Du meldest dich bei ${name} an und erlaubst den Zugriff auf deine Kalender. Danach bist du zurück in Flowplan: Öffne „Kalender verbinden“ noch einmal, wähle das neue Konto und dann, welcher Kalender mit welcher Ansicht synchronisiert wird.`,
@@ -602,19 +608,19 @@ function SyncStep({ draft, change, calendars, status }: StepProps & { calendars:
   const t = useT();
   if (draft.kind === "ics")
     return (
-      <div className="cw-sync">
-        <dl className="cw-facts">
-          <div>
-            <dt>{t("Richtung", "Direction")}</dt>
-            <dd>{t("Nur lesen: vom Kalender ins Journal", "Read only: from the calendar into the journal")}</dd>
+      <div className={STEP}>
+        <dl className="m-0 display-grid gap-2.5">
+          <div className={FACT_ROW}>
+            <dt className="font-medium text-secondary-text">{t("Richtung", "Direction")}</dt>
+            <dd className="m-0">{t("Nur lesen: vom Kalender ins Journal", "Read only: from the calendar into the journal")}</dd>
           </div>
-          <div>
-            <dt>{t("Wie oft", "How often")}</dt>
-            <dd>{t(`Höchstens alle ${ICS_REFRESH_MIN} Minuten, wenn du das Journal öffnest`, `At most every ${ICS_REFRESH_MIN} minutes, when you open the journal`)}</dd>
+          <div className={FACT_ROW}>
+            <dt className="font-medium text-secondary-text">{t("Wie oft", "How often")}</dt>
+            <dd className="m-0">{t(`Höchstens alle ${ICS_REFRESH_MIN} Minuten, wenn du das Journal öffnest`, `At most every ${ICS_REFRESH_MIN} minutes, when you open the journal`)}</dd>
           </div>
-          <div>
-            <dt>{t("Was", "What")}</dt>
-            <dd>{t("Alle Termine des Links, auch Wiederholungen – in der Tagesleiste des jeweiligen Tages", "All events of the link, repeats included – in the day bar of their day")}</dd>
+          <div className={FACT_ROW}>
+            <dt className="font-medium text-secondary-text">{t("Was", "What")}</dt>
+            <dd className="m-0">{t("Alle Termine des Links, auch Wiederholungen – in der Tagesleiste des jeweiligen Tages", "All events of the link, repeats included – in the day bar of their day")}</dd>
           </div>
         </dl>
         <p className="wizard-hint">{t("Termine in beide Richtungen synchronisierst du mit einem CalDAV-, Google- oder Microsoft-Konto.", "To sync events both ways, use a CalDAV, Google or Microsoft account.")}</p>
@@ -622,8 +628,8 @@ function SyncStep({ draft, change, calendars, status }: StepProps & { calendars:
     );
   const taken = status?.mappings.find((m) => m.connectionId === draft.connectionId && sameCalendar(m.calendarId, draft.calendarId) && !(m.pageId === draft.pageId && m.viewId === draft.viewId));
   return (
-    <div className="cw-sync">
-      <label className="cw-field">
+    <div className={STEP}>
+      <label className={FIELD}>
         {t("Kalender", "Calendar")}
         <Select
           aria-label={t("Kalender", "Calendar")}
@@ -640,7 +646,7 @@ function SyncStep({ draft, change, calendars, status }: StepProps & { calendars:
         </Select>
       </label>
       {taken && (
-        <p className="cw-note" role="note">
+        <p className={NOTE} role="note">
           {t(
             `Dieser Kalender wird schon mit „${taken.pageTitle}${taken.viewName ? ` · ${taken.viewName}` : ""}“ synchronisiert – „Verbinden“ verschiebt die Synchronisierung hierher.`,
             `This calendar is already synced with “${taken.pageTitle}${taken.viewName ? ` · ${taken.viewName}` : ""}” – “Connect” moves the sync here.`,
@@ -648,18 +654,18 @@ function SyncStep({ draft, change, calendars, status }: StepProps & { calendars:
           {mappingState(taken) === "error" && ` ${t("Dort gab es zuletzt einen Fehler.", "It last failed there.")}`}
         </p>
       )}
-      <dl className="cw-facts">
-        <div>
-          <dt>{t("Richtung", "Direction")}</dt>
-          <dd>{t("In beide Richtungen: Einträge der Ansicht erscheinen im Kalender, und was du dort anlegst, verschiebst oder löschst, landet in der Datenbank", "Both ways: the view's records appear in the calendar, and what you add, move or delete there lands in the database")}</dd>
+      <dl className="m-0 display-grid gap-2.5">
+        <div className={FACT_ROW}>
+          <dt className="font-medium text-secondary-text">{t("Richtung", "Direction")}</dt>
+          <dd className="m-0">{t("In beide Richtungen: Einträge der Ansicht erscheinen im Kalender, und was du dort anlegst, verschiebst oder löschst, landet in der Datenbank", "Both ways: the view's records appear in the calendar, and what you add, move or delete there lands in the database")}</dd>
         </div>
-        <div>
-          <dt>{t("Wie oft", "How often")}</dt>
-          <dd>{t(`Alle ${SYNC_INTERVAL_MIN} Minuten, und jederzeit mit „Jetzt synchronisieren“`, `Every ${SYNC_INTERVAL_MIN} minutes, and any time with “Sync now”`)}</dd>
+        <div className={FACT_ROW}>
+          <dt className="font-medium text-secondary-text">{t("Wie oft", "How often")}</dt>
+          <dd className="m-0">{t(`Alle ${SYNC_INTERVAL_MIN} Minuten, und jederzeit mit „Jetzt synchronisieren“`, `Every ${SYNC_INTERVAL_MIN} minutes, and any time with “Sync now”`)}</dd>
         </div>
-        <div>
-          <dt>{t("Was", "What")}</dt>
-          <dd>{t("Titel, Datum und Zeit; das Dokument eines Eintrags als Beschreibung. Nur Einträge, die du bearbeiten darfst.", "Title, date and time; a record's document as the description. Only records you may edit.")}</dd>
+        <div className={FACT_ROW}>
+          <dt className="font-medium text-secondary-text">{t("Was", "What")}</dt>
+          <dd className="m-0">{t("Titel, Datum und Zeit; das Dokument eines Eintrags als Beschreibung. Nur Einträge, die du bearbeiten darfst.", "Title, date and time; a record's document as the description. Only records you may edit.")}</dd>
         </div>
       </dl>
     </div>
@@ -693,8 +699,8 @@ function PlaceStep({ draft, change, journals, databases }: StepProps & { journal
   const dated = useMemo(() => (views ? datedViews(views.fields, views.views) : []), [views]);
   if (draft.kind === "ics")
     return (
-      <div className="cw-place">
-        <label className="cw-field">
+      <div className={STEP}>
+        <label className={FIELD}>
           {t("Journal", "Journal")}
           <Select aria-label={t("Journal", "Journal")} value={draft.journalId} onChange={(e) => change({ journalId: e.target.value })}>
             {journals.map((j) => (
@@ -713,8 +719,8 @@ function PlaceStep({ draft, change, journals, databases }: StepProps & { journal
       </div>
     );
   return (
-    <div className="cw-place">
-      <label className="cw-field">
+    <div className={STEP}>
+      <label className={FIELD}>
         {t("Datenbank", "Database")}
         <Select aria-label={t("Datenbank", "Database")} value={draft.pageId} onChange={(e) => change({ pageId: e.target.value, viewId: "" })}>
           <option value="">{t("Datenbank wählen …", "Choose a database …")}</option>
@@ -726,7 +732,7 @@ function PlaceStep({ draft, change, journals, databases }: StepProps & { journal
         </Select>
       </label>
       {draft.pageId && (
-        <label className="cw-field">
+        <label className={FIELD}>
           {t("Ansicht", "View")}
           <Select aria-label={t("Ansicht", "View")} value={draft.viewId} disabled={!dated.length} onChange={(e) => change({ viewId: e.target.value })}>
             {!views && <option value="">{t("Lädt …", "Loading …")}</option>}
@@ -738,8 +744,8 @@ function PlaceStep({ draft, change, journals, databases }: StepProps & { journal
           </Select>
         </label>
       )}
-      {views && !dated.length && <p className="cw-note">{t("Diese Datenbank hat keine Ansicht mit Datum – füg erst eine Datumseigenschaft hinzu.", "This database has no view with a date – add a date property first.")}</p>}
-      {error && <p className="cw-note">{error}</p>}
+      {views && !dated.length && <p className={NOTE}>{t("Diese Datenbank hat keine Ansicht mit Datum – füg erst eine Datumseigenschaft hinzu.", "This database has no view with a date – add a date property first.")}</p>}
+      {error && <p className={NOTE}>{error}</p>}
       <p className="wizard-hint">
         {t(
           "Die Termine erscheinen in allen Ansichten dieser Datenbank mit Datum – Kalender, Zeitleiste, Tabelle – und in deinem Kalender-Programm. Die Synchronisierung gehört dir: andere verbinden ihren eigenen Kalender.",
@@ -790,7 +796,7 @@ function Choices({
         { key: "place", icon: <DatabaseIcon size={15} />, label: t("Datenbank", "Database"), value: databases.find((d) => d.id === draft.pageId)?.title || "–" },
       ];
   return (
-    <aside className={`mw-summary${full ? " full" : ""}`} aria-label={full ? undefined : t("Deine Auswahl", "Your choices")}>
+    <aside className={cn("mw-summary", full && "full")} aria-label={full ? undefined : t("Deine Auswahl", "Your choices")}>
       {!full && (
         <p className="wizard-preview-caption" aria-hidden>
           {t("Auswahl", "Choices")}
@@ -818,12 +824,12 @@ function Choices({
 function DoneView({ children, failed, onDone }: { children: ReactNode; failed?: string; onDone: () => void }) {
   const t = useT();
   return (
-    <div className="wizard-created cw-done">
+    <div className="wizard-created">
       <p>
-        <CheckCircle size={20} weight="fill" aria-hidden /> {children}
+        <CheckCircle className="mt-0.5 flex-none" size={20} weight="fill" aria-hidden /> {children}
       </p>
       {failed && (
-        <p className="step-dialog-failed" role="alert">
+        <p className="step-dialog-failed flex items-start gap-2" role="alert">
           {failed}
         </p>
       )}
