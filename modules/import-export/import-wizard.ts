@@ -202,7 +202,7 @@ export function zipSummary(entries: readonly ZipEntryInfo[]): ZipSummary {
 // Notion names every exported page and folder "Title <32 hex digits>".
 const NOTION_ID = /\s[0-9a-f]{32}(\.[a-z]+)?(\/|$)/i;
 
-// Which source a ZIP comes from, by its names (modules/import-export/importers/index.ts
+// Which source a ZIP comes from, by its names (modules/import-export/importers/parse-import.ts
 // detectSource reads the contents as well; the server decides again for
 // the sources it reads).
 export function zipSource(names: readonly string[]): { source: ImportSourceId; sure: boolean } {

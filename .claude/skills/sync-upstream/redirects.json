@@ -1594,6 +1594,19 @@
         "SftpSpaceState",
         "SftpState"
       ]
+    },
+    {
+      "from": "modules/import-export/importers/index.ts",
+      "to": "modules/import-export/importers/parse-import.ts",
+      "names": [
+        "MEMORY_IMPORT_LIMIT",
+        "PdfImport",
+        "ParseOptions",
+        "detectSource",
+        "parseImport",
+        "zipEntries",
+        "zipFileEntries"
+      ]
     }
   ],
   "packages": [
