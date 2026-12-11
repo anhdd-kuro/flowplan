@@ -1824,6 +1824,42 @@
       "importers": [
         "modules/calls/store.ts"
       ]
+    },
+    {
+      "from": "modules/auth/security-events.ts",
+      "to": "modules/auth/security-recorder.ts",
+      "names": [
+        "SecurityEvent",
+        "SecurityInput",
+        "accountKey",
+        "addressHash",
+        "auditToSecurity",
+        "blockedAddress",
+        "blockedRequest",
+        "countryHeaderConfigured",
+        "dangerousHtml",
+        "invalidateSecurityBlocks",
+        "ipKey",
+        "maskSubject",
+        "networkOf",
+        "normalAddress",
+        "noteDangerousHtml",
+        "otlpHeaders",
+        "otlpLogsEndpoint",
+        "otlpRecord",
+        "requestContext",
+        "securityCounters",
+        "securityEvent",
+        "securityLogMode",
+        "securityLogRecord",
+        "securityRetentionDays",
+        "securityWritesSettled",
+        "subjectHash",
+        "sweepSecurityEvents"
+      ],
+      "importers": [
+        "modules/workflows/notices.ts"
+      ]
     }
   ],
   "packages": [
