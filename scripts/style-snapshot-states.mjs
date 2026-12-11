@@ -1870,6 +1870,23 @@ const monitoringFigures = (mode) => async (page, ctx) => {
   if (mode === "rtl") await page.locator("#kpis").evaluate((el) => el.setAttribute("dir", "rtl"));
   if (mode === "wide" || mode === "dark") await (mode === "dark" ? links.last() : links.first()).hover();
 };
+// Both lines use the shared plot. Only the error buckets open the event list.
+const monitoringTraffic = (empty = false) => async (page, ctx) => {
+  await page.route("**/api/admin/monitoring?view=usage&range=24h", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    const start = FIXED_TIME.getTime() - 600_000;
+    const points = [5, 10, 15].map((requests, i) => ({ at: start + i * 300_000, requests, errors: i, p95: 20 }));
+    await route.fulfill({ response, json: {
+      ...data,
+      collecting: { enabled: true, since: empty ? null : start },
+      kpis: { ...data.kpis, requestsPerMinute: 3, p50: 10, p95: 20 },
+      requests: { range: "24h", bucketMs: 300_000, points },
+    } });
+  });
+  await settingsSection(page, ctx, "#settings/instance/monitoring/traffic", empty ? "#traffic .settings-empty" : "#traffic [data-pickable] svg");
+  if (!empty && await page.locator("#traffic .vz-plot").count() !== 2) throw new Error("Expected both traffic plots");
+};
 // The start page's search results: a list of section tiles (the tiles of
 // modules/settings/ui/shell.tsx).
 const settingsSearch = async (page, ctx, query, tile = ".settings-tile") => {
@@ -4155,6 +4172,10 @@ export const STATES = [
       await p.locator(".sv-start-setup a").nth(1).hover();
     },
   },
+  { name: "monitoring-traffic-wide", width: 1800, open: monitoringTraffic() },
+  { name: "monitoring-traffic-dark", dark: true, open: monitoringTraffic() },
+  { name: "phone-monitoring-traffic", phone: true, open: monitoringTraffic() },
+  { name: "monitoring-traffic-empty", open: monitoringTraffic(true) },
   { name: "monitoring-figures-wide", width: 1800, open: monitoringFigures("wide") },
   { name: "monitoring-figures-dark", dark: true, open: monitoringFigures("dark") },
   { name: "phone-monitoring-figures-rtl", phone: true, width: 320, open: monitoringFigures("rtl") },

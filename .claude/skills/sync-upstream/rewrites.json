@@ -16997,6 +16997,36 @@
         "CalendarProvider"
       ],
       "note": "CalendarSyncProvider derives the provider type from the shared provider list."
+    },
+    {
+      "from": "modules/settings/ui/admin/monitoring-usage.tsx",
+      "names": [
+        "Traffic"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-traffic.tsx"
+      ],
+      "note": "Traffic owns the requests and errors card. UsageTab still handles navigation to the selected error bucket."
+    },
+    {
+      "from": "app/admin-monitoring.css",
+      "names": [
+        ".mon [data-pickable]"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-traffic.tsx"
+      ],
+      "note": "Only the error plot accepts bucket selections. The card styles its data-pickable descendant, leaving the shared LineChart unchanged."
+    },
+    {
+      "from": "app/globals.css",
+      "selectors": [
+        ".mon-subhead"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-traffic.tsx"
+      ],
+      "note": "The traffic card renders its error-chart heading with Tailwind. Port changes to this shared selector to that heading as well."
     }
   ]
 }
