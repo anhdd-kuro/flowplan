@@ -14,7 +14,8 @@ const { run, one, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
 const { command } = await import("../modules/api/api");
-const { transcribe, parseTranscription, storeTranscribeChunk, finishTranscribeUpload, TRANSCRIBE_CHUNK_BYTES } = await import("../modules/transcription/transcribe");
+const { transcribe, parseTranscription } = await import("../modules/transcription/transcribe");
+const { storeTranscribeChunk, finishTranscribeUpload, TRANSCRIBE_CHUNK_BYTES } = await import("../modules/transcription/transcription-upload");
 const { transcriptHtml, transcriptText, transcriptPassages } = await import("../modules/transcription/transcript");
 const { formatTimestamp } = await import("../modules/shared/format-timestamp");
 const { proposeActions, runActions } = await import("../modules/ai/actions");
@@ -139,8 +140,8 @@ test("long recordings: chunks put together on the server, owner and size checked
   assert.equal(existsSync(resolve(process.env.FLOWPLAN_DATA_DIR!, "tmp", "transcribe", upload)), false);
 
   const second = randomUUID();
-  await storeTranscribeChunk(ben, { uploadId: second, pageId: meeting, index: 0 }, part(1));
   await storeTranscribeChunk(ben, { uploadId: second, pageId: meeting, index: 1 }, part(2));
+  await storeTranscribeChunk(ben, { uploadId: second, pageId: meeting, index: 0 }, part(1));
   const before = whisper.bodies.length;
   const result = await finishTranscribeUpload(ben, { uploadId: second, pageId: meeting, parts: 2, name: "sitzung.webm", type: "audio/webm" });
   assert.equal(result.segments.length, 3);

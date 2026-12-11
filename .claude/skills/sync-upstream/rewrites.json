@@ -17178,6 +17178,67 @@
         "modules/whiteboards/ui/player-styles.ts"
       ],
       "note": "Tailwind: Both players share the black 16:9 frame and clipping. The table-cell dialog carries the iframe sizing and border."
+    },
+    {
+      "from": "modules/transcription/transcribe.ts",
+      "names": [
+        "TRANSCRIBE_MAX_SECONDS"
+      ],
+      "to": [
+        "modules/shared/transcription.ts"
+      ],
+      "note": "The maximum seconds are derived from the shared recording limit in minutes."
+    },
+    {
+      "from": "modules/transcription/transcription-quota.ts",
+      "names": [
+        "TranscriptionQuotaView",
+        "transcriptionQuota"
+      ],
+      "to": [
+        "modules/transcription/transcription-quota.ts",
+        "modules/shared/transcription.ts"
+      ],
+      "note": "The quota response has an explicit shared contract that the server return value must satisfy."
+    },
+    {
+      "from": "modules/transcription/transcribe-client.ts",
+      "names": [
+        "SINGLE",
+        "transcribeRecording"
+      ],
+      "to": [
+        "modules/transcription/transcribe-client.ts"
+      ],
+      "note": "One upload part fits a single request. Both response paths use transcriptResponse."
+    },
+    {
+      "from": "modules/transcription/ui/voice-recorder.tsx",
+      "names": [
+        "MAX_SECONDS",
+        "VoiceRecorder"
+      ],
+      "to": [
+        "modules/transcription/ui/voice-recorder.tsx",
+        "modules/shared/transcription.ts"
+      ],
+      "note": "The recorder uses TRANSCRIBE_MAX_SECONDS from the shared recording contract."
+    },
+    {
+      "from": "tests/transcription.test.ts",
+      "names": [],
+      "to": [
+        "tests/transcription.test.ts"
+      ],
+      "note": "Import staged uploads from transcription-upload and finish a successful upload whose chunks arrived out of order."
+    },
+    {
+      "from": "tests/staging-quota.test.ts",
+      "names": [],
+      "to": [
+        "tests/staging-quota.test.ts"
+      ],
+      "note": "Import storeTranscribeChunk from its upload owner."
     }
   ]
 }

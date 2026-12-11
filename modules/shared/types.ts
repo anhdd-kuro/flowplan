@@ -552,7 +552,7 @@ export type Bootstrap = {
     // unless files lie in more than one.
     byWorkspace?: { id: string; name: string; bytes: number }[];
     // This month's transcription minutes (modules/transcription/transcription-quota.ts); null: no service.
-    transcription?: import("@/modules/transcription/transcription-quota").TranscriptionQuotaView | null;
+    transcription?: import("./transcription").TranscriptionQuotaView | null;
   } | null;
   // The language chosen in the profile (null = from the browser).
   language?: Locale | null;

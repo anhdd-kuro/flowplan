@@ -19,7 +19,7 @@ import { directoryName, isDirectoryKey } from "@/modules/instance/group-keys";
 import { Select } from "@/modules/ui/ui/select";
 import type { GroupLimitRule, GroupLimits, StorageMode, UserLimits } from "@/modules/admin/user-limits";
 import { MAX_UPLOAD_MB } from "@/modules/instance/upload-limit";
-import { MAX_RECORDING_MINUTES } from "@/modules/transcription/transcription-quota-text";
+import { MAX_RECORDING_MINUTES } from "@/modules/shared/transcription";
 
 export default function LimitsSection() {
   const t = useT();

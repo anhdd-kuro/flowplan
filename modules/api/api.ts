@@ -1,3 +1,4 @@
+import { MAX_RECORDING_MINUTES } from "@/modules/shared/transcription";
 import { MAX_PROPERTIES } from "@/modules/document-model/page-properties";
 import { fillPagePlaceholders } from "@/modules/templates/page-placeholders";
 import { replacedState } from "@/modules/document-model/document-lineage";
@@ -75,7 +76,7 @@ import { addToDirectoryGroup, directoryGroupMembers, directoryGroupNames, person
 import { transcriptionQuota } from "@/modules/transcription/transcription-quota";
 import { mediaServerConfigured } from "@/modules/instance/media-config";
 import { importEnvMb, importLimitMb } from "@/modules/import-export/importers/upload";
-import { assertMayCreateWorkspace, MAX_RECORDING_MINUTES, limitGroupNames, ownedWorkspaces, setGroupLimits, setUserLimits, userBytes, userLimitDetails, userStorageCheckpoint } from "@/modules/admin/user-limits";
+import { assertMayCreateWorkspace, limitGroupNames, ownedWorkspaces, setGroupLimits, setUserLimits, userBytes, userLimitDetails, userStorageCheckpoint } from "@/modules/admin/user-limits";
 import { exportLimitsFile, importLimitsFile } from "@/modules/admin/limits-file";
 import { exportSettingsFile, importSettingsFile } from "@/modules/admin/settings-file";
 import { instanceSettingsChanged } from "@/modules/admin/instance-settings-events";
