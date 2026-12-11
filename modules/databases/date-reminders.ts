@@ -23,7 +23,7 @@ import { doneRule, isDone, settingsSchema, type DatabaseSettings } from "@/modul
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
+import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
 
 export const MAX_REMINDERS_PER_USER = 1000;
 export {

@@ -4,7 +4,7 @@
 // today, yesterday and last week, some read. Written straight into the
 // database of the gallery's own server (only people made up for it; the
 // server has no second account to cause them), the way the places that
-// notify write them (modules/notifications/notification-fields.ts).
+// notify write them (modules/platform/notification-fields.ts).
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";

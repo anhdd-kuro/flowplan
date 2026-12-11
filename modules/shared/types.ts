@@ -605,7 +605,7 @@ export type Bootstrap = {
     kind?: string | null;
     read_at: string | null;
     created_at: string;
-    // What it is besides its text (modules/notifications/notification-fields.ts): who
+    // What it is besides its text (modules/platform/notification-fields.ts): who
     // caused it, its type, an incident's severity, the values of its line
     // (JSON) and a comment's first words. Null for older rows: `body` shows.
     actor_id?: string | null;

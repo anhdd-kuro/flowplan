@@ -49,7 +49,7 @@ import { Temporal, validZone } from "@/modules/shared/date-values";
 import { doneRule, isDone, settingsSchema, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
-import { notificationFields } from "./notification-fields";
+import { notificationFields } from "@/modules/platform/notification-fields";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
 export const MAX_PAGE_REMINDERS = 500;

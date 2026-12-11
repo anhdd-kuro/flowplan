@@ -240,7 +240,7 @@ import {
   applyAppearance,
   snapshotAppearance,
 } from "@/modules/document-model/page-covers";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
+import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
 import { inboxNotifications, notificationBulk, unreadNotifications } from "@/modules/notifications/notification-inbox";
 import { appRows, presentRows } from "@/modules/databases/row-delta";
 import {

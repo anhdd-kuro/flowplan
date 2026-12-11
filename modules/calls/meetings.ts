@@ -42,7 +42,7 @@ import { memberRole, isGuest, spaceRole } from "@/modules/workspaces/permissions
 import { requireModuleIn, moduleOffIn } from "@/modules/feature-modules/workspace-modules";
 import { requireAllowed } from "@/modules/platform/action-limits";
 import { mailConfig, mailEscape, mailLayout, queueMail, senderAddress } from "@/modules/notifications/mail";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
+import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
 import { contentLocale } from "@/modules/platform/content-locale";
 import { localeTag, translate, type Locale } from "@/modules/i18n/i18n";
 import { userLocale } from "@/modules/i18n/user-locale";

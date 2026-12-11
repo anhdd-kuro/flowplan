@@ -1,5 +1,5 @@
 // How the inbox shows a notification: its line built in the reader's
-// language from notifications.subtype and params (modules/notifications/notification-fields.ts)
+// language from notifications.subtype and params (modules/platform/notification-fields.ts)
 // – the person who caused it, what happened, where, and a detail – plus its
 // group, the main action and what counts as "the same" for collapsing.
 // Rows without a subtype (older ones, kinds that only carry a text) show

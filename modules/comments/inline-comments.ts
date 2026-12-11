@@ -48,7 +48,7 @@ import { emojiPresentation } from "@/modules/document-model/emoji-presentation";
 import type { Identity, Page } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
 import { COMMENT_COLORS, storedCommentColor } from "@/modules/document-model/comment-colors";
-import { notificationFields } from "@/modules/notifications/notification-fields";
+import { notificationFields } from "@/modules/platform/notification-fields";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 // A colour sent with thread.create / thread.color (#450): a palette name, or
 // null/absent for the default. Anything else is refused.

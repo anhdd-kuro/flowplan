@@ -31,7 +31,7 @@ import { registerCallContext, type ContextAccess } from "@/modules/calls/rights"
 import { registerCallRingHook, ringInCall } from "@/modules/calls/store";
 import { registerCallReaders } from "@/modules/workspaces/workspace-live";
 import { notificationOn } from "@/modules/platform/notification-kinds";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
+import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
 import { CHAT_TEXTS, chatEnabled, chatLinkReadable, readableChats, requireChannel, type ChatChannel } from "./chat-access";
 import { chatHash, parseChatHash } from "./chat-client";
 import type { Identity } from "@/modules/shared/types";

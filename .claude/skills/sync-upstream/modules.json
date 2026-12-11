@@ -1565,7 +1565,7 @@
   "lib/notification-display.ts": "notifications",
   "lib/notification-events.ts": "notifications",
   "lib/notification-feed.ts": "notifications",
-  "lib/notification-fields.ts": "notifications",
+  "lib/notification-fields.ts": "platform",
   "lib/notification-inbox.ts": "notifications",
   "lib/notification-kinds.ts": "platform",
   "lib/notification-prefs.ts": "notifications",

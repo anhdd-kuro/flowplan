@@ -41,7 +41,7 @@ import { contentLocale } from "@/modules/platform/content-locale";
 import { DEFAULT_LOCALE, isLocale, translate, type Locale } from "@/modules/i18n/i18n";
 import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
 import { cellText } from "@/modules/shared/cell-text";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
+import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
 import { anonymousReason, isReportReason, REPORT_DECISIONS, REPORT_LIMITS, REPORT_REASON_TEXTS, REPORT_REASONS, type ReportDecision, type ReportReason, type ReportTarget } from "./content-report-reasons";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";

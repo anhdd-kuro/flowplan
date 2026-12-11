@@ -35,7 +35,7 @@ import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { moduleOffIn } from "@/modules/feature-modules/workspace-modules";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
+import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
 import type { Identity } from "@/modules/shared/types";
 import { guestKey, readToken, signToken, validGuestKey } from "./tokens";
 import { meetingRow, requireMeeting, type MeetingRow } from "./meetings";

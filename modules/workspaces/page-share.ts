@@ -26,7 +26,7 @@ import { queueShareMail } from "@/modules/notifications/mail";
 import { limitInviter, mailAllowed } from "@/modules/platform/action-limits";
 import { isGuest } from "./permissions";
 import type { Identity, Page, Role, Space } from "@/modules/shared/types";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
+import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
 
 const rank: Record<string, number> = { viewer: 1, editor: 2, owner: 3 };
 const found = async (query: PromiseLike<unknown[]>) => (await query).length > 0;

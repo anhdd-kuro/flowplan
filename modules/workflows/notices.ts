@@ -22,7 +22,7 @@ import { rememberApprovalTarget } from "@/modules/notifications/notification-tar
 import { securityEvent } from "@/modules/auth/security-events";
 import { userLocale } from "@/modules/i18n/user-locale";
 import type { Identity, Page } from "@/modules/shared/types";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields, type NotificationFields } from "@/modules/notifications/notification-fields";
+import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields, type NotificationFields } from "@/modules/platform/notification-fields";
 
 const HOUR = 3_600_000;
 type Text = (tr: (de: string, en: string) => string) => string;
@@ -30,7 +30,7 @@ type Text = (tr: (de: string, en: string) => string) => string;
 // Inserts one notification per member (never a guest of the workspace).
 // `approvalId`: the notification asks for that approval – the apps show
 // "Approve" / "Reject" on its push (modules/notifications/notification-targets.ts, §11.8).
-// `fields`: what the inbox shows instead of the text (modules/notifications/notification-fields.ts).
+// `fields`: what the inbox shows instead of the text (modules/platform/notification-fields.ts).
 export async function opsNotify(userIds: (string | null | undefined)[], pageId: string, text: Text, rowId: string | null = null, approvalId: string | null = null, fields?: NotificationFields) {
   // raw: a whole-row read of the page (Page), as other modules read it
   const page = await one<Page>("SELECT * FROM pages WHERE id=?", pageId);

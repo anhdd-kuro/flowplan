@@ -15,7 +15,7 @@ import { securityEventsTable } from "@/modules/platform/db-schema/security-event
 import { securityIncidentsTable } from "@/modules/platform/db-schema/security-incidents";
 import { probingDetail, securityDetail, securityRules, type SecurityRule } from "./security-kinds";
 import { addressHash, type SecurityEvent } from "./security-events";
-import { notificationFields } from "@/modules/notifications/notification-fields";
+import { notificationFields } from "@/modules/platform/notification-fields";
 
 const MINUTE = 60_000,
   HOUR = 60 * MINUTE,

@@ -16,7 +16,7 @@ import { documentChanged } from "./document-live";
 import { recordDocumentAuthors } from "@/modules/document-model/document-authors";
 import { upgradePageChips } from "@/modules/document-model/page-chip-upgrade";
 import { mentionWebhook } from "@/modules/notifications/webhooks";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
+import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
 import { documentRevision } from "@/modules/document-model/document-revision";
 import { replacedState } from "@/modules/document-model/document-lineage";
 export type StoredDocument = { state: Uint8Array; html: string; generation: string };

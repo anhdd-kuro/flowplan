@@ -41,7 +41,7 @@ import { workersPaused } from "@/modules/instance/instance-read-only";
 import { validBlockId } from "@/modules/document-model/block-ids";
 import { userUnassignedTasks } from "./unassigned-tasks-pref";
 import { TASK_STATUSES, isClosedStatus, isContinuedTask, isStoredStatus, taskStatusAttrs, taskStatusOf, type TaskStatus } from "../document-model/task-status";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
+import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
 import { firstTaskDue, parseTaskRepeat, taskRepeatValue } from "../document-model/task-repeat";
 import { nextRepeatTask } from "../document-model/task-repeat-node";
 import { removeTaskAt, restoreTask, type RemovedTask } from "./doc-task-remove";
