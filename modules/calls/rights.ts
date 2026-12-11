@@ -16,7 +16,7 @@ import { isGuest, pageRole, requirePage } from "@/modules/workspaces/permissions
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { moduleOffIn, requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 import type { Identity, Role } from "@/modules/shared/types";
-import { resolvers } from "./call-context-registry";
+import { CallConversationNotRegisteredError, resolvers } from "./call-context-registry";
 import type { CallContext, CallContextKind, CallRight, ContextAccess } from "./call-context-registry";
 export { CALL_CONTEXT_KINDS, registerCallContext } from "./call-context-registry";
 export type { CallContext, CallContextKind, CallRight, ContextAccess } from "./call-context-registry";
@@ -52,9 +52,12 @@ const lazy: Partial<Record<CallContextKind, () => Promise<unknown>>> = {
 };
 export async function contextAccess(user: Identity, context: CallContext): Promise<ContextAccess> {
   if (!resolvers.has(context.kind)) await lazy[context.kind]?.();
-  // The chat's conversations register themselves when first needed (#951).
-  if ((context.kind === "channel" || context.kind === "direct") && !resolvers.has(context.kind)) await import("@/modules/chat/chat-calls");
   const resolver = resolvers.get(context.kind);
+  // The chat's conversations register their resolvers when
+  // modules/chat/chat-registrations.ts loads (#951; modules/api/data-steps.ts
+  // does, for every entry point): without one, the call fails with its own
+  // error, not with "not possible here".
+  if (!resolver && (context.kind === "channel" || context.kind === "direct")) throw new CallConversationNotRegisteredError();
   if (!resolver) throw new HttpError(400, "Anrufe sind hier noch nicht möglich.");
   let access: ContextAccess;
   try {

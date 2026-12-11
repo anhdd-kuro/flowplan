@@ -8,7 +8,7 @@
 // both. Everything it shows comes from the session (modules/calls/ui/
 // call-session.ts); no inline styles: positions go through CSS custom
 // properties set from script (modules/calls/ui/calls.css).
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import {
   Aperture,
   Check,
@@ -53,16 +53,26 @@ import { PreJoinPanel } from "./pre-join";
 import { CallFeatures, CaptionSender } from "./call-features";
 import { CallTabs, useCallTab, waitingCount, type CallTab } from "./call-tabs";
 import { useMenuKeys } from "@/modules/ui/ui/menu-keys";
+import { slot } from "@/modules/ui/host-slots";
 import "@/modules/calls/ui/calls.css";
 import { cn } from "@/modules/ui/cn";
 import { ACTIONS, BOX, CHAT, CHAT_FIELD, CHAT_FORM, CHAT_LINE, CHAT_LIST, CHAT_TEXT, chatName, control, DEVICE, DEVICE_SELECT, hint, MENU_CHECK, MENU_ITEM, MENU_TEXT, POPOVER, REACTION } from "./call-parts";
-import dynamic from "next/dynamic";
 import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 
 // A conversation's call writes its chat into the conversation (#951),
-// loaded only for such a call.
-const ConversationCallChat = dynamic(() => import("./call-conversation-chat").then((m) => ({ default: m.ConversationCallChat })), { ssr: false });
+// loaded only for such a call. The chat's own component
+// (modules/chat/ui/call-conversation-chat.tsx), which calls must not import:
+// the shell registers it as a slot (modules/app-shell/ui/host-registration.ts),
+// read when the chat shows – a missing registration throws then.
+function ConversationCallChat(props: { channelId: string; self: { id: string; name: string }; mayWrite: boolean }) {
+  const Chat = slot("ConversationCallChat");
+  return (
+    <Suspense fallback={null}>
+      <Chat {...props} />
+    </Suspense>
+  );
+}
 
 type Self = { id: string; name: string; admin?: boolean };
 

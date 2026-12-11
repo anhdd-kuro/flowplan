@@ -1,5 +1,5 @@
 // The workflow node "An Journaltag anhängen" (#250, action.journal.append in
-// modules/workflows/nodes/journal.ts): Markdown with placeholders into today's,
+// modules/import-export/nodes/journal.ts): Markdown with placeholders into today's,
 // yesterday's or a given day of a journal – at the end or below a heading –
 // the day made with the journal's template (and carried tasks) when it is
 // missing; as the person it runs as, journals behind a PIN refused.
@@ -217,7 +217,7 @@ test("refused: a person who may only read the journal, a journal behind a PIN", 
 });
 
 test("Markdown with placeholders: page values become page links, addresses take values only after a fixed scheme", async () => {
-  const { markdownBlocks } = await import("../modules/workflows/nodes/journal");
+  const { markdownBlocks } = await import("../modules/import-export/nodes/journal");
   const scope = {
     values: { v: { page: { type: "page", id: "11111111-2222-4333-8444-555555555555", title: "Plan" }, url: "javascript:alert(1)", path: "a b/c", lines: "eins\nzwei" } },
     timeZone: "UTC",
@@ -233,7 +233,7 @@ test("Markdown with placeholders: page values become page links, addresses take 
 });
 
 test("a placeholder alone on its line is Markdown – an AI step's answer becomes headings, lists and tasks (#376)", async () => {
-  const { markdownBlocks } = await import("../modules/workflows/nodes/journal");
+  const { markdownBlocks } = await import("../modules/import-export/nodes/journal");
   const answer = "# Tageszusammenfassung\n\n## Übersicht\nErste Zeile\nzweite Zeile mit **fett**\n\n- Punkt\n- [ ] Aufgabe\n\n```\ncode  \n```";
   const scope = { values: { ai: { text: answer, title: "# kein Titel" } }, timeZone: "UTC", locale: "de" as const };
   const blocks = markdownBlocks("{{ai.text}}\n\nVon: {{ai.title}}", scope);

@@ -19,18 +19,19 @@ import { orm } from "@/modules/platform/orm";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { htmlJson } from "@/modules/document-model/document-server";
-import { markdownToHtml } from "@/modules/import-export/markdown-import";
+import { markdownToHtml } from "../markdown-import";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { ensureJournalDay } from "@/modules/journal/journal";
-import { placeBlocks } from "@/modules/journal/journal-place";
+import { placeBlocks } from "@/modules/document-model/journal-place";
 import type { Page } from "@/modules/shared/types";
 import { aiCompletedItems, completedLine, completedSection } from "@/modules/ai/journal-completed";
-import { completedValue } from "./journal-completed";
-import { evaluatePlaceholder, parseTemplate, valueText, type RenderScope } from "../placeholders";
+import { completedValue } from "@/modules/workflows/nodes/journal-completed";
+import { evaluatePlaceholder, parseTemplate, valueText, type RenderScope } from "@/modules/workflows/placeholders";
 import { behindJournalPin } from "@/modules/page-locks/lock-ancestors";
-import { pageValue } from "./data";
-import { changeDocument, dueDay, pageLinkOf } from "./pages";
-import { dryRun, StepError, type NodeImpl, type NodeRun } from "./types";
+import { pageValue } from "@/modules/workflows/nodes/data";
+import { changeDocument, dueDay, pageLinkOf } from "@/modules/workflows/nodes/pages";
+import { dryRun, StepError, type NodeImpl, type NodeRun } from "@/modules/workflows/nodes/types";
+import { registerNodeImpls } from "@/modules/workflows/node-registry";
 
 type Json = { type: string; attrs?: Record<string, unknown>; content?: Json[]; text?: string; marks?: { type: string; attrs?: Record<string, unknown> }[] };
 export type JournalAppendConfig = {
@@ -239,3 +240,9 @@ export const journalAppend: NodeImpl = async (ctx) => {
   });
   return { port: "out", output: { day: await pageValue(dayId), date, journal: await pageValue(journal.id, { text: false }), created, completed: await completedValue(runner, dayId, ctx.scope.timeZone, ctx.scope.locale) } };
 };
+
+// Registered with the engine's registry (modules/workflows/node-registry.ts),
+// as modules/workflows/nodes/index.ts registers the other node types; loaded
+// by the entries that run workflows (modules/api/data-steps.ts and
+// modules/api/workers/job-worker.ts).
+registerNodeImpls({ "action.journal.append": journalAppend, "action.journal.read": journalRead }, new Set());

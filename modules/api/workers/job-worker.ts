@@ -20,6 +20,8 @@ import "@/modules/workflows/nodes/index";
 // A job may make a page (an import) or copy a tree in this thread: the steps
 // modules/workspaces reads from features (modules/api/space-content-steps.ts).
 import "../space-content-steps";
+// The journal steps register from the import-export module (modules/import-export/nodes/journal.ts).
+import "@/modules/import-export/nodes/journal";
 // The command runner the task actions of the database rules write
 // through (modules/workflows/command-runner.ts) when a job's record
 // write runs a rule inline in this thread; worker threads never load

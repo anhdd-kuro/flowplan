@@ -5459,12 +5459,12 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the once-per-record claim on automation_runs is changes() of INSERT … ON CONFLICT DO NOTHING. Stays raw: SELECT * FROM pages, row_templates and rows (legacyCreate, applyTemplateOnce, recordFind), read as Page, RowTemplate and Row for other modules. Port an upstream SQL change into the query. Cut verbatim into modules/workflows/apply-template-once.ts so modules/workflows/inline.ts (flush) does not import nodes/records.ts; nodes/records.ts imports legacyCreate back and re-exports applyTemplateOnce."
     },
     {
-      "from": "modules/workflows/nodes/journal.ts",
+      "from": "modules/import-export/nodes/journal.ts",
       "names": [
         "journalAppend"
       ],
       "to": [
-        "modules/workflows/nodes/journal.ts"
+        "modules/import-export/nodes/journal.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); stays raw: SELECT * FROM pages of the journal and its day (read as Page for other modules). Port an upstream SQL change into the query."
     },
@@ -6543,8 +6543,6 @@
     {
       "from": "modules/chat/chat-presence.ts",
       "names": [
-        "silencedNow",
-        "silencedPeople",
         "fullMembers",
         "workspacePresence",
         "ownStatus",
@@ -6552,6 +6550,17 @@
       ],
       "to": [
         "modules/chat/chat-presence.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the user_status reads are the new helpers statusOf/statusesOf next to StatusRow, upsert's dynamic column list is an onConflictDoUpdate built from the keys. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/do-not-disturb.ts",
+      "names": [
+        "silencedNow",
+        "silencedPeople"
+      ],
+      "to": [
+        "modules/notifications/do-not-disturb.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the user_status reads are the new helpers statusOf/statusesOf next to StatusRow, upsert's dynamic column list is an onConflictDoUpdate built from the keys. Nothing stays raw. Port an upstream SQL change into the query."
     },
@@ -8025,8 +8034,6 @@
       "from": "modules/calls/recording.ts",
       "names": [
         "pageTarget",
-        "postChatFile",
-        "chatTarget",
         "recording",
         "activeRecording",
         "requester",
@@ -8043,6 +8050,17 @@
       ],
       "to": [
         "modules/calls/recording.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: pageTarget's SELECT * FROM pages (read as a Page for storeUploadFile() and createPage()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/chat/chat-recording.ts",
+      "names": [
+        "postChatFile",
+        "chatTarget"
+      ],
+      "to": [
+        "modules/chat/chat-recording.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: pageTarget's SELECT * FROM pages (read as a Page for storeUploadFile() and createPage()). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -13249,7 +13267,7 @@
         "modules/calls/ui/call-stage.tsx",
         "modules/calls/ui/call-media-settings.tsx",
         "modules/calls/ui/call-view-controls.tsx",
-        "modules/calls/ui/call-conversation-chat.tsx",
+        "modules/chat/ui/call-conversation-chat.tsx",
         "modules/calls/ui/call-pip.tsx"
       ],
       "note": "Tailwind (U4+): the call screen's styles are utilities; shared groups (hint, box, actions, fields, tools, controls, popover, menu, chat) are in call-parts.ts. Rules that hang on a frame, the full view or a camera picture are arbitrary variants on the part ([.call-frame.small_&], [.call-full_&], [.call-tile.has-video_&]); the unguarded :hover → hover-any:; buttons keep the background shorthand ([background:var(--*)] or bg-call-* utilities); dead rules dropped (.call-tiles, .call-pointer.mark, .call-tabpanel .call-chat, .call-tools-tab > .call-tools). Kept: .side-panel-call .side-panel-body (the shell's side panel), .call-tile .avatar (the avatar component), the keyframes call-fade, call-rise, call-spin. Hooks kept: call-panel, call-full, call-frame with stage/small/grid/screen/pinned/spotlit, call-tile with has-video and me, call-stage, call-screen, can-mark, call-view(-stage/-strip/-grid/-why), call-badge, hand, call-connecting, call-toolbar, call-popover, call-react-menu, call-settings, call-effects, call-chat(-list/-form), call-poll(-form), call-feature-tools, call-share-banner, call-network, call-talking, call-strokes, call-audio, call-promoted, call-bar, call-tabpanel, call-log(-button), call-pip-picture, dc-video, dc-toggle, dc-meter, dc-devices, dc-row, pre-join, waiting-banner. Scale: 999px → rounded-full; px sizes → rem (10px badge text → text-[0.625rem], 18px emoji → text-[1.125rem], 22px initials → text-[1.375rem]); @media (max-width: 900px) → call-narrow:, (max-width: 767.98px) → max-phone:, the landscape phone → call-landscape:, @container (max-width: 330px) → call-tabs-narrow:."
@@ -20457,6 +20475,14 @@
         "modules/notebooks/notebook-images.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. Cut verbatim out of modules/notebooks/notebook-library.ts into modules/notebooks/notebook-images.ts (redirects.json), with the private readUpload; notebook-library.ts re-exports pageFileIds and imageDataUrls for its remaining callers, and modules/notebooks/ink-pictures.ts imports them from the leaf."
+    },
+    {
+      "from": "tests/workflows-journal-node.test.ts",
+      "names": [],
+      "to": [
+        "tests/workflows-journal-node.test.ts"
+      ],
+      "note": "Imports markdownBlocks from modules/import-export/nodes/journal.ts: the journal node moved there (it needs the journal and the Markdown import, both above workflows) and registers its two steps with modules/workflows/node-registry.ts."
     },
     {
       "from": "tests/port-list.test.ts",

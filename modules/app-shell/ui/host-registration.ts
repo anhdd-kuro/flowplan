@@ -14,6 +14,9 @@ import { undoFor } from "@/modules/app-shell/undo";
 
 // The docked side panel (#392) loads with its first record.
 const SidePanel = lazy(() => import("@/modules/settings-kit/ui/side-panel"));
+// The chat of a conversation's call (modules/chat/ui/call-conversation-chat.tsx),
+// which the call panel shows (modules/calls/ui/call-panel.tsx) without importing the chat.
+const ConversationCallChat = lazy(() => import("@/modules/chat/ui/call-conversation-chat").then((m) => ({ default: m.ConversationCallChat })));
 
 declare module "@/modules/ui/host-slots" {
   interface Hosts {
@@ -26,6 +29,8 @@ declare module "@/modules/ui/host-slots" {
     useSoftKeyboard: typeof useSoftKeyboard;
     // The inbox sorter's: what takes an applied command back (the shell's undo).
     undoFor: typeof undoFor;
+    // The call panel's: the chat of a call in a channel or direct conversation.
+    ConversationCallChat: typeof ConversationCallChat;
   }
 }
 
@@ -34,4 +39,4 @@ registerHosts({
   databaseView: () => import("@/modules/screens/ui/database-view"),
 });
 
-registerSlots({ SidePanel, useSoftKeyboard, undoFor });
+registerSlots({ SidePanel, useSoftKeyboard, undoFor, ConversationCallChat });

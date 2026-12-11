@@ -28,6 +28,7 @@ import type { Identity } from "@/modules/shared/types";
 import { requireModerator, announce, participant, type CallRow } from "./store";
 
 import { POLL_OPTION_MAX, POLL_OPTIONS_MAX, POLL_QUESTION_MAX } from "./feature-rules";
+import { registeredCallConversation } from "./call-context-registry";
 
 export { POLL_OPTION_MAX, POLL_OPTIONS_MAX, POLL_QUESTION_MAX };
 export const POLLS_MAX = 20;
@@ -249,8 +250,7 @@ async function publishResult(row: CallRow, pollId: string) {
       const { appendHtml } = await import("@/modules/ai/actions");
       await appendHtml(user, pageId, `<h3>${esc(r.head)}</h3><ul>${r.lines.map((l) => `<li><p>${esc(l)}</p></li>`).join("")}</ul><p>${esc(r.foot)}</p>`);
     } else if (row.context_kind === "channel" || row.context_kind === "direct") {
-      const { sendMessage } = await import("@/modules/chat/chat-messages");
-      await sendMessage(user, { channelId: row.context_id, text: [`**${r.head}**`, ...r.lines.map((l) => `- ${l}`), `_${r.foot}_`].join("\n") });
+      await registeredCallConversation().post(user, row.context_id, [`**${r.head}**`, ...r.lines.map((l) => `- ${l}`), `_${r.foot}_`].join("\n"));
     }
   } catch (error) {
     console.error("Call poll result", (error as Error)?.message || error);

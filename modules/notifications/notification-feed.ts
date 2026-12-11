@@ -94,7 +94,7 @@ export async function notificationFeed(user: Identity, since: number | null, opt
   return {
     now: new Date().toISOString(),
     unread,
-    ...(options.pushOnly ? { quiet: await (await import("@/modules/chat/chat-presence")).silencedNow(user.id, Date.now()) } : {}),
+    ...(options.pushOnly ? { quiet: await (await import("./do-not-disturb")).silencedNow(user.id, Date.now()) } : {}),
     notifications: await mapAsync(rows, async (n) => {
       const page = n.page_id ? (await pageOf(n.page_id)) : null;
       // Behind a journal PIN not entered: neither its text nor the record.

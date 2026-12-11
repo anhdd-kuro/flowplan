@@ -6,16 +6,24 @@
 // (./queue.ts, the worker entry instrumentation starts), the data steps
 // (modules/api/data-steps.ts, which every entry point loads before the
 // database is opened – and no step runs before the database is) and the
-// job worker thread (modules/api/workers/job-worker.ts). One map and one
-// set for every entry: the object ./nodes/index.ts registers is the
-// object every caller gets. On globalThis because bundles may hold this
+// job worker thread (modules/api/workers/job-worker.ts): each loads
+// ./nodes/index.ts and modules/import-export/nodes/journal.ts. One map and
+// one set for every entry. A node type whose file was not loaded has no
+// implementation: the engine fails its step with "Knotentyp … ist hier nicht
+// verfügbar" (modules/workflows/engine.ts), it never skips the step. On globalThis because bundles may hold this
 // module more than once (as in modules/platform/data-steps-registry.ts).
 import type { NodeImpl } from "./nodes/types";
 
 const holder = globalThis as unknown as { flowplanNodeImpls?: { impls: Record<string, NodeImpl>; external: Set<string> } };
 
+// Registering adds to what is registered: the node types of features above
+// workflows (modules/import-export/nodes/journal.ts, the journal steps) register
+// their own implementations when their file loads, next to those of
+// ./nodes/index.ts, in either order and any number of times.
 export function registerNodeImpls(impls: Record<string, NodeImpl>, external: Set<string>): void {
-  holder.flowplanNodeImpls = { impls, external };
+  const registered = (holder.flowplanNodeImpls ??= { impls: {}, external: new Set() });
+  Object.assign(registered.impls, impls);
+  for (const type of external) registered.external.add(type);
 }
 
 // The error of a missing registration, recognised by its code (not by

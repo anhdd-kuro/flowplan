@@ -6,15 +6,16 @@ import { all } from "@/modules/platform/db";
 import { chatAccess, chatRole, type ChatChannel, type ChatMessageRow } from "./chat-access";
 import { chatArchiveFiles } from "./chat-files";
 import type { Identity } from "@/modules/shared/types";
+import { registerChatArchive, type ChatArchiveData } from "@/modules/import-export/archive-chat";
 
 // ---- Export (workspace archive, modules/import-export/archive.ts) ----
 
 // The channels of the spaces the exporter may read, with their messages
 // (not of encrypted spaces, not direct conversations – those are
 // personal). Not imported again (Slack exports are, modules/chat/chat-slack-import.ts).
-export async function chatArchive(user: Identity, workspaceId: string) {
+export async function chatArchive(user: Identity, workspaceId: string): Promise<ChatArchiveData | undefined> {
   if (!(await chatRole(user, workspaceId))) return undefined;
-  const channels = [];
+  const channels: ChatArchiveData["channels"] = [];
   for (const channel of await all<ChatChannel>("SELECT * FROM chat_channels WHERE workspace_id=? AND kind='channel' ORDER BY created_at,id", workspaceId)) {
     const access = await chatAccess(user, channel);
     if (!access.read || access.encrypted) continue;
@@ -49,3 +50,6 @@ export async function chatArchive(user: Identity, workspaceId: string) {
   }
   return channels.length ? { format: "flowplan-chat-1", channels } : undefined;
 }
+// The workspace archive export (modules/import-export/archive.ts) reads the
+// chat through this registration (modules/import-export/archive-chat.ts).
+registerChatArchive(chatArchive);

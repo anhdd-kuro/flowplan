@@ -35,6 +35,12 @@ import "@/modules/workflows/nodes/index";
 // (a new notebook or workflow page, copying a page tree, emptying a
 // sub-space): registered here for every entry point, as above.
 import "./space-content-steps";
+// The journal steps register from the import-export module (modules/import-export/nodes/journal.ts).
+import "@/modules/import-export/nodes/journal";
+// The chat part of the workspace archive export registers from the chat module (modules/import-export/archive-chat.ts).
+import "@/modules/chat/chat-archive";
+// The chat's conversations as the context of a call, what calls ask of the chat and where their recordings go (modules/chat/chat-registrations.ts).
+import "@/modules/chat/chat-registrations";
 // The command runner the task actions of the database rules write
 // through (modules/workflows/command-runner.ts): every entry point
 // loads this file before the database is opened, and the automation

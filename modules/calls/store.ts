@@ -74,7 +74,7 @@ import { deliver } from "./hub";
 import { iceConfig, type IceConfig } from "./turn";
 import { boardOf, boardOptions, type BoardOptions, type BreakoutBoard } from "./breakout-board-options";
 import { extraParticipants } from "./extras";
-import { silencedPeople } from "@/modules/chat/chat-presence";
+import { silencedPeople } from "@/modules/notifications/do-not-disturb";
 import { endRings, noteRings, ringsOpen } from "./ring-end";
 import { revokeCallTokens } from "./app-token-revoke";
 import { mediaSchema, STALE_MS } from "./media-schema";

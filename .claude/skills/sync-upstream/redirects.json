@@ -977,16 +977,6 @@
     },
     {
       "from": "modules/chat/chat.ts",
-      "to": "modules/chat/chat-archive.ts",
-      "names": [
-        "chatArchive"
-      ],
-      "importers": [
-        "modules/import-export/archive.ts"
-      ]
-    },
-    {
-      "from": "modules/chat/chat.ts",
       "to": "modules/chat/chat-rekey.ts",
       "names": [
         "rekeyDirectConversations"
@@ -2904,6 +2894,37 @@
       ],
       "importers": [
         "modules/databases/linked-databases.ts"
+      ]
+    },
+    {
+      "from": "modules/chat/chat.ts",
+      "to": "modules/chat/chat-archive.ts",
+      "names": [
+        "chatArchive"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/calls/recording.ts",
+      "to": "modules/chat/chat-recording.ts",
+      "names": [
+        "chatChannel",
+        "postChatFile",
+        "chatTarget"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/chat/chat-presence.ts",
+      "to": "modules/notifications/do-not-disturb.ts",
+      "names": [
+        "silencedNow",
+        "silencedPeople"
+      ],
+      "importers": [
+        "modules/calls/store.ts",
+        "modules/notifications/notification-feed.ts",
+        "modules/notifications/push.ts"
       ]
     },
     {

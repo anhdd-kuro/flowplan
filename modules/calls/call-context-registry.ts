@@ -4,7 +4,9 @@
 // calls, modules/chat/chat-calls.ts). Moved out of
 // modules/calls/rights.ts so they can register without importing the
 // whole rights module. The resolvers live on globalThis, shared by
-// every copy of this module (as before).
+// every copy of this module (as before). The chat's conversations register
+// their resolvers and the rest of what calls ask of the chat when
+// modules/chat/chat-registrations.ts loads (see the end of this file).
 import type { Identity } from "@/modules/shared/types";
 
 export type CallRight = "speak" | "listen";
@@ -28,4 +30,41 @@ export const resolvers = (runtime.flowplanCallContexts ??= new Map());
 // resolver throws an HttpError when the person may not take part.
 export function registerCallContext(kind: CallContextKind, resolver: Resolver) {
   resolvers.set(kind, resolver);
+}
+
+// What the calls of a conversation (channel, direct) need from the chat,
+// which sits above calls and so is not imported: the call log lists only
+// the conversations the person may read, and a poll's result is posted into
+// the conversation. modules/chat/chat-call-conversation.ts registers it
+// (modules/chat/chat-registrations.ts, which modules/api/data-steps.ts
+// loads: every entry point does before the database is opened). Calling it
+// with nothing registered throws, never lists or posts nothing in silence.
+// On globalThis because bundles may hold this module more than once.
+export type CallConversation = {
+  // Of these conversations in the workspace, the ones the person may read.
+  readable(user: Identity, workspaceId: string, channelIds: string[]): Promise<string[]>;
+  // A message in the conversation, as the person.
+  post(user: Identity, channelId: string, text: string): Promise<void>;
+};
+const conversationHolder = globalThis as unknown as { flowplanCallConversation?: { conversation: CallConversation } };
+
+export function registerCallConversation(conversation: CallConversation): void {
+  conversationHolder.flowplanCallConversation = { conversation };
+}
+
+// The error of a missing registration, recognised by its code (not by
+// `instanceof`: a bundle may hold another copy of this class).
+export const CALL_CONVERSATION_NOT_REGISTERED = "CALL_CONVERSATION_NOT_REGISTERED";
+export class CallConversationNotRegisteredError extends Error {
+  readonly code = CALL_CONVERSATION_NOT_REGISTERED;
+  constructor() {
+    super('The chat of calls is not registered: import "@/modules/chat/chat-registrations" (or "@/modules/api/data-steps") before a call of a channel or direct conversation is listed or posts its result (modules/calls/call-context-registry.ts).');
+    this.name = "CallConversationNotRegisteredError";
+  }
+}
+
+export function registeredCallConversation(): CallConversation {
+  const registered = conversationHolder.flowplanCallConversation;
+  if (!registered) throw new CallConversationNotRegisteredError();
+  return registered.conversation;
 }
