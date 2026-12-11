@@ -3,7 +3,7 @@
 // and modules/record-access/field-access.ts readOnlyFieldIds gate them; a
 // date goes into the database's due date,
 // modules/database-model/database-settings-schema.ts writableDueField). Cut
-// out of ./desktop-capture.ts, which re-exports it: the mobile capture, My
+// out of modules/capture/desktop-capture.ts, which re-exports it: the mobile capture, My
 // tasks and the AI capture suggestion read it without loading the desktop
 // capture (and the API it drives).
 import { database } from "@/modules/databases/database-row";

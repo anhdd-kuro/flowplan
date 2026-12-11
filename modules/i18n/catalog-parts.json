@@ -1068,6 +1068,10 @@
   "modules/files/dropped-files.ts": [
    "files"
   ],
+  "modules/files/import-limit.ts": [
+   "files",
+   "shared"
+  ],
   "modules/files/package-zip.ts": [
    "files"
   ],
@@ -1166,10 +1170,6 @@
   ],
   "modules/import-export/export-clipboard.ts": [
    "import-export"
-  ],
-  "modules/import-export/import-limit.ts": [
-   "import-export",
-   "shared"
   ],
   "modules/import-export/migration-glossary.ts": [
    "import-export",
@@ -20017,6 +20017,7 @@
    "Files of the media library",
    "Identical files",
    "Images, videos and files from all pages you can read.",
+   "Import failed (error {0}).",
    "Insert into page",
    "Insert into page…",
    "Insert {0} (from “{1}”)",
@@ -20040,6 +20041,10 @@
    "Open in the chat",
    "Open page “{0}”",
    "Open {0} in the side panel",
+   "Or ask the administration for a higher limit.",
+   "Or get a higher limit through “More storage or AI?” under Settings → Storage & AI.",
+   "Or raise FLOWPLAN_IMPORT_MAX_MB.",
+   "Or raise the largest upload (Settings → Instance → Limits & retention); the import limit follows it up to 1024 MB.",
    "Original",
    "Page created",
    "Preview of the clip",
@@ -20052,8 +20057,12 @@
    "Search file name …",
    "Search files",
    "Search the media library",
+   "Split the export into several smaller ZIPs – an Obsidian vault folder by folder, for example; you can also leave out large attachments such as videos and upload them later.",
    "The annotated file stays – otherwise its annotations would go to the trash with the others.",
    "The file goes at the end of the page. It isn't copied.",
+   "The file is too large for the import (at most {0} MB).",
+   "The file is too large for the import.",
+   "The file is {0} MB – you can import at most {1} MB.",
    "The file stays unchanged.",
    "The media library is still empty.",
    "The page is locked: unlock it to delete the file.",
@@ -20076,6 +20085,7 @@
    "What to record?",
    "You can only read this page, so you can't delete the file.",
    "You can only read “{0}”.",
+   "Your import limit: at most {0} MB per file.",
    "Your screen with you in the corner – at most five minutes.",
    "{0} duplicates",
    "{0} files moved to the trash.",
@@ -22860,7 +22870,6 @@
    "Import Markdown",
    "Import Numbers",
    "Import as",
-   "Import failed (error {0}).",
    "Import finished",
    "Import now",
    "Import the PDF as",
@@ -22926,10 +22935,6 @@
    "Open document changes are saved before the download.",
    "Open notion.so/profile/integrations, create an internal integration for your workspace with “New integration” (capability “Read content”; “Read user information” so that people become members) and copy the secret under “Configuration”. Then share the pages and databases with it: on the page, “…” at the top right → Connections → choose the integration (sub-pages are included). The token is only used for this import and not stored.",
    "Open table",
-   "Or ask the administration for a higher limit.",
-   "Or get a higher limit through “More storage or AI?” under Settings → Storage & AI.",
-   "Or raise FLOWPLAN_IMPORT_MAX_MB.",
-   "Or raise the largest upload (Settings → Instance → Limits & retention); the import limit follows it up to 1024 MB.",
    "Or single documents: ••• → Export → “Snapshot” (ZIP).",
    "PDFs as notebooks",
    "Page link (@ or [[)",
@@ -22987,7 +22992,6 @@
    "Space owners push their space into their own Git repository themselves (the space's settings).",
    "Spaces are for a team or private.",
    "Spaces with their own Git export.",
-   "Split the export into several smaller ZIPs – an Obsidian vault folder by folder, for example; you can also leave out large attachments such as videos and upload them later.",
    "Straight with an integration token",
    "Sub-folders become the page tree; hidden folders such as .obsidian are skipped.",
    "Sub-pages, databases with their records and files come along. What cannot be carried over is listed in the import report afterwards.",
@@ -23015,9 +23019,6 @@
    "The file has been removed in the meantime.",
    "The file is larger than one import at a time: Flowplan creates the database and opens it, where you match the columns to properties – new properties of the fitting type are proposed. The records then come in parts, with progress and cancel.",
    "The file is not an export from Jira or Trello.",
-   "The file is too large for the import (at most {0} MB).",
-   "The file is too large for the import.",
-   "The file is {0} MB – you can import at most {1} MB.",
    "The first row names the columns. If they don't all match a property, you choose next where they go. The file itself stays unchanged.",
    "The first row names the properties of the new database; Flowplan recognises their types by the values.",
    "The format was not recognised. Choose below where the file comes from.",
@@ -23060,7 +23061,6 @@
    "Workspace preset",
    "Workspace preset – only owners can change it",
    "Workspace presets",
-   "Your import limit: at most {0} MB per file.",
    "Your role needs the permission “Access system API” (Settings → Roles). Copy the token ID and token secret – BookStack shows the secret only once.",
    "ZIP from “Export”, HTML or Markdown",
    "all",

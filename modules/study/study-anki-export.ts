@@ -9,14 +9,14 @@
 // picture, read by Anki ≥ 23.10). Cards come as new – the learning state
 // stays in Flowplan.
 // The collection is written with node:sqlite into a temporary file and
-// zipped with the media (modules/import-export/archive.ts writeZip).
+// zipped with the media (modules/platform/zip-write.ts writeZip).
 import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import sanitize from "sanitize-html";
-import { writeZip } from "@/modules/import-export/archive";
+import { writeZip } from "@/modules/platform/zip-write";
 
 type AnkiModelKind = "basic" | "reversed" | "typed" | "cloze" | "occlusion";
 // One note: its fields as Anki HTML (Front/Text, Back/Back Extra, Hint,

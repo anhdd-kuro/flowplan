@@ -16,7 +16,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal, needsConnection, offlineNotice } from "@/modules/ui/ui/ui";
 import { ChoiceCards, DialogFooter, SettingsBlock, SettingsGroup, SettingsRow, SettingsToggle } from "@/modules/settings-kit/ui/settings-dialog";
 import { Select } from "@/modules/ui/ui/select";
-import { sendImport, waitForJob, warningText } from "@/modules/import-export/ui/import-client";
+import { sendImport, waitForJob, warningText } from "@/modules/files/ui/import-client";
 import { browserZone } from "@/modules/shared/date-values";
 import { parseClozeText } from "@/modules/study/study-cloze";
 import { ANKI_MAX_DATABASES, ANKI_ROLES, type AnkiCardType, type AnkiPreview, type AnkiRole, type NotetypeMapping } from "@/modules/study/anki-mapping";

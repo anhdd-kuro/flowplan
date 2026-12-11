@@ -223,7 +223,7 @@ test("a malformed importer allow-list is refused, not silently treated as no lis
 test("redirects.json records the facade-preserving cuts with only their re-pointed production importers", () => {
   const redirects = JSON.parse(readFileSync(".claude/skills/sync-upstream/redirects.json", "utf8")).redirects;
   const databaseRow = redirects.find((r: { to: string }) => r.to === "modules/databases/database-row.ts");
-  const captureProperties = redirects.find((r: { to: string }) => r.to === "modules/capture/capture-properties.ts");
+  const captureProperties = redirects.find((r: { to: string }) => r.to === "modules/databases/capture-properties.ts");
   assert.deepEqual(databaseRow, {
     from: "modules/api/api.ts",
     to: "modules/databases/database-row.ts",
@@ -242,7 +242,7 @@ test("redirects.json records the facade-preserving cuts with only their re-point
   });
   assert.deepEqual(captureProperties, {
     from: "modules/capture/desktop-capture.ts",
-    to: "modules/capture/capture-properties.ts",
+    to: "modules/databases/capture-properties.ts",
     names: ["captureProperties"],
     importers: ["modules/ai/capture-suggest.ts", "modules/mobile/mobile-widget-actions.ts", "modules/tasks/personal-tasks.ts"],
   });

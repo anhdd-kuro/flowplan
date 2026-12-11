@@ -42,7 +42,7 @@ import { emptyInk, INK_LIMITS, inkItemCount, inkText, mapInkFiles, parseInk, ser
 import { keepShapes, mergeInk } from "./ink/merge";
 import { withoutRec } from "./ink/audio-sync";
 import { cleanRecognizedText } from "@/modules/shared/ink/recognized";
-import { recordPageEdit } from "@/modules/documents/page-activity";
+import { recordPageEdit } from "@/modules/document-model/page-activity";
 import type { Identity, Page } from "@/modules/shared/types";
 
 export const PAGE_INK_VERSIONS_KEPT = 30;

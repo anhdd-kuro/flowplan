@@ -53,7 +53,7 @@ import { ISO_DAY } from "@/modules/shared/due-range";
 import { firstTaskDue, formatTaskRepeat } from "../document-model/task-repeat";
 import { syncDocTasks } from "./doc-tasks";
 import { TASK_TEXT_MAX } from "./task-text-max";
-import { recordPageEdit } from "@/modules/documents/page-activity";
+import { recordPageEdit } from "@/modules/document-model/page-activity";
 import { appendTask, taskItemJson } from "./task-append";
 import { SPACE_ORDER } from "@/modules/workspaces/space-order";
 import { myTaskTarget, type TaskTargetProblem } from "./my-task-target";
@@ -280,7 +280,7 @@ async function addToDatabase(user: Identity, databaseId: string, input: TaskInpu
   const db = (await one<Page>("SELECT * FROM pages WHERE id=?", databaseId))!;
   const [stored] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, db.id)).limit(1);
   const fields = JSON.parse(stored!.fields) as Field[];
-  const { captureProperties } = await import("@/modules/capture/capture-properties");
+  const { captureProperties } = await import("@/modules/databases/capture-properties");
   const properties = await captureProperties(user, db);
   const people = await members(input.workspaceId);
   const context = { today: input.today, locale: input.locale, properties, members: people };
@@ -391,7 +391,7 @@ async function pageShorthand(user: Identity, page: Page, written: string, input:
 // may read (modules/capture/capture-relations.ts relationProperties, as the desktop app's
 // capture, #821).
 async function databaseShorthand(user: Identity, db: Page, written: string, input: ShorthandContext) {
-  const { captureProperties } = await import("@/modules/capture/capture-properties");
+  const { captureProperties } = await import("@/modules/databases/capture-properties");
   const { relationProperties } = await import("@/modules/tasks/capture-relations");
   const properties = await captureProperties(user, db);
   const relations = await relationProperties(user, db, written);

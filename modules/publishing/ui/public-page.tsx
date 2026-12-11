@@ -68,7 +68,7 @@ import { recordCrumb, recordHref, viewHref, viewScrollKey, viewStateOf, type Vie
 import { PublicThemeToggle } from "./public-theme-toggle";
 import { PublicBackLink, PublicViewMemory } from "./public-view-memory";
 import { PublicRecordPeek } from "./public-record-peek";
-import { sharedStudyCards } from "@/modules/study/shared-study";
+import { sharedStudyCards } from "@/modules/publishing/shared-study";
 import { PublicStudy } from "@/modules/study/ui/public-study";
 import { activeUser } from "@/modules/auth/auth";
 import { appOrigin } from "@/modules/publishing/public-pages";
@@ -807,7 +807,7 @@ async function PublicFiles({
   );
 }
 
-// The study view of a shared deck (modules/study/shared-study.ts): its cards in parts
+// The study view of a shared deck (modules/publishing/shared-study.ts): its cards in parts
 // of 100 to browse, practice in the browser, and for a signed-in member of
 // the workspace "In Flowplan lernen" (not on a custom domain, which has no
 // session of the app): the deck in the app on this view with the session

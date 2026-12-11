@@ -1746,7 +1746,7 @@
     },
     {
       "from": "modules/capture/desktop-capture.ts",
-      "to": "modules/capture/capture-properties.ts",
+      "to": "modules/databases/capture-properties.ts",
       "names": [
         "captureProperties"
       ],
@@ -3007,13 +3007,35 @@
       "names": [
         "publicNotebookSheets"
       ]
+    },
+    {
+      "from": "modules/publishing/shared-study.ts",
+      "to": "modules/study/public-study-types.ts",
+      "names": [
+        "PublicStudyAnswer",
+        "PublicStudyCard"
+      ]
+    },
+    {
+      "from": "modules/import-export/archive.ts",
+      "to": "modules/platform/zip-write.ts",
+      "names": [
+        "ARCHIVE_LIMIT",
+        "ArchiveEntry",
+        "Spooled",
+        "writeZip",
+        "zipFile"
+      ],
+      "importers": [
+        "modules/study/study-anki-export.ts"
+      ]
     }
   ],
   "packages": [
     {
       "from": "@radix-ui/react-dropdown-menu",
       "to": "modules/ui/ui/dropdown-menu.tsx",
-      "note": "Base UI menu behind Radix DropdownMenu's API and DOM (docs/refactor-plan.md, Bước 5); call sites change only the import line."
+      "note": "Base UI menu behind Radix DropdownMenu's API and DOM (docs/refactor-plan.md, B\u01b0\u1edbc 5); call sites change only the import line."
     }
   ]
 }
