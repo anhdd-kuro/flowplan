@@ -108,7 +108,11 @@ export default function ChatNav({
       <a
         key={c.id}
         href={`#${chatHash(c.id)}`}
-        className={cn("favorite-nav items-center no-underline", current === c.id && "selected", voice && "min-w-0 flex-1")}
+        className={cn(
+          "favorite-nav items-center no-underline hover:presence-hover",
+          current === c.id ? "selected presence-hover" : "presence-sidebar",
+          voice && "min-w-0 flex-1",
+        )}
         aria-current={current === c.id ? "page" : undefined}
         aria-label={unreadText ? `${title}, ${unreadText}` : title}
         data-chat-conversation={c.id}
@@ -123,7 +127,7 @@ export default function ChatNav({
           onOpen(chatHash(c.id), e);
         }}
       >
-        <span className={cn(NAV_ICON, voice?.busy && "text-voice-on")} aria-hidden="true">
+        <span className={cn(NAV_ICON, c.kind === "direct" && "w-[1.4375rem]", voice?.busy && "text-voice-on")} aria-hidden="true">
           {c.kind === "direct" ? (
             others.length === 1 ? (
               <span className={AVATAR_PRESENCE}>
@@ -143,7 +147,7 @@ export default function ChatNav({
             <Hash size={15} />
           )}
         </span>
-        <span className={cn("min-w-0 flex-1", (badge.count || badge.dot) && "font-semibold text-foreground", c.notify === "muted" && "text-muted-foreground")}>{title}</span>
+        <span className={cn("chat-nav-title min-w-0 flex-1", (badge.count || badge.dot) && "font-semibold text-foreground", c.notify === "muted" && "text-muted-foreground")}>{title}</span>
         {c.kind === "direct" && others.length === 1 && presence[others[0].id]?.status?.emoji && (
           <span className={STATUS_EMOJI} aria-hidden="true">
             {presence[others[0].id].status!.emoji}

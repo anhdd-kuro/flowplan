@@ -12,24 +12,38 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { ScopeBadge } from "./meta-scope";
 import { TagSymbol } from "@/modules/document-model/ui/tag-symbol";
 import { colorLabel } from "@/modules/document-model/ui/color-label";
+import { tagLabel, tagPath } from "@/modules/shared/tag-paths";
+import { rankTags } from "../tag-suggest";
 import { foldName } from "@/modules/shared/fold-name";
 import { PAGE_TAG_COLORS, type PageTag, type PageTagColor, type WorkspaceTaxonomy } from "@/modules/document-model/page-properties";
 
 // A tag as a coloured chip, with its icon (#948); with `onOpen` a button
-// to its view.
-export function TagChip({ tag, onOpen, onRemove }: { tag: Pick<PageTag, "name" | "color" | "icon">; onOpen?: () => void; onRemove?: () => void }) {
+// to its view. A deep path shows shortened ("…/Skin/Eczema", #1045), whole
+// in the title; `path`: always whole (the lists to pick from).
+export function TagChip({
+  tag,
+  onOpen,
+  onRemove,
+  path,
+}: {
+  tag: Pick<PageTag, "name" | "color" | "icon">;
+  onOpen?: () => void;
+  onRemove?: () => void;
+  path?: boolean;
+}) {
   const t = useT();
+  const label = path ? tag.name : tagLabel(tag.name);
   return (
     <span className={`page-tag page-tag-${tag.color}`}>
       {onOpen ? (
         <button type="button" className="page-tag-name" onClick={onOpen} title={t(`Alle Seiten mit #${tag.name}`, `All pages with #${tag.name}`)}>
           <TagSymbol icon={tag.icon} />
-          {tag.name}
+          {label}
         </button>
       ) : (
-        <span className="page-tag-name">
+        <span className="page-tag-name" title={label !== tag.name ? tag.name : undefined}>
           <TagSymbol icon={tag.icon} />
-          {tag.name}
+          {label}
         </span>
       )}
       {onRemove && (
@@ -72,11 +86,13 @@ export function TagPicker({
     [color, setColor] = useState<PageTagColor | null>(null);
   useEffect(() => input.current?.focus(), []);
   const typed = query.replace(/^#+/, "").trim();
+  // The best first (modules/document-model/tag-suggest.ts): "Health/" offers the tags below
+  // Health, the nearest first (#1045).
   const matches = useMemo(
-    () => taxonomy.tags.filter((tag) => !exclude.includes(tag.id) && foldName(tag.name).includes(foldName(typed))).slice(0, 8),
+    () => rankTags(taxonomy.tags.filter((tag) => !exclude.includes(tag.id)), typed).slice(0, 8),
     [taxonomy.tags, exclude, typed],
   );
-  const exact = taxonomy.tags.some((tag) => foldName(tag.name) === foldName(typed));
+  const exact = taxonomy.tags.some((tag) => foldName(tag.name) === foldName(typed) || foldName(tag.name) === foldName(tagPath(typed)));
   const options: { key: string; label: string; ref: string; tag?: PageTag; scope?: "workspace" }[] = [
     ...matches.map((tag) => ({ key: tag.id, label: tag.name, ref: tag.id, tag })),
     ...(typed && !exact && taxonomy.createTags
@@ -121,7 +137,7 @@ export function TagPicker({
         >
           {option.tag ? (
             <>
-              <TagChip tag={option.tag} />
+              <TagChip tag={option.tag} path />
               {createScopes && option.tag.spaceId && <ScopeBadge spaceId={option.tag.spaceId} spaces={spaces} compact />}
             </>
           ) : (

@@ -117,6 +117,8 @@ const PROPFIND_CALENDARS = xmlBody(
   "d:propfind",
   "<d:prop><d:resourcetype/><d:displayname/><a:calendar-color/><c:supported-calendar-component-set/><d:current-user-privilege-set/><cs:getctag/><d:sync-token/></d:prop>",
 );
+// RFC 6638: the addresses the server knows the account by (ORGANIZER, #1035).
+const PROPFIND_ADDRESSES = xmlBody("d:propfind", "<d:prop><c:calendar-user-address-set/></d:prop>");
 const PROPFIND_STATE = xmlBody("d:propfind", "<d:prop><d:resourcetype/><cs:getctag/><d:sync-token/><d:displayname/></d:prop>");
 
 const hrefIn = (prop: XmlNode | undefined) => (child(prop, "href")?.text || "").trim();
@@ -185,6 +187,22 @@ export class CalDavClient {
     if (!home) throw new DavFailed("discovery", 404);
     if (!isCollection(home)) home += "/";
     return { principal: principal || home, home };
+  }
+
+  // The mailto: addresses of a principal (calendar-user-address-set of RFC
+  // 6638), lower-case; empty when the server names none.
+  async addresses(principal: string): Promise<string[]> {
+    const { entries } = await this.multistatus("principal addresses", "PROPFIND", principal, PROPFIND_ADDRESSES, "0");
+    const set = entries.find((e) => e.props.has("calendar-user-address-set"))?.props.get("calendar-user-address-set");
+    return [
+      ...new Set(
+        children(set, "href")
+          .map((h) => h.text.trim())
+          .filter((h) => /^mailto:/i.test(h))
+          .map((h) => h.slice(7).trim().toLowerCase())
+          .filter(Boolean),
+      ),
+    ].slice(0, 20);
   }
 
   // The event calendars of a calendar home (VEVENT among the components,

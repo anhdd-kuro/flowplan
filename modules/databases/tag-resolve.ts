@@ -14,6 +14,7 @@ import { pagePropertyDefsTable } from "@/modules/platform/db-schema/page-propert
 import { pageTagLinksTable } from "@/modules/platform/db-schema/page-tag-links";
 import { pageTagsTable } from "@/modules/platform/db-schema/page-tags";
 import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { tagAncestors, tagPath } from "@/modules/shared/tag-paths";
 import { canCreateTags } from "@/modules/document-model/tag-rights";
 import { tagNamesOf } from "@/modules/document-model/page-meta-search-text";
 import { cleanTagName, inScope, MAX_TAGS, PAGE_TAG_COLORS, type PageTagColor } from "@/modules/document-model/page-properties";
@@ -72,21 +73,40 @@ export async function resolveTag(user: Identity | null, scope: MetaScope, ref: s
     if (!inScope({ spaceId: byId.space_id }, spaceId)) throw new HttpError(400, OTHER_SPACE_TAG);
     return byId.id;
   }
-  const name = cleanTagName(ref);
+  const cleaned = cleanTagName(ref);
+  if (!cleaned) return null;
+  const named = async (name: string) =>
+    (await one<{ id: string }>(
+      `SELECT id FROM page_tags WHERE workspace_id=? AND (space_id IS NULL OR space_id=?) AND ${d().ieq("name")} ORDER BY space_id IS NOT NULL`,
+      workspaceId,
+      spaceId,
+      name,
+    ))?.id;
+  const byName = await named(cleaned);
+  if (byName) return byName;
+  // A path (#1045, modules/shared/tag-paths.ts) is stored without spaces around "/".
+  const name = tagPath(cleaned);
   if (!name) return null;
-  // Raw: the dialect's name comparison (d().ieq; here and in the other name lookups).
-  const byName = await one<{ id: string }>(
-    `SELECT id FROM page_tags WHERE workspace_id=? AND (space_id IS NULL OR space_id=?) AND ${d().ieq("name")} ORDER BY space_id IS NOT NULL`,
-    workspaceId,
-    spaceId,
-    name,
-  );
-  if (byName) return byName.id;
+  if (name !== cleaned) {
+    const byPath = await named(name);
+    if (byPath) return byPath;
+  }
   if (user && !(await canCreateTags(user, workspaceId, spaceId)))
     throw new HttpError(
       403,
       spaceId ? "Neue Tags legen nur Mitglieder mit Bearbeitungsrechten an." : "Tags für den ganzen Arbeitsbereich legen nur Eigentümer an.",
     );
+  // Its missing ancestors come along ("Health" and "Health/Skin" for
+  // "Health/Skin/Eczema"), so filters and the tag view can name them; one
+  // that cannot be created (a name of another space, the limit) is left out.
+  for (const ancestor of tagAncestors(name)) {
+    if (await named(ancestor)) continue;
+    try {
+      await resolveTag(user, scope, ancestor);
+    } catch (error) {
+      if (!(error instanceof HttpError)) throw error;
+    }
+  }
   // Names, the limit and the position: one creation at a time per workspace.
   await lockFor(`tags:${workspaceId}`);
   const clash = await scopeClash("page_tags", workspaceId, spaceId, name);

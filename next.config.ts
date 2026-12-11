@@ -172,8 +172,9 @@ const config: NextConfig = {
       "./modules/platform/workers/*.mjs",
       // OCR: worker script, WebAssembly core and bundled language data.
       "./node_modules/tesseract.js/src/**/*",
-      // Only the LSTM cores (modules/files/ocr.ts asks for OEM 1) as .js and .wasm;
-      // the *.wasm.js copies are the browser's.
+      // Only the LSTM cores (OEM 1, loaded by modules/platform/workers/tesseract-worker.mjs;
+      // tesseract.js's own worker would ask for the legacy ones) as .js and
+      // .wasm; the *.wasm.js copies are the browser's.
       "./node_modules/tesseract.js-core/index.js",
       "./node_modules/tesseract.js-core/tesseract-core-lstm.{js,wasm}",
       "./node_modules/tesseract.js-core/tesseract-core-simd-lstm.{js,wasm}",

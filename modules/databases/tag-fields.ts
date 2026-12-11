@@ -37,6 +37,7 @@ import { isTagField } from "@/modules/shared/tag-field";
 import { foldName } from "@/modules/shared/fold-name";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { flatMapAsync } from "@/modules/shared/each-async";
+import { tagPath } from "@/modules/shared/tag-paths";
 
 export { isTagField, rewriteTagValues, syncTagFieldOptions, syncTagFieldOptionsAsync, taggedRecords, type TaggedRecord };
 export const TAG_FIELD_LIMIT = 100;
@@ -67,7 +68,10 @@ export async function tagValues(
   const out: string[] = [];
   let created = false;
   for (const raw of list) {
-    const name = cleanTagName(String(raw));
+    const cleaned = cleanTagName(String(raw));
+    if (!cleaned) continue;
+    // A path (#1045) is stored without spaces around "/".
+    const name = tags.has(foldName(cleaned)) ? cleaned : tagPath(cleaned);
     if (!name) continue;
     const folded = foldName(name);
     let tag = tags.get(folded);

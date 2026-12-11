@@ -4,7 +4,7 @@
 // once. Groups keep the order tables and boards give them (the options'
 // order, checked after unchecked, "No group" last); empty ones are left
 // out by the outline (modules/database-model/timeline-tree.ts).
-import { canGroupField, databaseGroups, groupKey } from "./database-groups";
+import { canGroupField, databaseGroups, groupKey } from "@/modules/database-model/database-groups";
 import { optionColor, withOptionColors, type OptionColor } from "@/modules/database-model/option-colors";
 import { isTagField } from "@/modules/shared/tag-field";
 import type { Field, Row } from "@/modules/shared/types";

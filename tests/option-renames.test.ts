@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Field, Identity, View } from "../modules/shared/types";
 import { cleanOptions, hasOwnSettings, mergesOf, optionRenames } from "../modules/databases/option-renames";
-import { groupKey, pathCollapseKey } from "../modules/databases/database-groups";
+import { groupKey, pathCollapseKey } from "../modules/database-model/database-groups";
 
 test("the options text: renames and merges in place; additions, removals and moves stay what they are", () => {
   const list = ["Offen", "In Arbeit", "Erledigt"];

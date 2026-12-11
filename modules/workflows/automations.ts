@@ -17,7 +17,7 @@ import { cellText } from "@/modules/shared/cell-text";
 import { databaseSettings } from "@/modules/databases/database-settings-store";
 import { doneRule, isDone, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import { createsCycle, parentField } from "@/modules/database-model/subtasks";
-import { groupKey, groupingField } from "@/modules/databases/database-groups";
+import { groupKey, groupingField } from "@/modules/database-model/database-groups";
 import type { Field, Identity, Page, View } from "@/modules/shared/types";
 import { latestSlot } from "./automation-schedule";
 import { spawnNextRecord } from "@/modules/database-model/repeat-records";

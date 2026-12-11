@@ -12,7 +12,7 @@ import {
   groupingField,
   subgroupingField,
   databaseSubgroups,
-} from "./database-groups";
+} from "@/modules/database-model/database-groups";
 import { validateCellPatch } from "./cell-patch";
 import { records, save, schema } from "./row-order-maintain";
 export { maintainRowOrders } from "./row-order-maintain";

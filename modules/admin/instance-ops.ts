@@ -6,8 +6,11 @@ import { and, count as countRows, eq, gt, gte, isNotNull, isNull, lt, or, sql, t
 import type { PgTable } from "drizzle-orm/pg-core";
 import { databaseBytes } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
+import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
 import { dateRemindersTable } from "@/modules/platform/db-schema/date-reminders";
 import { filesTable } from "@/modules/platform/db-schema/files";
+import { notebookStickersTable } from "@/modules/platform/db-schema/notebook-stickers";
+import { notebookTemplatesTable } from "@/modules/platform/db-schema/notebook-templates";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { pushDeliveriesTable } from "@/modules/platform/db-schema/push-deliveries";
 import { rowSnapshotsTable } from "@/modules/platform/db-schema/row-snapshots";
@@ -17,10 +20,12 @@ import { securityBlocksTable } from "@/modules/platform/db-schema/security-block
 import { securityIncidentsTable } from "@/modules/platform/db-schema/security-incidents";
 import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
 import { templateFilesTable } from "@/modules/platform/db-schema/template-files";
+import { templatesTable } from "@/modules/platform/db-schema/templates";
+import { workspaceFontsTable } from "@/modules/platform/db-schema/workspace-fonts";
 import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { HttpError } from "@/modules/platform/http-error";
 import { retentionDays } from "@/modules/instance/snapshot-retention";
-import { defaultQuotaMb, figure, workspaceBytes } from "@/modules/instance/workspace-quota";
+import { defaultQuotaMb, figure } from "@/modules/instance/workspace-quota";
 import { demoCounts } from "@/modules/auth/demo";
 import { securityCounters } from "@/modules/auth/security-events";
 import { runtimeMetricLines, runtimeMetricsOn } from "@/modules/platform/runtime-metrics";
@@ -30,7 +35,6 @@ import { liveStreamCount } from "@/modules/platform/cluster/runtime";
 import { multiProcess, processIndex, processTable } from "@/modules/platform/cluster/processes";
 import { poolStats } from "@/modules/platform/db-driver";
 import { workerPoolState } from "@/modules/platform/worker-pool";
-import { mapAsync } from "@/modules/shared/each-async";
 
 function fileSize(path: string) {
   try {
@@ -39,6 +43,13 @@ function fileSize(path: string) {
     return 0;
   }
 }
+// The uploads' bytes: files and the files kept with templates.
+export async function uploadBytes() {
+  return (
+    (await figure(orm.select({ n: sql`sum(${filesTable.size})` }).from(filesTable))) +
+    (await figure(orm.select({ n: sql`sum(length(${templateFilesTable.data}))` }).from(templateFilesTable)))
+  );
+}
 // shared=false (the metrics of a cluster pod that does not lead): only what
 // belongs to this process, no counts from the database.
 export async function instanceMetrics(options: { shared?: boolean } = {}) {
@@ -46,16 +57,13 @@ export async function instanceMetrics(options: { shared?: boolean } = {}) {
   const shared = options.shared ?? true;
   // Not run at all when not shared.
   const count = async (table: PgTable, where?: SQL) => (shared ? await figure(orm.select({ n: countRows() }).from(table).where(where)) : 0);
-  const sum = async (table: PgTable, total: SQL) => (shared ? await figure(orm.select({ n: total }).from(table)) : 0);
   const f = filesTable,
     p = pagesTable,
     pd = pushDeliveriesTable;
   const demos = await demoCounts();
   return {
     databaseBytes: shared ? await databaseBytes() : 0,
-    uploadBytes:
-      (await sum(f, sql`coalesce(sum(${f.size}),0)`)) +
-      (await sum(templateFilesTable, sql`coalesce(sum(length(${templateFilesTable.data})),0)`)),
+    uploadBytes: shared ? await uploadBytes() : 0,
     files: await count(f),
     pages: await count(p, isNull(p.deleted_at)),
     // Of those, days of journals (shown apart: "120 Seiten · 340 Journaltage").
@@ -75,13 +83,32 @@ export async function instanceMetrics(options: { shared?: boolean } = {}) {
     node: process.version,
   };
 }
+// The stored bytes of every workspace, as workspaceBytes() counts them,
+// with one grouped query per kind of file instead of six per workspace
+// (#1055): files has no index on page_id, so the per-workspace join read
+// the whole table once for every workspace.
 export async function workspaceUsage() {
-  return await mapAsync(await orm.select({ id: workspacesTable.id, quota_mb: workspacesTable.quota_mb }).from(workspacesTable), async (w) => ({
-    id: w.id,
-    bytes: await workspaceBytes(w.id),
-    quotaMb: w.quota_mb,
-    effectiveQuotaMb: w.quota_mb ?? await defaultQuotaMb(),
-  }));
+  const workspaces = await orm.select({ id: workspacesTable.id, quota_mb: workspacesTable.quota_mb }).from(workspacesTable);
+  const bytes = new Map<string, number>();
+  const add = async (query: PromiseLike<{ w: string | null; n: unknown }[]>) => {
+    for (const r of await query) if (r.w) bytes.set(r.w, (bytes.get(r.w) || 0) + Number(r.n || 0));
+  };
+  const f = filesTable,
+    p = pagesTable,
+    tf = templateFilesTable,
+    t = templatesTable,
+    ns = notebookStickersTable,
+    nt = notebookTemplatesTable,
+    wf = workspaceFontsTable,
+    c = chatChannelsTable;
+  await add(orm.select({ w: p.workspace_id, n: sql`sum(${f.size})` }).from(f).innerJoin(p, eq(p.id, f.page_id)).groupBy(p.workspace_id));
+  await add(orm.select({ w: t.workspace_id, n: sql`sum(length(${tf.data}))` }).from(tf).innerJoin(t, eq(t.id, tf.template_id)).groupBy(t.workspace_id));
+  await add(orm.select({ w: ns.workspace_id, n: sql`sum(coalesce(length(${ns.data}),0))` }).from(ns).groupBy(ns.workspace_id));
+  await add(orm.select({ w: nt.workspace_id, n: sql`sum(length(${nt.data}))` }).from(nt).groupBy(nt.workspace_id));
+  await add(orm.select({ w: wf.workspace_id, n: sql`sum(length(${wf.data}))` }).from(wf).groupBy(wf.workspace_id));
+  await add(orm.select({ w: c.workspace_id, n: sql`sum(${f.size})` }).from(f).innerJoin(c, eq(c.id, f.chat_channel_id)).where(isNull(f.page_id)).groupBy(c.workspace_id));
+  const fallback = await defaultQuotaMb();
+  return workspaces.map((w) => ({ id: w.id, bytes: bytes.get(w.id) || 0, quotaMb: w.quota_mb, effectiveQuotaMb: w.quota_mb ?? fallback }));
 }
 export async function setWorkspaceQuota(workspaceId: string, quotaMb: number | null) {
   if (!(await changes(orm.update(workspacesTable).set({ quota_mb: quotaMb }).where(eq(workspacesTable.id, workspaceId)))))

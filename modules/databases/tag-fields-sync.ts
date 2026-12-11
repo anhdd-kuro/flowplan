@@ -6,7 +6,7 @@ import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { databaseSnapshot } from "./database-snapshot";
-import { groupKey } from "./database-groups";
+import { groupKey } from "@/modules/database-model/database-groups";
 import { cellText } from "@/modules/shared/cell-text";
 import { contextTags, listTags, workspaceTags } from "@/modules/document-model/page-meta-read";
 import { isTagField } from "@/modules/shared/tag-field";

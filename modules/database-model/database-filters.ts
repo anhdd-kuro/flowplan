@@ -13,6 +13,7 @@ import { cellText } from "@/modules/shared/cell-text";
 import { isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import { isEmptyValue } from "./empty-value";
 import { isFormulaError } from "@/modules/shared/formula";
+import { isTagWithin } from "@/modules/shared/tag-paths";
 import type { Field, Filter, FilterGroup, FilterNode, View } from "@/modules/shared/types";
 export const filterOperators = [
   "contains",
@@ -237,9 +238,15 @@ export function matches(
       Array.isArray(raw) ? raw : isEmptyValue(raw) ? [] : [raw]
     ).map((item) => cellText(item).toLowerCase());
     const wanted = (f.values || []).map((x) => x.toLowerCase());
+    // A property with the tags as options (#1045, modules/shared/tag-paths.ts): a tag
+    // counts as each of its ancestors – "Health" has "Health/Skin/Eczema".
+    const has =
+      field?.type === "multiselect" && field.tagOptions
+        ? (x: string) => items.some((item) => isTagWithin(item, x))
+        : (x: string) => items.includes(x);
     if (f.op === "all_of")
-      return !!wanted.length && wanted.every((x) => items.includes(x));
-    const any = items.some((item) => wanted.includes(item));
+      return !!wanted.length && wanted.every(has);
+    const any = wanted.some(has);
     return f.op === "any_of" ? any : !any;
   }
   if (f.op === "checked" || f.op === "unchecked")

@@ -14762,12 +14762,35 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* A connector's label (#1053): centred in its box, which is centred on the
+   line (modules/whiteboards/whiteboard-geometry.ts connectorLabelBox); the pill has the
+   canvas colour and covers the line behind the text, with room around the
+   letters, so line and text never touch. Only the pill takes clicks. */
+.wb-connector-label-box {
+  overflow: visible;
+  pointer-events: none;
+}
 .wb-connector-label {
   display: flex;
+  align-items: center;
   justify-content: center;
+  height: 100%;
 }
 .wb-connector-label:not(:empty) {
   font-size: 13px;
+}
+.wb-connector-pill {
+  display: inline-block;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: #fafbfc;
+  line-height: 1.3;
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
 }
 .wb-card-body {
   display: flex;
@@ -21214,6 +21237,10 @@ h3 .block-reactions {
 .text-menu-tasks button:disabled:hover {
   background: none;
   color: var(--secondary);
+}
+/* "Erledigte löschen" (#1052) deletes: in the danger colour. */
+.text-menu-tasks button.danger:not(:disabled) {
+  color: var(--danger);
 }
 /* The desktop app's spelling suggestions, first in the right-click menu. */
 .text-menu-spelling {
@@ -34040,6 +34067,11 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
 .toast-live {
   display: contents;
 }
+/* A toast above an open dialog keeps pointer events, so its action ("Rückgängig", #1030) can be clicked
+   while a record is open (modules/ui/ui/ui.tsx keeps the dialog open then). */
+.toast {
+  pointer-events: auto;
+}
 .toast-message {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -34612,8 +34644,9 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
   }
 }
 /* Who is here (Administration → Users, modules/settings/ui/admin/users.tsx):
-   a dot – green while in use, amber while open but idle (with how long),
-   grey when closed – and the time. The green dot breathes. */
+   a green dot while live (open and in use), otherwise only the time – no
+   coloured dot that reads like a warning (#1056). The dot's place stays
+   so the times line up. The green dot breathes. */
 .presence {
   display: inline-flex;
   align-items: center;
@@ -34626,7 +34659,6 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #b9bcc6;
 }
 .presence-active {
   color: var(--ok);
@@ -34637,21 +34669,8 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
   box-shadow: 0 0 0 0 rgba(47, 163, 94, 0.45);
   animation: presence-pulse 2.4s ease-out infinite;
 }
-.presence-idle {
-  color: #6f5b22;
-}
-.presence-idle > i {
-  background: #e0a630;
-}
 .presence-never {
   color: var(--muted);
-}
-.presence-never > i {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px #b9bcc6;
-}
-[data-theme="dark"] .presence-idle {
-  color: #f2c27a;
 }
 @keyframes presence-pulse {
   70% {

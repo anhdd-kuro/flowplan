@@ -67,9 +67,9 @@ export const UTILITY_GROUPS = {
   filter: ["filter-wb-cable"],
   "filter-call": ["drop-shadow-call", "brightness-call"],
   "backdrop-call": ["backdrop-call"],
-  // Chat (unit U4+): a pinned message's edge, the presence dot's rings (on an
-  // avatar the page-coloured ring wins over the red of "do not disturb", as
-  // in the old CSS) and a box's focus ring.
+  // Chat (unit U4+): a pinned message's edge, the presence dot's rings
+  // ("do not disturb" adds a red outer ring) and a box's focus ring.
+  "presence-ring": ["presence-sidebar", "presence-hover"],
   "shadow-chat": ["shadow-chat-pinned", "shadow-presence-ring", "shadow-presence-dnd", "shadow-field-focus"],
   // My tasks (unit U4+): a field's glow, the similar list's, a card's, the date suggestion's and an
   // avatar's ring (one shadow each); a row shown on request; a card title and the title field (each

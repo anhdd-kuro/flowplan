@@ -1213,12 +1213,18 @@
 @utility shadow-chat-pinned {
   box-shadow: inset 0.1875rem 0 0 var(--blue);
 }
+@utility presence-sidebar {
+  --presence-ring: var(--sidebar);
+}
+@utility presence-hover {
+  --presence-ring: var(--hover);
+}
 @utility shadow-presence-ring {
-  box-shadow: 0 0 0 0.125rem var(--bg);
+  box-shadow: 0 0 0 0.125rem var(--presence-ring, var(--bg));
 }
 @utility shadow-presence-dnd {
   box-shadow:
-    0 0 0 0.125rem var(--bg),
+    0 0 0 0.125rem var(--presence-ring, var(--bg)),
     0 0 0 0.21875rem var(--danger);
 }
 @utility shadow-field-focus {

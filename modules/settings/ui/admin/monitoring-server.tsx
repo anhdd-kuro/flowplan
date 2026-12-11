@@ -5,12 +5,14 @@
 // process with its memory, the memory of the process that answered by part
 // (V8 heap, buffers, live documents and connections, SQLite's cache, native
 // memory), CPU time by area, the routes that take the most time – with a
-// sentence that names the biggest part.
+// sentence that names the biggest part – and the background work that grew
+// native memory most in the last day (#1054).
 // Data: modules/platform/server-metrics.ts and modules/platform/metrics.ts routeStats (with the
 // dashboard's answer, /api/admin/monitoring).
 import { monitoringCardBody } from "./monitoring-card-body";
 import type { MonitoringServer } from "@/modules/admin-console/admin-monitoring";
 import type { CpuArea, ProcessMemory } from "@/modules/platform/server-metrics";
+import type { NativeGrowth } from "@/modules/platform/native-memory";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { ChartTable, Legend, LineChart } from "@/modules/ui/ui/charts";
 import { ResponsiveTable } from "@/modules/ui/ui/form-primitives";
@@ -21,6 +23,24 @@ import { bytes, clock, dateTime, ms, num, percent, uptime, weekday } from "./mon
 
 type T = (de: string, en: string) => string;
 type Area = CpuArea | "other";
+const MB = 1024 * 1024;
+
+// A readable name for the code of a measured task (modules/platform/native-memory.ts).
+export function growthKindName(kind: string, t: T): string {
+  if (kind === "duty.file-text") return t("Texte aus Dateien (PDF, Texterkennung)", "Text from files (PDF, text recognition)");
+  if (kind === "duty.scheduled-backup") return t("Geplante Sicherung", "Scheduled backup");
+  if (kind === "duty.search-index") return t("Suchindex", "Search index");
+  if (kind === "job.import.zip") return t("ZIP-Import", "ZIP import");
+  if (kind === "job.archive.import") return t("Archiv-Import", "Archive import");
+  if (kind.startsWith("job.import")) return t("Import", "Import");
+  if (kind.startsWith("job.export") || kind.startsWith("thread.export")) return t("Export", "Export");
+  if (kind.startsWith("job.archive")) return t("Archiv", "Archive");
+  if (kind.startsWith("job.git")) return t("Git-Export", "Git export");
+  if (kind.startsWith("thread.import")) return t("Import lesen", "Reading an import");
+  if (kind.startsWith("duty.")) return t("Geplante Aufgabe", "Scheduled task");
+  if (kind.startsWith("thread.")) return t("Worker-Thread", "Worker thread");
+  return t("Aufgabe", "Task");
+}
 
 export const areaName = (area: Area, t: T) =>
   ({
@@ -276,6 +296,48 @@ export function ServerCard({ s, range }: { s: MonitoringServer; range: "1h" | "2
             ]}
           />
         </AdminTableFrame>
+        <h3 className="mx-0 mt-3.5 mb-1 text-secondary-text text-sm-plus font-semibold">{t("Was den nativen Speicher hat wachsen lassen", "What grew native memory")}</h3>
+        <AdminTableFrame>
+          <ResponsiveTable
+            label={t("Was den nativen Speicher hat wachsen lassen", "What grew native memory")}
+            rows={s.nativeGrowth}
+            rowKey={(g) => `${g.process}-${g.kind}-${g.at}`}
+            empty={
+              <p className="muted mx-0 mt-2 mb-0 text-sm-plus">
+                {t("In den letzten 24 Stunden hat keine Aufgabe den nativen Speicher merklich wachsen lassen.", "No task grew native memory noticeably in the last 24 hours.")}
+              </p>
+            }
+            columns={[
+              {
+                key: "kind",
+                header: t("Aufgabe", "Task"),
+                primary: true,
+                render: (g) => (
+                  <>
+                    {growthKindName(g.kind, t)} <code className="mon-route text-sm break-all">{g.kind}</code>
+                    {g.overlapped ? ` · ${t("lief gleichzeitig mit anderem", "ran alongside other work")}` : ""}
+                  </>
+                ),
+              },
+              ...(several ? [{ key: "process", header: t("Prozess", "Process"), render: (g: NativeGrowth) => (g.process > 0 ? t(`Nr. ${g.process}`, `No. ${g.process}`) : "–") }] : []),
+              { key: "at", header: t("Zeit", "Time"), render: (g) => dateTime(g.at) },
+              { key: "ms", header: t("Dauer", "Duration"), align: "end", hideOnPhone: true, render: (g) => ms(g.ms) },
+              { key: "growth", header: t("Zuwachs", "Growth"), align: "end", render: (g) => `+${num(g.growth / MB)} MB` },
+              {
+                key: "kept",
+                header: t("Nach 1 Minute", "After 1 minute"),
+                align: "end",
+                render: (g) => (g.kept === null ? "–" : `${g.kept >= 0 ? "+" : "−"}${num(Math.abs(g.kept) / MB)} MB`),
+              },
+            ]}
+          />
+        </AdminTableFrame>
+        <p className="muted mx-0 mt-2 mb-0 text-sm-plus">
+          {t(
+            "Nativer Speicher eines Prozesses vor und nach jeder Hintergrundaufgabe; hier die zehn größten Zuwächse der letzten 24 Stunden aller Prozesse. „Nach 1 Minute“: was davon eine Minute später noch belegt war – was dort bleibt, gibt der Prozess nicht mehr zurück.",
+            "A process's native memory before and after each background task; here the ten largest growths of the last 24 hours across all processes. “After 1 minute”: how much of it was still held a minute later – what stays there, the process does not give back.",
+          )}
+        </p>
         {several && (
           <>
             <h3 className="mx-0 mt-3.5 mb-1 text-secondary-text text-sm-plus font-semibold">{t("Prozesse und ihr Arbeitsspeicher", "Processes and their memory")}</h3>

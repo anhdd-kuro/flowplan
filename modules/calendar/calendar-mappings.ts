@@ -35,7 +35,8 @@ export type ConnectionRow = {
 // What a CalDAV connection keeps, sealed as one value in refresh_token: the
 // address the person typed, the calendar home found from it, and the
 // credentials. Requests go only to the home's origin.
-export type CalDavSecret = { server: string; home: string; username: string; password: string };
+// Cache the principal and calendar-user-address-set returned by CalDAV (#1035).
+export type CalDavSecret = { server: string; home: string; username: string; password: string; principal?: string; addresses?: string[]; addressesAt?: number };
 export const caldavAad = (connectionId: string) => `calendar-sync-caldav:${connectionId}`;
 export const CALDAV_REJECTED = "Der CalDAV-Server hat Benutzername oder App-Passwort abgelehnt. Bitte neu verbinden.";
 export function caldavSecret(conn: ConnectionRow): CalDavSecret {

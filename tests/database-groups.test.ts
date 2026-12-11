@@ -9,7 +9,7 @@ import {
   groupKey,
   groupCellValue,
   groupingField,
-} from "../modules/databases/database-groups";
+} from "../modules/database-model/database-groups";
 import { queryRows } from "../modules/database-model/database";
 import { view as viewSchema } from "../modules/databases/database-schema";
 import type { Field, View, Row, Identity } from "../modules/shared/types";
@@ -381,7 +381,7 @@ test("collapsed relation groups remap through page copies, templates, JSON/ZIP a
 
 test("manual group order keeps unlisted groups in their natural slot and survives relation remaps", async () => {
   const { orderedGroups, moveGroupOrder } =
-    await import("../modules/databases/database-groups");
+    await import("../modules/database-model/database-groups");
   const { remapViewReferences } = await import("../modules/database-model/view-references");
   const groups = databaseGroups(
     [sample("a", { status: "Open" }), sample("b", { status: "Done" })],
@@ -493,7 +493,7 @@ test("subgroups nest a second property, move across both levels atomically and r
     nestedKey,
     splitNestedKey,
     subgroupCollapseKey,
-  } = await import("../modules/databases/database-groups");
+  } = await import("../modules/database-model/database-groups");
   const { remapViewReferences } = await import("../modules/database-model/view-references");
   const sub: View = { ...view, subGroupBy: "tags" };
   assert.equal(subgroupingField(fields, sub, fields[1])?.id, "tags");
@@ -668,7 +668,7 @@ test("board columns keep their own card order for rows listed in several columns
 
 test("up to three further group levels nest below the subgroups", async () => {
   const { deeperGroupingFields, pathCollapseKey, subgroupCollapseKey } =
-    await import("../modules/databases/database-groups");
+    await import("../modules/database-model/database-groups");
   const more: Field[] = [
     ...fields,
     { id: "owner", name: "Team", type: "select", options: ["X", "Y"] },

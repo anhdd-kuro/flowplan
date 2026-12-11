@@ -168,30 +168,6 @@
       "note": "Compute public field IDs once for visible properties and both record breadcrumb titles."
     },
     {
-      "from": "tests/admin-start-glance.test.ts",
-      "names": [],
-      "to": [
-        "tests/admin-start-glance.test.ts"
-      ],
-      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/admin/metrics → modules/platform/metrics."
-    },
-    {
-      "from": "tests/public-formulas.test.ts",
-      "names": [],
-      "to": [
-        "tests/public-formulas.test.ts"
-      ],
-      "note": "Import the unchanged public field visibility rules from record-access."
-    },
-    {
-      "from": "tests/public-nav.test.ts",
-      "names": [],
-      "to": [
-        "tests/public-nav.test.ts"
-      ],
-      "note": "Import the unchanged public field visibility rules from record-access."
-    },
-    {
       "from": "modules/documents/restore-block.ts",
       "names": [
         "textBlocks"
@@ -509,14 +485,6 @@
       "note": "The ancestor queries share a recursive walk; setPageProtected starts the inherited-only check at the parent."
     },
     {
-      "from": "tests/notification-inbox.test.ts",
-      "names": [],
-      "to": [
-        "tests/notification-inbox.test.ts"
-      ],
-      "note": "Import the structured notification row fields from platform after the whole-file move."
-    },
-    {
       "from": "tests/notification-sound.test.ts",
       "names": [],
       "to": [
@@ -563,14 +531,6 @@
         "tests/admin-ops.test.ts"
       ],
       "note": "Fork-added tests or assertions (upstream's stay): d8390ab3d refactor(admin): instance operations, health alerts, banners, the restart history and the cluster queues use the Drizzle query builder."
-    },
-    {
-      "from": "tests/admin-start-glance.test.ts",
-      "names": [],
-      "to": [
-        "tests/admin-start-glance.test.ts"
-      ],
-      "note": "Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
     },
     {
       "from": "tests/affine-import.test.ts",
@@ -1000,14 +960,6 @@
       "note": "Layout: the live signal's chat loaders are registered by modules/app-shell/watch-workspace.ts (rewrites.json, workspace-live.ts deliver), so the namespace spreads both files; redirect-imports.mjs re-points named imports only, not a namespace import's member. Fork-added tests or assertions (upstream's stay): 7895217cf refactor(chat): chat.ts uses the query builder. Untangle chat: chat.ts was cut into chat-access.ts and chat-messages.ts, so the chat namespace spreads the three files. The audit assertion selects action='chat.delete.other' for the message (it could not fail before); chatLinkReadable asserts; CHAT_LIMITS.direct replaces CHAT_DIRECT_MAX."
     },
     {
-      "from": "tests/chunked-upload.test.ts",
-      "names": [],
-      "to": [
-        "tests/chunked-upload.test.ts"
-      ],
-      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/files/chunked-upload-client → modules/ui/chunked-upload-client."
-    },
-    {
       "from": "tests/citations.test.ts",
       "names": [],
       "to": [
@@ -1054,14 +1006,6 @@
         "tests/comment-mentions.test.ts"
       ],
       "note": "Layout: a comment names modules/workspaces/page-locks.ts, where the page lock guards moved from journal-extras.ts (3706b8dd4)."
-    },
-    {
-      "from": "tests/comms-stats.test.ts",
-      "names": [],
-      "to": [
-        "tests/comms-stats.test.ts"
-      ],
-      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/admin/metrics → modules/platform/metrics."
     },
     {
       "from": "tests/confluence-macros.test.ts",
@@ -1278,14 +1222,6 @@
         "tests/feature-assistant.test.ts"
       ],
       "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
-    },
-    {
-      "from": "tests/feature-mcp-tools.test.ts",
-      "names": [],
-      "to": [
-        "tests/feature-mcp-tools.test.ts"
-      ],
-      "note": "Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
     },
     {
       "from": "tests/feature-media.test.ts",
@@ -1736,14 +1672,6 @@
       "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
     },
     {
-      "from": "tests/metrics.test.ts",
-      "names": [],
-      "to": [
-        "tests/metrics.test.ts"
-      ],
-      "note": "Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts. Layers (cross-cutting cycle): imports follow files that moved to another module: modules/admin/metrics → modules/platform/metrics."
-    },
-    {
       "from": "tests/migration-glossary.test.ts",
       "names": [],
       "to": [
@@ -1774,14 +1702,6 @@
         "tests/mobile-widgets.test.ts"
       ],
       "note": "Fork-added tests or assertions (upstream's stay): 13642d217 refactor(mobile): widgets, widget actions and quick capture use the Drizzle query builder."
-    },
-    {
-      "from": "tests/monitoring-views.test.ts",
-      "names": [],
-      "to": [
-        "tests/monitoring-views.test.ts"
-      ],
-      "note": "Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
     },
     {
       "from": "tests/move-page-dialog-record.test.ts",
@@ -1822,14 +1742,6 @@
         "tests/notebook-audio.test.ts"
       ],
       "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork layout (modules.json): the import follows a file that moved to another module: modules/files/file-usage → modules/workspaces/file-usage."
-    },
-    {
-      "from": "tests/notebook-library.test.ts",
-      "names": [],
-      "to": [
-        "tests/notebook-library.test.ts"
-      ],
-      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/files/file-usage → modules/workspaces/file-usage."
     },
     {
       "from": "tests/notebook.test.ts",
@@ -2136,22 +2048,6 @@
       "note": "Fork-added tests or assertions (upstream's stay): 661bfe159 fix(search): a file without a name no longer stops the search index."
     },
     {
-      "from": "tests/security-events.test.ts",
-      "names": [],
-      "to": [
-        "tests/security-events.test.ts"
-      ],
-      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/auth/security-kinds → modules/i18n/security-kinds."
-    },
-    {
-      "from": "tests/security-language.test.ts",
-      "names": [],
-      "to": [
-        "tests/security-language.test.ts"
-      ],
-      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/auth/security-kinds → modules/i18n/security-kinds."
-    },
-    {
       "from": "tests/server-metrics.test.ts",
       "names": [],
       "to": [
@@ -2408,14 +2304,6 @@
       "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
     },
     {
-      "from": "tests/upload-progress.test.ts",
-      "names": [],
-      "to": [
-        "tests/upload-progress.test.ts"
-      ],
-      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/files/upload-progress → modules/ui/upload-progress."
-    },
-    {
       "from": "tests/upstream-failures.test.ts",
       "names": [],
       "to": [
@@ -2600,7 +2488,8 @@
       "from": "modules/platform/worker-pool.ts",
       "names": [
         "spawn",
-        "offThread"
+        "offThread",
+        "poolJob"
       ],
       "to": [
         "modules/platform/worker-pool.ts",
@@ -3860,7 +3749,8 @@
         "pushLocal",
         "syncCalendarMapping",
         "syncOwnMapping",
-        "syncDueCalendars"
+        "syncDueCalendars",
+        "caldavAddresses"
       ],
       "to": [
         "modules/calendar/calendar-sync.ts"
@@ -6747,12 +6637,14 @@
     {
       "from": "modules/mobile/mobile-admin.ts",
       "names": [
-        "mobileAdminSummary"
+        "mobileAdminSummary",
+        "count",
+        "measureStorage"
       ],
       "to": [
         "modules/mobile/mobile-admin.ts"
       ],
-      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts); the sign-in count is signinsSince() (new). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: count is split into signinsSince and failingDomains. Storage measurements use the shared uploadBytes query."
     },
     {
       "from": "modules/mobile/mobile-widget-theme.ts",
@@ -8609,7 +8501,8 @@
         "instanceMetrics",
         "workspaceUsage",
         "setWorkspaceQuota",
-        "prometheusMetrics"
+        "prometheusMetrics",
+        "uploadBytes"
       ],
       "to": [
         "modules/admin/instance-ops.ts"
@@ -10643,7 +10536,9 @@
         "syncMetaFromFrontmatter",
         "importTaxonomy",
         "createTag",
-        "saveTag"
+        "saveTag",
+        "tagBranchRenames",
+        "renameTagBranch"
       ],
       "to": [
         "modules/documents/page-properties-server.ts",
@@ -11148,7 +11043,12 @@
         "@media (max-width: 600px) › .instance-banner-text",
         "@media (max-width: 600px) › .instance-banner-link",
         ".main > .instance-banners:first-child .instance-banner:first-child",
-        ".login-column .login-http-note"
+        ".login-column .login-http-note",
+        ".storage-tables",
+        ".storage-tables summary",
+        ".storage-tables ul",
+        ".storage-breakdown .storage-tables li",
+        ".storage-tables code"
       ],
       "to": [
         "modules/admin/ui/admin-operations.tsx",
@@ -12536,14 +12436,6 @@
       "note": "Untangle: the dialog's types are the server's (IssueSyncConfig of issue-sync-config.ts, MapState of issue-connections.ts, type imports)."
     },
     {
-      "from": "tests/browser/limits-file.spec.ts",
-      "names": [],
-      "to": [
-        "tests/browser/limits-file.spec.ts"
-      ],
-      "note": "Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
-    },
-    {
       "from": "tests/browser/meeting-block-ui.spec.ts",
       "names": [],
       "to": [
@@ -13047,22 +12939,6 @@
         "modules/forms/ui/form-suggest-input.tsx"
       ],
       "note": "Untangle (forms): the URL is formApiPath() of modules/forms/form-paths.ts."
-    },
-    {
-      "from": "tests/file-page-record-document.test.ts",
-      "names": [],
-      "to": [
-        "tests/file-page-record-document.test.ts"
-      ],
-      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/files/file-usage → modules/workspaces/file-usage. Layers (files upward edges): imports follow files that moved out of modules/files: upload-request, file-pages, media-reuse and file-records → modules/databases, file-duplicates → modules/whiteboards."
-    },
-    {
-      "from": "tests/file-page-uploads.test.ts",
-      "names": [],
-      "to": [
-        "tests/file-page-uploads.test.ts"
-      ],
-      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/files/upload-progress → modules/ui/upload-progress."
     },
     {
       "from": "tests/form-protection.test.ts",
@@ -15134,7 +15010,11 @@
         ".chat-voice-people",
         ".chat-voice-people li",
         ".chat-voice-people li > span",
-        ".chat-voice-bar"
+        ".chat-voice-bar",
+        ".chat-nav-icon.direct",
+        ".favorite-nav.chat-nav-row span:is(.chat-nav-icon, .chat-avatar-presence)",
+        ".chat-nav-row.selected",
+        ".chat-nav-row:hover"
       ],
       "to": [
         "modules/chat/ui/chat-view.tsx",
@@ -15202,7 +15082,8 @@
         ".chat-presence.dnd",
         ".chat-avatar-presence",
         ".chat-avatar-presence > .chat-presence",
-        ".chat-status-emoji"
+        ".chat-status-emoji",
+        ".chat-avatar-presence > .chat-presence.dnd"
       ],
       "to": [
         "modules/chat/ui/presence.tsx",
@@ -16619,14 +16500,6 @@
       "note": "Untangle (offline, 2026-12-11): OFFLINE_HEADER and the No-Copy header name come from modules/offline/offline-kind.ts; every request of a refresh goes through refreshFetch (credentials and the header), the conflicts/failed storage names through offline-queue.ts queueKeys. Port an upstream fetch of the refresh as a refreshFetch call."
     },
     {
-      "from": "tests/offline-create-server.test.ts",
-      "names": [],
-      "to": [
-        "tests/offline-create-server.test.ts"
-      ],
-      "note": "Untangle (offline, 2026-12-11): claimFileId is imported from modules/databases/upload-request.ts (moved there from offline/client-ids.ts). Layers (files upward edges): imports follow files that moved out of modules/files: upload-request, file-pages, media-reuse and file-records → modules/databases, file-duplicates → modules/whiteboards."
-    },
-    {
       "from": "tests/offline-app.test.ts",
       "names": [],
       "to": [
@@ -17364,44 +17237,12 @@
       "note": "Untangle (viewers): removed: nothing called it."
     },
     {
-      "from": "tests/html-scripts-trust.test.ts",
-      "names": [],
-      "to": [
-        "tests/html-scripts-trust.test.ts"
-      ],
-      "note": "Untangle (viewers): HTML_PREVIEW_REMEMBERED_HEADER is read from modules/files/html-files.ts, its owner with the viewer that reads the header (redirects.json)."
-    },
-    {
-      "from": "tests/time-undo-start-1030.test.ts",
-      "names": [],
-      "to": [
-        "tests/time-undo-start-1030.test.ts"
-      ],
-      "note": "Postgres (CI postgres-tests): reset() wrote the time total with json_set(), SQLite-only SQL that the fork's Postgres layer refuses; it reads the cells, sets spent to 0 and writes them back, as the fork's other tests do. Upstream's assertions stay."
-    },
-    {
-      "from": "tests/browser/time-undo-start.spec.ts",
-      "names": [],
-      "to": [
-        "tests/browser/time-undo-start.spec.ts"
-      ],
-      "note": "Upstream's spec looked for the record dialog by the record's title (name /Rechnung/), but the record dialog is named \"Eintrag\" in upstream as in the fork (the Modal title in database-view.tsx); the spec takes the dialog \"Eintrag\" that shows \"Rechnung\". Upstream's steps stay."
-    },
-    {
       "from": "tests/browser/expand-viewer.spec.ts",
       "names": [],
       "to": [
         "tests/browser/expand-viewer.spec.ts"
       ],
-      "note": "Two races of upstream's spec: (1) the viewer's dialog is named after the item it shows (upstream too): after ArrowRight it is \"Ablauf\", so the counter and the picture are no longer inside the dialog \"breit.png\"; the spec reads them from the open viewer (.expand-viewer-count, img.expand-viewer-content), as its later steps do. (2) The panel's width was measured while it still scaled in (menu-in): the spec polls it. Upstream's expectations stay."
-    },
-    {
-      "from": "tests/browser/files-image-viewer.spec.ts",
-      "names": [],
-      "to": [
-        "tests/browser/files-image-viewer.spec.ts"
-      ],
-      "note": "#1046 (upstream) gives the viewer a 6px margin on phones (app/expand-viewer.css), so the click beside the image at 8,8 hit the panel and the viewer stayed open; the spec clicks at 4,4, inside the margin, as expand-viewer.spec.ts does."
+      "note": "Poll the panel width until the opening animation reaches the size upstream asserts."
     },
     {
       "from": "tests/browser/page-tree-drag-render.spec.ts",
@@ -17418,14 +17259,6 @@
         "tests/browser/safe-areas.spec.ts"
       ],
       "note": "Landscape without the sidebar: a tap right after page.goto can come before the workspace has hydrated and reach no handler (CI: the drawer stayed at -390, the sidebar did not collapse, the drag found the drawer closed); the spec first waits for hydrated() (__flowplanWorkspaceRenders of the e2e build), as upstream's database-drop.spec.ts does. Upstream's expectations stay."
-    },
-    {
-      "from": "tests/browser/settings-file.spec.ts",
-      "names": [],
-      "to": [
-        "tests/browser/settings-file.spec.ts"
-      ],
-      "note": "Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
     },
     {
       "from": "tests/browser/sidebar-and-records.spec.ts",
@@ -17772,14 +17605,6 @@
       "note": "Both save paths share nextKey for endpoint binding, sealing and audit outcomes."
     },
     {
-      "from": "tests/ai-model-choice.test.ts",
-      "names": [],
-      "to": [
-        "tests/ai-model-choice.test.ts"
-      ],
-      "note": "Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
-    },
-    {
       "from": "tests/ai-model-policy.test.ts",
       "names": [],
       "to": [
@@ -17902,22 +17727,6 @@
         "modules/workflows/catalog.ts"
       ],
       "note": "The editor uses the same runsInline predicate as the runner."
-    },
-    {
-      "from": "tests/workflows-engine.test.ts",
-      "names": [],
-      "to": [
-        "tests/workflows-engine.test.ts"
-      ],
-      "note": "The workflow dispatcher moved from events to dispatch. The dynamic test import follows it."
-    },
-    {
-      "from": "tests/workflows-queue.test.ts",
-      "names": [],
-      "to": [
-        "tests/workflows-queue.test.ts"
-      ],
-      "note": "The workflow dispatcher moved from events to dispatch. The dynamic test import follows it."
     },
     {
       "from": "modules/workflows/ui/workflow-view.tsx",
@@ -18074,26 +17883,10 @@
       "note": "Editor-kit untangle: import the tested symbol from its owning module."
     },
     {
-      "from": "tests/cursors.test.ts",
-      "names": [],
-      "to": [
-        "tests/cursors.test.ts"
-      ],
-      "note": "Editor-kit untangle: import the tested symbol from its owning module."
-    },
-    {
       "from": "tests/page-link-icons.test.ts",
       "names": [],
       "to": [
         "tests/page-link-icons.test.ts"
-      ],
-      "note": "Editor-kit untangle: import the tested symbol from its owning module."
-    },
-    {
-      "from": "tests/request-dedupe.test.ts",
-      "names": [],
-      "to": [
-        "tests/request-dedupe.test.ts"
       ],
       "note": "Editor-kit untangle: import the tested symbol from its owning module."
     },
@@ -18509,14 +18302,6 @@
         "tests/transcription.test.ts"
       ],
       "note": "Import staged uploads from transcription-upload and finish a successful upload whose chunks arrived out of order."
-    },
-    {
-      "from": "tests/staging-quota.test.ts",
-      "names": [],
-      "to": [
-        "tests/staging-quota.test.ts"
-      ],
-      "note": "Import storeTranscribeChunk from its upload owner."
     },
     {
       "from": "app/globals.css",
@@ -19324,14 +19109,6 @@
         "modules/whiteboards/ui/prototype-player.tsx"
       ],
       "note": "Tailwind: The prototype circle and the HTML link icon share fill and stroke."
-    },
-    {
-      "from": "tests/personal-font.test.ts",
-      "names": [],
-      "to": [
-        "tests/personal-font.test.ts"
-      ],
-      "note": "The personal font tests import the preference from its appearance module."
     },
     {
       "from": "app/whiteboard-board.css",
@@ -20301,7 +20078,10 @@
         ".event-text-list .event-text-grip",
         ".event-text-list .event-text-name",
         ".event-text-add",
-        ".event-text-preview"
+        ".event-text-preview",
+        ".event-sync-extras",
+        ".event-sync-extras h4",
+        ".event-guests-warning"
       ],
       "classes": [
         "event-text-picker",
@@ -20309,7 +20089,9 @@
         "event-text-grip",
         "event-text-name",
         "event-text-add",
-        "event-text-preview"
+        "event-text-preview",
+        "event-sync-extras",
+        "event-guests-warning"
       ],
       "to": [
         "modules/calendar/ui/calendar-event-settings.tsx"
@@ -20405,38 +20187,6 @@
       "note": "Calendar steps, fields, facts and results use utilities. calendar-narrow retains the inclusive 600px cutoff. Shared meeting summary, workspace tiles, hints and completion styling remain in their stylesheets."
     },
     {
-      "from": "tests/field-access.test.ts",
-      "names": [],
-      "to": [
-        "tests/field-access.test.ts"
-      ],
-      "note": "visibleFields moved from field-access.ts to visible-fields.ts (it composes field-access with guest-tags, cutting the database runtime cycle); import it from its new file. All assertions stay in place."
-    },
-    {
-      "from": "tests/study-hidden-filter.test.ts",
-      "names": [],
-      "to": [
-        "tests/study-hidden-filter.test.ts"
-      ],
-      "note": "visibleFields moved from field-access.ts to visible-fields.ts; import it from its new file. All assertions stay in place."
-    },
-    {
-      "from": "tests/database-query.test.ts",
-      "names": [],
-      "to": [
-        "tests/database-query.test.ts"
-      ],
-      "note": "visibleFields moved from field-access.ts to visible-fields.ts; import it from its new file. All assertions stay in place."
-    },
-    {
-      "from": "tests/row-window.test.ts",
-      "names": [],
-      "to": [
-        "tests/row-window.test.ts"
-      ],
-      "note": "visibleFields moved from field-access.ts to visible-fields.ts; import it from its new file. All assertions stay in place."
-    },
-    {
       "from": "tests/admin-ops.test.ts",
       "names": [],
       "to": [
@@ -20519,14 +20269,6 @@
       "note": "Cut verbatim into modules/workspaces/unlock-streams.ts (the lock checks that notifications ask load it); modules/page-locks/unlock-streams.ts re-exports it because upstream tests import that path. The module scope registers the cross-process lock listener (the top-level `if (!hub.flowplanUnlockBus) { onBus(...) }`): an upstream edit of that block is ported into this file, not the re-export."
     },
     {
-      "from": "tests/workflows-journal-node.test.ts",
-      "names": [],
-      "to": [
-        "tests/workflows-journal-node.test.ts"
-      ],
-      "note": "Imports markdownBlocks from modules/import-export/nodes/journal.ts: the journal node moved there (it needs the journal and the Markdown import, both above workflows) and registers its two steps with modules/workflows/node-registry.ts."
-    },
-    {
       "from": "tests/port-list.test.ts",
       "names": [],
       "to": [
@@ -20541,22 +20283,6 @@
         "tests/journal-pin-shares.test.ts"
       ],
       "note": "The lock screen JournalLockScreen (with its StepUpDialog and the journal-pin-reset call) moved verbatim from modules/journal/ui/journal-parts.tsx to modules/page-locks/ui/journal-lock-screen.tsx (redirects.json), so the databases module can show it without importing journal; the test reads that file for the step-up check."
-    },
-    {
-      "from": "tests/page-open-pref.test.ts",
-      "names": [],
-      "to": [
-        "tests/page-open-pref.test.ts"
-      ],
-      "note": "The sub-space overview moved from workspaces/ui to documents/ui (it shows covers and tags, which workspaces below them must not import); the test reads it at the new path."
-    },
-    {
-      "from": "tests/metrics.test.ts",
-      "names": [],
-      "to": [
-        "tests/metrics.test.ts"
-      ],
-      "note": "Layering: request-metrics.ts moved from modules/platform to modules/admin (platform must not import admin or auth); only the import path differs."
     },
     {
       "from": "tests/upstream-failures.test.ts",
@@ -20683,74 +20409,10 @@
       "note": "EXPANDED_LIMIT (4 GB, a const of archive.ts) is now exported from platform/zip-write.ts next to ARCHIVE_LIMIT and MANIFEST_LIMIT, because readZip (instance/read-zip.ts) and archive.ts both check it."
     },
     {
-      "from": "tests/archive-manifest-limit.test.ts",
-      "names": [],
-      "to": [
-        "tests/archive-manifest-limit.test.ts"
-      ],
-      "note": "Layers (files upward edge): MANIFEST_LIMIT, MANIFEST_LIMIT_MB and MANIFEST_TOO_LARGE moved from modules/import-export/archive-limits.ts to modules/platform/zip-write.ts (readZip, now in modules/instance/read-zip.ts, checks them); only the import path differs."
-    },
-    {
-      "from": "tests/properties-file-names.test.ts",
-      "names": [],
-      "to": [
-        "tests/properties-file-names.test.ts"
-      ],
-      "note": "Layers (files upward edge): zip-names.ts moved from modules/import-export to modules/platform (readZip in modules/instance/read-zip.ts needs it); only the import path and the comment's path differ."
-    },
-    {
-      "from": "tests/file-pages.test.ts",
-      "names": [],
-      "to": [
-        "tests/file-pages.test.ts"
-      ],
-      "note": "Layers (files upward edges): imports follow files that moved out of modules/files: upload-request, file-pages, media-reuse and file-records → modules/databases, file-duplicates → modules/whiteboards."
-    },
-    {
-      "from": "tests/file-records-document.test.ts",
-      "names": [],
-      "to": [
-        "tests/file-records-document.test.ts"
-      ],
-      "note": "Layers (files upward edges): imports follow files that moved out of modules/files: upload-request, file-pages, media-reuse and file-records → modules/databases, file-duplicates → modules/whiteboards."
-    },
-    {
-      "from": "tests/page-to-record-kinds.test.ts",
-      "names": [],
-      "to": [
-        "tests/page-to-record-kinds.test.ts"
-      ],
-      "note": "Layers (files upward edges): imports follow files that moved out of modules/files: upload-request, file-pages, media-reuse and file-records → modules/databases, file-duplicates → modules/whiteboards."
-    },
-    {
-      "from": "tests/pages-to-records.test.ts",
-      "names": [],
-      "to": [
-        "tests/pages-to-records.test.ts"
-      ],
-      "note": "Layers (files upward edges): imports follow files that moved out of modules/files: upload-request, file-pages, media-reuse and file-records → modules/databases, file-duplicates → modules/whiteboards."
-    },
-    {
       "from": "tests/pdf-import-choice.test.ts",
       "names": [],
       "to": [
         "tests/pdf-import-choice.test.ts"
-      ],
-      "note": "Layers (files upward edges): imports follow files that moved out of modules/files: upload-request, file-pages, media-reuse and file-records → modules/databases, file-duplicates → modules/whiteboards."
-    },
-    {
-      "from": "tests/protected-pages-review.test.ts",
-      "names": [],
-      "to": [
-        "tests/protected-pages-review.test.ts"
-      ],
-      "note": "Layers (files upward edges): imports follow files that moved out of modules/files: upload-request, file-pages, media-reuse and file-records → modules/databases, file-duplicates → modules/whiteboards."
-    },
-    {
-      "from": "tests/upload-limit-message.test.ts",
-      "names": [],
-      "to": [
-        "tests/upload-limit-message.test.ts"
       ],
       "note": "Layers (files upward edges): imports follow files that moved out of modules/files: upload-request, file-pages, media-reuse and file-records → modules/databases, file-duplicates → modules/whiteboards."
     },
@@ -20773,14 +20435,6 @@
       "note": "Upward-edge cut (admin/comms-stats → calls/media-status → calls/livekit): the server API client (MediaServerApi, realApi, setMediaServerApi, mediaServerApi) moved verbatim to instance/media-server-api.ts so media-status.ts (instance) can ping the media server; calls/livekit.ts imports and re-exports it. An upstream edit to those lines is ported to media-server-api.ts."
     },
     {
-      "from": "tests/calls.test.ts",
-      "names": [],
-      "to": [
-        "tests/calls.test.ts"
-      ],
-      "note": "Layers (admin upward edges): imports follow files that moved out of modules/calls: transcription → modules/shared/call-transcription.ts, turn and media-status → modules/instance."
-    },
-    {
       "from": "modules/calls/failures.ts",
       "names": [
         "stored"
@@ -20789,6 +20443,878 @@
         "modules/instance/call-failures.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's. (Moved with the read side of the counts, see the entry for KEY, DAY and dayOf.)"
+    },
+    {
+      "from": "tests/ai-assist.test.ts",
+      "names": [],
+      "to": [
+        "tests/ai-assist.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/shared/prompts, modules/ai/prompts, modules/ai/summarize, modules/ai/summarize-reduce). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/ai-block-types.test.ts",
+      "names": [],
+      "to": [
+        "tests/ai-block-types.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/shared/prompts, modules/shared/device-prompts, modules/ai/prompts, modules/ai/device-prompts). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/ai-delimiting.test.ts",
+      "names": [],
+      "to": [
+        "tests/ai-delimiting.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/shared/prompts.ts, modules/ai/prompts.ts, modules/shared/prompts, modules/ai/prompts). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/ai-links.test.ts",
+      "names": [],
+      "to": [
+        "tests/ai-links.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/shared/prompts, modules/ai/prompts). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/aliases.test.ts",
+      "names": [],
+      "to": [
+        "tests/aliases.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/documents/page-aliases, modules/shared/frontmatter, modules/import-export/frontmatter). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/app-back.test.ts",
+      "names": [],
+      "to": [
+        "tests/app-back.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/settings-kit/app-back, modules/settings-kit/navigation-place). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/archive-extras.test.ts",
+      "names": [],
+      "to": [
+        "tests/archive-extras.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/document-server, modules/databases/database-settings-store, modules/databases/database-settings). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/ask-suggestions.test.ts",
+      "names": [],
+      "to": [
+        "tests/ask-suggestions.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/shared/ask-suggestions, modules/ai/ask-suggestions). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/block-gaps.test.ts",
+      "names": [],
+      "to": [
+        "tests/block-gaps.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/editor-kit/block-ga, modules/document-model/document-blocks, modules/documents/document-blocks). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/block-ids-undo.test.ts",
+      "names": [],
+      "to": [
+        "tests/block-ids-undo.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/toggle-comman, modules/editor-kit/block-shortcuts, modules/documents/block-shortcuts). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/block-indent.test.ts",
+      "names": [],
+      "to": [
+        "tests/block-indent.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/document-blocks, modules/documents/document-blocks). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/block-links.test.ts",
+      "names": [],
+      "to": [
+        "tests/block-links.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/documents/link-titles, modules/document-model/markdown, modules/document-model/markdown-import, modules/import-export/markdown, modules/import-export/markdown-import, modules/import-export/git-export, modules/document-model/document-blocks, modules/documents/document-blocks). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/block-turn.test.ts",
+      "names": [],
+      "to": [
+        "tests/block-turn.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-mo, modules/document-model/markdown, modules/document-model/markdown-import, modules/import-export/markdown, modules/import-export/markdown-import). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/browser/ai-ask-suggestions.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/ai-ask-suggestions.spec.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/shared/ask-suggestions.ts, modules/ai/ask-suggestions.ts). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/browser/chunked-upload.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/chunked-upload.spec.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/files/chunked-upload.ts, modules/ui/chunked-upload-client.ts, modules/files/chunked-upload-client.ts). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/browser/database-controls.ts",
+      "names": [],
+      "to": [
+        "tests/browser/database-controls.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/screens/ui/database-phone.tsx, modules/databases/ui/database-phone.tsx). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/browser/database-phone.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/database-phone.spec.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/ui/edge-swipe.ts, modules/app-shell/edge-swipe.ts). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/browser/device-ai.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/device-ai.spec.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/ui/device.ts, modules/ai/device.ts). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/browser/image-placeholders.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/image-placeholders.spec.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/ui/ui/image-placeholder.ts, modules/files/ui/image-placeholder.ts). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/browser/phone-shell-gestures.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/phone-shell-gestures.spec.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/ui/edge-swipe-pref.ts, modules/app-shell/edge-swipe-pref.ts). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/browser/side-panel.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/side-panel.spec.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/settings-kit/ui/side-panel.tsx, modules/app-shell/ui/side-panel.tsx). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/caldav-attendees-1035.test.ts",
+      "names": [],
+      "to": [
+        "tests/caldav-attendees-1035.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/calendar/calendar-sync, modules/calendar/caldav-client, modules/calendar/ical-event). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/callout-symbols.test.ts",
+      "names": [],
+      "to": [
+        "tests/callout-symbols.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-mo, modules/document-model/markdown, modules/document-model/markdown-import, modules/document-model/markdown-html, modules/import-export/markdown, modules/import-export/markdown-import, modules/import-export/markdown-html). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/capture-target-keys.test.ts",
+      "names": [],
+      "to": [
+        "tests/capture-target-keys.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/tasks/capture-target-keys, modules/capture/capture-target-keys). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/code-block-extras.test.ts",
+      "names": [],
+      "to": [
+        "tests/code-block-extras.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/do, modules/document-model/markdown-import, modules/document-model/markdown, modules/import-export/markdown-import, modules/import-export/markdown). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/collection-query.test.ts",
+      "names": [],
+      "to": [
+        "tests/collection-query.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/database-model/collection-query, modules/search/collection-query). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/collection-simple.test.ts",
+      "names": [],
+      "to": [
+        "tests/collection-simple.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/database-model/collection-simple, modules/database-model/collection-query, modules/search/collection-simple, modules/search/collection-query). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/collections.test.ts",
+      "names": [],
+      "to": [
+        "tests/collections.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/database-model/collection-query, modules/search/collection-query). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/comment-move-editor.test.ts",
+      "names": [],
+      "to": [
+        "tests/comment-move-editor.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/document-server, modules/editor-kit/block-shortcuts, modules/documents/block-shortcuts). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/commit-generation.test.ts",
+      "names": [],
+      "to": [
+        "tests/commit-generation.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/platform/db, modules/platform/db-write-notes). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/covers.test.ts",
+      "names": [],
+      "to": [
+        "tests/covers.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/shared/database-gallery, modules/database-model/database-gallery, modules/shared/file-cells, modules/database-model/file-cells). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/date-chip.test.ts",
+      "names": [],
+      "to": [
+        "tests/date-chip.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/editor-kit/date-chip-parse, modules/documents/date-chip-parse, modules/document-model/documen, modules/document-model/markdown, modules/document-model/markdown-import, modules/import-export/markdown, modules/import-export/markdown-import). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/document-blocks.test.ts",
+      "names": [],
+      "to": [
+        "tests/document-blocks.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/document-blocks, modules/documents/document-blocks). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/document-columns.test.ts",
+      "names": [],
+      "to": [
+        "tests/document-columns.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/document-schema, modules/document-model/document-blocks, modules/documents/document-blocks). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/e2ee.test.ts",
+      "names": [],
+      "to": [
+        "tests/e2ee.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/ai/access, modules/workspaces/page-locks, modules/page-locks/page-locks). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/edge-swipe.test.ts",
+      "names": [],
+      "to": [
+        "tests/edge-swipe.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/ui/edge-swipe.ts, modules/ui/edge-swipe-pref.ts, modules/app-shell/edge-swipe.ts, modules/app-shell/edge-swipe-pref.ts, modules/ui/edge-swipe, modules/ui/edge-swipe-pref, modules/app-shell/edge-swipe, modules/app-shell/edge-swipe-pref). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/flow-diagram.test.ts",
+      "names": [],
+      "to": [
+        "tests/flow-diagram.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/documen, modules/document-model/markdown, modules/document-model/markdown-html, modules/import-export/markdown, modules/import-export/markdown-html). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/footnotes.test.ts",
+      "names": [],
+      "to": [
+        "tests/footnotes.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/markdown, modules/document-model/markdown-import, modules/import-export/markdown, modules/import-export/markdown-import). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/forward-swipe.test.ts",
+      "names": [],
+      "to": [
+        "tests/forward-swipe.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/ui/forward-swipe.ts, modules/app-shell/forward-swipe.ts, modules/ui/forward-swipe, modules/app-shell/forward-swipe, modules/settings-kit/app-, modules/settings-kit/history-nav, modules/settings-kit/navigation-place). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/gallery-cover-auto.test.ts",
+      "names": [],
+      "to": [
+        "tests/gallery-cover-auto.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/shared/database-gallery.ts, modules/database-model/database-gallery.ts, modules/shared/database-gallery, modules/shared/database-setup, modules/database-model/database-gallery, modules/database-model/database-setup). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/goodnotes-import.test.ts",
+      "names": [],
+      "to": [
+        "tests/goodnotes-import.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/shared/stored-zip.ts, modules/import-export/stored-zip.ts, modules/notebooks/notebook, modules/shared/stored-zip, modules/import-export/stored-zip). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/heading-folds.test.ts",
+      "names": [],
+      "to": [
+        "tests/heading-folds.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/document-blocks, modules/documents/document-blocks). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/helpers/document-arbitrary.ts",
+      "names": [],
+      "to": [
+        "tests/helpers/document-arbitrary.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/markdown.ts, modules/import-export/markdown.ts). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/history-nav.test.ts",
+      "names": [],
+      "to": [
+        "tests/history-nav.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/settings-kit/history-nav, modules/settings-kit/navigation-place). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/image-comment-anchor.test.ts",
+      "names": [],
+      "to": [
+        "tests/image-comment-anchor.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/document-blocks, modules/documents/document-blocks). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/image-crop.test.ts",
+      "names": [],
+      "to": [
+        "tests/image-crop.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/api/api, modules/import-export/export-docx, modules/import-export/image-size). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/image-placeholders.test.ts",
+      "names": [],
+      "to": [
+        "tests/image-placeholders.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/files/webp-decode.ts, modules/ui/thumbhash.ts, modules/files/thumbhash.ts, modules/files/image-small, modules/ui/thumbhash, modules/files/thumbhash). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/import-limit.test.ts",
+      "names": [],
+      "to": [
+        "tests/import-limit.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/files/import-limit, modules/import-export/import-limit). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/import-wizard.test.ts",
+      "names": [],
+      "to": [
+        "tests/import-wizard.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/shared/stored-zip, modules/import-export/stored-zip). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/journal-completed.test.ts",
+      "names": [],
+      "to": [
+        "tests/journal-completed.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/workflows/automations, modules/databases/database-settings-store, modules/databases/database-settings). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/journal-pin-writes.test.ts",
+      "names": [],
+      "to": [
+        "tests/journal-pin-writes.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/documents/synced-blocks, modules/workspaces/page-lock-check, modules/page-locks/page-locks). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/kept-answers.test.ts",
+      "names": [],
+      "to": [
+        "tests/kept-answers.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/platform/db, modules/platform/db-write-notes, modules/workspaces/page-presence, modules/document-model/page-activity, modules/document-model/page-presence, modules/documents/page-activity). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/library-shelves.test.ts",
+      "names": [],
+      "to": [
+        "tests/library-shelves.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/settings-kit/navigation-place, modules/settings-kit/history-nav). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/library.test.ts",
+      "names": [],
+      "to": [
+        "tests/library.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/ui/sidebar-f, modules/settings-kit/navigation-place, modules/settings-kit/history-nav). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/link-embeds.test.ts",
+      "names": [],
+      "to": [
+        "tests/link-embeds.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/platform/safe-fetch, modules/platform/ip-address). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/linked-block-options.test.ts",
+      "names": [],
+      "to": [
+        "tests/linked-block-options.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/document-sche, modules/document-model/linked-paste, modules/documents/linked-paste). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/linked-databases.test.ts",
+      "names": [],
+      "to": [
+        "tests/linked-databases.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/document-schema, modules/document-model/linked-paste, modules/documents/linked-paste). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/list-move-editor.test.ts",
+      "names": [],
+      "to": [
+        "tests/list-move-editor.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/document-server, modules/editor-kit/block-shortcuts, modules/documents/block-shortcuts). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/list-move.test.ts",
+      "names": [],
+      "to": [
+        "tests/list-move.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/document-schema, modules/document-model/document-blocks, modules/documents/document-blocks). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/markdown-import-blocks.test.ts",
+      "names": [],
+      "to": [
+        "tests/markdown-import-blocks.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/import-export/importers, modules/document-model/markdown-import, modules/document-model/markdown, modules/import-export/markdown-import, modules/import-export/markdown). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/markdown-linear.test.ts",
+      "names": [],
+      "to": [
+        "tests/markdown-linear.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/markdown-html, modules/import-export/markdown-html). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/marked-start.test.ts",
+      "names": [],
+      "to": [
+        "tests/marked-start.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/marked-start, modules/document-model/markdown-html, modules/import-export/marked-start, modules/import-export/markdown-html, modules/document-model/markdown-html.ts, modules/import-export/markdown-html.ts). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/markup-escaping.test.ts",
+      "names": [],
+      "to": [
+        "tests/markup-escaping.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/ui/page-appearance, modules/document-model/markdown-html, modules/import-export/markdown-html). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/math-dollars.test.ts",
+      "names": [],
+      "to": [
+        "tests/math-dollars.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/math-dollars.ts, modules/math/math-dollars.ts, modules/document-model/math-dollars, modules/document-model/markdown-import, modules/math/math-dollars, modules/import-export/markdown-import). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/meta-scope.test.ts",
+      "names": [],
+      "to": [
+        "tests/meta-scope.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/templates/page-templates, modules/shared/page-properties, modules/document-model/page-properties). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/mobile-devices.test.ts",
+      "names": [],
+      "to": [
+        "tests/mobile-devices.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/notifications, modules/mobile/device-session). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/notification-defaults.test.ts",
+      "names": [],
+      "to": [
+        "tests/notification-defaults.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/api/api, modules/document-model/page-activity, modules/documents/page-activity). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/notification-format.test.ts",
+      "names": [],
+      "to": [
+        "tests/notification-format.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/notifications/mail, modules/databases/database-settings-store, modules/databases/database-settings). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/obsidian-property-types.test.ts",
+      "names": [],
+      "to": [
+        "tests/obsidian-property-types.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/import-export/importers, modules/document-model/frontmatter-types, modules/import-export/frontmatter-types). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/offline-create.test.ts",
+      "names": [],
+      "to": [
+        "tests/offline-create.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/templates/template-catalog, modules/shared/database-setup, modules/database-model/database-setup). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/option-renames.test.ts",
+      "names": [],
+      "to": [
+        "tests/option-renames.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/workspaces/seed, modules/databases/database-settings-store, modules/databases/database-settings). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/page-activity.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-activity.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/document-server, modules/document-model/page-activity, modules/documents/page-activity). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/page-break.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-break.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/document-sche, modules/document-model/markdown, modules/document-model/markdown-import, modules/import-export/markdown, modules/import-export/markdown-import). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/page-chip.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-chip.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/documents/link-titles, modules/document-model/markdown, modules/document-model/markdown-import, modules/import-export/markdown, modules/import-export/markdown-import). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/page-mode.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-mode.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/shared/page-mode.ts, modules/ui/read-mode.ts, modules/ui/page-mode-client.ts, modules/document-model/read-mode.ts, modules/document-model/page-mode-client.ts, modules/shared/page-mode, modules/ui/read-mode, modules/ui/page-mode-client, modules/document-model/read-mode, modules/document-model/page-mode-client). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/page-open.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-open.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/row-docum, modules/document-model/page-activity, modules/workspaces/page-presence, modules/documents/page-activity, modules/document-model/page-presence). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/page-path.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-path.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/settings-kit/navigation-place, modules/settings-kit/history-nav). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/page-presence.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-presence.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/platform/db, modules/platform/db-write-notes, modules/platform/read-memo, modules/workspaces/page-presence, modules/document-model/page-presence). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/page-properties-collapse.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-properties-collapse.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/api/open, modules/shared/page-properties, modules/document-model/page-properties). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/page-property-type-hint.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-property-type-hint.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/shared/page-properties, modules/document-model/page-properties, modules/ui/page-location, modules/settings-kit/navigation-place, modules/settings-kit/history-nav). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/properties-journal-title.test.ts",
+      "names": [],
+      "to": [
+        "tests/properties-journal-title.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/journal-title.ts, modules/journal/journal-title.ts, modules/document-model/journal-title, modules/journal/journal-title). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/properties-markdown.test.ts",
+      "names": [],
+      "to": [
+        "tests/properties-markdown.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/markdown.ts, modules/document-model/markdown-import.ts, modules/import-export/markdown.ts, modules/import-export/markdown-import.ts, modules/document-mod, modules/document-model/markdown, modules/document-model/markdown-import, modules/import-export/markdown, modules/import-export/markdown-import). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/protected-pages-second-review.test.ts",
+      "names": [],
+      "to": [
+        "tests/protected-pages-second-review.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/workspaces/unlock-streams, modules/page-locks/unlock-streams). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/public-pages.test.ts",
+      "names": [],
+      "to": [
+        "tests/public-pages.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/publishing/public-pages, modules/ui/external-links, modules/publishing/external-links). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/read-memo.test.ts",
+      "names": [],
+      "to": [
+        "tests/read-memo.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/platform/db, modules/platform/db-write-notes). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/record-ink.test.ts",
+      "names": [],
+      "to": [
+        "tests/record-ink.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/notebooks/page-ink-store.ts, modules/document-model/study-content.ts, modules/study/study.ts, modules/study/study-content.ts, modules/notebooks/ink-e, modules/document-model/study-content, modules/document-model/study-handwriting, modules/study/study-content, modules/study/study-handwriting). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/redos.test.ts",
+      "names": [],
+      "to": [
+        "tests/redos.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/code-block-options, modules/document-model/markdown-html, modules/import-export/markdown-html, modules/document-model/task-list-html.ts, modules/tasks/task-list-html.ts). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/sample-space.test.ts",
+      "names": [],
+      "to": [
+        "tests/sample-space.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/api/sample-space.ts, modules/workspaces/sample-space.ts). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/side-panel.test.ts",
+      "names": [],
+      "to": [
+        "tests/side-panel.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/ui/side-dock.ts, modules/app-shell/side-dock.ts, modules/ui/side-dock, modules/app-shell/side-dock). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/sidebar-resize.test.ts",
+      "names": [],
+      "to": [
+        "tests/sidebar-resize.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/ui/ui/sidebar-resize, modules/app-shell/ui/sidebar-resize). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/study-cloze.test.ts",
+      "names": [],
+      "to": [
+        "tests/study-cloze.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/study-cloze, modules/document-model/study-content, modules/study/study-cloze, modules/study/study-content, modules/shared/study-schema, modules/document-model/markdown, modules/document-model/markdown-html, modules/import-export/markdown, modules/import-export/markdown-html). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/study-compare.test.ts",
+      "names": [],
+      "to": [
+        "tests/study-compare.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/study-content, modules/study/study-content). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/study-content.test.ts",
+      "names": [],
+      "to": [
+        "tests/study-content.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/study-content, modules/study/study-content). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/subspace-overview.test.ts",
+      "names": [],
+      "to": [
+        "tests/subspace-overview.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/documents/ui/subspace-overview.tsx, modules/workspaces/ui/subspace-overview.tsx). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/table-commands.test.ts",
+      "names": [],
+      "to": [
+        "tests/table-commands.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-mo, modules/document-model/markdown, modules/document-model/markdown-import, modules/import-export/markdown, modules/import-export/markdown-import). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/tabs-block.test.ts",
+      "names": [],
+      "to": [
+        "tests/tabs-block.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/markdown, modules/document-model/markdown-import, modules/import-export/markdown, modules/import-export/markdown-import, modules/document-model/document-blocks, modules/documents/document-blocks). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/tag-mention.test.ts",
+      "names": [],
+      "to": [
+        "tests/tag-mention.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/documen, modules/document-model/markdown, modules/document-model/markdown-import, modules/import-export/markdown, modules/import-export/markdown-import, modules/shared/page-properties, modules/document-model/page-properties). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/tag-suggest.test.ts",
+      "names": [],
+      "to": [
+        "tests/tag-suggest.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-mod, modules/shared/page-properties, modules/document-model/page-properties). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/task-assignee.test.ts",
+      "names": [],
+      "to": [
+        "tests/task-assignee.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/tasks/doc-tasks, modules/document-model/markdown, modules/document-model/markdown-import, modules/import-export/markdown, modules/import-export/markdown-import, modules/editor-kit/mention-people, modules/documents/mention-people). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/task-bulk.test.ts",
+      "names": [],
+      "to": [
+        "tests/task-bulk.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/task-subtasks, modules/shared/task-status, modules/document-model/task-status). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/task-draft-due.test.ts",
+      "names": [],
+      "to": [
+        "tests/task-draft-due.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/tasks/task-reminder-parse, modules/document-model/task-repeat-parse, modules/tasks/task-repeat-parse). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/task-repeat.test.ts",
+      "names": [],
+      "to": [
+        "tests/task-repeat.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/task-repeat-parse, modules/tasks/task-repeat-parse, modules/document-model/task-repeat-node, modules/document-model/markdown-import, modules/document-model/markdown, modules/import-export/markdown-import, modules/import-export/markdown). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/text-direction.test.ts",
+      "names": [],
+      "to": [
+        "tests/text-direction.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document, modules/document-model/markdown, modules/import-export/markdown). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/toggle-nesting.test.ts",
+      "names": [],
+      "to": [
+        "tests/toggle-nesting.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/markdown, modules/document-model/markdown-import, modules/import-export/markdown, modules/import-export/markdown-import). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/toggle-shortcuts.test.ts",
+      "names": [],
+      "to": [
+        "tests/toggle-shortcuts.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/document-model/documen, modules/document-model/markdown, modules/document-model/markdown-import, modules/import-export/markdown, modules/import-export/markdown-import). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/unlock-watch.test.ts",
+      "names": [],
+      "to": [
+        "tests/unlock-watch.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/ui/unlock-signal, modules/page-locks/unlock-signal, modules/workspaces/unlock-streams.ts, modules/page-locks/unlock-streams.ts). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/version-history.test.ts",
+      "names": [],
+      "to": [
+        "tests/version-history.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/api/api, modules/document-model/text-diff). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/workflows-journal-read.test.ts",
+      "names": [],
+      "to": [
+        "tests/workflows-journal-read.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/import-export/nodes/, modules/workflows/nodes/). Only import paths and grouping differ."
+    },
+    {
+      "from": "tests/workflows-queue-yield.test.ts",
+      "names": [],
+      "to": [
+        "tests/workflows-queue-yield.test.ts"
+      ],
+      "note": "Local main keeps its test imports after module splits (modules/platform/db, modules/platform/db-write-notes). Only import paths and grouping differ."
     }
   ]
 }

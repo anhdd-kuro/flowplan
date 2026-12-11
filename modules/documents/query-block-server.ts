@@ -35,6 +35,7 @@ import { journalLocked } from "@/modules/page-locks/page-locks";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { workspaceTags, workspaceTaxonomy } from "./page-properties-server";
 import { foldName } from "@/modules/shared/fold-name";
+import { tagIdsWithinName } from "@/modules/shared/tag-paths";
 import { ISO_DAY, inDueRange, type DueRange } from "@/modules/shared/due-range";
 import { compareTasks, dueGroup } from "@/modules/database-model/task-order";
 import { archivedPageIds } from "@/modules/document-model/page-archive";
@@ -260,10 +261,11 @@ async function runTasks(user: Identity, host: Page, config: QueryBlockConfig, li
       scopePages = new Set();
     }
   } else if (f.scope === "space" && f.scopeId) scopeSpace = f.scopeId;
-  // Tagged: the page the task is on (a record: its database) carries the tag.
+  // Tagged: the page the task is on (a record: its database) carries the
+  // tag or one below it (a path, #1045).
   let tagged: Set<string> | null = null;
   if (f.tag) {
-    const ids = (await workspaceTags(wid)).filter((t) => foldName(t.name) === foldName(f.tag)).map((t) => t.id);
+    const ids = tagIdsWithinName(await workspaceTags(wid), foldName(f.tag));
     tagged = new Set();
     for (const part of chunks(ids))
       for (const link of await orm.select({ page_id: pageTagLinksTable.page_id }).from(pageTagLinksTable).where(inArray(pageTagLinksTable.tag_id, part))) tagged.add(link.page_id);

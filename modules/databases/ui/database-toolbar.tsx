@@ -31,7 +31,7 @@ import {
   hasRelativeFilters,
   MAX_FILTER_NODES,
 } from "@/modules/database-model/database-filters";
-import { canGroupField } from "@/modules/databases/database-groups";
+import { canGroupField } from "@/modules/database-model/database-groups";
 import { filterSentence } from "@/modules/database-model/database-phone";
 import {
   filterChipLabel,

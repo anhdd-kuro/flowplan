@@ -17,7 +17,7 @@ const { runDataSteps } = await import("../modules/api/data-steps");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { bootstrap, command, database, rows } = await import("../modules/api/api");
 const { queryRows, computedCells } = await import("../modules/database-model/database");
-const { databaseGroups } = await import("../modules/databases/database-groups");
+const { databaseGroups } = await import("../modules/database-model/database-groups");
 const { searchWorkspace } = await import("../modules/search/search-index");
 const { importZip } = await import("../modules/import-export/zip-import");
 const { writeZip } = await import("../modules/import-export/archive");
@@ -83,7 +83,7 @@ test("schema 90: existing text values are escaped once, titles and other types s
   await runDataSteps();
   const [first, second] = await cellsOf(pageId);
   assert.equal(first.title, "*Titel* bleibt", "titles stay plain text");
-  assert.equal(first.notes, "\\*stars\\* and snake\\_case \\[x\\](https://x.test) \\\\ back");
+  assert.equal(first.notes, "\\*stars\\* and snake_case \\[x\\](https://x.test) \\\\ back");
   assert.equal(first.kind, "a_b");
   assert.equal(first.n, 3);
   assert.equal(second.notes, "nothing special");
@@ -164,7 +164,8 @@ test("form answers are plain text: escaped when stored", async () => {
   await saveFormSubmission(pageId, owner, { title: "*Frage*", notes: "a_b *c*" }, true, { confirm: false });
   const [cells] = await cellsOf(pageId);
   assert.equal(cells.title, "*Frage*");
-  assert.equal(cells.notes, "a\\_b \\*c\\*");
+  // An underscore inside a word needs no backslash (#1051).
+  assert.equal(cells.notes, "a_b \\*c\\*");
 });
 
 test("escapeFormattedCells leaves titles, other types and safe strings alone", () => {

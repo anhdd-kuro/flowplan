@@ -32,7 +32,7 @@ import { Temporal } from "@/modules/shared/date-values";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { databaseSettings } from "@/modules/databases/database-settings-store";
 import { type Automation, type TaskAction } from "@/modules/database-model/database-settings-schema";
-import { taskFields } from "@/modules/tasks/task-database-fields";
+import { taskFields } from "@/modules/database-model/task-database-fields";
 import { ensureRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
 import { withPlaceholders } from "@/modules/databases/record-template-apply";
@@ -216,7 +216,7 @@ async function intoDatabase(input: TaskRun, owner: Identity, action: TaskAction,
   const settings = await databaseSettings(stored.id);
   const cells: Record<string, unknown> = {};
   if (fields[0]) cells[fields[0].id] = text;
-  // The chosen properties, else the task database's own (modules/tasks/task-database-fields.ts).
+  // The chosen properties, else the task database's own (modules/database-model/task-database-fields.ts).
   const fallback = taskFields(fields, settings);
   const personField = fields.find((f) => f.id === action.personField && f.type === "person") || fallback.person;
   if (assignee && personField) cells[personField.id] = assignee.id;
