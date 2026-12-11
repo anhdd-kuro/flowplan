@@ -138,7 +138,7 @@ export function AiStatisticsSection() {
               })}
             />
           </AdminTableFrame>
-          <p className="muted mon-small">
+          <p className="muted mx-0 mt-monitoring-note mb-0 text-monitoring-small">
             {s.limits.workflowTokensPerDay !== null
               ? t(
                   `Grenzen: höchstens ${num(s.limits.requestsPerPersonHour)} KI-Anfragen je Person und Stunde, ${compact(s.limits.workflowTokensPerDay)} Tokens je Workflow und Tag. Eine Grenze je Arbeitsbereich gibt es nicht.`,
@@ -192,7 +192,7 @@ function QuotaLines({ quota, money }: { quota: AiStatistics["limits"]["quota"]; 
   const instance = list(quota.instance),
     person = list(quota.person);
   return (
-    <p className="muted mon-small">
+    <p className="muted mx-0 mt-monitoring-note mb-0 text-monitoring-small">
       {instance ? t(`Kontingent der ganzen Instanz: ${instance}.`, `Quota of the whole instance: ${instance}.`) : t("Kein Kontingent für die ganze Instanz.", "No quota for the whole instance.")}{" "}
       {person ? t(`Standard je Person: ${person}.`, `Default per person: ${person}.`) : t("Kein Standard je Person.", "No default per person.")}{" "}
       <a href="#settings/instance/ai/quotas">{t("Kontingente bearbeiten", "Edit quotas")}</a>

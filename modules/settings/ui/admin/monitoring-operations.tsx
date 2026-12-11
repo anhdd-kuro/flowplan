@@ -276,7 +276,7 @@ function System({ s }: { s: SystemOverview }) {
     >
       {rows.map(([label, value]) => (
         <SettingRow key={label} label={label}>
-          <span className="mon-value">{value}</span>
+          <span className="text-monitoring-value text-right tabular-nums admin-table-narrow:text-left">{value}</span>
         </SettingRow>
       ))}
       {s.mode === "cluster" && (
@@ -343,7 +343,7 @@ function InstanceNumbers() {
     <SettingGroup id="instance" title={t("Instanz in Zahlen", "Instance in numbers")}>
       {rows.map(([label, value]) => (
         <SettingRow key={label} label={label}>
-          <span className="mon-value">{value}</span>
+          <span className="text-monitoring-value text-right tabular-nums admin-table-narrow:text-left">{value}</span>
         </SettingRow>
       ))}
     </SettingGroup>
