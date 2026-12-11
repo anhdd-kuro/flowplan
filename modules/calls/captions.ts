@@ -29,15 +29,13 @@ import { one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { callMembersTable } from "@/modules/platform/db-schema/call-members";
 import { callsTable } from "@/modules/platform/db-schema/calls";
-import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
-import { pagesTable } from "@/modules/platform/db-schema/pages";
-import { schedMeetingsTable } from "@/modules/platform/db-schema/sched-meetings";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import type { Identity } from "@/modules/shared/types";
 import { allow } from "@/modules/platform/action-limits";
 import { deliver } from "./hub";
-import { callTranscriber } from "./transcription";
-import { announce, contextOf, participant, type CallRow } from "./store";
+import { announce, participant, type CallRow } from "./store";
+import { captionsAvailable, localCaptioner, stored } from "./captions-state";
+export { captionsAvailable, captionsOf, localCaptioner } from "./captions-state";
 
 export type CaptionsState = { by: string; at: number };
 export const CAPTION_MAX_BYTES = 24 * 1024;
@@ -52,54 +50,6 @@ export const CAPTION_TEXTS = {
   tooMany: "Zu viele Untertitel in kurzer Zeit.",
   tooLarge: "Dieser Abschnitt ist zu lang.",
 } as const;
-
-type Stored = { by: string; byId: string | null; at: number };
-function stored(row: Pick<CallRow, "captions">): Stored | null {
-  if (!row.captions) return null;
-  try {
-    const c = JSON.parse(row.captions) as Partial<Stored>;
-    return typeof c.by === "string" && typeof c.at === "number" ? { by: c.by, byId: typeof c.byId === "string" ? c.byId : null, at: c.at } : null;
-  } catch {
-    return null;
-  }
-}
-export const captionsOf = (row: Pick<CallRow, "captions">): CaptionsState | null => {
-  const s = stored(row);
-  return s ? { by: s.by, at: s.at } : null;
-};
-
-// The local Whisper for captions, or null (an external service never).
-export async function localCaptioner() {
-  const { instanceSettings } = await import("@/modules/instance/instance-settings");
-  const transcriber = callTranscriber((await instanceSettings()).callTranscription);
-  return transcriber?.kind === "local" ? transcriber : null;
-}
-// A page's space (read as the Page field isEncryptedPage takes).
-const pageSpace = async (id: string) => (await orm.select({ space_id: pagesTable.space_id }).from(pagesTable).where(eq(pagesTable.id, id)).limit(1))[0] as { space_id: string } | undefined;
-// Whether the context is in an end-to-end encrypted space.
-async function encryptedContext(row: CallRow) {
-  const { isEncryptedPage, encryptedSpace } = await import("@/modules/auth/e2ee-server");
-  const context = contextOf(row);
-  if (context.kind === "page") return await isEncryptedPage(await pageSpace(context.id));
-  if (context.kind === "channel" || context.kind === "direct") {
-    const [channel] = await orm.select({ space_id: chatChannelsTable.space_id }).from(chatChannelsTable).where(eq(chatChannelsTable.id, context.id)).limit(1);
-    return !!(await encryptedSpace(channel?.space_id));
-  }
-  if (context.kind === "meeting") {
-    const [m] = await orm.select({ space_id: schedMeetingsTable.space_id, page_id: schedMeetingsTable.page_id }).from(schedMeetingsTable).where(eq(schedMeetingsTable.id, context.id)).limit(1);
-    if (await encryptedSpace(m?.space_id)) return true;
-    return m?.page_id ? await isEncryptedPage(await pageSpace(m.page_id)) : false;
-  }
-  return true;
-}
-// Whether captions are possible in this call at all.
-export async function captionsAvailable(row: CallRow) {
-  const { liveEnabled } = await import("@/modules/transcription/transcription-quota");
-  const { moduleOffIn } = await import("@/modules/feature-modules/workspace-modules");
-  if (!liveEnabled() || !(await localCaptioner())) return false;
-  if (await moduleOffIn("ai", row.workspace_id)) return false;
-  return !(await encryptedContext(row));
-}
 
 // On or off for everyone (anyone in the call; `who`: an account or a guest).
 export async function switchCaptions(row: CallRow, who: { id: string | null; name: string }, on: boolean, now = Date.now()) {

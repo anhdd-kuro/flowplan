@@ -76,12 +76,15 @@ import { boardOf, boardOptions, type BoardOptions, type BreakoutBoard } from "./
 import { extraParticipants } from "./extras";
 import { silencedPeople } from "@/modules/chat/chat-presence";
 import { endRings, noteRings, ringsOpen } from "./ring-end";
-import { revokeCallTokens } from "./app-tokens";
+import { revokeCallTokens } from "./app-token-revoke";
+import { mediaSchema, STALE_MS } from "./media-schema";
+import { contextOf } from "./row-context";
+export { mediaSchema, STALE_MS } from "./media-schema";
+export { contextOf } from "./row-context";
 import type { CallExtrasView } from "./call-features";
 
 export const KEEPALIVE_MS = 15_000;
 export const SEEN_EVERY_MS = 30_000;
-export const STALE_MS = 70_000;
 
 // `screenAudio`: the shared screen sends its sound too.
 // `pointers`: the sharer lets the others point and draw on the shared
@@ -138,17 +141,6 @@ export type CallView = {
 export type CallState = { right: CallRight; call: CallView | null };
 
 const NO_MEDIA: CallMedia = { mic: false, cam: false, screen: false };
-const streamId = z.string().regex(/^[A-Za-z0-9{}_-]{1,100}$/);
-export const mediaSchema = z.object({
-  mic: z.boolean(),
-  cam: z.boolean(),
-  screen: z.boolean(),
-  screenAudio: z.boolean().optional(),
-  blur: z.boolean().optional(),
-  pointers: z.boolean().optional(),
-  camStream: streamId.optional(),
-  screenStream: streamId.optional(),
-});
 const contextSchema = z.object({ kind: z.enum(CALL_CONTEXT_KINDS as [CallContext["kind"], ...CallContext["kind"][]]), id: z.uuid() });
 export const parseContext = (value: unknown): CallContext => contextSchema.parse(value);
 export const contextKey = (c: CallContext) => `${c.kind}:${c.id}`;
@@ -231,7 +223,6 @@ const DEVICE_COLUMNS = {
   hand_at: callDevicesTable.hand_at,
   media: callDevicesTable.media,
 };
-export const contextOf = (row: CallRow): CallContext => ({ kind: row.context_kind, id: row.context_id });
 type DeviceRow = { user_id: string; client_id: string; peer_id: string; joined_at: number; seen_at: number; hand_at: number | null; media: string | null };
 const devicesOf = async (callId: string): Promise<DeviceRow[]> =>
   await orm.select(DEVICE_COLUMNS).from(callDevicesTable).where(eq(callDevicesTable.call_id, callId)).orderBy(asc(callDevicesTable.joined_at), asc(callDevicesTable.peer_id));
