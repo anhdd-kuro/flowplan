@@ -2,7 +2,7 @@
 import { useT } from "@/modules/i18n/ui/i18n";
 import { pressureOutline } from "@/modules/whiteboards/whiteboard-tools";
 import { LibraryIcon } from "@/modules/ui/ui/library-icons";
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { placeholderKey, usePlaceholder } from "@/modules/files/ui/image-placeholder";
 import { safeImageSource, type WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import { connectorGeometry, contentBounds, shapePath } from "@/modules/whiteboards/whiteboard-geometry";
@@ -23,10 +23,6 @@ import { cellFill, isHeadCell, tableShape } from "@/modules/whiteboards/whiteboa
 import { CardExcerpt } from "./card-preview";
 import { PAGE_CARD_BODY, PAGE_CARD_HEAD, PAGE_CARD_NOTE, PAGE_CARD_SCROLL } from "./page-card-styles";
 import { fullPageCard, type CardView } from "@/modules/whiteboards/whiteboard-page-cards";
-import { loadView } from "@/modules/ui/ui/view-fallback";
-// The whole document on large page cards (#549): the read-only renderer
-// loads with the first such card.
-const PageCardDocument = lazy(() => loadView(() => import("./page-card-doc")));
 import { BoardColors, DARK_CANVAS_CLASS, useBoardColors } from "./board-colors";
 import { boardPalette } from "@/modules/whiteboards/whiteboard-display-colors";
 import { useDarkCanvas } from "@/modules/whiteboards/whiteboard-canvas-pref-client";
@@ -181,6 +177,7 @@ function ShapeBody({
   cards,
   deviceCards,
   fullCards,
+  fullCard,
 }: {
   item: WhiteboardItem;
   items: Map<string, WhiteboardItem>;
@@ -190,8 +187,11 @@ function ShapeBody({
   cards?: Map<string, RowCard>;
   // The board shows its own card for devices instead of their tooltip.
   deviceCards?: boolean;
-  // The board's view: large page cards in it show the whole document (#549).
+  // The board's view: large page cards in it show the whole document (#549),
+  // drawn by fullCard, which the board passes in (page-card-doc.tsx loads
+  // there, not here: static previews pass neither and show the small card).
   fullCards?: CardView;
+  fullCard?: (pageId: string) => ReactNode;
 }) {
   const t = useT();
   const colors = useBoardColors();
@@ -417,7 +417,7 @@ function ShapeBody({
       const kindLabel =
         page?.kind === "database" ? t("Datenbank", "Database") : page?.kind === "whiteboard" ? t("Whiteboard", "Whiteboard") : t("Seite", "Page");
       // Large enough and in view (#549): the whole document, scrollable.
-      if (page?.kind === "document" && fullCards && fullPageCard(item, fullCards))
+      if (page?.kind === "document" && fullCards && fullCard && fullPageCard(item, fullCards))
         return (
           <g transform={transform}>
             <rect width={item.w} height={item.h} rx={10} fill={colors.fill("#ffffff")} stroke={colors.line("#dee2e6")} filter="url(#wb-shadow)" />
@@ -430,7 +430,7 @@ function ShapeBody({
                 </div>
                 <div className={PAGE_CARD_SCROLL} data-wb-scroll="">
                   <Suspense fallback={<span className={PAGE_CARD_NOTE}>{t("Wird geladen …", "Loading …")}</span>}>
-                    <PageCardDocument pageId={page.id} />
+                    {fullCard(page.id)}
                   </Suspense>
                 </div>
               </div>

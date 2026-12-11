@@ -141,7 +141,7 @@ export function ReadOnlyDocument({
       void import("./page-embed-view").then(({ mountPageEmbed }) => {
         if (unmounted) return;
         const chain = embedChain ?? (pageId ? [pageId] : []);
-        for (const element of embeds) embedHandles.push(mountPageEmbed(element, { hostId: pageId || "", depth: embedDepth + 1, chain, shareToken }));
+        for (const element of embeds) embedHandles.push(mountPageEmbed(element, { hostId: pageId || "", depth: embedDepth + 1, chain, shareToken, renderDocument: ReadOnlyDocument }));
       });
     for (const image of root.querySelectorAll("img")) image.loading = "lazy";
     // Images: an Expand button each (#1046, the viewer of images and diagrams).

@@ -18,6 +18,8 @@ import { loadView } from "@/modules/ui/ui/view-fallback";
 import { useEditorEditable, nodeViewStopsEvent } from "@/modules/editor-kit/ui/editor-editable";
 
 const PageEmbedView = dynamic(() => loadView(() => import("./page-embed-view")), { ssr: false, loading: () => <div className="page-embed-loading" aria-busy="true" /> });
+// The document the embed is drawn with, loaded with the embed's content.
+const ReadOnlyDocumentView = dynamic(() => loadView(() => import("./read-only-document").then((m) => ({ default: m.ReadOnlyDocument }))), { ssr: false, loading: () => <div className="page-embed-loading" aria-busy="true" /> });
 
 export type EmbedPage = { id: string; title: string; icon: string; kind: string; deleted_at?: string | null; archived_at?: string | null };
 type Options = { pageId: string; pages: () => readonly EmbedPage[] };
@@ -56,6 +58,7 @@ function EmbedNodeView({ node, editor, getPos, extension }: NodeViewProps) {
         startOpen={startOpen}
         pages={options.pages}
         onChange={save}
+        renderDocument={ReadOnlyDocumentView}
       />
     </NodeViewWrapper>
   );

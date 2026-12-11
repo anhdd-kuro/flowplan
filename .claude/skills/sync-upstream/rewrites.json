@@ -13477,7 +13477,7 @@
       "to": [
         "modules/documents/ui/read-only-document.tsx"
       ],
-      "note": "Untangle math: parsePlot comes from modules/math/plot-config.ts; only mountPlot loads with the graph code."
+      "note": "Untangle math: parsePlot comes from modules/math/plot-config.ts; only mountPlot loads with the graph code. Cycle cut: ReadOnlyDocument hands itself to mountPageEmbed as the embed's renderDocument, so page-embed-view.tsx takes its renderer as a required prop instead of importing this file (the editor node passes a lazily loaded one)."
     },
     {
       "from": "tests/math.test.ts",
@@ -17577,7 +17577,7 @@
         "modules/whiteboards/ui/render.tsx",
         "modules/whiteboards/ui/rack-cable.tsx"
       ],
-      "note": "Whiteboards part 5: ShapeBody passes the cable branch of its connector drawing to RackCable, which is shared by interactive boards and static previews."
+      "note": "Whiteboards part 5: ShapeBody passes the cable branch of its connector drawing to RackCable, which is shared by interactive boards and static previews. Cycle cut: the whole document on large page cards is passed in as fullCard by the board (whiteboard.tsx loads page-card-doc.tsx); render.tsx no longer imports it, so static previews show the small card as before."
     },
     {
       "from": "app/whiteboard-racks.css",

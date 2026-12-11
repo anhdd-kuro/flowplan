@@ -3,8 +3,9 @@
 // picker, loaded only on pages with such a block (modules/documents/ui/page-embed-
 // node.tsx; read-only views mount it with mountPageEmbed). The content comes
 // from GET /api/page-embed for whoever looks – each reader sees only what
-// they may read – and is drawn by the read-only renderer
-// (modules/documents/ui/read-only-document.tsx, modules/documents/document-html.ts). It is read-only:
+// they may read – and is drawn by the host's read-only renderer, passed in
+// as renderDocument (the read-only views hand their own; the editor node a
+// lazily loaded one), so this view never imports it. It is read-only:
 // "Öffnen" and the header open the source to edit it. It is fetched again
 // when the workspace's live signal says the source changed, or when it was
 // saved in this window (debounced).
@@ -13,13 +14,12 @@
 // deeper ones as a link; a page embedding itself (directly or through
 // others) shows a note. On published pages and share links the content
 // comes through the link (only pages the link shares, modules/publishing/publication.ts).
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
 import { ArrowSquareOut, ArrowsClockwise, GearSix, LockSimple } from "@phosphor-icons/react";
 import { LocaleProvider, useT } from "@/modules/i18n/ui/i18n";
 import { api, PageIcon } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { ReadOnlyDocument } from "./read-only-document";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { PAGE_LOCALE } from "@/modules/i18n/locale-tag";
 import { PAGE_SAVED_EVENT } from "@/modules/document-model/page-saved";
@@ -35,6 +35,17 @@ import {
 import type { EmbedPage } from "./page-embed-node";
 
 type T = ReturnType<typeof useT>;
+// The document an embed is drawn with: the read-only renderer the host
+// passes in (modules/documents/ui/read-only-document.tsx).
+export type EmbedDocumentProps = {
+  html: string;
+  pageId?: string;
+  shareToken?: string;
+  title?: string;
+  embedDepth?: number;
+  embedChain?: string[];
+  className?: string;
+};
 // Refreshes after a live signal come at most this often.
 const LIVE_DELAY_MS = 600,
   LIVE_GAP_MS = 2500;
@@ -110,7 +121,10 @@ export default function PageEmbedView({
   depth = 1,
   chain,
   shareToken,
+  renderDocument: DocumentRenderer,
 }: {
+  // Draws the embed's document (see EmbedDocumentProps).
+  renderDocument: ComponentType<EmbedDocumentProps>;
   // The page the embed is in.
   hostId: string;
   source: string;
@@ -256,7 +270,7 @@ export default function PageEmbedView({
       )}
       {shown ? (
         <div className="page-embed-body" aria-busy={loading || undefined}>
-          <ReadOnlyDocument html={result!.html || ""} pageId={shareToken ? undefined : pageId} shareToken={shareToken} title={title} embedDepth={depth} embedChain={innerChain} className="page-embed-document" />
+          <DocumentRenderer html={result!.html || ""} pageId={shareToken ? undefined : pageId} shareToken={shareToken} title={title} embedDepth={depth} embedChain={innerChain} className="page-embed-document" />
           {result!.truncated && <p className="page-embed-note">{t("Gekürzt – den Rest liest du auf der Seite.", "Shortened – read the rest on the page.")}</p>}
         </div>
       ) : state && !(open && state === "none") ? (
@@ -397,13 +411,13 @@ function EmbedPicker({
 
 // Read-only views (modules/documents/ui/read-only-document.tsx): an embed in stored
 // HTML, at `depth` (1: in the page itself) inside the pages `chain`.
-export function mountPageEmbed(element: HTMLElement, options: { hostId: string; depth: number; chain: string[]; shareToken?: string }) {
+export function mountPageEmbed(element: HTMLElement, options: { hostId: string; depth: number; chain: string[]; shareToken?: string; renderDocument: ComponentType<EmbedDocumentProps> }) {
   const root = createRoot(element);
   const attrs = readEmbedElement(element);
   element.classList.add("page-embed");
   root.render(
     <LocaleProvider locale={PAGE_LOCALE}>
-      <PageEmbedView hostId={options.hostId} source={attrs.pageId} blockId={attrs.blockId} heading={attrs.heading} editable={false} depth={options.depth} chain={options.chain} shareToken={options.shareToken} />
+      <PageEmbedView hostId={options.hostId} source={attrs.pageId} blockId={attrs.blockId} heading={attrs.heading} editable={false} depth={options.depth} chain={options.chain} shareToken={options.shareToken} renderDocument={options.renderDocument} />
     </LocaleProvider>,
   );
   return { destroy: () => root.unmount() };
