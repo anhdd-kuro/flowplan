@@ -16998,10 +16998,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   }
 }
 
-.mon-small {
-  margin: 8px 0 0;
-  font-size: 12.5px;
-}
 /* The statistics' body inside its setting group (as wide as a row). */
 .ai-stats {
   display: grid;
@@ -17088,20 +17084,12 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   color: var(--danger);
   overflow-wrap: anywhere;
 }
-.mon-value {
-  font-size: 13.5px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
 @container main (max-width: 767.98px) {
   .kpi strong {
     font-size: 21px;
   }
   .settings-tile-meter {
     margin: 0;
-  }
-  .mon-value {
-    text-align: left;
   }
   .vz-table summary,
   .vz-legend.vertical button,

@@ -1688,6 +1688,13 @@
 @source "../../settings/ui/admin/monitoring.tsx";
 @source "../../settings/ui/admin/monitoring-health.tsx";
 @source "../../settings/ui/admin/monitoring-comms.tsx";
+@source "../../settings/ui/admin/ai-statistics.tsx";
+/* These notes and values keep their dimensions across root sizes and the phone type scale. */
+@theme inline reference {
+  --text-monitoring-small: 12.5px;
+  --text-monitoring-value: 13.5px;
+  --spacing-monitoring-note: 8px;
+}
 @source "../../settings/ui/admin/monitoring-parts.tsx";
 @source "../../settings/ui/admin/monitoring-card-body.ts";
 /* Communications charts and the shared monitoring card grid stack together. */

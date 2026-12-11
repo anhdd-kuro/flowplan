@@ -17869,10 +17869,9 @@
         "app/globals.css",
         "app/admin-monitoring.css"
       ],
-      "note": "Server headings and notes now use utilities. Changes to these shared rules also belong in ServerCard.",
+      "note": "Server headings now use utilities. Changes to the shared heading rule also belong in ServerCard.",
       "prefixes": [
-        "mon-subhead",
-        "mon-small"
+        "mon-subhead"
       ]
     },
     {
@@ -19273,6 +19272,37 @@
         "modules/settings/ui/admin/monitoring-card-body.ts"
       ],
       "note": "All seven Monitoring card bodies share the padding utilities and named main-container breakpoint. Recommendations retains the snapshot selector."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".mon-small"
+      ],
+      "classes": [
+        "mon-small"
+      ],
+      "to": [
+        "modules/ui/ui/tailwind.css",
+        "modules/settings/ui/admin/monitoring-server.tsx",
+        "modules/settings/ui/admin/monitoring-comms.tsx",
+        "modules/settings/ui/admin/ai-statistics.tsx"
+      ],
+      "note": "Small notes in Server, Chat & calls and AI statistics. Chart descriptions retain their separate margins."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".mon-value",
+        "@container main (max-width: 767.98px) › .mon-value"
+      ],
+      "classes": [
+        "mon-value"
+      ],
+      "to": [
+        "modules/ui/ui/tailwind.css",
+        "modules/settings/ui/admin/monitoring-operations.tsx"
+      ],
+      "note": "System and instance values use tabular figures and physical alignment at the named main-container breakpoint."
     }
   ]
 }

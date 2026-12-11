@@ -1580,7 +1580,7 @@
     {
       "files": ["modules/settings/ui/admin/monitoring-operations.tsx"],
       "rules": {
-        "shadcn/no-unknown-classes": ["error", { "allow": ["button", "danger", "mon-error", "mon-sent", "mon-value", "muted"] }],
+        "shadcn/no-unknown-classes": ["error", { "allow": ["button", "danger", "mon-error", "mon-sent", "muted"] }],
         "shadcn/no-raw-colors": "error",
         "shadcn/no-arbitrary-values": ["error", { "allow": ["grid-cols-[0.5rem_minmax(0,1fr)_auto]", "first:[border-top:0]", "rounded-[50%]", "bg-position-[initial]", "font-[550]"] }],
         "shadcn/require-static-classes": "error",
@@ -1638,9 +1638,19 @@
       }
     },
     {
+      "files": ["modules/settings/ui/admin/ai-statistics.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["ai-stats", "ai-stats-totals", "mon-subhead", "muted", "settings-loading"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": "error",
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/settings/ui/admin/monitoring-comms.tsx"],
       "rules": {
-        "shadcn/no-unknown-classes": ["error", { "allow": ["ai-stats-totals", "button", "mon-card", "mon-comms-charts", "mon-small", "mon-subhead", "muted", "setting-group", "setting-group-actions", "settings-loading"] }],
+        "shadcn/no-unknown-classes": ["error", { "allow": ["ai-stats-totals", "button", "mon-card", "mon-comms-charts", "mon-subhead", "muted", "setting-group", "setting-group-actions", "settings-loading"] }],
         "shadcn/no-raw-colors": "error",
         "shadcn/no-arbitrary-values": "error",
         "shadcn/require-static-classes": "error",

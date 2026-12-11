@@ -178,7 +178,7 @@ function History({ s, range }: { s: CommsStats; range: CommsRange }) {
   const chart = (title: string, description: string, node: ReactNode) => (
     <div className="min-w-0">
       <h4 className="m-0 text-md-plus font-semibold">{title}</h4>
-      <p className="muted mon-small mx-0 mt-0.5 mb-2">{description}</p>
+      <p className="muted mx-0 mt-0.5 mb-2 text-monitoring-small">{description}</p>
       {node}
     </div>
   );
@@ -328,7 +328,7 @@ function History({ s, range }: { s: CommsStats; range: CommsRange }) {
           num(v.activeChannels),
         ])}
       />
-      <p className="muted mon-small">
+      <p className="muted mx-0 mt-monitoring-note mb-0 text-monitoring-small">
         {t(
           `Gezählt seit ${longDay(h.since)}, ein Jahr lang aufbewahrt. Ein Anruf zählt am Tag seines Endes; „Aktive Unterhaltungen“ einer Woche oder eines Monats ist der höchste Tageswert. TURN-Relay: wie die Browser es einmal je Anruf melden.`,
           `Counted since ${longDay(h.since)}, kept for one year. A call counts on the day it ended; “Active conversations” of a week or month is the highest daily value. TURN relay: as the browsers report it once per call.`,
