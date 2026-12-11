@@ -17,7 +17,7 @@ import { usersTable } from "@/modules/platform/db-schema/users";
 import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
 import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import type { Identity, User } from "@/modules/shared/types";
-import { isPublicApiPath, publicPagesOrigin } from "@/modules/publishing/public-pages";
+import { isPublicApiPath, publicPagesOrigin } from "@/modules/instance/public-origin";
 import { identityFromApiToken } from "./api-tokens";
 import { needsTwoFactorSetup } from "./two-factor-policy";
 import { recordOpsEvent } from "@/modules/platform/ops-events";

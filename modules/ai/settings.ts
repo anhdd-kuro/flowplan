@@ -36,6 +36,7 @@ import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { AI_DEFAULTS, AI_FEATURE_IDS, AI_PROVIDER_KINDS, DEVICE_AI_MODES, FEATURE_DEFAULTS, REASONING_EFFORT_MAX, reasoningEffortValue, withFeatureDefaults, withoutDerivedFeatures, type AiFeature, type AiProviderKind } from "@/modules/shared/features";
 import { keyHint, openSecret, sealSecret, secretsKeySource } from "@/modules/platform/secrets";
+import { userAiKeyAad } from "@/modules/platform/sealed-values";
 import { checkAiUrl } from "./transport";
 import { aiFeatureFlags, aiProviderSchema, userAiSettings, userRow, userSchema, type AiProviderSettings, type AiUserSettings, type Row } from "./user-settings";
 
@@ -287,7 +288,6 @@ export async function adminAiView() {
 // ---- Per person ----
 
 const us = aiUserSettingsTable;
-export const userAiKeyAad = (userId: string) => `ai-key:user:${userId}`;
 export async function userKey(userId: string): Promise<{ key: string; stored: boolean; unreadable: boolean }> {
   const row = await userRow(userId);
   if (!row?.key_cipher) return { key: "", stored: false, unreadable: false };

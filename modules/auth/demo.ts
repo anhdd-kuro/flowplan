@@ -23,7 +23,7 @@ import { createWorkspace } from "@/modules/workspaces/seed";
 import { ct } from "@/modules/platform/content-locale";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { purgeWorkspace } from "@/modules/workspaces/workspace-lifecycle";
-import { seedDemoShowcase } from "./demo-content";
+import { authHooks } from "./auth-hooks";
 
 export const DEMO_IDLE_MS = 45 * 60_000;
 export const DEMO_MAX_MS = 3 * 3600_000;
@@ -112,6 +112,8 @@ export async function demoEnabled() {
 }
 
 export async function startDemo(address: string) {
+  // Asked first: without the example content's step no demo account is made (auth-hooks.ts).
+  const { seedDemoShowcase } = authHooks();
   if (!(await demoEnabled())) throw new HttpError(403, "Die Demo ist auf dieser Instanz ausgeschaltet.");
   scheduleCleanup();
   await cleanupDemos();

@@ -5195,6 +5195,8 @@ import { quotaCheckpoint } from "@/modules/instance/workspace-quota";
 import { rowChanged, rowCreated } from "@/modules/workflows/automations";
 import { registerCommandRunner } from "@/modules/workflows/command-runner";
 import "./file-containers-registration";
+// The steps of the features that auth asks for (account deletion and merge, …): registered when this file loads.
+import "./auth-hooks";
 import { workflowCommand } from "@/modules/workflows/commands";
 import { commentEvent, pageChangedEvent, pageCreatedEvent, pageMovedEvent } from "@/modules/workflows/hooks";
 import { assertWorkflowsEnabled, createWorkflowRecord, restoreVersion } from "@/modules/workflows/store";

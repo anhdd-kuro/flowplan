@@ -29800,7 +29800,7 @@ html.split-resizing.split-resizing-stacked * {
   font-size: 14px;
   text-align: center;
 }
-/* ===== End-to-end encrypted spaces (modules/auth/ui/e2ee.tsx, encrypted-editor.tsx). ===== */
+/* ===== End-to-end encrypted spaces (modules/auth/ui/e2ee.tsx, modules/screens/ui/encrypted-page.tsx, encrypted-editor.tsx). ===== */
 .e2ee-gate {
   display: flex;
   flex-direction: column;

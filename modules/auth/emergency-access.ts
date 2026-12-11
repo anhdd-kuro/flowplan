@@ -40,7 +40,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { inPinJournal, pinJournalPageIds } from "@/modules/page-locks/page-locks";
+import { authHooks } from "./auth-hooks";
 import { encryptedLog, sealedKey, type SpaceFlags } from "./e2ee-server";
 import { signValue, validSignature } from "@/modules/platform/secret-box";
 import { mailAppUrl, mailConfig, mailEscape, mailLayout, queueMail } from "@/modules/notifications/mail";
@@ -228,7 +228,7 @@ async function emergencyPages(holder: Person, spaces: Awaited<ReturnType<typeof 
   const pages: (Page & { title_cipher?: string | null })[] = [];
   const pinned = new Map<string, Set<string>>();
   for (const space of spaces) {
-    if (!pinned.has(space.workspace_id)) pinned.set(space.workspace_id, await pinJournalPageIds(space.workspace_id));
+    if (!pinned.has(space.workspace_id)) pinned.set(space.workspace_id, await authHooks().pinJournalPageIds(space.workspace_id));
     const locked = pinned.get(space.workspace_id)!;
     // Kept raw: whole page rows reach the API response.
     for (const page of await all<Page & { title_cipher?: string | null }>(
@@ -257,7 +257,7 @@ async function requireScopedPage(holder: Person, pageId: string) {
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", uuid.parse(pageId));
   const spaces = await emergencySpaces(holder.id);
   const space = page && spaces.find((s) => s.id === page.space_id);
-  if (!page || !space || !(await pageRole(holderIdentity(holder), page)) || (await inPinJournal(page))) throw new HttpError(404, "Seite nicht gefunden.");
+  if (!page || !space || !(await pageRole(holderIdentity(holder), page)) || (await authHooks().inPinJournal(page))) throw new HttpError(404, "Seite nicht gefunden.");
   return { page, space, spaces };
 }
 
@@ -299,7 +299,7 @@ export async function emergencyPage(user: Identity, linkId: string, pageId: stri
   const { link, holder } = await requireGranted(user, linkId);
   const { page, space, spaces } = await requireScopedPage(holder, pageId);
   if (space.encrypted) throw new HttpError(409, "Für verschlüsselte Seiten nicht verfügbar.");
-  const { exportMarkdown } = await import("@/modules/import-export/markdown-export");
+  const { exportMarkdown } = authHooks();
   const result = await exportMarkdown(holderIdentity(holder), {
     pageId: page.id,
     format: "markdown",
@@ -318,7 +318,7 @@ export async function emergencyExport(user: Identity, linkId: string, spaceId: s
   const space = spaces.find((s) => s.id === uuid.parse(spaceId));
   if (!space) throw new HttpError(404, "Bereich nicht gefunden.");
   if (space.encrypted) throw new HttpError(409, "Für verschlüsselte Seiten nicht verfügbar.");
-  const { exportMarkdown } = await import("@/modules/import-export/markdown-export");
+  const { exportMarkdown } = authHooks();
   const result = await exportMarkdown(holderIdentity(holder), {
     spaceId: space.id,
     format: "zip",

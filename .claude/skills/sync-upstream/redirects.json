@@ -3266,6 +3266,36 @@
         "Summary"
       ],
       "importers": []
+    },
+    {
+      "from": "modules/ai/settings.ts",
+      "to": "modules/platform/sealed-values.ts",
+      "names": [
+        "userAiKeyAad"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/publishing/public-pages.ts",
+      "to": "modules/instance/public-origin.ts",
+      "names": [
+        "isPublicApiPath",
+        "publicPagesOrigin",
+        "appOrigin",
+        "PUBLIC_API"
+      ],
+      "importers": [
+        "modules/auth/auth.ts"
+      ]
+    },
+    {
+      "from": "modules/auth/ui/e2ee.tsx",
+      "to": "modules/screens/ui/encrypted-page.tsx",
+      "names": [
+        "EncryptedPage",
+        "EncryptedTitleInput"
+      ],
+      "importers": []
     }
   ],
   "packages": [

@@ -17,6 +17,8 @@ export const openStored = (value: string, aad: string) => (isSealed(value) ? ope
 export const webhookUrlAad = (hookId: string) => `webhook-url:${hookId}`;
 export const webhookSecretAad = (hookId: string) => `webhook-secret:${hookId}`;
 const gitAad = (pageId: string) => `database-git:${pageId}`;
+// A person's own AI provider key (modules/ai/settings.ts); the account merge reseals it for the target (modules/auth/account-merge.ts).
+export const userAiKeyAad = (userId: string) => `ai-key:user:${userId}`;
 
 export const sealWebhookUrl = (hookId: string, url: string) => sealSecret(url, webhookUrlAad(hookId));
 export const sealWebhookSecret = (hookId: string, secret: string) => sealSecret(secret, webhookSecretAad(hookId));

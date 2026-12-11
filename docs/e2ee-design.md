@@ -3,8 +3,9 @@
 Status: implemented (v1). Code: `modules/auth/e2ee.ts` (cryptography, shared by browser
 and tests), `modules/auth/e2ee-server.ts` (storage, access control, refusals),
 `modules/auth/ui/e2ee-store.ts` (keys in the browser tab), `modules/auth/ui/e2ee.tsx`
-(dialogs, page gate, members, settings), `modules/auth/ui/encrypted-editor.tsx`
-(editor and sync), triggers in `modules/platform/db.ts` (schema 55). Tests:
+(dialogs, members, settings), `modules/screens/ui/encrypted-page.tsx` (page gate,
+title field), `modules/screens/ui/encrypted-editor.tsx` (editor and sync), triggers in
+`modules/platform/db.ts` (schema 55). Tests:
 `tests/e2ee.test.ts`, `tests/browser/e2ee.spec.ts`.
 
 Encrypted spaces are meant for journals, passwords and other sensitive

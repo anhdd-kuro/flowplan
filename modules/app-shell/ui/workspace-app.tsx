@@ -364,7 +364,8 @@ import { JournalCompleted } from "@/modules/journal/ui/journal-completed";
 import type { ShareLink } from "@/modules/publishing/share-links";
 import { catalogFor } from "@/modules/templates/template-catalogs";
 import { templateCategories } from "@/modules/platform/template-categories";
-import { E2eeSetupDialog, E2eeUnlockDialog, EncryptedPage, EncryptedSpaceMembers, EncryptedTitleInput, useDecryptedTitles } from "@/modules/auth/ui/e2ee";
+import { E2eeSetupDialog, E2eeUnlockDialog, EncryptedSpaceMembers, useDecryptedTitles } from "@/modules/auth/ui/e2ee";
+import { EncryptedPage, EncryptedTitleInput } from "@/modules/screens/ui/encrypted-page";
 import { createEncryptedSpace, encryptTitle, loadIdentity, openSpace, useE2ee } from "@/modules/auth/ui/e2ee-store";
 import { ENCRYPTED_TITLE } from "@/modules/auth/e2ee";
 import { Archive, BellRinging, Books, Broom, ChatsCircle, CloudCheck, Compass, ListChecks, LockKey, Storefront } from "@phosphor-icons/react";
@@ -597,7 +598,7 @@ type PageData = DatabaseData & {
   // A page made offline that the server does not have yet (#370,
   // modules/offline/offline-create.ts): built on this device, its content kept here.
   offlineNew?: boolean;
-  // A page of an end-to-end encrypted space (modules/auth/ui/e2ee.tsx).
+  // A page of an end-to-end encrypted space (modules/screens/ui/encrypted-page.tsx).
   encrypted?: { spaceId: string; keyVersion: number; encryptTitles: boolean };
   // Tags and property values (#70, modules/documents/page-properties-server.ts).
   properties?: import("@/modules/document-model/page-properties").PageMeta;

@@ -1835,7 +1835,7 @@
     },
     "tests/accent-literals.test.ts": {
       "upstream": "bb712f6e3c2b14e0f10db3a2b27bb2761748fa8c",
-      "fork": "752dbcaf878595ba5387290d69139bc5bf997016"
+      "fork": "5d6bd0393fdb9d73200393d3a718e31779159ddb"
     },
     "tests/account-create.test.ts": {
       "upstream": "4d1821e8eb57bbac422d674e33f9746513db56a2",
@@ -2203,7 +2203,7 @@
     },
     "tests/content-locale.test.ts": {
       "upstream": "ebc49fef0e06ca9b7fca7209ca96200eb0bfdf05",
-      "fork": "908e19dc5fdc0ee3a13e1b8f498915ada8f1bab6"
+      "fork": "d1796bec670279cc1931fe5dc4aa1f3e6fd656b3"
     },
     "tests/content-reports.test.ts": {
       "upstream": "815f6c400f96d3e6863dabd25372543ce6a1a940",
