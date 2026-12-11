@@ -45,7 +45,10 @@ import { registeredCommandRunner } from "./command-runner";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 
 // How many task records deep the current change is (0: a person's own change).
-const taskDepth = new AsyncLocalStorage<number>();
+// On globalThis: the command runner may come from another bundle copy of
+// this module (instrumentation vs route chunks), and the depth must be the
+// one the record write sees.
+const taskDepth = ((globalThis as { flowplanTaskDepth?: AsyncLocalStorage<number> }).flowplanTaskDepth ??= new AsyncLocalStorage<number>());
 
 export type TaskRun = {
   rule: Automation;

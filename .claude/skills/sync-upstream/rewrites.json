@@ -5222,7 +5222,7 @@
       "to": [
         "modules/workflows/automation-task.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Kept raw: the whole-row reads SELECT * FROM rows (the record of the task's placeholders), SELECT u.* FROM users (the assignee's Identity, assigneeOf) and SELECT * FROM pages (requirePage, isEncryptedPage). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Kept raw: the whole-row reads SELECT * FROM rows (the record of the task's placeholders), SELECT u.* FROM users (the assignee's Identity, assigneeOf) and SELECT * FROM pages (requirePage, isEncryptedPage). Port an upstream SQL change into the query. Fork: runTaskActions runs its commands through the command-runner slot (modules/workflows/command-runner.ts, registered by api.ts, data-steps and the job worker) instead of import(\"@/modules/api/api\"), and the task depth (taskDepth) is an AsyncLocalStorage on globalThis (flowplanTaskDepth) so every bundle copy sees one depth. Port an upstream api import here through the slot."
     },
     {
       "from": "modules/workflows/schedules.ts",
