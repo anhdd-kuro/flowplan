@@ -424,7 +424,7 @@
 //   [.modal_&]:*                               .modal p.muted's 13 px on the rack link in the sheet
 // Its no-unknown-classes list: the hooks wb-library, wb-device-card-roles, wb-rack-role, wb-rack-where,
 // wb-rack-form (tests/browser/whiteboard-racks.spec.ts), wb-rack-inspector (whiteboard.tsx focuses
-// its first field), the board's wb-rack-focus (kept rule of app/whiteboard-racks.css),
+// its first field), the SVG focus ring and cable hooks, shared wb-connector-label and wb-cable-label,
 // app/globals.css's wb-swatch (line, active), wb-sep, button, primary, muted, no-select (the chrome
 // rule's [class*="-actions"], [class*="-chip"] that the old classes matched).
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
@@ -1205,13 +1205,14 @@
       }
     },
     {
-      "files": ["modules/whiteboards/ui/rack-panels.tsx", "modules/whiteboards/ui/rack-card.tsx", "modules/whiteboards/ui/draft-field.tsx"],
+      "files": ["modules/whiteboards/ui/rack-panels.tsx", "modules/whiteboards/ui/rack-card.tsx", "modules/whiteboards/ui/rack-cable.tsx", "modules/whiteboards/ui/draft-field.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": [
           "error",
           {
             "allow": [
               "wb-library", "wb-device-card-roles", "wb-rack-inspector", "wb-rack-form", "wb-rack-where", "wb-rack-role", "wb-rack-focus",
+              "wb-cable-hit", "wb-cable-line", "wb-cable-end", "wb-cable-label-box", "wb-cable-label", "wb-connector-label",
               "button", "primary", "muted", "no-select", "wb-swatch", "wb-sep", "line", "active"
             ]
           }
@@ -1226,7 +1227,8 @@
               "leading-[1.2]", "leading-[1.25]", "leading-[1.4]", "[align-items:start]", "[align-content:start]", "[font-family:var(--font-mono)]",
               "max-h-[min(60vh,*", "bg-position-[initial]", "grid-cols-[1fr_1fr_auto]", "leading-[1.35]", "flex-[1_1_*rem]", "[background:transparent]",
               "rounded-[50%]", "*:rounded-[50%]", "after:content-['_!']", "[&_select]:*", "*:[&_select]:*", "*:[&_input]:*", "*:[&_textarea]:*",
-              "*:[&>fieldset]:*", "[&>small]:*", "[.modal_&]:*"
+              "*:[&>fieldset]:*", "[&>small]:*", "[.modal_&]:*",
+              "wb-cable-live:[transition:*", "wb-cable-highlight:[r:*rem]", "wb-light-canvas:bg-position-[initial]"
             ]
           }
         ],

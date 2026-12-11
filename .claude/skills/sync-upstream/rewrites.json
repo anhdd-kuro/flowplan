@@ -16774,6 +16774,40 @@
         "modules/settings/ui/settings-tabs.tsx"
       ],
       "note": "Tailwind (U4+, settings part 5): section tabs retain keyboard and pointer states, the scrollable phone row and the security center grid."
+    },
+    {
+      "from": "modules/whiteboards/ui/render.tsx",
+      "names": [
+        "ShapeBody"
+      ],
+      "to": [
+        "modules/whiteboards/ui/render.tsx",
+        "modules/whiteboards/ui/rack-cable.tsx"
+      ],
+      "note": "Whiteboards part 5: ShapeBody passes the cable branch of its connector drawing to RackCable, which is shared by interactive boards and static previews."
+    },
+    {
+      "from": "app/whiteboard-racks.css",
+      "names": [
+        ".wb-item.wb-device .wb-rack-port rect:first-child",
+        ".wb-item.wb-device .wb-rack-port:hover rect:first-child",
+        ".wb-item.wb-device.selected .wb-device-body",
+        ".wb-item.wb-rack.selected .wb-rack-body",
+        ".wb-item.wb-cable .wb-cable-line",
+        ".wb-item.wb-cable:hover .wb-cable-line, .wb-item.wb-cable.selected .wb-cable-line",
+        ".wb-item.wb-cable .wb-cable-end, .wb-item.wb-cable .wb-cable-line, .wb-item.wb-cable .wb-cable-label-box",
+        ".wb-item.wb-cable .wb-cable-end",
+        ".wb-item.wb-cable:hover .wb-cable-end, .wb-item.wb-cable.selected .wb-cable-end",
+        ".wb-cables-hidden .wb-item.wb-cable:not(.selected)",
+        ".wb-cable-label",
+        ".wb-cable-label span",
+        ".wb-rack-focus"
+      ],
+      "to": [
+        "modules/whiteboards/ui/rack-panels.tsx",
+        "modules/whiteboards/ui/rack-cable.tsx"
+      ],
+      "note": "Tailwind (whiteboards part 5): rackItemClass styles the interactive wrapper around shared rack/device SVG, hides unselected cables and leaves static drawings alone. RackWorld styles the focus ring. RackCable keeps the hit path separate, highlights both endpoints and styles preview and board labels. The shared nonempty connector label wins font-size (13px), and dark canvas labels retain their board stylesheet colours and shadow. The device card keyframes remain in this sheet."
     }
   ]
 }
