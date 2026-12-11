@@ -76,62 +76,13 @@
   color: var(--muted);
 }
 
-/* The highlighter's widths, the opacity; the colours (eight and the
-   wheel) in one even row across the menu (design review: 5 + 4 before). */
-.wb-pen-menu .wb-pen-colors {
-  grid-template-columns: repeat(9, 24px);
-  justify-content: space-between;
-  justify-items: center;
-  gap: 2px;
-  padding: 4px 2px 6px;
-}
-.wb-pen-width-line.wh0 {
-  height: 6px;
-  opacity: 0.45;
-}
-.wb-pen-width-line.wh1 {
-  height: 10px;
-  opacity: 0.45;
-}
-.wb-pen-width-line.wh2 {
-  height: 14px;
-  opacity: 0.45;
-}
-.wb-pen-opacity {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 3.2em;
-  align-items: center;
-  gap: 8px;
-  /* No label margin: the sections keep the same spacing (design review). */
-  margin: 0;
-  padding: 6px 2px;
-  border-top: 1px solid var(--border);
-  font-size: 12px;
-  color: var(--secondary);
-}
 /* The switches below: one more section, separated like the others. */
 .wb-pen-menu .wb-pen-opacity + .wb-check {
   margin: 0 0 4px;
   padding: 8px 2px 0;
   border-top: 1px solid var(--border);
 }
-.wb-pen-opacity input {
-  width: 100%;
-  min-width: 0;
-  accent-color: var(--blue);
-}
-.wb-pen-opacity output {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
 @media (pointer: coarse) {
-  .wb-pen-menu .wb-pen-colors {
-    grid-template-columns: repeat(9, 30px);
-  }
-  .wb-pen-menu .wb-pen-colors .wb-swatch {
-    width: 26px;
-    height: 26px;
-  }
   .wb-own-color-button {
     width: 28px;
     height: 28px;

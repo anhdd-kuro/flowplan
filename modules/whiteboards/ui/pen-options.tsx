@@ -12,6 +12,9 @@ import type { WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import { Select } from "@/modules/ui/ui/select";
 import { BoardColorPicker } from "./board-color-picker";
 
+const PEN_PREVIEWS = ["h-0.5", "h-0.75", "h-1.5"];
+const HIGHLIGHTER_PREVIEWS = ["h-1.5", "h-2.5", "h-3.5"];
+
 export function PenOptions({ settings, onChange }: { settings: PenSettings; onChange: (next: PenSettings) => void }) {
   const t = useT();
   const mode = settings.mode;
@@ -26,11 +29,11 @@ export function PenOptions({ settings, onChange }: { settings: PenSettings; onCh
       {/* Pen or highlighter are segments of the drawing tool's switch
           (whiteboard.tsx); here the colours in one even row, then the
           width, then the opacity. */}
-      <div className="wb-pen-colors" role="group" aria-label={highlighter ? t("Textmarkerfarbe", "Highlighter colour") : t("Stiftfarbe", "Pen colour")}>
+      <div className="display-grid grid-cols-[repeat(9,1.5rem)] justify-between justify-items-center gap-0.5 px-0.5 pt-1 pb-1.5 pointer-coarse:grid-cols-[repeat(9,1.875rem)]" role="group" aria-label={highlighter ? t("Textmarkerfarbe", "Highlighter colour") : t("Stiftfarbe", "Pen colour")}>
         {palette.map((c) => (
           <button
             key={c}
-            className={`wb-swatch line${style.color === c ? " active" : ""}`}
+            className={`wb-swatch line place-self-center pointer-coarse:size-6.5 ${style.color === c ? "active" : ""}`}
             style={{ borderColor: c }}
             aria-label={highlighter ? t(`Textmarkerfarbe ${c}`, `Highlighter colour ${c}`) : t(`Stiftfarbe ${c}`, `Pen colour ${c}`)}
             aria-pressed={style.color === c}
@@ -39,19 +42,20 @@ export function PenOptions({ settings, onChange }: { settings: PenSettings; onCh
         ))}
         <BoardColorPicker inline label={t("Eigene Farbe", "Custom colour")} value={style.color} presets={palette} onPick={(color) => set({ color })} />
       </div>
-      <div className="wb-pen-widths" role="group" aria-label={t("Strichstärke", "Line width")}>
+      <div className="flex gap-1 border-0 border-t border-solid border-border px-0.5 py-1.5" role="group" aria-label={t("Strichstärke", "Line width")}>
         {widths.map((w, i) => {
           const name = i === 0 ? t("Fein", "Fine||pen width") : i === 1 ? t("Mittel", "Medium") : t("Breit", "Bold||pen width");
           return (
-            <button key={w} className={style.width === w ? "active" : ""} aria-pressed={style.width === w} aria-label={name} title={name} onClick={() => set({ width: w })}>
-              <span className={`wb-pen-width-line ${highlighter ? `wh${i}` : `w${w}`}`} aria-hidden="true" />
+            <button key={w} className={`flex h-7.5 flex-1 items-center justify-center px-2 py-0 pointer-coarse:h-10 ${style.width === w ? "active" : ""}`} aria-pressed={style.width === w} aria-label={name} title={name} onClick={() => set({ width: w })}>
+              <span className={`block w-6.5 rounded-full bg-current ${highlighter ? HIGHLIGHTER_PREVIEWS[i] : PEN_PREVIEWS[i]} ${highlighter ? "opacity-45" : ""}`} aria-hidden="true" />
             </button>
           );
         })}
       </div>
-      <label className="wb-pen-opacity">
+      <label className="wb-pen-opacity m-0 display-grid grid-cols-[auto_minmax(0,1fr)_3.2em] items-center gap-2 border-0 border-t border-solid border-border px-0.5 py-1.5 text-[0.75rem] text-secondary-text">
         <span>{t("Deckkraft", "Opacity")}</span>
         <input
+          className="w-full min-w-0 accent-primary"
           type="range"
           min={MIN_OPACITY * 100}
           max={100}
@@ -60,7 +64,7 @@ export function PenOptions({ settings, onChange }: { settings: PenSettings; onCh
           aria-valuetext={`${percent} %`}
           onChange={(e) => set({ opacity: cleanOpacity(Number(e.target.value) / 100) })}
         />
-        <output>{percent} %</output>
+        <output className="text-right tabular-nums">{percent} %</output>
       </label>
     </>
   );
