@@ -48,7 +48,7 @@ import { postgresUrl } from "@/modules/platform/db-driver/context";
 import { bucketFetch, storageConfig } from "@/modules/platform/storage";
 import { waitingContainer } from "@/modules/platform/cluster/data-dir-lock";
 import { HttpError } from "@/modules/platform/http-error";
-import { requireOpsAdmin } from "./admin-ops";
+import { requireOpsAdmin } from "./ops-admin";
 import type { Identity } from "@/modules/shared/types";
 import {
   LITESTREAM_MEMORY,
@@ -284,7 +284,7 @@ async function stuck(
       "instance",
       JSON.stringify({ cause: found.cause, files: incident.files, oldestAt: incident.oldestAt, rss: incident.memory?.rss ?? null, repair: incident.repair }),
     );
-    const { sendIncidentAlert } = await import("./admin-ops");
+    const { sendIncidentAlert } = await import("./incident-alert");
     await sendIncidentAlert("litestream_stuck", `litestream:${incident.since}`, `${detail}; ${incident.repair}`, now).catch((error) =>
       console.error("Litestream alert failed", (error as Error)?.message),
     );
