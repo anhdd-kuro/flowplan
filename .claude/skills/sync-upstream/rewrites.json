@@ -18754,6 +18754,7 @@
         "error-issue-text"
       ],
       "to": [
+        "modules/settings/ui/admin/monitoring-subhead.ts",
         "modules/settings/ui/admin/monitoring-disclosure.ts",
         "modules/settings/ui/admin/monitoring-errors.tsx",
         "modules/settings/ui/admin/monitoring-restarts.tsx",
@@ -18805,9 +18806,10 @@
         ".error-issue .mon-subhead"
       ],
       "to": [
+        "modules/settings/ui/admin/monitoring-subhead.ts",
         "modules/settings/ui/admin/error-issue-dialog.tsx"
       ],
-      "note": "Tailwind: the issue preview owns its single-column layout and heading margins. Monitoring keeps the shared subheading typography."
+      "note": "Tailwind: the issue preview owns its single-column layout. The shared detail subheading owns its typography and margins."
     },
     {
       "from": "app/admin-monitoring.css",
