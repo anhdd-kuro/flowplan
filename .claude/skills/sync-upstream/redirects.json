@@ -2434,7 +2434,7 @@
     },
     {
       "from": "modules/publishing/record-share.ts",
-      "to": "modules/publishing/record-share-revoke.ts",
+      "to": "modules/workspaces/record-share-revoke.ts",
       "names": [
         "revokeRecordSharesOfPage",
         "revokeRecordSharesOfRow"

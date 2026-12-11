@@ -6331,7 +6331,7 @@
       "to": [
         "modules/publishing/record-share.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); sharesOf reads the columns it lists instead of SELECT *, record_share_fields is an upsert with excluded.fields. Raw: the whole-row reads of recordScope (record_shares, pages, rows), readableRelationTarget (pages) and recordFile (files). Port an upstream SQL change into the query; the column names are the SQL's. revokeRecordSharesOfPage and revokeRecordSharesOfRow are cut verbatim into modules/publishing/record-share-revoke.ts (redirects.json); record-share.ts re-exports them."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); sharesOf reads the columns it lists instead of SELECT *, record_share_fields is an upsert with excluded.fields. Raw: the whole-row reads of recordScope (record_shares, pages, rows), readableRelationTarget (pages) and recordFile (files). Port an upstream SQL change into the query; the column names are the SQL's. revokeRecordSharesOfPage and revokeRecordSharesOfRow are cut verbatim into modules/workspaces/record-share-revoke.ts (redirects.json); record-share.ts re-exports them."
     },
     {
       "from": "modules/publishing/share-canvas.ts",
@@ -6887,9 +6887,10 @@
         "saveLive"
       ],
       "to": [
-        "modules/document-model/shared-live.ts"
+        "modules/document-model/shared-live.ts",
+        "modules/workspaces/live-projections.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (share_live in modules/document-model/db-schema). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (share_live in modules/platform/db-schema, moved there from document-model so that workspaces may delete projections). dropLiveProjections and dropLiveProjectionsOfRoot (with tokenPrefix, which liveKey uses) are cut verbatim into modules/workspaces/live-projections.ts; shared-live.ts re-exports them. Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/document-model/dashboard-tiles.ts",
