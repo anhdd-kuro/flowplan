@@ -60,7 +60,7 @@ import { activityState, type UserActivity } from "@/modules/admin/user-activity-
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { explainStorage } from "@/modules/admin/limit-explain";
 import { MAX_UPLOAD_MB } from "@/modules/instance/upload-limit";
-import { MAX_RECORDING_MINUTES } from "@/modules/transcription/transcription-quota-text";
+import { MAX_RECORDING_MINUTES } from "@/modules/shared/transcription";
 
 type Local = {
   admin: boolean;

@@ -2,12 +2,10 @@
 // (meetings, up to two hours) in chunks that the server puts together
 // (app/api/transcribe/[...path]/handler.ts).
 import { serverMessage } from "@/modules/i18n/server-message";
-import type { Transcript } from "./transcribe";
+import type { Transcript } from "@/modules/shared/transcription";
 import type { TranscriptionQuotaInfo } from "./transcription-quota-text";
 
 const CHUNK = 4 * 1024 * 1024;
-// Up to this size the recording goes in one request.
-const SINGLE = 4 * 1024 * 1024;
 
 async function json(response: Response) {
   const data = await response.json().catch(() => ({}));
@@ -30,14 +28,13 @@ export async function transcribeRecording(
   pageId: string,
   { onProgress, signal, seconds }: { onProgress?: (share: number) => void; signal?: AbortSignal; seconds?: number } = {},
 ): Promise<Transcript> {
-  if (file.size <= SINGLE) {
+  if (file.size <= CHUNK) {
     const form = new FormData();
     form.set("pageId", pageId);
     form.set("file", file);
     // The length as recorded: counts against the minutes when the file does not tell (#817).
     if (seconds) form.set("seconds", String(Math.round(seconds)));
-    const data = await json(await fetch("/api/transcribe", { method: "POST", body: form, signal }));
-    return { text: String(data.text || ""), segments: Array.isArray(data.segments) ? data.segments : [], duration: data.duration, speakers: !!data.speakers };
+    return transcriptResponse(await fetch("/api/transcribe", { method: "POST", body: form, signal }));
   }
   const upload = crypto.randomUUID();
   const parts = Math.ceil(file.size / CHUNK);
@@ -53,7 +50,7 @@ export async function transcribeRecording(
     );
     onProgress?.((index + 1) / parts);
   }
-  const data = await json(
+  return transcriptResponse(
     await fetch("/api/transcribe/finish", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -61,5 +58,9 @@ export async function transcribeRecording(
       signal,
     }),
   );
+}
+
+async function transcriptResponse(response: Response): Promise<Transcript> {
+  const data = await json(response);
   return { text: String(data.text || ""), segments: Array.isArray(data.segments) ? data.segments : [], duration: data.duration, speakers: !!data.speakers };
 }

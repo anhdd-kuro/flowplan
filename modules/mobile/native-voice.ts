@@ -10,7 +10,7 @@
 //
 // The page uploads the audio and inserts the text as with a recording in
 // the browser. Safe for the browser: no server imports.
-import type { Transcript, TranscriptSegment } from "@/modules/transcription/transcribe";
+import type { Transcript, TranscriptSegment } from "@/modules/shared/transcription";
 import { nativeApp } from "@/modules/ui/native-app";
 
 export type NativeVoiceNote = {

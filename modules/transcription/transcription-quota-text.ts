@@ -1,11 +1,4 @@
-// Texts for the transcription minutes (#817, modules/transcription/transcription-quota.ts):
-// the recording dialog, the meeting block and Settings → Speicher & KI.
-// No server imports.
-import type { TranscriptionQuotaView } from "./transcription-quota";
-
-// The longest recording Flowplan takes at all (modules/transcription/transcribe.ts
-// TRANSCRIBE_MAX_SECONDS): two hours.
-export const MAX_RECORDING_MINUTES = 120;
+import type { TranscriptionQuotaView } from "@/modules/shared/transcription";
 
 type T = (de: string, en: string) => string;
 export type TranscriptionQuotaInfo = Pick<TranscriptionQuotaView, "minutes" | "usedSeconds" | "leftSeconds" | "recordingMaxSeconds" | "live" | "admin" | "resetAt">;

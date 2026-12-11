@@ -92,6 +92,7 @@ import {
   transcriptMatches,
   transcriptUnlocked,
 } from "@/modules/meetings/meeting-transcript-edit";
+import { TRANSCRIBE_MAX_SECONDS } from "@/modules/shared/transcription";
 import { minutesLeftText, minutesUsedUp } from "@/modules/transcription/transcription-quota-text";
 import { formatTimestamp } from "@/modules/shared/format-timestamp";
 import { tr } from "@/modules/i18n/locale-tag";
@@ -884,7 +885,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
                       ? t("Mikrofon und Systemton", "Microphone and system sound")
                       : t("Mikrofon", "Microphone")}
                 {recording.offline ? ` · ${t("Keine Verbindung – Teile werden nachgereicht", "No connection – pieces will be sent later")}` : ""}
-                {recording.limitMs && recording.limitMs < 2 * 60 * 60_000
+                {recording.limitMs && recording.limitMs < TRANSCRIBE_MAX_SECONDS * 1000
                   ? ` · ${t(`höchstens ${Math.floor(recording.limitMs / 60_000)} Min.`, `at most ${Math.floor(recording.limitMs / 60_000)} min`)}`
                   : ""}
               </span>

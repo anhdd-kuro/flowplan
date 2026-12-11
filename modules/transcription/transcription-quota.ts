@@ -19,6 +19,7 @@
 // reservation; on failure releaseTranscription() only removes it. A
 // reservation of a process that crashed lapses at its `expires` (the
 // request's timeout plus a margin) and is swept.
+import { MAX_RECORDING_MINUTES, type TranscriptionQuotaView } from "@/modules/shared/transcription";
 import { randomUUID } from "node:crypto";
 import { HttpError } from "@/modules/platform/http-error";
 import { and, eq, gt, lte, sql, sum } from "drizzle-orm";
@@ -28,7 +29,7 @@ import { usersTable } from "@/modules/platform/db-schema/users";
 import { transcriptionUsageTable } from "@/modules/platform/db-schema/transcription-usage";
 import { transcriptionReservationsTable } from "@/modules/platform/db-schema/transcription-reservations";
 import type { Identity } from "@/modules/shared/types";
-import { effectiveUserLimits, MAX_RECORDING_MINUTES } from "@/modules/admin/user-limits";
+import { effectiveUserLimits } from "@/modules/admin/user-limits";
 
 export type QuotaUser = Pick<Identity, "id" | "isAdmin">;
 export type TranscriptionReservation = { id: string; userId: string; month: string; seconds: number };
@@ -79,7 +80,7 @@ export async function usedTranscriptionSeconds(userId: string, now = Date.now())
 
 // What the person sees (GET /api/transcribe/quota, the recording dialog,
 // the meeting block, Settings → Account).
-export async function transcriptionQuota(user: QuotaUser, now = Date.now()) {
+export async function transcriptionQuota(user: QuotaUser, now = Date.now()): Promise<TranscriptionQuotaView> {
   const limits = await transcriptionLimits(user);
   const { used } = await usedTranscriptionSeconds(user.id, now);
   const limitSeconds = limits.minutes * 60;
@@ -96,7 +97,6 @@ export async function transcriptionQuota(user: QuotaUser, now = Date.now()) {
     resetAt: monthResetAt(now),
   };
 }
-export type TranscriptionQuotaView = Awaited<ReturnType<typeof transcriptionQuota>>;
 
 // German, as the messages: modules/i18n/i18n-errors.ts translates them.
 const minutesText = (seconds: number) => String(Math.max(0, Math.floor(seconds / 60)));
