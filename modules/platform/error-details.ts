@@ -309,7 +309,7 @@ export function captureHandledError(error: unknown, action?: string) {
   const context = requestContext();
   captureError({ method: context?.method, route: context?.route || "(no request)", action: action || context?.action, status: 500, requestId: context?.id, role: context ? roleOf(context) : "", error });
 }
-// A background worker reported a failure (modules/platform/ops-events.ts noteWorkerRun).
+// A background worker reported a failure (modules/platform/worker-run-notes.ts noteWorkerRun).
 // One that reports a failing third-party service goes to the upstream
 // failures (#514).
 export function captureWorkerError(name: string, error: unknown) {

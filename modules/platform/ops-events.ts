@@ -4,17 +4,14 @@
 // session, modules/auth/auth.ts issueSession), for the sign-in chart. Limits usually refuse inside a
 // transaction that is rolled back, so the events are written right after
 // the current synchronous work (transactions here never span an await).
-import { sql } from "drizzle-orm";
 import { orm } from "./orm";
 import { opsEventsTable } from "./db-schema/ops-events";
-import { opsWorkersTable } from "./db-schema/ops-workers";
 import { afterTransaction } from "@/modules/platform/db-driver/context";
-import { captureWorkerError } from "./error-details";
 
 export const opsEventKinds = ["login_failure", "rate_limited", "anonymous_refused", "login_success"] as const;
 export type OpsEventKind = (typeof opsEventKinds)[number];
 
-const state = globalThis as unknown as { flowplanOpsPending?: { kind: OpsEventKind; at: number }[]; flowplanOpsFlush?: boolean; flowplanOpsWriting?: Promise<void>; flowplanOpsWorkers?: Map<string, number> };
+const state = globalThis as unknown as { flowplanOpsPending?: { kind: OpsEventKind; at: number }[]; flowplanOpsFlush?: boolean; flowplanOpsWriting?: Promise<void> };
 
 export function recordOpsEvent(kind: OpsEventKind, at = Date.now()) {
   // Successful sign-ins are usage statistics: not kept while they are
@@ -27,34 +24,6 @@ export function recordOpsEvent(kind: OpsEventKind, at = Date.now()) {
   state.flowplanOpsFlush = true;
   // After an asynchronous transaction that is still open (modules/platform/db-driver).
   setImmediate(() => afterTransaction(flushOpsEvents));
-}
-
-// The last run of a background worker and its last error (kept until a
-// later run succeeds, with the time it happened).
-export async function noteWorkerRun(name: string, error?: unknown, at = Date.now()) {
-  // Frequent workers (every few seconds) write a success once a minute.
-  const written = (state.flowplanOpsWorkers ??= new Map());
-  if (error === undefined && at - (written.get(name) ?? -Infinity) < 60_000) return;
-  written.set(name, error === undefined ? at : -Infinity);
-  // A failure also goes to the error details of the monitoring (modules/platform/error-details.ts).
-  if (error !== undefined) captureWorkerError(name, error);
-  try {
-    if (error === undefined)
-      await orm
-        .insert(opsWorkersTable)
-        .values({ name, last_run: at })
-        .onConflictDoUpdate({ target: opsWorkersTable.name, set: { last_run: sql`excluded.last_run`, last_error: null, error_at: null } });
-    else
-      await orm
-        .insert(opsWorkersTable)
-        .values({ name, last_run: at, last_error: String((error as Error)?.message || error).slice(0, 300), error_at: at })
-        .onConflictDoUpdate({
-          target: opsWorkersTable.name,
-          set: { last_run: sql`excluded.last_run`, last_error: sql`excluded.last_error`, error_at: sql`excluded.error_at` },
-        });
-  } catch {
-    // The status is informative only.
-  }
 }
 
 // Writes the recorded events; resolves once they, and those of a flush

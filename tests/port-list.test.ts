@@ -362,6 +362,56 @@ test("visibleFields/readableDatabase are recorded in modules/record-access/visib
   );
 });
 
+// noteWorkerRun moved out of modules/platform/ops-events.ts into
+// modules/platform/worker-run-notes.ts: it was ops-events' only use of
+// error-details (captureWorkerError), and its callers are the workers
+// themselves, outside the database runtime cycle, so ops-events leaves
+// error-details behind and error-details leaves the cycle. Their upstream
+// origin is lib/ops-events.ts: an upstream edit to the moved name lands in
+// worker-run-notes.ts; the name that stayed (recordOpsEvent) keeps its file.
+test("noteWorkerRun is recorded in modules/platform/worker-run-notes.ts at its upstream origin", async () => {
+  const { readFileSync } = await import("node:fs");
+  const conf = (name: string) => JSON.parse(readFileSync(`.claude/skills/sync-upstream/${name}`, "utf8"));
+  const forkSets: Record<string, string[]> = {
+    "modules/platform/ops-events.ts": ["recordOpsEvent", "flushOpsEvents"],
+    "modules/platform/worker-run-notes.ts": ["noteWorkerRun"],
+  };
+  const fork = { names: (p: string) => (p in forkSets ? new Set(forkSets[p]) : null) };
+  const file = "lib/ops-events.ts";
+  const names = ["noteWorkerRun", "recordOpsEvent"];
+  const decl = (n: number) => (name: string) => `export async function ${name}() {\n  return ${n};\n}`;
+  const files = parseFiles([
+    { id: "base", file, text: lines(...names.map(decl(1))) },
+    { id: "tip", file, text: lines(...names.map(decl(2))) },
+  ]);
+  const diff = lines(
+    `diff --git a/${file} b/${file}`,
+    `--- a/${file}`,
+    `+++ b/${file}`,
+    ...names.flatMap((name, i) => [`@@ -${i * 3 + 2} +${i * 3 + 2} @@ export async function ${name}() {`, "-  return 1;", "+  return 2;"]),
+  );
+  const items = analyzeFile({
+    file,
+    status: "M",
+    forkFile: "modules/platform/ops-events.ts",
+    baseDecls: files.get("base"),
+    tipDecls: files.get("tip"),
+    hunks: parseHunks(diff).get(file),
+    fork,
+    redirects: conf("redirects.json").redirects,
+    rewrites: conf("rewrites.json").rewrites,
+  }) as Item[];
+  // noteWorkerRun's body is the fork's Drizzle version, so at its new file
+  // it classifies as rewritten there (redirect + rewrites at the destination).
+  assert.deepEqual(
+    items.map((i) => [i.declaration, i.category, i.to]),
+    [
+      ["noteWorkerRun", "rewritten", "modules/platform/worker-run-notes.ts"],
+      ["recordOpsEvent", "auto", undefined],
+    ],
+  );
+});
+
 // The lock checks moved out of modules/page-locks/page-locks.ts and
 // modules/page-locks/protected-pages.ts into the leaf
 // modules/page-locks/page-lock-check.ts, which both re-exporting files

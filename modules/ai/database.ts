@@ -34,7 +34,7 @@ import { processEmbeddings } from "./semantic";
 import { instanceAiSettings } from "./settings";
 import { resolveAi } from "./resolve";
 import { redactSecrets } from "@/modules/platform/redact";
-import { noteWorkerRun } from "@/modules/platform/ops-events";
+import { noteWorkerRun } from "@/modules/platform/worker-run-notes";
 import { enterArea } from "@/modules/platform/server-metrics";
 import {
   AI_FILL_TYPES,
