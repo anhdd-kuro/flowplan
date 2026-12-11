@@ -22,7 +22,7 @@ import { orm } from "@/modules/platform/orm";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { HttpError } from "@/modules/platform/http-error";
-import { database } from "@/modules/api/api";
+import { database } from "@/modules/databases/database-row";
 import { ct } from "@/modules/platform/content-locale";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { unwritableFieldIds } from "@/modules/record-access/field-access";

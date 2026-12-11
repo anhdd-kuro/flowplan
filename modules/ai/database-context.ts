@@ -25,7 +25,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
-import { database, rows as databaseRows } from "@/modules/api/api";
+import { database, rows as databaseRows } from "@/modules/databases/database-row";
 import { visibleFields } from "@/modules/record-access/visible-fields";
 import { visibleRows } from "@/modules/record-access/row-access";
 import type { Field, Identity, Page } from "@/modules/shared/types";

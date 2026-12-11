@@ -32,3 +32,9 @@ export function stampAutomation(user: Identity, a: Automation, before: Automatio
 export async function storeSettings(pageId: string, settings: DatabaseSettings) {
   await run("UPDATE databases SET settings=?,version=version+1 WHERE page_id=?", JSON.stringify(settings), pageId);
 }
+// What clients see: whether Git is connected, never the token or secret
+// (those come from /api/git-config for people who may edit).
+export function clientSettings(settings: DatabaseSettings) {
+  const { git, ...rest } = settings;
+  return git ? { ...rest, git: { token: "", secret: "", createdAt: git.createdAt } } : rest;
+}

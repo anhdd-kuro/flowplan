@@ -264,6 +264,83 @@ test("forgetQuotaPerson is recorded as rewritten in modules/ai/quota-forget.ts",
   );
 });
 
+// database/rows/publicRows were cut verbatim out of modules/api/api.ts into
+// modules/databases/database-row.ts (api.ts re-exports them as a facade):
+// they classify as moved there, with no rewrites.json entry naming them at
+// the origin. captureProperties was cut into
+// modules/capture/capture-properties.ts, where the fork's pairedDateField
+// replaces upstream's endFieldOf/startFieldOf: those three classify as
+// rewritten there, and its private PROPERTY_TYPES, found only in the
+// destination, as moved (derived). clientSettings (no facade) stays moved.
+test("the database-row and capture-properties cuts classify from the real redirects, rewrites and fork files", async () => {
+  const { readFileSync } = await import("node:fs");
+  const conf = (name: string) => JSON.parse(readFileSync(`.claude/skills/sync-upstream/${name}`, "utf8"));
+  const redirects = conf("redirects.json").redirects;
+  const rewrites = conf("rewrites.json").rewrites;
+  assert.equal(
+    rewrites.some((r: { from: string; names: string[] }) => r.from === "modules/api/api.ts" && r.names.some((n: string) => ["database", "rows", "publicRows"].includes(n))),
+    false,
+    "no policy rewrite for the verbatim database-row names",
+  );
+  const forkFiles = [
+    "modules/api/api.ts",
+    "modules/databases/database-row.ts",
+    "modules/databases/database-settings.ts",
+    "modules/databases/database-settings-store.ts",
+    "modules/capture/desktop-capture.ts",
+    "modules/capture/capture-properties.ts",
+  ];
+  const parsedFork = parseFiles(forkFiles.map((f) => ({ id: f, file: f, text: readFileSync(f, "utf8") })));
+  const fork = { names: (p: string) => (parsedFork.has(p) ? namesIn(parsedFork.get(p) as Decl[]) : null) };
+  const run = (file: string, forkFile: string, decls: { text: (n: number) => string[]; changed: number }[]) => {
+    const build = (n: number) => lines(...decls.flatMap((d) => d.text(n)));
+    const files = parseFiles([
+      { id: "base", file, text: build(1) },
+      { id: "tip", file, text: build(2) },
+    ]);
+    let at = 0;
+    const hunksAt = decls.map((d) => {
+      at += 1;
+      const lineNo = at + d.changed;
+      at += d.text(1).length - 1;
+      return [`@@ -${lineNo} +${lineNo} @@`, `-  return 1;`, `+  return 2;`];
+    });
+    const diff = lines(`diff --git a/${file} b/${file}`, `--- a/${file}`, `+++ b/${file}`, ...hunksAt.flat());
+    return analyzeFile({ file, status: "M", forkFile, baseDecls: files.get("base"), tipDecls: files.get("tip"), hunks: parseHunks(diff).get(file), fork, redirects, rewrites }) as Item[];
+  };
+  const fn = (name: string) => ({ text: (n: number) => [`export async function ${name}() {`, `  return ${n};`, "}"], changed: 1 });
+  const api = run("lib/api.ts", "modules/api/api.ts", [fn("database"), fn("rows"), fn("publicRows")]);
+  assert.deepEqual(
+    api.map((i) => [i.declaration, i.category, i.to]),
+    [
+      ["database", "moved", "modules/databases/database-row.ts"],
+      ["rows", "moved", "modules/databases/database-row.ts"],
+      ["publicRows", "moved", "modules/databases/database-row.ts"],
+    ],
+  );
+  const capture = run("lib/desktop-capture.ts", "modules/capture/desktop-capture.ts", [
+    { text: (n: number) => [`const PROPERTY_TYPES = ["date${n === 1 ? "" : "x"}"];`], changed: 0 },
+    fn("captureProperties"),
+    fn("endFieldOf"),
+    fn("startFieldOf"),
+  ]);
+  assert.deepEqual(
+    capture.map((i) => [i.declaration, i.category, i.to, i.derived ?? false]),
+    [
+      ["PROPERTY_TYPES", "moved", "modules/capture/capture-properties.ts", true],
+      ["captureProperties", "rewritten", "modules/capture/capture-properties.ts", false],
+      ["endFieldOf", "rewritten", "modules/capture/capture-properties.ts", false],
+      ["startFieldOf", "rewritten", "modules/capture/capture-properties.ts", false],
+    ],
+  );
+  assert.match(capture[1].note ?? "", /pairedDateField/);
+  const settings = run("lib/database-settings.ts", "modules/databases/database-settings.ts", [fn("clientSettings")]);
+  assert.deepEqual(
+    settings.map((i) => [i.declaration, i.category, i.to]),
+    [["clientSettings", "moved", "modules/databases/database-settings-store.ts"]],
+  );
+});
+
 // VECTOR_TABLE/TRIGGER/FUNCTIONS moved out of modules/platform/vector-store.ts
 // into the leaf modules/platform/vector-names.ts, which vector-store.ts
 // re-exports them from, so a pg_dump backup (modules/platform/pg-backup.ts)

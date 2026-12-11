@@ -12,7 +12,7 @@ import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { exportMarkdown, computedTypes } from "@/modules/import-export/markdown-export";
-import { database, rows as databaseRows } from "@/modules/api/api";
+import { database, rows as databaseRows } from "@/modules/databases/database-row";
 import { visibleRows } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
 import { markdownSymbol } from "@/modules/document-model/task-status";

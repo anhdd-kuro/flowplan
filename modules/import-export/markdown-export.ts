@@ -33,7 +33,7 @@ import { requirePage, pageRole, spaceRole } from "@/modules/workspaces/permissio
 import { journalDayTitlePattern } from "@/modules/journal/journal-extras";
 import { inPinJournal, lockedPageIds, pinJournalPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { encryptedPageIds, requirePlaintext, requirePlaintextSpace } from "@/modules/auth/e2ee-server";
-import { database, rows } from "@/modules/api/api";
+import { database, rows } from "@/modules/databases/database-row";
 import { relatedData } from "@/modules/database-model/related-data";
 import { computedCells } from "@/modules/database-model/database";
 import { cellText } from "@/modules/shared/cell-text";

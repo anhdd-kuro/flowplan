@@ -174,6 +174,94 @@ test("redirects.json records the page-lock checks at their upstream origins, not
   assert.deepEqual(redirect("modules/x/caller.ts", reexport, redirects), { text: reexport, notes: [] });
 });
 
+test("an importer allow-list re-points only the listed files; without one every importer moves (legacy)", () => {
+  const base = { from: "modules/api/api.ts", to: "modules/databases/database-row.ts", names: ["database", "rows"] };
+  const source = 'import { command, database, rows } from "@/modules/api/api";\n';
+  // Legacy (no importers): every importer is re-pointed, tests included.
+  assert.equal(
+    redirect("tests/some.test.ts", 'import { database } from "../modules/api/api";\n', [base]).text,
+    'import { database } from "../modules/databases/database-row";\n',
+  );
+  const allowed = [{ ...base, importers: ["modules/ai/content.ts", "modules/tasks/personal-tasks"] }];
+  // Listed (extension-insensitive both ways): the moved names split off.
+  assert.equal(
+    redirect("modules/ai/content.ts", source, allowed).text,
+    ['import { command } from "@/modules/api/api";', 'import { database, rows } from "@/modules/databases/database-row";', ""].join("\n"),
+  );
+  assert.equal(
+    redirect("modules/tasks/personal-tasks.ts", 'const { database } = await import("@/modules/api/api");\n', allowed).text,
+    'const { database } = await import("@/modules/databases/database-row");\n',
+  );
+  // Unlisted: untouched, and no CHECK BY HAND – the facade re-export is what
+  // HEAD imports there, in static, namespace, dynamic and rest forms alike.
+  for (const [file, text] of [
+    ["modules/mcp/mcp.ts", source],
+    ["tests/some.test.ts", 'import { database } from "../modules/api/api";\n'],
+    ["tests/some.test.ts", 'import * as api from "@/modules/api/api";\nvoid api.database;\n'],
+    ["tests/some.test.ts", 'const { database, ...rest } = await import("@/modules/api/api");\nvoid rest;\n'],
+  ] as const)
+    assert.deepEqual(redirect(file, text, allowed), { text, notes: [] }, file);
+  // A listed file in a form that is not rewritten is still reported.
+  const ns = 'import * as api from "@/modules/api/api";\nvoid api.database;\n';
+  const listed = redirect("modules/ai/content.ts", ns, allowed);
+  assert.equal(listed.text, ns);
+  assert.match(listed.notes[0] ?? "", /CHECK BY HAND/);
+  // An empty allow-list re-points nobody.
+  assert.deepEqual(redirect("modules/ai/content.ts", source, [{ ...base, importers: [] }]), { text: source, notes: [] });
+  // The origin facade itself is skipped either way.
+  const self = 'import { database, rows } from "@/modules/api/api";\n';
+  assert.deepEqual(redirect("modules/api/api.ts", self, allowed), { text: self, notes: [] });
+});
+
+test("a malformed importer allow-list is refused, not silently treated as no list", () => {
+  const base = { from: "modules/api/api.ts", to: "modules/databases/database-row.ts", names: ["database"] };
+  const source = 'import { database } from "@/modules/api/api";\n';
+  assert.throws(() => redirect("modules/ai/content.ts", source, [{ ...base, importers: "modules/ai/content.ts" } as never]), /importers of modules\/api\/api\.ts/);
+  assert.throws(() => redirect("modules/ai/content.ts", source, [{ ...base, importers: [42] } as never]), /importers of modules\/api\/api\.ts/);
+});
+
+test("redirects.json records the facade-preserving cuts with only their re-pointed production importers", () => {
+  const redirects = JSON.parse(readFileSync(".claude/skills/sync-upstream/redirects.json", "utf8")).redirects;
+  const databaseRow = redirects.find((r: { to: string }) => r.to === "modules/databases/database-row.ts");
+  const captureProperties = redirects.find((r: { to: string }) => r.to === "modules/capture/capture-properties.ts");
+  assert.deepEqual(databaseRow, {
+    from: "modules/api/api.ts",
+    to: "modules/databases/database-row.ts",
+    names: ["database", "publicRows", "rows"],
+    importers: [
+      "modules/ai/content.ts",
+      "modules/ai/database-context.ts",
+      "modules/ai/plan-read.ts",
+      "modules/api/row-window.ts",
+      "modules/capture/capture-fields.ts",
+      "modules/import-export/export-content.ts",
+      "modules/import-export/markdown-export.ts",
+      "modules/publishing/public-embeds.ts",
+      "modules/publishing/ui/public-page.tsx",
+    ],
+  });
+  assert.deepEqual(captureProperties, {
+    from: "modules/capture/desktop-capture.ts",
+    to: "modules/capture/capture-properties.ts",
+    names: ["captureProperties"],
+    importers: ["modules/ai/capture-suggest.ts", "modules/mobile/mobile-widget-actions.ts", "modules/tasks/personal-tasks.ts"],
+  });
+  // The facades really re-export the names, so an unlisted importer (every
+  // test, and the mixed production callers) keeps working from the origin.
+  assert.ok(readFileSync("modules/api/api.ts", "utf8").includes("export { database, publicRows, rows };"));
+  assert.ok(readFileSync("modules/capture/desktop-capture.ts", "utf8").includes("export { captureProperties };"));
+  // Listed production files are re-pointed (static and lazy dynamic alike);
+  // a test and an unlisted mixed caller are not.
+  for (const file of databaseRow.importers)
+    assert.match(redirect(file, 'import { database, rows } from "@/modules/api/api";\n', redirects).text, /database-row/, file);
+  for (const file of captureProperties.importers)
+    assert.match(redirect(file, 'const { captureProperties } = await import("@/modules/capture/desktop-capture");\n', redirects).text, /capture-properties/, file);
+  const testSource = 'import { database, captureProperties } from "@/modules/api/api";\nconst { captureProperties: cp } = await import("@/modules/capture/desktop-capture");\n';
+  assert.deepEqual(redirect("tests/field-access.test.ts", testSource, redirects), { text: testSource, notes: [] });
+  const mixed = 'import { command, database } from "@/modules/api/api";\n';
+  assert.deepEqual(redirect("modules/mcp/mcp.ts", mixed, redirects), { text: mixed, notes: [] });
+});
+
 test("redirects.json lists the dropdown menu package and its fork file exists", () => {
   const map = JSON.parse(readFileSync(".claude/skills/sync-upstream/redirects.json", "utf8")) as { packages: { from: string; to: string }[] };
   const entry = map.packages.find((p) => p.from === "@radix-ui/react-dropdown-menu");

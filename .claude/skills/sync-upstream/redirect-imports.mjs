@@ -17,6 +17,13 @@
 // staying names becomes two, the moved names on the next line; a remaining
 // import of only `type X` names becomes `import type { X }`. Files under
 // modules/ and app/ get an @/ specifier, others a relative one.
+// An entry may carry `importers`: fork paths that alone are re-pointed
+// (extension-insensitive; `[]` re-points none). Without it every importer
+// is re-pointed, as before. A facade-preserving cut lists only the
+// production importers its extraction re-pointed: the origin file keeps
+// importing/re-exporting the names (it is skipped either way, being
+// `from`), every other importer – tests included – keeps importing the
+// facade, and no CHECK BY HAND note is raised for a skipped file.
 // Not rewritten, but reported as CHECK BY HAND when the file mentions a
 // moved name: namespace imports, re-exports, require(), import("…").Type,
 // a destructuring with a rest element.
@@ -172,10 +179,19 @@ export function redirect(file, text, redirects, packages = []) {
   const swapped = redirectPackages(file, text, packages);
   let out = swapped.text;
   const notes = [...swapped.notes];
-  for (const { from, to, names } of redirects) {
+  for (const { from, to, names, importers } of redirects) {
     const moved = new Set(names);
     const fromStem = strip(from), toStem = strip(to);
     if (strip(file) === fromStem || !out.includes(path.posix.basename(fromStem))) continue;
+    // Optional importer allow-list (fork paths; absent = every importer,
+    // the historical behaviour). A file it does not list is left alone
+    // entirely – no rewrite and no CHECK BY HAND note, because the
+    // facade's re-export is exactly what it imports at HEAD.
+    if (importers !== undefined) {
+      if (!Array.isArray(importers) || importers.some((i) => typeof i !== "string"))
+        throw new Error(`redirects.json: importers of ${from} → ${to} must be an array of fork paths`);
+      if (!importers.some((i) => strip(i) === strip(file))) continue;
+    }
     const re = new RegExp(
       `(^[ \\t]*)(import\\s+(?:type\\s+)?\\{|(?:const|let)\\s*\\{)([^}]*)(\\}\\s*(?:from\\s*|=\\s*await\\s+import\\s*\\(\\s*))(["'])([^"'\\n]*${esc(path.posix.basename(fromStem))}(?:\\.[a-z]+)?)\\5(\\s*\\)?;?)`,
       "gm",

@@ -149,7 +149,7 @@ async function captureText(user: Identity, action: "capture.note" | "capture.tas
       if (input.due && due) {
         const version = await versionOf(created.rowId);
         // The other end of a range the same day: an all-day item (#1038).
-        const { captureProperties } = await import("@/modules/capture/desktop-capture");
+        const { captureProperties } = await import("@/modules/capture/capture-properties");
         const cells = allDayRange(await captureProperties(user, page), { [due.id]: input.due });
         await command(writer, { action: "row.update", pageId: page.id, rowId: created.rowId, version, cells }, true);
       }

@@ -1679,6 +1679,7 @@
       "from": "modules/databases/database-settings.ts",
       "to": "modules/databases/database-settings-store.ts",
       "names": [
+        "clientSettings",
         "databaseSettings",
         "storeSettings",
         "stampAutomation"
@@ -1731,6 +1732,38 @@
       "to": "modules/platform/worker-run-notes.ts",
       "names": [
         "noteWorkerRun"
+      ]
+    },
+    {
+      "from": "modules/api/api.ts",
+      "to": "modules/databases/database-row.ts",
+      "names": [
+        "database",
+        "publicRows",
+        "rows"
+      ],
+      "importers": [
+        "modules/ai/content.ts",
+        "modules/ai/database-context.ts",
+        "modules/ai/plan-read.ts",
+        "modules/api/row-window.ts",
+        "modules/capture/capture-fields.ts",
+        "modules/import-export/export-content.ts",
+        "modules/import-export/markdown-export.ts",
+        "modules/publishing/public-embeds.ts",
+        "modules/publishing/ui/public-page.tsx"
+      ]
+    },
+    {
+      "from": "modules/capture/desktop-capture.ts",
+      "to": "modules/capture/capture-properties.ts",
+      "names": [
+        "captureProperties"
+      ],
+      "importers": [
+        "modules/ai/capture-suggest.ts",
+        "modules/mobile/mobile-widget-actions.ts",
+        "modules/tasks/personal-tasks.ts"
       ]
     }
   ],
