@@ -46,7 +46,7 @@ import { StepDialog, type StepDialogStep } from "@/modules/ui/ui/step-dialog";
 import { Switch } from "@/modules/ui/ui/form-primitives";
 import { showToast } from "@/modules/ui/ui/toast";
 import { useAdminData } from "./admin-context";
-import { RunProgress, SpaceText, type SftpState, type SftpTest } from "./admin/sftp-backup";
+import { RunProgress, SpaceText, type SftpState, type SftpTest } from "./admin/sftp-backup-parts";
 import { CopyBlock, CopyValue, SetupNote, SetupSummary, SetupTiles, type SummaryRow } from "@/modules/settings-kit/ui/setup-wizard-parts";
 
 type T = (de: string, en: string) => string;
