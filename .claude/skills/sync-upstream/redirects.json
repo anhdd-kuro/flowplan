@@ -1580,6 +1580,29 @@
         "SHEET_HANDLE",
         "SheetDragOptions"
       ]
+    },
+    {
+      "from": "modules/page-locks/page-locks.ts",
+      "to": "modules/page-locks/page-lock-check.ts",
+      "names": [
+        "settingsRow",
+        "PageLock",
+        "pageLock",
+        "journalUnlock",
+        "lockingJournal",
+        "journalLocked",
+        "requireUnlocked"
+      ]
+    },
+    {
+      "from": "modules/page-locks/protected-pages.ts",
+      "to": "modules/page-locks/page-lock-check.ts",
+      "names": [
+        "PROTECTED_LOCKED",
+        "PROTECTED_TOKEN",
+        "spaceUnlocked",
+        "unlockedUntil"
+      ]
     }
   ],
   "packages": [

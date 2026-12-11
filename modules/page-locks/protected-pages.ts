@@ -37,11 +37,17 @@ import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { failuresSince } from "@/modules/auth/local-auth";
 import { isGuest, memberRole, pageRole, spaceRole } from "@/modules/workspaces/permissions";
-import { keepUntil } from "@/modules/platform/read-memo";
 import type { Identity, Page, Space } from "@/modules/shared/types";
+import { PROTECTED_LOCKED, PROTECTED_TOKEN, spaceUnlocked, unlockedUntil } from "./page-lock-check";
 import { PROTECTABLE_KINDS } from "./protected-kinds";
 import { closeUnlockedStreams } from "./unlock-streams";
 import { pagesChanged } from "@/modules/workspaces/workspace-live";
+
+// Whether a protected space is unlocked in this session (and the wording
+// for a page still closed) lives in modules/page-locks/page-lock-check.ts,
+// which the lock checks import without loading this module; re-exported
+// here for this module's callers.
+export { PROTECTED_LOCKED, PROTECTED_TOKEN, spaceUnlocked, unlockedUntil };
 
 export const PROTECT_UNLOCK_MS = 15 * 60_000;
 // Renewed at most once a minute while the person keeps opening the pages.
@@ -51,8 +57,6 @@ const BURST = 5,
   PER_DAY = 20,
   DAY_MS = 86_400_000;
 
-export const PROTECTED_LOCKED = "Diese Seite ist geschützt. Entsperre sie mit dem Schutzpasswort des Bereichs.";
-export const PROTECTED_TOKEN = "Diese Seite ist geschützt. API-Tokens und MCP können geschützte Seiten nicht lesen.";
 export const PROTECTION_RESET_STEP_UP = "Bitte bestätige das Zurücksetzen des Schutzpassworts zur Sicherheit noch einmal.";
 export const PROTECTION_SESSION_ONLY = "Entsperren geht nur im Browser oder in der App, nicht mit einem API-Token.";
 export const NO_PROTECTION_PASSWORD = "Dieser Bereich hat kein Schutzpasswort.";
@@ -113,21 +117,6 @@ async function spaceRow(spaceId: string) {
 
 // ---- Unlocking ----
 
-export async function spaceUnlocked(user: Identity, spaceId: string, now = Date.now()) {
-  const until = await unlockedUntil(user, spaceId, now);
-  // An answer kept for its unchanged refresh ends with the unlock.
-  if (until !== null) keepUntil(until);
-  return until !== null;
-}
-export async function unlockedUntil(user: Identity, spaceId: string, now = Date.now()) {
-  if (user.apiScope || !user.unlockKey) return null;
-  const [row] = await orm
-    .select({ until: spaceUnlocksTable.until })
-    .from(spaceUnlocksTable)
-    .where(and(eq(spaceUnlocksTable.session_key, user.unlockKey), eq(spaceUnlocksTable.space_id, spaceId), eq(spaceUnlocksTable.user_id, user.id), gt(spaceUnlocksTable.until, now)))
-    .limit(1);
-  return row ? Number(row.until) : null;
-}
 async function unlockFor(user: Identity, spaceId: string, now = Date.now()) {
   if (!user.unlockKey || user.apiScope) throw new HttpError(403, PROTECTION_SESSION_ONLY);
   await orm.delete(spaceUnlocksTable).where(lt(spaceUnlocksTable.until, now));
