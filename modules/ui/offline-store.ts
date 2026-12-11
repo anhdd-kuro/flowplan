@@ -13,6 +13,13 @@ export const DATA_CACHE = "flowplan-data-v1",
   OFFLINE_MARKER = "/__flowplan-offline";
 // Fired on window after the marker changed (modules/offline/ui/offline.ts).
 export const OFFLINE_CHANGED = "flowplan:offline-changed";
+// The caches of the app's own files, one per build (modules/offline/offline-assets.ts),
+// and of the shipped draw.io, one per version (modules/drawio/drawio-offline.ts):
+// switching offline use off removes them (modules/ui/offline-disable.ts).
+export const STATIC_CACHE_PREFIX = "flowplan-static-";
+export const DRAWIO_CACHE_PREFIX = "flowplan-drawio-";
+export const isStaticCache = (name: string) => name.startsWith(STATIC_CACHE_PREFIX);
+export const isDrawioCache = (name: string) => name.startsWith(DRAWIO_CACHE_PREFIX);
 
 export type StoredEntry = {
   status: number;

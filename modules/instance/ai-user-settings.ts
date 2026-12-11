@@ -1,9 +1,11 @@
 // One person's AI settings as stored (their scope above all: whether the
 // AI may read everything or only what they selected), and the provider
-// shape they are written with. Cut out of ./settings.ts so the AI access
-// check (./access-read.ts) reads the scope without loading the instance
-// settings, the key handling and the provider transport; settings
-// imports the block back and re-exports it.
+// shape they are written with. Cut out of modules/ai/settings.ts so the AI
+// access check (modules/ai/access-read.ts) reads the scope without loading
+// the key handling and the provider transport; settings imports the block
+// back and re-exports it. In instance, with the instance settings
+// (./ai-instance-settings.ts, which needs the provider shape), so the
+// administration below the AI module reads them too.
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";

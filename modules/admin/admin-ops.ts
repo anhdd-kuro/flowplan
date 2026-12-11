@@ -32,7 +32,7 @@ import { mailStatus } from "@/modules/notifications/mail";
 import { scheduledBackupStatus } from "./scheduled-backup";
 import { markdownExportStatus } from "./scheduled-markdown-export";
 import { ldapStatus } from "@/modules/auth/ldap-auth";
-import { instanceAiSettings } from "@/modules/ai/settings";
+import { instanceAiSettings } from "@/modules/instance/ai-instance-settings";
 import { anonymousBytesToday } from "@/modules/platform/anonymous-budget";
 import { sealSecret } from "@/modules/platform/secret-box";
 import { sweepSecurityEvents } from "@/modules/auth/security-events";

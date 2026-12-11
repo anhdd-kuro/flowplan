@@ -183,15 +183,8 @@ function presenceHere(pageId: string, rowId: string | null | undefined, from?: s
     }
 }
 
-// What this hub holds (the server metrics, modules/platform/server-metrics.ts): the
-// documents someone has open live and the connections to them (members'
-// editors and guests on share links).
-export function liveHubCounts() {
-  let connections = 0;
-  for (const set of documents.values()) connections += set.size;
-  for (const set of prefixes.values()) connections += set.size;
-  return { documents: documents.size, connections };
-}
+// What this hub holds (the server metrics) is counted by
+// modules/platform/live-counts.ts from the two maps above.
 
 export function watchDocument(key: string, clientId: string, send: (event: string) => void) {
   let listeners = documents.get(key);

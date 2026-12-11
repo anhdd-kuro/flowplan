@@ -59,7 +59,7 @@ export const USER_REFERENCES: Record<string, MergeStrategy> = {
   "scim_users.user_id": "custom",
   // AI counts per person (modules/platform/metrics.ts forgetAiPerson): kept without a person.
   "metrics_ai_usage.user_id": "custom",
-  // AI quota usage (modules/ai/quota-forget.ts forgetQuotaPerson, from forgetAiPerson):
+  // AI quota usage (modules/platform/quota-forget.ts forgetQuotaPerson, from forgetAiPerson):
   // kept in the instance's totals without a person.
   "ai_quota_usage.user_id": "custom",
   // The continuation after the quota (schema 122): forgotten with the person.

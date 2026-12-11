@@ -11,7 +11,7 @@ import { z } from "zod";
 import { and, asc, eq, gte, inArray, isNull, like, lt, not, sql } from "drizzle-orm";
 import { audit } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
-import { aiQuotaUsageTable } from "./db-schema/ai-quota-usage";
+import { aiQuotaUsageTable } from "@/modules/platform/db-schema/ai-quota-usage";
 import { aiModelRulesTable } from "@/modules/platform/db-schema/ai-model-rules";
 import { aiQuotaRulesTable } from "@/modules/platform/db-schema/ai-quota-rules";
 import { groupMembersTable } from "@/modules/platform/db-schema/group-members";

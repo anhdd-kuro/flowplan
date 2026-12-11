@@ -8149,17 +8149,17 @@
       "to": [
         "modules/ai/quota.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ai_quota_usage, ai_quota_after_usage and ai_quota_alerts in modules/ai/db-schema, the others in modules/platform/db-schema); notGuest() (new) is the NOT EXISTS of fullMember, the alert upsert counts its change with changes(). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's. alertInstance() dispatches through the slot of modules/notifications/push-dispatch.ts (dispatchPushNow, which push.ts registers at load) instead of importing push.ts; the administrators' notification rows are inserted before the call, as before, and the notifications trigger queues their push_deliveries in the same transaction."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ai_quota_alerts in modules/ai/db-schema, the others, ai_quota_usage and ai_quota_after_usage included, in modules/platform/db-schema); notGuest() (new) is the NOT EXISTS of fullMember, the alert upsert counts its change with changes(). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's. alertInstance() dispatches through the slot of modules/notifications/push-dispatch.ts (dispatchPushNow, which push.ts registers at load) instead of importing push.ts; the administrators' notification rows are inserted before the call, as before, and the notifications trigger queues their push_deliveries in the same transaction."
     },
     {
-      "from": "modules/ai/quota-forget.ts",
+      "from": "modules/platform/quota-forget.ts",
       "names": [
         "forgetQuotaPerson"
       ],
       "to": [
-        "modules/ai/quota-forget.ts"
+        "modules/platform/quota-forget.ts"
       ],
-      "note": "Drizzle: moved from quota.ts (redirects.json); the SQL of forgetQuotaPerson is the query builder (modules/platform/orm.ts) over the generated schema. Port an upstream SQL change into the query there; the column names are the SQL's."
+      "note": "Drizzle: moved from quota.ts (redirects.json), then from modules/ai into platform with the tables ai_quota_usage and ai_quota_after_usage (platform/db-schema; modules/platform/metrics.ts forgetAiPerson calls it); the SQL of forgetQuotaPerson is the query builder (modules/platform/orm.ts) over the generated schema. Port an upstream SQL change into the query there; the column names are the SQL's."
     },
     {
       "from": "modules/ai/admin-rule.ts",
@@ -20193,6 +20193,7 @@
         "start-capture-done"
       ],
       "to": [
+        "modules/app-shell/ui/start-gate.tsx",
         "modules/capture/ui/start-capture.tsx",
         "modules/capture/ui/quick-capture.tsx",
         "modules/ui/ui/tailwind.css"
@@ -20609,6 +20610,26 @@
         "modules/app-shell/ui/host-registration.ts"
       ],
       "note": "Layering: undoFor of the shell's undo.ts is the slot \"undoFor\" (slot() of modules/ui/host-slots.ts) instead of import(\"@/modules/app-shell/undo\"); the types of its arguments come from the slot."
+    },
+    {
+      "from": "modules/document-model/document-live.ts",
+      "names": [
+        "liveHubCounts"
+      ],
+      "to": [
+        "modules/platform/live-counts.ts"
+      ],
+      "note": "Layering: the server metrics (platform) count the live hub from its globalThis maps (flowplanDocuments, flowplanDocumentPrefixes) in modules/platform/live-counts.ts instead of importing document-live.ts; the count is unchanged and 0 while the hub has not loaded. An upstream change to the hub's counting goes into live-counts.ts."
+    },
+    {
+      "from": "modules/workspaces/workspace-live.ts",
+      "names": [
+        "workspaceLiveCount"
+      ],
+      "to": [
+        "modules/platform/live-counts.ts"
+      ],
+      "note": "Layering: the server metrics (platform) count the open workspace channels from the hub's globalThis state (flowplanWorkspaceLive.listeners) in modules/platform/live-counts.ts instead of importing workspace-live.ts. An upstream change to what counts goes into live-counts.ts."
     }
   ]
 }

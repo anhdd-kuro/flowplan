@@ -1,8 +1,10 @@
 import { DRAWIO_OFFLINE_LIST, type DrawioConfig } from "../document-model/drawio";
+import { DRAWIO_CACHE_PREFIX, isDrawioCache } from "@/modules/ui/offline-store";
 
-const DRAWIO_CACHE_PREFIX = "flowplan-drawio-";
+// The prefix and isDrawioCache are in modules/ui/offline-store.ts (switching
+// offline use off removes these caches).
+export { isDrawioCache };
 export const drawioCacheName = (version: string) => `${DRAWIO_CACHE_PREFIX}${version}`;
-export const isDrawioCache = (name: string) => name.startsWith(DRAWIO_CACHE_PREFIX);
 // draw.io's texts in the editor's language (resources/dia_<lang>.txt;
 // English is dia.txt).
 export const drawioLanguageFile = (lang: string | undefined) =>

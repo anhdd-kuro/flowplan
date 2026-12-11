@@ -1578,7 +1578,7 @@
     },
     {
       "from": "modules/ai/quota.ts",
-      "to": "modules/ai/quota-forget.ts",
+      "to": "modules/platform/quota-forget.ts",
       "names": [
         "forgetQuotaPerson"
       ]
@@ -2441,7 +2441,7 @@
     },
     {
       "from": "modules/ai/settings.ts",
-      "to": "modules/ai/user-settings.ts",
+      "to": "modules/instance/ai-user-settings.ts",
       "names": [
         "AiProviderSettings",
         "AiUserSettings",
@@ -3798,6 +3798,54 @@
       ],
       "importers": [
         "modules/databases/page-open.ts"
+      ]
+    },
+    {
+      "from": "modules/ai/settings.ts",
+      "to": "modules/instance/ai-instance-settings.ts",
+      "names": [
+        "AI_CURRENCIES",
+        "AiInstanceSettings",
+        "AiPrice",
+        "aiInstanceSchema",
+        "aiPriceSchema",
+        "instanceAiSettings"
+      ],
+      "importers": [
+        "modules/admin/admin-ops.ts",
+        "modules/admin/admin-summary.ts"
+      ]
+    },
+    {
+      "from": "modules/offline/ui/offline.ts",
+      "to": "modules/ui/offline-disable.ts",
+      "names": [
+        "disableOffline"
+      ],
+      "importers": [
+        "modules/offline/ui/offline-settings.tsx",
+        "modules/auth/ui/sign-out.ts"
+      ]
+    },
+    {
+      "from": "modules/offline/offline-assets.ts",
+      "to": "modules/ui/offline-store.ts",
+      "names": [
+        "isStaticCache"
+      ]
+    },
+    {
+      "from": "modules/drawio/drawio-offline.ts",
+      "to": "modules/ui/offline-store.ts",
+      "names": [
+        "isDrawioCache"
+      ]
+    },
+    {
+      "from": "modules/capture/ui/start-capture.tsx",
+      "to": "modules/app-shell/ui/start-gate.tsx",
+      "names": [
+        "StartGate"
       ]
     }
   ],

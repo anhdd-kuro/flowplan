@@ -36,6 +36,7 @@ import { metricsHourTable } from "./db-schema/metrics-hour";
 import { metricsMinuteTable } from "./db-schema/metrics-minute";
 import { metricsPushTable } from "./db-schema/metrics-push";
 import { metricsRoutesTable } from "./db-schema/metrics-routes";
+import { forgetQuotaPerson } from "./quota-forget";
 
 const MINUTE = 60_000,
   HOUR = 3_600_000,
@@ -594,7 +595,6 @@ export async function forgetAiPerson(userId: string) {
     .onConflictDoUpdate({ target: AI_USAGE_KEY, set: AI_USAGE_ADDED });
   await orm.delete(mu).where(eq(mu.user_id, userId));
   // The AI quota's counts and rule (#382) likewise.
-  const { forgetQuotaPerson } = await import("@/modules/ai/quota-forget");
   await forgetQuotaPerson(userId);
 }
 

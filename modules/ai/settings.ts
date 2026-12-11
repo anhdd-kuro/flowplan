@@ -28,7 +28,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { and, eq, sql } from "drizzle-orm";
 import { audit } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
-import { aiInstanceTable } from "./db-schema/ai-instance";
+import { aiInstanceTable } from "@/modules/platform/db-schema/ai-instance";
 import { aiUserPolicyTable } from "./db-schema/ai-user-policy";
 import { aiUserSettingsTable } from "@/modules/platform/db-schema/ai-user-settings";
 import { usersTable } from "@/modules/platform/db-schema/users";
@@ -38,17 +38,13 @@ import { AI_DEFAULTS, AI_FEATURE_IDS, AI_PROVIDER_KINDS, DEVICE_AI_MODES, FEATUR
 import { keyHint, openSecret, sealSecret, secretsKeySource } from "@/modules/platform/secrets";
 import { userAiKeyAad } from "@/modules/platform/sealed-values";
 import { checkAiUrl } from "./transport";
-import { aiFeatureFlags, aiProviderSchema, userAiSettings, userRow, userSchema, type AiProviderSettings, type AiUserSettings, type Row } from "./user-settings";
+import { aiFeatureFlags, aiProviderSchema, userAiSettings, userRow, userSchema, type AiProviderSettings, type AiUserSettings, type Row } from "@/modules/instance/ai-user-settings";
+import { AI_CURRENCIES, aiInstanceSchema, aiPriceSchema, envProvider, instanceAiSettings, instanceRow, type AiInstanceSettings, type AiPrice } from "@/modules/instance/ai-instance-settings";
 
 export { aiFeatureFlags, aiProviderSchema, userAiSettings, type AiProviderSettings, type AiUserSettings };
+// The instance settings read: modules/instance/ai-instance-settings.ts.
+export { AI_CURRENCIES, aiInstanceSchema, aiPriceSchema, instanceAiSettings, type AiInstanceSettings, type AiPrice };
 
-export const AI_CURRENCIES = ["EUR", "USD", "CHF", "GBP"] as const;
-export const aiPriceSchema = z.object({
-  model: z.string().trim().min(1).max(120),
-  input: z.number().min(0).max(100_000),
-  output: z.number().min(0).max(100_000),
-});
-export type AiPrice = z.infer<typeof aiPriceSchema>;
 // The cost of tokens of a model with its price per million tokens; null
 // without a price. Model names compare ignoring case and the "models/" prefix.
 export const priceKey = (model: string) => model.trim().toLowerCase().replace(/^models\//, "");
@@ -60,34 +56,7 @@ export function costOf(prices: AiPrice[], model: string, tokensIn: number, token
 // How capable a model counts: its price for a million tokens in and out,
 // -1 without one (unpriced below priced).
 export const priceRank = (prices: AiPrice[], model: string) => costOf(prices, model, 1e6, 1e6) ?? -1;
-// Also the shape of the instance settings file's "ai" section (modules/admin-console/settings-file.ts).
-export const aiInstanceSchema = z.object({
-  enabled: z.boolean(),
-  provider: aiProviderSchema.nullable(),
-  access: z.enum(["everyone", "selected"]),
-  guests: z.boolean(),
-  userProviders: z.boolean(),
-  features: aiFeatureFlags,
-  // Semantic search for "ask": embeddings of the workspace content with the
-  // instance's embedding model (modules/ai/semantic.ts). Off unless switched on.
-  semanticSearch: z.boolean().default(false),
-  // Apple's on-device model in the apps for the light actions (modules/ai/
-  // device.ts): independent of the switch above – nothing reaches this
-  // server or a provider. On unless switched off.
-  device: z.boolean().default(true),
-  // API tokens with the "KI und Transkription" permission (#199,
-  // modules/auth/api-tokens.ts) may use AI, transcription and meeting notes. On
-  // unless switched off; each token still needs the permission.
-  tokens: z.boolean().default(true),
-  // Prices per million input and output tokens per model, entered by the
-  // administrators (no price list is fetched) – for the estimated costs of
-  // the AI statistics (modules/ai/ai-statistics.ts). Without a price: tokens only.
-  prices: z.array(aiPriceSchema).max(50).default([]),
-  currency: z.enum(AI_CURRENCIES).default("EUR"),
-});
-export type AiInstanceSettings = z.infer<typeof aiInstanceSchema>;
 
-const on = (value: string | undefined) => /^(1|on|true|yes)$/i.test(value?.trim() || "");
 // API keys go into HTTP headers: printable ASCII only, no spaces.
 const apiKeySchema = z.string().trim().min(8).max(1000).regex(/^[\x21-\x7e]+$/, "Ungültiger API-Schlüssel.");
 const sameEndpoint = (a: { kind: string; baseUrl: string }, b: { kind: string; baseUrl: string }) =>
@@ -96,31 +65,6 @@ export const normalizeUrl = (kind: AiProviderKind, url: string) => (url.trim() |
 
 // ---- Environment ----
 
-function envProvider(): AiProviderSettings | null {
-  const raw = process.env.FLOWPLAN_AI_PROVIDER?.trim().toLowerCase();
-  const kind = (AI_PROVIDER_KINDS as readonly string[]).includes(raw || "") ? (raw as AiProviderKind) : process.env.OLLAMA_URL?.trim() ? "ollama" : null;
-  if (!kind) return null;
-  return {
-    kind,
-    baseUrl: process.env.FLOWPLAN_AI_BASE_URL?.trim() || (kind === "ollama" ? process.env.OLLAMA_URL?.trim() : "") || AI_DEFAULTS[kind].baseUrl,
-    model: process.env.FLOWPLAN_AI_MODEL?.trim() || AI_DEFAULTS[kind].model,
-    embeddingModel: process.env.FLOWPLAN_AI_EMBEDDING_MODEL?.trim() ?? AI_DEFAULTS[kind].embeddingModel,
-    ...envReasoningEffort(kind),
-  };
-}
-// FLOWPLAN_AI_REASONING_EFFORT (#1048): only for an OpenAI-compatible
-// provider; an invalid value is ignored (and reported once).
-let reportedEffort = false;
-function envReasoningEffort(kind: AiProviderKind): { reasoningEffort?: string } {
-  const raw = process.env.FLOWPLAN_AI_REASONING_EFFORT?.trim();
-  if (!raw || kind !== "openai") return {};
-  const value = reasoningEffortValue(raw);
-  if (!value && !reportedEffort) {
-    reportedEffort = true;
-    console.error("FLOWPLAN_AI_REASONING_EFFORT ist ungültig (nur a–z, _ und -, höchstens 32 Zeichen) und wird ignoriert.");
-  }
-  return value ? { reasoningEffort: value } : {};
-}
 function envKey(): string {
   let key = process.env.FLOWPLAN_AI_API_KEY?.trim() || "";
   const file = process.env.FLOWPLAN_AI_API_KEY_FILE?.trim();
@@ -132,44 +76,11 @@ function envKey(): string {
     }
   return key;
 }
-function envDefaults(): AiInstanceSettings {
-  const listed = process.env.FLOWPLAN_AI_FEATURES?.trim();
-  const features = listed ? listed.split(",").map((s) => s.trim()) : AI_FEATURE_IDS;
-  return {
-    enabled: on(process.env.FLOWPLAN_AI),
-    provider: envProvider(),
-    access: process.env.FLOWPLAN_AI_ACCESS?.trim() === "selected" ? "selected" : "everyone",
-    guests: on(process.env.FLOWPLAN_AI_GUESTS),
-    userProviders: on(process.env.FLOWPLAN_AI_USER_PROVIDERS),
-    semanticSearch: on(process.env.FLOWPLAN_AI_SEMANTIC_SEARCH),
-    device: !/^(0|off|false|no)$/i.test(process.env.FLOWPLAN_AI_DEVICE?.trim() || ""),
-    tokens: !/^(0|off|false|no)$/i.test(process.env.FLOWPLAN_AI_TOKENS?.trim() || ""),
-    // A listed older feature brings its newer ones along (FEATURE_DEFAULTS).
-    features: Object.fromEntries(AI_FEATURE_IDS.map((id) => [id, features.includes(id) || (!!FEATURE_DEFAULTS[id] && features.includes(FEATURE_DEFAULTS[id]!))])) as Record<AiFeature, boolean>,
-    prices: [],
-    currency: "EUR",
-  };
-}
 
 // ---- Instance ----
 
 const INSTANCE_KEY_AAD = "ai-key:instance";
 const ai = aiInstanceTable;
-const instanceRow = async (): Promise<Row | undefined> =>
-  (await orm.select({ config: ai.config, key_cipher: ai.key_cipher, key_hint: ai.key_hint }).from(ai).where(eq(ai.id, 1)).limit(1))[0];
-// Read on every use (route handlers run as separate module instances).
-export async function instanceAiSettings(): Promise<AiInstanceSettings> {
-  const defaults = envDefaults();
-  let stored: Record<string, unknown> = {};
-  try {
-    stored = JSON.parse((await instanceRow())?.config || "{}");
-  } catch {}
-  // Features the environment lists count as set (FLOWPLAN_AI_FEATURES).
-  const listed = process.env.FLOWPLAN_AI_FEATURES?.trim() ? defaults.features : {};
-  const features = withFeatureDefaults({ ...defaults.features, ...((stored.features as object) || {}) }, { ...listed, ...((stored.features as object) || {}) });
-  const parsed = aiInstanceSchema.safeParse({ ...defaults, ...stored, features });
-  return parsed.success ? parsed.data : defaults;
-}
 export const featureAllowed = (settings: AiInstanceSettings, feature: AiFeature) => settings.features[feature] !== false;
 // The feature switches as saved (without those that only follow another).
 function storedFeatures(config: string | undefined): object | undefined {
