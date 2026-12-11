@@ -71,7 +71,7 @@ import { fixedLanguage } from "@/modules/i18n/user-locale";
 import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
 import { personJobs } from "@/modules/platform/background-jobs";
 import { activeAlerts, workerStatuses } from "@/modules/admin/admin-ops";
-import { diskUsage, liveNumbers } from "@/modules/admin/metrics";
+import { diskUsage, liveNumbers } from "@/modules/platform/metrics";
 import { scheduledBackupStatus } from "@/modules/admin/scheduled-backup";
 import { stopRunning } from "@/modules/timetracking/time-tracking";
 import { transcriptionEnabled } from "@/modules/transcription/transcribe";

@@ -10,9 +10,9 @@
 // get their copy, so admin-ops.ts need not import the messengers itself.
 import { and, eq } from "drizzle-orm";
 import { changes, orm } from "@/modules/platform/orm";
-import { opsAlertsTable } from "@/modules/admin/db-schema/ops-alerts";
+import { opsAlertsTable } from "@/modules/platform/db-schema/ops-alerts";
 import { opsMessengerAdmins, queueOpsAlert } from "@/modules/notifications/messengers";
-import { deliver, storedAlerts, type AlertEvent } from "./ops-alerts";
+import { deliver, storedAlerts, type AlertEvent } from "@/modules/instance/ops-alerts";
 
 const alerts = opsAlertsTable;
 

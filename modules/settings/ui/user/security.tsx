@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { CheckCircle, Circle, Info, ShieldCheck, ShieldWarning, WarningCircle } from "@phosphor-icons/react";
 import type { MySecurity, SecurityCheck } from "@/modules/auth/my-security";
-import { securityKinds, type SecurityKind } from "@/modules/auth/security-kinds";
+import { securityKinds, type SecurityKind } from "@/modules/i18n/security-kinds";
 import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";

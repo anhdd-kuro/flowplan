@@ -1,5 +1,5 @@
 "use client";
-import { postUpload } from "@/modules/files/upload-progress";
+import { postUpload } from "@/modules/ui/upload-progress";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useEffect, useId, useRef, useState } from "react";
@@ -36,7 +36,7 @@ import type { InkDoc } from "@/modules/shared/ink/model";
 const CoverDraw = dynamic(() => import("./cover-draw"), { ssr: false });
 
 // Whether each of the page's images is used, from the media library
-// (GET /api/media?page=…, modules/files/file-usage.ts): at most this many calls of 60.
+// (GET /api/media?page=…, modules/workspaces/file-usage.ts): at most this many calls of 60.
 const USAGE_CALLS = 10;
 type Usage = Map<string, Pick<MediaItem, "unused" | "canDelete">>;
 

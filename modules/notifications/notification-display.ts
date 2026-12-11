@@ -4,7 +4,7 @@
 // group, the main action and what counts as "the same" for collapsing.
 // Rows without a subtype (older ones, kinds that only carry a text) show
 // their `body` as it is (translated where the server's catalogue knows it).
-import { securityDetail, securityRules, type SecurityRule } from "@/modules/auth/security-kinds";
+import { securityDetail, securityRules, type SecurityRule } from "@/modules/i18n/security-kinds";
 import { isNotificationSubtype, notificationCategory, type NotificationCategory, type NotificationSubtype } from "@/modules/platform/notification-kinds";
 import type { Bootstrap } from "@/modules/shared/types";
 

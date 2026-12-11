@@ -1,6 +1,6 @@
 // A deleted or merged account's AI quota (modules/ai/quota.ts): its usage
 // stays in the instance's totals without a person; its own rule goes. Out
-// of the quota file so the account deletion (modules/admin/metrics.ts)
+// of the quota file so the account deletion (modules/platform/metrics.ts)
 // does not import the whole quota.
 import { and, eq, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
@@ -14,7 +14,7 @@ const afterUsage = aiQuotaAfterUsageTable;
 const quotaRulesT = aiQuotaRulesTable;
 const excluded = (column: string) => sql.raw(`excluded."${column}"`);
 
-// A deleted or merged account (modules/admin/metrics.ts forgetAiPerson): its usage
+// A deleted or merged account (modules/platform/metrics.ts forgetAiPerson): its usage
 // stays in the instance's totals without a person; its own rule goes.
 export async function forgetQuotaPerson(userId: string) {
   await orm

@@ -8,7 +8,7 @@ import type { Identity } from "@/modules/shared/types";
 import { requireAiRead } from "./access";
 import { AI_REASON_TEXT, AI_STREAM_ERROR_MARK, type AiFeature } from "@/modules/shared/features";
 import { streamChat, type ChatMessage, type TokenUsage } from "./providers";
-import { estimateTokens, noteAiCall } from "@/modules/admin/metrics";
+import { estimateTokens, noteAiCall } from "@/modules/platform/metrics";
 import { shiftArea } from "@/modules/platform/server-metrics";
 import { eq } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
@@ -107,7 +107,7 @@ export async function* aiStream(user: Identity, feature: AiFeature, raw: AiRunIn
     quota?.release();
     throw new HttpError(429, "Zu viele KI-Anfragen in kurzer Zeit. Bitte später erneut versuchen.");
   }
-  // Tokens per feature for the monitoring (modules/admin/metrics.ts): as reported by
+  // Tokens per feature for the monitoring (modules/platform/metrics.ts): as reported by
   // the provider, else estimated from the characters.
   const usage: TokenUsage = {};
   let written = 0;

@@ -21,7 +21,7 @@ const { identityFromToken } = await import("../modules/auth/auth");
 const { HttpError } = await import("../modules/platform/http-error");
 const mail = await import("../modules/notifications/mail");
 const local = await import("../modules/auth/local-auth");
-const create = await import("../modules/auth/account-create");
+const create = await import("../modules/admin/account-create");
 const { instanceSettings } = await import("../modules/instance/instance-settings");
 const { enterContentLocale } = await import("../modules/platform/content-locale");
 // German texts expected: content outside of a request in German, not in the default language.

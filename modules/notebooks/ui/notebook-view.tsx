@@ -11,7 +11,7 @@
 // (workspace-app.tsx), with the ink code. Tape (#814, sheet-tapes.tsx):
 // strips over the handwriting, tapped to reveal; their sheet can become
 // image occlusion flashcards (tape-cards.tsx).
-import { postUpload } from "@/modules/files/upload-progress";
+import { postUpload } from "@/modules/ui/upload-progress";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {

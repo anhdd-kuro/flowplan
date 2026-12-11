@@ -690,7 +690,7 @@ async function localAccountRows() {
       passkeys: sql<number>`(${orm.select({ n: countRows() }).from(p).where(eq(p.user_id, la.user_id))})`,
       totp: sql<number>`exists ${orm.select({ one: sql`1` }).from(t).where(and(eq(t.user_id, la.user_id), eq(t.enabled, 1)))}`,
       password: sql<number>`${ne(la.password_hash, "")}`,
-      // invited: created by an administrator (modules/auth/account-create.ts), no
+      // invited: created by an administrator (modules/admin/account-create.ts), no
       // password and no sign-in yet – waiting for its link.
       invited: sql<number>`(${and(eq(la.password_hash, ""), isNull(u.last_login_at), sql`not exists ${orm.select({ one: sql`1` }).from(i).where(eq(i.user_id, la.user_id))}`)})`,
     })

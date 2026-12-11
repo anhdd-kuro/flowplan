@@ -5,8 +5,8 @@
 // health reads, the call extras and the media status).
 import { sql as q, type SQL } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
-import { metricsCommsDayTable } from "./db-schema/metrics-comms-day";
-import { localDay, metricsEnabled } from "./metrics";
+import { metricsCommsDayTable } from "@/modules/platform/db-schema/metrics-comms-day";
+import { localDay, metricsEnabled } from "@/modules/platform/metrics";
 
 export const COUNTERS = [
   "calls",

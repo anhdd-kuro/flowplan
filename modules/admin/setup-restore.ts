@@ -29,6 +29,7 @@ import { audit, id, reopenDatabase, sql } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { firstAccount, localLoginEnabled, setupAllowed, setupToken } from "@/modules/auth/local-auth";
 import { encryptionEnabled, fileIsEncrypted, fileKeyKnown, isEncrypted, parseKey, unseal, unsealFile, type Key } from "@/modules/platform/encryption";
+import type { RestoreProgress, RestoreResult } from "@/modules/shared/restore-types";
 import { INSTANCE_ARCHIVE_LIMIT, PGDUMP_MAGIC, cancelRestore, checkBackupDatabase, checkDumpBackup, stageInstanceRestore, type Summary } from "./instance-backup";
 import { BACKUP_FILE } from "./backup-copy";
 import { DELETED_UPLOADS, newestDeleted, parseDeleted, type DeletedCopy } from "@/modules/platform/deleted-uploads";
@@ -40,19 +41,8 @@ const dataDir = () => resolve(/* turbopackIgnore: true */ process.env.FLOWPLAN_D
 const UPLOAD = /^[A-Za-z0-9_-]{1,100}$/;
 export const SETUP_RESTORE_LIMIT = INSTANCE_ARCHIVE_LIMIT;
 
-export type RestoreResult = Summary & { missingFiles: number; restart: boolean; restartFor?: "litestream" | "processes"; keyHint: boolean };
-export type RestoreProgress = {
-  source: "upload" | "s3" | "sftp";
-  phase: "connect" | "download" | "check" | "files" | "apply" | "done" | "error";
-  bytesDone: number;
-  bytesTotal: number;
-  filesDone: number;
-  filesTotal: number;
-  startedAt: number;
-  error: string | null;
-  needsKey: boolean;
-  result: RestoreResult | null;
-};
+// RestoreResult and RestoreProgress: modules/shared/restore-types.ts, re-exported for its callers.
+export type { RestoreResult, RestoreProgress };
 const runtime = globalThis as unknown as { flowplanSetupRestore?: RestoreProgress | null };
 const running = () => {
   const p = runtime.flowplanSetupRestore;

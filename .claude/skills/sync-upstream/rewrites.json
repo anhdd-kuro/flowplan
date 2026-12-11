@@ -167,6 +167,14 @@
       "note": "Compute public field IDs once for visible properties and both record breadcrumb titles."
     },
     {
+      "from": "tests/admin-start-glance.test.ts",
+      "names": [],
+      "to": [
+        "tests/admin-start-glance.test.ts"
+      ],
+      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/admin/metrics → modules/platform/metrics."
+    },
+    {
       "from": "tests/public-formulas.test.ts",
       "names": [],
       "to": [
@@ -199,7 +207,7 @@
       "to": [
         "tests/media-reuse.test.ts"
       ],
-      "note": "Checks the duplicate response key and ordering for pending and unreadable hashes alongside a known hash."
+      "note": "Checks the duplicate response key and ordering for pending and unreadable hashes alongside a known hash. Fork layout (modules.json): the import follows a file that moved to another module: modules/files/file-usage → modules/workspaces/file-usage."
     },
     {
       "from": "modules/files/file-duplicates.ts",
@@ -533,7 +541,7 @@
       "to": [
         "tests/account-create.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork layout (modules.json): the import follows a file that moved to another module: modules/auth/account-create → modules/admin/account-create."
     },
     {
       "from": "tests/account-deletion.test.ts",
@@ -758,7 +766,7 @@
       "to": [
         "tests/ai-quota.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. The AI helpers are imported from their owning files."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. The AI helpers are imported from their owning files. Fork layout (modules.json): the import follows a file that moved to another module: modules/admin/metrics → modules/platform/metrics."
     },
     {
       "from": "tests/app-devices.test.ts",
@@ -977,6 +985,14 @@
       "note": "Layout: the live signal's chat loaders are registered by modules/app-shell/watch-workspace.ts (rewrites.json, workspace-live.ts deliver), so the namespace spreads both files; redirect-imports.mjs re-points named imports only, not a namespace import's member. Fork-added tests or assertions (upstream's stay): 7895217cf refactor(chat): chat.ts uses the query builder. Untangle chat: chat.ts was cut into chat-access.ts and chat-messages.ts, so the chat namespace spreads the three files. The audit assertion selects action='chat.delete.other' for the message (it could not fail before); chatLinkReadable asserts; CHAT_LIMITS.direct replaces CHAT_DIRECT_MAX."
     },
     {
+      "from": "tests/chunked-upload.test.ts",
+      "names": [],
+      "to": [
+        "tests/chunked-upload.test.ts"
+      ],
+      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/files/chunked-upload-client → modules/ui/chunked-upload-client."
+    },
+    {
       "from": "tests/citations.test.ts",
       "names": [],
       "to": [
@@ -1023,6 +1039,14 @@
         "tests/comment-mentions.test.ts"
       ],
       "note": "Layout: a comment names modules/page-locks/page-locks.ts, where the page lock guards moved from journal-extras.ts (3706b8dd4)."
+    },
+    {
+      "from": "tests/comms-stats.test.ts",
+      "names": [],
+      "to": [
+        "tests/comms-stats.test.ts"
+      ],
+      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/admin/metrics → modules/platform/metrics."
     },
     {
       "from": "tests/confluence-macros.test.ts",
@@ -1135,6 +1159,14 @@
         "tests/drawio.test.ts"
       ],
       "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/dropped-files.test.ts",
+      "names": [],
+      "to": [
+        "tests/dropped-files.test.ts"
+      ],
+      "note": "Fork layout (modules.json): the import follows files that moved to another module: modules/files/unreadable-file → modules/ui/unreadable-file; modules/files/upload-progress → modules/ui/upload-progress; modules/files/chunked-upload-client → modules/ui/chunked-upload-client."
     },
     {
       "from": "tests/e2e-build.test.ts",
@@ -1673,12 +1705,28 @@
       "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
     },
     {
+      "from": "tests/metrics.test.ts",
+      "names": [],
+      "to": [
+        "tests/metrics.test.ts"
+      ],
+      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/admin/metrics → modules/platform/metrics."
+    },
+    {
       "from": "tests/migration-glossary.test.ts",
       "names": [],
       "to": [
         "tests/migration-glossary.test.ts"
       ],
       "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
+    },
+    {
+      "from": "tests/mobile-admin.test.ts",
+      "names": [],
+      "to": [
+        "tests/mobile-admin.test.ts"
+      ],
+      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/admin/metrics → modules/platform/metrics."
     },
     {
       "from": "tests/mobile-intents.test.ts",
@@ -1734,7 +1782,15 @@
       "to": [
         "tests/notebook-audio.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork layout (modules.json): the import follows a file that moved to another module: modules/files/file-usage → modules/workspaces/file-usage."
+    },
+    {
+      "from": "tests/notebook-library.test.ts",
+      "names": [],
+      "to": [
+        "tests/notebook-library.test.ts"
+      ],
+      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/files/file-usage → modules/workspaces/file-usage."
     },
     {
       "from": "tests/notebook.test.ts",
@@ -1993,6 +2049,14 @@
       "note": "Fork-added tests or assertions (upstream's stay): a1fc22ff0 refactor(mobile): app registrations and widget pushes use the Drizzle query builder."
     },
     {
+      "from": "tests/push-status.test.ts",
+      "names": [],
+      "to": [
+        "tests/push-status.test.ts"
+      ],
+      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/admin/metrics → modules/platform/metrics."
+    },
+    {
       "from": "tests/query-block.test.ts",
       "names": [],
       "to": [
@@ -2033,12 +2097,28 @@
       "note": "Fork-added tests or assertions (upstream's stay): 661bfe159 fix(search): a file without a name no longer stops the search index."
     },
     {
+      "from": "tests/security-events.test.ts",
+      "names": [],
+      "to": [
+        "tests/security-events.test.ts"
+      ],
+      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/auth/security-kinds → modules/i18n/security-kinds."
+    },
+    {
+      "from": "tests/security-language.test.ts",
+      "names": [],
+      "to": [
+        "tests/security-language.test.ts"
+      ],
+      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/auth/security-kinds → modules/i18n/security-kinds."
+    },
+    {
       "from": "tests/server-metrics.test.ts",
       "names": [],
       "to": [
         "tests/server-metrics.test.ts"
       ],
-      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages. The AI helpers are imported from their owning files."
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages. The AI helpers are imported from their owning files. Fork layout (modules.json): the import follows a file that moved to another module: modules/admin/metrics → modules/platform/metrics."
     },
     {
       "from": "tests/service-desk.test.ts",
@@ -2279,6 +2359,22 @@
         "tests/unconfirmed-deletion.test.ts"
       ],
       "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+    },
+    {
+      "from": "tests/upload-progress.test.ts",
+      "names": [],
+      "to": [
+        "tests/upload-progress.test.ts"
+      ],
+      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/files/upload-progress → modules/ui/upload-progress."
+    },
+    {
+      "from": "tests/upstream-failures.test.ts",
+      "names": [],
+      "to": [
+        "tests/upstream-failures.test.ts"
+      ],
+      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/admin/metrics → modules/platform/metrics."
     },
     {
       "from": "tests/user-activity.test.ts",
@@ -4559,12 +4655,12 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). f (new) names filesTable, avatarSize (new) is the read of a profile picture's size that placeholdersFor ran twice. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
-      "from": "modules/files/file-usage.ts",
+      "from": "modules/workspaces/file-usage.ts",
       "names": [
         "fileHeirs"
       ],
       "to": [
-        "modules/files/file-usage.ts"
+        "modules/workspaces/file-usage.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Stays raw: TEXT_SOURCES and STATE_SOURCES with scanUses (SQL over many tables, scoped by wrapping it). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -8332,7 +8428,7 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (instance_state in modules/platform/db-schema); storedValue() (new) reads a key; the compare-and-set counts rows with changes(): UPDATE … WHERE value=read value, INSERT … ON CONFLICT DO NOTHING, progress UPDATE … WHERE value LIKE '{\"id\":…,%'. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
-      "from": "modules/admin/metrics.ts",
+      "from": "modules/platform/metrics.ts",
       "names": [
         "metricsSetting",
         "saveMetricsSetting",
@@ -8359,7 +8455,7 @@
         "pushDeliveries"
       ],
       "to": [
-        "modules/admin/metrics.ts"
+        "modules/platform/metrics.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (metrics_* in modules/admin/db-schema, the others in modules/platform/db-schema); the minute, hour, route, AI and push writes are upserts with excluded.*; forgetAiPerson's hand-over is insert().select() from metrics_ai_usage. Raw: writeActive's INSERT INTO metrics_hour with sql.greatest (dialect SQL: MAX on SQLite, greatest on PostgreSQL). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -8462,7 +8558,7 @@
       "to": [
         "modules/admin/admin-ops.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ops_alerts in modules/admin/db-schema, the others in modules/platform/db-schema); countOf() and claimAlert() (new); the alert claim is ON CONFLICT DO NOTHING counted with changes(). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. readSetting, writeSetting, storedAlerts, deliver and sendSecurityAlert are cut verbatim into modules/admin/ops-alerts.ts (redirects.json); admin-ops.ts imports them back and re-exports alertEvents, AlertEvent and sendSecurityAlert for its remaining callers."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ops_alerts in modules/admin/db-schema, the others in modules/platform/db-schema); countOf() and claimAlert() (new); the alert claim is ON CONFLICT DO NOTHING counted with changes(). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. readSetting, writeSetting, storedAlerts, deliver and sendSecurityAlert are cut verbatim into modules/instance/ops-alerts.ts (redirects.json); admin-ops.ts imports them back and re-exports alertEvents, AlertEvent and sendSecurityAlert for its remaining callers."
     },
     {
       "from": "modules/admin/admin-ops.ts",
@@ -8471,9 +8567,9 @@
         "writeSetting"
       ],
       "to": [
-        "modules/admin/ops-alerts.ts"
+        "modules/instance/ops-alerts.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Cut verbatim out of modules/admin/admin-ops.ts into modules/admin/ops-alerts.ts (redirects.json) so the security detection rules need not load all of admin-ops; admin-ops.ts imports them back, and storedAlerts, deliver and sendSecurityAlert moved with them. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Cut verbatim out of modules/admin/admin-ops.ts into modules/instance/ops-alerts.ts (redirects.json) so the security detection rules need not load all of admin-ops; admin-ops.ts imports them back, and storedAlerts, deliver and sendSecurityAlert moved with them. Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/admin/instance-banners.ts",
@@ -9534,7 +9630,7 @@
         "sweepSecurityEvents"
       ],
       "to": [
-        "modules/auth/security-recorder.ts"
+        "modules/platform/security-recorder.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. Moved verbatim from security-events.ts to security-recorder.ts (its facade registers the detection rules); an upstream change to the detection call in write ports there too."
     },
@@ -9557,7 +9653,7 @@
       "to": [
         "modules/auth/security-detect.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); count() takes a condition (and count(distinct …) in sql), ATTEMPTS is an inArray() condition, count+1 stays sql, the notifications are orm inserts with notificationFields() spread into columns. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. report() and newDevice() reach out through leaves instead of the heavy origins: adminUserIds from modules/auth/admin-ids.ts, the recorder (addressHash, securityEvent) from modules/auth/security-recorder.ts, sendSecurityAlert from modules/admin/ops-alerts.ts (all redirects.json), and the push dispatch through the slot of modules/notifications/push-dispatch.ts, which push.ts registers at load."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); count() takes a condition (and count(distinct …) in sql), ATTEMPTS is an inArray() condition, count+1 stays sql, the notifications are orm inserts with notificationFields() spread into columns. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. report() and newDevice() reach out through leaves instead of the heavy origins: adminUserIds from modules/instance/admin-ids.ts, the recorder (addressHash, securityEvent) from modules/platform/security-recorder.ts, sendSecurityAlert from modules/instance/ops-alerts.ts (all redirects.json), and the push dispatch through the slot of modules/notifications/push-dispatch.ts, which push.ts registers at load."
     },
     {
       "from": "modules/auth/security-admin.ts",
@@ -9861,7 +9957,7 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
-      "from": "modules/auth/account-create.ts",
+      "from": "modules/admin/account-create.ts",
       "names": [
         "issue",
         "waiting",
@@ -9870,7 +9966,7 @@
         "acceptWelcome"
       ],
       "to": [
-        "modules/auth/account-create.ts"
+        "modules/admin/account-create.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: adminResendWelcome's SELECT * FROM users (a whole-row read). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -9924,7 +10020,7 @@
       "to": [
         "modules/auth/auth.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: adminUserIds (LIKE … ESCAPE over a correlated ORDER BY … LIMIT subquery), identityFromToken's session read (u.* becomes the Identity), the SELECT * reads of users in upsertUser and acceptPendingInvites and of invites in acceptInvites and acceptInviteToken (rows handed on). Port an upstream SQL change into the query; the column names are the SQL's. adminGroup and adminUserIds are cut verbatim into modules/auth/admin-ids.ts (redirects.json); auth.ts re-exports both and imports adminGroup back."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: adminUserIds (LIKE … ESCAPE over a correlated ORDER BY … LIMIT subquery), identityFromToken's session read (u.* becomes the Identity), the SELECT * reads of users in upsertUser and acceptPendingInvites and of invites in acceptInvites and acceptInviteToken (rows handed on). Port an upstream SQL change into the query; the column names are the SQL's. adminGroup and adminUserIds are cut verbatim into modules/instance/admin-ids.ts (redirects.json); auth.ts re-exports both and imports adminGroup back."
     },
     {
       "from": "modules/auth/auth.ts",
@@ -9933,9 +10029,9 @@
         "adminUserIds"
       ],
       "to": [
-        "modules/auth/admin-ids.ts"
+        "modules/instance/admin-ids.ts"
       ],
-      "note": "Raw: adminUserIds (LIKE … ESCAPE over a correlated ORDER BY … LIMIT subquery). Cut verbatim out of modules/auth/auth.ts into modules/auth/admin-ids.ts (redirects.json) so the security detection rules need not load all of auth.ts; auth.ts re-exports both for its remaining callers. Port an upstream SQL change into the query."
+      "note": "Raw: adminUserIds (LIKE … ESCAPE over a correlated ORDER BY … LIMIT subquery). Cut verbatim out of modules/auth/auth.ts into modules/instance/admin-ids.ts (redirects.json) so the security detection rules need not load all of auth.ts; auth.ts re-exports both for its remaining callers. Port an upstream SQL change into the query."
     },
     {
       "from": "modules/auth/proxy-auth.ts",
@@ -10970,7 +11066,7 @@
         "modules/admin/ui/instance-banners.tsx",
         "modules/admin/ui/limits-notice.tsx",
         "modules/admin/ui/maintenance-banner.tsx",
-        "modules/admin/ui/plain-http-note.tsx"
+        "modules/auth/ui/plain-http-note.tsx"
       ],
       "note": "Tailwind (U4+): the alerts form, the storage usage and counts, the plain-http note, the earlier encryption keys, the maintenance banner and the banners to click away are utilities in modules/admin/ui (shared class strings in admin-parts.ts). @container main (max-width: 767.98px) → admin-main-narrow:, @media (max-width: 600px) → admin-sheet:, @media print → print:; the storage parts' colours → bg-chart-* (STORAGE_PARTS). Rules of other modules that beat these by specificity keep their result as arbitrary variants: the app shell's `.main > :is(…, .maintenance-banner, …):first-child` padding → [.main>&:first-child]:pt-[…], `.main > .instance-banners:first-child .instance-banner:first-child` → [.main>.instance-banners:first-child_&:first-child]:pt-[…], `.setting-group .admin-counts:last-child` → [.setting-group_&:last-child]:…. Kept: mon-sent (shared with the monitoring's operations tab), maintenance-banner (the shell's top-bar rules), instance-banners/instance-banner (`.admin-banner-preview .instance-banner`), encryption-settings and limits-notice (browser specs), admin-break, admin-usage-bar and move-progress (shared). The shared narrow .mon-sent / .mon-form-actions key is mapped separately. The narrow .mon-chip / .mon-check group remains; the 44px of .mon-check is admin-main-narrow:min-h-11. Dead rules dropped: `.login-card …` (no .login-card any more). Scale: 15px → text-lg, 13.5px → text-md-plus, 13px → text-md, 12.5px → text-sm-plus, 12px → text-sm; radius 10px → rounded-md, others rem (999px → rounded-[62.4375rem], not rounded-full's infinite radius). The banners to click away stay in app/globals.css too, scoped to the mobile banner that wears their classes (modules/mobile/ui/open-in-app.tsx): `.instance-banners`, `.instance-banner`, its svg, `.tone-promo`, text, link, close, the 600px block and the safe-top rule, each under :where(.open-in-app) (the old specificity). An upstream edit to one of these keys is ported to both admin-parts.ts and that scoped copy; tone-success/-warning are admin only."
     },
@@ -11003,8 +11099,8 @@
         ".login-card .setup-restore > small"
       ],
       "to": [
-        "modules/admin/ui/setup-restore.tsx",
-        "modules/admin/ui/admin-parts.ts"
+        "modules/auth/ui/setup-restore.tsx",
+        "modules/auth/ui/restore-parts.ts"
       ],
       "note": "Tailwind (U4+): the setup screen's restore is utilities in setup-restore.tsx; @utility font-tab, font-setup-field, font-setup-code (a `font: inherit` shorthand and what follows it) and shadow-tab in modules/ui/ui/tailwind.css. Not changed: `@media (max-width: 480px) › .setup-restore-row, .sftp-grid` (shared with the SFTP backup; the row's single column is admin-xs:). Dead rules dropped: `.login-card …`. Kept: setup-restore, setup-restore-form (browser spec). Scale: 15px → text-lg, 13.5px → text-md-plus, 13px → text-md, 12.5px → text-sm-plus, 12px → text-sm; radius 10px → rounded-md, others rem (999px → rounded-[62.4375rem], not rounded-full's infinite radius)."
     },
@@ -12395,7 +12491,7 @@
       "to": [
         "tests/comment-attachments.test.ts"
       ],
-      "note": "Untangle comments: a comment with neither text nor files is refused as too short (the expected error is named)."
+      "note": "Untangle comments: a comment with neither text nor files is refused as too short (the expected error is named). Fork layout (modules.json): the import follows a file that moved to another module: modules/files/file-usage → modules/workspaces/file-usage."
     },
     {
       "from": "tests/comment-edit.test.ts",
@@ -12851,6 +12947,22 @@
         "modules/forms/ui/form-suggest-input.tsx"
       ],
       "note": "Untangle (forms): the URL is formApiPath() of modules/forms/form-paths.ts."
+    },
+    {
+      "from": "tests/file-page-record-document.test.ts",
+      "names": [],
+      "to": [
+        "tests/file-page-record-document.test.ts"
+      ],
+      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/files/file-usage → modules/workspaces/file-usage."
+    },
+    {
+      "from": "tests/file-page-uploads.test.ts",
+      "names": [],
+      "to": [
+        "tests/file-page-uploads.test.ts"
+      ],
+      "note": "Fork layout (modules.json): the import follows a file that moved to another module: modules/files/upload-progress → modules/ui/upload-progress."
     },
     {
       "from": "tests/form-protection.test.ts",
@@ -17557,7 +17669,7 @@
       "to": [
         "tests/ai-model-policy.test.ts"
       ],
-      "note": "The AI helpers are imported from their owning files."
+      "note": "The AI helpers are imported from their owning files. Fork layout (modules.json): the import follows a file that moved to another module: modules/admin/metrics → modules/platform/metrics."
     },
     {
       "names": [

@@ -4,7 +4,7 @@
 // restarts/history.ts) need not load all of admin-ops; admin-ops.ts
 // re-exports it for its remaining callers.
 import { HttpError } from "@/modules/platform/http-error";
-import { requireAdmin } from "@/modules/workspaces/permissions";
+import { requireAdmin } from "./permissions";
 import type { Identity } from "@/modules/shared/types";
 
 // Administrators in the browser only: API tokens never administer, not even

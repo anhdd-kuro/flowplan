@@ -12,8 +12,8 @@ import { id as newId } from "@/modules/platform/db";
 import { auditTable } from "@/modules/platform/db-schema/audit";
 import { authTokensTable } from "@/modules/auth/db-schema/auth-tokens";
 import { changes, orm } from "@/modules/platform/orm";
-import { hash } from "./hash";
-import { securityEvent } from "./security-recorder";
+import { hash } from "@/modules/platform/hash";
+import { securityEvent } from "@/modules/platform/security-recorder";
 import { unconfirmedDeletionsTable } from "./db-schema/unconfirmed-deletions";
 
 export const KEEP_KIND = "verify-keep";

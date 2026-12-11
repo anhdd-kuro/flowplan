@@ -1058,7 +1058,7 @@ Begründung:
   laufende Läufe je Workflow (weitere bleiben `queued`).
 - **Testläufe**: 10 je Minute und Person.
 - **KI-Tokens je Workflow und Tag**: Standard 100 000 (Eingabe + Ausgabe).
-  Vor dem Aufruf Schätzung (`estimateTokens`, `modules/admin/metrics.ts`) +
+  Vor dem Aufruf Schätzung (`estimateTokens`, `modules/platform/metrics.ts`) +
   `maxTokens` gegen den Rest; danach tatsächlicher Verbrauch
   (`TokenUsage` aus `modules/ai/providers.ts`) in `workflow_ai_usage` und
   `workflow_runs.ai_tokens`. Erschöpft → Schritt `failed`, Art `limit`, keine
@@ -1287,7 +1287,7 @@ Eingaben aus Webhooks, E-Mails, Formularen, Kommentaren und Seiten sind
   `workflow.hook.created`/`rotated`, `workflow.imported`, `workflow.approved`/
   `rejected` (aus der App mit `app:‹Geräte-ID›`, 11.8),
   `workflow.run.cancelled`, `workflow.run.retried`.
-- Neue Arten in `modules/auth/security-kinds.ts`: `workflow.hook.refused` (warn),
+- Neue Arten in `modules/i18n/security-kinds.ts`: `workflow.hook.refused` (warn),
   `workflow.auto_paused` (info), `workflow.limit` (warn – Kaskade/Rate
   dauerhaft am Limit), `workflow.approval.refused` (warn – Freigabe aus der
   App abgewiesen, 11.8). `blocked.ssrf` wird wiederverwendet.

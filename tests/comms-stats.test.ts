@@ -27,7 +27,7 @@ const { all, id, one, run, tableColumns } = await import("../modules/platform/db
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const api = await import("../modules/api/api");
 const store = await import("../modules/calls/store");
-const metrics = await import("../modules/admin/metrics");
+const metrics = await import("../modules/platform/metrics");
 const comms = await import("../modules/admin/comms-stats");
 
 const DAY = 86_400_000;

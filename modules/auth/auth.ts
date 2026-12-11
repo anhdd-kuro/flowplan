@@ -22,26 +22,26 @@ import { identityFromApiToken } from "./api-tokens";
 import { needsTwoFactorSetup } from "./two-factor-policy";
 import { recordOpsEvent } from "@/modules/platform/ops-events";
 import { blockedRequest, securityEvent } from "./security-events";
-import { noteActive } from "@/modules/admin/metrics";
+import { noteActive } from "@/modules/platform/metrics";
 import { noteRequestCaller } from "@/modules/platform/request-context";
 import { HttpError } from "@/modules/platform/http-error";
 import { appUrl } from "@/modules/platform/app-url";
 import { readOnlyRefusal } from "@/modules/instance/instance-read-only";
 import { rememberPolicy, rememberedEnd, sessionTerms } from "./session-policy";
-import { adminGroup } from "./admin-ids";
+import { adminGroup } from "@/modules/instance/admin-ids";
 import { proxySessionEnds } from "./proxy-auth-config";
 import { notificationFields } from "@/modules/platform/notification-fields";
 import { addInviteGroups } from "@/modules/workspaces/invite-groups";
 import { cookieName } from "./session-cookie";
 
 export { cookieName } from "./session-cookie";
-import { hash } from "./hash";
+import { hash } from "@/modules/platform/hash";
 export { hash };
-// The admin group and who belongs to it (modules/auth/admin-ids.ts):
+// The admin group and who belongs to it (modules/instance/admin-ids.ts):
 // cut out so the security detection rules can name the administrators
 // without importing all of this file; re-exported here for the
 // remaining callers.
-export { adminGroup, adminUserIds } from "./admin-ids";
+export { adminGroup, adminUserIds } from "@/modules/instance/admin-ids";
 export function extractGroups(claims: Record<string, unknown>): string[] {
   const val = (process.env.OIDC_GROUPS_CLAIM || "groups")
     .split(".")
@@ -97,7 +97,7 @@ export async function identityFromToken(token: string, requestHeaders?: Headers)
   }
   const groups = JSON.parse(s.groups_json) as string[];
   await touchSession({ token: hash(token), expires: s.expires, created_at: s.created_at_s, remember: s.remember, sso: s.sso, app: s.app, last_seen: s.last_seen, demo_until: s.demo_until }, now);
-  // Active people per hour (modules/admin/metrics.ts): counted in memory, never stored.
+  // Active people per hour (modules/platform/metrics.ts): counted in memory, never stored.
   if (!s.demo_until) noteActive(s.id, now);
   // Demo sessions live on while used: 45 minutes after the last request,
   // never beyond the end of the demo.
@@ -446,7 +446,7 @@ export async function acceptInviteToken(user: User, token: string) {
   await acceptInvite(user, inv);
   return inv.workspace_id;
 }
-export const inviteToken = () => randomBytes(24).toString("base64url");
+export { inviteToken } from "@/modules/workspaces/invite-token";
 // Changes that do not pass checkOrigin (tokens in the address: webhooks,
 // inbound mail, Git, CalDAV) call this themselves.
 export async function refuseWhileReadOnly(req: Request) {

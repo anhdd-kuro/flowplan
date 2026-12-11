@@ -1,6 +1,6 @@
 "use client";
 // The page behind the link of an account an administrator created (#433,
-// modules/auth/account-create.ts): choose the first password, then straight into
+// modules/admin/account-create.ts): choose the first password, then straight into
 // Flowplan.
 import { useState, type FormEvent } from "react";
 import { SpinnerGap } from "@phosphor-icons/react";

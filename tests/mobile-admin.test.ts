@@ -16,7 +16,7 @@ delete process.env.OIDC_ADMIN_GROUP;
 const { id, run } = await import("../modules/platform/db");
 const { registerMobileDevice, identityFromDeviceToken, mobileSummary } = await import("../modules/mobile/mobile-devices");
 const { isInstanceAdmin, mobileAdminSummary } = await import("../modules/mobile/mobile-admin");
-const { saveMetricsSetting } = await import("../modules/admin/metrics");
+const { saveMetricsSetting } = await import("../modules/platform/metrics");
 
 async function account(name: string, groups: string[]) {
   const uid = id(),

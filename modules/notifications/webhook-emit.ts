@@ -12,7 +12,7 @@
 // in place there. A process that never loads it queues the deliveries in
 // the database (the worker sends them) and skips the workflow mention.
 import { publicHiddenFieldIds, stripCells } from "@/modules/record-access/field-access";
-import { metadataOnly } from "@/modules/auth/e2ee-server";
+import { metadataOnly } from "@/modules/workspaces/encrypted-space";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { id, one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";

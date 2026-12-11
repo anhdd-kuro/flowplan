@@ -2,14 +2,14 @@
 // the AI chart of the live strip): per day, model, workspace and person –
 // requests, tokens, errors, timeouts, response times and, where an
 // administrator entered prices for a model (AI settings), the estimated
-// cost. Reads metrics_ai_usage (modules/admin/metrics.ts). Counts only, never a
+// cost. Reads metrics_ai_usage (modules/platform/metrics.ts). Counts only, never a
 // prompt or an answer; the per-person numbers are for administrators only
 // (the route checks it, app/api/admin/monitoring).
 import { and, countDistinct, gte, inArray, ne } from "drizzle-orm";
 import { all } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { metricsAiUsageTable } from "@/modules/platform/db-schema/metrics-ai-usage";
-import { decodeHist, flushAi, localDay, percentile } from "@/modules/admin/metrics";
+import { decodeHist, flushAi, localDay, percentile } from "@/modules/platform/metrics";
 import { costOf, instanceAiSettings, type AiPrice } from "./settings";
 import { workflowLimits } from "@/modules/platform/limits";
 import { instanceLimits, quotaRules, quotaSettings } from "./quota";

@@ -29,7 +29,7 @@ const { proposeFlashcards } = await import("../modules/ai/flashcards");
 const { proposeDatabase } = await import("../modules/ai/database");
 const { aiWriteResponse } = await import("../modules/ai/write");
 const { withContentLocale } = await import("../modules/platform/content-locale");
-const { forgetAiPerson } = await import("../modules/admin/metrics");
+const { forgetAiPerson } = await import("../modules/platform/metrics");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Identity } from "../modules/shared/types";
 import type { QuotaRule } from "../modules/shared/quota-shared";

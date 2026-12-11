@@ -9,7 +9,7 @@
 // records (properties, icons, covers, texts), records in the trash,
 // comments, whiteboards (also private mode), notebooks, page icons and
 // covers, page properties, database settings, dashboards and the
-// workspace's own settings (modules/files/file-usage.ts finds them) – then moves the
+// workspace's own settings (modules/workspaces/file-usage.ts finds them) – then moves the
 // others to the file trash (modules/files/file-trash.ts), from where they can be
 // restored. The kept file is linked to every page that showed one of the
 // others (modules/files/file-links.ts), so whoever could see it there still can, and
@@ -36,7 +36,7 @@ import { whiteboardsTable } from "@/modules/platform/db-schema/whiteboards";
 import { HttpError } from "@/modules/platform/http-error";
 import { memberRole, pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { deleteBlockedFor, mediaEntries, type MediaItem, type MediaKind } from "./media-library";
-import { fileUses } from "./file-usage";
+import { fileUses } from "@/modules/workspaces/file-usage";
 import { hashPendingFiles } from "./file-hashes";
 import { linkFile } from "./file-links";
 import { moveFileToTrash } from "./file-trash";
@@ -213,7 +213,7 @@ async function mergeBlockers(
   return blockers;
 }
 
-// Text columns that hold file references, per page (see modules/files/file-usage.ts).
+// Text columns that hold file references, per page (see modules/workspaces/file-usage.ts).
 const PAGE_COLUMNS: [table: string, columns: string[], where: string][] = [
   ["pages", ["icon", "cover"], "id=?"],
   ["rows", ["cells", "icon", "cover", "content"], "page_id=?"],

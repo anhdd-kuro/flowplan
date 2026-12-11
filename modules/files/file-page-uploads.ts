@@ -8,7 +8,7 @@
 // file-page-uploads.tsx shows it) so the tests can drive it.
 // Files dropped on a database view (#905) go the same queue as records:
 // a place with `record` (POST /api/upload, purpose "record").
-import { isCancelled, sendWithProgress, type Progress } from "./upload-progress";
+import { isCancelled, sendWithProgress, type Progress } from "@/modules/ui/upload-progress";
 
 export type RecordPlace = { databaseId: string; fileField?: string; createFileField?: boolean };
 export type FilePagePlace = { spaceId: string; parentId: string | null; record?: RecordPlace };

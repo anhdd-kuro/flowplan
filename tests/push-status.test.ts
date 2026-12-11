@@ -68,7 +68,7 @@ const status = await import("../modules/notifications/push-status");
 const { pushStatus, pushStatusFor, pushSummary, resetPushProbes, checkRelayHealth, checkWellKnown, relaySetup, PROBE_MAX_AGE_MS } = status;
 const { pushIdentityDocument, rotatePushIdentity } = await import("../modules/notifications/push-identity");
 const { sendBatched, DEFAULT_PUSH_RELAY } = await import("../modules/notifications/push-relay");
-const metrics = await import("../modules/admin/metrics");
+const metrics = await import("../modules/platform/metrics");
 const { flushPushQueue, subscribePush } = await import("../modules/notifications/push");
 const { registerMobileDevice } = await import("../modules/mobile/mobile-devices");
 

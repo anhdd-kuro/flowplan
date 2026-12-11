@@ -28,7 +28,7 @@ import { pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
 import { hiddenFileIds, hiddenRowFileIds } from "@/modules/databases/row-files";
 import { mayDeleteFiles, mediaEntries } from "./media-library";
-import { usedFileIds } from "./file-usage";
+import { usedFileIds } from "@/modules/workspaces/file-usage";
 import type { Identity, Page } from "@/modules/shared/types";
 import { FILES_BULK_MAX } from "@/modules/shared/bulk-limits";
 
@@ -71,7 +71,7 @@ async function trash(user: Identity, file: Pick<FileRow, "id" | "page_id" | "nam
 // modules/files/file-duplicates.ts) checks the rights itself.
 export const moveFileToTrash = trash;
 
-// Refuses when any of the files is still used (modules/files/file-usage.ts), the
+// Refuses when any of the files is still used (modules/workspaces/file-usage.ts), the
 // media library's "Nicht verwendet" turned around. Files of end-to-end
 // encrypted spaces count as used: their content is not readable here.
 async function requireUnused(found: { file: FileRow; page: Page }[]) {

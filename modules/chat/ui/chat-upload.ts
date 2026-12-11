@@ -2,7 +2,7 @@
 // "Hochladen" in the chat's composer (#951, modules/chat/chat-files.ts): the file
 // goes into the conversation (POST /api/upload, purpose "chat"; large files
 // in parts) – only the conversation's readers see it once it is sent.
-import { postUpload } from "@/modules/files/upload-progress";
+import { postUpload } from "@/modules/ui/upload-progress";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { idempotencyHeaders } from "@/modules/platform/idempotency-key";
 import type { MediaPick } from "@/modules/files/ui/media-picker";

@@ -8,7 +8,7 @@
 // Rights. A file is served (GET /api/files/<id>, modules/files/file-access.ts) to
 // whoever may read its own page, as before, and also through a link: to
 // whoever may read the linked page while that page still shows the file –
-// its current content refers to it (modules/files/file-usage.ts pageUsesFile) and not
+// its current content refers to it (modules/workspaces/file-usage.ts pageUsesFile) and not
 // only from a record hidden from the person (modules/databases/row-files.ts), not a journal
 // behind a PIN, not in the trash, not end-to-end encrypted. So access never
 // goes beyond the readers of a page that shows the file. A link is made
@@ -35,7 +35,7 @@ import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked, requireUnlocked, SHIELDED_FILE, shieldsCover } from "@/modules/page-locks/page-locks";
 import { hiddenRowFileIds } from "@/modules/databases/row-files";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { pageUsesFile } from "./file-usage";
+import { pageUsesFile } from "@/modules/workspaces/file-usage";
 import type { Identity, Page } from "@/modules/shared/types";
 
 const uuid = z.string().uuid();

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import WelcomePassword from "@/modules/auth/ui/welcome-password";
 import { serverT } from "@/modules/i18n/i18n-server";
-import { welcomeAccount } from "@/modules/auth/account-create";
+import { welcomeAccount } from "@/modules/admin/account-create";
 import { authFrame } from "@/modules/auth/auth-frame";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 // The link of an account an administrator created (#433,
-// modules/auth/account-create.ts): the token is only looked at here; setting the
+// modules/admin/account-create.ts): the token is only looked at here; setting the
 // password uses it up and signs the person in.
 export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ token?: string | string[] }> }) {
   const params = await searchParams;

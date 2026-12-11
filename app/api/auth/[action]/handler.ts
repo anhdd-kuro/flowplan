@@ -55,7 +55,7 @@ import { appSignInReportLine } from "@/modules/auth/app-sign-in-report";
 import { DormantSignIn, dormantSignIn, isDormant, requestReactivation, useAccountLink } from "@/modules/auth/dormant-accounts";
 import { readJsonLimited, readTextLimited } from "@/modules/platform/request-body";
 import { provesApp } from "@/modules/auth/app-devices";
-import { acceptWelcome } from "@/modules/auth/account-create";
+import { acceptWelcome } from "@/modules/admin/account-create";
 import { refuseSsoOnly, removeIdentity, removePassword, signInOverview, ssoOnlyAccount } from "@/modules/auth/identities";
 import { confirmStep, sessionStartedAt, stepUpMethods } from "@/modules/auth/step-up";
 import { cancelEmailChange, cancelEmailChangeByLink, confirmEmailChange, emailChangeStatus, requestEmailChange } from "@/modules/auth/email-change";
@@ -586,7 +586,7 @@ async function handlePOST(
       return NextResponse.json({ ok: true });
     }
     // The link of an account an administrator created (#433,
-    // modules/auth/account-create.ts): the first password, then signed in.
+    // modules/admin/account-create.ts): the first password, then signed in.
     if (action === "welcome") {
       const input = await body();
       const { userId, groups } = await acceptWelcome(input, locale);

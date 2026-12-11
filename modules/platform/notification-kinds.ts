@@ -100,7 +100,7 @@ export type NotificationPrefs = Record<NotificationKind, NotificationChannels>;
 
 // From which severity an administrator hears about incidents of the
 // instance (notification_prefs.min_severity of their "incident" row; none =
-// all). The rules (modules/auth/security-kinds.ts securityRules) only know "warn" and
+// all). The rules (modules/i18n/security-kinds.ts securityRules) only know "warn" and
 // "critical" today, so the settings offer "all" and "critical"; "warn" stays
 // valid for when rules with "info" exist.
 export const incidentThresholds = ["all", "warn", "critical"] as const;

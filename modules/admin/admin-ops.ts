@@ -21,7 +21,7 @@ import { usersTable } from "@/modules/platform/db-schema/users";
 import { webhookDeliveriesTable } from "@/modules/platform/db-schema/webhook-deliveries";
 import { webhooksTable } from "@/modules/platform/db-schema/webhooks";
 import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
-import { opsAlertsTable } from "@/modules/admin/db-schema/ops-alerts";
+import { opsAlertsTable } from "@/modules/platform/db-schema/ops-alerts";
 import { HttpError } from "@/modules/platform/http-error";
 import { CSV_FORMULA } from "@/modules/shared/cell-text";
 import { ct } from "@/modules/platform/content-locale";
@@ -40,23 +40,23 @@ import { sweepPendingDomains } from "@/modules/publishing/custom-domains";
 import { openWebhookUrl } from "@/modules/platform/sealed-values";
 import { mapAsync } from "@/modules/shared/each-async";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { ALERTS_KEY, alertEvents, allowPrivate, deliver, readSetting, sendSecurityAlert, storedAlerts, writeSetting, type AlertEvent, type StoredAlerts } from "./ops-alerts";
+import { ALERTS_KEY, alertEvents, alertSettingsForAdmin, allowPrivate, deliver, readSetting, sendSecurityAlert, storedAlerts, writeSetting, type AlertEvent, type StoredAlerts } from "@/modules/instance/ops-alerts";
 import { alertResult, claimAlert, hasOpsMessengerAdmins, queueOpsAlertForEvent } from "./incident-alert";
 import { maintenanceNotice, maintenanceSchema, saveMaintenance, storedMaintenance, type MaintenanceNotice } from "./maintenance-notice";
 
 // The alert webhook settings, the delivery and the security-incident
-// alert (modules/admin/ops-alerts.ts): cut out so the security
+// alert (modules/instance/ops-alerts.ts): cut out so the security
 // detection rules can send their alert without importing all of this
 // file; imported back here and re-exported for the remaining callers.
-export { alertEvents, sendSecurityAlert, type AlertEvent };
+export { alertEvents, alertSettingsForAdmin, sendSecurityAlert, type AlertEvent };
 
-// The browser-admin check (modules/admin/ops-admin.ts), the incident
+// The browser-admin check (modules/workspaces/ops-admin.ts), the incident
 // alert (modules/admin/incident-alert.ts) and the maintenance notice
 // (modules/admin/maintenance-notice.ts): cut verbatim out of this file
 // so comms-stats.ts, litestream-health.ts, restarts/history.ts and
 // settings-file.ts need not load all of it; re-exported here for the
 // remaining callers.
-export { requireOpsAdmin } from "./ops-admin";
+export { requireOpsAdmin } from "@/modules/workspaces/ops-admin";
 export { sendIncidentAlert } from "./incident-alert";
 export { maintenanceNotice, maintenanceSchema, saveMaintenance, storedMaintenance, type MaintenanceNotice };
 
@@ -289,20 +289,6 @@ export async function auditExport(input: unknown) {
 // actions offer "Check alerts" only then) – without opening the secret.
 export async function alertsConfigured() {
   return !!(await readSetting<StoredAlerts>(ALERTS_KEY))?.url;
-}
-export async function alertSettingsForAdmin() {
-  const stored = await storedAlerts();
-  return {
-    url: stored?.url || "",
-    events: stored?.events || [...alertEvents],
-    // Shown to administrators to verify the X-Flowplan-Signature header.
-    secret: stored?.plainSecret || "",
-    sent: await orm
-      .select({ event: alerts.event, day: alerts.day, sent_at: alerts.sent_at, status: alerts.status, error: alerts.error })
-      .from(alerts)
-      .orderBy(desc(alerts.sent_at))
-      .limit(10),
-  };
 }
 const alertsSchema = z.object({
   url: z.string().trim().max(500),

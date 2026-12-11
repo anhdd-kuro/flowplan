@@ -13,7 +13,7 @@ import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-monitoring-queries-"));
 delete process.env.FLOWPLAN_METRICS;
 const { run, id, one } = await import("../modules/platform/db");
-const metrics = await import("../modules/admin/metrics");
+const metrics = await import("../modules/platform/metrics");
 const monitoring = await import("../modules/admin/admin-monitoring");
 const updates = await import("../modules/admin/update-check");
 const notes = await import("../modules/admin/user-update-notes");

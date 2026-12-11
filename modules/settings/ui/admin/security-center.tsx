@@ -14,7 +14,7 @@ import { monitoringToolbar } from "./monitoring-toolbar";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, CheckCircle, DownloadSimple, Info, MagnifyingGlass, ShieldCheck, ShieldWarning, WarningCircle } from "@phosphor-icons/react";
 import type { securityIncident, securityOverview, securityEvents } from "@/modules/auth/security-admin";
-import { securityDetail, securityKinds, securityRules, type SecurityKind, type SecurityRule } from "@/modules/auth/security-kinds";
+import { securityDetail, securityKinds, securityRules, type SecurityKind, type SecurityRule } from "@/modules/i18n/security-kinds";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { securityPlaybooks, type PlaybookStep } from "@/modules/auth/security-playbooks";
 import { useT } from "@/modules/i18n/ui/i18n";

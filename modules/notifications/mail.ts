@@ -22,6 +22,7 @@ import { notificationOn } from "@/modules/platform/notification-kinds";
 import { notificationUrl } from "@/modules/ui/page-location";
 import { LOCKED_NOTICE, lockedNotification } from "@/modules/page-locks/page-locks";
 import { notifyHtml } from "./notify-text";
+import { registerShareMail } from "@/modules/workspaces/share-mail";
 import { mapAsync } from "@/modules/shared/each-async";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
@@ -332,6 +333,8 @@ export async function queueShareMail(input: { userId: string; inviter: string; p
   );
   return await queueMail(user.email, subject, text, html);
 }
+// sharePage (modules/workspaces/page-share.ts) reaches it through this slot.
+registerShareMail(queueShareMail);
 
 // Unread notifications older than a few minutes (not seen in the app
 // meanwhile) are bundled into one e-mail per person.

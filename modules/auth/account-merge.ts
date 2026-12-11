@@ -23,7 +23,7 @@
 // - none: not an account (a Git author's name).
 // User ids inside content – person properties of records, mentions in
 // comments and documents, filters of views – are replaced as well.
-import { forgetAiPerson } from "@/modules/admin/metrics";
+import { forgetAiPerson } from "@/modules/platform/metrics";
 import { and, eq, inArray, like as likeOp, sql as dsql } from "drizzle-orm";
 import { all, audit, foreignKeyColumns, one, run, tableColumns, tableNames, updateIgnoringConflicts, inSavepoint, sql } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
@@ -58,7 +58,7 @@ export const USER_REFERENCES: Record<string, MergeStrategy> = {
   "local_accounts.user_id": "custom",
   "ldap_accounts.user_id": "custom",
   "scim_users.user_id": "custom",
-  // AI counts per person (modules/admin/metrics.ts forgetAiPerson): kept without a person.
+  // AI counts per person (modules/platform/metrics.ts forgetAiPerson): kept without a person.
   "metrics_ai_usage.user_id": "custom",
   // AI quota usage (modules/ai/quota-forget.ts forgetQuotaPerson, from forgetAiPerson):
   // kept in the instance's totals without a person.
@@ -635,7 +635,7 @@ export async function mergeAccounts(admin: Identity, sourceId: string, targetId:
   // The target is the one that stays: active if either was in use.
   // Kept raw: the dialect's greatest().
   await run(`UPDATE users SET last_login_at=${sql.greatest("COALESCE(last_login_at,0)", "COALESCE((SELECT last_login_at FROM users WHERE id=?),0)")} WHERE id=?`, from, to);
-  // AI counts of the merged account (modules/admin/metrics.ts): kept without a person.
+  // AI counts of the merged account (modules/platform/metrics.ts): kept without a person.
   await forgetAiPerson(from);
   // A reference this list does not know makes the delete fail and the whole
   // merge roll back – nothing is lost half-way.

@@ -205,7 +205,7 @@ async function textLinksOfAllSources() {
 }
 
 // The AI tokens counted per day and feature before the detailed AI
-// statistics (modules/admin/metrics.ts metrics_ai_usage): copied with an unknown
+// statistics (modules/platform/metrics.ts metrics_ai_usage): copied with an unknown
 // model, workspace and person, so the history goes on (once; a new
 // database has nothing to copy).
 async function aiDetailFromTotals() {

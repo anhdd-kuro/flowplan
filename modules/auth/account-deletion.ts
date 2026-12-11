@@ -36,7 +36,7 @@ import { keepSpaceTemplates, purgePages, purgeWorkspace } from "@/modules/worksp
 import type { Identity, Page } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
 import { stopRunning } from "@/modules/timetracking/time-tracking";
-import { forgetAiPerson } from "@/modules/admin/metrics";
+import { forgetAiPerson } from "@/modules/platform/metrics";
 
 type Plan = {
   name: string;
@@ -435,7 +435,7 @@ async function removeAccount(userId: string, removed: { id: string }[], successo
   // The inactivity message (#282) and the use per workspace behind it.
   await orm.delete(deadmanSwitchesTable).where(eq(deadmanSwitchesTable.user_id, userId));
   await orm.delete(workspaceActivityTable).where(eq(workspaceActivityTable.user_id, userId));
-  // AI counts per person (modules/admin/metrics.ts): added to the rows without one.
+  // AI counts per person (modules/platform/metrics.ts): added to the rows without one.
   await forgetAiPerson(userId);
   await orm.delete(m).where(eq(m.user_id, userId));
   await orm.update(sp).set({ owner_id: null }).where(eq(sp.owner_id, userId));

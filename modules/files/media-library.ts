@@ -2,7 +2,7 @@ import { all, sql } from "@/modules/platform/db";
 import { isGuest, memberRole, pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { hiddenFileIds } from "@/modules/databases/row-files";
-import { usedFileIds } from "./file-usage";
+import { usedFileIds } from "@/modules/workspaces/file-usage";
 import { isPreviewableSheet } from "@/modules/files/sheet-files";
 import type { Identity, Page } from "@/modules/shared/types";
 
@@ -19,7 +19,7 @@ export type MediaItem = {
   pageId: string;
   pageTitle: string;
   kind: Exclude<MediaKind, "all">;
-  // Not referenced by any current content (modules/files/file-usage.ts); never for
+  // Not referenced by any current content (modules/workspaces/file-usage.ts); never for
   // files of end-to-end encrypted spaces (their content is not readable).
   unused: boolean;
   // This person may move it to the trash (modules/files/file-trash.ts).

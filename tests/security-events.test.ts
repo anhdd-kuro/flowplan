@@ -338,7 +338,7 @@ test("old events go after the retention", async () => {
 
 test("every rule has steps, and every link of a step leads to a real section", async () => {
   const { securityPlaybooks } = await import("../modules/auth/security-playbooks");
-  const { securityRules } = await import("../modules/auth/security-kinds");
+  const { securityRules } = await import("../modules/i18n/security-kinds");
   const { parseSettingsHash } = await import("../modules/settings-kit/settings-sections");
   for (const rule of Object.keys(securityRules)) {
     const p = securityPlaybooks[rule as keyof typeof securityPlaybooks];

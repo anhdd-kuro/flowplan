@@ -24,7 +24,7 @@ const { hashPendingFiles, sha256File } = await import("../modules/files/file-has
 const { duplicateGroups } = await import("../modules/files/file-duplicates");
 const { acceptUpload } = await import("../modules/files/upload-request");
 const { htmlState } = await import("../modules/document-model/document-server");
-const { pageUsesFile } = await import("../modules/files/file-usage");
+const { pageUsesFile } = await import("../modules/workspaces/file-usage");
 const { listFileTrash } = await import("../modules/files/file-trash");
 
 async function user(name: string): Promise<Identity> {

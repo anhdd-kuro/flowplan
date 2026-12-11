@@ -17,7 +17,7 @@
 // - The Expo fallback (MOBILE_PUSH, MOBILE_PUSH_CONTENT), Web Push (VAPID)
 //   and the registered devices per channel.
 // - Deliveries of the last 24 hours by channel and result, the last
-//   success and the last failure (modules/admin/metrics.ts).
+//   success and the last failure (modules/platform/metrics.ts).
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { and, count as countRows, eq, gt, gte, isNull, like, lt, notLike, type SQL } from "drizzle-orm";
@@ -33,9 +33,9 @@ import { mobilePushEnabled } from "@/modules/mobile/mobile-devices";
 import { pushIdentityStatus } from "./push-identity";
 import { DEFAULT_PUSH_RELAY, relayConfig, strictOrigin } from "./push-relay";
 import { EXPO_ENDPOINT, RELAY_ENDPOINT } from "./push";
-import { dataDir, pushDeliveries, type PushDeliveries } from "@/modules/admin/metrics";
+import { dataDir, pushDeliveries, type PushDeliveries } from "@/modules/platform/metrics";
 import { allow } from "@/modules/platform/action-limits";
-import { requireOpsAdmin } from "@/modules/admin/admin-ops";
+import { requireOpsAdmin } from "@/modules/workspaces/ops-admin";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import type { Identity } from "@/modules/shared/types";

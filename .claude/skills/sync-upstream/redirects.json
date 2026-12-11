@@ -2151,7 +2151,7 @@
     },
     {
       "from": "modules/auth/security-events.ts",
-      "to": "modules/auth/security-recorder.ts",
+      "to": "modules/platform/security-recorder.ts",
       "names": [
         "SecurityEvent",
         "SecurityInput",
@@ -2183,42 +2183,50 @@
       ],
       "importers": [
         "modules/workflows/notices.ts",
-        "modules/auth/security-detect.ts"
+        "modules/auth/security-detect.ts",
+        "modules/workspaces/invite-links.ts",
+        "modules/workspaces/page-share.ts",
+        "modules/notifications/messengers.ts"
       ]
     },
     {
       "from": "modules/auth/auth.ts",
-      "to": "modules/auth/admin-ids.ts",
+      "to": "modules/instance/admin-ids.ts",
       "names": [
         "adminGroup",
         "adminUserIds"
       ],
       "importers": [
-        "modules/auth/security-detect.ts"
+        "modules/auth/security-detect.ts",
+        "modules/notifications/messengers.ts",
+        "modules/notifications/push-test.ts"
       ]
     },
     {
       "from": "modules/admin/admin-ops.ts",
-      "to": "modules/admin/ops-alerts.ts",
+      "to": "modules/instance/ops-alerts.ts",
       "names": [
         "alertEvents",
         "AlertEvent",
-        "sendSecurityAlert"
+        "sendSecurityAlert",
+        "alertSettingsForAdmin"
       ],
       "importers": [
-        "modules/auth/security-detect.ts"
+        "modules/auth/security-detect.ts",
+        "modules/auth/security-admin.ts"
       ]
     },
     {
       "from": "modules/admin/admin-ops.ts",
-      "to": "modules/admin/ops-admin.ts",
+      "to": "modules/workspaces/ops-admin.ts",
       "names": [
         "requireOpsAdmin"
       ],
       "importers": [
         "modules/admin/comms-stats.ts",
         "modules/admin/litestream-health.ts",
-        "modules/admin/restarts/history.ts"
+        "modules/admin/restarts/history.ts",
+        "modules/notifications/push-status.ts"
       ]
     },
     {
@@ -2280,12 +2288,13 @@
     },
     {
       "from": "modules/auth/auth.ts",
-      "to": "modules/auth/hash.ts",
+      "to": "modules/platform/hash.ts",
       "names": [
         "hash"
       ],
       "importers": [
-        "modules/auth/unconfirmed-keep.ts"
+        "modules/auth/unconfirmed-keep.ts",
+        "modules/workspaces/invite-links.ts"
       ]
     },
     {
@@ -2837,6 +2846,65 @@
       ],
       "importers": [
         "modules/databases/linked-databases.ts"
+      ]
+    },
+    {
+      "from": "modules/auth/e2ee-server.ts",
+      "to": "modules/workspaces/encrypted-space.ts",
+      "names": [
+        "SpaceFlags",
+        "encryptedSpace",
+        "isEncryptedPage",
+        "metadataOnly"
+      ],
+      "importers": [
+        "modules/workspaces/share-requests.ts",
+        "modules/workspaces/starter-content.ts",
+        "modules/workspaces/subspaces.ts",
+        "modules/notifications/messengers.ts",
+        "modules/notifications/page-reminders.ts",
+        "modules/notifications/webhook-emit.ts"
+      ]
+    },
+    {
+      "from": "modules/auth/auth.ts",
+      "to": "modules/workspaces/invite-token.ts",
+      "names": [
+        "inviteToken"
+      ],
+      "importers": [
+        "modules/workspaces/page-share.ts"
+      ]
+    },
+    {
+      "from": "modules/admin/instance-ops.ts",
+      "to": "modules/instance/metrics-token.ts",
+      "names": [
+        "metricsAuthorized"
+      ],
+      "importers": [
+        "modules/auth/security-admin.ts"
+      ]
+    },
+    {
+      "from": "modules/admin/setup-restore.ts",
+      "to": "modules/shared/restore-types.ts",
+      "names": [
+        "RestoreProgress",
+        "RestoreResult"
+      ],
+      "importers": [
+        "modules/auth/ui/setup-restore.tsx"
+      ]
+    },
+    {
+      "from": "modules/notifications/mail.ts",
+      "to": "modules/workspaces/share-mail.ts",
+      "names": [
+        "queueShareMail"
+      ],
+      "importers": [
+        "modules/workspaces/page-share.ts"
       ]
     }
   ],

@@ -40,7 +40,7 @@
 //             candidate pair runs over a relay (POST /api/calls/ice
 //             { relay, transport }): a boolean, never an address.
 //
-// Collected only while the usage statistics are on (modules/admin/metrics.ts – the
+// Collected only while the usage statistics are on (modules/platform/metrics.ts – the
 // switch under Überwachung → Statistik, FLOWPLAN_METRICS=off); deleting them
 // deletes these too. The live numbers and the health show either way.
 import { and, asc, count, eq, gte, inArray, isNotNull, lt, max, min, notExists, sql as q } from "drizzle-orm";
@@ -53,10 +53,10 @@ import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
 import { chatMessagesTable } from "@/modules/platform/db-schema/chat-messages";
 import { filesTable } from "@/modules/platform/db-schema/files";
 import { schedGuestsTable } from "@/modules/platform/db-schema/sched-guests";
-import { metricsCallsOpenTable } from "./db-schema/metrics-calls-open";
+import { metricsCallsOpenTable } from "@/modules/platform/db-schema/metrics-calls-open";
 import { add, cd, COUNTERS, type Counter } from "./comms-counters";
-import { localDay, metricsEnabled, metricsSetting } from "./metrics";
-import { requireOpsAdmin } from "./ops-admin";
+import { localDay, metricsEnabled, metricsSetting } from "@/modules/platform/metrics";
+import { requireOpsAdmin } from "@/modules/workspaces/ops-admin";
 import type { Identity } from "@/modules/shared/types";
 
 const MINUTE = 60_000,

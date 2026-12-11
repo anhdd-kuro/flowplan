@@ -6,7 +6,7 @@
 // (V8 heap, buffers, live documents and connections, SQLite's cache, native
 // memory), CPU time by area, the routes that take the most time – with a
 // sentence that names the biggest part.
-// Data: modules/platform/server-metrics.ts and modules/admin/metrics.ts routeStats (with the
+// Data: modules/platform/server-metrics.ts and modules/platform/metrics.ts routeStats (with the
 // dashboard's answer, /api/admin/monitoring).
 import { monitoringCardBody } from "./monitoring-card-body";
 import type { MonitoringServer } from "@/modules/admin/admin-monitoring";

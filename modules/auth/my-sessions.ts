@@ -8,7 +8,7 @@ import { securityEvent } from "./security-events";
 import { hash, sessionPublicId } from "./auth";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
-import { deviceName } from "./device-name";
+import { deviceName } from "@/modules/shared/device-name";
 export { deviceName };
 
 export async function mySessions(user: Identity, currentToken: string | undefined) {

@@ -15,7 +15,7 @@ const state = globalThis as unknown as { flowplanOpsPending?: { kind: OpsEventKi
 
 export function recordOpsEvent(kind: OpsEventKind, at = Date.now()) {
   // Successful sign-ins are usage statistics: not kept while they are
-  // switched off (modules/admin/metrics.ts).
+  // switched off (modules/platform/metrics.ts).
   if (kind === "login_success" && (globalThis as { flowplanMetrics?: { enabled?: boolean } }).flowplanMetrics?.enabled === false) return;
   const pending = (state.flowplanOpsPending ??= []);
   // A flood of refusals must not grow memory without bound.

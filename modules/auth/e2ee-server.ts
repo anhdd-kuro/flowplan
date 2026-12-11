@@ -21,10 +21,10 @@ import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
-import { memoized } from "@/modules/platform/read-memo";
 import { HttpError } from "@/modules/platform/http-error";
 import { memberRole, pageRole, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { canManageSpace } from "@/modules/workspaces/space-manage";
+import { encryptedSpace, isEncryptedPage, type SpaceFlags } from "@/modules/workspaces/encrypted-space";
 import { publishEncryptedUpdate } from "@/modules/document-model/document-live";
 import { documentKey } from "@/modules/shared/live-key";
 import type { Identity, Page, Space } from "@/modules/shared/types";
@@ -32,6 +32,12 @@ import { ENCRYPTED_TITLE } from "./e2ee";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";
 
 export { ENCRYPTED_TITLE };
+// What is encrypted (encryptedSpace, isEncryptedPage, SpaceFlags) and what a
+// webhook payload may say of such a page (metadataOnly) live in
+// modules/workspaces/encrypted-space.ts, which the sharing code and the
+// notification senders import without loading this module; re-exported here
+// for this module's callers.
+export { encryptedSpace, isEncryptedPage, metadataOnly, type SpaceFlags } from "@/modules/workspaces/encrypted-space";
 // The pages of an encrypted space live in ./e2ee-encrypted.ts, which the
 // lock checks (modules/page-locks/page-locks.ts) import without loading
 // this module; re-exported here for this module's callers.
@@ -80,39 +86,12 @@ const titleCipher = z
 
 // ---- What is encrypted ----
 
-export type SpaceFlags = Space & { encrypted?: number; key_version?: number; encrypt_titles?: number; rotate_pending?: number };
-export async function encryptedSpace(spaceId: string | null | undefined): Promise<SpaceFlags | null> {
-  if (!spaceId) return null;
-  // Remembered within a request until the next write (modules/platform/read-memo.ts):
-  // the sidebar asks for every page it shows (#383).
-  return await memoized(`encrypted-space:${spaceId}`, async () => {
-    // Raw: a whole-row read of spaces (the SpaceFlags handed on).
-    const space = await one<SpaceFlags>("SELECT * FROM spaces WHERE id=?", spaceId);
-    return space?.encrypted ? space : null;
-  });
-}
-export async function isEncryptedPage(page: Pick<Page, "space_id"> | null | undefined) {
-  return !!page && !!(await encryptedSpace(page.space_id));
-}
 // For every route that hands out or takes content as plaintext.
 export async function requirePlaintext(page: Pick<Page, "space_id"> | null | undefined) {
   if (await isEncryptedPage(page)) throw new HttpError(409, PLAINTEXT_REFUSED);
 }
 export async function requirePlaintextSpace(space: Pick<Space, "id"> | null | undefined) {
   if (space && await encryptedSpace(space.id)) throw new HttpError(409, PLAINTEXT_REFUSED);
-}
-// Webhook payloads name an encrypted page, never its content.
-export async function metadataOnly<T extends Record<string, unknown> & { pageId?: string }>(data: T): Promise<T | Record<string, unknown>> {
-  if (!data.pageId) return data;
-  // Raw: a whole-row read of pages (the Page handed on).
-  const page = await one<Page>("SELECT * FROM pages WHERE id=?", data.pageId);
-  if (!page || !(await isEncryptedPage(page))) return data;
-  return {
-    pageId: data.pageId,
-    ...(typeof data.rowId === "string" ? { rowId: data.rowId } : {}),
-    ...(typeof data.userId === "string" ? { userId: data.userId } : {}),
-    encrypted: true,
-  };
 }
 
 // ---- The command guard: runs before every command ----

@@ -1,4 +1,4 @@
-// Counts the HTTP requests of the server for the monitoring (modules/admin/metrics.ts)
+// Counts the HTTP requests of the server for the monitoring (modules/platform/metrics.ts)
 // without touching any request: Node's built-in diagnostics channels report
 // when a request starts and when its response is finished – for every
 // request of the Node.js server (pages, API, uploads), whatever the proxy
@@ -14,7 +14,7 @@
 // most of their life and are only counted as open streams.
 import diagnosticsChannel from "node:diagnostics_channel";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { COMMAND_ROUTE, noteRequest, routeKey } from "@/modules/admin/metrics";
+import { COMMAND_ROUTE, noteRequest, routeKey } from "@/modules/platform/metrics";
 import { enterArea, noteStream, type CpuArea } from "./server-metrics";
 import { clientAddress } from "./client-address";
 import { noteRefusal } from "@/modules/auth/security-detect";

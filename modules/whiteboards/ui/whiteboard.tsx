@@ -1,7 +1,7 @@
 "use client";
 import { ZOOM_DOCK, ZOOM_PRESENT, ZOOM_RESET, ZOOM_SEPARATOR, ZOOM_STATUS } from "./zoom-styles";
 import { ARRANGE_ANCHOR, ARRANGE_MENU, ARRANGE_ROW } from "./arrange-styles";
-import { postUpload } from "@/modules/files/upload-progress";
+import { postUpload } from "@/modules/ui/upload-progress";
 import { enterFullscreen, leaveFullscreen } from "@/modules/shared/fullscreen";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";

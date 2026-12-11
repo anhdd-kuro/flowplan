@@ -17,7 +17,7 @@
 import { createCipheriv, createPublicKey, diffieHellman, generateKeyPairSync, hkdfSync, randomBytes, type KeyObject } from "node:crypto";
 import { z } from "zod";
 import { signRelayRequest } from "./push-identity";
-import { notePushResult } from "@/modules/admin/metrics";
+import { notePushResult } from "@/modules/platform/metrics";
 
 export const DEFAULT_PUSH_RELAY = "https://push.flowplan.org";
 export const PUSH_CONTEXT = "flowplan-push-v1";
@@ -320,7 +320,7 @@ export const sendToRelay: RelaySender = async (messages) => {
   }
 };
 
-// The code a failed relay result is counted with (modules/admin/metrics.ts): the
+// The code a failed relay result is counted with (modules/platform/metrics.ts): the
 // reason and the HTTP status, never more.
 export const relayFailureCode = (r: RelayResult) => [r.reason, r.httpStatus ? `HTTP ${r.httpStatus}` : null].filter(Boolean).join(" ") || null;
 

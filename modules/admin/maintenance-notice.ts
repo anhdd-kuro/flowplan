@@ -7,7 +7,7 @@ import { z } from "zod";
 import { audit } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { instanceNoticesChanged } from "@/modules/workspaces/workspace-live";
-import { readSetting, writeSetting } from "./ops-alerts";
+import { readSetting, writeSetting } from "@/modules/instance/ops-alerts";
 
 /* ---------- Maintenance notice ---------- */
 

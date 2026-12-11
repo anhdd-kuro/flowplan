@@ -44,7 +44,7 @@ import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/record-access/require-row";
 import { mayHear } from "@/modules/document-model/comment-recipients";
 import { cellText } from "@/modules/shared/cell-text";
-import { isEncryptedPage } from "@/modules/auth/e2ee-server";
+import { isEncryptedPage } from "@/modules/workspaces/encrypted-space";
 import { validZone } from "@/modules/shared/date-values";
 import { PAGE_REMINDER_NOTE_MAX, STORED, asNote, moveRecordReminders, shiftTaskReminders } from "./page-reminder-shift";
 import { doneRule, isDone, settingsSchema, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";

@@ -4,7 +4,7 @@
 // stops only its file, a refusal that does not stop the next.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { UploadCancelled } from "../modules/files/upload-progress";
+import { UploadCancelled } from "../modules/ui/upload-progress";
 import { carriesFiles, filePageForm, filePageUploads, type FilePageUpload, type Sender } from "../modules/files/file-page-uploads";
 
 const space = "11111111-1111-4111-8111-111111111111",

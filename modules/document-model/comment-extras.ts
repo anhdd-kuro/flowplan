@@ -32,7 +32,7 @@ import { journalLocked } from "@/modules/page-locks/page-lock-check";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";
-import { usedFileIds } from "@/modules/files/file-usage";
+import { usedFileIds } from "@/modules/workspaces/file-usage";
 import {
   attachmentFileId,
   commentAttachments,

@@ -1,6 +1,6 @@
 // Error details for the monitoring (Administration → Überwachung → "Fehler
 // im Detail"): where the 5xx answers come from. The KPI "Fehler 24 Std." and
-// the chart count them (modules/admin/metrics.ts); this keeps, per kind of error,
+// the chart count them (modules/platform/metrics.ts); this keeps, per kind of error,
 // what an administrator needs to find it – and to report it.
 //
 // Captured (modules/platform/request-metrics.ts, when a response with status ≥ 500 is
@@ -26,7 +26,7 @@
 // Failures of third-party services (#514): an answer whose 5xx reports a
 // failing service – an HttpError marked `upstream` (modules/auth/auth.ts): the AI
 // provider, a linked site, the image search, a calendar server … – is not
-// a group here and not a server error in modules/admin/metrics.ts. It is kept apart
+// a group here and not a server error in modules/platform/metrics.ts. It is kept apart
 // ("Fehler bei Fremddiensten", upstream_failures): per place (route or
 // worker/job, command), service and host the status, scrubbed message,
 // count, first and last time and counts per 5 minutes and per hour – the

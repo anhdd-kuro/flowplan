@@ -9,8 +9,8 @@
 // comments. In the Flowplan apps on Apple devices the writing assistant and
 // the summary run on the device (modules/ai/device.ts) – the decrypted text
 // never leaves it.
-import { postUpload } from "@/modules/files/upload-progress";
-import { ensureReadable } from "@/modules/files/unreadable-file";
+import { postUpload } from "@/modules/ui/upload-progress";
+import { ensureReadable } from "@/modules/ui/unreadable-file";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEditor, EditorContent, useEditorState } from "@tiptap/react";
 import { HeadingFolds } from "@/modules/editor-kit/heading-folds-plugin";

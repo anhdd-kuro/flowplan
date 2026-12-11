@@ -14,7 +14,7 @@ import { workflowRunsTable } from "@/modules/platform/db-schema/workflow-runs";
 import { workflowsTable } from "@/modules/platform/db-schema/workflows";
 import { workflowNoticesTable } from "./db-schema/workflow-notices";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { securityEvent } from "@/modules/auth/security-recorder";
+import { securityEvent } from "@/modules/platform/security-recorder";
 import type { Identity, Page } from "@/modules/shared/types";
 import { opsNotify } from "./ops-notify";
 

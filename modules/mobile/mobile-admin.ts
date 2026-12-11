@@ -13,7 +13,7 @@
 //   administration) the live numbers and the chart are left out.
 import { adminGroup } from "@/modules/auth/auth";
 import { adminSummary } from "@/modules/admin/admin-summary";
-import { diskUsage, liveNumbers, metricsSetting } from "@/modules/admin/metrics";
+import { diskUsage, liveNumbers, metricsSetting } from "@/modules/platform/metrics";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { opsEventsTable } from "@/modules/platform/db-schema/ops-events";

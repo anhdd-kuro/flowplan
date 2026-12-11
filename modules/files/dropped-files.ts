@@ -10,7 +10,7 @@
 //   if (!dropped.length) return false;
 //   const { files, errors } = await resolveDropped(dropped);
 import type { DirectoryEntryLike, EntryLike } from "./package-zip";
-import { isPackageName } from "./unreadable-file";
+import { isPackageName } from "@/modules/ui/unreadable-file";
 import { tr } from "@/modules/i18n/locale-tag";
 
 export type Dropped = Array<{ file: File } | { folder: DirectoryEntryLike }>;

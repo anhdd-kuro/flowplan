@@ -18,6 +18,7 @@ import { ZipFile } from "yazl";
 import { SCHEMA_VERSION, id, run, sql } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { ForeignObjectsError, dumpSummary } from "@/modules/platform/pg-backup";
+import type { Summary } from "@/modules/shared/restore-types";
 import { localCacheMode, localUploadNames, openUploadStream } from "@/modules/platform/storage";
 
 // Whole-instance backups for admins: a consistent SQLite copy, all uploads
@@ -107,14 +108,8 @@ export function checkBackupDatabase(path: string) {
   }
 }
 
-export type Summary = {
-  createdAt: string;
-  users: number;
-  workspaces: number;
-  pages: number;
-  files: number;
-  schema?: number;
-};
+// Summary: modules/shared/restore-types.ts, re-exported for its callers.
+export type { Summary };
 export function pendingRestore(): Summary | null {
   const file = resolve(dataDir(), "restore-pending", "READY");
   if (!existsSync(file)) return null;

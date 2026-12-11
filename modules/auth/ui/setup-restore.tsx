@@ -8,11 +8,11 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { CheckCircle, CloudArrowDown, ShieldCheck, SpinnerGap, UploadSimple } from "@phosphor-icons/react";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import type { RestoreProgress, RestoreResult } from "@/modules/admin/setup-restore";
+import type { RestoreProgress, RestoreResult } from "@/modules/shared/restore-types";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { PasswordInput } from "@/modules/ui/ui/password-input";
 import { cn } from "@/modules/ui/cn";
-import { RESTORE_DONE_ICON } from "./admin-parts";
+import { RESTORE_DONE_ICON } from "./restore-parts";
 
 type Source = "file" | "s3" | "sftp";
 

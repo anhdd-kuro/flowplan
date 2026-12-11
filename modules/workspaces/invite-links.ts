@@ -33,13 +33,13 @@ import { membersTable } from "@/modules/platform/db-schema/members";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
 import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
-import { hash } from "@/modules/auth/auth";
+import { hash } from "@/modules/platform/hash";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow, limitInviter } from "@/modules/platform/action-limits";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { openSecret, sealSecret } from "@/modules/platform/secrets";
-import { securityEvent } from "@/modules/auth/security-events";
+import { securityEvent } from "@/modules/platform/security-recorder";
 import { addInviteGroups, chosenInviteGroups, inviteGroupIdsInput, inviteGroupNames, workspaceGroupMap } from "./invite-groups";
 import type { User } from "@/modules/shared/types";
 

@@ -1237,7 +1237,7 @@ geglaubt) → als die Person über `command()` schreiben (Versionen, Audit
 - Eingabe gekappt auf `AI_LIMITS.maxPromptChars` je Aufruf; Gesamtquelle
   z. B. 400 000 Zeichen (≈ 100 Seiten), darüber „Bitte Abschnitte auswählen“.
 - Höchstens 200 Karten je Lauf; Rate über `limitAi` (`modules/platform/action-limits.ts`)
-  wie andere KI-Funktionen; Statistik über `noteAiCall` (`modules/admin/metrics.ts`,
+  wie andere KI-Funktionen; Statistik über `noteAiCall` (`modules/platform/metrics.ts`,
   `modules/ai/ai-statistics.ts`).
 - Vor dem Lauf eine Schätzung („etwa 12 000 Tokens“) über `estimateTokens`.
 - Abbrechen stoppt den Anbieter (`signal`, wie in `modules/ai/run.ts`).

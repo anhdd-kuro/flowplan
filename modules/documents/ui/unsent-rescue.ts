@@ -14,7 +14,7 @@
 // arrived is removed.
 import * as Y from "yjs";
 import { IndexeddbPersistence } from "y-indexeddb";
-import { deviceLabel } from "@/modules/auth/device-name";
+import { deviceLabel } from "@/modules/shared/device-name";
 import { tr } from "@/modules/i18n/locale-tag";
 import { api, ApiError } from "@/modules/ui/ui/ui";
 import { showToast } from "@/modules/ui/ui/toast";

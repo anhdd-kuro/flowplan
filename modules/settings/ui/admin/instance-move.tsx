@@ -14,7 +14,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { DangerZone, SettingGroup, SettingRow, SwitchRow } from "@/modules/settings-kit/ui/settings-ui";
 import { StatusBadge } from "@/modules/ui/ui/form-primitives";
-import { FreshSecret } from "@/modules/auth/ui/integration-settings";
+import { FreshSecret } from "@/modules/settings-kit/ui/fresh-secret";
 import { bytes } from "@/modules/admin/ui/admin-storage";
 import { useDocs } from "./parts";
 

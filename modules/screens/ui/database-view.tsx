@@ -1,6 +1,6 @@
 "use client";
 import { clockOptions } from "@/modules/ui/clock";
-import { postUpload } from "@/modules/files/upload-progress";
+import { postUpload } from "@/modules/ui/upload-progress";
 import { takeDropped, type Dropped } from "@/modules/files/dropped-files";
 import { carriesFiles } from "@/modules/files/file-page-uploads";
 import { useFullWidthPages } from "@/modules/document-model/page-width-pref-client";

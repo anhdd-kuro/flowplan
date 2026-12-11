@@ -10,6 +10,7 @@ import { Copy, Key, Trash } from "@phosphor-icons/react";
 import { api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
+import { FreshSecret } from "@/modules/settings-kit/ui/fresh-secret";
 import { CONTROL, EmptyState, ResponsiveTable, StatusBadge, type Tone } from "@/modules/ui/ui/form-primitives";
 
 type Token = {
@@ -131,22 +132,6 @@ function McpSettings({ origin, token }: { origin: string; token: string }) {
 }
 const when = (ms: number | null) =>
   ms ? new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "short", timeStyle: "short" })) : tr("nie", "never");
-
-// The secret shown once after creating a token (or a webhook).
-export function FreshSecret({ label, value }: { label: string; value: string }) {
-  const t = useT();
-  return (
-    <div className="integration-secret" role="status">
-      <strong>
-        {label} {t("– nur jetzt sichtbar:", "– visible only now:")}
-      </strong>
-      <code>{value}</code>
-      <button className="button" onClick={() => void navigator.clipboard.writeText(value).catch(() => {})}>
-        <Copy size={14} aria-hidden /> {t("Kopieren", "Copy")}
-      </button>
-    </div>
-  );
-}
 
 // Settings → API & KI-Assistenten: personal tokens and MCP.
 export function IntegrationSettings({ onError }: { onError: (message: string) => void }) {
