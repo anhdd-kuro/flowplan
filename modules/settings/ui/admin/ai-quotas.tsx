@@ -5,6 +5,7 @@
 // default per person, roles, workspace groups, single accounts – each per
 // day, week, month and year, or exempt); and the usage of a period per
 // person, group and model with each person's limit.
+import { monitoringRange, quotaSortRange } from "./monitoring-toolbar";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { Info, Trash } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -98,7 +99,7 @@ export function AiQuotasSection({ part }: { part: "limits" | "usage" }) {
           `Usage through the instance's provider in this period (since ${view.start}). Own providers and on-device AI do not count.`,
         )}
         actions={
-          <label className="mon-range">
+          <label className={monitoringRange}>
             <span>{t("Zeitraum", "Period")}</span>
             <Select value={period} onChange={(e) => setPeriod(e.target.value as QuotaPeriod)}>
               {QUOTA_PERIODS.map((p) => (
@@ -470,7 +471,7 @@ function PeopleTable({ view, amount }: { view: AdminQuotaView; amount: (n: numbe
     <>
       <div className="ai-quota-people-head">
         <h3 className="mon-subhead ai-quota-sub">{t("Nach Person", "By person")}</h3>
-        <label className="mon-range" htmlFor={sortId}>
+        <label className={quotaSortRange} htmlFor={sortId}>
           <span>{t("Sortieren nach", "Sort by")}</span>
           <Select id={sortId} value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
             <option value="used">{t("Verbrauch", "Usage||quota")}</option>

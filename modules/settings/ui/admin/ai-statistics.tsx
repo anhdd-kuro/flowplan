@@ -5,6 +5,7 @@
 // response times. Counts only, never a prompt or an answer; the
 // per-person table is part of the administration only
 // (/api/admin/monitoring?view=ai).
+import { monitoringRange } from "./monitoring-toolbar";
 import { useState, type ReactNode } from "react";
 import { Sparkle } from "@phosphor-icons/react";
 import type { AiStatistics } from "@/modules/ai/ai-statistics";
@@ -54,7 +55,7 @@ export function AiStatisticsSection() {
         "AI requests per model, feature, workspace and person – numbers only, never text. Costs are estimated from the prices above; Flowplan estimates tokens where the provider reports none.",
       )}
       actions={
-        <label className="mon-range">
+        <label className={monitoringRange}>
           <span>{t("Zeitraum", "Range")}</span>
           <Select value={String(days)} onChange={(e) => setDays(Number(e.target.value) as 7 | 30 | 90)}>
             <option value="7">{t("7 Tage", "7 days")}</option>

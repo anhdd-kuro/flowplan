@@ -7,6 +7,7 @@
 // name or content (modules/admin/comms-stats.ts, /api/admin/monitoring?view=comms,
 // every 30 s while visible). Loaded once the card is near the screen
 // (monitoring.tsx): the dashboard's JavaScript budget is tight.
+import { monitoringRange } from "./monitoring-toolbar";
 import { useState, type ReactNode } from "react";
 import { ChatsCircle, Info, Microphone, ShareNetwork, VideoCamera, WarningCircle } from "@phosphor-icons/react";
 import type { CommsBucket, CommsRange, CommsStats } from "@/modules/admin/comms-stats";
@@ -66,7 +67,7 @@ export function CommsCard() {
             <LiveNumbers s={s} />
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <h3 className="mon-subhead m-0">{t("Verlauf", "History")}</h3>
-              <label className="mon-range">
+              <label className={monitoringRange}>
                 <span>{t("Ansicht", "View")}</span>
                 <Select value={range} onChange={(e) => setRange(e.target.value as CommsRange)}>
                   <option value="day">{t("Tage (30)", "Days (30)")}</option>

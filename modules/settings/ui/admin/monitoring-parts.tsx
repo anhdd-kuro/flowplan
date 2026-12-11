@@ -2,6 +2,7 @@
 // Administration → Überwachung: building blocks the tabs share – the card,
 // the tab's live bar (live state and range), the worker and event texts,
 // the list of events and the operations data (/api/admin/operations).
+import { monitoringRange, monitoringToolbar } from "./monitoring-toolbar";
 import { useEffect, useState, type ReactNode } from "react";
 import { CheckCircle, Info, WarningCircle, XCircle, type Icon } from "@phosphor-icons/react";
 import type { MonitoringEvent } from "@/modules/admin/admin-monitoring";
@@ -45,7 +46,7 @@ export function TabFrame<D>({ live, range, onRange, extra, children }: { live: R
   const t = useT();
   return (
     <>
-      <div className="mon-toolbar">
+      <div className={monitoringToolbar}>
         <LiveBadge state={live.state} label={live.updatedAt ? t(`aktualisiert ${clock(live.updatedAt)}`, `updated ${clock(live.updatedAt)}`) : undefined} />
         {live.state === "error" && <span className="muted">{live.error}</span>}
         {extra}
@@ -69,7 +70,7 @@ export function TabFrame<D>({ live, range, onRange, extra, children }: { live: R
 export function RangePicker({ range, onRange }: { range: Range; onRange: (range: Range) => void }) {
   const t = useT();
   return (
-    <label className="mon-range">
+    <label className={monitoringRange}>
       <span>{t("Zeitraum", "Range")}</span>
       <select value={range} onChange={(e) => onRange(e.target.value as Range)}>
         <option value="1h">{t("1 Stunde", "1 hour")}</option>
