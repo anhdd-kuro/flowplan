@@ -184,7 +184,7 @@ test("a rule using a converted class prefix is reported, except in the entry's o
 });
 
 test("the calendar wizard's cw- rewrite is a prefix, so a future cw-* rule is caught", () => {
-  const rewrites = JSON.parse(readFileSync(".claude/skills/sync-upstream/rewrites.json", "utf8")).rewrites;
+  const rewrites = (JSON.parse(readFileSync(".claude/skills/sync-upstream/rewrites.json", "utf8")) as { rewrites: { from: string; names?: string[]; classes?: string[]; prefixes?: string[] }[] }).rewrites;
   const cw = rewrites.find((r) => r.from === "modules/scheduling/ui/scheduling-wizards.css" && r.names?.includes(".cw-field"));
   assert.ok(cw, "the cw entry is present");
   assert.deepEqual(cw.prefixes, ["cw-"]);
