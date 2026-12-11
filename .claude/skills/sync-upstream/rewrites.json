@@ -1278,7 +1278,7 @@
       "to": [
         "tests/helpers/cleanup.mjs"
       ],
-      "note": "Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+      "note": "Fork-added lines for the fork's own setup (registries of the api module, German test locale). The security detection and the SSRF note are registered lazily here too (the rules load on the first written event)."
     },
     {
       "from": "tests/helpers/cluster-instance.ts",
@@ -5987,7 +5987,7 @@
       "to": [
         "instrumentation.ts"
       ],
-      "note": "Japanese (ja) UI language, the fork default: the DEFAULT_LOCALE catalogue is loaded at start, so texts outside of a request find it."
+      "note": "Japanese (ja) UI language, the fork default: the DEFAULT_LOCALE catalogue is loaded at start, so texts outside of a request find it. It also loads modules/auth/security-detect (next to the data steps, before the !primary return), which registers the security detector (modules/auth/security-detect-registry.ts) in every process."
     },
     {
       "from": "scripts/quality-check.mjs",
@@ -9254,6 +9254,19 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
+      "from": "modules/auth/security-events.ts",
+      "names": [
+        "write"
+      ],
+      "to": [
+        "modules/auth/security-events.ts",
+        "modules/auth/security-detect-registry.ts",
+        "modules/auth/security-detect.ts",
+        "modules/platform/security-note-registry.ts"
+      ],
+      "note": "The static import of detectSecurity became registeredSecurityDetector() of modules/auth/security-detect-registry.ts, which modules/auth/security-detect.ts fills when it loads (registerSecurityDetector right after detectSecurity), so the recorder does not import the rules – that import was the only path from the recorder back to the rules and held both, with everything that writes an event, in one import cycle. Port an upstream edit of write's detection call as the registry lookup, with only the import line changed. The recorder also fills the SSRF note of modules/platform/safe-fetch.ts (registerBlockedSsrfNote in modules/platform/security-note-registry.ts) next to the onAudit registration at the end of this file."
+    },
+    {
       "from": "modules/auth/security-detect.ts",
       "names": [
         "count",
@@ -9273,6 +9286,20 @@
         "modules/auth/security-detect.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); count() takes a condition (and count(distinct …) in sql), ATTEMPTS is an inArray() condition, count+1 stays sql, the notifications are orm inserts with notificationFields() spread into columns. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/platform/safe-fetch.ts",
+      "names": [
+        "pinnedLookup",
+        "safeSend",
+        "safeFetch"
+      ],
+      "to": [
+        "modules/platform/safe-fetch.ts",
+        "modules/platform/security-note-registry.ts",
+        "modules/auth/security-events.ts"
+      ],
+      "note": "The securityEvent(\"blocked.ssrf\", { detail }) reports became blockedSsrfNote(detail) of modules/platform/security-note-registry.ts, which modules/auth/security-events.ts fills when it loads (registerBlockedSsrfNote), so platform does not import auth. Port an upstream edit of a report as the note call with the same detail."
     },
     {
       "from": "modules/auth/security-admin.ts",

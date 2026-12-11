@@ -3,7 +3,7 @@ import { request as httpsRequest } from "node:https";
 import { request as httpRequest } from "node:http";
 import { isIP } from "node:net";
 import { HttpError } from "@/modules/platform/http-error";
-import { securityEvent } from "@/modules/auth/security-events";
+import { blockedSsrfNote } from "./security-note-registry";
 
 // Fetches public HTTPS resources (link previews, embeds, profile pictures)
 // without reaching internal services: every hop is resolved, private and
@@ -102,7 +102,7 @@ export function pinnedLookup(allowPrivate: boolean) {
       if (error) return done(error, "", 4);
       const list = addresses as { address: string; family: number }[];
       if (!list.length || (!allowPrivate && list.some((a) => privateAddress(a.address)))) {
-        if (list.length) securityEvent("blocked.ssrf", { detail: `${host} → ${list[0].address}` });
+        if (list.length) blockedSsrfNote(`${host} → ${list[0].address}`);
         return done(new Error("Interne Adressen sind nicht erlaubt."), "", 4);
       }
       if ((options as { all?: boolean }).all) return done(null, list);
@@ -141,7 +141,7 @@ export function safeSend(
     // IP addresses skip the lookup and its check.
     const host = url.hostname.replace(/^\[|\]$/g, "");
     if (!allowPrivate && isIP(host) && privateAddress(host)) {
-      securityEvent("blocked.ssrf", { detail: host });
+      blockedSsrfNote(host);
       return reject(new Error("Interne Adressen sind nicht erlaubt."));
     }
     const request = url.protocol === "http:" ? httpRequest : httpsRequest;
@@ -280,7 +280,7 @@ export async function safeFetch(
       isIP(url.hostname.replace(/^\[|\]$/g, "")) &&
       privateAddress(url.hostname.replace(/^\[|\]$/g, ""))
     ) {
-      securityEvent("blocked.ssrf", { detail: url.hostname });
+      blockedSsrfNote(url.hostname);
       throw new HttpError(400, "Interne Adressen sind nicht erlaubt.");
     }
     let result;

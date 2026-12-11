@@ -51,6 +51,21 @@ if (isMainThread) {
 // threads load the job list themselves.
 if (isMainThread) await import("../../modules/api/job-worker-start.ts");
 
+// The detection rules over the security events and the SSRF note
+// (modules/auth/security-detect-registry.ts,
+// modules/platform/security-note-registry.ts): registered lazily, as the
+// data steps above, so the rules file – and with it the database modules –
+// loads only when a test actually writes a security event. A test that
+// imports the rules (or the recorder) replaces the registration with its own.
+if (isMainThread) {
+  const { registerSecurityDetector } = await import("../../modules/auth/security-detect-registry.ts");
+  registerSecurityDetector(async (event) => (await import("../../modules/auth/security-detect.ts")).detectSecurity(event));
+  const { registerBlockedSsrfNote } = await import("../../modules/platform/security-note-registry.ts");
+  registerBlockedSsrfNote((detail) => {
+    void import("../../modules/auth/security-events.ts").then((m) => m.securityEvent("blocked.ssrf", { detail }));
+  });
+}
+
 process.on("exit", () => {
   // Only the test's own process: a worker thread that ends (OCR,
   // modules/platform/worker-pool.ts) shares the folder and leaves it alone.

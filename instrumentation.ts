@@ -46,6 +46,12 @@ export async function register() {
     // How worker threads start (modules/platform/job-worker-registry.ts):
     // registered before anything sends a job, in every process of the host.
     await import("./modules/api/job-worker-start");
+    // The detection rules over the security events
+    // (modules/auth/security-detect-registry.ts): loaded in every process,
+    // before the !primary return, so every written event is detected. Loading
+    // the rules loads the recorder (their address hash comes from it), which
+    // registers the SSRF note of modules/platform/safe-fetch.ts with it.
+    await import("./modules/auth/security-detect");
     await startInstance({ pool: poolStats, version: buildInfo().version || null });
     // Event-loop delay and SQLite time for load tests (FLOWPLAN_METRICS_LOOP=1).
     const { startRuntimeMetrics } = await import("./modules/platform/runtime-metrics");

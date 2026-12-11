@@ -630,7 +630,6 @@
     "modules/platform/request-metrics.ts -> modules/admin/metrics.ts",
     "modules/platform/request-metrics.ts -> modules/auth/security-detect.ts",
     "modules/platform/request-metrics.ts -> modules/auth/security-events.ts",
-    "modules/platform/safe-fetch.ts -> modules/auth/security-events.ts",
     "modules/platform/server-metrics.ts -> modules/admin/metrics.ts",
     "modules/platform/server-metrics.ts -> modules/document-model/document-live.ts",
     "modules/platform/server-metrics.ts -> modules/workspaces/workspace-live.ts",

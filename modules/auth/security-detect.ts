@@ -15,6 +15,7 @@ import { securityEventsTable } from "@/modules/platform/db-schema/security-event
 import { securityIncidentsTable } from "@/modules/platform/db-schema/security-incidents";
 import { probingDetail, securityDetail, securityRules, type SecurityRule } from "./security-kinds";
 import { addressHash, type SecurityEvent } from "./security-events";
+import { registerSecurityDetector } from "./security-detect-registry";
 import { notificationFields } from "@/modules/platform/notification-fields";
 
 const MINUTE = 60_000,
@@ -110,6 +111,13 @@ export async function detectSecurity(e: SecurityEvent) {
     }
   }
 }
+
+// Registered, not imported by the recorder (modules/auth/security-events.ts):
+// the recorder hands every written event to the detector registered here, so
+// the rules do not hold the recorder in an import cycle
+// (modules/auth/security-detect-registry.ts). Every entry point loads this
+// file (docs/architecture/modules.md, "Security detection").
+registerSecurityDetector(detectSecurity);
 
 // Instance settings (the detail of admin.settings) that let more people in,
 // or in with less: the setting's name is the incident's key.
