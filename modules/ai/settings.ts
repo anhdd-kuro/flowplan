@@ -37,23 +37,10 @@ import type { Identity } from "@/modules/shared/types";
 import { AI_DEFAULTS, AI_FEATURE_IDS, AI_PROVIDER_KINDS, DEVICE_AI_MODES, FEATURE_DEFAULTS, REASONING_EFFORT_MAX, reasoningEffortValue, withFeatureDefaults, withoutDerivedFeatures, type AiFeature, type AiProviderKind } from "@/modules/shared/features";
 import { keyHint, openSecret, sealSecret, secretsKeySource } from "@/modules/platform/secrets";
 import { checkAiUrl } from "./transport";
+import { aiFeatureFlags, aiProviderSchema, userAiSettings, userRow, userSchema, type AiProviderSettings, type AiUserSettings, type Row } from "./user-settings";
 
-export const aiProviderSchema = z.object({
-  kind: z.enum(AI_PROVIDER_KINDS),
-  baseUrl: z.string().trim().max(500),
-  model: z.string().trim().max(200),
-  embeddingModel: z.string().trim().max(200).default(""),
-  // OpenAI-compatible only (#1048): `reasoning_effort` of every chat
-  // request; empty or absent: not sent, the request stays as before.
-  reasoningEffort: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .max(REASONING_EFFORT_MAX, "Ungültiger Wert für reasoning_effort.")
-    .regex(/^[a-z_-]*$/, "Ungültiger Wert für reasoning_effort.")
-    .optional(),
-});
-export type AiProviderSettings = z.infer<typeof aiProviderSchema>;
+export { aiFeatureFlags, aiProviderSchema, userAiSettings, type AiProviderSettings, type AiUserSettings };
+
 export const AI_CURRENCIES = ["EUR", "USD", "CHF", "GBP"] as const;
 export const aiPriceSchema = z.object({
   model: z.string().trim().min(1).max(120),
@@ -72,7 +59,6 @@ export function costOf(prices: AiPrice[], model: string, tokensIn: number, token
 // How capable a model counts: its price for a million tokens in and out,
 // -1 without one (unpriced below priced).
 export const priceRank = (prices: AiPrice[], model: string) => costOf(prices, model, 1e6, 1e6) ?? -1;
-export const aiFeatureFlags = z.object(Object.fromEntries(AI_FEATURE_IDS.map((id) => [id, z.boolean().optional()])) as Record<AiFeature, z.ZodOptional<z.ZodBoolean>>);
 // Also the shape of the instance settings file's "ai" section (modules/admin/settings-file.ts).
 export const aiInstanceSchema = z.object({
   enabled: z.boolean(),
@@ -99,20 +85,6 @@ export const aiInstanceSchema = z.object({
   currency: z.enum(AI_CURRENCIES).default("EUR"),
 });
 export type AiInstanceSettings = z.infer<typeof aiInstanceSchema>;
-const userSchema = z.object({
-  enabled: z.boolean(),
-  features: aiFeatureFlags,
-  source: z.enum(["instance", "user"]),
-  scope: z.enum(["all", "selected"]),
-  provider: aiProviderSchema.nullable(),
-  // The on-device model (features.ts DEVICE_AI_MODES).
-  device: z.enum(DEVICE_AI_MODES).default("prefer"),
-  // The model of the instance's provider this person picked among those
-  // their groups and roles allow (#538, modules/ai/model-policy.ts); '' = the
-  // default (the most capable). Applied only while it is allowed.
-  instanceModel: z.string().max(200).catch("").default(""),
-});
-export type AiUserSettings = z.infer<typeof userSchema>;
 
 const on = (value: string | undefined) => /^(1|on|true|yes)$/i.test(value?.trim() || "");
 // API keys go into HTTP headers: printable ASCII only, no spaces.
@@ -180,7 +152,6 @@ function envDefaults(): AiInstanceSettings {
 
 // ---- Instance ----
 
-type Row = { config: string; key_cipher: string | null; key_hint: string };
 const INSTANCE_KEY_AAD = "ai-key:instance";
 const ai = aiInstanceTable;
 const instanceRow = async (): Promise<Row | undefined> =>
@@ -315,27 +286,7 @@ export async function adminAiView() {
 
 // ---- Per person ----
 
-const defaultUser = (): AiUserSettings => ({
-  enabled: true,
-  features: {} as Record<AiFeature, boolean>,
-  source: "instance",
-  scope: "all",
-  provider: null,
-  device: "prefer",
-  instanceModel: "",
-});
-type UserRow = Row & { user_id: string };
 const us = aiUserSettingsTable;
-const userRow = async (userId: string): Promise<UserRow | undefined> =>
-  (await orm.select({ user_id: us.user_id, config: us.config, key_cipher: us.key_cipher, key_hint: us.key_hint }).from(us).where(eq(us.user_id, userId)).limit(1))[0];
-export async function userAiSettings(userId: string): Promise<AiUserSettings> {
-  let stored: Record<string, unknown> = {};
-  try {
-    stored = JSON.parse((await userRow(userId))?.config || "{}");
-  } catch {}
-  const parsed = userSchema.safeParse({ ...defaultUser(), ...stored, features: withFeatureDefaults({ ...((stored.features as object) || {}) }, stored.features as object | undefined) });
-  return parsed.success ? parsed.data : defaultUser();
-}
 export const userAiKeyAad = (userId: string) => `ai-key:user:${userId}`;
 export async function userKey(userId: string): Promise<{ key: string; stored: boolean; unreadable: boolean }> {
   const row = await userRow(userId);

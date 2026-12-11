@@ -2,14 +2,24 @@
 // own: checking a share-link password (modules/publishing/share-access.ts)
 // counts its failures in the same table as sign-in attempts, without
 // loading the whole local sign-in (modules/auth/local-auth.ts, which
-// imports these back and re-exports reserveAttempt and
-// pruneLoginFailures).
+// imports these back and re-exports reserveAttempt, pruneLoginFailures
+// and failuresSince). Failed sign-in attempts counted in the database
+// (login_failures): how many one key had since a moment, and since a
+// window, so the journal PIN (modules/journal/journal-extras.ts) counts
+// its attempts without loading the sign-in machinery.
 import { and, count as countRows, eq, gte, inArray, lt, notLike, or, sql } from "drizzle-orm";
 import { id, inTransaction } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { loginFailuresTable } from "@/modules/platform/db-schema/login-failures";
 
 const lf = loginFailuresTable;
+export const failuresOf = async (key: string, since: number) =>
+  Number((await orm.select({ n: countRows() }).from(lf).where(and(eq(lf.key, key), gte(lf.at, since))))[0]?.n || 0);
+
+// Failures within `windowMs` under `key` (for limits with their own windows).
+export async function failuresSince(key: string, windowMs: number, now = Date.now()) {
+  return await failuresOf(key, now - windowMs);
+}
 // The key itself, or one starting with `prefix` (compared as text, see clearFailures).
 export const keyOrPrefix = (key: string, prefix: string) => or(eq(lf.key, key), sql`substr(${lf.key}, 1, ${[...prefix].length}) = ${prefix}`);
 

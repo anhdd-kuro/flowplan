@@ -53,10 +53,10 @@ import { mapAsync, someAsync } from "@/modules/shared/each-async";
 import { demoSignInAllowed } from "@/modules/platform/e2e-build";
 import { displayNameSchema, parseDisplayName } from "./member-name";
 import { DUMMY_HASH, hashPassword, verifyPassword } from "./password-hash";
-import { keyOrPrefix, pruneLoginFailures, reserveAttempt, type Attempt } from "./login-failures";
+import { failuresOf, keyOrPrefix, pruneLoginFailures, reserveAttempt, type Attempt } from "./login-failures";
 
 export { DUMMY_HASH, hashPassword, hashPasswordSync, verifyPassword } from "./password-hash";
-export { pruneLoginFailures, reserveAttempt, type Attempt, type AttemptCounter } from "./login-failures";
+export { failuresSince, pruneLoginFailures, reserveAttempt, type Attempt, type AttemptCounter } from "./login-failures";
 export const MIN_PASSWORD = 10;
 
 export function localLoginEnabled() {
@@ -319,8 +319,7 @@ function counters(keys: string[]): { key: string; limit: number }[] {
     ];
   });
 }
-const failuresOf = async (key: string, since: number) =>
-  Number((await orm.select({ n: countRows() }).from(lf).where(and(eq(lf.key, key), gte(lf.at, since))))[0]?.n || 0);
+
 // An address or network the administrators blocked (Administration →
 // Sicherheit) does not get to try at all.
 async function blockedAttempt(keys: string[]) {
@@ -411,11 +410,6 @@ function failureOf(keys: string[]) {
   if (type === "totp") return { address, actorId: value, detail: "second factor" };
   return { address, ...(value ? { subject: value } : {}), detail: type === "email" ? "password" : type || "passkey" };
 }
-// Failures within `windowMs` under `key` (for limits with their own windows).
-export async function failuresSince(key: string, windowMs: number, now = Date.now()) {
-  return await failuresOf(key, now - windowMs);
-}
-
 export async function passwordLogin(input: unknown, address: string, locale: Locale) {
   const t = tr(locale);
   if (!localLoginEnabled()) throw new HttpError(403, t("Anmeldung mit Passwort ist ausgeschaltet.", "Password sign-in is turned off."));

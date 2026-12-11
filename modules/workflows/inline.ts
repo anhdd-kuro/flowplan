@@ -23,7 +23,7 @@ import { recordStatusChange } from "./status-log";
 import { nodeSpec, runsInline, skipPort } from "./catalog";
 import { nodeMap, outgoing, type WorkflowGraph, type WorkflowNode } from "./graph";
 import { automationToGraph } from "./legacy";
-import { NODE_IMPLS } from "./nodes";
+import { registeredNodeImpls } from "./node-registry";
 import { applyTemplateOnce } from "./nodes/records";
 import type { InlineBatch, NodeRun } from "./nodes/types";
 import type { RecordEventKind } from "./hooks";
@@ -81,7 +81,7 @@ async function walk(w: Walk, fromNode: string, port: string): Promise<{ stopped?
     let result;
     try {
       const ctx: NodeRun = { ...w.base, graph: w.graph, node, config: spec.config.parse(node.config) as Record<string, unknown>, iteration: "", attempt: 0 };
-      result = await NODE_IMPLS[node.type](ctx);
+      result = await registeredNodeImpls()[node.type](ctx);
     } catch (error) {
       if (error instanceof InlineFailure) throw error;
       throw new InlineFailure(node, error as Error, fromNode);
@@ -235,7 +235,7 @@ export async function runScheduledRule(a: Automation, page: Page, who: Identity,
     if (!node) break;
     const ctx: NodeRun = { ...w.base, graph, node, config: nodeSpec(node.type)!.config.parse(node.config) as Record<string, unknown>, iteration: "", attempt: 0 };
     try {
-      await NODE_IMPLS[node.type](ctx);
+      await registeredNodeImpls()[node.type](ctx);
     } catch (error) {
       throw error instanceof InlineFailure ? error.error : error;
     }

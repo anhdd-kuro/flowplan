@@ -3293,10 +3293,6 @@
     {
       "from": "modules/journal/journal-extras.ts",
       "names": [
-        "setJournalOptions",
-        "ensureSettings",
-        "journalSidebarModes",
-        "journalDayTitleFormats",
         "setJournalTemplate",
         "templateFromDay",
         "setJournalTrackers",
@@ -3318,17 +3314,39 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); journalSidebarModes and journalDayTitleFormats share journalOptionRows, setJournalLock and pinAttemptsAlert share activeUser (the fork's helpers). Raw: SELECT * FROM pages (and p.* joins) read as a Page (journalOf, templateFromDay, journalReview, databaseEvents, journalEventSources), databaseEvents' rows prefilter (sql.jsonKey), revokePublicAccess' JOURNAL_TREE statements (WITH RECURSIVE), the statements handed to refuseKeeping (checkPinAttempt, pinAttemptsAlert: text with ? placeholders). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
+      "from": "modules/journal/journal-extras.ts",
+      "names": [
+        "setJournalOptions",
+        "ensureSettings",
+        "journalSidebarModes",
+        "journalDayTitleFormats"
+      ],
+      "to": [
+        "modules/journal/journal-options.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); journalSidebarModes and journalDayTitleFormats share journalOptionRows (the fork's helper). Port an upstream SQL change into the query; the column names are the SQL's. These declarations were cut out of journal-extras.ts into journal-options.ts (journal-extras.ts re-exports them)."
+    },
+    {
       "from": "modules/journal/journal-completed.ts",
       "names": [
-        "completedOn",
-        "completedTasks",
-        "completedMineChoice",
         "setCompletedMine"
       ],
       "to": [
         "modules/journal/journal-completed.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the NOT EXISTS of a later status change uses alias(row_status_log, \"n\"), IN (?…) is inArray(). Raw: SELECT * FROM pages (and p.* joins) read as a Page (completedOn, completedTasks). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/journal/journal-completed.ts",
+      "names": [
+        "completedOn",
+        "completedTasks",
+        "completedMineChoice"
+      ],
+      "to": [
+        "modules/journal/journal-completed-list.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the NOT EXISTS of a later status change uses alias(row_status_log, \"n\"), IN (?…) is inArray(). Raw: SELECT * FROM pages (and p.* joins) read as a Page (completedOn, completedTasks). Port an upstream SQL change into the query; the column names are the SQL's. The list was cut out of journal-completed.ts into journal-completed-list.ts (journal-completed.ts re-exports it)."
     },
     {
       "from": "modules/journal/journal-summary.ts",
@@ -7378,7 +7396,6 @@
     {
       "from": "modules/workspaces/subspaces.ts",
       "names": [
-        "withSubspaces",
         "moveSubspace",
         "saveSpaceOverview",
         "spaceCardValues",
@@ -7388,6 +7405,16 @@
         "modules/workspaces/subspaces.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); spaceProperty() and setParent() (new) are the repeated page_property_defs check and parent_id/version update. Raw: every SELECT * FROM spaces and pages (read as Spaces and Pages; storedDescendants' sql.jsonValues() list). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/workspaces/subspaces.ts",
+      "names": [
+        "withSubspaces"
+      ],
+      "to": [
+        "modules/workspaces/subspace-descendants.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's. withSubspaces (and storedDescendants with it) was cut out of subspaces.ts into subspace-descendants.ts (subspaces.ts re-exports them)."
     },
     {
       "from": "modules/workspaces/permissions.ts",
@@ -9932,10 +9959,8 @@
         "invited",
         "invitedEmail",
         "register",
-        "failuresOf",
         "failed",
         "clearFailures",
-        "failuresSince",
         "changePassword",
         "setNewPassword",
         "updateLocalProfile",
@@ -9962,19 +9987,21 @@
       "to": [
         "modules/auth/local-auth.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: accountByEmail (the dialect's case-insensitive comparison, db.dialect.ieq), verifyEmail's DELETE over a list of table names, the SELECT * reads of users (the User handed on); accountOf, verifyAssertion and passkeyLogin read their columns by name. Port an upstream SQL change into the query; the column names are the SQL's. attemptsSince, reserveAttempt and pruneLoginFailures are cut verbatim into modules/auth/login-failures.ts (redirects.json), with the Attempt and AttemptCounter types; local-auth.ts imports keyOrPrefix (a private helper there, now exported from the leaf for that import), pruneLoginFailures and reserveAttempt back from it and re-exports the two functions and the two types for its remaining callers."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: accountByEmail (the dialect's case-insensitive comparison, db.dialect.ieq), verifyEmail's DELETE over a list of table names, the SELECT * reads of users (the User handed on); accountOf, verifyAssertion and passkeyLogin read their columns by name. Port an upstream SQL change into the query; the column names are the SQL's. attemptsSince, reserveAttempt, pruneLoginFailures, failuresOf and failuresSince are cut verbatim into modules/auth/login-failures.ts (redirects.json), with the Attempt and AttemptCounter types; local-auth.ts imports keyOrPrefix (a private helper there, now exported from the leaf for that import), failuresOf, pruneLoginFailures and reserveAttempt back from it and re-exports failuresSince, pruneLoginFailures, reserveAttempt and the two types for its remaining callers."
     },
     {
       "from": "modules/auth/local-auth.ts",
       "names": [
         "attemptsSince",
         "reserveAttempt",
-        "pruneLoginFailures"
+        "pruneLoginFailures",
+        "failuresOf",
+        "failuresSince"
       ],
       "to": [
         "modules/auth/login-failures.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: accountByEmail (the dialect's case-insensitive comparison, db.dialect.ieq), verifyEmail's DELETE over a list of table names, the SELECT * reads of users (the User handed on); accountOf, verifyAssertion and passkeyLogin read their columns by name. Port an upstream SQL change into the query; the column names are the SQL's. Cut verbatim out of modules/auth/local-auth.ts into modules/auth/login-failures.ts (redirects.json); local-auth.ts re-exports pruneLoginFailures, reserveAttempt and the Attempt types for its remaining callers and imports keyOrPrefix, pruneLoginFailures and reserveAttempt back, and modules/publishing/share-access.ts imports pruneLoginFailures and reserveAttempt from the leaf."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: accountByEmail (the dialect's case-insensitive comparison, db.dialect.ieq), verifyEmail's DELETE over a list of table names, the SELECT * reads of users (the User handed on); accountOf, verifyAssertion and passkeyLogin read their columns by name. Port an upstream SQL change into the query; the column names are the SQL's. Cut verbatim out of modules/auth/local-auth.ts into modules/auth/login-failures.ts (redirects.json); local-auth.ts re-exports failuresSince, pruneLoginFailures, reserveAttempt and the Attempt types for its remaining callers and imports keyOrPrefix, failuresOf, pruneLoginFailures and reserveAttempt back, modules/publishing/share-access.ts imports pruneLoginFailures and reserveAttempt from the leaf, and modules/journal/journal-extras.ts imports failuresSince from the leaf."
     },
     {
       "from": "modules/auth/e2ee-server.ts",
@@ -18613,9 +18640,9 @@
         "journalSettings"
       ],
       "to": [
-        "modules/journal/journal-extras.ts"
+        "modules/journal/journal-options.ts"
       ],
-      "note": "Read default options from the schema for missing or unreadable settings."
+      "note": "Read default options from the schema for missing or unreadable settings. Cut out of journal-extras.ts into journal-options.ts (journal-extras.ts re-exports it)."
     },
     {
       "from": "tests/journal-carried.test.ts",
@@ -20160,6 +20187,14 @@
         "modules/notebooks/notebook-images.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. Cut verbatim out of modules/notebooks/notebook-library.ts into modules/notebooks/notebook-images.ts (redirects.json), with the private readUpload; notebook-library.ts re-exports pageFileIds and imageDataUrls for its remaining callers, and modules/notebooks/ink-pictures.ts imports them from the leaf."
+    },
+    {
+      "from": "tests/port-list.test.ts",
+      "names": [],
+      "to": [
+        "tests/port-list.test.ts"
+      ],
+      "note": "journalSettings is recorded in modules/journal/journal-options.ts (cut out of journal-extras.ts), so its expected destination in the page-lock origins test follows it; all assertions stay in place."
     }
   ]
 }

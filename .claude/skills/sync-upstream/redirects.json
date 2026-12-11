@@ -381,7 +381,11 @@
         "primePdf",
         "renderPage",
         "PdfThumbnail",
-        "PdfInline"
+        "PdfInline",
+        "PDF_INK_EVENT",
+        "PANEL_EVENT",
+        "openPdfPanel",
+        "pdfPanelAvailable"
       ]
     },
     {
@@ -458,7 +462,8 @@
       "from": "modules/pdf/ui/pdf-viewer.tsx",
       "to": "modules/shared/file-url.ts",
       "names": [
-        "fileLink"
+        "fileLink",
+        "isPdfName"
       ]
     },
     {
@@ -609,7 +614,8 @@
       "from": "modules/databases/record-template-apply.ts",
       "to": "modules/database-model/record-placeholders.ts",
       "names": [
-        "ApplyMode"
+        "ApplyMode",
+        "TEMPLATE_UNCARRIED_TYPES"
       ]
     },
     {
@@ -2071,11 +2077,13 @@
       "names": [
         "Attempt",
         "AttemptCounter",
+        "failuresSince",
         "pruneLoginFailures",
         "reserveAttempt"
       ],
       "importers": [
-        "modules/publishing/share-access.ts"
+        "modules/publishing/share-access.ts",
+        "modules/journal/journal-extras.ts"
       ]
     },
     {
@@ -2238,6 +2246,86 @@
       ],
       "importers": [
         "modules/auth/security-detect.ts"
+      ]
+    },
+    {
+      "from": "modules/journal/journal-extras.ts",
+      "to": "modules/journal/journal-options.ts",
+      "names": [
+        "EVENTS_ICS",
+        "JournalOptions",
+        "TEMPLATE_LIMIT",
+        "Tracker",
+        "defaultTrackers",
+        "journalDayTitleFormats",
+        "journalDayTitlePattern",
+        "journalOptionsSchema",
+        "journalSettings",
+        "journalSidebarModes",
+        "setJournalOptions",
+        "trackerSchema"
+      ],
+      "importers": [
+        "modules/ai/journal-completed.ts"
+      ]
+    },
+    {
+      "from": "modules/journal/journal-completed.ts",
+      "to": "modules/journal/journal-completed-list.ts",
+      "names": [
+        "COMPLETED_LIMIT",
+        "CompletedList",
+        "CompletedRecord",
+        "completedMineChoice",
+        "completedOn",
+        "dayBounds"
+      ],
+      "importers": [
+        "modules/ai/journal-completed.ts"
+      ]
+    },
+    {
+      "from": "modules/workspaces/subspaces.ts",
+      "to": "modules/workspaces/subspace-descendants.ts",
+      "names": [
+        "storedDescendants",
+        "withSubspaces"
+      ],
+      "importers": [
+        "modules/ai/access-read.ts"
+      ]
+    },
+    {
+      "from": "modules/ai/settings.ts",
+      "to": "modules/ai/user-settings.ts",
+      "names": [
+        "AiProviderSettings",
+        "AiUserSettings",
+        "aiFeatureFlags",
+        "aiProviderSchema",
+        "userAiSettings"
+      ],
+      "importers": [
+        "modules/ai/access-read.ts"
+      ]
+    },
+    {
+      "from": "modules/ai/access.ts",
+      "to": "modules/ai/access-read.ts",
+      "names": [
+        "AI_BLOCKED_MESSAGE",
+        "AiTarget",
+        "aiDeviceExcludedPages",
+        "aiExcludedPages",
+        "aiFilter",
+        "aiMayRead",
+        "aiPageAccess",
+        "aiReadablePages",
+        "aiSpaceOpen",
+        "requireAiRead"
+      ],
+      "importers": [
+        "modules/ai/journal-completed.ts"
       ]
     }
   ],

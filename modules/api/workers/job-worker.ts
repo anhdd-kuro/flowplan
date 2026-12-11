@@ -11,6 +11,12 @@ import { withContentLocale } from "@/modules/platform/content-locale";
 import { withReadMemo } from "@/modules/platform/read-memo";
 import { serializeError, transferables, type JobMessage, type ResultMessage } from "@/modules/platform/worker-pool";
 import type { Locale } from "@/modules/i18n/i18n";
+// A job may write a record and with it run the inline part of a workflow
+// in this thread: loads the node implementations, which register
+// themselves with modules/workflows/node-registry.ts (worker threads
+// never open the database through the data steps, which load them in
+// the serving process).
+import "@/modules/workflows/nodes/index";
 
 const port = parentPort!;
 // A rejection nobody awaits must not end the thread (and every job with it).

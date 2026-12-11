@@ -18,6 +18,10 @@ import { instanceId } from "@/modules/platform/cluster/config";
 import { onBus } from "@/modules/platform/cluster/bus";
 import { onShutdown, onShutdownTask, SHUTDOWN_PHASE, untilDeadline } from "@/modules/platform/cluster/runtime";
 import { backoff, executeStep, LEASE_MS, type StepRow } from "./engine";
+// Loads the node implementations, which register themselves with
+// ./node-registry.ts for the engine (this queue is the worker entry that
+// runs their steps; instrumentation starts it).
+import "./nodes/index";
 import { dispatchEvents } from "./dispatch";
 import { workflowLimits } from "@/modules/platform/limits";
 import { workersPaused } from "@/modules/instance/instance-read-only";
