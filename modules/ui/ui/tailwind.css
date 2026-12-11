@@ -1468,6 +1468,28 @@
   animation-duration: 0.14s;
   animation-timing-function: ease-out;
 }
+/* Whiteboards, part 4 (unit U4+, the rack details of rack-panels.tsx and the
+ * error of draft-field.tsx): what is over a limit or invalid (light, dark: a
+ * total's background and border too), a clashing device's mark, a colour
+ * swatch's edge, a port's kind (network, fibre, power), a role's remove
+ * button hovered (its own colour), the chosen view's raised button. */
+@theme inline reference {
+  --color-wb-rack-danger: #c92a2a;
+  --color-wb-rack-danger-dark: #ff8787;
+  --color-wb-rack-danger-bg: #fff5f5;
+  --color-wb-rack-danger-edge: #ffa8a8;
+  --color-wb-rack-danger-bg-dark: rgba(250, 82, 82, 0.12);
+  --color-wb-rack-danger-edge-dark: rgba(250, 82, 82, 0.5);
+  --color-wb-rack-clash: #e03131;
+  --color-wb-swatch-edge: rgba(0, 0, 0, 0.2);
+  --color-wb-port: #343a40;
+  --color-wb-port-fibre: #15aabf;
+  --color-wb-port-power: #f08c00;
+  --color-wb-role-hover: color-mix(in srgb, currentColor 14%, transparent);
+}
+@utility shadow-wb-toggle {
+  box-shadow: 0 0.0625rem 0.125rem rgba(0, 0, 0, 0.12);
+}
 
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
@@ -1542,13 +1564,14 @@
 @source "../../settings/ui/start.tsx";
 @source "../../settings/ui/previews.tsx";
 /* Whiteboards (unit U4+): facilitation (part 1), the diagram panels (part 2),
- * the rack panels (part 3; rack-panels.tsx's details panel still uses the old CSS). */
+ * the rack panels (part 3), the rack details and the board's text fields (part 4). */
 @source "../../whiteboards/ui/facilitation.tsx";
 @source "../../whiteboards/ui/shape-library.tsx";
 @source "../../whiteboards/ui/diagram-panels.tsx";
 @source "../../whiteboards/ui/timeline-item.tsx";
 @source "../../whiteboards/ui/rack-panels.tsx";
 @source "../../whiteboards/ui/rack-card.tsx";
+@source "../../whiteboards/ui/draft-field.tsx";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

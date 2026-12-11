@@ -200,6 +200,29 @@ export function exportRacksJson(board: BoardApi, title: string) {
 
 // ---- small pieces ----
 
+// The details panel's pieces (shared by the rack, device and cable forms): a
+// field (its label above, a text field 18 px apart like the labels of
+// globals.css), a text, number or port field (focus ring inside), the
+// sheet's form on phones (wider gaps, 16 px fields: no zoom on iOS).
+const FIELD = "flex flex-col gap-1 min-w-0 text-sm";
+const FIELD_TEXT = `${FIELD} mb-4.5`;
+const FIELD_LABEL = "text-muted-foreground font-medium";
+const INPUT_BASE =
+  "w-full min-w-0 border border-border rounded-[0.4375rem] bg-surface text-foreground font-wb-field focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-1";
+// A text or number field; a text field's invalid border shows only dark (the
+// old rule for text fields beat the light one, the dark one beat it).
+const INPUT = `${INPUT_BASE} py-1.5 px-2 dark:aria-invalid:border-wb-rack-danger-dark`;
+const TEXTAREA = `${INPUT_BASE} py-1.5 px-2 resize-y aria-invalid:border-danger dark:aria-invalid:border-wb-rack-danger-dark`;
+// A field of the port list.
+const PORT_INPUT = `${INPUT_BASE} py-1 px-1.5 text-sm aria-invalid:border-danger dark:aria-invalid:border-wb-rack-danger-dark`;
+const FIELD_ROW = "display-grid grid-cols-[1fr_1fr] gap-2";
+const LINK = "p-0 text-primary text-left hover-any:underline";
+const FORM_BUTTON = "gap-1.5 text-sm-plus";
+const DANGER_TEXT = "text-wb-rack-danger dark:text-wb-rack-danger-dark";
+// A port's kind: a square (network), turquoise (fibre), an orange dot (power).
+const PORT_DOT = { network: "bg-wb-port rounded-[0.125rem]", fibre: "bg-wb-port-fibre rounded-[0.125rem]", power: "bg-wb-port-power rounded-[50%]" } satisfies Record<PortCategory, string>;
+const portDot = (category: PortCategory) => `inline-block size-2.25 align-baseline ${PORT_DOT[category]}`;
+
 // A small picture of a device: the side with its ports, 0U devices lying.
 function DevicePreview({ device, fill, name, t }: { device: DeviceData; fill?: string; name: string; t: T }) {
   const markup = useMemo(() => {
@@ -224,10 +247,11 @@ function NumberField({ label, value, onChange, min = 0, max, step = 1, suffix }:
   // "1.5"); see draft-field.tsx.
   const { draft: text, setDraft: setText, bind } = useDraft(value === undefined ? "" : String(value));
   return (
-    <label className="wb-rack-field">
-      <span>{label}</span>
-      <span className="wb-rack-input">
+    <label className={FIELD}>
+      <span className={FIELD_LABEL}>{label}</span>
+      <span className="flex items-center gap-1.5">
         <input
+          className={INPUT}
           inputMode="decimal"
           type="number"
           min={min}
@@ -241,7 +265,7 @@ function NumberField({ label, value, onChange, min = 0, max, step = 1, suffix }:
             if (e.target.value.trim() === "" || (n !== undefined && n >= min && (max === undefined || n <= max))) onChange(n);
           }}
         />
-        {suffix && <small>{suffix}</small>}
+        {suffix && <small className="text-muted-foreground flex-none">{suffix}</small>}
       </span>
     </label>
   );
@@ -271,14 +295,14 @@ function TextField({
   // its description, not part of its name.
   const id = useId();
   return (
-    <div className="wb-rack-field text">
-      <label htmlFor={id} className="wb-rack-label">
+    <div className={FIELD_TEXT}>
+      <label htmlFor={id} className={`block m-0 ${FIELD_LABEL}`}>
         {label}
       </label>
       {multiline ? (
-        <DraftTextarea id={id} rows={3} maxLength={max} value={value || ""} placeholder={placeholder} onValue={onChange} validate={validate} />
+        <DraftTextarea className={TEXTAREA} id={id} rows={3} maxLength={max} value={value || ""} placeholder={placeholder} onValue={onChange} validate={validate} />
       ) : (
-        <DraftInput id={id} type="text" maxLength={max} value={value || ""} placeholder={placeholder} onValue={onChange} validate={validate} inputMode={inputMode} spellCheck={spellCheck} autoCapitalize={spellCheck === false ? "off" : undefined} />
+        <DraftInput className={INPUT} id={id} type="text" maxLength={max} value={value || ""} placeholder={placeholder} onValue={onChange} validate={validate} inputMode={inputMode} spellCheck={spellCheck} autoCapitalize={spellCheck === false ? "off" : undefined} />
       )}
     </div>
   );
@@ -307,18 +331,22 @@ function RoleField({ roles, onChange, t }: { roles: string[]; onChange: (roles: 
     .filter((s) => !roles.some((r) => r.toLowerCase() === s.toLowerCase()) && (!q || s.toLowerCase().includes(q)))
     .slice(0, 8);
   return (
-    <div className="wb-rack-field text">
-      <span id={`${id}-label`}>{t("Rollen", "Roles")}</span>
-      <div className="wb-rack-roles">
+    <div className={FIELD_TEXT}>
+      <span id={`${id}-label`} className={FIELD_LABEL}>
+        {t("Rollen", "Roles")}
+      </span>
+      <div className="flex flex-wrap items-center gap-1 p-1 border border-border rounded-[0.4375rem] bg-surface focus-within:outline-2 focus-within:outline-primary focus-within:-outline-offset-1">
         {roles.map((r) => (
-          <span key={r} className="wb-rack-role">
+          // wb-rack-role: a hook (tests/browser/whiteboard-racks.spec.ts).
+          <span key={r} className="wb-rack-role inline-flex items-center gap-0.5 max-w-full py-px pr-1 pl-2 rounded-full bg-blue-light text-accent-strong text-sm font-medium wrap-anywhere">
             {r}
-            <button type="button" aria-label={t(`Rolle „${r}“ entfernen`, `Remove role “${r}”`)} onClick={() => onChange(cleanRoles(roles.filter((x) => x !== r)))}>
+            <button type="button" className="inline-flex p-0.5 rounded-full text-inherit hover-any:bg-wb-role-hover" aria-label={t(`Rolle „${r}“ entfernen`, `Remove role “${r}”`)} onClick={() => onChange(cleanRoles(roles.filter((x) => x !== r)))}>
               <X size={11} aria-hidden="true" />
             </button>
           </span>
         ))}
         <input
+          className="flex-[1_1_5.625rem] w-auto min-w-[5.625rem] py-0.5 px-1 border-0 border-none border-current rounded-[0.4375rem] [background:transparent] text-foreground font-wb-field outline-none focus-visible:-outline-offset-1"
           type="text"
           aria-labelledby={`${id}-label`}
           aria-describedby={open && suggestions.length ? `${id}-list` : undefined}
@@ -343,11 +371,12 @@ function RoleField({ roles, onChange, t }: { roles: string[]; onChange: (roles: 
         />
       </div>
       {open && !!suggestions.length && (
-        <div className="wb-rack-role-suggestions" id={`${id}-list`} aria-label={t("Vorschläge", "Suggestions")} role="group">
+        <div className="flex flex-wrap gap-1" id={`${id}-list`} aria-label={t("Vorschläge", "Suggestions")} role="group">
           {suggestions.map((s) => (
             <button
               key={s}
               type="button"
+              className="inline-flex items-center gap-0.75 py-0.5 px-2 border border-dashed border-border rounded-full text-secondary-text text-sm hover-any:border-solid hover-any:text-foreground"
               // Keeps the focus in the field (its blur would add the typed text).
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => add(s)}
@@ -360,18 +389,20 @@ function RoleField({ roles, onChange, t }: { roles: string[]; onChange: (roles: 
     </div>
   );
 }
+// A colour (its own as the background), the chosen one ringed.
+const SWATCH = "size-5.5 p-0 rounded-[50%] border border-wb-swatch-edge text-xs font-bold text-muted-foreground aria-checked:outline-2 aria-checked:outline-foreground aria-checked:outline-offset-1";
 function Swatches({ colors, value, onChange, label, t, reset }: { colors: string[]; value?: string; onChange: (c: string | undefined) => void; label: string; t: T; reset?: boolean }) {
   return (
-    <div className="wb-rack-field">
-      <span>{label}</span>
-      <div className="wb-rack-swatches" role="radiogroup" aria-label={label}>
+    <div className={FIELD}>
+      <span className={FIELD_LABEL}>{label}</span>
+      <div className="flex flex-wrap gap-1.25" role="radiogroup" aria-label={label}>
         {reset && (
-          <button type="button" role="radio" aria-checked={!value} className={`wb-rack-swatch auto${!value ? " active" : ""}`} onClick={() => onChange(undefined)} title={t("Automatisch", "Automatic")}>
+          <button type="button" role="radio" aria-checked={!value} className={`${SWATCH} bg-surface bg-position-[initial]`} onClick={() => onChange(undefined)} title={t("Automatisch", "Automatic")}>
             A
           </button>
         )}
         {colors.map((c) => (
-          <button key={c} type="button" role="radio" aria-checked={value === c} aria-label={c} title={c} className={`wb-rack-swatch${value === c ? " active" : ""}`} style={{ background: c }} onClick={() => onChange(c)} />
+          <button key={c} type="button" role="radio" aria-checked={value === c} aria-label={c} title={c} className={SWATCH} style={{ background: c }} onClick={() => onChange(c)} />
         ))}
       </div>
     </div>
@@ -381,10 +412,10 @@ const kindName = (kind: DeviceData["kind"], t: T) => t(...deviceKindNames[kind])
 function Warnings({ list }: { list: string[] }) {
   if (!list.length) return null;
   return (
-    <div className="wb-rack-warnings" role="status">
+    <div role="status">
       {list.map((w) => (
-        <p key={w}>
-          <Warning size={14} weight="fill" aria-hidden="true" /> {w}
+        <p key={w} className={`flex gap-1.5 items-start mt-0 mx-0 mb-1 text-sm-plus ${DANGER_TEXT}`}>
+          <Warning className="flex-none mt-0.5" size={14} weight="fill" aria-hidden="true" /> {w}
         </p>
       ))}
     </div>
@@ -622,6 +653,15 @@ export function rackSelection(board: BoardApi) {
   const item = board.byId.get([...board.selection][0]);
   return item && (item.type === "rack" || item.type === "device" || isCable(item)) ? item : null;
 }
+// The panel at the board's right edge (beside an open library), its form
+// scrolling; wb-rack-inspector is a hook (whiteboard.tsx focuses its first
+// field). In the sheet on phones: wider gaps, fields at 16 px, and the
+// sheet's 16 px selects (.modal of globals.css) in the port rows too.
+const INSPECTOR =
+  "wb-rack-inspector absolute top-16 bottom-3 w-80 max-h-[calc(100%-4.75rem)] flex flex-col gap-2 pt-2.5 px-2.5 pb-0 rounded-[0.75rem] bg-background border border-border shadow-raised text-foreground z-6";
+const FORM_PANEL = "flex-1 min-h-0 overflow-y-auto overscroll-contain px-0.5 pb-3 pt-0";
+const FORM_SHEET = "wb-narrow:[&>fieldset]:gap-3 wb-narrow:[&_input]:text-[1rem] wb-narrow:[&_textarea]:text-[1rem] max-phone:[&_select]:text-[1rem]";
+const FIELDSET = "flex flex-col gap-2.5 m-0 p-0 border-0 border-none border-current min-w-0";
 export function RackInspector({ board, sheet, onClose, beside }: { board: BoardApi; sheet?: boolean; onClose?: () => void; beside?: boolean }) {
   const t = useT();
   const item = rackSelection(board);
@@ -635,20 +675,21 @@ export function RackInspector({ board, sheet, onClose, beside }: { board: BoardA
   const close = () => (onClose ? onClose() : setHiddenFor(item.id));
   const heading = item.type === "rack" ? "Rack" : item.type === "device" ? t("Gerät", "Device") : t("Kabel", "Cable");
   const body = (
-    <div className="wb-rack-form">
+    // wb-rack-form: a hook (tests/browser/whiteboard-racks.spec.ts).
+    <div className={`wb-rack-form ${sheet ? FORM_SHEET : FORM_PANEL}`}>
       {/* One form per element, so no draft of one element's field reaches another (draft-field.tsx). */}
       {item.type === "rack" ? <RackForm key={item.id} board={board} item={item} t={t} /> : item.type === "device" ? <DeviceForm key={item.id} board={board} item={item} t={t} /> : <CableForm key={item.id} board={board} item={item} t={t} />}
     </div>
   );
   if (sheet)
     return (
-      <Modal open onClose={close} title={heading} sheet className="wb-rack-sheet">
+      <Modal open onClose={close} title={heading} sheet>
         {body}
       </Modal>
     );
   return (
     <aside
-      className={`wb-rack-inspector${beside ? " beside" : ""}`}
+      className={`${INSPECTOR} ${beside ? "right-81" : "right-3"}`}
       aria-label={t(`Details: ${heading}`, `Details: ${heading}`)}
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
@@ -669,6 +710,15 @@ export function RackInspector({ board, sheet, onClose, beside }: { board: BoardA
 function useSetter(board: BoardApi, item: WhiteboardItem) {
   return (props: Partial<WhiteboardItem>) => board.transact(() => board.setProps(item.id, props));
 }
+// The rack's totals (one over its limit in red) and its list of devices (a
+// clashing one marked "!").
+const TOTAL = "py-1.5 px-2 rounded-[0.5rem] bg-surface border border-border";
+const TOTAL_OVER =
+  "py-1.5 px-2 rounded-[0.5rem] border bg-wb-rack-danger-bg border-wb-rack-danger-edge text-wb-rack-danger dark:bg-wb-rack-danger-bg-dark dark:border-wb-rack-danger-edge-dark dark:text-wb-rack-danger-dark";
+const TOTAL_TERM = "text-xs text-muted-foreground";
+const TOTAL_VALUE = "m-0 font-semibold tabular-nums";
+const DEVICE_BUTTON = "display-grid grid-cols-[2.75rem_1fr_auto] gap-2 items-baseline w-full py-1.5 px-2 text-left text-foreground text-sm-plus hover-any:bg-hover";
+const CLASH = "after:content-['_!'] after:text-wb-rack-clash after:font-bold";
 function RackForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem; t: T }) {
   const rack = rackOf(item)!;
   const set = useSetter(board, item);
@@ -688,13 +738,13 @@ function RackForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem; t
     clashing ? t(`${clashing} Geräte überschneiden sich oder ragen heraus`, `${clashing} devices overlap or stick out`) : "",
   ].filter(Boolean);
   return (
-    <fieldset disabled={ro}>
+    <fieldset className={FIELDSET} disabled={ro}>
       <TextField label={t("Name", "Name")} value={item.text} onChange={(text) => set({ text })} max={200} />
       <TextField label={t("Standort", "Location")} value={rack.location} onChange={(location) => setRack({ location: location || undefined })} placeholder={t("z. B. RZ 1 · Reihe B", "e.g. DC 1 · Row B")} />
-      <div className="wb-rack-row">
+      <div className={FIELD_ROW}>
         <NumberField label={t("Höhe", "Height")} suffix={t("HE", "U")} min={1} max={RACK_MAX_U} value={rack.u} onChange={(u) => u && setRack({ u: Math.round(u) })} />
-        <label className="wb-rack-field">
-          <span>{t("Breite", "Width")}</span>
+        <label className={FIELD}>
+          <span className={FIELD_LABEL}>{t("Breite", "Width")}</span>
           <Select value={String(rack.width)} onChange={(e) => setRack({ width: Number(e.target.value) as RackData["width"] })}>
             {rackWidths.map((w) => (
               <option key={w} value={w}>
@@ -704,51 +754,51 @@ function RackForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem; t
           </Select>
         </label>
       </div>
-      <div className="wb-rack-field">
-        <span>{t("Ansicht", "View")}</span>
-        <div className="wb-rack-toggle" role="radiogroup" aria-label={t("Ansicht", "View")}>
+      <div className={FIELD}>
+        <span className={FIELD_LABEL}>{t("Ansicht", "View")}</span>
+        <div className="inline-flex p-0.5 rounded-[0.5rem] bg-hover gap-0.5" role="radiogroup" aria-label={t("Ansicht", "View")}>
           {(["front", "rear"] as const).map((f) => (
-            <button key={f} type="button" role="radio" aria-checked={(rack.face || "front") === f} className={(rack.face || "front") === f ? "active" : ""} onClick={() => setRack({ face: f })}>
+            <button key={f} type="button" role="radio" aria-checked={(rack.face || "front") === f} className={`flex-1 py-1.25 px-2.5 rounded-[0.375rem] text-sm-plus ${(rack.face || "front") === f ? "bg-background bg-position-[initial] text-foreground shadow-wb-toggle font-semibold" : "text-secondary-text"}`} onClick={() => setRack({ face: f })}>
               {f === "front" ? t("Vorderseite", "Front") : t("Rückseite", "Rear")}
             </button>
           ))}
         </div>
       </div>
-      <div className="wb-rack-row">
+      <div className={FIELD_ROW}>
         <NumberField label={t("Max. Leistung", "Max. power")} suffix="W" value={rack.maxPowerW} onChange={(maxPowerW) => setRack({ maxPowerW: maxPowerW || undefined })} />
         <NumberField label={t("Max. Gewicht", "Max. weight")} suffix="kg" value={rack.maxWeightKg} onChange={(maxWeightKg) => setRack({ maxWeightKg: maxWeightKg || undefined })} />
       </div>
       {totals && (
-        <dl className="wb-rack-totals">
-          <div>
-            <dt>{t("Belegt", "Used")}</dt>
-            <dd>
+        <dl className="display-grid grid-cols-[repeat(3,1fr)] gap-1.5 m-0">
+          <div className={TOTAL}>
+            <dt className={TOTAL_TERM}>{t("Belegt", "Used")}</dt>
+            <dd className={TOTAL_VALUE}>
               {totals.units}/{rack.u} {t("HE", "U")}
             </dd>
           </div>
-          <div className={totals.overPower ? "over" : ""}>
-            <dt>{t("Leistung", "Power")}</dt>
-            <dd>{formatPower(totals.powerW)}</dd>
+          <div className={totals.overPower ? TOTAL_OVER : TOTAL}>
+            <dt className={TOTAL_TERM}>{t("Leistung", "Power")}</dt>
+            <dd className={TOTAL_VALUE}>{formatPower(totals.powerW)}</dd>
           </div>
-          <div className={totals.overWeight ? "over" : ""}>
-            <dt>{t("Gewicht", "Weight")}</dt>
-            <dd>{formatWeight(totals.weightKg)}</dd>
+          <div className={totals.overWeight ? TOTAL_OVER : TOTAL}>
+            <dt className={TOTAL_TERM}>{t("Gewicht", "Weight")}</dt>
+            <dd className={TOTAL_VALUE}>{formatWeight(totals.weightKg)}</dd>
           </div>
         </dl>
       )}
       <Warnings list={warnings} />
-      <div className="wb-rack-field">
-        <span>{t("Geräte", "Devices")}</span>
+      <div className={FIELD}>
+        <span className={FIELD_LABEL}>{t("Geräte", "Devices")}</span>
         {devices.length ? (
-          <ul className="wb-rack-devices">
+          <ul className="list-none m-0 p-0 border border-border rounded-[0.5rem] overflow-hidden">
             {devices.map((d) => {
               const data = deviceOf(d)!;
               return (
-                <li key={d.id}>
-                  <button type="button" onClick={() => board.select([d.id])} className={collisions.has(d.id) ? "clash" : ""}>
-                    <span className="u">{data.mount === "left" || data.mount === "right" ? "0U" : d.u === undefined ? "" : data.height > 1 ? `${d.u}–${d.u + data.height - 1}` : d.u}</span>
-                    <span className="name">{d.text || kindName(data.kind, t)}</span>
-                    <small>{kindName(data.kind, t)}</small>
+                <li key={d.id} className="not-first:border-t not-first:border-t-border">
+                  <button type="button" onClick={() => board.select([d.id])} className={DEVICE_BUTTON}>
+                    <span className="tabular-nums text-muted-foreground">{data.mount === "left" || data.mount === "right" ? "0U" : d.u === undefined ? "" : data.height > 1 ? `${d.u}–${d.u + data.height - 1}` : d.u}</span>
+                    <span className={`truncate ${collisions.has(d.id) ? CLASH : ""}`}>{d.text || kindName(data.kind, t)}</span>
+                    <small className="text-muted-foreground">{kindName(data.kind, t)}</small>
                   </button>
                 </li>
               );
@@ -759,7 +809,7 @@ function RackForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem; t
         )}
       </div>
       {board.editable && (
-        <button type="button" className="button" onClick={() => board.open({ kind: "racks" })}>
+        <button type="button" className={`button ${FORM_BUTTON}`} onClick={() => board.open({ kind: "racks" })}>
           <Plus size={14} aria-hidden="true" /> {t("Gerät hinzufügen", "Add device")}
         </button>
       )}
@@ -791,11 +841,11 @@ function DeviceForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem;
   const [adding, setAdding] = useState<{ count: number; type: PortType; face: "front" | "rear"; prefix: string }>({ count: 1, type: "rj45", face: "front", prefix: "" });
   const [saving, setSaving] = useState(false);
   return (
-    <fieldset disabled={ro}>
+    <fieldset className={FIELDSET} disabled={ro}>
       <TextField label={t("Name", "Name")} value={item.text} onChange={(text) => set({ text })} max={200} placeholder={t("z. B. sw-core-01", "e.g. sw-core-01")} />
-      <div className="wb-rack-row">
-        <label className="wb-rack-field">
-          <span>{t("Art", "Kind")}</span>
+      <div className={FIELD_ROW}>
+        <label className={FIELD}>
+          <span className={FIELD_LABEL}>{t("Art", "Kind")}</span>
           <Select value={device.kind} onChange={(e) => setDevice({ kind: e.target.value as DeviceData["kind"] })}>
             {deviceKinds.map((k) => (
               <option key={k} value={k}>
@@ -807,7 +857,7 @@ function DeviceForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem;
         <NumberField label={t("Höhe", "Height")} suffix={t("HE", "U")} min={1} max={RACK_MAX_U} value={device.height} onChange={(height) => height && setDevice({ height: Math.round(height) })} />
       </div>
       <RoleField roles={device.roles || []} onChange={(roles) => setDevice({ roles })} t={t} />
-      <div className="wb-rack-row">
+      <div className={FIELD_ROW}>
         <TextField label={t("Hostname", "Host name")} value={device.hostname} onChange={(v) => setDevice({ hostname: v || undefined })} max={253} placeholder="srv-01.lan" spellCheck={false} />
         <TextField label={t("MAC-Adresse", "MAC address")} value={device.mac} onChange={(v) => setDevice({ mac: normalizeMac(v) ?? undefined })} max={17} placeholder="aa:bb:cc:dd:ee:ff" validate={macError(t)} spellCheck={false} />
       </div>
@@ -823,12 +873,12 @@ function DeviceForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem;
         validate={ipsError(t)}
         spellCheck={false}
       />
-      <div className="wb-rack-row">
+      <div className={FIELD_ROW}>
         <TextField label={t("Hersteller", "Manufacturer")} value={device.manufacturer} onChange={(v) => setDevice({ manufacturer: v || undefined })} max={80} />
         <TextField label={t("Modell", "Model")} value={device.model} onChange={(v) => setDevice({ model: v || undefined })} max={80} />
       </div>
       {rack && rackData && (
-        <div className="wb-rack-row">
+        <div className={FIELD_ROW}>
           <NumberField
             label={t("Position (unterste HE)", "Position (lowest U)")}
             min={1}
@@ -836,8 +886,8 @@ function DeviceForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem;
             value={item.u}
             onChange={(u) => u && set({ u: Math.round(u) })}
           />
-          <label className="wb-rack-field">
-            <span>{t("Einbau", "Mounting")}</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL}>{t("Einbau", "Mounting")}</span>
             <Select value={device.mount || "rack"} onChange={(e) => setDevice({ mount: e.target.value === "rack" ? undefined : (e.target.value as DeviceData["mount"]) })}>
               <option value="rack">{t("In den Schienen", "In the rails")}</option>
               <option value="left">{t("0 HE links", "0U left")}</option>
@@ -847,8 +897,8 @@ function DeviceForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem;
         </div>
       )}
       {!zero && (
-        <label className="wb-rack-field">
-          <span>{t("Tiefe", "Depth")}</span>
+        <label className={FIELD}>
+          <span className={FIELD_LABEL}>{t("Tiefe", "Depth")}</span>
           <Select value={device.depth || "full"} onChange={(e) => setDevice({ depth: e.target.value === "full" ? undefined : (e.target.value as DeviceData["depth"]) })}>
             <option value="full">{t("Volle Tiefe", "Full depth")}</option>
             <option value="front">{t("Halbe Tiefe, vorne", "Half depth, front")}</option>
@@ -857,14 +907,15 @@ function DeviceForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem;
         </label>
       )}
       {rack && (
-        <p className="wb-rack-where muted">
-          {t("In", "In")} <button type="button" className="link" onClick={() => board.select([rack.id])}>{rack.text || "Rack"}</button>
+        // wb-rack-where: a hook (tests/browser/whiteboard-racks.spec.ts); in the sheet .modal p.muted's 13 px.
+        <p className="wb-rack-where muted m-0 text-sm-plus [.modal_&]:text-md">
+          {t("In", "In")} <button type="button" className={LINK} onClick={() => board.select([rack.id])}>{rack.text || "Rack"}</button>
           {board.editable && (
             <>
               {" · "}
               <button
                 type="button"
-                className="link"
+                className={LINK}
                 onClick={() => set({ rackId: undefined, u: undefined, x: rack.x + rack.w + 40, y: item.y })}
               >
                 {t("Aus dem Rack nehmen", "Take out of the rack")}
@@ -874,7 +925,7 @@ function DeviceForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem;
         </p>
       )}
       <Swatches label={t("Farbe", "Colour")} colors={DEVICE_SWATCHES} value={item.fill} onChange={(fill) => set({ fill })} t={t} reset />
-      <div className="wb-rack-row">
+      <div className={FIELD_ROW}>
         <NumberField label={t("Leistung", "Power")} suffix="W" value={device.powerW} onChange={(powerW) => setDevice({ powerW })} />
         <NumberField label={t("Gewicht", "Weight")} suffix="kg" step={0.1} value={device.weightKg} onChange={(weightKg) => setDevice({ weightKg })} />
       </div>
@@ -882,7 +933,7 @@ function DeviceForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem;
         <>
           <NumberField label={t("Belastbar bis", "Capacity")} suffix="W" value={device.maxPowerW} onChange={(maxPowerW) => setDevice({ maxPowerW: maxPowerW || undefined })} />
           {load && (
-            <p className={`wb-rack-load${load.over ? " over" : ""}`}>
+            <p className={`m-0 text-sm-plus ${load.over ? DANGER_TEXT : ""}`}>
               {t("Last", "Load")}: {formatPower(load.loadW)}
               {load.maxPowerW ? ` / ${formatPower(load.maxPowerW)} (${Math.round((load.loadW / load.maxPowerW) * 100)} %)` : ""}
             </p>
@@ -894,12 +945,12 @@ function DeviceForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem;
       <TextField label={t("Notizen", "Notes")} value={device.notes} onChange={(v) => setDevice({ notes: v || undefined })} max={4000} multiline />
       <PortList board={board} item={item} device={device} setDevice={setDevice} focus={focus?.device === item.id ? focus.port : null} t={t} />
       {board.editable && (
-        <details className="wb-rack-add-ports">
-          <summary>{t("Ports hinzufügen", "Add ports")}</summary>
-          <div className="wb-rack-row">
+        <details className="border border-border rounded-[0.5rem] py-1.5 px-2 open:flex open:flex-col open:gap-2">
+          <summary className="cursor-pointer text-sm-plus font-semibold">{t("Ports hinzufügen", "Add ports")}</summary>
+          <div className={FIELD_ROW}>
             <NumberField label={t("Anzahl", "Count")} min={1} max={96} value={adding.count} onChange={(count) => count && setAdding({ ...adding, count: Math.round(count) })} />
-            <label className="wb-rack-field">
-              <span>{t("Typ", "Type")}</span>
+            <label className={FIELD}>
+              <span className={FIELD_LABEL}>{t("Typ", "Type")}</span>
               <Select value={adding.type} onChange={(e) => setAdding({ ...adding, type: e.target.value as PortType })}>
                 {portTypes.map((p) => (
                   <option key={p} value={p}>
@@ -909,9 +960,9 @@ function DeviceForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem;
               </Select>
             </label>
           </div>
-          <div className="wb-rack-row">
-            <label className="wb-rack-field">
-              <span>{t("Seite", "Side")}</span>
+          <div className={FIELD_ROW}>
+            <label className={FIELD}>
+              <span className={FIELD_LABEL}>{t("Seite", "Side")}</span>
               <Select value={adding.face} onChange={(e) => setAdding({ ...adding, face: e.target.value as "front" | "rear" })}>
                 <option value="front">{t("Vorne", "Front")}</option>
                 <option value="rear">{t("Hinten", "Rear")}</option>
@@ -921,7 +972,7 @@ function DeviceForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem;
           </div>
           <button
             type="button"
-            className="button"
+            className={`button ${FORM_BUTTON}`}
             onClick={() => {
               const start = device.ports.filter((p) => p.name.startsWith(adding.prefix) && /^\d+$/.test(p.name.slice(adding.prefix.length))).length + 1;
               setDevice({ ports: addPorts(device.ports, adding.count, adding.type, adding.face, adding.prefix, start) });
@@ -934,7 +985,7 @@ function DeviceForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem;
       {board.editable && !board.guest && (
         <button
           type="button"
-          className="button"
+          className={`button ${FORM_BUTTON}`}
           disabled={saving}
           onClick={async () => {
             const name = await promptText(t("Name des eigenen Geräts in der Bibliothek:", "Name of the own device in the library:"), { value: item.text || kindName(device.kind, t), confirm: t("Speichern", "Save") });
@@ -957,6 +1008,8 @@ function DeviceForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem;
     </fieldset>
   );
 }
+// A port's MAC or IP address with its error below (11 px).
+const PORT_ADDRESS = "flex flex-col gap-0.5 min-w-0 [&>small]:text-xs";
 function PortList({ board, item, device, setDevice, focus, t }: { board: BoardApi; item: WhiteboardItem; device: DeviceData; setDevice: (p: Partial<DeviceData>) => void; focus: string | null; t: T }) {
   const connections = useMemo(() => portConnections(board.items), [board.items]);
   const cables = useMemo(() => new Map(resolveCables(board.items, board.byId).map((c) => [c.item.id, c])), [board.items, board.byId]);
@@ -985,20 +1038,20 @@ function PortList({ board, item, device, setDevice, focus, t }: { board: BoardAp
   };
   if (!device.ports.length) return <p className="muted">{t("Dieses Gerät hat keine Ports.", "This device has no ports.")}</p>;
   return (
-    <div className="wb-rack-field">
-      <span>
+    <div className={FIELD}>
+      <span className={FIELD_LABEL}>
         {t("Ports", "Ports")} ({device.ports.length})
       </span>
-      <div className="wb-rack-ports" ref={list} role="list">
+      <div className="flex flex-col gap-0.5 max-h-[21.25rem] overflow-y-auto border border-border rounded-[0.5rem] p-1" ref={list} role="list">
         {device.ports.map((port) => {
           const ids = connections.get(`${item.id}:${port.id}`) || [];
           const cable = ids[0] ? cables.get(ids[0]) : undefined;
           const other = cable ? (cable.a?.device.id === item.id && cable.a.port?.id === port.id ? cable.b : cable.a) : null;
           return (
-            <div key={port.id} role="listitem" data-port-row={port.id} className={`wb-rack-port-row${focus === port.id ? " focused" : ""}`} onFocus={() => setRackFocus({ device: item.id, port: port.id })}>
-              <div className="wb-rack-port-main">
-                <span className={`wb-rack-port-dot ${portCategory(port.type)}`} style={cable ? { background: cableStyle(cable.cable).color } : undefined} aria-hidden="true" />
-                <DraftInput aria-label={t("Portname", "Port name")} value={port.name} maxLength={40} onValue={(name) => setPort(port.id, { name: name || port.id })} />
+            <div key={port.id} role="listitem" data-port-row={port.id} className={`flex flex-col gap-0.75 p-1.25 rounded-[0.375rem] not-first:border-t not-first:border-t-border ${focus === port.id ? "bg-blue-light" : ""}`} onFocus={() => setRackFocus({ device: item.id, port: port.id })}>
+              <div className="display-grid grid-cols-[0.625rem_minmax(0,1fr)_5.25rem_4.625rem_auto] wb-narrow:grid-cols-[0.625rem_minmax(0,1fr)_4.75rem_4.375rem_auto] gap-1 items-center [&_select]:text-sm [&_select]:min-w-0">
+                <span className={portDot(portCategory(port.type))} style={cable ? { background: cableStyle(cable.cable).color } : undefined} aria-hidden="true" />
+                <DraftInput className={PORT_INPUT} aria-label={t("Portname", "Port name")} value={port.name} maxLength={40} onValue={(name) => setPort(port.id, { name: name || port.id })} />
                 <Select aria-label={t("Porttyp", "Port type")} value={port.type} onChange={(e) => setPort(port.id, { type: e.target.value as PortType })}>
                   {portTypes.map((p) => (
                     <option key={p} value={p}>
@@ -1013,7 +1066,7 @@ function PortList({ board, item, device, setDevice, focus, t }: { board: BoardAp
                 {board.editable && (
                   <button
                     type="button"
-                    className="icon"
+                    className="inline-flex p-1 rounded-[0.375rem] text-muted-foreground hover-any:bg-hover hover-any:text-foreground"
                     aria-label={t(`Port ${port.name} entfernen`, `Remove port ${port.name}`)}
                     title={t("Port entfernen", "Remove port")}
                     onClick={() => {
@@ -1035,14 +1088,15 @@ function PortList({ board, item, device, setDevice, focus, t }: { board: BoardAp
                   </button>
                 )}
               </div>
-              <div className="wb-rack-port-extra">
-                <DraftInput aria-label={t("Bezeichnung", "Label")} placeholder={t("Bezeichnung", "Label")} value={port.label || ""} maxLength={80} onValue={(label) => setPort(port.id, { label })} />
-                <DraftInput aria-label="VLAN" placeholder="VLAN" value={port.vlan || ""} maxLength={40} onValue={(vlan) => setPort(port.id, { vlan })} className="vlan" />
+              <div className="display-grid grid-cols-[1fr_4.375rem] gap-1 pl-3.5">
+                <DraftInput className={PORT_INPUT} aria-label={t("Bezeichnung", "Label")} placeholder={t("Bezeichnung", "Label")} value={port.label || ""} maxLength={80} onValue={(label) => setPort(port.id, { label })} />
+                <DraftInput aria-label="VLAN" placeholder="VLAN" value={port.vlan || ""} maxLength={40} onValue={(vlan) => setPort(port.id, { vlan })} className={PORT_INPUT} />
               </div>
               {nicPort(port.type) && (
-                <div className="wb-rack-port-extra net">
-                  <span>
+                <div className="display-grid grid-cols-[1fr_1fr] gap-1 pl-3.5">
+                  <span className={PORT_ADDRESS}>
                     <DraftInput
+                      className={PORT_INPUT}
                       aria-label={t(`MAC-Adresse von ${port.name}`, `MAC address of ${port.name}`)}
                       placeholder="MAC"
                       value={port.mac || ""}
@@ -1053,8 +1107,9 @@ function PortList({ board, item, device, setDevice, focus, t }: { board: BoardAp
                       onValue={(mac) => setPort(port.id, { mac: normalizeMac(mac) ?? undefined })}
                     />
                   </span>
-                  <span>
+                  <span className={PORT_ADDRESS}>
                     <DraftInput
+                      className={PORT_INPUT}
                       aria-label={t(`IP-Adresse von ${port.name}`, `IP address of ${port.name}`)}
                       placeholder="IP"
                       value={port.ip || ""}
@@ -1067,16 +1122,16 @@ function PortList({ board, item, device, setDevice, focus, t }: { board: BoardAp
                   </span>
                 </div>
               )}
-              <div className="wb-rack-port-link">
+              <div className="pl-3.5 text-sm">
                 {cable ? (
                   <>
-                    <button type="button" className="link" onClick={() => board.select([cable.item.id])}>
+                    <button type="button" className={LINK} onClick={() => board.select([cable.item.id])}>
                       → {other ? `${other.device.text || kindName(deviceOf(other.device)!.kind, t)}${other.port ? ` · ${other.port.name}` : ""}` : t("offenes Ende", "loose end")}
                     </button>
-                    {ids.length > 1 && <span className="over"> {t(`(${ids.length} Kabel!)`, `(${ids.length} cables!)`)}</span>}
+                    {ids.length > 1 && <span className={DANGER_TEXT}> {t(`(${ids.length} Kabel!)`, `(${ids.length} cables!)`)}</span>}
                   </>
                 ) : board.editable ? (
-                  <button type="button" className="link" onClick={() => setConnecting(connecting === port.id ? null : port.id)}>
+                  <button type="button" className={LINK} onClick={() => setConnecting(connecting === port.id ? null : port.id)}>
                     {t("Verbinden …", "Connect …")}
                   </button>
                 ) : (
@@ -1104,7 +1159,7 @@ function ConnectPort({ board, item, port, onDone, t }: { board: BoardApi; item: 
   const chosen = choices.find((p) => p.id === targetPort) || choices[0];
   if (!devices.length) return <p className="muted">{t("Es gibt kein anderes Gerät auf dem Board.", "There is no other device on the board.")}</p>;
   return (
-    <div className="wb-rack-connect">
+    <div className="display-grid grid-cols-[1fr_1fr_auto] gap-1 pl-3.5 [&_select]:text-sm [&_select]:min-w-0">
       <Select aria-label={t("Gerät", "Device")} value={target} onChange={(e) => (setTarget(e.target.value), setTargetPort(""))}>
         {devices.map((d) => (
           <option key={d.id} value={d.id}>
@@ -1121,7 +1176,7 @@ function ConnectPort({ board, item, port, onDone, t }: { board: BoardApi; item: 
       </Select>
       <button
         type="button"
-        className="button primary"
+        className={`button primary ${FORM_BUTTON}`}
         disabled={!chosen}
         onClick={() => {
           if (!chosen || !targetItem) return;
@@ -1142,6 +1197,10 @@ function ConnectPort({ board, item, port, onDone, t }: { board: BoardApi; item: 
     </div>
   );
 }
+// The cable's two ends.
+const END = "display-grid grid-cols-[1.375rem_1fr] gap-1.5 items-baseline py-1.5 px-2 rounded-[0.5rem] bg-surface border border-border text-sm-plus";
+const END_TERM = "font-bold text-muted-foreground";
+const END_VALUE = "m-0 min-w-0 wrap-anywhere";
 function CableForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem; t: T }) {
   const cable: CableData = item.cable || { type: "other" };
   const set = useSetter(board, item);
@@ -1156,13 +1215,13 @@ function CableForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem; 
   const doubled = issues.doubled.some((d) => d.ids.includes(item.id));
   const endText = (end: typeof resolved.a) => (end ? `${end.device.text || kindName(deviceOf(end.device)!.kind, t)}${end.port ? ` · ${end.port.name} (${portTypeNames[end.port.type]})` : ""}` : t("offenes Ende", "loose end"));
   return (
-    <fieldset disabled={ro}>
-      <dl className="wb-rack-ends">
-        <div>
-          <dt>A</dt>
-          <dd>
+    <fieldset className={FIELDSET} disabled={ro}>
+      <dl className="display-grid gap-1 m-0">
+        <div className={END}>
+          <dt className={END_TERM}>A</dt>
+          <dd className={END_VALUE}>
             {resolved?.a ? (
-              <button type="button" className="link" onClick={() => (board.select([resolved.a!.device.id]), resolved.a!.port && setRackFocus({ device: resolved.a!.device.id, port: resolved.a!.port.id }))}>
+              <button type="button" className={LINK} onClick={() => (board.select([resolved.a!.device.id]), resolved.a!.port && setRackFocus({ device: resolved.a!.device.id, port: resolved.a!.port.id }))}>
                 {endText(resolved.a)}
               </button>
             ) : (
@@ -1170,11 +1229,11 @@ function CableForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem; 
             )}
           </dd>
         </div>
-        <div>
-          <dt>B</dt>
-          <dd>
+        <div className={END}>
+          <dt className={END_TERM}>B</dt>
+          <dd className={END_VALUE}>
             {resolved?.b ? (
-              <button type="button" className="link" onClick={() => (board.select([resolved.b!.device.id]), resolved.b!.port && setRackFocus({ device: resolved.b!.device.id, port: resolved.b!.port.id }))}>
+              <button type="button" className={LINK} onClick={() => (board.select([resolved.b!.device.id]), resolved.b!.port && setRackFocus({ device: resolved.b!.device.id, port: resolved.b!.port.id }))}>
                 {endText(resolved.b)}
               </button>
             ) : (
@@ -1184,8 +1243,8 @@ function CableForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem; 
         </div>
       </dl>
       <Warnings list={doubled ? [t("Auf einem der Ports steckt noch ein anderes Kabel.", "Another cable is plugged into one of the ports.")] : []} />
-      <label className="wb-rack-field">
-        <span>{t("Kabeltyp", "Cable type")}</span>
+      <label className={FIELD}>
+        <span className={FIELD_LABEL}>{t("Kabeltyp", "Cable type")}</span>
         <Select value={cable.type} onChange={(e) => setCable({ type: e.target.value as CableData["type"] })}>
           {cableTypes.map((c) => (
             <option key={c} value={c}>
@@ -1195,7 +1254,7 @@ function CableForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem; 
         </Select>
       </label>
       <Swatches label={t("Farbe", "Colour")} colors={cableColors} value={cable.color} onChange={(color) => setCable({ color })} t={t} reset />
-      <div className="wb-rack-row">
+      <div className={FIELD_ROW}>
         <TextField label={t("Beschriftung", "Label")} value={cable.label} onChange={(label) => setCable({ label })} max={80} placeholder="K-0001" />
         <NumberField label={t("Länge", "Length")} suffix="m" step={0.1} value={cable.length} onChange={(length) => setCable({ length })} />
       </div>
@@ -1235,7 +1294,7 @@ export function RackStyleControls({ board, selected }: { board: BoardApi; select
       )}
       {face && (
         <button
-          className="wb-rack-flip"
+          className="inline-flex items-center gap-1"
           aria-label={face === "front" ? t("Rückseite zeigen", "Show the rear") : t("Vorderseite zeigen", "Show the front")}
           title={face === "front" ? t("Rückseite zeigen", "Show the rear") : t("Vorderseite zeigen", "Show the front")}
           onClick={() => setAll(racks, (r) => ({ rack: { ...rackOf(r)!, face: face === "front" ? "rear" : "front" } }))}
@@ -1367,7 +1426,7 @@ export function PortsAndCables({ board, onClose, title, tab: initial = "ports" }
                       )}
                     </td>
                     <td className={TD}>
-                      <span className={`wb-rack-port-dot ${p.category}`} aria-hidden="true" /> {portTypeNames[p.type]}
+                      <span className={portDot(p.category)} aria-hidden="true" /> {portTypeNames[p.type]}
                       <small className={NOTE}> · {p.face === "front" ? t("vorne", "front") : t("hinten", "rear")}</small>
                     </td>
                     <td className={TD}>{p.connectedTo || <span className="muted">{t("frei", "free")}</span>}</td>
@@ -1485,7 +1544,7 @@ export function NetboxDialog({ board, onClose }: { board: BoardApi; onClose: () 
           {t("API-Token (nur lesen genügt)", "API token (read-only is enough)")}
           <input type="password" required minLength={8} value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" />
         </label>
-        <div className="wb-rack-row">
+        <div className={FIELD_ROW}>
           <label className={NETBOX_LABEL}>
             {t("Standort (Slug, optional)", "Site (slug, optional)")}
             <input value={site} onChange={(e) => setSite(e.target.value)} placeholder="berlin-dc1" />
