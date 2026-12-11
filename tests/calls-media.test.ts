@@ -408,6 +408,12 @@ test("only moderators ask for a recording; speaking is not enough", async () => 
     async () => recording.requestRecording(vera, call.id, vc, { kind: "audio" }),
     (e: { status?: number; message?: string }) => e.status === 403 && e.message === recording.RECORDING_TEXTS.moderators,
   );
+  // A stored moderator flag can outlast the context right until the next keepalive.
+  await run("UPDATE call_members SET moderator=1 WHERE call_id=? AND user_id=?", call.id, vera.id);
+  await assert.rejects(
+    () => recording.requestRecording(vera, call.id, vc, { kind: "audio" }),
+    (e: { status?: number; message?: string }) => e.status === 403 && e.message === recording.RECORDING_TEXTS.moderators,
+  );
   assert.equal(await one("SELECT 1 x FROM call_recordings WHERE call_id=?", call.id), undefined);
   // The call's starter may.
   const r = await recording.requestRecording(mara, call.id, mc, { kind: "audio" });

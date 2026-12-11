@@ -25,7 +25,7 @@ import type { Identity } from "@/modules/shared/types";
 import { allow } from "@/modules/platform/action-limits";
 import { deliver } from "./hub";
 import { callLoad, callMode, videoAllowed } from "@/modules/shared/limits";
-import { announce, callRow, coModeratorsOf, participant, view, type CallRow } from "./store";
+import { requireModerator, announce, callRow, coModeratorsOf, view, type CallRow } from "./store";
 
 export const ROLE_TEXTS = {
   moderators: "Das kann, wer diesen Anruf moderiert.",
@@ -38,15 +38,9 @@ export const ROLE_TEXTS = {
 } as const;
 export const ASK_GAP_MS = 10_000;
 
-async function moderator(user: Identity, callId: string, clientId: string) {
-  const p = await participant(user, callId, clientId);
-  if (!p.member.moderator || p.right !== "speak") throw new HttpError(403, ROLE_TEXTS.moderators);
-  return p;
-}
-
 // Makes `target` a co-moderator of this call, or takes it back.
 export async function setCoModerator(user: Identity, callId: string, clientId: string, targetId: unknown, on: boolean) {
-  const { row } = await moderator(user, callId, clientId);
+  const { row } = await requireModerator(user, callId, clientId, ROLE_TEXTS.moderators);
   const target = z.uuid().parse(targetId);
   if (target === user.id) throw new HttpError(400, ROLE_TEXTS.self);
   const [member] = await orm.select({ speaker: callMembersTable.speaker }).from(callMembersTable).where(and(eq(callMembersTable.call_id, callId), eq(callMembersTable.user_id, target))).limit(1);
@@ -68,7 +62,7 @@ export async function setCoModerator(user: Identity, callId: string, clientId: s
 // "Bitte Mikrofon / Kamera einschalten": the request goes to that person
 // only (all their devices hear it; the main one answers).
 export async function askToSwitchOn(user: Identity, callId: string, clientId: string, targetId: unknown, what: unknown, now = Date.now()) {
-  const { row } = await moderator(user, callId, clientId);
+  const { row } = await requireModerator(user, callId, clientId, ROLE_TEXTS.moderators);
   const target = z.uuid().parse(targetId);
   const kind = z.enum(["mic", "cam"]).parse(what);
   if (target === user.id) throw new HttpError(400, ROLE_TEXTS.self);

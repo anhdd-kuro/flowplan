@@ -42,7 +42,7 @@ import { shareLinkPagesTable } from "@/modules/platform/db-schema/share-link-pag
 import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import type { Identity, Page } from "@/modules/shared/types";
-import { announce, participant } from "./store";
+import { canModerate, announce, participant } from "./store";
 
 import { PAGE_SHARE_ROLES, type PageShareRole } from "./feature-rules";
 
@@ -162,7 +162,7 @@ export async function stopPageShare(user: Identity, callId: string, clientId: st
   const { row, member, right } = await participant(user, callId, clientId);
   const s = await shareOf(callId);
   if (!s) throw new HttpError(409, PAGE_SHARE_TEXTS.none);
-  if (s.by_id !== user.id && !(member.moderator && right === "speak")) throw new HttpError(403, PAGE_SHARE_TEXTS.stop);
+  if (s.by_id !== user.id && !canModerate(member.moderator, right)) throw new HttpError(403, PAGE_SHARE_TEXTS.stop);
   await endPageShare(callId, user.id, "stop");
   await announce(row);
   return { ok: true };

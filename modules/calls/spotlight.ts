@@ -11,7 +11,7 @@ import { orm } from "@/modules/platform/orm";
 import { callsTable } from "@/modules/platform/db-schema/calls";
 import type { Identity } from "@/modules/shared/types";
 import { TILE_KEY } from "./layout";
-import { announce, callRow, participant } from "./store";
+import { requireModerator, announce, callRow } from "./store";
 
 export const SPOTLIGHT_TEXTS = {
   moderators: "Das kann, wer diesen Anruf moderiert.",
@@ -20,8 +20,7 @@ export const SPOTLIGHT_TEXTS = {
 
 export async function setSpotlight(user: Identity, callId: string, clientId: string, key: string | null) {
   if (key !== null && !TILE_KEY.test(key)) throw new HttpError(400, SPOTLIGHT_TEXTS.invalid);
-  const { member, right } = await participant(user, callId, clientId);
-  if (!member.moderator || right !== "speak") throw new HttpError(403, SPOTLIGHT_TEXTS.moderators);
+  await requireModerator(user, callId, clientId, SPOTLIGHT_TEXTS.moderators);
   await orm.update(callsTable).set({ spotlight: key }).where(eq(callsTable.id, callId));
   const row = await callRow(callId);
   if (row) await announce(row);

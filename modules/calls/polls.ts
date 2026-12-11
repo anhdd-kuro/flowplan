@@ -25,7 +25,7 @@ import { usersTable } from "@/modules/platform/db-schema/users";
 import { callPollVotesTable } from "./db-schema/call-poll-votes";
 import { callPollsTable } from "./db-schema/call-polls";
 import type { Identity } from "@/modules/shared/types";
-import { announce, participant, type CallRow } from "./store";
+import { requireModerator, announce, participant, type CallRow } from "./store";
 
 import { POLL_OPTION_MAX, POLL_OPTIONS_MAX, POLL_QUESTION_MAX } from "./feature-rules";
 
@@ -126,15 +126,9 @@ export async function pollsView(callId: string): Promise<PollView[]> {
   return out;
 }
 
-async function moderator(user: Identity, callId: string, clientId: string) {
-  const p = await participant(user, callId, clientId);
-  if (!p.member.moderator || p.right !== "speak") throw new HttpError(403, POLL_TEXTS.moderators);
-  return p;
-}
-
 export async function startPoll(user: Identity, callId: string, clientId: string, body: unknown, now = Date.now()) {
   const b = pollInput.parse(body);
-  const { row } = await moderator(user, callId, clientId);
+  const { row } = await requireModerator(user, callId, clientId, POLL_TEXTS.moderators);
   const [counts] = await orm
     .select({ n: sql<number>`count(*)`, open: sql<number>`sum(case when ${callPollsTable.closed} = 0 then 1 else 0 end)` })
     .from(callPollsTable)
@@ -183,7 +177,7 @@ export async function votePoll(user: Identity, callId: string, clientId: string,
 }
 
 export async function closePoll(user: Identity, callId: string, clientId: string, pollId: unknown, now = Date.now()) {
-  const { row } = await moderator(user, callId, clientId);
+  const { row } = await requireModerator(user, callId, clientId, POLL_TEXTS.moderators);
   const poll = await pollOf(z.uuid().parse(pollId), callId);
   if (!poll) throw new HttpError(404, POLL_TEXTS.gone);
   if (!poll.closed) {

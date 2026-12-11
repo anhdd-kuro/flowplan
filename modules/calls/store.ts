@@ -744,6 +744,17 @@ export async function participant(user: Identity, callId: string, clientId: stri
   return { row, member, right, device, peer: device?.peer_id ?? user.id };
 }
 
+// The stored role follows the context on keepalive. Check the current right too.
+export function canModerate(moderator: number, right: CallRight) {
+  return !!moderator && right === "speak";
+}
+
+export async function requireModerator(user: Identity, callId: string, clientId: string, denied: string) {
+  const p = await participant(user, callId, clientId);
+  if (!canModerate(p.member.moderator, p.right)) throw new HttpError(403, denied);
+  return p;
+}
+
 // Hooks of the media features (modules/calls/media.ts): what follows when
 // someone leaves or a keepalive passes – a consent completed by a leaver,
 // a lapsed request, a breakout timer run out, a recording of a call that
