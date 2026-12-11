@@ -1,7 +1,7 @@
 "use client";
 // "Üben" on a public link (docs/specs/flashcards.md §7.3): the focus mode
 // (./focus-core.tsx) without an account. The cards come from the share
-// (GET /api/share/<token>?study=1, modules/study/shared-study.ts, in parts of 2000),
+// (GET /api/share/<token>?study=1, modules/publishing/shared-study.ts, in parts of 2000),
 // the learning state stays in this browser (modules/study/public-study-progress.ts) –
 // nothing about the practice goes to the server. Loaded only when a visitor
 // starts it (modules/study/ui/public-study.tsx).
@@ -10,7 +10,7 @@ import { Info } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { FocusSession, type FocusBackend, type StudyCard, type StudyOverview } from "./focus-core";
 import { currentDeck, practiceParams, practiceQueue, progressStore, MAX_DAY_REVIEWS, type ProgressStore } from "@/modules/study/public-study-progress";
-import type { PublicStudyAnswer, PublicStudyCard } from "@/modules/study/shared-study";
+import type { PublicStudyAnswer, PublicStudyCard } from "@/modules/study/public-study-types";
 import { localZone } from "@/modules/ui/ui/format";
 
 // At most this many parts of 2000 cards are fetched.

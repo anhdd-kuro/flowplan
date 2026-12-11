@@ -5,7 +5,7 @@ import { z } from "zod";
 import { checkOrigin } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { sharedContent, mutateSharedContent } from "@/modules/publishing/shared-content";
-import { sharedStudyCards } from "@/modules/study/shared-study";
+import { sharedStudyCards } from "@/modules/publishing/shared-study";
 import { carriedGuestPresence, guestPresenceAfterSync, sharePresence } from "@/modules/publishing/share-presence";
 import { dispatchPush } from "@/modules/notifications/push";
 import { withShareRequest } from "@/modules/publishing/share-access";
@@ -39,7 +39,7 @@ export async function GET(
   try {
     const { token } = await params,
       url = new URL(req.url);
-    // The cards of a shared deck (modules/study/shared-study.ts): ?study=1, the
+    // The cards of a shared deck (modules/publishing/shared-study.ts): ?study=1, the
     // study view, and the offset of the next part.
     if (url.searchParams.get("study") === "1")
       return NextResponse.json(

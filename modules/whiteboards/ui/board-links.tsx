@@ -18,7 +18,7 @@ import { embedFromUrl } from "@/modules/document-model/embed-providers";
 import { keptLinks, soleUrl, tablePageLinks, type LinkPreview } from "@/modules/whiteboards/whiteboard-tables";
 import type { WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import type { BoardApi } from "./board-extras";
-import { askBeforeOpening } from "@/modules/publishing/external-links";
+import { askBeforeOpening } from "@/modules/ui/external-links";
 
 // What the server found in this tab, by board and address (failures as null).
 const found = new Map<string, Promise<FoundLink>>();

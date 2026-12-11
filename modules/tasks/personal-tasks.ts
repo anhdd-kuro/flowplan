@@ -53,7 +53,7 @@ import { ISO_DAY } from "@/modules/shared/due-range";
 import { firstTaskDue, formatTaskRepeat } from "../document-model/task-repeat";
 import { syncDocTasks } from "./doc-tasks";
 import { TASK_TEXT_MAX } from "./task-text-max";
-import { recordPageEdit } from "@/modules/documents/page-activity";
+import { recordPageEdit } from "@/modules/document-model/page-activity";
 import { appendTask, taskItemJson } from "./task-append";
 import { SPACE_ORDER } from "@/modules/workspaces/space-order";
 import { myTaskTarget, type TaskTargetProblem } from "./my-task-target";
@@ -392,7 +392,7 @@ async function pageShorthand(user: Identity, page: Page, written: string, input:
 // capture, #821).
 async function databaseShorthand(user: Identity, db: Page, written: string, input: ShorthandContext) {
   const { captureProperties } = await import("@/modules/databases/capture-properties");
-  const { relationProperties } = await import("@/modules/capture/capture-relations");
+  const { relationProperties } = await import("@/modules/tasks/capture-relations");
   const properties = await captureProperties(user, db);
   const relations = await relationProperties(user, db, written);
   const people = await members(db.workspace_id);

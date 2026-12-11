@@ -113,7 +113,7 @@ function choiceOptions(card: DerivedCard, rowId: string, candidates: Candidate[]
   }
   return { options: [correct, ...wrong.slice(0, MAX_CHOICES - 1)], correct: 0 };
 }
-// Also for the cards of a public link (modules/study/shared-study.ts).
+// Also for the cards of a public link (modules/publishing/shared-study.ts).
 export function present(card: DerivedCard, c: Pick<QueueCard, "rowId" | "sub" | "memory">, candidates: Candidate[]): ShownCard {
   const base = { rowId: c.rowId, sub: c.sub, kind: card.kind, memory: c.memory, ...(card.hint ? { hint: clean(card.hint) } : {}), ...(card.extra ? { extra: clean(card.extra) } : {}) };
   if (card.cloze) {

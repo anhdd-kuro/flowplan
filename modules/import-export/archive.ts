@@ -74,7 +74,6 @@ import {
 } from "./archive-extras";
 import { fromBuffer, open as openZip, type Entry } from "yauzl";
 import { zipEntryName } from "./zip-names";
-import { ZipFile } from "yazl";
 import { Readable } from "node:stream";
 import { lazyZipEntry, readZipEntrySync, type ZipData, type ZipEntryRef } from "./zip-file";
 import { createHash } from "node:crypto";
@@ -122,6 +121,8 @@ import { requireMember, pageRole, spaceRole, isGuest } from "@/modules/workspace
 import { applyPortableMeta, canManageTaxonomy, importTaxonomy, portableMeta, portableMetaSchema, workspaceProperties, workspaceTags } from "@/modules/documents/page-properties-server";
 import { PAGE_PROPERTY_TYPES } from "@/modules/document-model/page-properties";
 import { HttpError } from "@/modules/platform/http-error";
+import { ARCHIVE_LIMIT, writeZip, zipFile, type ArchiveEntry, type Spooled } from "@/modules/platform/zip-write";
+export { ARCHIVE_LIMIT, writeZip, type ArchiveEntry, type Spooled };
 import { field, view } from "@/modules/databases/database-schema";
 import { cleanHtml, htmlState } from "@/modules/document-model/document-server";
 import { packVersion, versionHtml } from "@/modules/document-model/version-payload";
@@ -131,7 +132,6 @@ import { filterAsync, flatMapAsync, mapAsync } from "@/modules/shared/each-async
 import { publishUpload, uploadSource } from "@/modules/platform/storage";
 import { withOptionColors } from "@/modules/database-model/option-colors";
 
-export const ARCHIVE_LIMIT = 100 * 1024 * 1024;
 // Workspace archives stream files from and to disk, so they may be large.
 export const LARGE_ARCHIVE_LIMIT = 2 * 1024 * 1024 * 1024;
 const EXPANDED_LIMIT = 4 * 1024 * 1024 * 1024,
@@ -143,9 +143,6 @@ const EXPANDED_LIMIT = 4 * 1024 * 1024 * 1024,
 // of it.
 export { MAX_ARCHIVE_ROWS };
 const MAX_ARCHIVE_PAGES = 50_000;
-// A file inside an archive: in memory, or on disk with its checksum.
-export type Spooled = { path: string; size: number; sha256: string };
-export type ArchiveEntry = Buffer | Spooled;
 const entrySize = (e: ArchiveEntry) => (Buffer.isBuffer(e) ? e.length : e.size);
 function fileDigest(path: string) {
   const hash = createHash("sha256"),
@@ -913,34 +910,6 @@ async function snapshotFor(user: Identity, wid: string) {
     throw new HttpError(413, "Inhaltsarchiv zu groß.");
   binaries.set("flowplan.json", encoded);
   return binaries;
-}
-function zipFile(entries: Map<string, ArchiveEntry>) {
-  const zip = new ZipFile();
-  for (const [name, entry] of entries)
-    if (Buffer.isBuffer(entry)) zip.addBuffer(entry, name);
-    else zip.addFile(entry.path, name);
-  zip.end();
-  return zip;
-}
-export async function writeZip(entries: Map<string, ArchiveEntry>) {
-  const zip = zipFile(entries);
-  return new Promise<Buffer>((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    let total = 0;
-    zip.outputStream.on("data", (chunk: Buffer) => {
-      total += chunk.length;
-      if (total > ARCHIVE_LIMIT) {
-        (zip.outputStream as Readable).destroy(
-          new HttpError(413, "ZIP überschreitet 100 MB."),
-        );
-        return;
-      }
-      chunks.push(chunk);
-    });
-    zip.outputStream.once("error", reject);
-    zip.once("error", reject);
-    zip.outputStream.once("end", () => resolve(Buffer.concat(chunks)));
-  });
 }
 // The workspace part of the JSON export (GET /api/export, "flowplan-1"):
 // name, icon, look (#196; uploaded faces only in the ZIP archive) and link

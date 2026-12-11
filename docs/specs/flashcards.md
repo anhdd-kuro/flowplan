@@ -2317,7 +2317,7 @@ Navigationsgruppe „Lernkarten“ (Datenbanken hätte 9 Seiten gehabt).
 
 ## 22. Entscheidungen beim Bau von Phase 7
 
-**Öffentlicher Link (§7.3, `modules/study/shared-study.ts`, `modules/study/ui/public-study.tsx`, `modules/study/ui/public-practice.tsx`)**
+**Öffentlicher Link (§7.3, `modules/publishing/shared-study.ts`, `modules/study/ui/public-study.tsx`, `modules/study/ui/public-practice.tsx`)**
 
 - Eine Lernen-Ansicht ist öffentlich (`publicLayout`), wenn **jede**
   Eigenschaft der Kartenzuordnung (`studyFieldIds`) öffentlich ist

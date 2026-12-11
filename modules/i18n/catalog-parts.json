@@ -563,6 +563,10 @@
   "modules/database-model/ui/database-picker.tsx": [
    "shared"
   ],
+  "modules/database-model/ui/move-target-picker.tsx": [
+   "database-model",
+   "shared"
+  ],
   "modules/database-model/ui/placeholder-menu.tsx": [
    "database-model",
    "shared"
@@ -740,6 +744,10 @@
    "databases",
    "shared"
   ],
+  "modules/document-model/document-blocks.ts": [
+   "document-model",
+   "shared"
+  ],
   "modules/document-model/ui/cover-credit.tsx": [
    "document-model"
   ],
@@ -747,15 +755,7 @@
    "document-model",
    "shared"
   ],
-  "modules/documents/document-blocks.ts": [
-   "documents",
-   "shared"
-  ],
   "modules/documents/toolbar-layout-labels.ts": [
-   "documents",
-   "shared"
-  ],
-  "modules/documents/ui/block-menu.tsx": [
    "documents",
    "shared"
   ],
@@ -838,15 +838,7 @@
    "documents",
    "shared"
   ],
-  "modules/documents/ui/mention-picker.tsx": [
-   "documents",
-   "shared"
-  ],
   "modules/documents/ui/move-page-dialog.tsx": [
-   "documents",
-   "shared"
-  ],
-  "modules/documents/ui/move-target-picker.tsx": [
    "documents",
    "shared"
   ],
@@ -1006,6 +998,10 @@
    "editor-kit",
    "shared"
   ],
+  "modules/editor-kit/ui/mention-picker.tsx": [
+   "editor-kit",
+   "shared"
+  ],
   "modules/editor-kit/ui/mermaid-editor.tsx": [
    "editor-kit",
    "shared"
@@ -1054,6 +1050,10 @@
   ],
   "modules/files/dropped-files.ts": [
    "files"
+  ],
+  "modules/files/import-limit.ts": [
+   "files",
+   "shared"
   ],
   "modules/files/package-zip.ts": [
    "files"
@@ -1150,10 +1150,6 @@
   ],
   "modules/import-export/export-clipboard.ts": [
    "import-export"
-  ],
-  "modules/import-export/import-limit.ts": [
-   "import-export",
-   "shared"
   ],
   "modules/import-export/migration-glossary.ts": [
    "import-export",
@@ -2259,6 +2255,10 @@
    "transcription"
   ],
   "modules/ui/math-render.ts": [
+   "ui"
+  ],
+  "modules/ui/ui/block-menu.tsx": [
+   "shared",
    "ui"
   ],
   "modules/ui/ui/charts.tsx": [
@@ -10843,7 +10843,6 @@
    "Content upkeep",
    "Contents",
    "Continued on {0}",
-   "Control the presentation",
    "Converts Unix milliseconds to a UTC point in time.",
    "Converts a value to text.",
    "Converts numbers, numeric text and truth values to a number.",
@@ -10874,7 +10873,6 @@
    "Customer\n--\n- name: String\n- email: String\n--\n+ order(): Order",
    "Customer\nid PK\nname\nemail\naddress_id FK",
    "Customize formatting toolbar",
-   "Dark slides",
    "Data",
    "Data (input/output)",
    "Data object",
@@ -10936,7 +10934,6 @@
    "Empty task",
    "Encryption",
    "End event",
-   "End presentation (Esc)",
    "End → end",
    "End → start",
    "End-to-end encryption",
@@ -11005,7 +11002,6 @@
    "Fraud or phishing",
    "From",
    "Front",
-   "Full screen",
    "Function",
    "Gap",
    "Gap: {0}",
@@ -11108,7 +11104,6 @@
    "Licence & source code",
    "Lifeline",
    "Lifeline (actor)",
-   "Light slides",
    "Limit exceeded",
    "Limits & retention",
    "Limits of a person",
@@ -11198,7 +11193,6 @@
    "New record",
    "New start",
    "Next cards",
-   "Next slide",
    "No active workflow with the trigger “Start manually”.",
    "No answer typed",
    "No citations in this document yet – insert them with /cite.",
@@ -11307,18 +11301,13 @@
    "Predefined process",
    "Preparation",
    "Preparing the print view …",
-   "Presentation",
-   "Presenter view",
    "Preview",
    "Preview of {0}",
    "Previous cards",
-   "Previous slide",
    "Primary button",
    "Print / PDF",
    "Print and PDF settings that everyone in the workspace can pick.",
    "Print presets",
-   "Print slides / PDF",
-   "Print slides or save as PDF",
    "Printer",
    "Private repository – not available",
    "Process",
@@ -11445,7 +11434,6 @@
    "Sign-up, required two-factor, session lifetime, SSO with groups, SCIM and LDAP.",
    "Signed-in devices",
    "Signed-in people",
-   "Slide {0} of {1}",
    "Slider",
    "Small",
    "Smallest number.",
@@ -18146,12 +18134,14 @@
   "database-model": [
    "1 day before{0}",
    "1 page or record matches",
+   "1 result",
    "1 week before",
    "1 week before{0}",
    "Add a condition",
    "Advanced",
    "All conditions (AND)",
    "All conditions must apply.",
+   "All destinations",
    "All members see it – each person only what they may read.",
    "Any condition (OR)",
    "As text:",
@@ -18184,6 +18174,7 @@
    "Created by {0}",
    "Date expression, e.g. -30d or 2026-03",
    "Date, e.g. {0}",
+   "Destinations",
    "Edit collection",
    "Edit the query as",
    "Exclude group (NOT)",
@@ -18212,6 +18203,7 @@
    "Please enter a whole number from 0 to {0}.",
    "Please enter “yes” or “no”.",
    "Remove group",
+   "Search a page or space …",
    "Share with the workspace",
    "Space is {0}",
    "Tag is {0}",
@@ -18257,6 +18249,7 @@
    "{0} days before",
    "{0} days before{1}",
    "{0} hours before",
+   "{0} more – type more to find them.",
    "{0} pages and records match",
    "“{0}” has no options yet."
   ],
@@ -18874,6 +18867,7 @@
    "Compare with",
    "Current state",
    "Database changes",
+   "List item",
    "Loading comparison …",
    "New properties",
    "New records",
@@ -18921,7 +18915,6 @@
    "1 protected page.",
    "1 record from databases.",
    "1 record with this tag.",
-   "1 result",
    "1 shelf",
    "1 space",
    "1 sub-page",
@@ -18942,7 +18935,6 @@
    "Add block above",
    "Add block below",
    "Add to dictionary",
-   "All destinations",
    "All languages",
    "All pages with #{0}",
    "All shelves",
@@ -18964,7 +18956,6 @@
    "As cloze (same number as before)",
    "As in the page tree",
    "Ask the person who sent you the link.",
-   "Assign task",
    "Assigned to",
    "At most 10 aliases",
    "Automatic flows: when something happens, then …",
@@ -19053,7 +19044,6 @@
    "Deleted records",
    "Deleted?",
    "Derivatives, curve analysis, integrals, limits",
-   "Destinations",
    "Direct sub-pages only",
    "Dismiss suggestion",
    "Documents and databases",
@@ -19075,7 +19065,6 @@
    "Edit image occlusion (flashcards)",
    "Edit status",
    "Edit sub-space …",
-   "Embedded page",
    "Empty heading",
    "Empty trash",
    "End of the book",
@@ -19126,7 +19115,6 @@
    "Insert after the selection",
    "Insert column left",
    "Insert column right",
-   "Insert date",
    "Insert row above",
    "Insert row below",
    "It was moved, deleted or is no longer shared with you.",
@@ -19145,7 +19133,6 @@
    "Line numbers",
    "Line width {0}",
    "Line wrap",
-   "Link to journal day",
    "Linked databases can only be duplicated in the workspace.",
    "Linked databases cannot be duplicated via guest links.",
    "Link||action",
@@ -19195,7 +19182,6 @@
    "No headings yet",
    "No language found.",
    "No matches.",
-   "No matching action",
    "No matching page.",
    "No matching type.",
    "No other place available.",
@@ -19309,9 +19295,6 @@
    "Saw the latest state",
    "Scanned, the code opens this page for everyone who is signed in and may see it – for example as a label on a box.",
    "Scanned, the code opens this record for everyone who is signed in and may see it – for example as a label on a box.",
-   "Search a page or space …",
-   "Search actions and block types",
-   "Search actions …",
    "Search all shelves",
    "Search all shelves …",
    "Search failed – you're offline.",
@@ -19321,7 +19304,6 @@
    "Search in {0}",
    "Search languages",
    "Search or paste a DOI (e.g. 10.1000/xyz123) …",
-   "Search pages, records and people",
    "Search photos",
    "Search photos, e.g. mountains",
    "Search sources or DOI",
@@ -19429,7 +19411,6 @@
    "Turn into …",
    "Turn into: {0}",
    "Two columns",
-   "Type to find records in databases.",
    "Unsent changes merged",
    "Unsent changes saved as a version",
    "Upcoming",
@@ -19472,7 +19453,6 @@
    "linked",
    "links",
    "links here",
-   "no entry",
    "no owner",
    "older",
    "once",
@@ -19501,7 +19481,6 @@
    "{0} months",
    "{0} more levels",
    "{0} more tags",
-   "{0} more – type more to find them.",
    "{0} new, {1} updated.",
    "{0} pages with this tag.",
    "{0} protected pages.",
@@ -19543,6 +19522,7 @@
    "Appearance taken over.",
    "Apply link",
    "Arrives paused: as a draft that you check and activate yourself.",
+   "Assign task",
    "Assigned to {0}",
    "Assigned to {0} – click to change",
    "At most 4 pictures.",
@@ -19582,8 +19562,10 @@
    "Handed over to the marketplace – continue there.",
    "Historic mention",
    "Import template from file …",
+   "Insert date",
    "Learning progress and reviews are never included: whoever takes over the deck starts with new cards.",
    "Licence {0}",
+   "Link to journal day",
    "Loading databases …",
    "Loading people and pages …",
    "Math",
@@ -19625,6 +19607,7 @@
    "Salary -> Budget: 2750\nBudget -> Fixed costs: 1,100.00\nFixed costs #f5c542",
    "Search block",
    "Search block …",
+   "Search pages, records and people",
    "Search person or page",
    "Sends or receives e-mail.",
    "Starts from a webhook.",
@@ -19648,6 +19631,7 @@
    "Title (English)",
    "Title (German, optional)",
    "To set in the editor after the import: {0}",
+   "Type to find records in databases.",
    "Typefaces: {0}",
    "Unmark as continued",
    "Uses AI steps (this instance's AI provider).",
@@ -19663,6 +19647,7 @@
    "Your browser blocked the new window. The file has been saved – open the marketplace and upload it there under \"Upload a .flowplan-template file\".",
    "e.g. Open tickets",
    "e.g. team, planning",
+   "no entry",
    "{0} details about people stay here: mentions become “@Person”, tasks lose who they are assigned to (the due date stays), person properties and members’ e-mail addresses are not included.",
    "{0} elements are left out (pictures without an https address, record cards).",
    "{0} elements stay here (uploaded pictures and record cards only exist in this workspace).",
@@ -19911,6 +19896,7 @@
    "Files of the media library",
    "Identical files",
    "Images, videos and files from all pages you can read.",
+   "Import failed (error {0}).",
    "Insert into page…",
    "Insert {0} (from “{1}”)",
    "Left edge",
@@ -19933,6 +19919,10 @@
    "Open in the chat",
    "Open page “{0}”",
    "Open {0} in the side panel",
+   "Or ask the administration for a higher limit.",
+   "Or get a higher limit through “More storage or AI?” under Settings → Storage & AI.",
+   "Or raise FLOWPLAN_IMPORT_MAX_MB.",
+   "Or raise the largest upload (Settings → Instance → Limits & retention); the import limit follows it up to 1024 MB.",
    "Original",
    "Page created",
    "Preview of the clip",
@@ -19945,7 +19935,11 @@
    "Search file name …",
    "Search files",
    "Search the media library",
+   "Split the export into several smaller ZIPs – an Obsidian vault folder by folder, for example; you can also leave out large attachments such as videos and upload them later.",
    "The annotated file stays – otherwise its annotations would go to the trash with the others.",
+   "The file is too large for the import (at most {0} MB).",
+   "The file is too large for the import.",
+   "The file is {0} MB – you can import at most {1} MB.",
    "The file stays unchanged.",
    "The media library is still empty.",
    "The page is locked: unlock it to delete the file.",
@@ -19968,6 +19962,7 @@
    "What to record?",
    "You can only read this page, so you can't delete the file.",
    "You can only read “{0}”.",
+   "Your import limit: at most {0} MB per file.",
    "Your screen with you in the corner – at most five minutes.",
    "{0} duplicates",
    "{0} files moved to the trash.",
@@ -22841,7 +22836,6 @@
    "Import Markdown",
    "Import Numbers",
    "Import as",
-   "Import failed (error {0}).",
    "Import finished",
    "Import now",
    "Import the PDF as",
@@ -22907,10 +22901,6 @@
    "Open document changes are saved before the download.",
    "Open notion.so/profile/integrations, create an internal integration for your workspace with “New integration” (capability “Read content”; “Read user information” so that people become members) and copy the secret under “Configuration”. Then share the pages and databases with it: on the page, “…” at the top right → Connections → choose the integration (sub-pages are included). The token is only used for this import and not stored.",
    "Open table",
-   "Or ask the administration for a higher limit.",
-   "Or get a higher limit through “More storage or AI?” under Settings → Storage & AI.",
-   "Or raise FLOWPLAN_IMPORT_MAX_MB.",
-   "Or raise the largest upload (Settings → Instance → Limits & retention); the import limit follows it up to 1024 MB.",
    "Or single documents: ••• → Export → “Snapshot” (ZIP).",
    "PDFs as notebooks",
    "Page link (@ or [[)",
@@ -22968,7 +22958,6 @@
    "Space owners push their space into their own Git repository themselves (the space's settings).",
    "Spaces are for a team or private.",
    "Spaces with their own Git export.",
-   "Split the export into several smaller ZIPs – an Obsidian vault folder by folder, for example; you can also leave out large attachments such as videos and upload them later.",
    "Straight with an integration token",
    "Sub-folders become the page tree; hidden folders such as .obsidian are skipped.",
    "Sub-pages, databases with their records and files come along. What cannot be carried over is listed in the import report afterwards.",
@@ -22996,9 +22985,6 @@
    "The file has been removed in the meantime.",
    "The file is larger than one import at a time: Flowplan creates the database and opens it, where you match the columns to properties – new properties of the fitting type are proposed. The records then come in parts, with progress and cancel.",
    "The file is not an export from Jira or Trello.",
-   "The file is too large for the import (at most {0} MB).",
-   "The file is too large for the import.",
-   "The file is {0} MB – you can import at most {1} MB.",
    "The first row names the columns. If they don't all match a property, you choose next where they go. The file itself stays unchanged.",
    "The first row names the properties of the new database; Flowplan recognises their types by the values.",
    "The format was not recognised. Choose below where the file comes from.",
@@ -23041,7 +23027,6 @@
    "Workspace preset",
    "Workspace preset – only owners can change it",
    "Workspace presets",
-   "Your import limit: at most {0} MB per file.",
    "Your role needs the permission “Access system API” (Settings → Roles). Copy the token ID and token secret – BookStack shows the secret only once.",
    "ZIP from “Export”, HTML or Markdown",
    "all",
@@ -29059,6 +29044,7 @@
    "Ellipse",
    "Email",
    "Embed",
+   "Embedded page",
    "Emergency access",
    "Emergency access granted or used for an export",
    "Emoji",
@@ -29286,7 +29272,6 @@
    "Linked from",
    "Links",
    "List",
-   "List item",
    "Lists",
    "Load more",
    "Load older",
@@ -31003,12 +30988,15 @@
    "Medium dark",
    "Medium light",
    "No icon found.",
+   "No matching action",
    "No skin tone",
    "Objects",
    "Open link: {0}",
    "People & body",
    "Please enter a formula.",
    "QR code with the form link",
+   "Search actions and block types",
+   "Search actions …",
    "Search emoji",
    "Search icon, e.g. target, team, calendar …",
    "Show more emojis",

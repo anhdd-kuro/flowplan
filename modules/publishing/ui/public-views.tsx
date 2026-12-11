@@ -24,7 +24,7 @@ import {
   shiftDateValue,
 } from "@/modules/shared/recurrence";
 import { publicField, publicFieldIds } from "@/modules/record-access/public-fields";
-import { publicStudyMapping } from "@/modules/study/shared-study";
+import { publicStudyMapping } from "@/modules/publishing/shared-study";
 import type { StudySettings } from "@/modules/shared/study-schema";
 import type { Field, Row, View } from "@/modules/shared/types";
 
@@ -48,7 +48,7 @@ const monthLabel = (month: string, tag: string) =>
 
 // Whether a view can be published without revealing hidden properties. A
 // study view: when the card mapping reads only public properties
-// (modules/study/shared-study.ts).
+// (modules/publishing/shared-study.ts).
 export function publicLayout(view: View, fields: Field[], study?: StudySettings) {
   if (view.type === "study") return publicStudyMapping(study, fields);
   const publicIds = publicFieldIds(fields);

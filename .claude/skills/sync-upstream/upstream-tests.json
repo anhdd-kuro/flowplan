@@ -2879,7 +2879,7 @@
     },
     "tests/public-study.test.ts": {
       "upstream": "4b18cf6c016f2a7bdc43f02d80610d47e37903a5",
-      "fork": "f6bf9bec9ec1aefd34c3489eafcb8343357b6a24"
+      "fork": "1f22f582ba2a56b02fabad1bb0aab1c1f85111af"
     },
     "tests/publication-copy.test.ts": {
       "upstream": "761ec891acc59510fb70c164b91f5976d0c44ce6",

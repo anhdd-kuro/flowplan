@@ -5,7 +5,7 @@
 // whiteboard-svg.ts – escaped text only, no scripts), the notes are the
 // frame's speaker notes as escaped paragraphs.
 import { useEffect, useRef } from "react";
-import { presenterChannel, type Deck, type PresenterMessage } from "@/modules/documents/ui/presentation";
+import { presenterChannel, type Deck, type PresenterMessage } from "@/modules/ui/ui/presenter-channel";
 import { whiteboardSvg } from "@/modules/whiteboards/whiteboard-svg";
 import { frameMembers } from "@/modules/whiteboards/whiteboard-frames";
 import { connectorPoint, type WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";

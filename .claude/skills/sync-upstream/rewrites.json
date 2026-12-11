@@ -2897,7 +2897,7 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
     },
     {
-      "from": "modules/study/shared-study.ts",
+      "from": "modules/publishing/shared-study.ts",
       "names": [
         "publicStudyDeck",
         "publicRecords",
@@ -2905,7 +2905,7 @@
         "fileCheck"
       ],
       "to": [
-        "modules/study/shared-study.ts"
+        "modules/publishing/shared-study.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
     },
@@ -3889,7 +3889,8 @@
         "captureRecord"
       ],
       "to": [
-        "modules/capture/capture.ts"
+        "modules/capture/capture.ts",
+        "modules/databases/capture-targets.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the fork's targetWhere() and targetOf() are the capture_targets condition and read; the upsert keeps excluded.page_id as a sql`` fragment. Raw: captureTargets' SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -3900,20 +3901,9 @@
         "readableRecords"
       ],
       "to": [
-        "modules/capture/capture-fields.ts"
+        "modules/tasks/capture-relations.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); COALESCE(encrypted,0) stays a sql`` fragment. Raw: relationTarget's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's. Cut verbatim into modules/capture/capture-relations.ts (redirects.json); capture-fields.ts imports capturableFields and readableRecords back and re-exports capturableFields and relationProperties for its remaining callers."
-    },
-    {
-      "from": "modules/capture/capture-fields.ts",
-      "names": [
-        "relationTarget",
-        "readableRecords"
-      ],
-      "to": [
-        "modules/capture/capture-relations.ts"
-      ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); COALESCE(encrypted,0) stays a sql`` fragment. Raw: relationTarget's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's. Cut verbatim out of modules/capture/capture-fields.ts into modules/capture/capture-relations.ts (redirects.json); capture-fields.ts imports readableRecords back for captureRecordsOf, and modules/tasks/personal-tasks.ts imports relationProperties from the leaf (dynamically, as before)."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); COALESCE(encrypted,0) stays a sql`` fragment. Raw: relationTarget's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's. Cut verbatim out of modules/capture/capture-fields.ts into modules/tasks/capture-relations.ts (redirects.json); capture-fields.ts imports readableRecords back for captureRecordsOf, and modules/tasks/personal-tasks.ts imports relationProperties from modules/tasks/capture-relations.ts (dynamically, as before)."
     },
     {
       "from": "modules/capture/clipper.ts",
@@ -10550,7 +10540,7 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: the WITH RECURSIVE tree of trashedTree and whole pages and spaces that go to pageRole, canManageSpace, purgePages and purgeSpace (restoreTrashedPage's sub-pages, purgeTrashedPage, emptyTrash, trashCounts, expireTrash). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
-      "from": "modules/documents/page-activity.ts",
+      "from": "modules/document-model/page-activity.ts",
       "names": [
         "visitPage",
         "pageReaders",
@@ -10562,7 +10552,7 @@
         "recentVisits"
       ],
       "to": [
-        "modules/documents/page-activity.ts"
+        "modules/document-model/page-activity.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: u.* in pageReaders; in recordPageEdit SELECT * FROM pages, the followers' u.* with notificationOn() and the notification insert whose columns come from notification-fields (NOTIFICATION_FIELDS). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -14815,7 +14805,7 @@
       "to": [
         "tests/public-study.test.ts"
       ],
-      "note": "Untangle (study, 2026-12-10): added a refused write after the start (storage full): the ratings since stay readable. progressKey is imported from public-study-key.ts."
+      "note": "Untangle (study, 2026-12-10): added a refused write after the start (storage full): the ratings since stay readable. progressKey is imported from public-study-key.ts. Untangle (layers, 2026-12-12): shared-study.ts moved to modules/publishing/ (it needs the publication), so the test imports it there."
     },
     {
       "from": "modules/document-model/study-content.ts",
@@ -19191,7 +19181,8 @@
         "modules/notebooks/ink-export.ts",
         "modules/notebooks/ink-pictures.ts",
         "modules/notebooks/sheet-paper.ts",
-        "modules/shared/ink/model.ts"
+        "modules/shared/ink/model.ts",
+        "modules/publishing/public-notebook.ts"
       ],
       "note": "Notebook sheet dimensions and the light blank PDF backing are resolved in sheet-paper.ts. Image-file lookups use inkFiles on the sheet items and missing ink uses emptyInk. inkPicture is cut verbatim into modules/notebooks/ink-pictures.ts (redirects.json); publicNotebookSheets stays in ink-export.ts, which re-exports inkPicture for its remaining callers."
     },

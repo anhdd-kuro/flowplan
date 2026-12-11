@@ -22,9 +22,9 @@ import { ArrowCounterClockwise, ArrowDown, ArrowUp, Check, CopySimple, DotsThree
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { api } from "@/modules/ui/ui/ui";
-import { BlockMenu, type BlockMenuClose, type BlockMenuItem } from "@/modules/documents/ui/block-menu";
+import { BlockMenu, type BlockMenuClose, type BlockMenuItem } from "@/modules/ui/ui/block-menu";
 import { layerHost } from "@/modules/ui/ui/layer-host";
-import { applyBlockChange } from "@/modules/documents/block-shortcuts";
+import { applyBlockChange } from "@/modules/editor-kit/block-shortcuts";
 import { drawBlockChange, drawBlockMoves, revealOffset, takeHeightTip, HEIGHT_TIP_MS, type DrawBlockAction } from "@/modules/notebooks/draw-block-actions";
 import { popoverArea } from "@/modules/ui/ui/keyboard-area";
 import { InkLayer } from "./ink-layer";

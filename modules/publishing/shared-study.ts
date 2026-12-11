@@ -26,14 +26,15 @@ import { publicFile, publicPage, publishedHtml } from "@/modules/publishing/publ
 import { publicFieldIds } from "@/modules/record-access/public-fields";
 import { effectiveFilterGroup, filterCount, matchesFilterGroup } from "@/modules/database-model/database-filters";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { deriveCards, needsDocument, studyFieldIds, type DerivedCard } from "./study-content";
-import { deckSettings, documentHtml } from "./study-deck";
-import { choiceCandidates, poolRows, present, withCardInk } from "./study-session";
-import type { ShownCard } from "./study-content";
+import { deriveCards, needsDocument, studyFieldIds, type DerivedCard } from "@/modules/study/study-content";
+import { deckSettings, documentHtml } from "@/modules/study/study-deck";
+import { choiceCandidates, poolRows, present, withCardInk } from "@/modules/study/study-session";
 import { mapAsync } from "@/modules/shared/each-async";
 import type { StudySettings } from "@/modules/shared/study-schema";
+import type { PublicStudyAnswer } from "@/modules/study/public-study-types";
 import type { Field, Page, View } from "@/modules/shared/types";
 
+export type { PublicStudyAnswer, PublicStudyCard } from "@/modules/study/public-study-types";
 export const PUBLIC_STUDY_PAGE = 2000;
 
 // Whether a deck's cards may be shown publicly: every property its mapping
@@ -143,19 +144,6 @@ function fileCheck(token: string, deck: Deck) {
     return known.get(fileId)!;
   };
 }
-
-export type PublicStudyCard = Omit<ShownCard, "memory">;
-export type PublicStudyAnswer = {
-  pageId: string;
-  title: string;
-  viewId: string | null;
-  // What the practice in the browser needs of the deck's settings.
-  settings: Pick<StudySettings, "newPerDay" | "reviewsPerDay" | "retention" | "learningSteps" | "relearningSteps" | "maxInterval" | "buryNew" | "buryReviews" | "typedCompare">;
-  total: number;
-  offset: number;
-  next: number | null;
-  cards: PublicStudyCard[];
-};
 
 // The cards of a shared deck's study view (or of the whole deck), from
 // `offset`, at most `limit` (≤ PUBLIC_STUDY_PAGE).

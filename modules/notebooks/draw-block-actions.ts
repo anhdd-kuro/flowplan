@@ -1,5 +1,5 @@
 import type { EditorState, Transaction } from "@tiptap/pm/state";
-import { adjacentBlockTarget, changeBlocks } from "@/modules/documents/document-blocks";
+import { adjacentBlockTarget, changeBlocks } from "@/modules/document-model/document-blocks";
 // The "…" menu of a drawing block (modules/notebooks/ui/ink/draw-block-editor.tsx,
 // #322): on an iPad the block handle is out of reach once the block takes
 // touches, so the block offers delete, duplicate and move itself – the

@@ -12,7 +12,7 @@ import "@/modules/files/ui/media-reuse.css";
 import { useEffect, useMemo, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal } from "@/modules/ui/ui/ui";
-import { MoveTargetPicker, searchHoldsEscape, touchInput } from "@/modules/documents/ui/move-target-picker";
+import { MoveTargetPicker, searchHoldsEscape, touchInput } from "@/modules/database-model/ui/move-target-picker";
 import { parseTargetValue, rememberMoveTarget, type MoveTarget } from "@/modules/database-model/move-targets";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { moduleShown } from "@/modules/feature-modules/feature-modules-client";

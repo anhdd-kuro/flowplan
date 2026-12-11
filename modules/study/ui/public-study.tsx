@@ -13,7 +13,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { Side } from "./card-parts";
 import { OcclusionImage } from "./occlusion-image";
 import { hasProgress, progressKey } from "@/modules/study/public-study-key";
-import type { PublicStudyCard } from "@/modules/study/shared-study";
+import type { PublicStudyCard } from "@/modules/study/public-study-types";
 
 // Tailwind (unit U4+): class names kept as hooks of tests, scenes and the
 // style-snapshot states: public-flashcard with flipped, public-flashcard-back,

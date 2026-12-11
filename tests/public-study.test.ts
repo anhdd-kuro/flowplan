@@ -1,5 +1,5 @@
 // Flashcards on a public link (docs/specs/flashcards.md §7.3): the cards a
-// share hands out (modules/study/shared-study.ts) – public properties only, no private
+// share hands out (modules/publishing/shared-study.ts) – public properties only, no private
 // records, password and end date as on every other way through the link,
 // images through the share's own paths, parts of 2000 – and the learning
 // state the practice keeps in the browser (modules/study/public-study-progress.ts).
@@ -28,7 +28,7 @@ const { id, run, one } = await import("../modules/platform/db");
 const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { htmlState } = await import("../modules/document-model/document-server");
-const { sharedStudyCards, publicStudyDeck, PUBLIC_STUDY_PAGE } = await import("../modules/study/shared-study");
+const { sharedStudyCards, publicStudyDeck, PUBLIC_STUDY_PAGE } = await import("../modules/publishing/shared-study");
 const { publicLayout } = await import("../modules/publishing/ui/public-views");
 const access = await import("../modules/publishing/share-access");
 
