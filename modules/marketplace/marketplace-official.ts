@@ -36,7 +36,7 @@ import { layoutGraph, workflowTemplates, type Gap } from "@/modules/workflows/te
 import { GRAPH_FORMAT, GRAPH_VERSION } from "@/modules/workflows/graph";
 import { TEMPLATE_FORMAT } from "@/modules/templates/template-exchange";
 import { BOARD_TEMPLATE_FORMAT, cleanTemplateItems, portableTemplateItems } from "@/modules/whiteboards/whiteboard-user-templates";
-import { LINK_RULES_FORMAT, LOOK_FORMAT, MARKETPLACE_FORMAT, PACKAGE_LIMITS, type MarketplaceKind } from "@/modules/shared/marketplace-format";
+import { LINK_RULES_FORMAT, LOOK_FORMAT, MARKETPLACE_FORMAT, PACKAGE_LIMITS, PACKAGE_PAYLOAD_PATHS, type MarketplaceKind } from "@/modules/shared/marketplace-format";
 import { packageMinVersion } from "./marketplace-config";
 import { workflowMeta, workflowMetaBytes, WORKFLOW_META_PATH } from "./marketplace-workflow-meta";
 import { STUDY_META_PATH, studyMetaBytes, templateStudyMeta } from "./marketplace-study-meta";
@@ -83,7 +83,6 @@ type Meta = {
   language?: "de" | "multi";
   category: Exclude<TemplateCategory, "">;
   tags: string[];
-  payload: string;
   entries: [string, Buffer][];
 };
 
@@ -110,7 +109,7 @@ async function envelope(m: Meta, version: string, previews: Map<string, Buffer>)
     tags: [...new Set(m.tags)].slice(0, PACKAGE_LIMITS.tags).map((t) => t.slice(0, PACKAGE_LIMITS.tag)),
     minVersion: packageMinVersion(version),
     language,
-    payload: m.payload,
+    payload: PACKAGE_PAYLOAD_PATHS[m.kind],
     license: "CC0-1.0",
     author: { name: "Flowplan", handle: "flowplan" },
   };
@@ -134,7 +133,7 @@ async function catalogPayload(key: string, t: CatalogTemplate): Promise<[string,
         };
   const manifest = { format: TEMPLATE_FORMAT, name: t.name, kind: t.kind, category: t.category, payload: JSON.stringify(content), files: [] };
   const meta = templateStudyMeta(manifest);
-  return [["payload/template.zip", await stableZip([["template.json", Buffer.from(JSON.stringify(manifest))]])], ...(meta ? ([[STUDY_META_PATH, studyMetaBytes(meta)]] as [string, Buffer][]) : [])];
+  return [[PACKAGE_PAYLOAD_PATHS[t.kind], await stableZip([["template.json", Buffer.from(JSON.stringify(manifest))]])], ...(meta ? ([[STUDY_META_PATH, studyMetaBytes(meta)]] as [string, Buffer][]) : [])];
 }
 
 const boardCategory: Record<GalleryCategory, Exclude<TemplateCategory, "">> = { retro: "meetings", meetings: "meetings", planning: "planning", strategy: "planning", ideas: "other", diagrams: "knowledge" };
@@ -156,7 +155,7 @@ const kindTag: Record<MarketplaceKind, string> = {
 };
 
 // The payload of a marketplace-only template, in its kind's exchange format.
-async function extraEntries(x: ExtraItem): Promise<{ payload: string; entries: [string, Buffer][] }> {
+async function extraEntries(x: ExtraItem): Promise<[string, Buffer][]> {
   const key = `${x.kind}-${x.id}`;
   switch (x.kind) {
     case "document":
@@ -165,28 +164,25 @@ async function extraEntries(x: ExtraItem): Promise<{ payload: string; entries: [
         x.kind === "document"
           ? { kind: "document", name: x.title.de, category: x.category, description: x.summary.de, icon: x.icon, html: x.html }
           : { kind: "database", name: x.title.de, category: x.category, description: x.summary.de, icon: x.icon, fields: x.fields, views: x.views, rows: x.rows };
-      return { payload: "payload/template.zip", entries: await catalogPayload(key, t) };
+      return await catalogPayload(key, t);
     }
     case "whiteboard": {
       const items = portableTemplateItems(cleanTemplateItems(x.items)).items;
-      return { payload: "payload/whiteboard.json", entries: [["payload/whiteboard.json", json({ format: BOARD_TEMPLATE_FORMAT, version: 1, name: x.title.de, items })]] };
+      return [[PACKAGE_PAYLOAD_PATHS.whiteboard, json({ format: BOARD_TEMPLATE_FORMAT, version: 1, name: x.title.de, items })]];
     }
     case "workflow": {
       const graph = layoutGraph({ format: GRAPH_FORMAT, version: GRAPH_VERSION, settings: { timeZone: "Europe/Berlin", triggerOnOwnChanges: false, limits: {}, ...(x.untrustedTargets ? { untrustedTargets: true } : {}) }, nodes: x.nodes, edges: x.edges });
       const gaps = x.gaps.map((g) => ({ id: g.id, kind: g.kind, label: g.label.de, ...(g.optional ? { optional: true } : {}) }));
       const meta = workflowMeta(graph, x.gaps.map((g) => ({ id: g.id, kind: g.kind, label: g.label, ...(g.optional ? { optional: true as const } : {}) })));
-      return {
-        payload: "payload/workflow.json",
-        entries: [
-          ["payload/workflow.json", json({ format: GRAPH_FORMAT, version: GRAPH_VERSION, title: x.title.de, graph, references: {}, gaps })],
-          [WORKFLOW_META_PATH, workflowMetaBytes(meta)],
-        ],
-      };
+      return [
+        [PACKAGE_PAYLOAD_PATHS.workflow, json({ format: GRAPH_FORMAT, version: GRAPH_VERSION, title: x.title.de, graph, references: {}, gaps })],
+        [WORKFLOW_META_PATH, workflowMetaBytes(meta)],
+      ];
     }
     case "appearance":
-      return { payload: "payload/theme.json", entries: [["payload/theme.json", json({ format: LOOK_FORMAT, version: 1, theme: x.theme, fonts: [] })]] };
+      return [[PACKAGE_PAYLOAD_PATHS.appearance, json({ format: LOOK_FORMAT, version: 1, theme: x.theme, fonts: [] })]];
     case "link-rules":
-      return { payload: "payload/link-rules.json", entries: [["payload/link-rules.json", json({ format: LINK_RULES_FORMAT, version: 1, rules: x.rules.map((r) => ({ ...r, enabled: true })) })]] };
+      return [[PACKAGE_PAYLOAD_PATHS["link-rules"], json({ format: LINK_RULES_FORMAT, version: 1, rules: x.rules.map((r) => ({ ...r, enabled: true })) })]];
   }
 }
 
@@ -208,7 +204,6 @@ export async function officialPackages(version: string, previews: Map<string, Bu
           summary: { de: t.description, en: e?.description ?? "" },
           category: t.category,
           tags: ["Flowplan", deLabels[t.category], t.kind === "database" ? "Datenbank" : "Dokument", ...(t.settings?.study ? [FLASHCARD_TAG] : [])],
-          payload: "payload/template.zip",
           entries: await catalogPayload(key, t),
         },
         version,
@@ -229,8 +224,7 @@ export async function officialPackages(version: string, previews: Map<string, Bu
           summary: { de: g.description(tDe), en: g.description(tEn) },
           category: boardCategory[g.category],
           tags: ["Flowplan", "Whiteboard", category ? category.name(tDe) : g.category],
-          payload: "payload/whiteboard.json",
-          entries: [["payload/whiteboard.json", json({ format: BOARD_TEMPLATE_FORMAT, version: 1, name: g.name(tDe), items })]],
+          entries: [[PACKAGE_PAYLOAD_PATHS.whiteboard, json({ format: BOARD_TEMPLATE_FORMAT, version: 1, name: g.name(tDe), items })]],
         },
         version,
         previews,
@@ -260,9 +254,8 @@ export async function officialPackages(version: string, previews: Map<string, Bu
           summary: { de: w.description, en: e?.description ?? "" },
           category: workflowCategory[w.id] ?? "other",
           tags: ["Flowplan", "Workflow", "Automatisierung"],
-          payload: "payload/workflow.json",
           entries: [
-            ["payload/workflow.json", json({ format: GRAPH_FORMAT, version: GRAPH_VERSION, title: w.name, graph, references: {}, gaps })],
+            [PACKAGE_PAYLOAD_PATHS.workflow, json({ format: GRAPH_FORMAT, version: GRAPH_VERSION, title: w.name, graph, references: {}, gaps })],
             [WORKFLOW_META_PATH, workflowMetaBytes(meta)],
           ],
         },
@@ -272,7 +265,7 @@ export async function officialPackages(version: string, previews: Map<string, Bu
     );
   }
   for (const x of extraOfficial) {
-    const { payload, entries } = await extraEntries(x);
+    const entries = await extraEntries(x);
     out.push(
       await envelope(
         {
@@ -285,7 +278,6 @@ export async function officialPackages(version: string, previews: Map<string, Bu
           language: x.language ?? "de",
           category: x.category,
           tags: ["Flowplan", deLabels[x.category], kindTag[x.kind], ...x.tags],
-          payload,
           entries,
         },
         version,

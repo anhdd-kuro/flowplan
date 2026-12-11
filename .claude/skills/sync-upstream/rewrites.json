@@ -18062,9 +18062,10 @@
         "envelope"
       ],
       "to": [
-        "modules/marketplace/marketplace-official.ts"
+        "modules/marketplace/marketplace-official.ts",
+        "modules/shared/marketplace-format.ts"
       ],
-      "note": "The catalog generator uses the same title, summary and tag caps as uploaded packages."
+      "note": "The catalog generator uses the same title, summary and tag caps as uploaded packages. The manifest takes its payload path from the package kind."
     },
     {
       "from": "app/globals.css",
@@ -19115,6 +19116,31 @@
         "modules/page-locks/lock-ancestors.ts"
       ],
       "note": "The background ancestry check uses Drizzle and lives with the page locks used by workflows, publishing and journal cleanup."
+    },
+    {
+      "from": "modules/marketplace/marketplace-official.ts",
+      "names": [
+        "Meta",
+        "catalogPayload",
+        "extraEntries",
+        "officialPackages"
+      ],
+      "to": [
+        "modules/marketplace/marketplace-official.ts",
+        "modules/shared/marketplace-format.ts"
+      ],
+      "note": "Primary ZIP entry names come from the shared package format."
+    },
+    {
+      "from": "modules/marketplace/marketplace-package.ts",
+      "names": [
+        "payloadFor"
+      ],
+      "to": [
+        "modules/marketplace/marketplace-package.ts",
+        "modules/shared/marketplace-format.ts"
+      ],
+      "note": "Primary ZIP entry names come from the shared package format."
     }
   ]
 }
