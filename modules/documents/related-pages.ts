@@ -30,7 +30,7 @@ import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { requireRow } from "@/modules/record-access/require-row";
-import { refreshSearchIndex, termMatches } from "@/modules/search/search-index";
+import { refreshSearchIndex, termMatches } from "@/modules/platform/search-port";
 import { questionTerms } from "@/modules/ai/chunks";
 import { entryOrder, textMatch } from "@/modules/platform/search-store";
 import { aiFilter, aiMayRead } from "@/modules/ai/access";

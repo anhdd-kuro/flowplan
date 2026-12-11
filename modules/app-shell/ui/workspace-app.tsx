@@ -82,7 +82,7 @@ import { BookNav, BookNext } from "@/modules/documents/ui/book-nav";
 import { localPageData as buildLocalPage } from "@/modules/offline/ui/offline-local-data";
 import { LIBRARY_HOME, libraryHash, overviewHash, parseLibraryHash } from "@/modules/document-model/library";
 import { CollectionsNav } from "@/modules/search/ui/collections-nav";
-import type { CollectionDraft } from "@/modules/search/ui/collection-editor";
+import type { CollectionDraft } from "@/modules/database-model/ui/collection-editor";
 import type { CollectionInfo } from "@/modules/search/collections";
 import { TagOptionsContext } from "@/modules/document-model/ui/tag-options-context";
 import { DatabaseLabelsContext } from "@/modules/database-model/ui/database-picker";
@@ -457,7 +457,7 @@ const DocumentEditor = dynamic(() => loadView(loadEditor), {
 // hover by the prefetch), not with every page.
 const DatabaseView = dynamic(() => loadView(loadDatabaseView), { ssr: false, loading: () => <ViewSkeleton /> });
 // The collection editor with its filter builder (#86): loaded when opened.
-const CollectionEditor = dynamic(() => loadView(() => import("@/modules/search/ui/collection-editor")), { ssr: false });
+const CollectionEditor = dynamic(() => loadView(() => import("@/modules/database-model/ui/collection-editor")), { ssr: false });
 // "Arbeitsbereich erstellen" as a configurator: loads when opened.
 const WorkspaceWizard = dynamic(() => loadView(() => import("@/modules/settings/ui/workspace-wizard").then((m) => ({ default: m.WorkspaceWizard }))), { ssr: false });
 // "Importieren" (the quick search, "Erste Schritte"): the import assistant

@@ -26,7 +26,8 @@ import { searchDirtyTable } from "@/modules/platform/db-schema/search-dirty";
 import { searchStateTable } from "@/modules/platform/db-schema/search-state";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { searchMetaTable } from "./db-schema/search-meta";
-import { addEntry, clearIndex, entryId, entryIdIn, entryOrder, foldText, refreshSearchStats, removeEntry, snippet, textMatch } from "@/modules/platform/search-store";
+import { addEntry, clearIndex, entryId, entryIdIn, entryOrder, foldText, MARK_END, MARK_START, refreshSearchStats, removeEntry, snippet, textMatch } from "@/modules/platform/search-store";
+import { registerSearchPort } from "@/modules/platform/search-port";
 import { personalBoost, personalSignals, titleScore } from "@/modules/document-model/search-visits";
 import { cellText } from "@/modules/shared/cell-text";
 import { clozeFilled } from "@/modules/document-model/study-cloze";
@@ -396,8 +397,7 @@ export type SearchSort = "relevance" | "edited" | "created";
 const isoTime = (value: string | null | undefined) =>
   !value ? undefined : /T/.test(value) ? value : `${value.replace(" ", "T")}Z`;
 // Snippet markers; the client renders text between them highlighted.
-export const MARK_START = "\u0002",
-  MARK_END = "\u0003";
+export { MARK_START, MARK_END };
 
 export async function searchWorkspace(
   user: Identity,
@@ -899,3 +899,15 @@ export function startSearchWorker() {
   runtime.flowplanSearchTimer.unref();
   tick();
 }
+
+// The documents module reaches these through the platform slot (modules/platform/search-port.ts).
+declare module "@/modules/platform/search-port" {
+  interface SearchPort {
+    searchWorkspace: typeof import("@/modules/search/search-index").searchWorkspace;
+    termMatches: typeof import("@/modules/search/search-index").termMatches;
+    refreshSearchIndex: typeof import("@/modules/search/search-index").refreshSearchIndex;
+  }
+}
+registerSearchPort("searchWorkspace", searchWorkspace);
+registerSearchPort("termMatches", termMatches);
+registerSearchPort("refreshSearchIndex", refreshSearchIndex);

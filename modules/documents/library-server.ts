@@ -15,13 +15,15 @@ import { all, one, sql } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { libraryBooks, libraryIndex, libraryShelves, readingNow, type LibraryBook, type LibraryPlace } from "@/modules/document-model/library";
 import { memberRole, requireMember, spaceRole } from "@/modules/workspaces/permissions";
-import { MARK_START, searchWorkspace, type SearchResult } from "@/modules/search/search-index";
-import { foldText } from "@/modules/platform/search-store";
+import { foldText, MARK_START } from "@/modules/platform/search-store";
+import { searchWorkspace } from "@/modules/platform/search-port";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 import { workspaceNavigation } from "@/modules/workspaces/workspace-navigation-server";
 import { libraryPages, spaceLibraryPages } from "./library-pages";
 
 export { libraryPages, spaceLibraryPages } from "./library-pages";
+
+type SearchResult = Awaited<ReturnType<typeof searchWorkspace>>[number];
 
 const brief = (p: Page) => ({ id: p.id, title: p.title, icon: p.icon, kind: p.kind, updatedAt: p.updated_at });
 // A book on a shelf (the start: the number of chapters) and with its

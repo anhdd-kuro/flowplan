@@ -2858,7 +2858,7 @@ const dialogScenes: Scene[] = [
     group: "Dialogs",
     title: "New collection",
     path: "#home",
-    covers: ["modules/search/ui/collection-editor.tsx"],
+    covers: ["modules/database-model/ui/collection-editor.tsx"],
     // The quick conditions: a name, a "Type is Document" chip, the picker
     // of "Last changed" open below the chips; "Advanced" folded.
     steps: async (page, ctx) => {

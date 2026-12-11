@@ -29,7 +29,7 @@ import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { isGuest, pageRole, requirePage, workspaceRoles } from "@/modules/workspaces/permissions";
-import { evaluateQuery, getCollection, listCollections } from "@/modules/search/collections";
+import { evaluateQuery, getCollection, listCollections } from "@/modules/platform/search-port";
 import { crossRecords } from "@/modules/tasks/cross-records";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { hiddenRowIds } from "@/modules/record-access/row-access";

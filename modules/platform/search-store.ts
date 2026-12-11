@@ -47,6 +47,9 @@ function foldWithMap(text: string): { folded: string; map: number[] } {
   map.push(i);
   return { folded, map };
 }
+// Snippet markers (modules/search/search-index.ts); the client renders text between them highlighted.
+export const MARK_START = "\u0002",
+  MARK_END = "\u0003";
 export const foldText = (text: string) => foldWithMap(text).folded;
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
 const likePattern = (phrase: string) => `%${escapeLike(foldText(phrase))}%`;
