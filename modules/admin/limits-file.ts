@@ -89,6 +89,7 @@
 // current settings in this format; what it cannot represent is listed
 // under "_skipped". Administrators only (admin.limitsExport,
 // admin.limitsImport); API tokens never (modules/api/api.ts refuses admin.*).
+import { MAX_RECORDING_MINUTES } from "@/modules/shared/transcription";
 import { and, count as countRows, eq, sql } from "drizzle-orm";
 import { audit, transaction } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
@@ -103,7 +104,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { instanceSettings, saveInstanceSettings } from "@/modules/instance/instance-settings";
-import { groupLimitRules, MAX_RECORDING_MINUTES, type GroupLimits } from "./user-limits";
+import { groupLimitRules, type GroupLimits } from "./user-limits";
 import { directoryKey, directoryName, isDirectoryKey, MAX_DIRECTORY_NAME } from "@/modules/instance/group-keys";
 import { instanceAiSettings, type AiPrice } from "@/modules/ai/settings";
 import { cleanLimits, instanceModelOptions, MODEL_NAME, quotaRules, quotaSettings } from "@/modules/ai/quota";

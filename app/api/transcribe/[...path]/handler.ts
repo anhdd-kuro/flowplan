@@ -16,7 +16,8 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { requireTokenAi } from "@/modules/ai/token-access";
 import { requirePlaintext } from "@/modules/auth/e2ee-server";
 import { transcriptionQuota } from "@/modules/transcription/transcription-quota";
-import { finishTranscribeUpload, storeTranscribeChunk, TRANSCRIBE_CHUNK_BYTES, transcriptionEnabled } from "@/modules/transcription/transcribe";
+import { finishTranscribeUpload, storeTranscribeChunk, TRANSCRIBE_CHUNK_BYTES } from "@/modules/transcription/transcription-upload";
+import { transcriptionEnabled } from "@/modules/transcription/transcribe";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

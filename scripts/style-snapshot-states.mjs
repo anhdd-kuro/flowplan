@@ -1543,6 +1543,63 @@ const diagramBoard = async (page, ctx) => {
   await visible(wb.locator(".wb-item.wb-timeline"));
   return wb;
 };
+// Two linked screens, a missing destination and a video in a table cell.
+const playerBoardTitle = "Prototype screens";
+const playerPrepare = async (command, ids, admin) => {
+  if (ids.playerBoardId) return;
+  await purgeFixtures(command, admin, [playerBoardTitle]);
+  const { workspaceId, spaceId } = ids;
+  const board = await command({ action: "page.create", workspaceId, spaceId, title: playerBoardTitle, kind: "whiteboard" });
+  const { whiteboard } = await (await admin.api.get(`/api/pages/${board.id}`)).json();
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, Buffer.from(whiteboard.state, "base64"));
+  const before = Y.encodeStateVector(doc);
+  const items = {
+    start: { type: "frame", x: 0, y: 0, w: 320, h: 180, text: "Start" },
+    finish: { type: "frame", x: 340, y: 0, w: 320, h: 180, text: "Finish" },
+    next: { type: "sticky", x: 20, y: 30, w: 100, h: 100, text: "Next", proto: "frame:finish" },
+    broken: { type: "sticky", x: 160, y: 30, w: 100, h: 100, text: "Missing", proto: "frame:missing" },
+    table: { type: "table", x: 0, y: 220, w: 320, h: 100, cells: [["https://vimeo.com/12345678"]] },
+  };
+  for (const [id, props] of Object.entries(items)) doc.getMap("items").set(id, new Y.Map(Object.entries(props)));
+  await command({ action: "whiteboard.sync", pageId: board.id, generation: whiteboard.generation, update: Buffer.from(Y.encodeStateAsUpdate(doc, before)).toString("base64") });
+  const at = new Date(FIXED_TIME.getTime() - 5000).toISOString().slice(0, 19).replace("T", " ");
+  inDatabase(admin, (db) => db.prepare("UPDATE pages SET updated_at=? WHERE id=?").run(at, board.id));
+  ids.playerBoardId = board.id;
+};
+const playerState = async (page, ctx, mode) => {
+  await go(page, ctx, `#page=${ctx.ids.playerBoardId}`);
+  const board = page.locator(".whiteboard");
+  if (mode === "motion") await page.emulateMedia({ reducedMotion: "no-preference" });
+  if (mode === "embed") {
+    await page.route("https://player.vimeo.com/**", (route) => route.fulfill({ contentType: "text/html", body: "" }));
+    await board.getByRole("button", { name: "Play Vimeo" }).click();
+    await visible(page.getByRole("dialog").locator('iframe[title="Vimeo"]'));
+    return;
+  }
+  await board.getByRole("button", { name: "View and actions", exact: true }).click();
+  await board.getByRole("button", { name: "Play prototype", exact: true }).click();
+  const player = page.getByRole("dialog", { name: "Prototype" });
+  const missing = player.getByRole("button", { name: "Target missing" });
+  await visible(missing);
+  if (mode === "hint") {
+    // Keep the 1.4s hint visible until the recorder has finished settling.
+    await page.evaluate(() => {
+      const original = window.setTimeout.bind(window);
+      window.setTimeout = (fn, ms, ...args) => original(fn, ms === 1400 ? 60_000 : ms, ...args);
+    });
+    await player.getByRole("button", { name: "Show clickable areas" }).dispatchEvent("click");
+  } else if (mode === "broken-hover") await missing.hover();
+  else if (mode === "broken-focus") {
+    await page.keyboard.press("Tab");
+    await missing.focus();
+  } else if (mode === "back") {
+    await player.getByRole("button", { name: "Go to Finish" }).click();
+    await visible(player.getByText("Finish", { exact: true }));
+    await page.keyboard.press("Tab");
+    await player.getByRole("button", { name: "Back", exact: true }).focus();
+  }
+};
 // Exercise the actual selection toolbar. The frame on this board also gives
 // the link dialog a heading and a direct action below its nested form.
 const arrangeControl = async (page, ctx, name, hover) => {
@@ -1873,6 +1930,35 @@ const settingsSection = async (page, ctx, hash, ready) => {
   await visible(page.locator(ready));
   await settle(page);
 };
+const monitoringServer = (empty = false) => async (page, ctx) => {
+  await page.route("**/api/admin/monitoring?view=operations&range=24h", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    const mib = 1048576;
+    const process = {
+      role: "primary", index: 1, self: true, running: true, instance: "server-1", pid: 101, uptime: 600,
+      rss: 100 * mib, heapUsed: 30 * mib, heapTotal: 40 * mib, native: 50 * mib, connections: 2, cores: 0.1, restarts: 0,
+    };
+    const server = {
+      series: { points: [0, 1, 2].map((i) => ({ at: FIXED_TIME.getTime() + i * 300000, cpu: 0.1 * i, memory: 0.4, disk: 0.6 })) },
+      now: {
+        cpu: { cores: 0.25, limit: 2, limited: true },
+        memory: { ...process, limit: 512 * mib, limited: true, processesRss: 200 * mib, container: 220 * mib, containerAnon: 200 * mib,
+          containerFile: 20 * mib, workerHeapUsed: 3 * mib, workerHeapTotal: 5 * mib, external: 10 * mib, arrayBuffers: mib, rest: 50 * mib, sqliteCache: 2 * mib },
+        processes: [process, { ...process, role: "worker", index: 2, self: false, instance: "server-2", pid: 102 }],
+        hosts: [], instances: [], live: { documents: 1, connections: 2, streams: 3, estimatedBytes: mib },
+        disk: { total: 1000 * mib, free: 400 * mib, database: 100 * mib, uploads: 500 * mib },
+      },
+      areas: { api: 3, other: 1 },
+      routes: empty ? [] : [{ route: "/api/example", requests: 4, totalMs: 40, avgMs: 10, p95: 12, errors: 0 }],
+    };
+    await route.fulfill({ response, json: { ...data, server } });
+  });
+  await settingsSection(page, ctx, "#settings/instance/monitoring/server", "#server .mon-finding");
+  const card = page.locator("#server");
+  if (await card.locator("ul[aria-label] > li > svg").count() !== 8) throw new Error("Expected six memory shares and two CPU shares");
+  if (await card.locator("table tbody tr").count() !== (empty ? 2 : 3)) throw new Error("Unexpected endpoint or process rows");
+};
 // Keep the figures and chart geometry stable while exercising both error
 // trends, the high-disk meter, and the storage fallback without a disk.
 const monitoringFigures = (mode) => async (page, ctx) => {
@@ -1912,6 +1998,29 @@ const monitoringTraffic = (empty = false) => async (page, ctx) => {
   });
   await settingsSection(page, ctx, "#settings/instance/monitoring/traffic", empty ? "#traffic .settings-empty" : "#traffic [data-pickable] svg");
   if (!empty && await page.locator("#traffic .vz-plot").count() !== 2) throw new Error("Expected both traffic plots");
+};
+const monitoringUsageCards = (empty = false) => async (page, ctx) => {
+  await page.route("**/api/admin/monitoring?view=usage&range=24h", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    await route.fulfill({ response, json: {
+      ...data,
+      ai: {
+        days: [{ day: "2026-10-15", tokensIn: empty ? 0 : 80, tokensOut: empty ? 0 : 20, requests: empty ? 0 : 4 }],
+        features: empty ? [] : [{ feature: "embeddings", tokens: 80, requests: 3 }, { feature: "ask", tokens: 20, requests: 1 }],
+      },
+      aiEnabled: true,
+      storage: {
+        ...data.storage, total: 4096, byType: [{ key: "database", bytes: 3072 }, { key: "images", bytes: 1024 }],
+        disk: empty ? null : { total: 8192, free: 4096 },
+        workspaces: empty ? [] : [{ id: "example", name: "Example", bytes: 2048, quotaMb: 1 }],
+      },
+    } });
+  });
+  await settingsSection(page, ctx, "#settings/instance/monitoring/ai", empty ? "#ai .settings-empty" : "#ai li:nth-child(2) > strong");
+  const meters = page.locator("#storage [role=meter]");
+  if (await meters.count() !== (empty ? 0 : 2)) throw new Error("Unexpected storage meter count");
+  if (!empty && await meters.last().getAttribute("aria-valuenow") !== "2048") throw new Error("Expected the example workspace");
 };
 // The start page's search results: a list of section tiles (the tiles of
 // modules/settings/ui/shell.tsx).
@@ -4198,6 +4307,14 @@ export const STATES = [
       await p.locator(".sv-start-setup a").nth(1).hover();
     },
   },
+  { name: "monitoring-usage-cards-wide", width: 1800, open: monitoringUsageCards() },
+  { name: "monitoring-usage-cards-dark", dark: true, open: monitoringUsageCards() },
+  { name: "phone-monitoring-usage-cards", phone: true, open: monitoringUsageCards() },
+  { name: "monitoring-usage-cards-empty", open: monitoringUsageCards(true) },
+  { name: "monitoring-server-wide", width: 1800, open: monitoringServer() },
+  { name: "monitoring-server-dark", dark: true, open: monitoringServer() },
+  { name: "phone-monitoring-server", phone: true, open: monitoringServer() },
+  { name: "monitoring-server-empty", open: monitoringServer(true) },
   { name: "monitoring-traffic-wide", width: 1800, open: monitoringTraffic() },
   { name: "monitoring-traffic-dark", dark: true, open: monitoringTraffic() },
   { name: "phone-monitoring-traffic", phone: true, open: monitoringTraffic() },
@@ -7289,6 +7406,14 @@ export const STATES = [
   { name: "wb-rack-details-cable", prepare: rackPrepare, open: (p, c) => rackDetails(p, c, "cable") },
   { name: "wb-rack-details-cable-dark", dark: true, prepare: rackPrepare, open: (p, c) => rackDetails(p, c, "cable") },
   { name: "phone-wb-rack-details-cable", phone: true, prepare: rackPrepare, open: (p, c) => rackDetails(p, c, "cable") },
+  { name: "wb-player-motion", locale: "en-US", prepare: playerPrepare, open: (p, c) => playerState(p, c, "motion") },
+  { name: "wb-player-broken-focus", locale: "en-US", prepare: playerPrepare, open: (p, c) => playerState(p, c, "broken-focus") },
+  { name: "wb-player-broken-hover", locale: "en-US", prepare: playerPrepare, open: (p, c) => playerState(p, c, "broken-hover") },
+  { name: "wb-player-hint-dark", locale: "en-US", dark: true, prepare: playerPrepare, open: (p, c) => playerState(p, c, "hint") },
+  { name: "wb-player-back-focus", locale: "en-US", prepare: playerPrepare, open: (p, c) => playerState(p, c, "back") },
+  { name: "phone-wb-player", locale: "en-US", phone: true, prepare: playerPrepare, open: (p, c) => playerState(p, c, "base") },
+  { name: "wb-player-embed", locale: "en-US", prepare: playerPrepare, open: (p, c) => playerState(p, c, "embed") },
+  { name: "phone-wb-player-embed", locale: "en-US", phone: true, prepare: playerPrepare, open: (p, c) => playerState(p, c, "embed") },
   { name: "wb-arrange-row-hover", locale: "en-US", prepare: diagramPrepare, open: (p, c) => arrangeControl(p, c, "Arrange", "Align left") },
   { name: "wb-arrange-action-dark", locale: "en-US", dark: true, prepare: diagramPrepare, open: (p, c) => arrangeControl(p, c, "Arrange", "Stack as a row") },
   { name: "phone-wb-arrange", locale: "en-US", phone: true, prepare: diagramPrepare, open: (p, c) => arrangeControl(p, c, "Arrange") },
@@ -7307,7 +7432,7 @@ export const STATES = [
       // left; the rack states' own device first (it needs their board).
       await aiOff(command);
       await purgeRackTemplates(admin, ids.rackBoardId);
-      await purgeFixtures(command, admin, [...MODERATION_PAGES, ...DIAGRAM_PAGES, "Connected table", ...RACK_PAGES]);
+      await purgeFixtures(command, admin, [...MODERATION_PAGES, ...DIAGRAM_PAGES, playerBoardTitle, "Connected table", ...RACK_PAGES]);
       for (const key of ["moderationId", "diagramBoardId", "diagramDataId", "rackBoardId", "connectedTableId"]) delete ids[key];
       // The administration's states above undone: the account back, banners and maintenance gone.
       inDatabase(admin, (db) => db.prepare("UPDATE users SET demo_until=NULL").run());

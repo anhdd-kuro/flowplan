@@ -61,7 +61,7 @@ import { AiActionsPanel, type AiActionsRequest } from "@/modules/ai/ui/ai-action
 import { transcribeRecording } from "@/modules/transcription/transcribe-client";
 import { transcriptHtml, transcriptText } from "@/modules/transcription/transcript";
 import { canRecordInApp, recordInApp } from "@/modules/mobile/native-voice";
-import type { Transcript } from "@/modules/transcription/transcribe";
+import type { Transcript } from "@/modules/shared/transcription";
 import { aiTargetPlugin } from "@/modules/editor-kit/target";
 import { aiInsertedPlugin, aiInsertTransaction, aiMarkdownToHtml, selectionText } from "@/modules/ai/insert";
 import { registerAiInserter, registerAiReader } from "@/modules/editor-kit/editor-bridge";

@@ -1262,6 +1262,45 @@
         "calendarProviders",
         "oauthProviders"
       ]
+    },
+    {
+      "from": "modules/transcription/transcribe.ts",
+      "to": "modules/transcription/transcription-upload.ts",
+      "names": [
+        "TRANSCRIBE_CHUNK_BYTES",
+        "storeTranscribeChunk",
+        "finishTranscribeUpload"
+      ]
+    },
+    {
+      "from": "modules/transcription/transcribe.ts",
+      "to": "modules/shared/transcription.ts",
+      "names": [
+        "TRANSCRIBE_MAX_SECONDS",
+        "Transcript",
+        "TranscriptSegment"
+      ]
+    },
+    {
+      "from": "modules/transcription/transcription-quota.ts",
+      "to": "modules/shared/transcription.ts",
+      "names": [
+        "TranscriptionQuotaView"
+      ]
+    },
+    {
+      "from": "modules/transcription/transcription-quota-text.ts",
+      "to": "modules/shared/transcription.ts",
+      "names": [
+        "MAX_RECORDING_MINUTES"
+      ]
+    },
+    {
+      "from": "modules/admin/user-limits.ts",
+      "to": "modules/shared/transcription.ts",
+      "names": [
+        "MAX_RECORDING_MINUTES"
+      ]
     }
   ],
   "packages": [

@@ -3,7 +3,7 @@
 // when the transcription service separated speakers – the speaker.
 // Consecutive segments of the same speaker are joined into passages.
 // Safe for the browser: no server imports.
-import type { Transcript, TranscriptSegment } from "./transcribe";
+import type { Transcript, TranscriptSegment } from "@/modules/shared/transcription";
 import { formatTimestamp } from "@/modules/shared/format-timestamp";
 
 export type TranscriptPassage = { start: number; speaker?: string; text: string };
