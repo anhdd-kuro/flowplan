@@ -56,6 +56,14 @@ export const storageType: Record<SurveyType, FieldType> = {
   matrix: "select",
   ranking: "multiselect",
 };
+
+export function fieldForQuestionType(q: Pick<SurveyQuestion, "type" | "field" | "id">, type: SurveyType): string {
+  // A matrix stores one field per row. Its first field also identifies the question.
+  if (q.field.startsWith("new:") || q.type === type) return q.field;
+  if (q.type !== "matrix" && type !== "matrix" && storageType[q.type] === storageType[type]) return q.field;
+  return `new:${q.id}-${type}`;
+}
+
 export const choiceTypes = new Set<SurveyType>(["single", "dropdown", "multiple", "ranking"]);
 // Types answered from the question's own list of answers.
 export const optionTypes = new Set<SurveyType>([...choiceTypes, "yesno"]);

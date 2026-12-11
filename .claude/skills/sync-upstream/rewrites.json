@@ -7938,6 +7938,7 @@
         "modules/forms/ui/form-spam-settings.tsx",
         "modules/forms/ui/form-suggest-input.tsx",
         "modules/forms/ui/survey-builder.tsx",
+        "modules/forms/ui/survey-question-editor.tsx",
         "modules/forms/ui/survey-results.tsx",
         "modules/forms/ui/survey-runner.tsx",
         "modules/forms/ui/survey-parts.ts",
@@ -11642,17 +11643,34 @@
     {
       "from": "modules/forms/ui/survey-builder.tsx",
       "names": [
-        "typeInfo",
         "surveyFromForm",
-        "SurveyBuilder",
-        "QuestionEditor",
-        "ConditionEditor",
-        "storageCompatible"
+        "SurveyBuilder"
       ],
       "to": [
         "modules/forms/ui/survey-builder.tsx"
       ],
-      "note": "Untangle (forms): typeInfo and surveyFromForm are no longer exported; type lists are optionTypes, numberTypes, choiceTypes of survey.ts, field order byFieldOrder(), the empty config formConfigSchema.parse({}), the scale SCALE_MIN/SCALE_MAX, the form type FormSettings of forms.ts, the link formLink() of form-paths.ts, ids newItemId(); QuestionEditor and ConditionEditor lost their unused `fields`. Copying the link uses copyToClipboard()/copyRefusedText() and no longer says \"Kopiert\" when the browser refused; the preview remounts on any change (key = the survey's JSON, not its length)."
+      "note": "The builder uses shared survey and form settings, clipboard feedback and a preview keyed by the survey."
+    },
+    {
+      "from": "modules/forms/ui/survey-builder.tsx",
+      "names": [
+        "QuestionEditor",
+        "ConditionEditor"
+      ],
+      "to": [
+        "modules/forms/ui/survey-question-editor.tsx"
+      ],
+      "note": "Question controls and their presentation moved together. Conditions use the same fieldTarget as ordinary forms."
+    },
+    {
+      "from": "modules/forms/ui/survey-builder.tsx",
+      "names": [
+        "storageCompatible"
+      ],
+      "to": [
+        "modules/database-model/survey.ts"
+      ],
+      "note": "fieldForQuestionType uses the server storageType map and keeps matrices separate from scalar choice questions."
     },
     {
       "from": "modules/forms/ui/database-form.tsx",

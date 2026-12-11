@@ -1201,6 +1201,13 @@
         "LinkTargetIcon",
         "decorateLinkIcons"
       ]
+    },
+    {
+      "from": "modules/forms/ui/survey-builder.tsx",
+      "to": "modules/forms/ui/survey-question-editor.tsx",
+      "names": [
+        "typeInfo"
+      ]
     }
   ],
   "packages": [

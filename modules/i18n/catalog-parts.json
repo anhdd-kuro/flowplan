@@ -1122,6 +1122,10 @@
    "forms",
    "shared"
   ],
+  "modules/forms/ui/survey-question-editor.tsx": [
+   "forms",
+   "shared"
+  ],
   "modules/forms/ui/survey-results.tsx": [
    "forms",
    "shared"
