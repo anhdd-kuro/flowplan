@@ -559,10 +559,6 @@
    "database-model",
    "shared"
   ],
-  "modules/database-model/database-setup.ts": [
-   "database-model",
-   "shared"
-  ],
   "modules/database-model/date-reminder-options.ts": [
    "database-model",
    "shared"
@@ -1562,9 +1558,6 @@
    "publishing",
    "shared"
   ],
-  "modules/publishing/ui/share-hint.tsx": [
-   "publishing"
-  ],
   "modules/publishing/ui/share-links.tsx": [
    "publishing",
    "shared"
@@ -2041,6 +2034,9 @@
   ],
   "modules/settings/ui/workspace-wizard.tsx": [
    "settings",
+   "shared"
+  ],
+  "modules/shared/database-setup.ts": [
    "shared"
   ],
   "modules/shared/features.ts": [
@@ -2545,6 +2541,9 @@
   ],
   "modules/workspaces/ui/page-people.tsx": [
    "shared",
+   "workspaces"
+  ],
+  "modules/workspaces/ui/share-hint.tsx": [
    "workspaces"
   ],
   "modules/workspaces/ui/share-request.tsx": [
@@ -18312,32 +18311,17 @@
    "1 day before{0}",
    "1 week before",
    "1 week before{0}",
-   "All contacts",
-   "All documents",
    "At the time of the event",
-   "Birthday",
-   "Birthdays",
-   "City",
-   "Company",
-   "Country",
    "Date, e.g. {0}",
-   "Engineering",
-   "First name",
    "Insert placeholder",
    "Insert placeholder – for record templates",
-   "Last name",
-   "Mobile",
    "No one in the workspace has that name.",
    "Not an option of “{0}” – e.g. {1}",
-   "Not started",
    "Number, e.g. 1,234.5",
    "Number, e.g. 12 {0}",
    "On the day of the event{0}",
    "Please enter a whole number from 0 to {0}.",
    "Please enter “yes” or “no”.",
-   "Postal code",
-   "Product",
-   "Street",
    "That time doesn't exist on that day (clock change).",
    "That's not a date – e.g. {0}",
    "That's not a number – e.g. 1,234.5",
@@ -24700,7 +24684,6 @@
    "Expires on (optional)",
    "Expiry date for the new link",
    "Expiry date for {0}",
-   "Explanation",
    "Favicon",
    "Flowplan itself does not see the certificate. If the visit fails, it is usually the proxy: it must pass requests for other domains on to Flowplan and fetch certificates on demand (see the “Custom domains” guide).",
    "Flowplan looks for the TXT record. Only once it is found does the domain show the publication.",
@@ -28747,8 +28730,10 @@
    "All",
    "All cards",
    "All categories",
+   "All contacts",
    "All databases",
    "All day",
+   "All documents",
    "All incidents",
    "All records",
    "All spaces",
@@ -28805,6 +28790,8 @@
    "Beginner",
    "Below a page",
    "Bibliography",
+   "Birthday",
+   "Birthdays",
    "Block",
    "Block equation",
    "Blocks",
@@ -28877,6 +28864,7 @@
    "Choose …",
    "Circle",
    "Citation",
+   "City",
    "Clear",
    "Clear search",
    "Clear selection",
@@ -28906,6 +28894,7 @@
    "Comments",
    "Comment||noun",
    "Compact",
+   "Company",
    "Comparison",
    "Completed this day",
    "Condition",
@@ -28940,6 +28929,7 @@
    "Could not fetch the models: ",
    "Count",
    "Count from completion",
+   "Country",
    "Create",
    "Create a guest link",
    "Create database",
@@ -29081,6 +29071,7 @@
    "End presentation",
    "End-to-end encrypted",
    "End-to-end encrypted spaces are not searched.",
+   "Engineering",
    "English",
    "Eraser",
    "Error",
@@ -29121,6 +29112,7 @@
    "Filters",
    "Find",
    "Fine||pen width",
+   "First name",
    "Fit",
    "Fit to width",
    "Flag",
@@ -29266,6 +29258,7 @@
    "Last 30 days",
    "Last 7 days",
    "Last active",
+   "Last name",
    "Last used",
    "Later",
    "Later this week",
@@ -29333,6 +29326,7 @@
    "Milestone",
    "Minutes",
    "Mo Tu We Th Fr Sa Su",
+   "Mobile",
    "Model",
    "Monday",
    "Monospace",
@@ -29426,6 +29420,7 @@
    "Not every page could be stored – they follow with the next update.",
    "Not reachable",
    "Not saved",
+   "Not started",
    "Not supported",
    "Not used",
    "Not yet synced",
@@ -29528,6 +29523,7 @@
    "Please approve or reject.",
    "Polygon",
    "Position",
+   "Postal code",
    "Prefix",
    "Preparing …",
    "Present",
@@ -29547,6 +29543,7 @@
    "Problem",
    "Processing …",
    "Processing … {0} %",
+   "Product",
    "Progress",
    "Project",
    "Properties",
@@ -29794,6 +29791,7 @@
    "Stopped.",
    "Stored encrypted and never shown again.",
    "Stored – leave empty to keep it",
+   "Street",
    "Strike through done tasks",
    "Strikethrough",
    "Study",
@@ -32708,6 +32706,7 @@
    "Edit sub-space …",
    "Emoji or icon",
    "Everyone who sees the parent space – changes there apply here too",
+   "Explanation",
    "Folders",
    "For everyone who may edit here. “Reading” suits a wiki: documents and records open in reading mode, the reading mode button switches to editing. Newly created pages open for editing.",
    "Group · 1 member",

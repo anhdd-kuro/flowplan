@@ -15,7 +15,7 @@ import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { ct } from "@/modules/platform/content-locale";
-import { databaseKinds, databaseSetup as setupDatabase, defaultFields as setupDefaultFields, defaultViews as setupDefaultViews, flashcardsSetup as setupFlashcards, type DatabaseKind } from "@/modules/database-model/database-setup";
+import { databaseKinds, databaseSetup as setupDatabase, defaultFields as setupDefaultFields, defaultViews as setupDefaultViews, flashcardsSetup as setupFlashcards, type DatabaseKind } from "@/modules/shared/database-setup";
 import { pageKindIcon } from "@/modules/shared/page-kind-icon";
 
 // A new database starts as a task list, in the language of the request

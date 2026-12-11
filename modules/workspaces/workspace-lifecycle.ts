@@ -5,7 +5,7 @@ import { purgePages, revokePage } from "./page-purge";
 
 export { purgePages };
 import { placeAfter } from "./space-order";
-import { claimTicketPrefix } from "@/modules/database-model/ticket-refs";
+import { claimTicketPrefix } from "@/modules/workspaces/ticket-prefixes";
 import { z } from "zod";
 import { and, asc, count, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { all, one, run, id, nowText, lockMembership } from "@/modules/platform/db";

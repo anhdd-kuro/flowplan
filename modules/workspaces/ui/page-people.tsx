@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import type { Role } from "@/modules/shared/types";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
-import { Hint } from "@/modules/publishing/ui/share-hint";
+import { Hint } from "./share-hint";
 import { ShareRequestForm, ShareRequests, type MyShareRequest, type ShareRequestEntry } from "./share-request";
 import { Avatar, api } from "@/modules/ui/ui/ui";
 

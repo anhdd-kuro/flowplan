@@ -32,10 +32,8 @@ import { ENCRYPTED_TITLE } from "./e2ee";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";
 
 export { ENCRYPTED_TITLE };
-// The pages of an encrypted space live in ./e2ee-encrypted.ts, which the
-// lock checks (modules/page-locks/page-locks.ts) import without loading
-// this module; re-exported here for this module's callers.
-export { encryptedPageIds } from "./e2ee-encrypted";
+// encryptedPageIds lives in modules/workspaces/e2ee-encrypted.ts (the lock checks there
+// need it below auth); its callers import it from there.
 export const PLAINTEXT_REFUSED = "Für verschlüsselte Seiten nicht verfügbar.";
 export const E2EE_GENERATION = "e2ee";
 const MAX_UPDATE = 8_000_000;
