@@ -19,7 +19,7 @@ import { workflowNoticesTable } from "./db-schema/workflow-notices";
 import { translate, type Locale } from "@/modules/i18n/i18n";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { rememberApprovalTarget } from "@/modules/notifications/notification-targets";
-import { securityEvent } from "@/modules/auth/security-events";
+import { securityEvent } from "@/modules/auth/security-recorder";
 import { userLocale } from "@/modules/i18n/user-locale";
 import type { Identity, Page } from "@/modules/shared/types";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields, type NotificationFields } from "@/modules/platform/notification-fields";
