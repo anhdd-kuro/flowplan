@@ -1563,6 +1563,15 @@
       "names": [
         "privateAddress"
       ]
+    },
+    {
+      "from": "modules/ai/summarize.ts",
+      "to": "modules/ai/summarize-reduce.ts",
+      "names": [
+        "SUMMARY_LIMITS",
+        "SummaryPlan",
+        "reduceContent"
+      ]
     }
   ],
   "packages": [

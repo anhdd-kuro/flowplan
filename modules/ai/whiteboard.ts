@@ -54,7 +54,7 @@ import type { Identity, Page } from "@/modules/shared/types";
 import { AI_BLOCKED_MESSAGE, aiMayRead } from "./access";
 import { appendHtml, cellPatch, tasksHtml, writableFields } from "./actions";
 import { aiJson } from "./json";
-import { reduceContent } from "./summarize";
+import { reduceContent } from "./summarize-reduce";
 import { localModel } from "./resolve";
 import { aiComplete, requireAi } from "./run";
 import { cellPlain, nameLookup } from "./sources";
