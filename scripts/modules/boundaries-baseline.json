@@ -753,7 +753,6 @@
     "modules/workflows/ai-builder.ts -> modules/ai/run.ts",
     "modules/workflows/apply-template-once.ts -> modules/databases/database-settings-store.ts",
     "modules/workflows/apply-template-once.ts -> modules/databases/record-template-apply.ts",
-    "modules/workflows/automation-task.ts -> modules/api/api.ts",
     "modules/workflows/automation-task.ts -> modules/databases/database-settings-store.ts",
     "modules/workflows/automation-task.ts -> modules/databases/record-template-apply.ts",
     "modules/workflows/automation-task.ts -> modules/tasks/task-append.ts",

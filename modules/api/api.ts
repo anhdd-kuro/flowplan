@@ -1128,6 +1128,11 @@ export async function command(
     if (action && !failed) signalCommand(user, action, input);
   }
 }
+// The runner the task actions of the database rules write through
+// (modules/workflows/automation-task.ts): workflows defines the slot
+// (modules/workflows/command-runner.ts), this file registers command
+// when it loads – every entry that loads api.ts has it registered.
+registerCommandRunner(command);
 // What a command changed, for the workspace's live signal
 // (modules/workspaces/workspace-live.ts): its page – tabs that have it open fetch it
 // again – and, for the notification commands, the person's notifications.
@@ -5533,6 +5538,7 @@ import { transferSheets } from "@/modules/notebooks/notebook-organize";
 import { setWorkspaceQuota } from "@/modules/admin/instance-ops";
 import { quotaCheckpoint } from "@/modules/instance/workspace-quota";
 import { rowChanged, rowCreated } from "@/modules/workflows/automations";
+import { registerCommandRunner } from "@/modules/workflows/command-runner";
 import { workflowCommand } from "@/modules/workflows/commands";
 import { commentEvent, pageChangedEvent, pageCreatedEvent, pageMovedEvent } from "@/modules/workflows/hooks";
 import { assertWorkflowsEnabled, createWorkflowRecord, restoreVersion, workflowState } from "@/modules/workflows/store";
