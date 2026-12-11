@@ -32,6 +32,39 @@
       "note": "Navigation place keys share the top-level screens. Browser history also keeps tags and library, and settings roots use the settings parser."
     },
     {
+      "from": "modules/feature-modules/feature-assistant/apply.ts",
+      "names": [
+        "lockedForPerson"
+      ],
+      "to": [
+        "modules/feature-modules/feature-assistant/apply.ts",
+        "modules/feature-modules/feature-levels.ts"
+      ],
+      "note": "Assistant switches use the effective instance and workspace restrictions."
+    },
+    {
+      "from": "modules/feature-modules/feature-assistant/setup-link.ts",
+      "names": [
+        "personPart"
+      ],
+      "to": [
+        "modules/feature-modules/feature-assistant/setup-link.ts",
+        "modules/feature-modules/feature-levels.ts"
+      ],
+      "note": "Setup links apply only the personal restrictions left after higher levels are resolved."
+    },
+    {
+      "from": "modules/feature-modules/workspace-presets.ts",
+      "names": [
+        "shownModules"
+      ],
+      "to": [
+        "modules/feature-modules/workspace-presets.ts",
+        "modules/feature-modules/feature-levels.ts"
+      ],
+      "note": "The workspace wizard uses the effective instance and workspace restrictions."
+    },
+    {
       "from": "modules/journal/journal-extras.ts",
       "names": [
         "enclosingLocks"
@@ -4153,7 +4186,7 @@
       "to": [
         "modules/feature-modules/user-feature-modules.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); storedModules (new) is the SELECT modules FROM users of userFeatureModules and hidesModule; sql.forUpdate() is .for(\"update\"). Nothing stays raw. Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); storedModules reads the preference for userFeatureModules; hidesModule uses the resulting bootstrap state and delta saves reuse modulesState to select the base; sql.forUpdate() is .for(\"update\"). Nothing stays raw. Port an upstream SQL change into the query."
     },
     {
       "from": "modules/feature-modules/workspace-modules.ts",

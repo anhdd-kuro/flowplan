@@ -47,13 +47,11 @@ export async function userFeatureModules(userId: string, workspaceId?: string): 
 }
 
 // Whether a feature is hidden for this person: their own choice, without one
-// the instance's default, or switched off for the instance. Comments (#794)
-// are the one feature this changes anything on the server for: who hides
-// them is told nothing about comments (modules/document-model/comment-recipients.ts).
+// the instance's default, or switched off for the instance. Comment
+// notifications and AI feature suggestions check this on the server.
 export async function hidesModule(userId: string, module: FeatureModule): Promise<boolean> {
-  const stored = await storedModules(userId);
-  const { standard, off } = await instanceState();
-  return off.includes(module) || (stored === null || stored === undefined ? standard : hiddenModulesOf(stored)).includes(module);
+  const { hidden, off } = await userFeatureModules(userId);
+  return !!off?.includes(module) || hidden.includes(module);
 }
 
 // profile.modules: the features the person hides, null for the instance's
@@ -73,7 +71,7 @@ export async function setUserFeatureModules(user: Identity, input: { hidden?: un
     // The row locked (PostgreSQL): two merges at once do not both start
     // from the same list.
     const now = (await orm.select({ modules: usersTable.modules }).from(usersTable).where(eq(usersTable.id, user.id)).for("update"))[0]?.modules;
-    const base = now === null || now === undefined ? standard : hiddenModulesOf(now);
+    const { hidden: base } = modulesState(now, standard);
     stored = JSON.stringify(hiddenModulesOf(applyListDelta(base, delta)));
   } else {
     const hidden = modulesInputSchema.parse(input.hidden);

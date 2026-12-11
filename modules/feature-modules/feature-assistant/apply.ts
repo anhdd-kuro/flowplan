@@ -54,8 +54,7 @@ export function mergeAiBlocks(baseOff: readonly FeatureModule[], blocks: readonl
 // The blocks a level above switched off for this person: their switches
 // are locked, their stored value stays.
 export function lockedForPerson(levels: { instanceOff?: readonly FeatureModule[]; workspaceOff?: readonly FeatureModule[] }): FeatureModule[] {
-  const resolved = resolveLevels({ instanceOff: levels.instanceOff, workspaceOff: levels.workspaceOff });
-  return FEATURE_MODULES.filter((m) => resolved.instance.includes(m) || resolved.workspace.includes(m));
+  return resolveLevels({ instanceOff: levels.instanceOff, workspaceOff: levels.workspaceOff }).effective;
 }
 
 // A person's new list (profile.modules): `chosenOff` from the cards for

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { FEATURE_BLOCKS, isFixedBlock, withDependents, type BlockId } from "../feature-blocks";
 import { FEATURE_MODULES, isFeatureModule, type FeatureModule } from "@/modules/instance/feature-modules";
+import { resolveLevels } from "../feature-levels";
 import { QUESTIONS, type QuestionId } from "./questions";
 
 // The setup link (#839, epic #835): a proposal of the feature assistant –
@@ -264,8 +265,7 @@ export function personPart(
   current: { hidden: readonly FeatureModule[]; instanceOff?: readonly FeatureModule[]; workspaceOff?: readonly FeatureModule[] },
 ): { hidden: FeatureModule[]; newlyHidden: FeatureModule[] } {
   if (config.level !== "default-hidden") return { hidden: [...current.hidden], newlyHidden: [] };
-  const above = new Set([...withDependents(current.instanceOff ?? []), ...withDependents(current.workspaceOff ?? [])]);
-  const wanted = withDependents(config.off).filter((m) => !above.has(m));
+  const wanted = resolveLevels({ instanceOff: current.instanceOff, workspaceOff: current.workspaceOff, hidden: config.off }).person;
   const hidden = FEATURE_MODULES.filter((m) => current.hidden.includes(m) || wanted.includes(m));
   return { hidden, newlyHidden: hidden.filter((m) => !current.hidden.includes(m)) };
 }
