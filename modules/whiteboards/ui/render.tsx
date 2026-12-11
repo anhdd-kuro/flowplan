@@ -21,6 +21,7 @@ import { boardCommentBadge, boardCommentColor } from "@/modules/whiteboards/whit
 import { TableCellContent } from "./link-card";
 import { cellFill, isHeadCell, tableShape } from "@/modules/whiteboards/whiteboard-tables";
 import { CardExcerpt } from "./card-preview";
+import { PAGE_CARD_BODY, PAGE_CARD_HEAD, PAGE_CARD_NOTE, PAGE_CARD_SCROLL } from "./page-card-styles";
 import { fullPageCard, type CardView } from "@/modules/whiteboards/whiteboard-page-cards";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 // The whole document on large page cards (#549): the read-only renderer
@@ -422,13 +423,13 @@ function ShapeBody({
             <rect width={item.w} height={item.h} rx={10} fill={colors.fill("#ffffff")} stroke={colors.line("#dee2e6")} filter="url(#wb-shadow)" />
             <rect width={6} height={item.h} rx={3} fill={colors.fill(item.fill || "#3b3fd8")} />
             <foreignObject x={14} y={0} width={Math.max(1, item.w - 20)} height={item.h}>
-              <div className="wb-card-body wb-pagecard">
-                <div className="wb-pagecard-head">
+              <div className={PAGE_CARD_BODY}>
+                <div className={PAGE_CARD_HEAD}>
                   <small>{kindLabel}</small>
                   <strong>{page.title || t("Ohne Titel", "Untitled")}</strong>
                 </div>
-                <div className="wb-pagecard-scroll" data-wb-scroll="">
-                  <Suspense fallback={<span className="wb-pagecard-note">{t("Wird geladen …", "Loading …")}</span>}>
+                <div className={PAGE_CARD_SCROLL} data-wb-scroll="">
+                  <Suspense fallback={<span className={PAGE_CARD_NOTE}>{t("Wird geladen …", "Loading …")}</span>}>
                     <PageCardDocument pageId={page.id} />
                   </Suspense>
                 </div>

@@ -1179,6 +1179,16 @@
       }
     },
     {
+      "files": ["modules/whiteboards/ui/page-card-styles.ts", "modules/whiteboards/ui/page-card-doc.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["wb-card-body", "wb-pagecard", "wb-pagecard-head", "wb-pagecard-scroll", "wb-pagecard-note", "wb-pagecard-doc"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["leading-[1.6]", "[scrollbar-width:thin]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/whiteboards/ui/minimap.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": ["error", { "allow": ["wb-minimap", "wb-minimap-view"] }],
