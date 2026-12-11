@@ -14973,7 +14973,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   z-index: 3;
 }
 .wb-toolbar button,
-.wb-zoom button,
 .wb-style-bar button,
 .wb-shape-menu button {
   padding: 7px;
@@ -15013,54 +15012,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   box-shadow: var(--shadow);
   z-index: 3;
   animation: menu-in var(--motion-fast) var(--ease-standard) both;
-}
-.wb-zoom {
-  position: absolute;
-  left: calc(12px + var(--wb-inset-left, 0px));
-  bottom: calc(12px + var(--wb-inset-bottom, 0px));
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  z-index: 3;
-  font-size: 12px;
-}
-.wb-zoom-value {
-  min-width: 52px;
-}
-.wb-zoom .wb-sep {
-  height: 18px;
-  margin: 0 3px;
-}
-.wb-zoom .wb-zoom-present {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 10px;
-  font-size: 13px;
-  white-space: nowrap;
-}
-.wb-zoom .wb-status {
-  padding: 0 8px 0 4px;
-  white-space: nowrap;
-}
-/* Narrow boards: the bar never grows past the board; presenting keeps its
-   symbol only. */
-.wb-zoom {
-  max-width: calc(100% - 24px - var(--wb-inset-left, 0px) - var(--wb-inset-right, 0px));
-  overflow: auto hidden;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-.wb-zoom > * {
-  flex: none;
-}
-.whiteboard.wb-layout-menu .wb-zoom .wb-zoom-present span {
-  display: none;
 }
 /* The rail: creation and drawing tools, the "+" panel at its end. */
 .wb-toolbar .wb-has-menu {
@@ -16227,10 +16178,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   padding: 7px;
   border-radius: 8px;
   color: var(--text);
-}
-.wb-zoom .wb-actions-toggle.active {
-  background: var(--blue-light);
-  color: var(--blue);
 }
 /* Options of the chosen tool and the vote and timer panels sit above the
    bar; badges at the top move below the corner buttons. */

@@ -17310,6 +17310,27 @@
         "mon-subhead",
         "mon-small"
       ]
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".wb-toolbar button, .wb-zoom button, .wb-style-bar button, .wb-shape-menu button",
+        ".wb-zoom",
+        ".wb-zoom-value",
+        ".wb-zoom .wb-sep",
+        ".wb-zoom .wb-zoom-present",
+        ".wb-zoom .wb-status",
+        ".wb-zoom > *",
+        ".whiteboard.wb-layout-menu .wb-zoom .wb-zoom-present span",
+        ".wb-zoom .wb-actions-toggle.active"
+      ],
+      "prefixes": [
+        "wb-zoom"
+      ],
+      "to": [
+        "modules/whiteboards/ui/zoom-styles.ts"
+      ],
+      "note": "Tailwind: zoom toolbar, narrow-board presentation label and expanded actions toggle. The reset width also applies inside the phone actions menu. Shared toolbar, separator and status rules remain in globals.css."
     }
   ]
 }

@@ -1651,6 +1651,7 @@
 @source "../../whiteboards/ui/rack-card.tsx";
 @source "../../whiteboards/ui/rack-cable.tsx";
 @source "../../whiteboards/ui/arrange-styles.ts";
+@source "../../whiteboards/ui/zoom-styles.ts";
 @source "../../whiteboards/ui/player-styles.ts";
 @source "../../whiteboards/ui/prototype-player.tsx";
 @source "../../whiteboards/ui/player-dialog.tsx";

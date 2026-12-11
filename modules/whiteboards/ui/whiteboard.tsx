@@ -1,4 +1,5 @@
 "use client";
+import { ZOOM_DOCK, ZOOM_PRESENT, ZOOM_RESET, ZOOM_SEPARATOR, ZOOM_STATUS } from "./zoom-styles";
 import { ARRANGE_ANCHOR, ARRANGE_MENU, ARRANGE_ROW } from "./arrange-styles";
 import { postUpload } from "@/modules/files/upload-progress";
 import { enterFullscreen, leaveFullscreen } from "@/modules/shared/fullscreen";
@@ -4354,7 +4355,7 @@ export default function Whiteboard({
       </button>
       <button
         aria-label={t("Zoom zurücksetzen", "Reset zoom")}
-        className="wb-zoom-value"
+        className={ZOOM_RESET}
         onClick={() => setView((v) => ({ ...v, zoom: 1 }))}
       >
         {Math.round(view.zoom * 100)} %
@@ -5622,17 +5623,17 @@ export default function Whiteboard({
           the corner and zoom in the actions menu. */}
       {!layout.dock && (
         <div
-          className="wb-zoom"
+          className={ZOOM_DOCK}
           role="toolbar"
           aria-label={t("Ansicht", "View")}
           onPointerDown={(e) => e.stopPropagation()}
         >
           {undoButtons}
-          {editable && <span className="wb-sep" />}
+          {editable && <span className={ZOOM_SEPARATOR} />}
           {zoomButtons}
           {presenting === null && slides.length > 0 && (
             <>
-              <span className="wb-sep" />
+              <span className={ZOOM_SEPARATOR} />
               <button
                 aria-label={t("Vorheriger Rahmen", "Previous frame")}
                 title={t("Vorheriger Rahmen", "Previous frame")}
@@ -5648,7 +5649,7 @@ export default function Whiteboard({
                 <CaretRight size={16} />
               </button>
               <button
-                className="wb-zoom-present"
+                className={ZOOM_PRESENT}
                 aria-label={t("Präsentieren", "Present")}
                 title={t("Präsentieren", "Present")}
                 onClick={startPresenting}
@@ -5658,9 +5659,9 @@ export default function Whiteboard({
               </button>
             </>
           )}
-          <span className="wb-sep" />
+          <span className={ZOOM_SEPARATOR} />
           {actionsToggle}
-          <span className="wb-status" aria-live="polite">
+          <span className={ZOOM_STATUS} aria-live="polite">
             {statusLabel(status)}
           </span>
         </div>
