@@ -74,7 +74,7 @@ import { diskUsage, liveNumbers } from "@/modules/admin/metrics";
 import { scheduledBackupStatus } from "@/modules/admin/scheduled-backup";
 import { stopRunning } from "@/modules/timetracking/time-tracking";
 import { transcriptionEnabled } from "@/modules/transcription/transcribe";
-import { identityFromDeviceToken } from "./mobile-devices";
+import { identityFromDeviceToken } from "./device-session";
 import { widgetThemes } from "./mobile-widget-theme";
 import type { Field, Identity, Page, Row, View } from "@/modules/shared/types";
 import {

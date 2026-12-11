@@ -25,7 +25,7 @@
 //   app's widget push registration (platform "ios-widgets" at the relay);
 //   when something the widgets show changes, the instance tells iOS to
 //   reload them (no content).
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { id, lockFor, one, transaction } from "@/modules/platform/db";
@@ -43,7 +43,7 @@ import { mobileLiveActivitiesTable } from "@/modules/notifications/db-schema/mob
 import { mobilePushRelayTable } from "@/modules/notifications/db-schema/mobile-push-relay";
 import { mobileWidgetPushTable } from "@/modules/notifications/db-schema/mobile-widget-push";
 import { runningTimeEntries } from "./mobile-indexes";
-import { adminGroup, refuseReadToken, touchSession } from "@/modules/auth/auth";
+import { adminGroup, refuseReadToken } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { cellText } from "@/modules/shared/cell-text";
 import { openTasksEverywhere } from "@/modules/tasks/doc-tasks";
@@ -54,10 +54,13 @@ import { EXPO_ENDPOINT, RELAY_ENDPOINT } from "@/modules/notifications/push";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 import { liveTokenAad, relayConfig, relayTokenAad, relayTokenSchema, strictOrigin, validDeviceKey } from "@/modules/notifications/push-relay";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
-import type { Field, Identity, Page, User } from "@/modules/shared/types";
+import type { Field, Identity, Page } from "@/modules/shared/types";
+
+import { deviceTokenHash, hashToken } from "./device-session";
+
+export { deviceFromToken, deviceIdentity, identityFromDeviceToken, type MobileDevice } from "./device-session";
 
 const MAX_DEVICES = 20;
-const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 const devices = mobileDevicesTable,
   widgets = mobileWidgetPushTable,
   lives = mobileLiveActivitiesTable;
@@ -301,17 +304,17 @@ const liveInput = z
   .strict();
 // The installation behind "Bearer fpd_…" while its session lives; 401 otherwise.
 async function requireDevice(authorization: string | null) {
-  const match = authorization?.match(/^Bearer\s+(fpd_[A-Za-z0-9_-]{20,80})$/);
+  const tokenHash = deviceTokenHash(authorization);
   const s = sessionsTable,
     u = usersTable;
-  const device = match
+  const device = tokenHash
     ? (
         await orm
           .select({ id: devices.id, platform: devices.platform, push_enabled: devices.push_enabled })
           .from(devices)
           .innerJoin(s, eq(s.token, devices.session_token))
           .innerJoin(u, eq(u.id, devices.user_id))
-          .where(and(eq(devices.token_hash, hashToken(match[1])), gt(s.expires, Date.now()), eq(u.disabled, 0)))
+          .where(and(eq(devices.token_hash, tokenHash), gt(s.expires, Date.now()), eq(u.disabled, 0)))
           .limit(1)
       )[0]
     : undefined;
@@ -363,36 +366,6 @@ export async function setDevicePush(authorization: string | null, input: unknown
   return { ok: true, pushEnabled: b.push, widgetPush: await hasWidgetPush(device.id) };
 }
 
-// The person behind a device, with the rights of its session, for work in
-// the background (Live Activity pushes); null once the session ended.
-export async function deviceIdentity(deviceId: string): Promise<Identity | null> {
-  // Raw: the whole user row (u.*) is read as a User.
-  const row = await one<User & { groups_json: string }>(
-    `SELECT u.*,s.groups_json FROM mobile_devices d JOIN users u ON u.id=d.user_id JOIN sessions s ON s.token=d.session_token
-     WHERE d.id=? AND s.expires>? AND u.disabled=0`,
-    deviceId,
-    Date.now(),
-  );
-  if (!row) return null;
-  let groups: string[] = [];
-  try {
-    groups = JSON.parse(row.groups_json);
-  } catch {}
-  return {
-    id: row.id,
-    name: row.name,
-    email: row.email,
-    disabled: row.disabled,
-    created_at: row.created_at,
-    avatar: row.avatar,
-    demo_until: row.demo_until ?? null,
-    demo: !!row.demo_until,
-    groups,
-    isAdmin: false,
-    apiScope: "read",
-  };
-}
-
 export async function unregisterMobileDevice(user: Identity, installationId: unknown) {
   refuseReadToken(user);
   const device = await installation(user.id, z.uuid().parse(installationId));
@@ -418,68 +391,16 @@ async function removeDevice(device: StoredDevice) {
 // The app leaves the instance (another server, "forget"): its device token
 // alone removes the entry, without the web view's cookie.
 export async function unregisterByDeviceToken(header: string | null) {
-  const match = header?.match(/^Bearer\s+(fpd_[A-Za-z0-9_-]{20,80})$/);
-  if (!match) return false;
+  const tokenHash = deviceTokenHash(header);
+  if (!tokenHash) return false;
   const [device] = await orm
     .select({ id: devices.id, push_subscription_id: devices.push_subscription_id })
     .from(devices)
-    .where(eq(devices.token_hash, hashToken(match[1])))
+    .where(eq(devices.token_hash, tokenHash))
     .limit(1);
   if (!device) return false;
   await removeDevice(device);
   return true;
-}
-
-// The installation behind "Authorization: Bearer fpd_…" and its person,
-// while their session lasts. `lastSeenAt` is the time before this request.
-export type MobileDevice = { id: string; platform: string; lastSeenAt: number; createdAt: number; approvalKey: string | null };
-export async function deviceFromToken(header: string | null): Promise<{ user: Identity; device: MobileDevice } | null> {
-  const match = header?.match(/^Bearer\s+(fpd_[A-Za-z0-9_-]{20,80})$/);
-  if (!match) return null;
-  const now = Date.now();
-  // Raw: the whole user row (u.*) is read as a User.
-  const row = await one<User & { device_id: string; device_platform: string; device_created: number; approval_key: string | null; last_seen_at: number; groups_json: string; session_token: string; expires: number; session_created: number | null; remember: number; sso: number; app: number; last_seen: number | null }>(
-    `SELECT u.*,d.id device_id,d.platform device_platform,d.created_at device_created,d.approval_key,d.last_seen_at,d.session_token,s.groups_json,s.expires,s.created_at session_created,s.remember,s.sso,s.app,s.last_seen FROM mobile_devices d
-       JOIN users u ON u.id=d.user_id JOIN sessions s ON s.token=d.session_token
-     WHERE d.token_hash=? AND s.expires>? AND u.disabled=0`,
-    hashToken(match[1]),
-    now,
-  );
-  if (!row) return null;
-  if (now - row.last_seen_at > 60_000) await orm.update(devices).set({ last_seen_at: now }).where(eq(devices.id, row.device_id));
-  // The widgets are the app in the background: they keep its session alive
-  // like the app's web view does (a remembered session slides, never beyond
-  // its maximum).
-  await touchSession(
-    { token: row.session_token, expires: row.expires, created_at: row.session_created, remember: row.remember, sso: row.sso, app: row.app, last_seen: row.last_seen, demo_until: row.demo_until },
-    now,
-  );
-  let groups: string[] = [];
-  try {
-    groups = JSON.parse(row.groups_json);
-  } catch {}
-  return {
-    user: {
-      id: row.id,
-      name: row.name,
-      email: row.email,
-      disabled: row.disabled,
-      created_at: row.created_at,
-      avatar: row.avatar,
-      demo_until: row.demo_until ?? null,
-      demo: !!row.demo_until,
-      groups,
-      // Rights stay those of the person; administration never comes along.
-      isAdmin: false,
-      apiScope: "read",
-    },
-    device: { id: row.device_id, platform: row.device_platform, lastSeenAt: row.last_seen_at, createdAt: row.device_created, approvalKey: row.approval_key },
-  };
-}
-
-// The person behind "Authorization: Bearer fpd_…", while their session lasts.
-export async function identityFromDeviceToken(header: string | null): Promise<Identity | null> {
-  return (await deviceFromToken(header))?.user ?? null;
 }
 
 const day = z
@@ -502,7 +423,7 @@ export async function mobileSummary(user: Identity, todayInput?: unknown, zone?:
   );
   // Overdue, today, upcoming, undated – as in the "Tasks" widget with "My
   // tasks": the document tasks and the open records assigned to the person
-  // (myRecordTasks, loaded when used: modules/mobile/mobile-widgets.ts imports this file).
+  // (myRecordTasks, loaded only for the summary).
   const { myRecordTasks } = await import("./mobile-widgets");
   const tasks = sortTasks(
     [
