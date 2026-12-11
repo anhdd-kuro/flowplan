@@ -6,22 +6,6 @@
 // Client-safe: plain data only (the names are worded in the component).
 import type { OnboardingGoal } from "@/modules/settings-kit/getting-started-items";
 
-export type StarterId =
-  | "tasks"
-  | "notes"
-  | "journal"
-  | "whiteboard"
-  | "todo"
-  | "habits"
-  | "reading"
-  | "wiki"
-  | "meetingLog"
-  | "decisions"
-  | "project"
-  | "sprint"
-  | "roadmap"
-  | "brief";
-
 export type StarterSpec = {
   kind: "document" | "database" | "journal" | "whiteboard";
   databaseKind?: "tasks" | "documents";
@@ -29,7 +13,7 @@ export type StarterSpec = {
   template?: string;
 };
 
-export const STARTERS: Record<StarterId, StarterSpec> = {
+const starterSpecs = {
   tasks: { kind: "database", databaseKind: "tasks" },
   notes: { kind: "database", databaseKind: "documents" },
   journal: { kind: "journal" },
@@ -44,7 +28,10 @@ export const STARTERS: Record<StarterId, StarterSpec> = {
   sprint: { kind: "database", template: "sprint" },
   roadmap: { kind: "database", template: "roadmap" },
   brief: { kind: "document", template: "brief" },
-};
+} satisfies Record<string, StarterSpec>;
+
+export type StarterId = keyof typeof starterSpecs;
+export const STARTERS: Record<StarterId, StarterSpec> = starterSpecs;
 
 // Without an answer (or "Etwas anderes") the four of before.
 export const DEFAULT_STARTERS: StarterId[] = ["tasks", "notes", "journal", "whiteboard"];
@@ -56,7 +43,7 @@ export const GOAL_STARTERS: Record<OnboardingGoal, StarterId[]> = {
   other: DEFAULT_STARTERS,
 };
 
-export const startersFor = (goal: OnboardingGoal | null) => (goal ? GOAL_STARTERS[goal] : DEFAULT_STARTERS);
+export const startersFor = (goal: OnboardingGoal | null) => GOAL_STARTERS[goal ?? "other"];
 
 // The body of page.create for a starter (title left out for templates: the
 // server names the page after the template in the content language).
