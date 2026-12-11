@@ -7441,7 +7441,7 @@
       "to": [
         "modules/workspaces/subspaces.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); spaceProperty() and setParent() (new) are the repeated page_property_defs check and parent_id/version update. Raw: every SELECT * FROM spaces and pages (read as Spaces and Pages; storedDescendants' sql.jsonValues() list). Port an upstream SQL change into the query; the column names are the SQL's. emptyIntoParent is cut verbatim into modules/workspaces/subspace-empty.ts and storedDescendants into modules/workspaces/subspace-descendants.ts (redirects.json); subspaces.ts re-exports both and imports storedDescendants back for its own walks. emptyIntoParent's protected-pages check reads requireProtectedMovable from modules/workspaces/protected-move.ts."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); spaceProperty() and setParent() (new) are the repeated page_property_defs check and parent_id/version update. Raw: every SELECT * FROM spaces and pages (read as Spaces and Pages; storedDescendants' sql.jsonValues() list). Port an upstream SQL change into the query; the column names are the SQL's. emptyIntoParent is cut verbatim into modules/workspaces/subspace-empty.ts and storedDescendants into modules/workspaces/subspace-descendants.ts (redirects.json); subspaces.ts re-exports both and imports storedDescendants back for its own walks. emptyIntoParent's protected-pages check reads requireProtectedMovable from modules/workspaces/protected-move.ts. emptyIntoParent maps the tags and properties of the moved pages through the same registry (mapForeignMeta in modules/api/space-content-steps.ts: moveForeignMeta, then applyMovePlan with the plan \"auto\", in this order), so subspace-empty.ts does not import meta-scope-server."
     },
     {
       "from": "modules/workspaces/subspaces.ts",
@@ -7529,7 +7529,7 @@
       "to": [
         "modules/workspaces/seed.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); setIcon() and setHtml() (new) are the repeated icon and html updates; parent_id IS NOT DISTINCT FROM is an sql fragment. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's. createPage reads createWorkflowRecord from modules/workflows/workflow-record.ts directly (redirects.json), not through the workflow store."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); setIcon() and setHtml() (new) are the repeated icon and html updates; parent_id IS NOT DISTINCT FROM is an sql fragment. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's. createPage reads createWorkflowRecord from modules/workflows/workflow-record.ts directly (redirects.json), not through the workflow store. createPage sets a notebook and a workflow page up through modules/workspaces/space-content-registry.ts (modules/api/space-content-steps.ts registers createNotebook and createWorkflowRecord there; the data steps and the job worker load it), so page-create.ts imports neither notebooks nor workflows: port an upstream change of those two calls into space-content-steps.ts."
     },
     {
       "from": "modules/api/sample-space.ts",
@@ -7552,7 +7552,7 @@
       "to": [
         "modules/workspaces/starter-content.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: the SELECT * FROM users, spaces and pages and the s.*,w.name joins (read as Users, Spaces and Pages for spaceRole() and duplicatePages()). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: the SELECT * FROM users, spaces and pages and the s.*,w.name joins (read as Users, Spaces and Pages for spaceRole() and duplicatePages()). Port an upstream SQL change into the query; the column names are the SQL's. copyStarterContent copies the pages through the same registry (modules/api/space-content-steps.ts registers duplicatePages), looked up before its try so a missing registration fails loudly instead of giving the account the built-in pages."
     },
     {
       "from": "modules/workspaces/workspace-lifecycle.ts",

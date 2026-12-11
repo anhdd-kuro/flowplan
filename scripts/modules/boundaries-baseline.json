@@ -781,16 +781,12 @@
     "modules/workflows/validate.ts -> modules/ai/resolve.ts",
     "modules/workspaces/invite-links.ts -> modules/auth/auth.ts",
     "modules/workspaces/invite-links.ts -> modules/auth/security-events.ts",
-    "modules/workspaces/page-create.ts -> modules/notebooks/notebook.ts",
-    "modules/workspaces/page-create.ts -> modules/workflows/workflow-record.ts",
     "modules/workspaces/page-purge.ts -> modules/files/file-usage.ts",
     "modules/workspaces/page-share.ts -> modules/auth/auth.ts",
     "modules/workspaces/page-share.ts -> modules/auth/security-events.ts",
     "modules/workspaces/page-share.ts -> modules/notifications/mail.ts",
     "modules/workspaces/share-requests.ts -> modules/auth/e2ee-server.ts",
     "modules/workspaces/starter-content.ts -> modules/auth/e2ee-server.ts",
-    "modules/workspaces/starter-content.ts -> modules/documents/page-tree.ts",
-    "modules/workspaces/subspace-empty.ts -> modules/documents/meta-scope-server.ts",
     "modules/workspaces/subspaces.ts -> modules/auth/e2ee-server.ts"
   ],
   "type": [

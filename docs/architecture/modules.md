@@ -163,6 +163,21 @@ registry cuts (the implementations reach them back through
 `modules/api/api.ts`), so loading it there would put the aggregation
 back into the cycle.
 
+### Space content steps
+
+Three steps of `modules/workspaces` read features above it: what a new
+notebook or workflow page starts with (`createNotebook`,
+`createWorkflowRecord`), the copy of a page tree for starter content
+(`duplicatePages`) and mapping the tags and properties of pages that move
+out of a sub-space (`moveForeignMeta`, `applyMovePlan`). `workspaces` does
+not import them: `modules/api/space-content-steps.ts` registers them with
+`modules/workspaces/space-content-registry.ts`, and `modules/api/data-steps.ts`
+(every entry point that opens the database) and the job worker thread
+(`modules/api/workers/job-worker.ts`) load it. Without a registration
+`spaceContentSteps()` throws `SpaceContentStepsNotRegisteredError`
+(`SPACE_CONTENT_STEPS_NOT_REGISTERED`) naming the file to import; the
+registry is on `globalThis`.
+
 ### Hosts and slots
 
 The editor (`modules/screens/ui/editor.tsx`) and the database view

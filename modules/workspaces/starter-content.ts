@@ -24,10 +24,10 @@ import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { encryptedSpace } from "@/modules/auth/e2ee-server";
 import { forEachAsync } from "@/modules/shared/each-async";
 import { instanceSettings, type InstanceSettings } from "@/modules/instance/instance-settings";
-import { duplicatePages } from "@/modules/documents/page-tree";
 import { spaceRole } from "./permissions";
 import { protectedTreeIds } from "./protected-tree";
 import { createWorkspace, seedExamples, seedWelcome } from "./seed";
+import { spaceContentSteps } from "./space-content-registry";
 import type { Identity, Page, Space, User } from "@/modules/shared/types";
 
 // An account as the copy acts for it: its own page and space grants count
@@ -108,6 +108,9 @@ export async function starterSettingsInput(admin: Identity, input: unknown) {
 export async function copyStarterContent(settings: InstanceSettings, owner: Identity, workspaceId: string, spaceId: string) {
   const source = settings.starterSpace;
   if (!source) return false;
+  // Outside the try: a missing registration is a fault of the build, not a
+  // reason to give the account the built-in pages without a word.
+  const { duplicatePages } = spaceContentSteps();
   try {
     const reader = await actingAs(settings.starterBy);
     if (!reader) throw new Error("the administrator who chose the space is gone");

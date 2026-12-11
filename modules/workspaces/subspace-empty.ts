@@ -10,7 +10,7 @@ import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { HttpError } from "@/modules/platform/http-error";
 import { spaceRole } from "./permissions";
-import { applyMovePlan, moveForeignMeta, parseMetaPlan } from "@/modules/documents/meta-scope-server";
+import { spaceContentSteps } from "./space-content-registry";
 import { requireProtectedMovable } from "./protected-move";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 import { storedDescendants } from "./subspace-descendants";
@@ -38,8 +38,7 @@ export async function emptyIntoParent(user: Identity, space: Space) {
   // protection password.
   await requireProtectedMovable(user, ids, parent.id);
   const target = { workspaceId: parent.workspace_id, spaceId: parent.id };
-  const foreign = await moveForeignMeta(ids, target);
-  await applyMovePlan(user, ids, foreign, parseMetaPlan("auto"), target);
+  await spaceContentSteps().mapForeignMeta(user, ids, target);
   // Its top-level pages after the parent's.
   const end = Number((await orm.select({ n: max(pagesTable.position) }).from(pagesTable).where(and(eq(pagesTable.space_id, parent.id), isNull(pagesTable.parent_id))))[0]?.n ?? 0);
   let at = end;

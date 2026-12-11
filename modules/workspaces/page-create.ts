@@ -4,8 +4,7 @@
 // modules/workflows/store.ts can create pages without loading the
 // workspace seeding (welcome page, examples, starter content) that
 // builds on them.
-import { createWorkflowRecord } from "@/modules/workflows/workflow-record";
-import { createNotebook } from "@/modules/notebooks/notebook";
+import { spaceContentSteps } from "./space-content-registry";
 import { and, eq, max, sql } from "drizzle-orm";
 import { id } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
@@ -78,8 +77,8 @@ export async function createPage(
   else await orm.insert(documentsTable).values({ page_id: pid });
   if (kind === "dashboard") await orm.insert(dashboardsTable).values({ page_id: pid });
   // Notebooks start with one sheet of the default paper (modules/notebooks/notebook.ts).
-  if (kind === "notebook") await createNotebook(pid);
+  if (kind === "notebook") await spaceContentSteps().setUpPage.notebook(pid);
   // Workflows (#168): the workflow row and an empty draft (modules/workflows/store.ts).
-  if (kind === "workflow") await createWorkflowRecord(pid, workspace, user);
+  if (kind === "workflow") await spaceContentSteps().setUpPage.workflow(pid, workspace, user);
   return pid;
 }
