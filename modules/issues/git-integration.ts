@@ -5,7 +5,6 @@
 // merged. Every request is checked against the database's secret. Token
 // and secret are kept sealed (modules/platform/sealed-values.ts); the address is found
 // by a hash of the token.
-import { randomBytes } from "node:crypto";
 import { and, desc, eq, isNull, like, or, sql } from "drizzle-orm";
 import { id, one, nowText } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
@@ -22,7 +21,8 @@ import { doneRule, isDone } from "@/modules/database-model/database-settings-sch
 import { resolveTicket } from "@/modules/database-model/ticket-refs";
 import { rowChanged } from "@/modules/workflows/automations";
 import { TICKET_REF } from "@/modules/database-model/ticket-ids";
-import { gitTokenHash, openGit, sealGit } from "@/modules/platform/sealed-values";
+import { gitTokenHash, openGit } from "@/modules/platform/sealed-values";
+export { gitSetup } from "./git-setup";
 import { hookJson, issueSyncHosts, requireHookToken, same, str, webhookEvent, webhookProvider } from "./provider-api";
 import type { IssueProvider } from "@/modules/shared/issue-types";
 import { backLinkTarget, gitBackLinkStatus, publicAccess, queueBackLink } from "./git-backlinks";
@@ -31,20 +31,6 @@ import type { Field, Identity, Page } from "@/modules/shared/types";
 type Item = { kind: "commit" | "pr"; ref: string; title: string; text: string; url: string; author: string; state: string; closes: boolean };
 
 const CLOSING = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|schließt|behebt)\s*:?\s+#?([A-Z][A-Z0-9]{0,9}-\d{1,7})\b/gi;
-
-export async function gitSetup(page: Page, action: "git.setup" | "git.disable") {
-  const settings = await databaseSettings(page.id);
-  if (action === "git.disable") {
-    const { git: _git, ...rest } = settings;
-    await storeSettings(page.id, rest);
-    return { ok: true };
-  }
-  const git = { token: randomBytes(24).toString("base64url"), secret: randomBytes(24).toString("base64url"), createdAt: new Date().toISOString() };
-  // A new address and secret keep the access token of the back-links.
-  const access = settings.git?.access;
-  await storeSettings(page.id, { ...settings, git: { ...sealGit(page.id, git), ...(access ? { access } : {}) } });
-  return git;
-}
 
 // Which provider sent it, and is it really from there?
 function verify(headers: Headers, body: string, secret: string) {

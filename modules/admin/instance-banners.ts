@@ -7,36 +7,20 @@
 // that went out can be paused, shown again to everyone or deleted; the
 // administration sees how many closed and how many followed the link.
 import { z } from "zod";
-import { and, count, desc, eq, gt, isNull, lte, notExists, or, sql as q } from "drizzle-orm";
+import { count, desc, eq, sql as q } from "drizzle-orm";
 import { audit, id, run, sql } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { instanceBannersTable } from "@/modules/admin/db-schema/instance-banners";
 import { instanceBannerSeenTable } from "@/modules/admin/db-schema/instance-banner-seen";
-import { keepUntil } from "@/modules/platform/read-memo";
 import { adminUserIds } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
+import { BANNER_AUDIENCES, BANNER_ROW, BANNER_SURFACES, BANNER_TONES, toBanner, type Banner, type BannerRow } from "./banners-for";
 
-export const BANNER_TONES = ["info", "promo", "success", "warning"] as const;
-export const BANNER_AUDIENCES = ["all", "admins"] as const;
-// "browser": not in the Flowplan apps (desktop, iPhone, Android) – e.g. a
-// banner that advertises the apps themselves.
-export const BANNER_SURFACES = ["everywhere", "browser"] as const;
+export { bannersFor, BANNER_AUDIENCES, BANNER_SURFACES, BANNER_TONES, type Banner } from "./banners-for";
 export const MAX_BANNERS = 50;
 
-export type Banner = {
-  id: string;
-  title: string;
-  message: string;
-  linkUrl: string | null;
-  linkLabel: string | null;
-  tone: (typeof BANNER_TONES)[number];
-  audience: (typeof BANNER_AUDIENCES)[number];
-  surface: (typeof BANNER_SURFACES)[number];
-  startsAt: number | null;
-  endsAt: number | null;
-};
 export type AdminBanner = Banner & {
   paused: boolean;
   createdAt: number;
@@ -50,39 +34,7 @@ export type AdminBanner = Banner & {
 
 const b = instanceBannersTable,
   seen = instanceBannerSeenTable;
-// Every column of BannerRow.
-const BANNER_ROW = {
-  id: b.id,
-  title: b.title,
-  message: b.message,
-  link_url: b.link_url,
-  link_label: b.link_label,
-  tone: b.tone,
-  audience: b.audience,
-  surface: b.surface,
-  starts_at: b.starts_at,
-  ends_at: b.ends_at,
-  paused: b.paused,
-  created_at: b.created_at,
-  updated_at: b.updated_at,
-};
 const bannerExists = async (bannerId: string) => (await orm.select({ one: q`1` }).from(b).where(eq(b.id, bannerId)).limit(1)).length > 0;
-
-type BannerRow = {
-  id: string;
-  title: string;
-  message: string;
-  link_url: string | null;
-  link_label: string | null;
-  tone: string;
-  audience: string;
-  surface: string;
-  starts_at: number | null;
-  ends_at: number | null;
-  paused: number;
-  created_at: number;
-  updated_at: number;
-};
 
 // Links: https addresses, or a place in this instance ("/…", "#…").
 export function safeBannerLink(value: string) {
@@ -108,19 +60,6 @@ const input = z.object({
   startsAt: z.number().int().positive().nullable().default(null),
   endsAt: z.number().int().positive().nullable().default(null),
   paused: z.boolean().default(false),
-});
-
-const toBanner = (r: BannerRow): Banner => ({
-  id: r.id,
-  title: r.title,
-  message: r.message,
-  linkUrl: r.link_url,
-  linkLabel: r.link_label,
-  tone: (BANNER_TONES as readonly string[]).includes(r.tone) ? (r.tone as Banner["tone"]) : "info",
-  audience: r.audience === "admins" ? "admins" : "all",
-  surface: r.surface === "browser" ? "browser" : "everywhere",
-  startsAt: r.starts_at,
-  endsAt: r.ends_at,
 });
 
 const requireAdmin = (user: Identity) => {
@@ -201,38 +140,6 @@ export async function showBannerAgain(user: Identity, bannerId: string) {
   requireAdmin(user);
   await orm.delete(seen).where(eq(seen.banner_id, bannerId));
   await audit(user.id, "admin.banner.reset", bannerId, "");
-}
-
-// The banners for this person right now, newest first, at most three.
-export async function bannersFor(user: Identity, now = Date.now()): Promise<Banner[]> {
-  if (user.apiScope || user.demo) return [];
-  // A kept bootstrap (modules/platform/kept-answers.ts) ends when a banner starts or ends.
-  // The earliest start and the earliest end still ahead (one MIN over both
-  // as before; Drizzle's UNION parenthesizes its parts, which SQLite refuses).
-  const [next] = await orm
-    .select({
-      start: q<number | null>`min(case when ${b.starts_at} > ${now} then ${b.starts_at} end)`,
-      end: q<number | null>`min(case when ${b.ends_at} > ${now} then ${b.ends_at} end)`,
-    })
-    .from(b)
-    .where(eq(b.paused, 0));
-  const ahead = [next?.start, next?.end].filter((at) => at != null).map(Number);
-  if (ahead.length) keepUntil(Math.min(...ahead));
-  const rows: BannerRow[] = await orm
-    .select(BANNER_ROW)
-    .from(b)
-    .where(
-      and(
-        eq(b.paused, 0),
-        or(isNull(b.starts_at), lte(b.starts_at, now)),
-        or(isNull(b.ends_at), gt(b.ends_at, now)),
-        user.isAdmin ? undefined : eq(b.audience, "all"),
-        notExists(orm.select({ one: q`1` }).from(seen).where(and(eq(seen.banner_id, b.id), eq(seen.user_id, user.id)))),
-      ),
-    )
-    .orderBy(desc(b.created_at))
-    .limit(3);
-  return rows.map(toBanner);
 }
 
 // Closed, or its link followed: gone for this person.
