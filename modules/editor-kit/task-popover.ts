@@ -6,6 +6,7 @@
 // above it meanwhile, now at the old position, is left alone.
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
+import { findBlock, validBlockId } from "@/modules/document-model/block-find";
 import { nodeTargetPosition, openedNode } from "./node-target";
 
 export type TaskPopover = {
@@ -26,9 +27,10 @@ export function openTaskPopover(
   closeOpen?.();
   let opened = openedNode(view.state, { getPos: () => pos });
   if (opened?.node.type.name !== "taskItem") return null;
+  const blockId = validBlockId(opened.node.attrs.blockId);
   const current = () => {
     if (done || view.isDestroyed || !view.editable) return null;
-    const at = nodeTargetPosition(view.state, {}, opened);
+    const at = nodeTargetPosition(view.state, {}, opened) ?? (blockId ? findBlock(view.state.doc, blockId)?.pos : undefined);
     if (at === undefined) return null;
     const node = view.state.doc.nodeAt(at);
     return node?.type.name === "taskItem" ? { node, at } : null;

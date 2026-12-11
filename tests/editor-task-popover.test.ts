@@ -6,16 +6,16 @@ import type { EditorView } from "@tiptap/pm/view";
 import { Window } from "happy-dom";
 import { openTaskPopover } from "../modules/editor-kit/task-popover";
 
-test("task edits follow an inserted sibling and stop when the original task is deleted", async () => {
+test("task edits follow the original block through insertions and cut/paste, and stop after deletion", async () => {
   const win = new Window();
   const schema = new Schema({ nodes: {
     doc: { content: "taskItem*" },
-    taskItem: { attrs: { due: { default: null } } },
+    taskItem: { attrs: { due: { default: null }, blockId: { default: null } } },
     text: {},
   } });
-  const task = () => schema.nodes.taskItem.create();
+  const task = (blockId: string) => schema.nodes.taskItem.create({ blockId });
   const view = {
-    state: EditorState.create({ doc: schema.nodes.doc.create(null, [task()]) }),
+    state: EditorState.create({ doc: schema.nodes.doc.create(null, [task("original")]) }),
     editable: true,
     dispatch(tr: Transaction) { this.state = this.state.apply(tr); },
   };
@@ -27,12 +27,16 @@ test("task edits follow an inserted sibling and stop when the original task is d
     const anchor = win.document.createElement("button") as unknown as HTMLElement;
     const dialog = openTaskPopover(view as unknown as EditorView, 0, anchor, { className: "task-due-popover", label: "Date", width: 300 });
     assert.ok(dialog);
-    view.dispatch(view.state.tr.insert(0, task()));
+    view.dispatch(view.state.tr.insert(0, task("sibling")));
     dialog.patch({ due: "2026-12-11" });
     assert.equal(view.state.doc.child(0).attrs.due, null);
     assert.equal(view.state.doc.child(1).attrs.due, "2026-12-11");
     view.dispatch(view.state.tr.delete(1, 2));
+    view.dispatch(view.state.tr.insert(1, task("original")));
     dialog.patch({ due: "2026-12-12" });
+    assert.equal(view.state.doc.child(1).attrs.due, "2026-12-12");
+    view.dispatch(view.state.tr.delete(1, 2));
+    dialog.patch({ due: "2026-12-13" });
     assert.equal(view.state.doc.child(0).attrs.due, null);
     dialog.finish(false);
     assert.equal(win.document.querySelector("[role=dialog]"), null);
