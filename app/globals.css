@@ -17015,64 +17015,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   margin: 8px 0 0;
   font-size: 12.5px;
 }
-/* Monitoring → Empfehlungen (monitoring-advice.tsx). */
-.mon-advice-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-}
-.mon-advice-settings {
-  margin-top: 12px;
-  font-size: 13px;
-}
-.mon-advice-settings summary {
-  cursor: pointer;
-  color: var(--secondary);
-}
-.mon-advice-rules {
-  display: grid;
-  gap: 6px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.mon-advice-rules li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-}
-.mon-advice-settings fieldset {
-  margin: 10px 0 0;
-  padding: 0;
-  border: 0;
-}
-.mon-advice-settings legend {
-  margin-bottom: 4px;
-  font-weight: 600;
-}
-.mon-advice-rules {
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 6px 24px;
-}
-.mon-advice-thresholds {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px 18px;
-}
-.mon-advice-thresholds label {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-  color: var(--secondary);
-  font-size: 12.5px;
-}
-.mon-advice-thresholds input {
-  width: 100%;
-  min-width: 0;
-}
 /* The statistics' body inside its setting group (as wide as a row). */
 .ai-stats {
   display: grid;

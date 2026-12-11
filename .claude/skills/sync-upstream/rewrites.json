@@ -18192,19 +18192,28 @@
         ".mon-advice-quiet, .mon-advice-settings",
         ".mon-advice-quiet summary, .mon-advice-settings summary",
         ".mon-advice-quiet ul, .mon-advice-rules",
-        ".mon-advice-quiet li, .mon-advice-rules li"
+        ".mon-advice-quiet li, .mon-advice-rules li",
+        ".mon-advice-actions",
+        ".mon-advice-settings fieldset",
+        ".mon-advice-settings legend",
+        ".mon-advice-rules",
+        ".mon-advice-thresholds",
+        ".mon-advice-thresholds label",
+        ".mon-advice-thresholds input"
       ],
       "classes": [
         "mon-advice",
         "mon-advice-head",
         "mon-advice-quiet",
-        "mon-advice-actions"
+        "mon-advice-actions",
+        "mon-advice-settings",
+        "mon-advice-rules",
+        "mon-advice-thresholds"
       ],
       "to": [
-        "modules/settings/ui/admin/monitoring-advice.tsx",
-        "app/globals.css"
+        "modules/settings/ui/admin/monitoring-advice.tsx"
       ],
-      "note": "Tailwind: Port list and quiet recommendation styles to the component. Shared action and settings form styles also live in globals.css."
+      "note": "Tailwind: Recommendation lists, shared actions, thresholds and rule switches use utilities in the component."
     }
   ]
 }

@@ -159,8 +159,8 @@ function AdviceSettings({ data, busy, send, t }: { data: Recommendations; busy: 
   const shown = (k: keyof Thresholds) => (SHARES.has(k) ? String(Math.round(data.thresholds[k] * 1000) / 10) : String(data.thresholds[k]));
   const dirty = Object.keys(draft).length > 0 || JSON.stringify([...off].sort()) !== JSON.stringify([...data.off].sort());
   return (
-    <details className="mon-advice-settings">
-      <summary>{t("Schwellen und Regeln", "Thresholds and rules")}</summary>
+    <details className="mt-3 text-md">
+      <summary className="cursor-pointer text-secondary-text">{t("Schwellen und Regeln", "Thresholds and rules")}</summary>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -173,27 +173,28 @@ function AdviceSettings({ data, busy, send, t }: { data: Recommendations; busy: 
           setDraft({});
         }}
       >
-        <fieldset>
-          <legend>{t("Regeln", "Rules")}</legend>
-          <ul className="mon-advice-rules">
+        <fieldset className="m-0 mt-2.5 min-w-0 border-0 p-0">
+          <legend className="mb-1 font-semibold">{t("Regeln", "Rules")}</legend>
+          <ul className="m-0 mt-2 display-grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-x-6 gap-y-1.5 p-0">
             {RECOMMENDATION_IDS.map((id) => (
-              <li key={id}>
+              <li key={id} className="flex min-w-0 items-center justify-between gap-3">
                 <span>{t(RULE_NAMES[id][0], RULE_NAMES[id][1])}</span>
                 <Switch checked={!off.includes(id)} label={t(`${RULE_NAMES[id][0]} prüfen`, `Check ${RULE_NAMES[id][1]}`)} onChange={(on) => setOff((o) => (on ? o.filter((x) => x !== id) : [...o, id]))} />
               </li>
             ))}
           </ul>
         </fieldset>
-        <fieldset>
-          <legend>{t("Schwellen", "Thresholds")}</legend>
-          <div className="mon-advice-thresholds">
+        <fieldset className="m-0 mt-2.5 min-w-0 border-0 p-0">
+          <legend className="mb-1 font-semibold">{t("Schwellen", "Thresholds")}</legend>
+          <div className="display-grid grid-cols-[repeat(auto-fill,minmax(min(100%,13.75rem),1fr))] gap-x-4.5 gap-y-2.5">
             {(Object.keys(DEFAULT_THRESHOLDS) as (keyof Thresholds)[]).map((k) => {
               const [min, max] = THRESHOLD_LIMITS[k];
               const scale = SHARES.has(k) ? 100 : 1;
               return (
-                <label key={k}>
+                <label key={k} className="display-grid min-w-0 gap-[0.1875rem] text-secondary-text text-sm-plus">
                   <span>{t(THRESHOLD_NAMES[k][0], THRESHOLD_NAMES[k][1])}</span>
                   <input
+                    className="w-full min-w-0"
                     type="number"
                     min={min * scale}
                     max={max * scale}
@@ -207,7 +208,7 @@ function AdviceSettings({ data, busy, send, t }: { data: Recommendations; busy: 
             })}
           </div>
         </fieldset>
-        <div className="mon-advice-actions">
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
           <button type="submit" className="button primary compact" disabled={!dirty || busy}>
             {t("Speichern", "Save")}
           </button>
