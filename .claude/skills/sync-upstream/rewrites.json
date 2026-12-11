@@ -8108,12 +8108,13 @@
         "ownedWorkspaces",
         "usersUsage",
         "setGroupLimits",
-        "limitGroupNames"
+        "limitGroupNames",
+        "parseGroupLimits"
       ],
       "to": [
         "modules/admin/user-limits.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); SUMs stay sql`sum(…)` (numbers, not Drizzle's text). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. userBytes, storedUserLimits and groupLimitRules run userFigures, ownLimits and groupLimitRows, prepared once (a hot path, #675)."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); SUMs stay sql`sum(…)` (numbers, not Drizzle's text). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. userBytes, storedUserLimits and groupLimitRules run userFigures, ownLimits and groupLimitRows, prepared once (a hot path, #675). Group row reads and admin edits share normalizeGroupLimits with catalogue imports."
     },
     {
       "from": "modules/admin/limits-file.ts",
@@ -8124,12 +8125,14 @@
         "plan",
         "importLimitsFile",
         "saveConversion",
-        "exportLimitsFile"
+        "exportLimitsFile",
+        "normLimits"
       ],
       "to": [
-        "modules/admin/limits-file.ts"
+        "modules/admin/limits-file.ts",
+        "modules/admin/user-limits.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the import upserts of group_limits, ai_quota_rules and ai_model_rules keep excluded.* in sql``. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the import upserts of group_limits, ai_quota_rules and ai_model_rules keep excluded.* in sql``. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. The import compares and stores group limits using the group-limit owner’s normalization and upsert."
     },
     {
       "from": "modules/admin/settings-file.ts",

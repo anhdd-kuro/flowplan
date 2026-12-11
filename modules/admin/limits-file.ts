@@ -104,7 +104,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { instanceSettings, saveInstanceSettings } from "@/modules/instance/instance-settings";
-import { groupLimitRules, type GroupLimits } from "./user-limits";
+import { groupLimitRules, normalizeGroupLimits, upsertGroupLimits, type GroupLimits } from "./user-limits";
 import { directoryKey, directoryName, isDirectoryKey, MAX_DIRECTORY_NAME } from "@/modules/instance/group-keys";
 import { instanceAiSettings, type AiPrice } from "@/modules/ai/settings";
 import { cleanLimits, instanceModelOptions, MODEL_NAME, quotaRules, quotaSettings } from "@/modules/ai/quota";
@@ -708,7 +708,7 @@ async function plan(desired: Desired, state: State, errors: FileIssue[], notes: 
       else delete next.storageMode;
       // No row yet and nothing to set: none is created.
       const empty = !LIMIT_FIELDS.some((k) => next[k] !== undefined && next[k] !== null);
-      if ((current || !empty) && JSON.stringify(normLimits(current ?? {})) !== JSON.stringify(normLimits(next as GroupLimits))) {
+      if ((current || !empty) && JSON.stringify(normalizeGroupLimits(current ?? {})) !== JSON.stringify(normalizeGroupLimits(next as GroupLimits))) {
         for (const field of [...LIMIT_FIELDS, "storageMode"] as const) {
           const before = current?.[field] ?? null;
           const after = (next[field] as number | string | boolean | undefined) ?? null;
@@ -793,15 +793,6 @@ async function plan(desired: Desired, state: State, errors: FileIssue[], notes: 
   }
   return { changes, writes };
 }
-// The stored form of a group's limits (storageMode only when "add"); every
-// field of group_limits, so fields the file leaves out are kept.
-const normLimits = (l: GroupLimits) => {
-  const out: Obj = {};
-  for (const k of ["storageMb", "workspaces", "uploadMb", ...EXTRA_LIMITS.map((e) => e.field)] as const) if (typeof l[k] === "number" || typeof l[k] === "boolean") out[k] = l[k];
-  if (l.storageMode === "add") out.storageMode = "add";
-  return out;
-};
-
 // ---- Import ----
 
 export type LimitsImportResult = { ok: boolean; dryRun: boolean; applied: boolean; errors: FileIssue[]; errorCount: number; notes: FileIssue[]; changes: LimitsChange[] };
@@ -836,11 +827,7 @@ export async function importLimitsFile(user: Identity, input: { file?: unknown; 
     for (const l of w.limits) {
       const gl = groupLimitsTable;
       if (l.limits === null) await orm.delete(gl).where(eq(gl.target, l.target));
-      else
-        await orm
-          .insert(gl)
-          .values({ target: l.target, limits: JSON.stringify(normLimits(l.limits)), updated_at: now })
-          .onConflictDoUpdate({ target: gl.target, set: { limits: sql`excluded.limits`, updated_at: sql`excluded.updated_at` } });
+      else await upsertGroupLimits(l.target, JSON.stringify(normalizeGroupLimits(l.limits)), now);
     }
     for (const q of w.quota) {
       const qr = aiQuotaRulesTable;
