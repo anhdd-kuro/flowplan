@@ -17715,16 +17715,23 @@
     },
     {
       "from": "app/globals.css",
+      "prefixes": [
+        "mon-subhead"
+      ],
       "to": [
         "modules/settings/ui/admin/monitoring-traffic.tsx",
         "modules/settings/ui/admin/monitoring-usage.tsx",
-        "app/globals.css",
-        "app/admin-monitoring.css"
+        "modules/settings/ui/admin/monitoring-server.tsx",
+        "modules/settings/ui/admin/monitoring-comms.tsx",
+        "modules/settings/ui/admin/ai-statistics.tsx",
+        "modules/settings/ui/admin/monitoring-errors.tsx",
+        "modules/settings/ui/admin/monitoring-restarts.tsx",
+        "modules/settings/ui/admin/error-issue-dialog.tsx",
+        "modules/settings/ui/admin/monitoring-subhead.ts",
+        "modules/ui/ui/tailwind.css",
+        "app/ai-quota.css"
       ],
-      "note": "Port changes to this shared heading selector to the traffic, AI usage and storage card headings.",
-      "prefixes": [
-        "mon-subhead"
-      ]
+      "note": "Card headings in traffic, usage and server retain their own utilities. The other headings, including directory-groups.tsx and ai-quotas.tsx, use monitoring-subhead.ts. Quota margins, padding and dividers remain in ai-quota.css."
     },
     {
       "from": "app/globals.css",
@@ -17871,18 +17878,6 @@
         "modules/settings/ui/admin/monitoring-server.tsx"
       ],
       "note": "Tailwind: server findings, responsive columns, memory and CPU shares, and endpoint names."
-    },
-    {
-      "from": "app/globals.css",
-      "to": [
-        "modules/settings/ui/admin/monitoring-server.tsx",
-        "app/globals.css",
-        "app/admin-monitoring.css"
-      ],
-      "note": "Server headings now use utilities. Changes to the shared heading rule also belong in ServerCard.",
-      "prefixes": [
-        "mon-subhead"
-      ]
     },
     {
       "from": "modules/drawio/drawio-offline.ts",
@@ -18769,6 +18764,7 @@
         "error-issue-text"
       ],
       "to": [
+        "modules/settings/ui/admin/monitoring-subhead.ts",
         "modules/settings/ui/admin/monitoring-disclosure.ts",
         "modules/settings/ui/admin/monitoring-errors.tsx",
         "modules/settings/ui/admin/monitoring-restarts.tsx",
@@ -18820,9 +18816,10 @@
         ".error-issue .mon-subhead"
       ],
       "to": [
+        "modules/settings/ui/admin/monitoring-subhead.ts",
         "modules/settings/ui/admin/error-issue-dialog.tsx"
       ],
-      "note": "Tailwind: the issue preview owns its single-column layout and heading margins. Monitoring keeps the shared subheading typography."
+      "note": "Tailwind: the issue preview owns its single-column layout. The shared detail subheading owns its typography and margins."
     },
     {
       "from": "app/admin-monitoring.css",

@@ -11,6 +11,7 @@
 // incidents in security-center.tsx). Its code loads only when the card comes into
 // view (monitoring.tsx, RestartsWhenVisible): the dashboard's JavaScript
 // budget is tight.
+import { detailSubhead } from "./monitoring-subhead";
 import { monitoringCardBody } from "./monitoring-card-body";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowClockwise, CheckCircle, DownloadSimple } from "@phosphor-icons/react";
@@ -208,7 +209,7 @@ function Restart({ r, t }: { r: RestartRow; t: T }) {
               )}
               {detail.errorText && (
                 <>
-                  <h3 className="mon-subhead">{t("Fehler", "Error")}</h3>
+                  <h3 className={detailSubhead}>{t("Fehler", "Error")}</h3>
                   <pre className={`${disclosure.stack} overflow-x-auto whitespace-pre`} tabIndex={0} aria-label={t("Fehler", "Error")}>
                     {detail.errorText}
                   </pre>
@@ -217,7 +218,7 @@ function Restart({ r, t }: { r: RestartRow; t: T }) {
               {unexpected &&
                 (detail.logLines.length ? (
                   <>
-                    <h3 className="mon-subhead">{t(`Letzte ${detail.logLines.length} Zeilen des Logs`, `Last ${detail.logLines.length} lines of the log`)}</h3>
+                    <h3 className={detailSubhead}>{t(`Letzte ${detail.logLines.length} Zeilen des Logs`, `Last ${detail.logLines.length} lines of the log`)}</h3>
                     <pre className={`${disclosure.stack} max-h-105 overflow-auto whitespace-pre`} tabIndex={0} aria-label={t("Log-Zeilen", "Log lines")} data-testid="restart-log">
                       {detail.logLines.join("\n")}
                     </pre>
