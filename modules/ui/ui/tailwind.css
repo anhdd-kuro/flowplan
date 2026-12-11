@@ -1664,6 +1664,12 @@
 @source "../../settings/ui/admin/monitoring-icon-colors.ts";
 @source "../../settings/ui/admin/monitoring-event-list.tsx";
 @source "../../settings/ui/admin/monitoring-restarts.tsx";
+@source "../../settings/ui/admin/monitoring-operations.tsx";
+@theme inline reference {
+  --color-queue-ok: #3f9d63;
+  --color-queue-warn: #d9a32c;
+  --color-queue-off: color-mix(in srgb, var(--muted) 55%, transparent);
+}
 @custom-variant health-compact (@container main (width <= 32.5rem));
 @theme inline reference {
   --color-health-info: var(--chip-blue-bg);

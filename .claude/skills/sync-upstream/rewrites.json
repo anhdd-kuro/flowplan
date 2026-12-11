@@ -18059,6 +18059,30 @@
         "modules/notebooks/sheet-paper.ts"
       ],
       "note": "Notebook sheet dimensions and the light blank PDF backing are resolved in sheet-paper.ts."
+    },
+    {
+      "from": "app/admin-monitoring.css",
+      "names": [
+        ".mon-queues",
+        ".mon-queues li",
+        ".mon-queues li:first-child",
+        ".mon-queues i",
+        ".mon-queues li.info i",
+        ".mon-queues li.warn i",
+        ".mon-queues li.error i",
+        ".mon-queues li.off i",
+        ".mon-queues li.off :is(span, strong)",
+        ".mon-queues strong",
+        ".mon-queues li.warn strong",
+        "[data-theme=\"dark\"] .mon-queues li.warn strong"
+      ],
+      "prefixes": [
+        "mon-queues"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-operations.tsx"
+      ],
+      "note": "Tailwind: queue list layout, status dots and status text in the operations tab."
     }
   ]
 }
