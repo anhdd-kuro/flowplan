@@ -2456,6 +2456,84 @@
       "importers": [
         "modules/workflows/store.ts"
       ]
+    },
+    {
+      "from": "modules/calls/app-tokens.ts",
+      "to": "modules/calls/app-token-revoke.ts",
+      "names": [
+        "revokeCallTokens"
+      ],
+      "importers": [
+        "modules/calls/store.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/call-guest-link.ts",
+      "to": "modules/calls/call-link.ts",
+      "names": [
+        "callGuestsOn",
+        "callLinkOf"
+      ],
+      "importers": [
+        "modules/calls/guests.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/store.ts",
+      "to": "modules/calls/media-schema.ts",
+      "names": [
+        "STALE_MS",
+        "mediaSchema"
+      ],
+      "importers": [
+        "modules/calls/guest-extras.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/store.ts",
+      "to": "modules/calls/row-context.ts",
+      "names": [
+        "contextOf"
+      ],
+      "importers": [
+        "modules/calls/captions-state.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/extras.ts",
+      "to": "modules/calls/call-extras-registry.ts",
+      "names": [
+        "ExtraParticipant",
+        "ExtraSource",
+        "registerCallExtras"
+      ],
+      "importers": [
+        "modules/calls/guest-extras.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/captions.ts",
+      "to": "modules/calls/captions-state.ts",
+      "names": [
+        "captionsAvailable",
+        "captionsOf",
+        "localCaptioner"
+      ],
+      "importers": [
+        "modules/calls/call-features.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/page-share.ts",
+      "to": "modules/calls/page-share-state.ts",
+      "names": [
+        "endPageShare",
+        "guestsChanged",
+        "pageShareView"
+      ],
+      "importers": [
+        "modules/calls/call-features.ts"
+      ]
     }
   ],
   "packages": [

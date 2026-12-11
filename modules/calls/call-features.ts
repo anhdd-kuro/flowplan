@@ -28,9 +28,9 @@ export type CallExtrasView = {
 
 export async function callExtrasView(row: CallRow): Promise<CallExtrasView> {
   const { coModeratorsOf } = await import("./store");
-  const { captionsOf, captionsAvailable } = await import("./captions");
+  const { captionsOf, captionsAvailable } = await import("./captions-state");
   const { pollsView } = await import("./polls");
-  const { pageShareView } = await import("./page-share");
+  const { pageShareView } = await import("./page-share-state");
   return {
     coModerators: coModeratorsOf(row),
     captions: captionsOf(row),
@@ -45,7 +45,7 @@ export async function callExtrasView(row: CallRow): Promise<CallExtrasView> {
 // results and the share's end.
 export async function afterCallChange(row: CallRow, ended: boolean) {
   const { noteCallChange } = await import("./history");
-  const { guestsChanged, endPageShare } = await import("./page-share");
+  const { guestsChanged, endPageShare } = await import("./page-share-state");
   const { finishPolls } = await import("./polls");
   await noteCallChange(row, ended);
   // The instance's statistics of calls (modules/admin/comms-stats.ts) – counts only.

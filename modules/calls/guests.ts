@@ -146,7 +146,7 @@ export async function meetingOfGuestLink(token: unknown) {
 export async function hostOfGuestLink(token: unknown): Promise<GuestHost> {
   if (readToken(token, "guest")) return meetingHost(await meetingOfGuestLink(token));
   const t = readToken(token, "call");
-  const { callLinkOf } = await import("./call-guest-link");
+  const { callLinkOf } = await import("./call-link");
   const link = t ? await callLinkOf(t.meeting) : null;
   if (!t || !link || link.nonce !== t.nonce) return fail(404, GUEST_TEXTS.invalid);
   return { kind: "call", id: link!.id, link: link! };

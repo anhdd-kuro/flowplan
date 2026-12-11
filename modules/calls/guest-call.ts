@@ -13,17 +13,17 @@
 // their link ends with that call.
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { callRecordingsTable } from "@/modules/platform/db-schema/call-recordings";
 import { schedGuestsTable } from "@/modules/platform/db-schema/sched-guests";
 import { callGuestConsentsTable } from "./db-schema/call-guest-consents";
 import { deliver } from "./hub";
-import { registerCallExtras } from "./extras";
+import "./guest-extras";
 import { callHasRoom, callMode, SCREENS_FULL, screensFull, videoAllowed } from "@/modules/shared/limits";
 import { delivered, isDirect, overBudget, signalSchema } from "./signal";
 import { iceConfig } from "./turn";
-import { announceCall, callOf, callRow, peerTarget, callViewOf, mediaSchema, RECORDING_CONSENT, STALE_MS, SEEN_EVERY_MS } from "./store";
+import { announceCall, callOf, callRow, peerTarget, callViewOf, mediaSchema, RECORDING_CONSENT, SEEN_EVERY_MS } from "./store";
 import { joinNeedsConsent, type RecordingStatus } from "./media-rules";
 import { all } from "@/modules/platform/db";
 import { hostCall, requireGuest } from "./guests";
@@ -36,24 +36,6 @@ export const GUEST_CALL_TEXTS = {
 const fail = (status: number, message: string): never => {
   throw new HttpError(status, message);
 };
-
-registerCallExtras({
-  list: async (callId) =>
-    (
-      await orm
-        .select({ id: schedGuestsTable.id, name: schedGuestsTable.name, media: schedGuestsTable.media, created_at: schedGuestsTable.created_at })
-        .from(schedGuestsTable)
-        .where(and(eq(schedGuestsTable.call_id, callId), eq(schedGuestsTable.state, "incall"), gte(schedGuestsTable.seen_at, Date.now() - STALE_MS)))
-        .orderBy(asc(schedGuestsTable.created_at))
-    ).map((g) => {
-      let media = { mic: false, cam: false, screen: false };
-      try {
-        const parsed = mediaSchema.safeParse(JSON.parse(g.media || "null"));
-        if (parsed.success) media = parsed.data;
-      } catch {}
-      return { id: g.id, name: g.name, media, joinedAt: Number(g.created_at) };
-    }),
-});
 
 type Auth = { t: unknown; guest: unknown; key: unknown };
 async function inCall(auth: Auth, callId: string, clientId: string) {
