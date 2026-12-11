@@ -1,103 +1,112 @@
-// A standalone import of these modules registered the security-events
-// audit listener (modules/auth/security-events.ts, onAudit in
-// modules/platform/db.ts) as a side effect of the imports they had:
-// ai/settings (and through it ai/quota and ai/admin-rule) reached it
-// via ai/transport and the safe fetch, the journal readers via
-// journal-extras and the safe fetch, and the adminUserIds callers via
-// auth.ts. Cutting the leaf each of them needs (checkAiUrl,
-// journalSettings, adminUserIds) out of those files dropped the
-// registration, so an ordinary import caller on its own lost the
-// security events its audit entries map to (admin.ai in ai/settings,
-// contacts.ldap.import/unsubscribe in contacts/contacts-ldap) – the
-// same loss the registry cut reverted in a7498935c caused and
-// tests/security-standalone.test.ts guards for the safe fetch and the
-// recorder itself. Each target runs in its own child process
-// (tests/helpers/standalone-audit-child.ts), because a registration
-// earned by an earlier import in the same process would mask a loss.
+// A standalone import of a module that audits a security-relevant
+// action must also register the security-events audit listener
+// (modules/auth/security-events.ts, onAudit in modules/platform/db.ts)
+// as a side effect of its own imports, or its audit entries never
+// become security events for a caller that imports only that module.
+// Cutting ai/settings' checkAiUrl out of ai/transport (which reached
+// the listener via the safe fetch) and contacts-ldap's adminUserIds
+// out of auth/auth (which reached it directly) dropped that
+// registration in the reverted cut 7c5d787b8, while the production
+// entry points kept registering it and masked the loss there.
+//
+// Only the two paths with an actual mapped audit contract are guarded:
+// ai/settings audits "admin.ai" and contacts/contacts-ldap audits
+// "contacts.ldap.import"/"contacts.ldap.unsubscribe", both mapped to
+// an admin.settings security event in security-events.ts. Modules
+// whose own audit actions are unmapped (ai/quota's admin.aiQuotas,
+// ai/admin-rule's admin.aiRule, instance-banners' admin.banner.*) or
+// that audit nothing (the journal readers, auth/sso-group-report) get
+// no such guard: pinning their imports would invent a contract.
+//
+// Each case runs in its own child process
+// (tests/helpers/standalone-audit-child.ts) importing only its target
+// and asserts a recorded admin.settings security event from that
+// target's own mapped audit only, against a baseline that records
+// none: for AI settings a rejected non-admin saveInstanceAi followed
+// by an admin save (the public operation audits "admin.ai" itself);
+// for contacts-ldap an unmapped audit emission followed by an
+// isolated "contacts.ldap.import" emission, its public operations
+// needing a contacts database and a live directory. No exact list of
+// registered listeners is asserted, so unrelated listeners may come
+// and go freely.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const TARGETS = [
-  "modules/ai/settings.ts",
-  "modules/ai/quota.ts",
-  "modules/ai/admin-rule.ts",
-  "modules/journal/journal-completed.ts",
-  "modules/journal/journal-day-state.ts",
-  "modules/admin/instance-banners.ts",
-  "modules/auth/sso-group-report.ts",
-  "modules/contacts/contacts-ldap.ts",
-];
+const CASES = [
+  { target: "modules/ai/settings.ts", action: "admin.ai" },
+  { target: "modules/contacts/contacts-ldap.ts", action: "contacts.ldap.import" },
+] as const;
+
+type StandaloneResult = { target: string; action: string; baseline: number; mapped: number; rejected: boolean };
 
 function assertChildIsolated() {
-  const helper = readFileSync("tests/helpers/standalone-audit-child.ts", "utf8");
-  assert.equal(helper.split("await import").length - 1, 1, "the child must import only its target");
+  const helper = readFileSync(join(resolve(import.meta.dirname, ".."), "tests/helpers/standalone-audit-child.ts"), "utf8");
+  assert.equal(
+    helper.split("await import").length - 1,
+    1,
+    "the child must run exactly one dynamic import: its target, after which it may only emit audits",
+  );
+  assert.ok(!helper.includes("auth/security-events"), "the child must not preload the security-events listener");
+  assert.ok(!helper.includes("security-detect"), "the child must not load the detection rules itself");
+  assert.ok(!helper.includes("safe-fetch"), "the child must not load the safe fetch itself");
+  assert.ok(!helper.includes("modules/api/data-steps"), "the child must not load the real data steps, which could mask a lost registration");
   assert.ok(!helper.includes("cleanup"), "the child must not load the test helper");
   assert.ok(!helper.includes("instrumentation"), "the child must not load the server instrumentation");
+  const registeredAt = helper.indexOf("registerDataSteps({");
+  const targetAt = helper.indexOf("await import");
+  assert.ok(registeredAt >= 0 && targetAt > registeredAt, "the child must register its no-op data steps before importing the target");
 }
 
-async function runStandaloneChild(target: string): Promise<{ target: string; handlers: string[] }> {
+function runStandaloneChild({ target, action }: (typeof CASES)[number]): StandaloneResult {
   assertChildIsolated();
+  // This exact recorded path is the only one cleaned up below.
   const dir = mkdtempSync(join(tmpdir(), "flowplan-standalone-audit-"));
   try {
     // A fresh process on its own SQLite data folder: no PostgreSQL or
     // other real database of this test process leaks in.
-    const env: NodeJS.ProcessEnv = { ...process.env, FLOWPLAN_DATA_DIR: dir };
+    const env: NodeJS.ProcessEnv = { ...process.env, FLOWPLAN_DATA_DIR: dir, FLOWPLAN_SECURITY_LOG: "off" };
     delete env.DATABASE_URL;
     delete env.DATABASE_SESSION_URL;
     delete env.FLOWPLAN_PG_SCHEMA;
-    const child = spawn(process.execPath, ["--import", "tsx", "tests/helpers/standalone-audit-child.ts", target], {
-      cwd: resolve(import.meta.dirname, ".."),
-      env,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    let out = "";
-    let err = "";
-    child.stdout.on("data", (chunk) => (out += String(chunk)));
-    child.stderr.on("data", (chunk) => (err += String(chunk)));
-    // Resolved only once the child has ended: on timeout it is killed
-    // first, so the folder is removed in the finally below after it.
-    const outcome = await new Promise<{ code: number | null; error?: Error; timedOut: boolean }>((resolvePromise) => {
-      let settled = false;
-      let timedOut = false;
-      const finish = (code: number | null, error?: Error) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        resolvePromise({ code, error, timedOut });
-      };
-      const timer = setTimeout(() => {
-        timedOut = true;
-        child.kill("SIGKILL");
-      }, 110_000);
-      let spawnError: Error | undefined;
-      child.on("error", (error) => {
-        if (child.pid && child.exitCode === null && child.signalCode === null) {
-          spawnError = error;
-          child.kill("SIGKILL");
-          return;
-        }
-        finish(null, error);
+    // The AI case saves with no provider: no environment default may
+    // supply one (or a key) in this process.
+    for (const key of Object.keys(env)) if (key.startsWith("FLOWPLAN_AI") || key === "OLLAMA_URL") delete env[key];
+    let out: string;
+    try {
+      // Synchronous: returns only once the child has closed with its
+      // output drained to the pipe, and kills it after the timeout.
+      out = execFileSync(process.execPath, ["--import", "tsx", "tests/helpers/standalone-audit-child.ts", target, action], {
+        cwd: resolve(import.meta.dirname, ".."),
+        env,
+        encoding: "utf8",
+        timeout: 60_000,
+        maxBuffer: 1 << 20,
       });
-      child.on("exit", (code) => finish(code, spawnError));
-    });
-    if (outcome.timedOut) throw new Error(`standalone child for ${target} timed out\n${out}\n${err}`);
-    if (outcome.error) throw outcome.error;
-    assert.equal(outcome.code, 0, `standalone child for ${target} failed\n${out}\n${err}`);
+    } catch (error) {
+      const failed = error as { stdout?: string; stderr?: string; status?: number | null };
+      throw new Error(`standalone child for ${target} failed (status ${failed.status})\n${failed.stdout ?? ""}\n${failed.stderr ?? ""}`, { cause: error });
+    }
     const line = out.split("\n").find((l) => l.startsWith("standalone-audit "));
-    assert.ok(line, `no result line for ${target}\n${out}\n${err}`);
-    return JSON.parse(line.slice("standalone-audit ".length)) as { target: string; handlers: string[] };
+    assert.ok(line, `no result line for ${target}\n${out}`);
+    const result = JSON.parse(line.slice("standalone-audit ".length)) as StandaloneResult;
+    assert.equal(result.target, target);
+    assert.equal(result.action, action);
+    return result;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
-test("a standalone import alone registers the security-events audit listener", { timeout: 300_000 }, async () => {
-  for (const target of TARGETS) {
-    const result = await runStandaloneChild(target);
-    assert.deepEqual(result.handlers, ["security-events"], `${target} alone must register security-events`);
-  }
-});
+for (const item of CASES) {
+  test(`a standalone import of ${item.target} alone records its "${item.action}" audit as a security event`, { timeout: 120_000 }, () => {
+    const result = runStandaloneChild(item);
+    if (item.target === "modules/ai/settings.ts")
+      assert.equal(result.rejected, true, `${item.target}: the non-admin save must be rejected before auditing`);
+    assert.equal(result.baseline, 0, `${item.target}: the baseline must record no admin.settings event for its mapped action`);
+    assert.ok(result.mapped >= 1, `${item.target}: its "${item.action}" audit must record an admin.settings security event`);
+  });
+}
