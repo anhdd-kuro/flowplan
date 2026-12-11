@@ -9662,44 +9662,6 @@ body:has(.public-page:not(.public-wide) .public-embed) {
   margin: 0;
   padding: 7px;
 }
-/* Properties in the events of external calendars (#844). */
-.event-text-picker h4 {
-  margin: 12px 0 6px;
-  font-size: var(--text-sm);
-}
-.event-text-list {
-  list-style: none;
-  margin: 0 0 8px;
-  padding: 0;
-}
-.event-text-list li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 0;
-}
-.event-text-list li.dragging {
-  opacity: 0.5;
-}
-.event-text-list .event-text-grip {
-  color: var(--muted);
-  cursor: grab;
-  flex: none;
-}
-.event-text-list .event-text-name {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.event-text-add {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-.event-text-preview {
-  overflow-wrap: anywhere;
-}
 .field-error {
   font-size: var(--text-sm);
   margin: 7px 0;
@@ -19280,20 +19242,6 @@ button.task-assignee {
   pointer-events: none;
 }
 
-.calendar-subscribe {
-  display: grid;
-  gap: 14px;
-}
-.calendar-subscribe label {
-  display: grid;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-}
-.calendar-subscribe input {
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
 .calendar-subscribe-actions {
   display: flex;
   flex-wrap: wrap;
@@ -24386,23 +24334,6 @@ h3 .block-reactions {
   font-size: 11px;
 }
 
-/* ---------- CalDAV (modules/calendar/ui/calendar-subscribe.tsx) ---------- */
-.caldav-sync {
-  display: grid;
-  gap: 10px;
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
-.caldav-sync h3 {
-  margin: 0;
-  font-size: 15px;
-}
-.caldav-sync label {
-  display: grid;
-  gap: 4px;
-  font-size: 13px;
-}
 .diff-restore {
   float: right;
   margin-left: 10px;
@@ -25251,38 +25182,6 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
 .integration-secret code {
   flex: 1 1 200px;
   min-width: 0;
-}
-/* Kalender & Issues */
-.calendar-sync-mapping {
-  display: block;
-}
-/* A sync's error as a block of its own below its line, not a box laid
-   over the text (#968). */
-.error.calendar-sync-error {
-  display: block;
-  margin: 4px 0 0;
-  padding: 8px 10px;
-  overflow-wrap: anywhere;
-}
-.calendar-sync-unsynced {
-  display: block;
-  font-size: 13px;
-}
-.calendar-sync-mapping-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-/* The syncs of a database in its "Kalender-Sync" dialog (#964). */
-.calendar-sync-current {
-  display: grid;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-.calendar-sync-current p {
-  margin: 0;
 }
 /* Web-Clipper: the file button keeps its icon beside the text. */
 .settings-body label.button.file-label {

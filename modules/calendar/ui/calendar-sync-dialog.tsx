@@ -155,7 +155,7 @@ function CalendarSyncDialog({ pageId, fields, views }: { pageId: string; fields:
       t("Verbunden und synchronisiert.", "Connected and synced."),
     );
   return (
-    <div className="calendar-subscribe">
+    <div className="display-grid gap-3.5">
       <p className="muted">
         {t(
           "Termine dieser Ansicht erscheinen in deinem Kalender, und was du dort anlegst, verschiebst, umbenennst oder löschst, landet hier – alle zehn Minuten. Die Beschreibung des Termins zeigt das Dokument des Eintrags als Text; änderst du sie im Kalender, bleibt das Dokument, wie es ist. Ändern beide Seiten denselben Termin, gewinnt die spätere Änderung. Nur Einträge, die du bearbeiten darfst, werden synchronisiert.",
@@ -164,8 +164,8 @@ function CalendarSyncDialog({ pageId, fields, views }: { pageId: string; fields:
       </p>
       {/* Every sync of this database with its controls, whichever view is picked below (#964). */}
       {here.map((m) => (
-        <div key={m.id} className="calendar-sync-current" data-mapping={m.id}>
-          <p className="small">
+        <div key={m.id} className="calendar-sync-current display-grid gap-1.5 rounded-[0.5rem] border border-border px-3 py-2.5" data-mapping={m.id}>
+          <p className="small m-0">
             <strong>{m.viewMissing ? t("Gelöschte Ansicht", "Deleted view") : m.viewName || viewName(m.viewId)}</strong> → {m.calendarName || m.calendarId} · {m.events}{" "}
             {t("Termine", "events")} · {t("zuletzt", "last")} {syncedAt(m.lastSyncAt)}
           </p>
@@ -201,7 +201,7 @@ function CalendarSyncDialog({ pageId, fields, views }: { pageId: string; fields:
         </>
       ) : (
         <>
-          <label>
+          <label className="display-grid gap-1.5 text-[0.8125rem] font-semibold">
             {t("Ansicht", "View")}
             <Select value={viewId} onChange={(e) => chooseView(e.target.value)} aria-label={t("Ansicht", "View")}>
               {dated.map((v) => (
@@ -211,7 +211,7 @@ function CalendarSyncDialog({ pageId, fields, views }: { pageId: string; fields:
               ))}
             </Select>
           </label>
-          <label>
+          <label className="display-grid gap-1.5 text-[0.8125rem] font-semibold">
             {t("Konto", "Account")}
             <Select value={connectionId} onChange={(e) => setConnectionId(e.target.value)} aria-label={t("Konto", "Account")}>
               {status.connections.map((c) => (
@@ -221,7 +221,7 @@ function CalendarSyncDialog({ pageId, fields, views }: { pageId: string; fields:
               ))}
             </Select>
           </label>
-          <label>
+          <label className="display-grid gap-1.5 text-[0.8125rem] font-semibold">
             {t("Kalender", "Calendar")}
             <Select value={calendarId} disabled={!calendars?.length} onChange={(e) => setCalendarId(e.target.value)} aria-label={t("Kalender", "Calendar")}>
               {(calendars || []).map((c) => (
@@ -233,8 +233,8 @@ function CalendarSyncDialog({ pageId, fields, views }: { pageId: string; fields:
           </label>
           {taken ? (
             // Not a dead end (#964): say where the calendar is synced and offer to move it here.
-            <div className="calendar-sync-current" role="note">
-              <p className="small">
+            <div className="calendar-sync-current display-grid gap-1.5 rounded-[0.5rem] border border-border px-3 py-2.5" role="note">
+              <p className="small m-0">
                 {t(`Dieser Kalender wird schon mit ${where(taken)} synchronisiert.`, `This calendar is already synced with ${where(taken)}.`)}
               </p>
               <MappingStatus mapping={taken} />

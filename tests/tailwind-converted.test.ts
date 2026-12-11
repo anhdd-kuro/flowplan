@@ -7,10 +7,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { checkRepo, COMPONENT_FOLDER, folderOf, ignoredConverted, keyViolations, lintFolders, restyleProblems, parseJsonc, prefixViolations, pxValues, REQUIRED_RULES, sourceFolders, sourceProblems, strayTargets } from "../scripts/modules/tailwind-converted.mjs";
+import { cssRewritesOf, cssRulesOf } from "../.claude/skills/sync-upstream/css-rules.mjs";
 
 // The rules of REQUIRED_RULES at "error": what a converted path needs.
 const ALL_ON = Object.fromEntries(REQUIRED_RULES.map((name) => [name, "error"]));
@@ -180,6 +181,22 @@ test("a rule using a converted class prefix is reported, except in the entry's o
     "app/globals.css: @media (max-width: 600px) › .page .html-viewer-frame uses .html-viewer-frame, converted to Tailwind (modules/viewers/ui/html-viewer.css → modules/viewers/ui/html-viewer.tsx, modules/ui/ui/tailwind.css)",
   ]);
   assert.deepEqual(prefixViolations(sheets, [{ ...VIEWERS, prefixes: [] }]), []);
+});
+
+test("the calendar wizard's cw- rewrite is a prefix, so a future cw-* rule is caught", () => {
+  const rewrites = JSON.parse(readFileSync(".claude/skills/sync-upstream/rewrites.json", "utf8")).rewrites;
+  const cw = rewrites.find((r) => r.from === "modules/scheduling/ui/scheduling-wizards.css" && r.names?.includes(".cw-field"));
+  assert.ok(cw, "the cw entry is present");
+  assert.deepEqual(cw.prefixes, ["cw-"]);
+  assert.ok(!cw.classes?.includes("cw-"), 'an exact "cw-" class token matches no rule');
+  // A cw-* rule upstream has not added yet: covered by the prefix, in its own
+  // sheet (port list) and anywhere else (prefix guard), except the entry's CSS target.
+  const unseen = cssRulesOf(".cw-unseen-step { display: grid }\n")[0];
+  assert.ok(cssRewritesOf([cw], cw.from, unseen).includes(cw));
+  assert.equal(prefixViolations([{ path: "app/globals.css", text: ".cw-unseen-step { display: grid }\n" }], [cw]).length, 1);
+  assert.deepEqual(prefixViolations([{ path: "modules/ui/ui/tailwind.css", text: ".cw-unseen-step { display: grid }\n" }], [cw]), []);
+  const known = cssRulesOf(".cw-field { margin: 0 }\n")[0];
+  assert.ok(cssRewritesOf([cw], cw.from, known).includes(cw));
 });
 
 test("no-restyle is an error in converted code and off in the components' folder", () => {

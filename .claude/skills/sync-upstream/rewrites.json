@@ -11809,9 +11809,10 @@
       ],
       "to": [
         "modules/scheduling/ui/meeting-wizard.tsx",
+        "modules/calendar/ui/calendar-wizard.tsx",
         "modules/scheduling/ui/scheduling-wizards.css"
       ],
-      "note": "Tailwind (U4+): the steps of \"Meeting planen\" (meeting-wizard.tsx: STEP, LIST; the switch row, the recording note, the poll badge, the card's proposals and agenda) are utilities. Grouped rules split: the cw-* half stays in scheduling-wizards.css as .cw-kind, .cw-address, .cw-sync, .cw-place, .cw-signin; .cw-field; .cw-kinds; @media (max-width: 600px) › .calendar-wizard .wizard-tiles and .calendar-wizard input, .calendar-wizard select. Kept for both wizards: .mw-summary, .mw-card, .mw-card-title, .mw-card dl/dt/dd, .mw-note, .mw-summary.full. 999px → rounded-full; 8px radius → 0.5rem; 13px → text-md."
+      "note": "Tailwind (U4+): the steps of \"Meeting planen\" (meeting-wizard.tsx: STEP, LIST; the switch row, the recording note, the poll badge, the card's proposals and agenda) are utilities. The grouped field, fieldset and phone rules now live in their respective wizard components. Kept for both wizards: .mw-summary, .mw-card, .mw-card-title, .mw-card dl/dt/dd, .mw-note, .mw-summary.full. 999px → rounded-full; 8px radius → 0.5rem; 13px → text-md."
     },
     {
       "from": "modules/issues/issue-sync.ts",
@@ -19505,6 +19506,119 @@
         "modules/shared/each-async.ts"
       ],
       "note": "Untangle: the concurrency-limited map is mapLimited in shared/each-async.ts (one copy with summarize.ts); its lanes keep taking items after a failure, unlike forEachLimited."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".event-text-picker h4",
+        ".event-text-list",
+        ".event-text-list li",
+        ".event-text-list li.dragging",
+        ".event-text-list .event-text-grip",
+        ".event-text-list .event-text-name",
+        ".event-text-add",
+        ".event-text-preview"
+      ],
+      "classes": [
+        "event-text-picker",
+        "event-text-list",
+        "event-text-grip",
+        "event-text-name",
+        "event-text-add",
+        "event-text-preview"
+      ],
+      "to": [
+        "modules/calendar/ui/calendar-event-settings.tsx"
+      ],
+      "note": "The event property pickers own their ordered rows, drag feedback, preview and add controls."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".calendar-subscribe",
+        ".calendar-subscribe label",
+        ".calendar-subscribe input"
+      ],
+      "classes": [
+        "calendar-subscribe"
+      ],
+      "to": [
+        "modules/calendar/ui/calendar-subscribe.tsx",
+        "modules/calendar/ui/calendar-sync-dialog.tsx"
+      ],
+      "note": "The subscription and sync dialogs own their grids and fields. Contacts also uses the shared calendar-subscribe-actions row."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".caldav-sync",
+        ".caldav-sync h3",
+        ".caldav-sync label"
+      ],
+      "classes": [
+        "caldav-sync"
+      ],
+      "to": [
+        "modules/calendar/ui/calendar-subscribe.tsx",
+        "modules/contacts/ui/contacts.tsx"
+      ],
+      "note": "The CalDAV access panel and the contacts address-book panel own their divider and field spacing. Shared copy-field keeps its input sizing."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".calendar-sync-mapping",
+        ".error.calendar-sync-error",
+        ".calendar-sync-unsynced",
+        ".calendar-sync-mapping-actions",
+        ".calendar-sync-current",
+        ".calendar-sync-current p"
+      ],
+      "classes": [
+        "calendar-sync-mapping",
+        "calendar-sync-error",
+        "calendar-sync-unsynced",
+        "calendar-sync-mapping-actions",
+        "calendar-sync-current"
+      ],
+      "to": [
+        "modules/calendar/ui/calendar-connections.tsx",
+        "modules/calendar/ui/calendar-mapping-status.tsx",
+        "modules/calendar/ui/calendar-sync-dialog.tsx"
+      ],
+      "note": "Account mappings and sync cards own their spacing and wrapping. calendar-sync-current remains a browser hook."
+    },
+    {
+      "from": "modules/scheduling/ui/scheduling-wizards.css",
+      "names": [
+        ".cw-kind, .cw-address, .cw-sync, .cw-place, .cw-signin",
+        ".cw-field",
+        ".cw-field small",
+        ".cw-kinds",
+        ".cw-kinds legend",
+        ".cw-kinds .assistant-tile[data-disabled]",
+        ".cw-quick",
+        ".cw-test",
+        ".cw-ok",
+        ".cw-note",
+        ".cw-facts",
+        ".cw-facts > div",
+        ".cw-facts dt",
+        ".cw-facts dd",
+        ".cw-done p",
+        ".cw-done p svg",
+        "@media (max-width: 600px) › .cw-facts > div",
+        "@media (max-width: 600px) › .calendar-wizard .wizard-tiles",
+        "@media (max-width: 600px) › .calendar-wizard input, .calendar-wizard select"
+      ],
+      "prefixes": [
+        "cw-"
+      ],
+      "to": [
+        "modules/calendar/ui/calendar-wizard.tsx",
+        "modules/ui/ui/tailwind.css"
+      ],
+      "note": "Calendar steps, fields, facts and results use utilities. calendar-narrow retains the inclusive 600px cutoff. Shared meeting summary, workspace tiles, hints and completion styling remain in their stylesheets."
     }
   ]
 }

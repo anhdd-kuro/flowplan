@@ -79,12 +79,12 @@ export function CalendarConnections({ onError }: { onError: (message: string) =>
               <>
                 {mappings.length === 0 && t("Noch keine Ansicht verbunden.", "No view connected yet.")}
                 {mappings.map((m) => (
-                  <span key={m.id} className="calendar-sync-mapping">
+                  <span key={m.id} className="block">
                     {m.pageTitle}
                     {m.viewName && ` · ${m.viewName}`} → {m.calendarName || m.calendarId} · {t("zuletzt", "last")} {syncedAt(m.lastSyncAt)}{" "}
                     <MappingStatus mapping={m} />
                     {/* Here too, for a database that is gone, locked or no longer editable (#964). */}
-                    <span className="calendar-sync-mapping-actions">
+                    <span className="flex flex-wrap gap-3">
                       {mappingState(m) !== "paused" && (
                         <button type="button" className="text-button" disabled={busy} onClick={() => void run({ id: m.id })}>
                           {t("Jetzt synchronisieren", "Sync now")}
@@ -96,7 +96,7 @@ export function CalendarConnections({ onError }: { onError: (message: string) =>
                     </span>
                   </span>
                 ))}
-                {c.lastError && <span className="error calendar-sync-error">{serverMessage(c.lastError)}</span>}
+                {c.lastError && <span className="error mx-0 mt-1 mb-0 block wrap-anywhere px-2.5 py-2">{serverMessage(c.lastError)}</span>}
               </>
             }
           >

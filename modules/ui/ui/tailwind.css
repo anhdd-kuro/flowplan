@@ -197,6 +197,9 @@
   --color-heat: color-mix(in srgb, var(--blue) calc(var(--heat, 0) * 45%), transparent);
 }
 
+/* Calendar wizard keeps its original inclusive phone cutoff. */
+@custom-variant calendar-narrow (@media (width <= 600px));
+
 /* Comments (unit U4+, modules/comments/ui): a thread's colour line (from the
  * [data-comment-color] properties of app/comment-margin.css, yellow without
  * one); the panel's padding on a phone, at 600px and below as the old CSS
@@ -1812,6 +1815,12 @@
 @source "../../whiteboards/ui/draft-field.tsx";
 @source "../../drawio/ui/drawio-editor.tsx";
 @source "../../calendar/ui/caldav-profile.tsx";
+@source "../../calendar/ui/calendar-connections.tsx";
+@source "../../calendar/ui/calendar-event-settings.tsx";
+@source "../../calendar/ui/calendar-mapping-status.tsx";
+@source "../../calendar/ui/calendar-subscribe.tsx";
+@source "../../calendar/ui/calendar-sync-dialog.tsx";
+@source "../../calendar/ui/calendar-wizard.tsx";
 
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";

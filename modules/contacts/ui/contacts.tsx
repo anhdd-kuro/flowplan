@@ -709,7 +709,7 @@ function CardDavDialog({ pageId, active, onClose, onChange }: { pageId: string; 
     }
   }, [link]);
   const field = (label: string, value: string) => (
-    <label>
+    <label className="display-grid gap-1 text-[0.8125rem]">
       {label}
       <span className="copy-field">
         <input readOnly value={value} onFocus={(e) => e.currentTarget.select()} />
@@ -721,7 +721,7 @@ function CardDavDialog({ pageId, active, onClose, onChange }: { pageId: string; 
   );
   return (
     <Modal sheet open title={t("Als Adressbuch abonnieren", "Subscribe as address book")} onClose={onClose}>
-      <section className="caldav-sync">
+      <section className="mt-4.5 display-grid gap-2.5 border-t border-border pt-4">
         <p className="muted small">
           {t(
             "Die Kontakte erscheinen in Apple Kontakte, Thunderbird oder DAVx⁵ (Android) – nur lesend: Änderungen machst du hier in Flowplan. Du siehst dort nur, was du hier lesen darfst.",
