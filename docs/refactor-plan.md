@@ -372,6 +372,7 @@ Làm theo từng module, mỗi module một commit.
   - [x] U4+ `settings`, phần 6f (sự kiện giám sát): tổng quan và tab bảo mật dùng chung danh sách Tailwind và bảng màu biểu tượng với ô sức khỏe. 5 state kiểm tra bốn mức trạng thái, giao diện tối, điện thoại, danh sách rỗng và bộ lọc lỗi. Trên điện thoại, chữ trong hàng 13 → 15px, mô tả và thời gian 12 → 14px theo §4.
   - [x] U4+ `whiteboards`, phần 11 (thẻ xem trước trang): chuyển 10 key CSS sang Tailwind. Giữ hook cho bản xuất SVG và ba rule của nội dung tài liệu. Chín state kiểm tra trạng thái tải/quyền đọc, thẻ được chọn, canvas sáng trong giao diện tối và cỡ chữ điện thoại.
   - [x] U4+ `settings`, phần 6g (lịch sử khởi động lại): chuyển 5 rule riêng của bộ lọc, thời điểm, log và badge sang `admin/monitoring-restarts.tsx`. Giữ CSS dùng chung với danh sách lỗi và trung tâm bảo mật. A/B gồm danh sách, hàng mở rộng, bộ lọc, giao diện tối và điện thoại.
+  - [x] U4+ `whiteboards`, phần 12 (video nhúng trên bảng): chuyển 8 rule riêng của trình phát sang Tailwind. Giữ khung SVG và thanh kéo dùng chung với PDF. Năm state kiểm tra hover, focus bàn phím, điện thoại và iframe sau khi đồng ý tải.
   - [ ] U4+ từng module theo thứ tự §8 của `docs/research/tailwind-v4.md`.
   - [ ] Module nóng (`calls`, `chat`, `scheduling`, `databases`, `app-shell`, `tasks`, `screens`, `settings`, `documents`, `whiteboards`…): owner quyết 2026-12-10 đổi luôn (phạm vi A đầy đủ), chấp nhận port tay CSS/JSX của upstream qua `rewrites.json`. Làm sau danh sách §8.
 

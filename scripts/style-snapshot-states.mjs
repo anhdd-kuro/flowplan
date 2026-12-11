@@ -1568,9 +1568,51 @@ const playerPrepare = async (command, ids, admin) => {
   ids.playerBoardId = board.id;
 };
 const PAGE_CARD_PAGES = ["Page preview board", "Page preview document"];
+const embedSrc = "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ";
+const embedBoardTitle = "Embedded player preview";
+const embedPrepare = async (command, ids, admin) => {
+  if (ids.embedBoardId) return;
+  await purgeFixtures(command, admin, [embedBoardTitle]);
+  const board = await command({ action: "page.create", workspaceId: ids.workspaceId, spaceId: ids.spaceId, kind: "whiteboard", title: embedBoardTitle });
+  const { whiteboard } = await (await admin.api.get(`/api/pages/${board.id}`)).json();
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, Buffer.from(whiteboard.state, "base64"));
+  const before = Y.encodeStateVector(doc);
+  doc.getMap("items").set("video", new Y.Map(Object.entries({ type: "embed", x: 0, y: 0, w: 300, h: 180, text: "Embedded video preview", src: embedSrc })));
+  await command({ action: "whiteboard.sync", pageId: board.id, generation: whiteboard.generation, update: Buffer.from(Y.encodeStateAsUpdate(doc, before)).toString("base64") });
+  ids.embedBoardId = board.id;
+};
+const embedState = (mode) => async (page, ctx) => {
+  let requests = 0;
+  await page.route(embedSrc, (route) => {
+    requests++;
+    return route.fulfill({ contentType: "text/html", body: '<body data-fixture="player" style="background:#000"></body>' });
+  });
+  await go(page, ctx, `#page=${ctx.ids.embedBoardId}`);
+  const item = page.locator('.wb-item[data-item="video"]');
+  const load = item.locator('[data-wb-embed="load"]');
+  await visible(load);
+  if (requests || await item.locator("iframe").count()) throw new Error("Player loaded before consent");
+  if (mode.startsWith("live")) {
+    await load.click();
+    const frame = item.locator("iframe");
+    await visible(frame);
+    await frame.contentFrame().locator('body[data-fixture="player"]').waitFor({ state: "attached" });
+    if (requests !== 1 || await frame.getAttribute("sandbox") !== "allow-scripts allow-same-origin allow-presentation")
+      throw new Error("Expected one sandboxed player");
+  }
+  if (mode.endsWith("focus")) {
+    const button = item.locator("button");
+    await page.keyboard.press("Tab");
+    await button.focus();
+    await visible(button.and(page.locator(":focus-visible")));
+  } else if (mode === "hover") await load.hover();
+  await settle(page);
+};
 const pageCardPrepare = async (command, ids, admin) => {
   if (ids.pageCardBoardId) return;
-  await purgeFixtures(command, admin, PAGE_CARD_PAGES);
+  await purgeFixtures(command, admin, [...PAGE_CARD_PAGES, embedBoardTitle]);
+  delete ids.embedBoardId;
   const where = { workspaceId: ids.workspaceId, spaceId: ids.spaceId };
   const board = await command({ action: "page.create", ...where, kind: "whiteboard", title: PAGE_CARD_PAGES[0] });
   const page = await command({ action: "page.create", ...where, kind: "document", title: PAGE_CARD_PAGES[1] });
@@ -7433,6 +7475,10 @@ export const STATES = [
   // import with a preview and a skipped line, the timeline editor with its own
   // bars or bound to a database, the style bar's "On click"; dark, and on
   // phones (sheets; the editor's narrow rows).
+  ...["focus", "hover", "phone", "live-focus", "live-phone"].map((mode) => ({
+    name: `wb-embed-${mode}`, locale: "en-US", dark: mode === "live-phone", phone: mode.endsWith("phone"),
+    prepare: embedPrepare, open: embedState(mode),
+  })),
   ...["ready", "selected", "light-canvas", "locked", "loading", "encrypted", "denied", "empty", "phone"].map((mode) => ({
     name: `wb-pagecard-${mode}`, locale: "en-US", dark: mode === "light-canvas" || mode === "locked",
     phone: mode === "phone", prepare: pageCardPrepare, open: pageCardState(mode),
@@ -7673,8 +7719,8 @@ export const STATES = [
       // left; the rack states' own device first (it needs their board).
       await aiOff(command);
       await purgeRackTemplates(admin, ids.rackBoardId);
-      await purgeFixtures(command, admin, [...MODERATION_PAGES, ...DIAGRAM_PAGES, ...PAGE_CARD_PAGES, playerBoardTitle, "Connected table", ...RACK_PAGES]);
-      for (const key of ["moderationId", "diagramBoardId", "diagramDataId", "rackBoardId", "connectedTableId", "pageCardBoardId", "pageCardDocId"]) delete ids[key];
+      await purgeFixtures(command, admin, [...MODERATION_PAGES, ...DIAGRAM_PAGES, ...PAGE_CARD_PAGES, playerBoardTitle, embedBoardTitle, "Connected table", ...RACK_PAGES]);
+      for (const key of ["moderationId", "diagramBoardId", "diagramDataId", "rackBoardId", "connectedTableId", "pageCardBoardId", "pageCardDocId", "embedBoardId"]) delete ids[key];
       // The administration's states above undone: the account back, banners and maintenance gone.
       inDatabase(admin, (db) => db.prepare("UPDATE users SET demo_until=NULL").run());
       for (const banner of (await adminOps(admin, { action: "banners.list" })).banners) await adminOps(admin, { action: "banners.delete", id: banner.id });

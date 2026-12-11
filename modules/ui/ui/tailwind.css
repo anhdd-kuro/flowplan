@@ -1454,6 +1454,12 @@
 @theme inline reference {
   /* The Frames panel is 300px wide with a 12px inset and a 12px gap. */
   --spacing-wb-frames-clearance: calc(324px + var(--wb-inset-right, 0px));
+  --background-image-wb-embed-preview: radial-gradient(circle at 50% 35%, #374151, #1f2937 70%);
+  --color-wb-embed-ink: #1f2937;
+  --color-wb-embed-provider: #ced4da;
+  --color-wb-embed-note: #adb5bd;
+  --color-wb-embed-hover: #e7f5ff;
+  --color-wb-embed-bar: #111827;
   --color-wb-page-line: #e9ecef;
   --color-wb-page-note: #868e96;
   --color-wb-minimap: #f8f9fa;
@@ -1693,6 +1699,7 @@
 @source "../../whiteboards/ui/rack-cable.tsx";
 @source "../../whiteboards/ui/arrange-styles.ts";
 @source "../../whiteboards/ui/zoom-styles.ts";
+@source "../../whiteboards/ui/embed-item.tsx";
 @source "../../whiteboards/ui/minimap.tsx";
 @source "../../whiteboards/ui/page-card-styles.ts";
 @source "../../whiteboards/ui/page-card-doc.tsx";

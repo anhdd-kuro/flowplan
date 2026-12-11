@@ -131,46 +131,6 @@ a.wb-mention:hover {
   color: #ffffff;
   font-size: 13px;
 }
-.wb-embed-preview {
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 14px;
-  text-align: center;
-  background: radial-gradient(circle at 50% 35%, #374151, #1f2937 70%);
-}
-.wb-embed-preview small {
-  color: #ced4da;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 11px;
-}
-.wb-embed-preview strong {
-  font-size: 15px;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.wb-embed-load {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #1f2937;
-  font-weight: 600;
-  cursor: pointer;
-}
-.wb-embed-load:hover {
-  background: #e7f5ff;
-}
-.wb-embed-note {
-  font-size: 11px;
-  color: #adb5bd;
-  max-width: 320px;
-}
 .wb-embed-bar {
   display: flex;
   align-items: center;
@@ -188,9 +148,6 @@ a.wb-mention:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.wb-embed-live .wb-embed-bar {
-  background: #111827;
-}
 .wb-embed-bar button {
   display: inline-flex;
   padding: 3px;
@@ -200,12 +157,6 @@ a.wb-mention:hover {
 }
 .wb-embed-bar button:hover:not(:disabled) {
   background: #ffffff22;
-}
-.wb-embed iframe {
-  flex: 1;
-  width: 100%;
-  border: 0;
-  background: #000000;
 }
 .wb-pdf {
   display: flex;
