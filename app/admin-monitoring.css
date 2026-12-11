@@ -85,24 +85,6 @@
 }
 
 /* ---------- Errors in detail: one row per kind, opened in place ---------- */
-.mon-errors-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  margin: 0 0 8px;
-  font-size: 13px;
-}
-.mon-errors-slot {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 4px 2px 10px;
-  border: 1px solid color-mix(in srgb, var(--blue) 40%, var(--border));
-  border-radius: 999px;
-  background: var(--blue-light);
-  color: var(--text);
-}
 .mon-errors {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -164,21 +146,6 @@
 }
 .mon-error-main small {
   font-size: 12px;
-}
-.mon-error-count {
-  display: grid;
-  justify-items: end;
-  gap: 2px;
-  width: 92px;
-}
-.mon-error-count strong {
-  font-size: 17px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.mon-error-trend {
-  display: block;
-  width: 92px;
 }
 .mon-error-body {
   display: grid;
@@ -265,26 +232,8 @@
   .mon-error-what {
     white-space: normal;
   }
-  .mon-error-count {
-    grid-auto-flow: column;
-    justify-content: start;
-    align-items: center;
-    width: auto;
-    gap: 10px;
-  }
 }
-/* Reporting an error (monitoring-errors.tsx, error-issue-dialog.tsx): its
-   marks in the row, the digest's switch below the list, the issue preview. */
-.mon-error-marks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.mon-error-digest {
-  margin-top: 12px;
-  padding-top: 4px;
-  border-top: 1px solid var(--border);
-}
+/* Reporting an error (error-issue-dialog.tsx): the issue preview. */
 .error-issue {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
