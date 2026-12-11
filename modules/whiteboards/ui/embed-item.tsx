@@ -9,7 +9,7 @@
 import { useSyncExternalStore } from "react";
 import { Play, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { PdfBoardPage } from "./pdf-board-page";
+import { EMBED_BAR, EMBED_BAR_BUTTON, PdfBoardPage } from "./pdf-board-page";
 import { EMBED_ALLOW, EMBED_SANDBOX, boardEmbed, linkPreviewSchema } from "@/modules/whiteboards/whiteboard-embeds";
 import type { WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import { LinkCardShape } from "./link-card";
@@ -80,9 +80,9 @@ export function EmbedShape({ item, transform, interactive = true }: { item: Whit
       <foreignObject width={w} height={h}>
         {on && interactive ? (
           <div className="wb-embed">
-            <div className="wb-embed-bar bg-wb-embed-bar bg-position-[initial]">
-              <span>{embed.provider}</span>
-              <button type="button" data-wb-embed="unload" aria-label={t("Einbettung schließen", "Close embed")} title={t("Schließen", "Close")}>
+            <div className={`${EMBED_BAR} bg-wb-embed-bar bg-position-[initial]`}>
+              <span className="min-w-0 flex-1 truncate">{embed.provider}</span>
+              <button type="button" className={`${EMBED_BAR_BUTTON} hover-any:enabled:bg-wb-embed-bar-hover hover-any:enabled:bg-position-[initial]`} data-wb-embed="unload" aria-label={t("Einbettung schließen", "Close embed")} title={t("Schließen", "Close")}>
                 <X size={13} />
               </button>
             </div>

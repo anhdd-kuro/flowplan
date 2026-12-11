@@ -1624,6 +1624,67 @@ const richState = (mode) => async (page, ctx) => {
   }
   await settle(page);
 };
+const pdfBoardTitle = "Annotated board PDF";
+const pdfDocumentTitle = "Embedded board PDF";
+const pdfPrepare = async (command, ids, admin) => {
+  if (ids.pdfBoardId) return;
+  await purgeFixtures(command, admin, [pdfDocumentTitle, pdfBoardTitle]);
+  const where = { workspaceId: ids.workspaceId, spaceId: ids.spaceId };
+  const board = await command({ action: "page.create", ...where, kind: "whiteboard", title: pdfBoardTitle });
+  const { whiteboard } = await (await admin.api.get(`/api/pages/${board.id}`)).json();
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, Buffer.from(whiteboard.state, "base64"));
+  const before = Y.encodeStateVector(doc);
+  doc.getMap("items").set("pdf", new Y.Map(Object.entries({
+    type: "embed", x: 0, y: 0, w: 240, h: 190, text: "Notes.pdf", src: "/api/files/snapshot-board-pdf",
+  })));
+  await command({ action: "whiteboard.sync", pageId: board.id, generation: whiteboard.generation, update: Buffer.from(Y.encodeStateAsUpdate(doc, before)).toString("base64") });
+  const document = await command({ action: "page.create", ...where, kind: "document", title: pdfDocumentTitle });
+  const { generation } = await (await admin.api.get(`/api/pages/${document.id}`)).json();
+  const { htmlState } = await import("../modules/document-model/document-server.ts");
+  const html = `<div data-whiteboard="${board.id}" data-whiteboard-height="300"></div>`;
+  await command({ action: "document.sync", ...where, pageId: document.id, generation, update: Buffer.from(htmlState(html)).toString("base64") });
+  Object.assign(ids, { pdfBoardId: board.id, pdfDocumentId: document.id });
+};
+const pdfState = (mode) => async (page, ctx) => {
+  const { samplePdf } = await import("../tests/helpers/pdf.ts");
+  const failed = mode.endsWith("failed");
+  const embedded = mode.startsWith("static");
+  const src = "**/api/files/snapshot-board-pdf";
+  await page.route(src, route => route.fulfill(failed ? { status: 404 } : {
+    contentType: "application/pdf", body: samplePdf(["First", "Second"]),
+  }));
+  await page.route(src + "/ink", route => route.fulfill({ json: { version: 1, doc: {
+    format: "flowplan-ink", version: 1, unit: "pt",
+    pages: { "1": [{ id: "red", type: "pen", color: "#e03131", width: 30, points: [100, 300, 0.5, 500, 300, 0.5] }] },
+  } } }));
+  // Keep navigation and ink toggles local to each snapshot. AAA= encodes an empty Yjs update.
+  await page.route("**/api/command", route => route.request().postDataJSON()?.action === "whiteboard.sync"
+    ? route.fulfill({ json: { state: "AAA=", presence: [] } }) : route.fallback());
+  await go(page, ctx, `#page=${embedded ? ctx.ids.pdfDocumentId : ctx.ids.pdfBoardId}`);
+  const pdf = page.locator(embedded ? ".wb-static .wb-pdf" : ".wb-item .wb-pdf").first();
+  if (failed) {
+    await visible(pdf.getByText("PDF not available", { exact: true }));
+  } else {
+    await visible(pdf.locator("canvas[data-drawn]"));
+    if (embedded) {
+      if (await pdf.locator("button").count()) throw new Error("Static PDF has controls");
+    } else {
+      await visible(pdf.locator('[data-wb-pdf=ink][aria-pressed=true]'));
+      await visible(pdf.locator("[data-wb-pdf=prev]:disabled"));
+      if (mode === "last") {
+        await pdf.locator("[data-wb-pdf=next]").click();
+        await visible(pdf.locator("[data-wb-pdf=next]:disabled"));
+        await visible(pdf.getByText("2/2", { exact: true }));
+      } else if (mode === "hover") await pdf.locator("[data-wb-pdf=next]").hover();
+      else if (mode === "ink-off") {
+        await pdf.locator("[data-wb-pdf=ink]").click();
+        await visible(pdf.locator('[data-wb-pdf=ink][aria-pressed=false]'));
+      }
+    }
+  }
+  await settle(page);
+};
 const embedSrc = "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ";
 const embedBoardTitle = "Embedded player preview";
 const embedPrepare = async (command, ids, admin) => {
@@ -7886,6 +7947,10 @@ export const STATES = [
   { name: "wb-arrange-table", locale: "en-US", prepare: connectedTablePrepare, open: (p, c) => connectedTableMenu(p, c, false) },
   { name: "wb-arrange-layout-focus", locale: "en-US", prepare: connectedTablePrepare, open: (p, c) => connectedTableMenu(p, c, true) },
   { name: "wb-arrange-disabled", locale: "en-US", prepare: disabledArrangePrepare, open: disabledArrangeAction },
+  ...["ready", "hover", "last", "ink-off", "failed", "static", "static-failed", "phone"].map((mode) => ({
+    name: `wb-pdf-${mode}`, locale: "en-US", dark: mode === "ink-off", phone: mode === "phone",
+    prepare: pdfPrepare, open: pdfState(mode),
+  })),
   // The account's look last: they change what every later state sees.
   {
     name: "workspace-look",
@@ -7895,8 +7960,8 @@ export const STATES = [
       // left; the rack states' own device first (it needs their board).
       await aiOff(command);
       await purgeRackTemplates(admin, ids.rackBoardId);
-      await purgeFixtures(command, admin, [...MODERATION_PAGES, ...DIAGRAM_PAGES, ...PAGE_CARD_PAGES, playerBoardTitle, embedBoardTitle, richBoardTitle, richDocumentTitle, "Connected table", ...RACK_PAGES]);
-      for (const key of ["moderationId", "diagramBoardId", "diagramDataId", "rackBoardId", "connectedTableId", "pageCardBoardId", "pageCardDocId", "embedBoardId", "richBoardId", "richDocumentId"]) delete ids[key];
+      await purgeFixtures(command, admin, [pdfDocumentTitle, pdfBoardTitle, ...MODERATION_PAGES, ...DIAGRAM_PAGES, ...PAGE_CARD_PAGES, playerBoardTitle, embedBoardTitle, richBoardTitle, richDocumentTitle, "Connected table", ...RACK_PAGES]);
+      for (const key of ["pdfBoardId", "pdfDocumentId", "moderationId", "diagramBoardId", "diagramDataId", "rackBoardId", "connectedTableId", "pageCardBoardId", "pageCardDocId", "embedBoardId", "richBoardId", "richDocumentId"]) delete ids[key];
       // The administration's states above undone: the account back, banners and maintenance gone.
       inDatabase(admin, (db) => db.prepare("UPDATE users SET demo_until=NULL").run());
       for (const banner of (await adminOps(admin, { action: "banners.list" })).banners) await adminOps(admin, { action: "banners.delete", id: banner.id });

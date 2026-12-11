@@ -18236,6 +18236,29 @@
         "app/globals.css"
       ],
       "note": "Tailwind: Port list and quiet recommendation styles to the component. Shared action and settings form styles also live in globals.css."
+    },
+    {
+      "from": "app/whiteboard-board.css",
+      "names": [
+        ".wb-embed-bar",
+        ".wb-embed-bar span",
+        ".wb-embed-bar button",
+        ".wb-embed-bar button:hover:not(:disabled)",
+        ".wb-pdf",
+        ".wb-pdf .wb-embed-bar",
+        ".wb-pdf .wb-embed-bar button:hover:not(:disabled)",
+        ".wb-pdf-nav",
+        ".wb-pdf-page",
+        ".wb-pdf .wb-embed-bar .wb-pdf-ink[aria-pressed=\"true\"]",
+        ".wb-pdf-failed",
+        "@media (pointer: coarse) › .wb-embed-bar"
+      ],
+      "to": [
+        "modules/whiteboards/ui/pdf-board-page.tsx",
+        "modules/whiteboards/ui/embed-item.tsx",
+        "modules/ui/ui/tailwind.css"
+      ],
+      "note": "Tailwind: PDF page, canvas, annotations and navigation, and the grip bar shared with embedded players. Standalone export keeps its own CSS."
     }
   ]
 }

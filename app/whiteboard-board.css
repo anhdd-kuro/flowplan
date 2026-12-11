@@ -61,71 +61,6 @@
   color: #ffffff;
   font-size: 13px;
 }
-.wb-embed-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  flex: none;
-  padding: 0 6px 0 10px;
-  font-size: 12px;
-  cursor: move;
-}
-.wb-embed-bar span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.wb-embed-bar button {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 6px;
-  color: inherit;
-  cursor: pointer;
-}
-.wb-embed-bar button:hover:not(:disabled) {
-  background: #ffffff22;
-}
-.wb-pdf {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  color: #1f2937;
-  overflow: hidden;
-  border-radius: 8px;
-}
-.wb-pdf .wb-embed-bar {
-  background: #f1f3f5;
-  border-bottom: 1px solid #dee2e6;
-}
-.wb-pdf .wb-embed-bar button:hover:not(:disabled) {
-  background: #dee2e6;
-}
-.wb-pdf-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  flex: none !important;
-  font-variant-numeric: tabular-nums;
-}
-.wb-pdf-page {
-  flex: 1;
-  width: 100%;
-  min-height: 0;
-  object-fit: contain;
-  background: #ffffff;
-}
-.wb-pdf .wb-embed-bar .wb-pdf-ink[aria-pressed="true"] {
-  color: #e67700;
-}
-.wb-pdf-failed {
-  margin: auto;
-  color: #868e96;
-}
-
 /* ---------- Groups, search, presenting ---------- */
 .wb-group-outline {
   fill: none;
@@ -864,9 +799,6 @@ p.wb-frame-notes {
   }
   .wb-frame-grip {
     padding: 8px 4px;
-  }
-  .wb-embed-bar {
-    height: 32px;
   }
 }
 

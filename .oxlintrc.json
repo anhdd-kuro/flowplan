@@ -1199,11 +1199,11 @@
       }
     },
     {
-      "files": ["modules/whiteboards/ui/embed-item.tsx"],
+      "files": ["modules/whiteboards/ui/embed-item.tsx", "modules/whiteboards/ui/pdf-board-page.tsx"],
       "rules": {
-        "shadcn/no-unknown-classes": ["error", { "allow": ["wb-embed", "wb-embed-preview", "wb-embed-bar", "wb-embed-note"] }],
+        "shadcn/no-unknown-classes": ["error", { "allow": ["wb-embed", "wb-embed-preview", "wb-embed-bar", "wb-embed-note", "wb-pdf", "wb-pdf-page", "wb-pdf-nav"] }],
         "shadcn/no-raw-colors": "error",
-        "shadcn/no-arbitrary-values": ["error", { "allow": ["tracking-[0.06em]", "bg-position-[initial]"] }],
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["tracking-[0.06em]", "rounded-[0.375rem]", "rounded-[0.5rem]", "bg-position-[initial]"] }],
         "shadcn/require-static-classes": "error",
         "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
       }
