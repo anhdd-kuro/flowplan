@@ -14,7 +14,7 @@ const { run, one, all } = await import("../modules/platform/db");
 const details = await import("../modules/platform/error-details");
 const context = await import("../modules/platform/request-context");
 const { startRequestMetrics } = await import("../modules/platform/request-metrics");
-const { noteWorkerRun } = await import("../modules/platform/ops-events");
+const { noteWorkerRun } = await import("../modules/platform/worker-run-notes");
 const { classifyError, describeError } = await import("../modules/shared/error-kinds");
 
 const HOUR = 3_600_000,

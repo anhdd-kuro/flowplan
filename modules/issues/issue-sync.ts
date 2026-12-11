@@ -42,7 +42,7 @@ import { markdownToHtml } from "@/modules/import-export/markdown-import";
 import { openSecret } from "@/modules/platform/secret-box";
 import { onIssueQueued, quietly } from "@/modules/database-model/issue-sync-queue";
 import type { IssueSyncConfig } from "@/modules/database-model/issue-sync-config";
-import { noteWorkerRun } from "@/modules/platform/ops-events";
+import { noteWorkerRun } from "@/modules/platform/worker-run-notes";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";

@@ -1847,7 +1847,11 @@
     },
     "tests/admin-ops.test.ts": {
       "upstream": "8bd30d5ed29c133b2b3688b45bec2fda2966bcee",
-      "fork": "fc7fd5edc70884d7334bba5cd24fa1c41c881688"
+      "fork": "f0c686d0cc8153fdeebcf34ba7bd3186442c9cea"
+    },
+    "tests/admin-summary.test.ts": {
+      "upstream": "cdaa67ecf91f3f4e93ba4a80b59fcfe227f65de0",
+      "fork": "af04505affdd62a2473aeeffa526bbf7baa637e5"
     },
     "tests/affine-import.test.ts": {
       "upstream": "51687d5ed157403f652ada0f16b69b72a1214a60",
@@ -2271,7 +2275,7 @@
     },
     "tests/error-details.test.ts": {
       "upstream": "75e3657c8cdd2daf91cd396f4c5af153daa5b70d",
-      "fork": "934d6a6dffd11d881a3377ec75ef7e60da711e43"
+      "fork": "628d08898c5b0525eaa0b670d83d2e6dd08239cb"
     },
     "tests/error-digest.test.ts": {
       "upstream": "7a408e1e6fd2bfdd59f4dba4ef1ab59ee4d29105",

@@ -1714,6 +1714,13 @@
         "visibleFields",
         "readableDatabase"
       ]
+    },
+    {
+      "from": "modules/platform/ops-events.ts",
+      "to": "modules/platform/worker-run-notes.ts",
+      "names": [
+        "noteWorkerRun"
+      ]
     }
   ],
   "packages": [

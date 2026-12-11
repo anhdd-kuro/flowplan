@@ -12,7 +12,7 @@ delete process.env.OIDC_ISSUER;
 const { run, id, audit } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { setWorkspaceQuota } = await import("../modules/admin/instance-ops");
-const { noteWorkerRun } = await import("../modules/platform/ops-events");
+const { noteWorkerRun } = await import("../modules/platform/worker-run-notes");
 const { adminSummary, adminSummaryFor } = await import("../modules/admin/admin-summary");
 
 async function account(name: string, isAdmin = false): Promise<Identity> {

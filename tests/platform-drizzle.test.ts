@@ -11,7 +11,7 @@ const { all, one, run } = await import("../modules/platform/db");
 const { claimOnce } = await import("../modules/platform/replay-guard");
 const { cacheVersion } = await import("../modules/platform/cache-versions");
 const { auditAsync } = await import("../modules/platform/audit");
-const { noteWorkerRun } = await import("../modules/platform/ops-events");
+const { noteWorkerRun } = await import("../modules/platform/worker-run-notes");
 const { startJob, finishJob, jobOutcome, jobProgress, personJobs, runningJob, sweepBackgroundJobs, launchJob } = await import("../modules/platform/background-jobs");
 for (const uid of ["u-jobs", "u-step"]) await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, uid, `${uid}@example.test`);
 
