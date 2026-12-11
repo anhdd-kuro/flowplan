@@ -10,6 +10,7 @@ import { BookmarkSimple, Key, PuzzlePiece, UploadSimple } from "@phosphor-icons/
 export const CHROME_WEB_STORE_URL = "https://chromewebstore.google.com/detail/flowplan-web-clipper/nfbdggkpnbofffgknafclhiiopjdgkfc";
 import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
+import { cn } from "@/modules/ui/cn";
 import { CONTROL } from "@/modules/ui/ui/form-primitives";
 import { Select } from "@/modules/ui/ui/select";
 import { CaptureDefaultSetting } from "./capture-target";
@@ -58,7 +59,7 @@ export function ClipperSettings({
       >
         <SettingRow label={t("Lesezeichen-Knopf", "Bookmark button")} description={t("Zieh den Knopf in die Lesezeichenleiste deines Browsers; ein Klick darauf speichert die Seite.", "Drag the button to your browser's bookmarks bar; a click on it saves the page.")}>
           {origin && (
-            <a ref={link} className="button bookmarklet" onClick={(e) => e.preventDefault()} draggable title={t("In die Lesezeichenleiste ziehen", "Drag to the bookmarks bar")}>
+            <a ref={link} className="button bookmarklet w-fit cursor-grab border-dashed" onClick={(e) => e.preventDefault()} draggable title={t("In die Lesezeichenleiste ziehen", "Drag to the bookmarks bar")}>
               <BookmarkSimple aria-hidden /> {t("In Flowplan speichern", "Save to Flowplan")}
             </a>
           )}
@@ -98,12 +99,12 @@ export function ClipperSettings({
         </SettingRow>
         <SettingRow label={t("Lesezeichen-Datei", "Bookmarks file")} description={canWrite ? t("HTML-Datei aus dem Browser.", "HTML file from the browser.") : t("Mit Leserechten lässt sich nichts importieren.", "With read access nothing can be imported.")}>
           {result && (
-            <span className={`save-state ${result.error ? "error" : "saved"}`} role={result.error ? "alert" : "status"}>
+            <span className={cn("save-state", result.error ? "error" : "saved")} role={result.error ? "alert" : "status"}>
               {result.text}
             </span>
           )}
           <label
-            className={`button file-label${canWrite && !busy ? "" : " disabled"}`}
+            className={cn("button file-label", (!canWrite || busy) && "disabled")}
             tabIndex={canWrite ? 0 : -1}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {

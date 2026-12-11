@@ -1643,6 +1643,22 @@
   box-shadow: 0 0.0625rem 0.125rem rgba(0, 0, 0, 0.12);
 }
 
+/* Capture (unit U4+, modules/capture/ui): the inbox sorter's two-column
+ * compare, its action buttons and the quick capture's AI buttons stack at
+ * 600px and below. capture-narrow keeps that inclusive pixel cutoff at any
+ * root font size, as @media (max-width: 600px) of app/inbox-sort.css and
+ * app/globals.css wrote it. p-start-capture: the start screen's padding,
+ * env() safe areas with the 0px fallback as app/start-capture.css wrote it
+ * (not --safe-*, which the Android app zeroes) plus the spacing gutters. */
+@custom-variant capture-narrow (@media (width <= 600px));
+@utility p-start-capture {
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 1.25rem)
+    calc(env(safe-area-inset-right, 0px) + 1rem)
+    calc(env(safe-area-inset-bottom, 0px) + 1.25rem)
+    calc(env(safe-area-inset-left, 0px) + 1rem);
+}
+
 /* The code converted to Tailwind (units U1 and U2: the viewers' frame
  * while their code loads, here, and the viewers of modules/viewers/ui; the
  * file cards there still use the old CSS), and the shadcn/ui components (U3). */
@@ -1821,6 +1837,8 @@
 @source "../../calendar/ui/calendar-subscribe.tsx";
 @source "../../calendar/ui/calendar-sync-dialog.tsx";
 @source "../../calendar/ui/calendar-wizard.tsx";
+/* Capture (unit U4+): all seven UI files of modules/capture/ui. */
+@source "../../capture/ui";
 
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";

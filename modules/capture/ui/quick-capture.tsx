@@ -17,6 +17,7 @@ import { streamAiFrom } from "@/modules/ai/client";
 import { DeviceAiError, deviceErrorText, runOnDevice, runRouted } from "@/modules/ai/device";
 import { deviceWriteFits, deviceWritePrompt } from "@/modules/ai/device-prompts";
 import { captureImprovable, captureImproveChanged, captureImproveSource, lostCaptureTokens, parseCaptureImprove, type CaptureText } from "@/modules/capture/capture-improve";
+import { cn } from "@/modules/ui/cn";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
 import { AiProviderFooter, DeviceAiChip, useAiBlockedHint, useAiRoute } from "@/modules/ai/ui/ai-context";
@@ -108,7 +109,7 @@ export function QuickCapture({
   const lost = improving?.phase === "done" && changed ? lostCaptureTokens(captureImproveSource(improving.source), captureImproveSource(improving.result), { today: localDay(), locale: textLocaleNow }) : [];
   const form = (
       <form
-        className={screen ? "quick-capture start-capture-form" : "quick-capture"}
+        className={cn("quick-capture", screen && "display-grid gap-3 [&_:is(input,textarea,select,.fp-select)]:text-[1rem]")}
         onSubmit={(e) => {
           e.preventDefault();
           void save();
@@ -135,11 +136,11 @@ export function QuickCapture({
           />
         </label>
         {improve.offered && !improving && (
-          <div className="quick-capture-ai-row">
+          <div className="flex -mt-0.5">
             <button
               ref={improveButton}
               type="button"
-              className="button compact quick-capture-improve"
+              className="button compact [&_svg]:text-primary disabled:[&_svg]:text-inherit"
               disabled={!improve.usable || !database || !captureImprovable({ title, text })}
               title={
                 improve.usable
@@ -153,23 +154,23 @@ export function QuickCapture({
           </div>
         )}
         {improving && (
-          <div className="quick-capture-ai" role="region" aria-label={t("KI-Vorschlag", "AI suggestion")}>
+          <div className="flex flex-col gap-2 rounded-[0.75rem] bg-background p-2.5 [box-shadow:0_0_0_0.0625rem_var(--border)] animate-ai-panel-in" role="region" aria-label={t("KI-Vorschlag", "AI suggestion")}>
             <p className="ai-writer-job">
               <Sparkle size={14} weight="fill" aria-hidden /> <span>{t("Text verbessern", "Improve text")}</span>
               {improving.ranOn === "device" && <DeviceAiChip />}
             </p>
-            <div className={`ai-preview quick-capture-preview${improving.phase === "running" ? " streaming" : ""}`} aria-live="polite" aria-busy={improving.phase === "running"}>
+            <div className={cn("ai-preview max-h-[min(34vh,20rem)]", improving.phase === "running" && "streaming")} aria-live="polite" aria-busy={improving.phase === "running"}>
               {improving.result.title || improving.result.text ? (
                 <div>
-                  {improving.result.title && <p className="quick-capture-preview-title">{improving.result.title}</p>}
-                  {improving.result.text && <p className="quick-capture-preview-text">{improving.result.text}</p>}
+                  {improving.result.title && <p className="quick-capture-preview-title mt-0 mb-[0.3em] font-semibold">{improving.result.title}</p>}
+                  {improving.result.text && <p className="quick-capture-preview-text m-0 whitespace-pre-wrap">{improving.result.text}</p>}
                 </div>
               ) : improving.phase === "running" ? (
                 <p className="muted">{improving.ranOn === "device" ? t("Die KI auf diesem Gerät schreibt …", "The on-device AI is writing …") : t("Die KI schreibt …", "The AI is writing …")}</p>
               ) : null}
               {improving.phase === "done" && !changed && <p className="muted small">{t("Die KI hat nichts zu verbessern gefunden.", "The AI found nothing to improve.")}</p>}
               {lost.length > 0 && (
-                <p className="quick-capture-lost" role="alert">
+                <p className="mt-[0.5em] mb-0 text-[0.9em] text-secondary-text" role="alert">
                   {t(`Die KI hat Kurzschreibweisen oder Links verändert oder entfernt: ${lost.join(" ")}`, `The AI changed or removed shorthand or links: ${lost.join(" ")}`)}
                 </p>
               )}
@@ -181,7 +182,7 @@ export function QuickCapture({
             </div>
             <div className="ai-writer-buttons">
               {improving.phase === "running" ? (
-                <button type="button" className="button compact" onClick={improve.stop}>
+                <button type="button" className="button compact capture-narrow:min-h-10 capture-narrow:flex-[1_1_auto]" onClick={improve.stop}>
                   <Stop size={14} weight="fill" aria-hidden /> {t("Stopp", "Stop")}
                 </button>
               ) : (
@@ -190,7 +191,7 @@ export function QuickCapture({
                     <button
                       ref={useButton}
                       type="button"
-                      className="button primary compact"
+                      className="button primary compact capture-narrow:min-h-10 capture-narrow:flex-[1_1_auto]"
                       onClick={() => {
                         const next = improving.result;
                         resetImprove();
@@ -203,13 +204,13 @@ export function QuickCapture({
                     </button>
                   )}
                   {improving.phase === "error" && (
-                    <button type="button" className="button compact" onClick={() => improve.run(improving.source)}>
+                    <button type="button" className="button compact capture-narrow:min-h-10 capture-narrow:flex-[1_1_auto]" onClick={() => improve.run(improving.source)}>
                       <ArrowClockwise size={14} aria-hidden /> {t("Erneut", "Retry")}
                     </button>
                   )}
                   <button
                     type="button"
-                    className="button compact"
+                    className="button compact capture-narrow:min-h-10 capture-narrow:flex-[1_1_auto]"
                     onClick={() => {
                       resetImprove();
                       requestAnimationFrame(() => improveButton.current?.focus());
@@ -229,10 +230,10 @@ export function QuickCapture({
           <CaptureTargetPicker targets={targets} value={database} onChange={setDatabase} makeDefault={makeDefault} onMakeDefault={setMakeDefault} />
         )}
         <div className="modal-actions">
-          <button type="button" className="button" onClick={onClose}>
+          <button type="button" className={cn("button", screen && "min-h-11 flex-[1_1_0]")} onClick={onClose}>
             {screen ? t("Zur App", "To the app") : t("Abbrechen", "Cancel")}
           </button>
-          <button className="button primary" disabled={busy || improving?.phase === "running" || !database || (!title.trim() && !text.trim())}>
+          <button className={cn("button primary", screen && "min-h-11 flex-[1_1_0]")} disabled={busy || improving?.phase === "running" || !database || (!title.trim() && !text.trim())}>
             {busy ? t("Wird gespeichert …", "Saving …") : t("Erfassen", "Capture")}
           </button>
         </div>

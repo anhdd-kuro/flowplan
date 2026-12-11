@@ -109,6 +109,62 @@ test("the administration's live measurements are the same on every run, times ar
   assert.deepEqual(pinLiveAdmin("/api/admin/operations", { workers: [{ lastRun: 3 }] }), { workers: [{ lastRun: 3 }] });
 });
 
+test("the capture segment's prepares leave the settings its states need, in runner order", async () => {
+  const { STATES } = (await import("../scripts/style-snapshot-states.mjs")) as {
+    STATES: { name: string; prepare?: (command: (data: Record<string, unknown>) => Promise<unknown>, ids: Record<string, unknown>, admin: unknown) => Promise<unknown> }[];
+  };
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { DatabaseSync } = await import("node:sqlite");
+  // The capture prepares clear demo_until in the data dir's database.
+  const data = mkdtempSync(join(tmpdir(), "snap-capture-"));
+  try {
+    const db = new DatabaseSync(join(data, "flowplan.sqlite"));
+    try {
+      db.exec("CREATE TABLE users (demo_until TEXT); INSERT INTO users VALUES (NULL);");
+    } finally {
+      db.close();
+    }
+    // The seed's initial settings, mutated by the prepares' commands.
+    const settings: Record<string, unknown> = { aiEnabled: false, startScreen: "home", settingsLevel: "normal" };
+    let seq = 0;
+    const command = async (body: Record<string, unknown>) => {
+      if (body.action === "admin.ai") settings.aiEnabled = (body.settings as { enabled?: unknown } | undefined)?.enabled;
+      else if (body.action === "profile.startScreen") settings.startScreen = body.startScreen;
+      else if (body.action === "profile.settingsLevel") settings.settingsLevel = body.level;
+      else if (body.action === "page.create") return { id: `created-${++seq}` };
+      return {};
+    };
+    const ids: Record<string, unknown> = { workspaceId: "ws", spaceId: "sp", databaseId: "db", aiBase: "http://ai.invalid" };
+    const admin = { data, origin: "http://x.invalid" };
+    // The runner (style-snapshot.mjs, snap) prepares every state in STATES
+    // order and only then skips the ones --only did not name, so a filtered
+    // run still executes the prepares above each selected state. Run the
+    // capture segment the same way and assert at the selected points.
+    const from = STATES.findIndex((s) => s.name === "phone-share-target");
+    const to = STATES.findIndex((s) => s.name === "phone-settings-clipper");
+    assert.ok(from >= 0 && to >= from, "the capture segment is in STATES");
+    for (const state of STATES.slice(from, to + 1)) {
+      await state.prepare?.(command, ids, admin);
+      if (state.name === "phone-start-capture") {
+        // capture-inbox-sort's prepare above turned AI off again, after the
+        // AI states raised it, so the start screen shows no improve button.
+        assert.equal(settings.aiEnabled, false);
+        assert.equal(settings.startScreen, "capture");
+      }
+      if (state.name === "phone-settings-clipper") {
+        // This state has no prepare of its own: settings-clipper's, just
+        // above it, restored the start screen to home.
+        assert.equal(settings.startScreen, "home");
+        assert.equal(settings.aiEnabled, false);
+      }
+    }
+  } finally {
+    rmSync(data, { recursive: true, force: true });
+  }
+});
+
 test("a snapshot is saved as lines and loads again, also in the old one-object form", async () => {
   const { mkdtempSync, writeFileSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");

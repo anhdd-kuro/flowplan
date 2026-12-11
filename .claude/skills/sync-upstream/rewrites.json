@@ -19509,6 +19509,173 @@
       "note": "The profile panel owns its calendar grid, checkbox rows and wrapping QR instructions. The settings anchor and shared QR class stay in the markup."
     },
     {
+      "from": "app/globals.css",
+      "names": [
+        ".share-target",
+        ".share-target header",
+        ".share-target h1",
+        ".share-target form",
+        ".share-target label",
+        ".share-target-preview",
+        ".share-target-preview p",
+        ".share-target-link",
+        ".share-target-actions",
+        ".share-target-mode",
+        ".share-target-mode > .chip",
+        ".share-target-mode > .chip.active",
+        ".share-target label.share-target-article, .share-target label.checkbox-label",
+        ".share-target-article input, .share-target .checkbox-label input",
+        ".share-target-article small",
+        ".clipper-settings .bookmarklet"
+      ],
+      "classes": [
+        "share-target",
+        "share-target-mode",
+        "share-target-preview",
+        "share-target-link",
+        "share-target-actions",
+        "share-target-article",
+        "bookmarklet"
+      ],
+      "to": [
+        "modules/capture/ui/share-target.tsx",
+        "modules/capture/ui/clipper-settings.tsx",
+        "modules/capture/ui/capture-target.tsx"
+      ],
+      "note": "The share-target page (standalone), its mode chips and article checkbox, and the clipper bookmarklet use utilities. The form's label variants also style the capture picker labels (capture-target.tsx) in the share context; share-target-article and bookmarklet stay as hooks (the form variant's :not, the grouped a.button rule's :not(.bookmarklet), which stays in globals.css with clipper-settings)."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".quick-capture-ai-row",
+        ".quick-capture-improve svg, .quick-capture-ai .ai-writer-job svg",
+        ".quick-capture-improve:disabled svg",
+        ".quick-capture-ai",
+        ".quick-capture-ai .ai-preview",
+        ".ai-preview p.quick-capture-preview-title",
+        ".ai-preview p.quick-capture-preview-text",
+        ".ai-preview p.quick-capture-lost",
+        "@media (max-width: 600px) › .quick-capture-ai .ai-writer-buttons .button"
+      ],
+      "classes": [
+        "quick-capture-ai-row",
+        "quick-capture-improve",
+        "quick-capture-ai",
+        "quick-capture-preview",
+        "quick-capture-preview-title",
+        "quick-capture-preview-text",
+        "quick-capture-lost"
+      ],
+      "to": [
+        "modules/capture/ui/quick-capture.tsx",
+        "modules/ui/ui/tailwind.css"
+      ],
+      "note": "Text verbessern in quick capture: the AI row, panel (the writing assistant's ring only, no drop shadow), preview texts and the lost-tokens warning use utilities; capture-narrow keeps the inclusive 600px cutoff for the AI buttons. quick-capture-preview-title/-text remain browser-spec hooks; the job line keeps the shared ai-writer-job rule."
+    },
+    {
+      "from": "app/start-capture.css",
+      "names": [
+        ".start-splash",
+        ".start-splash p",
+        ".start-capture",
+        ".start-capture-head",
+        ".start-capture-head h1",
+        ".start-capture-head .muted",
+        ".start-capture-form",
+        ".start-capture-form input, .start-capture-form textarea, .start-capture-form :is(select, .fp-select)",
+        ".start-capture .modal-actions .button",
+        ".start-capture-saved",
+        ".start-capture-message"
+      ],
+      "classes": [
+        "start-splash",
+        "start-capture",
+        "start-capture-head",
+        "start-capture-form",
+        "start-capture-saved",
+        "start-capture-message",
+        "start-capture-done"
+      ],
+      "to": [
+        "modules/capture/ui/start-capture.tsx",
+        "modules/capture/ui/quick-capture.tsx",
+        "modules/ui/ui/tailwind.css"
+      ],
+      "note": "The start splash and the capture start screen use utilities; p-start-capture keeps the env() safe-area padding (not --safe-*, zeroed in the Android app). start-splash and start-capture remain browser-spec hooks. The screen form's 16px fields and 44px action buttons live in quick-capture.tsx."
+    },
+    {
+      "from": "app/inbox-sort.css",
+      "names": [
+        ".inbox-sort",
+        ".inbox-sort-top",
+        ".inbox-sort-top > .button",
+        ".inbox-sort-undo",
+        ".inbox-sort-item",
+        ".inbox-sort-title",
+        ".inbox-sort-preview",
+        ".inbox-sort-files",
+        ".inbox-sort-files li",
+        ".inbox-sort-files li span",
+        ".inbox-sort-target, .inbox-sort-rewrite, .inbox-sort-picker, .inbox-sort-rules",
+        ".inbox-sort-label",
+        ".inbox-sort-destination",
+        ".inbox-sort-destination-text",
+        ".inbox-sort-destination-text > span",
+        ".inbox-sort-destination-name",
+        ".inbox-sort-tier",
+        ".inbox-sort-tier[data-tier=\"recent\"], .inbox-sort-tier[data-tier=\"manual\"]",
+        ".inbox-sort-compare",
+        ".inbox-sort-compare > div",
+        ".inbox-sort-compare p",
+        ".inbox-sort-compare > .checkbox-label",
+        ".inbox-sort-actions",
+        ".inbox-sort-keys",
+        ".inbox-sort-empty",
+        ".inbox-sort-empty p, .inbox-sort-rules > p",
+        ".inbox-sort-rule-list",
+        ".inbox-sort-rule",
+        ".inbox-sort-rule > input",
+        ".inbox-sort-rule-word",
+        ".inbox-sort-rule-tools",
+        "@media (max-width: 600px) › .inbox-sort-compare",
+        "@media (max-width: 600px) › .inbox-sort-actions > .button",
+        "@media (max-width: 600px) › .inbox-sort-actions > .button.primary",
+        "@media (max-width: 600px) › .inbox-sort-keys"
+      ],
+      "classes": [
+        "inbox-sort",
+        "inbox-sort-top",
+        "inbox-sort-undo",
+        "inbox-sort-item",
+        "inbox-sort-title",
+        "inbox-sort-preview",
+        "inbox-sort-files",
+        "inbox-sort-target",
+        "inbox-sort-rewrite",
+        "inbox-sort-picker",
+        "inbox-sort-rules",
+        "inbox-sort-label",
+        "inbox-sort-destination",
+        "inbox-sort-destination-text",
+        "inbox-sort-destination-name",
+        "inbox-sort-tier",
+        "inbox-sort-compare",
+        "inbox-sort-actions",
+        "inbox-sort-keys",
+        "inbox-sort-empty",
+        "inbox-sort-rule-list",
+        "inbox-sort-rule",
+        "inbox-sort-rule-word",
+        "inbox-sort-rule-tools",
+        "inbox-sort-dialog"
+      ],
+      "to": [
+        "modules/capture/ui/inbox-sort.tsx",
+        "modules/ui/ui/tailwind.css"
+      ],
+      "note": "The inbox sorter owns its item, destination, compare, actions and rules with utilities; capture-narrow keeps the inclusive 600px phone layout. inbox-sort, inbox-sort-destination and inbox-sort-tier remain browser-spec hooks (inbox-sort-dialog was dead and is dropped). .database-sort-label stays in app/inbox-sort.css: it belongs to modules/screens/ui/database-view.tsx, not converted."
+    },
+    {
       "from": "modules/ai/summarize.ts",
       "names": [
         "mapLimit"
