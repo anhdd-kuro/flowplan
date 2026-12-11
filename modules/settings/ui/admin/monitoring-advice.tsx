@@ -88,9 +88,9 @@ export function Recommendations({ data, onChange }: { data: Recommendations; onC
             {t("Die Messwerte und die Einrichtung sehen gut aus.", "The measurements and the setup look fine.")}
           </EmptyState>
         ) : (
-          <ul className="m-0 grid list-none gap-2.5 p-0">
+          <ul className="m-0 display-grid list-none gap-2.5 p-0">
             {data.items.map((r) => (
-              <li key={r.id} className={cn("grid gap-1 rounded-[0.625rem] border border-l-[3px] border-l-chart-1 px-3.5 py-3 text-md-plus", r.level, r.level === "warn" && "border-l-chart-4")}>
+              <li key={r.id} className={cn("display-grid gap-1 rounded-[0.625rem] border border-border border-l-3 border-l-chart-1 px-3.5 py-3 text-md-plus", r.level, r.level === "warn" && "border-l-chart-4")}>
                 <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1">
                   <strong>{t(r.title[0], r.title[1])}</strong>
                   <StatusBadge tone={r.level === "warn" ? "warn" : "info"}>{r.level === "warn" ? t("Wichtig", "Important") : t("Tipp", "Tip")}</StatusBadge>
@@ -131,7 +131,7 @@ export function Recommendations({ data, onChange }: { data: Recommendations; onC
         {data.quiet.length > 0 && (
           <details className="mt-3 text-md">
             <summary className="cursor-pointer text-secondary-text">{t(`${data.quiet.length} ausgeblendet`, `${data.quiet.length} hidden`)}</summary>
-            <ul className="m-0 mt-2 grid list-none gap-1.5 p-0">
+            <ul className="m-0 mt-2 display-grid list-none gap-1.5 p-0">
               {data.quiet.map((q) => (
                 <li key={q.id} className="flex min-w-0 items-center justify-between gap-3">
                   <span>
