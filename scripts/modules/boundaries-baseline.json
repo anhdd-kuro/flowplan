@@ -697,7 +697,7 @@
     "modules/study/study-deck.ts -> modules/databases/database-settings-store.ts",
     "modules/study/study-export.ts -> modules/databases/row-files.ts",
     "modules/study/study-export.ts -> modules/import-export/markdown.ts",
-    "modules/study/study-session.ts -> modules/notebooks/ink-export.ts",
+    "modules/study/study-session.ts -> modules/notebooks/ink-pictures.ts",
     "modules/study/study-tape-cards.ts -> modules/api/api.ts",
     "modules/study/ui/ai-cards.tsx -> modules/ai/client.ts",
     "modules/study/ui/ai-cards.tsx -> modules/ai/ui/ai-context.tsx",

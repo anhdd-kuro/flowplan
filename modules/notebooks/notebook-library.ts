@@ -18,8 +18,6 @@
 // storage), so sheets keep their pictures and paper when a sticker or
 // template is deleted, and share links, publications, copies and exports
 // treat them like every other file of the page.
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
 import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
@@ -34,7 +32,6 @@ import { isGuest, requireMember, requirePage } from "@/modules/workspaces/permis
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { ensureLocal } from "@/modules/platform/storage";
 import { storeUpload } from "@/modules/files/page-upload";
 import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";
@@ -45,6 +42,9 @@ import { cleanItem, INK_LIMITS, type InkItem } from "@/modules/shared/ink/model"
 import { withoutRec } from "./ink/audio-sync";
 import { cleanPaperImage, PAPER_FITS, type PaperFit, type PaperImage } from "@/modules/shared/notebook-paper";
 import type { Identity, Page } from "@/modules/shared/types";
+import { readUpload } from "./notebook-images";
+
+export { imageDataUrls, pageFileIds } from "./notebook-images";
 
 export const STICKER_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"] as const;
 export const TEMPLATE_TYPES = ["image/png", "image/jpeg", "image/webp", "application/pdf"] as const;
@@ -58,19 +58,9 @@ export const NOTEBOOK_LIBRARY_LIMITS = {
 const INK_MIME = "application/x-flowplan-ink";
 const uuid = z.uuid();
 const nameSchema = z.string().trim().min(1).max(120);
-const uploads = () => resolve(process.env.FLOWPLAN_DATA_DIR || "./data", "uploads");
 const r2 = (n: number) => Math.round(n * 100) / 100;
 // Pixels of a picture as points (96 per inch, like the browser shows them).
 const PX = 0.75;
-
-async function readUpload(fileId: string) {
-  await ensureLocal(fileId);
-  try {
-    return readFileSync(resolve(uploads(), fileId));
-  } catch {
-    throw new HttpError(404, "Datei fehlt.");
-  }
-}
 
 // A notebook page the person writes on (pictures, stickers and paper go
 // onto it): editable, unlocked, journal PIN entered, not end-to-end encrypted.
@@ -108,14 +98,6 @@ export async function notebookPictures(user: Identity, pageId: unknown): Promise
   return rows
     .filter((f) => !hidden.has(f.id))
     .map((f) => ({ id: f.id, name: f.name as string, mime: f.mime as string, url: `/api/files/${f.id}`, width: f.w ?? null, height: f.h ?? null }));
-}
-
-// Attachments of a page outside the trash (what exports may embed; saves
-// keep pictures of any file of the page, modules/notebooks/page-ink-store.ts).
-export async function pageFileIds(pageId: string): Promise<Set<string>> {
-  return new Set(
-    (await orm.select({ id: filesTable.id }).from(filesTable).where(and(eq(filesTable.page_id, pageId), isNull(filesTable.deleted_at)))).map((r) => r.id.toLowerCase()),
-  );
 }
 
 // A copy of bytes as an attachment of the page – or the attachment that
@@ -489,27 +471,4 @@ export function serverImageLoader(allowed: Set<string>) {
     return null;
   };
 }
-// The same as data: addresses for SVG pictures of sheets (exports that
-// leave Flowplan: EPUB, Word, Markdown, PDF print). At most `budget` bytes.
-export async function imageDataUrls(fileIds: string[], allowed: Set<string>, budget = 12 * 1024 * 1024) {
-  const out = new Map<string, string>();
-  let used = 0;
-  for (const fileId of fileIds) {
-    if (!allowed.has(fileId.toLowerCase())) continue;
-    const [row] = await orm
-      .select({ mime: filesTable.mime, size: filesTable.size })
-      .from(filesTable)
-      .where(and(eq(filesTable.id, fileId), isNull(filesTable.deleted_at)))
-      .limit(1);
-    // A file without type or size is read as the raw SQL read it: no picture, no bytes.
-    if (!row || !/^image\/(png|jpeg|gif|webp|avif)$/.test(String(row.mime)) || used + Number(row.size) > budget) continue;
-    try {
-      const bytes = await readUpload(fileId);
-      used += bytes.length;
-      out.set(fileId, `data:${row.mime};base64,${bytes.toString("base64")}`);
-    } catch {}
-  }
-  return out;
-}
-
 export { INK_LIMITS };
