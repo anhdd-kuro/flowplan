@@ -1,8 +1,11 @@
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { formatDateValue, sqlTimestampToIso } from "@/modules/shared/date-values";
 import { cellText } from "@/modules/shared/cell-text";
+import { isTimestampType } from "./date-field-types";
 import { LINK_FORMAT } from "./cell-links";
 import type { Field } from "@/modules/shared/types";
+
+export { isTimestampType };
 
 // Display formats of number and date properties. Stored values never change;
 // only their presentation does.
@@ -163,7 +166,6 @@ export function formatFieldDate(
 // "Created time" and "Edited time": SQLite CURRENT_TIMESTAMP text in UTC
 // ("2026-11-05 17:39:02"), shown like a date property with time – in the
 // viewer's time zone and the field's date format.
-export const isTimestampType = (type: Field["type"]) => type === "created_at" || type === "updated_at";
 export function formatTimestamp(
   value: unknown,
   field?: Pick<Field, "format" | "timeFormat">,

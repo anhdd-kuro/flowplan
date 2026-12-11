@@ -16,6 +16,13 @@
       ]
     },
     {
+      "from": "modules/database-model/field-format.ts",
+      "to": "modules/database-model/date-field-types.ts",
+      "names": [
+        "isTimestampType"
+      ]
+    },
+    {
       "from": "modules/mobile/mobile-devices.ts",
       "to": "modules/mobile/device-session.ts",
       "names": [

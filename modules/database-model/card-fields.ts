@@ -1,3 +1,4 @@
+import { isDateFieldType } from "./date-field-types";
 import { isEmptyValue } from "./empty-value";
 import type { Field } from "@/modules/shared/types";
 
@@ -25,11 +26,10 @@ export function cardFields(
 // take no line.
 export type CardRowKind = "relation" | "people" | "date" | "other";
 const PEOPLE: readonly Field["type"][] = ["person", "created_by", "updated_by"];
-const DATES: readonly Field["type"][] = ["date", "created_at", "updated_at"];
 export function cardRowKind(type: Field["type"]): CardRowKind {
   if (type === "relation") return "relation";
   if (PEOPLE.includes(type)) return "people";
-  if (DATES.includes(type)) return "date";
+  if (isDateFieldType(type)) return "date";
   return "other";
 }
 const ORDER: readonly CardRowKind[] = ["relation", "people", "date", "other"];

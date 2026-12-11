@@ -35,6 +35,66 @@
       "note": "The workflow editor exposes the stable useT hook under its existing name."
     },
     {
+      "from": "modules/database-model/database-filters.ts",
+      "names": [
+        "dateTypes",
+        "isZonedDateCondition",
+        "matches",
+        "operatorsFor"
+      ],
+      "to": [
+        "modules/database-model/database-filters.ts",
+        "modules/database-model/date-field-types.ts"
+      ],
+      "note": "Date and timestamp field classification uses the shared date field predicates."
+    },
+    {
+      "from": "modules/database-model/card-fields.ts",
+      "names": [
+        "DATES",
+        "cardRowKind"
+      ],
+      "to": [
+        "modules/database-model/card-fields.ts",
+        "modules/database-model/date-field-types.ts"
+      ],
+      "note": "Date and timestamp field classification uses the shared date field predicates."
+    },
+    {
+      "from": "modules/database-model/rollups.ts",
+      "names": [
+        "allowedAggregates"
+      ],
+      "to": [
+        "modules/database-model/rollups.ts",
+        "modules/database-model/date-field-types.ts"
+      ],
+      "note": "Date and timestamp field classification uses the shared date field predicates."
+    },
+    {
+      "from": "modules/database-model/database-chart.ts",
+      "names": [
+        "chartDateField"
+      ],
+      "to": [
+        "modules/database-model/database-chart.ts",
+        "modules/database-model/date-field-types.ts"
+      ],
+      "note": "Date and timestamp field classification uses the shared date field predicates."
+    },
+    {
+      "from": "modules/database-model/database.ts",
+      "names": [
+        "timestampTypes",
+        "asInstant"
+      ],
+      "to": [
+        "modules/database-model/database.ts",
+        "modules/database-model/date-field-types.ts"
+      ],
+      "note": "Date and timestamp field classification uses the shared date field predicates."
+    },
+    {
       "from": "modules/instance/instance-settings.ts",
       "names": [
         "defaults"

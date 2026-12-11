@@ -16,11 +16,11 @@ import {
 export { formula } from "@/modules/shared/formula";
 import { ticketId } from "./ticket-ids";
 import { subtaskProgress } from "./subtasks";
+import { isTimestampType } from "./date-field-types";
 import { sqlTimestampToIso } from "@/modules/shared/date-values";
 // Created and edited time as ISO instants for formulas and rollups (#129).
-const timestampTypes = new Set<Field["type"]>(["created_at", "updated_at"]);
 const asInstant = (field: Field, value: unknown) =>
-  timestampTypes.has(field.type) ? sqlTimestampToIso(value) : value;
+  isTimestampType(field.type) ? sqlTimestampToIso(value) : value;
 // The types computedCells works out (the others are the stored value).
 const RESOLVED_TYPES = new Set<string>(["created_at", "updated_at", "created_by", "updated_by", "id", "progress", "rollup", "formula"]);
 export function computedCells(
