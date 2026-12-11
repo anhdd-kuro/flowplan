@@ -5,58 +5,6 @@
    follow the main column (container "main"), so the side panels do not
    break the layout. */
 
-/* ---------- Tabs: one row; on narrow screens it scrolls by itself ---------- */
-.mon-tabs {
-  position: relative;
-  display: flex;
-  gap: 2px;
-  margin: 0 0 16px;
-  border-bottom: 1px solid var(--border);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-.mon-tabs::-webkit-scrollbar {
-  display: none;
-}
-.mon-tabs [role="tab"] {
-  position: relative;
-  flex: none;
-  min-height: 42px;
-  margin: 0;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 8px 8px 0 0;
-  background: none;
-  color: var(--secondary);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 550;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.mon-tabs [role="tab"]:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-.mon-tabs [role="tab"][aria-selected="true"] {
-  color: var(--text);
-}
-.mon-tabs [role="tab"][aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  right: 10px;
-  bottom: 0;
-  left: 10px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--blue);
-}
-.mon-tabs [role="tab"]:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: -3px;
-}
-
 /* ---------- A tab's cards ---------- */
 .mon-grid {
   display: grid;

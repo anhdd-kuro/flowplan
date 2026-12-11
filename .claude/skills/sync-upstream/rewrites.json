@@ -18399,6 +18399,25 @@
         "modules/whiteboards/ui/pen-options.tsx"
       ],
       "note": "Tailwind: Pen and highlighter palette, width previews and opacity controls. The opacity class anchors the following checkbox and the browser test."
+    },
+    {
+      "from": "app/admin-monitoring.css",
+      "names": [
+        ".mon-tabs",
+        ".mon-tabs::-webkit-scrollbar",
+        ".mon-tabs [role=\"tab\"]",
+        ".mon-tabs [role=\"tab\"]:hover",
+        ".mon-tabs [role=\"tab\"][aria-selected=\"true\"]",
+        ".mon-tabs [role=\"tab\"][aria-selected=\"true\"]::after",
+        ".mon-tabs [role=\"tab\"]:focus-visible"
+      ],
+      "classes": [
+        "mon-tabs"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring.tsx"
+      ],
+      "note": "Tailwind: scrolling Monitoring tab row, tab buttons, selected underline, hover and keyboard focus."
     }
   ]
 }

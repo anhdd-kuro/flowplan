@@ -121,6 +121,10 @@ export default function MonitoringSection() {
 // End move between them. Each is a link-like button that sets the address,
 // so back and forward go through the tabs. On narrow screens the row
 // scrolls sideways by itself, never the page.
+const TAB_LIST = "mon-tabs relative flex gap-0.5 m-0 mb-4 overflow-x-auto overscroll-x-contain scrollbar-none [&::-webkit-scrollbar]:hidden border-b border-b-border";
+const TAB = "relative flex-none min-h-10.5 m-0 px-3.5 py-0 rounded-t-[0.5rem] rounded-b-none [background:none] text-[0.875rem] font-[550] whitespace-nowrap hover-any:bg-hover hover-any:text-foreground focus-visible:-outline-offset-3";
+const SELECTED_TAB = "text-foreground after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:rounded-[0.125rem] after:bg-primary";
+
 function TabBar({ tab, names, onOpen }: { tab: MonitoringTab; names: Record<MonitoringTab, string>; onOpen: (tab: MonitoringTab) => void }) {
   const t = useT();
   const refs = useRef<Partial<Record<MonitoringTab, HTMLButtonElement | null>>>({});
@@ -149,10 +153,11 @@ function TabBar({ tab, names, onOpen }: { tab: MonitoringTab; names: Record<Moni
     refs.current[target]?.focus();
   };
   return (
-    <div className="mon-tabs" ref={list} role="tablist" aria-label={t("Bereiche der Überwachung", "Parts of the monitoring")} onKeyDown={onKey}>
+    <div className={TAB_LIST} ref={list} role="tablist" aria-label={t("Bereiche der Überwachung", "Parts of the monitoring")} onKeyDown={onKey}>
       {MONITORING_TABS.map((id) => (
         <button
           key={id}
+          className={tab === id ? `${TAB} ${SELECTED_TAB}` : `${TAB} text-secondary-text`}
           ref={(el) => {
             refs.current[id] = el;
           }}
