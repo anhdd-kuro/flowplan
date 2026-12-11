@@ -45,46 +45,36 @@ export function hasOffset(value: string) {
   return /(?:Z|[+-]\d{2}:\d{2})$/.test(value);
 }
 export type TimeChoice = "reject" | "earlier" | "later";
+function wallTimeChoices(local: string, zone: string) {
+  if (!validDateValue(local) || !isTimed(local) || hasOffset(local) || !validZone(zone)) return null;
+  const plain = Temporal.PlainDateTime.from(local);
+  const earlier = plain.toZonedDateTime(zone, { disambiguation: "earlier" });
+  const later = plain.toZonedDateTime(zone, { disambiguation: "later" });
+  // Both Temporal choices shift nonexistent wall times.
+  const exists = earlier.toPlainDateTime().equals(plain) && later.toPlainDateTime().equals(plain);
+  return { earlier, later, exists, repeated: exists && earlier.epochMilliseconds !== later.epochMilliseconds };
+}
 export function localToInstant(
   local: string,
   zone: string,
   choice: TimeChoice = "reject",
 ) {
-  if (
-    !validDateValue(local) ||
-    !isTimed(local) ||
-    hasOffset(local) ||
-    !validZone(zone)
-  )
-    throw new Error("Bitte Datum, Uhrzeit und Zeitzone prüfen.");
-  const plain = Temporal.PlainDateTime.from(local);
-  const earlier = plain.toZonedDateTime(zone, { disambiguation: "earlier" }),
-    later = plain.toZonedDateTime(zone, { disambiguation: "later" });
-  // Both Temporal choices shift nonexistent wall times. Never accept that silently.
-  if (
-    !earlier.toPlainDateTime().equals(plain) ||
-    !later.toPlainDateTime().equals(plain)
-  )
+  const choices = wallTimeChoices(local, zone);
+  if (!choices) throw new Error("Bitte Datum, Uhrzeit und Zeitzone prüfen.");
+  if (!choices.exists)
     throw new Error(
       "Diese Uhrzeit existiert wegen der Zeitumstellung nicht. Bitte eine andere Uhrzeit wählen.",
     );
-  if (
-    earlier.epochMilliseconds !== later.epochMilliseconds &&
-    choice === "reject"
-  )
+  if (choices.repeated && choice === "reject")
     throw new Error(
       "Diese Uhrzeit kommt zweimal vor. Bitte erstes oder zweites Vorkommen wählen.",
     );
-  return (choice === "later" ? later : earlier).toInstant().toString();
+  return (choice === "later" ? choices.later : choices.earlier).toInstant().toString();
 }
 // Whether a local wall time occurs twice in `zone` (the hour repeated when
 // the clocks go back), so the field has to ask which occurrence is meant.
 export function repeatedLocalTime(local: string, zone: string) {
-  if (!validDateValue(local) || !isTimed(local) || hasOffset(local) || !validZone(zone)) return false;
-  const plain = Temporal.PlainDateTime.from(local);
-  const earlier = plain.toZonedDateTime(zone, { disambiguation: "earlier" }),
-    later = plain.toZonedDateTime(zone, { disambiguation: "later" });
-  return earlier.toPlainDateTime().equals(plain) && earlier.epochMilliseconds !== later.epochMilliseconds;
+  return wallTimeChoices(local, zone)?.repeated ?? false;
 }
 export function instantOf(value: string, zone: string) {
   if (!validDateValue(value) || !isTimed(value) || !validZone(zone))
@@ -165,9 +155,9 @@ export function nowInZone(
     roundingMode: increment > 1 ? "halfExpand" : "trunc",
   });
   const local = at.toPlainDateTime().toString({ smallestUnit: "minute" });
-  if (!repeatedLocalTime(local, zone)) return { local, occurrence: "reject" };
-  const earlier = Temporal.PlainDateTime.from(local).toZonedDateTime(zone, { disambiguation: "earlier" });
-  return { local, occurrence: earlier.epochMilliseconds === at.epochMilliseconds ? "earlier" : "later" };
+  const choices = wallTimeChoices(local, zone);
+  if (!choices?.repeated) return { local, occurrence: "reject" };
+  return { local, occurrence: choices.earlier.epochMilliseconds === at.epochMilliseconds ? "earlier" : "later" };
 }
 export { Temporal };
 
