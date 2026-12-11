@@ -28,9 +28,9 @@ import { relativeDateNames } from "@/modules/database-model/relative-dates";
 import { canGroupField } from "@/modules/databases/database-groups";
 import { readableDatabase } from "@/modules/record-access/field-access";
 import { findProperty } from "./mcp-properties";
-import { requirePage, spaceRole } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { requirePlaintext, requirePlaintextSpace } from "@/modules/auth/e2ee-server";
+import { spaceRole } from "@/modules/workspaces/permissions";
+import { changeableDatabase } from "./mcp-page-access";
+import { requirePlaintextSpace } from "@/modules/auth/e2ee-server";
 import { spaceColorSchema } from "@/modules/workspaces/space-appearance";
 import type { Field, Filter, FilterGroup, FilterNode, Identity, Page, Space, View } from "@/modules/shared/types";
 
@@ -435,15 +435,6 @@ function changedView(args: SetViewArgs, old: View | undefined, ctx: Context, sto
   if (!parsed.success)
     throw new HttpError(400, `Ungültige Ansicht: ${parsed.error.issues.map((i) => `${i.path.join(".") || "view"}: ${i.message}`).join("; ")}`);
   return next;
-}
-
-async function changeableDatabase(user: Identity, databaseId: string) {
-  const page = await requirePage(user, databaseId, true);
-  await requireUnlocked(user, page);
-  await requirePlaintext(page);
-  if (page.locked) throw new HttpError(409, "Diese Seite ist gesperrt.");
-  if (page.kind !== "database") throw new HttpError(400, "Keine Datenbank.");
-  return page;
 }
 
 export async function setView(user: Identity, args: SetViewArgs) {

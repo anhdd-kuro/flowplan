@@ -19351,6 +19351,38 @@
         "modules/drawio/ui/drawio-editor.tsx"
       ],
       "note": "The editor dialog styles its privacy notices, frame and iframe with utilities. Both notices retain their fixed font size on touch screens."
+    },
+    {
+      "from": "modules/mcp/mcp.ts",
+      "names": [
+        "changeable",
+        "changeableDatabase"
+      ],
+      "to": [
+        "modules/mcp/mcp-page-access.ts"
+      ],
+      "note": "Page and database write guards are shared with upload_file and set_view."
+    },
+    {
+      "from": "modules/mcp/mcp-files.ts",
+      "names": [
+        "target"
+      ],
+      "to": [
+        "modules/mcp/mcp-files.ts",
+        "modules/mcp/mcp-page-access.ts"
+      ],
+      "note": "The existing-page branch uses the shared MCP page write guard."
+    },
+    {
+      "from": "modules/mcp/mcp-structure.ts",
+      "names": [
+        "changeableDatabase"
+      ],
+      "to": [
+        "modules/mcp/mcp-page-access.ts"
+      ],
+      "note": "set_view uses the same database write guard as property edits."
     }
   ]
 }
