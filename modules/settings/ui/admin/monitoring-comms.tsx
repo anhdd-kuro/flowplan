@@ -8,7 +8,7 @@
 // every 30 s while visible). Loaded once the card is near the screen
 // (monitoring.tsx): the dashboard's JavaScript budget is tight.
 import { useState, type ReactNode } from "react";
-import { ChatsCircle, CheckCircle, Info, Microphone, ShareNetwork, VideoCamera, WarningCircle, XCircle, type Icon } from "@phosphor-icons/react";
+import { ChatsCircle, Info, Microphone, ShareNetwork, VideoCamera, WarningCircle } from "@phosphor-icons/react";
 import type { CommsBucket, CommsRange, CommsStats } from "@/modules/admin/comms-stats";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -16,11 +16,11 @@ import { BarChart, ChartTable, Legend, LineChart } from "@/modules/ui/ui/charts"
 import { EmptyState, type Tone } from "@/modules/ui/ui/form-primitives";
 import { Select } from "@/modules/ui/ui/select";
 import { Kpi, LiveBadge } from "./live";
+import { HealthTiles, type HealthTile } from "./monitoring-health";
 import { useLive } from "./use-live";
 import { ago, bytes, clock, compact, dayAt, longDay, ms, num, percent, shortDay } from "./monitoring-format";
 
 type T = (de: string, en: string) => string;
-const TONE_ICON: Record<Tone, Icon> = { ok: CheckCircle, warn: WarningCircle, error: XCircle, info: Info, off: Info };
 const CALLS_SETTINGS = "#settings/instance/general/calls-media";
 
 const monthLabel = (key: string, long = false) => new Date(`${key}-15T12:00:00`).toLocaleDateString(LOCALE_TAG, long ? { month: "long", year: "numeric" } : { month: "short" });
@@ -96,9 +96,10 @@ function CommsHealth({ s }: { s: CommsStats }) {
   const lk = h.livekit;
   const turn = h.turn;
   const w = h.whisper;
-  const tiles: { key: string; title: string; tone: Tone; detail: string; icon: Icon }[] = [
+  const tiles: HealthTile[] = [
     {
       key: "livekit",
+      href: CALLS_SETTINGS,
       title: t("Medienserver (LiveKit)", "Media server (LiveKit)"),
       tone: !lk.configured ? "off" : lk.reachable ? "ok" : "error",
       detail: !lk.configured
@@ -110,6 +111,7 @@ function CommsHealth({ s }: { s: CommsStats }) {
     },
     {
       key: "turn",
+      href: CALLS_SETTINGS,
       title: "TURN",
       tone: turn.configured ? (turn.failed7d ? "warn" : "ok") : turn.failed7d ? "warn" : "off",
       detail: [
@@ -123,6 +125,7 @@ function CommsHealth({ s }: { s: CommsStats }) {
     },
     {
       key: "whisper",
+      href: CALLS_SETTINGS,
       title: t("Whisper (lokal)", "Whisper (local)"),
       tone: !w.configured ? "off" : w.reachable ? "ok" : "error",
       detail: !w.configured
@@ -136,31 +139,7 @@ function CommsHealth({ s }: { s: CommsStats }) {
     },
   ];
   const word = (tone: Tone) => ({ ok: t("in Ordnung", "fine"), warn: t("Hinweis", "notice"), error: t("Fehler", "error"), info: t("Information", "information"), off: t("aus", "off") })[tone];
-  return (
-    <div className="mon-health mon-comms-health" role="group" aria-label={t("Zustand der Dienste für Anrufe", "Health of the services for calls")}>
-      <ul>
-        {tiles.map((tile) => {
-          const ToneIcon = TONE_ICON[tile.tone];
-          return (
-            <li key={tile.key}>
-              <a className={`mon-health-tile ${tile.tone}`} href={CALLS_SETTINGS}>
-                <span className="mon-health-icon" aria-hidden>
-                  {tile.tone === "ok" || tile.tone === "off" ? <tile.icon size={18} /> : <ToneIcon size={18} weight="bold" />}
-                </span>
-                <span className="mon-health-text">
-                  <strong>
-                    {tile.title}
-                    <span className="sr-only">: {word(tile.tone)}</span>
-                  </strong>
-                  <small>{tile.detail}</small>
-                </span>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
+  return <HealthTiles calls label={t("Zustand der Dienste für Anrufe", "Health of the services for calls")} tiles={tiles} word={word} />;
 }
 
 function LiveNumbers({ s }: { s: CommsStats }) {

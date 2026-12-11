@@ -1605,6 +1605,14 @@
 @source "../../settings/ui/shell.tsx";
 @source "../../settings/ui/admin/live-panels.tsx";
 @source "../../settings/ui/admin/monitoring-kpis.tsx";
+@source "../../settings/ui/admin/monitoring-health.tsx";
+@custom-variant health-compact (@container main (width <= 32.5rem));
+@theme inline reference {
+  --color-health-info: var(--chip-blue-bg);
+  --color-health-info-foreground: var(--chip-blue-fg);
+  --color-health-off: var(--chip-gray-bg);
+  --color-health-off-foreground: var(--chip-gray-fg);
+}
 @source "../../settings/ui/admin/monitoring-server.tsx";
 @source "../../settings/ui/admin/monitoring-traffic.tsx";
 

@@ -1395,6 +1395,16 @@
       }
     },
     {
+      "files": ["modules/settings/ui/admin/monitoring-health.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["mon-health", "mon-comms-health", "mon-health-tile", "sr-only"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[*rem]", "bg-position-[initial]", "[font-size:inherit]", "leading-[1.35]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/settings/ui/admin/monitoring-server.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": ["error", { "allow": ["muted", "setting-group", "mon-card", "mon-card-body", "mon-table", "mon-finding", "mon-share", "mon-share-track", "mon-share-fill"] }],
