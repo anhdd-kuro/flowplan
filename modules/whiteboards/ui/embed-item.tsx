@@ -51,6 +51,8 @@ export function EmbedShape({ item, transform, interactive = true }: { item: Whit
   if (!embed)
     return (
       <g transform={transform}>
+        {/* Standalone SVG exports use these presentation attributes. */}
+        {/* oxlint-disable-next-line shadcn/no-raw-colors */}
         <rect width={item.w} height={item.h} rx={10} fill="#f1f3f5" stroke="#dee2e6" />
       </g>
     );
@@ -61,6 +63,7 @@ export function EmbedShape({ item, transform, interactive = true }: { item: Whit
   if (embed.kind === "pdf")
     return (
       <g transform={transform}>
+        {/* oxlint-disable-next-line shadcn/no-raw-colors */}
         <rect width={w} height={h} rx={8} fill="#ffffff" stroke="#dee2e6" filter="url(#wb-shadow)" />
         <foreignObject width={w} height={h}>
           <PdfBoardPage item={item} src={embed.src} interactive={interactive} />
@@ -72,17 +75,19 @@ export function EmbedShape({ item, transform, interactive = true }: { item: Whit
   const still = linkPreviewSchema.safeParse(item.preview);
   return (
     <g transform={transform} data-export-thumb={still.success ? still.data.image : undefined}>
+      {/* oxlint-disable-next-line shadcn/no-raw-colors */}
       <rect width={w} height={h} rx={10} fill="#1f2937" filter="url(#wb-shadow)" />
       <foreignObject width={w} height={h}>
         {on && interactive ? (
-          <div className="wb-embed wb-embed-live">
-            <div className="wb-embed-bar">
+          <div className="wb-embed">
+            <div className="wb-embed-bar bg-wb-embed-bar bg-position-[initial]">
               <span>{embed.provider}</span>
               <button type="button" data-wb-embed="unload" aria-label={t("Einbettung schließen", "Close embed")} title={t("Schließen", "Close")}>
                 <X size={13} />
               </button>
             </div>
             <iframe
+              className="w-full flex-1 border-0 border-none border-current bg-black bg-position-[initial]"
               src={embed.src}
               title={item.text || embed.provider}
               sandbox={EMBED_SANDBOX}
@@ -93,15 +98,20 @@ export function EmbedShape({ item, transform, interactive = true }: { item: Whit
             />
           </div>
         ) : (
-          <div className="wb-embed wb-embed-preview">
-            <small>{embed.provider}</small>
-            <strong>{item.text || embed.provider}</strong>
+          <div className="wb-embed wb-embed-preview items-center justify-center gap-2 bg-wb-embed-preview p-3.5 text-center">
+            <small className="text-xs tracking-[0.06em] text-wb-embed-provider uppercase">{embed.provider}</small>
+            <strong className="max-w-full truncate text-lg">{item.text || embed.provider}</strong>
             {interactive && (
-              <button type="button" className="wb-embed-load" data-wb-embed="load" aria-label={t(`${embed.provider} laden`, `Load ${embed.provider}`)}>
+              <button
+                type="button"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white bg-position-[initial] px-3.5 py-1.75 font-semibold text-wb-embed-ink hover-any:bg-wb-embed-hover"
+                data-wb-embed="load"
+                aria-label={t(`${embed.provider} laden`, `Load ${embed.provider}`)}
+              >
                 <Play size={16} weight="fill" /> {t("Laden", "Load")}
               </button>
             )}
-            <span className="wb-embed-note">
+            <span className="wb-embed-note max-w-80 text-xs text-wb-embed-note">
               {t(`Erst ein Klick lädt Inhalte von ${new URL(embed.src).hostname}.`, `Content from ${new URL(embed.src).hostname} loads only after a click.`)}
             </span>
           </div>

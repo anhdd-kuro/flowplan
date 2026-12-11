@@ -1189,6 +1189,16 @@
       }
     },
     {
+      "files": ["modules/whiteboards/ui/embed-item.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["wb-embed", "wb-embed-preview", "wb-embed-bar", "wb-embed-note"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["tracking-[0.06em]", "bg-position-[initial]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/whiteboards/ui/minimap.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": ["error", { "allow": ["wb-minimap", "wb-minimap-view"] }],

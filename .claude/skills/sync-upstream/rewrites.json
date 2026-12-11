@@ -17376,6 +17376,30 @@
         "app/whiteboard-board.css"
       ],
       "note": "Tailwind: page card frame, heading, selected scroll area, document sizing and status. The shared card title rule truncates the heading. The light canvas document palette stays scoped to dark mode. Imported document descendants retain their cascade in the board sheet."
+    },
+    {
+      "from": "app/whiteboard-board.css",
+      "names": [
+        ".wb-embed-preview",
+        ".wb-embed-preview small",
+        ".wb-embed-preview strong",
+        ".wb-embed-load",
+        ".wb-embed-load:hover",
+        ".wb-embed-note",
+        ".wb-embed-live .wb-embed-bar",
+        ".wb-embed iframe"
+      ],
+      "prefixes": [
+        "wb-embed-preview",
+        "wb-embed-load",
+        "wb-embed-note",
+        "wb-embed-live"
+      ],
+      "to": [
+        "modules/whiteboards/ui/embed-item.tsx",
+        "modules/ui/ui/tailwind.css"
+      ],
+      "note": "Tailwind: player consent preview, live bar background and iframe. The common embed frame also styles SVG item groups, and the grip bar is shared with the PDF renderer."
     }
   ]
 }
