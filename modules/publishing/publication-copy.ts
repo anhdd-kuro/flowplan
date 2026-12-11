@@ -17,7 +17,7 @@ import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember, spaceRole } from "@/modules/workspaces/permissions";
 import { publicFile, publicTree } from "./publication";
-import { publicField } from "./shared-content";
+import { publicField } from "@/modules/record-access/public-fields";
 import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
 import { cleanHtml, cleanHtmlAsync, htmlState } from "@/modules/document-model/document-server";
 import { ensureRowDocument } from "@/modules/document-model/row-document";

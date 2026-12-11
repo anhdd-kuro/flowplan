@@ -56,7 +56,7 @@ export function truncateTitle(text: string, max = 60) {
 }
 // The record's title for the path, or null (the caller shows the generic
 // "Eintrag"): only when the title property – the database's first – is
-// one visitors may read (`publicIds`, modules/publishing/shared-content.ts publicFieldIds)
+// one visitors may read (`publicIds`, modules/record-access/public-fields.ts publicFieldIds)
 // and the record has one.
 export function recordCrumb(cells: Record<string, unknown>, fields: Field[], publicIds: Set<string>, max = 60) {
   const title = fields[0];

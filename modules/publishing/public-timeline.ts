@@ -19,7 +19,7 @@ import {
   timelineDependencies,
 } from "@/modules/database-model/database-timeline";
 import { publicHiddenFieldIds, readRestricted } from "@/modules/record-access/field-access";
-import { publicFieldIds } from "./shared-content";
+import { publicFieldIds } from "@/modules/record-access/public-fields";
 import { cellLabel } from "@/modules/database-model/cell-label";
 import { timelineSettings } from "@/modules/database-model/timeline-plan";
 import { barColor, timelineColorField, timelineGroupField, timelineGroups } from "@/modules/databases/timeline-groups";

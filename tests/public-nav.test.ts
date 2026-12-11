@@ -12,7 +12,7 @@ import {
   viewStateOf,
   viewStateQuery,
 } from "../modules/publishing/public-nav";
-import { publicFieldIds } from "../modules/publishing/shared-content";
+import { publicFieldIds } from "../modules/record-access/public-fields";
 import type { Field } from "../modules/shared/types";
 
 test("a record opened from a view keeps the view's state in its address", () => {

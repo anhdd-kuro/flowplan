@@ -49,7 +49,7 @@ import { inPinJournal, lockedPageIds, pinJournalPageIds, PIN_JOURNAL_NOT_SHARED,
 import { privateRecordPageIds, recordSubPageIds, recordSubTree } from "@/modules/databases/record-pages";
 import { checkShareProtection, protectionChanges } from "./share-access";
 import { publicHiddenFieldIds, readRestricted, stripCells } from "@/modules/record-access/field-access";
-import { publicFieldIds } from "./shared-content";
+import { publicFieldIds } from "@/modules/record-access/public-fields";
 import { imageFileId } from "@/modules/ui/page-appearance";
 import { cleanHtml } from "@/modules/document-model/document-server";
 import { fileIdOf, fileUrls } from "@/modules/database-model/file-cells";

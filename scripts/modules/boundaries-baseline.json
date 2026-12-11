@@ -698,7 +698,6 @@
     "modules/settings/ui/shell.tsx -> modules/app-shell/ui/history-buttons.tsx",
     "modules/settings/ui/user/appearance.tsx -> modules/app-shell/edge-swipe-pref.ts",
     "modules/study/shared-study.ts -> modules/publishing/publication.ts",
-    "modules/study/shared-study.ts -> modules/publishing/shared-content.ts",
     "modules/study/study-anki-export.ts -> modules/import-export/archive.ts",
     "modules/study/study-deck.ts -> modules/databases/database-settings.ts",
     "modules/study/study-export.ts -> modules/databases/row-files.ts",

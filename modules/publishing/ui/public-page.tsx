@@ -46,12 +46,8 @@ import { InlineText } from "@/modules/ui/ui/inline-text";
 import { PublicationCopy } from "./publication-copy";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Field, Page, Row, View } from "@/modules/shared/types";
-import {
-  guestFields,
-  sharedContent,
-  publicFieldIds,
-  publicFieldsOf,
-} from "@/modules/publishing/shared-content";
+import { publicFieldIds } from "@/modules/record-access/public-fields";
+import { guestFields, sharedContent } from "@/modules/publishing/shared-content";
 import { fileIdOf, fileUrls } from "@/modules/database-model/file-cells";
 import { cardFields, cardRows } from "@/modules/database-model/card-fields";
 import { SharedInteractions } from "./shared-interactions";
@@ -193,7 +189,8 @@ async function renderPublishedPage({
   // Links between the published pages show their icons (#96).
   const linkPages = await publishedLinkPages(token, pages);
   const d = page.kind === "database" ? (await database(page.id)) : null;
-  const visible = d?.fields.filter(publicFieldsOf(d.fields));
+  const publicIds = publicFieldIds(d?.fields ?? []);
+  const visible = d?.fields.filter((field) => publicIds.has(field.id));
   // Views are published with their filters, sorting and order when their
   // layout only needs public properties; forms are never listed.
   const publicViews = (d?.views || []).filter((v) =>
@@ -290,8 +287,8 @@ async function renderPublishedPage({
   const fromView = record && d && viewId && activeView?.id === viewId ? activeView : undefined;
   const viewKey = viewScrollKey(page.id, viewState);
   // The record's title as the path's last item, unless visitors may not read it.
-  const crumb = record && d ? recordCrumb(record.cells, d.fields, publicFieldIds(d.fields)) : null;
-  const crumbFull = record && d && crumb ? recordCrumb(record.cells, d.fields, publicFieldIds(d.fields), Infinity) : null;
+  const crumb = record && d ? recordCrumb(record.cells, d.fields, publicIds) : null;
+  const crumbFull = record && d && crumb ? recordCrumb(record.cells, d.fields, publicIds, Infinity) : null;
   // The look an owner chose for the publication (logo, accent, footer).
   const theme = publication ? (await renderedTheme(token, root.id)) : null;
   // Page icon placement, font and done tasks as the person who shared or

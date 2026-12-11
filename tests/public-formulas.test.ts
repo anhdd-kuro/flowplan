@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { publicFieldIds } from "../modules/publishing/shared-content";
+import { publicFieldIds } from "../modules/record-access/public-fields";
 import { formulaReferences } from "../modules/shared/formula";
 import type { Field } from "../modules/shared/types";
 
