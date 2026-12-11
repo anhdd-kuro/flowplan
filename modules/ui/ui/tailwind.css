@@ -1676,6 +1676,7 @@
 @source "../../settings/ui/admin/monitoring-event-list.tsx";
 @source "../../settings/ui/admin/monitoring-restarts.tsx";
 @source "../../settings/ui/admin/monitoring-operations.tsx";
+@source "../../settings/ui/admin/monitoring-advice.tsx";
 @theme inline reference {
   --color-queue-ok: #3f9d63;
   --color-queue-warn: #d9a32c;

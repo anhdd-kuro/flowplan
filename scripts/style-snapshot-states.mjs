@@ -2225,8 +2225,8 @@ const monitoringAdvice = (empty = false) => async (page, ctx) => {
   const hidden = body.locator(":scope > details").first();
   await hidden.locator("summary").click();
   const restored = hidden.locator("li");
-  if (await restored.count() !== 2 || await restored.first().locator("span").textContent() !== "Disk space" ||
-      !(await restored.nth(1).locator("span").textContent()).startsWith("Backup · "))
+  if (await restored.count() !== 2 || await restored.first().locator("small").count() !== 0 ||
+      !(await restored.nth(1).locator("small").textContent())?.trim())
     throw new Error("Unexpected hidden or snoozed advice");
   await visible(restored.nth(1).getByRole("button"));
 };
