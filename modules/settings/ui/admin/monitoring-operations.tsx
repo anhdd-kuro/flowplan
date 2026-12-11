@@ -10,6 +10,7 @@ import dynamic from "next/dynamic";
 import type { MonitoringOperationsTab } from "@/modules/admin/admin-monitoring";
 import type { SystemOverview } from "@/modules/admin/cluster/system";
 import type { OpsOverview, WorkerStatus } from "@/modules/admin/admin-ops";
+import { cn } from "@/modules/ui/cn";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { api } from "@/modules/ui/ui/ui";
@@ -86,12 +87,12 @@ function Queues({ d }: { d: MonitoringOperationsTab }) {
   const state = (r: (typeof rows)[number]): Tone => (r.value === null ? "off" : r.tone ? r.tone : r.value ? "info" : "ok");
   return (
     <Card id="queues" title={t("Warteschlangen", "Queues")} description={t("Was gerade auf Bearbeitung wartet.", "What is waiting to be processed right now.")}>
-      <ul className="mon-queues">
+      <ul className="display-grid m-0 list-none p-0">
         {rows.map((r) => (
-          <li key={r.key} className={state(r)}>
-            <i aria-hidden />
-            <span>{r.label}</span>
-            <strong>{r.text}</strong>
+          <li key={r.key} className={cn("group/queue display-grid min-h-8.5 grid-cols-[0.5rem_minmax(0,1fr)_auto] items-center gap-2.5 border-t border-t-border px-0 py-1 text-md first:[border-top:0]", state(r))}>
+            <i aria-hidden className="size-2 rounded-[50%] bg-queue-ok bg-position-[initial] group-[.info]/queue:bg-chart-1 group-[.warn]/queue:bg-queue-warn group-[.error]/queue:bg-figures-alert group-[.off]/queue:bg-queue-off" />
+            <span className="group-[.off]/queue:text-muted-foreground">{r.label}</span>
+            <strong className="text-end font-[550] tabular-nums group-[.off]/queue:text-muted-foreground group-[.warn]/queue:text-instance-warn-text dark:group-[.warn]/queue:text-push-problem-dark">{r.text}</strong>
           </li>
         ))}
       </ul>

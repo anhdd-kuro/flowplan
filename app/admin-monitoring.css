@@ -215,59 +215,6 @@
   font: 12px var(--font-mono);
   user-select: all;
 }
-/* ---------- Queues: one line per queue with a status dot ---------- */
-.mon-queues {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.mon-queues li {
-  display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  min-height: 34px;
-  padding: 4px 0;
-  border-top: 1px solid var(--border);
-  font-size: 13px;
-}
-.mon-queues li:first-child {
-  border-top: 0;
-}
-.mon-queues i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #3f9d63;
-}
-.mon-queues li.info i {
-  background: var(--chart-1);
-}
-.mon-queues li.warn i {
-  background: #d9a32c;
-}
-.mon-queues li.error i {
-  background: #d1544f;
-}
-.mon-queues li.off i {
-  background: color-mix(in srgb, var(--muted) 55%, transparent);
-}
-.mon-queues li.off :is(span, strong) {
-  color: var(--muted);
-}
-.mon-queues strong {
-  font-weight: 550;
-  text-align: end;
-  font-variant-numeric: tabular-nums;
-}
-.mon-queues li.warn strong {
-  color: #6f5b22;
-}
-[data-theme="dark"] .mon-queues li.warn strong {
-  color: #f2c27a;
-}
-
 /* ---------- Chat & calls (monitoring-comms.tsx) ---------- */
 .mon-comms-head {
   display: flex;

@@ -1405,6 +1405,16 @@
       }
     },
     {
+      "files": ["modules/settings/ui/admin/monitoring-operations.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["button", "danger", "mon-error", "mon-sent", "mon-table", "mon-value", "muted"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["grid-cols-[0.5rem_minmax(0,1fr)_auto]", "first:[border-top:0]", "rounded-[50%]", "bg-position-[initial]", "font-[550]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/settings/ui/admin/monitoring-restarts.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": ["error", { "allow": ["button", "compact", "mon-card", "mon-card-body", "mon-errgroup", "mon-error-actions", "mon-error-body", "mon-error-hint", "mon-error-main", "mon-error-stack", "mon-error-what", "mon-error-where", "mon-errors", "mon-errors-card", "mon-subhead", "muted", "security-filters", "security-incident-count", "security-more", "security-segment-count", "segmented", "setting-group", "setting-group-actions"] }],
