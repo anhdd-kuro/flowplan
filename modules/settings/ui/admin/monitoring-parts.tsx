@@ -2,6 +2,7 @@
 // Administration → Überwachung: building blocks the tabs share – the card,
 // the tab's live bar (live state and range), the worker and event texts,
 // the list of events and the operations data (/api/admin/operations).
+import { monitoringCardBody } from "./monitoring-card-body";
 import { monitoringRange, monitoringToolbar } from "./monitoring-toolbar";
 import { useEffect, useState, type ReactNode } from "react";
 import { CheckCircle, Info, WarningCircle, XCircle, type Icon } from "@phosphor-icons/react";
@@ -33,7 +34,7 @@ export function Card({ id, title, description, actions, wide, className, childre
         </div>
         {actions && <div className="setting-group-actions">{actions}</div>}
       </header>
-      <div className="mon-card-body">{children}</div>
+      <div className={monitoringCardBody}>{children}</div>
     </section>
   );
 }
