@@ -11,17 +11,10 @@
 // The gesture itself (modules/ui/ui/sheet-gesture.ts) loads when a sheet first
 // opens, not with every page that has dialogs.
 import { useEffect, useRef } from "react";
+import type { SheetDragOptions } from "./sheet-drag-shared";
 
-export type SheetDragOptions = {
-  onDismiss: () => void;
-  // Only while this media query matches (the sheet is presented as one).
-  media?: string;
-  // The backdrop that fades with the way down.
-  backdrop?: () => HTMLElement | null;
-};
-
-// The class of the grab handle (app/mobile-ux.css).
-export const SHEET_HANDLE = "sheet-handle";
+export type { SheetDragOptions } from "./sheet-drag-shared";
+export { SHEET_HANDLE } from "./sheet-drag-shared";
 
 // Attaches the gesture while `element` is there and `enabled`.
 export function useSheetDrag(element: HTMLElement | null, enabled: boolean, options: SheetDragOptions) {

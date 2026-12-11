@@ -24,7 +24,8 @@ import { COMMENT_SHEET_MAX_WIDTH, placeCommentPopover, placeFixed, unionBox, vis
 import { addBackCloser } from "@/modules/settings-kit/app-back";
 import { commentMarkSelector } from "@/modules/comments/inline-comment-plugin";
 import { prefersReducedMotion } from "@/modules/ui/motion";
-import { SHEET_HANDLE, useSheetDrag } from "@/modules/ui/ui/sheet-drag";
+import { useSheetDrag } from "@/modules/ui/ui/sheet-drag";
+import { SHEET_HANDLE } from "@/modules/ui/ui/sheet-drag-shared";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { cn } from "@/modules/ui/cn";
 import { COMPACT_FIRST_ACTIONS, outsideCard } from "./comment-parts";

@@ -1572,6 +1572,14 @@
         "SummaryPlan",
         "reduceContent"
       ]
+    },
+    {
+      "from": "modules/ui/ui/sheet-drag.ts",
+      "to": "modules/ui/ui/sheet-drag-shared.ts",
+      "names": [
+        "SHEET_HANDLE",
+        "SheetDragOptions"
+      ]
     }
   ],
   "packages": [

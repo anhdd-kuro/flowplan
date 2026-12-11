@@ -4,7 +4,7 @@
 import { prefersReducedMotion } from "@/modules/ui/motion";
 import { nativeHaptic } from "@/modules/ui/native-app";
 import { backdropOpacity, dragOffset, eventTime, releaseVelocity, settleDuration, shouldDismiss, type Sample } from "@/modules/ui/sheet-drag";
-import { SHEET_HANDLE, type SheetDragOptions } from "./sheet-drag";
+import { SHEET_HANDLE, type SheetDragOptions } from "./sheet-drag-shared";
 
 // Elements in which a drag means something else (selecting text, sliders,
 // horizontal lists).

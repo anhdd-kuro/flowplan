@@ -18,7 +18,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SHEET_HANDLE } from "@/modules/ui/ui/sheet-drag";
+import { SHEET_HANDLE } from "@/modules/ui/ui/sheet-drag-shared";
 import { WhiteboardDefs, WhiteboardShape, type PageRef, type RowCard } from "./render";
 import { useBoardColors } from "./board-colors";
 import { connectorPoint, type WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
