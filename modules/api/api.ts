@@ -5508,7 +5508,8 @@ async function createWorkspaceInner(user: string, name: string) {
 import { inlineCommentCommand, messageInput } from "@/modules/comments/inline-comments";
 import { commentAttachments, commentMentions, MAX_COMMENT_TEXT, richCommentSchema } from "@/modules/document-model/comment-content";
 import { attachmentNote, commentPresenter, trashDroppedAttachments } from "@/modules/document-model/comment-extras";
-import { gettingStarted, gettingStartedAfterCommand, gettingStartedCommand } from "@/modules/onboarding/getting-started";
+import { gettingStartedAfterCommand } from "@/modules/onboarding/getting-started-events";
+import { gettingStarted, gettingStartedCommand } from "@/modules/onboarding/getting-started";
 import { sampleSpaceCommand, sampleSpaceOf } from "@/modules/workspaces/sample-space";
 import {
   archivedThreadsSchema,

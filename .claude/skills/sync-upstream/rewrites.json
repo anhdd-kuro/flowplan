@@ -2885,8 +2885,7 @@
       "names": [
         "rowOf",
         "noteGettingStarted",
-        "gettingStartedCommand",
-        "gettingStartedAfterCommand"
+        "gettingStartedCommand"
       ],
       "to": [
         "modules/onboarding/getting-started.ts"
@@ -18083,6 +18082,28 @@
         "modules/settings/ui/admin/monitoring-operations.tsx"
       ],
       "note": "Tailwind: queue list layout, status dots and status text in the operations tab."
+    },
+    {
+      "from": "modules/onboarding/getting-started.ts",
+      "names": [
+        "gettingStartedAfterCommand"
+      ],
+      "to": [
+        "modules/onboarding/getting-started-events.ts"
+      ],
+      "note": "Automatic completion from commands and its task field check live beside each other in the event handler. Port upstream event rules there."
+    },
+    {
+      "from": "modules/onboarding/onboarding-goals.ts",
+      "names": [
+        "StarterId",
+        "STARTERS",
+        "startersFor"
+      ],
+      "to": [
+        "modules/onboarding/onboarding-goals.ts"
+      ],
+      "note": "StarterId comes from starterSpecs, exposed through STARTERS. A missing goal uses the other goal’s starter list."
     }
   ]
 }

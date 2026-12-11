@@ -1410,6 +1410,13 @@
       "names": [
         "EventList"
       ]
+    },
+    {
+      "from": "modules/onboarding/getting-started.ts",
+      "to": "modules/onboarding/getting-started-events.ts",
+      "names": [
+        "gettingStartedAfterCommand"
+      ]
     }
   ],
   "packages": [
