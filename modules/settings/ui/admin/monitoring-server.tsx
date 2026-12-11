@@ -13,6 +13,7 @@ import type { CpuArea, ProcessMemory } from "@/modules/platform/server-metrics";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { ChartTable, Legend, LineChart } from "@/modules/ui/ui/charts";
 import { ResponsiveTable } from "@/modules/ui/ui/form-primitives";
+import { ShareBar } from "./monitoring-share-bar";
 import { rangeLabel } from "./live";
 import { bytes, clock, dateTime, ms, num, percent, uptime, weekday } from "./monitoring-format";
 
@@ -31,17 +32,6 @@ export const areaName = (area: Area, t: T) =>
     other: t("Sonstiges (Next.js, Timer, Speicherbereinigung)", "Other (Next.js, timers, garbage collection)"),
   })[area];
 
-// A bar without a style attribute (strict CSP): an SVG rect of the share.
-function Bar({ share }: { share: number }) {
-  return (
-    // Real pixels with percentage widths: a viewBox stretched with
-    // preserveAspectRatio="none" stretched the rounded ends into points.
-    <svg className="mon-share" width="100%" height="6" aria-hidden>
-      <rect width="100%" height="6" rx="3" className="mon-share-track" />
-      <rect width={`${Math.max(1.5, Math.min(100, share * 100))}%`} height="6" rx="3" className="mon-share-fill" />
-    </svg>
-  );
-}
 function Shares({ label, items }: { label: string; items: { key: string; label: string; value: string; share: number; note?: string }[] }) {
   return (
     <ul className="m-0 display-grid list-none gap-2 p-0" aria-label={label}>
@@ -52,7 +42,7 @@ function Shares({ label, items }: { label: string; items: { key: string; label: 
             {i.note && <small className="text-muted-foreground text-sm">{i.note}</small>}
           </span>
           <strong className="text-right font-semibold tabular-nums">{i.value}</strong>
-          <Bar share={i.share} />
+          <ShareBar share={i.share} />
         </li>
       ))}
     </ul>

@@ -33,10 +33,9 @@ test("--chart-accent is the look's accent, else Flowplan's --chart-1; the palett
     assert.ok(at >= 0, `${file}: ${selector}`);
     return text.slice(at, text.indexOf("}", at));
   };
-  // Upstream's monitoring tabs draw the KPI and feature bars with ShareBar
-  // (.mon-share-fill); .mon-bars b and .mon-kpi-meter b are gone.
+  assert.match(readFileSync("modules/settings/ui/admin/monitoring-share-bar.tsx", "utf8"), /"fill-chart-accent"/);
+  assert.match(readFileSync("modules/ui/ui/tailwind.css", "utf8"), /--color-chart-accent: var\(--chart-accent\)/);
   for (const [file, selector] of [
-    ["app/globals.css", ".mon-share-fill"],
     ["app/globals.css", ".settings-tile-meter > span"],
     ["app/settings-screen.css", ".sv-ring-value"],
   ])
