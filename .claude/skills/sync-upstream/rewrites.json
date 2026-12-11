@@ -19351,6 +19351,21 @@
         "modules/drawio/ui/drawio-editor.tsx"
       ],
       "note": "The editor dialog styles its privacy notices, frame and iframe with utilities. Both notices retain their fixed font size on touch screens."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".drawio-dialog.modal",
+        ".drawio-dialog .modal-heading",
+        ".drawio-dialog.modal.drawio-maximized",
+        "@media (max-width: 600px) › .drawio-dialog.modal, .drawio-dialog.modal.drawio-maximized",
+        "@media (max-width: 600px) › .drawio-dialog .modal-heading-actions"
+      ],
+      "to": [
+        "modules/drawio/ui/drawio-editor.tsx",
+        "modules/ui/ui/tailwind.css"
+      ],
+      "note": "The editor shell uses Tailwind for its windowed and maximized sizes, fixed-pixel phone cutoff, safe-area gutters and heading. drawio-dialog and drawio-maximized remain modal and browser hooks."
     }
   ]
 }

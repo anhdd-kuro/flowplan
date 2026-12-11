@@ -1306,6 +1306,37 @@
 @utility max-h-tasks-filters-panel {
   max-height: max(11.25rem, min(72dvh, 40rem, var(--chip-popover-room, 72dvh)));
 }
+/* The embedded editor's frame and safe-area gutters use CSS pixels even
+ * when the user's default font size changes. The phone cutoff does too. */
+@custom-variant drawio-phone (@media (width <= 600px));
+@utility drawio-windowed {
+  --modal-pad-top: 16px;
+  width: min(1400px, calc(100% - 32px));
+  height: min(92dvh, 1000px);
+  padding: 16px;
+}
+@utility drawio-fullscreen {
+  --modal-pad-top: calc(8px + var(--safe-top));
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  padding: var(--modal-pad-top) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+}
+@utility drawio-heading {
+  & > .modal-heading {
+    padding-bottom: 0;
+    margin-bottom: 10px;
+  }
+  @variant drawio-phone {
+    & .modal-heading-actions {
+      display: none;
+    }
+  }
+}
+
 /* The dialogs "In Seite verschieben" and "Wiederholen" name the task below
  * their title: at most two lines, cut with an ellipsis (the full text is the
  * tooltip). A long title took the heading's whole width and pushed the

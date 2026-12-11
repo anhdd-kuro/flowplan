@@ -2076,7 +2076,7 @@
         "shadcn/no-raw-colors": "error",
         "shadcn/no-arbitrary-values": ["error", { "allow": ["text-[0.8125rem]", "rounded-[0.4375rem]", "[border:0]"] }],
         "shadcn/require-static-classes": "error",
-        "shadcn/no-restyle": ["error", { "contracts": [{ "pattern": "^Modal$", "allow": ["layout", "drawio-dialog", "drawio-maximized"] }] }]
+        "shadcn/no-restyle": ["error", { "contracts": [{ "pattern": "^Modal$", "allow": ["layout", "drawio-dialog", "drawio-maximized", "drawio-windowed", "drawio-fullscreen", "drawio-heading"] }] }]
       }
     },
     {
