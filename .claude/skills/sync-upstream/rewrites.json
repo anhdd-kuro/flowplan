@@ -5276,14 +5276,23 @@
       "names": [
         "requireRecordWrite",
         "targetRecord",
-        "legacyCreate",
-        "recordTemplate",
-        "applyTemplateOnce"
+        "recordTemplate"
       ],
       "to": [
         "modules/workflows/nodes/records.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the once-per-record claim on automation_runs is changes() of INSERT … ON CONFLICT DO NOTHING. Stays raw: SELECT * FROM pages, row_templates and rows (legacyCreate, applyTemplateOnce, recordFind), read as Page, RowTemplate and Row for other modules. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/nodes/records.ts",
+      "names": [
+        "legacyCreate",
+        "applyTemplateOnce"
+      ],
+      "to": [
+        "modules/workflows/apply-template-once.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the once-per-record claim on automation_runs is changes() of INSERT … ON CONFLICT DO NOTHING. Stays raw: SELECT * FROM pages, row_templates and rows (legacyCreate, applyTemplateOnce, recordFind), read as Page, RowTemplate and Row for other modules. Port an upstream SQL change into the query. Cut verbatim into modules/workflows/apply-template-once.ts so modules/workflows/inline.ts (flush) does not import nodes/records.ts; nodes/records.ts imports legacyCreate back and re-exports applyTemplateOnce."
     },
     {
       "from": "modules/workflows/nodes/journal.ts",

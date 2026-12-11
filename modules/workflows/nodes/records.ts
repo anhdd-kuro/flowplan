@@ -4,11 +4,12 @@
 // versions, webhooks and the immediate parts of other rules apply as for a
 // click in the browser. In the immediate part (and for the database rules)
 // writes on the triggering record are collected (modules/workflows/inline.ts).
-import { and, eq, sql } from "drizzle-orm";
-import { all, id, one, nowText } from "@/modules/platform/db";
+import { and, eq } from "drizzle-orm";
+import { all, one } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { automationRunsTable } from "../db-schema/automation-runs";
+import { legacyCreate } from "../apply-template-once";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { assertRowAccess, visibleRows } from "@/modules/record-access/row-access";
 import { assertFieldsWritable, unwritableFieldIds } from "@/modules/record-access/field-access";
@@ -18,12 +19,7 @@ import { computedCells } from "@/modules/database-model/database";
 import { matches } from "@/modules/database-model/database-filters";
 import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { cellText } from "@/modules/shared/cell-text";
-import type { RowTemplate } from "@/modules/databases/row-documents";
 import type { ApplyMode } from "@/modules/database-model/record-placeholders";
-import { replaceRowDocument } from "@/modules/document-model/row-document";
-import { applyTemplate, auditApply, fillNewRecord } from "@/modules/databases/record-template-apply";
-import { recordStatusChange } from "../status-log";
-import { databaseSettings } from "@/modules/databases/database-settings-store";
 import type { Field, Filter, Identity, Page, Row } from "@/modules/shared/types";
 import type { WorkflowCondition, WorkflowConditionGroup } from "../catalog";
 import { hasPlaceholders, isEmpty, renderCompare, renderValue } from "../placeholders";
@@ -32,7 +28,6 @@ import { dateOnly } from "@/modules/shared/date-values";
 import { personCell, personIds } from "@/modules/database-model/person-values";
 import { databaseFields, recordValue, refId } from "./data";
 import { dryRun, SAMPLE_RECORD, SAMPLE_TEXT, StepError, type NodeImpl, type NodeRun } from "./types";
-import { withDefaults } from "@/modules/database-model/field-defaults";
 import { clearedRequired, requiredMessage } from "@/modules/database-model/field-required";
 
 type Cells = Record<string, unknown>;
@@ -214,34 +209,6 @@ export const recordCreate: NodeImpl = async (ctx) => {
   return { port: "out", output: { record: await recordValue(ctx.runner, created.id) } };
 };
 
-// The scheduled rules' record (processScheduledAutomations, unchanged):
-// template + fixed values + relative dates, as the rule's creator.
-async function legacyCreate(ctx: NodeRun): Promise<{ port: string; output: unknown }> {
-  const c = ctx.config as { database: string; values: Record<string, unknown>; template?: string };
-  const who = ctx.runner!;
-  // raw: whole-row reads (Page, RowTemplate), as other modules read them
-  const page = (await one<Page>("SELECT * FROM pages WHERE id=?", c.database))!;
-  const template = c.template ? await one<RowTemplate>("SELECT * FROM row_templates WHERE id=? AND page_id=?", c.template, c.database) : undefined;
-  const cells: Cells = { ...(template ? JSON.parse(template.cells) : {}) };
-  for (const [fieldId, raw] of Object.entries(c.values || {})) cells[fieldId] = typeof raw === "string" && hasPlaceholders(raw) ? renderValue(raw, ctx.scope) : raw;
-  const rid = id();
-  await orm.insert(rowsTable).values({
-    id: rid,
-    page_id: c.database,
-    // Properties without a value get their default (#411), as with row.create.
-    cells: JSON.stringify(withDefaults(await databaseFields(c.database), cells, { creator: who.id, timeZone: ctx.scope.timeZone })),
-    position: Date.now() + (ctx.legacy?.created.n ?? 0),
-    created_by: who.id,
-    updated_by: who.id,
-  });
-  if (template?.html) await replaceRowDocument(rid, await fillNewRecord({ page, rowId: rid, template, actor: who, zone: ctx.scope.timeZone }), who.id);
-  if (ctx.legacy) {
-    ctx.legacy.created.n++;
-    ctx.legacy.created.ids.push(rid);
-  }
-  return { port: "out", output: { record: { id: rid }, created: rid } };
-}
-
 export const recordTemplate: NodeImpl = async (ctx) => {
   const c = ctx.config as { record?: string; template: string; mode: ApplyMode };
   if (isTriggerRecord(ctx, c.record)) {
@@ -272,28 +239,9 @@ export const recordTemplate: NodeImpl = async (ctx) => {
 };
 
 // A template on the triggering record, once per rule (or node) and record:
-// the rules' applyTemplateOnce, unchanged.
-export async function applyTemplateOnce(page: Page, rowId: string, key: string, label: string, templateId: string, mode: ApplyMode, actor: Identity | null, fields: Field[], by: string | null = null) {
-  const settings = await databaseSettings(page.id);
-  // raw: whole-row reads (RowTemplate, Row), as other modules read them
-  const template = await one<RowTemplate>("SELECT * FROM row_templates WHERE id=? AND page_id=?", templateId, page.id);
-  if (!template) return;
-  const fresh = await changes(orm.insert(automationRunsTable).values({ automation_id: key, row_id: rowId, key: `template:${templateId}`, at: Date.now() }).onConflictDoNothing());
-  if (!fresh) return;
-  const raw = await one<Row & { cells: string }>("SELECT * FROM rows WHERE id=? AND page_id=?", rowId, page.id);
-  if (!raw) return;
-  const row: Row = { ...raw, cells: JSON.parse(raw.cells) };
-  const applied = await applyTemplate({ page, row, template, actor, mode });
-  if (Object.keys(applied.cells).length) {
-    const next = { ...row.cells, ...applied.cells };
-    await orm
-      .update(rowsTable)
-      .set({ cells: JSON.stringify(next), version: sql`${rowsTable.version}+1`, updated_at: nowText() })
-      .where(eq(rowsTable.id, row.id));
-    await recordStatusChange(page.id, row.id, fields, settings, row.cells, next, by);
-  }
-  await auditApply(actor?.id || "system", row.id, template, `${label} · ${applied.document}`);
-}
+// the rules' applyTemplateOnce, unchanged (in ../apply-template-once.ts, so
+// the inline walker does not import this file; re-exported here).
+export { applyTemplateOnce } from "../apply-template-once";
 
 // Find: conditions on the database's properties (`left` names a property
 // id), values with placeholders; only records the person may see.

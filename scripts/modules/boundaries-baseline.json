@@ -752,6 +752,8 @@
     "modules/workflows/ai-builder.ts -> modules/ai/access.ts",
     "modules/workflows/ai-builder.ts -> modules/ai/json.ts",
     "modules/workflows/ai-builder.ts -> modules/ai/run.ts",
+    "modules/workflows/apply-template-once.ts -> modules/databases/database-settings-store.ts",
+    "modules/workflows/apply-template-once.ts -> modules/databases/record-template-apply.ts",
     "modules/workflows/automation-task.ts -> modules/api/api.ts",
     "modules/workflows/automation-task.ts -> modules/databases/database-settings-store.ts",
     "modules/workflows/automation-task.ts -> modules/databases/record-template-apply.ts",
@@ -776,8 +778,6 @@
     "modules/workflows/nodes/pages.ts -> modules/tasks/personal-tasks.ts",
     "modules/workflows/nodes/pages.ts -> modules/tasks/task-append.ts",
     "modules/workflows/nodes/records.ts -> modules/api/api.ts",
-    "modules/workflows/nodes/records.ts -> modules/databases/database-settings-store.ts",
-    "modules/workflows/nodes/records.ts -> modules/databases/record-template-apply.ts",
     "modules/workflows/rest.ts -> modules/api/api.ts",
     "modules/workflows/schedules.ts -> modules/databases/database-settings-store.ts",
     "modules/workflows/store.ts -> modules/ai/settings.ts",
@@ -888,7 +888,7 @@
     "modules/transcription/ui/voice-recorder.tsx -> modules/ai/ui/ai-context.tsx",
     "modules/whiteboards/ui/breakout-follow.ts -> modules/calls/ui/call-session.ts",
     "modules/workflows/actions.ts -> modules/mobile/mobile-devices.ts",
-    "modules/workflows/nodes/records.ts -> modules/databases/row-documents.ts"
+    "modules/workflows/apply-template-once.ts -> modules/databases/row-documents.ts"
   ],
   "moduleCycles": [
     [

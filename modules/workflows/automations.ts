@@ -142,7 +142,8 @@ export async function rowChanged(user: Identity | null | "system", page: Page, r
     await emitWebhook(page.workspace_id, "row.done", { pageId: page.id, rowId, cells: after }, user && user !== "system" ? user.name : null);
   // Workflows (#168): the event into the outbox, then the immediate parts.
   await recordWorkflowEvents({ page, rowId, actor: user === "system" ? null : user, event: "updated", before, after, done });
-  await runRuleAutomations({ page, rowId, actor: user === "system" ? null : user, event: "updated", before });
+  const ran = await runRuleAutomations({ page, rowId, actor: user === "system" ? null : user, event: "updated", before });
+  for (const t of ran.tasks) await runTaskActions(t);
   await runInlineWorkflows({ page, rowId, actor: user === "system" ? null : user, event: "updated", before, after, done });
   // A repeating record that became done gets its successor.
   const actor = user === "system" ? null : user;
@@ -153,7 +154,8 @@ export async function rowChanged(user: Identity | null | "system", page: Page, r
 }
 export async function rowCreated(user: Identity | null, page: Page, rowId: string, viaForm = false) {
   await recordWorkflowEvents({ page, rowId, actor: user, event: viaForm ? "form" : "created" });
-  await runRuleAutomations({ page, rowId, actor: user, event: viaForm ? "form" : "created" });
+  const ran = await runRuleAutomations({ page, rowId, actor: user, event: viaForm ? "form" : "created" });
+  for (const t of ran.tasks) await runTaskActions(t);
   await runInlineWorkflows({ page, rowId, actor: user, event: viaForm ? "form" : "created" });
   await queueIssuePush(page.id, rowId);
 }
@@ -161,7 +163,8 @@ export async function rowCreated(user: Identity | null, page: Page, rowId: strin
 // A follow-up record (repeating records): rules and workflows as for a new one.
 async function rowCreatedRules(actor: Identity | null, page: Page, rowId: string) {
   await recordWorkflowEvents({ page, rowId, actor, event: "created" });
-  await runRuleAutomations({ page, rowId, actor, event: "created" });
+  const ran = await runRuleAutomations({ page, rowId, actor, event: "created" });
+  for (const t of ran.tasks) await runTaskActions(t);
   await runInlineWorkflows({ page, rowId, actor, event: "created" });
 }
 
@@ -187,7 +190,9 @@ export async function processOverdueAutomations() {
         if (typeof due !== "string" || due.slice(0, 10) >= day || isDone(rule, cells)) continue;
         const key = due.slice(0, 10);
         if (!(await firstRun(a.id, raw.id, key, Date.now()))) continue;
-        fired += (await runRuleAutomations({ page, rowId: raw.id, actor: null, event: "overdue", only: a.id }));
+        const ran = await runRuleAutomations({ page, rowId: raw.id, actor: null, event: "overdue", only: a.id });
+        fired += ran.fired;
+        for (const t of ran.tasks) await runTaskActions(t);
       }
     }
   }
@@ -219,7 +224,8 @@ export async function processScheduledAutomations(now = Date.now()) {
       // The rule's graph, run for its creator (modules/workflows/inline.ts).
       const counter = { n: created, ids: [] as string[] };
       for (const rid of await runScheduledRule(a, page, who, slot, counter)) {
-        await runRuleAutomations({ page, rowId: rid, actor: who, event: "created" });
+        const ran = await runRuleAutomations({ page, rowId: rid, actor: who, event: "created" });
+        for (const t of ran.tasks) await runTaskActions(t);
         created++;
       }
       // "Aufgabe erstellen" into a task database (modules/workflows/automation-task.ts):

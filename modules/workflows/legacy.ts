@@ -96,7 +96,7 @@ export function automationToGraph(a: Automation, databaseId: string, fields: Fie
         config: { to: [action.to], title: "", message: action.message, link: "trigger", channels: ["inbox"], kind: "automation", ruleName: a.name },
       });
     // "Aufgabe erstellen" (#380) is no node: modules/workflows/automation-task.ts runs it
-    // after the graph (modules/workflows/inline.ts).
+    // after the graph, from modules/workflows/automations.ts.
     else if (action.type === "task") return;
     else if (action.type === "template")
       link({ ...at, type: "action.record.template", label: `Template ${i + 1}`, config: { record: "", database: databaseId, template: action.template, mode: action.mode } });
