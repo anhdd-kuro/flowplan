@@ -22,7 +22,7 @@ import { resolve } from "node:path";
 import { z } from "zod";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
-import { requirePlaintext } from "@/modules/auth/e2ee-server";
+import { changeablePage } from "./mcp-page-access";
 import { mimeOf } from "@/modules/import-export/importers/html";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { markdownLink, markdownText } from "@/modules/import-export/markdown";
@@ -136,10 +136,7 @@ async function target(user: Identity, args: UploadFileArgs): Promise<UploadField
     fields.set("spaceId", spaceId);
   } else {
     if (!args.pageId) throw new HttpError(400, "Gib die Seite (pageId) an, zu der die Datei gehört – oder asFilePage für eine eigene Seite.");
-    const page = await requirePage(user, args.pageId, true);
-    await requireUnlocked(user, page);
-    await requirePlaintext(page);
-    if (page.locked) throw new HttpError(409, "Diese Seite ist gesperrt.");
+    const page = await changeablePage(user, args.pageId);
     fields.set("pageId", page.id);
   }
   return { get: (name) => fields.get(name), has: (name) => fields.has(name) };

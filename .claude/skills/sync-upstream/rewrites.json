@@ -19335,6 +19335,38 @@
         "modules/settings/ui/admin/monitoring-operations.tsx"
       ],
       "note": "Worker and cluster instance errors use text-danger and wrap-anywhere. The selectable class preserves the global error suffix rule's text selection and touch callout."
+    },
+    {
+      "from": "modules/mcp/mcp.ts",
+      "names": [
+        "changeable",
+        "changeableDatabase"
+      ],
+      "to": [
+        "modules/mcp/mcp-page-access.ts"
+      ],
+      "note": "Page and database write guards are shared with upload_file and set_view."
+    },
+    {
+      "from": "modules/mcp/mcp-files.ts",
+      "names": [
+        "target"
+      ],
+      "to": [
+        "modules/mcp/mcp-files.ts",
+        "modules/mcp/mcp-page-access.ts"
+      ],
+      "note": "The existing-page branch uses the shared MCP page write guard."
+    },
+    {
+      "from": "modules/mcp/mcp-structure.ts",
+      "names": [
+        "changeableDatabase"
+      ],
+      "to": [
+        "modules/mcp/mcp-page-access.ts"
+      ],
+      "note": "set_view uses the same database write guard as property edits."
     }
   ]
 }

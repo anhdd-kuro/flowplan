@@ -84,6 +84,7 @@ import {
   type PropertySpec,
 } from "./mcp-properties";
 // Views (#921) and spaces (#922): modules/mcp/mcp-structure.ts.
+import { changeablePage, changeableDatabase } from "./mcp-page-access";
 import { structureTools, viewInfo } from "./mcp-structure";
 
 export const MCP_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
@@ -595,16 +596,6 @@ async function writeRecordDocument(
 const staleRecordRevision = () =>
   new HttpError(409, "Das Dokument des Eintrags wurde geändert, seit du es gelesen hast (veraltete Revision). Lies es mit get_record neu und wende deine Änderung auf den aktuellen Text an.");
 
-// A page the MCP server may change: written to by this person, behind no
-// journal PIN, not locked and not end-to-end encrypted (the server holds no
-// plaintext of those, modules/auth/e2ee-server.ts).
-async function changeable(user: Identity, pageId: string) {
-  const page = await requirePage(user, pageId, true);
-  await requireUnlocked(user, page);
-  await requirePlaintext(page);
-  if (page.locked) throw new HttpError(409, "Diese Seite ist gesperrt.");
-  return page;
-}
 const staleRevision = () =>
   new HttpError(409, "The page was changed since you read it (outdated revision). Read it again with read_page and apply your change to the current text.");
 const headingList = (headings: Heading[]) =>
@@ -657,7 +648,7 @@ async function updatePage(
     throw new HttpError(400, "section and mode need markdown.");
   if (args.section !== undefined && args.mode === "append")
     throw new HttpError(400, "section replaces one section; leave out mode \"append\".");
-  const page = await changeable(user, args.pageId);
+  const page = await changeablePage(user, args.pageId);
   if (page.kind !== "document")
     throw new HttpError(400, "update_page changes documents only (use update_record for database records).");
   const stored = await storedDocument(page.id);
@@ -729,7 +720,7 @@ async function movePage(
   if (!neighbour && !args.parentId && !args.spaceId)
     throw new HttpError(400, "Nothing to do: pass parentId, spaceId, afterId or beforeId.");
   if (args.parentRowId && !args.parentId) throw new HttpError(400, "parentRowId needs parentId (the record's database).");
-  const page = await changeable(user, args.pageId);
+  const page = await changeablePage(user, args.pageId);
   if (page.synced) throw new HttpError(400, "This page is the content of a synced block and moves with the block.");
   // Where it would go: below the parent, or next to the neighbour (in its parent).
   const destination = args.parentId ?? (neighbour ? (await requirePage(user, neighbour)).parent_id : null);
@@ -772,7 +763,7 @@ async function restoreHint(what: string) {
   return `${what} Restore in Flowplan: Trash (in the sidebar) → Restore${days > 0 ? `, within ${days} days – after that the trash deletes it for good` : ""}. Nothing was deleted permanently.`;
 }
 async function trashPage(user: Identity, args: { pageId: string }) {
-  const page = await changeable(user, args.pageId);
+  const page = await changeablePage(user, args.pageId);
   if (page.synced) throw new HttpError(400, "This page is the content of a synced block; remove the block from its page instead.");
   const below = (await subtreeOf(page.id)).filter((p) => p.id !== page.id && !p.deleted_at).length;
   await command(user, { action: "page.delete", pageId: page.id });
@@ -819,7 +810,7 @@ async function setTask(
     throw new HttpError(400, "Nothing to change: pass done, status, due or assignee.");
   if (args.index === undefined && args.key === undefined && args.text === undefined)
     throw new HttpError(400, "Name the task: index (with key or text from read_page or my_tasks), key or text.");
-  const page = await changeable(user, args.pageId);
+  const page = await changeablePage(user, args.pageId);
   let stored: Pick<StoredDocument, "state" | "html">;
   if (args.recordId) {
     const { row } = await requireRow(user, page.id, args.recordId, true);
@@ -928,11 +919,6 @@ async function propertyAnswer(user: Identity, page: Page, propertyId?: string) {
     ...(propertyId ? { property: fields.find((f) => f.id === propertyId) } : {}),
     properties: fields,
   };
-}
-async function changeableDatabase(user: Identity, databaseId: string) {
-  const page = await changeable(user, databaseId);
-  if (page.kind !== "database") throw new HttpError(400, "Keine Datenbank.");
-  return page;
 }
 async function addPropertyTool(
   user: Identity,
