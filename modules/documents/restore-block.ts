@@ -17,7 +17,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/record-access/require-row";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { htmlState, jsonHtml } from "../document-model/document-server";
-import { htmlBlocks } from "@/modules/document-model/text-diff";
+import { htmlParagraphs } from "@/modules/document-model/text-diff";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import type { Identity } from "@/modules/shared/types";
 
@@ -55,7 +55,7 @@ function textBlocks(doc: PMNode) {
     });
     const lines = plain
       ? [norm(node.textContent)].filter(Boolean)
-      : htmlBlocks(jsonHtml({ type: "doc", content: [node.toJSON()] })).map((block) => block.text);
+      : htmlParagraphs(jsonHtml({ type: "doc", content: [node.toJSON()] }));
     found.push({ node, pos, lines });
     return false;
   });
