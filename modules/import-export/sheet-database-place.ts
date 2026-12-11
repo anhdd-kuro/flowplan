@@ -4,7 +4,7 @@ import { requirePlaintext } from "@/modules/auth/e2ee-server";
 import { kindModule, requireModule } from "@/modules/feature-modules/instance-modules";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
-import { requireRow } from "@/modules/record-access/require-row";
+import { requireRecordParent } from "@/modules/record-access/record-parent";
 import type { StoredFile } from "@/modules/files/file-access";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 
@@ -18,15 +18,6 @@ export async function requireDatabaseRights(user: Identity, page: Page) {
   // The sheet would be read into a space whose content the server must not see.
   await requirePlaintext(page);
   await requireModule(kindModule("database"));
-}
-
-// The record a page goes below: the person may edit it (and its database).
-// Copied verbatim from modules/databases/record-pages.ts (rewrites.json):
-// importing that file here would put this leaf back into the largest SCC.
-async function requireRecordParent(user: Identity, database: Page, rowId: string) {
-  if (database.kind !== "database") throw new HttpError(400, "Unterseiten gibt es nur unter Einträgen einer Datenbank.");
-  const { row } = await requireRow(user, database.id, rowId, true);
-  return row;
 }
 
 // Where the database of a file's sheet goes, if this person may create a

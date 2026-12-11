@@ -2205,6 +2205,16 @@
       "importers": [
         "modules/files/media-library.ts"
       ]
+    },
+    {
+      "from": "modules/databases/record-pages.ts",
+      "to": "modules/record-access/record-parent.ts",
+      "names": [
+        "requireRecordParent"
+      ],
+      "importers": [
+        "modules/import-export/sheet-database-place.ts"
+      ]
     }
   ],
   "packages": [

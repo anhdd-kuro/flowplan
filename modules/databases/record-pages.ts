@@ -18,8 +18,7 @@
 // Duplicating a record copies the record alone (as before): its sub-pages
 // can be big trees of their own and are duplicated as pages when wanted.
 import { all, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/platform/http-error";
-import { requireRow } from "@/modules/record-access/require-row";
+import { requireRecordParent } from "@/modules/record-access/record-parent";
 import { rowRole } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
 import { trashPageTree } from "@/modules/documents/page-trash";
@@ -29,12 +28,7 @@ import { applyMovePlan, moveForeignMeta } from "@/modules/documents/meta-scope-s
 import { filterAsync } from "@/modules/shared/each-async";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
-// The record a page goes below: the person may edit it (and its database).
-export async function requireRecordParent(user: Identity, database: Page, rowId: string) {
-  if (database.kind !== "database") throw new HttpError(400, "Unterseiten gibt es nur unter Einträgen einer Datenbank.");
-  const { row } = await requireRow(user, database.id, rowId, true);
-  return row;
-}
+export { requireRecordParent } from "@/modules/record-access/record-parent";
 
 // The record's own sub-pages (the first level below it).
 export async function recordSubPageIds(databaseId: string, rowId: string) {
