@@ -180,7 +180,11 @@ export function useOfflineQueue({
     setQueue(queueRef.current);
     setFailed(failedRef.current);
     publish();
-    setConflicts(read<Conflict>(conflictsKey));
+    // Not read(): an entry that is no list must not read as "no conflicts",
+    // or the next conflict would overwrite the only stored copy of an edit.
+    try {
+      setConflicts(JSON.parse(localStorage.getItem(conflictsKey) || "[]"));
+    } catch {}
     // The local copies of pictures that wait, for the editor to show.
     let alive = true;
     void keptUploads(userId).then((list) => {

@@ -39,7 +39,8 @@ export function useOfflineRefresh(userId: string, online: boolean, quiet: boolea
         await refreshOffline();
       } catch (error) {
         // An unexpected failure (the expected ones are a status): the next run tries again.
-        console.warn("Offline refresh", error);
+        // A fixed text: the error's message can quote the server's answer.
+        console.warn("Offline refresh failed", error instanceof Error ? error.name : typeof error);
       } finally {
         clearTimeout(shown);
         if (!stopped) setRefreshing(false);

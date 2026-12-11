@@ -58,7 +58,7 @@ export function useOfflineKeep(userId: string) {
       });
       return;
     }
-    if (navigator.onLine) void refreshOffline({ again: true }).catch((error) => console.warn("Offline refresh", error));
+    if (navigator.onLine) void refreshOffline({ again: true }).catch((error) => console.warn("Offline refresh failed", error instanceof Error ? error.name : typeof error));
   }, []);
   return {
     enabled: !!marker,
