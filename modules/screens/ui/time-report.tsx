@@ -9,11 +9,11 @@ import { ChartGraphic } from "@/modules/databases/ui/database-chart";
 import { printPage } from "@/modules/ui/ui/print-page";
 import { defaultChart, type ChartPoint } from "@/modules/database-model/database-chart";
 import { formatDuration, hours } from "@/modules/shared/durations";
-import type { BillingState, ReportGroup, TimeReportData } from "@/modules/timetracking/time-reports";
+import type { BillingState, ReportGroup, ReportPeriod, TimeReportData } from "@/modules/timetracking/time-reports";
 import { confirmAsk } from "@/modules/ui/ui/confirm-dialog";
 
 type Filters = {
-  period: "this-week" | "this-month" | "last-month" | "custom";
+  period: ReportPeriod;
   from: string;
   to: string;
   person: string;

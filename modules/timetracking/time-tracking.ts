@@ -19,11 +19,11 @@ import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { requireRow } from "@/modules/record-access/require-row";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { assertFieldsWritable, hiddenFieldsFor } from "@/modules/record-access/field-access";
+import { entrySeconds } from "@/modules/shared/durations";
+import { localDay, monday } from "./report-calendar";
 import { cellText } from "@/modules/shared/cell-text";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { markLiveActivity } from "@/modules/notifications/live-activity-queue";
-
-type Entry = { id: string; page_id: string; row_id: string; field_id: string; user_id: string; start: number; end: number | null; note: string; billing?: string };
 
 const fieldsOf = async (pageId: string) => {
   const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
@@ -34,8 +34,6 @@ async function timeField(pageId: string, fieldId: string) {
   if (!field) throw new HttpError(400, "Keine Eigenschaft für Zeiterfassung.");
   return field;
 }
-// The local calendar day (weeks start on Monday in the server's time zone).
-const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 // Where time added by hand goes (#1044): on the chosen day in the person's
 // time zone (the server's when none is given), from 9:00 – earlier when it
 // would run past midnight, so the whole duration stays on that day (and in
@@ -53,7 +51,6 @@ export function manualEntryStart(date: string, minutes: number, zone?: string) {
   const nine = day.toZonedDateTime({ timeZone: tz, plainTime: "09:00" }).epochMilliseconds;
   return Math.max(midnight, Math.min(nine, nextMidnight - minutes * 60_000));
 }
-const seconds = (e: Pick<Entry, "start" | "end">, now = Date.now()) => Math.max(0, Math.round(((e.end ?? now) - e.start) / 1000));
 
 // The property's value: all finished entries of the record.
 async function refreshTotal(pageId: string, rowId: string, fieldId: string) {
@@ -61,7 +58,7 @@ async function refreshTotal(pageId: string, rowId: string, fieldId: string) {
     .select({ start: timeEntriesTable.start, end: timeEntriesTable.end })
     .from(timeEntriesTable)
     .where(and(eq(timeEntriesTable.row_id, rowId), eq(timeEntriesTable.field_id, fieldId), isNotNull(timeEntriesTable.end)));
-  const total = finished.reduce((sum, e) => sum + seconds(e), 0);
+  const total = finished.reduce((sum, e) => sum + entrySeconds(e.start, e.end), 0);
   const [row] = await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, pageId))).limit(1);
   if (!row) return;
   const cells = JSON.parse(row.cells);
@@ -200,7 +197,7 @@ async function undoStart(user: Identity, page: Page, entryId: string, now = Date
   await markLiveActivity(user.id, "timer");
   return { ...(await recordTime(user, page, entry.row_id, entry.field_id)), resumed };
 }
-async function canTrack(user: Identity, page: Page, entry: Entry) {
+async function canTrack(user: Identity, page: Page, entry: Pick<typeof timeEntriesTable.$inferSelect, "row_id" | "field_id">) {
   try {
     await requireRow(user, page.id, entry.row_id, true);
     await timeField(page.id, entry.field_id);
@@ -241,7 +238,7 @@ export async function recordTime(user: Identity, page: Page, rowId: string, fiel
     .limit(200);
   const now = Date.now();
   return {
-    total: entries.reduce((sum, e) => sum + seconds(e, now), 0),
+    total: entries.reduce((sum, e) => sum + entrySeconds(e.start, e.end, now), 0),
     running: entries.find((e) => e.end === null && e.user_id === user.id)?.start ?? null,
     others: entries.filter((e) => e.end === null && e.user_id !== user.id).map((e) => e.name),
     entries: entries.map((e) => ({
@@ -250,7 +247,7 @@ export async function recordTime(user: Identity, page: Page, rowId: string, fiel
       mine: e.user_id === user.id,
       start: e.start,
       end: e.end,
-      seconds: seconds(e, now),
+      seconds: entrySeconds(e.start, e.end, now),
       note: e.note,
     })),
   };
@@ -263,12 +260,6 @@ export async function timeReport(user: Identity, pageId: string, weeks = 8) {
   const hidden = await hiddenRowIds(user, page);
   // Time properties hidden from this person count for nobody here.
   const hiddenFields = await hiddenFieldsFor(user, page);
-  const monday = (ms: number) => {
-    const d = new Date(ms);
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    return d;
-  };
   const first = monday(Date.now());
   first.setDate(first.getDate() - 7 * (weeks - 1));
   const entries = (await orm
@@ -289,7 +280,7 @@ export async function timeReport(user: Identity, pageId: string, weeks = 8) {
   for (const e of entries) {
     const week = localDay(monday(e.start));
     const person = people.get(e.user_id) || { name: e.name || "?", weeks: {}, total: 0 };
-    const s = seconds(e);
+    const s = entrySeconds(e.start, e.end);
     person.weeks[week] = (person.weeks[week] || 0) + s;
     person.total += s;
     people.set(e.user_id, person);

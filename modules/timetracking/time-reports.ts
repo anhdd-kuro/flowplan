@@ -29,7 +29,8 @@ import { hiddenRowIds, rowRoleResolver } from "@/modules/record-access/row-acces
 import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { hiddenFieldsFor, readOnlyFieldIds } from "@/modules/record-access/field-access";
 import { cellText, CSV_FORMULA } from "@/modules/shared/cell-text";
-import { hours } from "@/modules/shared/durations";
+import { localDay, monday } from "./report-calendar";
+import { entrySeconds, hours } from "@/modules/shared/durations";
 import type { Field, Identity, Page, Role } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
 
@@ -38,6 +39,7 @@ export type BillingState = (typeof billingStates)[number];
 export const reportGroups = ["person", "project", "record", "database", "day", "week"] as const;
 export type ReportGroup = (typeof reportGroups)[number];
 export const reportPeriods = ["this-week", "this-month", "last-month", "custom"] as const;
+export type ReportPeriod = (typeof reportPeriods)[number];
 
 const DAY = 86_400_000;
 const LIST_LIMIT = 1000;
@@ -58,21 +60,11 @@ export const reportFilterSchema = z.object({
 });
 
 const rank: Record<Role, number> = { viewer: 1, editor: 2, owner: 3 };
-const localDay = (ms: number) => {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
 const midnight = (text: string) => new Date(`${text}T00:00:00`).getTime();
-const monday = (ms: number) => {
-  const d = new Date(ms);
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  return d;
-};
 
 // The days of a period (server time zone, weeks from Monday); `end` is
 // exclusive.
-export function periodRange(period: (typeof reportPeriods)[number], from?: string, to?: string, now = Date.now()) {
+export function periodRange(period: ReportPeriod, from?: string, to?: string, now = Date.now()) {
   let start: Date, end: Date;
   if (period === "this-week") {
     start = monday(now);
@@ -93,7 +85,7 @@ export function periodRange(period: (typeof reportPeriods)[number], from?: strin
   }
   const last = new Date(end);
   last.setDate(last.getDate() - 1);
-  return { from: localDay(start.getTime()), to: localDay(last.getTime()), start: start.getTime(), end: end.getTime() };
+  return { from: localDay(start), to: localDay(last), start: start.getTime(), end: end.getTime() };
 }
 
 type RawEntry = {
@@ -293,7 +285,7 @@ async function evaluate(user: Identity, workspaceId: string, raw: RawEntry[], no
     const ids = projectField && Array.isArray(cells[projectField.id]) ? (cells[projectField.id] as unknown[]).filter((v): v is string => typeof v === "string") : [];
     const projects = (await mapAsync(ids, titles)).filter((p): p is { id: string; title: string } => !!p);
     if (project && (project === "none" ? projects.length : !projects.some((p) => p.id === project))) continue;
-    const seconds = Math.max(0, Math.round(((e.end ?? now) - e.start) / 1000));
+    const seconds = entrySeconds(e.start, e.end, now);
     const hourly = (projects.length ? rate.project.get(projects[0].id) : undefined) ?? rate.person.get(e.user_id) ?? null;
     const rowRole = readable ? context.rowRole({ id: e.row_id, access: e.access || undefined, created_by: e.created_by }) : null;
     result.push({
@@ -331,9 +323,8 @@ function groupKey(e: ReportEntry, group: ReportGroup): { key: string; label: str
     return e.projects.length ? { key: e.projects[0].id, label: e.projects[0].title } : { key: "none", label: ct("Ohne Projekt", "No project") };
   if (group === "record") return { key: e.rowId, label: e.restricted ? ct("Eintrag ohne Zugriff", "Record without access") : e.title };
   if (group === "database") return { key: e.pageId, label: e.database || ct("Datenbank ohne Zugriff", "Database without access") };
-  if (group === "day") return { key: localDay(e.start), label: localDay(e.start) };
-  const week = localDay(monday(e.start).getTime());
-  return { key: week, label: week };
+  const day = localDay(group === "day" ? new Date(e.start) : monday(e.start));
+  return { key: day, label: day };
 }
 
 export async function timeReportData(user: Identity, input: unknown, now = Date.now()) {
@@ -422,7 +413,7 @@ export async function timeReportCsv(user: Identity, input: unknown, variant: "cs
     .reverse()
     .map((e) =>
       [
-        localDay(e.start),
+        localDay(new Date(e.start)),
         e.person,
         e.database,
         e.restricted ? ct("Eintrag ohne Zugriff", "Record without access") : e.title,

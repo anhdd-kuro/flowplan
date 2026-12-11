@@ -1623,7 +1623,7 @@
       "to": [
         "tests/time-reports.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): 1b683bece fix(timetracking): a record whose database id is empty still finds its project; 589c07cd6 test: time reports pin rate and currency upserts, billing resets and entries without record or person."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): 1b683bece fix(timetracking): a record whose database id is empty still finds its project; 589c07cd6 test: time reports pin rate and currency upserts, billing resets and entries without record or person. The running-entry fixture pins half-second rounding and the Sunday group across a year boundary."
     },
     {
       "from": "tests/tracker-import.test.ts",
@@ -2134,6 +2134,96 @@
         "modules/platform/sql-scan.ts"
       ],
       "note": "The notification hook reads every row of the insert, quoted table and numbered parameters ($n, ?n) included, with the SQL scanner of modules/platform/sql-scan.ts: notificationRecipients() finds the recipients, notificationParamIndexes() caches them, notificationParamIndex() is the first row's, noteNotificationInsert() tells each recipient once; port an upstream change into those."
+    },
+    {
+      "from": "modules/screens/ui/time-report.tsx",
+      "names": [
+        "Filters"
+      ],
+      "to": [
+        "modules/screens/ui/time-report.tsx",
+        "modules/timetracking/time-reports.ts"
+      ],
+      "note": "The filter form takes ReportPeriod from the report schema's period choices."
+    },
+    {
+      "from": "modules/timetracking/time-reports.ts",
+      "names": [
+        "evaluate"
+      ],
+      "to": [
+        "modules/timetracking/time-reports.ts",
+        "modules/shared/durations.ts"
+      ],
+      "note": "The report computes entry seconds with the same rounding rule as the record timer."
+    },
+    {
+      "from": "modules/timetracking/time-tracking.ts",
+      "names": [
+        "seconds"
+      ],
+      "to": [
+        "modules/shared/durations.ts"
+      ],
+      "note": "entrySeconds rounds elapsed milliseconds for reports and timers, using the observation time while an entry runs."
+    },
+    {
+      "from": "modules/timetracking/time-tracking.ts",
+      "names": [
+        "Entry",
+        "canTrack"
+      ],
+      "to": [
+        "modules/timetracking/time-tracking.ts"
+      ],
+      "note": "canTrack accepts only the two columns it reads from a stored entry."
+    },
+    {
+      "from": "modules/timetracking/time-tracking.ts",
+      "names": [
+        "localDay"
+      ],
+      "to": [
+        "modules/timetracking/report-calendar.ts"
+      ],
+      "note": "Both time reports use the same local day key and Monday boundary."
+    },
+    {
+      "from": "modules/timetracking/time-reports.ts",
+      "names": [
+        "localDay",
+        "monday"
+      ],
+      "to": [
+        "modules/timetracking/report-calendar.ts"
+      ],
+      "note": "Both reports use the same server-local day key and Monday boundary."
+    },
+    {
+      "from": "modules/timetracking/time-reports.ts",
+      "names": [
+        "periodRange",
+        "groupKey",
+        "timeReportCsv"
+      ],
+      "to": [
+        "modules/timetracking/time-reports.ts",
+        "modules/timetracking/report-calendar.ts"
+      ],
+      "note": "The report calendar supplies local days and Monday boundaries for filters, grouping and export."
+    },
+    {
+      "from": "modules/timetracking/ui/record-time.tsx",
+      "names": [
+        "Data",
+        "RecordTime"
+      ],
+      "to": [
+        "modules/timetracking/ui/record-time.tsx",
+        "modules/timetracking/time-tracking.ts",
+        "modules/shared/durations.ts"
+      ],
+      "note": "The record panel takes its response type from recordTime and formats rounded seconds with the shared duration helpers."
     },
     {
       "from": "modules/timetracking/time-tracking.ts",

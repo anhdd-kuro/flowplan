@@ -4,19 +4,14 @@ import { Play, Stop, Trash, Timer } from "@phosphor-icons/react";
 import { useT, useLocale } from "@/modules/i18n/ui/i18n";
 import { localeTag } from "@/modules/i18n/i18n";
 import { api } from "@/modules/ui/ui/ui";
-import { formatDuration, parseMinutes, timeEntryDay } from "@/modules/shared/durations";
+import { clockText, entrySeconds, formatDuration, parseMinutes, timeEntryDay } from "@/modules/shared/durations";
 import { TIMER_CHANGED, offerUndoStart, timerChanged } from "@/modules/ui/ui/row-timer";
 import { localZone } from "@/modules/ui/ui/format";
+import type { recordTime } from "../time-tracking";
 import type { Field, Row } from "@/modules/shared/types";
 
-type Data = {
-  total: number;
-  running: number | null;
-  others: string[];
-  entries: { id: string; name: string; mine: boolean; start: number; end: number | null; seconds: number; note: string }[];
-};
+type Data = Awaited<ReturnType<typeof recordTime>>;
 
-// Timer and time entries of a record, for one time tracking property.
 export function RecordTime({
   pageId,
   row,
@@ -70,7 +65,6 @@ export function RecordTime({
       setData(result);
       if (body.action === "time.start" || body.action === "time.stop") timerChanged();
       onChanged();
-      // #1030: "Timer gestartet: … · Rückgängig".
       if (body.action === "time.start") offerUndoStart(t, { pageId, entryId: result.entryId, title: title || t("Ohne Titel", "Untitled") }, onChanged);
     } catch (e) {
       onError((e as Error).message);
@@ -79,8 +73,7 @@ export function RecordTime({
     }
   };
   if (!data) return null;
-  const running = data.running ? Math.max(0, Math.round((now - data.running) / 1000)) : 0;
-  const clock = `${Math.floor(running / 3600)}:${String(Math.floor((running % 3600) / 60)).padStart(2, "0")}:${String(running % 60).padStart(2, "0")}`;
+  const running = data.running ? entrySeconds(data.running, null, now) : 0;
   const total = data.entries.filter((e) => e.end !== null).reduce((s, e) => s + e.seconds, 0) + running;
   const over = estimate !== null && total > estimate * 3600;
   const day = (ms: number) => new Date(ms).toLocaleDateString(localeTag(locale), { day: "2-digit", month: "short" });
@@ -99,7 +92,7 @@ export function RecordTime({
         {editable &&
           (data.running ? (
             <button className="button compact danger" disabled={busy} onClick={() => void send({ action: "time.stop" })}>
-              <Stop weight="fill" /> {t("Stopp", "Stop")} <span className="record-time-clock">{clock}</span>
+              <Stop weight="fill" /> {t("Stopp", "Stop")} <span className="record-time-clock">{clockText(running)}</span>
             </button>
           ) : (
             <button className="button compact primary" disabled={busy} onClick={() => void send({ action: "time.start" })}>

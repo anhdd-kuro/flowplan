@@ -186,22 +186,22 @@ test("rates and currency overwrite on a second save; reopening clears the billin
 test("entries of a removed record or an unknown person, and running ones", async () => {
   const gone = id(),
     ghost = id();
-  const start = new Date().setHours(0, 5, 0, 0);
+  const start = new Date(2020, 0, 5, 12).getTime();
   await run(`INSERT INTO time_entries(id,page_id,row_id,field_id,user_id,start,"end",note) VALUES(?,?,?,?,?,?,?,?)`, id(), tasks, gone, "spent", owner.id, start, start + 600_000, "weg");
   await run(`INSERT INTO time_entries(id,page_id,row_id,field_id,user_id,start,"end",note) VALUES(?,?,?,?,?,?,?,?)`, id(), tasks, design, "spent", ghost, start, start + 60_000, "");
-  // Started two minutes ago, but not before today (a run just after Monday 00:00 stays in this week).
-  const runStart = Math.max(new Date().setHours(0, 0, 0, 0), Date.now() - 120_000);
+  const runStart = start + 600_000;
   await run(`INSERT INTO time_entries(id,page_id,row_id,field_id,user_id,start) VALUES(?,?,?,?,?,?)`, id(), tasks, build, "spent", editor.id, runStart);
-  const before = Date.now();
-  const report = await timeReportData(owner, { page: tasks, period: "this-week" }, before);
+  const before = runStart + 120_500;
+  const report = await timeReportData(owner, { page: tasks, period: "this-week", group: "week" }, before);
   const removed = report.entries.find((e) => e.rowId === gone)!;
   assert.equal(removed.restricted, true);
   assert.equal(removed.note, "weg");
   assert.equal(report.entries.find((e) => e.userId === ghost)!.person, "?");
   const running = report.entries.find((e) => e.end === null)!;
-  assert.ok(running.seconds >= Math.floor((before - runStart) / 1000) - 1);
+  assert.equal(running.seconds, 121);
+  assert.deepEqual(report.groups.map((g) => [g.key, g.seconds]), [["2019-12-30", 781]]);
   assert.equal(running.editable, false);
   // Newest first.
   assert.deepEqual(report.entries.map((e) => e.start), [...report.entries.map((e) => e.start)].sort((a, b) => b - a));
-  assert.equal((await timeReportData(owner, { page: tasks, period: "this-week", database: projects })).entries.length, 0);
+  assert.equal((await timeReportData(owner, { page: tasks, period: "this-week", database: projects }, before)).entries.length, 0);
 });

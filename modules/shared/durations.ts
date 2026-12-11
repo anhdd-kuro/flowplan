@@ -1,3 +1,5 @@
+export const entrySeconds = (start: number, end: number | null, now = Date.now()) => Math.max(0, Math.round(((end ?? now) - start) / 1000));
+
 // "3h 20m" for time tracking: hours and minutes both as one letter, like
 // most time trackers (#1004; it was "3 h 20 min"). Client-safe.
 export function formatDuration(seconds: number) {
