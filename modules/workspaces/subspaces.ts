@@ -37,12 +37,14 @@ import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { isComputedProperty } from "@/modules/document-model/page-properties";
 import { CARD_DATES, MAX_CARD_PROPERTIES, OVERVIEWS, SUBSPACE_DEPTH, cardFieldsOf, pinnedIds, type CardFields } from "./subspace-tree";
 import { storedAncestors } from "./space-manage";
+import { storedDescendants, withSubspaces } from "./subspace-descendants";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 
 export { storedAncestors };
 
+export { storedDescendants, withSubspaces };
+
 const uuid = z.string().uuid();
-const json = (list: string[]) => JSON.stringify(list);
 const writes = (role: string | null) => role === "editor" || role === "owner";
 // A page property the pages of `space` can have: of its workspace or of this space.
 const spaceProperty = async (propertyId: string, space: Pick<Space, "id" | "workspace_id">) => {
@@ -52,34 +54,6 @@ const spaceProperty = async (propertyId: string, space: Pick<Space, "id" | "work
 // A space's parent set, its version counted up.
 const setParent = (parentId: string | null) => ({ parent_id: parentId, version: q`${spacesTable.version} + 1` });
 
-// Every sub-space below `spaceId`, trash included, children first.
-export async function storedDescendants(spaceId: string): Promise<Space[]> {
-  const out: Space[] = [];
-  const seen = new Set([spaceId]);
-  for (let level = [spaceId]; level.length && out.length < 5000; ) {
-    const next = (await all<Space>(`SELECT * FROM spaces WHERE parent_id IN ${sql.jsonValues()} ORDER BY position,seq`, json(level))).filter((s) => !seen.has(s.id));
-    for (const s of next) seen.add(s.id);
-    out.push(...next);
-    level = next.map((s) => s.id);
-  }
-  return out;
-}
-
-// `ids` with every sub-space below a space among them: what is closed to
-// the AI for a space (ai_blocks) is closed in its sub-spaces too.
-export async function withSubspaces(ids: Set<string>): Promise<Set<string>> {
-  const out = new Set(ids);
-  const children = (await orm.select({ id: spacesTable.id, parent_id: spacesTable.parent_id }).from(spacesTable).where(isNotNull(spacesTable.parent_id))) as { id: string; parent_id: string }[];
-  for (let grew = true, round = 0; grew && round <= SUBSPACE_DEPTH + 1; round++) {
-    grew = false;
-    for (const c of children)
-      if (out.has(c.parent_id) && !out.has(c.id)) {
-        out.add(c.id);
-        grew = true;
-      }
-  }
-  return out;
-}
 
 // How many levels of sub-spaces lie below `spaceId` (0: none).
 async function storedHeight(spaceId: string): Promise<number> {

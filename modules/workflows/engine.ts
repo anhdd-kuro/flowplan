@@ -21,7 +21,7 @@ import type { Locale } from "@/modules/i18n/i18n";
 import { nodeSpec, skipPort } from "./catalog";
 import { innermostLoops, outgoing, type WorkflowGraph, type WorkflowNode } from "./graph";
 import { graphOf, rememberGraph, testOptions } from "./graph-store";
-import { NODE_IMPLS, EXTERNAL_NODES } from "./nodes";
+import { registeredExternalNodes, registeredNodeImpls } from "./node-registry";
 import { personValue } from "./nodes/data";
 import { triggerOutput, type WorkflowEvent } from "./nodes/triggers";
 import { FAR, StepError, type ErrorKind, type NodeResult, type NodeRun } from "./nodes/types";
@@ -112,7 +112,7 @@ export function backoff(attempt: number, internal: boolean, retryAfterMs?: numbe
   const base = (internal ? 1000 : 30_000) * 2 ** attempt;
   return Math.min(3_600_000, Math.round(base * (1 + Math.random() * 0.2)));
 }
-const defaultRetries = (node: WorkflowNode) => node.onError?.retry ?? (EXTERNAL_NODES.has(node.type) ? 2 : 3);
+const defaultRetries = (node: WorkflowNode) => node.onError?.retry ?? (registeredExternalNodes().has(node.type) ? 2 : 3);
 
 /* ---------- Scope ---------- */
 
@@ -795,7 +795,7 @@ export async function executeStep(step: StepRow): Promise<void> {
   const actorId = (triggerValue as { actor?: { id?: string }; startedBy?: { id?: string } } | undefined)?.actor?.id ?? (triggerValue as { startedBy?: { id?: string } })?.startedBy?.id;
   const actor = actorId ? await runnerIdentity(actorId) : null;
   const spec = nodeSpec(node.type);
-  const impl = NODE_IMPLS[node.type];
+  const impl = registeredNodeImpls()[node.type];
   try {
     if (!spec || !impl) throw new StepError(`Knotentyp ${node.type} ist hier nicht verfügbar.`, "validation");
     const parsedConfig = spec.config.safeParse(node.config);
@@ -825,7 +825,7 @@ export async function executeStep(step: StepRow): Promise<void> {
       });
       return;
     }
-    if (EXTERNAL_NODES.has(node.type)) {
+    if (registeredExternalNodes().has(node.type)) {
       // Outside a transaction (no long write lock), then finished with the
       // lease check; the lease is renewed every 30 s meanwhile (§8.3).
       const renew = setInterval(
@@ -874,7 +874,7 @@ async function handleFailure(step: StepRow, runRow: RunRow, graph: WorkflowGraph
         .set({
           status: "queued",
           attempt: q`${steps_.attempt}+1`,
-          due_at: Date.now() + backoff(step.attempt, !EXTERNAL_NODES.has(node.type), (error as StepError).retryAfterMs),
+          due_at: Date.now() + backoff(step.attempt, !registeredExternalNodes().has(node.type), (error as StepError).retryAfterMs),
           lease_token: null,
           lease_until: 0,
           claimed_by: null,

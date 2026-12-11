@@ -23,6 +23,14 @@ import { RETENTION_DAYS } from "@/modules/document-model/search-visits";
 import { drainTextLinks, markAllTextLinks } from "@/modules/document-model/text-links";
 import { registerDataSteps } from "@/modules/platform/data-steps-registry";
 import { packVersion, versionHtml } from "@/modules/document-model/version-payload";
+// Loads the workflow node implementations, which register themselves with
+// modules/workflows/node-registry.ts for the engine and the inline
+// walker. Every entry point loads this file before the database is
+// opened (see the foot of this file) and no workflow step runs before
+// the database is opened, so the inline part a record change runs in
+// the serving process finds them registered as it did through the
+// engine's and the inline walker's own import of ./nodes.
+import "@/modules/workflows/nodes/index";
 
 type Cells = Record<string, unknown>;
 export type DataStep = { name: string; run: () => Promise<void> };
