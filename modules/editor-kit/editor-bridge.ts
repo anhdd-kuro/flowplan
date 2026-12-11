@@ -7,14 +7,19 @@ type Inserter = (markdown: string, place: AiInsertPlace) => boolean;
 const inserters = new Map<string, Set<Inserter>>();
 const keyOf = (pageId: string, rowId?: string | null) => `${pageId}:${rowId || ""}`;
 
-export function registerAiInserter(pageId: string, rowId: string | null | undefined, insert: Inserter) {
+// One registration per open editor, cleaned up when its last one goes.
+function registerInSet<T>(registry: Map<string, Set<T>>, pageId: string, rowId: string | null | undefined, value: T) {
   const key = keyOf(pageId, rowId);
-  if (!inserters.has(key)) inserters.set(key, new Set());
-  inserters.get(key)!.add(insert);
+  if (!registry.has(key)) registry.set(key, new Set());
+  registry.get(key)!.add(value);
   return () => {
-    inserters.get(key)?.delete(insert);
-    if (!inserters.get(key)?.size) inserters.delete(key);
+    registry.get(key)?.delete(value);
+    if (!registry.get(key)?.size) registry.delete(key);
   };
+}
+
+export function registerAiInserter(pageId: string, rowId: string | null | undefined, insert: Inserter) {
+  return registerInSet(inserters, pageId, rowId, insert);
 }
 // Whether an editable editor is open for it.
 export const aiCanInsert = (pageId: string, rowId?: string | null) => !!inserters.get(keyOf(pageId, rowId))?.size;
@@ -24,13 +29,7 @@ export const aiCanInsert = (pageId: string, rowId?: string | null) => !!inserter
 type Reader = () => string;
 const readers = new Map<string, Set<Reader>>();
 export function registerAiReader(pageId: string, rowId: string | null | undefined, read: Reader) {
-  const key = keyOf(pageId, rowId);
-  if (!readers.has(key)) readers.set(key, new Set());
-  readers.get(key)!.add(read);
-  return () => {
-    readers.get(key)?.delete(read);
-    if (!readers.get(key)?.size) readers.delete(key);
-  };
+  return registerInSet(readers, pageId, rowId, read);
 }
 // The open document as Markdown, or null when no editor has it open.
 export function aiReadOpen(pageId: string, rowId?: string | null): string | null {
