@@ -17110,14 +17110,16 @@
     },
     {
       "from": "app/globals.css",
-      "selectors": [
-        ".mon-subhead"
-      ],
       "to": [
         "modules/settings/ui/admin/monitoring-traffic.tsx",
-        "modules/settings/ui/admin/monitoring-usage.tsx"
+        "modules/settings/ui/admin/monitoring-usage.tsx",
+        "app/globals.css",
+        "app/admin-monitoring.css"
       ],
-      "note": "Port changes to this shared heading selector to the traffic, AI usage and storage card headings."
+      "note": "Port changes to this shared heading selector to the traffic, AI usage and storage card headings.",
+      "prefixes": [
+        "mon-subhead"
+      ]
     },
     {
       "from": "app/globals.css",
@@ -17239,6 +17241,44 @@
         "tests/staging-quota.test.ts"
       ],
       "note": "Import storeTranscribeChunk from its upload owner."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".mon-finding",
+        ".mon-finding p",
+        ".mon-server-columns",
+        "@container main (max-width: 767.98px) › .mon-server-columns",
+        ".mon-shares",
+        ".mon-shares li",
+        ".mon-shares li > span",
+        ".mon-shares small",
+        ".mon-shares strong",
+        ".mon-route"
+      ],
+      "prefixes": [
+        "mon-finding",
+        "mon-server-columns",
+        "mon-shares",
+        "mon-route"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-server.tsx"
+      ],
+      "note": "Tailwind: server findings, responsive columns, memory and CPU shares, and endpoint names."
+    },
+    {
+      "from": "app/globals.css",
+      "to": [
+        "modules/settings/ui/admin/monitoring-server.tsx",
+        "app/globals.css",
+        "app/admin-monitoring.css"
+      ],
+      "note": "Server headings and notes now use utilities. Changes to these shared rules also belong in ServerCard.",
+      "prefixes": [
+        "mon-subhead",
+        "mon-small"
+      ]
     }
   ]
 }

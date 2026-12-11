@@ -1624,6 +1624,7 @@
 @source "../../settings/ui/shell.tsx";
 @source "../../settings/ui/admin/live-panels.tsx";
 @source "../../settings/ui/admin/monitoring-kpis.tsx";
+@source "../../settings/ui/admin/monitoring-server.tsx";
 @source "../../settings/ui/admin/monitoring-traffic.tsx";
 @source "../../settings/ui/admin/monitoring-usage.tsx";
 

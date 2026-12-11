@@ -1405,6 +1405,16 @@
       }
     },
     {
+      "files": ["modules/settings/ui/admin/monitoring-server.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["muted", "setting-group", "mon-card", "mon-card-body", "mon-table", "mon-finding", "mon-share", "mon-share-track", "mon-share-fill"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["grid-cols-[minmax(0,1fr)_auto]", "bg-position-[initial]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/settings/ui/admin/monitoring-traffic.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": "error",

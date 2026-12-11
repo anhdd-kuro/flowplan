@@ -1904,6 +1904,35 @@ const settingsSection = async (page, ctx, hash, ready) => {
   await visible(page.locator(ready));
   await settle(page);
 };
+const monitoringServer = (empty = false) => async (page, ctx) => {
+  await page.route("**/api/admin/monitoring?view=operations&range=24h", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    const mib = 1048576;
+    const process = {
+      role: "primary", index: 1, self: true, running: true, instance: "server-1", pid: 101, uptime: 600,
+      rss: 100 * mib, heapUsed: 30 * mib, heapTotal: 40 * mib, native: 50 * mib, connections: 2, cores: 0.1, restarts: 0,
+    };
+    const server = {
+      series: { points: [0, 1, 2].map((i) => ({ at: FIXED_TIME.getTime() + i * 300000, cpu: 0.1 * i, memory: 0.4, disk: 0.6 })) },
+      now: {
+        cpu: { cores: 0.25, limit: 2, limited: true },
+        memory: { ...process, limit: 512 * mib, limited: true, processesRss: 200 * mib, container: 220 * mib, containerAnon: 200 * mib,
+          containerFile: 20 * mib, workerHeapUsed: 3 * mib, workerHeapTotal: 5 * mib, external: 10 * mib, arrayBuffers: mib, rest: 50 * mib, sqliteCache: 2 * mib },
+        processes: [process, { ...process, role: "worker", index: 2, self: false, instance: "server-2", pid: 102 }],
+        hosts: [], instances: [], live: { documents: 1, connections: 2, streams: 3, estimatedBytes: mib },
+        disk: { total: 1000 * mib, free: 400 * mib, database: 100 * mib, uploads: 500 * mib },
+      },
+      areas: { api: 3, other: 1 },
+      routes: empty ? [] : [{ route: "/api/example", requests: 4, totalMs: 40, avgMs: 10, p95: 12, errors: 0 }],
+    };
+    await route.fulfill({ response, json: { ...data, server } });
+  });
+  await settingsSection(page, ctx, "#settings/instance/monitoring/server", "#server .mon-finding");
+  const card = page.locator("#server");
+  if (await card.locator("ul[aria-label] > li > svg").count() !== 8) throw new Error("Expected six memory shares and two CPU shares");
+  if (await card.locator("table tbody tr").count() !== (empty ? 2 : 3)) throw new Error("Unexpected endpoint or process rows");
+};
 // Keep the figures and chart geometry stable while exercising both error
 // trends, the high-disk meter, and the storage fallback without a disk.
 const monitoringFigures = (mode) => async (page, ctx) => {
@@ -4256,6 +4285,10 @@ export const STATES = [
   { name: "monitoring-usage-cards-dark", dark: true, open: monitoringUsageCards() },
   { name: "phone-monitoring-usage-cards", phone: true, open: monitoringUsageCards() },
   { name: "monitoring-usage-cards-empty", open: monitoringUsageCards(true) },
+  { name: "monitoring-server-wide", width: 1800, open: monitoringServer() },
+  { name: "monitoring-server-dark", dark: true, open: monitoringServer() },
+  { name: "phone-monitoring-server", phone: true, open: monitoringServer() },
+  { name: "monitoring-server-empty", open: monitoringServer(true) },
   { name: "monitoring-traffic-wide", width: 1800, open: monitoringTraffic() },
   { name: "monitoring-traffic-dark", dark: true, open: monitoringTraffic() },
   { name: "phone-monitoring-traffic", phone: true, open: monitoringTraffic() },

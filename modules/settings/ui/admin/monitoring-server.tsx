@@ -44,14 +44,14 @@ function Bar({ share }: { share: number }) {
 }
 function Shares({ label, items }: { label: string; items: { key: string; label: string; value: string; share: number; note?: string }[] }) {
   return (
-    <ul className="mon-shares" aria-label={label}>
+    <ul className="m-0 display-grid list-none gap-2 p-0" aria-label={label}>
       {items.map((i) => (
-        <li key={i.key}>
-          <span>
+        <li key={i.key} className="display-grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.75 text-md">
+          <span className="display-grid min-w-0">
             {i.label}
-            {i.note && <small>{i.note}</small>}
+            {i.note && <small className="text-muted-foreground text-sm">{i.note}</small>}
           </span>
-          <strong>{i.value}</strong>
+          <strong className="text-right font-semibold tabular-nums">{i.value}</strong>
           <Bar share={i.share} />
         </li>
       ))}
@@ -216,9 +216,9 @@ export function ServerCard({ s, range }: { s: MonitoringServer; range: "1h" | "2
         </div>
       </header>
       <div className="mon-card-body">
-        <div className="mon-finding" role="note">
+        <div className="mon-finding mb-3 display-grid gap-1 rounded-md bg-surface bg-position-[initial] px-3 py-2.5 text-md-plus" role="note">
           {serverFinding(s, t).map((line) => (
-            <p key={line}>{line}</p>
+            <p key={line} className="m-0">{line}</p>
           ))}
         </div>
         <Legend items={series.map((x) => ({ label: x.label, color: x.color, line: true }))} />
@@ -234,9 +234,9 @@ export function ServerCard({ s, range }: { s: MonitoringServer; range: "1h" | "2
           formatY={(n) => percent(n)}
           height={180}
         />
-        <div className="mon-server-columns">
+        <div className="display-grid grid-cols-2 gap-x-7 gap-y-2 main-narrow:grid-cols-1">
           <div>
-            <h3 className="mon-subhead">
+            <h3 className="mx-0 mt-3.5 mb-1 text-secondary-text text-sm-plus font-semibold">
               {several && self
                 ? t(`Was den Arbeitsspeicher dieses Prozesses belegt (${processName(self, t)})`, `What uses the memory of this process (${processName(self, t)})`)
                 : t("Was den Arbeitsspeicher belegt", "What uses the memory")}
@@ -245,8 +245,8 @@ export function ServerCard({ s, range }: { s: MonitoringServer; range: "1h" | "2
               label={t("Arbeitsspeicher nach Teil", "Memory by part")}
               items={memParts.map((x) => ({ key: x.key, label: x.label, value: bytes(x.bytes), share: m.rss ? x.bytes / m.rss : 0, note: x.note }))}
             />
-            {containerLine && <p className="mon-small">{containerLine}</p>}
-            <p className="muted mon-small">
+            {containerLine && <p className="mx-0 mt-2 mb-0 text-sm-plus">{containerLine}</p>}
+            <p className="muted mx-0 mt-2 mb-0 text-sm-plus">
               {several && self ? t(`Dieser Prozess: ${bytes(m.rss)}`, `This process: ${bytes(m.rss)}`) : t(`Prozess: ${bytes(m.rss)}`, `Process: ${bytes(m.rss)}`)}
               {several && t(` · alle Prozesse zusammen (RSS): ${bytes(m.processesRss)}`, ` · all processes together (RSS): ${bytes(m.processesRss)}`)}
               {disk.total !== null &&
@@ -257,9 +257,9 @@ export function ServerCard({ s, range }: { s: MonitoringServer; range: "1h" | "2
             </p>
           </div>
           <div>
-            <h3 className="mon-subhead">{t(`Wo die Rechenzeit hingeht (${rangeLabel(range, t)})`, `Where CPU time goes (${rangeLabel(range, t)})`)}</h3>
+            <h3 className="mx-0 mt-3.5 mb-1 text-secondary-text text-sm-plus font-semibold">{t(`Wo die Rechenzeit hingeht (${rangeLabel(range, t)})`, `Where CPU time goes (${rangeLabel(range, t)})`)}</h3>
             <Shares label={t("Rechenzeit nach Bereich", "CPU time by area")} items={areas.map(([k, v]) => ({ key: k, label: areaName(k, t), value: percent(v / areaTotal), share: v / areaTotal }))} />
-            <p className="muted mon-small">
+            <p className="muted mx-0 mt-2 mb-0 text-sm-plus">
               {t(
                 "Gemessen beim Start und Ende jeder Anfrage und Aufgabe; was gleichzeitig läuft, teilt sich die Zeit (eine Schätzung unter Last).",
                 "Measured when each request and task starts and ends; what runs at the same time shares the time (an estimate under load).",
@@ -267,15 +267,15 @@ export function ServerCard({ s, range }: { s: MonitoringServer; range: "1h" | "2
             </p>
           </div>
         </div>
-        <h3 className="mon-subhead">{t("Endpunkte mit der meisten Zeit", "Endpoints taking the most time")}</h3>
+        <h3 className="mx-0 mt-3.5 mb-1 text-secondary-text text-sm-plus font-semibold">{t("Endpunkte mit der meisten Zeit", "Endpoints taking the most time")}</h3>
         <div className="mon-table">
           <ResponsiveTable
             label={t("Endpunkte mit der meisten Zeit", "Endpoints taking the most time")}
             rows={s.routes}
             rowKey={(r) => r.route}
-            empty={<p className="muted mon-small">{t("Noch keine Anfragen gemessen (die Statistik zählt sie).", "No requests measured yet (the statistics count them).")}</p>}
+            empty={<p className="muted mx-0 mt-2 mb-0 text-sm-plus">{t("Noch keine Anfragen gemessen (die Statistik zählt sie).", "No requests measured yet (the statistics count them).")}</p>}
             columns={[
-              { key: "route", header: t("Endpunkt", "Endpoint"), primary: true, render: (r) => <code className="mon-route">{r.route}</code> },
+              { key: "route", header: t("Endpunkt", "Endpoint"), primary: true, render: (r) => <code className="text-sm break-all">{r.route}</code> },
               { key: "n", header: t("Anfragen", "Requests"), align: "end", render: (r) => num(r.requests) },
               { key: "total", header: t("Zeit gesamt", "Total time"), align: "end", render: (r) => ms(r.totalMs) },
               { key: "avg", header: t("Mittel", "Average"), align: "end", hideOnPhone: true, render: (r) => ms(r.avgMs) },
@@ -286,7 +286,7 @@ export function ServerCard({ s, range }: { s: MonitoringServer; range: "1h" | "2
         </div>
         {several && (
           <>
-            <h3 className="mon-subhead">{t("Prozesse und ihr Arbeitsspeicher", "Processes and their memory")}</h3>
+            <h3 className="mx-0 mt-3.5 mb-1 text-secondary-text text-sm-plus font-semibold">{t("Prozesse und ihr Arbeitsspeicher", "Processes and their memory")}</h3>
             <div className="mon-table">
               <ResponsiveTable
                 label={t("Prozesse und ihr Arbeitsspeicher", "Processes and their memory")}
@@ -327,7 +327,7 @@ export function ServerCard({ s, range }: { s: MonitoringServer; range: "1h" | "2
                 ]}
               />
             </div>
-            <p className="muted mon-small">
+            <p className="muted mx-0 mt-2 mb-0 text-sm-plus">
               {t(
                 "RSS: was ein Prozess im Arbeitsspeicher hält; Speicher, den sich die Prozesse teilen (Programmcode), zählt bei jedem mit. Nativ/Laufzeit: RSS ohne die V8-Heaps und die Puffer, die V8 kennt – ungefähr. Die Zahlen der anderen Prozesse sind höchstens eine Minute alt.",
                 "RSS: what a process holds in memory; memory the processes share (program code) counts with each. Native/runtime: RSS without the V8 heaps and the buffers V8 knows of – roughly. The other processes' figures are at most a minute old.",
