@@ -25,7 +25,7 @@ Node.js 24 or newer. Without OIDC settings the development server offers a local
 - Match the surrounding code: naming, comment density, no new dependencies without a reason.
 - Add or update tests: core logic in `tests/*.test.ts`, user-facing behaviour in `tests/browser/*.spec.ts` (desktop and mobile).
 - Before pushing, run `pnpm run check:fast` (under a minute): the guard tests that need no database or build and otherwise fail only after CI's 10–17 minutes – gallery coverage, the French style rules, CSS custom properties, release notes, the i18n checks, and `modules/ai/help-docs.json` against a local flowplan-docs checkout (`FLOWPLAN_DOCS_DIR`, or `../flowplan-docs`; skipped without one).
-- Run `pnpm run typecheck`, `pnpm test` and, for UI changes, the relevant browser tests. Never point tests at a data directory you care about – browser tests need a server with its own `FLOWPLAN_DATA_DIR`.
+- Run `pnpm run typecheck`, `pnpm test` and, for UI changes, the relevant browser tests. `pnpm test` bundles the test files first (`scripts/test.mjs`, about half the CPU time); `pnpm test tests/a.test.ts` runs single files, `pnpm run test:tsx` everything from the sources. Never point tests at a data directory you care about – browser tests need a server with its own `FLOWPLAN_DATA_DIR`.
 - Update the documentation ([flowplan-docs](https://github.com/yannicschuller/flowplan-docs)) when behaviour changes.
 - New UI strings are written in German and English side by side (`t("Anmelden", "Sign in")`). Run `pnpm run i18n` afterwards: it adds them to the catalogues in `locales/`, where further languages (French and Simplified Chinese so far) translate the English text; missing translations show in English.
 

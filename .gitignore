@@ -11,6 +11,8 @@ __pycache__/
 extensions/browser/dist/
 gallery-out/
 test-results-e2ee/
+# The bundled test files (scripts/test-bundle.mjs)
+.test-bundle/
 # The draw.io editor Flowplan ships (scripts/drawio-fetch.mjs, #454)
 vendor/
 

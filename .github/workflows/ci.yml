@@ -54,7 +54,9 @@ jobs:
       # wait for their database or a child process, and the whole suite took
       # 8.6–9.2 min instead of 10.7 min locally, three times in a row without
       # a failure.
-      - run: pnpm test
+      # Through tsx, not the bundle `pnpm test` builds (scripts/test.mjs):
+      # the bundle has only run on macOS so far.
+      - run: pnpm run test:tsx
         env:
           TEST_FLAGS: --test-shard=${{ matrix.shard }}/2 --test-concurrency=6
 
