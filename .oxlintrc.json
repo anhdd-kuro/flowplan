@@ -1528,6 +1528,16 @@
       }
     },
     {
+      "files": ["modules/settings/ui/admin/error-issue-dialog.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["button", "error", "modal-actions", "mon-subhead", "muted", "primary", "ws-field", "ws-form", "ws-form-actions"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": "error",
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/settings/ui/admin/monitoring-errors.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": ["error", { "allow": ["button", "compact", "danger", "icon-button", "mon-card", "mon-card-body", "mon-errors-card", "mon-range", "mon-subhead", "muted", "primary", "setting-group", "setting-group-actions"] }],
