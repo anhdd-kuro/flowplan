@@ -264,6 +264,79 @@ test("forgetQuotaPerson is recorded as rewritten in modules/ai/quota-forget.ts",
   );
 });
 
+// Four cuts out of the database/platform runtime cycle, each origin file
+// keeping a re-export shim: VECTOR_TABLE/TRIGGER/FUNCTIONS (lib/ai/vector-store.ts)
+// to the leaf modules/platform/vector-names.ts, snapshotDatabase
+// (lib/db-snapshot.ts) into modules/platform/db-restore.ts,
+// deferRestoreToLeader (lib/cluster/duties.ts) into modules/platform/db.ts
+// next to the opening steps, and guestKnownTags/guestTagOptions
+// (lib/tag-fields.ts) into modules/record-access/field-access.ts next to
+// the field visibility that uses them. An upstream edit to a moved name
+// lands in its new file; the controls that stayed keep theirs.
+test("the database runtime cuts are recorded at their upstream origins", async () => {
+  const { readFileSync } = await import("node:fs");
+  const conf = (name: string) => JSON.parse(readFileSync(`.claude/skills/sync-upstream/${name}`, "utf8"));
+  const forkSets: Record<string, string[]> = {
+    "modules/platform/vector-store.ts": ["ensureVectorStore", "vectorStoreActive"],
+    "modules/platform/vector-names.ts": ["VECTOR_TABLE", "VECTOR_TRIGGER", "VECTOR_FUNCTIONS"],
+    "modules/platform/db-snapshot.ts": [],
+    "modules/platform/db-restore.ts": ["snapshotDatabase", "restorePendingIntoPostgres"],
+    "modules/platform/cluster/duties.ts": [],
+    "modules/platform/db.ts": ["deferRestoreToLeader"],
+    "modules/databases/tag-fields.ts": ["tagCell"],
+    "modules/record-access/field-access.ts": ["guestKnownTags", "guestTagOptions", "visibleFields"],
+    "modules/record-access/guest-tags.ts": [],
+  };
+  const fork = { names: (p: string) => (p in forkSets ? new Set(forkSets[p]) : null) };
+  const classify = (file: string, forkFile: string, names: string[]): Item[] => {
+    const decl = (n: number) => (name: string) => `export async function ${name}() {\n  return ${n};\n}`;
+    const files = parseFiles([
+      { id: "base", file, text: lines(...names.map(decl(1))) },
+      { id: "tip", file, text: lines(...names.map(decl(2))) },
+    ]);
+    const diff = lines(
+      `diff --git a/${file} b/${file}`,
+      `--- a/${file}`,
+      `+++ b/${file}`,
+      ...names.flatMap((name, i) => [`@@ -${i * 3 + 2} +${i * 3 + 2} @@ export async function ${name}() {`, "-  return 1;", "+  return 2;"]),
+    );
+    return analyzeFile({
+      file,
+      status: "M",
+      forkFile,
+      baseDecls: files.get("base"),
+      tipDecls: files.get("tip"),
+      hunks: parseHunks(diff).get(file),
+      fork,
+      redirects: conf("redirects.json").redirects,
+      rewrites: conf("rewrites.json").rewrites,
+    }) as Item[];
+  };
+  const got = (items: Item[]) => items.map((i) => [i.declaration, i.category, i.to]);
+  assert.deepEqual(
+    got(classify("lib/ai/vector-store.ts", "modules/platform/vector-store.ts", ["VECTOR_TABLE", "VECTOR_TRIGGER", "VECTOR_FUNCTIONS", "ensureVectorStore"])),
+    [
+      ["VECTOR_TABLE", "moved", "modules/platform/vector-names.ts"],
+      ["VECTOR_TRIGGER", "moved", "modules/platform/vector-names.ts"],
+      ["VECTOR_FUNCTIONS", "moved", "modules/platform/vector-names.ts"],
+      ["ensureVectorStore", "auto", undefined],
+    ],
+  );
+  assert.deepEqual(got(classify("lib/db-snapshot.ts", "modules/platform/db-snapshot.ts", ["snapshotDatabase"])), [["snapshotDatabase", "moved", "modules/platform/db-restore.ts"]]);
+  assert.deepEqual(
+    got(classify("lib/cluster/duties.ts", "modules/platform/cluster/duties.ts", ["deferRestoreToLeader"])),
+    [["deferRestoreToLeader", "rewritten", "modules/platform/db.ts, modules/platform/data-steps-registry.ts"]],
+  );
+  assert.deepEqual(
+    got(classify("lib/tag-fields.ts", "modules/databases/tag-fields.ts", ["guestKnownTags", "guestTagOptions", "tagCell"])),
+    [
+      ["guestKnownTags", "rewritten", "modules/record-access/field-access.ts"],
+      ["guestTagOptions", "moved", "modules/record-access/field-access.ts"],
+      ["tagCell", "auto", undefined],
+    ],
+  );
+});
+
 // The lock checks moved out of modules/page-locks/page-locks.ts and
 // modules/page-locks/protected-pages.ts into the leaf
 // modules/page-locks/page-lock-check.ts, which both re-exporting files

@@ -168,7 +168,7 @@
     },
     {
       "from": "modules/databases/tag-fields.ts",
-      "to": "modules/record-access/guest-tags.ts",
+      "to": "modules/record-access/field-access.ts",
       "names": [
         "guestTagOptions"
       ]
@@ -1673,6 +1673,22 @@
       "to": "modules/platform/db-driver/context.ts",
       "names": [
         "afterCommit"
+      ]
+    },
+    {
+      "from": "modules/platform/vector-store.ts",
+      "to": "modules/platform/vector-names.ts",
+      "names": [
+        "VECTOR_FUNCTIONS",
+        "VECTOR_TABLE",
+        "VECTOR_TRIGGER"
+      ]
+    },
+    {
+      "from": "modules/platform/db-snapshot.ts",
+      "to": "modules/platform/db-restore.ts",
+      "names": [
+        "snapshotDatabase"
       ]
     }
   ],

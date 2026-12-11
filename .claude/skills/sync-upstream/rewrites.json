@@ -2437,10 +2437,10 @@
         "deferRestoreToLeader"
       ],
       "to": [
-        "modules/platform/cluster/duties.ts",
+        "modules/platform/db.ts",
         "modules/platform/data-steps-registry.ts"
       ],
-      "note": "The lazy import(\"../data-steps\") (runDataSteps) after a restore became registeredDataSteps().runDataSteps(), registered by modules/api/data-steps.ts; the same change in modules/platform/db.ts (dbContext.hooks.open, a statement, not a declaration) is not listed here."
+      "note": "Cut verbatim into modules/platform/db.ts (cluster/duties.ts re-exports it), next to the opening steps that call it, so the database no longer imports the cluster duties; the lazy import(\"../data-steps\") (runDataSteps) after a restore became registeredDataSteps().runDataSteps(), registered by modules/api/data-steps.ts; the same change in modules/platform/db.ts (dbContext.hooks.open, a statement, not a declaration) is not listed here. Port an upstream change into the copy in db.ts."
     },
     {
       "from": "modules/platform/db-driver/index.ts",
@@ -3517,9 +3517,9 @@
         "guestKnownTags"
       ],
       "to": [
-        "modules/record-access/guest-tags.ts"
+        "modules/record-access/field-access.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query. (Moved here from modules/record-access/guest-tags.ts, which re-exports it, next to guestTagOptions and the field visibility that uses them.)"
     },
     {
       "from": "modules/contacts/contacts.ts",

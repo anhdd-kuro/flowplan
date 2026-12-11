@@ -1,12 +1,12 @@
 import { setupStorage, stopStorage } from "@/modules/platform/storage";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { mkdirSync, statSync, unlinkSync } from "node:fs";
+import { existsSync, mkdirSync, statSync, unlinkSync } from "node:fs";
 import { applyPendingRestore } from "@/modules/platform/instance-restore-apply";
 import { restorePendingIntoPostgres } from "./db-restore";
 import { ensureCurrentPostgresSchema } from "./db-driver/pg-current";
 import { clusterMode } from "./cluster/config";
-import { deferRestoreToLeader } from "./cluster/duties";
+import { isLeader, onLeadership } from "./cluster/leader";
 import { multiProcess, restoreAtThisStart } from "./cluster/processes";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -3822,6 +3822,48 @@ dbContext.hooks.open = async (backend) => {
     throw error;
   }
 };
+// Singleton duties that start at the opening of the database rather than on
+// a timer: in cluster mode they wait until this instance leads
+// (modules/platform/cluster/leader.ts). Outside cluster mode they run at once, as before.
+// (Cut out of modules/platform/cluster/duties.ts, which re-exports it.)
+const restoreHolder = globalThis as unknown as { flowplanRestoreDeferred?: boolean };
+// A staged restore (a pg_dump or SQLite backup in <data>/restore-pending)
+// truncates and refills the whole database: one instance at a time, the
+// leader. It is staged in this instance's own data folder, so this instance
+// applies it once it is elected; while another instance leads it waits
+// (stop the others, or scale to one, to restore). The data steps run again
+// for the restored data.
+export function deferRestoreToLeader() {
+  if (restoreHolder.flowplanRestoreDeferred) return;
+  restoreHolder.flowplanRestoreDeferred = true;
+  let running = false;
+  const apply = async () => {
+    if (running || !isLeader()) return;
+    running = true;
+    try {
+      const { restorePendingIntoPostgres } = await import("./db-restore");
+      if (await restorePendingIntoPostgres()) {
+        // What the opening made before the restore and a pg_dump restore
+        // makes anew without (it rebuilds the schema from this code): the
+        // file queue's trigger, the search's and pgvector's side.
+        await (await import("@/modules/platform/storage")).ensureStorageTriggers().catch((error) => console.error("Dateispeicher: Trigger nicht angelegt", error));
+        await (await import("@/modules/platform/search-store")).ensureSearchStore().catch((error) => console.error("Search: indexes not made", error));
+        await (await import("@/modules/platform/vector-store")).ensureVectorStore().catch((error) => console.error("pgvector: not used", error));
+        await registeredDataSteps().runDataSteps();
+      }
+    } catch (error) {
+      console.error("Wiederherstellung fehlgeschlagen", error);
+    } finally {
+      running = false;
+    }
+  };
+  onLeadership((leader) => {
+    if (leader) void apply();
+  });
+  void apply();
+  if (!isLeader() && existsSync(resolve(/* turbopackIgnore: true */ process.env.FLOWPLAN_DATA_DIR || "./data", "restore-pending", "READY")))
+    console.warn("Cluster: a restore is staged on this instance; it is applied once this instance leads (stop the other instances to restore now).");
+}
 async function openSteps(backend: "sqlite" | "postgres") {
   // Registered by modules/api/data-steps.ts (modules/platform/data-steps-registry.ts).
   // Taken first: without it the opening fails before any step, and every
