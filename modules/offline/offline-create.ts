@@ -17,13 +17,14 @@ import type { OfflinePageChange, OfflinePageKind, OfflineUploadChange, QueuedCha
 import type { Field, Page, Row, View } from "@/modules/shared/types";
 import type { CatalogTemplate } from "@/modules/templates/template-catalog";
 import { databaseKinds, type DatabaseKind } from "@/modules/database-model/database-kinds";
+import { pageKindIcon } from "@/modules/shared/page-kind-icon";
 
 // Uploads that wait on the device: up to 25 MB per file and 200 MB in all;
 // bigger files need the connection.
 export const OFFLINE_UPLOAD_MAX = 25 * 1024 * 1024;
 export const OFFLINE_UPLOADS_TOTAL = 200 * 1024 * 1024;
 
-export const offlinePageKinds: readonly OfflinePageKind[] = ["document", "database", "whiteboard", "notebook"];
+const offlinePageKinds: readonly OfflinePageKind[] = ["document", "database", "whiteboard", "notebook"];
 export const isOfflinePageKind = (kind: unknown): kind is OfflinePageKind => offlinePageKinds.includes(kind as OfflinePageKind);
 
 // A change that could not be sent, kept with the server's reason. `cause`:
@@ -40,8 +41,10 @@ export function offlineTemplate(key: string, template: CatalogTemplate | undefin
   return !template.survey && key !== "shortcuts";
 }
 
-// The icon a new page starts with (modules/workspaces/seed.ts createPage).
-export const kindIcon = (kind: OfflinePageKind) => (kind === "whiteboard" ? "whiteboard" : kind === "notebook" ? "notebook" : "file");
+
+// What a database made offline starts as: a known kind, else a task list.
+export const offlineDatabaseKind = (kind: unknown): DatabaseKind =>
+  databaseKinds.includes(kind as DatabaseKind) ? (kind as DatabaseKind) : "tasks";
 
 export type NewOfflinePage = {
   id: string;
@@ -70,7 +73,7 @@ export function pageChange(input: NewOfflinePage): OfflinePageChange {
     parentId: input.parentId,
     pageKind: kind,
     title: input.title,
-    icon: template?.icon || kindIcon(kind),
+    icon: template?.icon || pageKindIcon(kind),
     at: input.at,
     key: input.key,
   };
@@ -78,8 +81,7 @@ export function pageChange(input: NewOfflinePage): OfflinePageChange {
   if (input.starter) {
     change.starterTemplate = input.starter.key;
     if (kind === "database") change.rowIds = (template?.rows || []).map(() => input.newId());
-  } else if (kind === "database")
-    change.databaseKind = databaseKinds.includes(input.databaseKind as DatabaseKind) ? input.databaseKind : "tasks";
+  } else if (kind === "database") change.databaseKind = offlineDatabaseKind(input.databaseKind);
   if (kind === "notebook") change.sheetId = input.newId();
   return change;
 }

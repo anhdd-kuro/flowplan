@@ -10,7 +10,7 @@
 //   shown from it.
 // The app's own files of a stored page load through the app's bridge
 // (src/offline/loader.ts in flowplan-app), before any of this runs.
-import { appRowsKeys, offlineKind } from "./offline-kind";
+import { OFFLINE_HEADER, appRowsKeys, offlineKind } from "./offline-kind";
 import {
   DATA_CACHE,
   OFFLINE_CHANGED,
@@ -21,8 +21,6 @@ import {
   type AppOfflineBridge,
   type OfflineStore,
 } from "@/modules/ui/offline-store";
-
-const OFFLINE_HEADER = "x-flowplan-offline";
 
 export type AppOfflineFetch = {
   fetch: typeof fetch;

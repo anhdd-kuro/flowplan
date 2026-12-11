@@ -2689,13 +2689,22 @@
       "names": [
         "claimPageId",
         "claimRowIds",
-        "claimSheetId",
-        "claimFileId"
+        "claimSheetId"
       ],
       "to": [
         "modules/offline/client-ids.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). The SELECT 1 checks of claimRowIds and claimSheetId go through the helper taken(). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/offline/client-ids.ts",
+      "names": [
+        "claimFileId"
+      ],
+      "to": [
+        "modules/files/upload-request.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). The SELECT 1 checks of claimRowIds and claimSheetId go through the helper taken(). Port an upstream SQL change into the query. Untangle (offline, 2026-12-11): claimFileId moved to modules/files/upload-request.ts, its only caller, so files no longer imports offline (redirects.json)."
     },
     {
       "from": "modules/onboarding/getting-started.ts",
@@ -15491,6 +15500,94 @@
         "modules/whiteboards/ui/rack-card.tsx"
       ],
       "note": "Tailwind (U4+, whiteboards part 3: the rack panels): the device library (rack-panels.tsx: PRESET, LIB_DEVICE, LIB_ACTION; the device picture's background → token wb-rack-preview), the port and cable tables (TAB, TAB_ACTIVE, TAB_COUNT, TABLE, TH, CELL_PAD, TD, ROW, NOTE, TABLE_ACTION; .wb-rack-table-dialog → above-sheet: on the Modal, as html .modal.modal-sheet gave sheets their own width; @media (max-width: 700px) → wb-narrow:), the NetBox import (NETBOX_LABEL) and the device card (rack-card.tsx: CARD_BUTTON, FACTS, FACT, FACT_NAME, FACT_VALUE; the swatch's default → token wb-device; @media (prefers-reduced-motion: no-preference) › .wb-device-card → motion-safe:animate-wb-device-card-in, its @keyframes stay in the sheet) are utilities. The group rule .wb-rack-role, .wb-device-card-roles li stays as .wb-rack-role (the details panel's roles); the card's role li carries the same declarations with its own padding. Kept in the sheet for the details panel (part 4): .wb-rack-inspector, .wb-rack-form …, .wb-rack-row (also on the NetBox import's two fields), .wb-rack-port-dot (also in the ports table), .wb-rack-role*, .wb-field-error, and the racks, devices and cables on the board. Hooks kept: wb-device-card-roles (tests/browser/whiteboard-racks.spec.ts). Descendant rules → a class on each element: .wb-rack-table th/td/td small, .wb-rack-netbox label/p, .wb-device-card dl/dt/dd. A button with an old background: var(--x) shorthand keeps its background-position 0% 0% (bg-position-[initial]: presets, delete button, active tab, a library device on hover and focus); background: transparent builds as `0 0` like the button reset (no utility needed). One-side borders → border-b/border-t with border-b-border/border-t-border (border-border colours all four sides); the card's var(--shadow) → shadow-raised; the old classes that matched the chrome rule of app/globals.css ([class*=\"-actions\"]: .wb-rack-lib-actions, .wb-rack-table-actions; [class*=\"-chip\"]: .wb-rack-cable-chip) → no-select. .wb-rack-lib-delete (0,1,0) lost to button:hover's background under (hover: hover): hover:bg-hover. Scale: radius 12px/8px/6px/3px/2px → rem, 10px → rounded-md, 999px → rounded-full; font 14px/12.5px/12px/11px → text-base/text-sm-plus/text-sm/text-xs; px sizes → spacing (300px → 75, 26px → 6.5, 30px → 7.5) or rem (76px → 4.75rem, 560px → 35rem, 1040px → 65rem). Dead declarations dropped: .wb-rack-table th button's font: inherit (the button reset sets it). Dead rules deleted without a replacement: none."
+    },
+    {
+      "from": "modules/offline/offline-plan.ts",
+      "names": [
+        "UUID",
+        "PAGE_KEY",
+        "PAGE_EXACT",
+        "ROW_KEY",
+        "ROW_EXACT",
+        "FILE_KEY",
+        "FILE_REF",
+        "STUDY_KEY"
+      ],
+      "to": [
+        "modules/shared/offline-keys.ts"
+      ],
+      "note": "Untangle (offline, 2026-12-11): the offline copy's cache-key grammar has one owner, modules/shared/offline-keys.ts (UUID, PAGE_KEY, PAGE_EXACT, ROW_KEY, ROW_EXACT, FILE_KEY, FILE_REF, STUDY_KEY and the parsers pageOfKey, rowOfKey, fileOfKey); port an upstream change of these patterns there (public/sw.js keeps its own copy)."
+    },
+    {
+      "from": "modules/shared/offline-keep.ts",
+      "names": [
+        "UUID",
+        "PAGE_KEY",
+        "ROW_KEY",
+        "FILE_KEY"
+      ],
+      "to": [
+        "modules/shared/offline-keys.ts"
+      ],
+      "note": "Untangle (offline, 2026-12-11): the offline copy's cache-key grammar has one owner, modules/shared/offline-keys.ts (UUID, PAGE_KEY, PAGE_EXACT, ROW_KEY, ROW_EXACT, FILE_KEY, FILE_REF, STUDY_KEY and the parsers pageOfKey, rowOfKey, fileOfKey); port an upstream change of these patterns there (public/sw.js keeps its own copy). offline-keep's ROW_KEY (exact) is ROW_EXACT there."
+    },
+    {
+      "from": "modules/offline/offline-kind.ts",
+      "names": [
+        "PAGE_EXACT"
+      ],
+      "to": [
+        "modules/shared/offline-keys.ts"
+      ],
+      "note": "Untangle (offline, 2026-12-11): the offline copy's cache-key grammar has one owner, modules/shared/offline-keys.ts (UUID, PAGE_KEY, PAGE_EXACT, ROW_KEY, ROW_EXACT, FILE_KEY, FILE_REF, STUDY_KEY and the parsers pageOfKey, rowOfKey, fileOfKey); port an upstream change of these patterns there (public/sw.js keeps its own copy)."
+    },
+    {
+      "from": "modules/offline/offline-app.ts",
+      "names": [
+        "OFFLINE_HEADER"
+      ],
+      "to": [
+        "modules/offline/offline-kind.ts"
+      ],
+      "note": "Untangle (offline, 2026-12-11): the header of a refresh's requests (OFFLINE_HEADER) and of an answer never kept (NO_COPY_HEADER) are exported by modules/offline/offline-kind.ts; offline-app.ts, ui/offline.ts and study/ui/offline.ts use them."
+    },
+    {
+      "from": "modules/offline/ui/offline.ts",
+      "names": [
+        "OFFLINE_HEADER",
+        "noCopy"
+      ],
+      "to": [
+        "modules/offline/offline-kind.ts",
+        "modules/offline/ui/offline.ts"
+      ],
+      "note": "Untangle (offline, 2026-12-11): OFFLINE_HEADER and the No-Copy header name come from modules/offline/offline-kind.ts; every request of a refresh goes through refreshFetch (credentials and the header), the conflicts/failed storage names through offline-queue.ts queueKeys. Port an upstream fetch of the refresh as a refreshFetch call."
+    },
+    {
+      "from": "tests/offline-create-server.test.ts",
+      "names": [],
+      "to": [
+        "tests/offline-create-server.test.ts"
+      ],
+      "note": "Untangle (offline, 2026-12-11): claimFileId is imported from modules/files/upload-request.ts (moved there from offline/client-ids.ts)."
+    },
+    {
+      "from": "tests/offline-app.test.ts",
+      "names": [],
+      "to": [
+        "tests/offline-app.test.ts"
+      ],
+      "note": "Untangle (offline, 2026-12-11): the 'off: nothing is kept' check waits 10 ms like the later ones; appOfflineFetch keeps answers without awaiting, so the check could not fail before."
+    },
+    {
+      "from": "modules/offline/offline-create.ts",
+      "names": [
+        "kindIcon"
+      ],
+      "to": [
+        "modules/shared/page-kind-icon.ts"
+      ],
+      "note": "Untangle (offline, 2026-12-11): the icon a new page starts with is pageKindIcon in modules/shared/page-kind-icon.ts, used by modules/workspaces/seed.ts createPage and offline-create.ts pageChange; port an upstream change of the kind → icon rule there. The notebook sheet's id form is SHEET_ID in modules/shared/notebook-paper.ts (notebooks/notebook.ts sheetId, offline/client-ids.ts claimSheetId)."
     }
   ]
 }

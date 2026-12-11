@@ -9,7 +9,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-offline-cre
 const { id, one, all, run } = await import("../modules/platform/db");
 const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { claimFileId } = await import("../modules/offline/client-ids");
+const { claimFileId } = await import("../modules/files/upload-request");
 const { templateCatalog } = await import("../modules/templates/template-catalog");
 
 // Issue #370: pages made offline bring their own id (and the ids of a

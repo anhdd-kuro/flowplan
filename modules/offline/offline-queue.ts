@@ -196,6 +196,13 @@ export const retryLater = (status: number) => RETRY_STATUSES.has(status);
 // may have added others while resolving waited for the server.
 export const withoutConflict = (list: Conflict[], resolved: Conflict) =>
   list.filter((c) => c.change.id !== resolved.change.id);
-export function queueKey(userId: string) {
+function queueKey(userId: string) {
   return `flowplan-offline-queue:${userId}`;
+}
+// Where the person's waiting changes, the refused ones and the conflicts
+// lie on the device (localStorage): the queue (modules/offline/ui/offline-queue.tsx)
+// writes them, the copy's cleanup (modules/offline/ui/offline.ts) keeps what they name.
+export function queueKeys(userId: string) {
+  const queue = queueKey(userId);
+  return { queue, failed: `${queue}:failed`, conflicts: `${queue}:conflicts` };
 }

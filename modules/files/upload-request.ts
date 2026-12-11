@@ -10,8 +10,10 @@
 import { readFileSync, statSync } from "node:fs";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { claimFileId } from "@/modules/offline/client-ids";
 import { id, transaction } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { createFilePage, filePagePlace } from "./file-pages";
 import { createFileRecord, fileFieldChoiceOf, resolveFileField } from "./file-records";
@@ -195,7 +197,7 @@ export async function acceptUpload(user: Identity, fields: UploadFields, file: U
   if (purpose === "cover" && !imageMimes.includes(file.type as (typeof imageMimes)[number])) throw new HttpError(400, COVER_TYPES);
   // Uploaded later of a picture or file added offline (#370): the
   // document refers to it by the id the device chose; sent again, the
-  // stored file answers (modules/offline/client-ids.ts).
+  // stored file answers (claimFileId below).
   const claimed = fields.has("fileId") ? await claimFileId(user, p.id, fields.get("fileId")) : null;
   if (claimed?.existing) return { id: claimed.id, url: `/api/files/${claimed.id}`, name: claimed.existing.name, mime: claimed.existing.mime };
   const fid = claimed?.id ?? id();
@@ -225,4 +227,20 @@ export async function acceptUpload(user: Identity, fields: UploadFields, file: U
   if (encrypted) await storePlaceholder(fid, null);
   else placeholder = await placeholderForUpload(fid, mime, pageId, { size: file.size, read: () => readFileSync(uploadPath(fid)) });
   return { id: fid, url: `/api/files/${fid}`, name, mime, ...(placeholder ? { placeholder } : {}) };
+}
+
+// A file id from the device (an upload made offline, #370, the other ids:
+// modules/offline/client-ids.ts): the picture is in the document under
+// /api/files/<id> before it is uploaded. Taken only when it is a UUID nobody
+// uses yet; `existing`: this person's upload of this page arrived already.
+export async function claimFileId(user: Identity, pageId: string, raw: unknown): Promise<{ id: string; existing: { name: string; mime: string } | null }> {
+  const fid = z.string().uuid().parse(raw).toLowerCase();
+  const [file] = (await orm
+    .select({ page_id: filesTable.page_id, created_by: filesTable.created_by, name: filesTable.name, mime: filesTable.mime })
+    .from(filesTable)
+    .where(eq(filesTable.id, fid))
+    .limit(1)) as { page_id: string; created_by: string; name: string; mime: string }[];
+  if (!file) return { id: fid, existing: null };
+  if (file.page_id === pageId && file.created_by === user.id) return { id: fid, existing: { name: file.name, mime: file.mime } };
+  throw new HttpError(409, "Diese Kennung ist bereits vergeben.");
 }

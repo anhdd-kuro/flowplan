@@ -7,17 +7,9 @@ import { useEffect, useRef, useState } from "react";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { BUILD_META } from "@/modules/platform/stale-copy";
 import { useT } from "@/modules/i18n/ui/i18n";
-import {
-  OFFLINE_CHANGED,
-  persistOffline,
-  refreshOffline,
-  registerPeriodicSync,
-} from "./offline";
-import {
-  offlineMarker,
-  offlineSupported,
-  type OfflineMarker,
-} from "@/modules/ui/offline-marker";
+import { persistOffline, refreshOffline, registerPeriodicSync } from "./offline";
+import { useOfflineMarker } from "./use-offline-keep";
+import { offlineMarker, offlineSupported } from "@/modules/ui/offline-marker";
 
 // Sent by the app (flowplan-app src/bridge-script.ts offlineRefreshScript).
 const APP_REFRESH = "flowplan:offline-refresh";
@@ -29,16 +21,12 @@ const OLD_COPY = 7 * 24 * HOUR;
 
 export function useOfflineRefresh(userId: string, online: boolean, quiet: boolean) {
   const t = useT();
-  const [marker, setMarker] = useState<OfflineMarker | null>(null);
+  const { marker, reload: load } = useOfflineMarker(userId);
   const [refreshing, setRefreshing] = useState(false);
   const lastAttempt = useRef(0);
   useEffect(() => {
     if (!offlineSupported()) return;
     let stopped = false;
-    const load = () =>
-      void offlineMarker().then((m) => {
-        if (!stopped) setMarker(m?.user === userId ? m : null);
-      });
     // Runs when the copy is older than minAge; one attempt per minute at most.
     const run = async (minAge: number) => {
       const current = await offlineMarker();
@@ -49,14 +37,15 @@ export function useOfflineRefresh(userId: string, online: boolean, quiet: boolea
       const shown = setTimeout(() => !stopped && setRefreshing(true), 1500);
       try {
         await refreshOffline();
-      } catch {
+      } catch (error) {
+        // An unexpected failure (the expected ones are a status): the next run tries again.
+        console.warn("Offline refresh", error);
       } finally {
         clearTimeout(shown);
         if (!stopped) setRefreshing(false);
         load();
       }
     };
-    load();
     // After the first render, so the start stays fast – right away when the
     // copy belongs to another build than this page (an update, #61): its
     // page and files are stored again before they are needed offline.
@@ -86,7 +75,6 @@ export function useOfflineRefresh(userId: string, online: boolean, quiet: boolea
     const app = () => void run(5 * MINUTE);
     window.addEventListener(APP_REFRESH, app);
     window.addEventListener("online", back);
-    window.addEventListener(OFFLINE_CHANGED, load);
     document.addEventListener("visibilitychange", visible);
     navigator.serviceWorker?.addEventListener("message", message);
     return () => {
@@ -95,11 +83,10 @@ export function useOfflineRefresh(userId: string, online: boolean, quiet: boolea
       clearInterval(timer);
       window.removeEventListener(APP_REFRESH, app);
       window.removeEventListener("online", back);
-      window.removeEventListener(OFFLINE_CHANGED, load);
       document.removeEventListener("visibilitychange", visible);
       navigator.serviceWorker?.removeEventListener("message", message);
     };
-  }, [userId]);
+  }, [userId, load]);
   const age = marker ? marker.lastRefresh || marker.since : 0;
   if (!online && marker && age && Date.now() - age > OLD_COPY)
     return (

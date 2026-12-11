@@ -428,7 +428,6 @@
     "modules/files/upload-request.ts -> modules/admin/user-limits.ts",
     "modules/files/upload-request.ts -> modules/auth/e2ee-server.ts",
     "modules/files/upload-request.ts -> modules/chat/chat-files.ts",
-    "modules/files/upload-request.ts -> modules/offline/client-ids.ts",
     "modules/files/upload-request.ts -> modules/page-locks/page-locks.ts",
     "modules/files/upload-request.ts -> modules/record-access/require-row.ts",
     "modules/files/upload-request.ts -> modules/workspaces/permissions.ts",

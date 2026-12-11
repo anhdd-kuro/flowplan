@@ -9,6 +9,7 @@ import { nativeApp } from "@/modules/ui/native-app";
 import { offlineOfferPossible, readOfferAnswer, saveOfferAnswer, shouldOfferOffline } from "@/modules/offline/offline-offer";
 import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { enableOffline } from "./offline";
+import { refreshProblem, storageText } from "./offline-messages";
 import { offlineMarker, offlineSupported } from "@/modules/ui/offline-marker";
 import { isStorageRefusal } from "@/modules/ui/offline-store";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -52,31 +53,17 @@ export function OfflineOfferPanel({
     saveOfferAnswer(value);
     onAnswered?.(value);
   };
-  // The device took nothing (#417, modules/ui/offline-store.ts OfflineRefused).
-  const storageText = () =>
-    t(
-      "Auf diesem Gerät ist zu wenig Speicher für die Offline-Kopie frei – gib etwas Speicher frei und aktualisiere dann erneut.",
-      "There is too little storage left on this device for the offline copy – free up some space, then update again.",
-    );
   const enable = async () => {
     setBusy(true);
     setMessage("");
     try {
       const result = await enableOffline(userId, workspaceId, (n, total) => setProgress([n, total]));
       const pages = (await offlineMarker())?.pages ?? result.fetched;
-      setMessage(
-        result.status === "signed-out"
-          ? t("Du wurdest abgemeldet – melde dich erneut an, um die Offline-Kopie zu aktualisieren.", "You were signed out – sign in again to update the offline copy.")
-          : result.status === "storage"
-            ? storageText()
-            : result.status === "incomplete"
-              ? t("Nicht alle Seiten konnten gespeichert werden – sie werden beim nächsten Aktualisieren nachgeholt.", "Not every page could be stored – they follow with the next update.")
-              : t(`${pages} Seiten auf diesem Gerät offline verfügbar.`, `${pages} pages available offline on this device.`),
-      );
+      setMessage(refreshProblem(t, result.status, true) ?? t(`${pages} Seiten auf diesem Gerät offline verfügbar.`, `${pages} pages available offline on this device.`));
       setDone(true);
       answer("enabled");
     } catch (error) {
-      setMessage(isStorageRefusal(error) ? storageText() : (error as Error).message || t("Offline-Nutzung konnte nicht eingeschaltet werden.", "Offline use could not be switched on."));
+      setMessage(isStorageRefusal(error) ? storageText(t) : (error as Error).message || t("Offline-Nutzung konnte nicht eingeschaltet werden.", "Offline use could not be switched on."));
     } finally {
       setBusy(false);
       setProgress(null);

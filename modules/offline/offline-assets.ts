@@ -17,7 +17,7 @@ export type OfflineAssets = {
   bytes: number;
 };
 
-export const STATIC_CACHE_PREFIX = "flowplan-static-";
+const STATIC_CACHE_PREFIX = "flowplan-static-";
 // Before #47 every release shared this cache and old files stayed in it.
 export const LEGACY_STATIC_CACHE = "flowplan-static-v1";
 export const staticCacheName = (build: string) => `${STATIC_CACHE_PREFIX}${build}`;

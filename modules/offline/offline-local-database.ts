@@ -4,7 +4,8 @@ import type { OfflinePageChange } from "./offline-queue";
 import type { Field, Row, View } from "@/modules/shared/types";
 import type { CatalogTemplate } from "@/modules/templates/template-catalog";
 import { resolveCatalogDates } from "@/modules/shared/catalog-dates";
-import { databaseKinds, databaseSetup, type DatabaseKind, type Translate } from "@/modules/database-model/database-setup";
+import { databaseSetup, type Translate } from "@/modules/database-model/database-setup";
+import { offlineDatabaseKind } from "./offline-create";
 
 // What a database made offline shows: the fields and views the server
 // will create (modules/database-model/database-setup.ts, or the template's) and the
@@ -30,6 +31,6 @@ export function localDatabase(
     }));
     return { fields: template.fields || [], views: template.views || [], settings: template.settings, rows };
   }
-  const setup = databaseSetup((databaseKinds.includes(change.databaseKind as DatabaseKind) ? change.databaseKind : "tasks") as DatabaseKind, tr);
+  const setup = databaseSetup(offlineDatabaseKind(change.databaseKind), tr);
   return { ...setup, rows: [] };
 }

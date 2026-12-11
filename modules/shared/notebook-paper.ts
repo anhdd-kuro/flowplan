@@ -5,6 +5,10 @@
 // Units are points (1/72 inch) like the ink on top (modules/notebooks/ink/README.md),
 // origin top left, y down.
 
+// The id form of a sheet: the server's and the one a device chose for the
+// first sheet of a notebook made offline (modules/offline/client-ids.ts).
+export const SHEET_ID = /^[\w-]{1,40}$/;
+
 export const PAPER_TEMPLATES = ["blank", "lined-college", "lined-wide", "grid", "dotted", "cornell", "music"] as const;
 // "custom": its own width and height (`custom`, points, portrait).
 export const PAPER_SIZES = ["a4", "letter", "a5", "b5", "square", "widescreen", "custom"] as const;

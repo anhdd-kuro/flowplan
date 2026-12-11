@@ -15,6 +15,7 @@ import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { ct } from "@/modules/platform/content-locale";
 import { databaseKinds, databaseSetup as setupDatabase, defaultFields as setupDefaultFields, defaultViews as setupDefaultViews, flashcardsSetup as setupFlashcards, type DatabaseKind } from "@/modules/database-model/database-setup";
 import { forEachAsync } from "@/modules/shared/each-async";
+import { pageKindIcon } from "@/modules/shared/page-kind-icon";
 // A new database starts as a task list, in the language of the request
 // (modules/database-model/database-setup.ts, shared with databases made offline).
 export const defaultFields = () => setupDefaultFields(ct);
@@ -58,9 +59,7 @@ export async function createPage(
     kind,
     created_by: user,
     position: place.position ?? Math.max(Date.now(), Math.floor(Number(last?.position ?? 0)) + 1),
-    icon:
-      place.icon ||
-      (kind === "whiteboard" ? "whiteboard" : kind === "journal" ? "journal" : kind === "dashboard" ? "dashboard" : kind === "notebook" ? "notebook" : kind === "workflow" ? "workflow" : "file"),
+    icon: place.icon || pageKindIcon(kind),
   });
   if (kind === "database") {
     const setup = databaseSetup(databaseKind);

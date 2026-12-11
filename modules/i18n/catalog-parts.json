@@ -1454,6 +1454,10 @@
    "offline",
    "shared"
   ],
+  "modules/offline/ui/offline-messages.ts": [
+   "offline",
+   "shared"
+  ],
   "modules/offline/ui/offline-offer.tsx": [
    "offline",
    "shared"

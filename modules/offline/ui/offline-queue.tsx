@@ -5,7 +5,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   mergeChange,
-  queueKey,
+  queueKeys,
   queueableActions,
   retryLater,
   withoutConflict,
@@ -133,7 +133,7 @@ export function useOfflineQueue({
   // `error`: a page or file the server refused (shown as an error).
   notify: (message: string, error?: boolean) => void;
 }) {
-  const key = queueKey(userId);
+  const { queue: key, failed: failedKey, conflicts: conflictsKey } = queueKeys(userId);
   const [queue, setQueue] = useState<QueuedChange[]>([]),
     [conflicts, setConflicts] = useState<Conflict[]>([]),
     [failed, setFailed] = useState<FailedChange[]>([]),
@@ -168,23 +168,19 @@ export function useOfflineQueue({
       setFailed(next);
       publish();
       try {
-        if (next.length) localStorage.setItem(`${key}:failed`, JSON.stringify(next));
-        else localStorage.removeItem(`${key}:failed`);
+        if (next.length) localStorage.setItem(failedKey, JSON.stringify(next));
+        else localStorage.removeItem(failedKey);
       } catch {}
     },
-    [key, publish],
+    [failedKey, publish],
   );
   useEffect(() => {
     queueRef.current = read<QueuedChange>(key);
-    failedRef.current = read<FailedChange>(`${key}:failed`);
+    failedRef.current = read<FailedChange>(failedKey);
     setQueue(queueRef.current);
     setFailed(failedRef.current);
     publish();
-    try {
-      setConflicts(
-        JSON.parse(localStorage.getItem(`${key}:conflicts`) || "[]"),
-      );
-    } catch {}
+    setConflicts(read<Conflict>(conflictsKey));
     // The local copies of pictures that wait, for the editor to show.
     let alive = true;
     void keptUploads(userId).then((list) => {
@@ -194,7 +190,7 @@ export function useOfflineQueue({
     return () => {
       alive = false;
     };
-  }, [key, userId, publish]);
+  }, [key, failedKey, conflictsKey, userId, publish]);
   // Takes the list or a function of the current one, like setState: a long
   // flush must not overwrite conflicts resolved while it ran.
   const storeConflicts = useCallback(
@@ -202,12 +198,12 @@ export function useOfflineQueue({
       setConflicts((current) => {
         const list = typeof next === "function" ? next(current) : next;
         try {
-          localStorage.setItem(`${key}:conflicts`, JSON.stringify(list));
+          localStorage.setItem(conflictsKey, JSON.stringify(list));
         } catch {}
         return list;
       });
     },
-    [key],
+    [conflictsKey],
   );
   // Takes a command instead of sending it; returns what the server would.
   const enqueue = useCallback(

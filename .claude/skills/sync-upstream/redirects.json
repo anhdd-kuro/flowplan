@@ -900,6 +900,20 @@
       "names": [
         "dueField"
       ]
+    },
+    {
+      "from": "modules/offline/client-ids.ts",
+      "to": "modules/files/upload-request.ts",
+      "names": [
+        "claimFileId"
+      ]
+    },
+    {
+      "from": "modules/offline/ui/offline.ts",
+      "to": "modules/ui/offline-store.ts",
+      "names": [
+        "OFFLINE_CHANGED"
+      ]
     }
   ],
   "packages": [

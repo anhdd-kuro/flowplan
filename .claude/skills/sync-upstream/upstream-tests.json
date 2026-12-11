@@ -2605,9 +2605,17 @@
       "upstream": "0f4c8d32b0905a9ff1e8734ada5abbe830fd64c0",
       "fork": "3e845b30df6b2de915e5f3413b92371a773aaf65"
     },
+    "tests/offline-app.test.ts": {
+      "upstream": "ad7484deac12d46c8fc25f3989878bdeb3bc3430",
+      "fork": "14092e382ecd8f0467649674b90992e5aae30f93"
+    },
     "tests/offline-assets.test.ts": {
       "upstream": "9fc4f763c4e14ef8c1703f23abecd36feffd1ae5",
       "fork": "ad80f9fb835eeab8d241375344bc378012a1f839"
+    },
+    "tests/offline-create-server.test.ts": {
+      "upstream": "5c5be6dc531822f96943eb4f85cf05256d9c6439",
+      "fork": "9e675b0c005376839be517602363c2d4955780b6"
     },
     "tests/oidc-linking.test.ts": {
       "upstream": "24e56d6ecfefdab9c9153b20843554505743f32a",

@@ -21,7 +21,7 @@ import { filesTable } from "@/modules/platform/db-schema/files";
 import { notebooksTable } from "@/modules/platform/db-schema/notebooks";
 import { notebookSheetsTable } from "@/modules/platform/db-schema/notebook-sheets";
 import { HttpError } from "@/modules/platform/http-error";
-import { cleanPaper, DEFAULT_PAPER, fullPaper, insertAfter, MAX_IMPORT_PAGES, MAX_SHEETS, sameSheets, type Paper, type PaperOverride } from "@/modules/shared/notebook-paper";
+import { cleanPaper, DEFAULT_PAPER, fullPaper, insertAfter, MAX_IMPORT_PAGES, MAX_SHEETS, sameSheets, SHEET_ID, type Paper, type PaperOverride } from "@/modules/shared/notebook-paper";
 import { copyPageInk, deleteSurface, mayEditInk, pageInkDocs, writeSurface } from "./page-ink-store";
 import { emptyInk, hasInk, inkText, mapInkFiles, parseInk, serializeInk, type InkDoc } from "@/modules/shared/ink/model";
 import { resolvePaperImage } from "./notebook-library";
@@ -221,7 +221,7 @@ export function pdfImportSheets(fileId: string, sizes: { width: number; height: 
   );
 }
 
-const sheetId = z.string().regex(/^[\w-]{1,40}$/);
+const sheetId = z.string().regex(SHEET_ID);
 const after = sheetId.nullable().optional();
 
 // Where new sheets go: after a sheet, before the first one, or at the end.

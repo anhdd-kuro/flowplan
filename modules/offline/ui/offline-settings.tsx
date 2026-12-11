@@ -2,7 +2,7 @@
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { ANDROID_APK_URL, APP_STORE_URL, DOWNLOAD_URL } from "@/modules/shared/app-links";
 import { friendlyError } from "@/modules/ui/ui/ui";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { CircleNotch } from "@phosphor-icons/react";
 import { ago } from "@/modules/ui/ui/format";
 import {
@@ -20,7 +20,6 @@ import {
 import { bytes } from "@/modules/admin/ui/admin-storage";
 import { Select } from "@/modules/ui/ui/select";
 import {
-  OFFLINE_CHANGED,
   OFFLINE_SYNC,
   budgetOf,
   disableOffline,
@@ -34,11 +33,9 @@ import {
   setOfflineRecords,
   type OfflinePersistence,
 } from "./offline";
-import {
-  offlineMarker,
-  offlineSupported,
-  type OfflineMarker,
-} from "@/modules/ui/offline-marker";
+import { offlineMarker, offlineSupported, type OfflineMarker } from "@/modules/ui/offline-marker";
+import { useOfflineMarker } from "./use-offline-keep";
+import { refreshProblem, storageText } from "./offline-messages";
 import { offlineUnsupportedReason } from "@/modules/ui/native-app";
 import { appOfflineBridge, isStorageRefusal } from "@/modules/ui/offline-store";
 import { budgetChoices, defaultBudget, isKept, type KeepItem, type SpaceUsage } from "@/modules/shared/offline-keep";
@@ -60,8 +57,8 @@ export function OfflineSettings({
 }) {
   const t = useT();
   const locale = useLocale();
+  const { marker, setMarker, reload: load } = useOfflineMarker(userId);
   const [supported, setSupported] = useState(true),
-    [marker, setMarker] = useState<OfflineMarker | null>(null),
     [busy, setBusy] = useState(false),
     [progress, setProgress] = useState<[number, number] | null>(null),
     [message, setMessage] = useState(""),
@@ -77,40 +74,22 @@ export function OfflineSettings({
   // it stays at the top of the pane while a sync runs.
   const statusLine = useRef<HTMLSpanElement>(null),
     [statusHidden, setStatusHidden] = useState(false);
-  const load = useCallback(
-    () =>
-      void offlineMarker().then((m) =>
-        setMarker(m?.user === userId ? m : null),
-      ),
-    [userId],
-  );
   useEffect(() => {
     if (!offlineSupported()) {
       setSupported(false);
       return;
     }
     setInApp(!!appOfflineBridge());
-    load();
     const sync = () => setRefreshing(offlineRefreshing());
     sync();
-    window.addEventListener(OFFLINE_CHANGED, load);
     window.addEventListener(OFFLINE_SYNC, sync);
-    return () => {
-      window.removeEventListener(OFFLINE_CHANGED, load);
-      window.removeEventListener(OFFLINE_SYNC, sync);
-    };
-  }, [load]);
+    return () => window.removeEventListener(OFFLINE_SYNC, sync);
+  }, []);
   const enabled = !!marker;
   useEffect(() => {
     if (enabled) void persistOffline({ ask: false }).then(setPersisted);
   }, [enabled, marker?.lastRefresh]);
 
-  // The device took nothing (#417, modules/ui/offline-store.ts OfflineRefused).
-  const storageText = () =>
-    t(
-      "Auf diesem Gerät ist zu wenig Speicher für die Offline-Kopie frei – gib etwas Speicher frei und aktualisiere dann erneut.",
-      "There is too little storage left on this device for the offline copy – free up some space, then update again.",
-    );
   const pagesText = (n: number) => (n === 1 ? t("1 Seite", "1 page") : t(`${n} Seiten`, `${n} pages`));
   async function enable() {
     setBusy(true);
@@ -121,25 +100,11 @@ export function OfflineSettings({
       );
       const n = (await offlineMarker())?.pages ?? result.fetched;
       setMessage(
-        result.status === "signed-out"
-          ? t(
-              "Du wurdest abgemeldet – melde dich erneut an, um die Offline-Kopie zu aktualisieren.",
-              "You were signed out – sign in again to update the offline copy.",
-            )
-          : result.status === "storage"
-            ? storageText()
-            : result.status === "incomplete"
-            ? t(
-                "Nicht alle Seiten konnten gespeichert werden – sie werden beim nächsten Aktualisieren nachgeholt.",
-                "Not every page could be stored – they follow with the next update.",
-              )
-            : t(
-                `${pagesText(n)} auf diesem Gerät offline verfügbar.`,
-                `${pagesText(n)} available offline on this device.`,
-              ),
+        refreshProblem(t, result.status, true) ??
+          t(`${pagesText(n)} auf diesem Gerät offline verfügbar.`, `${pagesText(n)} available offline on this device.`),
       );
     } catch (error) {
-      setMessage(isStorageRefusal(error) ? storageText() : friendlyError(error));
+      setMessage(isStorageRefusal(error) ? storageText(t) : friendlyError(error));
     } finally {
       setBusy(false);
       setProgress(null);
@@ -155,31 +120,9 @@ export function OfflineSettings({
         again,
         onProgress: (done, total) => setProgress([done, total]),
       });
-      setMessage(
-        result.status === "signed-out"
-          ? t(
-              "Du wurdest abgemeldet – melde dich erneut an, um die Offline-Kopie zu aktualisieren.",
-              "You were signed out – sign in again to update the offline copy.",
-            )
-          : result.status === "storage"
-            ? storageText()
-            : result.status === "incomplete"
-            ? t(
-                "Nicht alle Seiten konnten aktualisiert werden – sie werden beim nächsten Mal nachgeholt.",
-                "Not every page could be updated – they follow next time.",
-              )
-            : result.status === "busy"
-              ? t(
-                  "Die Offline-Kopie wird gerade aktualisiert.",
-                  "The offline copy is being updated right now.",
-                )
-              : t(
-                  "Offline-Kopie ist auf dem neuesten Stand.",
-                  "Offline copy is up to date.",
-                ),
-      );
+      setMessage(refreshProblem(t, result.status) ?? t("Offline-Kopie ist auf dem neuesten Stand.", "Offline copy is up to date."));
     } catch (error) {
-      setMessage(isStorageRefusal(error) ? storageText() : friendlyError(error));
+      setMessage(isStorageRefusal(error) ? storageText(t) : friendlyError(error));
     } finally {
       setBusy(false);
       setProgress(null);
@@ -223,23 +166,9 @@ export function OfflineSettings({
     setMessage("");
     try {
       const result = await refreshOffline({ again: true, onProgress: (done, total) => setProgress([done, total]) });
-      setMessage(
-        result.status === "signed-out"
-          ? t(
-              "Du wurdest abgemeldet – melde dich erneut an, um die Offline-Kopie zu aktualisieren.",
-              "You were signed out – sign in again to update the offline copy.",
-            )
-          : result.status === "storage"
-            ? storageText()
-            : result.status === "incomplete"
-            ? t(
-                "Nicht alle Seiten konnten aktualisiert werden – sie werden beim nächsten Mal nachgeholt.",
-                "Not every page could be updated – they follow next time.",
-              )
-            : t("Offline-Kopie ist auf dem neuesten Stand.", "Offline copy is up to date."),
-      );
+      setMessage(refreshProblem(t, result.status) ?? t("Offline-Kopie ist auf dem neuesten Stand.", "Offline copy is up to date."));
     } catch (error) {
-      setMessage(isStorageRefusal(error) ? storageText() : friendlyError(error));
+      setMessage(isStorageRefusal(error) ? storageText(t) : friendlyError(error));
     } finally {
       setBusy(false);
       setProgress(null);

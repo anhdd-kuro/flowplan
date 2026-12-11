@@ -36,7 +36,7 @@ export function listStaticAssets(staticDir: string): OfflineAsset[] {
 // (fonts.css and the .woff2 it names) and icons. A service worker stores
 // them as it serves them; the iPhone and iPad app, which has none, needs
 // them listed to show the stored page in Flowplan's type.
-export function listPublicAssets(publicDir: string): OfflineAsset[] {
+function listPublicAssets(publicDir: string): OfflineAsset[] {
   const result: OfflineAsset[] = [];
   const add = (path: string, url: string) => {
     try {

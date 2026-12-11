@@ -14,7 +14,7 @@
 // already. Shared and published pages never load the workspace app, so
 // they never ask. Client-safe: plain functions.
 
-export const OFFLINE_OFFER_KEY = "flowplan-offline-offer";
+const OFFLINE_OFFER_KEY = "flowplan-offline-offer";
 // "Später": asked again after this long.
 export const LATER_MS = 7 * 86_400_000;
 

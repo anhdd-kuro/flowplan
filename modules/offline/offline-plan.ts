@@ -3,13 +3,7 @@
 // query) so the plan is testable; public/sw.js repeats them for Periodic
 // Background Sync (tests/offline-plan.test.ts checks both agree).
 
-const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const PAGE_KEY = new RegExp(`^/api/pages/(${UUID})(?:[/?]|$)`, "i");
-const PAGE_EXACT = new RegExp(`^/api/pages/(${UUID})$`, "i");
-const ROW_KEY = new RegExp(`^/api/pages/(${UUID})/rows/(${UUID})(?:[/?]|$)`, "i");
-const ROW_EXACT = new RegExp(`^/api/pages/(${UUID})/rows/(${UUID})$`, "i");
-const FILE_KEY = new RegExp(`^/api/files/(${UUID})(?:[/?]|$)`, "i");
-const FILE_REF = new RegExp(`/api/files/(${UUID})`, "gi");
+import { FILE_KEY, FILE_REF, PAGE_EXACT, ROW_EXACT, STUDY_KEY, fileOfKey, pageOfKey, rowOfKey } from "@/modules/shared/offline-keys";
 
 export const pageUrl = (id: string) => `/api/pages/${id}`;
 export const rowUrl = (pageId: string, rowId: string) => `/api/pages/${pageId}/rows/${rowId}`;
@@ -41,7 +35,7 @@ export function planPages({ keys, readable, changed, full }: PagePlanInput) {
   const stored = new Set<string>();
   const drop: string[] = [];
   for (const key of keys) {
-    const page = PAGE_KEY.exec(key)?.[1]?.toLowerCase();
+    const page = pageOfKey(key);
     if (!page) continue;
     if (!allowed.has(page)) drop.push(key);
     else if (PAGE_EXACT.test(key)) stored.add(page);
@@ -73,9 +67,9 @@ export function planRecords({ keys, rows, changedRows, full, includeRecords, kep
   const drop: string[] = [];
   const stored = new Set<string>();
   for (const key of keys) {
-    const match = ROW_KEY.exec(key);
+    const match = rowOfKey(key);
     if (!match) continue;
-    const [page, row] = [match[1].toLowerCase(), match[2].toLowerCase()];
+    const { page, row } = match;
     const visible = rows[page];
     if (!visible) continue;
     if (!visible.some((id) => id.toLowerCase() === row)) drop.push(key);
@@ -119,7 +113,7 @@ export function planFiles({ keys, referenced, includeRecords, cards = [], kept =
   const stored = new Set<string>();
   const drop: string[] = [];
   for (const key of keys) {
-    const file = FILE_KEY.exec(key)?.[1]?.toLowerCase();
+    const file = fileOfKey(key);
     if (!file) continue;
     if (!wanted.has(file)) drop.push(key);
     else stored.add(file);
@@ -134,7 +128,6 @@ export function planFiles({ keys, referenced, includeRecords, cards = [], kept =
 // for studying offline – fetched again on every refresh (the learning
 // state changes with each rating, which the change log does not see) and
 // dropped once the deck is no longer among them.
-const STUDY_KEY = new RegExp(`^/api/pages/(${UUID})/study\\?offline=1$`, "i");
 export const studyUrl = (pageId: string) => `/api/pages/${pageId}/study?offline=1`;
 export const isStudyKey = (key: string) => STUDY_KEY.test(key);
 export type StudyPlanInput = { keys: string[]; decks: string[] };

@@ -20,6 +20,7 @@ import { useEffect, useState } from "react";
 import { api, deviceOffline, isTransient } from "@/modules/ui/ui/ui";
 import { DATA_CACHE, offlineStore } from "@/modules/ui/offline-store";
 import { studyUrl } from "@/modules/offline/offline-plan";
+import { OFFLINE_HEADER } from "@/modules/offline/offline-kind";
 import { nativeApp } from "@/modules/ui/native-app";
 import { IDEMPOTENCY_HEADER, newIdempotencyKey } from "@/modules/platform/idempotency-key";
 import { STUDY_PENDING } from "@/modules/study/study-pending-flag";
@@ -55,7 +56,7 @@ export async function refreshStoredDeck(pageId: string) {
     const cache = await store.open(DATA_CACHE);
     const key = studyUrl(pageId);
     if (!(await cache.match(key))) return;
-    const response = await fetch(key, { cache: "no-store", credentials: "same-origin", headers: { "X-Flowplan-Offline": "1" }, signal: AbortSignal.timeout(30_000) });
+    const response = await fetch(key, { cache: "no-store", credentials: "same-origin", headers: { [OFFLINE_HEADER]: "1" }, signal: AbortSignal.timeout(30_000) });
     if (!response.ok || !(response.headers.get("content-type") || "").includes("application/json")) return;
     const text = await response.text();
     if (isOfflineDeck(JSON.parse(text))) await cache.put(key, new Response(text, { status: 200, headers: response.headers }));

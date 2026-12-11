@@ -4,7 +4,9 @@
 // can refer to it before the server has it. The server takes such an id
 // only when it is a UUID nobody uses yet; the same page sent again (a retry
 // after a lost answer, also once the Idempotency-Key expired after a day
-// offline) is recognised by its creator and place and created once.
+// offline) is recognised by its creator and place and created once. The id
+// of an upload made offline is the upload's (modules/files/upload-request.ts
+// claimFileId).
 import { z } from "zod";
 import { eq, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
@@ -12,13 +14,12 @@ import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { rowTrashTable } from "@/modules/platform/db-schema/row-trash";
 import { notebookSheetsTable } from "@/modules/platform/db-schema/notebook-sheets";
-import { filesTable } from "@/modules/platform/db-schema/files";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
+import { SHEET_ID } from "@/modules/shared/notebook-paper";
 
 const uuid = z.string().uuid();
-// The id form of a notebook sheet (modules/notebooks/notebook.ts sheetId).
-const sheet = z.string().regex(/^[\w-]{1,40}$/);
+const sheet = z.string().regex(SHEET_ID);
 
 // A page id from the device. `existing`: this person created this page here
 // already (the same request again) – nothing is created a second time.
@@ -55,19 +56,4 @@ export async function claimSheetId(raw: unknown): Promise<string> {
   const sid = sheet.parse(raw);
   if (await taken(notebookSheetsTable, sid)) throw new HttpError(409, "Diese Kennung ist bereits vergeben.");
   return sid;
-}
-
-// A file id from the device (an upload made offline): the picture is in the
-// document under /api/files/<id> before it is uploaded. `existing`: this
-// person's upload of this page arrived already.
-export async function claimFileId(user: Identity, pageId: string, raw: unknown): Promise<{ id: string; existing: { name: string; mime: string } | null }> {
-  const fid = uuid.parse(raw).toLowerCase();
-  const [file] = (await orm
-    .select({ page_id: filesTable.page_id, created_by: filesTable.created_by, name: filesTable.name, mime: filesTable.mime })
-    .from(filesTable)
-    .where(eq(filesTable.id, fid))
-    .limit(1)) as { page_id: string; created_by: string; name: string; mime: string }[];
-  if (!file) return { id: fid, existing: null };
-  if (file.page_id === pageId && file.created_by === user.id) return { id: fid, existing: { name: file.name, mime: file.mime } };
-  throw new HttpError(409, "Diese Kennung ist bereits vergeben.");
 }

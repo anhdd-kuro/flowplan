@@ -36,7 +36,7 @@ export type OfflineChanges = {
   // stored whole for studying offline (modules/offline/offline-plan.ts planStudy).
   study: string[];
 };
-export const OFFLINE_STUDY_DAYS = 14;
+const OFFLINE_STUDY_DAYS = 14;
 async function recentDecks(user: Identity, workspaceId: string, readable: Map<string, Page>, now: number) {
   // Raw: review_log's schema belongs to study (modules/study/db-schema);
   // importing it would add an import edge offline → study.

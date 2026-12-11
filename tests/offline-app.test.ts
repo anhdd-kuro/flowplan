@@ -172,8 +172,10 @@ test("the app's page goes to the network first, keeps what it fetched and answer
   const shim = appOfflineFetch(bridge, original, ORIGIN);
   const page = `${ORIGIN}/api/pages/p1`;
 
-  // Off: nothing is kept, nothing answered from the copy.
+  // Off: nothing is kept, nothing answered from the copy (the answer is
+  // kept without being awaited: wait as below before looking).
   await shim.fetch(page);
+  await new Promise((r) => setTimeout(r, 10));
   assert.equal(bridge.caches.size, 0);
 
   await enable(bridge);

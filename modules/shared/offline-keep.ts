@@ -18,6 +18,7 @@
 //   Encrypted spaces stay online-only, so nothing in them is kept.
 // - Pages are always stored (they are small and the app needs them all);
 //   the budget and the order only concern record contents and files.
+import { ROW_EXACT, fileOfKey, pageOfKey } from "./offline-keys";
 
 export const MB = 1024 * 1024;
 export const GB = 1024 * MB;
@@ -159,12 +160,12 @@ export function planRelease({
   const drop: string[] = [];
   for (const key of keys) {
     if (locked(key)) continue;
-    const row = ROW_KEY.exec(key);
+    const row = rowPage(key);
     if (row) {
-      if (freed(row[1].toLowerCase())) drop.push(key);
+      if (freed(row)) drop.push(key);
       continue;
     }
-    const file = FILE_KEY.exec(key)?.[1]?.toLowerCase();
+    const file = fileOfKey(key);
     if (!file) continue;
     const from = referrers.get(file);
     if (from?.size && [...from].every(freed)) drop.push(key);
@@ -193,17 +194,17 @@ export function usageBySpace({
     out[space][part] += size;
   };
   for (const [key, size] of sizes) {
-    const row = ROW_KEY.exec(key);
+    const row = rowPage(key);
     if (row) {
-      add(spaceOf.get(row[1].toLowerCase()), "records", size);
+      add(spaceOf.get(row), "records", size);
       continue;
     }
-    const page = PAGE_KEY.exec(key)?.[1]?.toLowerCase();
+    const page = pageOfKey(key);
     if (page) {
       add(spaceOf.get(page), "pages", size);
       continue;
     }
-    const file = FILE_KEY.exec(key)?.[1]?.toLowerCase();
+    const file = fileOfKey(key);
     if (file) {
       const owner = fileOwner.get(file);
       add(owner ? spaceOf.get(owner) : undefined, "files", size);
@@ -212,9 +213,5 @@ export function usageBySpace({
   return out;
 }
 
-const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const PAGE_KEY = new RegExp(`^/api/pages/(${UUID})(?:[/?]|$)`, "i");
-const ROW_KEY = new RegExp(`^/api/pages/(${UUID})/rows/(${UUID})$`, "i");
-const FILE_KEY = new RegExp(`^/api/files/(${UUID})(?:[/?]|$)`, "i");
 // The page a record answer belongs to, or null.
-export const rowPage = (key: string) => ROW_KEY.exec(key)?.[1]?.toLowerCase() ?? null;
+export const rowPage = (key: string) => ROW_EXACT.exec(key)?.[1]?.toLowerCase() ?? null;

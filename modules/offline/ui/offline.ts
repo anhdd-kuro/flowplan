@@ -31,6 +31,8 @@ import {
 } from "@/modules/offline/offline-assets";
 import { catalogPartAddresses } from "@/modules/i18n/catalog-parts-client";
 import { installAppOffline } from "@/modules/offline/offline-app";
+import { NO_COPY_HEADER, OFFLINE_HEADER } from "@/modules/offline/offline-kind";
+import { fileOfKey, pageOfKey, rowOfKey } from "@/modules/shared/offline-keys";
 import { DATA_CACHE, OFFLINE_CHANGED, OFFLINE_MARKER, SETTINGS_CACHE, appOfflineBridge, isStorageRefusal, type OfflineCache } from "@/modules/ui/offline-store";
 import { browserSupported, offlineMarker, offlineSupported, store, type OfflineApp, type OfflineMarker } from "@/modules/ui/offline-marker";
 import {
@@ -49,16 +51,14 @@ import {
 } from "@/modules/shared/offline-keep";
 import { desktopApp, inDesktopApp } from "@/modules/ui/native-app";
 import { isPendingFile, isPendingPage } from "@/modules/ui/offline-pending";
-import { queueKey } from "@/modules/offline/offline-queue";
+import { queueKeys } from "@/modules/offline/offline-queue";
 import { isDrawioCache } from "@/modules/drawio/drawio-offline";
 
-export const PERIODIC_SYNC_TAG = "flowplan-offline";
-// Requests of a refresh carry this header: the service worker passes them
-// to the network (no stored copy as answer) and pages skip presence.
-const OFFLINE_HEADER = "X-Flowplan-Offline";
-// An answer about a protected page (#950): never kept on the device, not
-// even while the space is unlocked (app/api/[...path]/handler.ts withNoCopy).
-const noCopy = (response: Response) => response.headers.get("X-Flowplan-No-Copy") === "1";
+const PERIODIC_SYNC_TAG = "flowplan-offline";
+const noCopy = (response: Response) => response.headers.get(NO_COPY_HEADER) === "1";
+// Every request of a refresh: past the copy, to the network (offline-kind.ts OFFLINE_HEADER).
+const refreshFetch = (url: string, init: RequestInit = {}) =>
+  fetch(url, { ...init, credentials: "same-origin", headers: { [OFFLINE_HEADER]: "1" } });
 
 // In the iPhone and iPad app the page answers from the app's copy itself.
 installAppOffline();
@@ -108,9 +108,7 @@ async function writeMarker(marker: OfflineMarker) {
   );
   window.dispatchEvent(new Event(OFFLINE_CHANGED));
 }
-// Fired on window after the marker changed (state line in the settings).
-export { OFFLINE_CHANGED };
-export async function offlineOwner(): Promise<string | null> {
+async function offlineOwner(): Promise<string | null> {
   return (await offlineMarker())?.user || null;
 }
 
@@ -199,9 +197,12 @@ function treeOf(boot: unknown): Tree {
   const spaces = Array.isArray(data.spaces) ? data.spaces.filter((sp) => sp && typeof sp.id === "string") : [];
   return { pages, spaces, encrypted: new Set(spaces.filter((sp) => sp.encrypted).map((sp) => sp.id)) };
 }
+// Where the workspace's answer is kept: per workspace, and without one for
+// the workspace the app opens first.
+const bootKey = (workspace?: string) => (workspace ? `/api/bootstrap?workspace=${workspace}` : "/api/bootstrap");
 async function storedTree(data: OfflineCache, workspace?: string): Promise<Tree> {
   try {
-    const answer = (workspace && (await data.match(`/api/bootstrap?workspace=${workspace}`))) || (await data.match("/api/bootstrap"));
+    const answer = (workspace && (await data.match(bootKey(workspace)))) || (await data.match(bootKey()));
     return treeOf(answer ? await answer.json() : null);
   } catch {
     return treeOf(null);
@@ -216,7 +217,7 @@ async function scanRefs(data: OfflineCache, keys: string[]) {
   for (const key of keys) {
     if (!key.startsWith("/api/pages/") && !key.startsWith("/api/bootstrap")) continue;
     try {
-      const page = isStudyKey(key) ? "cards" : (/^\/api\/pages\/([0-9a-f-]{36})/i.exec(key)?.[1]?.toLowerCase() ?? "");
+      const page = isStudyKey(key) ? "cards" : (pageOfKey(key) ?? "");
       for (const ref of fileRefs((await (await data.match(key))?.text()) || "")) {
         (isStudyKey(key) ? cards : referenced).add(ref);
         if (!page) continue;
@@ -232,7 +233,7 @@ async function scanRefs(data: OfflineCache, keys: string[]) {
 function keptKey(key: string, kept: ReadonlySet<string>, referrers: ReadonlyMap<string, ReadonlySet<string>>) {
   const page = rowPage(key);
   if (page) return kept.has(page);
-  const file = /^\/api\/files\/([0-9a-f-]{36})/i.exec(key)?.[1]?.toLowerCase();
+  const file = fileOfKey(key);
   return !!file && [...(referrers.get(file) || [])].some((p) => kept.has(p));
 }
 // Entries the cleanup never drops: records and files with changes on this
@@ -245,8 +246,7 @@ function lockedKeys(userId: string): (key: string) => boolean {
     pages = new Set<string>(),
     files = new Set<string>();
   try {
-    const key = queueKey(userId);
-    for (const name of [key, `${key}:failed`, `${key}:conflicts`]) {
+    for (const name of Object.values(queueKeys(userId))) {
       const list = JSON.parse(localStorage.getItem(name) || "[]");
       if (!Array.isArray(list)) continue;
       for (const item of list) {
@@ -258,9 +258,9 @@ function lockedKeys(userId: string): (key: string) => boolean {
     }
   } catch {}
   return (key) => {
-    const row = /^\/api\/pages\/([0-9a-f-]{36})\/rows\/([0-9a-f-]{36})/i.exec(key);
-    if (row) return rows.has(`${row[1]}/${row[2]}`.toLowerCase()) || pages.has(row[1].toLowerCase()) || isPendingPage(row[1]);
-    const file = /^\/api\/files\/([0-9a-f-]{36})/i.exec(key)?.[1]?.toLowerCase();
+    const row = rowOfKey(key);
+    if (row) return rows.has(`${row.page}/${row.row}`) || pages.has(row.page) || isPendingPage(row.page);
+    const file = fileOfKey(key);
     return !!file && (files.has(file) || isPendingFile(file));
   };
 }
@@ -341,7 +341,7 @@ export async function storeApp(
         else {
           // Past the service worker (it would store the file a second time);
           // the browser's HTTP cache may still answer.
-          const response = await fetch(path, { credentials: "same-origin", headers: { [OFFLINE_HEADER]: "1" } });
+          const response = await refreshFetch(path);
           if (!response.ok) throw new Error(String(response.status));
           await cache.put(path, response);
         }
@@ -371,7 +371,7 @@ export async function storeCatalogParts(cache: Pick<OfflineCache, "match" | "put
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const answer = await fetch(address, { credentials: "same-origin", headers: { [OFFLINE_HEADER]: "1" }, signal: controller.signal });
+      const answer = await refreshFetch(address, { signal: controller.signal });
       if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
       const body = await answer.arrayBuffer();
       await cache.put(address, new Response(body, { status: answer.status, headers: answer.headers }));
@@ -386,11 +386,7 @@ export async function storeCatalogParts(cache: Pick<OfflineCache, "match" | "put
 // The answer only counts as JSON from a valid session: a 401 or a sign-in
 // page (an expired session) must never replace the stored copy.
 async function fetchJson(url: string) {
-  const response = await fetch(url, {
-    cache: "no-store",
-    credentials: "same-origin",
-    headers: { [OFFLINE_HEADER]: "1" },
-  });
+  const response = await refreshFetch(url, { cache: "no-store" });
   if (response.status === 401) throw new SignedOut();
   if (!response.ok) return { response, text: null as string | null };
   if (!(response.headers.get("content-type") || "").includes("application/json")) throw new SignedOut();
@@ -471,7 +467,7 @@ async function refreshNow({
   try {
     // A valid session for the same person first.
     const workspace = marker.workspace || "";
-    const boot = await fetchJson(`/api/bootstrap${workspace ? `?workspace=${workspace}` : ""}`);
+    const boot = await fetchJson(bootKey(workspace));
     done++;
     if (!boot.text) return { ...result, status: "incomplete" };
     const bootData = JSON.parse(boot.text) as { user?: { id?: string }; workspace?: { id?: string } };
@@ -501,8 +497,8 @@ async function refreshNow({
     if (!(await live())) return { ...result, status: "disabled" };
     const copies = store();
     const data = await copies.open(DATA_CACHE);
-    await data.put(`/api/bootstrap?workspace=${workspaceId}`, stored(boot.response, boot.text));
-    if (!workspace) await data.put("/api/bootstrap", stored(boot.response, boot.text));
+    await data.put(bootKey(workspaceId), stored(boot.response, boot.text));
+    if (!workspace) await data.put(bootKey(), stored(boot.response, boot.text));
     const drop = async (key: string) => {
       if (await data.delete(key)) result.dropped++;
     };
@@ -539,7 +535,7 @@ async function refreshNow({
     if (everything || newBuild || pages.fetch.length || pages.drop.length) {
       total++;
       try {
-        const response = await fetch("/", { cache: "no-store", credentials: "same-origin", headers: { [OFFLINE_HEADER]: "1" } });
+        const response = await refreshFetch("/", { cache: "no-store" });
         const html = response.ok ? await response.text() : "";
         if (html.includes('data-signed-out=""')) throw new SignedOut();
         if (html && (await live())) {
@@ -547,7 +543,7 @@ async function refreshNow({
           const found = [...new Set([...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&")))];
           for (const asset of found)
             if (!(await statics.match(asset)))
-              await fetch(asset, { credentials: "same-origin", headers: { [OFFLINE_HEADER]: "1" } })
+              await refreshFetch(asset)
                 .then((answer) => (answer.ok ? statics.put(asset, answer) : undefined))
                 .catch(() => undefined);
           const parts = await storeCatalogParts(statics, html);
@@ -594,7 +590,7 @@ async function refreshNow({
     keys = await data.keys();
     const rows: Record<string, string[]> = {};
     for (const key of keys.filter(isPageKey)) {
-      const id = key.slice("/api/pages/".length);
+      const id = pageOfKey(key)!;
       try {
         rows[id] = pageRows(await (await data.match(key))?.json());
       } catch {}
@@ -700,12 +696,12 @@ async function refreshNow({
       progress();
       await inQueue(files.add, async (url) => {
         try {
-          const id = url.slice("/api/files/".length).toLowerCase();
+          const id = fileOfKey(url) ?? "";
           const isKept = keptFileSet.has(id);
           // A flashcard deck's pictures without "Also store …": outside the budget.
           const counted = isKept || includeRecords;
           if (!counted || used < budget || (isKept && [...budgeted.values()].some((e) => !e.kept && !e.locked))) {
-            const response = await fetch(url, { cache: "no-store", credentials: "same-origin", headers: { [OFFLINE_HEADER]: "1" } });
+            const response = await refreshFetch(url, { cache: "no-store" });
             if (response.status === 401) throw new SignedOut();
             const length = Number(response.headers.get("content-length")) || 0;
             // A file of a protected page (#950), e.g. one an open page refers to.
