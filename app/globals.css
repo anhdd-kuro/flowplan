@@ -8120,7 +8120,7 @@ input:is([type="date"], [type="datetime-local"], [type="time"])::-webkit-date-an
      a record opened on its own: in its dialog (a bottom sheet, which covers
      the tab bar) and on its page (#648: it sat between "Inhalt" and the
      text). Records written inline in a feed keep theirs in place (one
-     toolbar per record, modules/databases/ui/database-feed.tsx). A sheet that is
+     toolbar per record, modules/screens/ui/database-feed.tsx). A sheet that is
      dragged takes the toolbar along (app/mobile-ux.css). */
   .page-layout .editor-toolbar,
   :is(.record-dialog, .record-page) .editor-toolbar.record-toolbar {

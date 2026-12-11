@@ -19,8 +19,6 @@ import { pruneNotifications } from "@/modules/notifications/notification-retenti
 import { pruneSearchVisits } from "@/modules/document-model/search-visits";
 import {
   compareDocuments,
-  type BlockChange,
-  type DiffLimit,
 } from "@/modules/document-model/text-diff";
 import { cellText } from "@/modules/shared/cell-text";
 import type { Field, Identity } from "@/modules/shared/types";
@@ -29,17 +27,10 @@ import { workersPaused } from "@/modules/instance/instance-read-only";
 import { versionHtml, type StoredVersionContent } from "@/modules/document-model/version-payload";
 
 export { htmlParagraphs } from "@/modules/document-model/text-diff";
+import type { DatabaseChanges, DocumentChanges } from "@/modules/document-model/version-changes";
+export type { DatabaseChanges, DocumentChanges };
 
-// The comparison of two document versions, block by block with word-level
-// changes and the number of words that came and went. `changes` is null
-// when the documents are too large (`limit` "size") or differ in too many
-// places ("edits") to compare.
-export type DocumentChanges = {
-  kind: "document";
-  changes: BlockChange[] | null;
-  words: { added: number; removed: number } | null;
-  limit?: DiffLimit;
-};
+
 function documentChanges(before: string, after: string): DocumentChanges {
   const result = compareDocuments(before, after);
   return typeof result === "string"
@@ -50,14 +41,6 @@ function documentChanges(before: string, after: string): DocumentChanges {
 type DatabaseState = {
   database: { fields: Field[] };
   rows: { id: string; cells: Record<string, unknown> }[];
-};
-export type DatabaseChanges = {
-  fields: { added: string[]; removed: string[]; renamed: string[] };
-  rows: {
-    added: string[];
-    removed: string[];
-    changed: { title: string; fields: string[] }[];
-  };
 };
 function databaseChanges(before: DatabaseState, after: DatabaseState) {
   const oldFields = new Map(before.database.fields.map((f) => [f.id, f]));

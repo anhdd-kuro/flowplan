@@ -18,10 +18,10 @@ import {
   PencilSimple,
 } from "@phosphor-icons/react";
 import { ReadOnlyDocument } from "@/modules/documents/ui/read-only-document";
-import { FeedCompact } from "./feed-compact";
+import { FeedCompact } from "@/modules/databases/ui/feed-compact";
 import { defaultFeed, feedExcerpt } from "@/modules/database-model/database-feed";
 import { isFeedRowFolded, withFeedAllFolded, withFeedRowFolded, type FeedViewFolds } from "@/modules/database-model/feed-folds";
-import { useFeedFolds } from "./feed-folds";
+import { useFeedFolds } from "@/modules/databases/ui/feed-folds";
 import { cellText } from "@/modules/shared/cell-text";
 import type { Comment, Field, Row, User, View } from "@/modules/shared/types";
 import { Avatar } from "@/modules/ui/ui/ui";

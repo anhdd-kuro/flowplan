@@ -1,0 +1,123 @@
+"use client";
+// The lock screen of a PIN-protected journal. Cut verbatim out of
+// modules/journal/ui/journal-parts.tsx, which re-exports it, so that the
+// databases module (a related record that is a locked journal) need not
+// import the journal module above it.
+import { useState } from "react";
+import { LockKey } from "@phosphor-icons/react";
+import { tr } from "@/modules/i18n/locale-tag";
+import { useT } from "@/modules/i18n/ui/i18n";
+import { api } from "@/modules/ui/ui/ui";
+import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
+import { post, StepUpDialog, type Pending } from "@/modules/auth/ui/sign-in-methods";
+import type { StepUpMethods } from "@/modules/auth/step-up";
+
+const message = (e: unknown) =>
+  e instanceof Error ? e.message : tr("Das hat nicht geklappt.", "That did not work.");
+
+export function JournalLockScreen({
+  journalId,
+  canReset = false,
+  onUnlocked,
+}: {
+  journalId: string;
+  // Owners of the workspace remove a PIN nobody knows any more.
+  canReset?: boolean;
+  onUnlocked: () => Promise<unknown> | void;
+}) {
+  const t = useT();
+  const [pin, setPin] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  // The reset is confirmed once more (modules/auth/step-up.ts), in the same dialog as
+  // the sign-in methods: password, code from the app, passkey or a fresh
+  // sign-in.
+  const [stepUp, setStepUp] = useState<{ pending: Pending; methods: StepUpMethods } | null>(null);
+  const reset = async () => {
+    if (!(await confirmDanger(t("PIN entfernen? Das Journal ist dann für alle mit Zugriff wieder offen. Wer es angelegt hat, wird benachrichtigt.", "Remove the PIN? The journal is then open again to everyone with access. Whoever created it is notified."), t("Entfernen", "Remove"))))
+      return;
+    setBusy(true);
+    setError("");
+    try {
+      const { confirm: methods } = await post("sign-in-methods");
+      setStepUp({
+        methods,
+        pending: {
+          title: t("PIN zurücksetzen", "Reset PIN"),
+          text: t("Bestätige zur Sicherheit, dass du die PIN dieses Journals entfernen möchtest.", "For security, confirm that you want to remove this journal's PIN."),
+          danger: true,
+          button: t("PIN zurücksetzen", "Reset PIN"),
+          run: async (confirm) => {
+            await post("journal-pin-reset", { pageId: journalId, confirm });
+            return t("PIN entfernt.", "PIN removed.");
+          },
+        },
+      });
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+    <form
+      method="post"
+      action="/api/auth/no-script"
+      className="journal-lock"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError("");
+        try {
+          await api("/api/command", { action: "journal.unlock", pageId: journalId, pin });
+          await onUnlocked();
+        } catch (err) {
+          setError(message(err));
+          setPin("");
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <LockKey size={36} weight="duotone" />
+      <h2>{t("Dieses Journal ist gesperrt", "This journal is locked")}</h2>
+      <p>{t("Gib die PIN ein, um die Einträge zu sehen.", "Enter the PIN to see the entries.")}</p>
+      <input
+        type="password"
+        inputMode="numeric"
+        autoComplete="off"
+        autoFocus
+        aria-label="PIN"
+        value={pin}
+        onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+      />
+      {error && <p className="journal-lock-error" role="alert">{error}</p>}
+      <button type="submit" className="button primary" disabled={busy || pin.length < 4}>
+        {t("Entsperren", "Unlock")}
+      </button>
+      {canReset && (
+        <button
+          type="button"
+          className="button compact"
+          disabled={busy}
+          onClick={() => void reset()}
+        >
+          {t("PIN zurücksetzen", "Reset PIN")}
+        </button>
+      )}
+    </form>
+    {stepUp && (
+      <StepUpDialog
+        pending={stepUp.pending}
+        methods={stepUp.methods}
+        onClose={() => setStepUp(null)}
+        onDone={() => {
+          setStepUp(null);
+          void onUnlocked();
+        }}
+      />
+    )}
+    </>
+  );
+}

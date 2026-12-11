@@ -23,7 +23,7 @@
 import { pageData, type PageRowsOptions } from "@/modules/api/api";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { notePresence, pagePresence } from "@/modules/document-model/page-presence";
-import { withActivity } from "@/modules/documents/page-activity";
+import { withActivity } from "@/modules/document-model/page-activity";
 import { lockingJournal } from "@/modules/page-locks/page-locks";
 import { underProtection } from "@/modules/page-locks/lock-ancestors";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";

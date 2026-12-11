@@ -8,7 +8,7 @@ import { ViewBoundary, loadView } from "@/modules/ui/ui/view-fallback";
 import { loadHost } from "@/modules/ui/host-slots";
 import { Clock, CloudSlash, Plus, SquaresFour, Trash } from "@phosphor-icons/react";
 import { api, ApiError, Modal } from "@/modules/ui/ui/ui";
-import { VersionChanges } from "@/modules/documents/ui/version-changes";
+import { VersionChanges } from "@/modules/document-model/ui/version-changes";
 import { RecordSkeleton } from "@/modules/ui/ui/skeleton";
 import { appCache, recordCachePolicy, rowKey } from "@/modules/shared/swr-cache";
 import type { Field, Page, User } from "@/modules/shared/types";

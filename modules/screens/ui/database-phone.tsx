@@ -35,7 +35,7 @@ import {
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal, api } from "@/modules/ui/ui/ui";
 import { useRecordExportItems, type RecordExportProps } from "@/modules/import-export/ui/record-export";
-import { ScrollFade } from "./scroll-fade";
+import { ScrollFade } from "@/modules/databases/ui/scroll-fade";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import type { ContextMenuItem } from "@/modules/ui/ui/context-menu";
 import { nativeHaptic } from "@/modules/ui/native-app";

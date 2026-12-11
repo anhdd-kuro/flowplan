@@ -2,7 +2,6 @@
 import { JournalDaysPanel } from "./journal-days-settings";
 import { useAiAvailability, useAiBlockedHint } from "@/modules/ai/ui/ai-context";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { Select } from "@/modules/ui/ui/select";
 import { LOCALE_TAG, PAGE_LOCALE, tr } from "@/modules/i18n/locale-tag";
 import { useEffect, useState } from "react";
@@ -24,8 +23,6 @@ import {
 } from "@phosphor-icons/react";
 import { api, Modal, showNotice } from "@/modules/ui/ui/ui";
 import { ChoiceCards, SettingsBlock, SettingsDialog, SettingsFooter, SettingsGroup, SettingsRow, SettingsSection, SettingsToggle, type SettingsSectionItem } from "@/modules/settings-kit/ui/settings-dialog";
-import { post, StepUpDialog, type Pending } from "@/modules/auth/ui/sign-in-methods";
-import type { StepUpMethods } from "@/modules/auth/step-up";
 import { DEFAULT_SIDEBAR_MODE, SIDEBAR_MODES, shiftDate as shiftDay, type SidebarMode } from "@/modules/shared/journal-nav";
 import { DAY_TITLE_FORMATS, MAX_DAY_TITLE_PATTERN, dayTitle, validDayTitlePattern, type DayTitleFormat } from "@/modules/journal/journal-title";
 import type { EventSource, Tracker } from "../journal-extras";
@@ -36,6 +33,8 @@ import dynamic from "next/dynamic";
 const JournalAiSummary = dynamic(() => import("./journal-ai-summary").then((m) => m.JournalAiSummary), { ssr: false });
 
 export type { Tracker, EntryData as DayEntry } from "../journal-extras";
+// The lock screen lives in modules/page-locks/ui/journal-lock-screen.tsx (the databases module shows it).
+export { JournalLockScreen } from "@/modules/page-locks/ui/journal-lock-screen";
 
 export type JournalSettings = {
   template: string;
@@ -1248,112 +1247,5 @@ export function JournalReview({
         </div>
       )}
     </Modal>
-  );
-}
-
-export function JournalLockScreen({
-  journalId,
-  canReset = false,
-  onUnlocked,
-}: {
-  journalId: string;
-  // Owners of the workspace remove a PIN nobody knows any more.
-  canReset?: boolean;
-  onUnlocked: () => Promise<unknown> | void;
-}) {
-  const t = useT();
-  const [pin, setPin] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  // The reset is confirmed once more (modules/auth/step-up.ts), in the same dialog as
-  // the sign-in methods: password, code from the app, passkey or a fresh
-  // sign-in.
-  const [stepUp, setStepUp] = useState<{ pending: Pending; methods: StepUpMethods } | null>(null);
-  const reset = async () => {
-    if (!(await confirmDanger(t("PIN entfernen? Das Journal ist dann für alle mit Zugriff wieder offen. Wer es angelegt hat, wird benachrichtigt.", "Remove the PIN? The journal is then open again to everyone with access. Whoever created it is notified."), t("Entfernen", "Remove"))))
-      return;
-    setBusy(true);
-    setError("");
-    try {
-      const { confirm: methods } = await post("sign-in-methods");
-      setStepUp({
-        methods,
-        pending: {
-          title: t("PIN zurücksetzen", "Reset PIN"),
-          text: t("Bestätige zur Sicherheit, dass du die PIN dieses Journals entfernen möchtest.", "For security, confirm that you want to remove this journal's PIN."),
-          danger: true,
-          button: t("PIN zurücksetzen", "Reset PIN"),
-          run: async (confirm) => {
-            await post("journal-pin-reset", { pageId: journalId, confirm });
-            return t("PIN entfernt.", "PIN removed.");
-          },
-        },
-      });
-    } catch (err) {
-      setError(message(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <>
-    <form
-      method="post"
-      action="/api/auth/no-script"
-      className="journal-lock"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setBusy(true);
-        setError("");
-        try {
-          await api("/api/command", { action: "journal.unlock", pageId: journalId, pin });
-          await onUnlocked();
-        } catch (err) {
-          setError(message(err));
-          setPin("");
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      <LockKey size={36} weight="duotone" />
-      <h2>{t("Dieses Journal ist gesperrt", "This journal is locked")}</h2>
-      <p>{t("Gib die PIN ein, um die Einträge zu sehen.", "Enter the PIN to see the entries.")}</p>
-      <input
-        type="password"
-        inputMode="numeric"
-        autoComplete="off"
-        autoFocus
-        aria-label="PIN"
-        value={pin}
-        onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
-      />
-      {error && <p className="journal-lock-error" role="alert">{error}</p>}
-      <button type="submit" className="button primary" disabled={busy || pin.length < 4}>
-        {t("Entsperren", "Unlock")}
-      </button>
-      {canReset && (
-        <button
-          type="button"
-          className="button compact"
-          disabled={busy}
-          onClick={() => void reset()}
-        >
-          {t("PIN zurücksetzen", "Reset PIN")}
-        </button>
-      )}
-    </form>
-    {stepUp && (
-      <StepUpDialog
-        pending={stepUp.pending}
-        methods={stepUp.methods}
-        onClose={() => setStepUp(null)}
-        onDone={() => {
-          setStepUp(null);
-          void onUnlocked();
-        }}
-      />
-    )}
-    </>
   );
 }

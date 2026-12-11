@@ -3373,7 +3373,7 @@ const mobileScenes: Scene[] = [
     group: "Mobile-only",
     title: "Database as cards",
     devices: ["phone"],
-    covers: ["modules/databases/ui/database-phone.tsx"],
+    covers: ["modules/screens/ui/database-phone.tsx"],
     steps: async (page, ctx) => {
       await phoneDatabase(page, ctx);
     },

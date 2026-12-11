@@ -48,7 +48,7 @@ const DashboardView = dynamic(() => loadView(() => import("@/modules/home/ui/das
 const NotebookView = dynamic(() => loadView(() => import("@/modules/notebooks/ui/notebook-view")), { ssr: false, loading: () => <PageSkeleton compact /> });
 const CoverPicker = dynamic(() => loadView(() => import("@/modules/documents/ui/cover-picker").then((m) => ({ default: m.CoverPicker }))), { ssr: false });
 const Whiteboard = dynamic(() => loadView(() => import("@/modules/whiteboards/ui/whiteboard")), { ssr: false, loading: () => <PageSkeleton compact /> });
-const ProtectedLockScreen = dynamic(() => import("@/modules/documents/ui/protected-lock"), { ssr: false });
+const ProtectedLockScreen = dynamic(() => import("@/modules/page-locks/ui/protected-lock"), { ssr: false });
 const JournalLockScreen = dynamic(() => import("@/modules/journal/ui/journal-parts").then((m) => m.JournalLockScreen), { ssr: false });
 
 type PaneData = DatabaseData & {
@@ -60,7 +60,7 @@ type PaneData = DatabaseData & {
   whiteboard?: { state: string; generation: string };
   dashboard?: import("@/modules/home/ui/dashboard-view").DashboardPayload;
   notebook?: import("@/modules/notebooks/notebook").NotebookPayload;
-  locked?: { journalId: string; canReset?: boolean; protected?: import("@/modules/documents/ui/protected-lock").ProtectedLockInfo };
+  locked?: { journalId: string; canReset?: boolean; protected?: import("@/modules/page-locks/ui/protected-lock").ProtectedLockInfo };
   journal?: unknown;
   properties?: import("@/modules/document-model/page-properties").PageMeta;
   propertiesCollapsed?: boolean | null;

@@ -22,8 +22,8 @@ import type { AiStatus } from "@/modules/shared/features";
 import type { Page, Role, User } from "@/modules/shared/types";
 
 const DatabaseView = dynamic(() => loadView(() => loadHost("databaseView")), { ssr: false });
-const JournalLockScreen = dynamic(() => import("@/modules/journal/ui/journal-parts").then((m) => m.JournalLockScreen), { ssr: false });
-const ProtectedLockScreen = dynamic(() => import("@/modules/documents/ui/protected-lock"), { ssr: false });
+const JournalLockScreen = dynamic(() => import("@/modules/page-locks/ui/journal-lock-screen").then((m) => m.JournalLockScreen), { ssr: false });
+const ProtectedLockScreen = dynamic(() => import("@/modules/page-locks/ui/protected-lock"), { ssr: false });
 
 export type RelatedTarget = { pageId: string; rowId: string };
 type Open = RelatedTarget & { token: string };
@@ -83,7 +83,7 @@ export function useRelatedRecord() {
 type RecordData = DatabaseData & {
   page: Page;
   role: Role;
-  locked?: { journalId: string; canReset?: boolean; protected?: import("@/modules/documents/ui/protected-lock").ProtectedLockInfo };
+  locked?: { journalId: string; canReset?: boolean; protected?: import("@/modules/page-locks/ui/protected-lock").ProtectedLockInfo };
 };
 
 export function RelatedRecord({

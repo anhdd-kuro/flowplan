@@ -252,5 +252,5 @@ import { autoDatabaseSnapshot, databaseSnapshot, databaseVersionJson } from "./d
 export { autoDatabaseSnapshot, databaseSnapshot, databaseVersionJson };
 import { isTagField } from "./tag-fields";
 import { mapAsync } from "@/modules/shared/each-async";
-import { copyRecordInk, rekeyInkBlocks } from "@/modules/notebooks/page-ink-store";
+import { copyRecordInk, rekeyInkBlocks } from "@/modules/document-model/page-ink-surfaces";
 import { newDrawBlockId } from "@/modules/document-model/draw-block-node";

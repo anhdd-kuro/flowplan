@@ -2481,6 +2481,10 @@
       "upstream": "47b036ea77c81f2a8c025b7a36972cc9c042898e",
       "fork": "e5833b98af5914c071896a398ce329ece18b4521"
     },
+    "tests/journal-pin-shares.test.ts": {
+      "upstream": "634fe459478f3c8c0bc36a4f8dbb18fa12106678",
+      "fork": "0c59d6b62dd860c6d3338fc5eb2c649bed4dd668"
+    },
     "tests/journal-summary.test.ts": {
       "upstream": "2309e367201b2d016f1a40b6be35e2266c05acf7",
       "fork": "b69a34e0aa8d0c9e983757cda77924487655d6c8"

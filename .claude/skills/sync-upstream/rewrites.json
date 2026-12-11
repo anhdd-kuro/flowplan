@@ -20231,6 +20231,14 @@
         "tests/port-list.test.ts"
       ],
       "note": "journalSettings is recorded in modules/journal/journal-options.ts (cut out of journal-extras.ts), so its expected destination in the page-lock origins test follows it; all assertions stay in place."
+    },
+    {
+      "from": "tests/journal-pin-shares.test.ts",
+      "names": [],
+      "to": [
+        "tests/journal-pin-shares.test.ts"
+      ],
+      "note": "The lock screen JournalLockScreen (with its StepUpDialog and the journal-pin-reset call) moved verbatim from modules/journal/ui/journal-parts.tsx to modules/page-locks/ui/journal-lock-screen.tsx (redirects.json), so the databases module can show it without importing journal; the test reads that file for the step-up check."
     }
   ]
 }

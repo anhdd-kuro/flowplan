@@ -74,7 +74,7 @@ import { canHideField, filterChipLabel, groupChipLabel, sortChipLabel, visibleVi
 import { recordOpenFor } from "@/modules/database-model/page-open-pref";
 import { usePageOpen } from "@/modules/database-model/page-open-pref-client";
 import { DatabaseToolbarChips, FilterChipBody, GroupChipBody, SearchChip, SortChipBody } from "@/modules/databases/ui/database-toolbar";
-import { PhoneCard, PhoneFieldsSetting, PhoneGroupHeader, PhoneQuickAdd, PhoneRecordMenu, PhoneRecordPager, PhoneSelectBar, PhoneTools, PhoneViewMenu, PhoneViewRename, cardActions, useLongPress, usePhoneGroupFolds, usePhoneTables, useRecordSwipe, type BulkField, type PhoneSheet, type SheetAction } from "@/modules/databases/ui/database-phone";
+import { PhoneCard, PhoneFieldsSetting, PhoneGroupHeader, PhoneQuickAdd, PhoneRecordMenu, PhoneRecordPager, PhoneSelectBar, PhoneTools, PhoneViewMenu, PhoneViewRename, cardActions, useLongPress, usePhoneGroupFolds, usePhoneTables, useRecordSwipe, type BulkField, type PhoneSheet, type SheetAction } from "@/modules/screens/ui/database-phone";
 import { PhoneDatePanel, type PhoneReminder } from "@/modules/databases/ui/database-phone-date";
 import { PHONE_CARD_MAX, filterChipText, filterChips, pagerPosition, phoneCardFields, quickAddCells, quickAddFields, showsPhoneTable, swipeRightChange, withoutFilterChip, type SwipeChange } from "@/modules/database-model/database-phone";
 import { PHONE_MEDIA } from "@/modules/ui/phone-media";
@@ -311,7 +311,7 @@ const DatabaseSprints = dynamic(() => loadView(() => import("@/modules/databases
   loading: () => <ViewSkeleton type="sprint" />,
 });
 const DatabaseStudy = dynamic(() => loadView(() => import("@/modules/study/ui/database-study")), { ssr: false, loading: () => <ViewSkeleton type="study" /> });
-const DatabaseFeed = dynamic(() => loadView(() => import("@/modules/databases/ui/database-feed")), { ssr: false, loading: () => <ViewSkeleton type="feed" /> });
+const DatabaseFeed = dynamic(() => loadView(() => import("@/modules/screens/ui/database-feed")), { ssr: false, loading: () => <ViewSkeleton type="feed" /> });
 const DatabaseCalendar = dynamic(() => loadView(() => import("./database-calendar")), { ssr: false, loading: () => <ViewSkeleton type="calendar" /> });
 const DatabaseTimeline = dynamic(() => loadView(() => import("@/modules/databases/ui/database-timeline")), { ssr: false, loading: () => <ViewSkeleton type="timeline" /> });
 const DatabaseChart = dynamic(() => loadView(() => import("@/modules/databases/ui/database-chart")), { ssr: false, loading: () => <ViewSkeleton type="chart" /> });
@@ -1840,7 +1840,7 @@ function DatabaseViewBody({
   );
   const subCollapsed = (group: string, subgroup: string) =>
     collapsed(subgroupCollapseKey(group, subgroup));
-  // Databases on phones (#992, modules/databases/ui/database-phone.tsx): a table view
+  // Databases on phones (#992, modules/screens/ui/database-phone.tsx): a table view
   // of the database opened as the page shows its records as cards, unless
   // "Tabelle" was chosen for it on this device. Desktop: never.
   const phoneLayout = useMedia(PHONE_MEDIA);

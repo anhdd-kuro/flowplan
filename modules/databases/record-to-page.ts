@@ -20,7 +20,7 @@ import { requireRow } from "@/modules/record-access/require-row";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { hiddenFileIds } from "./row-files";
 import { trashRow } from "./row-trash";
-import { copyRecordInk } from "@/modules/notebooks/page-ink-store";
+import { copyRecordInk } from "@/modules/document-model/page-ink-surfaces";
 import { maintainRowOrders } from "./row-order-server";
 import { autoDatabaseSnapshot } from "./database-operations";
 import { cleanHtml, escaped, htmlState, htmlJson } from "@/modules/document-model/document-server";

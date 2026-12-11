@@ -2838,6 +2838,129 @@
       "importers": [
         "modules/databases/linked-databases.ts"
       ]
+    },
+    {
+      "from": "modules/documents/page-aliases.ts",
+      "to": "modules/document-model/page-aliases.ts",
+      "names": [
+        "parseAliases",
+        "setPageAliases"
+      ],
+      "importers": [
+        "modules/databases/cell-patch.ts"
+      ]
+    },
+    {
+      "from": "modules/documents/page-activity.ts",
+      "to": "modules/document-model/page-activity.ts",
+      "names": [
+        "SinceVisit",
+        "followerCount",
+        "isFollowing",
+        "pageReaders",
+        "recentVisits",
+        "recordPageEdit",
+        "setFollowing",
+        "visitPage",
+        "withActivity"
+      ],
+      "importers": [
+        "modules/databases/page-open.ts",
+        "modules/notebooks/page-ink-store.ts"
+      ]
+    },
+    {
+      "from": "modules/publishing/record-share.ts",
+      "to": "modules/document-model/record-share-revoke.ts",
+      "names": [
+        "revokeRecordSharesOfRow"
+      ],
+      "importers": [
+        "modules/databases/row-transfer.ts"
+      ]
+    },
+    {
+      "from": "modules/notebooks/page-ink-store.ts",
+      "to": "modules/document-model/page-ink-surfaces.ts",
+      "names": [
+        "copyRecordInk",
+        "inkBlockIds",
+        "moveSurfaces",
+        "purgeRecordInk",
+        "rekeyInkBlocks",
+        "writeSurface"
+      ],
+      "importers": [
+        "modules/databases/database-operations.ts",
+        "modules/databases/page-to-record.ts",
+        "modules/databases/record-to-page.ts",
+        "modules/databases/row-trash.ts"
+      ]
+    },
+    {
+      "from": "modules/capture/capture.ts",
+      "to": "modules/databases/capture-targets.ts",
+      "names": [
+        "captureTargets",
+        "writable",
+        "writableCapturePage"
+      ],
+      "importers": [
+        "modules/databases/page-to-record.ts"
+      ]
+    },
+    {
+      "from": "modules/journal/ui/journal-parts.tsx",
+      "to": "modules/page-locks/ui/journal-lock-screen.tsx",
+      "names": [
+        "JournalLockScreen"
+      ],
+      "importers": [
+        "modules/databases/ui/related-record.tsx"
+      ]
+    },
+    {
+      "from": "modules/documents/ui/tag-picker.tsx",
+      "to": "modules/document-model/ui/tag-picker.tsx",
+      "names": [
+        "TagChip",
+        "TagPicker"
+      ],
+      "importers": [
+        "modules/databases/ui/tag-cell-input.tsx"
+      ]
+    },
+    {
+      "from": "modules/documents/ui/meta-scope.tsx",
+      "to": "modules/document-model/ui/meta-scope.tsx",
+      "names": [
+        "MetaResolution",
+        "MetaResolveDialog",
+        "ScopeBadge",
+        "ScopeChoice",
+        "moveIntro"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/documents/ui/version-changes.tsx",
+      "to": "modules/document-model/ui/version-changes.tsx",
+      "names": [
+        "TextChanges",
+        "VersionChanges"
+      ],
+      "importers": [
+        "modules/databases/ui/row-document.tsx"
+      ]
+    },
+    {
+      "from": "modules/documents/version-history.ts",
+      "to": "modules/document-model/version-changes.ts",
+      "names": [
+        "DatabaseChanges",
+        "DocumentChanges"
+      ],
+      "importers": []
     }
   ],
   "packages": [

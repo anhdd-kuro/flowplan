@@ -551,7 +551,7 @@ const SpaceManager = dynamic(() => loadView(() => import("@/modules/workspaces/u
 const ShareDialog = dynamic(() => loadView(() => import("@/modules/publishing/ui/share-dialog").then((m) => ({ default: m.ShareDialog }))), { ssr: false });
 // "Meine Aufgaben" brings the task status commands (Yjs): loaded when opened.
 // The lock screen of a protected page (#950): loaded when one is opened locked.
-const ProtectedLockScreen = dynamic(() => import("@/modules/documents/ui/protected-lock"), { ssr: false });
+const ProtectedLockScreen = dynamic(() => import("@/modules/page-locks/ui/protected-lock"), { ssr: false });
 // The chat (#951, modules/chat/ui/): the screen and the sidebar section,
 // loaded only while chat is on for the workspace.
 const ChatView = dynamic(() => loadView(() => import("@/modules/chat/ui/chat-view")), { ssr: false, loading: () => <ListSkeleton rows={6} /> });
@@ -580,7 +580,7 @@ type PageData = DatabaseData & {
   };
   // Behind a journal PIN that was not entered yet – or a protected page
   // whose space this session has not unlocked (#950).
-  locked?: { journalId: string; canReset?: boolean; protected?: import("@/modules/documents/ui/protected-lock").ProtectedLockInfo };
+  locked?: { journalId: string; canReset?: boolean; protected?: import("@/modules/page-locks/ui/protected-lock").ProtectedLockInfo };
   // An unlocked protected page (#950): its space, the protected page above
   // (or itself) and until when the space stays open.
   protection?: { spaceId: string; rootId: string; until: number | null };

@@ -145,7 +145,7 @@ test("the reset route confirms the step before it removes the PIN", () => {
   // "protection-reset") set stepUp.
   assert.equal((route.match(/stepUp: true/g) || []).length, 2);
   // The UI asks in the step-up dialog of the sign-in methods.
-  const ui = readFileSync(join(import.meta.dirname, "../modules/journal/ui/journal-parts.tsx"), "utf8");
+  const ui = readFileSync(join(import.meta.dirname, "../modules/page-locks/ui/journal-lock-screen.tsx"), "utf8");
   assert.match(ui, /StepUpDialog/);
   assert.match(ui, /post\("journal-pin-reset", \{ pageId: journalId, confirm \}\)/);
 });

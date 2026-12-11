@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { purgeRecordInk } from "@/modules/notebooks/page-ink-store";
+import { purgeRecordInk } from "@/modules/document-model/page-ink-surfaces";
 import { all, id, one, run, nowText, daysAgoText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";

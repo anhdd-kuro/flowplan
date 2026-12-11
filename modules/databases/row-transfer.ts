@@ -6,7 +6,7 @@
 // records with their content and files; a move keeps the record itself –
 // content, comments, versions, time and Git links travel with it – and
 // gives it a number in the new database. Its sub-pages go along (#231).
-import { revokeRecordSharesOfRow } from "@/modules/publishing/record-share";
+import { revokeRecordSharesOfRow } from "@/modules/document-model/record-share-revoke";
 import { moveRecordSubPages } from "./record-pages";
 import { escapeInline, isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import { isTagField, syncTagFieldOptions, tagCells } from "./tag-fields";

@@ -13,7 +13,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { HttpError } from "@/modules/platform/http-error";
 import { assertFieldsWritable } from "@/modules/record-access/field-access";
-import { parseAliases } from "@/modules/documents/page-aliases";
+import { parseAliases } from "@/modules/document-model/page-aliases";
 import { clearedRequired, requiredMessage } from "@/modules/database-model/field-required";
 import type { Identity, Field, Page } from "@/modules/shared/types";
 import { databaseSettings } from "./database-settings-store";

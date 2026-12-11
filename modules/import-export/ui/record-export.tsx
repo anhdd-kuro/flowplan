@@ -109,7 +109,7 @@ export type RecordExportProps = {
 export type RecordMenuItem = { id: string; icon: ReactNode; label: string; run: () => void; disabled?: boolean; separator?: boolean };
 
 // The entries of the record's "Weitere Aktionen": the menu below, and the
-// ⋯ sheet of the full-screen record on phones (modules/databases/ui/database-phone.tsx).
+// ⋯ sheet of the full-screen record on phones (modules/screens/ui/database-phone.tsx).
 // `separator`: a line before the entry.
 export function useRecordExportItems({ pageId, rowId, title, printRoot, onError, onToPage, onApplyTemplate, onQr, onSuggestTitle }: RecordExportProps) {
   const t = useT();

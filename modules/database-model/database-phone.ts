@@ -1,5 +1,5 @@
 // Databases on phones (#992): the pure parts of the phone presentation of
-// table views (modules/databases/ui/database-phone.tsx, modules/screens/ui/database-view.tsx).
+// table views (modules/screens/ui/database-phone.tsx, modules/screens/ui/database-view.tsx).
 //
 // - Cards instead of the table: the title and up to four properties as
 //   chips. The view chooses them ("Auf dem Handy zeigen", view.phoneFields);
