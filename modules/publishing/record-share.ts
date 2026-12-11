@@ -58,7 +58,8 @@ import { dropLiveProjections } from "@/modules/document-model/shared-live";
 import { securityEvent } from "@/modules/auth/security-events";
 import { publicAppearanceJson } from "./public-appearance";
 import { userPublicAppearance } from "./user-public-appearance";
-import { behindJournalPin, runnerIdentity } from "@/modules/workflows/runner";
+import { behindJournalPin } from "@/modules/page-locks/lock-ancestors";
+import { runnerIdentity } from "@/modules/workflows/runner";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 
 export type RecordShareRole = "viewer" | "commenter" | "editor";

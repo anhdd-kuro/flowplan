@@ -225,7 +225,7 @@ test("the AI, workflows, notifications and the offline copy never get them", asy
   const hidden = await lockedNotification();
   assert.equal(await hidden({ user_id: member.id, page_id: secret, kind: "mention" }), true);
   assert.equal(await hidden({ user_id: member.id, page_id: open, kind: "mention" }), false);
-  const { behindJournalPin } = await import("../modules/workflows/runner");
+  const { behindJournalPin } = await import("../modules/page-locks/lock-ancestors");
   assert.equal(await behindJournalPin({ id: child, parent_id: secret }), true);
   await act({ action: "protection.lock", spaceId: team }, max);
 });

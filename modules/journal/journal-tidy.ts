@@ -36,7 +36,7 @@ import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { behindJournalPin } from "@/modules/workflows/runner";
+import { behindJournalPin } from "@/modules/page-locks/lock-ancestors";
 import { TIDY_DAYS, tidyJournalDays } from "./journal";
 import type { Identity, Page, User } from "@/modules/shared/types";
 

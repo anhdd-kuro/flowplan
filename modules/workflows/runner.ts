@@ -2,11 +2,10 @@
 // who activated it, loaded fresh, never with admin rights, an API scope or
 // a demo; checked before every step. And what that person may observe: an
 // event only starts a run when the page (and record) is visible to them.
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
-import { journalSettingsTable } from "@/modules/platform/db-schema/journal-settings";
-import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { behindJournalPin } from "@/modules/page-locks/lock-ancestors";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { isGuest, memberRole, pageRole } from "@/modules/workspaces/permissions";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
@@ -20,29 +19,6 @@ export async function runnerIdentity(userId: string | null | undefined): Promise
   const user = await one<User>("SELECT * FROM users WHERE id=? AND disabled=0", userId);
   if (!user || (user as { demo_until?: number | null }).demo_until) return null;
   return { ...user, groups: [], isAdmin: false, workflowRun: true } as Identity;
-}
-
-// Below a journal with a PIN: closed to workflows even while unlocked (§9.1,
-// the same rule as for the AI) – a background run has no unlocked session.
-// Protected pages (#950) and all below them likewise.
-export async function behindJournalPin(page: Pick<Page, "id" | "parent_id">): Promise<boolean> {
-  const j = journalSettingsTable;
-  const p = pagesTable;
-  const exists = async (q: PromiseLike<unknown[]>) => (await q).length > 0;
-  if (
-    !(await exists(orm.select({ one: sql`1` }).from(j).where(isNotNull(j.lock_hash)).limit(1))) &&
-    !(await exists(orm.select({ one: sql`1` }).from(p).where(isNotNull(p.protected_at)).limit(1)))
-  )
-    return false;
-  const seen = new Set<string>();
-  let current: Pick<Page, "id" | "parent_id"> | undefined = page;
-  while (current && !seen.has(current.id)) {
-    seen.add(current.id);
-    if (await exists(orm.select({ one: sql`1` }).from(j).where(and(eq(j.page_id, current.id), isNotNull(j.lock_hash))).limit(1))) return true;
-    if (await exists(orm.select({ one: sql`1` }).from(p).where(and(eq(p.id, current.id), isNotNull(p.protected_at))).limit(1))) return true;
-    current = current.parent_id ? (await orm.select({ id: p.id, parent_id: p.parent_id }).from(p).where(eq(p.id, current.parent_id)).limit(1))[0] : undefined;
-  }
-  return false;
 }
 
 // Whether the person may see the page (and record) an event is about – the

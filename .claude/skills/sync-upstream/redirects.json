@@ -1522,6 +1522,13 @@
       "names": [
         "SUGGESTION_MIN_CHARS"
       ]
+    },
+    {
+      "from": "modules/workflows/runner.ts",
+      "to": "modules/page-locks/lock-ancestors.ts",
+      "names": [
+        "behindJournalPin"
+      ]
     }
   ],
   "packages": [
