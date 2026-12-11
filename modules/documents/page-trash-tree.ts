@@ -2,10 +2,10 @@
 // sub-pages of a record that goes to the trash, modules/databases/record-pages.ts).
 // Inside the command transaction. Cut verbatim out of ./page-trash.ts,
 // which re-exports it, so that trashing a record's sub-pages need not
-// load the workflow store: the workflow pause itself is loaded with
-// import() as before, from ./run-control's home
-// (modules/workflows/run-control.ts pauseWorkflow), and the record check
-// is the store's own (modules/workflows/workflow-exists.ts hasWorkflowRecord).
+// load the workflow store: the workflow pause itself is the workflows' own
+// (modules/workflows/run-control.ts pauseWorkflow), called through the
+// platform slot (modules/platform/workflow-page-hooks.ts), and the record check
+// is the store's own (modules/document-model/workflow-exists.ts hasWorkflowRecord).
 import { eq, or, sql } from "drizzle-orm";
 import { all, nowText } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
@@ -15,6 +15,7 @@ import { publicationsTable } from "@/modules/platform/db-schema/publications";
 import { shareLinkPagesTable } from "@/modules/platform/db-schema/share-link-pages";
 import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
 import { hasWorkflowRecord } from "@/modules/document-model/workflow-exists";
+import { pauseWorkflow } from "@/modules/platform/workflow-page-hooks";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { revokeRecordSharesOfPage } from "@/modules/document-model/record-share-revoke";
@@ -45,7 +46,6 @@ export async function trashPageTree(user: Identity, pageId: string, deletedAt = 
     await orm.update(pagesTable).set({ deleted_at: deletedAt, public_token: null }).where(eq(pagesTable.id, child));
   }
   // Workflow pages in the trash behave as paused (#168).
-  const { pauseWorkflow } = await import("@/modules/workflows/run-control");
   for (const pid of subtree)
     if (await hasWorkflowRecord(pid)) await pauseWorkflow(pid, { status: "paused", reason: "Im Papierkorb.", by: user.id });
   return subtree;

@@ -1,4 +1,4 @@
-import { pageTaggedEvent } from "@/modules/workflows/hooks";
+import { pageTaggedEvent } from "@/modules/platform/workflow-page-hooks";
 // Tags and custom properties of pages (issue #70), server side: storage,
 // permissions, the commands, the search filter and the portable form that
 // templates, copies, archives and Markdown carry (modules/document-model/page-properties.ts has

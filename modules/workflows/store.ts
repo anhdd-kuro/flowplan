@@ -36,6 +36,7 @@ import { issueMessage, outgoing, parseGraph, type GraphIssue, type WorkflowGraph
 import { draftGraph, graphSummary, writeGraph } from "./draft";
 import { createWorkflowRecord, hashGraph } from "./workflow-record";
 import { hasWorkflowRecord } from "./workflow-exists";
+import { registerWorkflowPageHook } from "@/modules/platform/workflow-page-hooks";
 
 export { createWorkflowRecord, hashGraph } from "./workflow-record";
 export { hasWorkflowRecord } from "./workflow-exists";
@@ -873,3 +874,5 @@ export async function copyWorkflow(source: string, target: string, workspaceId: 
   await createWorkflowRecord(target, workspaceId, userId, graph);
 }
 export type { GraphIssue };
+// The documents module copies a duplicated workflow page through the platform slot (modules/documents/page-tree.ts).
+registerWorkflowPageHook("copyWorkflow", copyWorkflow);

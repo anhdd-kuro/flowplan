@@ -8,6 +8,8 @@ import { z } from "zod";
 import { requireMember } from "@/modules/workspaces/permissions";
 import { requireUser, checkOrigin } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
+// A restore applies the pages' tags, which fires the "tag added" trigger (modules/platform/workflow-page-hooks.ts).
+import "@/modules/workflows/hooks";
 import {
   LARGE_ARCHIVE_LIMIT,
   exportArchiveStream,
