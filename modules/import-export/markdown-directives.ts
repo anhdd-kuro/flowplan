@@ -40,7 +40,7 @@
 // modules/mcp/mcp-blocks.ts answers.
 import type { Node } from "@tiptap/pm/model";
 import type { Token, TokenizerAndRendererExtension } from "marked";
-import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH } from "@/modules/document-model/columns-block";
+import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH } from "@/modules/document-model/column-widths";
 import { inlineStart } from "./marked-start";
 import { chipFromIso, chipIso } from "@/modules/document-model/date-chip";
 

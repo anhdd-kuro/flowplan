@@ -9,7 +9,7 @@
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { EditorView, NodeView, ViewMutationRecord } from "@tiptap/pm/view";
 import { tr } from "@/modules/i18n/locale-tag";
-import { columnShares, resizedWidths, setColumnWidths } from "./columns-block";
+import { columnShares, resizedWidths, setColumnWidths } from "./column-widths";
 
 type Props = {
   node: PMNode;

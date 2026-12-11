@@ -5,7 +5,7 @@
 import { statusColor, statusText } from "@/modules/document-model/page-blocks";
 import { STATUS_HEX, blockOnly } from "@/modules/document-model/page-blocks-text";
 import { tabTitle } from "@/modules/document-model/tabs-commands";
-import { columnShares, columnWidth } from "@/modules/document-model/columns-block";
+import { columnShares, columnWidth } from "@/modules/document-model/column-widths";
 import type { Node } from "@tiptap/pm/model";
 import type { CoverCredit } from "@/modules/ui/cover-credit";
 import { calloutType } from "@/modules/document-model/document-schema";
