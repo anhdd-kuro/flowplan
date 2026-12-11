@@ -65,10 +65,8 @@ import {
   type JsonNode,
   type RestoreEntry,
 } from "./tasks-to-database-schema";
-
-
-// modules/api/api.ts lazily (it imports this module).
-const api = () => import("@/modules/api/api");
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
+import { database } from "@/modules/databases/database-row";
 
 
 // The longest record title a task becomes (also modules/api/my-task-move.ts).
@@ -385,7 +383,7 @@ export function notesHtml(notes: JsonNode[]) {
 export async function tasksToDatabase(user: Identity, raw: unknown, afterCommit: (() => unknown)[]): Promise<TasksToDatabaseResult> {
   const b = tasksToDatabaseInput.parse(raw);
   const { page, db } = await targets(user, b.pageId, b.databaseId);
-  const { command, database } = await api();
+  const command = registeredCommandRunner();
   const fields = (await database(db.id)).fields as Field[];
   const title = fields[0];
   if (!title) throw new HttpError(400, "Eigenschaft fehlt.");

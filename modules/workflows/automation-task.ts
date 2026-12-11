@@ -41,7 +41,7 @@ import { appendTask, taskItemJson } from "@/modules/tasks/task-append";
 import { rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { flushRelationChanges } from "@/modules/database-model/relation-sync";
 import { runnerIdentity } from "./runner";
-import { registeredCommandRunner } from "./command-runner";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 
 // How many task records deep the current change is (0: a person's own change).

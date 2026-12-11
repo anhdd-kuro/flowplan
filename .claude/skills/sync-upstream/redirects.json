@@ -2826,6 +2826,18 @@
         "modules/databases/database-operations.ts",
         "modules/databases/row-trash.ts"
       ]
+    },
+    {
+      "from": "modules/api/api.ts",
+      "to": "modules/api/page-data.ts",
+      "names": [
+        "PageRowsOptions",
+        "commentReactions",
+        "pageData"
+      ],
+      "importers": [
+        "modules/databases/linked-databases.ts"
+      ]
     }
   ],
   "packages": [

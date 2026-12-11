@@ -11,7 +11,9 @@ import {
   linkedViewsSchema,
   parseLinkedAttributes,
 } from "./linked-views";
-import { pageData, database, command } from "@/modules/api/api";
+import { pageData } from "@/modules/api/page-data";
+import { database } from "@/modules/databases/database-row";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { moveRow, validateViewRowOrders } from "./row-order-server";
 import { transformFilterGroup } from "@/modules/database-model/database-filters";
 import { ensureRowDocument } from "@/modules/document-model/row-document";
@@ -180,7 +182,7 @@ export async function mutateLinkedDatabase(
   const host = await requirePage(user, hostId);
   const hostWritable = (await pageRole(user, host)) !== "viewer" && !host.locked;
   if (hostWritable && input.update)
-    await command(
+    await registeredCommandRunner()(
       user,
       {
         action: rowId ? "row.document.sync" : "document.sync",
@@ -303,7 +305,7 @@ export async function mutateLinkedDatabase(
       // the source database (#779).
       if (mutation.action === "rows.import" && mutation.newFields !== undefined && mutation.newFields !== null)
         throw new HttpError(400, "Eigenschaften bitte in der Quelldatenbank ändern.");
-      result = await command(user, { ...mutation, pageId: context.source.id }, true);
+      result = await registeredCommandRunner()(user, { ...mutation, pageId: context.source.id }, true);
     }
     const stored = rowId
       ? (await one<{ state: Uint8Array }>(

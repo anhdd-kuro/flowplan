@@ -61,8 +61,7 @@ import { selectedRowTemplate } from "@/modules/databases/row-documents";
 import { databaseSettings } from "@/modules/databases/database-settings-store";
 import { taskFields } from "./task-database-fields";
 import type { Field, Identity, Page } from "@/modules/shared/types";
-
-const api = import("@/modules/api/api");
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 
 // The page, when it still exists and the person may write into it.
 export async function personalTaskPage(user: Identity, workspaceId: string): Promise<Page | null> {
@@ -90,7 +89,7 @@ async function privateSpace(user: Identity, workspaceId: string) {
     user.id,
   );
   if (own) return { id: own.id, created: false };
-  const made = (await (await api).command(user, { action: "space.create", workspaceId, name: ct("Privat", "Private"), private: true }, true)) as { id: string };
+  const made = (await registeredCommandRunner()(user, { action: "space.create", workspaceId, name: ct("Privat", "Private"), private: true }, true)) as { id: string };
   return { id: made.id, created: true };
 }
 
@@ -102,7 +101,7 @@ export async function ensurePersonalTaskPage(user: Identity, workspaceId: string
   if (existing) return { page: existing, created: false, spaceCreated: false };
   await requireMember(user, workspaceId, "editor");
   const space = await privateSpace(user, workspaceId);
-  const made = (await (await api).command(user, { action: "page.create", workspaceId, spaceId: space.id, title: ct("Aufgaben", "Tasks"), kind: "document" }, true)) as { id: string };
+  const made = (await registeredCommandRunner()(user, { action: "page.create", workspaceId, spaceId: space.id, title: ct("Aufgaben", "Tasks"), kind: "document" }, true)) as { id: string };
   await orm.update(pagesTable).set({ icon: "✅" }).where(eq(pagesTable.id, made.id));
   await orm
     .insert(personalTaskPagesTable)
@@ -216,7 +215,7 @@ async function remindOfNewTask(user: Identity, added: { pageId: string; rowId: s
 // journal and a day somebody else made, a task without "@name" is given to
 // the person adding it, so it shows in their My tasks.
 async function addToJournal(user: Identity, journalId: string, input: TaskInput, afterCommit: (() => unknown)[]) {
-  const { command } = await api;
+  const command = registeredCommandRunner();
   const zone = input.zone && validZone(input.zone) ? input.zone : undefined;
   const today = zone ? new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()) : input.today;
   const journal = (await one<Page>("SELECT * FROM pages WHERE id=?", journalId))!;
@@ -277,7 +276,7 @@ async function addToJournal(user: Identity, journalId: string, input: TaskInput,
 // record is made through row.create: field rights, default values, the
 // default record template and the database's automations apply.
 async function addToDatabase(user: Identity, databaseId: string, input: TaskInput) {
-  const { command } = await api;
+  const command = registeredCommandRunner();
   const db = (await one<Page>("SELECT * FROM pages WHERE id=?", databaseId))!;
   const [stored] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, db.id)).limit(1);
   const fields = JSON.parse(stored!.fields) as Field[];
@@ -471,7 +470,7 @@ export async function captureWithShorthand(user: Identity, page: Page, input: Sh
 // time as the instant it means in the person's zone, a repeat as the
 // record's rule on its due date.
 async function captureIntoDatabase(user: Identity, db: Page, input: TaskInput, body: string) {
-  const { command } = await api;
+  const command = registeredCommandRunner();
   const { text: written, rule } = repeatInText(input.text);
   const { parsed, properties } = await databaseShorthand(user, db, written, input);
   const zone = input.zone && validZone(input.zone) ? input.zone : null;

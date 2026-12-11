@@ -20,6 +20,7 @@ import { z } from "zod";
 import { eq, sql } from "drizzle-orm";
 import { id } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
 import { HttpError } from "@/modules/platform/http-error";
@@ -124,8 +125,7 @@ export async function createFileRecord(
   const fieldId = await resolveFileField(user, database, choice);
   const fields = await storedFields(database.id);
   const titleId = fields[0]?.id || "title";
-  // Late import: modules/api/api.ts imports this module's users.
-  const { command } = await import("@/modules/api/api");
+  const command = registeredCommandRunner();
   const made = (await command(
     user,
     { action: "row.create", pageId: database.id, cells: { ...extra, [titleId]: title, [fieldId]: [`/api/files/${file.id}`] } },
