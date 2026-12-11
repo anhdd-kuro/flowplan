@@ -17405,7 +17405,8 @@
         "mon-delta"
       ],
       "to": [
-        "modules/settings/ui/admin/monitoring-kpis.tsx"
+        "modules/settings/ui/admin/monitoring-kpis.tsx",
+        "modules/settings/ui/admin/monitoring-share-bar.tsx"
       ],
       "note": "Tailwind: the five overview key figures own their grid, links, labels, values, trends, warning meter and delta tones. The 340px container rule also belongs to the shared health list."
     },
@@ -18882,6 +18883,29 @@
         "modules/settings/ui/admin/monitoring.tsx"
       ],
       "note": "Tailwind: shared card tracks, full-width cards and direct-child spacing across the monitoring tabs."
+    },
+    {
+      "from": "modules/settings/ui/admin/monitoring-parts.tsx",
+      "names": [
+        "ShareBar"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-share-bar.tsx"
+      ],
+      "note": "ShareBar is re-exported from monitoring-parts and renders the feature and KPI meters with utilities."
+    },
+    {
+      "from": "app/globals.css",
+      "selectors": [
+        ".mon-share",
+        ".mon-share-track",
+        ".mon-share-fill"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-share-bar.tsx",
+        "app/globals.css"
+      ],
+      "note": "The usage and KPI bars use utilities. The server tab still uses the shared CSS selectors."
     }
   ]
 }

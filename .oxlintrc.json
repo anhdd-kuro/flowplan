@@ -1628,7 +1628,7 @@
       }
     },
     {
-      "files": ["modules/settings/ui/admin/monitoring-traffic.tsx"],
+      "files": ["modules/settings/ui/admin/monitoring-share-bar.tsx", "modules/settings/ui/admin/monitoring-traffic.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": "error",
         "shadcn/no-raw-colors": "error",
