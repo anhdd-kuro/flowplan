@@ -18341,6 +18341,43 @@
         "modules/whiteboards/ui/pdf-pages-dialog.tsx"
       ],
       "note": "Tailwind: PDF page selection, thumbnails, range validation and insertion modes. Keep wb-pdf-pick-page for the browser test."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".wb-pen-colors",
+        ".wb-pen-colors .wb-swatch",
+        ".wb-pen-widths",
+        ".wb-shape-menu .wb-pen-widths button",
+        ".wb-pen-width-line",
+        ".wb-pen-width-line.w2",
+        ".wb-pen-width-line.w3",
+        ".wb-pen-width-line.w5",
+        "@media (pointer: coarse) › .wb-pen-colors",
+        "@media (pointer: coarse) › .wb-shape-menu .wb-pen-widths button"
+      ],
+      "to": [
+        "modules/whiteboards/ui/pen-options.tsx"
+      ],
+      "note": "Tailwind: Pen and highlighter palette, width previews and opacity controls. The opacity class anchors the following checkbox and the browser test."
+    },
+    {
+      "from": "app/whiteboard-draw.css",
+      "names": [
+        ".wb-pen-menu .wb-pen-colors",
+        ".wb-pen-width-line.wh0",
+        ".wb-pen-width-line.wh1",
+        ".wb-pen-width-line.wh2",
+        ".wb-pen-opacity",
+        ".wb-pen-opacity input",
+        ".wb-pen-opacity output",
+        "@media (pointer: coarse) › .wb-pen-menu .wb-pen-colors",
+        "@media (pointer: coarse) › .wb-pen-menu .wb-pen-colors .wb-swatch"
+      ],
+      "to": [
+        "modules/whiteboards/ui/pen-options.tsx"
+      ],
+      "note": "Tailwind: Pen and highlighter palette, width previews and opacity controls. The opacity class anchors the following checkbox and the browser test."
     }
   ]
 }
