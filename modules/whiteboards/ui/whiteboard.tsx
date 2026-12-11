@@ -96,7 +96,8 @@ import { Modal, api, requireConnection, sessionEnded } from "@/modules/ui/ui/ui"
 import { isPendingPage } from "@/modules/ui/offline-pending";
 import { boardStore, OFFLINE_BOARD_GENERATION } from "@/modules/offline/ui/offline-uploads";
 import { shareBoardUrl, type ShareGuest } from "@/modules/publishing/ui/share-guest";
-import { SHEET_HANDLE, useSheetDrag } from "@/modules/ui/ui/sheet-drag";
+import { useSheetDrag } from "@/modules/ui/ui/sheet-drag";
+import { SHEET_HANDLE } from "@/modules/ui/ui/sheet-drag-shared";
 import {
   BOARD_IMPORT_LIMITS,
   boardFileName,
