@@ -2110,6 +2110,8 @@
         "workspaceTags"
       ],
       "importers": [
+        "modules/ai/plan-read.ts",
+        "modules/ai/plan.ts",
         "modules/databases/tag-fields-sync.ts",
         "modules/databases/tag-fields.ts",
         "modules/tasks/my-task-properties.ts",
@@ -2857,6 +2859,38 @@
       ],
       "importers": [
         "modules/document-model/study-content.ts"
+      ]
+    },
+    {
+      "from": "modules/documents/page-properties-server.ts",
+      "to": "modules/document-model/tag-rights.ts",
+      "names": [
+        "canCreateTags",
+        "canManageTaxonomy"
+      ],
+      "importers": [
+        "modules/ai/plan.ts"
+      ]
+    },
+    {
+      "from": "modules/documents/page-properties-server.ts",
+      "to": "modules/document-model/page-property-value.ts",
+      "names": [
+        "parsePropertyValue"
+      ],
+      "importers": [
+        "modules/ai/plan.ts"
+      ]
+    },
+    {
+      "from": "modules/documents/page-properties-server.ts",
+      "to": "modules/document-model/page-meta-search-text.ts",
+      "names": [
+        "pageMetaSearchText",
+        "tagNamesOf"
+      ],
+      "importers": [
+        "modules/ai/sources.ts"
       ]
     }
   ],

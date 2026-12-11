@@ -943,7 +943,7 @@
   "lib/calls/limits.ts": "shared",
   "lib/calls/media-config.ts": "instance",
   "lib/capture-fields.ts": "capture",
-  "lib/capture-improve.ts": "capture",
+  "lib/capture-improve.ts": "database-model",
   "lib/capture-parse.ts": "database-model",
   "lib/capture-target-keys.ts": "capture",
   "lib/capture.ts": "capture",
