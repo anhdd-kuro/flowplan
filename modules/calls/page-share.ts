@@ -43,6 +43,8 @@ import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import type { Identity, Page } from "@/modules/shared/types";
 import { canModerate, announce, participant } from "./store";
+import { endPageShare, guestKey, secret, shareOf } from "./page-share-state";
+export { endPageShare, guestsChanged, pageShareView } from "./page-share-state";
 
 import { PAGE_SHARE_ROLES, type PageShareRole } from "./feature-rules";
 
@@ -75,25 +77,6 @@ export const PAGE_SHARE_TEXTS = {
 export const GUEST_UNLOCK_SECONDS = 15 * 60;
 // The call-scoped link ends at the latest after this (a call that never ended cleanly).
 const LINK_MAX_MS = 24 * 3_600_000;
-
-type ShareRow = { call_id: string; page_id: string; role: PageShareRole; by_id: string | null; started_at: number; token: string | null; rev: number; guests: string | null };
-
-// The share of a call (one at most).
-const shareOf = async (callId: string) => (await orm.select().from(callPageSharesTable).where(eq(callPageSharesTable.call_id, callId)).limit(1))[0] as ShareRow | undefined;
-
-export async function pageShareView(callId: string): Promise<PageShareView | null> {
-  const [s] = (await orm
-    .select({ ...getTableColumns(callPageSharesTable), title: pagesTable.title, kind: pagesTable.kind, by_name: usersTable.name })
-    .from(callPageSharesTable)
-    .innerJoin(pagesTable, eq(pagesTable.id, callPageSharesTable.page_id))
-    .leftJoin(usersTable, eq(usersTable.id, callPageSharesTable.by_id))
-    .where(and(eq(callPageSharesTable.call_id, callId), isNull(pagesTable.deleted_at)))
-    .limit(1)) as (ShareRow & { title: string; kind: string; by_name: string | null })[];
-  if (!s) return null;
-  return { pageId: s.page_id, title: s.title || "", kind: s.kind, role: s.role, by: s.by_name?.slice(0, 200) ?? null, byId: s.by_id, at: Number(s.started_at), token: s.token, rev: Number(s.rev) || 0 };
-}
-
-const secret = () => `call:${randomBytes(24).toString("base64url")}`;
 
 export const pageShareInput = z.object({ page: z.uuid(), role: z.enum(PAGE_SHARE_ROLES) });
 export async function startPageShare(user: Identity, callId: string, clientId: string, body: unknown, now = Date.now()) {
@@ -167,49 +150,6 @@ export async function stopPageShare(user: Identity, callId: string, clientId: st
   await announce(row);
   return { ok: true };
 }
-// Ends the share of a call (stopped, replaced, the call ended): the row,
-// the guests' link and their live views of it.
-export async function endPageShare(callId: string, actor: string | null = null, why = "ended") {
-  const s = await shareOf(callId);
-  const links = await orm.select({ token: shareLinksTable.token }).from(shareLinksTable).where(eq(shareLinksTable.call_id, callId));
-  if (s) await orm.delete(callPageSharesTable).where(eq(callPageSharesTable.call_id, callId));
-  if (links.length) {
-    await orm.delete(shareLinksTable).where(eq(shareLinksTable.call_id, callId));
-    const { dropLiveProjections } = await import("@/modules/document-model/shared-live");
-    await dropLiveProjections(links.map((l) => l.token));
-  }
-  if (s) await audit(actor ?? s.by_id ?? "", "calls.pageShare", s.page_id, `${why} ${callId}`);
-}
-
-// The guests in the call now, as the share remembers them.
-async function guestKey(callId: string) {
-  const { extraParticipants } = await import("./extras");
-  return (await extraParticipants(callId).catch(() => []))
-    .map((g) => g.id)
-    .sort()
-    .join(",");
-}
-// After every change: a guest who left takes their unlock along – the
-// link's secret is renewed, the others fetch a new unlock (rev).
-export async function guestsChanged(callId: string) {
-  const s = await shareOf(callId);
-  if (!s?.token) return;
-  const now = await guestKey(callId);
-  if (now === (s.guests ?? "")) return;
-  const here = new Set(now ? now.split(",") : []);
-  const gone = (s.guests ? s.guests.split(",") : []).some((g) => !here.has(g));
-  if (gone) {
-    await orm
-      .update(shareLinksTable)
-      .set({ password_hash: secret() })
-      .where(and(eq(shareLinksTable.token, s.token), eq(shareLinksTable.call_id, callId)));
-    await orm
-      .update(callPageSharesTable)
-      .set({ guests: now, rev: sql`${callPageSharesTable.rev} + 1` })
-      .where(eq(callPageSharesTable.call_id, callId));
-  } else await orm.update(callPageSharesTable).set({ guests: now }).where(eq(callPageSharesTable.call_id, callId));
-}
-
 // A guest in the call (checked by modules/calls/guest-call.ts): the unlock
 // of the call's share link – the cookie a password would give.
 export async function guestShareUnlock(callId: string, now = Date.now()) {

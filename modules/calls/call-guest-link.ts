@@ -29,7 +29,8 @@ import { callMembersTable } from "@/modules/platform/db-schema/call-members";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
 import { callGuestLinksTable } from "./db-schema/call-guest-links";
-import { moduleOffIn } from "@/modules/feature-modules/workspace-modules";
+import { callGuestsOn, callLinkOf } from "./call-link";
+export { callGuestsOn, callLinkOf } from "./call-link";
 import type { Identity } from "@/modules/shared/types";
 import { callRow, contextOf } from "./store";
 import { contextAccess } from "./rights";
@@ -50,18 +51,10 @@ const fail = (status: number, message: string): never => {
   throw new HttpError(status, message);
 };
 
-export const callGuestsOn = async (workspaceId: string) => !(await moduleOffIn("calls", workspaceId)) && !(await moduleOffIn("guestlinks", workspaceId));
 const callHost = (link: CallGuestLinkRow): GuestHost => ({ kind: "call", id: link.id, link });
 // The guest link of a call (one at most).
 const linkOfCall = async (callId: string): Promise<CallGuestLinkRow | undefined> => (await orm.select().from(callGuestLinksTable).where(eq(callGuestLinksTable.call_id, callId)).limit(1))[0];
 
-// A link that still counts: not revoked, its call still there (the row
-// goes with the call), and the switches on.
-export async function callLinkOf(linkId: string) {
-  const [link] = await orm.select().from(callGuestLinksTable).where(eq(callGuestLinksTable.id, linkId)).limit(1);
-  if (!link || !(await callGuestsOn(link.workspace_id))) return null;
-  return link;
-}
 export function callLinkUrl(link: CallGuestLinkRow) {
   const token = signToken({ scope: "call", meeting: link.id, attendee: null, nonce: link.nonce, expires: Number(link.created_at) + LINK_MS });
   return `${appUrl().replace(/\/$/, "")}/meet/${token}`;
