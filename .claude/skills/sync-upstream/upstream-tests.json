@@ -824,7 +824,7 @@
     "tests/clipper-write-rules.test.ts": "9352d02c94083ef279a9299c67d3270137b94603",
     "tests/clips.test.ts": "4928a5b1c331b426763160789e800fe6f6932f33",
     "tests/clock.test.ts": "56cc855404eaca155df3d5f97f540703403c6b4f",
-    "tests/cluster-concurrency.test.ts": "148b97e22b8109329b3224eaffe5a2fbf14c7dea",
+    "tests/cluster-concurrency.test.ts": "987b5718dc93200652ec401bd4a5407431672b37",
     "tests/cluster-runtime.test.ts": "aa4c56526656cdbb12444bd8b02cb5675ff562c7",
     "tests/cluster-shared-state.test.ts": "363ea5dad2eb09ebae31b245ed4ea40bbcfa79dd",
     "tests/cluster-storage.test.ts": "bc94d243c3adae30c7d0c1355fed21b4f5203808",
@@ -974,7 +974,7 @@
     "tests/file-page-record-document.test.ts": "27b5b27f481ec451acc9db67d7ee64171b6768b7",
     "tests/file-page-uploads.test.ts": "32e3c4e9b595b8a01575e81f58d773557e11b050",
     "tests/file-pages.test.ts": "399ee86f09e6e8c31d9d893e5bbe4725de5da453",
-    "tests/file-records-document.test.ts": "2cd5a48f14deac8dcbc77db62671002b9609209a",
+    "tests/file-records-document.test.ts": "41894ae82fffdf0250e7a3bda3b3b6f525d03cb3",
     "tests/file-text-extraction.test.ts": "0940f14555af6ccb1438034011d0527c0685d17c",
     "tests/file-trash.test.ts": "d1862bc4238d2b7f624243f3f03957b48d552e81",
     "tests/filter-cells-create.test.ts": "267e5f3e59ee900fbcb607b541a6d0f1503ba807",
@@ -1188,8 +1188,8 @@
     "tests/instance-https.test.ts": "b77c8747a83b5a9a2271a9630d8b3c5e9e151698",
     "tests/instance-modules.test.ts": "466f7c1ff6c998c702259b1bae0cbf27402311e5",
     "tests/instance-move.test.ts": "4df64acdfd5fb59c8c85cd8ee28dd2923535c2c6",
-    "tests/instance-ops.test.ts": "6249e6fe1a475a09cb7ca5f87130736e1892076f",
-    "tests/instance-settings.test.ts": "d915d0b1386c235c765b965a104d15ba3ec2289a",
+    "tests/instance-ops.test.ts": "de3e46095b1810a1b206eee80227ba4d7e555979",
+    "tests/instance-settings.test.ts": "29b4b12b34c117e506a4fb4fba596b951fa7c052",
     "tests/integration-gates.test.ts": "19c17cdf3c1b404fc6bf62a25b740fda0765855b",
     "tests/integrations.test.ts": "71069dcbfdef652de84347490414b9814bc50103",
     "tests/invite-groups.test.ts": "b8aaa5c5d0ee6b2a1256efef120312a4da82826a",
@@ -1335,7 +1335,7 @@
     "tests/node-web-storage.test.ts": "6b9fb82f982cb55de4e4acd675d86240523b658a",
     "tests/notebook-audio.test.ts": "9de85b3a2d05178b93e8c10b9f61d93a4e7bbfb7",
     "tests/notebook-images.test.ts": "508c5bb4af0bb9e36390cad7dd8c3ff25fa217ea",
-    "tests/notebook-library.test.ts": "0029530e5d725ed8481c8f49cc9516ce8483ab01",
+    "tests/notebook-library.test.ts": "c8c2c718cf6265349622ce9ef00fffb2f02f4329",
     "tests/notebook-organize.test.ts": "4d154691086da602df1026335baae75baf036bd1",
     "tests/notebook-study-815.test.ts": "69d5219ea852abb4b50534163082a769c01174c9",
     "tests/notebook-zoom.test.ts": "05d2e90d627f06f960c280c8839dc25a96466b38",
@@ -1418,7 +1418,7 @@
     "tests/parser-linear-time.test.ts": "4715d8dd45c58119251cfe5c7841ce4b99ab12f4",
     "tests/password-forms.test.ts": "30b74f2ce568320aa74947a8ff775f228c788bbe",
     "tests/pdf-block.test.ts": "0a5aa2b9af9f48965bbb5142bf8f8f14174404f3",
-    "tests/pdf-import-choice.test.ts": "fa9dd6c9797eb80fba21ac2494d0f0b098d365b8",
+    "tests/pdf-import-choice.test.ts": "79369ca86fcb902302b603bfdfed07577ad31849",
     "tests/pdf-links.test.ts": "70762c983d8f191c62b16c186ae3b8e6e635ad04",
     "tests/pdf-worker.test.ts": "4c2d8084e1db54d0349afb2e2151b2ff80fb9bcc",
     "tests/pen-outline.test.ts": "061eadf290377f0877a5f57fd7c8333e97bb0057",
@@ -2091,7 +2091,7 @@
     },
     "tests/chat-files.test.ts": {
       "upstream": "518144c1cbf9f2a7de8cb3bd75c8069f0cd345c5",
-      "fork": "a223e01acf6529f56260e44da5e7134e08b56025"
+      "fork": "40e64b18f0b06870440da7d036fad998e7be64f6"
     },
     "tests/chat-presence.test.ts": {
       "upstream": "9e087ac441733ec6deff789979e45f7143c15c82",
@@ -2119,7 +2119,7 @@
     },
     "tests/clips.test.ts": {
       "upstream": "4928a5b1c331b426763160789e800fe6f6932f33",
-      "fork": "97c40eb9ac86401d754cd775b103892a4763b40e"
+      "fork": "5b845b5f5c0c5daf680a786af82795374b4c12a7"
     },
     "tests/clock.test.ts": {
       "upstream": "56cc855404eaca155df3d5f97f540703403c6b4f",
@@ -3103,7 +3103,7 @@
     },
     "tests/workspace-theme.test.ts": {
       "upstream": "dfa97f3fbfca948ee4316eba05dbe8f906961dbd",
-      "fork": "10613ecab7a7fe3bbe385cdb535465e08ddab170"
+      "fork": "af5898b6029bb5341f630982cfc893051dbefbcd"
     },
     "tests/zip-import.test.ts": {
       "upstream": "620d617e7737fcd6d6047f9326ef29f42360ac7b",
