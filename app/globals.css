@@ -17420,29 +17420,29 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   color: var(--danger);
   overflow-wrap: anywhere;
 }
-.mon-sent {
+[data-alert-history] {
   padding: 12px 22px 16px;
   border-top: 1px solid var(--border);
 }
-.mon-sent h3 {
+[data-alert-history] h3 {
   margin: 0 0 8px;
   font-size: 13px;
 }
-.mon-sent ul {
+[data-alert-history] ul {
   display: grid;
   gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.mon-sent li {
+[data-alert-history] li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
   font-size: 13px;
 }
-.mon-sent small {
+[data-alert-history] small {
   overflow-wrap: anywhere;
 }
 .mon-range select {
@@ -17477,7 +17477,7 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
     padding-left: 0;
     padding-right: 0;
   }
-  .mon-sent,
+  [data-alert-history],
   .mon-form-actions {
     padding: 12px 16px;
   }
