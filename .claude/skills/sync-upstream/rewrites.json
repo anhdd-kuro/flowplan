@@ -5510,7 +5510,19 @@
       "to": [
         "modules/notifications/page-reminders.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); STORED (new) is the reminder's columns that SELECT * read, paused_at (#1025) included; reminderPaused reads doc_tasks, databases and rows through it; the row filter of the list stays IS NOT DISTINCT FROM in sql``; the notification insert names the columns of NOTIFICATION_FIELDS from notificationFields(). Raw: SELECT * FROM pages (the whole row goes to pageRole and mayHear). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); STORED (new) is the reminder's columns that SELECT * read, paused_at (#1025) included; reminderPaused reads doc_tasks, databases and rows through it; the row filter of the list stays IS NOT DISTINCT FROM in sql``; the notification insert names the columns of NOTIFICATION_FIELDS from notificationFields(). Raw: SELECT * FROM pages (the whole row goes to pageRole and mayHear). Port an upstream SQL change into the query. shiftTaskReminders, moveRecordReminders and STORED are cut verbatim into modules/notifications/page-reminder-shift.ts (redirects.json); page-reminders.ts imports STORED and asNote back and re-exports shiftTaskReminders and moveRecordReminders for its remaining callers."
+    },
+    {
+      "from": "modules/notifications/page-reminders.ts",
+      "names": [
+        "shiftTaskReminders",
+        "moveRecordReminders",
+        "STORED"
+      ],
+      "to": [
+        "modules/notifications/page-reminder-shift.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); STORED (new) is the reminder's columns that SELECT * read, paused_at (#1025) included; the row filter stays IS NOT DISTINCT FROM in sql``. Port an upstream SQL change into the query. Cut verbatim out of modules/notifications/page-reminders.ts into modules/notifications/page-reminder-shift.ts (redirects.json), with PAGE_REMINDER_NOTE_MAX and asNote; page-reminders.ts imports STORED and asNote back and re-exports shiftTaskReminders and moveRecordReminders, and modules/tasks/doc-tasks.ts imports shiftTaskReminders from the leaf (dynamically, as before)."
     },
     {
       "from": "modules/notifications/weekly-digest.ts",
@@ -7046,7 +7058,27 @@
       "to": [
         "modules/import-export/sheet-database.ts"
       ],
-      "note": "Drizzle: the UPDATE databases and INSERT INTO rows of the import are the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: requireDatabaseRights' SELECT * FROM spaces (the whole row as a Space). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the UPDATE databases and INSERT INTO rows of the import are the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: requireDatabaseRights' SELECT * FROM spaces (the whole row as a Space). Port an upstream SQL change into the query; the column names are the SQL's. requireDatabaseRights is cut verbatim into modules/import-export/sheet-database-place.ts (redirects.json) with databasePlace and canMakeDatabase; sheet-database.ts imports requireDatabaseRights and databasePlace back and re-exports canMakeDatabase for its remaining callers."
+    },
+    {
+      "from": "modules/import-export/sheet-database.ts",
+      "names": [
+        "requireDatabaseRights"
+      ],
+      "to": [
+        "modules/import-export/sheet-database-place.ts"
+      ],
+      "note": "Raw: requireDatabaseRights' SELECT * FROM spaces (the whole row as a Space). Port an upstream SQL change into the query; the column names are the SQL's. Cut verbatim out of modules/import-export/sheet-database.ts into modules/import-export/sheet-database-place.ts (redirects.json), with databasePlace and canMakeDatabase; sheet-database.ts imports requireDatabaseRights back, and modules/files/media-library.ts imports canMakeDatabase from the leaf (dynamically, as before)."
+    },
+    {
+      "from": "modules/databases/record-pages.ts",
+      "names": [
+        "requireRecordParent"
+      ],
+      "to": [
+        "modules/import-export/sheet-database-place.ts"
+      ],
+      "note": "Copied verbatim (kind check and requireRow(user, database.id, rowId, true)) into modules/import-export/sheet-database-place.ts: importing modules/databases/record-pages.ts there would put the leaf back into the largest SCC (measured), and that file is out of scope for the cut. Port an upstream change to the kind check or the requireRow call into both places."
     },
     {
       "from": "modules/import-export/importers/write.ts",

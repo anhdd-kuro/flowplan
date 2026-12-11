@@ -1977,6 +1977,28 @@
       "importers": [
         "modules/tasks/personal-tasks.ts"
       ]
+    },
+    {
+      "from": "modules/notifications/page-reminders.ts",
+      "to": "modules/notifications/page-reminder-shift.ts",
+      "names": [
+        "PAGE_REMINDER_NOTE_MAX",
+        "shiftTaskReminders",
+        "moveRecordReminders"
+      ],
+      "importers": [
+        "modules/tasks/doc-tasks.ts"
+      ]
+    },
+    {
+      "from": "modules/import-export/sheet-database.ts",
+      "to": "modules/import-export/sheet-database-place.ts",
+      "names": [
+        "canMakeDatabase"
+      ],
+      "importers": [
+        "modules/files/media-library.ts"
+      ]
     }
   ],
   "packages": [

@@ -29,7 +29,8 @@ import { command } from "@/modules/api/api";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { eq, sql } from "drizzle-orm";
-import { id, one, transaction } from "@/modules/platform/db";
+import { id, transaction } from "@/modules/platform/db";
+import { databasePlace, canMakeDatabase, requireDatabaseRights } from "./sheet-database-place";
 import { orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
@@ -37,42 +38,16 @@ import { requirePlaintext } from "@/modules/auth/e2ee-server";
 import { forEachAsync } from "@/modules/shared/each-async";
 import { readableFile, type StoredFile } from "@/modules/files/file-access";
 import { filePagePlace } from "@/modules/files/file-pages";
-import { kindModule, pageModule, requireModule } from "@/modules/feature-modules/instance-modules";
+import { pageModule, requireModule } from "@/modules/feature-modules/instance-modules";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
-import { requireRecordParent } from "@/modules/databases/record-pages";
+import { requirePage } from "@/modules/workspaces/permissions";
 import { sheetKindOf, type SheetPreview } from "@/modules/files/sheet-files";
 import { readSheet, readStoredSheet, sheetPreviewLimit } from "@/modules/viewers/sheet-preview";
 import { sheetDatabase } from "./sheet-records";
-import type { Identity, Page, Space, View } from "@/modules/shared/types";
+import type { Identity, Page, View } from "@/modules/shared/types";
 import { IMPORT_MAX_ROWS } from "@/modules/databases/import-batches";
 
-// Whether this person may create a database in the page's space (the
-// checks of page.create, modules/api/api.ts, which runs them again).
-async function requireDatabaseRights(user: Identity, page: Page) {
-  await requireMember(user, page.workspace_id, "editor");
-  // Raw: the whole row as a Space for spaceRole().
-  const space = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=?", page.space_id, page.workspace_id);
-  if (!space || !["editor", "owner"].includes((await spaceRole(user, space)) || "")) throw new HttpError(403, "Kein Zugriff auf Bereich.");
-  // The sheet would be read into a space whose content the server must not see.
-  await requirePlaintext(page);
-  await requireModule(kindModule("database"));
-}
-
-// Where the database of a file's sheet goes, if this person may create a
-// page there: beside the file's page.
-async function databasePlace(user: Identity, file: StoredFile) {
-  const page = await requirePage(user, file.page_id);
-  await requireDatabaseRights(user, page);
-  const parentId = page.journal_date ? null : page.parent_id;
-  const parentRowId = parentId ? page.parent_row_id || null : null;
-  if (parentId) {
-    const parent = await requirePage(user, parentId, true);
-    await requireUnlocked(user, parent);
-    if (parentRowId) await requireRecordParent(user, parent, parentRowId);
-  }
-  return { page, parentId, parentRowId };
-}
+export { canMakeDatabase };
 
 // "In Tabelle umwandeln" (#790): below the document the card is in, which
 // the browser then writes to (the embed) – so the checks of writing to it
@@ -89,18 +64,6 @@ async function documentPlace(user: Identity, file: StoredFile, documentId: strin
   await requireDatabaseRights(user, page);
   if (file.page_id !== page.id) await requirePlaintext(await requirePage(user, file.page_id));
   return { page, parentId: page.journal_date ? null : page.id, parentRowId: null };
-}
-
-// Whether "As database" is offered for this file.
-export async function canMakeDatabase(user: Identity, file: StoredFile) {
-  if (user.apiScope) return false;
-  try {
-    await databasePlace(user, file);
-    return true;
-  } catch (e) {
-    if (e instanceof HttpError) return false;
-    throw e;
-  }
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
