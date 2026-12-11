@@ -1,6 +1,3 @@
-import { journalDayEvent } from "@/modules/workflows/hooks";
-import { dayTitle as localDayTitle, type DayTitleFormat } from "./journal-title";
-import { contentLocale } from "@/modules/platform/content-locale";
 // Journals: a page that keeps one sub page per day. When a new day starts,
 // its page is created and the open tasks of the last day move over to it –
 // or, with the journal option "Offene Aufgaben: kopieren" (#469), are
@@ -11,9 +8,11 @@ import { contentLocale } from "@/modules/platform/content-locale";
 // "An diesem Tag erledigt" lists nothing goes to the trash, so the journal
 // holds only days on which something happened; opening its date again
 // brings it back from there.
+import { journalDayEvent } from "@/modules/workflows/hooks";
+import { dayTitle as localDayTitle, type DayTitleFormat } from "./journal-title";
+import { contentLocale } from "@/modules/platform/content-locale";
 import * as Y from "yjs";
-import { Fragment, Node as PMNode } from "@tiptap/pm/model";
-import { updateYFragment, yDocToProsemirrorJSON } from "y-prosemirror";
+import type { Node as PMNode } from "@tiptap/pm/model";
 import { z } from "zod";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { all, audit, one, nowText } from "@/modules/platform/db";
@@ -22,34 +21,18 @@ import { auditTable } from "@/modules/platform/db-schema/audit";
 import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { journalDraftsTable } from "./db-schema/journal-drafts";
-import { documentSchema } from "@/modules/document-model/document-schema";
-import { htmlState, stateHtml } from "@/modules/document-model/document-server";
+import { stateHtml } from "@/modules/document-model/document-server";
 import { createPage } from "@/modules/workspaces/seed";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Identity, Page } from "@/modules/shared/types";
 import { documentChanged } from "@/modules/document-model/document-live";
-import { placeBlocks, type BlockPlace } from "./journal-place";
 import { indexPageTasks } from "@/modules/tasks/doc-tasks";
-import { isContinuedTask, statusAttrs, taskStatusOf } from "@/modules/document-model/task-status";
-import {
-  contentLines,
-  journalSettings,
-  templateNodes,
-  templateTaskTexts,
-} from "./journal-extras";
-import {
-  draftId as journalDraftId,
-  emptyJournalDay,
-  ensureDraft,
-  rememberDay,
-  rememberTemplate,
-  seededDayState,
-} from "./journal-days";
-
-// One schema instance: nodes of different instances cannot be combined.
-let cachedSchema: Awaited<ReturnType<typeof documentSchema>> | undefined;
-const schema = () => (cachedSchema ??= documentSchema());
+import { journalSettings, templateNodes, templateTaskTexts } from "./journal-extras";
+import { emptyJournalDay } from "./journal-empty-day";
+import { draftId as journalDraftId, ensureDraft, rememberDay, rememberTemplate, seededDayState } from "./journal-day-state";
+import { shiftDate } from "@/modules/shared/journal-nav";
+import { journalDocumentSchema, loadDocument, storeDocument, openTasks, carryTasks, withContinuedTasks, withoutOpenTasks, carryMode, carriedPlace, dayDocument } from "./journal-document";
 
 export const journalDate = z
   .string()
@@ -68,153 +51,6 @@ export async function journalDayTitle(journalId: string, date: string) {
   const { options } = await journalSettings(journalId);
   return dayTitle(date, options.dayTitleFormat, options.dayTitleCustom);
 }
-function shiftDay(date: string, days: number) {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
-// A task without anything in it (nor in its subtasks): not carried over.
-const emptyTask = (task: PMNode) => {
-  if (task.textContent.trim()) return false;
-  let atom = false;
-  task.descendants((node) => {
-    if (node.isAtom && node.type.name !== "hardBreak") atom = true;
-    return !atom;
-  });
-  return !atom;
-};
-// Open tasks – unchecked: also in progress, deferred and with another
-// Obsidian symbol, not done or cancelled (modules/document-model/task-status.ts); nested
-// tasks travel with their parent task. Empty tasks stay where they are.
-export function openTasks(doc: PMNode) {
-  const tasks: PMNode[] = [];
-  doc.descendants((node) => {
-    if (node.type.name !== "taskItem") return true;
-    if (node.attrs.checked) return true;
-    if (!emptyTask(node)) tasks.push(node);
-    return false;
-  });
-  return tasks;
-}
-// The document without its open tasks; lists and containers that end up
-// empty are dropped or refilled so the document stays valid.
-export function withoutOpenTasks(
-  doc: PMNode,
-  keep: (task: PMNode) => boolean = () => false,
-): PMNode {
-  const strip = (node: PMNode): PMNode | null => {
-    if (node.type.name === "taskItem" && !node.attrs.checked && !keep(node) && !emptyTask(node))
-      return null;
-    if (node.isLeaf || node.isTextblock) return node;
-    const children: PMNode[] = [];
-    node.forEach((child) => {
-      const kept = strip(child);
-      if (kept) children.push(kept);
-    });
-    if (node.type.name === "taskList" && !children.length) return null;
-    const content = Fragment.fromArray(children);
-    if (node.type.validContent(content)) return node.copy(content);
-    return node.type.createAndFill(node.attrs, content, node.marks);
-  };
-  return (
-    strip(doc) || doc.type.createAndFill() || doc.type.schema.node("doc")
-  );
-}
-// The document with its open tasks marked as copied on to the day `to`
-// (#469, "Offene Aufgaben: kopieren"): the tasks withoutOpenTasks would
-// take out (and their open subtasks, which travelled with them) are closed
-// as continued – not open any more, not carried again. Each keeps the state
-// it had (open, in progress, deferred) to show on its day (#536).
-export function withContinuedTasks(
-  doc: PMNode,
-  to: string,
-  keep: (task: PMNode) => boolean = () => false,
-): PMNode {
-  // `copied`: inside a task that was copied (its open subtasks went along).
-  // Outside, the same tasks as openTasks finds: the topmost open ones; one
-  // kept (the template's own) or empty stays as it is, subtasks included.
-  const mark = (node: PMNode, copied: boolean): PMNode => {
-    if (node.isLeaf || node.isTextblock) return node;
-    let attrs = node.attrs;
-    let inside = copied;
-    if (node.type.name === "taskItem" && !node.attrs.checked) {
-      if (!copied && (emptyTask(node) || keep(node))) return node;
-      attrs = { ...node.attrs, ...statusAttrs("cancelled"), journalContinued: to, journalWas: taskStatusOf(node.attrs) };
-      inside = true;
-    }
-    const children: PMNode[] = [];
-    node.forEach((child) => children.push(mark(child, inside)));
-    return node.type.create(attrs, children, node.marks);
-  };
-  return mark(doc, false);
-}
-// Whether anything was written on that day: text, media, new or completed
-// tasks. Tasks carried over from an earlier day and still open – or copied
-// on to a later day from there (#469) – do not count; a task written on
-// that day and copied on does. Spaces, empty lines and empty open tasks do
-// not count either (modules/journal/journal-extras.ts contentLines, #547).
-export function hasOwnEntry(doc: PMNode, date: string) {
-  return contentLines(doc, date).length > 0;
-}
-// Open tasks prepared for the next day, marked with the day they are from.
-export function carryTasks(tasks: PMNode[], from: string) {
-  return tasks.map((task) =>
-    task.type.create(
-      { ...task.attrs, journalSince: task.attrs.journalSince || from, journalContinued: null, journalWas: null },
-      task.content,
-      task.marks,
-    ),
-  );
-}
-// The journal's template (if any) with the carried tasks as one list: at
-// the top (the default), after the template, or directly below one of its
-// headings (#247; after the template when it has no such heading).
-export function dayDocument(tasks: PMNode[], template: PMNode[] = [], place: BlockPlace = { at: "top" }) {
-  // The nodes' own schema (nodes of different instances cannot be combined).
-  const s = (tasks[0] || template[0])?.type.schema || schema();
-  const body = template.length ? template : [s.node("paragraph")];
-  // No template: the tasks come before the empty line to write in, wherever they go.
-  const where = template.length ? place : { at: "top" as const };
-  return s.node("doc", null, placeBlocks(body, tasks.length ? [s.node("taskList", null, tasks)] : [], where));
-}
-// The journal option "Offene Aufgaben" (#469): move (the default) or copy.
-export const carryMode = (options: { carry?: "move" | "copy" }) => options.carry || "move";
-// The journal option "Übernommene Aufgaben" (#247) as a place.
-export const carriedPlace = (options: { carried?: "top" | "end" | "heading"; carriedHeading?: string }): BlockPlace => ({
-  at: options.carried || "top",
-  heading: options.carriedHeading || "",
-});
-
-async function loadDocument(pageId: string) {
-  const [row] = await orm.select({ state: documentsTable.state, html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, pageId)).limit(1);
-  const ydoc = new Y.Doc();
-  Y.applyUpdate(ydoc, row?.state || htmlState(row?.html || ""));
-  const doc = PMNode.fromJSON(schema(), yDocToProsemirrorJSON(ydoc, "default"));
-  return { ydoc, doc };
-}
-// A day's document (read only).
-export async function dayDoc(pageId: string) {
-  const { ydoc, doc } = await loadDocument(pageId);
-  ydoc.destroy();
-  return doc;
-}
-// Changes the stored Yjs document in place (a diff, no new generation), so
-// editors that have the page open merge the change on their next sync.
-async function storeDocument(pageId: string, ydoc: Y.Doc, doc: PMNode) {
-  ydoc.transact(() =>
-    updateYFragment(ydoc, ydoc.getXmlFragment("default"), doc, {
-      mapping: new Map(),
-      isOMark: new Map(),
-    }),
-  );
-  await orm
-    .update(documentsTable)
-    .set({ state: Y.encodeStateAsUpdate(ydoc), html: stateHtml(ydoc), updated_at: nowText() })
-    .where(eq(documentsTable.page_id, pageId));
-  documentChanged(pageId);
-  await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, pageId));
-}
 // How far back a new day judges the days before it again (#547): those
 // dated in the last week – a day emptied since, one brought back from the
 // trash by opening its date, one judged without the person's time zone –
@@ -225,7 +61,7 @@ export const TIDY_DAYS = 7;
 // away by the journal again ("Leere Tage suchen" still lists it).
 const restoredByPerson = async (day: Page) =>
   !!(await orm.select({ one: sql`1` }).from(auditTable).where(and(eq(auditTable.action, "page.restore"), eq(auditTable.resource_id, day.id))).limit(1)).length;
-// The automatic side of the one rule (modules/journal/journal-days.ts emptyJournalDay):
+// The automatic side of the one rule (modules/journal/journal-empty-day.ts emptyJournalDay):
 // the day goes to the trash when the rule says empty and no person brought
 // it back from there.
 async function tidyDay(user: Identity, day: Page, today: string, zone?: string) {
@@ -250,7 +86,7 @@ async function sweepEmptyDays(user: Identity, journal: Page, today: string, made
     journal.id,
     today,
     made,
-    shiftDay(today, -TIDY_DAYS),
+    shiftDate(today, -TIDY_DAYS),
     Date.now() - TIDY_DAYS * 86400e3,
   );
   let trashed = 0;
@@ -312,7 +148,7 @@ export async function dayStart(journal: Page, today: string) {
     );
   }
   const { options } = await journalSettings(journal.id);
-  const doc = dayDocument(carried, await templateNodes(journal.id, schema()), carriedPlace(options));
+  const doc = dayDocument(carried, await templateNodes(journal.id, journalDocumentSchema()), carriedPlace(options));
   return { previous, before, carried, daily, doc, mode: carryMode(options) };
 }
 
@@ -346,7 +182,7 @@ export async function rollJournal(
   if (journal.kind !== "journal")
     throw new HttpError(400, "Diese Seite ist kein Journal.");
   // A client clock far off the server's would create the wrong days.
-  if (today < shiftDay(now, -1) || today > shiftDay(now, 1))
+  if (today < shiftDate(now, -1) || today > shiftDate(now, 1))
     throw new HttpError(400, "Das Datum passt nicht zur Serverzeit.");
   // Raw SQL: read as a Page.
   const existing = await one<Page>(
@@ -485,7 +321,7 @@ export async function ensureJournalDay(user: Identity, journal: Page, date: stri
     const rolled = await rollJournal(user, journal, date, date, false, { write: true, keep: true });
     return { dayId: rolled.dayId, created: rolled.changed };
   }
-  const { dayId } = await storeNewDay(user, journal, date, dayDocument([], await templateNodes(journal.id, schema())));
+  const { dayId } = await storeNewDay(user, journal, date, dayDocument([], await templateNodes(journal.id, journalDocumentSchema())));
   return { dayId, created: true };
 }
 // A day chosen in the day picker (#288, journal.roll with `day`): the page
@@ -505,7 +341,7 @@ export async function openJournalDay(
 ): Promise<{ dayId: string; changed: boolean; trashed?: boolean; draft?: boolean }> {
   if (journal.kind !== "journal") throw new HttpError(400, "Diese Seite ist kein Journal.");
   journalDate.parse(date);
-  if (today < shiftDay(now, -1) || today > shiftDay(now, 1))
+  if (today < shiftDate(now, -1) || today > shiftDate(now, 1))
     throw new HttpError(400, "Das Datum passt nicht zur Serverzeit.");
   if (date > today) throw new HttpError(400, "Ein künftiger Tag lässt sich noch nicht anlegen.");
   if (date === today) return await rollJournal(user, journal, today, now, false, { zone });
@@ -516,7 +352,7 @@ export async function openJournalDay(
   if (existing) return { dayId: existing.id, changed: false };
   // Not judged now: it is about to be written in. The next new day judges
   // it with the others made in the last week (sweepEmptyDays).
-  const { dayId } = await storeNewDay(user, journal, date, dayDocument([], await templateNodes(journal.id, schema())));
+  const { dayId } = await storeNewDay(user, journal, date, dayDocument([], await templateNodes(journal.id, journalDocumentSchema())));
   return { dayId, changed: true };
 }
 // All journals of a workspace the user may edit.

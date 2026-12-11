@@ -2,7 +2,8 @@
 import { useT } from "@/modules/i18n/ui/i18n";
 import { isAutoDayTitle } from "@/modules/journal/journal-title";
 import { todayRollFailure } from "@/modules/journal/journal-offline";
-import { monthGrid, weekdayOrder } from "@/modules/shared/journal-nav";
+import { moodFaces } from "../journal-trackers";
+import { monthGrid, shiftDate, weekdayOrder } from "@/modules/shared/journal-nav";
 import { LOCALE_TAG, WEEK_START, tr } from "@/modules/i18n/locale-tag";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -22,7 +23,6 @@ import {
 import {
   JournalReview,
   JournalSettingsDialog,
-  moodFaces,
   type JournalSettings,
 } from "./journal-parts";
 import { deviceOffline, isTransient } from "@/modules/ui/ui/ui";
@@ -53,11 +53,7 @@ export function localZone() {
   }
 }
 const utc = (day: string) => new Date(`${day}T00:00:00Z`);
-export const shiftDay = (day: string, days: number) => {
-  const d = utc(day);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
+export const shiftDay = shiftDate;
 const shiftMonths = (day: string, months: number) => {
   const d = utc(day);
   const target = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months, 1));

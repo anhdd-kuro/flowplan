@@ -1338,6 +1338,61 @@
       "names": [
         "MarketplaceKind"
       ]
+    },
+    {
+      "from": "modules/journal/journal.ts",
+      "to": "modules/journal/journal-document.ts",
+      "names": [
+        "openTasks",
+        "withoutOpenTasks",
+        "withContinuedTasks",
+        "carryTasks",
+        "dayDocument",
+        "carryMode",
+        "carriedPlace",
+        "dayDoc"
+      ]
+    },
+    {
+      "from": "modules/journal/journal.ts",
+      "to": "modules/journal/journal-extras.ts",
+      "names": [
+        "hasOwnEntry"
+      ]
+    },
+    {
+      "from": "modules/journal/journal-days.ts",
+      "to": "modules/journal/journal-day-state.ts",
+      "names": [
+        "ensureDraft",
+        "draftId",
+        "seededDayState",
+        "rememberTemplate",
+        "rememberDay",
+        "dayTemplateHtml",
+        "dayOrDraft"
+      ]
+    },
+    {
+      "from": "modules/journal/journal-days.ts",
+      "to": "modules/journal/journal-empty-day.ts",
+      "names": [
+        "emptyJournalDay"
+      ]
+    },
+    {
+      "to": "modules/journal/ui/journal-day-bar.tsx",
+      "names": [
+        "JournalDayBar"
+      ],
+      "from": "modules/journal/ui/journal-parts.tsx"
+    },
+    {
+      "to": "modules/journal/journal-trackers.ts",
+      "names": [
+        "moodFaces"
+      ],
+      "from": "modules/journal/ui/journal-parts.tsx"
     }
   ],
   "packages": [

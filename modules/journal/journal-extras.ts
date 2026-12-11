@@ -115,10 +115,12 @@ export async function journalSettings(journalId: string) {
   try {
     if (row) trackers = z.array(trackerSchema).parse(JSON.parse(row.trackers)).map(localizedTracker);
   } catch {}
-  let options: JournalOptions = { place: true, events: true, completed: true, keepCompleted: false, create: "auto", sidebar: DEFAULT_SIDEBAR_MODE, carried: "top", carriedHeading: "", carry: "move", dayTitleFormat: "long", dayTitleCustom: "", eventsOff: [], eventDates: {} };
+  let options: JournalOptions;
   try {
     options = journalOptionsSchema.parse(JSON.parse(row?.options || "{}"));
-  } catch {}
+  } catch {
+    options = journalOptionsSchema.parse({});
+  }
   return {
     template: row?.template || "",
     trackers,
@@ -308,6 +310,15 @@ export function contentLines(doc: PMNode, date: string, daily: Set<string> = new
   doc.forEach(visit);
   return lines;
 }
+// Whether anything was written on that day: text, media, new or completed
+// tasks. Tasks carried over from an earlier day and still open – or copied
+// on to a later day from there (#469) – do not count; a task written on
+// that day and copied on does. Spaces, empty lines and empty open tasks do
+// not count either (modules/journal/journal-extras.ts contentLines, #547).
+export function hasOwnEntry(doc: PMNode, date: string) {
+  return contentLines(doc, date).length > 0;
+}
+
 // A day that still reads exactly like the template (plus carried tasks,
 // open or copied on to a later day): the current one, or the version the
 // day was created from. Line by line (contentLines): what the editor does

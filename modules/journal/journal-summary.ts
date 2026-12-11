@@ -22,7 +22,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { createPage } from "@/modules/workspaces/seed";
 import { cleanHtml, escaped, htmlState } from "@/modules/document-model/document-server";
-import { openTasks } from "./journal";
+import { openTasks } from "@/modules/journal/journal-document";
 import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
 import { journalReview, plainText } from "./journal-extras";
@@ -30,7 +30,7 @@ import { aiSummaryKey, monthPattern, monthRange, reviewPeriod, summaryKey } from
 import { aiMarkdownToHtml } from "@/modules/ai/insert";
 import type { Identity, Page } from "@/modules/shared/types";
 
-const moodFaces = ["😞", "🙁", "😐", "🙂", "😄"];
+import { moodFaces } from "./journal-trackers";
 const MAX_TASKS = 50;
 
 export const summaryInput = z.object({

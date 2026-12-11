@@ -2429,9 +2429,21 @@
       "upstream": "26eca98f3366029678b6682151f1ed88062403e5",
       "fork": "0355497d9deac17c110f0926e92976425a3829aa"
     },
+    "tests/journal-carried.test.ts": {
+      "upstream": "5b84837c31b70b51a03a39a371838cdbda7c4059",
+      "fork": "3c9b28aa6438d6372e5f4c1f4272cdfafb36c9c9"
+    },
+    "tests/journal-continued-status.test.ts": {
+      "upstream": "cd30aac7290124e58771a89b3f8231888aa6d175",
+      "fork": "728c8887aaa84d798135b802eb03023d3c716e39"
+    },
+    "tests/journal-copy.test.ts": {
+      "upstream": "514baa3030bb562f1577f8deda59360b56316621",
+      "fork": "74723ca7ee331140da384d7b011bd2af986d913c"
+    },
     "tests/journal-days.test.ts": {
       "upstream": "8d927becd13a85ea7c23388ecbee6565e95e57e9",
-      "fork": "527c9913b4cd6831919963b6f033eee702ff35bc"
+      "fork": "f189b964ab8a2e69b3975a57aa4e55957875ecfb"
     },
     "tests/journal-empty-days.test.ts": {
       "upstream": "ca98b719603d9713f85195d59b75c0d3cbec3c55",
@@ -2455,7 +2467,7 @@
     },
     "tests/journal.test.ts": {
       "upstream": "0217d0c058f5ba6cded90eb67cbd7a8cf9235157",
-      "fork": "bf492b31a05e867bbce5999508fb888068e155d3"
+      "fork": "0ce235263c33b4956ac5eccc698c23568eaf0687"
     },
     "tests/ldap.test.ts": {
       "upstream": "3e07b4ebd5461ff7ea22adbef9ca2a46776e618b",
@@ -2932,6 +2944,10 @@
     "tests/task-reminders.test.ts": {
       "upstream": "ac6e8be14d96724a9a057fd8e6a941a26b3f66bd",
       "fork": "1f47215183687fceae8c11c590cbd721e6096266"
+    },
+    "tests/task-status.test.ts": {
+      "upstream": "cf36ffdf6974c343f93518c8c028e58b2fb50052",
+      "fork": "f5eeb80b3017b7495854b98a78149089e0bee9b9"
     },
     "tests/tasks-to-database.test.ts": {
       "upstream": "7933fc60383e5a0aeae649a2148f4470ecea4b70",
