@@ -4765,13 +4765,11 @@ const chatDialog = async (page, ctx, name) => {
 // the inbox sorter (item, destination picker, rules, AI compare), the start
 // splash and start screen on a phone, and the clipper and inbound-mail
 // settings. Prepares: a capture target database, a capture inbox with a
-// rule, AI on for the improve and compare states and off again after them.
-// Every prepare here sets the full settings its state needs and the initial
-// ones again after them (start screen home, AI off), so a filtered run
-// (--only) does not inherit them from the state above: the start states set
-// the start screen to capture, each clipper state sets it back to home on
-// its own, and workspace-look's prepare restores the settings level the
-// inbound-mail state raises.
+// rule, AI on for the improve and compare states and off again after them,
+// and the start screen set to capture (restored by the clipper state). A
+// filtered run (--only) still runs every state's prepare first (the runner
+// in style-snapshot.mjs prepares, then filters), so these prepares rely on
+// that order, not on the selected states alone.
 const captureTargetPrepare = async (command, ids) => {
   await command({ action: "capture.target", workspaceId: ids.workspaceId, pageId: ids.databaseId });
 };
@@ -4925,21 +4923,12 @@ const captureInboxCompare = async (page, ctx) => {
   );
   await settle(page);
 };
-// The start states' own settings, complete: AI off (the start screen shows
-// the quick capture with its improve button when AI is on) and the demo
-// account cleared, like every capture prepare above.
-const captureStartPrepare = async (command, ids, admin) => {
-  captureDemoClear(admin);
-  await aiOff(command);
+const captureStartPrepare = async (command, ids) => {
   await command({ action: "profile.startScreen", startScreen: "capture" });
   await captureTargetPrepare(command, ids);
 };
-// The clipper states' own settings back to the initial ones (start screen
-// home, AI off): each of them carries this prepare, so the phone one does
-// not rely on the desktop clipper state's prepare above it.
 const captureStartOffPrepare = async (command, ids, admin) => {
   captureDemoClear(admin);
-  await aiOff(command);
   await command({ action: "profile.startScreen", startScreen: "home" });
 };
 const IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
@@ -4963,12 +4952,10 @@ const captureClipper = async (page, ctx) => {
   await settle(page);
 };
 // The inbound-mail card is expert level (settings-sections.ts): shown only
-// at that level, so the prepare raises the person's level; workspace-look's
-// prepare sets it back to normal (the instance default) with the other
-// settings it undoes, whether this state ran or failed.
+// at that level, so the prepare raises the person's level (the look states
+// after this block open a document, not settings).
 const captureInboundPrepare = async (command, ids, admin) => {
   captureDemoClear(admin);
-  await aiOff(command);
   await command({ action: "profile.settingsLevel", level: "expert" });
 };
 const captureInboundMail = async (page, ctx) => {
@@ -8274,8 +8261,7 @@ export const STATES = [
   { name: "phone-start-splash", phone: true, userAgent: IPHONE_UA, prepare: captureStartPrepare, open: captureStartSplash },
   { name: "phone-start-capture", phone: true, userAgent: IPHONE_UA, prepare: captureStartPrepare, open: captureStartScreen },
   { name: "settings-clipper", prepare: captureStartOffPrepare, open: captureClipper },
-  // Its own prepare: with --only it must not rely on the clipper state above.
-  { name: "phone-settings-clipper", phone: true, prepare: captureStartOffPrepare, open: captureClipper },
+  { name: "phone-settings-clipper", phone: true, open: captureClipper },
   { name: "settings-inbound-mail", prepare: captureInboundPrepare, open: captureInboundMail },
   // The account's look last: they change what every later state sees.
   {
@@ -8285,12 +8271,6 @@ export const STATES = [
       // trash too: every page of those titles, also one a failed prepare
       // left; the rack states' own device first (it needs their board).
       await aiOff(command);
-      // The capture block's settings back to the initial ones (start screen
-      // home, level normal): the start and inbound-mail prepares set them
-      // for their states, and this cleanup runs whether they ran or failed,
-      // so a filtered run leaves nothing standing for the look states.
-      await command({ action: "profile.startScreen", startScreen: "home" });
-      await command({ action: "profile.settingsLevel", level: "normal" });
       await purgeRackTemplates(admin, ids.rackBoardId);
       await purgeFixtures(command, admin, [pickerBoardTitle, pdfDocumentTitle, pdfBoardTitle, ...MODERATION_PAGES, ...DIAGRAM_PAGES, ...PAGE_CARD_PAGES, playerBoardTitle, embedBoardTitle, richBoardTitle, richDocumentTitle, "Connected table", ...RACK_PAGES, "Eingang Sortieren", "Finanzen Sortieren"]);
       for (const key of ["pickerBoardId", "pdfBoardId", "pdfDocumentId", "moderationId", "diagramBoardId", "diagramDataId", "rackBoardId", "connectedTableId", "pageCardBoardId", "pageCardDocId", "embedBoardId", "richBoardId", "richDocumentId", "captureInboxId", "captureFinanceId"]) delete ids[key];
