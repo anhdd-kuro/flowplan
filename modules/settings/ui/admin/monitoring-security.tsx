@@ -80,10 +80,16 @@ function Events({ events }: { events: MonitoringEvent[] }) {
   const counts = { all: events.length, error: events.filter((e) => e.level === "error").length, warn: events.filter((e) => e.level === "warn").length, info: events.filter((e) => e.level === "info" || e.level === "ok").length };
   return (
     <Card id="events" title={t("Ereignisse", "Events")} description={t("Fehler, Warnungen und Wartung der letzten 14 Tage.", "Errors, warnings and maintenance of the last 14 days.")}>
-      <div className="mon-filters" role="group" aria-label={t("Ereignisse filtern", "Filter events")}>
+      <div className="mon-filters mb-1.5 flex flex-wrap gap-1.5" role="group" aria-label={t("Ereignisse filtern", "Filter events")}>
         {EVENT_FILTERS.map((f) => (
-          <button key={f} type="button" className="mon-chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-            {label[f]} <span className="muted">{counts[f]}</span>
+          <button
+            key={f}
+            type="button"
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-[62.4375rem] border border-solid border-border bg-background px-3 py-0 text-[0.78125rem] text-secondary-text aria-[pressed=false]:hover:bg-hover aria-pressed:border-primary aria-pressed:bg-blue-light aria-pressed:text-foreground admin-main-narrow:min-h-11"
+            aria-pressed={filter === f}
+            onClick={() => setFilter(f)}
+          >
+            {label[f]} <span className="text-muted-foreground">{counts[f]}</span>
           </button>
         ))}
       </div>
