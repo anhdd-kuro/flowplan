@@ -700,7 +700,6 @@
     "modules/publishing/ui/shared-editor.tsx -> modules/documents/ui/format-menus.tsx",
     "modules/publishing/ui/shared-interactions.tsx -> modules/databases/ui/cell-input.tsx",
     "modules/publishing/user-public-appearance.ts -> modules/settings/personal-font.ts",
-    "modules/scheduling/ui/guest-meeting.tsx -> modules/app-shell/ui/side-panel.tsx",
     "modules/search/collections.ts -> modules/documents/page-properties-server.ts",
     "modules/search/search-index.ts -> modules/ai/chunks.ts",
     "modules/search/search-index.ts -> modules/databases/row-files.ts",

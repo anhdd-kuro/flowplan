@@ -26,20 +26,22 @@ import { JOIN_DEFAULT } from "@/modules/calls/prejoin";
 import { activeCall, joinCall, serverActiveCall, subscribeActiveCall } from "@/modules/calls/ui/call-store";
 import type { JoinStart } from "@/modules/calls/ui/call-session";
 import { useGuestCallShare } from "@/modules/calls/ui/call-features";
-import { SIDE_DOCK_ROOT } from "@/modules/app-shell/ui/side-panel";
+import { SIDE_DOCK_ROOT } from "@/modules/ui/side-panel";
+import type { GuestRow, guestLanding, guestState, knock } from "@/modules/calls/guests";
+import { GUEST_NAME_MAX } from "@/modules/calls/meeting-rules";
 import { formatWhen } from "./meeting-format";
 import { cn } from "@/modules/ui/cn";
-import { MEET_CARD, MEET_PUBLIC, MEET_TITLE } from "./meet-page";
+import { MEET_CARD, MEET_PUBLIC, MEET_TITLE, ask } from "./meet-page";
 import "@/modules/scheduling/ui/scheduling.css";
 
 const CallScreen = dynamic(() => import("@/modules/calls/ui/call-panel").then((m) => ({ default: m.CallScreen })), { ssr: false });
 // The device check opens camera and microphone: only in the browser.
 const DeviceCheck = dynamic(() => import("@/modules/calls/ui/device-check").then((m) => ({ default: m.DeviceCheck })), { ssr: false });
 
-type Landing = { kind?: "meeting" | "call"; title: string; start: number | null; duration: number; timeZone: string; running: boolean; call: boolean; share: string | null; organizer?: string | null };
-type Me = { guest: string; key: string; name: string };
+type Landing = Awaited<ReturnType<typeof guestLanding>>;
+type Me = Awaited<ReturnType<typeof knock>>;
 // "ended": the link no longer counts – the call ended, the link was withdrawn.
-type State = "waiting" | "admitted" | "refused" | "incall" | "ended";
+type State = GuestRow["state"] | "ended";
 
 // Waiting, let in, refused, over: an icon, a line, a calm sentence.
 const STATE_BASE = cn("display-grid justify-items-center gap-2 px-3 pb-2 text-center");
@@ -51,13 +53,6 @@ const PRIMARY = cn("button primary min-h-11 justify-center text-base");
 const FACT = cn("flex flex-wrap items-center gap-x-2 gap-y-1");
 const FACT_ICON = cn("flex-none text-muted-foreground");
 const ERROR = cn("m-0 rounded-[0.5rem] bg-danger-soft px-3 py-2 text-md text-danger meet-error");
-
-async function ask<T>(url: string, body?: unknown): Promise<T> {
-  const r = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
-  const data = (await r.json().catch(() => ({}))) as T & { error?: string };
-  if (!r.ok) throw Object.assign(new Error(data.error || `HTTP ${r.status}`), { status: r.status });
-  return data;
-}
 
 export function GuestMeeting({ token }: { token: string }) {
   const t = useT();
@@ -94,7 +89,7 @@ export function GuestMeeting({ token }: { token: string }) {
     if (!me) return;
     try {
       const q = new URLSearchParams({ t: token, guest: me.guest, key: me.key });
-      const s = await ask<{ state: State; call: boolean; position?: number }>(`/api/meet/guest/wait?${q}`);
+      const s = await ask<Awaited<ReturnType<typeof guestState>>>(`/api/meet/guest/wait?${q}`);
       setState(s.state);
       setPosition(s.position ?? null);
       setCallRuns(s.call);
@@ -211,7 +206,7 @@ export function GuestMeeting({ token }: { token: string }) {
             >
               <label className="meet-name m-0 display-grid gap-1.5 font-semibold">
                 <span>{t("Dein Name", "Your name")}</span>
-                <input className="input min-h-11 w-full text-[1rem] font-normal" value={name} maxLength={60} required autoComplete="name" placeholder={t("So sehen dich die anderen", "How the others see you")} onChange={(e) => setName(e.target.value)} />
+                <input className="input min-h-11 w-full text-[1rem] font-normal" value={name} maxLength={GUEST_NAME_MAX} required autoComplete="name" placeholder={t("So sehen dich die anderen", "How the others see you")} onChange={(e) => setName(e.target.value)} />
               </label>
               <DeviceCheck value={media} onChange={setMedia} remember={false} name={name.trim() || "?"} />
               <p className="m-0 text-md leading-[1.5] text-muted-foreground">{t("Du nimmst als Gast teil: nur mit Ton, Kamera und Bildschirm. Jemand aus dem Meeting lässt dich herein.", "You join as a guest: with sound, camera and screen only. Someone from the meeting lets you in.")}</p>

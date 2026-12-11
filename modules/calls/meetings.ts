@@ -50,8 +50,9 @@ import { recurrenceSchema, recurrenceText, type Recurrence } from "@/modules/sha
 import { treeChanged } from "@/modules/workspaces/workspace-live";
 import type { Identity, Space } from "@/modules/shared/types";
 import { buildIcs, type IcsAttendee } from "./ics";
-import { MAX_DURATION_MIN, isOccurrence, localToMs, msToLocal, nextOccurrence, occurrenceStarts, parseRule, runningAt, seriesEndMs, validLocal, validZone, type MeetingTime } from "@/modules/shared/time";
+import { isOccurrence, localToMs, msToLocal, nextOccurrence, occurrenceStarts, parseRule, runningAt, seriesEndMs, validLocal, validZone, type MeetingTime } from "@/modules/shared/time";
 import { signToken } from "./tokens";
+import { DEFAULT_REMIND, MAX_DURATION_MIN, MEETING_LIMITS, MIN_DURATION_MIN, meetingHash, type Vote } from "./meeting-rules";
 
 export type Response = "needs" | "accepted" | "declined" | "tentative";
 export const RESPONSES: readonly Response[] = ["needs", "accepted", "declined", "tentative"];
@@ -82,7 +83,6 @@ export type MeetingRow = {
 };
 export type AttendeeRow = { id: string; meeting_id: string; user_id: string | null; email: string | null; name: string; response: Response; responded_at: number | null; nonce: string; created_at: number };
 
-export const LIMITS = { members: 100, emails: 50, slots: 20, title: 200, agenda: 5000 } as const;
 const DAY = 86_400_000;
 // Invited addresses are forgotten this long after the last occurrence.
 export const KEEP_ADDRESSES_MS = 30 * DAY;
@@ -151,8 +151,7 @@ export async function requireMeeting(user: Identity, meetingId: unknown, moderat
 // ---- Links and texts ----
 
 const base = () => appUrl().replace(/\/$/, "");
-export const meetingLink = (id: string) => `${base()}/#meeting/${id}`;
-export const meetingHash = (id: string) => `#meeting/${id}`;
+export const meetingLink = (id: string) => `${base()}/${meetingHash(id)}`;
 const nonce = () => randomBytes(16).toString("base64url");
 // The respond link of an invited address: valid until a week after the
 // meeting's last occurrence (a year and a week for a series without end).
@@ -390,14 +389,14 @@ const local = z.string().refine(validLocal, "Ungültige Zeit.");
 const zone = z.string().max(100).refine(validZone, "Ungültige Zeitzone.");
 const emailInput = z.object({ email: z.email().max(254).transform((e) => e.toLowerCase()), name: z.string().trim().max(120).optional() });
 const fields = {
-  title: z.string().trim().min(1).max(LIMITS.title),
-  agenda: z.string().max(LIMITS.agenda),
+  title: z.string().trim().min(1).max(MEETING_LIMITS.title),
+  agenda: z.string().max(MEETING_LIMITS.agenda),
   start: local,
   timeZone: zone,
-  duration: z.number().int().min(5).max(MAX_DURATION_MIN),
+  duration: z.number().int().min(MIN_DURATION_MIN).max(MAX_DURATION_MIN),
   rule: recurrenceSchema.nullable(),
-  members: z.array(uuid).max(LIMITS.members),
-  emails: z.array(emailInput).max(LIMITS.emails),
+  members: z.array(uuid).max(MEETING_LIMITS.members),
+  emails: z.array(emailInput).max(MEETING_LIMITS.emails),
   remindMin: z.number().int().min(0).max(7 * 24 * 60),
 };
 export const createInput = z.object({
@@ -413,7 +412,7 @@ export const createInput = z.object({
   emails: fields.emails.optional(),
   remindMin: fields.remindMin.optional(),
   // Proposed times (local, in timeZone): the meeting waits for the vote.
-  poll: z.array(local).min(2).max(LIMITS.slots).optional(),
+  poll: z.array(local).min(2).max(MEETING_LIMITS.slots).optional(),
   // Made from a calendar view: a record for it there.
   calendar: z.object({ pageId: uuid, viewId: z.string().min(1).max(100) }).optional(),
   guestLink: z.boolean().optional(),
@@ -513,7 +512,7 @@ export async function createMeeting(user: Identity, input: unknown, now = Date.n
     uid: `${id}@${host}`,
     sequence: 0,
     status: b.poll ? "poll" : "scheduled",
-    remind_min: b.remindMin ?? 10,
+    remind_min: b.remindMin ?? DEFAULT_REMIND,
     created_at: now,
     updated_at: now,
   });
@@ -778,7 +777,7 @@ export type MeetingView = {
   calls: boolean;
   guestLinks: boolean;
   guest: { url: string; share: string | null } | null;
-  poll: { id: string; start: string; startsAt: number; yes: number; maybe: number; no: number; mine: string | null }[] | null;
+  poll: { id: string; start: string; startsAt: number; yes: number; maybe: number; no: number; mine: Vote | null }[] | null;
   waiting: { id: string; name: string; since: number; state: string }[];
 };
 export async function meetingView(user: Identity, m: MeetingRow, now = Date.now()): Promise<MeetingView> {
@@ -807,7 +806,7 @@ export async function meetingView(user: Identity, m: MeetingRow, now = Date.now(
         yes: votes.filter((v) => v.vote === "yes").length,
         maybe: votes.filter((v) => v.vote === "maybe").length,
         no: votes.filter((v) => v.vote === "no").length,
-        mine: access.attendee ? (votes.find((v) => v.attendee_id === access.attendee!.id)?.vote ?? null) : null,
+        mine: access.attendee ? ((votes.find((v) => v.attendee_id === access.attendee!.id)?.vote as Vote | undefined) ?? null) : null,
       });
     }
   }

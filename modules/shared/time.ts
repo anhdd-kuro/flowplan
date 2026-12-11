@@ -11,7 +11,6 @@ import { validZone } from "./date-values";
 export type MeetingTime = { start_local: string; time_zone: string; duration_min: number; rrule: Recurrence | null };
 
 export const LOCAL_TIME = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/;
-export const MAX_DURATION_MIN = 24 * 60;
 const MINUTE = 60_000;
 
 // "2026-12-10T10:00" in `zone` as epoch milliseconds. A time that does not

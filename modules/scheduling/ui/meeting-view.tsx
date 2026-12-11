@@ -20,17 +20,19 @@ import { joinCall } from "@/modules/calls/ui/call-store";
 import { WaitingBanner } from "@/modules/calls/ui/waiting-room";
 import { ContextMenu } from "@/modules/ui/ui/context-menu";
 import { Segmented, SettingsBlock, SettingsDisclosure, SettingsGroup, SettingsRow } from "@/modules/settings-kit/ui/settings-dialog";
-import { formatDay, formatTime, formatWhen, meetingHash, type MeetingDetail, type MeetingListItem, type MeetingResponse } from "./meeting-format";
-import type { MeetingDialogContext } from "./meeting-dialog";
+import type { MeetingListItem, MeetingView, Response as MeetingResponse } from "@/modules/calls/meetings";
+import { meetingHash } from "@/modules/calls/meeting-rules";
+import { formatDay, formatTime, formatWhen } from "./meeting-format";
+import type { MeetingDialogContext } from "./plan-fields";
+import { ANSWERS, VoteSelect, answerText } from "./meeting-answers";
 import { cn } from "@/modules/ui/cn";
 
 const MeetingDialog = dynamic(() => import("./meeting-dialog").then((m) => ({ default: m.MeetingDialog })), { ssr: false });
-// "Meeting planen" (modules/scheduling/ui/meeting-wizard.tsx).
 const MeetingWizard = dynamic(() => import("./meeting-wizard").then((m) => ({ default: m.MeetingWizard })), { ssr: false });
 // Who was in the meeting's calls, for its moderators (modules/calls/history.ts).
 const MeetingAttendance = dynamic(() => import("@/modules/calls/ui/call-history-views").then((m) => ({ default: m.MeetingAttendance })), { ssr: false });
 
-export type MeetingScreenProps = {
+type MeetingScreenProps = {
   ctx: MeetingDialogContext;
   selected: string | null;
   databases: readonly { id: string; title: string }[];
@@ -265,7 +267,7 @@ function MeetingDetailView({
   openPage: (pageId: string) => void;
 }) {
   const t = useT();
-  const [m, setM] = useState<MeetingDetail | null>(null);
+  const [m, setM] = useState<MeetingView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [database, setDatabase] = useState(databases[0]?.id ?? "");
@@ -273,7 +275,7 @@ function MeetingDetailView({
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const load = useCallback(async () => {
     try {
-      setM(await api<MeetingDetail>(`/api/scheduling/meeting?id=${encodeURIComponent(id)}`));
+      setM(await api<MeetingView>(`/api/scheduling/meeting?id=${encodeURIComponent(id)}`));
       setError(null);
     } catch (e) {
       setError((e as Error).message);
@@ -322,10 +324,14 @@ function MeetingDetailView({
   const admitAll = async () => {
     for (const g of m.waiting.filter((x) => x.state === "waiting")) await guest(g.id, true);
   };
-  const minutes = async () => {
-    if (!series) return openPage(m.pageId!);
+  // A series' occurrence has its own minutes page, made when first opened.
+  const minutesPage = async () => {
+    if (!series) return m.pageId;
     const opened = await command({ action: "scheduling.minutes", meetingId: m.id, ...(m.next ? { occurrence: m.next } : {}) });
-    const pageId = (opened?.pageId as string | null) ?? m.pageId;
+    return (opened?.pageId as string | null | undefined) ?? m.pageId;
+  };
+  const minutes = async () => {
+    const pageId = await minutesPage();
     if (pageId) openPage(pageId);
   };
   const copy = () => void navigator.clipboard?.writeText(m.guest!.url).then(() => showToast({ text: t("Link kopiert.", "Link copied.") }));
@@ -379,11 +385,7 @@ function MeetingDetailView({
               name={`answer-${m.id}`}
               label={t("Deine Antwort", "Your answer")}
               value={m.me.response === "needs" || !m.me.response ? ("" as "accepted") : m.me.response}
-              options={[
-                { value: "accepted", title: t("Zusagen", "Accept") },
-                { value: "tentative", title: t("Vielleicht", "Maybe") },
-                { value: "declined", title: t("Absagen", "Decline") },
-              ]}
+              options={ANSWERS.map((value) => ({ value, title: answerText(t, value) }))}
               onPick={(r) => command({ action: "scheduling.respond", meetingId: m.id, response: r })}
             />
           </SettingsRow>
@@ -394,14 +396,7 @@ function MeetingDetailView({
           {m.poll.map((s) => (
             <SettingsRow key={s.id} label={formatWhen(s.startsAt, m.duration, m.timeZone, LOCALE_TAG)} hint={t(`${s.yes} ja · ${s.maybe} vielleicht · ${s.no} nein`, `${s.yes} yes · ${s.maybe} maybe · ${s.no} no`)}>
               {m.me.attendee && (
-                <select className="input" aria-label={t("Deine Stimme", "Your vote")} value={s.mine ?? ""} onChange={(e) => void command({ action: "scheduling.vote", meetingId: m.id, votes: { [s.id]: e.target.value } })}>
-                  <option value="" disabled>
-                    –
-                  </option>
-                  <option value="yes">{t("Ja", "Yes")}</option>
-                  <option value="maybe">{t("Vielleicht", "Maybe")}</option>
-                  <option value="no">{t("Nein", "No")}</option>
-                </select>
+                <VoteSelect value={s.mine} onChange={(vote) => void command({ action: "scheduling.vote", meetingId: m.id, votes: { [s.id]: vote } })} />
               )}
               {m.me.moderator && (
                 <button type="button" className="button compact" onClick={() => void command({ action: "scheduling.decide", meetingId: m.id, slotId: s.id }, t("Termin festgelegt – die Einladungen sind unterwegs.", "Time set – the invitations are on their way."))}>
@@ -569,12 +564,7 @@ function MeetingDetailView({
                 className="button compact"
                 disabled={!database}
                 onClick={async () => {
-                  let pageId = m.pageId!;
-                  if (series) {
-                    const opened = await command({ action: "scheduling.minutes", meetingId: m.id, ...(m.next ? { occurrence: m.next } : {}) });
-                    if (opened?.pageId) pageId = opened.pageId as string;
-                  }
-                  const result = await command({ action: "scheduling.actions", meetingId: m.id, pageId, databaseId: database });
+                  const result = await command({ action: "scheduling.actions", meetingId: m.id, pageId: await minutesPage(), databaseId: database });
                   const n = ((result?.created as unknown[]) ?? []).length;
                   showToast({ text: n ? t(`${n} Aufgaben übernommen.`, `${n} action items taken over.`) : t("Keine neuen offenen Aufgaben.", "No new open tasks.") });
                 }}
@@ -610,7 +600,7 @@ function MeetingDetailView({
             onClick={async () => {
               if (!(await confirmDanger(t("Alle Eingeladenen werden benachrichtigt. Die Protokollseiten bleiben, Adressen ohne Konto werden gelöscht.", "Everyone invited is told. The minutes pages stay; addresses without an account are deleted."), t("Meeting absagen", "Cancel meeting"))))
                 return;
-              if (await command({ action: "scheduling.cancel", meetingId: m.id }, t("Meeting abgesagt.", "Meeting cancelled."))) navigate("#meetings");
+              if (await command({ action: "scheduling.cancel", meetingId: m.id }, t("Meeting abgesagt.", "Meeting cancelled."))) navigate(meetingHash());
             }}
           >
             {series ? t("Ganze Serie absagen", "Cancel the whole series") : t("Absagen", "Cancel")}

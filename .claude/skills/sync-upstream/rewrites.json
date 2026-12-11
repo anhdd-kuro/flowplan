@@ -1386,14 +1386,6 @@
       "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
     },
     {
-      "from": "tests/scheduling.test.ts",
-      "names": [],
-      "to": [
-        "tests/scheduling.test.ts"
-      ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): 9bce02af1 refactor(scheduling): the module's SQL is the Drizzle query builder."
-    },
-    {
       "from": "tests/scim.test.ts",
       "names": [],
       "to": [
@@ -3950,41 +3942,6 @@
         "tests/data-dir-lock.test.ts"
       ],
       "note": "Upstream a81666e6 moved SecondInstanceWarning to monitoring-overview.tsx but the test still reads monitoring.tsx; the fork reads monitoring-overview.tsx and ends the slice at the next function. Take upstream's own fix when it lands."
-    },
-    {
-      "from": "modules/scheduling/freebusy.ts",
-      "names": [
-        "rowBlocks",
-        "connectedBlocks",
-        "assignedBlocks",
-        "freeBusy"
-      ],
-      "to": [
-        "modules/scheduling/freebusy.ts"
-      ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over modules/platform/db-schema (rows, calendar_sync_mappings, databases, pages, members, users); assignedBlocks' LIKE '%\"calendar\"%' is like() with a bound pattern. Raw: meetingBlocks' SELECT m.* FROM sched_meetings (read as a MeetingRow). Port an upstream SQL change into the query; the column names are the SQL's."
-    },
-    {
-      "from": "modules/scheduling/poll.ts",
-      "names": [
-        "storeVotes",
-        "decideMeeting",
-        "pollFor"
-      ],
-      "to": [
-        "modules/scheduling/poll.ts"
-      ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over modules/platform/db-schema (the sched_* tables stay in platform: calls/meetings.ts runs SQL on them); the vote upsert uses onConflictDoUpdate with excluded.vote, decideMeeting's sequence=sequence+1 is an sql`` fragment. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
-    },
-    {
-      "from": "modules/scheduling/public.ts",
-      "names": [
-        "publicInvitation"
-      ],
-      "to": [
-        "modules/scheduling/public.ts"
-      ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: invitationOf's SELECT * FROM sched_attendees (read as an AttendeeRow). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/scheduling/reminders.ts",
@@ -11147,183 +11104,6 @@
       "note": "Tailwind (U4+): the database rules dialog (rule list, add suggestions, editor groups, rule rows, the schedule, \"Create a record\" and \"Create a task\" fields, the rule text with its placeholder picker) and the notification text field are utilities in modules/workflows/ui (styles.ts RULE_ROW, RULE_CREATE*, TEMPLATE_ROW; placeholder-picker.tsx PICKER, OPTION); 600px → phone-sheet:.  and its fieldset/legend rules are now  alone (modules/databases). Hooks kept as class names: automation-list, automation-editor (tests/browser/notification-format.spec.ts), automation-task (tests/browser/automations-task.spec.ts), automation-word."
     },
     {
-      "from": "modules/scheduling/ui/scheduling.css",
-      "names": [
-        ".meetings-screen",
-        ".meetings-screen[data-selected=\"false\"]",
-        ".meetings-header",
-        ".meetings-header h1",
-        ".meetings-header p",
-        ".meetings-empty",
-        ".meetings-empty h3",
-        ".meetings-empty p",
-        ".meetings-empty-actions",
-        ".meetings-empty .meetings-empty-hint",
-        ".meetings-body",
-        ".meetings-body[data-split=\"true\"]",
-        ".meetings-list",
-        ".meetings-day h2",
-        ".meetings-day ul",
-        ".meetings-item",
-        ".meetings-item:hover, .meetings-item[data-selected=\"true\"]",
-        ".meetings-item[data-selected=\"true\"]",
-        ".meetings-item-open",
-        ".meetings-item-time",
-        ".meetings-item-time small, .meetings-item-text small",
-        ".meetings-item-time svg",
-        ".meetings-item-text",
-        ".meetings-item-title",
-        ".meetings-item[data-live=\"true\"] .meetings-item-time span",
-        ".meetings-item-join",
-        ".meetings-body[data-split=\"true\"] .meetings-item-join",
-        ".meetings-back",
-        "@media (max-width: 760px) › .meetings-screen",
-        "@media (max-width: 760px) › .meetings-header h1",
-        "@media (max-width: 760px) › .meetings-screen[data-selected=\"true\"] .meetings-header, .meetings-body[data-split=\"true\"] .meetings-list",
-        "@media (max-width: 760px) › .meetings-body[data-split=\"true\"]",
-        "@media (max-width: 760px) › .meetings-back",
-        "@media (max-width: 760px) › .meetings-empty",
-        ".meeting-detail",
-        ".mv",
-        ".mv-top",
-        ".mv-top-text",
-        ".mv-top h1",
-        ".mv-status",
-        ".mv-status[data-status=\"running\"]",
-        ".mv-status[data-status=\"poll\"]",
-        ".mv-when",
-        ".mv-when svg",
-        ".mv-when small",
-        ".mv-top-actions",
-        ".mv-agenda",
-        ".mv-people",
-        ".sd-block .mv-people",
-        ".mv-people li",
-        ".mv-person-name",
-        ".mv-badge",
-        ".mv-badge[data-role=\"organizer\"]",
-        ".mv-badge[data-response=\"accepted\"], .mv-badge[data-state=\"incall\"]",
-        ".mv-badge[data-response=\"declined\"]",
-        ".mv-badge[data-response=\"tentative\"]",
-        ".mv-link",
-        ".mv-link-field.input",
-        ".mv-link .button, .mv-link-more",
-        ".mv-share, .mv-actions-row",
-        ".mv-share .input, .mv-actions-row .input",
-        ".mv-footer",
-        ".mv-footer-gap",
-        "@media (max-width: 600px) › .mv-top",
-        "@media (max-width: 600px) › .mv-top h1",
-        "@media (max-width: 600px) › .mv-top-actions",
-        "@media (max-width: 600px) › .mv-top-actions .button",
-        "@media (max-width: 600px) › .mv-footer-gap",
-        "@media (max-width: 600px) › .mv-footer .button",
-        "@media (max-width: 600px) › .mv input, .mv select",
-        "@media (max-width: 600px) › .mv-link-field.input",
-        ".meeting-row",
-        ".meeting-agenda",
-        ".meeting-poll",
-        ".meeting-poll th, .meeting-poll td",
-        ".mp-plan",
-        ".mp-title.input",
-        ".mp-line",
-        ".mp-line-icon",
-        ".mp-line-body",
-        ".mp-line-label",
-        ".mp-line:has(.mp-line-label) > .mp-line-icon",
-        ".mp-times",
-        ".mp-span, .mp-inline, .mp-zone-wrap",
-        ".mp-inline > span, .mp-span > span[aria-hidden], .mp-zone-wrap > svg",
-        ".mp-zone-wrap",
-        ".mp-zone-wrap .mp-zone",
-        ".mp-date, .mp-time",
-        ".mp-number",
-        ".mp-zone",
-        ".mp-repeat",
-        ".mp-note",
-        ".mp-find",
-        ".mp-line-toggle .mp-line-body",
-        ".mp-toggle-text",
-        ".mp-toggle-text small",
-        ".mp-more",
-        ".mp-more > summary",
-        ".mp-more > summary::-webkit-details-marker",
-        ".mp-more > summary:focus-visible",
-        "@media (hover: hover) › .mp-more > summary:hover",
-        ".mp-more > summary svg",
-        ".mp-more[open] > summary svg",
-        ".mp-more-body",
-        ".mp-field",
-        ".mp-field > span:first-child",
-        ".mp-check",
-        ".mp-proposals",
-        ".mp-proposal",
-        ".meeting-dialog .button.primary:disabled",
-        ".mp-plan-actions",
-        "@media (prefers-reduced-motion: reduce) › .mp-more > summary svg",
-        "@media (max-width: 600px) › .modal.modal-sheet.meeting-dialog",
-        "@media (max-width: 600px) › .mp-plan",
-        "@media (max-width: 600px) › .mp-more-body",
-        "@media (max-width: 600px) › .mp-zone-wrap",
-        "@media (max-width: 600px) › .mp-plan-actions",
-        "@media (max-width: 600px) › .mp-plan input, .mp-plan select, .mp-plan textarea",
-        ".meeting-slots",
-        ".meeting-slots button[aria-pressed=\"true\"]",
-        ".meet-public",
-        ".meet-card",
-        ".meet-card h1",
-        ".meet-loading",
-        ".meet-head",
-        ".meet-eyebrow",
-        ".meet-live",
-        ".meet-facts",
-        ".meet-facts li",
-        ".meet-facts svg",
-        ".meet-facts small",
-        ".meet-join",
-        ".meet-name",
-        ".meet-name .input",
-        ".meet-hint",
-        ".meet-error",
-        ".button.meet-primary",
-        ".meet-state",
-        ".meet-state h1, .meet-state h2",
-        ".meet-state p",
-        ".meet-state > svg",
-        ".meet-state[data-tone=\"ok\"] > svg",
-        ".meet-state[data-tone=\"stop\"] > svg",
-        ".meet-card-narrow .meet-state",
-        ".meet-position",
-        ".meet-pulse",
-        ".meet-pulse span",
-        ".meet-pulse span:nth-child(2)",
-        ".meet-pulse span:nth-child(3)",
-        "@media (prefers-reduced-motion: reduce) › .meet-pulse span",
-        ".meet-guest",
-        ".meet-guest[data-call=\"true\"] .meet-card",
-        ".meet-guest[data-share=\"true\"]",
-        ".meet-guest[data-share=\"true\"] .meet-card",
-        "@media (max-width: 900px) › .meet-guest[data-share=\"true\"]",
-        ".meet-share-frame",
-        ".meet-dock",
-        ".meet-guest[data-call=\"true\"] .meet-dock",
-        ".meet-dock .side-panel",
-        "@media (max-width: 600px) › .meet-public",
-        "@media (max-width: 600px) › .meet-card",
-        "@media (max-width: 600px) › .meet-card h1"
-      ],
-      "to": [
-        "modules/scheduling/ui/meeting-view.tsx",
-        "modules/scheduling/ui/meeting-dialog.tsx",
-        "modules/scheduling/ui/meeting-wizard.tsx",
-        "modules/scheduling/ui/plan-classes.ts",
-        "modules/scheduling/ui/meet-page.ts",
-        "modules/scheduling/ui/guest-meeting.tsx",
-        "modules/scheduling/ui/invitation-answer.tsx"
-      ],
-      "note": "Tailwind (U4+): the meetings screen and a meeting (meeting-view.tsx: DAY_HEADING, DAY_LIST, PERSON, PERSON_NAME, PEOPLE, BADGE, FOOTER_BUTTON), the dialog to edit one (meeting-dialog.tsx) and the lines it shares with \"Meeting planen\" (plan-classes.ts: LINE, TIMES, DATE, NOTE, SLOTS, FIELD …), the invitation page (invitation-answer.tsx) and the guest page (guest-meeting.tsx) with their card (meet-page.ts: MEET_PUBLIC, MEET_CARD, MEET_TITLE) are utilities. scheduling.css keeps only @keyframes meet-breathe; the dots are animate-meet-breathe(-2, -3) of modules/ui/ui/tailwind.css (reduced motion inside the utility). Hooks kept as class names (scripts/gallery, scripts/feature-media, tests/browser, style-snapshot states): meetings-screen, meetings-list, meetings-empty, meetings-item-open, meeting-detail, meeting-dialog, meeting-wizard, mv, mv-top, mv-footer, mv-link-field, mv-guest, meet-join, meet-name, meet-pulse, meet-share-frame, meet-error (last, for the chrome rule's [class$=\"-error\"]). @media (max-width: 760px) → meetings-narrow:, (max-width: 900px) → meet-narrow:, (max-width: 600px) → at-sheet: (custom variants, inclusive); (hover: hover) → hover:, :hover without it → hover-any:; the list item's button keeps the old CSS's button:hover background (which beat its background: none) through hover:[background:var(--hover)]; reduced motion → motion-reduce:. The phone's 16px fields (iOS zoom) → at-sheet:[&_:is(input,select…)]:text-[1rem] on the screen, the dialog's form and the wizard, excluding the title (.mp-title.input) and the link field (.mv-link-field.input), which won before. The chrome rule's [class*=\"-actions\"]/[class*=\"badge\"] (user-select) → no-select on the badges and action rows. Dead rules deleted without a replacement: .mp-line-toggle .mp-line-body, .mp-check. Scale: 15px → text-lg, 13px → text-md, 12.5px → text-sm-plus, 12px → text-sm; headings off the scale stay rem (28/24/21/26/22/19/18px); radius 999px → rounded-full, others rem; status tints --color-ok-soft and --color-warn-soft, the chips --color-chip-*; the current meeting's blue edge shadow-meeting-current."
-    },
-    {
       "from": "modules/scheduling/ui/scheduling-wizards.css",
       "names": [
         ".mw-what, .mw-when, .mw-who, .mw-extras, .cw-kind, .cw-address, .cw-sync, .cw-place, .cw-signin",
@@ -15588,6 +15368,389 @@
         "modules/shared/page-kind-icon.ts"
       ],
       "note": "Untangle (offline, 2026-12-11): the icon a new page starts with is pageKindIcon in modules/shared/page-kind-icon.ts, used by modules/workspaces/seed.ts createPage and offline-create.ts pageChange; port an upstream change of the kind → icon rule there. The notebook sheet's id form is SHEET_ID in modules/shared/notebook-paper.ts (notebooks/notebook.ts sheetId, offline/client-ids.ts claimSheetId)."
+    },
+    {
+      "from": "tests/scheduling.test.ts",
+      "names": [],
+      "to": [
+        "tests/scheduling.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): 9bce02af1 refactor(scheduling): the module's SQL is the Drizzle query builder. Untangle (scheduling): the poll test sends a known and an unknown slot and checks that nothing of it is stored. The free/busy test also checks `except` (a meeting being moved is not busy), which the edit dialog now sends."
+    },
+    {
+      "from": "modules/scheduling/freebusy.ts",
+      "names": [
+        "rowBlocks",
+        "connectedBlocks",
+        "assignedBlocks",
+        "freeBusy"
+      ],
+      "to": [
+        "modules/scheduling/freebusy.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over modules/platform/db-schema (rows, calendar_sync_mappings, databases, pages, members, users); assignedBlocks' LIKE '%\"calendar\"%' is like() with a bound pattern. Raw: meetingBlocks' SELECT m.* FROM sched_meetings (read as a MeetingRow). Port an upstream SQL change into the query; the column names are the SQL's. rowBlocks logs a record whose cells are no JSON (database and record id) before leaving it out; freeBusy imports validZone statically."
+    },
+    {
+      "from": "modules/scheduling/poll.ts",
+      "names": [
+        "storeVotes",
+        "decideMeeting",
+        "pollFor"
+      ],
+      "to": [
+        "modules/scheduling/poll.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over modules/platform/db-schema (the sched_* tables stay in platform: calls/meetings.ts runs SQL on them); the vote upsert uses onConflictDoUpdate with excluded.vote, decideMeeting's sequence=sequence+1 is an sql`` fragment. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's. storeVotes checks every slot of the answer before it stores any (upstream stored the votes before the first unknown slot and then answered 400)."
+    },
+    {
+      "from": "modules/scheduling/public.ts",
+      "names": [
+        "publicInvitation"
+      ],
+      "to": [
+        "modules/scheduling/public.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: invitationOf's SELECT * FROM sched_attendees (read as an AttendeeRow). Port an upstream SQL change into the query; the column names are the SQL's. publicInvitation imports guestUrl statically."
+    },
+    {
+      "from": "modules/scheduling/ui/scheduling.css",
+      "names": [
+        ".meetings-screen",
+        ".meetings-screen[data-selected=\"false\"]",
+        ".meetings-header",
+        ".meetings-header h1",
+        ".meetings-header p",
+        ".meetings-empty",
+        ".meetings-empty h3",
+        ".meetings-empty p",
+        ".meetings-empty-actions",
+        ".meetings-empty .meetings-empty-hint",
+        ".meetings-body",
+        ".meetings-body[data-split=\"true\"]",
+        ".meetings-list",
+        ".meetings-day h2",
+        ".meetings-day ul",
+        ".meetings-item",
+        ".meetings-item:hover, .meetings-item[data-selected=\"true\"]",
+        ".meetings-item[data-selected=\"true\"]",
+        ".meetings-item-open",
+        ".meetings-item-time",
+        ".meetings-item-time small, .meetings-item-text small",
+        ".meetings-item-time svg",
+        ".meetings-item-text",
+        ".meetings-item-title",
+        ".meetings-item[data-live=\"true\"] .meetings-item-time span",
+        ".meetings-item-join",
+        ".meetings-body[data-split=\"true\"] .meetings-item-join",
+        ".meetings-back",
+        "@media (max-width: 760px) › .meetings-screen",
+        "@media (max-width: 760px) › .meetings-header h1",
+        "@media (max-width: 760px) › .meetings-screen[data-selected=\"true\"] .meetings-header, .meetings-body[data-split=\"true\"] .meetings-list",
+        "@media (max-width: 760px) › .meetings-body[data-split=\"true\"]",
+        "@media (max-width: 760px) › .meetings-back",
+        "@media (max-width: 760px) › .meetings-empty",
+        ".meeting-detail",
+        ".mv",
+        ".mv-top",
+        ".mv-top-text",
+        ".mv-top h1",
+        ".mv-status",
+        ".mv-status[data-status=\"running\"]",
+        ".mv-status[data-status=\"poll\"]",
+        ".mv-when",
+        ".mv-when svg",
+        ".mv-when small",
+        ".mv-top-actions",
+        ".mv-agenda",
+        ".mv-people",
+        ".sd-block .mv-people",
+        ".mv-people li",
+        ".mv-person-name",
+        ".mv-badge",
+        ".mv-badge[data-role=\"organizer\"]",
+        ".mv-badge[data-response=\"accepted\"], .mv-badge[data-state=\"incall\"]",
+        ".mv-badge[data-response=\"declined\"]",
+        ".mv-badge[data-response=\"tentative\"]",
+        ".mv-link",
+        ".mv-link-field.input",
+        ".mv-link .button, .mv-link-more",
+        ".mv-share, .mv-actions-row",
+        ".mv-share .input, .mv-actions-row .input",
+        ".mv-footer",
+        ".mv-footer-gap",
+        "@media (max-width: 600px) › .mv-top",
+        "@media (max-width: 600px) › .mv-top h1",
+        "@media (max-width: 600px) › .mv-top-actions",
+        "@media (max-width: 600px) › .mv-top-actions .button",
+        "@media (max-width: 600px) › .mv-footer-gap",
+        "@media (max-width: 600px) › .mv-footer .button",
+        "@media (max-width: 600px) › .mv input, .mv select",
+        "@media (max-width: 600px) › .mv-link-field.input",
+        ".meeting-row",
+        ".meeting-agenda",
+        ".meeting-poll",
+        ".meeting-poll th, .meeting-poll td",
+        ".mp-plan",
+        ".mp-title.input",
+        ".mp-line",
+        ".mp-line-icon",
+        ".mp-line-body",
+        ".mp-line-label",
+        ".mp-line:has(.mp-line-label) > .mp-line-icon",
+        ".mp-times",
+        ".mp-span, .mp-inline, .mp-zone-wrap",
+        ".mp-inline > span, .mp-span > span[aria-hidden], .mp-zone-wrap > svg",
+        ".mp-zone-wrap",
+        ".mp-zone-wrap .mp-zone",
+        ".mp-date, .mp-time",
+        ".mp-number",
+        ".mp-zone",
+        ".mp-repeat",
+        ".mp-note",
+        ".mp-find",
+        ".mp-line-toggle .mp-line-body",
+        ".mp-toggle-text",
+        ".mp-toggle-text small",
+        ".mp-more",
+        ".mp-more > summary",
+        ".mp-more > summary::-webkit-details-marker",
+        ".mp-more > summary:focus-visible",
+        "@media (hover: hover) › .mp-more > summary:hover",
+        ".mp-more > summary svg",
+        ".mp-more[open] > summary svg",
+        ".mp-more-body",
+        ".mp-field",
+        ".mp-field > span:first-child",
+        ".mp-check",
+        ".mp-proposals",
+        ".mp-proposal",
+        ".meeting-dialog .button.primary:disabled",
+        ".mp-plan-actions",
+        "@media (prefers-reduced-motion: reduce) › .mp-more > summary svg",
+        "@media (max-width: 600px) › .modal.modal-sheet.meeting-dialog",
+        "@media (max-width: 600px) › .mp-plan",
+        "@media (max-width: 600px) › .mp-more-body",
+        "@media (max-width: 600px) › .mp-zone-wrap",
+        "@media (max-width: 600px) › .mp-plan-actions",
+        "@media (max-width: 600px) › .mp-plan input, .mp-plan select, .mp-plan textarea",
+        ".meeting-slots",
+        ".meeting-slots button[aria-pressed=\"true\"]",
+        ".meet-public",
+        ".meet-card",
+        ".meet-card h1",
+        ".meet-loading",
+        ".meet-head",
+        ".meet-eyebrow",
+        ".meet-live",
+        ".meet-facts",
+        ".meet-facts li",
+        ".meet-facts svg",
+        ".meet-facts small",
+        ".meet-join",
+        ".meet-name",
+        ".meet-name .input",
+        ".meet-hint",
+        ".meet-error",
+        ".button.meet-primary",
+        ".meet-state",
+        ".meet-state h1, .meet-state h2",
+        ".meet-state p",
+        ".meet-state > svg",
+        ".meet-state[data-tone=\"ok\"] > svg",
+        ".meet-state[data-tone=\"stop\"] > svg",
+        ".meet-card-narrow .meet-state",
+        ".meet-position",
+        ".meet-pulse",
+        ".meet-pulse span",
+        ".meet-pulse span:nth-child(2)",
+        ".meet-pulse span:nth-child(3)",
+        "@media (prefers-reduced-motion: reduce) › .meet-pulse span",
+        ".meet-guest",
+        ".meet-guest[data-call=\"true\"] .meet-card",
+        ".meet-guest[data-share=\"true\"]",
+        ".meet-guest[data-share=\"true\"] .meet-card",
+        "@media (max-width: 900px) › .meet-guest[data-share=\"true\"]",
+        ".meet-share-frame",
+        ".meet-dock",
+        ".meet-guest[data-call=\"true\"] .meet-dock",
+        ".meet-dock .side-panel",
+        "@media (max-width: 600px) › .meet-public",
+        "@media (max-width: 600px) › .meet-card",
+        "@media (max-width: 600px) › .meet-card h1"
+      ],
+      "to": [
+        "modules/scheduling/ui/meeting-view.tsx",
+        "modules/scheduling/ui/meeting-dialog.tsx",
+        "modules/scheduling/ui/meeting-wizard.tsx",
+        "modules/scheduling/ui/plan-fields.tsx",
+        "modules/scheduling/ui/meet-page.ts",
+        "modules/scheduling/ui/guest-meeting.tsx",
+        "modules/scheduling/ui/invitation-answer.tsx"
+      ],
+      "note": "Tailwind (U4+): the meetings screen and a meeting (meeting-view.tsx: DAY_HEADING, DAY_LIST, PERSON, PERSON_NAME, PEOPLE, BADGE, FOOTER_BUTTON), the dialog to edit one (meeting-dialog.tsx) and the fields it shares with \"Meeting planen\" (plan-fields.tsx: PlanLine, TimeFields, RepeatFields, FindTime, TIMES, NOTE, FIELD …), the invitation page (invitation-answer.tsx) and the guest page (guest-meeting.tsx) with their card (meet-page.ts: MEET_PUBLIC, MEET_CARD, MEET_TITLE) are utilities. scheduling.css keeps only @keyframes meet-breathe; the dots are animate-meet-breathe(-2, -3) of modules/ui/ui/tailwind.css (reduced motion inside the utility). Hooks kept as class names (scripts/gallery, scripts/feature-media, tests/browser, style-snapshot states): meetings-screen, meetings-list, meetings-empty, meetings-item-open, meeting-detail, meeting-dialog, meeting-wizard, mv, mv-top, mv-footer, mv-link-field, mv-guest, meet-join, meet-name, meet-pulse, meet-share-frame, meet-error (last, for the chrome rule's [class$=\"-error\"]). @media (max-width: 760px) → meetings-narrow:, (max-width: 900px) → meet-narrow:, (max-width: 600px) → at-sheet: (custom variants, inclusive); (hover: hover) → hover:, :hover without it → hover-any:; the list item's button keeps the old CSS's button:hover background (which beat its background: none) through hover:[background:var(--hover)]; reduced motion → motion-reduce:. The phone's 16px fields (iOS zoom) → at-sheet:[&_:is(input,select…)]:text-[1rem] on the screen, the dialog's form and the wizard, excluding the title (.mp-title.input) and the link field (.mv-link-field.input), which won before. The chrome rule's [class*=\"-actions\"]/[class*=\"badge\"] (user-select) → no-select on the badges and action rows. Dead rules deleted without a replacement: .mp-line-toggle .mp-line-body, .mp-check. Scale: 15px → text-lg, 13px → text-md, 12.5px → text-sm-plus, 12px → text-sm; headings off the scale stay rem (28/24/21/26/22/19/18px); radius 999px → rounded-full, others rem; status tints --color-ok-soft and --color-warn-soft, the chips --color-chip-*; the current meeting's blue edge shadow-meeting-current."
+    },
+    {
+      "from": "modules/calls/meetings.ts",
+      "names": [
+        "LIMITS",
+        "meetingHash",
+        "meetingLink"
+      ],
+      "to": [
+        "modules/calls/meeting-rules.ts",
+        "modules/calls/meetings.ts"
+      ],
+      "note": "One owner for what the server and the meetings' interface share: LIMITS is MEETING_LIMITS and meetingHash the client's (optional id, #meetings without) in modules/calls/meeting-rules.ts; meetingLink builds on meetingHash."
+    },
+    {
+      "from": "tests/scheduling-wizards.test.ts",
+      "names": [],
+      "to": [
+        "tests/scheduling-wizards.test.ts"
+      ],
+      "note": "Untangle (scheduling): the assertion that the wizard's limits equal the server's is gone, both are MEETING_LIMITS of modules/calls/meeting-rules.ts."
+    },
+    {
+      "from": "modules/scheduling/meeting-wizard.ts",
+      "names": [
+        "meetingRule"
+      ],
+      "to": [
+        "modules/calls/meeting-rules.ts",
+        "modules/scheduling/meeting-wizard.ts"
+      ],
+      "note": "MEETING_LIMITS is modules/calls/meeting-rules.ts (the server's limits, one constant); meetingRule takes only the repeat fields, so editing a meeting (meeting-dialog.tsx) sends the same rule."
+    },
+    {
+      "from": "modules/scheduling/ui/meeting-format.ts",
+      "names": [
+        "MeetingResponse",
+        "MeetingListItem",
+        "MeetingDetail",
+        "MEETING_HASH"
+      ],
+      "to": [
+        "modules/calls/meetings.ts",
+        "modules/calls/meeting-rules.ts"
+      ],
+      "note": "The client copies of the server's types are gone: the UI imports type MeetingView (was MeetingDetail), MeetingListItem and Response (was MeetingResponse) from modules/calls/meetings.ts; the meeting address (MEETING_HASH, parseMeetingHash, meetingHash) is modules/calls/meeting-rules.ts, shared with the server."
+    },
+    {
+      "from": "modules/scheduling/ui/meeting-dialog.tsx",
+      "names": [
+        "FreeBusy",
+        "DAY_MIN",
+        "Line",
+        "MeetingDialog"
+      ],
+      "to": [
+        "modules/scheduling/ui/plan-fields.tsx",
+        "modules/scheduling/ui/meeting-dialog.tsx"
+      ],
+      "note": "The planning fields are components of plan-fields.tsx shared with meeting-wizard.tsx (PlanLine, TimeFields, RepeatFields, InviteeFields, FindTime, ReminderField, AgendaField, with MeetingDialogContext); MeetingDialog keeps time, repeat and invitees as objects and sends meetingRule's repeat. Port a field change into plan-fields.tsx."
+    },
+    {
+      "from": "modules/scheduling/ui/meeting-wizard.tsx",
+      "names": [
+        "FreeBusy",
+        "remindText",
+        "ZoneSelect",
+        "Line",
+        "WhenStep",
+        "WhoStep",
+        "ExtrasStep"
+      ],
+      "to": [
+        "modules/scheduling/ui/plan-fields.tsx",
+        "modules/scheduling/ui/meeting-wizard.tsx"
+      ],
+      "note": "The planning fields are components of plan-fields.tsx shared with meeting-dialog.tsx (PlanLine, ZoneSelect, TimeFields, RepeatFields, InviteeFields, FindTime, ReminderField, AgendaField, remindText); the steps compose them. Port a field change into plan-fields.tsx."
+    },
+    {
+      "from": "modules/scheduling/ui/meeting-view.tsx",
+      "names": [
+        "MeetingDetailView"
+      ],
+      "to": [
+        "modules/scheduling/ui/meeting-view.tsx",
+        "modules/scheduling/ui/meeting-answers.tsx"
+      ],
+      "note": "The vote select and the answer labels are meeting-answers.tsx (VoteSelect, ANSWERS, answerText), shared with invitation-answer.tsx; a series' occurrence page is opened by one minutesPage() for \"Protokoll\" and \"Übernehmen\"."
+    },
+    {
+      "from": "modules/scheduling/ui/invitation-answer.tsx",
+      "names": [
+        "Invitation",
+        "ask",
+        "InvitationAnswer"
+      ],
+      "to": [
+        "modules/scheduling/ui/invitation-answer.tsx",
+        "modules/scheduling/ui/meet-page.ts",
+        "modules/scheduling/ui/meeting-answers.tsx"
+      ],
+      "note": "Invitation is the type publicInvitation returns (import type); ask is meet-page.ts's, shared with guest-meeting.tsx; the answer buttons and the vote select are meeting-answers.tsx."
+    },
+    {
+      "from": "modules/scheduling/ui/guest-meeting.tsx",
+      "names": [
+        "ask"
+      ],
+      "to": [
+        "modules/scheduling/ui/meet-page.ts"
+      ],
+      "note": "ask is meet-page.ts's, shared with invitation-answer.tsx."
+    },
+    {
+      "from": "modules/scheduling/commands.ts",
+      "names": [
+        "SCHEDULING_ACTIONS"
+      ],
+      "to": [
+        "modules/scheduling/commands.ts"
+      ],
+      "note": "SCHEDULING_ACTIONS had no reader and is gone; isSchedulingAction checks an action."
+    },
+    {
+      "from": "modules/calls/guests.ts",
+      "names": [
+        "GUEST_LIMITS"
+      ],
+      "to": [
+        "modules/calls/guests.ts",
+        "modules/calls/meeting-rules.ts"
+      ],
+      "note": "GUEST_LIMITS.name is GUEST_NAME_MAX of meeting-rules.ts, which the guest page (modules/scheduling/ui/guest-meeting.tsx) uses as the name field's maxLength."
+    },
+    {
+      "from": "modules/scheduling/public.ts",
+      "names": [
+        "publicRespond"
+      ],
+      "to": [
+        "modules/scheduling/public.ts"
+      ],
+      "note": "The answer is checked with respondInput.shape.response of modules/calls/meetings.ts, the enum the signed-in answer uses."
+    },
+    {
+      "from": "modules/scheduling/ui/guest-meeting.tsx",
+      "names": [
+        "GuestMeeting"
+      ],
+      "to": [
+        "modules/scheduling/ui/guest-meeting.tsx"
+      ],
+      "note": "The polled state is typed as guestState's answer (import type from modules/calls/guests.ts); the name field's maxLength is GUEST_NAME_MAX of modules/calls/meeting-rules.ts."
+    },
+    {
+      "from": "modules/scheduling/freebusy.ts",
+      "names": [
+        "freeSlots"
+      ],
+      "to": [
+        "modules/scheduling/freebusy.ts"
+      ],
+      "note": "Only `max` is an option; the day window (8–18), the half-hour step and weekdays-only are fixed (no caller passed dayStart, dayEnd, step or weekends). The unexported Block, FREEBUSY_MAX_DAYS, busyBlocks and freeBusyQuery had no reader outside the file."
     }
   ]
 }

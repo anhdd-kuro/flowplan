@@ -10,7 +10,7 @@
 // it off (Settings → Profil, "In der Terminsuche zeigen") shows as
 // "not shared", without blocks. Only full members of the workspace ask,
 // and only about members of it. Pure parts (merge, free slots) are tested
-// on their own (tests/scheduling-freebusy.test.ts).
+// on their own (tests/scheduling-ics.test.ts).
 import { z } from "zod";
 import { Temporal } from "@js-temporal/polyfill";
 import { HttpError } from "@/modules/platform/http-error";
@@ -27,11 +27,12 @@ import { calendarRange } from "@/modules/database-model/database-calendar";
 import { personIds } from "@/modules/database-model/person-values";
 import type { Field, Identity, View } from "@/modules/shared/types";
 import { fullMember, timeOf, type MeetingRow } from "@/modules/calls/meetings";
-import { occurrenceStarts } from "@/modules/shared/time";
+import { occurrenceStarts, validZone } from "@/modules/shared/time";
+import { MAX_DURATION_MIN, MIN_DURATION_MIN } from "@/modules/calls/meeting-rules";
 
-export type Block = [number, number];
+type Block = [number, number];
 const DAY = 86_400_000;
-export const FREEBUSY_MAX_DAYS = 62;
+const FREEBUSY_MAX_DAYS = 62;
 export const FREEBUSY_MAX_PEOPLE = 30;
 
 // Overlapping and touching blocks as one, sorted, clipped to [from, to).
@@ -50,20 +51,20 @@ export function mergeBlocks(blocks: Block[], from: number, to: number): Block[] 
 }
 
 // Free times of `duration` minutes when nobody of `people` is busy: on
-// weekdays between `dayStart` and `dayEnd` (hours, in `zone`), starting
-// on the half hour, at most `max`.
-export function freeSlots(busy: Block[][], from: number, to: number, duration: number, zone: string, opts: { dayStart?: number; dayEnd?: number; step?: number; max?: number; weekends?: boolean } = {}) {
-  const { dayStart = 8, dayEnd = 18, step = 30, max = 12, weekends = false } = opts;
+// weekdays between 8 and 18 o'clock (in `zone`), starting on the half hour,
+// at most `max`.
+export function freeSlots(busy: Block[][], from: number, to: number, duration: number, zone: string, { max = 12 }: { max?: number } = {}) {
+  const DAY_START = 8, DAY_END = 18, STEP_MIN = 30;
   const all = mergeBlocks(busy.flat(), from, to);
   const length = duration * 60_000;
   const out: number[] = [];
   let day = Temporal.Instant.fromEpochMilliseconds(from).toZonedDateTimeISO(zone).toPlainDate();
   const lastDay = Temporal.Instant.fromEpochMilliseconds(to).toZonedDateTimeISO(zone).toPlainDate();
   for (let guard = 0; guard < 400 && Temporal.PlainDate.compare(day, lastDay) <= 0 && out.length < max; guard++, day = day.add({ days: 1 })) {
-    if (!weekends && day.dayOfWeek > 5) continue;
-    const open = day.toPlainDateTime({ hour: dayStart }).toZonedDateTime(zone, { disambiguation: "compatible" }).epochMilliseconds;
-    const close = day.toPlainDateTime({ hour: Math.min(dayEnd, 23), minute: dayEnd >= 24 ? 59 : 0 }).toZonedDateTime(zone, { disambiguation: "compatible" }).epochMilliseconds;
-    for (let start = open; start + length <= close && out.length < max; start += step * 60_000) {
+    if (day.dayOfWeek > 5) continue;
+    const open = day.toPlainDateTime({ hour: DAY_START }).toZonedDateTime(zone, { disambiguation: "compatible" }).epochMilliseconds;
+    const close = day.toPlainDateTime({ hour: DAY_END }).toZonedDateTime(zone, { disambiguation: "compatible" }).epochMilliseconds;
+    for (let start = open; start + length <= close && out.length < max; start += STEP_MIN * 60_000) {
       if (start < from || start + length > to) continue;
       if (!all.some(([s, e]) => s < start + length && e > start)) out.push(start);
     }
@@ -98,12 +99,13 @@ type Db = { page_id: string; fields: string; views: string };
 async function rowBlocks(db: Db, view: View, from: number, to: number, keep: (cells: Record<string, unknown>, fields: Field[]) => boolean): Promise<Block[]> {
   const fields = JSON.parse(db.fields) as Field[];
   const out: Block[] = [];
-  const rows = await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.page_id, db.page_id)).limit(5000);
+  const rows = await orm.select({ id: rowsTable.id, cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.page_id, db.page_id)).limit(5000);
   for (const r of rows) {
     let cells: Record<string, unknown>;
     try {
       cells = JSON.parse(r.cells);
     } catch {
+      console.error("Free/busy: a record's cells are no JSON, left out", { database: db.page_id, row: r.id });
       continue;
     }
     if (!keep(cells, fields)) continue;
@@ -144,17 +146,17 @@ async function assignedBlocks(userId: string, workspaceId: string, from: number,
   return out;
 }
 
-export async function busyBlocks(userId: string, workspaceId: string, from: number, to: number, except?: string): Promise<Block[]> {
+async function busyBlocks(userId: string, workspaceId: string, from: number, to: number, except?: string): Promise<Block[]> {
   return mergeBlocks([...(await meetingBlocks(userId, from, to, except)), ...(await connectedBlocks(userId, from, to)), ...(await assignedBlocks(userId, workspaceId, from, to))], from, to);
 }
 
-export const freeBusyQuery = z
+const freeBusyQuery = z
   .object({
     workspaceId: z.uuid(),
     users: z.array(z.uuid()).min(1).max(FREEBUSY_MAX_PEOPLE),
     from: z.number().int(),
     to: z.number().int(),
-    duration: z.number().int().min(5).max(24 * 60).optional(),
+    duration: z.number().int().min(MIN_DURATION_MIN).max(MAX_DURATION_MIN).optional(),
     timeZone: z.string().max(100).optional(),
     // A meeting being moved: its own times are not "busy".
     except: z.uuid().optional(),
@@ -182,7 +184,7 @@ export async function freeBusy(user: Identity, input: unknown) {
     }
     people.push({ id: person.id, name: person.name, shared: true, busy: await busyBlocks(person.id, q.workspaceId, q.from, q.to, q.except) });
   }
-  const zone = q.timeZone && (await import("@/modules/shared/time")).validZone(q.timeZone) ? q.timeZone : "UTC";
+  const zone = q.timeZone && validZone(q.timeZone) ? q.timeZone : "UTC";
   const slots = q.duration ? freeSlots(people.filter((p) => p.shared).map((p) => p.busy), Math.max(q.from, Date.now()), q.to, q.duration, zone) : [];
   return { people, slots };
 }

@@ -7,7 +7,6 @@
 // meeting is deleted (modules/calls/tokens.ts). Answers are taken only by
 // POST (a mail scanner that opens the link changes nothing); requests are
 // limited per address (ipKey, memory only).
-import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { eq } from "drizzle-orm";
@@ -16,10 +15,11 @@ import { orm } from "@/modules/platform/orm";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { moduleOffIn } from "@/modules/feature-modules/workspace-modules";
 import { readToken } from "@/modules/calls/tokens";
-import { meetingRow, respondByToken, ruleOf, type AttendeeRow, type MeetingRow } from "@/modules/calls/meetings";
+import { meetingRow, respondByToken, respondInput, ruleOf, type AttendeeRow, type MeetingRow } from "@/modules/calls/meetings";
+import { guestUrl } from "@/modules/calls/guests";
 import { pollFor, storeVotes } from "./poll";
 
-export const PUBLIC_TEXTS = {
+const PUBLIC_TEXTS = {
   invalid: "Dieser Link ist ungültig oder abgelaufen.",
   many: "Zu viele Anfragen. Bitte versuche es in ein paar Minuten noch einmal.",
 };
@@ -27,20 +27,19 @@ const fail = (status: number, message: string): never => {
   throw new HttpError(status, message);
 };
 
-export async function invitationOf(token: unknown, address = "", now = Date.now()): Promise<{ m: MeetingRow; a: AttendeeRow }> {
+async function invitationOf(token: unknown, address = "", now = Date.now()): Promise<{ m: MeetingRow; a: AttendeeRow }> {
   if (address && !allow(`meet-public:${address}`, 120, 10 * 60_000, now)) fail(429, PUBLIC_TEXTS.many);
   const t = readToken(token, "respond", now);
   const m = t ? await meetingRow(t.meeting) : null;
   // Raw: the whole attendee row, read as an AttendeeRow.
   const a = t && m ? await one<AttendeeRow>("SELECT * FROM sched_attendees WHERE id=? AND meeting_id=? AND user_id IS NULL", t.attendee, m.id) : null;
   if (!t || !m || !a || a.nonce !== t.nonce || (await moduleOffIn("scheduling", m.workspace_id))) return fail(404, PUBLIC_TEXTS.invalid);
-  return { m: m!, a: a! };
+  return { m, a };
 }
 
 export async function publicInvitation(token: unknown, address = "") {
   const { m, a } = await invitationOf(token, address);
   const organizer = m.organizer_id ? ((await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, m.organizer_id)).limit(1))[0]?.name ?? "") : "";
-  const { guestUrl } = await import("@/modules/calls/guests");
   return {
     title: m.title,
     agenda: m.agenda,
@@ -59,7 +58,7 @@ export async function publicInvitation(token: unknown, address = "") {
 }
 export async function publicRespond(token: unknown, response: unknown, address = "") {
   const { m, a } = await invitationOf(token, address);
-  const r = z.enum(["accepted", "declined", "tentative"]).parse(response);
+  const r = respondInput.shape.response.parse(response);
   await respondByToken(m, a, r);
   return { response: r };
 }

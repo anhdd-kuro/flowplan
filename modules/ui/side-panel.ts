@@ -7,6 +7,10 @@
 
 import { PHONE_BELOW, PHONE_MEDIA } from "@/modules/ui/phone-media";
 
+// The element the panel docks into: the app shell's right column, or a
+// page's own place for it (the guest page of a meeting).
+export const SIDE_DOCK_ROOT = "side-dock-root";
+
 // "call": a running call beside its page or whiteboard (#952).
 export type SidePanelKind = "record" | "pdf" | "call";
 

@@ -20,7 +20,6 @@ process.env.APP_URL = "https://flowplan.example.test";
 const { id, run, one, all } = await import("../modules/platform/db");
 const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { LIMITS } = await import("../modules/calls/meetings");
 const wizard = await import("../modules/scheduling/meeting-wizard");
 const connect = await import("../modules/calendar/calendar-connect");
 const { testIcsCalendar } = await import("../modules/journal/journal-extras");
@@ -42,7 +41,6 @@ test("meeting: the defaults are the quick path's – next time, 30 minutes, page
   // 4 Jan 2030 is a Friday: the proposals skip the weekend.
   assert.deepEqual(d.slots, ["2030-01-07T10:00", "2030-01-08T10:00", "2030-01-09T10:00"]);
   assert.equal(wizard.defaultMeetingDraft({ start: "2030-01-04T10:00", zone: "UTC", kind: "poll" }).kind, "poll");
-  assert.deepEqual(wizard.MEETING_LIMITS, LIMITS, "the wizard's limits are the server's");
 });
 
 test("meeting: end and length, across midnight", () => {

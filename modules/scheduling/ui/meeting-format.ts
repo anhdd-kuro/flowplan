@@ -1,45 +1,6 @@
-// Small helpers of the meetings' interface (#953): times in a zone, the
-// zones to choose from, the address of a meeting. No server imports.
-import type { Recurrence } from "@/modules/shared/recurrence";
+// Times of the meetings' interface (#953) in the browser: in a zone, the
+// zones to choose from, formatted. No server imports.
 import { clockOptions } from "@/modules/ui/clock";
-
-export type MeetingResponse = "needs" | "accepted" | "declined" | "tentative";
-export type MeetingListItem = { id: string; title: string; start: number; end: number; timeZone: string; status: "scheduled" | "poll"; series: boolean; response: MeetingResponse | null; organizer: boolean; people: number; call: boolean };
-export type MeetingDetail = {
-  id: string;
-  workspaceId: string;
-  spaceId: string | null;
-  title: string;
-  agenda: string;
-  start: string;
-  timeZone: string;
-  duration: number;
-  rule: Recurrence | null;
-  startsAt: number;
-  endsAt: number | null;
-  status: "scheduled" | "poll";
-  organizer: { id: string; name: string } | null;
-  attendees: { id: string; userId: string | null; name: string; email?: string; response: MeetingResponse; external: boolean }[];
-  me: { organizer: boolean; moderator: boolean; attendee: string | null; response: MeetingResponse | null };
-  pageId: string | null;
-  calendar: { pageId: string; rowId: string } | null;
-  next: number | null;
-  running: boolean;
-  remindMin: number;
-  link: string;
-  calls: boolean;
-  guestLinks: boolean;
-  guest: { url: string; share: string | null } | null;
-  poll: { id: string; start: string; startsAt: number; yes: number; maybe: number; no: number; mine: string | null }[] | null;
-  waiting: { id: string; name: string; since: number; state: string }[];
-};
-
-export const MEETING_HASH = /^#?meetings?(?:\/([0-9a-f-]{36}))?$/i;
-export const parseMeetingHash = (hash: string) => {
-  const m = MEETING_HASH.exec(hash);
-  return m ? { id: m[1] ?? null } : null;
-};
-export const meetingHash = (id?: string | null) => (id ? `#meeting/${id}` : "#meetings");
 
 export function browserZone() {
   try {

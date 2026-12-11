@@ -17,7 +17,10 @@ export function FreeBusySetting() {
     if (!shown) return;
     api<{ freebusyOff: boolean }>("/api/scheduling/settings")
       .then((s) => setOff(s.freebusyOff))
-      .catch(() => setOff(null));
+      .catch((e: unknown) => {
+        console.error("The free/busy setting could not be loaded", e);
+        setOff(null);
+      });
   }, [shown]);
   if (!shown || off === null) return null;
   return (

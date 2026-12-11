@@ -182,6 +182,9 @@ test("free/busy: only blocks, never titles; the opt-out shows nothing; members o
   assert.deepEqual(benBusy.busy, [[m.starts_at, m.starts_at + 60 * 60_000]]);
   assert.ok(!JSON.stringify(answer).includes("Quarterly"), "no title leaves");
   assert.ok(answer.slots.length > 0 && answer.slots.every((s) => s + 30 * 60_000 <= m.starts_at || s >= m.starts_at + 3_600_000));
+  // Moving that meeting ("Zeit finden" in its edit dialog): its own time is not busy.
+  const moving = await freeBusy(cleo, { workspaceId: wid, users: [ben.id], from, to: from + 14 * DAY, except: meetingId });
+  assert.deepEqual(moving.people[0]!.busy, []);
   await act(ben, { action: "scheduling.freebusy", off: true });
   const off = await freeBusy(cleo, { workspaceId: wid, users: [ben.id], from, to: from + 14 * DAY });
   assert.deepEqual(off.people, [{ id: ben.id, name: "Ben", shared: false, busy: [] }]);
@@ -246,6 +249,8 @@ test("poll: members and addresses vote, the organiser picks, then the invitation
   const external = await publicVote(token, { [b.id]: "yes", [a.id]: "maybe" });
   assert.deepEqual(external.poll.map((s: any) => s.vote), ["maybe", "yes", null]);
   await fails(() => publicVote(token, { [id()]: "yes" }), 400);
+  // One unknown time refuses the whole answer: Vera's "maybe" for a stays.
+  await fails(() => publicVote(token, { [a.id]: "no", [id()]: "yes" }), 400);
   const view = await meetings.meetingView(anna, (await meetings.meetingRow(p.id))!);
   assert.deepEqual(view.poll!.map((s) => [s.yes, s.maybe, s.no]), [[0, 1, 1], [2, 0, 0], [0, 0, 0]]);
   assert.ok(!JSON.stringify(await publicInvitation(token)).includes("Ben"), "votes of others stay hidden");

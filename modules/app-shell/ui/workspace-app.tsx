@@ -368,7 +368,8 @@ import { ENCRYPTED_TITLE } from "@/modules/auth/e2ee";
 import { Archive, BellRinging, Books, Broom, ChatsCircle, CloudCheck, Compass, ListChecks, LockKey, Storefront } from "@phosphor-icons/react";
 import { chatHash, conversationTitle, isChatPlace, parseChatHash, type ChatPlace } from "@/modules/chat/chat-client";
 import { knownConversation as knownChat } from "@/modules/chat/ui/chat-store";
-import { parseMeetingHash } from "@/modules/scheduling/ui/meeting-format";
+import { meetingHash, parseMeetingHash } from "@/modules/calls/meeting-rules";
+import { SIDE_DOCK_ROOT } from "@/modules/ui/side-panel";
 import { PLAN_MEETING_EVENT, type PlanMeeting } from "@/modules/scheduling/ui/schedule-button";
 import { CONNECT_CALENDAR_EVENT, connectCalendar, type ConnectCalendar } from "@/modules/calendar/ui/calendar-wizard-event";
 import type { ChatContext } from "@/modules/chat/ui/chat-view";
@@ -8053,7 +8054,7 @@ export default function WorkspaceApp({
           onClose={() => setPlanning(null)}
           onSaved={(id) => {
             setPlanning(null);
-            location.hash = `meeting/${id}`;
+            location.hash = meetingHash(id);
           }}
         />
       )}
@@ -8067,7 +8068,7 @@ export default function WorkspaceApp({
         />
       )}
       {/* The docked side panel's place (modules/app-shell/ui/side-panel.tsx). */}
-      <div id="side-dock-root" className="side-dock-root" />
+      <div id={SIDE_DOCK_ROOT} className="side-dock-root" />
       {!signedOut && <CallHost self={{ id: boot.user.id, name: boot.user.name, admin: !!boot.user.isAdmin }} />}
       <AppPromo paused={onboarding} />
       {/* Offline use on a device the introduction did not run on (#295):

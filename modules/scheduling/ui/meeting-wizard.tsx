@@ -19,7 +19,7 @@
 // record in the calendar view it was opened from and the guest link in
 // one transaction – a failure leaves nothing behind and says why. Editing
 // a meeting stays in modules/scheduling/ui/meeting-dialog.tsx.
-import { useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   ArrowsClockwise,
   Bell,
@@ -28,10 +28,8 @@ import {
   Circle,
   Clock,
   FileText,
-  Globe,
   Hourglass,
   LinkSimple,
-  MagnifyingGlass,
   Plus,
   Record as RecordIcon,
   Trash,
@@ -39,20 +37,16 @@ import {
 } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { cn } from "@/modules/ui/cn";
-import { api, reportError } from "@/modules/ui/ui/ui";
+import { api } from "@/modules/ui/ui/ui";
 import { showToast } from "@/modules/ui/ui/toast";
 import { Select } from "@/modules/ui/ui/select";
-import { PeoplePicker } from "@/modules/chat/ui/people-picker";
 import { StepDialog, type StepDialogStep } from "@/modules/ui/ui/step-dialog";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { Recurrence } from "@/modules/shared/recurrence";
+import { MAX_DURATION_MIN, MEETING_LIMITS, MIN_DURATION_MIN } from "@/modules/calls/meeting-rules";
 import {
-  MEETING_LIMITS,
-  REMIND_CHOICES,
   defaultMeetingDraft,
   defaultProposals,
-  durationTo,
-  endOf,
   meetingPayload,
   meetingProblems,
   meetingRule,
@@ -61,13 +55,29 @@ import {
   type MeetingKind,
   type MeetingProblem,
 } from "@/modules/scheduling/meeting-wizard";
-import { browserZone, formatWhen, localOf, nextHalfHour, timeZones, zonedMs } from "./meeting-format";
-import type { MeetingDialogContext } from "./meeting-dialog";
-import { DATE, FIELD, FIELD_LABEL, FIND, INLINE, LINE, LINE_BODY, LINE_ICON, LINE_ICON_LABELLED, LINE_LABEL, MUTED_SMALL, NOTE, NUMBER, REPEAT, SLOT, SLOTS, SPAN, TIMES, ZONE, ZONE_WRAP } from "./plan-classes";
+import { browserZone, formatWhen, localOf, nextHalfHour, zonedMs } from "./meeting-format";
+import {
+  AgendaField,
+  FIELD,
+  FIELD_LABEL,
+  FindTime,
+  INLINE,
+  InviteeFields,
+  MUTED_SMALL,
+  NOTE,
+  NUMBER,
+  PlanLine,
+  ReminderField,
+  RepeatFields,
+  TIMES,
+  TimeFields,
+  ZoneSelect,
+  remindText,
+  type MeetingDialogContext,
+} from "./plan-fields";
 import "@/modules/scheduling/ui/scheduling-wizards.css";
 
 type T = (de: string, en: string) => string;
-type FreeBusy = { people: { id: string; name: string; shared: boolean; busy: [number, number][] }[]; slots: number[] };
 type Change = (patch: Partial<MeetingDraft>) => void;
 
 function problemText(t: T, p: MeetingProblem) {
@@ -79,7 +89,6 @@ function problemText(t: T, p: MeetingProblem) {
     until: t("Das Ende der Wiederholung liegt vor dem ersten Termin.", "The repeat ends before the first meeting."),
   }[p];
 }
-const remindText = (t: T, n: number) => (n ? t(`${n} Minuten vorher`, `${n} minutes before`) : t("Keine", "None"));
 function repeatText(t: T, rule: Recurrence | null) {
   if (!rule) return t("Einmalig", "Once");
   const n = rule.interval;
@@ -259,56 +268,20 @@ function WhatStep({ draft, change, field, missing, busy }: StepProps & { field: 
   );
 }
 
-function ZoneSelect({ draft, change }: StepProps) {
-  const t = useT();
-  const zones = useMemo(timeZones, []);
-  return (
-    <span className={ZONE_WRAP}>
-      <Globe size={16} className="text-secondary-text" aria-hidden="true" />
-      <Select className={ZONE} value={draft.zone} aria-label={t("Zeitzone", "Time zone")} onChange={(e) => change({ zone: e.target.value })}>
-        {zones.map((z) => (
-          <option key={z} value={z}>
-            {z}
-          </option>
-        ))}
-      </Select>
-    </span>
-  );
-}
-
-function Line({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
-  return (
-    <div className={LINE}>
-      <span className={cn(LINE_ICON, LINE_ICON_LABELLED)} aria-hidden="true">
-        {icon}
-      </span>
-      <div className={LINE_BODY}>
-        <span className={LINE_LABEL} aria-hidden="true">
-          {label}
-        </span>
-        {children}
-      </div>
-    </div>
-  );
-}
-
 function WhenStep({ draft, change, missing }: StepProps & { missing: MeetingProblem[] }) {
   const t = useT();
-  const day = draft.start.slice(0, 10);
-  const from = draft.start.slice(11, 16);
-  const { end, nextDay } = endOf(draft);
   if (draft.kind === "poll")
     return (
       <div className={STEP}>
         <p className="wizard-hint">{t("Schlag die Zeiten vor, zwischen denen die Eingeladenen wählen. Wenn alle abgestimmt haben, legst du die Zeit fest.", "Propose the times the invitees choose from. Once everyone has voted, you settle the time.")}</p>
-        <Line icon={<Clock size={18} />} label={t("Dauer und Zeitzone", "Length and time zone")}>
+        <PlanLine icon={<Clock size={18} />} label={t("Dauer und Zeitzone", "Length and time zone")}>
           <div className={TIMES}>
             <label className={INLINE}>
               <input
                 className={NUMBER}
                 type="number"
-                min={5}
-                max={1440}
+                min={MIN_DURATION_MIN}
+                max={MAX_DURATION_MIN}
                 step={5}
                 value={draft.duration}
                 aria-label={t("Dauer (Minuten)", "Length (minutes)")}
@@ -317,10 +290,10 @@ function WhenStep({ draft, change, missing }: StepProps & { missing: MeetingProb
               />
               <span>{t("Min.", "min")}</span>
             </label>
-            <ZoneSelect draft={draft} change={change} />
+            <ZoneSelect value={draft.zone} onChange={(zone) => change({ zone })} />
           </div>
-        </Line>
-        <Line icon={<Hourglass size={18} />} label={t("Vorgeschlagene Zeiten", "Proposed times")}>
+        </PlanLine>
+        <PlanLine icon={<Hourglass size={18} />} label={t("Vorgeschlagene Zeiten", "Proposed times")}>
           <div className="flex flex-col items-start gap-2" role="group" aria-label={t("Vorgeschlagene Zeiten", "Proposed times")}>
             {draft.slots.map((slot, i) => (
               <div className="flex items-center gap-1.5" key={i}>
@@ -349,94 +322,17 @@ function WhenStep({ draft, change, missing }: StepProps & { missing: MeetingProb
             </button>
             {pollSlots(draft.slots).length < 2 && <p className={NOTE}>{t("Mindestens zwei Zeiten vorschlagen.", "Propose at least two times.")}</p>}
           </div>
-        </Line>
+        </PlanLine>
       </div>
     );
-  const freq = draft.freq;
   return (
     <div className={STEP}>
-      <Line icon={<CalendarBlank size={18} />} label={t("Tag und Uhrzeit", "Day and time")}>
-        <div className={TIMES}>
-          <input
-            className={DATE}
-            type="date"
-            value={day}
-            required
-            aria-label={t("Datum", "Date")}
-            aria-invalid={missing.includes("start") || undefined}
-            onChange={(e) => e.target.value && change({ start: `${e.target.value}T${from}` })}
-          />
-          <span className={SPAN}>
-            <input className={DATE} type="time" value={from} required aria-label={t("Beginn", "Start")} onChange={(e) => e.target.value && change({ start: `${day}T${e.target.value}` })} />
-            <span className="text-secondary-text" aria-hidden="true">
-              –
-            </span>
-            <input
-              className={DATE}
-              type="time"
-              value={end}
-              required
-              aria-label={t("Ende", "End")}
-              aria-invalid={missing.includes("duration") || undefined}
-              onChange={(e) => e.target.value && change({ duration: durationTo(draft.start, e.target.value) })}
-            />
-            {nextDay && <span className={NOTE}>{t("(+1 Tag)", "(+1 day)")}</span>}
-          </span>
-          <ZoneSelect draft={draft} change={change} />
-        </div>
-      </Line>
-      <Line icon={<ArrowsClockwise size={18} />} label={t("Wiederholen", "Repeat")}>
-        <div className={TIMES}>
-          <Select className={REPEAT} value={freq} aria-label={t("Wiederholen", "Repeat")} onChange={(e) => change({ freq: e.target.value as Recurrence["freq"] | "" })}>
-            <option value="">{t("Wiederholt sich nicht", "Does not repeat")}</option>
-            <option value="daily">{t("Täglich", "Daily")}</option>
-            <option value="weekly">{t("Wöchentlich", "Weekly")}</option>
-            <option value="monthly">{t("Monatlich", "Monthly")}</option>
-            <option value="yearly">{t("Jährlich", "Yearly")}</option>
-          </Select>
-          {freq && (
-            <>
-              <label className={INLINE}>
-                <span>{t("alle", "every")}</span>
-                <input
-                  className={NUMBER}
-                  type="number"
-                  min={1}
-                  max={99}
-                  value={draft.interval}
-                  aria-label={t("Alle … (Intervall)", "Every … (interval)")}
-                  onChange={(e) => change({ interval: Number(e.target.value) })}
-                />
-              </label>
-              <label className={INLINE}>
-                <span>{t("bis", "until")}</span>
-                <input
-                  className={DATE}
-                  type="date"
-                  value={draft.until}
-                  aria-label={t("Bis (Datum)", "Until (date)")}
-                  aria-invalid={missing.includes("until") || undefined}
-                  onChange={(e) => change({ until: e.target.value })}
-                />
-              </label>
-              <label className={INLINE}>
-                <span>{t("oder", "or")}</span>
-                <input
-                  className={NUMBER}
-                  type="number"
-                  min={2}
-                  max={1000}
-                  value={draft.count}
-                  disabled={!!draft.until}
-                  aria-label={t("Oder Anzahl", "Or count")}
-                  onChange={(e) => change({ count: e.target.value ? Number(e.target.value) : "" })}
-                />
-                <span>{t("mal", "times")}</span>
-              </label>
-            </>
-          )}
-        </div>
-      </Line>
+      <PlanLine icon={<CalendarBlank size={18} />} label={t("Tag und Uhrzeit", "Day and time")}>
+        <TimeFields value={draft} onChange={change} missing={missing} />
+      </PlanLine>
+      <PlanLine icon={<ArrowsClockwise size={18} />} label={t("Wiederholen", "Repeat")}>
+        <RepeatFields value={draft} onChange={change} missing={missing} />
+      </PlanLine>
     </div>
   );
 }
@@ -444,75 +340,12 @@ function WhenStep({ draft, change, missing }: StepProps & { missing: MeetingProb
 function WhoStep({ ctx, draft, change }: StepProps & { ctx: MeetingDialogContext }) {
   const t = useT();
   const id = useId();
-  const [free, setFree] = useState<FreeBusy | null>(null);
-  const people = useMemo(
-    () => ctx.members.filter((m) => !m.guest && m.id !== ctx.me.id).map((m) => ({ id: m.id, name: m.name, ...(m.email ? { email: m.email } : {}) })),
-    [ctx.members, ctx.me.id],
-  );
-  const noMail = t(
-    "Einladungen per E-Mail an Adressen ohne Konto gehen erst, wenn die Instanz E-Mails verschicken kann (SMTP).",
-    "Invitations by e-mail to addresses without an account need the instance to send e-mail (SMTP).",
-  );
-  async function findTime() {
-    try {
-      const from = Math.max(Date.now(), zonedMs(`${draft.start.slice(0, 10)}T00:00`, draft.zone));
-      const q = new URLSearchParams({
-        workspace: ctx.workspaceId,
-        users: [ctx.me.id, ...draft.members].join(","),
-        from: String(from),
-        to: String(from + 14 * 86_400_000),
-        duration: String(draft.duration),
-        zone: draft.zone,
-      });
-      setFree(await api<FreeBusy>(`/api/scheduling/freebusy?${q}`));
-    } catch (e) {
-      reportError(e);
-    }
-  }
   return (
     <div className={STEP}>
-      <Line icon={<UsersThree size={18} />} label={t("Eingeladen", "Invited")}>
-        <PeoplePicker
-          people={people}
-          chosen={draft.members}
-          onChange={(members) => change({ members })}
-          max={MEETING_LIMITS.members}
-          label={t("Eingeladen", "Invited")}
-          hideLabel
-          listOnFocus
-          hint={ctx.mail ? t("Mitglieder auswählen oder eine E-Mail-Adresse eingeben und Enter drücken.", "Choose members, or type an e-mail address and press Enter.") : noMail}
-          full={t(`Höchstens ${MEETING_LIMITS.members} Mitglieder.`, `At most ${MEETING_LIMITS.members} members.`)}
-          workspaceId={ctx.workspaceId}
-          externals={{ list: draft.emails, onChange: (emails) => change({ emails }), allowed: ctx.mail, reason: noMail, max: MEETING_LIMITS.emails }}
-        />
-        {draft.kind === "time" && (
-          <div className={FIND}>
-            <button type="button" className="button compact" onClick={() => void findTime()}>
-              <MagnifyingGlass size={14} aria-hidden="true" /> {t("Zeit finden", "Find a time")}
-            </button>
-            {free && free.people.some((p) => !p.shared) && (
-              <p className={NOTE}>
-                {t("Ohne freigegebene Zeiten:", "Without shared times:")} {free.people.filter((p) => !p.shared).map((p) => p.name).join(", ")}
-              </p>
-            )}
-            {free &&
-              (free.slots.length ? (
-                <div className={SLOTS} role="group" aria-label={t("Freie Zeiten", "Free times")}>
-                  {free.slots.map((s) => {
-                    const value = localOf(s, draft.zone);
-                    return (
-                      <button type="button" key={s} className={SLOT} aria-pressed={value === draft.start} onClick={() => change({ start: value })}>
-                        {formatWhen(s, draft.duration, draft.zone, LOCALE_TAG)}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className={NOTE}>{t("In den nächsten zwei Wochen gibt es keine gemeinsame freie Zeit.", "There is no common free time in the next two weeks.")}</p>
-              ))}
-          </div>
-        )}
-      </Line>
+      <PlanLine icon={<UsersThree size={18} />} label={t("Eingeladen", "Invited")}>
+        <InviteeFields ctx={ctx} value={draft} onChange={change} />
+        {draft.kind === "time" && <FindTime ctx={ctx} time={draft} members={draft.members} onPick={(start) => change({ start })} />}
+      </PlanLine>
       {ctx.guestLinks && (
         <div className="display-grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-3 text-secondary-text">
           <LinkSimple size={18} aria-hidden="true" />
@@ -560,20 +393,8 @@ function ExtrasStep({ ctx, draft, change }: StepProps & { ctx: MeetingDialogCont
           ))}
         </Select>
       </label>
-      <label className={FIELD}>
-        <span className={FIELD_LABEL}>{t("Agenda (ein Punkt pro Zeile)", "Agenda (one item per line)")}</span>
-        <textarea className="input" rows={4} maxLength={MEETING_LIMITS.agenda} value={draft.agenda} onChange={(e) => change({ agenda: e.target.value })} />
-      </label>
-      <label className={FIELD}>
-        <span className={FIELD_LABEL}>{t("Erinnerung", "Reminder")}</span>
-        <Select value={draft.remind} onChange={(e) => change({ remind: Number(e.target.value) })}>
-          {REMIND_CHOICES.map((n) => (
-            <option key={n} value={n}>
-              {remindText(t, n)}
-            </option>
-          ))}
-        </Select>
-      </label>
+      <AgendaField value={draft.agenda} onChange={(agenda) => change({ agenda })} />
+      <ReminderField value={draft.remind} onChange={(remind) => change({ remind })} />
       {ctx.calls && (
         <p className="m-0 flex items-start gap-2 rounded-[0.5rem] border border-border bg-surface px-3 py-2.5 text-sm-plus leading-[1.45] text-secondary-text">
           <RecordIcon size={16} className="mt-0.5 flex-none" aria-hidden="true" />

@@ -2725,9 +2725,13 @@
       "upstream": "c0a192257967fe69a1e7159a6cd9560f68c618c4",
       "fork": "50b055656d9931ba607193ddcf954be69fac6802"
     },
+    "tests/scheduling-wizards.test.ts": {
+      "upstream": "35b11915e8294951a119cc9d0e313dcfe59c085d",
+      "fork": "f6501314e8cf8f207ef48ed8d3b167f31cf395a4"
+    },
     "tests/scheduling.test.ts": {
       "upstream": "fa3b8f8f4f92ac10e5e02cb9c6240e9955fc6447",
-      "fork": "0132a39d75eb8bb1e9908a845ba73b0c759cee22"
+      "fork": "45078639c6f8e8ab3269c84d5ab04d4c52df1ce7"
     },
     "tests/scim.test.ts": {
       "upstream": "b449a5d6db382f53038752ae297cdc17d6d432e1",

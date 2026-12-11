@@ -24,9 +24,8 @@ import {
   sidePanelMax,
   writeSidePanelWidth,
   type SidePanelKind,
+  SIDE_DOCK_ROOT,
 } from "@/modules/ui/side-panel";
-
-export const SIDE_DOCK_ROOT = "side-dock-root";
 
 function useViewportWidth() {
   const [width, setWidth] = useState(() => (typeof window === "undefined" ? 1280 : document.documentElement.clientWidth || window.innerWidth));

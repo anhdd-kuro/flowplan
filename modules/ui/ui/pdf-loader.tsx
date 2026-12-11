@@ -9,6 +9,7 @@ import { ArrowsOut, CaretLeft, CaretRight, FilePdf } from "@phosphor-icons/react
 import { useT } from "@/modules/i18n/ui/i18n";
 import { sizeText } from "@/modules/shared/size-text";
 import { canvasSize } from "@/modules/shared/ink/coords";
+import { SIDE_DOCK_ROOT } from "@/modules/ui/side-panel";
 
 export type PdfDocument = import("pdfjs-dist").PDFDocumentProxy;
 export const EVENT = "flowplan:pdf";
@@ -27,7 +28,7 @@ export function openPdfPanel(src: string, title: string, page?: number) {
   window.dispatchEvent(new CustomEvent(PANEL_EVENT, { detail: { src, title, page } }));
 }
 // Whether the side panel can open here (the app's shell has its place).
-export const pdfPanelAvailable = () => typeof document !== "undefined" && !!document.getElementById("side-dock-root");
+export const pdfPanelAvailable = () => typeof document !== "undefined" && !!document.getElementById(SIDE_DOCK_ROOT);
 
 let library: Promise<typeof import("pdfjs-dist")> | null = null;
 function pdfjs() {

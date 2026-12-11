@@ -7,27 +7,13 @@ import { useEffect, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { cn } from "@/modules/ui/cn";
-import { formatWhen, type MeetingResponse } from "./meeting-format";
-import { MEET_CARD, MEET_PUBLIC, MEET_TITLE } from "./meet-page";
+import type { Response as MeetingResponse } from "@/modules/calls/meetings";
+import type { publicInvitation } from "@/modules/scheduling/public";
+import { formatWhen } from "./meeting-format";
+import { MEET_CARD, MEET_PUBLIC, MEET_TITLE, ask } from "./meet-page";
+import { ANSWERS, VoteSelect, answerText } from "./meeting-answers";
 
-type Invitation = {
-  title: string;
-  agenda: string;
-  organizer: string;
-  startsAt: number;
-  timeZone: string;
-  duration: number;
-  status: "scheduled" | "poll";
-  response: MeetingResponse;
-  poll: { id: string; startsAt: number; vote: string | null }[] | null;
-  join: string | null;
-};
-async function ask<T>(url: string, body?: unknown): Promise<T> {
-  const r = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
-  const data = (await r.json().catch(() => ({}))) as T & { error?: string };
-  if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
-  return data;
-}
+type Invitation = Awaited<ReturnType<typeof publicInvitation>>;
 
 // A cell of the poll's table: a line below each time.
 const POLL_CELL = cn("border-b border-b-border px-2 py-1.5 text-left");
@@ -80,9 +66,9 @@ export function InvitationAnswer({ token }: { token: string }) {
             {inv.agenda.trim() && <p className="m-0 whitespace-pre-wrap">{inv.agenda}</p>}
             {inv.status === "scheduled" && (
               <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("Deine Antwort", "Your answer")}>
-                {(["accepted", "tentative", "declined"] as const).map((r) => (
+                {ANSWERS.map((r) => (
                   <button key={r} type="button" className={`button${inv.response === r ? " primary" : ""}`} aria-pressed={inv.response === r} onClick={() => void respond(r)}>
-                    {r === "accepted" ? t("Zusagen", "Accept") : r === "tentative" ? t("Vielleicht", "Maybe") : t("Absagen", "Decline")}
+                    {answerText(t, r)}
                   </button>
                 ))}
               </div>
@@ -94,14 +80,7 @@ export function InvitationAnswer({ token }: { token: string }) {
                     <tr key={s.id}>
                       <td className={POLL_CELL}>{formatWhen(s.startsAt, inv.duration, inv.timeZone, LOCALE_TAG)}</td>
                       <td className={POLL_CELL}>
-                        <select className="input" aria-label={t("Deine Stimme", "Your vote")} value={s.vote ?? ""} onChange={(e) => void vote(s.id, e.target.value)}>
-                          <option value="" disabled>
-                            –
-                          </option>
-                          <option value="yes">{t("Ja", "Yes")}</option>
-                          <option value="maybe">{t("Vielleicht", "Maybe")}</option>
-                          <option value="no">{t("Nein", "No")}</option>
-                        </select>
+                        <VoteSelect value={s.vote} onChange={(value) => void vote(s.id, value)} />
                       </td>
                     </tr>
                   ))}

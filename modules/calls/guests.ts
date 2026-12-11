@@ -38,7 +38,8 @@ import { moduleOffIn } from "@/modules/feature-modules/workspace-modules";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
 import type { Identity } from "@/modules/shared/types";
 import { guestKey, readToken, signToken, validGuestKey } from "./tokens";
-import { meetingHash, meetingRow, requireMeeting, type MeetingRow } from "./meetings";
+import { meetingRow, requireMeeting, type MeetingRow } from "./meetings";
+import { GUEST_NAME_MAX, meetingHash } from "./meeting-rules";
 
 // Where a guest came in: a meeting's guest link, or the link of a running
 // call (#974) – sched_guests.meeting_id or .link_id.
@@ -58,7 +59,7 @@ export const GUEST_LIMITS = {
   perAddress: 10,
   perMeeting: 40,
   waiting: 20,
-  name: 60,
+  name: GUEST_NAME_MAX,
 } as const;
 export const GUEST_WINDOW_MS = 10 * 60_000;
 // A guest not seen for this long leaves the waiting room (the page asks

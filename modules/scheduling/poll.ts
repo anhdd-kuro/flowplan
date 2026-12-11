@@ -15,22 +15,22 @@ import { schedPollVotesTable } from "@/modules/platform/db-schema/sched-poll-vot
 import type { Identity } from "@/modules/shared/types";
 import { announceMeeting, meetingRow, meetingView, requireMeeting, TEXTS, type AttendeeRow, type MeetingRow } from "@/modules/calls/meetings";
 import { localToMs, seriesEndMs } from "@/modules/shared/time";
+import { VOTES, type Vote } from "@/modules/calls/meeting-rules";
 
-export const VOTES = ["yes", "maybe", "no"] as const;
-export type Vote = (typeof VOTES)[number];
 const votesSchema = z.record(z.uuid(), z.enum(VOTES)).refine((v) => Object.keys(v).length <= 20, "Zu viele Zeiten.");
 const fail = (status: number, message: string): never => {
   throw new HttpError(status, message);
 };
 
-// The attendee's votes, for the slots of this meeting only.
+// The attendee's votes, for the slots of this meeting only: one unknown slot
+// refuses them all, before any is stored.
 export async function storeVotes(m: MeetingRow, attendee: AttendeeRow, raw: unknown) {
   if (m.status !== "poll") fail(409, TEXTS.poll);
-  const votes = votesSchema.parse(raw);
+  const votes = Object.entries(votesSchema.parse(raw));
   const slots = new Set((await orm.select({ id: schedPollSlotsTable.id }).from(schedPollSlotsTable).where(eq(schedPollSlotsTable.meeting_id, m.id))).map((s) => s.id));
+  if (votes.some(([slot]) => !slots.has(slot))) fail(400, TEXTS.slot);
   const v = schedPollVotesTable;
-  for (const [slot, vote] of Object.entries(votes)) {
-    if (!slots.has(slot)) fail(400, TEXTS.slot);
+  for (const [slot, vote] of votes) {
     await orm
       .insert(v)
       .values({ slot_id: slot, attendee_id: attendee.id, vote })
@@ -38,7 +38,7 @@ export async function storeVotes(m: MeetingRow, attendee: AttendeeRow, raw: unkn
   }
 }
 
-export const voteInput = z.object({ meetingId: z.uuid(), votes: z.unknown() });
+const voteInput = z.object({ meetingId: z.uuid(), votes: z.unknown() });
 export async function voteMeeting(user: Identity, input: unknown) {
   const b = voteInput.parse(input);
   const { m, access } = await requireMeeting(user, b.meetingId);
@@ -47,7 +47,7 @@ export async function voteMeeting(user: Identity, input: unknown) {
   return await meetingView(user, m);
 }
 
-export const decideInput = z.object({ meetingId: z.uuid(), slotId: z.uuid() });
+const decideInput = z.object({ meetingId: z.uuid(), slotId: z.uuid() });
 export async function decideMeeting(user: Identity, input: unknown, now = Date.now()) {
   const b = decideInput.parse(input);
   const { m } = await requireMeeting(user, b.meetingId, true);

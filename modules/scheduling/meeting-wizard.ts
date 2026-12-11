@@ -1,4 +1,5 @@
 import type { Recurrence } from "@/modules/shared/recurrence";
+import { DEFAULT_REMIND, MAX_DURATION_MIN, MEETING_LIMITS, MIN_DURATION_MIN } from "@/modules/calls/meeting-rules";
 
 // "Meeting planen" as steps (modules/scheduling/ui/meeting-wizard.tsx): what
 // the wizard holds before anything is made, its defaults, what is still
@@ -9,7 +10,7 @@ import type { Recurrence } from "@/modules/shared/recurrence";
 // imports: the tests check it, the wizard uses it.
 
 export type MeetingKind = "time" | "poll";
-export type MeetingInvitee = { email: string; name?: string };
+type MeetingInvitee = { email: string; name?: string };
 export type MeetingDraft = {
   kind: MeetingKind;
   title: string;
@@ -35,21 +36,17 @@ export type MeetingDraft = {
   remind: number;
 };
 
-// The server's limits (modules/calls/meetings.ts LIMITS, tests compare).
-export const MEETING_LIMITS = { members: 100, emails: 50, slots: 20, title: 200, agenda: 5000 } as const;
-export const DEFAULT_DURATION = 30;
-export const DEFAULT_REMIND = 10;
+const DEFAULT_DURATION = 30;
 export const REMIND_CHOICES = [0, 5, 10, 15, 30, 60] as const;
-// A new poll proposes this many times.
-export const DEFAULT_PROPOSALS = 3;
+const DEFAULT_PROPOSALS = 3;
 const DAY_MIN = 24 * 60;
 
 const two = (n: number) => String(n).padStart(2, "0");
-export const minutesOf = (time: string) => {
+const minutesOf = (time: string) => {
   const [h, m] = time.split(":").map(Number);
   return (h || 0) * 60 + (m || 0);
 };
-export const clock = (minutes: number) => `${two(Math.floor(minutes / 60) % 24)}:${two(minutes % 60)}`;
+const clock = (minutes: number) => `${two(Math.floor(minutes / 60) % 24)}:${two(minutes % 60)}`;
 
 // The calendar day `n` days after the local time's day, same clock time.
 export function addDays(local: string, n: number) {
@@ -110,8 +107,8 @@ export function durationTo(start: string, end: string) {
   return length || DAY_MIN;
 }
 
-export function meetingRule(draft: MeetingDraft): Recurrence | null {
-  if (draft.kind !== "time" || !draft.freq) return null;
+export function meetingRule(draft: Pick<MeetingDraft, "freq" | "interval" | "until" | "count">): Recurrence | null {
+  if (!draft.freq) return null;
   return {
     freq: draft.freq,
     interval: Math.max(1, Math.min(99, Math.round(draft.interval) || 1)),
@@ -130,7 +127,7 @@ export type MeetingProblem = "title" | "start" | "duration" | "slots" | "until";
 export function meetingProblems(draft: MeetingDraft): { problem: MeetingProblem; step: number }[] {
   const out: { problem: MeetingProblem; step: number }[] = [];
   if (!draft.title.trim()) out.push({ problem: "title", step: 0 });
-  if (!Number.isInteger(draft.duration) || draft.duration < 5 || draft.duration > DAY_MIN) out.push({ problem: "duration", step: 1 });
+  if (!Number.isInteger(draft.duration) || draft.duration < MIN_DURATION_MIN || draft.duration > MAX_DURATION_MIN) out.push({ problem: "duration", step: 1 });
   if (draft.kind === "poll") {
     if (pollSlots(draft.slots).length < 2) out.push({ problem: "slots", step: 1 });
   } else {
@@ -141,7 +138,7 @@ export function meetingProblems(draft: MeetingDraft): { problem: MeetingProblem;
 }
 
 // The body of scheduling.create.
-export type MeetingCreate = {
+type MeetingCreate = {
   action: "scheduling.create";
   workspaceId: string;
   title: string;

@@ -18,7 +18,8 @@ import { schedSentTable } from "./db-schema/sched-sent";
 import { notificationFields } from "@/modules/notifications/notification-fields";
 import { contentLocale } from "@/modules/platform/content-locale";
 import { userLocale } from "@/modules/i18n/user-locale";
-import { ensureOccurrencePage, meetingHash, purgeEnded, ruleOf, timeOf, whenText, type MeetingRow } from "@/modules/calls/meetings";
+import { ensureOccurrencePage, purgeEnded, ruleOf, timeOf, whenText, type MeetingRow } from "@/modules/calls/meetings";
+import { meetingHash } from "@/modules/calls/meeting-rules";
 import { dropStale } from "@/modules/calls/guests";
 import { occurrenceStarts } from "@/modules/shared/time";
 
@@ -26,7 +27,6 @@ const MINUTE = 60_000;
 // A reminder that is this late (the server was down) is not sent any more.
 const GRACE_MS = 5 * MINUTE;
 
-// Whether the occurrence starting at `start` has its minutes page.
 async function occurrencePageMade(meetingId: string, start: number) {
   const o = schedOccurrencesTable;
   const found = await orm
@@ -94,7 +94,6 @@ export async function schedulingDueRound(now = Date.now()) {
       }
     }
   }
-  // Sent markers of occurrences long past.
   await orm.delete(schedSentTable).where(lt(schedSentTable.start_ms, now - 2 * 86_400_000));
   await dropStale(null, now);
   await purgeEnded(now);

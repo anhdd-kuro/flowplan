@@ -3,6 +3,15 @@
 // the app's surface, centred; on phones the card is the page.
 import { cn } from "@/modules/ui/cn";
 
+// A request of these pages to /api/meet: GET without a body, POST with one.
+// A refusal throws the server's message with its HTTP status.
+export async function ask<T>(url: string, body?: unknown): Promise<T> {
+  const r = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
+  const data = (await r.json().catch(() => ({}))) as T & { error?: string };
+  if (!r.ok) throw Object.assign(new Error(data.error || `HTTP ${r.status}`), { status: r.status });
+  return data;
+}
+
 export const MEET_PUBLIC = cn("flex min-h-dvh items-start justify-center bg-surface px-4 py-12 text-foreground at-sheet:bg-background at-sheet:p-0");
 export const MEET_CARD = cn(
   "flex w-[min(35rem,100%)] min-w-0 flex-col gap-5 rounded-[1rem] border border-border bg-background p-7 shadow-raised",

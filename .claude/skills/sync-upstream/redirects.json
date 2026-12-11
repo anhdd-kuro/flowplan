@@ -914,6 +914,51 @@
       "names": [
         "OFFLINE_CHANGED"
       ]
+    },
+    {
+      "from": "modules/scheduling/meeting-wizard.ts",
+      "to": "modules/calls/meeting-rules.ts",
+      "names": [
+        "MEETING_LIMITS",
+        "DEFAULT_REMIND"
+      ]
+    },
+    {
+      "from": "modules/scheduling/ui/meeting-format.ts",
+      "to": "modules/calls/meeting-rules.ts",
+      "names": [
+        "parseMeetingHash",
+        "meetingHash"
+      ]
+    },
+    {
+      "from": "modules/scheduling/ui/meeting-dialog.tsx",
+      "to": "modules/scheduling/ui/plan-fields.tsx",
+      "names": [
+        "MeetingDialogContext"
+      ]
+    },
+    {
+      "from": "modules/app-shell/ui/side-panel.tsx",
+      "to": "modules/ui/side-panel.ts",
+      "names": [
+        "SIDE_DOCK_ROOT"
+      ]
+    },
+    {
+      "from": "modules/shared/time.ts",
+      "to": "modules/calls/meeting-rules.ts",
+      "names": [
+        "MAX_DURATION_MIN"
+      ]
+    },
+    {
+      "from": "modules/scheduling/poll.ts",
+      "to": "modules/calls/meeting-rules.ts",
+      "names": [
+        "VOTES",
+        "Vote"
+      ]
     }
   ],
   "packages": [
