@@ -16,17 +16,10 @@ import { printPage } from "@/modules/ui/ui/print-page";
 import { planSlides } from "@/modules/documents/slides";
 import { applyTheme, syncThemeColor } from "@/modules/appearance/theme";
 
-export type Slide = { html: string; notes: string };
-export type Deck = { title: string; slides: Slide[] };
-
-// Messages between the presentation and the presenter view.
-export type PresenterMessage =
-  | { type: "hello" }
-  | { type: "deck"; deck: Deck; index: number; startedAt: number }
-  | { type: "index"; index: number }
-  | { type: "go"; index: number }
-  | { type: "end" };
-export const presenterChannel = (id: string) => `flowplan-presenter-${id}`;
+// The slides and the messages with the presenter view are in modules/ui/ui/presenter-channel.ts
+// (whiteboard presentations use them too); re-exported for the callers here.
+import { presenterChannel, type Deck, type PresenterMessage, type Slide } from "@/modules/ui/ui/presenter-channel";
+export { presenterChannel, type Deck, type PresenterMessage, type Slide };
 
 const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 

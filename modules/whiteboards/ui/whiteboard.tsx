@@ -24,7 +24,7 @@ import { createPortal, flushSync } from "react-dom";
 import dynamic from "next/dynamic";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { requestOpen } from "@/modules/settings-kit/open-place";
-import { subPageCreator } from "@/modules/documents/ui/sub-page-create";
+import { subPageCreator } from "@/modules/ui/ui/sub-page-create";
 import { newPageCard, wheelScrollsCard, type CardView } from "@/modules/whiteboards/whiteboard-page-cards";
 import {
   Eraser,
@@ -96,7 +96,7 @@ import {
 import { Modal, api, requireConnection, sessionEnded } from "@/modules/ui/ui/ui";
 import { isPendingPage } from "@/modules/ui/offline-pending";
 import { boardStore, OFFLINE_BOARD_GENERATION } from "@/modules/offline/ui/offline-uploads";
-import { shareBoardUrl, type ShareGuest } from "@/modules/publishing/ui/share-guest";
+import { shareBoardUrl, type ShareGuest } from "@/modules/ui/ui/share-guest";
 import { useSheetDrag } from "@/modules/ui/ui/sheet-drag";
 import { SHEET_HANDLE } from "@/modules/ui/ui/sheet-drag-shared";
 import {

@@ -15,7 +15,7 @@ import { ReadOnlyDocument } from "@/modules/documents/ui/read-only-document";
 import { FeedCompact } from "@/modules/databases/ui/feed-compact";
 import { WhiteboardStatic } from "@/modules/whiteboards/ui/render";
 import { PublicNotebook } from "@/modules/notebooks/ui/public-notebook";
-import { publicNotebookSheets } from "@/modules/notebooks/ink-export";
+import { publicNotebookSheets } from "@/modules/publishing/public-notebook";
 import { whiteboardSnapshotItems } from "@/modules/whiteboards/whiteboard";
 import { rowOrderRanks } from "@/modules/database-model/row-order";
 import { PageIcon } from "@/modules/ui/ui/ui";

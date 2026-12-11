@@ -45,7 +45,7 @@ import {
 } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { FileSrcContext, fileSrc } from "./ink/ink-picture";
-import { shareFileUrl, shareNotebookUrl, type ShareGuest } from "@/modules/publishing/ui/share-guest";
+import { shareFileUrl, shareNotebookUrl, type ShareGuest } from "@/modules/ui/ui/share-guest";
 import { api, downloadBlob, Modal, needsConnection } from "@/modules/ui/ui/ui";
 import { InkLayer } from "./ink/ink-layer";
 import { InkToolbar } from "./ink/ink-toolbar";

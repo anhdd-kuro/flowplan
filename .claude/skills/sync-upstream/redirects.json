@@ -2838,6 +2838,175 @@
       "importers": [
         "modules/databases/linked-databases.ts"
       ]
+    },
+    {
+      "from": "modules/publishing/ui/share-guest.tsx",
+      "to": "modules/ui/ui/share-guest.tsx",
+      "names": [
+        "ShareGuest",
+        "shareBoardUrl",
+        "shareFileUrl",
+        "shareNotebookUrl"
+      ]
+    },
+    {
+      "from": "modules/publishing/external-links.ts",
+      "to": "modules/ui/external-links.ts",
+      "names": [
+        "ASK_LINK_EVENT",
+        "askBeforeOpening",
+        "externalTarget",
+        "setLinkGuard"
+      ]
+    },
+    {
+      "from": "modules/documents/ui/sub-page-create.ts",
+      "to": "modules/ui/ui/sub-page-create.ts",
+      "names": [
+        "SubPageCreator",
+        "setSubPageCreator",
+        "subPageCreator"
+      ]
+    },
+    {
+      "from": "modules/documents/ui/block-menu.tsx",
+      "to": "modules/ui/ui/block-menu.tsx",
+      "names": [
+        "BlockMenu",
+        "BlockMenuClose",
+        "BlockMenuItem",
+        "BlockMenuView"
+      ]
+    },
+    {
+      "from": "modules/documents/ui/move-target-picker.tsx",
+      "to": "modules/database-model/ui/move-target-picker.tsx",
+      "names": [
+        "MoveTargetPicker",
+        "TOUCH_INPUT",
+        "searchHoldsEscape",
+        "touchInput"
+      ]
+    },
+    {
+      "from": "modules/capture/capture-target-keys.ts",
+      "to": "modules/tasks/capture-target-keys.ts",
+      "names": [
+        "captureFieldKey",
+        "captureSearchKey",
+        "filterCaptureTargets",
+        "stepCaptureTarget"
+      ]
+    },
+    {
+      "from": "modules/capture/capture-relations.ts",
+      "to": "modules/tasks/capture-relations.ts",
+      "names": [
+        "CAPTURE_FIELD_TYPES",
+        "MAX_SCANNED",
+        "capturableFields",
+        "readableRecords",
+        "relationProperties"
+      ]
+    },
+    {
+      "from": "modules/documents/linked-paste.ts",
+      "to": "modules/document-model/linked-paste.ts",
+      "names": [
+        "freshLinkedIds"
+      ]
+    },
+    {
+      "from": "modules/documents/document-blocks.ts",
+      "to": "modules/document-model/document-blocks.ts",
+      "names": [
+        "BLOCK_SELECTION_META",
+        "DocumentBlock",
+        "MAX_COLUMNS",
+        "adjacentBlockTarget",
+        "blockBoundary",
+        "blockForInsert",
+        "blockRange",
+        "blockTypeName",
+        "changeBlocks",
+        "columnBlocks",
+        "documentBlocks",
+        "emptyBlockNear",
+        "fitBlocks",
+        "hasLinkedBlocks",
+        "selectedDocumentBlock"
+      ]
+    },
+    {
+      "from": "modules/documents/block-shortcuts.ts",
+      "to": "modules/editor-kit/block-shortcuts.ts",
+      "names": [
+        "BlockShortcuts",
+        "PlainNewLine",
+        "applyBlockChange",
+        "duplicateSelectedBlock",
+        "moveSelectedBlock"
+      ]
+    },
+    {
+      "from": "modules/capture/capture.ts",
+      "to": "modules/record-access/capture-targets.ts",
+      "names": [
+        "captureTargets",
+        "writable",
+        "writableCapturePage"
+      ]
+    },
+    {
+      "from": "modules/documents/ui/presentation.tsx",
+      "to": "modules/ui/ui/presenter-channel.ts",
+      "names": [
+        "Deck",
+        "PresenterMessage",
+        "Slide",
+        "presenterChannel"
+      ],
+      "importers": [
+        "modules/whiteboards/ui/board-presenter.ts"
+      ]
+    },
+    {
+      "from": "modules/documents/date-chip-parse.ts",
+      "to": "modules/editor-kit/date-chip-parse.ts",
+      "names": [
+        "DateChipContext",
+        "MAX_DATE_QUERY",
+        "dateChipPlace",
+        "dateChipSuggestions"
+      ]
+    },
+    {
+      "from": "modules/documents/mention-people.ts",
+      "to": "modules/editor-kit/mention-people.ts",
+      "names": [
+        "mentionPeople"
+      ]
+    },
+    {
+      "from": "modules/documents/ui/mention-picker.tsx",
+      "to": "modules/editor-kit/ui/mention-picker.tsx",
+      "names": [
+        "FileHit",
+        "MentionChoice",
+        "MentionMember",
+        "MentionPage",
+        "MentionPicker",
+        "RecordHit",
+        "ReferenceOptionProps",
+        "linkJournalDay"
+      ]
+    },
+    {
+      "from": "modules/notebooks/ink-export.ts",
+      "to": "modules/publishing/public-notebook.ts",
+      "names": [
+        "publicNotebookSheets"
+      ]
     }
   ],
   "packages": [

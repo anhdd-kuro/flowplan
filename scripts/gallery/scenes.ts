@@ -1077,7 +1077,7 @@ const editorScenes: Scene[] = [
     group: "Documents & editor",
     title: "Block menu",
     devices: ["desktop"],
-    covers: ["modules/documents/ui/block-menu.tsx"],
+    covers: ["modules/ui/ui/block-menu.tsx"],
     steps: async (page, ctx) => {
       await editorWith(page, ctx, RICH_HTML);
       await blockMenu(page, "Alpha");
@@ -1124,7 +1124,7 @@ const editorScenes: Scene[] = [
     id: "mention-picker",
     group: "Documents & editor",
     title: "Mention picker (@)",
-    covers: ["modules/screens/ui/editor.tsx", "modules/documents/ui/mention-picker.tsx"],
+    covers: ["modules/screens/ui/editor.tsx", "modules/editor-kit/ui/mention-picker.tsx"],
     steps: async (page, ctx) => {
       await editorWith(page, ctx, RICH_HTML);
       await caretAfter(page, "Bravo");

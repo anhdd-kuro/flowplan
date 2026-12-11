@@ -577,6 +577,10 @@
   "modules/database-model/ui/database-picker.tsx": [
    "shared"
   ],
+  "modules/database-model/ui/move-target-picker.tsx": [
+   "database-model",
+   "shared"
+  ],
   "modules/database-model/ui/placeholder-menu.tsx": [
    "database-model",
    "shared"
@@ -758,18 +762,13 @@
    "databases",
    "shared"
   ],
+  "modules/document-model/document-blocks.ts": [
+   "shared"
+  ],
   "modules/document-model/ui/cover-credit.tsx": [
    "document-model"
   ],
-  "modules/documents/document-blocks.ts": [
-   "documents",
-   "shared"
-  ],
   "modules/documents/toolbar-layout-labels.ts": [
-   "documents",
-   "shared"
-  ],
-  "modules/documents/ui/block-menu.tsx": [
    "documents",
    "shared"
   ],
@@ -852,15 +851,7 @@
    "documents",
    "shared"
   ],
-  "modules/documents/ui/mention-picker.tsx": [
-   "documents",
-   "shared"
-  ],
   "modules/documents/ui/move-page-dialog.tsx": [
-   "documents",
-   "shared"
-  ],
-  "modules/documents/ui/move-target-picker.tsx": [
    "documents",
    "shared"
   ],
@@ -1021,6 +1012,10 @@
    "shared"
   ],
   "modules/editor-kit/ui/marketplace.tsx": [
+   "editor-kit",
+   "shared"
+  ],
+  "modules/editor-kit/ui/mention-picker.tsx": [
    "editor-kit",
    "shared"
   ],
@@ -2241,6 +2236,10 @@
    "transcription"
   ],
   "modules/ui/math-render.ts": [
+   "ui"
+  ],
+  "modules/ui/ui/block-menu.tsx": [
+   "shared",
    "ui"
   ],
   "modules/ui/ui/charts.tsx": [
@@ -10860,7 +10859,6 @@
    "Content upkeep",
    "Contents",
    "Continued on {0}",
-   "Control the presentation",
    "Converts Unix milliseconds to a UTC point in time.",
    "Converts a value to text.",
    "Converts numbers, numeric text and truth values to a number.",
@@ -10891,7 +10889,6 @@
    "Customer\n--\n- name: String\n- email: String\n--\n+ order(): Order",
    "Customer\nid PK\nname\nemail\naddress_id FK",
    "Customize formatting toolbar",
-   "Dark slides",
    "Data",
    "Data (input/output)",
    "Data object",
@@ -10953,7 +10950,6 @@
    "Empty task",
    "Encryption",
    "End event",
-   "End presentation (Esc)",
    "End → end",
    "End → start",
    "End-to-end encryption",
@@ -11022,7 +11018,6 @@
    "Fraud or phishing",
    "From",
    "Front",
-   "Full screen",
    "Function",
    "Gap",
    "Gap: {0}",
@@ -11125,7 +11120,6 @@
    "Licence & source code",
    "Lifeline",
    "Lifeline (actor)",
-   "Light slides",
    "Limit exceeded",
    "Limits & retention",
    "Limits of a person",
@@ -11215,7 +11209,6 @@
    "New record",
    "New start",
    "Next cards",
-   "Next slide",
    "No active workflow with the trigger “Start manually”.",
    "No answer typed",
    "No citations in this document yet – insert them with /cite.",
@@ -11324,18 +11317,13 @@
    "Predefined process",
    "Preparation",
    "Preparing the print view …",
-   "Presentation",
-   "Presenter view",
    "Preview",
    "Preview of {0}",
    "Previous cards",
-   "Previous slide",
    "Primary button",
    "Print / PDF",
    "Print and PDF settings that everyone in the workspace can pick.",
    "Print presets",
-   "Print slides / PDF",
-   "Print slides or save as PDF",
    "Printer",
    "Private repository – not available",
    "Process",
@@ -11462,7 +11450,6 @@
    "Sign-up, required two-factor, session lifetime, SSO with groups, SCIM and LDAP.",
    "Signed-in devices",
    "Signed-in people",
-   "Slide {0} of {1}",
    "Slider",
    "Small",
    "Smallest number.",
@@ -18310,9 +18297,11 @@
   ],
   "database-model": [
    "1 day before{0}",
+   "1 result",
    "1 week before",
    "1 week before{0}",
    "All contacts",
+   "All destinations",
    "All documents",
    "At the time of the event",
    "Birthday",
@@ -18321,6 +18310,7 @@
    "Company",
    "Country",
    "Date, e.g. {0}",
+   "Destinations",
    "Engineering",
    "First name",
    "Insert placeholder",
@@ -18337,6 +18327,7 @@
    "Please enter “yes” or “no”.",
    "Postal code",
    "Product",
+   "Search a page or space …",
    "Street",
    "That time doesn't exist on that day (clock change).",
    "That's not a date – e.g. {0}",
@@ -18360,6 +18351,7 @@
    "{0} days before",
    "{0} days before{1}",
    "{0} hours before",
+   "{0} more – type more to find them.",
    "“{0}” has no options yet."
   ],
   "databases": [
@@ -19017,7 +19009,6 @@
    "1 protected page.",
    "1 record from databases.",
    "1 record with this tag.",
-   "1 result",
    "1 shelf",
    "1 space",
    "1 word",
@@ -19039,7 +19030,6 @@
    "Add block below",
    "Add to dictionary",
    "Added: {0}",
-   "All destinations",
    "All languages",
    "All pages with #{0}",
    "All shelves",
@@ -19061,7 +19051,6 @@
    "As cloze (same number as before)",
    "As in the page tree",
    "Ask the person who sent you the link.",
-   "Assign task",
    "Assigned to",
    "At most 10 aliases",
    "Automatic flows: when something happens, then …",
@@ -19154,7 +19143,6 @@
    "Deleted records",
    "Deleted?",
    "Derivatives, curve analysis, integrals, limits",
-   "Destinations",
    "Direct sub-pages only",
    "Dismiss suggestion",
    "Documents and databases",
@@ -19175,7 +19163,6 @@
    "Edit image",
    "Edit image occlusion (flashcards)",
    "Edit status",
-   "Embedded page",
    "Empty heading",
    "Empty trash",
    "End of the book",
@@ -19227,7 +19214,6 @@
    "Insert after the selection",
    "Insert column left",
    "Insert column right",
-   "Insert date",
    "Insert row above",
    "Insert row below",
    "It was moved, deleted or is no longer shared with you.",
@@ -19246,12 +19232,10 @@
    "Line numbers",
    "Line width {0}",
    "Line wrap",
-   "Link to journal day",
    "Linked databases can only be duplicated in the workspace.",
    "Linked databases cannot be duplicated via guest links.",
    "Link||action",
    "List (bulleted, numbered, tasks)",
-   "List item",
    "Loading comparison …",
    "Loading photos …",
    "Long code block: highlighting turned off.",
@@ -19301,7 +19285,6 @@
    "No headings yet",
    "No language found.",
    "No matches.",
-   "No matching action",
    "No matching page.",
    "No matching type.",
    "No other place available.",
@@ -19423,9 +19406,6 @@
    "Saw the latest state",
    "Scanned, the code opens this page for everyone who is signed in and may see it – for example as a label on a box.",
    "Scanned, the code opens this record for everyone who is signed in and may see it – for example as a label on a box.",
-   "Search a page or space …",
-   "Search actions and block types",
-   "Search actions …",
    "Search all shelves",
    "Search all shelves …",
    "Search failed – you're offline.",
@@ -19435,7 +19415,6 @@
    "Search in {0}",
    "Search languages",
    "Search or paste a DOI (e.g. 10.1000/xyz123) …",
-   "Search pages, records and people",
    "Search photos",
    "Search photos, e.g. mountains",
    "Search sources or DOI",
@@ -19547,7 +19526,6 @@
    "Turn into …",
    "Turn into: {0}",
    "Two columns",
-   "Type to find records in databases.",
    "Unlock with passkey",
    "Unsent changes merged",
    "Unsent changes saved as a version",
@@ -19592,7 +19570,6 @@
    "linked",
    "links",
    "links here",
-   "no entry",
    "no owner",
    "older",
    "once",
@@ -19620,7 +19597,6 @@
    "{0} lines",
    "{0} months",
    "{0} more levels",
-   "{0} more – type more to find them.",
    "{0} new, {1} updated.",
    "{0} pages with this tag.",
    "{0} paragraph(s) restored.",
@@ -19665,6 +19641,7 @@
    "Appearance taken over.",
    "Apply link",
    "Arrives paused: as a draft that you check and activate yourself.",
+   "Assign task",
    "Assigned to {0}",
    "Assigned to {0} – click to change",
    "At most 4 pictures.",
@@ -19704,8 +19681,10 @@
    "Handed over to the marketplace – continue there.",
    "Historic mention",
    "Import template from file …",
+   "Insert date",
    "Learning progress and reviews are never included: whoever takes over the deck starts with new cards.",
    "Licence {0}",
+   "Link to journal day",
    "Loading databases …",
    "Loading people and pages …",
    "Math",
@@ -19747,6 +19726,7 @@
    "Salary -> Budget: 2750\nBudget -> Fixed costs: 1,100.00\nFixed costs #f5c542",
    "Search block",
    "Search block …",
+   "Search pages, records and people",
    "Search person or page",
    "Sends or receives e-mail.",
    "Starts from a webhook.",
@@ -19770,6 +19750,7 @@
    "Title (English)",
    "Title (German, optional)",
    "To set in the editor after the import: {0}",
+   "Type to find records in databases.",
    "Typefaces: {0}",
    "Unmark as continued",
    "Uses AI steps (this instance's AI provider).",
@@ -19785,6 +19766,7 @@
    "Your browser blocked the new window. The file has been saved – open the marketplace and upload it there under \"Upload a .flowplan-template file\".",
    "e.g. Open tickets",
    "e.g. team, planning",
+   "no entry",
    "{0} details about people stay here: mentions become “@Person”, tasks lose who they are assigned to (the due date stays), person properties and members’ e-mail addresses are not included.",
    "{0} elements are left out (pictures without an https address, record cards).",
    "{0} elements stay here (uploaded pictures and record cards only exist in this workspace).",
@@ -29068,6 +29050,7 @@
    "Ellipse",
    "Email",
    "Embed",
+   "Embedded page",
    "Emergency access",
    "Emergency access granted or used for an export",
    "Emoji",
@@ -29289,6 +29272,7 @@
    "Linked from",
    "Links",
    "List",
+   "List item",
    "Lists",
    "Load more",
    "Load older",
@@ -30997,12 +30981,15 @@
    "Medium dark",
    "Medium light",
    "No icon found.",
+   "No matching action",
    "No skin tone",
    "Objects",
    "Open link: {0}",
    "People & body",
    "Please enter a formula.",
    "QR code with the form link",
+   "Search actions and block types",
+   "Search actions …",
    "Search emoji",
    "Search icon, e.g. target, team, calendar …",
    "Show more emojis",

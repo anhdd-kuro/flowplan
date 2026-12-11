@@ -32,7 +32,7 @@ import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { myTaskTargetsTable } from "./db-schema/my-task-targets";
 import { pageRole, requireMember } from "@/modules/workspaces/permissions";
-import { captureTargets, writable } from "@/modules/capture/capture";
+import { captureTargets, writable } from "@/modules/record-access/capture-targets";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { databaseSettings } from "@/modules/databases/database-settings-store";

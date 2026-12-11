@@ -51,7 +51,7 @@ import { maintainRowOrders } from "@/modules/databases/row-order-server";
 import { syncDocTasks } from "./doc-tasks";
 import { isoDayOf } from "@/modules/shared/due-range";
 import { cleanTaskText } from "./task-line-edit";
-import { captureTargets } from "@/modules/capture/capture";
+import { captureTargets } from "@/modules/record-access/capture-targets";
 import { newBlockId, validBlockId } from "@/modules/document-model/block-ids";
 import { taskStatusOf, isClosedStatus } from "../document-model/task-status";
 import { ct } from "@/modules/platform/content-locale";

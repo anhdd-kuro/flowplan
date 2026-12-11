@@ -392,7 +392,7 @@ async function pageShorthand(user: Identity, page: Page, written: string, input:
 // capture, #821).
 async function databaseShorthand(user: Identity, db: Page, written: string, input: ShorthandContext) {
   const { captureProperties } = await import("@/modules/capture/capture-properties");
-  const { relationProperties } = await import("@/modules/capture/capture-relations");
+  const { relationProperties } = await import("@/modules/tasks/capture-relations");
   const properties = await captureProperties(user, db);
   const relations = await relationProperties(user, db, written);
   const people = await members(db.workspace_id);

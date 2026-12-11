@@ -23,7 +23,7 @@ import { PAGE_REMINDERS_CHANGED } from "@/modules/notifications/ui/page-reminder
 import { similarTasks } from "@/modules/tasks/task-search";
 import { repeatInText } from "@/modules/tasks/task-repeat-parse";
 import { draftDue } from "@/modules/tasks/task-draft-due";
-import { captureFieldKey, captureSearchKey, filterCaptureTargets, stepCaptureTarget } from "@/modules/capture/capture-target-keys";
+import { captureFieldKey, captureSearchKey, filterCaptureTargets, stepCaptureTarget } from "@/modules/tasks/capture-target-keys";
 import { quickReminder, reminderLocalDate } from "@/modules/tasks/task-reminder-parse";
 import type { TaskTarget, TaskTargetProblem } from "@/modules/tasks/my-task-target";
 import { DRAFT_CHIP } from "./task-classes";
