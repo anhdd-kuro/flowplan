@@ -1324,7 +1324,7 @@
       "to": [
         "tests/journal-empty-days.test.ts"
       ],
-      "note": "Fork-added tests or assertions (upstream's stay): d5cd418e9 refactor(journal): journal's SQL through the Drizzle query builder."
+      "note": "Fork-added tests or assertions (upstream's stay): d5cd418e9 refactor(journal): journal's SQL through the Drizzle query builder. Verify that background cleanup skips a PIN journal both before and after a personal unlock."
     },
     {
       "from": "tests/journal-empty-rule.test.ts",
@@ -1820,7 +1820,7 @@
       "to": [
         "tests/protected-pages.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Import the background lock check from page-locks."
     },
     {
       "from": "tests/publication-copy.test.ts",
@@ -4848,7 +4848,6 @@
     {
       "from": "modules/workflows/runner.ts",
       "names": [
-        "behindJournalPin",
         "mayObserve"
       ],
       "to": [
@@ -19027,6 +19026,16 @@
         "modules/ui/ui/tailwind.css"
       ],
       "note": "The shared admin table frame clips the lower corners and spaces responsive table cells in monitoring, push, limits, AI quotas and AI statistics."
+    },
+    {
+      "from": "modules/workflows/runner.ts",
+      "names": [
+        "behindJournalPin"
+      ],
+      "to": [
+        "modules/page-locks/lock-ancestors.ts"
+      ],
+      "note": "The background ancestry check uses Drizzle and lives with the page locks used by workflows, publishing and journal cleanup."
     }
   ]
 }

@@ -1515,6 +1515,13 @@
         "resizedWidths",
         "setColumnWidths"
       ]
+    },
+    {
+      "from": "modules/workflows/runner.ts",
+      "to": "modules/page-locks/lock-ancestors.ts",
+      "names": [
+        "behindJournalPin"
+      ]
     }
   ],
   "packages": [

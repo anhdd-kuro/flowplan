@@ -27,7 +27,7 @@ import type { Page } from "@/modules/shared/types";
 import { aiCompletedItems, completedLine, completedSection } from "@/modules/ai/journal-completed";
 import { completedValue } from "./journal-completed";
 import { evaluatePlaceholder, parseTemplate, valueText, type RenderScope } from "../placeholders";
-import { behindJournalPin } from "../runner";
+import { behindJournalPin } from "@/modules/page-locks/lock-ancestors";
 import { pageValue } from "./data";
 import { changeDocument, dueDay, pageLinkOf } from "./pages";
 import { dryRun, StepError, type NodeImpl, type NodeRun } from "./types";

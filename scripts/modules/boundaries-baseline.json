@@ -508,7 +508,6 @@
     "modules/journal/journal-completed.ts -> modules/study/study-stats.ts",
     "modules/journal/journal-summary.ts -> modules/ai/actions.ts",
     "modules/journal/journal-summary.ts -> modules/ai/insert.ts",
-    "modules/journal/journal-tidy.ts -> modules/workflows/runner.ts",
     "modules/journal/journal.ts -> modules/tasks/doc-tasks.ts",
     "modules/journal/journal.ts -> modules/workflows/hooks.ts",
     "modules/journal/ui/journal-ai-summary.tsx -> modules/ai/client.ts",

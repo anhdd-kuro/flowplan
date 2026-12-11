@@ -227,6 +227,22 @@ test("the daily run trashes empty days nobody opened, like the journal's own tid
   assert.equal(await trashed(ids["2026-11-03"]), false);
 });
 
+test("background tidying skips a PIN journal even after its creator unlocks it", async () => {
+  const date = "2026-11-04";
+  const { jid, ids } = await madeByWorkflow("PIN", date);
+  const now = Date.parse("2026-11-07T13:00:00Z");
+  await act({ action: "journal.lock", pageId: jid, pin: "471108" });
+  await act({ action: "journal.relock", pageId: jid });
+  await tidyEmptyJournalDays(now);
+  assert.equal(await trashed(ids[date]), false);
+  await act({ action: "journal.unlock", pageId: jid, pin: "471108" });
+  await tidyEmptyJournalDays(now);
+  assert.equal(await trashed(ids[date]), false);
+  await act({ action: "journal.lock", pageId: jid, pin: null, current: "471108" });
+  await tidyEmptyJournalDays(now);
+  assert.equal(await trashed(ids[date]), true);
+});
+
 test("the daily run keeps days with content, restored ones, ones with tasks done and the newest days", async () => {
   const { jid, ids } = await madeByWorkflow("kept", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13");
   await setHtml(ids["2026-11-09"], "<p>Etwas Eigenes</p>");
