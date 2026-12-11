@@ -1884,42 +1884,6 @@
       ]
     },
     {
-      "from": "modules/auth/security-events.ts",
-      "to": "modules/auth/security-recorder.ts",
-      "names": [
-        "SecurityEvent",
-        "SecurityInput",
-        "accountKey",
-        "addressHash",
-        "auditToSecurity",
-        "blockedAddress",
-        "blockedRequest",
-        "countryHeaderConfigured",
-        "dangerousHtml",
-        "invalidateSecurityBlocks",
-        "ipKey",
-        "maskSubject",
-        "networkOf",
-        "normalAddress",
-        "noteDangerousHtml",
-        "otlpHeaders",
-        "otlpLogsEndpoint",
-        "otlpRecord",
-        "requestContext",
-        "securityCounters",
-        "securityEvent",
-        "securityLogMode",
-        "securityLogRecord",
-        "securityRetentionDays",
-        "securityWritesSettled",
-        "subjectHash",
-        "sweepSecurityEvents"
-      ],
-      "importers": [
-        "modules/workflows/notices.ts"
-      ]
-    },
-    {
       "from": "modules/notebooks/ink-export.ts",
       "to": "modules/notebooks/ink-pictures.ts",
       "names": [
@@ -2214,6 +2178,66 @@
       ],
       "importers": [
         "modules/import-export/sheet-database-place.ts"
+      ]
+    },
+    {
+      "from": "modules/auth/security-events.ts",
+      "to": "modules/auth/security-recorder.ts",
+      "names": [
+        "SecurityEvent",
+        "SecurityInput",
+        "accountKey",
+        "addressHash",
+        "auditToSecurity",
+        "blockedAddress",
+        "blockedRequest",
+        "countryHeaderConfigured",
+        "dangerousHtml",
+        "invalidateSecurityBlocks",
+        "ipKey",
+        "maskSubject",
+        "networkOf",
+        "normalAddress",
+        "noteDangerousHtml",
+        "otlpHeaders",
+        "otlpLogsEndpoint",
+        "otlpRecord",
+        "requestContext",
+        "securityCounters",
+        "securityEvent",
+        "securityLogMode",
+        "securityLogRecord",
+        "securityRetentionDays",
+        "securityWritesSettled",
+        "subjectHash",
+        "sweepSecurityEvents"
+      ],
+      "importers": [
+        "modules/workflows/notices.ts",
+        "modules/auth/security-detect.ts"
+      ]
+    },
+    {
+      "from": "modules/auth/auth.ts",
+      "to": "modules/auth/admin-ids.ts",
+      "names": [
+        "adminGroup",
+        "adminUserIds"
+      ],
+      "importers": [
+        "modules/auth/security-detect.ts"
+      ]
+    },
+    {
+      "from": "modules/admin/admin-ops.ts",
+      "to": "modules/admin/ops-alerts.ts",
+      "names": [
+        "alertEvents",
+        "AlertEvent",
+        "sendSecurityAlert"
+      ],
+      "importers": [
+        "modules/auth/security-detect.ts"
       ]
     }
   ],

@@ -44,6 +44,7 @@ import { NOTIFICATION_CATEGORIES, notificationCategory, openApprovalOf, type Not
 import { encryptForDevice, plaintextJson, pushContent, relayConfig, relayTokenAad, sendBatched, sendToRelay, type RelayCategory, type RelayMessage, type RelayResult, type RelaySender } from "./push-relay";
 import { forEachAsync } from "@/modules/shared/each-async";
 import { workersPaused } from "@/modules/instance/instance-read-only";
+import { setPushDispatcher } from "./push-dispatch";
 const runtime = globalThis as unknown as {
   flowplanPushTimer?: ReturnType<typeof setInterval>;
   flowplanPushRun?: Promise<void>;
@@ -847,6 +848,10 @@ export function dispatchPush() {
       });
   return runtime.flowplanPushRun;
 }
+// Registered at load for the security detection rules, which call
+// through modules/notifications/push-dispatch.ts instead of importing
+// this file (see the slot's own note on queued delivery).
+setPushDispatcher(dispatchPush);
 export function startPushWorker() {
   if (runtime.flowplanPushTimer) return;
   runtime.flowplanPushTimer = setInterval(() => {
