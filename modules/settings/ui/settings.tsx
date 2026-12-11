@@ -16,7 +16,7 @@ import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { quotaPossible } from "@/modules/admin/limits-summary";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
-import { useAiQuota } from "@/modules/ai/ui/ai-quota";
+import { useAiQuota } from "@/modules/admin/ui/ai-quota";
 import { SettingsDetail, useSettingsRoute, type TileSummary } from "./shell";
 import { groupsOf, sectionDefs, type SectionDef } from "./registry";
 import { UserSettingsProvider, type UserSettingsProps } from "./user-context";

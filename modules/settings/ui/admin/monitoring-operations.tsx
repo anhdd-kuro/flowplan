@@ -7,7 +7,7 @@
 // the usage statistics with their danger zone.
 import { useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import type { MonitoringOperationsTab } from "@/modules/admin/admin-monitoring";
+import type { MonitoringOperationsTab } from "@/modules/admin-console/admin-monitoring";
 import type { SystemOverview } from "@/modules/admin/cluster/system";
 import type { OpsOverview, WorkerStatus } from "@/modules/admin/admin-ops";
 import { cn } from "@/modules/ui/cn";

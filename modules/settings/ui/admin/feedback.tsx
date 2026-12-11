@@ -1,6 +1,6 @@
 "use client";
 // Administration → Wartung & Hinweise → "Feedback geht an" (#846,
-// modules/admin/feedback-target.ts): where the Feedback entries of the help menu, the
+// modules/admin-console/feedback-target.ts): where the Feedback entries of the help menu, the
 // phone's "Mehr" sheet and the command palette lead – the Flowplan project
 // on GitHub, a form of this instance, or nowhere.
 import { useId } from "react";

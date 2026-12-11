@@ -1,5 +1,5 @@
 // Export / import of the limits and AI settings as one file
-// (modules/admin/limits-file.ts, Administration → Grenzen & Aufbewahrung → Export /
+// (modules/admin-console/limits-file.ts, Administration → Grenzen & Aufbewahrung → Export /
 // Import): the mapping of plans onto group limits, AI quota rules and model
 // rules, validation errors with their JSON paths, the dry run that writes
 // nothing, one transaction for all, idempotency, removeMissing, the export
@@ -21,9 +21,9 @@ const { instanceSettings } = await import("../modules/instance/instance-settings
 const { userLimitDetails } = await import("../modules/admin/user-limits");
 const { quotaRules, quotaSettings } = await import("../modules/ai/quota");
 const { modelRules } = await import("../modules/ai/model-policy");
-const { familyModel, allModel } = await import("../modules/admin/limits-file");
+const { familyModel, allModel } = await import("../modules/admin-console/limits-file");
 import type { Identity } from "../modules/shared/types";
-import type { LimitsImportResult } from "../modules/admin/limits-file";
+import type { LimitsImportResult } from "../modules/admin-console/limits-file";
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 async function person(name: string, groups: string[] = []): Promise<Identity> {
@@ -558,7 +558,7 @@ test("the media server for calls: callsMediaServer per plan (boolean or string),
 });
 
 // The export's text and what an import stores, pinned to the byte: the
-// queries behind them (modules/admin/limits-file.ts, user-limits.ts) moved
+// queries behind them (modules/admin-console/limits-file.ts, user-limits.ts) moved
 // to the query builder without changing either.
 test("byte-identical: the export text, a unit change's dry run and the stored rows", async () => {
   const wid = id(), other = id();

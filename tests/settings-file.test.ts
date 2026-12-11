@@ -1,4 +1,4 @@
-// The instance settings file (#447, modules/admin/settings-file.ts, Administration →
+// The instance settings file (#447, modules/admin-console/settings-file.ts, Administration →
 // Instanz → Einstellungen exportieren / importieren): the export without
 // secrets, the round trip without changes, a partial file that changes only
 // its values, secrets refused, strict validation with paths, one
@@ -22,7 +22,7 @@ const { quotaRules, quotaSettings } = await import("../modules/ai/quota");
 const { modelRules } = await import("../modules/ai/model-policy");
 const { saveSftpBackup, sftpBackupSettings } = await import("../modules/admin/sftp-backup");
 import type { Identity } from "../modules/shared/types";
-import type { SettingsImportResult } from "../modules/admin/settings-file";
+import type { SettingsImportResult } from "../modules/admin-console/settings-file";
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 async function person(name: string, groups: string[] = []): Promise<Identity> {
@@ -358,7 +358,7 @@ test("administrators only, never with an API token", async () => {
 });
 
 // What an import stores and the export after it, pinned to the byte: the
-// import's SQL (modules/admin/settings-file.ts, limits-file.ts) moved to the
+// import's SQL (modules/admin-console/settings-file.ts, limits-file.ts) moved to the
 // query builder without changing either.
 test("byte-identical: the rows an import with another unit stores, and the export after it", async () => {
   await run("INSERT INTO ai_quota_rules(scope,target,exempt,limits,after_model,after_kind,after_limits,updated_at) VALUES('group','dir:Alt',0,?,?,?,?,1)", JSON.stringify({ month: 9 }), MODELS.haiku, "anthropic", JSON.stringify({ month: 3 }));

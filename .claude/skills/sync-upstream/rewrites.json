@@ -552,6 +552,14 @@
       "note": "Fork-added tests or assertions (upstream's stay): d8390ab3d refactor(admin): instance operations, health alerts, banners, the restart history and the cluster queues use the Drizzle query builder."
     },
     {
+      "from": "tests/admin-start-glance.test.ts",
+      "names": [],
+      "to": [
+        "tests/admin-start-glance.test.ts"
+      ],
+      "note": "Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
+    },
+    {
       "from": "tests/affine-import.test.ts",
       "names": [],
       "to": [
@@ -1169,6 +1177,14 @@
       "note": "Fork-added tests or assertions (upstream's stay): 9b37a9954 refactor(auth): emergency access and the dead man's switch use the Drizzle query builder."
     },
     {
+      "from": "tests/encryption.test.ts",
+      "names": [],
+      "to": [
+        "tests/encryption.test.ts"
+      ],
+      "note": "Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
+    },
+    {
       "from": "tests/error-details.test.ts",
       "names": [],
       "to": [
@@ -1225,6 +1241,14 @@
       "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
     },
     {
+      "from": "tests/feature-mcp-tools.test.ts",
+      "names": [],
+      "to": [
+        "tests/feature-mcp-tools.test.ts"
+      ],
+      "note": "Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
+    },
+    {
       "from": "tests/feature-media.test.ts",
       "names": [],
       "to": [
@@ -1246,7 +1270,7 @@
       "to": [
         "tests/feedback.test.ts"
       ],
-      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan."
+      "note": "Fork setup (07582a060): the URLs it checks name the fork's repository anhdd-kuro/flowplan. Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
     },
     {
       "from": "tests/fuzz-api.test.ts",
@@ -1494,7 +1518,7 @@
       "to": [
         "tests/journal-export.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
     },
     {
       "from": "tests/journal-summary.test.ts",
@@ -1526,7 +1550,7 @@
       "to": [
         "tests/limits-file.test.ts"
       ],
-      "note": "Fork-added tests or assertions (upstream's stay): 1af670991 fix(tests): limits-file golden names the host time zone <tz>; aab903115 refactor(admin): user and group limits, the limits and settings files, scheduled Markdown export and feedback target use the Drizzle query builder."
+      "note": "Fork-added tests or assertions (upstream's stay): 1af670991 fix(tests): limits-file golden names the host time zone <tz>; aab903115 refactor(admin): user and group limits, the limits and settings files, scheduled Markdown export and feedback target use the Drizzle query builder. Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
     },
     {
       "from": "tests/list-indent.test.ts",
@@ -1558,7 +1582,7 @@
       "to": [
         "tests/markdown-git-export.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
     },
     {
       "from": "tests/markdown-source.test.ts",
@@ -1673,6 +1697,14 @@
       "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
     },
     {
+      "from": "tests/metrics.test.ts",
+      "names": [],
+      "to": [
+        "tests/metrics.test.ts"
+      ],
+      "note": "Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
+    },
+    {
       "from": "tests/migration-glossary.test.ts",
       "names": [],
       "to": [
@@ -1695,6 +1727,14 @@
         "tests/mobile-widgets.test.ts"
       ],
       "note": "Fork-added tests or assertions (upstream's stay): 13642d217 refactor(mobile): widgets, widget actions and quick capture use the Drizzle query builder."
+    },
+    {
+      "from": "tests/monitoring-views.test.ts",
+      "names": [],
+      "to": [
+        "tests/monitoring-views.test.ts"
+      ],
+      "note": "Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
     },
     {
       "from": "tests/move-page-dialog-record.test.ts",
@@ -2038,7 +2078,7 @@
       "to": [
         "tests/server-metrics.test.ts"
       ],
-      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages. The AI helpers are imported from their owning files."
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages. The AI helpers are imported from their owning files. Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
     },
     {
       "from": "tests/service-desk.test.ts",
@@ -2062,7 +2102,7 @@
       "to": [
         "tests/settings-file.test.ts"
       ],
-      "note": "Fork-added tests or assertions (upstream's stay): aab903115 refactor(admin): user and group limits, the limits and settings files, scheduled Markdown export and feedback target use the Drizzle query builder."
+      "note": "Fork-added tests or assertions (upstream's stay): aab903115 refactor(admin): user and group limits, the limits and settings files, scheduled Markdown export and feedback target use the Drizzle query builder. Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
     },
     {
       "from": "tests/settings-level.test.ts",
@@ -2071,6 +2111,14 @@
         "tests/settings-level.test.ts"
       ],
       "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is)."
+    },
+    {
+      "from": "tests/setup-restore.test.ts",
+      "names": [],
+      "to": [
+        "tests/setup-restore.test.ts"
+      ],
+      "note": "Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
     },
     {
       "from": "tests/share-canvas.test.ts",
@@ -2374,7 +2422,7 @@
       "to": [
         "tests/workspace-groups.test.ts"
       ],
-      "note": "Drizzle (72d1098f6): fork-added assertions extend upstream's: group usage also lists an SSO mapping without SCIM, and space access reports each group's member count. Fork-added tests or assertions (upstream's stay): 72d1098f6 refactor(workspaces): groups, invitation groups and invite links use the Drizzle query builder."
+      "note": "Drizzle (72d1098f6): fork-added assertions extend upstream's: group usage also lists an SSO mapping without SCIM, and space access reports each group's member count. Fork-added tests or assertions (upstream's stay): 72d1098f6 refactor(workspaces): groups, invitation groups and invite links use the Drizzle query builder. Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
     },
     {
       "from": "tests/workspace-live-client.test.ts",
@@ -2390,7 +2438,7 @@
       "to": [
         "tests/workspace-modules.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): 6eb632d51 refactor(feature-modules): the module's SQL is the Drizzle query builder."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Fork-added tests or assertions (upstream's stay): 6eb632d51 refactor(feature-modules): the module's SQL is the Drizzle query builder. Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
     },
     {
       "from": "tests/workspace-theme.test.ts",
@@ -8379,9 +8427,10 @@
         "commsPrometheus"
       ],
       "to": [
-        "modules/admin/comms-stats.ts"
+        "modules/admin/comms-stats.ts",
+        "modules/calls/call-stats-note.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (metrics_comms_day and metrics_calls_open in modules/admin/db-schema, the others in modules/platform/db-schema); commsLive's count() helper is gone (firstNumber, new); SUM(size) stays sql`sum(…)` so it keeps the driver's number. Raw: raise() and the metrics_calls_open upserts of noteCallChanged and noteIceReport (sql.greatest, dialect SQL). Port an upstream SQL change into the query; the column names are the SQL's. add is cut verbatim into modules/admin/comms-counters.ts (redirects.json) with noteTranscriptionSeconds; comms-stats.ts imports add, cd and COUNTERS back and re-exports noteTranscriptionSeconds for its remaining callers."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (metrics_comms_day and metrics_calls_open in modules/admin/db-schema, the others in modules/platform/db-schema); commsLive's count() helper is gone (firstNumber, new); SUM(size) stays sql`sum(…)` so it keeps the driver's number. Raw: raise() and the metrics_calls_open upserts of noteCallChanged and noteIceReport (sql.greatest, dialect SQL). Port an upstream SQL change into the query; the column names are the SQL's. add is cut verbatim into modules/admin/comms-counters.ts (redirects.json) with noteTranscriptionSeconds; comms-stats.ts imports add, cd and COUNTERS back and re-exports noteTranscriptionSeconds for its remaining callers. noteCallChanged is cut verbatim into modules/calls/call-stats-note.ts (redirects.json; it reads the guests' extra participants of calls, which admin must not import): its dynamic import of the extras is ./extras, firstNumber is exported for it."
     },
     {
       "from": "modules/admin/comms-stats.ts",
@@ -8394,7 +8443,7 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (metrics_comms_day in modules/admin/db-schema). Port an upstream SQL change into the query; the column names are the SQL's. Cut verbatim out of modules/admin/comms-stats.ts into modules/admin/comms-counters.ts (redirects.json), with noteTranscriptionSeconds; comms-stats.ts imports add back and re-exports noteTranscriptionSeconds, and modules/transcription/transcription-quota.ts imports noteTranscriptionSeconds from the leaf (dynamically, as before)."
     },
     {
-      "from": "modules/admin/recommendations-data.ts",
+      "from": "modules/admin-console/recommendations-data.ts",
       "names": [
         "recommendationState",
         "saveState",
@@ -8402,7 +8451,7 @@
         "callsSwitchedOn"
       ],
       "to": [
-        "modules/admin/recommendations-data.ts"
+        "modules/admin-console/recommendations-data.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -8528,7 +8577,7 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); count() takes a table and a where clause. Raw: databaseVersion (catalog functions current_setting, sqlite_version). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
-      "from": "modules/admin/admin-monitoring.ts",
+      "from": "modules/admin-console/admin-monitoring.ts",
       "names": [
         "activeSince",
         "events",
@@ -8542,7 +8591,7 @@
         "signinsGlance"
       ],
       "to": [
-        "modules/admin/admin-monitoring.ts"
+        "modules/admin-console/admin-monitoring.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ops_alerts and restart_events in modules/admin/db-schema, the others in modules/platform/db-schema); count is gone (countOf, new); MEDIA is SQL fragments with literal LIKE patterns; the hour bucket (eventHour) is literal SQL so GROUP BY and ORDER BY can repeat it. Raw: databaseReachable's SELECT 1 (a connection check, no table). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -8633,7 +8682,7 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); SUMs stay sql`sum(…)` (numbers, not Drizzle's text). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. userBytes, storedUserLimits and groupLimitRules run userFigures, ownLimits and groupLimitRows, prepared once (a hot path, #675). Group row reads and admin edits share normalizeGroupLimits with catalogue imports."
     },
     {
-      "from": "modules/admin/limits-file.ts",
+      "from": "modules/admin-console/limits-file.ts",
       "names": [
         "parseGroup",
         "storedConversion",
@@ -8645,18 +8694,18 @@
         "normLimits"
       ],
       "to": [
-        "modules/admin/limits-file.ts",
+        "modules/admin-console/limits-file.ts",
         "modules/admin/user-limits.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the import upserts of group_limits, ai_quota_rules and ai_model_rules keep excluded.* in sql``. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. The import compares and stores group limits using the group-limit owner’s normalization and upsert."
     },
     {
-      "from": "modules/admin/settings-file.ts",
+      "from": "modules/admin-console/settings-file.ts",
       "names": [
         "applyAi"
       ],
       "to": [
-        "modules/admin/settings-file.ts"
+        "modules/admin-console/settings-file.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the rule read selects scope and target only. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -8671,18 +8720,19 @@
         "runMarkdownExports"
       ],
       "to": [
-        "modules/admin/scheduled-markdown-export.ts"
+        "modules/admin/scheduled-markdown-export.ts",
+        "modules/import-export/scheduled-markdown-export-run.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: SELECT * FROM pages in exportablePages (whole rows go to pageRole) and SELECT * FROM users in exporter (the row becomes an Identity). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: SELECT * FROM pages in exportablePages (whole rows go to pageRole) and SELECT * FROM users in exporter (the row becomes an Identity). Port an upstream SQL change into the query; the column names are the SQL's. Layers (admin upward edges): exportablePages, runMarkdownExports and the exporter, listBucket and zipName helpers now live in modules/import-export/scheduled-markdown-export-run.ts; state, store, setMarkdownExport and markdownExportStatus stay in the admin file."
     },
     {
-      "from": "modules/admin/feedback-target.ts",
+      "from": "modules/admin-console/feedback-target.ts",
       "names": [
         "resolveForm",
         "feedbackStatus"
       ],
       "to": [
-        "modules/admin/feedback-target.ts"
+        "modules/admin-console/feedback-target.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: SELECT * FROM pages in resolveForm (a whole Page is returned) and p.* in feedbackFormChoices (goes to pageRole). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -11497,7 +11547,7 @@
         "modules/ai/ui/ai-database.tsx",
         "modules/ai/ui/ai-model-choice.tsx",
         "modules/ai/ui/ai-plan.tsx",
-        "modules/ai/ui/ai-quota.tsx",
+        "modules/admin/ui/ai-quota.tsx",
         "modules/ai/ui/ai-settings.tsx",
         "modules/ai/ui/ai-summary.tsx",
         "modules/ai/ui/ai-title-suggest.tsx",
@@ -11523,7 +11573,7 @@
         "modules/ai/ui/ai-database.tsx",
         "modules/ai/ui/ai-model-choice.tsx",
         "modules/ai/ui/ai-plan.tsx",
-        "modules/ai/ui/ai-quota.tsx",
+        "modules/admin/ui/ai-quota.tsx",
         "modules/ai/ui/ai-settings.tsx",
         "modules/ai/ui/ai-summary.tsx",
         "modules/ai/ui/ai-title-suggest.tsx",
@@ -12346,6 +12396,14 @@
         "modules/issues/issue-connections.ts"
       ],
       "note": "Untangle: the dialog's types are the server's (IssueSyncConfig of issue-sync-config.ts, MapState of issue-connections.ts, type imports)."
+    },
+    {
+      "from": "tests/browser/limits-file.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/limits-file.spec.ts"
+      ],
+      "note": "Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
     },
     {
       "from": "tests/browser/meeting-block-ui.spec.ts",
@@ -17208,6 +17266,14 @@
       "note": "Landscape without the sidebar: a tap right after page.goto can come before the workspace has hydrated and reach no handler (CI: the drawer stayed at -390, the sidebar did not collapse, the drag found the drawer closed); the spec first waits for hydrated() (__flowplanWorkspaceRenders of the e2e build), as upstream's database-drop.spec.ts does. Upstream's expectations stay."
     },
     {
+      "from": "tests/browser/settings-file.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/settings-file.spec.ts"
+      ],
+      "note": "Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
+    },
+    {
       "from": "tests/browser/sidebar-and-records.spec.ts",
       "names": [],
       "to": [
@@ -17550,6 +17616,14 @@
         "modules/ai/settings.ts"
       ],
       "note": "Both save paths share nextKey for endpoint binding, sealing and audit outcomes."
+    },
+    {
+      "from": "tests/ai-model-choice.test.ts",
+      "names": [],
+      "to": [
+        "tests/ai-model-choice.test.ts"
+      ],
+      "note": "Layers (admin upward edges): imports follow the files cut out of admin, now in modules/admin-console, modules/import-export/scheduled-markdown-export-run.ts and modules/api/instance-duties.ts."
     },
     {
       "from": "tests/ai-model-policy.test.ts",

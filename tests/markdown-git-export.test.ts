@@ -12,7 +12,8 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { exportMarkdown } = await import("../modules/import-export/markdown-export");
-const { setMarkdownExport, runMarkdownExports, markdownExportStatus, exportablePages } = await import("../modules/admin/scheduled-markdown-export");
+const { setMarkdownExport, markdownExportStatus } = await import("../modules/admin/scheduled-markdown-export");
+const { runMarkdownExports, exportablePages } = await import("../modules/import-export/scheduled-markdown-export-run");
 const { readExportZip } = await import("./helpers/read-export-zip");
 const { enterContentLocale } = await import("../modules/platform/content-locale");
 // German texts expected: content outside of a request in German, not in the default language.

@@ -42,7 +42,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { saveInstanceSettings, instanceSettings } = await import("../modules/instance/instance-settings");
 const { FEATURE_BLOCKS } = await import("../modules/feature-modules/feature-blocks");
 const { handleMcpMessage, mcpToolNames } = await import("../modules/mcp/mcp");
-const { importSettingsFile } = await import("../modules/admin/settings-file");
+const { importSettingsFile } = await import("../modules/admin-console/settings-file");
 const { decodeSetupConfig, setupCodeOf } = await import("../modules/feature-modules/feature-assistant/setup-link");
 const { withContentLocale } = await import("../modules/platform/content-locale");
 

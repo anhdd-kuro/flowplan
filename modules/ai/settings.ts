@@ -59,7 +59,7 @@ export function costOf(prices: AiPrice[], model: string, tokensIn: number, token
 // How capable a model counts: its price for a million tokens in and out,
 // -1 without one (unpriced below priced).
 export const priceRank = (prices: AiPrice[], model: string) => costOf(prices, model, 1e6, 1e6) ?? -1;
-// Also the shape of the instance settings file's "ai" section (modules/admin/settings-file.ts).
+// Also the shape of the instance settings file's "ai" section (modules/admin-console/settings-file.ts).
 export const aiInstanceSchema = z.object({
   enabled: z.boolean(),
   provider: aiProviderSchema.nullable(),

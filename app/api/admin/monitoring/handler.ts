@@ -1,6 +1,6 @@
-// Administration → Überwachung (modules/admin/admin-monitoring.ts): the dashboard,
+// Administration → Überwachung (modules/admin-console/admin-monitoring.ts): the dashboard,
 // polled while the page is open. `?view=live` answers only the live panels
-// of the settings' start page (modules/admin/admin-monitoring.ts monitoringStart), `?view=ai`
+// of the settings' start page (modules/admin-console/admin-monitoring.ts monitoringStart), `?view=ai`
 // the AI statistics (`&days=7|30|90`, per person too), `?view=errors` the
 // error details (modules/platform/error-details.ts, with `range` for the counts and
 // trend), `?view=upstream` the failures of third-party services counted
@@ -10,7 +10,7 @@
 // the statistics of chat and calls (modules/admin/comms-stats.ts – live numbers,
 // health of media server, TURN and Whisper, history per day, week or
 // month; numbers only); `?view=overview|usage|security|operations` one tab
-// of the dashboard with only what it shows (modules/admin/admin-monitoring.ts
+// of the dashboard with only what it shows (modules/admin-console/admin-monitoring.ts
 // monitoringViewFor; without `view` the whole dashboard, which
 // flowplan-admin reads); `?range=1h|24h|7d` picks the request chart's span. POST switches the usage statistics on or
 // off (`metrics.save`), deletes them (`metrics.clear`) or the error
@@ -32,9 +32,9 @@ import { HttpError } from "@/modules/platform/http-error";
 import { audit } from "@/modules/platform/db";
 import { withRequestLocale } from "@/modules/platform/content-locale";
 import { requireOpsAdmin } from "@/modules/admin/admin-ops";
-import { forgetMonitoringGlance, monitoringLive, monitoringOverview, monitoringStart, monitoringViewFor, MONITORING_VIEWS, type MonitoringView } from "@/modules/admin/admin-monitoring";
+import { forgetMonitoringGlance, monitoringLive, monitoringOverview, monitoringStart, monitoringViewFor, MONITORING_VIEWS, type MonitoringView } from "@/modules/admin-console/admin-monitoring";
 import { aiStatistics } from "@/modules/ai/ai-statistics";
-import { applyRecommendationAction, recommendationAction, recommendations } from "@/modules/admin/recommendations-data";
+import { applyRecommendationAction, recommendationAction, recommendations } from "@/modules/admin-console/recommendations-data";
 import { clearMetrics, metricsSetting, resetAiPing, saveMetricsSetting, REQUEST_RANGES, type RequestRange } from "@/modules/admin/metrics";
 import { updateStatus } from "@/modules/admin/update-check";
 import { warmPushChecks } from "@/modules/notifications/push-status";
@@ -109,7 +109,7 @@ export const POST = withRequestLocale(async (req: Request) => {
     const user = await admin();
     const raw = await req.json().catch(() => ({}));
     // Recommendations: hide, remind in 30 days, bring back, thresholds and
-    // rules switched off (modules/admin/recommendations-data.ts).
+    // rules switched off (modules/admin-console/recommendations-data.ts).
     if (typeof raw?.action === "string" && raw.action.startsWith("recommendation")) {
       const input = recommendationAction.parse(raw);
       await applyRecommendationAction(input);

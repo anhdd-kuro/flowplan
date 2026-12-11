@@ -1,6 +1,6 @@
 "use client";
 // Administration → Instanz → Einstellungen exportieren / importieren (#447):
-// the instance settings file (modules/admin/settings-file.ts) – instance, AI and
+// the instance settings file (modules/admin-console/settings-file.ts) – instance, AI and
 // limits in one JSON file without secrets. Export, paste or open a file,
 // "Prüfen" lists every change and every error, "Übernehmen" applies them
 // all at once. Built like the limits file (./limits-file.tsx) and shares
@@ -12,7 +12,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { useAdminData } from "../admin-context";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import type { SecretPath, SettingsChange, SettingsImportResult, SettingsIssue } from "@/modules/admin/settings-file";
+import type { SecretPath, SettingsChange, SettingsImportResult, SettingsIssue } from "@/modules/admin-console/settings-file";
 import { changeText, issueText } from "./limits-file";
 
 type T = ReturnType<typeof useT>;

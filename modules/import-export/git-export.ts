@@ -41,25 +41,10 @@ import { syncMetaFromFrontmatter } from "@/modules/documents/page-properties-ser
 import { importMarkdownRecords } from "./markdown-records";
 import type { Identity } from "@/modules/shared/types";
 import { readMarkdownExport } from "./markdown-export";
+import { gitConfig, type GitConfig, type GitRun } from "@/modules/instance/git-export-config";
 
-export type GitConfig = { url: string; branch: string; username: string; token: string; importChanges: boolean };
-export function gitConfig(): GitConfig | null {
-  const url = process.env.EXPORT_GIT_URL?.trim();
-  if (!url) return null;
-  // Plain http only for tests against a local server, never in production.
-  const scheme = process.env.FLOWPLAN_GIT_ALLOW_HTTP === "1" && process.env.NODE_ENV !== "production" ? "https?" : "https";
-  if (!new RegExp(`^${scheme}:\\/\\/[^\\s/@]+(\\/[^\\s]*)?$`).test(url)) throw new Error("EXPORT_GIT_URL muss eine https-Adresse ohne Zugangsdaten sein.");
-  return {
-    url,
-    branch: process.env.EXPORT_GIT_BRANCH?.trim() || "main",
-    username: process.env.EXPORT_GIT_USERNAME?.trim() || "flowplan",
-    token: process.env.EXPORT_GIT_TOKEN || "",
-    importChanges: process.env.EXPORT_GIT_IMPORT === "true",
-  };
-}
-
+// The configuration (GitConfig, gitConfig, GitRun) is in modules/instance/git-export-config.ts.
 const dir = () => resolve(process.env.FLOWPLAN_DATA_DIR || "./data", "git-export");
-export type GitRun = { at: number; commit: string | null; pushed: boolean; imported: number; error: string | null };
 
 const prepare = (config: GitConfig) => prepareRepo({ ...config, dir: dir() });
 

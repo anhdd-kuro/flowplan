@@ -21,12 +21,11 @@ import { instanceStateTable } from "@/modules/platform/db-schema/instance-state"
 import { storageQueueTable } from "@/modules/platform/db-schema/storage-queue";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { bucketFetch, storageConfig } from "@/modules/platform/storage";
-import { lastMarkdownExport, runMarkdownExports } from "./scheduled-markdown-export";
+import { lastMarkdownExport } from "./scheduled-markdown-export";
 import { encryptionEnabled } from "@/modules/platform/encryption";
 import { backupName, beyondKeep, copyPath, databaseCopy } from "./backup-copy";
 import { DELETED_UPLOADS, oldestBackup, parseDeleted, purgeable } from "@/modules/platform/deleted-uploads";
 import { sendToSftp, sftpBackupActive, sftpBackupStatus } from "./sftp-backup";
-import { runDueSpaceGitExports } from "@/modules/import-export/space-git-export";
 import { firstAccount } from "@/modules/auth/local-auth";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
@@ -201,8 +200,12 @@ export async function scheduledBackupStatus() {
 }
 
 const runtime = globalThis as unknown as { flowplanBackupTimer?: ReturnType<typeof setInterval>; flowplanBackupBusy?: boolean };
+// What a backup round runs after the backup, from the features above admin: the
+// readable Markdown copy and the Git export of spaces (modules/api/instance-duties.ts,
+// which instrumentation.ts passes in).
+export type BackupFollowUps = { markdownExports: () => Promise<unknown>; spaceGitExports: () => Promise<unknown> };
 // Checks every 10 minutes whether the next backup is due.
-export function startBackupWorker() {
+export function startBackupWorker(followUps: BackupFollowUps) {
   if (runtime.flowplanBackupTimer) return;
   const backupDue = async () => {
     const status = await scheduledBackupStatus();
@@ -234,11 +237,11 @@ export function startBackupWorker() {
         // a day also with hourly backups.
         const exported = await lastMarkdownExport();
         if (!exported || Date.now() - exported >= DAY_MS - 30 * 60_000)
-          await runMarkdownExports().catch((error) => console.error("Markdown export failed", error));
+          await followUps.markdownExports().catch((error) => console.error("Markdown export failed", error));
       }
       // The Git export of spaces whose interval has passed, also when
-      // backups are off (modules/import-export/space-git-export.ts).
-      await runDueSpaceGitExports().catch((error) => console.error("Space Git export failed", error));
+      // backups are off (modules/import-export/space-git-export.ts, via followUps).
+      await followUps.spaceGitExports().catch((error) => console.error("Space Git export failed", error));
     } catch (error) {
       // Nothing here may become an unhandled rejection of the interval.
       console.error("Scheduled backup check failed", error);

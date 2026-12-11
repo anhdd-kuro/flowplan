@@ -1300,7 +1300,7 @@ Webhook-Limits, Benachrichtigungen ≤ 50 Empfänger je Schritt),
 Datenbankwachstum (Ausgabegrößen, Laufanzahl, Aufbewahrung) und
 Fremdlast (HTTP-Rate je Workflow 60/min, je Host 120/min instanzweit).
 Höchstens 100 aktive Workflows je Arbeitsbereich. Das Admin-Monitoring
-(`modules/admin/admin-monitoring.ts`) zeigt Läufe/min, Warteschlangenlänge, älteste
+(`modules/admin-console/admin-monitoring.ts`) zeigt Läufe/min, Warteschlangenlänge, älteste
 fällige Schritte, Fehlerquote, KI-Tokens der Workflows.
 
 ---

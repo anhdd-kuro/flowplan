@@ -1,5 +1,5 @@
 import { Megaphone, PaperPlaneTilt } from "@phosphor-icons/react";
-import type { MonitoringEvent } from "@/modules/admin/admin-monitoring";
+import type { MonitoringEvent } from "@/modules/admin-console/admin-monitoring";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { cn } from "@/modules/ui/cn";
 import { ago, dateTime } from "./monitoring-format";

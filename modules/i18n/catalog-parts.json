@@ -106,6 +106,9 @@
    "admin",
    "shared"
   ],
+  "modules/admin/ui/ai-quota.tsx": [
+   "admin"
+  ],
   "modules/admin/ui/encryption-settings.tsx": [
    "admin",
    "shared"
@@ -180,9 +183,6 @@
    "shared"
   ],
   "modules/ai/ui/ai-quota-bars.tsx": [
-   "ai"
-  ],
-  "modules/ai/ui/ai-quota.tsx": [
    "ai"
   ],
   "modules/ai/ui/ai-settings.tsx": [
@@ -15929,6 +15929,7 @@
    "+ {0} from group {1}",
    "1 feature hidden for you.",
    "AI answers in the writing assistant, to questions, in databases and for handwriting took p95 {0} ({1} requests in the last 7 days; summaries, plans and other long tasks not counted).",
+   "AI quota used up ({0}) – available again from {1}.",
    "Access key ID",
    "Accounts, permissions and administration",
    "Active forms",
@@ -16050,6 +16051,7 @@
    "then goes on with {0}",
    "then goes on with {0} – used up as well {1}",
    "then goes on with {0} – {1}",
+   "{0} % of the AI quota left ({1}).",
    "{0} accounts, {1} workspaces, {2} pages, {3} files.",
    "{0} default",
    "{0} features hidden for you.",
@@ -16067,6 +16069,7 @@
    "{0} tokens left {1}",
    "{0} {1} of {2}",
    "{0} {1} · unlimited",
+   "{0} · whole instance",
    "{0} · {1} days"
   ],
   "ai": [
@@ -16084,7 +16087,6 @@
    "AI is answering …",
    "AI on",
    "AI property · not computed yet",
-   "AI quota used up ({0}) – available again from {1}.",
    "AI settings of the instance",
    "AI through the server is not available in the demo.",
    "AI · {0} · no inputs",
@@ -16418,7 +16420,6 @@
    "turned off in Settings (Apple Intelligence & Siri)",
    "under “{0}”",
    "your own",
-   "{0} % of the AI quota left ({1}).",
    "{0} actions run.",
    "{0} chunks from {1} pages and records · {2} MB",
    "{0} chunks from {1} pages and records · {2} MB · {3} waiting",
@@ -16432,7 +16433,6 @@
    "{0} selected people",
    "{0} steps",
    "{0} suggested changes are in the page – accept or reject each there.",
-   "{0} · whole instance",
    "{Content}",
    "“Selected”: enable per person under",
    "“{0}” and sub-pages",

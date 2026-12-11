@@ -2,7 +2,7 @@
 // still plain, and what leaves the server unencrypted regardless.
 import { encryptionKeyStatus } from "@/modules/platform/encryption";
 import { encryptExistingObjects, storageConfig, storageEncryption } from "@/modules/platform/storage";
-import { gitConfig } from "@/modules/import-export/git-export";
+import { gitConfig } from "@/modules/instance/git-export-config";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
 

@@ -2,7 +2,7 @@
 // single container or cluster, the database (kind, version, pool), Redis,
 // the object storage, the instances alive, the leader and what the
 // distributed queues hold. Part of the monitoring overview
-// (modules/admin/admin-monitoring.ts); no secrets (hosts only, no credentials).
+// (modules/admin-console/admin-monitoring.ts); no secrets (hosts only, no credentials).
 import { and, count as countRows, eq, gt, isNull, lt, lte, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { one } from "@/modules/platform/db";

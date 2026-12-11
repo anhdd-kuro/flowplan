@@ -187,7 +187,7 @@ Planned: `settings/webhooks` (Webhooks out of `api`).
   figure, a sparkline or a meter (`TileSummary.value/valueLabel/spark/meter`,
   series from `adminSummary().charts`).
 - `#settings/instance/monitoring` is the full dashboard (`modules/settings/ui/admin/monitoring.tsx`,
-  data from `modules/admin/admin-monitoring.ts`): health, KPIs, charts, queues, events
+  data from `modules/admin-console/admin-monitoring.ts`): health, KPIs, charts, queues, events
   with filters, quick actions, workers, alerts by webhook and the
   statistics switch.
 - `#settings/instance/push` (`modules/settings/ui/admin/push.tsx`, `/api/admin/push`,

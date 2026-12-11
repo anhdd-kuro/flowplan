@@ -238,7 +238,7 @@ test("AI latency for the recommendations: comparable features only, p95 and coun
 });
 
 test("recommendations: gathered and cached, hidden while they apply, snoozed 30 days, rules switched off", async () => {
-  const data = await import("../modules/admin/recommendations-data");
+  const data = await import("../modules/admin-console/recommendations-data");
   const now = Date.now();
   // No SMTP in the test instance: the mail tip applies.
   const first = await data.recommendations(now, true);

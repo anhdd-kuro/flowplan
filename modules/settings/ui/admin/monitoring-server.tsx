@@ -9,7 +9,7 @@
 // Data: modules/platform/server-metrics.ts and modules/admin/metrics.ts routeStats (with the
 // dashboard's answer, /api/admin/monitoring).
 import { monitoringCardBody } from "./monitoring-card-body";
-import type { MonitoringServer } from "@/modules/admin/admin-monitoring";
+import type { MonitoringServer } from "@/modules/admin-console/admin-monitoring";
 import type { CpuArea, ProcessMemory } from "@/modules/platform/server-metrics";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { ChartTable, Legend, LineChart } from "@/modules/ui/ui/charts";

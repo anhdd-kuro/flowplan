@@ -57,6 +57,7 @@ import { metricsCallsOpenTable } from "./db-schema/metrics-calls-open";
 import { add, cd, COUNTERS, type Counter } from "./comms-counters";
 import { localDay, metricsEnabled, metricsSetting } from "./metrics";
 import { requireOpsAdmin } from "./ops-admin";
+import { STALE_MS } from "@/modules/shared/call-stale";
 import type { Identity } from "@/modules/shared/types";
 
 const MINUTE = 60_000,
@@ -68,7 +69,7 @@ export { noteTranscriptionSeconds } from "./comms-counters";
 const open = metricsCallsOpenTable,
   calls = callsTable;
 // The first number of a one-row read (COUNT, SUM), 0 for none or NULL.
-const firstNumber = async (rows: Promise<{ n: unknown }[]>) => Number((await rows)[0]?.n || 0);
+export const firstNumber = async (rows: Promise<{ n: unknown }[]>) => Number((await rows)[0]?.n || 0);
 
 // Raises the day's maxima (peaks, recordings refreshed from their table).
 // Raw: sql.greatest is dialect SQL (MAX on SQLite, greatest on PostgreSQL).
@@ -85,26 +86,6 @@ async function raise(day: string, values: Partial<Record<"peak_calls" | "peak_pe
 /* ---------- Counting ---------- */
 
 type OpenRow = { call_id: string; started_at: number; seen_at: number; peak_people: number; peak_guests: number; media_server: number | null; captions: number; ice: number; relay: number };
-
-// After every change of a call (modules/calls/call-features.ts): its largest
-// size so far and captions; at its end it is counted.
-export async function noteCallChanged(row: { id: string; started_at: number; captions?: string | null }, ended: boolean, now = Date.now()) {
-  if (!metricsEnabled()) return;
-  if (ended) return void (await finishCall(row.id, now));
-  const members = await firstNumber(orm.select({ n: count() }).from(callMembersTable).where(eq(callMembersTable.call_id, row.id)));
-  const { extraParticipants } = await import("@/modules/calls/extras");
-  const guests = (await extraParticipants(row.id).catch(() => [])).length;
-  // Raw: sql.greatest is dialect SQL (MAX on SQLite, greatest on PostgreSQL).
-  await run(
-    `INSERT INTO metrics_calls_open(call_id,started_at,seen_at,peak_people,peak_guests,captions) VALUES(?,?,?,?,?,?) ON CONFLICT(call_id) DO UPDATE SET seen_at=excluded.seen_at,peak_people=${sql.greatest("metrics_calls_open.peak_people", "excluded.peak_people")},peak_guests=${sql.greatest("metrics_calls_open.peak_guests", "excluded.peak_guests")},captions=${sql.greatest("metrics_calls_open.captions", "excluded.captions")}`,
-    row.id,
-    Number(row.started_at) || now,
-    now,
-    members + guests,
-    guests,
-    row.captions ? 1 : 0,
-  );
-}
 
 // Counts a call that ended at `end` – once: only who removes its open row.
 // A call without one (the statistics were switched on while it ran) is
@@ -217,7 +198,6 @@ async function liveCalls(now: number) {
   const running = await firstNumber(orm.select({ n: count() }).from(calls));
   if (!running) return { calls: 0, people: 0, guests: 0 };
   const members = await firstNumber(orm.select({ n: count() }).from(callMembersTable));
-  const { STALE_MS } = await import("@/modules/calls/media-schema");
   const g = schedGuestsTable;
   const guests = await firstNumber(
     orm

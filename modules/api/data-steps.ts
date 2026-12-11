@@ -185,7 +185,7 @@ async function incidentNoticeWording() {
 }
 
 // Schema 138 (#538): a plan's aiModels "all" was stored as the instance's
-// most capable model (modules/admin/limits-file.ts allModel) – now it means "up to
+// most capable model (modules/admin-console/limits-file.ts allModel) – now it means "up to
 // that model, your choice". Rules of directory groups (the plans) for the
 // instance's provider whose model is that one get the mark; rules of
 // workspace groups, roles and people stay as they are (set by hand).

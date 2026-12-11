@@ -1,10 +1,10 @@
 "use client";
 // The AI quota's bars (#382): one per period with what is left and when it
-// resets (GET /api/ai/quota, modules/ai/ui/ai-quota.tsx). Shown under
+// resets (GET /api/ai/quota, modules/admin/ui/ai-quota.tsx). Shown under
 // Settings → Speicher & KI (modules/settings/ui/user/usage.tsx).
 import { useT } from "@/modules/i18n/ui/i18n";
 import { quotaShare, type QuotaPeriodState, type QuotaStatus } from "@/modules/shared/quota-shared";
-import { formatQuotaAmount, periodLabel, resetText } from "./ai-quota";
+import { formatQuotaAmount, periodLabel, resetText } from "@/modules/admin/ui/ai-quota";
 
 export function QuotaBarList({ status: s, periods }: { status: QuotaStatus; periods: QuotaPeriodState[] }) {
   const t = useT();

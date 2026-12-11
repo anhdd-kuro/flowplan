@@ -36,7 +36,6 @@ import { instanceAiSettings } from "@/modules/ai/settings";
 import { anonymousBytesToday } from "@/modules/platform/anonymous-budget";
 import { sealSecret } from "@/modules/platform/secret-box";
 import { sweepSecurityEvents } from "@/modules/auth/security-events";
-import { sweepPendingDomains } from "@/modules/publishing/custom-domains";
 import { openWebhookUrl } from "@/modules/platform/sealed-values";
 import { mapAsync } from "@/modules/shared/each-async";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
@@ -401,9 +400,13 @@ export async function sendTestAlert(actorId: string) {
 /* ---------- Worker ---------- */
 
 const runtime = globalThis as unknown as { flowplanOpsTimer?: ReturnType<typeof setInterval>; flowplanOpsSwept?: number };
+// What the features above admin sweep with the leader's duties (custom domains,
+// abandoned imports, print views, spam protection of forms): the list is
+// modules/api/instance-duties.ts, which instrumentation.ts passes in.
+export type OpsSweep = (now: number) => Promise<unknown>;
 // Every ten minutes: counters written, health alerts checked; once a day the
 // old counters go.
-export function startOpsWorker() {
+export function startOpsWorker(featureSweeps: readonly OpsSweep[]) {
   if (runtime.flowplanOpsTimer) return;
   const tick = async () => {
     const now = Date.now();
@@ -414,20 +417,13 @@ export function startOpsWorker() {
       try {
         // Idempotency keys live 24 hours (modules/platform/idempotency.ts).
         await sweepIdempotencyKeys(now);
-        // Custom domains left unverified for a week (modules/publishing/custom-domains.ts).
-        await sweepPendingDomains(now);
         // Shared short-lived state: outcomes of background jobs past their
         // hour, expired print views and their staged copies.
         await (await import("@/modules/platform/background-jobs")).sweepBackgroundJobs(now);
-        // What imports interrupted by the end of their process made
-        // (modules/import-export/importers/batches.ts).
-        await (await import("@/modules/import-export/importers/batches")).sweepAbandonedImports(now);
-        await (await import("@/modules/import-export/print-snapshots")).sweepPrintSnapshots(now, { orphans: true });
         // Requests for someone after 30 days, with their notifications (#528).
         await (await import("@/modules/workspaces/share-requests")).sweepShareRequests(now);
-        // Spam protection of anonymous forms (#847): used challenges,
-        // senders past their ten minutes, counters past their week.
-        await (await import("@/modules/forms/form-protection")).sweepFormProtection(now);
+        // The features' own sweeps, in the order of the list (modules/api/instance-duties.ts).
+        for (const sweep of featureSweeps) await sweep(now);
         if (now - (runtime.flowplanOpsSwept ?? 0) >= DAY) {
           await sweepOpsEvents(now);
           // Security events after their retention (modules/auth/security-events.ts).

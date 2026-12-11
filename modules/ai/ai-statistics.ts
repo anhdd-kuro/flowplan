@@ -130,7 +130,7 @@ export async function aiStatistics(now = Date.now(), days = 30, people = true) {
 export type AiStatistics = Awaited<ReturnType<typeof aiStatistics>>;
 
 // The response times of the requests of some features over the last days
-// (the recommendation "KI antwortet langsam", modules/admin/recommendations-data.ts):
+// (the recommendation "KI antwortet langsam", modules/admin-console/recommendations-data.ts):
 // the day histograms of those features merged, so the p95 and the count
 // cover the same requests of the same days. `requests` counts the timed
 // requests – the sample the p95 is taken from.

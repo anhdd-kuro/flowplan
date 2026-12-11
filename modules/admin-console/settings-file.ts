@@ -23,7 +23,7 @@
 //                                    choice?: true ("up to this model, your choice", #538),
 //                                    default?: "smallest"|"largest" (with choice: the
 //                                    members' default; absent = "largest") }] },
-//     "limits":   { the limits file, version 1, unchanged (modules/admin/limits-file.ts) } }
+//     "limits":   { the limits file, version 1, unchanged (modules/admin-console/limits-file.ts) } }
 //
 // Secrets are never in the file: where one belongs, the file says only
 // whether it is set ({"set": true}). A secret's value in its place is an
@@ -64,13 +64,13 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { instanceSettings, instanceSettingsSchema, saveInstanceSettings, type InstanceSettings } from "@/modules/instance/instance-settings";
-import { instanceSettingsChanged } from "./instance-settings-events";
+import { instanceSettingsChanged } from "@/modules/admin/instance-settings-events";
 import { feedbackSettingsInput } from "./feedback-target";
 import { toolbarLayoutSchema } from "@/modules/shared/toolbar-layout";
 import { hiddenModulesSchema } from "@/modules/instance/feature-modules-schema";
 import { saveWorkflowLimits, storedWorkflowLimits, workflowLimitsSchema } from "@/modules/platform/limits";
-import { maintenanceNotice, maintenanceSchema, saveMaintenance } from "./maintenance-notice";
-import { removeSftpBackup, saveSftpBackup, sftpBackupSettings, sftpOptionsSchema } from "./sftp-backup";
+import { maintenanceNotice, maintenanceSchema, saveMaintenance } from "@/modules/admin/maintenance-notice";
+import { removeSftpBackup, saveSftpBackup, sftpBackupSettings, sftpOptionsSchema } from "@/modules/admin/sftp-backup";
 import { aiFeatureFlags, aiInstanceSchema, aiPriceSchema, aiProviderSchema, instanceAiSettings, instanceKey, saveInstanceAi } from "@/modules/ai/settings";
 import { afterSchema, checkedAfter, MODEL_NAME, cleanLimits, hasLimit, instanceModelOptions, limitsSchema, quotaRules, quotaSettings, quotaSettingsSchema } from "@/modules/ai/quota";
 import { modelRules } from "@/modules/ai/model-policy";

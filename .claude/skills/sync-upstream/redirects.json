@@ -1942,6 +1942,16 @@
       ]
     },
     {
+      "from": "modules/admin/comms-stats.ts",
+      "to": "modules/calls/call-stats-note.ts",
+      "names": [
+        "noteCallChanged"
+      ],
+      "importers": [
+        "modules/calls/call-features.ts"
+      ]
+    },
+    {
       "from": "modules/capture/capture-fields.ts",
       "to": "modules/capture/capture-relations.ts",
       "names": [
@@ -2264,7 +2274,7 @@
         "saveMaintenance"
       ],
       "importers": [
-        "modules/admin/settings-file.ts"
+        "modules/admin-console/settings-file.ts"
       ]
     },
     {
@@ -2568,6 +2578,16 @@
       ],
       "importers": [
         "modules/calls/guest-extras.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/store.ts",
+      "to": "modules/shared/call-stale.ts",
+      "names": [
+        "STALE_MS"
+      ],
+      "importers": [
+        "modules/admin/comms-stats.ts"
       ]
     },
     {
@@ -3077,6 +3097,43 @@
       ],
       "importers": [
         "modules/documents/library-server.ts"
+      ]
+    },
+    {
+      "from": "modules/admin/scheduled-markdown-export.ts",
+      "to": "modules/import-export/scheduled-markdown-export-run.ts",
+      "names": [
+        "exportablePages",
+        "runMarkdownExports"
+      ],
+      "importers": [
+        "app/api/[...path]/handler.ts",
+        "modules/api/instance-duties.ts"
+      ]
+    },
+    {
+      "from": "modules/import-export/git-export.ts",
+      "to": "modules/instance/git-export-config.ts",
+      "names": [
+        "gitConfig",
+        "GitConfig",
+        "GitRun"
+      ],
+      "importers": [
+        "modules/admin/encryption-status.ts",
+        "modules/admin/scheduled-markdown-export.ts",
+        "modules/import-export/scheduled-markdown-export-run.ts",
+        "modules/import-export/git-export.ts"
+      ]
+    },
+    {
+      "from": "modules/ai/client.ts",
+      "to": "modules/shared/ai-usable.ts",
+      "names": [
+        "aiUsable"
+      ],
+      "importers": [
+        "modules/admin/ui/setup-link-dialog.tsx"
       ]
     }
   ],

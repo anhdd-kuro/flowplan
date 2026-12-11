@@ -243,7 +243,7 @@ const exact: Record<string, string> = {
   "Der Teil hat nicht die erwartete Größe.": "The part does not have the expected size.",
   "Die Datei ist noch nicht vollständig angekommen.": "The file has not fully arrived yet.",
   "Die Größe der Datei stimmt nicht.": "The file's size does not match.",
-  // "Feedback geht an" (#846, modules/admin/feedback-target.ts).
+  // "Feedback geht an" (#846, modules/admin-console/feedback-target.ts).
   "Das Formular ist nicht aktiviert – aktiviere es unter „Formular teilen“.": "The form is not enabled – enable it under “Share form”.",
   "Diese Ansicht ist kein Formular.": "This view is not a form.",
   "Wähle zuerst ein Formular.": "Choose a form first.",

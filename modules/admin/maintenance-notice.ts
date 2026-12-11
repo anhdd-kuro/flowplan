@@ -1,6 +1,6 @@
 // The scheduled maintenance notice (modules/admin/admin-ops.ts
 // Administration → Operations): cut verbatim out of admin-ops.ts so the
-// settings file (modules/admin/settings-file.ts) need not load all of
+// settings file (modules/admin-console/settings-file.ts) need not load all of
 // admin-ops; admin-ops.ts imports it back and re-exports it for its
 // remaining callers.
 import { z } from "zod";

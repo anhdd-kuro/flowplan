@@ -145,8 +145,10 @@ export async function register() {
     // GitHub/GitLab issue sync: the 10-minute poll and quick pushes.
     const { startIssueSyncWorker } = await import("./modules/issues/issue-sync");
     startIssueSyncWorker();
+    // After a backup: the Markdown copy and the Git export of spaces (modules/api/instance-duties.ts).
     const { startBackupWorker } = await import("./modules/admin/scheduled-backup");
-    startBackupWorker();
+    const { backupFollowUps, opsSweeps } = await import("./modules/api/instance-duties");
+    startBackupWorker(backupFollowUps);
     // SQLite with Litestream: a stuck replica in the bucket, every 15 minutes,
     // and Litestream's memory, every minute (modules/admin/litestream-health.ts).
     const { startLitestreamWorker } = await import("./modules/admin/litestream-health");
@@ -181,8 +183,9 @@ export async function register() {
     const { startCalendarSyncWorker } = await import("./modules/calendar/calendar-sync");
     startCalendarSyncWorker();
     // Operations dashboard: refusal counters, daily sweep and health alerts.
+    // The sweeps of the features above admin are the list in modules/api/instance-duties.ts.
     const { startOpsWorker } = await import("./modules/admin/admin-ops");
-    startOpsWorker();
+    startOpsWorker(opsSweeps);
     // The weekly error digest for the administrators (modules/admin/error-digest.ts).
     const { startErrorDigestWorker } = await import("./modules/admin/error-digest");
     startErrorDigestWorker();

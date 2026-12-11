@@ -190,7 +190,7 @@ const settingsSchema = z.object({
   uploads: z.boolean().default(true),
 });
 // The options without the secrets: what the instance settings file carries
-// (modules/admin/settings-file.ts) – the secrets only as whether one is set.
+// (modules/admin-console/settings-file.ts) – the secrets only as whether one is set.
 export const sftpOptionsSchema = settingsSchema.omit({ password: true, privateKey: true, passphrase: true });
 export async function saveSftpBackup(actor: string, input: unknown) {
   const parsed = settingsSchema.safeParse(input);

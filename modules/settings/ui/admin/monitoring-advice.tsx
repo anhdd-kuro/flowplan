@@ -9,7 +9,7 @@
 import { monitoringCardBody } from "./monitoring-card-body";
 import { useEffect, useState } from "react";
 import { ArrowSquareOut, Lightbulb } from "@phosphor-icons/react";
-import type { Recommendations } from "@/modules/admin/recommendations-data";
+import type { Recommendations } from "@/modules/admin-console/recommendations-data";
 import { DEFAULT_THRESHOLDS, RECOMMENDATION_IDS, THRESHOLD_LIMITS, type RecommendationId, type Thresholds } from "@/modules/admin/recommendations";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";

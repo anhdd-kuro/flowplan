@@ -5,7 +5,7 @@
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { aiSummary, quotaPossible } from "@/modules/admin/limits-summary";
 import { UserAiSettings } from "@/modules/ai/ui/ai-settings";
-import { useAiQuota } from "@/modules/ai/ui/ai-quota";
+import { useAiQuota } from "@/modules/admin/ui/ai-quota";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useUserSettings } from "../user-context";
 import { UsageMovedNote } from "./usage";

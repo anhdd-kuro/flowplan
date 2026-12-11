@@ -14,7 +14,7 @@ const { spaceRole } = await import("../modules/workspaces/permissions");
 const { effectiveUserLimits } = await import("../modules/admin/user-limits");
 const { personGroupKeys } = await import("../modules/auth/person-groups");
 const { syncSsoMemberships } = await import("../modules/auth/sso-mappings");
-const { exportLimitsFile } = await import("../modules/admin/limits-file");
+const { exportLimitsFile } = await import("../modules/admin-console/limits-file");
 
 async function user(name: string, isAdmin = false): Promise<Identity> {
   const uid = id();

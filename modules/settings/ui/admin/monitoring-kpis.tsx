@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { HardDrives, PaperPlaneTilt, Sparkle, TrendDown, TrendUp, Users, WarningCircle, type Icon } from "@phosphor-icons/react";
-import type { MonitoringOverviewTab } from "@/modules/admin/admin-monitoring";
+import type { MonitoringOverviewTab } from "@/modules/admin-console/admin-monitoring";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Sparkline } from "@/modules/ui/ui/sparkline";
 import { cn } from "@/modules/ui/cn";
