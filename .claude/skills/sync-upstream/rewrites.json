@@ -19310,6 +19310,19 @@
         "modules/settings/ui/admin/monitoring-operations.tsx"
       ],
       "note": "System and instance values use tabular figures and physical alignment at the named main-container breakpoint."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".mon-error"
+      ],
+      "classes": [
+        "mon-error"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-operations.tsx"
+      ],
+      "note": "Worker and cluster instance errors use text-danger and wrap-anywhere. The selectable class preserves the global error suffix rule's text selection and touch callout."
     }
   ]
 }

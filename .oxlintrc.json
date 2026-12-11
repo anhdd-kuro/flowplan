@@ -1580,7 +1580,7 @@
     {
       "files": ["modules/settings/ui/admin/monitoring-operations.tsx"],
       "rules": {
-        "shadcn/no-unknown-classes": ["error", { "allow": ["button", "danger", "mon-error", "mon-sent", "muted"] }],
+        "shadcn/no-unknown-classes": ["error", { "allow": ["button", "danger", "mon-sent", "muted", "selectable"] }],
         "shadcn/no-raw-colors": "error",
         "shadcn/no-arbitrary-values": ["error", { "allow": ["grid-cols-[0.5rem_minmax(0,1fr)_auto]", "first:[border-top:0]", "rounded-[50%]", "bg-position-[initial]", "font-[550]"] }],
         "shadcn/require-static-classes": "error",
