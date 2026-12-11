@@ -92,6 +92,16 @@ export function endScope(root: TxScope) {
   root.after = undefined;
 }
 
+// The upload cleanup after a commit, outside the transaction; it never
+// fails the transaction that has committed.
+export async function afterCommit() {
+  try {
+    await dbContext.als.exit(async () => dbContext.hooks.afterCommit?.());
+  } catch (error) {
+    console.error("Upload cleanup failed", error);
+  }
+}
+
 // DATABASE_URL=postgres://… (or postgresql://) selects PostgreSQL; anything
 // else (absent, or a file) keeps SQLite.
 export function postgresUrl(): string | null {

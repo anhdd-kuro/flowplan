@@ -27,12 +27,11 @@
 //     every connection opened before it is dropped at its next use, so new
 //     connections go to the address again – the new primary.
 import pg from "pg";
-import { currentTx, dbContext, endScope, type TxScope } from "./context";
+import { afterCommit, currentTx, dbContext, endScope, type TxScope } from "./context";
 import { numberPlaceholders, postgresDialect, sqliteOnly } from "./dialect";
 import { configureTypes } from "./pg-types.mjs";
 import type { Db, Param, TxOptions } from "./types";
-import { noteCommitted, noteRollback, noteTransaction, noteWriteOf } from "../db";
-import { afterCommit } from "./sqlite";
+import { noteCommitted, noteRollback, noteTransaction, noteWriteOf } from "../db-write-notes";
 
 configureTypes(pg);
 

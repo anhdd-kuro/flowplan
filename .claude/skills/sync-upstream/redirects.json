@@ -1649,6 +1649,31 @@
       "names": [
         "encryptedPageIds"
       ]
+    },
+    {
+      "from": "modules/platform/db.ts",
+      "to": "modules/platform/db-write-notes.ts",
+      "names": [
+        "writeGeneration",
+        "tableClockNow",
+        "tablesUnchangedSince",
+        "noteNamesWritten",
+        "noteNamesRead",
+        "noteWriteOf",
+        "noteCommitted",
+        "notificationParamIndexes",
+        "notificationParamIndex",
+        "noteUnknownWrite",
+        "noteRollback",
+        "noteTransaction"
+      ]
+    },
+    {
+      "from": "modules/platform/db-driver/sqlite.ts",
+      "to": "modules/platform/db-driver/context.ts",
+      "names": [
+        "afterCommit"
+      ]
     }
   ],
   "packages": [
