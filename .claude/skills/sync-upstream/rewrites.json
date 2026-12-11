@@ -16202,6 +16202,83 @@
         "modules/settings/ui/shell.tsx"
       ],
       "note": "Tailwind (U4+, settings part 3): the usage tile's layout (shell.tsx, TILE_BARS: the tile's grid, the bars' box, a bar, its label and figure; on phones the bars under the title) is utilities. Kept: the grouped progress rules \".usage-bar progress, .settings-tile-bar progress\" and their high/full colours (hook settings-tile-bar with high/full)."
+    },
+    {
+      "from": "app/settings-screen.css",
+      "names": [
+        ".sv-hbar",
+        ".sv-hbar > span",
+        ".sv-hbar > strong",
+        ".sv-start-icon",
+        ".sv-start-caret",
+        ".sv-glance-bars .sv-hbar > span",
+        ".sv-glance-bars .sv-hbar",
+        "@container main (max-width: 767.98px) › .sv-hbar",
+        "@container main (max-width: 767.98px) › .sv-start-caret",
+        ".sv-glance",
+        ".sv-glance-state",
+        ".sv-glance-state .live-strip-head",
+        ".sv-glance-grid",
+        ".sv-glance-grid.placeholder",
+        ".sv-glance-panel",
+        ".sv-glance-panel.alert",
+        ".sv-glance-panel.wide",
+        ".sv-glance-panel.wide .sv-glance-body .vz-legend",
+        ".sv-glance-panel h3",
+        ".sv-glance-panel h3 a",
+        ".sv-glance-panel h3 a:hover",
+        ".sv-glance-title",
+        ".sv-glance-value",
+        ".sv-glance-value strong",
+        ".sv-glance-value span, .sv-glance-line",
+        ".sv-glance-line",
+        ".sv-glance-body",
+        ".sv-glance-body .vz-legend",
+        ".sv-glance-off",
+        ".sv-glance-bars",
+        ".sv-glance-bars > strong, .sv-glance-sub",
+        ".sv-glance-routes",
+        ".sv-glance-routes li",
+        ".sv-glance-routes code",
+        ".sv-glance-routes span",
+        ".sv-glance-more",
+        "@container main (max-width: 767.98px) › .sv-glance-grid",
+        "@container main (max-width: 767.98px) › .sv-glance-grid:not(.expanded) > .sv-glance-panel:nth-child(n + 5)",
+        "@container main (max-width: 767.98px) › .sv-glance-more",
+        "@container main (max-width: 767.98px) › .sv-glance-panel h3 a",
+        "@container main (max-width: 767.98px) › .sv-glance-state"
+      ],
+      "to": [
+        "modules/settings/ui/admin/live-panels.tsx",
+        "modules/settings/ui/previews.tsx",
+        "modules/settings/ui/start.tsx"
+      ],
+      "note": "Tailwind (U4+, settings part 4): the instance panel grid, state, values, charts and phone toggle use utilities, as do the horizontal bar layout and start icons shared with the previews and start page. The native progress bars keep their shared pseudo-element rules."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".live-strip-head",
+        ".live-strip-head strong",
+        ".live-strip-head small",
+        ".live-strip-icon",
+        ".live-strip-head.ok .live-strip-icon",
+        ".live-strip-head.warn .live-strip-icon",
+        ".live-strip-head.error",
+        ".live-strip-head.error .live-strip-icon",
+        ".live-strip-items",
+        ".live-strip-items a",
+        "[data-theme=\"dark\"] .live-strip-head.ok .live-strip-icon",
+        "[data-theme=\"dark\"] .live-strip-head.warn .live-strip-icon",
+        "[data-theme=\"dark\"] .live-strip-head.error .live-strip-icon",
+        "@container main (max-width: 767.98px) › .mon-chip, .vz-table summary, .vz-legend.vertical button, .live-strip-items a, .settings-detail-actions .button, .mon-check",
+        "@container main (max-width: 767.98px) › .live-strip-items a"
+      ],
+      "to": [
+        "modules/settings/ui/admin/live-panels.tsx",
+        "modules/settings/ui/start.tsx"
+      ],
+      "note": "Tailwind (U4+, settings part 4): the instance status strip shares its layout, status colours and mobile link target between the settings start page and live panels. Other controls keep the grouped minimum-height rule."
     }
   ]
 }

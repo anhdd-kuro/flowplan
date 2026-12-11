@@ -30,8 +30,7 @@ import { useUserSettings } from "./user-context";
 
 // The previews' parts (Tailwind; the old CSS is app/settings-screen.css,
 // which keeps the ring's colours and the stacked bar's, read by
-// tests/chart-accent.test.ts and the focus spec's probe, and the bars of
-// .sv-hbar, which live-panels.tsx draws too). PREVIEW: the card around a
+// tests/chart-accent.test.ts and the focus spec's probe, and native progress bars). PREVIEW: the card around a
 // preview. PILL: the small state of a preview ("Live", "an"/"aus").
 const PREVIEW = "mb-5.5 rounded-[0.875rem] border border-border bg-surface px-4 pt-3.5 pb-4";
 const PREVIEW_HEAD = "mb-3 flex items-center gap-2.5 text-base [&>:last-child]:ml-auto";
@@ -378,10 +377,10 @@ export function InstanceStorageChart({ databaseBytes, uploadBytes, accounts }: {
         <div className="display-grid gap-1.5 px-4 pt-2.5 pb-4 text-md">
           <strong>{t("Die meisten Dateien", "Most files")}</strong>
           {top.map((a, i) => (
-            <div key={i} className="sv-hbar">
-              <span>{a.name}</span>
+            <div key={i} className="sv-hbar display-grid grid-cols-[8.75rem_minmax(0,1fr)_4.5rem] items-center gap-2.5 main-narrow:grid-cols-[6rem_minmax(0,1fr)_3.75rem]">
+              <span className="truncate">{a.name}</span>
               <progress max={1000} value={Math.round((a.bytes / max) * 1000)} aria-label={`${a.name}: ${sizeText(a.bytes)}`} />
-              <strong>{sizeText(a.bytes)}</strong>
+              <strong className="text-right font-[550]">{sizeText(a.bytes)}</strong>
             </div>
           ))}
         </div>

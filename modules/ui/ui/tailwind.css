@@ -1409,6 +1409,9 @@
 @theme inline reference {
   --color-tile-edge-strong: color-mix(in srgb, var(--blue) 40%, var(--border));
   --color-tile-alert-edge: color-mix(in srgb, #c43a3a 45%, var(--border));
+  --color-instance-ok-surface: var(--chip-green-bg);
+  --color-instance-danger-surface: var(--chip-red-bg);
+  --color-instance-warn-text: #6f5b22;
   --color-tile-alert-soft: #fbecec;
   --color-tile-alert-text: #a64f52;
   --color-tile-alert-veil: rgba(235, 110, 110, 0.18);
@@ -1559,6 +1562,7 @@
 @source "../../settings/ui/start.tsx";
 @source "../../settings/ui/previews.tsx";
 @source "../../settings/ui/shell.tsx";
+@source "../../settings/ui/admin/live-panels.tsx";
 /* Whiteboards (unit U4+): facilitation (part 1), the diagram panels (part 2),
  * the rack panels (part 3; rack-panels.tsx's details panel still uses the old CSS). */
 @source "../../whiteboards/ui/facilitation.tsx";

@@ -353,10 +353,9 @@
 //   [filter:grayscale(1)] (grayscale writes grayscale(100%)), before:content-[''] (the "Live" dot),
 //   [border:0], [background:none] / [background:var(--bg)] (the channel buttons over the button reset)
 // Its no-unknown-classes list: the shared classes of the settings shell (settings-home*,
-// settings-search, settings-results*), of live-panels.tsx
-// (live-strip-*) and of globals.css (button, muted, small), and the hooks of specs, tests and kept
+// settings-search, settings-results*) and of globals.css (button, muted, small), and the hooks of specs, tests and kept
 // rules (sv-start, -instance, -you, -usage, -ring, -setup, -own, -account,
-// -tiles, -tile, -icon, -caret, sv-side-text, sv-preview-window, sv-ring*, sv-stack*, sv-legend,
+// -tiles, -tile, sv-side-text, sv-preview-window, sv-ring*, sv-stack*, sv-legend,
 // sv-hbar) and the ring's state classes of the kept rules (tone-*, high, full, unlimited).
 // and in modules/settings/ui/shell.tsx (U4+, settings part 3: the tiles, a section's page) also:
 //   grid-cols-[auto_minmax(0,1fr)…], grid-cols-[minmax(0,1fr)] (the old grids), [grid-template-areas:*],
@@ -1311,9 +1310,9 @@
           "error",
           {
             "allow": [
-              "settings-home", "settings-home-head", "settings-search", "settings-results", "settings-results-count", "button", "live-strip-head", "live-strip-icon", "live-strip-items", "muted", "small",
+              "settings-home", "settings-home-head", "settings-search", "settings-results", "settings-results-count", "button", "muted", "small",
               "sv-start", "sv-start-instance", "sv-start-you", "sv-start-usage", "sv-start-ring",
-              "sv-start-setup", "sv-start-own", "sv-start-account", "sv-start-tiles", "sv-start-tile", "sv-start-icon", "sv-start-caret",
+              "sv-start-setup", "sv-start-own", "sv-start-account", "sv-start-tiles", "sv-start-tile",
               "sv-side-text", "sv-preview-window", "sv-ring", "sv-ring-track", "sv-ring-value", "sv-ring-text", "sv-stack", "sv-stack-a",
               "sv-stack-b", "sv-legend", "sv-hbar", "tone-1", "tone-2", "tone-3", "high", "full", "unlimited"
             ]
@@ -1324,7 +1323,7 @@
           "error",
           {
             "allow": [
-              "*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*:*-[*rem]", "*:*-[*rem*]", "*-[calc(*", "font-[650]", "leading-[1.2]",
+              "*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*:*-[*rem]", "*:*-[*rem*]", "*-[calc(*", "font-[550]", "font-[650]", "leading-[1.2]",
               "grid-cols-[minmax(0,1fr)_auto]", "*:grid-cols-[minmax(0,1fr)]", "grid-cols-[repeat(*", "[justify-self:start]", "*:[justify-self:start]",
               "[align-content:start]", "[transition:*", "*:[background:*", "[background:none]", "[border:0]", "*:[filter:grayscale(1)]",
               "before:content-['']", "grid-cols-[minmax(0,1fr)]"
@@ -1380,6 +1379,16 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "files": ["modules/settings/ui/admin/live-panels.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["sv-glance-panel", "sv-glance-grid", "sv-glance-state", "placeholder", "sv-hbar", "button", "selectable"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[*rem]", "*-[*rem*]", "main-narrow:[justify-self:start]", "main-narrow:grid-cols-[minmax(0,1fr)]", "grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]", "font-[550]", "font-[620]", "font-[650]", "leading-[1.2]", "bg-position-[initial]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
       }
     },
     {

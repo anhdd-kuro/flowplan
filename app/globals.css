@@ -17055,66 +17055,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   }
 }
 
-/* ---------- Instance state (settings start page) and rich tiles ---------- */
-.live-strip-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-.live-strip-head strong {
-  display: block;
-  font-size: 15.5px;
-  font-weight: 620;
-}
-.live-strip-head small {
-  font-size: var(--text-sm-plus);
-}
-.live-strip-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-}
-.live-strip-head.ok .live-strip-icon {
-  background: #e8f3ec;
-  color: var(--ok);
-}
-.live-strip-head.warn .live-strip-icon {
-  background: #fbf1dc;
-  color: #6f5b22;
-}
-/* The global .error (a red message box) must not reach the strip's head:
-   it would put red text on red (an error tile, e.g. the push relay). */
-.live-strip-head.error {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: inherit;
-  font-size: inherit;
-}
-.live-strip-head.error .live-strip-icon {
-  background: #fbecec;
-  color: var(--danger);
-}
-.live-strip-items {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  margin: 2px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-sm-plus);
-}
-.live-strip-items a {
-  color: var(--secondary);
-  text-decoration: underline;
-  text-decoration-color: var(--border);
-  text-underline-offset: 3px;
-}
 /* Monitoring → Server and KI → Statistik (monitoring-server.tsx, ai-statistics.tsx). */
 .mon-finding {
   display: grid;
@@ -17329,18 +17269,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
 }
 .kpi .sparkline {
   margin-top: 8px;
-}
-[data-theme="dark"] .live-strip-head.ok .live-strip-icon {
-  background: rgba(90, 170, 120, 0.18);
-  color: var(--ok);
-}
-[data-theme="dark"] .live-strip-head.warn .live-strip-icon {
-  background: #3a2c14;
-  color: #f2c27a;
-}
-[data-theme="dark"] .live-strip-head.error .live-strip-icon {
-  background: rgba(235, 110, 110, 0.18);
-  color: var(--danger);
 }
 /* A tile's meter (modules/settings/ui/shell.tsx; the tile is Tailwind). */
 .settings-tile-meter {
@@ -17747,7 +17675,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   .mon-chip,
   .vz-table summary,
   .vz-legend.vertical button,
-  .live-strip-items a,
   .settings-detail-actions .button,
   .mon-check {
     min-height: 44px;
@@ -17767,12 +17694,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   }
   .mon-storage {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-@container main (max-width: 767.98px) {
-  .live-strip-items a {
-    display: inline-flex;
-    align-items: center;
   }
 }
 @container main (max-width: 520px) {

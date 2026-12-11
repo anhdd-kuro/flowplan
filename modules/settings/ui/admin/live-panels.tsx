@@ -37,6 +37,7 @@ import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { BarChart, Legend, LineChart } from "@/modules/ui/ui/charts";
 import { LiveBadge, rangeLabel, RequestsChart } from "./live";
+import { cn } from "@/modules/ui/cn";
 import { useLive } from "./use-live";
 import { bytes, clock, compact, dateTime, dayAt, longDay, ms, num, percent, shortDay, uptime } from "./monitoring-format";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
@@ -46,10 +47,29 @@ type T = (de: string, en: string) => string;
 export type StripItem = { id: string; title: string; badge?: string; href?: string };
 type Panel = { id: string; section: string; anchor?: string; Icon: Icon; title: string; value?: string; unit?: string; line?: string; alert?: boolean; wide?: boolean; body: ReactNode };
 
+// Shared by the instance overview and its compact card on the settings start page.
+export const INSTANCE_STRIP = {
+  head: (tone: string) => tone === "error" ? "selectable bg-position-[initial] flex items-start gap-3" : "flex items-start gap-3",
+  icon: "display-grid size-9 flex-none place-items-center rounded-md bg-position-[initial]",
+  tone: {
+    ok: "bg-instance-ok-surface text-ok",
+    warn: "bg-move-banner text-instance-warn-text dark:bg-move-banner-dark dark:text-push-problem-dark",
+    error: "bg-instance-danger-surface text-danger",
+  },
+  headline: "block text-lg font-[620]",
+  items: "mx-0 mt-0.5 mb-0 flex list-none flex-wrap gap-x-2.5 gap-y-0.5 p-0 text-sm-plus",
+  link: "text-secondary-text underline decoration-border underline-offset-3 main-narrow:inline-flex main-narrow:min-h-11 main-narrow:items-center",
+};
+
 const EXPANDED_KEY = "flowplan-admin-live-expanded";
 // Phones: how many panels show before "Alle Diagramme".
 export const PHONE_PANELS = 4;
 const CHART = 96;
+export const LIVE_ICON = "display-grid size-8 shrink-0 place-items-center rounded-md bg-blue-light text-primary";
+export const LIVE_CARET = "text-muted-foreground main-narrow:hidden";
+const GRID = "sv-glance-grid display-grid min-w-0 grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3 main-narrow:grid-cols-[minmax(0,1fr)] main-narrow:gap-2.5";
+const CARD = "rounded-[0.875rem] border bg-background shadow-settings-card";
+const SUBHEADING = "mx-0 mt-0.5 mb-0 text-sm font-semibold text-secondary-text";
 
 const last = <V,>(values: (V | null)[]) => {
   for (let i = values.length - 1; i >= 0; i--) if (values[i] !== null && values[i] !== undefined) return values[i];
@@ -67,7 +87,7 @@ const when = (at: number) => (Date.now() - at < 86_400_000 ? clock(at) : dateTim
 
 function Off({ children }: { children: ReactNode }) {
   return (
-    <p className="sv-glance-off">
+    <p className="m-0 flex items-center gap-2 text-sm-plus text-secondary-text">
       <Info size={15} aria-hidden /> {children}
     </p>
   );
@@ -77,13 +97,13 @@ function Off({ children }: { children: ReactNode }) {
 function Bars({ label, rows }: { label: string; rows: { name: string; value: number; text: string }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
-    <div className="sv-glance-bars">
-      <strong>{label}</strong>
+    <div className="display-grid gap-1 text-sm-plus">
+      <strong className={SUBHEADING}>{label}</strong>
       {rows.map((r, i) => (
-        <div key={i} className="sv-hbar">
-          <span>{r.name}</span>
+        <div key={i} className="sv-hbar display-grid items-center grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] gap-2">
+          <span className="truncate text-foreground">{r.name}</span>
           <progress max={1000} value={Math.round((r.value / max) * 1000)} aria-label={`${r.name}: ${r.text}`} />
-          <strong>{r.text}</strong>
+          <strong className="text-right font-[550]">{r.text}</strong>
         </div>
       ))}
     </div>
@@ -302,12 +322,12 @@ export function livePanels(d: MonitoringStart, t: T): Panel[] {
           />
           {d.slowRoutes.length > 0 && (
             <>
-              <h4 className="sv-glance-sub">{t("Langsamste Endpunkte (p95, 24 Std.)", "Slowest endpoints (p95, 24 h)")}</h4>
-              <ol className="sv-glance-routes">
+              <h4 className={SUBHEADING}>{t("Langsamste Endpunkte (p95, 24 Std.)", "Slowest endpoints (p95, 24 h)")}</h4>
+              <ol className="m-0 display-grid list-none gap-0.5 p-0 text-sm-plus">
                 {d.slowRoutes.slice(0, 3).map((r) => (
-                  <li key={r.route}>
-                    <code>{r.route}</code>
-                    <span>{ms(r.p95)}</span>
+                  <li key={r.route} className="flex min-w-0 justify-between gap-3">
+                    <code className="min-w-0 truncate text-sm">{r.route}</code>
+                    <span className="flex-none tabular-nums">{ms(r.p95)}</span>
                   </li>
                 ))}
               </ol>
@@ -519,7 +539,7 @@ export function instanceState(problems: StripItem[], notices: StripItem[], loade
           .filter(Boolean)
           .join(" · ")
       : t("Alles in Ordnung", "All fine");
-  return { tone, StateIcon, headline };
+  return { tone, StateIcon, headline } as const;
 }
 
 export function InstanceLive({ problems, notices: tileNotices, version, uptimeSeconds, loaded }: { problems: StripItem[]; notices: StripItem[]; version?: string; uptimeSeconds?: number; loaded: boolean }) {
@@ -543,24 +563,24 @@ export function InstanceLive({ problems, notices: tileNotices, version, uptimeSe
   const items = [...problems, ...notices];
   const panels = live.data ? livePanels(live.data, t) : [];
   return (
-    <section className="sv-glance" aria-label={t("Zustand der Instanz", "State of the instance")}>
-      <div className="sv-glance-state">
-        <div className={`live-strip-head ${tone}`}>
-          <span className="live-strip-icon" aria-hidden>
+    <section className="display-grid min-w-0 gap-3" aria-label={t("Zustand der Instanz", "State of the instance")}>
+      <div className={cn(CARD, "sv-glance-state flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-border px-4 py-3 main-narrow:px-3")}>
+        <div className={`${INSTANCE_STRIP.head(tone)} min-w-0 grow shrink basis-65`}>
+          <span className={`${INSTANCE_STRIP.icon} ${INSTANCE_STRIP.tone[tone]}`} aria-hidden>
             <StateIcon size={20} weight="bold" />
           </span>
           <div>
-            <strong role="status">{headline}</strong>
+            <strong className={INSTANCE_STRIP.headline} role="status">{headline}</strong>
             {items.length ? (
-              <ul className="live-strip-items">
+              <ul className={INSTANCE_STRIP.items}>
                 {items.slice(0, 4).map((item) => (
                   <li key={item.id}>
-                    <a href={item.href ?? settingsHash({ area: "admin", section: item.id })}>{item.badge ? `${item.title}: ${item.badge}` : item.title}</a>
+                    <a className={INSTANCE_STRIP.link} href={item.href ?? settingsHash({ area: "admin", section: item.id })}>{item.badge ? `${item.title}: ${item.badge}` : item.title}</a>
                   </li>
                 ))}
               </ul>
             ) : (
-              <small className="muted">
+              <small className="text-sm-plus text-muted-foreground">
                 {[version && `v${version}`, uptimeSeconds !== undefined && t(`läuft seit ${uptime(uptimeSeconds, t)}`, `running for ${uptime(uptimeSeconds, t)}`)].filter(Boolean).join(" · ") || " "}
               </small>
             )}
@@ -570,37 +590,55 @@ export function InstanceLive({ problems, notices: tileNotices, version, uptimeSe
       </div>
       {live.data ? (
         <>
-          <div className={`sv-glance-grid${expanded ? " expanded" : ""}`} id="sv-glance-panels">
-            {panels.map((panel) => (
-              <div key={panel.id} className={`sv-glance-panel${panel.alert ? " alert" : ""}${panel.wide ? " wide" : ""}`} data-panel={panel.id} role="group" aria-labelledby={`sv-glance-${panel.id}`}>
-                <h3 id={`sv-glance-${panel.id}`}>
-                  <a href={settingsHash({ area: "admin", section: panel.section, anchor: panel.anchor })} onClick={markOpenedFromHome}>
-                    <span className="sv-start-icon" aria-hidden>
+          <div className={GRID} id="sv-glance-panels">
+            {panels.map((panel, index) => (
+              <div
+                key={panel.id}
+                className={cn(
+                  CARD, "sv-glance-panel flex min-w-0 flex-col gap-1 px-3.5 py-3",
+                  panel.alert ? "border-danger-border" : "border-border",
+                  panel.wide && "col-span-full",
+                  !expanded && index >= PHONE_PANELS && "main-narrow:hidden",
+                )}
+                data-panel={panel.id}
+                role="group"
+                aria-labelledby={`sv-glance-${panel.id}`}
+              >
+                <h3 className="mx-0 mt-0 mb-0.5 text-base font-semibold" id={`sv-glance-${panel.id}`}>
+                  <a className="-mx-1.5 -mt-1 flex min-h-9 min-w-0 items-center gap-2.5 rounded-md px-1.5 py-0.5 text-foreground no-underline hover-any:bg-hover main-narrow:min-h-11" href={settingsHash({ area: "admin", section: panel.section, anchor: panel.anchor })} onClick={markOpenedFromHome}>
+                    <span className={LIVE_ICON} aria-hidden>
                       <panel.Icon size={17} />
                     </span>
-                    <span className="sv-glance-title">{panel.title}</span>
-                    <CaretRight size={14} className="sv-start-caret" aria-hidden />
+                    <span className="min-w-0 flex-1">{panel.title}</span>
+                    <CaretRight size={14} className={LIVE_CARET} aria-hidden />
                   </a>
                 </h3>
                 {panel.value !== undefined && (
-                  <p className="sv-glance-value">
-                    <strong>{panel.value}</strong> <span>{panel.unit}</span>
+                  <p className="m-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <strong className="text-[1.375rem] font-[650] leading-[1.2] text-foreground tabular-nums">{panel.value}</strong> <span className="text-sm-plus text-secondary-text">{panel.unit}</span>
                   </p>
                 )}
-                {panel.line && <p className="sv-glance-line">{panel.line}</p>}
-                {panel.body && <div className="sv-glance-body">{panel.body}</div>}
+                {panel.line && <p className="m-0 text-sm-plus text-secondary-text">{panel.line}</p>}
+                {panel.body && (
+                  <div className={cn(
+                    "mt-auto display-grid min-w-0 gap-1.5 pt-1.5 [&_.vz-legend]:m-0 [&_.vz-legend]:gap-y-0.5",
+                    panel.wide ? "[&_.vz-legend]:gap-x-4 [&_.vz-legend]:text-md" : "[&_.vz-legend]:gap-x-3 [&_.vz-legend]:text-sm",
+                  )}>
+                    {panel.body}
+                  </div>
+                )}
               </div>
             ))}
           </div>
           {panels.length > PHONE_PANELS && (
-            <button type="button" className="button sv-glance-more" aria-expanded={expanded} aria-controls="sv-glance-panels" onClick={toggle}>
+            <button type="button" className="button hidden main-narrow:inline-flex main-narrow:min-h-11 main-narrow:items-center main-narrow:[justify-self:start] main-narrow:gap-1.5" aria-expanded={expanded} aria-controls="sv-glance-panels" onClick={toggle}>
               {expanded ? <CaretUp size={15} aria-hidden /> : <CaretDown size={15} aria-hidden />}
               {expanded ? t("Weniger Diagramme", "Fewer charts") : t(`Alle ${panels.length} Diagramme`, `All ${panels.length} charts`)}
             </button>
           )}
         </>
       ) : (
-        <div className="sv-glance-grid placeholder" aria-hidden />
+        <div className={cn(GRID, "placeholder min-h-65 rounded-[0.875rem] bg-hover")} aria-hidden />
       )}
     </section>
   );

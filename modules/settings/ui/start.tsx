@@ -58,7 +58,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { LevelSwitch, useLevelName } from "@/modules/settings-kit/ui/settings-level";
 import { StatusBadge, type Tone } from "@/modules/ui/ui/form-primitives";
 import { Sparkline } from "@/modules/ui/ui/sparkline";
-import { instanceState, InstanceLive, type StripItem } from "./admin/live-panels";
+import { INSTANCE_STRIP, instanceState, LIVE_ICON, LIVE_CARET, InstanceLive, type StripItem } from "./admin/live-panels";
 import { num, uptime } from "./admin/monitoring-format";
 import { PagePreview, Ring, ringText, sizeText, StorageStack } from "./previews";
 import { HEAD_ICON, markOpenedFromHome, Tile, type TileSummary } from "./shell";
@@ -66,9 +66,7 @@ import type { SectionDef } from "./registry";
 import { useAdmin } from "./admin-context";
 import { cn } from "@/modules/ui/cn";
 
-// The start page's parts (Tailwind; the old CSS is app/settings-screen.css,
-// which keeps .sv-start-icon and .sv-start-caret: admin/live-panels.tsx draws
-// them too). START: the page, a grid; the level switch (settings-kit) and
+// START: the page, a grid; the level switch (settings-kit) and
 // "Alle Bereiche" come after the cards on phones. BLOCK: a section with its
 // heading. CARD: a card of rows or rings. TILES: a grid of tiles. LINK: a
 // row or a ring, a link with a hovered background.
@@ -270,7 +268,7 @@ function StartTiles({ area, list }: { area: "settings" | "admin"; list: StartTil
             onClick={markOpenedFromHome}
           >
             <span className="flex min-w-0 items-center gap-2.5">
-              <span className="sv-start-icon flex-none main-narrow:hidden" aria-hidden>
+              <span className={cn(LIVE_ICON, "flex-none main-narrow:hidden")} aria-hidden>
                 <tile.Icon size={18} />
               </span>
               <strong className="min-w-0 flex-1 text-base font-semibold wrap-anywhere hyphens-auto">{tile.title}</strong>
@@ -279,7 +277,7 @@ function StartTiles({ area, list }: { area: "settings" | "admin"; list: StartTil
               ) : tile.tone === "warn" || tile.tone === "error" ? (
                 <WarningCircle size={16} weight="fill" className={cn("flex-none", tile.tone === "error" ? "text-dot-alarm" : "text-dot-warn")} aria-hidden />
               ) : null}
-              <CaretRight size={14} className="sv-start-caret flex-none" aria-hidden />
+              <CaretRight size={14} className={cn(LIVE_CARET, "flex-none")} aria-hidden />
             </span>
             {tile.value && <span className="text-[1.375rem] leading-[1.2] font-[650] tabular-nums main-narrow:text-[1.125rem]">{tile.value}</span>}
             <small className="text-sm-plus text-secondary-text">{tile.line}</small>
@@ -313,7 +311,7 @@ function StartRows({ className, title, rows }: { className: string; title: strin
               onClick={markOpenedFromHome}
             >
               {r.visual ? <span className="h-10 w-14 shrink-0 overflow-hidden rounded-[0.375rem] [&>.sv-preview-window]:h-full">{r.visual}</span> : (
-                <span className="sv-start-icon" aria-hidden>
+                <span className={LIVE_ICON} aria-hidden>
                   <r.Icon size={18} />
                 </span>
               )}
@@ -469,22 +467,22 @@ function InstanceCard({ summary, tiles, sections }: { summary: AdminSummary | nu
         {t("Instanz", "Instance")}
       </h2>
       <div className={cn(CARD, "grid-cols-[minmax(0,1fr)_auto] items-center [&_small]:block main-narrow:grid-cols-[minmax(0,1fr)]")}>
-        <div className={`live-strip-head ${tone}`}>
-          <span className="live-strip-icon" aria-hidden>
+        <div className={INSTANCE_STRIP.head(tone)}>
+          <span className={`${INSTANCE_STRIP.icon} ${INSTANCE_STRIP.tone[tone]}`} aria-hidden>
             <StateIcon size={20} weight="bold" />
           </span>
           <div>
-            <strong role="status">{headline}</strong>
+            <strong className={INSTANCE_STRIP.headline} role="status">{headline}</strong>
             {first && (
-              <ul className="live-strip-items">
+              <ul className={INSTANCE_STRIP.items}>
                 <li>
-                  <a href={settingsHash({ area: "admin", section: first.id })} onClick={markOpenedFromHome}>
+                  <a className={INSTANCE_STRIP.link} href={settingsHash({ area: "admin", section: first.id })} onClick={markOpenedFromHome}>
                     {first.badge ? `${first.title}: ${first.badge}` : first.title}
                   </a>
                 </li>
               </ul>
             )}
-            <small className="muted">
+            <small className="text-sm-plus text-muted-foreground">
               {g
                 ? [`v${g.version}`, t(`läuft seit ${uptime(g.uptimeSeconds, t)}`, `running for ${uptime(g.uptimeSeconds, t)}`), summary.monitoring.errorsHour === 1 ? t("1 Fehler in der letzten Stunde", "1 error in the last hour") : t(`${num(summary.monitoring.errorsHour)} Fehler in der letzten Stunde`, `${num(summary.monitoring.errorsHour)} errors in the last hour`), g.update && t(`Update auf ${g.update} verfügbar`, `Update to ${g.update} available`)].filter(Boolean).join(" · ")
                 : " "}
