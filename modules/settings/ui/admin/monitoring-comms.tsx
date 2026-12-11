@@ -38,7 +38,7 @@ export function CommsCard() {
   const live = useLive<CommsStats>(`/api/admin/monitoring?view=comms&range=${range}`, 30_000);
   const s = live.data;
   return (
-    <section className="setting-group mon-card mon-comms" id="chat-calls" aria-labelledby="chat-calls-title">
+    <section className="setting-group mon-card" id="chat-calls" aria-labelledby="chat-calls-title">
       <header>
         <div>
           <h2 id="chat-calls-title">{t("Chat & Anrufe", "Chat & calls")}</h2>
@@ -64,8 +64,8 @@ export function CommsCard() {
             <CommsHealth s={s} />
             <h3 className="mon-subhead">{t("Jetzt", "Now")}</h3>
             <LiveNumbers s={s} />
-            <div className="mon-comms-head">
-              <h3 className="mon-subhead">{t("Verlauf", "History")}</h3>
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <h3 className="mon-subhead m-0">{t("Verlauf", "History")}</h3>
               <label className="mon-range">
                 <span>{t("Ansicht", "View")}</span>
                 <Select value={range} onChange={(e) => setRange(e.target.value as CommsRange)}>
@@ -76,7 +76,7 @@ export function CommsCard() {
               </label>
             </div>
             {!s.collecting.enabled && (
-              <p className="mon-note">
+              <p className="mon-note mx-0 mt-2.5 mb-0">
                 <Info size={16} aria-hidden />
                 {t("Die Nutzungsstatistik ist ausgeschaltet – Anrufe und Nachrichten werden nicht gezählt. Die Zahlen von jetzt oben gelten trotzdem.", "Usage statistics are switched off – calls and messages are not counted. The numbers of now above still apply.")}{" "}
                 <a href="#settings/instance/monitoring/metrics">{t("Statistik", "Statistics")}</a>
@@ -146,7 +146,7 @@ function LiveNumbers({ s }: { s: CommsStats }) {
   const t = useT();
   const l = s.live;
   return (
-    <div className="ai-stats-totals mon-comms-live" role="group" aria-label={t("Jetzt", "Now")}>
+    <div className="ai-stats-totals" role="group" aria-label={t("Jetzt", "Now")}>
       <Kpi label={t("Laufende Anrufe", "Running calls")} value={num(l.calls)} note={l.calls ? t(`${num(l.peerToPeer)} Peer-to-Peer · ${num(l.mediaServer)} über den Medienserver`, `${num(l.peerToPeer)} peer to peer · ${num(l.mediaServer)} through the media server`) : undefined} />
       <Kpi label={t("Personen in Anrufen", "People in calls")} value={num(l.people)} note={l.guests ? t(`davon ${num(l.guests)} Gäste`, `of which ${num(l.guests)} guests`) : undefined} />
       <Kpi label={t("Aufzeichnungen laufen", "Recordings running")} value={num(l.recordings)} note={l.recordingBytes ? t(`${bytes(l.recordingBytes)} gespeichert`, `${bytes(l.recordingBytes)} stored`) : undefined} />
@@ -173,15 +173,15 @@ function History({ s, range }: { s: CommsStats; range: CommsRange }) {
   const span = range === "month" ? t("12 Monate", "12 months") : range === "week" ? t("26 Wochen", "26 weeks") : t("30 Tage", "30 days");
   const x = b.map((v) => dayAt(range === "month" ? `${v.key}-15` : v.key));
   const chart = (title: string, description: string, node: ReactNode) => (
-    <div className="mon-comms-chart">
-      <h4>{title}</h4>
-      <p className="muted mon-small">{description}</p>
+    <div className="min-w-0">
+      <h4 className="m-0 text-md-plus font-semibold">{title}</h4>
+      <p className="muted mon-small mx-0 mt-0.5 mb-2">{description}</p>
       {node}
     </div>
   );
   return (
     <>
-      <div className="ai-stats-totals mon-comms-totals" role="group" aria-label={t(`Summe, ${span}`, `Total, ${span}`)}>
+      <div className="ai-stats-totals mt-3" role="group" aria-label={t(`Summe, ${span}`, `Total, ${span}`)}>
         <Kpi label={t("Anrufe", "Calls")} value={num(tot.calls)} note={span} />
         <Kpi label={t("Gesprächsminuten", "Call minutes")} value={compact(tot.minutes)} note={tot.calls ? t(`im Mittel ${num(tot.minutes / tot.calls, 0)} Min.`, `${num(tot.minutes / tot.calls, 0)} min on average`) : undefined} />
         <Kpi label={t("Personen je Anruf", "People per call")} value={tot.avgSize === null ? "–" : num(tot.avgSize, 1)} note={tot.guests ? t(`${num(tot.guests)} Gäste`, `${num(tot.guests)} guests`) : t("im Mittel, größte Zahl gleichzeitig", "on average, most at once")} />
@@ -189,7 +189,7 @@ function History({ s, range }: { s: CommsStats; range: CommsRange }) {
         <Kpi label={t("Über TURN-Relay", "Over a TURN relay")} value={shareText(tot.relayShare)} note={tot.callsReported ? t(`von ${num(tot.callsReported)} gemeldeten Anrufen`, `of ${num(tot.callsReported)} reported calls`) : t("noch keine Meldung der Browser", "no report from the browsers yet")} />
         <Kpi label={t("Chat-Nachrichten", "Chat messages")} value={compact(tot.chatMessages)} note={span} />
       </div>
-      <div className="mon-comms-charts">
+      <div className="mon-comms-charts display-grid grid-cols-2 comms-narrow:grid-cols-1 gap-x-7 gap-y-5.5 mx-0 mt-1.5 mb-3">
         {chart(
           t("Anrufe", "Calls"),
           t(`Beendete Anrufe ${per}, ${span}.`, `Calls that ended ${per}, ${span}.`),

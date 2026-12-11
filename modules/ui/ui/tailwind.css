@@ -1684,6 +1684,9 @@
 @source "../../settings/ui/admin/monitoring-kpis.tsx";
 @source "../../settings/ui/admin/monitoring.tsx";
 @source "../../settings/ui/admin/monitoring-health.tsx";
+@source "../../settings/ui/admin/monitoring-comms.tsx";
+/* Keep both grids aligned with the shared .mon-grid breakpoint in admin-monitoring.css. */
+@custom-variant comms-narrow (@container main (width <= 875px));
 @source "../../settings/ui/admin/monitoring-icon-colors.ts";
 @source "../../settings/ui/admin/monitoring-event-list.tsx";
 @source "../../settings/ui/admin/monitoring-restarts.tsx";
