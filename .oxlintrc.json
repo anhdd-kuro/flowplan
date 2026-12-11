@@ -1530,9 +1530,9 @@
     {
       "files": ["modules/settings/ui/admin/monitoring-security.tsx"],
       "rules": {
-        "shadcn/no-unknown-classes": ["error", { "allow": ["mon-chip", "mon-filters", "muted"] }],
+        "shadcn/no-unknown-classes": ["error", { "allow": ["mon-filters"] }],
         "shadcn/no-raw-colors": "error",
-        "shadcn/no-arbitrary-values": ["error", { "allow": ["text-[0.71875rem]", "text-[0.75rem]", "text-[0.875rem]"] }],
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["rounded-[62.4375rem]", "text-[0.71875rem]", "text-[0.75rem]", "text-[0.78125rem]", "text-[0.875rem]"] }],
         "shadcn/require-static-classes": "error",
         "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
       }

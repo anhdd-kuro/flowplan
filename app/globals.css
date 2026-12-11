@@ -17156,29 +17156,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   font-size: 12.5px;
   font-weight: 600;
 }
-.mon-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-.mon-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--secondary);
-  font-size: 12.5px;
-}
-.mon-chip[aria-pressed="true"] {
-  border-color: var(--blue);
-  background: var(--blue-light);
-  color: var(--text);
-}
 .mon-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -17270,7 +17247,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   .mon-value {
     text-align: left;
   }
-  .mon-chip,
   .vz-table summary,
   .vz-legend.vertical button,
   .settings-detail-actions .button,

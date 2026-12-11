@@ -18522,6 +18522,18 @@
     {
       "from": "app/globals.css",
       "names": [
+        ".mon-filters",
+        ".mon-chip",
+        ".mon-chip[aria-pressed=\"true\"]",
+        "@container main (max-width: 767.98px) › .mon-chip, .vz-table summary, .vz-legend.vertical button, .live-strip-items a, .settings-detail-actions .button, .mon-check"
+      ],
+      "classes": ["mon-chip"],
+      "to": ["modules/settings/ui/admin/monitoring-security.tsx"],
+      "note": "Tailwind: security event filters, pressed state, mouse hover and narrow main-container touch targets. The filter group retains the mon-filters snapshot hook."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
         ".mon-totals",
         ".mon-totals li",
         ".mon-totals span",
