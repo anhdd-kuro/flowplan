@@ -56,7 +56,7 @@
     "modules/admin/limits-file.ts -> modules/ai/quota.ts",
     "modules/admin/limits-file.ts -> modules/ai/settings.ts",
     "modules/admin/limits-file.ts -> modules/workspaces/permissions.ts",
-    "modules/admin/metrics.ts -> modules/ai/quota.ts",
+    "modules/admin/metrics.ts -> modules/ai/quota-forget.ts",
     "modules/admin/recommendations-data.ts -> modules/ai/ai-statistics.ts",
     "modules/admin/recommendations-data.ts -> modules/ai/settings.ts",
     "modules/admin/recommendations-data.ts -> modules/calls/failures.ts",

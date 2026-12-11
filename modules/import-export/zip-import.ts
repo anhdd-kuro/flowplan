@@ -19,6 +19,8 @@ import { importRun } from "./importers/batches";
 import { importScratchDir } from "./importers/upload";
 import { jobProgress } from "@/modules/platform/background-jobs";
 import { decodeName, nameKey } from "./zip-names";
+import { exportTitle, NOTION_ID } from "./zip-import-fields";
+export { exportTitle };
 import { createPage } from "@/modules/workspaces/seed";
 import { htmlState } from "@/modules/document-model/document-server";
 import { markdownToHtml, markdownToHtmlAsync } from "./markdown-import";
@@ -65,7 +67,6 @@ const updateDatabase = (pageId: string, values: Partial<typeof databasesTable.$i
 // a database takes (modules/databases/import-batches.ts IMPORT_MAX_ROWS) – they are written
 // in short transactions like everything here (modules/import-export/importers/batches.ts).
 export const MAX_IMPORT_ROWS = IMPORT_MAX_ROWS;
-const NOTION_ID = /\s+([0-9a-f]{32})$/i;
 const mimeTypes: Record<string, string> = {
   png: "image/png",
   jpg: "image/jpeg",
@@ -87,15 +88,6 @@ type Node = {
   title: string;
   depth: number;
 };
-export function exportTitle(name: string) {
-  return (
-    name
-      .replace(/\.(md|html?|csv|excalidraw|drawio)$/i, "")
-      .replace(/_all$/i, "")
-      .replace(NOTION_ID, "")
-      .trim() || "Ohne Titel"
-  );
-}
 function nodeKey(path: string) {
   return path.replace(/\.(md|html?|csv|excalidraw|drawio)$/i, "").replace(/_all$/i, "");
 }

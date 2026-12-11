@@ -1,6 +1,19 @@
-// Dates and property types of CSV columns (Markdown/Notion ZIP import,
-// modules/import-export/zip-import.ts; modules/import-export/importers/notion-props.ts).
+// Dates and property types of CSV columns and the titles of ZIP entries
+// (Markdown/Notion ZIP import, modules/import-export/zip-import.ts;
+// modules/import-export/importers/notion-props.ts;
+// modules/import-export/markdown-records.ts).
 import type { Field } from "@/modules/shared/types";
+
+export const NOTION_ID = /\s+([0-9a-f]{32})$/i;
+export function exportTitle(name: string) {
+  return (
+    name
+      .replace(/\.(md|html?|csv|excalidraw|drawio)$/i, "")
+      .replace(/_all$/i, "")
+      .replace(NOTION_ID, "")
+      .trim() || "Ohne Titel"
+  );
+}
 
 const monthNames = [
   "january",

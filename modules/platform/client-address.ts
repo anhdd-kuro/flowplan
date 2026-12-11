@@ -10,7 +10,7 @@
 // everyone into one bucket: a shared bucket would let anyone lock the
 // whole instance out, and a self-chosen header would let anyone slip out.
 import { isIP } from "node:net";
-import { privateAddress } from "./safe-fetch";
+import { privateAddress } from "./ip-address";
 
 let warned = false;
 let warnedInternal = false;

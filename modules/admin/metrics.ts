@@ -594,7 +594,7 @@ export async function forgetAiPerson(userId: string) {
     .onConflictDoUpdate({ target: AI_USAGE_KEY, set: AI_USAGE_ADDED });
   await orm.delete(mu).where(eq(mu.user_id, userId));
   // The AI quota's counts and rule (#382) likewise.
-  const { forgetQuotaPerson } = await import("@/modules/ai/quota");
+  const { forgetQuotaPerson } = await import("@/modules/ai/quota-forget");
   await forgetQuotaPerson(userId);
 }
 

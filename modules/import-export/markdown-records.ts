@@ -35,7 +35,7 @@ import { snapshotRow } from "@/modules/document-model/row-document";
 import { splitFrontmatter, type FrontmatterValue } from "./frontmatter";
 import { aliasField, aliasList, frontmatterAliases } from "@/modules/shared/aliases";
 import { computedTypes } from "./markdown-export";
-import { exportTitle, importDate } from "./zip-import";
+import { exportTitle, importDate } from "./zip-import-fields";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { forEachAsync, mapAsync } from "@/modules/shared/each-async";
 import { publishUpload } from "@/modules/platform/storage";
