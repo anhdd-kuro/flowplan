@@ -23,7 +23,7 @@ export async function readableFile(user: Identity, fileId: string): Promise<Stor
   // Uploaded into a chat conversation (#951, modules/chat/chat-files.ts): no page,
   // only the conversation's readers (before it is sent: its uploader).
   if (!file.page_id && file.chat_channel_id) {
-    if (await (await import("@/modules/chat/chat-files")).readableChatFile(user, file)) return file;
+    if (await (await import("@/modules/chat/chat-file-read")).readableChatFile(user, file)) return file;
     throw new HttpError(404, "Datei fehlt.");
   }
   try {

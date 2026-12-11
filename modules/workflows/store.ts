@@ -25,7 +25,7 @@ import { workflowVersionsTable } from "./db-schema/workflow-versions";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { allow } from "@/modules/platform/action-limits";
-import { createPage } from "@/modules/workspaces/seed";
+import { createPage } from "@/modules/workspaces/page-create";
 import { databaseSettings, storeSettings } from "@/modules/databases/database-settings-store";
 import type { Identity, Page } from "@/modules/shared/types";
 import { contentLocale } from "@/modules/platform/content-locale";

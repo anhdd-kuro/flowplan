@@ -88,9 +88,11 @@ import {
   type WidgetKind,
 } from "./mobile-widget-schema";
 import { filterAsync, flatMapAsync, mapAsync } from "@/modules/shared/each-async";
+import { clip, pageAccess, spaceInfo, untitled, type Access } from "./widget-page-access";
+
+export { clip, pageAccess, spaceInfo, untitled, type Access };
 
 export { MAX_ITEMS, MAX_WIDGET_BYTES, LIST_WIDGET_BYTES, MAX_WIDGETS, widgetKinds, type WidgetKind } from "./mobile-widget-schema";
-const TITLE = 80;
 const DETAIL = 60;
 const uuid = z.uuid();
 
@@ -122,12 +124,7 @@ export function limitWidgets(user: Pick<Identity, "id">, what: keyof typeof LIMI
 
 // ---- Shared helpers ----
 
-export const clip = (text: string, max = TITLE) => {
-  const clean = text.replace(/\s+/g, " ").trim();
-  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
-};
 export const url = (pageId: string, rowId?: string | null) => `/${pageLocationHash({ pageId, ...(rowId ? { rowId } : {}) })}`;
-export const untitled = () => ct("Ohne Titel", "Untitled");
 export const parse = <T>(text: string | null | undefined, fallback: T): T => {
   try {
     return text ? (JSON.parse(text) as T) : fallback;
@@ -146,16 +143,6 @@ export function widgetContext(user: Identity, today?: string, zone?: string, now
   return { user, today: today || localToday(tz), zone: tz, now };
 }
 
-type SpaceInfo = { encrypted: number; encrypt_titles: number; name: string };
-export const spaceInfo = async (spaceId: string): Promise<SpaceInfo | undefined> => {
-  const s = spacesTable;
-  const [space] = await orm
-    .select({ name: s.name, encrypted: dsql<number>`coalesce(${s.encrypted}, 0)`, encrypt_titles: dsql<number>`coalesce(${s.encrypt_titles}, 0)` })
-    .from(s)
-    .where(eq(s.id, spaceId))
-    .limit(1);
-  return space;
-};
 export const workspaceIds = async (user: Identity) =>
   (await orm.select({ workspace_id: membersTable.workspace_id }).from(membersTable).where(eq(membersTable.user_id, user.id))).map((m) => m.workspace_id);
 // A database's stored properties, views and settings; a record's cells.
@@ -170,17 +157,6 @@ async function cellsOf(rowId: string, pageId: string) {
 }
 const te = timeEntriesTable;
 
-// What a page is for this person: readable, behind a PIN, encrypted.
-export type Access = { page: Page; role: NonNullable<Awaited<ReturnType<typeof pageRole>>>; locked: boolean; encrypted: boolean };
-export async function pageAccess(user: Identity, pageId: string | null | undefined): Promise<Access | null> {
-  if (!pageId) return null;
-  // Raw: the whole page row is read as a Page (pageRole, the widgets).
-  const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", pageId);
-  if (!page) return null;
-  const role = await pageRole(user, page);
-  if (!role) return null;
-  return { page, role, locked: await journalLocked(user, page), encrypted: !!(await spaceInfo(page.space_id))?.encrypted };
-}
 export async function requireAccess(user: Identity, pageId: string | null | undefined) {
   const access = await pageAccess(user, pageId);
   if (!access) throw new HttpError(404, ct("Seite nicht gefunden.", "Page not found."));

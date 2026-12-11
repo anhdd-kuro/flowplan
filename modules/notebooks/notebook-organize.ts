@@ -62,7 +62,7 @@ import {
   withPaperFiles,
   writeSheetMeta,
   type NotebookBackground,
-} from "./notebook";
+} from "./notebook-sheet-store";
 import type { Identity, Page } from "@/modules/shared/types";
 import { localUpload, publishUpload } from "@/modules/platform/storage";
 

@@ -26,7 +26,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { keepProtection } from "@/modules/page-locks/protected-pages";
 import { hiddenFileIds } from "@/modules/databases/row-files";
-import { createPage } from "@/modules/workspaces/seed";
+import { createPage } from "@/modules/workspaces/page-create";
 import { hiddenRecordPageIds } from "@/modules/databases/record-pages";
 import { htmlState, cleanHtml } from "../document-model/document-server";
 import { relationPairs, insertRelationPair } from "@/modules/database-model/relation-sync";
