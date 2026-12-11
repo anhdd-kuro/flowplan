@@ -1681,6 +1681,7 @@
 @source "../../settings/ui/previews.tsx";
 @source "../../settings/ui/shell.tsx";
 @source "../../settings/ui/admin/live-panels.tsx";
+@source "../../settings/ui/admin/monitoring-overview.tsx";
 @source "../../settings/ui/admin/monitoring-kpis.tsx";
 @source "../../settings/ui/admin/monitoring.tsx";
 @source "../../settings/ui/admin/monitoring-health.tsx";

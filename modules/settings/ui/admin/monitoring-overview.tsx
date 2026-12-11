@@ -235,34 +235,34 @@ function Actions({ d, ops, reload }: { d: MonitoringOverviewTab; ops: Ops; reloa
   };
   return (
     <Card id="actions" wide title={t("Schnellzugriff", "Quick actions")} description={t("Häufige Handgriffe bei einer Störung.", "Common steps when something is wrong.")}>
-      <div className="mon-actions">
-        <button type="button" className="button" disabled={!!busy} onClick={() => void act("backup", () => api("/api/admin/backup-run", {}))}>
+      <div className="mon-actions display-grid grid-cols-2 gap-2 mb-1.5 health-compact:grid-cols-1">
+        <button type="button" className="button justify-start text-foreground" disabled={!!busy} onClick={() => void act("backup", () => api("/api/admin/backup-run", {}))}>
           <ArrowClockwise size={16} aria-hidden />
           {t("Jetzt sichern", "Back up now")}
         </button>
         {d.health.ai.configured && (
-          <button type="button" className="button" disabled={!!busy} onClick={() => void act("ai", () => api("/api/admin/monitoring", { action: "ai.ping" }))}>
+          <button type="button" className="button justify-start text-foreground" disabled={!!busy} onClick={() => void act("ai", () => api("/api/admin/monitoring", { action: "ai.ping" }))}>
             <Sparkle size={16} aria-hidden />
             {t("KI-Anbieter prüfen", "Check AI provider")}
           </button>
         )}
         {(ops.data ? !!ops.data.alerts.url : d.alertsConfigured) && (
           <>
-            <button type="button" className="button" disabled={!!busy || ops.busy} onClick={() => void ops.send({ action: "alerts.check" })}>
+            <button type="button" className="button justify-start text-foreground" disabled={!!busy || ops.busy} onClick={() => void ops.send({ action: "alerts.check" })}>
               <WarningCircle size={16} aria-hidden />
               {t("Warnungen prüfen", "Check alerts")}
             </button>
-            <button type="button" className="button" disabled={!!busy || ops.busy} onClick={() => void ops.send({ action: "alerts.test" })}>
+            <button type="button" className="button justify-start text-foreground" disabled={!!busy || ops.busy} onClick={() => void ops.send({ action: "alerts.test" })}>
               <PaperPlaneTilt size={16} aria-hidden />
               {t("Testwarnung senden", "Send test alert")}
             </button>
           </>
         )}
-        <a className="button" href={settingsHash({ area: "admin", section: "maintenance" })}>
+        <a className="button justify-start text-foreground" href={settingsHash({ area: "admin", section: "maintenance" })}>
           <Megaphone size={16} aria-hidden />
           {t("Wartungshinweis", "Maintenance notice")}
         </a>
-        <a className="button" href="/api/admin/operations?export=audit&format=csv" download>
+        <a className="button justify-start text-foreground" href="/api/admin/operations?export=audit&format=csv" download>
           <DownloadSimple size={16} aria-hidden />
           {t("Protokoll (CSV)", "Log (CSV)")}
         </a>

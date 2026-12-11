@@ -17179,16 +17179,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   background: var(--blue-light);
   color: var(--text);
 }
-.mon-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 6px;
-}
-.mon-actions .button {
-  justify-content: flex-start;
-  color: var(--text);
-}
 .mon-table {
   overflow: hidden;
   border-radius: 0 0 14px 14px;
@@ -17289,11 +17279,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   .settings-detail-actions .settings-refresh:hover {
     background: var(--hover);
     color: var(--text);
-  }
-}
-@container main (max-width: 520px) {
-  .mon-actions {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 

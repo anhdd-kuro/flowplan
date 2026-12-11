@@ -18551,6 +18551,17 @@
     {
       "from": "app/globals.css",
       "names": [
+        ".mon-actions",
+        ".mon-actions .button",
+        "@container main (max-width: 520px) › .mon-actions, .mon-totals"
+      ],
+      "classes": ["mon-actions"],
+      "to": ["modules/settings/ui/admin/monitoring-overview.tsx", "modules/ui/ui/tailwind.css"],
+      "note": "Tailwind: quick action buttons and links share start alignment and collapse into one column in compact containers."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
         ".mon-totals",
         ".mon-totals li",
         ".mon-totals span",
@@ -18559,8 +18570,8 @@
         "@container main (max-width: 520px) › .mon-actions, .mon-totals"
       ],
       "classes": ["mon-totals"],
-      "to": ["modules/settings/ui/admin/monitoring-security.tsx", "modules/ui/ui/tailwind.css", "app/globals.css"],
-      "note": "Tailwind: refused request totals and their single-column container layout. The shared breakpoint still styles .mon-actions in globals.css."
+      "to": ["modules/settings/ui/admin/monitoring-security.tsx", "modules/ui/ui/tailwind.css"],
+      "note": "Tailwind: refused request totals and their single-column container layout."
     },
     {
       "from": "app/admin-monitoring.css",
