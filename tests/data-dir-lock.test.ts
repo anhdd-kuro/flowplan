@@ -68,7 +68,7 @@ test("Überwachung shows it with the existing conflict warning and links the doc
   const end = ui.indexOf("\nfunction ", start + 1);
   const warning = ui.slice(start, end < 0 ? undefined : end);
   assert.match(warning, /s\.waitingContainer/);
-  assert.match(warning, /className="mon-note warn" role="alert"/);
+  assert.match(warning, /className=\{monitoringWarning\} role="alert"/);
   assert.match(warning, /docs\("coolify-and-proxy", "sqlite-ohne-ueberlappung-ausrollen", "roll-out-sqlite-without-overlap"\)/);
   // Same marker name in the entrypoint and the app.
   assert.match(readFileSync("docker/entrypoint.sh", "utf8"), /WAITING="\$DATA\/\.flowplan-waiting"/);

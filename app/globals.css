@@ -17078,44 +17078,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
 .settings-detail[data-detail="monitoring"] .settings-detail-layout {
   grid-template-columns: minmax(0, 1fr);
 }
-.mon-note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 14px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--blue-light);
-  font-size: 13px;
-}
-.mon-note.warn {
-  background: #fbf1dc;
-  color: #6f5b22;
-}
-[data-theme="dark"] .mon-note.warn {
-  background: #3a2c14;
-  color: #f2c27a;
-}
-/* Buttons of a note (the stuck Litestream replica): on a line of their own. */
-.mon-note-actions {
-  display: flex;
-  flex: 1 0 100%;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-left: 22px;
-}
-.mon-note > span:not(.mon-note-actions) {
-  min-width: 0;
-  flex: 1 1 0;
-}
-.mon-note:has(> .mon-note-actions) {
-  align-items: flex-start;
-}
-.mon-note:has(> .mon-note-actions) > svg {
-  flex: none;
-  margin-top: 2px;
-}
 .mon-card-body {
   min-width: 0;
   padding: 0 20px 16px;
@@ -35415,14 +35377,6 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
   color: inherit;
   opacity: 0.85;
   font-size: 13px;
-}
-.security-verdict .mon-note {
-  margin: 6px 0 0;
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.65);
-}
-[data-theme="dark"] .security-verdict .mon-note {
-  background: rgba(0, 0, 0, 0.25);
 }
 [data-theme="dark"] .security-verdict {
   background: rgba(90, 170, 120, 0.14);

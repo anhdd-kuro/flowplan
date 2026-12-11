@@ -7,6 +7,7 @@
 // name or content (modules/admin/comms-stats.ts, /api/admin/monitoring?view=comms,
 // every 30 s while visible). Loaded once the card is near the screen
 // (monitoring.tsx): the dashboard's JavaScript budget is tight.
+import { commsNote } from "./monitoring-note";
 import { monitoringRange } from "./monitoring-toolbar";
 import { useState, type ReactNode } from "react";
 import { ChatsCircle, Info, Microphone, ShareNetwork, VideoCamera, WarningCircle } from "@phosphor-icons/react";
@@ -77,7 +78,7 @@ export function CommsCard() {
               </label>
             </div>
             {!s.collecting.enabled && (
-              <p className="mon-note mx-0 mt-2.5 mb-0">
+              <p className={commsNote}>
                 <Info size={16} aria-hidden />
                 {t("Die Nutzungsstatistik ist ausgeschaltet – Anrufe und Nachrichten werden nicht gezählt. Die Zahlen von jetzt oben gelten trotzdem.", "Usage statistics are switched off – calls and messages are not counted. The numbers of now above still apply.")}{" "}
                 <a href="#settings/instance/monitoring/metrics">{t("Statistik", "Statistics")}</a>
