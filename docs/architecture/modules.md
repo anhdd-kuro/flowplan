@@ -135,27 +135,6 @@ Every file that loads `modules/api/data-steps.ts` reaches the senders of
 jobs (through `api/api.ts`), so an entry point that adds the data steps
 adds `await import("@/modules/api/job-worker-start")` with them.
 
-### Security detection
-
-The recorder (`modules/auth/security-events.ts`) writes each security
-event and hands it to the detector registered in
-`modules/auth/security-detect-registry.ts`; the detection rules
-(`modules/auth/security-detect.ts`) register themselves when they load, so
-the recorder does not import them – that import was the only path from the
-recorder back to the rules and held both, with everything that writes an
-event, in one import cycle. A blocked SSRF attempt is reported the same
-way one layer down: `modules/platform/safe-fetch.ts` notes it through
-`modules/platform/security-note-registry.ts`, which the recorder fills when
-it loads, so `platform` does not import `auth`. Without a registration an
-event is still stored and logged (only the incidents are missing), and a
-blocked SSRF attempt is still refused (only its event is missing).
-
-| Entry point | Registration |
-|---|---|
-| Next server (`next dev`, `next start`, the standalone `server.js` of the image, each process of `scripts/processes.mjs`) | `instrumentation.ts`, next to the data steps, before `startInstance` and before the `!primary` return; loading the rules also loads the recorder, which fills the SSRF note |
-| the tests (`pnpm test`, `test:db`, `fuzz`, children started with `cleanup.mjs`) | `tests/helpers/cleanup.mjs`, lazily (the rules load on the first written event), in the test's main thread |
-| bundles that load `modules/auth/security-admin.ts` or `modules/platform/request-metrics.ts` | statically: both import the rules (or the recorder) themselves |
-
 ### Hosts and slots
 
 The editor (`modules/screens/ui/editor.tsx`) and the database view

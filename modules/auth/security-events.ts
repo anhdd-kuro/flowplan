@@ -3,10 +3,7 @@
 // operator's log collection (Loki, Elastic, Graylog, fail2ban, CrowdSec), an
 // OpenTelemetry log record when OTEL_EXPORTER_OTLP_ENDPOINT is set, and a
 // counter for the Prometheus endpoint. The detection rules
-// (modules/auth/security-detect.ts, registered in
-// modules/auth/security-detect-registry.ts) look at every event: this file
-// hands each written event to the registered detector and does not import
-// the rules.
+// (modules/auth/security-detect.ts) look at every event.
 //
 // Privacy: the database keeps the network of an address (/24, /48) and a
 // keyed hash of the address – enough to group and block, not the address
@@ -28,8 +25,7 @@ import { afterTransaction } from "@/modules/platform/db-driver/context";
 import { clientAddress } from "@/modules/platform/client-address";
 import { deviceLabel } from "./device-name";
 import { securityKinds, type SecurityKind, type SecuritySeverity } from "./security-kinds";
-import { registeredSecurityDetector } from "./security-detect-registry";
-import { registerBlockedSsrfNote } from "@/modules/platform/security-note-registry";
+import { detectSecurity } from "./security-detect";
 
 export type SecurityEvent = {
   id: number;
@@ -229,16 +225,10 @@ async function write(kind: SecurityKind, input: SecurityInput, context: Context)
   counts.set(counter, (counts.get(counter) || 0) + 1);
   logLine(event, normalAddress(context.address));
   exportOtlp(event, normalAddress(context.address));
-  // The detection rules register themselves when they load
-  // (modules/auth/security-detect-registry.ts); without a registration the
-  // event is stored and logged, only the incidents are missing.
-  const detect = registeredSecurityDetector();
-  if (detect) {
-    try {
-      await detect({ ...event, id: rowId });
-    } catch (error) {
-      console.error("Security detection failed", error);
-    }
+  try {
+    await detectSecurity({ ...event, id: rowId });
+  } catch (error) {
+    console.error("Security detection failed", error);
   }
 }
 
@@ -487,7 +477,3 @@ onAudit("security-events", (actor, action, resource, detail) => {
   const mapped = auditToSecurity(actor, action, resource, detail);
   if (mapped) securityEvent(mapped[0], mapped[1]);
 });
-// Blocked SSRF attempts (modules/platform/safe-fetch.ts): platform sits
-// below auth and must not import this file, so it reports through the note
-// registered here (modules/platform/security-note-registry.ts).
-registerBlockedSsrfNote((detail) => securityEvent("blocked.ssrf", { detail }));

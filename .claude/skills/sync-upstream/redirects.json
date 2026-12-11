@@ -1542,6 +1542,27 @@
       "names": [
         "behindJournalPin"
       ]
+    },
+    {
+      "from": "modules/import-export/zip-import.ts",
+      "to": "modules/import-export/zip-import-fields.ts",
+      "names": [
+        "exportTitle"
+      ]
+    },
+    {
+      "from": "modules/ai/quota.ts",
+      "to": "modules/ai/quota-forget.ts",
+      "names": [
+        "forgetQuotaPerson"
+      ]
+    },
+    {
+      "from": "modules/platform/safe-fetch.ts",
+      "to": "modules/platform/ip-address.ts",
+      "names": [
+        "privateAddress"
+      ]
     }
   ],
   "packages": [
