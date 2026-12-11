@@ -271,19 +271,30 @@ test("forgetQuotaPerson is recorded as rewritten in modules/ai/quota-forget.ts",
 // (the page-locks split's source file) and lib/protected-pages.ts: an
 // upstream edit to a moved name is moved/rewritten in page-lock-check.ts,
 // not in the re-exporting file, and names that stayed keep their files.
+// The protected pages' tree (anyProtected, protectedRoots, withDescendants,
+// protectedTreeIds, lockedProtectedRoots) left protected-pages.ts for the
+// leaf protected-tree.ts at the same origin, lib/protected-pages.ts, and
+// encryptedPageIds left e2ee-server.ts for e2ee-encrypted.ts at its origin
+// lib/e2ee-server.ts.
 test("the page-lock checks are recorded in modules/page-locks/page-lock-check.ts at their upstream origins", async () => {
   const { readFileSync } = await import("node:fs");
   const conf = (name: string) => JSON.parse(readFileSync(`.claude/skills/sync-upstream/${name}`, "utf8"));
   const assigned = conf("modules.json");
   assert.deepEqual(forkPathOf("lib/journal-extras.ts", assigned), { path: "modules/journal/journal-extras.ts" });
   assert.deepEqual(forkPathOf("lib/protected-pages.ts", assigned), { path: "modules/page-locks/protected-pages.ts" });
+  assert.deepEqual(forkPathOf("lib/e2ee-server.ts", assigned), { path: "modules/auth/e2ee-server.ts" });
   const CHECK = "modules/page-locks/page-lock-check.ts";
   const LOCK = "modules/page-locks/page-locks.ts";
+  const TREE = "modules/page-locks/protected-tree.ts";
+  const ENCRYPTED = "modules/auth/e2ee-encrypted.ts";
   const forkSets: Record<string, string[]> = {
     "modules/journal/journal-extras.ts": ["journalSettings"],
     [LOCK]: ["inPinJournal", "pinJournalPageIds", "PIN_JOURNAL_NOT_SHARED", "shieldsCover", "pageShielded", "SHIELDED_FILE", "LOCKED_NOTICE", "lockedNotification", "lockedPageIds"],
     [CHECK]: ["PROTECTED_LOCKED", "PROTECTED_TOKEN", "spaceUnlocked", "unlockedUntil", "settingsRow", "journalUnlockRow", "PageLock", "pageLock", "journalUnlock", "lockingJournal", "journalLocked", "requireUnlocked"],
-    "modules/page-locks/protected-pages.ts": ["anyProtected", "lockedProtectedRoots", "protectedTreeIds", "spaceProtection", "unlockFor", "unlockSpace"],
+    "modules/page-locks/protected-pages.ts": ["spaceProtection", "unlockFor", "unlockSpace"],
+    [TREE]: ["anyProtected", "protectedRoots", "withDescendants", "protectedTreeIds", "lockedProtectedRoots"],
+    "modules/auth/e2ee-server.ts": ["identityOf"],
+    [ENCRYPTED]: ["encryptedPageIds"],
   };
   const fork = { names: (p: string) => (p in forkSets ? new Set(forkSets[p]) : null) };
   const classify = (file: string, names: string[]): Item[] => {
@@ -334,7 +345,7 @@ test("the page-lock checks are recorded in modules/page-locks/page-lock-check.ts
   // journalUnlockRow is the fork's private helper: derived from the leaf's names.
   assert.equal(byName(journal).journalUnlockRow.derived, true);
 
-  const protectedNames = ["PROTECTED_LOCKED", "PROTECTED_TOKEN", "spaceUnlocked", "unlockedUntil", "anyProtected", "lockedProtectedRoots", "unlockSpace"];
+  const protectedNames = ["PROTECTED_LOCKED", "PROTECTED_TOKEN", "spaceUnlocked", "unlockedUntil", "anyProtected", "protectedRoots", "withDescendants", "protectedTreeIds", "lockedProtectedRoots", "unlockSpace"];
   const prot = classify("lib/protected-pages.ts", protectedNames);
   assert.deepEqual(
     prot.map((i) => [i.declaration, i.category, i.to]),
@@ -343,9 +354,21 @@ test("the page-lock checks are recorded in modules/page-locks/page-lock-check.ts
       ["PROTECTED_TOKEN", "moved", CHECK],
       ["spaceUnlocked", "rewritten", CHECK],
       ["unlockedUntil", "rewritten", CHECK],
-      ["anyProtected", "rewritten", "modules/page-locks/protected-pages.ts"],
-      ["lockedProtectedRoots", "auto", undefined],
+      ["anyProtected", "rewritten", TREE],
+      ["protectedRoots", "rewritten", TREE],
+      ["withDescendants", "rewritten", TREE],
+      ["protectedTreeIds", "moved", TREE],
+      ["lockedProtectedRoots", "moved", TREE],
       ["unlockSpace", "auto", undefined],
+    ],
+  );
+
+  const e2ee = classify("lib/e2ee-server.ts", ["encryptedPageIds", "identityOf"]);
+  assert.deepEqual(
+    e2ee.map((i) => [i.declaration, i.category, i.to]),
+    [
+      ["encryptedPageIds", "rewritten", ENCRYPTED],
+      ["identityOf", "rewritten", "modules/auth/e2ee-server.ts"],
     ],
   );
 });

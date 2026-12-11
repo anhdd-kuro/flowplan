@@ -4034,7 +4034,6 @@
       "from": "modules/page-locks/protected-pages.ts",
       "names": [
         "spaceProtection",
-        "anyProtected",
         "unlockRow",
         "unlockFor",
         "renewUnlock",
@@ -4047,8 +4046,6 @@
         "setSpaceProtection",
         "markSpaceDirty",
         "setPageProtected",
-        "protectedRoots",
-        "withDescendants",
         "requireProtectionIn",
         "requireProtectedMovable",
         "keepProtection",
@@ -4057,7 +4054,7 @@
       "to": [
         "modules/page-locks/protected-pages.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); protected_at IS NOT NULL (partial index pages_protected) is the literal protectedPages() of page-locks-indexes.ts; protectedRoots and requireProtectedMovable keep the old row types by assertion (space_id string). Raw: spaceRow's and protectedLockInfo's SELECT * FROM spaces (read as a Space), requireReader's SELECT * FROM pages (read as a Page), the statements checkAttempt and attemptsAlert hand to refuseKeeping (text), TREE with markTreeDirty and reindexIfShielded (WITH RECURSIVE). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); protected_at IS NOT NULL (partial index pages_protected) is the literal protectedPages() of page-locks-indexes.ts; requireProtectedMovable keeps the old row type by assertion (space_id string). Raw: spaceRow's and protectedLockInfo's SELECT * FROM spaces (read as a Space), requireReader's SELECT * FROM pages (read as a Page), the statements checkAttempt and attemptsAlert hand to refuseKeeping (text), TREE with markTreeDirty and reindexIfShielded (WITH RECURSIVE). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/page-locks/page-lock-check.ts",
@@ -4073,6 +4070,18 @@
         "modules/page-locks/page-lock-check.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); journalUnlockRow (new) is the SELECT until FROM journal_unlocks of pageLock and journalUnlock; unlockedUntil owns the session gate and active unlock query used by spaceUnlocked. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/page-locks/protected-tree.ts",
+      "names": [
+        "anyProtected",
+        "protectedRoots",
+        "withDescendants"
+      ],
+      "to": [
+        "modules/page-locks/protected-tree.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); protected_at IS NOT NULL (partial index pages_protected) is the literal protectedPages() of page-locks-indexes.ts; protectedRoots keeps the old row type by assertion (space_id string). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/templates/public-templates.ts",
@@ -9755,7 +9764,6 @@
     {
       "from": "modules/auth/e2ee-server.ts",
       "names": [
-        "encryptedPageIds",
         "guardEncryptedCommand",
         "identityOf",
         "requireIdentity",
@@ -9772,6 +9780,16 @@
         "modules/auth/e2ee-server.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: the SELECT * reads of spaces in encryptedSpace and of pages in metadataOnly, afterEncryptedPageCreate and encryptedArchive (rows handed on); identityOf, requireIdentity and the e2ee_snapshots reads name their columns. Port an upstream SQL change into the query; the column names are the SQL's. guardEncryptedCommand reads the pages’ spaces in one IN query per 500 ids instead of one per id."
+    },
+    {
+      "from": "modules/auth/e2ee-encrypted.ts",
+      "names": [
+        "encryptedPageIds"
+      ],
+      "to": [
+        "modules/auth/e2ee-encrypted.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/documents/user-done-strike.ts",
