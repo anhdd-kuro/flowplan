@@ -14,6 +14,7 @@ import { encryptedPageIds } from "@/modules/auth/e2ee-server";
 import type { Identity, Page } from "@/modules/shared/types";
 import { someAsync } from "@/modules/shared/each-async";
 import { keepUntil } from "@/modules/platform/read-memo";
+import { JOURNAL_TREE } from "./lock-descendants";
 import { enclosingLocks } from "./lock-ancestors";
 import { anyProtected, lockedProtectedRoots, PROTECTED_LOCKED, PROTECTED_TOKEN, protectedTreeIds, spaceUnlocked } from "./protected-pages";
 
@@ -29,9 +30,6 @@ export async function settingsRow(journalId: string) {
   const [row]: (SettingsRow | undefined)[] = await orm.select().from(journalSettingsTable).where(eq(journalSettingsTable.page_id, journalId)).limit(1);
   return row;
 }
-// The journal, its days and every page below it – trashed ones too, which
-// could be restored with their links.
-export const JOURNAL_TREE = `WITH RECURSIVE tree(id) AS (SELECT ? UNION SELECT p.id FROM pages p JOIN tree t ON p.parent_id=t.id)`;
 // Whether the page is a journal with a PIN, one of its days or a page
 // below it – or a protected page (#950) or one below it. Such pages are not
 // shared or published (modules/publishing/share-links.ts, modules/publishing/publication.ts) – whether or

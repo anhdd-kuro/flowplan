@@ -30,6 +30,7 @@ import { passkeysTable } from "@/modules/platform/db-schema/passkeys";
 import { spaceProtectionTable } from "@/modules/platform/db-schema/space-protection";
 import { spaceUnlocksTable } from "@/modules/platform/db-schema/space-unlocks";
 import { usersTable } from "@/modules/platform/db-schema/users";
+import { JOURNAL_TREE as TREE } from "./lock-descendants";
 import { protectingRoot, underProtection } from "./lock-ancestors";
 import { protectedPages } from "./page-locks-indexes";
 import { HttpError } from "@/modules/platform/http-error";
@@ -363,9 +364,6 @@ export async function setSpaceProtection(user: Identity, spaceId: string, next: 
 
 // ---- Marking pages ----
 
-// The page tree below `rootId` (the page itself too, trashed ones as well).
-// Raw, with everything that uses it: WITH RECURSIVE (the query builder has none).
-const TREE = `WITH RECURSIVE tree(id) AS (SELECT ? UNION SELECT p.id FROM pages p JOIN tree t ON p.parent_id=t.id)`;
 // The search index drops (or takes back) the content of the tree: pages,
 // records, comments, text comments and files (modules/search/search-index.ts).
 async function markTreeDirty(rootId: string) {

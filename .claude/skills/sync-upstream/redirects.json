@@ -81,10 +81,16 @@
     },
     {
       "from": "modules/journal/journal-extras.ts",
+      "to": "modules/page-locks/lock-descendants.ts",
+      "names": [
+        "JOURNAL_TREE"
+      ]
+    },
+    {
+      "from": "modules/journal/journal-extras.ts",
       "to": "modules/page-locks/page-locks.ts",
       "names": [
         "settingsRow",
-        "JOURNAL_TREE",
         "inPinJournal",
         "pinJournalPageIds",
         "PIN_JOURNAL_NOT_SHARED",

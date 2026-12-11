@@ -42,7 +42,8 @@ import type { Field, Identity, Page, Row, View } from "@/modules/shared/types";
 import { DEFAULT_SIDEBAR_MODE, SIDEBAR_MODES, sidebarMode, type SidebarMode } from "@/modules/shared/journal-nav";
 import { DAY_TITLE_FORMATS, MAX_DAY_TITLE_PATTERN, type DayTitleFormat } from "./journal-title";
 import { dropLiveProjections } from "@/modules/document-model/shared-live";
-import { JOURNAL_TREE, journalLocked, settingsRow } from "@/modules/page-locks/page-locks";
+import { JOURNAL_TREE } from "@/modules/page-locks/lock-descendants";
+import { journalLocked, settingsRow } from "@/modules/page-locks/page-locks";
 
 let cachedSchema: Awaited<ReturnType<typeof documentSchema>> | undefined;
 const schema = () => (cachedSchema ??= documentSchema());
@@ -636,7 +637,7 @@ export const JOURNAL_RESET_STEP_UP = "Bitte bestätige das Zurücksetzen der PIN
 // records it (modules/auth/security-events.ts, "share.revoked").
 // Marking a page "Geschützt" ends them the same way (#950,
 // modules/page-locks/protected-pages.ts; `action` "protection.revoke").
-// Raw SQL: the statements over JOURNAL_TREE (WITH RECURSIVE, modules/page-locks/page-locks.ts).
+// Raw SQL: the statements over JOURNAL_TREE (WITH RECURSIVE, modules/page-locks/lock-descendants.ts).
 export async function revokePublicAccess(user: Identity, journal: Page, action = "journal.lock.revoke") {
   const links = await all<{ token: string }>(`${JOURNAL_TREE} SELECT token FROM share_links WHERE root_id IN (SELECT id FROM tree)`, journal.id);
   for (const link of links) await orm.delete(shareLinksTable).where(eq(shareLinksTable.token, link.token));
