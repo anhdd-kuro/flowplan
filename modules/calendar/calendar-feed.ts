@@ -17,6 +17,7 @@ import { journalLocked } from "@/modules/page-locks/page-locks";
 import { queryDatabaseRows } from "@/modules/databases/database-query";
 import { calendarRange, calendarSchema } from "@/modules/database-model/database-calendar";
 import { cellText } from "@/modules/shared/cell-text";
+import { addDays, compactDate, fold, icsText, utc } from "./ical-format";
 import { eventDecor } from "./calendar-event-context";
 import { icsRecurrenceLines, parseRecurrence } from "@/modules/shared/recurrence";
 import type { Field, Identity, Page, Row, View } from "@/modules/shared/types";
@@ -53,33 +54,6 @@ export async function revokeCalendarFeed(user: Identity, pageId: string, viewId:
 }
 export async function hasCalendarFeed(user: Identity, pageId: string, viewId: string) {
   return !!(await orm.select({ one: sql`1` }).from(calendarFeedsTable).where(feedOf(user.id, pageId, viewId)).limit(1)).length;
-}
-
-// RFC 5545 text: escape, then fold lines at 75 octets.
-const text = (s: string) =>
-  s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
-function fold(line: string) {
-  const bytes = Buffer.from(line, "utf8");
-  if (bytes.length <= 75) return line;
-  const parts: string[] = [];
-  let current = "";
-  for (const char of line) {
-    if (Buffer.byteLength(current + char, "utf8") > (parts.length ? 74 : 75)) {
-      parts.push(current);
-      current = "";
-    }
-    current += char;
-  }
-  parts.push(current);
-  return parts.join("\r\n ");
-}
-const utc = (iso: string) =>
-  new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-const day = (date: string) => date.slice(0, 10).replace(/-/g, "");
-function nextDay(date: string) {
-  const d = new Date(`${date.slice(0, 10)}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
 }
 
 export async function calendarFeed(token: string) {
@@ -120,7 +94,7 @@ export async function calendarFeed(token: string) {
     "PRODID:-//Flowplan//Kalender//DE",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    `X-WR-CALNAME:${text(`${page.title || "Kalender"} – ${view.name}`)}`,
+    `X-WR-CALNAME:${icsText(`${page.title || "Kalender"} – ${view.name}`)}`,
     `X-WR-TIMEZONE:${zone}`,
     "REFRESH-INTERVAL;VALUE=DURATION:PT30M",
     "X-PUBLISHED-TTL:PT30M",
@@ -134,14 +108,14 @@ export async function calendarFeed(token: string) {
       "BEGIN:VEVENT",
       `UID:${row.id}@${host}`,
       `DTSTAMP:${stamp}`,
-      `SUMMARY:${text(decor ? decor.title(row, title) : title)}`,
+      `SUMMARY:${icsText(decor ? decor.title(row, title) : title)}`,
       `URL:${link}`,
-      `DESCRIPTION:${text(decor ? decor.description(row, link) : link)}`,
+      `DESCRIPTION:${icsText(decor ? decor.description(row, link) : link)}`,
     );
     if (range.timed)
       lines.push(`DTSTART:${utc(range.start)}`, `DTEND:${utc(range.end)}`);
     else
-      lines.push(`DTSTART;VALUE=DATE:${day(range.start)}`, `DTEND;VALUE=DATE:${day(nextDay(range.end))}`);
+      lines.push(`DTSTART;VALUE=DATE:${compactDate(range.start)}`, `DTEND;VALUE=DATE:${compactDate(addDays(range.end, 1))}`);
     const rule = parseRecurrence((row as Row & { recurrence?: string }).recurrence);
     if (rule) lines.push(...icsRecurrenceLines(rule, range.start, range.timed, zone));
     lines.push("END:VEVENT");

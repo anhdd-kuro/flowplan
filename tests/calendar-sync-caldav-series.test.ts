@@ -1,6 +1,6 @@
 // Repeating CalDAV events in the calendar sync (#460): the RRULE expander
 // (modules/calendar/ical-recurrence.ts), occurrences with RDATE, EXDATE and RECURRENCE-ID
-// overrides (modules/calendar/caldav-client.ts), and against the local mock: series as
+// overrides (modules/calendar/ical-event.ts), and against the local mock: series as
 // single records, an occurrence changed or deleted from Flowplan (override,
 // EXDATE), and FLOWPLAN_CALDAV_ALLOWED_HOSTS.
 import { test, after } from "node:test";
@@ -21,7 +21,7 @@ const { id, run, one, all } = await import("../modules/platform/db");
 const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const sync = await import("../modules/calendar/calendar-sync");
-const client = await import("../modules/calendar/caldav-client");
+const ical = await import("../modules/calendar/ical-event");
 const { expandRule } = await import("../modules/calendar/ical-recurrence");
 const { enterContentLocale } = await import("../modules/platform/content-locale");
 // German texts expected: content outside of a request in German, not in the default language.
@@ -105,7 +105,7 @@ const team = ics([
 ]);
 
 test("occurrences: EXDATE, RDATE, moved and cancelled overrides; writing an occurrence back", () => {
-  const parsed = client.icsOccurrences(team, "UTC", window)!;
+  const parsed = ical.icsOccurrences(team, "UTC", window)!;
   assert.equal(parsed.series, true);
   assert.deepEqual(
     parsed.occurrences.map((o) => [o.rid, o.title, o.start, o.end, o.cancelled]),
@@ -119,31 +119,31 @@ test("occurrences: EXDATE, RDATE, moved and cancelled overrides; writing an occu
     ],
   );
   // A changed occurrence: a new override in the same object, the series as it was.
-  const changed = client.patchIcsEvent(team, { title: "Team extra", description: "Agenda", allDay: false, start: "2026-02-02T12:00Z", end: "2026-02-02T13:30Z" }, "20260202T090000Z");
+  const changed = ical.patchIcsEvent(team, { title: "Team extra", description: "Agenda", allDay: false, start: "2026-02-02T12:00Z", end: "2026-02-02T13:30Z" }, "20260202T090000Z");
   assert.match(changed, /BEGIN:VEVENT\r\nRECURRENCE-ID;TZID=Europe\/Berlin:20260202T100000\r\nUID:team\r\n/);
   assert.match(changed, /RRULE:FREQ=WEEKLY;COUNT=5/);
   assert.equal(changed.match(/^LOCATION:Raum 4/gm)!.length, 2);
   assert.equal(changed.match(/^BEGIN:VALARM/gm)!.length, 2);
-  const after = client.icsOccurrences(changed, "UTC", window)!.occurrences.find((o) => o.rid === "20260202T090000Z")!;
+  const after = ical.icsOccurrences(changed, "UTC", window)!.occurrences.find((o) => o.rid === "20260202T090000Z")!;
   assert.deepEqual([after.title, after.start, after.end, after.description], ["Team extra", "2026-02-02T12:00Z", "2026-02-02T13:30Z", "Agenda"]);
-  assert.equal(client.icsOccurrences(changed, "UTC", window)!.occurrences.find((o) => o.rid === "20260105T090000Z")!.title, "Team");
+  assert.equal(ical.icsOccurrences(changed, "UTC", window)!.occurrences.find((o) => o.rid === "20260105T090000Z")!.title, "Team");
   // An existing override is changed in place.
-  const moved = client.patchIcsEvent(team, { title: "Team spät", description: "", allDay: false, start: "2026-01-19T16:00Z", end: "2026-01-19T17:00Z" }, "20260119T090000Z");
+  const moved = ical.patchIcsEvent(team, { title: "Team spät", description: "", allDay: false, start: "2026-01-19T16:00Z", end: "2026-01-19T17:00Z" }, "20260119T090000Z");
   assert.equal(moved.match(/^RECURRENCE-ID/gm)!.length, 2);
   assert.match(moved, /SUMMARY:Team spät/);
   // A removed occurrence: an EXDATE like DTSTART, its override gone.
-  const removed = client.excludeIcsOccurrence(team, "20260119T090000Z");
+  const removed = ical.excludeIcsOccurrence(team, "20260119T090000Z");
   assert.match(removed, /EXDATE;TZID=Europe\/Berlin:20260119T100000\r\n/);
   assert.doesNotMatch(removed, /Team \(verschoben\)/);
-  assert.deepEqual(client.icsOccurrences(removed, "UTC", window)!.occurrences.map((o) => o.rid), ["20260105T090000Z", "20260126T090000Z", "20260202T090000Z", "20260301T090000Z"]);
+  assert.deepEqual(ical.icsOccurrences(removed, "UTC", window)!.occurrences.map((o) => o.rid), ["20260105T090000Z", "20260126T090000Z", "20260202T090000Z", "20260301T090000Z"]);
   // All-day and UTC series write their dates the same way.
   const daily = ics(["BEGIN:VEVENT", "UID:d", "DTSTART;VALUE=DATE:20260105", "RRULE:FREQ=DAILY;COUNT=3", "SUMMARY:Urlaub", "END:VEVENT"]);
-  assert.match(client.excludeIcsOccurrence(daily, "20260106"), /EXDATE;VALUE=DATE:20260106/);
-  assert.match(client.patchIcsEvent(daily, { title: "Frei", description: "", allDay: true, start: "2026-01-07", end: "2026-01-07" }, "20260107"), /RECURRENCE-ID;VALUE=DATE:20260107/);
+  assert.match(ical.excludeIcsOccurrence(daily, "20260106"), /EXDATE;VALUE=DATE:20260106/);
+  assert.match(ical.patchIcsEvent(daily, { title: "Frei", description: "", allDay: true, start: "2026-01-07", end: "2026-01-07" }, "20260107"), /RECURRENCE-ID;VALUE=DATE:20260107/);
   const utc = ics(["BEGIN:VEVENT", "UID:u", "DTSTART:20260105T080000Z", "RRULE:FREQ=DAILY;COUNT=3", "END:VEVENT"]);
-  assert.match(client.excludeIcsOccurrence(utc, "20260106T080000Z"), /EXDATE:20260106T080000Z/);
+  assert.match(ical.excludeIcsOccurrence(utc, "20260106T080000Z"), /EXDATE:20260106T080000Z/);
   // An unsupported rule: no occurrences, the reason named.
-  assert.equal(client.icsOccurrences(ics(["BEGIN:VEVENT", "DTSTART:20260105T080000Z", "RRULE:FREQ=DAILY;BYHOUR=8,12", "END:VEVENT"]), "UTC", window)!.unsupported, "BYHOUR");
+  assert.equal(ical.icsOccurrences(ics(["BEGIN:VEVENT", "DTSTART:20260105T080000Z", "RRULE:FREQ=DAILY;BYHOUR=8,12", "END:VEVENT"]), "UTC", window)!.unsupported, "BYHOUR");
 });
 
 /* ---------- Against the mock ---------- */

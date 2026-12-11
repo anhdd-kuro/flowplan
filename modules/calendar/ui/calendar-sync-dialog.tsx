@@ -4,15 +4,14 @@
 // (modules/calendar/calendar-sync.ts). Personal: everyone maps their own calendar.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarCheck } from "@phosphor-icons/react";
-import { initialSyncView, mappingState, sameCalendar, syncDialogState, type CalendarSyncMapping } from "@/modules/calendar/calendar-sync-view";
+import { providerName, type CalendarInfo, type CalendarSyncStatus, initialSyncView, mappingState, sameCalendar, syncDialogState, type CalendarSyncMapping } from "@/modules/calendar/calendar-sync-view";
 import type { Field, View } from "@/modules/shared/types";
-import { MappingStatus, providerName, syncedAt, type CalendarSyncStatus } from "./calendar-connections";
+import { MappingStatus, syncedAt } from "./calendar-mapping-status";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal, api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { CALENDAR_CHANGED_EVENT, connectCalendar } from "./calendar-wizard-event";
 
-type ExternalCalendar = { id: string; name: string; primary: boolean };
 
 // Whether a database offers it: editable, with a date property.
 export const calendarSyncAvailable = (fields: Field[], editable: boolean) => editable && fields.some((f) => f.type === "date");
@@ -32,7 +31,7 @@ function CalendarSyncDialog({ pageId, fields, views }: { pageId: string; fields:
   const [status, setStatus] = useState<CalendarSyncStatus | null>(null);
   const [viewId, setViewId] = useState("");
   const [connectionId, setConnectionId] = useState("");
-  const [calendars, setCalendars] = useState<ExternalCalendar[] | null>(null);
+  const [calendars, setCalendars] = useState<CalendarInfo[] | null>(null);
   const [calendarId, setCalendarId] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -68,7 +67,7 @@ function CalendarSyncDialog({ pageId, fields, views }: { pageId: string; fields:
   useEffect(() => {
     if (!connectionId) return;
     setCalendars(null);
-    api<{ calendars: ExternalCalendar[] }>(`/api/calendar-sync/calendars?connection=${connectionId}`)
+    api<{ calendars: CalendarInfo[] }>(`/api/calendar-sync/calendars?connection=${connectionId}`)
       .then((r) => {
         setCalendars(r.calendars);
         const pick = r.calendars.find((c) => wanted.current && sameCalendar(c.id, wanted.current));

@@ -23,6 +23,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { openSecret } = await import("../modules/platform/secret-box");
 const sync = await import("../modules/calendar/calendar-sync");
 const client = await import("../modules/calendar/caldav-client");
+const ical = await import("../modules/calendar/ical-event");
 
 // No waiting between retries.
 sync.calendarSyncTesting({ sleep: async () => {} });
@@ -69,7 +70,7 @@ const logged: string[] = [];
 const capture = (t: import("node:test").TestContext) => t.mock.method(console, "error", (...args: unknown[]) => void logged.push(args.map(String).join(" ")));
 
 test("iCalendar: time zones, durations, all-day ends, series and attendees", () => {
-  const berlin = client.parseIcsEvent(
+  const berlin = ical.parseIcsEvent(
     ics([
       "BEGIN:VTIMEZONE",
       "TZID:W. Europe Standard Time",
@@ -93,17 +94,17 @@ test("iCalendar: time zones, durations, all-day ends, series and attendees", () 
   assert.deepEqual([berlin.start, berlin.end, berlin.allDay, berlin.title, berlin.description], ["2026-10-06T08:00Z", "2026-10-06T09:30Z", false, "Planung, Runde 2", "Erste Zeile\nZweite"]);
   assert.deepEqual(berlin.attendees, [{ email: "bo@example.org", name: "Bo" }]);
   // A floating time is in the view's zone; a quoted TZID with a path.
-  assert.equal(client.parseIcsEvent(ics(["BEGIN:VEVENT", "DTSTART:20260106T100000", "END:VEVENT"]), "Europe/Berlin")!.start, "2026-01-06T09:00Z");
+  assert.equal(ical.parseIcsEvent(ics(["BEGIN:VEVENT", "DTSTART:20260106T100000", "END:VEVENT"]), "Europe/Berlin")!.start, "2026-01-06T09:00Z");
   assert.equal(
-    client.parseIcsEvent(ics(["BEGIN:VEVENT", 'DTSTART;TZID="/mozilla.org/20050126_1/America/New_York":20260106T100000', "END:VEVENT"]), "UTC")!.start,
+    ical.parseIcsEvent(ics(["BEGIN:VEVENT", 'DTSTART;TZID="/mozilla.org/20050126_1/America/New_York":20260106T100000', "END:VEVENT"]), "UTC")!.start,
     "2026-01-06T15:00Z",
   );
-  const allDay = client.parseIcsEvent(ics(["BEGIN:VEVENT", "DTSTART;VALUE=DATE:20261010", "DTEND;VALUE=DATE:20261013", "END:VEVENT"]), "UTC")!;
+  const allDay = ical.parseIcsEvent(ics(["BEGIN:VEVENT", "DTSTART;VALUE=DATE:20261010", "DTEND;VALUE=DATE:20261013", "END:VEVENT"]), "UTC")!;
   assert.deepEqual([allDay.allDay, allDay.start, allDay.end], [true, "2026-10-10", "2026-10-12"]);
-  assert.equal(client.parseIcsEvent(ics(["BEGIN:VEVENT", "DTSTART;VALUE=DATE:20261010", "END:VEVENT"]), "UTC")!.end, "2026-10-10");
-  assert.equal(client.parseIcsEvent(ics(["BEGIN:VEVENT", "DTSTART:20261010T080000Z", "RRULE:FREQ=WEEKLY", "END:VEVENT"]), "UTC")!.recurring, true);
-  assert.equal(client.parseIcsEvent(ics(["BEGIN:VTODO", "DTSTART:20261010T080000Z", "END:VTODO"]), "UTC"), null);
-  assert.equal(client.parseIcsEvent(ics(["BEGIN:VEVENT", "DTSTART:20261010T080000Z", "STATUS:CANCELLED", "END:VEVENT"]), "UTC")!.cancelled, true);
+  assert.equal(ical.parseIcsEvent(ics(["BEGIN:VEVENT", "DTSTART;VALUE=DATE:20261010", "END:VEVENT"]), "UTC")!.end, "2026-10-10");
+  assert.equal(ical.parseIcsEvent(ics(["BEGIN:VEVENT", "DTSTART:20261010T080000Z", "RRULE:FREQ=WEEKLY", "END:VEVENT"]), "UTC")!.recurring, true);
+  assert.equal(ical.parseIcsEvent(ics(["BEGIN:VTODO", "DTSTART:20261010T080000Z", "END:VTODO"]), "UTC"), null);
+  assert.equal(ical.parseIcsEvent(ics(["BEGIN:VEVENT", "DTSTART:20261010T080000Z", "STATUS:CANCELLED", "END:VEVENT"]), "UTC")!.cancelled, true);
 
   // A change keeps what Flowplan does not know: alarm, location, repeat rule, occurrences.
   const original = ics([
@@ -127,7 +128,7 @@ test("iCalendar: time zones, durations, all-day ends, series and attendees", () 
     "SUMMARY:Verschoben",
     "END:VEVENT",
   ]);
-  const patched = client.patchIcsEvent(original, { title: "Neu; mit Komma, ja", description: "Text", allDay: false, start: "2026-10-06T09:00Z", end: "2026-10-06T10:00Z" });
+  const patched = ical.patchIcsEvent(original, { title: "Neu; mit Komma, ja", description: "Text", allDay: false, start: "2026-10-06T09:00Z", end: "2026-10-06T10:00Z" });
   assert.match(patched, /SUMMARY:Neu\\; mit Komma\\, ja\r\n/);
   assert.match(patched, /DTSTART:20261006T090000Z\r\n/);
   assert.match(patched, /LOCATION:Raum 4/);
@@ -136,7 +137,7 @@ test("iCalendar: time zones, durations, all-day ends, series and attendees", () 
   assert.match(patched, /BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Erinnerung\r\nEND:VALARM/);
   assert.match(patched, /RECURRENCE-ID;TZID=Europe\/Berlin:20261013T100000\r\nDTSTART;TZID=Europe\/Berlin:20261013T120000\r\nSUMMARY:Verschoben/);
   assert.equal(patched.match(/^SUMMARY:/gm)!.length, 2);
-  const fresh = client.newIcsEvent({ title: "Ganztag", description: "x", allDay: true, start: "2026-10-10", end: "2026-10-12" }, { uid: "u1", link: "https://flowplan.test/#page=p", rowId: "r1" });
+  const fresh = ical.newIcsEvent({ title: "Ganztag", description: "x", allDay: true, start: "2026-10-10", end: "2026-10-12" }, { uid: "u1", link: "https://flowplan.test/#page=p", rowId: "r1" });
   assert.match(fresh, /DTSTART;VALUE=DATE:20261010\r\nDTEND;VALUE=DATE:20261013/);
   assert.ok(fresh.split("\r\n").every((line) => Buffer.byteLength(line) <= 75));
 });

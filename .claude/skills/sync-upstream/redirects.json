@@ -1208,6 +1208,60 @@
       "names": [
         "typeInfo"
       ]
+    },
+    {
+      "from": "modules/calendar/caldav.ts",
+      "to": "modules/calendar/ical-format.ts",
+      "names": [
+        "icsText",
+        "unText",
+        "fold",
+        "utc",
+        "addDays"
+      ]
+    },
+    {
+      "from": "modules/calendar/caldav-client.ts",
+      "to": "modules/calendar/ical-event.ts",
+      "names": [
+        "IcsEvent",
+        "parseIcsEvent",
+        "ridOf",
+        "ridStart",
+        "IcsOccurrence",
+        "IcsWindow",
+        "icsOccurrences",
+        "IcsContent",
+        "newIcsEvent",
+        "patchIcsEvent",
+        "excludeIcsOccurrence"
+      ]
+    },
+    {
+      "from": "modules/calendar/ui/calendar-connections.tsx",
+      "to": "modules/calendar/ui/calendar-mapping-status.tsx",
+      "names": [
+        "MappingStatus",
+        "syncedAt"
+      ]
+    },
+    {
+      "from": "modules/calendar/ui/calendar-connections.tsx",
+      "to": "modules/calendar/calendar-sync-view.ts",
+      "names": [
+        "providerName",
+        "CalendarSyncStatus"
+      ]
+    },
+    {
+      "from": "modules/calendar/calendar-sync.ts",
+      "to": "modules/calendar/calendar-sync-view.ts",
+      "names": [
+        "CalendarInfo",
+        "UnsyncedReason",
+        "calendarProviders",
+        "oauthProviders"
+      ]
     }
   ],
   "packages": [
