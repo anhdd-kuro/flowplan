@@ -13,6 +13,7 @@ import type { CpuArea, ProcessMemory } from "@/modules/platform/server-metrics";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { ChartTable, Legend, LineChart } from "@/modules/ui/ui/charts";
 import { ResponsiveTable } from "@/modules/ui/ui/form-primitives";
+import { AdminTableFrame } from "./admin-table-frame";
 import { ShareBar } from "./monitoring-share-bar";
 import { rangeLabel } from "./live";
 import { bytes, clock, dateTime, ms, num, percent, uptime, weekday } from "./monitoring-format";
@@ -258,7 +259,7 @@ export function ServerCard({ s, range }: { s: MonitoringServer; range: "1h" | "2
           </div>
         </div>
         <h3 className="mx-0 mt-3.5 mb-1 text-secondary-text text-sm-plus font-semibold">{t("Endpunkte mit der meisten Zeit", "Endpoints taking the most time")}</h3>
-        <div className="mon-table">
+        <AdminTableFrame>
           <ResponsiveTable
             label={t("Endpunkte mit der meisten Zeit", "Endpoints taking the most time")}
             rows={s.routes}
@@ -273,11 +274,11 @@ export function ServerCard({ s, range }: { s: MonitoringServer; range: "1h" | "2
               { key: "err", header: "5xx", align: "end", hideOnPhone: true, render: (r) => num(r.errors) },
             ]}
           />
-        </div>
+        </AdminTableFrame>
         {several && (
           <>
             <h3 className="mx-0 mt-3.5 mb-1 text-secondary-text text-sm-plus font-semibold">{t("Prozesse und ihr Arbeitsspeicher", "Processes and their memory")}</h3>
-            <div className="mon-table">
+            <AdminTableFrame>
               <ResponsiveTable
                 label={t("Prozesse und ihr Arbeitsspeicher", "Processes and their memory")}
                 rows={procs}
@@ -316,7 +317,7 @@ export function ServerCard({ s, range }: { s: MonitoringServer; range: "1h" | "2
                   },
                 ]}
               />
-            </div>
+            </AdminTableFrame>
             <p className="muted mx-0 mt-2 mb-0 text-sm-plus">
               {t(
                 "RSS: was ein Prozess im Arbeitsspeicher hält; Speicher, den sich die Prozesse teilen (Programmcode), zählt bei jedem mit. Nativ/Laufzeit: RSS ohne die V8-Heaps und die Puffer, die V8 kennt – ungefähr. Die Zahlen der anderen Prozesse sind höchstens eine Minute alt.",

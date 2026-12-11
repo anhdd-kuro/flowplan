@@ -18997,6 +18997,25 @@
       "names": ["element", "CLUSTER_ID", "lastBlockTime", "webmInfo"],
       "to": ["modules/transcription/webm.ts"],
       "note": "WebM duration and block parsing live with the container header parser and use its EBML integer readers."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".mon-table",
+        ".mon-table .responsive-table tr:last-child td",
+        ".mon-table .responsive-table :is(th, td):first-child",
+        ".mon-table .responsive-table :is(th, td):last-child",
+        "@container main (max-width: 767.98px) › .mon-table .responsive-table",
+        "@container main (max-width: 767.98px) › .mon-table .responsive-table :is(th, td):is(:first-child, :last-child)"
+      ],
+      "classes": [
+        "mon-table"
+      ],
+      "to": [
+        "modules/settings/ui/admin/admin-table-frame.tsx",
+        "modules/ui/ui/tailwind.css"
+      ],
+      "note": "The shared admin table frame clips the lower corners and spaces responsive table cells in monitoring, push, limits, AI quotas and AI statistics."
     }
   ]
 }

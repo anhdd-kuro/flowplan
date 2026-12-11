@@ -13,6 +13,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { BarChart, Legend } from "@/modules/ui/ui/charts";
 import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { EmptyState, ResponsiveTable } from "@/modules/ui/ui/form-primitives";
+import { AdminTableFrame } from "./admin-table-frame";
 import { Select } from "@/modules/ui/ui/select";
 import { Kpi } from "./live";
 import { useLive } from "./use-live";
@@ -103,7 +104,7 @@ export function AiStatisticsSection() {
             }
           />
           <h3 className="mon-subhead">{t("Nach Modell", "By model")}</h3>
-          <div className="mon-table">
+          <AdminTableFrame>
             <ResponsiveTable
               label={t("Nach Modell", "By model")}
               rows={s.models.map((m) => ({ ...m, key: `${m.model}|${m.source}` }))}
@@ -119,13 +120,13 @@ export function AiStatisticsSection() {
                 );
               })}
             />
-          </div>
+          </AdminTableFrame>
           <h3 className="mon-subhead">{t("Nach Funktion", "By feature")}</h3>
-          <div className="mon-table">
+          <AdminTableFrame>
             <ResponsiveTable label={t("Nach Funktion", "By feature")} rows={s.features.map((f) => ({ ...f, key: f.feature }))} rowKey={(r) => r.key} columns={common((r) => featureName(r.key, t))} />
-          </div>
+          </AdminTableFrame>
           <h3 className="mon-subhead">{t("Nach Arbeitsbereich", "By workspace")}</h3>
-          <div className="mon-table">
+          <AdminTableFrame>
             <ResponsiveTable
               label={t("Nach Arbeitsbereich", "By workspace")}
               rows={s.workspaces.map((w) => ({ ...w, key: w.id }))}
@@ -135,7 +136,7 @@ export function AiStatisticsSection() {
                 return w.id ? (w.name ?? t("Gelöschter Arbeitsbereich", "Deleted workspace")) : t("Ohne Arbeitsbereich (Suchindex, früher gezählt)", "No workspace (search index, counted earlier)");
               })}
             />
-          </div>
+          </AdminTableFrame>
           <p className="muted mon-small">
             {s.limits.workflowTokensPerDay !== null
               ? t(
@@ -151,7 +152,7 @@ export function AiStatisticsSection() {
           {s.people && (
             <>
               <h3 className="mon-subhead">{t("Nach Person (nur für Administratoren)", "By person (administrators only)")}</h3>
-              <div className="mon-table">
+              <AdminTableFrame>
                 <ResponsiveTable
                   label={t("Nach Person", "By person")}
                   rows={s.people.map((p) => ({ ...p, key: p.id }))}
@@ -161,7 +162,7 @@ export function AiStatisticsSection() {
                     return p.id ? (p.name ?? t("Gelöschtes Konto", "Deleted account")) : t("Ohne Person (Suchindex, früher gezählt)", "No person (search index, counted earlier)");
                   })}
                 />
-              </div>
+              </AdminTableFrame>
             </>
           )}
         </div>

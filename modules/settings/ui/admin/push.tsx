@@ -13,6 +13,7 @@ import { api, Modal } from "@/modules/ui/ui/ui";
 import { ChoiceCards } from "@/modules/settings-kit/ui/settings-dialog";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { ResponsiveTable, StatusBadge, type Tone } from "@/modules/ui/ui/form-primitives";
+import { AdminTableFrame } from "./admin-table-frame";
 import { Sparkline } from "@/modules/ui/ui/sparkline";
 import { useAdmin } from "../admin-context";
 import { AdminLoading } from "../shell";
@@ -244,7 +245,7 @@ export default function PushSection() {
             {t("Die Statistik ist ausgeschaltet (Überwachung → Statistik); gezählt wird nichts, nur der letzte Erfolg und Fehler.", "Statistics are off (Monitoring → Statistics); nothing is counted, only the last success and failure.")}
           </p>
         )}
-        <div className="mon-table">
+        <AdminTableFrame>
           <ResponsiveTable
             label={t("Zustellungen je Kanal", "Deliveries per channel")}
             rows={rows}
@@ -259,7 +260,7 @@ export default function PushSection() {
               })),
             ]}
           />
-        </div>
+        </AdminTableFrame>
         {d.collecting && (
           <SettingRow label={t("Verlauf", "Trend")} description={t("Zugestellt je Stunde.", "Delivered per hour.")}>
             <span className="push-status-spark">

@@ -17,6 +17,7 @@ import { api } from "@/modules/ui/ui/ui";
 import { BarChart, ChartTable, Legend } from "@/modules/ui/ui/charts";
 import { DangerZone, SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { ResponsiveTable, SaveState, StatusBadge, Switch, useSaveState, type Tone } from "@/modules/ui/ui/form-primitives";
+import { AdminTableFrame } from "./admin-table-frame";
 import { AlertsForm } from "@/modules/admin/ui/admin-operations";
 import { useAdmin, useAdminData } from "../admin-context";
 import { AdminLoading } from "../shell";
@@ -126,7 +127,7 @@ function Workers({ ops }: { ops: OpsOverview | null }) {
       {!ops ? (
         <AdminLoading />
       ) : (
-        <div className="mon-table">
+        <AdminTableFrame>
           <ResponsiveTable<WorkerStatus>
             label={t("Hintergrunddienste", "Background workers")}
             rows={ops.workers}
@@ -161,7 +162,7 @@ function Workers({ ops }: { ops: OpsOverview | null }) {
               </ul>
             </div>
           )}
-        </div>
+        </AdminTableFrame>
       )}
     </SettingGroup>
   );
@@ -279,7 +280,7 @@ function System({ s }: { s: SystemOverview }) {
         </SettingRow>
       ))}
       {s.mode === "cluster" && (
-        <div className="mon-table">
+        <AdminTableFrame>
           {s.instancesError && <p className="mon-error">{s.instancesError}</p>}
           <ResponsiveTable<SystemOverview["instances"][number]>
             label={t("Instanzen", "Instances")}
@@ -305,7 +306,7 @@ function System({ s }: { s: SystemOverview }) {
               { key: "seen", header: t("Zuletzt gemeldet", "Last heartbeat"), render: (i) => ago(i.seenAt, t) },
             ]}
           />
-        </div>
+        </AdminTableFrame>
       )}
     </SettingGroup>
   );
