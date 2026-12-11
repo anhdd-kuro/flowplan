@@ -1606,6 +1606,7 @@
 @source "../../settings/ui/admin/live-panels.tsx";
 @source "../../settings/ui/admin/monitoring-kpis.tsx";
 @source "../../settings/ui/admin/monitoring-traffic.tsx";
+@source "../../settings/ui/admin/monitoring-usage.tsx";
 
 /* The five monitoring figures follow the width of the main column. */
 @custom-variant figures-medium (@container main (40rem < width <= 65rem));

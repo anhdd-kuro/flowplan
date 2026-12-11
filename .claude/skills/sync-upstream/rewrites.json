@@ -17114,9 +17114,31 @@
         ".mon-subhead"
       ],
       "to": [
-        "modules/settings/ui/admin/monitoring-traffic.tsx"
+        "modules/settings/ui/admin/monitoring-traffic.tsx",
+        "modules/settings/ui/admin/monitoring-usage.tsx"
       ],
-      "note": "The traffic card renders its error-chart heading with Tailwind. Port changes to this shared selector to that heading as well."
+      "note": "Port changes to this shared heading selector to the traffic, AI usage and storage card headings."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".mon-storage",
+        ".mon-storage-side",
+        ".mon-storage-side .mon-subhead",
+        ".mon-bars",
+        ".mon-bars li",
+        ".mon-bars li:first-child",
+        ".mon-bars strong",
+        "@container main (max-width: 767.98px) › .mon-storage"
+      ],
+      "prefixes": [
+        "mon-storage",
+        "mon-bars"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-usage.tsx"
+      ],
+      "note": "Tailwind: the storage card owns the container-responsive grid and meter column. The AI usage card owns its feature list and row typography."
     }
   ]
 }

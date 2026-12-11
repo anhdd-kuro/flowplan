@@ -1887,6 +1887,29 @@ const monitoringTraffic = (empty = false) => async (page, ctx) => {
   await settingsSection(page, ctx, "#settings/instance/monitoring/traffic", empty ? "#traffic .settings-empty" : "#traffic [data-pickable] svg");
   if (!empty && await page.locator("#traffic .vz-plot").count() !== 2) throw new Error("Expected both traffic plots");
 };
+const monitoringUsageCards = (empty = false) => async (page, ctx) => {
+  await page.route("**/api/admin/monitoring?view=usage&range=24h", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    await route.fulfill({ response, json: {
+      ...data,
+      ai: {
+        days: [{ day: "2026-10-15", tokensIn: empty ? 0 : 80, tokensOut: empty ? 0 : 20, requests: empty ? 0 : 4 }],
+        features: empty ? [] : [{ feature: "embeddings", tokens: 80, requests: 3 }, { feature: "ask", tokens: 20, requests: 1 }],
+      },
+      aiEnabled: true,
+      storage: {
+        ...data.storage, total: 4096, byType: [{ key: "database", bytes: 3072 }, { key: "images", bytes: 1024 }],
+        disk: empty ? null : { total: 8192, free: 4096 },
+        workspaces: empty ? [] : [{ id: "example", name: "Example", bytes: 2048, quotaMb: 1 }],
+      },
+    } });
+  });
+  await settingsSection(page, ctx, "#settings/instance/monitoring/ai", empty ? "#ai .settings-empty" : "#ai li:nth-child(2) > strong");
+  const meters = page.locator("#storage [role=meter]");
+  if (await meters.count() !== (empty ? 0 : 2)) throw new Error("Unexpected storage meter count");
+  if (!empty && await meters.last().getAttribute("aria-valuenow") !== "2048") throw new Error("Expected the example workspace");
+};
 // The start page's search results: a list of section tiles (the tiles of
 // modules/settings/ui/shell.tsx).
 const settingsSearch = async (page, ctx, query, tile = ".settings-tile") => {
@@ -4172,6 +4195,10 @@ export const STATES = [
       await p.locator(".sv-start-setup a").nth(1).hover();
     },
   },
+  { name: "monitoring-usage-cards-wide", width: 1800, open: monitoringUsageCards() },
+  { name: "monitoring-usage-cards-dark", dark: true, open: monitoringUsageCards() },
+  { name: "phone-monitoring-usage-cards", phone: true, open: monitoringUsageCards() },
+  { name: "monitoring-usage-cards-empty", open: monitoringUsageCards(true) },
   { name: "monitoring-traffic-wide", width: 1800, open: monitoringTraffic() },
   { name: "monitoring-traffic-dark", dark: true, open: monitoringTraffic() },
   { name: "phone-monitoring-traffic", phone: true, open: monitoringTraffic() },
