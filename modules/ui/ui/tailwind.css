@@ -1426,8 +1426,20 @@
 /* Whiteboards, part 1 (unit U4+, modules/whiteboards/ui/facilitation.tsx:
  * private mode, planning poker, timer music). wb-dock: the board's docked
  * layout for phones and narrow panes (.whiteboard.wb-layout-dock, whiteboard.tsx). */
+@utility wb-mini-palette {
+  --wb-mini-frame: #ffffff;
+  --wb-mini-item: #adb5bd;
+  --wb-mini-line: #868e96;
+  .wb-dark-canvas & {
+    --wb-mini-frame: var(--surface);
+    --wb-mini-item: #5c5a66;
+    --wb-mini-line: var(--muted);
+  }
+}
 @custom-variant wb-dock (&:where(.whiteboard.wb-layout-dock *));
 @theme inline reference {
+  --color-wb-minimap: #f8f9fa;
+  --color-wb-minimap-view: color-mix(in srgb, var(--blue) 10.196%, transparent);
   --color-wb-private-edge: color-mix(in srgb, var(--blue) 45%, var(--border));
   --color-blue-tint-20: color-mix(in srgb, var(--blue) 20%, var(--bg));
   --color-wb-placeholder: color-mix(in srgb, var(--text) 14%, transparent);
@@ -1652,6 +1664,7 @@
 @source "../../whiteboards/ui/rack-cable.tsx";
 @source "../../whiteboards/ui/arrange-styles.ts";
 @source "../../whiteboards/ui/zoom-styles.ts";
+@source "../../whiteboards/ui/minimap.tsx";
 @source "../../whiteboards/ui/player-styles.ts";
 @source "../../whiteboards/ui/prototype-player.tsx";
 @source "../../whiteboards/ui/player-dialog.tsx";

@@ -367,6 +367,7 @@ Làm theo từng module, mỗi module một commit.
   - [x] U4+ `settings`, phần 6d (thẻ tài nguyên máy chủ): chuyển 10 key của `globals.css` sang `admin/monitoring-server.tsx`. Ghi thêm hai selector dùng chung `.mon-subhead` và `.mon-small` cho lần đồng bộ upstream. Giữ hook `.mon-finding`, SVG thanh tỷ lệ và bảng responsive. A/B có bốn state; trên điện thoại chữ 12/12,5px thành 14px, 13/13,5px thành 15px theo §4.
   - [x] U4+ `whiteboards`, phần 8 (preview thư viện và nối hình): chuyển 12 key CSS sang Tailwind. Giữ ba rule cho đường viền và điểm neo dùng chung với `whiteboard.tsx`. Bốn state kiểm tra hover, kéo tới hình và điều hướng bộ chọn bằng bàn phím ở giao diện sáng/tối.
   - [x] U4+ `whiteboards`, phần 9 (thanh zoom): chuyển 9 key CSS vào `zoom-styles.ts`. Giữ CSS chung cho toolbar và menu điện thoại. Bốn state kiểm tra focus bàn phím, menu mở ở giao diện tối, cuộn ngang RTL và zoom trên điện thoại.
+  - [x] U4+ `whiteboards`, phần 10 (bản đồ thu nhỏ): chuyển 7 key CSS sang Tailwind, giữ vị trí cạnh panel hoặc dock, màu theo canvas và focus bàn phím.
   - [ ] U4+ từng module theo thứ tự §8 của `docs/research/tailwind-v4.md`.
   - [ ] Module nóng (`calls`, `chat`, `scheduling`, `databases`, `app-shell`, `tasks`, `screens`, `settings`, `documents`, `whiteboards`…): owner quyết 2026-12-10 đổi luôn (phạm vi A đầy đủ), chấp nhận port tay CSS/JSX của upstream qua `rewrites.json`. Làm sau danh sách §8.
 
