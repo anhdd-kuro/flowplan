@@ -256,11 +256,12 @@ export function DrawioEditorDialog({
     setMaximized(!maximized);
   };
   const sizeLabel = maximized ? t("Verkleinern", "Restore size") : t("Maximieren", "Maximize");
+  const sizeClasses = maximized ? "drawio-maximized drawio-fullscreen" : "drawio-windowed drawio-phone:drawio-fullscreen";
   return (
     <Modal
       open
       wide
-      className={maximized ? "drawio-dialog drawio-maximized" : "drawio-dialog"}
+      className={`drawio-dialog drawio-heading flex max-h-none flex-col ${sizeClasses}`}
       title={t("draw.io-Diagramm", "draw.io diagram")}
       actions={
         <button

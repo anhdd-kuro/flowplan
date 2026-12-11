@@ -19405,6 +19405,21 @@
         "modules/mcp/mcp-page-access.ts"
       ],
       "note": "set_view uses the same database write guard as property edits."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".drawio-dialog.modal",
+        ".drawio-dialog .modal-heading",
+        ".drawio-dialog.modal.drawio-maximized",
+        "@media (max-width: 600px) › .drawio-dialog.modal, .drawio-dialog.modal.drawio-maximized",
+        "@media (max-width: 600px) › .drawio-dialog .modal-heading-actions"
+      ],
+      "to": [
+        "modules/drawio/ui/drawio-editor.tsx",
+        "modules/ui/ui/tailwind.css"
+      ],
+      "note": "The editor shell uses Tailwind for its windowed and maximized sizes, fixed-pixel phone cutoff, safe-area gutters and heading. drawio-dialog and drawio-maximized remain modal and browser hooks."
     }
   ]
 }

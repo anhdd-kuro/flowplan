@@ -85,6 +85,8 @@ export const UTILITY_GROUPS = {
   // the notification preview (one shadow each); the channel's font (a `font` shorthand).
   "shadow-settings": ["shadow-settings-card", "shadow-settings-card-hover", "shadow-scope-on"],
   "font-settings": ["font-scope"],
+  "drawio-size-mode": ["drawio-windowed", "drawio-fullscreen"],
+  "drawio-heading": ["drawio-heading"],
 };
 
 export default {
