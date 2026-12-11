@@ -3684,7 +3684,18 @@
       "to": [
         "modules/capture/capture-fields.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); COALESCE(encrypted,0) stays a sql`` fragment. Raw: relationTarget's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); COALESCE(encrypted,0) stays a sql`` fragment. Raw: relationTarget's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's. Cut verbatim into modules/capture/capture-relations.ts (redirects.json); capture-fields.ts imports capturableFields and readableRecords back and re-exports capturableFields and relationProperties for its remaining callers."
+    },
+    {
+      "from": "modules/capture/capture-fields.ts",
+      "names": [
+        "relationTarget",
+        "readableRecords"
+      ],
+      "to": [
+        "modules/capture/capture-relations.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); COALESCE(encrypted,0) stays a sql`` fragment. Raw: relationTarget's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's. Cut verbatim out of modules/capture/capture-fields.ts into modules/capture/capture-relations.ts (redirects.json); capture-fields.ts imports readableRecords back for captureRecordsOf, and modules/tasks/personal-tasks.ts imports relationProperties from the leaf (dynamically, as before)."
     },
     {
       "from": "modules/capture/clipper.ts",
@@ -8180,7 +8191,17 @@
       "to": [
         "modules/admin/comms-stats.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (metrics_comms_day and metrics_calls_open in modules/admin/db-schema, the others in modules/platform/db-schema); commsLive's count() helper is gone (firstNumber, new); SUM(size) stays sql`sum(…)` so it keeps the driver's number. Raw: raise() and the metrics_calls_open upserts of noteCallChanged and noteIceReport (sql.greatest, dialect SQL). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (metrics_comms_day and metrics_calls_open in modules/admin/db-schema, the others in modules/platform/db-schema); commsLive's count() helper is gone (firstNumber, new); SUM(size) stays sql`sum(…)` so it keeps the driver's number. Raw: raise() and the metrics_calls_open upserts of noteCallChanged and noteIceReport (sql.greatest, dialect SQL). Port an upstream SQL change into the query; the column names are the SQL's. add is cut verbatim into modules/admin/comms-counters.ts (redirects.json) with noteTranscriptionSeconds; comms-stats.ts imports add, cd and COUNTERS back and re-exports noteTranscriptionSeconds for its remaining callers."
+    },
+    {
+      "from": "modules/admin/comms-stats.ts",
+      "names": [
+        "add"
+      ],
+      "to": [
+        "modules/admin/comms-counters.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (metrics_comms_day in modules/admin/db-schema). Port an upstream SQL change into the query; the column names are the SQL's. Cut verbatim out of modules/admin/comms-stats.ts into modules/admin/comms-counters.ts (redirects.json), with noteTranscriptionSeconds; comms-stats.ts imports add back and re-exports noteTranscriptionSeconds, and modules/transcription/transcription-quota.ts imports noteTranscriptionSeconds from the leaf (dynamically, as before)."
     },
     {
       "from": "modules/admin/recommendations-data.ts",

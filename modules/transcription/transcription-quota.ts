@@ -175,8 +175,8 @@ export async function settleTranscription(reservation: TranscriptionReservation,
         set: { seconds: sql`${usage.seconds} + excluded.seconds`, requests: sql`${usage.requests} + 1` },
       });
   });
-  // The instance's statistics (modules/admin/comms-stats.ts): seconds per day only.
-  await (await import("@/modules/admin/comms-stats")).noteTranscriptionSeconds(real).catch(() => {});
+  // The instance's statistics (modules/admin/comms-counters.ts): seconds per day only.
+  await (await import("@/modules/admin/comms-counters")).noteTranscriptionSeconds(real).catch(() => {});
 }
 
 // The request failed: nothing counts.
