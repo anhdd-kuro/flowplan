@@ -151,7 +151,8 @@
       ],
       "to": [
         "modules/capture/inbox-sort.ts",
-        "modules/capture/ui/inbox-sort.tsx"
+        "modules/capture/ui/inbox-sort.tsx",
+        "modules/ai/inbox-sort-read.ts"
       ],
       "note": "The inbox sorter uses the server's attachment and item types and derives its queue from the sortQueue response."
     },
@@ -679,7 +680,8 @@
         "writable"
       ],
       "to": [
-        "modules/capture/capture.ts"
+        "modules/capture/capture.ts",
+        "modules/document-model/capture-writable.ts"
       ],
       "note": "writableCapturePage checks the shared editor/owner and journal-lock rules. Database capture additionally restricts the page kind."
     },
@@ -690,7 +692,8 @@
         "writable"
       ],
       "to": [
-        "modules/capture/capture.ts"
+        "modules/capture/capture.ts",
+        "modules/document-model/capture-writable.ts"
       ],
       "note": "writableCapturePage checks the shared editor/owner and journal-lock rules. Database capture additionally restricts the page kind."
     },
@@ -2668,7 +2671,7 @@
         "modules/study/study-optimize.ts",
         "modules/study/study-export.ts",
         "modules/study/study-params.ts",
-        "modules/study/study-content.ts"
+        "modules/document-model/study-content.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (study tables in modules/study/db-schema but review_log, which offline/offline-changes.ts reads too, the others in modules/platform/db-schema); PrefsRow and LogRow are gone (inferred rows), StoredRow allows the null page_id and position the schema has. Raw: studyReviews' SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's. Untangle (study, 2026-12-10): study.ts was cut into study-state (card_states, ratings, card_events), study-deck (deck, card index, saveStudySettings), study-personal (study_prefs: clockOf, dailyLimits, effective), study-session (queue: studyQueue = allowSessionRead + queueOf, overviewOf without the rate limit for commands that changed state), study-review (ratings, undo, offline ratings, Anki history; the batch cap is study-offline.ts REVIEWS_PER_CALL and the time cap MAX_DURATION_MS), study-optimize (history, params, server optimiser, recomputeMemory), study-export, with the reoptimise note in study-params (optimizerNote) and the shown card types in study-content; suspendNew is ensureRow(…, 1) in study-state; the card key is study-queue's cardKey(rowId, sub). Fixes: drainStudyCards puts the claimed dirty marks back when the rebuild fails and also compares the card kind; recomputeMemory skips the ratings before the last reset; importStudyHistory keeps a suspended card suspended when no review was logged."
     },
@@ -2719,7 +2722,6 @@
         "streakOf",
         "studyStats",
         "targetRetention",
-        "studiedOn",
         "placeholders",
         "studyStreak"
       ],
@@ -2729,7 +2731,17 @@
         "modules/study/study-state.ts",
         "modules/study/study-deck.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: studiedOn's SELECT * FROM pages (read as a Page for pageRole()). placeholders is gone (inArray() builds the lists). Port an upstream SQL change into the query. Untangle (study, 2026-12-10): clockOf is study-personal.ts's (shared with the queue), studyDue takes its limits from dailyLimits and deck settings from study-deck.ts deckSettings; studyStreak (was streakOf behind a wrapper) is study-state.ts's; chunks is study-deck.ts's; studyStats counts through one tally(scope, sign) and takes off the cards of others' private records from every count (states and forecast)."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). placeholders is gone (inArray() builds the lists). Port an upstream SQL change into the query. Untangle (study, 2026-12-10): clockOf is study-personal.ts's (shared with the queue), studyDue takes its limits from dailyLimits and deck settings from study-deck.ts deckSettings; studyStreak (was streakOf behind a wrapper) is study-state.ts's; chunks is study-deck.ts's; studyStats counts through one tally(scope, sign) and takes off the cards of others' private records from every count (states and forecast)."
+    },
+    {
+      "from": "modules/study/study-stats.ts",
+      "names": [
+        "studiedOn"
+      ],
+      "to": [
+        "modules/ai/studied-on.ts"
+      ],
+      "note": "Drizzle: the SQL of studiedOn is the query builder (modules/platform/orm.ts). Raw: its SELECT * FROM pages (read as a Page for pageRole()). Cut verbatim out of study-stats.ts into modules/ai/studied-on.ts (redirects.json) so the journal's completed list reads it without a backward edge into study; study-stats.ts no longer exports it. Port an upstream SQL change into the query."
     },
     {
       "from": "modules/study/study-params.ts",
@@ -3309,7 +3321,8 @@
         "setJournalCalendar"
       ],
       "to": [
-        "modules/journal/journal-extras.ts"
+        "modules/journal/journal-extras.ts",
+        "modules/document-model/journal-review.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); journalSidebarModes and journalDayTitleFormats share journalOptionRows, setJournalLock and pinAttemptsAlert share activeUser (the fork's helpers). Raw: SELECT * FROM pages (and p.* joins) read as a Page (journalOf, templateFromDay, journalReview, databaseEvents, journalEventSources), databaseEvents' rows prefilter (sql.jsonKey), revokePublicAccess' JOURNAL_TREE statements (WITH RECURSIVE), the statements handed to refuseKeeping (checkPinAttempt, pinAttemptsAlert: text with ? placeholders). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -3322,7 +3335,7 @@
         "journalDayTitleFormats"
       ],
       "to": [
-        "modules/journal/journal-options.ts"
+        "modules/document-model/journal-options.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); journalSidebarModes and journalDayTitleFormats share journalOptionRows (the fork's helper). Port an upstream SQL change into the query; the column names are the SQL's. These declarations were cut out of journal-extras.ts into journal-options.ts (journal-extras.ts re-exports them)."
     },
@@ -3344,7 +3357,7 @@
         "completedMineChoice"
       ],
       "to": [
-        "modules/journal/journal-completed-list.ts"
+        "modules/ai/journal-completed-list.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the NOT EXISTS of a later status change uses alias(row_status_log, \"n\"), IN (?…) is inArray(). Raw: SELECT * FROM pages (and p.* joins) read as a Page (completedOn, completedTasks). Port an upstream SQL change into the query; the column names are the SQL's. The list was cut out of journal-completed.ts into journal-completed-list.ts (journal-completed.ts re-exports it)."
     },
@@ -3359,7 +3372,8 @@
         "saveAiSummary"
       ],
       "to": [
-        "modules/journal/journal-summary.ts"
+        "modules/journal/journal-summary.ts",
+        "modules/document-model/journal-review.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the meeting_notes read and upsert and the new page's icon and content are the fork's helpers notePage, rememberNote and fillPage. Raw: SELECT * FROM pages (and p.* joins) read as a Page (existingSummary, stillOpenTasks, existingAiSummary). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -3817,7 +3831,8 @@
         "applySort"
       ],
       "to": [
-        "modules/capture/inbox-sort.ts"
+        "modules/capture/inbox-sort.ts",
+        "modules/ai/inbox-sort-read.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over inbox_sort_rules and inbox_sort_history in modules/capture/db-schema; access<>'inherit' (partial index rows_restricted) is the literal restrictedRows() of record-access-indexes.ts, the fork's historyOf() is the history condition, and the selects keep the old row types by assertion. Raw: SELECT * FROM pages and spaces (captureInbox, sortDestinations, allowedTargets, checkTarget; read as Page and Space). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -5773,12 +5788,12 @@
       "note": "Japanese (ja) UI language, the fork default: ja joined LANGUAGES and DEFAULT_LOCALE (\"ja\") is new; pickLocale falls back to DEFAULT_LOCALE instead of \"en\" when neither cookie nor browser names a supported language. Only ja/en offered (owner, 2026-12-09): LOCALES lists ja, en, en-US; offeredOr (new) maps any other to DEFAULT_LOCALE; isLocale accepts only those (plus NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES in test builds), so browser, cookie, profile and stored values in de/fr/… count as none; docsLanguage is en, except de/fr/zh recognised through the test switch (they keep their docs, for the German browser specs); CATALOG_LOCALES (new) keeps every catalogue language for content code."
     },
     {
-      "from": "modules/journal/journal-title.ts",
+      "from": "modules/document-model/journal-title.ts",
       "names": [
         "automaticTitles"
       ],
       "to": [
-        "modules/journal/journal-title.ts"
+        "modules/document-model/journal-title.ts"
       ],
       "note": "Only ja/en offered (owner, 2026-12-09): automatic day titles are recognised in every catalogue language (CATALOG_LOCALES), not only the offered LOCALES, so existing German or French titles stay automatic."
     },
@@ -6779,7 +6794,9 @@
         "widgetOptions"
       ],
       "to": [
-        "modules/mobile/mobile-widgets.ts"
+        "modules/mobile/mobile-widgets.ts",
+        "modules/document-model/widget-page-access.ts",
+        "modules/document-model/readable-pages.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (widget_counter_days and widget_focus in modules/mobile/db-schema); the database and record reads are databaseOf() and cellsOf() (new), te is time_entries; \"end\" IS NULL is runningTimeEntries() of mobile-indexes.ts. Raw: the whole-row reads – pageAccess's and journalData's SELECT * FROM pages, readablePages', myRecordTasks' and pinnedData's SELECT p.* / * FROM pages (read as Pages for pageRole()), loadView's, myRecordTasks', habitDay's (sql.jsonKey()) and formsData's SELECT * FROM rows (read as Rows for visibleRows()), focusRow's SELECT * FROM widget_focus. Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -10461,7 +10478,9 @@
       ],
       "to": [
         "modules/documents/page-properties-server.ts",
-        "modules/document-model/page-meta-read.ts"
+        "modules/document-model/page-meta-read.ts",
+        "modules/document-model/page-property-value.ts",
+        "modules/document-model/page-meta-search-text.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); fork helpers nextPosition, tagCount, propertyCount, memberNames, tagNamesOf and renamed (the columns of tag.save, the old CASE WHEN ?=1 decided in code) hold the shared reads. Raw: ORDER BY / name comparisons through the dialect (d().nocase, d().ieq, d().insertIgnore) in workspaceTags, workspaceProperties, contextTags, contextProperties, listTags, scopeClash, tagClash, resolveTag's name lookup and the frontmatter lookups; whole tag, definition, space and page rows (TagRow, DefRow, d.*, t.*, spaceRole, pageRole); the reorder with its table named at run time; the copies of copyPageMeta. Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -14506,7 +14525,7 @@
         "SpeechSide"
       ],
       "to": [
-        "modules/study/study-content.ts"
+        "modules/document-model/study-content.ts"
       ],
       "note": "Untangle (study, 2026-12-10): SpeechSide is study-content.ts's ShownSide, the one type of a shown side."
     },
@@ -14516,7 +14535,7 @@
         "StudySide"
       ],
       "to": [
-        "modules/study/study-content.ts"
+        "modules/document-model/study-content.ts"
       ],
       "note": "Untangle (study, 2026-12-10): StudySide is study-content.ts's ShownSide."
     },
@@ -14532,7 +14551,7 @@
       ],
       "to": [
         "modules/ui/ui/format.ts",
-        "modules/study/study-content.ts",
+        "modules/document-model/study-content.ts",
         "modules/study/ui/flag-color.ts",
         "modules/study/fsrs/optimize.ts",
         "modules/study/study-params.ts",
@@ -14622,12 +14641,12 @@
       "note": "Untangle (study, 2026-12-10): added a refused write after the start (storage full): the ratings since stay readable. progressKey is imported from public-study-key.ts."
     },
     {
-      "from": "modules/study/study-content.ts",
+      "from": "modules/document-model/study-content.ts",
       "names": [
         "sideText"
       ],
       "to": [
-        "modules/study/study-content.ts"
+        "modules/document-model/study-content.ts"
       ],
       "note": "Untangle (study, 2026-12-10): sideText is gone (nothing used it), and so is the re-export of HANDWRITING_MARK and handwritingText (callers import modules/study/study-handwriting.ts); the file also owns ShownSide and ShownCard, the card as study.queue shows it."
     },
@@ -18641,7 +18660,7 @@
         "storeDocument"
       ],
       "to": [
-        "modules/journal/journal-document.ts"
+        "modules/document-model/journal-document.ts"
       ],
       "note": "Drizzle: port upstream query changes to the journal query builder in its new owner."
     },
@@ -18676,7 +18695,7 @@
         "journalSettings"
       ],
       "to": [
-        "modules/journal/journal-options.ts"
+        "modules/document-model/journal-options.ts"
       ],
       "note": "Read default options from the schema for missing or unreadable settings. Cut out of journal-extras.ts into journal-options.ts (journal-extras.ts re-exports it)."
     },
@@ -18759,7 +18778,7 @@
         "cachedSchema"
       ],
       "to": [
-        "modules/journal/journal-document.ts"
+        "modules/document-model/journal-document.ts"
       ],
       "note": "journalDocumentSchema keeps the schema used for journal nodes."
     },
@@ -20230,7 +20249,7 @@
       "to": [
         "tests/port-list.test.ts"
       ],
-      "note": "journalSettings is recorded in modules/journal/journal-options.ts (cut out of journal-extras.ts), so its expected destination in the page-lock origins test follows it; all assertions stay in place."
+      "note": "journalSettings is recorded in modules/document-model/journal-options.ts (cut out of journal-extras.ts), so its expected destination in the page-lock origins test follows it; all assertions stay in place."
     }
   ]
 }

@@ -792,7 +792,6 @@
         "Deck",
         "deckOf",
         "requireDeck",
-        "documentHtml",
         "rowsOf",
         "cardsOfRows",
         "drainStudyCards",
@@ -805,10 +804,17 @@
     },
     {
       "from": "modules/study/study.ts",
-      "to": "modules/study/study-content.ts",
+      "to": "modules/document-model/study-content.ts",
       "names": [
         "ShownSide",
         "ShownCard"
+      ]
+    },
+    {
+      "from": "modules/study/study.ts",
+      "to": "modules/document-model/row-document-html.ts",
+      "names": [
+        "documentHtml"
       ]
     },
     {
@@ -1438,9 +1444,15 @@
     },
     {
       "from": "modules/journal/journal.ts",
-      "to": "modules/journal/journal-document.ts",
+      "to": "modules/document-model/journal-open-tasks.ts",
       "names": [
-        "openTasks",
+        "openTasks"
+      ]
+    },
+    {
+      "from": "modules/journal/journal.ts",
+      "to": "modules/document-model/journal-document.ts",
+      "names": [
         "withoutOpenTasks",
         "withContinuedTasks",
         "carryTasks",
@@ -2343,7 +2355,7 @@
     },
     {
       "from": "modules/journal/journal-extras.ts",
-      "to": "modules/journal/journal-options.ts",
+      "to": "modules/document-model/journal-options.ts",
       "names": [
         "EVENTS_ICS",
         "JournalOptions",
@@ -2359,12 +2371,13 @@
         "trackerSchema"
       ],
       "importers": [
-        "modules/ai/journal-completed.ts"
+        "modules/ai/journal-completed.ts",
+        "modules/document-model/journal-review.ts"
       ]
     },
     {
       "from": "modules/journal/journal-completed.ts",
-      "to": "modules/journal/journal-completed-list.ts",
+      "to": "modules/ai/journal-completed-list.ts",
       "names": [
         "COMPLETED_LIMIT",
         "CompletedList",
@@ -2762,7 +2775,7 @@
     },
     {
       "from": "modules/mobile/mobile-widgets.ts",
-      "to": "modules/mobile/widget-page-access.ts",
+      "to": "modules/document-model/widget-page-access.ts",
       "names": [
         "clip",
         "untitled",
@@ -2771,6 +2784,7 @@
         "Access"
       ],
       "importers": [
+        "modules/document-model/readable-pages.ts",
         "modules/mobile/widget-task-context.ts"
       ]
     },
@@ -2891,6 +2905,88 @@
       ],
       "importers": [
         "modules/ai/sources.ts"
+      ]
+    },
+    {
+      "from": "modules/journal/journal-extras.ts",
+      "to": "modules/document-model/journal-review.ts",
+      "names": [
+        "EntryData",
+        "dayEntry",
+        "journalReview",
+        "plainText",
+        "words"
+      ],
+      "importers": [
+        "modules/ai/journal-summary.ts"
+      ]
+    },
+    {
+      "from": "modules/journal/journal-summary.ts",
+      "to": "modules/document-model/journal-review.ts",
+      "names": [
+        "stillOpenTasks"
+      ],
+      "importers": [
+        "modules/ai/journal-summary.ts"
+      ]
+    },
+    {
+      "from": "modules/capture/capture.ts",
+      "to": "modules/document-model/capture-writable.ts",
+      "names": [
+        "writable",
+        "writableCapturePage"
+      ],
+      "importers": [
+        "modules/ai/inbox-sort-read.ts",
+        "modules/capture/inbox-sort.ts"
+      ]
+    },
+    {
+      "from": "modules/capture/inbox-sort.ts",
+      "to": "modules/ai/inbox-sort-read.ts",
+      "names": [
+        "SORT_LIMITS",
+        "SortFile",
+        "captureInbox",
+        "itemOf",
+        "requireInbox",
+        "sortDestinations"
+      ],
+      "importers": [
+        "modules/ai/inbox-sort.ts"
+      ]
+    },
+    {
+      "from": "modules/search/search-index.ts",
+      "to": "modules/document-model/html-text.ts",
+      "names": [
+        "htmlText"
+      ],
+      "importers": [
+        "modules/ai/inbox-sort-read.ts"
+      ]
+    },
+    {
+      "from": "modules/mobile/mobile-widgets.ts",
+      "to": "modules/document-model/readable-pages.ts",
+      "names": [
+        "captureTargetList",
+        "listedPage",
+        "rank",
+        "readablePages",
+        "workspaceIds"
+      ],
+      "importers": [
+        "modules/ai/capture-suggest.ts"
+      ]
+    },
+    {
+      "from": "modules/study/study-stats.ts",
+      "to": "modules/ai/studied-on.ts",
+      "names": [
+        "studiedOn"
       ]
     }
   ],
