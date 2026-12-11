@@ -284,6 +284,7 @@ const RECORD_TITLE = `${RECORD_TITLE_BASE} [display:-webkit-box] [-webkit-line-c
 const RECORD_TITLE_EDITING = `${RECORD_TITLE_BASE} flex items-baseline gap-1.25 w-full [-webkit-line-clamp:none] [line-clamp:none] [&>textarea]:flex-auto`;
 // The fields and buttons of the record tools: 32px, 40px on touch screens;
 // the fields 16px where iOS would zoom.
+// tests/browser/mobile-edges.spec.ts measures these classes (16 px on phones).
 const TOOL_FIELD = "h-8 text-md tasks-touch:h-10 tasks-field-touch:text-[1rem]";
 const TOOL_BUTTON = "h-8 py-0 px-3 text-md tasks-touch:h-10";
 

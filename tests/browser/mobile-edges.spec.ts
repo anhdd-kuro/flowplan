@@ -107,14 +107,16 @@ test("the comments panel pads the home indicator once", async ({ page }, info) =
 });
 
 // Fields as they stand in the app: the record search of "Meine Aufgaben"
-// (modules/tasks/ui/my-records.tsx), a saved view's name, and a record's property
-// in a dialog.
+// and a saved view's name (modules/tasks/ui/my-records.tsx, TOOL_FIELD: the
+// fork styles them with Tailwind classes, no longer by .record-search), and a
+// record's property in a dialog.
 async function fieldSizes(page: Page) {
   return page.evaluate(() => {
     const host = document.createElement("div");
+    const field = "h-8 text-md tasks-touch:h-10 tasks-field-touch:text-[1rem]";
     host.innerHTML =
-      '<span class="record-search"><input type="search"></span>' +
-      '<form class="record-view-name"><input></form>' +
+      `<span class="record-search"><input type="search" class="${field}"></span>` +
+      `<form class="record-view-name"><input class="${field}"></form>` +
       '<div class="modal"><div class="row-property"><span>Name</span><input></div></div>';
     document.body.appendChild(host);
     const sizes = [...host.querySelectorAll("input")].map((input) => getComputedStyle(input).fontSize);

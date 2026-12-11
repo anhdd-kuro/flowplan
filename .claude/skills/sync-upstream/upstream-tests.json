@@ -1965,6 +1965,10 @@
       "upstream": "e53afbee6a9987fe74075195ca6cdc51fea0d31e",
       "fork": "d2604f54fdafce08a8e5757bab59921a23158768"
     },
+    "tests/browser/mobile-edges.spec.ts": {
+      "upstream": "e8e0f737e0ee52079efd6265815e84cdef0412c3",
+      "fork": "023427680d6badcb1266496864819134339974a0"
+    },
     "tests/browser/offline-app.spec.ts": {
       "upstream": "6436006d6183422fee92f9ea33afd6e79457ad20",
       "fork": "3984d1f67ebdf7ab31c777c9cf78854c1afe997a"

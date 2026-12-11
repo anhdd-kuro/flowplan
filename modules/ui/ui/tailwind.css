@@ -1230,11 +1230,21 @@
  * no zoom on iOS); transfer-narrow: 520px and below (the field map of
  * "Aufgaben in eine Datenbank" in one column); pointer-fine-hover: a mouse
  * that hovers (the row's "Verschieben nach …" shows on hover only). All
- * inclusive, as max-width of the old CSS. */
+ * inclusive, as max-width of the old CSS. tasks-touch and tasks-field-touch are
+ * blocks: in the short form Tailwind splits the media list at its comma and
+ * writes "(pointer: coarse)" as a selector, which breaks the stylesheet. */
 @custom-variant tasks-narrow (@container main (width <= 43.75rem));
 @custom-variant records-narrow (@container main (width <= 40rem));
-@custom-variant tasks-touch (@media (width <= 37.5rem), (pointer: coarse));
-@custom-variant tasks-field-touch (@media (width <= 47.99875rem), (pointer: coarse));
+@custom-variant tasks-touch {
+  @media (width <= 37.5rem), (pointer: coarse) {
+    @slot;
+  }
+}
+@custom-variant tasks-field-touch {
+  @media (width <= 47.99875rem), (pointer: coarse) {
+    @slot;
+  }
+}
 @custom-variant transfer-narrow (@media (width <= 32.5rem));
 @custom-variant pointer-fine-hover (@media (hover: hover) and (pointer: fine));
 /* The colours of the old CSS: the overdue column's heading on a dark theme,
