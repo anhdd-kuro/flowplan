@@ -1,5 +1,6 @@
 import type { Text } from "./feature-block-graph";
 import { withDependents, withRequirements } from "./feature-block-graph";
+import { resolveLevels } from "./feature-levels";
 import { FEATURE_MODULES, OPT_IN_MODULES, type FeatureModule } from "@/modules/instance/feature-modules";
 import type { WorkspacePlace } from "@/modules/workspaces/workspace-navigation";
 
@@ -156,8 +157,8 @@ export function presetModulesOff(preset: WorkspacePreset, instanceOff: readonly 
 // The blocks that show in the new workspace: on at the instance and in the
 // workspace's list.
 export function shownModules(workspaceOff: readonly FeatureModule[], instanceOff: readonly FeatureModule[] = []): FeatureModule[] {
-  const off = new Set([...withDependents(instanceOff), ...withDependents(workspaceOff)]);
-  return FEATURE_MODULES.filter((m) => !off.has(m));
+  const { effective } = resolveLevels({ instanceOff, workspaceOff });
+  return FEATURE_MODULES.filter((m) => !effective.includes(m));
 }
 
 // Everything the configurator collects, as the steps fill it.
