@@ -2416,8 +2416,17 @@
     {
       "from": "modules/screens/ui/editor.tsx",
       "names": [
-        "BlockHit",
         "useBlockReferences"
+      ],
+      "to": [
+        "modules/screens/ui/editor.tsx"
+      ],
+      "note": "The editor hook types remote hits with the block search API response."
+    },
+    {
+      "from": "modules/screens/ui/editor.tsx",
+      "names": [
+        "BlockHit"
       ],
       "to": [
         "modules/documents/block-links.ts",
