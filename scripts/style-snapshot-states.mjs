@@ -1749,6 +1749,23 @@ const livePanelsState = (mode) => async (page, ctx) => {
   }
   await settle(page);
 };
+// The tab indicator, keyboard focus, inactive hover, security-center spacing and phone overflow.
+const settingsTabsState = (mode) => async (page, ctx) => {
+  const section = mode === "security" ? "threats" : "general";
+  await go(page, ctx, `#settings/instance/${section}`);
+  const tabs = page.locator(`[data-tabs="${section}"] > [role="tablist"]`);
+  const first = tabs.getByRole("tab").first();
+  await visible(first);
+  if (mode === "hover-focus") {
+    await first.press("ArrowRight");
+    await visible(tabs.locator('[data-tab="features"][aria-selected="true"]:focus-visible'));
+    await first.hover();
+  } else if (mode === "phone") {
+    await tabs.getByRole("tab").last().click();
+    await visible(tabs.locator('[data-tab="file"][aria-selected="true"]'));
+  }
+  await settle(page);
+};
 const notifyChannel = async (page, ctx, channel) => {
   await go(page, ctx, "#settings/notifications");
   const tabs = page.getByRole("tablist", { name: ja("Channel") });
@@ -4052,6 +4069,9 @@ export const STATES = [
       await p.locator(".sv-start-setup a").nth(1).hover();
     },
   },
+  { name: "settings-tabs-hover-focus", open: settingsTabsState("hover-focus") },
+  { name: "settings-tabs-security-dark", dark: true, open: settingsTabsState("security") },
+  { name: "phone-settings-tabs-last", phone: true, open: settingsTabsState("phone") },
   { name: "settings-live-hover", open: livePanelsState("hover") },
   { name: "settings-live-dark", dark: true, open: livePanelsState("dark") },
   { name: "phone-settings-live-collapsed", phone: true, open: livePanelsState("collapsed") },

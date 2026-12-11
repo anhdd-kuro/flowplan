@@ -1585,6 +1585,8 @@
 @source "../../settings/ui/previews.tsx";
 @source "../../settings/ui/shell.tsx";
 @source "../../settings/ui/admin/live-panels.tsx";
+@source "../../settings/ui/settings-tabs.tsx";
+@custom-variant at-sm (@media (width <= 40rem));
 /* Whiteboards (unit U4+): facilitation (part 1), the diagram panels (part 2),
  * the rack panels (part 3), the rack details and the board's text fields (part 4). */
 @source "../../whiteboards/ui/facilitation.tsx";
