@@ -442,7 +442,7 @@ export function SplitPane({
   else if (data.page.kind === "notebook" && data.notebook)
     body = <NotebookView key={data.page.id} pageId={data.page.id} userId={userId} title={data.page.title} notebook={data.notebook} workspaceId={data.page.workspace_id} editable={editable && !data.page.locked} onError={onError} />;
   // An end-to-end encrypted document is decrypted only in the main view
-  // (modules/auth/ui/e2ee.tsx): here the fallback below (#885).
+  // (modules/screens/ui/encrypted-page.tsx): here the fallback below (#885).
   else if (data.page.kind === "document" && !data.locked && !data.journal && !data.encrypted)
     body = (
       <DocumentEditor

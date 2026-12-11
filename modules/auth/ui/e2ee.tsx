@@ -1,9 +1,8 @@
 "use client";
 // End-to-end encrypted spaces in the interface (docs/e2ee-design.md): key
-// setup with the recovery key, the unlock dialog, the page gate in front of
-// the encrypted editor, the members of a space and the key settings.
-import dynamic from "next/dynamic";
-import { loadView } from "@/modules/ui/ui/view-fallback";
+// setup with the recovery key, the unlock dialog, the members of a space and
+// the key settings. The page gate in front of the encrypted editor and the
+// title field are in modules/screens/ui/encrypted-page.tsx.
 import { useEffect, useMemo, useState } from "react";
 import { LockKey, LockKeyOpen, Printer, DownloadSimple, Warning } from "@phosphor-icons/react";
 import { Modal, download } from "@/modules/ui/ui/ui";
@@ -11,9 +10,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { CONTROL, StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { Select } from "@/modules/ui/ui/select";
-import type { SaveStatus } from "@/modules/document-model/save-status";
 import type { Page, Space } from "@/modules/shared/types";
-import { PageTitleField } from "@/modules/documents/ui/page-title-field";
 import {
   AUTOLOCK_CHOICES,
   addMember,
@@ -21,7 +18,6 @@ import {
   changePassphrase,
   decryptTitles,
   decryptedTitle,
-  encryptTitle,
   loadIdentity,
   lockSoon,
   newRecoveryKey,
@@ -38,7 +34,6 @@ import {
 } from "./e2ee-store";
 import { PasswordInput } from "@/modules/ui/ui/password-input";
 
-const EncryptedEditor = dynamic(() => loadView(() => import("./encrypted-editor")), { ssr: false });
 export const MIN_PASSPHRASE = 10;
 
 // ---- Setup: passphrase, then the recovery key ----
@@ -259,93 +254,9 @@ export function E2eeUnlockDialog({ open, onClose, onDone }: { open: boolean; onC
   );
 }
 
-// ---- The page: setup, unlock or key missing, else the editor ----
-
-export function EncryptedPage({
-  userId,
-  page,
-  spaceId,
-  title,
-  editable,
-  onStatus,
-  onError,
-}: {
-  userId: string;
-  page: Page;
-  spaceId: string;
-  title: string;
-  editable: boolean;
-  onStatus: (status: SaveStatus) => void;
-  onError: (message: string) => void;
-}) {
-  const t = useT();
-  const state = useE2ee();
-  const [dialog, setDialog] = useState<"setup" | "unlock" | null>(null);
-  const [space, setSpace] = useState<"loading" | "missing" | "open">("loading");
-  useEffect(() => {
-    void loadIdentity(userId).catch((e) => onError((e as Error).message));
-  }, [userId]);
-  useEffect(() => {
-    if (!state.unlocked) return setSpace("loading");
-    let alive = true;
-    openSpace(spaceId)
-      .then((open) => alive && setSpace(open ? "open" : "missing"))
-      .catch((e) => {
-        if (!alive) return;
-        setSpace("missing");
-        onError((e as Error).message);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [state.unlocked, spaceId]);
-  const gate = (text: string, action?: { label: string; run: () => void }) => (
-    <div className="e2ee-gate">
-      <LockKey size={40} weight="duotone" />
-      <p>{text}</p>
-      {action && (
-        <button className="button primary" onClick={action.run}>
-          {action.label}
-        </button>
-      )}
-    </div>
-  );
-  let content;
-  if (state.identity === undefined) content = gate(t("Wird geladen …", "Loading …"));
-  else if (!state.identity)
-    content = gate(t("Diese Seite ist Ende-zu-Ende-verschlüsselt. Richte zuerst deine Schlüssel ein.", "This page is end-to-end encrypted. Set up your keys first."), {
-      label: t("Verschlüsselung einrichten", "Set up encryption"),
-      run: () => setDialog("setup"),
-    });
-  else if (!state.unlocked)
-    content = gate(t("Diese Seite ist Ende-zu-Ende-verschlüsselt.", "This page is end-to-end encrypted."), {
-      label: t("Entsperren", "Unlock"),
-      run: () => setDialog("unlock"),
-    });
-  else if (space === "loading") content = gate(t("Wird entschlüsselt …", "Decrypting …"));
-  else if (space === "missing")
-    content = gate(
-      t(
-        "Dir fehlt der Schlüssel dieses Bereichs. Ein Mitglied, das ihn hat, muss dich unter „Mitglieder und Schlüssel“ hinzufügen.",
-        "You do not have the key of this space. A member who has it must add you under “Members and keys”.",
-      ),
-    );
-  else
-    content = (
-      <EncryptedEditor key={page.id} pageId={page.id} spaceId={spaceId} title={title} editable={editable} onStatus={onStatus} onError={onError} />
-    );
-  return (
-    <>
-      {content}
-      <E2eeSetupDialog open={dialog === "setup"} onClose={() => setDialog(null)} />
-      <E2eeUnlockDialog open={dialog === "unlock"} onClose={() => setDialog(null)} />
-    </>
-  );
-}
-
 // ---- Titles ----
 
-type TitledPage = Page & { title_cipher?: string | null };
+export type TitledPage = Page & { title_cipher?: string | null };
 // Pages with their titles decrypted where this tab holds the key.
 export function useDecryptedTitles<P extends TitledPage>(pages: P[], spaces: (Space & { encrypt_titles?: number })[]): P[] {
   const state = useE2ee();
@@ -374,44 +285,6 @@ export function useDecryptedTitles<P extends TitledPage>(pages: P[], spaces: (Sp
     [pages, encrypted, state.revision],
   );
 }
-// The title field of a page whose title is encrypted.
-export function EncryptedTitleInput({
-  page,
-  title,
-  editable,
-  onSave,
-  onError,
-}: {
-  page: TitledPage;
-  title: string;
-  editable: boolean;
-  onSave: (cipher: string) => Promise<unknown>;
-  onError: (message: string) => void;
-}) {
-  const t = useT();
-  const state = useE2ee();
-  const known = !page.title_cipher || decryptedTitle(page.id, page.title_cipher) !== undefined;
-  return (
-    <PageTitleField
-      key={`${page.id}-title-${known}-${state.unlocked}`}
-      className="page-title"
-      aria-label={t("Seitentitel", "Page title")}
-      defaultValue={known && state.unlocked ? (page.title_cipher ? title : "") : ""}
-      placeholder={state.unlocked ? t("Ohne Titel", "Untitled") : t("Verschlüsselter Titel", "Encrypted title")}
-      readOnly={!editable || !state.unlocked}
-      onBlur={async (e) => {
-        const value = e.target.value.trim();
-        if (!value || value === title) return;
-        try {
-          await onSave(await encryptTitle(page.space_id, page.id, value));
-        } catch (err) {
-          onError((err as Error).message);
-        }
-      }}
-    />
-  );
-}
-
 // ---- Members and keys of a space ----
 
 export function EncryptedSpaceMembers({ spaceId, userId, open, onClose, onChanged }: { spaceId: string; userId: string; open: boolean; onClose: () => void; onChanged?: () => void }) {

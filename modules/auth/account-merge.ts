@@ -40,11 +40,10 @@ import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-gue
 import { HttpError } from "@/modules/platform/http-error";
 import { securityEvent } from "./security-events";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
-import { userAiKeyAad } from "@/modules/ai/settings";
-import { rewriteDocument, rewriteReferences } from "@/modules/document-model/document-rewrite";
+import { userAiKeyAad } from "@/modules/platform/sealed-values";
+import { authHooks, type AuthHooks } from "./auth-hooks";
 import type { Identity } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
-import { rekeyDirectConversations } from "@/modules/chat/chat-rekey";
 
 export type MergeStrategy = "move" | "role" | "drop" | "custom" | "none";
 
@@ -579,7 +578,7 @@ async function mergeSingles(from: string, to: string) {
 }
 
 // Account ids inside content: person properties, view filters, comments.
-async function mergeContent(from: string, to: string) {
+async function mergeContent(from: string, to: string, hooks: AuthHooks) {
   // Kept raw: the columns come from a list of table names.
   for (const key of CONTENT_COLUMNS) {
     const [table, column] = split(key);
@@ -608,7 +607,7 @@ async function mergeContent(from: string, to: string) {
   ];
   for (const d of docs) {
     try {
-      const result = await rewriteDocument(d.page_id, d.row_id, to, (doc) => rewriteReferences(doc, swap));
+      const result = await hooks.rewriteMergedDocument(d.page_id, d.row_id, to, swap);
       if (result) publish.push(result.publish);
     } catch {}
   }
@@ -618,12 +617,14 @@ async function mergeContent(from: string, to: string) {
 // Inside the command's transaction. Returns what moved and what to send to
 // open editors after the commit.
 export async function mergeAccounts(admin: Identity, sourceId: string, targetId: string) {
+  // Asked first: without the features' steps nothing is merged (auth-hooks.ts).
+  const hooks = authHooks();
   const preview = await mergePreview(admin, sourceId, targetId);
   const from = sourceId,
     to = targetId;
   await mergeMemberships(from, to);
   await mergeSingles(from, to);
-  const publish = await mergeContent(from, to);
+  const publish = await mergeContent(from, to, hooks);
   for (const [key, strategy] of Object.entries(USER_REFERENCES)) {
     const [table, column] = split(key);
     if (!(await columnsOf(table)).has(column)) continue;
@@ -631,7 +632,7 @@ export async function mergeAccounts(admin: Identity, sourceId: string, targetId:
     else if (strategy === "drop") await run(`DELETE FROM "${table}" WHERE "${column}"=?`, from);
   }
   // Direct conversations of the merged account (#951).
-  await rekeyDirectConversations(to);
+  await hooks.rekeyMergedConversations(to);
   // The target is the one that stays: active if either was in use.
   // Kept raw: the dialect's greatest().
   await run(`UPDATE users SET last_login_at=${sql.greatest("COALESCE(last_login_at,0)", "COALESCE((SELECT last_login_at FROM users WHERE id=?),0)")} WHERE id=?`, from, to);

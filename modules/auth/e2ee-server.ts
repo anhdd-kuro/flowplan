@@ -25,7 +25,7 @@ import { memoized } from "@/modules/platform/read-memo";
 import { HttpError } from "@/modules/platform/http-error";
 import { memberRole, pageRole, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { canManageSpace } from "@/modules/workspaces/space-manage";
-import { publishEncryptedUpdate } from "@/modules/document-model/document-live";
+import { authHooks } from "./auth-hooks";
 import { documentKey } from "@/modules/shared/live-key";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 import { ENCRYPTED_TITLE } from "./e2ee";
@@ -513,6 +513,8 @@ export async function e2eeCommand(user: Identity, action: string, b: Record<stri
       return { ok: true, keyVersion: data.version };
     }
     case "e2ee.append": {
+      // Asked first: without the live channel's step nothing is appended (auth-hooks.ts).
+      const hooks = authHooks();
       const pageId = uuid.parse(b.pageId);
       const version = z.number().int().parse(b.version);
       const { page, space } = await requireEncryptedDocument(user, pageId, true);
@@ -526,7 +528,7 @@ export async function e2eeCommand(user: Identity, action: string, b: Record<stri
       await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, page.id));
       const client = typeof b.client === "string" && b.client.length <= 100 ? b.client : undefined;
       const encoded = data.toString("base64");
-      afterCommit.push(() => publishEncryptedUpdate(documentKey(page.id, null, E2EE_GENERATION), { seq, version, data: encoded }, client));
+      afterCommit.push(() => hooks.publishEncryptedUpdate(documentKey(page.id, null, E2EE_GENERATION), { seq, version, data: encoded }, client));
       return { seq };
     }
     // Compaction: the encrypted full state up to `upto` replaces the

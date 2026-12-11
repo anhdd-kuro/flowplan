@@ -525,7 +525,7 @@
       "to": [
         "tests/accent-literals.test.ts"
       ],
-      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is); also reads the component style sheets that moved from app/ next to their components (modules/**/*.css). Untangle math: the plot palette is modules/math/plot-config.ts (PLOT_COLORS, newPlot), so text-menu.tsx and editor.tsx no longer write the blue and leave the list. Tailwind: the permanently dark presenter bar keeps its fixed focus colour through --color-wb-player-focus."
+      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is); also reads the component style sheets that moved from app/ next to their components (modules/**/*.css). Untangle math: the plot palette is modules/math/plot-config.ts (PLOT_COLORS, newPlot), so text-menu.tsx and editor.tsx no longer write the blue and leave the list. Tailwind: the permanently dark presenter bar keeps its fixed focus colour through --color-wb-player-focus. Upward cut: the demo content is modules/api/demo-content.ts (api layer), so the allow-list names that path."
     },
     {
       "from": "tests/account-create.test.ts",
@@ -1038,7 +1038,7 @@
       "to": [
         "tests/content-locale.test.ts"
       ],
-      "note": "Japanese default (3c60a0169, 627db4d93): the request language falls back to Japanese and only ja and en are offered (offeredLocalesOnly); the first workspace is built with German content."
+      "note": "Japanese default (3c60a0169, 627db4d93): the request language falls back to Japanese and only ja and en are offered (offeredLocalesOnly); the first workspace is built with German content. Upward cut: the demo content is modules/api/demo-content.ts, not modules/auth/demo-content.ts."
     },
     {
       "from": "tests/content-reports.test.ts",
@@ -9689,7 +9689,7 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (counters and demo_starts in modules/auth/db-schema, the others in modules/platform/db-schema); the counter upsert is onConflictDoUpdate with value + 1, the session EXISTS/NOT EXISTS are Drizzle subqueries (liveSession, a new local helper with countOf). Raw: endDemo's DELETE over a list of table names. Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
-      "from": "modules/auth/demo-content.ts",
+      "from": "modules/api/demo-content.ts",
       "names": [
         "setDocument",
         "setDatabase",
@@ -9697,7 +9697,7 @@
         "seedDemoShowcase"
       ],
       "to": [
-        "modules/auth/demo-content.ts"
+        "modules/api/demo-content.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema in modules/platform/db-schema; the page updates go through setPage, a new local helper. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's."
     },

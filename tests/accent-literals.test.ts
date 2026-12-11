@@ -77,7 +77,7 @@ const CODE_ALLOWED: Record<string, string> = {
   "modules/settings/ui/user/look-pickers.tsx": "Flowplan's own accent as a choice (workspace and personal look)",
   "modules/publishing/ui/publication-domain.tsx": "a custom domain's own accent setting",
   "modules/math/plot-config.ts": "plot palette (content)",
-  "modules/auth/demo-content.ts": "demo text colour (content)",
+  "modules/api/demo-content.ts": "demo text colour (content)",
   "modules/notifications/mail.ts": "e-mails: no workspace look",
   "modules/notifications/weekly-digest.ts": "e-mails: no workspace look",
   "app/opengraph-image.tsx": "the brand's share image",

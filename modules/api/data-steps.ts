@@ -38,6 +38,10 @@ import "@/modules/workflows/nodes/index";
 // rules without an api route ever loading api.ts.
 import { command } from "./api";
 import { registerCommandRunner } from "@/modules/workflows/command-runner";
+// The steps of the features that auth asks for (modules/auth/auth-hooks.ts): account
+// deletion and merge, encrypted updates, the emergency access and the demo find
+// them registered in every entry point that opens the database.
+import "./auth-hooks";
 
 registerCommandRunner(command);
 

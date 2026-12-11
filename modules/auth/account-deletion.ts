@@ -35,7 +35,7 @@ import { ssoOnlyAccount } from "./identities";
 import { keepSpaceTemplates, purgePages, purgeWorkspace } from "@/modules/workspaces/workspace-lifecycle";
 import type { Identity, Page } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
-import { stopRunning } from "@/modules/timetracking/time-tracking";
+import { authHooks } from "./auth-hooks";
 import { forgetAiPerson } from "@/modules/admin/metrics";
 
 type Plan = {
@@ -387,6 +387,8 @@ export async function deleteOwnAccount(user: Identity, input: unknown, passwordC
 // others get the longest-standing active editor (or member) – a workspace
 // kept for deactivated accounts only passes to one of them.
 async function removeAccount(userId: string, removed: { id: string }[], successors: Record<string, string>) {
+  // Asked first: without the features' steps nothing is deleted (auth-hooks.ts).
+  const hooks = authHooks();
   for (const w of removed) await purgeWorkspace(w.id);
   for (const w of await orm
     .select({ id: m.workspace_id })
@@ -450,7 +452,7 @@ async function removeAccount(userId: string, removed: { id: string }[], successo
   await orm.update(chatMessagesTable).set({ pinned_by: null }).where(eq(chatMessagesTable.pinned_by, userId));
   // Tracked time stays with the records (reports, billing); a timer still
   // running stops now (after the devices went: no push to them).
-  await stopRunning(userId);
+  await hooks.stopRunningTimer(userId);
   try {
     await inSavepoint(async () => await orm.delete(oidcFlowsTable).where(eq(oidcFlowsTable.link_user_id, userId)));
   } catch {}

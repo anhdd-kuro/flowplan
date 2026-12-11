@@ -2838,6 +2838,27 @@
       "importers": [
         "modules/databases/linked-databases.ts"
       ]
+    },
+    {
+      "from": "modules/ai/settings.ts",
+      "to": "modules/platform/sealed-values.ts",
+      "names": [
+        "userAiKeyAad"
+      ],
+      "importers": [
+        "modules/auth/account-merge.ts"
+      ]
+    },
+    {
+      "from": "modules/publishing/public-pages.ts",
+      "to": "modules/instance/public-origin.ts",
+      "names": [
+        "isPublicApiPath",
+        "publicPagesOrigin"
+      ],
+      "importers": [
+        "modules/auth/auth.ts"
+      ]
     }
   ],
   "packages": [

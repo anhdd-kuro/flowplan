@@ -48,7 +48,7 @@ import * as e2ee from "@/modules/auth/e2ee";
 import { documentMarkdown, type JsonNode } from "@/modules/auth/e2ee-markdown";
 import { exportName } from "@/modules/shared/export-name";
 import type { SaveStatus } from "@/modules/document-model/save-status";
-import { beforeLock, openSpace, spaceKey } from "./e2ee-store";
+import { beforeLock, openSpace, spaceKey } from "@/modules/auth/ui/e2ee-store";
 import { idempotencyHeaders } from "@/modules/platform/idempotency-key";
 import { aiTargetPlugin } from "@/modules/editor-kit/target";
 import { aiInsertedPlugin, selectionText } from "@/modules/ai/insert";

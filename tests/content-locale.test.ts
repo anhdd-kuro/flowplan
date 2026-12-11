@@ -101,7 +101,7 @@ test("the English template catalog matches the German one", async () => {
 
 test("the demo workspace is in English for English visitors", async () => {
   const { createWorkspace } = await import("../modules/workspaces/seed");
-  const { seedDemoShowcase } = await import("../modules/auth/demo-content");
+  const { seedDemoShowcase } = await import("../modules/api/demo-content");
   const uid = await user("Guest");
   await withContentLocale("en", async () => {
     const wid = await createWorkspace(uid, "Demo workspace");

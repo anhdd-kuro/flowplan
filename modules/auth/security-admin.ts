@@ -41,7 +41,7 @@ import { SECURITY_THRESHOLDS } from "./security-detect";
 import { isSecurityKind, securityRules, type SecurityRule } from "./security-kinds";
 import { incidentThreshold, notificationPrefs } from "@/modules/notifications/notification-prefs";
 import type { Identity } from "@/modules/shared/types";
-import { dropLiveProjections } from "@/modules/document-model/shared-live";
+import { authHooks } from "./auth-hooks";
 import { ct } from "@/modules/platform/content-locale";
 import { proxyAuthConfig, wideTrustedProxies } from "./proxy-auth-config";
 
@@ -745,6 +745,8 @@ export async function securityAction(admin: Identity, input: unknown, requestHea
         securityEvent("account.token_revoked", { actorId: admin.id, headers: requestHeaders, detail: `by an administrator ${b.id}` });
       break;
     case "share.revoke": {
+      // Asked first: without the projections' step no link is revoked (auth-hooks.ts).
+      const { dropLiveProjections } = authHooks();
       const l = shareLinksTable,
         rs = recordSharesTable;
       const [link] = await orm.select({ token: l.token, root_id: l.root_id }).from(l).where(like(l.token, `${b.id}%`)).limit(1);

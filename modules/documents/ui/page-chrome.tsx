@@ -96,7 +96,7 @@ export function PageHeader({
   // "Cover hinzufügen", for a page without a cover.
   onAddCover?: () => void;
   onTitle: (title: string) => void;
-  // Instead of the title field (an encrypted title, modules/auth/ui/e2ee.tsx).
+  // Instead of the title field (an encrypted title, modules/screens/ui/encrypted-page.tsx).
   title?: ReactNode;
   // "Titel mit KI vorschlagen" (#805): where it runs, and whether the page
   // has content – then a file-like title gets the chip "Besseren Titel

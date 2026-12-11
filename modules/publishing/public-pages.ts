@@ -16,28 +16,19 @@
 // - Every address built for others (dialogs, API answers, e-mails, QR codes,
 //   link previews, reports) uses publicBase().
 //
-// Pure and without imports: used by proxy.ts, the server and the browser.
+// Pure and importing only modules/instance/public-origin.ts, which holds the
+// addresses of the app and of the public pages and the public APIs (the
+// sign-in check of modules/auth/auth.ts reads them): used by proxy.ts, the
+// server and the browser.
+import { PUBLIC_API, appOrigin, isPublicApiPath, publicPagesOrigin } from "@/modules/instance/public-origin";
+// Re-exported for the importers of this file.
+export { PUBLIC_API, appOrigin, isPublicApiPath, publicPagesOrigin };
 
 export const PUBLIC_HOST_HEADER = "x-flowplan-public-host";
 // The public address for the browser (app/layout.tsx), read by
 // clientPublicBase().
 export const PUBLIC_PAGES_META = "flowplan-public-pages";
 
-const origin = (value: string | undefined) => {
-  const v = (value || "").trim();
-  if (!/^https?:\/\/\S+$/i.test(v)) return null;
-  try {
-    return new URL(v).origin;
-  } catch {
-    return null;
-  }
-};
-export const appOrigin = (env: Record<string, string | undefined> = process.env) => origin(env.APP_URL) || "http://localhost:3000";
-// The public pages' own origin, or null when unset, invalid or the app's own.
-export function publicPagesOrigin(env: Record<string, string | undefined> = process.env): string | null {
-  const own = origin(env.PUBLIC_PAGES_URL);
-  return own && own !== appOrigin(env) ? own : null;
-}
 export function publicPagesHost(env: Record<string, string | undefined> = process.env): string | null {
   const own = publicPagesOrigin(env);
   return own ? new URL(own).hostname.toLowerCase() : null;
@@ -54,14 +45,10 @@ export const publicBase = (env: Record<string, string | undefined> = process.env
 
 // The pages that are public by nature.
 export const PUBLIC_PAGE = /^\/(share|forms)\/[^/]+(\/.*)?$|^\/report$/;
-// Their APIs: reading and guest editing of shares, form submission and
-// drafts, report sending.
-export const PUBLIC_API = /^\/api\/(share|forms)\/[^/]+(\/.*)?$|^\/api\/report$/;
 // Build output and files every page needs (fonts, icons, the PDF viewer,
 // Typst, the 3D and DWG viewers, translations).
 const ASSET =
   /^\/(_next\/static\/|_next\/image$|fonts\/|icons\/|stickers\/|pdfjs\/|typst\/|occt\/|libredwg\/|i18n\/)|^\/(fonts\.css|icon\.svg|favicon\.ico|opengraph-image|manifest\.webmanifest)$/;
-export const isPublicApiPath = (path: string) => PUBLIC_API.test(path) && !path.includes("..");
 
 export type PublicHostRoute = { kind: "next" } | { kind: "robots" } | { kind: "app" } | { kind: "notFound" };
 // What the public host does with a request.
