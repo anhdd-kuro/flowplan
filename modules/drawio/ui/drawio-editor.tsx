@@ -4,7 +4,7 @@
 // embed mode in a dialog. Saving there asks draw.io for the picture
 // (xmlsvg export), cleans it (modules/document-model/drawio-svg.ts) and writes diagram and
 // picture into the block in one step – undo takes it back.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
@@ -14,7 +14,8 @@ import { onEditableChange } from "@/modules/editor-kit/ui/editor-editable";
 import { DrawioBlock } from "@/modules/document-model/drawio-node";
 import { mountDrawioPreview, drawioLabel } from "@/modules/drawio/drawio-preview";
 import { ArrowsIn, ArrowsOut } from "@phosphor-icons/react";
-import { drawioEditor, drawioMaximized, setDrawioMaximized, useDrawioPrefs } from "@/modules/drawio/drawio-prefs";
+import { drawioEditor } from "../editor-session";
+import { drawioMaximized, setDrawioMaximized, useDrawioPrefs } from "@/modules/drawio/drawio-prefs";
 import {
   MAX_DRAWIO_SVG,
   MAX_DRAWIO_XML,
@@ -49,19 +50,12 @@ function toolButton(label: string, text: string, onClick: () => void) {
   return button;
 }
 
-// The shipped draw.io kept for offline use once a page with a diagram is
-// shown online (#454, modules/drawio/drawio-offline.ts) – on devices with offline use on.
-const offlineOn = () =>
-  import("@/modules/ui/offline-marker")
-    .then((offline) => offline.offlineMarker())
-    .then(Boolean, () => false);
-
 export function drawioNodeView(onEdit: (target: DrawioTarget) => void) {
   return DrawioBlock.extend({
     addNodeView() {
       return ({ node, editor, getPos }) => {
         let current = node;
-        if (editor.isEditable) void warmDrawio(drawioEditor(), PAGE_LOCALE, offlineOn);
+        if (editor.isEditable) void warmDrawio(drawioEditor(), PAGE_LOCALE);
         const dom = document.createElement("div");
         dom.className = "drawio-block";
         dom.contentEditable = "false";
@@ -153,7 +147,7 @@ export function DrawioEditorDialog({
   const config = drawioEditor();
   const prefs = useDrawioPrefs();
   // Fixed while the dialog is open: a new address would reload draw.io.
-  const src = useMemo(
+  const [src] = useState(
     () =>
       config
         ? drawioEditorUrl(config, {
@@ -162,8 +156,6 @@ export function DrawioEditorDialog({
             lang: PAGE_LOCALE,
           })
         : "",
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
   );
   const frame = useRef<HTMLIFrameElement>(null);
   const [state, setState] = useState<"loading" | "ready" | "saving">("loading");

@@ -1301,6 +1301,24 @@
       "names": [
         "MAX_RECORDING_MINUTES"
       ]
+    },
+    {
+      "from": "modules/drawio/drawio-prefs.ts",
+      "to": "modules/drawio/editor-session.ts",
+      "names": [
+        "drawioEditor",
+        "setDrawioEditor",
+        "queueDrawioOpen",
+        "drawioOpenQueued",
+        "takeDrawioOpen"
+      ]
+    },
+    {
+      "from": "modules/drawio/drawio-offline.ts",
+      "to": "modules/document-model/drawio.ts",
+      "names": [
+        "DRAWIO_OFFLINE_LIST"
+      ]
     }
   ],
   "packages": [

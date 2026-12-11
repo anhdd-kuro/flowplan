@@ -106,7 +106,7 @@ import {
 } from "@/modules/editor-kit/ui/mermaid-editor";
 import { DEFAULT_DIAGRAM } from "@/modules/document-model/mermaid-source";
 import { drawioNodeView, DrawioEditorDialog, type DrawioTarget } from "@/modules/drawio/ui/drawio-editor";
-import { drawioEditor, drawioOpenQueued, takeDrawioOpen } from "@/modules/drawio/drawio-prefs";
+import { drawioEditor, drawioOpenQueued, takeDrawioOpen } from "@/modules/drawio/editor-session";
 import { DocumentBlockControls } from "@/modules/documents/ui/document-block-controls";
 import {
   BlockShortcuts,
