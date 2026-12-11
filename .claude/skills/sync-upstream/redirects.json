@@ -932,6 +932,13 @@
       ]
     },
     {
+      "from": "modules/calls/meetings.ts",
+      "to": "modules/calls/meeting-rules.ts",
+      "names": [
+        "meetingHash"
+      ]
+    },
+    {
       "from": "modules/scheduling/ui/meeting-dialog.tsx",
       "to": "modules/scheduling/ui/plan-fields.tsx",
       "names": [
