@@ -5,6 +5,7 @@
 // an HMAC check. Answers 2xx for stored, duplicate and rejected mail, so
 // providers do not retry; 429/413 ask them to try again later.
 import { serverError } from "@/modules/platform/request-context";
+import { parseInboundPayload } from "@/modules/capture/inbound-payload";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { refuseWhileReadOnly } from "@/modules/auth/auth";
@@ -12,7 +13,6 @@ import { HttpError } from "@/modules/platform/http-error";
 import {
   INBOUND_REQUEST_BYTES,
   inboundAddressByToken,
-  parseInboundPayload,
   receiveInboundMail,
   verifyInboundSignature,
 } from "@/modules/capture/inbound-mail";

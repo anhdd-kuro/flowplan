@@ -16,7 +16,7 @@ import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
-import { cleanHtml } from "@/modules/document-model/document-server";
+import { escaped, cleanHtml } from "@/modules/document-model/document-server";
 import { selectedRowTemplate } from "@/modules/databases/row-documents";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { fillNewRecord } from "@/modules/databases/record-template-apply";
@@ -30,9 +30,13 @@ import { filterAsync } from "@/modules/shared/each-async";
 import { withDefaults } from "@/modules/database-model/field-defaults";
 import { parseTitleInput, titleMode } from "@/modules/database-model/title-input";
 
-const rank: Record<string, number> = { viewer: 1, commenter: 1, editor: 2, owner: 3 };
-export const writable = async (user: Identity, page: Page) =>
-  !page.deleted_at && page.kind === "database" && !page.locked && rank[await pageRole(user, page) || ""] >= 2 && !(await journalLocked(user, page));
+export async function writableCapturePage(user: Identity, page: Page) {
+  if (page.deleted_at || page.locked || (page.kind !== "document" && page.kind !== "database")) return false;
+  const role = await pageRole(user, page);
+  return (role === "editor" || role === "owner") && !(await journalLocked(user, page));
+}
+
+export const writable = async (user: Identity, page: Page) => page.kind === "database" && await writableCapturePage(user, page);
 
 // Databases of the workspace this person may add records to.
 export async function captureTargets(user: Identity, workspaceId: string) {
@@ -76,13 +80,12 @@ export async function setCaptureTarget(user: Identity, workspaceId: string, page
   return { default: page.id };
 }
 
-const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 export const textHtml = (text: string) =>
   text
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean)
-    .map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`)
+    .map((p) => `<p>${escaped(p).replace(/\n/g, "<br>")}</p>`)
     .join("");
 
 const captureSchema = z.object({
@@ -147,7 +150,7 @@ export async function captureRecord(user: Identity, raw: unknown) {
   const parts = [
     lostTitle,
     textHtml(text),
-    link && !urlField ? `<p><a href="${esc(link)}">${esc(link)}</a></p>` : "",
+    link && !urlField ? `<p><a href="${escaped(link)}">${escaped(link)}</a></p>` : "",
     input.article ? `${text || (link && !urlField) ? "<hr>" : ""}${cleanHtml(input.article)}` : "",
   ].join("");
   const rid = input.rowId || id();

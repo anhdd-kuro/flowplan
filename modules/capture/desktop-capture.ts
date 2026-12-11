@@ -81,8 +81,8 @@ export async function captureProperties(user: Identity, page: Page): Promise<Cap
   const writable = fields.filter((f) => PROPERTY_TYPES.includes(f.type) && !readOnly.has(f.id) && !f.ai);
   const due = writableDueField(stored.fields, stored.settings, writable);
   return writable.map((f) => {
-    const end = f.type === "date" ? endFieldOf(stored.views || [], f.id, writable) : undefined;
-    const start = f.type === "date" && f.id === due?.id ? startFieldOf(stored.views || [], f.id, writable) : undefined;
+    const end = f.type === "date" ? pairedDateField(stored.views || [], f.id, "dateField", writable) : undefined;
+    const start = f.type === "date" && f.id === due?.id ? pairedDateField(stored.views || [], f.id, "endDateField", writable) : undefined;
     return {
       id: f.id,
       name: f.name,
@@ -92,30 +92,17 @@ export async function captureProperties(user: Identity, page: Page): Promise<Cap
     };
   });
 }
-// The end date property a calendar or timeline view pairs with a start date
-// property (#834): the default view first, then calendar views, then the
-// others in their order – only one the person may write.
-export function endFieldOf(views: View[], startId: string, writable: { id: string; type: string }[]) {
+// The default view wins, then calendar views, with ties in stored view order.
+function pairedDateField(views: View[], fieldId: string, source: "dateField" | "endDateField", writable: { id: string; type: string }[]) {
+  const other = source === "dateField" ? "endDateField" : "dateField";
   const rank = (v: View) => (v.default ? 0 : v.type === "calendar" ? 1 : 2);
-  return views
-    .filter((v) => (v.type === "calendar" || v.type === "timeline") && v.dateField === startId && v.endDateField && v.endDateField !== startId)
-    .map((v, index) => ({ v, index }))
-    .sort((a, b) => rank(a.v) - rank(b.v) || a.index - b.index)
-    .map(({ v }) => v.endDateField!)
-    .find((id) => writable.some((f) => f.id === id && f.type === "date"));
+  const paired = views
+    .filter((v) => (v.type === "calendar" || v.type === "timeline") && v[source] === fieldId)
+    .sort((a, b) => rank(a) - rank(b))
+    .map((v) => v[other]);
+  return paired.find((id) => id && id !== fieldId && writable.some((f) => f.id === id && f.type === "date"));
 }
-// The start date property of a range whose end is `endId` (#866): when the
-// due date is the end of a calendar or timeline view's range, a captured
-// range fills that start and the due date – same order as endFieldOf().
-export function startFieldOf(views: View[], endId: string, writable: { id: string; type: string }[]) {
-  const rank = (v: View) => (v.default ? 0 : v.type === "calendar" ? 1 : 2);
-  return views
-    .filter((v) => (v.type === "calendar" || v.type === "timeline") && v.endDateField === endId && v.dateField && v.dateField !== endId)
-    .map((v, index) => ({ v, index }))
-    .sort((a, b) => rank(a.v) - rank(b.v) || a.index - b.index)
-    .map(({ v }) => v.dateField!)
-    .find((id) => writable.some((f) => f.id === id && f.type === "date"));
-}
+
 async function members(workspaceId: string): Promise<CaptureMember[]> {
   return await orm
     .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email })
