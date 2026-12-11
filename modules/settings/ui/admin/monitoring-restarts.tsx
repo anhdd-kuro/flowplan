@@ -100,7 +100,7 @@ export function RestartsCard() {
           </EmptyState>
         ) : (
           <>
-            <div className="security-filters mon-restart-filters">
+            <div className="security-filters justify-between">
               <div className="segmented" role="group" aria-label={t("Neustarts filtern", "Filter restarts")}>
                 {segments.map(([value, label, n]) => (
                   <button key={value} type="button" aria-pressed={only === value} onClick={() => choose(value)} data-testid={`restarts-${value}`}>
@@ -109,7 +109,7 @@ export function RestartsCard() {
                   </button>
                 ))}
               </div>
-              <p className="security-incident-count muted" role="status" aria-live="polite" data-testid="restarts-count">
+              <p className="security-incident-count muted m-0" role="status" aria-live="polite" data-testid="restarts-count">
                 {data.total ? t(`${num(rows.length)} von ${num(data.total)}`, `${num(rows.length)} of ${num(data.total)}`) : ""}
               </p>
             </div>
@@ -166,10 +166,10 @@ function Restart({ r, t }: { r: RestartRow; t: T }) {
   return (
     <li className="mon-errgroup" data-testid="restart-row">
       <details onToggle={(e) => (e.currentTarget.open ? void open() : undefined)}>
-        <summary>
+        <summary className="[&>[class^=status-]]:[justify-self:start]">
           <span className="mon-error-main">
             <span className="mon-error-what">
-              <strong className="mon-restart-when">{dateTime(r.at)}</strong>
+              <strong className="text-inherit">{dateTime(r.at)}</strong>
               <span> · {t(`lief ${uptime(r.uptimeMs / 1000, t)}`, `up ${uptime(r.uptimeMs / 1000, t)}`)}</span>
             </span>
             <small className="muted">
@@ -216,7 +216,7 @@ function Restart({ r, t }: { r: RestartRow; t: T }) {
                 (detail.logLines.length ? (
                   <>
                     <h3 className="mon-subhead">{t(`Letzte ${detail.logLines.length} Zeilen des Logs`, `Last ${detail.logLines.length} lines of the log`)}</h3>
-                    <pre className="mon-error-stack mon-restart-log" tabIndex={0} aria-label={t("Log-Zeilen", "Log lines")} data-testid="restart-log">
+                    <pre className="mon-error-stack max-h-105 overflow-auto" tabIndex={0} aria-label={t("Log-Zeilen", "Log lines")} data-testid="restart-log">
                       {detail.logLines.join("\n")}
                     </pre>
                     <div className="mon-error-actions">

@@ -1608,6 +1608,7 @@
 @source "../../settings/ui/admin/monitoring-health.tsx";
 @source "../../settings/ui/admin/monitoring-icon-colors.ts";
 @source "../../settings/ui/admin/monitoring-event-list.tsx";
+@source "../../settings/ui/admin/monitoring-restarts.tsx";
 @custom-variant health-compact (@container main (width <= 32.5rem));
 @theme inline reference {
   --color-health-info: var(--chip-blue-bg);
