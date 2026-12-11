@@ -9,7 +9,9 @@ import { openTaskPopover } from "../modules/editor-kit/task-popover";
 test("task edits follow the original block through insertions and cut/paste, and stop after deletion", async () => {
   const win = new Window();
   const schema = new Schema({ nodes: {
-    doc: { content: "taskItem*" },
+    doc: { content: "(taskItem | table)*" },
+    table: { content: "cell+" },
+    cell: { content: "taskItem+" },
     taskItem: { attrs: { due: { default: null }, blockId: { default: null } } },
     text: {},
   } });
@@ -32,11 +34,16 @@ test("task edits follow the original block through insertions and cut/paste, and
     assert.equal(view.state.doc.child(0).attrs.due, null);
     assert.equal(view.state.doc.child(1).attrs.due, "2026-12-11");
     view.dispatch(view.state.tr.delete(1, 2));
-    view.dispatch(view.state.tr.insert(1, task("original")));
+    const pasted = schema.nodes.table.create(null, schema.nodes.cell.create(null, task("original")));
+    view.dispatch(view.state.tr.insert(1, pasted));
     dialog.patch({ due: "2026-12-12" });
-    assert.equal(view.state.doc.child(1).attrs.due, "2026-12-12");
-    view.dispatch(view.state.tr.delete(1, 2));
+    assert.equal(view.state.doc.child(1).child(0).child(0).attrs.due, "2026-12-12");
+    view.dispatch(view.state.tr.replaceWith(1, 1 + pasted.nodeSize, [task("original"), task("original")]));
     dialog.patch({ due: "2026-12-13" });
+    assert.equal(view.state.doc.child(1).attrs.due, null);
+    assert.equal(view.state.doc.child(2).attrs.due, null);
+    view.dispatch(view.state.tr.delete(1, 3));
+    dialog.patch({ due: "2026-12-14" });
     assert.equal(view.state.doc.child(0).attrs.due, null);
     dialog.finish(false);
     assert.equal(win.document.querySelector("[role=dialog]"), null);

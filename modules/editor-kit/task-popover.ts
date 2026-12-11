@@ -6,7 +6,7 @@
 // above it meanwhile, now at the old position, is left alone.
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
-import { findBlock, validBlockId } from "@/modules/document-model/block-find";
+import { validBlockId } from "@/modules/document-model/block-find";
 import { nodeTargetPosition, openedNode } from "./node-target";
 
 export type TaskPopover = {
@@ -17,6 +17,20 @@ export type TaskPopover = {
 };
 
 let closeOpen: (() => void) | null = null;
+
+// A cut/paste replaces both the Yjs and ProseMirror nodes. Task items can
+// live inside tables too, outside the set of linkable document blocks.
+function pastedTaskPosition(doc: PMNode, blockId: string): number | undefined {
+  let position: number | undefined;
+  let ambiguous = false;
+  doc.descendants((node, pos) => {
+    if (node.type.name === "taskItem" && node.attrs.blockId === blockId) {
+      if (position !== undefined) ambiguous = true;
+      position = pos;
+    }
+  });
+  return ambiguous ? undefined : position;
+}
 
 export function openTaskPopover(
   view: EditorView,
@@ -30,7 +44,7 @@ export function openTaskPopover(
   const blockId = validBlockId(opened.node.attrs.blockId);
   const current = () => {
     if (done || view.isDestroyed || !view.editable) return null;
-    const at = nodeTargetPosition(view.state, {}, opened) ?? (blockId ? findBlock(view.state.doc, blockId)?.pos : undefined);
+    const at = nodeTargetPosition(view.state, {}, opened) ?? (blockId ? pastedTaskPosition(view.state.doc, blockId) : undefined);
     if (at === undefined) return null;
     const node = view.state.doc.nodeAt(at);
     return node?.type.name === "taskItem" ? { node, at } : null;
