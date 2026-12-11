@@ -181,8 +181,8 @@ export async function resolveAi(user: Identity, feature: AiFeature | string, opt
   return await provider(user, feature);
 }
 
-// Text stays on the server or in its own network: Ollama or another server
-// at a private, local or single-label address (compose service names).
+// Text stays on the server or in its own network: a server at a private,
+// local or single-label address (compose service names).
 export function isLocalProvider(config: { kind: string; baseUrl: string }) {
   let host = "";
   try {
@@ -193,6 +193,8 @@ export function isLocalProvider(config: { kind: string; baseUrl: string }) {
   if (isIP(host)) return privateAddress(host);
   return host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".lan") || !host.includes(".");
 }
+// Ollama or a local server: the features send smaller inputs.
+export const localModel = (config: { kind: string; baseUrl: string }) => config.kind === "ollama" || isLocalProvider(config);
 
 // For the browser (bootstrap): which features work, with which provider,
 // and which pages of this workspace the AI may not read. No keys, no URLs

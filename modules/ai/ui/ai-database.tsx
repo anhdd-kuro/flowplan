@@ -9,7 +9,7 @@ import { ArrowClockwise, Sparkle, Trash } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { aiProviderLabel, type AiStatus } from "@/modules/ai/client";
+import { aiProviderLabel, type AiStatus } from "@/modules/shared/features";
 import { contentReferenceFor, isContentReferenceName } from "@/modules/ai/content-references";
 import { localeTag } from "@/modules/i18n/i18n";
 import type { Field, FieldType } from "@/modules/shared/types";

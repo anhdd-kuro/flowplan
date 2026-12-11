@@ -11,7 +11,8 @@ delete process.env.FLOWPLAN_METRICS;
 const { run, id, one, all } = await import("../modules/platform/db");
 const metrics = await import("../modules/admin/metrics");
 const server = await import("../modules/platform/server-metrics");
-const { aiLatency, aiStatistics, costOf } = await import("../modules/ai/ai-statistics");
+const { aiLatency, aiStatistics } = await import("../modules/ai/ai-statistics");
+const { costOf } = await import("../modules/ai/settings");
 const { runDataSteps, AI_DETAIL_STEP } = await import("../modules/api/data-steps");
 const { database } = await import("../modules/platform/db-driver");
 // pnpm run test:db runs this file on PostgreSQL too (DATABASE_URL).

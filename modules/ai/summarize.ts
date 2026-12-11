@@ -16,7 +16,7 @@ import { chunkSummaryPrompt, chunkText, cleanAnswer, combineSummaryPrompt, summa
 
 // Also for the browser (on-device summaries, modules/ai/device.ts): in prompts.ts.
 export { chunkText };
-import { isLocalProvider } from "./resolve";
+import { localModel } from "./resolve";
 import { aiComplete, aiStreamResponse, requireAi, type AiRunOptions } from "./run";
 
 export const SUMMARY_LIMITS = {
@@ -127,7 +127,7 @@ export async function aiSummaryResponse(user: Identity, raw: unknown, signal: Ab
   const options: AiRunOptions = { workspaceId: page.workspace_id, pageId: page.id, rowId: b.rowId, signal };
   // Feature, person, provider and whether the AI may read the page/record.
   const resolved = await requireAi(user, "summarize", options);
-  const local = resolved.config.kind === "ollama" || isLocalProvider(resolved.config);
+  const local = localModel(resolved.config);
   const chunkChars = local ? SUMMARY_LIMITS.chunkChars.local : SUMMARY_LIMITS.chunkChars.remote;
   let plan: SummaryPlan;
   const headers: Record<string, string> = {};

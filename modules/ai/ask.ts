@@ -46,7 +46,7 @@ import { chunkPlain, fold, questionTerms, rankPassages, selectPassages, type Pas
 import { helpCandidates, helpTitle, helpUrl } from "./help";
 import type { ChatMessage } from "./providers";
 import { requireAi } from "./run";
-import { isLocalProvider, resolveAi } from "./resolve";
+import { localModel, resolveAi } from "./resolve";
 import { aiPageParts } from "./content";
 import { semanticCandidates, semanticQueryVector } from "./semantic";
 import { archivedAmong } from "@/modules/document-model/page-archive";
@@ -239,7 +239,7 @@ export async function prepareAsk(user: Identity, raw: AskInput, signal?: AbortSi
   if (input.page) {
     const page = await requirePage(user, input.page.pageId);
     if (page.workspace_id !== input.workspaceId) throw new HttpError(404, "Seite nicht gefunden.");
-    const limit = resolved.config.kind === "ollama" || isLocalProvider(resolved.config) ? ASK_LIMITS.pageChars.local : ASK_LIMITS.pageChars.remote;
+    const limit = localModel(resolved.config) ? ASK_LIMITS.pageChars.local : ASK_LIMITS.pageChars.remote;
     // A journal day's completed list (#273) stays whole: the document is cut.
     const { body, completed } = await aiPageParts(user, page, null, { zone: input.zone, maxChars: Math.floor(limit / 2) });
     const room = limit - (completed ? completed.length + 2 : 0);

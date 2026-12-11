@@ -53,7 +53,7 @@ import { aiPageMarkdown } from "./content";
 import { aiJson } from "./json";
 import { chunkText, fence, guessLanguage, type TextLanguage } from "./prompts";
 import { redactSecrets } from "@/modules/platform/redact";
-import { isLocalProvider } from "./resolve";
+import { localModel } from "./resolve";
 import { requireAi, type AiRunOptions } from "./run";
 import { AI_CARDS_MAX, AI_CARD_TYPES, type AiCardType, type CardSuggestion, type ProposeCardsResult } from "@/modules/shared/flashcards-shared";
 
@@ -327,7 +327,7 @@ export async function proposeFlashcards(user: Identity, raw: ProposeCardsInput, 
     if ((budget -= line.length + 3) < 0) break;
     existing.push(redactSecrets(line));
   }
-  const local = resolved.config.kind === "ollama" || isLocalProvider(resolved.config);
+  const local = localModel(resolved.config);
   const chunkChars = local ? FLASHCARD_LIMITS.chunkChars.local : FLASHCARD_LIMITS.chunkChars.remote;
   const chunks = chunkText(text, chunkChars);
   if (chunks.length > FLASHCARD_LIMITS.parts) throw new HttpError(413, "Die Quelle ist zu lang. Bitte wähle einen Abschnitt aus (höchstens 400 000 Zeichen).");

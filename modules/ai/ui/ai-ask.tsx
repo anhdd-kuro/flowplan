@@ -37,7 +37,7 @@ import { SHEET_HANDLE, useSheetDrag } from "@/modules/ui/ui/sheet-drag";
 import { useMedia } from "@/modules/ui/ui/use-media";
 import { PHONE_MEDIA } from "@/modules/ui/phone-media";
 import { addBackCloser } from "@/modules/settings-kit/app-back";
-import { ASK_DEFAULT, ASK_MIN, ASK_OVERLAY_MEDIA, ASK_SHEET_BELOW, askMax, clampAsk } from "@/modules/ai/ask-panel";
+import { ASK_DEFAULT, ASK_MIN, ASK_OVERLAY_MEDIA, askMax, clampAsk } from "@/modules/ai/ask-panel";
 import { askAi, aiPageReadable, aiUsable, citationParts, helpSourceUrl, planAi, splitSources, suggestPageChanges, type AskScope, type AskSource } from "@/modules/ai/client";
 import { plainQuestion, readItemText, type PlanReadItem } from "@/modules/ai/plan-shared";
 import type { PlanState } from "./ai-plan";
@@ -312,7 +312,6 @@ export function AskPanel({
   const pageReadable = !!currentPage && !currentPage.encrypted && ["document", "database", undefined].includes(currentPage.kind) && aiPageReadable(ai, currentPage.id);
   const offeredFor = (target: Target) => pageReadable && !target.across && target.scope !== "help";
   const pageOffered = offeredFor({ scope, across, withPage });
-  const attached = pageOffered && withPage ? currentPage : null;
 
   // `before`: the conversation to continue (a retry leaves out the failed turn).
   async function send(text = question.trim(), before = messages, target: Target = { scope, across, withPage }) {

@@ -135,7 +135,7 @@
       "to": [
         "tests/ai-quota.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. The AI helpers are imported from their owning files."
     },
     {
       "from": "tests/app-devices.test.ts",
@@ -1415,7 +1415,7 @@
       "to": [
         "tests/server-metrics.test.ts"
       ],
-      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages. The AI helpers are imported from their owning files."
     },
     {
       "from": "tests/service-desk.test.ts",
@@ -6980,19 +6980,16 @@
         "usageSince",
         "alertInstance",
         "forgetQuotaPerson",
-        "instanceModelOptions",
-        "saveQuotaConfig",
-        "adminQuotaView"
+        "instanceModelOptions"
       ],
       "to": [
         "modules/ai/quota.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ai_quota_usage, ai_quota_after_usage and ai_quota_alerts in modules/ai/db-schema, the others in modules/platform/db-schema); notGuest() (new) is the NOT EXISTS of fullMember and adminQuotaView, userExists() (new) the user check of saveQuotaConfig, the alert upsert counts its change with changes(). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ai_quota_usage, ai_quota_after_usage and ai_quota_alerts in modules/ai/db-schema, the others in modules/platform/db-schema); notGuest() (new) is the NOT EXISTS of fullMember, the alert upsert counts its change with changes(). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/ai/admin-rule.ts",
       "names": [
-        "requireTarget",
         "aiRuleView",
         "saveAiRule"
       ],
@@ -16279,6 +16276,97 @@
         "modules/settings/ui/start.tsx"
       ],
       "note": "Tailwind (U4+, settings part 4): the instance status strip shares its layout, status colours and mobile link target between the settings start page and live panels. Other controls keep the grouped minimum-height rule."
+    },
+    {
+      "from": "modules/ai/quota.ts",
+      "names": [
+        "priceRank"
+      ],
+      "to": [
+        "modules/ai/settings.ts"
+      ],
+      "note": "Price ordering shares one calculation with model policy."
+    },
+    {
+      "from": "modules/ai/model-policy.ts",
+      "names": [
+        "rank"
+      ],
+      "to": [
+        "modules/ai/settings.ts"
+      ],
+      "note": "Untangle: rank is settings.ts priceRank (one copy with quota's)."
+    },
+    {
+      "from": "modules/ai/settings.ts",
+      "names": [
+        "prefsInput"
+      ],
+      "to": [
+        "modules/ai/settings.ts",
+        "modules/ai/model-policy.ts"
+      ],
+      "note": "Untangle: the stored part of saveUserAiPrefs is storeUserAiPrefs with userAiPrefsInput; the model-choice check and the command stay in model-policy.ts saveUserAiPrefs."
+    },
+    {
+      "from": "modules/ai/admin-rule.ts",
+      "names": [
+        "requireTarget"
+      ],
+      "to": [
+        "modules/ai/quota.ts"
+      ],
+      "note": "Shared validation of quota and model rule targets uses Drizzle."
+    },
+    {
+      "from": "modules/ai/admin-rule.ts",
+      "names": [
+        "adminQuotaView"
+      ],
+      "to": [
+        "modules/ai/admin-rule.ts"
+      ],
+      "note": "Moved from quota.ts, with Drizzle queries for the admin quota overview."
+    },
+    {
+      "from": "modules/ai/client.ts",
+      "names": [
+        "MARK"
+      ],
+      "to": [
+        "modules/shared/features.ts"
+      ],
+      "note": "The stream delimiter is shared with the response writer."
+    },
+    {
+      "from": "modules/ai/settings.ts",
+      "names": [
+        "saveInstanceAi",
+        "saveUserAiProvider"
+      ],
+      "to": [
+        "modules/ai/settings.ts"
+      ],
+      "note": "Both save paths share nextKey for endpoint binding, sealing and audit outcomes."
+    },
+    {
+      "from": "tests/ai-model-policy.test.ts",
+      "names": [],
+      "to": [
+        "tests/ai-model-policy.test.ts"
+      ],
+      "note": "The AI helpers are imported from their owning files."
+    },
+    {
+      "names": [
+        "saveQuotaConfig"
+      ],
+      "to": [
+        "modules/ai/admin-rule.ts",
+        "modules/ai/quota.ts"
+      ],
+      "note": "The command saves the quota rules through storeQuotaConfig before reading the updated administration view.",
+      "from": "modules/ai/admin-rule.ts"
     }
   ]
 }

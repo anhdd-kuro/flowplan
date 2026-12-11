@@ -42,7 +42,7 @@ import { questionTerms } from "./chunks";
 import { textCandidates } from "./ask";
 import { AI_INVALID_JSON, aiJson } from "./json";
 import { requireAi } from "./run";
-import { isLocalProvider } from "./resolve";
+import { localModel } from "./resolve";
 import { fence } from "./prompts";
 import { quotaStatus } from "./quota";
 import { nameLookup, recordLines, recordTitle, sourceText } from "./sources";
@@ -407,7 +407,7 @@ export async function planInstruction(
   // One instruction takes one slot of the AI rate limit, however many
   // rounds it reads; the tokens of every round count against the quota.
   limitAi(user.id);
-  const local = resolved.config.kind === "ollama" || isLocalProvider(resolved.config);
+  const local = localModel(resolved.config);
   const handles = new Handles();
   const ctx: ReadContext = { user, workspaceId: input.workspaceId, handles, limit: local ? PLAN_LIMITS.resultChars.local : PLAN_LIMITS.resultChars.remote };
   const budget = local ? PLAN_LIMITS.readChars.local : PLAN_LIMITS.readChars.remote;

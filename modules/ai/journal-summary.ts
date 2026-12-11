@@ -23,7 +23,7 @@ import type { Identity, Page } from "@/modules/shared/types";
 import { aiReadablePages } from "./access";
 import { aiPageParts } from "./content";
 import { journalSummaryPrompt, type AiLocale } from "./prompts";
-import { isLocalProvider } from "./resolve";
+import { localModel } from "./resolve";
 import { aiComplete, aiStreamResponse, requireAi, type AiRunOptions } from "./run";
 import { reduceContent, SUMMARY_LIMITS } from "./summarize";
 
@@ -120,7 +120,7 @@ export async function aiJournalSummaryResponse(user: Identity, raw: unknown, sig
   // Feature, person, provider and whether the AI may read the journal (a
   // PIN closes it to the AI).
   const resolved = await requireAi(user, "summarize", options);
-  const local = resolved.config.kind === "ollama" || isLocalProvider(resolved.config);
+  const local = localModel(resolved.config);
   const chunkChars = local ? SUMMARY_LIMITS.chunkChars.local : SUMMARY_LIMITS.chunkChars.remote;
   const data = await journalSummaryContent(user, journal, b.from, b.to, b.zone);
   if (!data.total) throw new HttpError(400, "In diesem Zeitraum gibt es keine Einträge.");

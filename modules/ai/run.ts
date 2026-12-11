@@ -6,7 +6,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { limitAi } from "@/modules/platform/action-limits";
 import type { Identity } from "@/modules/shared/types";
 import { requireAiRead } from "./access";
-import { AI_REASON_TEXT, type AiFeature } from "@/modules/shared/features";
+import { AI_REASON_TEXT, AI_STREAM_ERROR_MARK, type AiFeature } from "@/modules/shared/features";
 import { streamChat, type ChatMessage, type TokenUsage } from "./providers";
 import { estimateTokens, noteAiCall } from "@/modules/admin/metrics";
 import { shiftArea } from "@/modules/platform/server-metrics";
@@ -155,8 +155,6 @@ export async function aiComplete(user: Identity, feature: AiFeature, input: AiRu
   return text;
 }
 
-// Separates the answer from a late error in the plain-text stream.
-export const AI_STREAM_ERROR_MARK = "\u001e";
 // How long a streaming response waits for the first piece of the answer
 // before it starts anyway (see aiStreamResponse).
 const FIRST_PIECE_WAIT_MS = 8_000;

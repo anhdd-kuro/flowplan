@@ -993,6 +993,55 @@
         "entities",
         "decode"
       ]
+    },
+    {
+      "from": "modules/ai/ai-statistics.ts",
+      "to": "modules/ai/settings.ts",
+      "names": [
+        "priceKey",
+        "costOf"
+      ]
+    },
+    {
+      "from": "modules/ai/quota.ts",
+      "to": "modules/ai/admin-rule.ts",
+      "names": [
+        "adminQuotaView",
+        "AdminQuotaView",
+        "adminQuotas",
+        "saveQuotaConfig"
+      ]
+    },
+    {
+      "from": "modules/ai/settings.ts",
+      "to": "modules/ai/model-policy.ts",
+      "names": [
+        "saveUserAiPrefs"
+      ]
+    },
+    {
+      "from": "modules/ai/model-policy.ts",
+      "to": "modules/ai/quota.ts",
+      "names": [
+        "MODEL_NAME"
+      ]
+    },
+    {
+      "from": "modules/ai/run.ts",
+      "to": "modules/shared/features.ts",
+      "names": [
+        "AI_STREAM_ERROR_MARK"
+      ]
+    },
+    {
+      "from": "modules/ai/client.ts",
+      "to": "modules/shared/features.ts",
+      "names": [
+        "aiProviderLabel",
+        "AI_FEATURES",
+        "AiFeature",
+        "AiStatus"
+      ]
     }
   ],
   "packages": [

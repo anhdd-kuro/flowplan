@@ -10,23 +10,15 @@ import { all } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { metricsAiUsageTable } from "@/modules/platform/db-schema/metrics-ai-usage";
 import { decodeHist, flushAi, localDay, percentile } from "@/modules/admin/metrics";
-import { instanceAiSettings, type AiPrice } from "./settings";
+import { costOf, instanceAiSettings, type AiPrice } from "./settings";
 import { workflowLimits } from "@/modules/platform/limits";
+import { instanceLimits, quotaRules, quotaSettings } from "./quota";
 
 const DAY = 86_400_000;
 
 type Row = { day: string; model: string; source: string; workspace_id: string; user_id: string; feature: string; requests: number; tokens_in: number; tokens_out: number; errors: number; timeouts: number; ms_total: number; hist: string };
 type Sum = { requests: number; tokensIn: number; tokensOut: number; errors: number; timeouts: number; ms: number; timed: number; hist: number[]; cost: number; priced: boolean };
 const empty = (): Sum => ({ requests: 0, tokensIn: 0, tokensOut: 0, errors: 0, timeouts: 0, ms: 0, timed: 0, hist: [], cost: 0, priced: false });
-
-// The cost of tokens of a model with its price per million tokens; null
-// without a price. Model names compare without case and an "models/" prefix.
-export const priceKey = (model: string) => model.trim().toLowerCase().replace(/^models\//, "");
-export function costOf(prices: AiPrice[], model: string, tokensIn: number, tokensOut: number): number | null {
-  const key = priceKey(model);
-  const price = key ? prices.find((p) => priceKey(p.model) === key) : undefined;
-  return price ? (tokensIn / 1e6) * price.input + (tokensOut / 1e6) * price.output : null;
-}
 
 function add(sum: Sum, r: Row, prices: AiPrice[]) {
   sum.requests += r.requests;
@@ -112,7 +104,6 @@ export async function aiStatistics(now = Date.now(), days = 30, people = true) {
   const personNames = people ? await names("users", [...persons.keys()]) : new Map<string, string>();
   const limits = await workflowLimits().catch(() => null);
   // The AI quotas (#382, modules/ai/quota.ts) as lines next to the numbers.
-  const { quotaRules, quotaSettings, instanceLimits } = await import("./quota");
   const quotaUnit = (await quotaSettings()).unit;
   const rules = await quotaRules(quotaUnit).catch(() => []);
   return {

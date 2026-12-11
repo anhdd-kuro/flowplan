@@ -51,15 +51,11 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { aiModelRulesTable } from "@/modules/platform/db-schema/ai-model-rules";
-import { costOf } from "./ai-statistics";
-import { instanceAiSettings, userAiSettings, type AiPrice } from "./settings";
+import { assertSettingsCaller, instanceAiSettings, priceRank, storeUserAiPrefs, userAiPrefsInput, userAiSettings, type AiPrice } from "./settings";
+import { HttpError } from "@/modules/platform/http-error";
 import { hasLimit, instanceModelOptions, personalLimits, quotaPerson, quotaRules, quotaSettings, type QuotaPerson } from "./quota";
 import { MODEL_RULE_SCOPES, type ModelPolicy, type ModelRule, type ModelTier, type QuotaRole } from "@/modules/shared/quota-shared";
 import type { Identity } from "@/modules/shared/types";
-
-// A model name as providers spell them (also Ollama's "name:tag" and
-// OpenRouter's "vendor/model").
-export const MODEL_NAME = /^[\w.\-:/@]+$/;
 
 export async function modelRules(): Promise<ModelRule[]> {
   try {
@@ -77,14 +73,12 @@ export async function modelRules(): Promise<ModelRule[]> {
   }
 }
 
-// Rank of a model: its price for a million tokens in and out, -1 without one.
-const rank = (prices: AiPrice[], model: string) => costOf(prices, model, 1e6, 1e6) ?? -1;
 // The most capable of several models (see the precedence above).
 export function mostCapable(models: string[], prices: AiPrice[]) {
-  return [...models].sort((a, b) => rank(prices, b) - rank(prices, a) || a.localeCompare(b))[0];
+  return [...models].sort((a, b) => priceRank(prices, b) - priceRank(prices, a) || a.localeCompare(b))[0];
 }
 // Most capable first (the order of a choice).
-const byCapability = (models: string[], prices: AiPrice[]) => [...new Set(models)].sort((a, b) => rank(prices, b) - rank(prices, a) || a.localeCompare(b));
+const byCapability = (models: string[], prices: AiPrice[]) => [...new Set(models)].sort((a, b) => priceRank(prices, b) - priceRank(prices, a) || a.localeCompare(b));
 
 // Model families of Claude's naming (the limits file's aiModels, #538).
 export const MODEL_FAMILIES = ["haiku", "sonnet", "opus"] as const;
@@ -94,7 +88,7 @@ export type ModelFamily = (typeof MODEL_FAMILIES)[number];
 export function familyModel(family: ModelFamily, options: string[], prices: AiPrice[]) {
   const list = options.filter((m) => m.toLowerCase().includes(family));
   if (!list.length) return null;
-  return [...list].sort((a, b) => rank(prices, b) - rank(prices, a) || b.localeCompare(a, "en", { numeric: true }))[0];
+  return [...list].sort((a, b) => priceRank(prices, b) - priceRank(prices, a) || b.localeCompare(a, "en", { numeric: true }))[0];
 }
 // "all": the most capable model the instance knows.
 export function allModel(options: string[], prices: AiPrice[]) {
@@ -114,10 +108,10 @@ export function allModel(options: string[], prices: AiPrice[]) {
 export function allowedByRule(rule: Pick<ModelRule, "model" | "choice">, options: string[], prices: AiPrice[]): string[] {
   if (!rule.model) return [];
   if (!rule.choice) return [rule.model];
-  const top = rank(prices, rule.model);
+  const top = priceRank(prices, rule.model);
   const families = MODEL_FAMILIES.map((f) => familyModel(f, options, prices)).filter((m): m is string => !!m && m !== rule.model);
-  const below = (m: string) => rank(prices, m) <= top;
-  const smaller = families.length ? families.filter(below) : options.filter((m) => m !== rule.model && rank(prices, m) >= 0 && below(m));
+  const below = (m: string) => priceRank(prices, m) <= top;
+  const smaller = families.length ? families.filter(below) : options.filter((m) => m !== rule.model && priceRank(prices, m) >= 0 && below(m));
   return byCapability([rule.model, ...smaller], prices);
 }
 // The options of a model choice in the admin's selects: per model, what
@@ -219,4 +213,19 @@ export async function modelChoiceView(user: Pick<Identity, "id" | "isAdmin">, po
     }
   } catch {}
   return { models: modelTiers(policy.allowed), default: policy.standard ?? policy.allowed[0], costQuota };
+}
+
+// Settings → KI: the person's preferences; a model choice only among the
+// models their rules allow, the default stored as ''.
+export async function saveUserAiPrefs(user: Identity, raw: unknown) {
+  assertSettingsCaller(user);
+  const b = userAiPrefsInput.parse(raw);
+  if (b.instanceModel === null) b.instanceModel = "";
+  if (b.instanceModel) {
+    const policy = await modelPolicyFor(user);
+    if (!policy.allowed?.includes(b.instanceModel)) throw new HttpError(400, "Dieses Modell ist für dich nicht freigegeben.");
+    if (b.instanceModel === policy.model) b.instanceModel = "";
+  }
+  await storeUserAiPrefs(user.id, b);
+  return { ok: true };
 }

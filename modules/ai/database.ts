@@ -30,6 +30,7 @@ import { aiFilter, aiMayRead, AI_BLOCKED_MESSAGE } from "./access";
 import { AI_REASON_TEXT, type AiReason } from "@/modules/shared/features";
 import { aiJson } from "./json";
 import { AiQuotaError } from "./quota";
+import { processEmbeddings } from "./semantic";
 import { instanceAiSettings } from "./settings";
 import { resolveAi } from "./resolve";
 import { redactSecrets } from "@/modules/platform/redact";
@@ -461,7 +462,6 @@ export async function aiWorkerRound(): Promise<boolean> {
   try {
     await processAutoDirty();
     await processAiCellJobs();
-    const { processEmbeddings } = await import("./semantic");
     await processEmbeddings();
     await noteWorkerRun("ai");
   } catch (error) {

@@ -148,7 +148,7 @@ import { limitAi } from "@/modules/platform/action-limits";
 export * from "@/modules/shared/features";
 export { resolveAi, aiStatus, isLocalProvider, type AiResolution } from "./resolve";
 export { aiMayRead, aiFilter, aiReadablePages, requireAiRead, aiPageAccess, AI_BLOCKED_MESSAGE, type AiTarget } from "./access";
-export { aiStream, aiComplete, aiStreamResponse, requireAi, AI_LIMITS, AI_STREAM_ERROR_MARK, type AiRunInput, type AiRunOptions } from "./run";
+export { aiStream, aiComplete, aiStreamResponse, requireAi, AI_LIMITS, type AiRunInput, type AiRunOptions } from "./run";
 export type { AiConfig, ChatMessage, ChatInput } from "./providers";
 export { redactSecrets } from "@/modules/platform/redact";
 export { aiJson, extractJson } from "./json";
