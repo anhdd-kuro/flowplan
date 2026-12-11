@@ -1606,6 +1606,10 @@
    "screens",
    "shared"
   ],
+  "modules/screens/ui/record-title-editors.tsx": [
+   "screens",
+   "shared"
+  ],
   "modules/screens/ui/time-report.tsx": [
    "screens",
    "shared"
