@@ -16,7 +16,8 @@ import { and, eq, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { membersTable } from "@/modules/platform/db-schema/members";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
-import { command, database } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
+import { database } from "@/modules/databases/database-row";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { validateCellPatch } from "@/modules/databases/database-operations";
@@ -72,7 +73,7 @@ export async function notesToRecords(user: Identity, raw: unknown): Promise<ToRe
     )
       given[personField.id] = note.author;
     const checked = Object.keys(given).length ? (await validateCellPatch(user, db, fields, given)) : {};
-    await command(user, { action: "row.create", pageId: db.id, rowId: note.rowId, cells: { ...checked, [title.id]: text } }, true);
+    await registeredCommandRunner()(user, { action: "row.create", pageId: db.id, rowId: note.rowId, cells: { ...checked, [title.id]: text } }, true);
     if (body) await replaceRowDocument(note.rowId, body.split(/\n{2,}/).map((p) => `<p>${escaped(p).replace(/\n/g, "<br>")}</p>`).join(""), user.id);
     records.push({ itemId: note.itemId, rowId: note.rowId, created: true });
   }

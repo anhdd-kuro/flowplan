@@ -33,7 +33,8 @@ import { orm } from "@/modules/platform/orm";
 import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { membersTable } from "@/modules/platform/db-schema/members";
 import { usersTable } from "@/modules/platform/db-schema/users";
-import { command, database } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
+import { database } from "@/modules/databases/database-row";
 import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireRow } from "@/modules/record-access/require-row";
@@ -495,7 +496,7 @@ export async function syncDocument(user: Identity, pageId: string, change: (doc:
     if (!next) return false;
     ydoc.transact(() => updateYFragment(ydoc, ydoc.getXmlFragment("default"), next, { mapping: new Map(), isOMark: new Map() }));
     const update = stored.state ? Y.encodeStateAsUpdate(ydoc, before) : Y.encodeStateAsUpdate(ydoc);
-    await command(user, { action: "document.sync", pageId, generation: stored.generation, update: Buffer.from(update).toString("base64") });
+    await registeredCommandRunner()(user, { action: "document.sync", pageId, generation: stored.generation, update: Buffer.from(update).toString("base64") });
     return true;
   } finally {
     ydoc.destroy();
@@ -533,7 +534,7 @@ export async function runActions(user: Identity, raw: unknown): Promise<{ result
       const { action } = await checkAction(user, input.workspaceId, parsed.data);
       switch (action.tool) {
         case "create_page": {
-          const { id } = (await command(user, {
+          const { id } = (await registeredCommandRunner()(user, {
             action: "page.create",
             workspaceId: input.workspaceId,
             spaceId: action.spaceId,
@@ -556,13 +557,13 @@ export async function runActions(user: Identity, raw: unknown): Promise<{ result
           return { index, tool, ok: true, pageId: action.pageId };
         }
         case "create_record": {
-          const { id } = (await command(user, { action: "row.create", pageId: action.databaseId, cells: action.cells })) as { id: string };
+          const { id } = (await registeredCommandRunner()(user, { action: "row.create", pageId: action.databaseId, cells: action.cells })) as { id: string };
           await audit(user.id, "ai.action", id, "create_record");
           return { index, tool, ok: true, pageId: action.databaseId, rowId: id, undo: { action: "row.delete", pageId: action.databaseId, rowId: id } };
         }
         case "update_record": {
           const { row } = await requireRow(user, action.databaseId, action.recordId, true);
-          await command(user, { action: "row.update", pageId: action.databaseId, rowId: row.id, version: row.version, cells: action.cells });
+          await registeredCommandRunner()(user, { action: "row.update", pageId: action.databaseId, rowId: row.id, version: row.version, cells: action.cells });
           await audit(user.id, "ai.action", row.id, "update_record");
           return { index, tool, ok: true, pageId: action.databaseId, rowId: row.id };
         }

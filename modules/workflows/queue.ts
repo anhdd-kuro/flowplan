@@ -23,7 +23,7 @@ import { backoff, executeStep, LEASE_MS, type StepRow } from "./engine";
 // runs their steps; instrumentation starts it).
 import "./nodes/index";
 // The command runner of the database rules' task actions
-// (./command-runner.ts) is not registered here: this queue is started
+// (modules/platform/command-runner.ts) is not registered here: this queue is started
 // by instrumentation, which loads modules/api/data-steps.ts (and with
 // it the registration) first, and a step that writes a record runs
 // its command through ./nodes/records.ts, whose lazy load of

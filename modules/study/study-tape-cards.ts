@@ -17,7 +17,7 @@ import { orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { filesTable } from "@/modules/platform/db-schema/files";
 import { HttpError } from "@/modules/platform/http-error";
-import { command } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { deckSettings } from "./study-deck";
 import { escaped } from "@/modules/document-model/document-server";
 import { OCCLUSION_MODES, MAX_MASKS, occlusionAttribute } from "../document-model/study-occlusion";
@@ -74,6 +74,6 @@ export async function createTapeCards(user: Identity, deck: Page, raw: unknown) 
   const fields = JSON.parse(database?.fields || "[]") as Field[];
   const record = occlusionRecord(settings, fields, { src: `/api/files/${data.fileId}`, alt: data.alt, title: data.title, occlusion });
   if (!record) throw new HttpError(409, "Dieser Stapel nimmt keine Bildverdeckungskarten auf – wähle einen mit dem Kartentyp „Bildverdeckung“.");
-  await command(user, { action: "rows.import", pageId: deck.id, rows: [record.cells], documents: [record.html], ...(data.timeZone ? { timeZone: data.timeZone } : {}) }, true);
+  await registeredCommandRunner()(user, { action: "rows.import", pageId: deck.id, rows: [record.cells], documents: [record.html], ...(data.timeZone ? { timeZone: data.timeZone } : {}) }, true);
   return { deckId: deck.id, title: deck.title, cards: (JSON.parse(occlusion) as { masks: unknown[] }).masks.length };
 }
