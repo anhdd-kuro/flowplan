@@ -2345,7 +2345,7 @@
       "to": [
         "tests/workspace-theme.test.ts"
       ],
-      "note": "Fork-added tests or assertions (upstream's stay): a7f3f6ba9 refactor(appearance): the SQL of appearance is the Drizzle query builder."
+      "note": "Fork-added tests or assertions (upstream's stay): a7f3f6ba9 refactor(appearance): the SQL of appearance is the Drizzle query builder. Check the default :root rule independently of the stylesheet length."
     },
     {
       "from": "tests/zip-import.test.ts",

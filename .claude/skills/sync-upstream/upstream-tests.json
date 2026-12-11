@@ -3103,7 +3103,7 @@
     },
     "tests/workspace-theme.test.ts": {
       "upstream": "dfa97f3fbfca948ee4316eba05dbe8f906961dbd",
-      "fork": "366e80f6279dd3cba6dcf9a2d00f692bf7ba3291"
+      "fork": "10613ecab7a7fe3bbe385cdb535465e08ddab170"
     },
     "tests/zip-import.test.ts": {
       "upstream": "620d617e7737fcd6d6047f9326ef29f42360ac7b",

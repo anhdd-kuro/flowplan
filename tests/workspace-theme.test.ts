@@ -246,9 +246,11 @@ test("the default look writes no CSS; a look sets variables for light and dark a
 
 test("the default look of app/globals.css is unchanged by the new variables", () => {
   const css = readFileSync("app/globals.css", "utf8");
+  const defaults = css.match(/^:root\s*\{[^}]*\}/m);
+  assert.ok(defaults, "default :root declarations exist");
   for (const declaration of ["--focus-border: #8ab4f4;", "--focus-ring: #3b3fd81a;", "--cell-selection: #3b3fd81f;", "--primary-hover: var(--accent-strong);", "--font-page-serif: Georgia, serif;"])
-    assert.ok(css.slice(0, 4000).includes(declaration), declaration);
-  assert.ok(!/#8ab4f4|#3b3fd81a|#3b3fd81f|#2468cf/.test(css.slice(4000)), "the old literals are variables now");
+    assert.ok(defaults[0].includes(declaration), declaration);
+  assert.ok(!/#8ab4f4|#3b3fd81a|#3b3fd81f|#2468cf/.test(css.replace(defaults[0], "")), "the old literals are variables now");
 });
 
 test("every bundled face has its files and licence; nothing else lies in public/fonts/theme", () => {
