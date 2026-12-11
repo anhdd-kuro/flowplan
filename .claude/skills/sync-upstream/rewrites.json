@@ -4457,14 +4457,23 @@
     {
       "from": "modules/files/image-library.ts",
       "names": [
-        "storedKey",
-        "saveImageLibraryKey",
         "importPhoto"
       ],
       "to": [
         "modules/files/image-library.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). The key upsert uses onConflictDoUpdate with excluded.value. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). The key upsert uses onConflictDoUpdate with excluded.value. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's. storedKey and saveImageLibraryKey are cut verbatim into modules/files/image-library-key.ts (redirects.json); image-library.ts re-exports them for its remaining callers."
+    },
+    {
+      "from": "modules/files/image-library.ts",
+      "names": [
+        "storedKey",
+        "saveImageLibraryKey"
+      ],
+      "to": [
+        "modules/files/image-library-key.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). The key upsert uses onConflictDoUpdate with excluded.value. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's. Cut verbatim out of modules/files/image-library.ts into modules/files/image-library-key.ts (redirects.json); image-library.ts re-exports them for its remaining callers, and modules/api/api.ts imports saveImageLibraryKey from the leaf."
     },
     {
       "from": "modules/files/image-placeholders.ts",
@@ -10005,16 +10014,25 @@
     {
       "from": "modules/documents/citations-server.ts",
       "names": [
-        "bibliography",
-        "addToBibliography",
-        "removeFromBibliography",
         "resolveDoi",
         "bibliographyForDoi"
       ],
       "to": [
         "modules/documents/citations-server.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema and modules/documents/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema and modules/documents/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. bibliography, addToBibliography and removeFromBibliography are cut verbatim into modules/documents/bibliography-server.ts (redirects.json); citations-server.ts re-exports them for its remaining callers."
+    },
+    {
+      "from": "modules/documents/citations-server.ts",
+      "names": [
+        "bibliography",
+        "addToBibliography",
+        "removeFromBibliography"
+      ],
+      "to": [
+        "modules/documents/bibliography-server.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema and modules/documents/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. Cut verbatim out of modules/documents/citations-server.ts into modules/documents/bibliography-server.ts (redirects.json); citations-server.ts re-exports them for its remaining callers, and modules/api/api.ts imports importBibliography and removeFromBibliography from the leaf."
     },
     {
       "from": "modules/documents/document-rescue.ts",

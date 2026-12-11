@@ -23,18 +23,18 @@
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
-import { keyHint, openSecret, sealSecret } from "@/modules/platform/secrets";
 import { pexelsLink, type CoverCredit } from "@/modules/ui/cover-credit";
-import { eq, sql } from "drizzle-orm";
-import { audit, id as newId } from "@/modules/platform/db";
+import { id as newId } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
-import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
+import { libraryKey } from "./image-library-key";
+
+export { imageLibraryAdminView, libraryKey, saveImageLibraryKey } from "./image-library-key";
 import { fileCreditsTable } from "./db-schema/file-credits";
 import { requirePlaintext } from "@/modules/auth/e2ee-server";
 import { placeholderForUpload } from "./image-placeholders";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { storeUpload } from "./page-upload";
-import { requireAdmin, requirePage } from "@/modules/workspaces/permissions";
+import { requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/record-access/require-row";
 import { safeFetch } from "@/modules/platform/safe-fetch";
 import type { Identity, Page } from "@/modules/shared/types";
@@ -45,8 +45,6 @@ export const PEXELS_API = "https://api.pexels.com";
 export const PEXELS_IMAGES = "https://images.pexels.com";
 const API_HOST = "api.pexels.com",
   IMAGE_HOST = "images.pexels.com";
-const KEY_SETTING = "imageLibraryKey";
-const KEY_AAD = "pexels-key:instance";
 const PER_PAGE = 24;
 const MAX_RESULT_PAGE = 50;
 // The stored cover: about as wide as Pexels' "large2x" (1880 px), enough for
@@ -103,31 +101,6 @@ async function pexels(url: string, options: { key?: string; maxBytes: number; ti
 
 /* ---------- Key and switch ---------- */
 
-type StoredKey = { cipher: string; hint: string };
-async function storedKey(): Promise<StoredKey | null> {
-  const [row] = await orm.select({ value: instanceSettingsTable.value }).from(instanceSettingsTable).where(eq(instanceSettingsTable.key, KEY_SETTING)).limit(1);
-  try {
-    const value = row ? (JSON.parse(row.value) as StoredKey) : null;
-    return value && typeof value.cipher === "string" && value.cipher ? value : null;
-  } catch {
-    return null;
-  }
-}
-const envKey = () => (process.env.PEXELS_API_KEY || "").trim();
-// The key: one saved in the administration wins over PEXELS_API_KEY.
-export async function libraryKey(): Promise<{ key: string; source: "stored" | "env" | null; hint: string; unreadable: boolean }> {
-  const stored = await storedKey();
-  if (stored) {
-    try {
-      return { key: openSecret(stored.cipher, KEY_AAD), source: "stored", hint: stored.hint, unreadable: false };
-    } catch {
-      // Sealed with another key (a restore elsewhere): entered again.
-      return { key: "", source: "stored", hint: stored.hint, unreadable: true };
-    }
-  }
-  const env = envKey();
-  return env ? { key: env, source: "env", hint: keyHint(env), unreadable: false } : { key: "", source: null, hint: "", unreadable: false };
-}
 export async function imageLibraryEnabled() {
   return (await instanceSettings()).imageLibrary && !!(await libraryKey()).key;
 }
@@ -138,32 +111,8 @@ async function requireLibrary() {
   if (!key) throw new HttpError(404, "Die Bildbibliothek ist auf diesem Server nicht eingerichtet.");
   return key;
 }
-// For the administration: never the key, only where it comes from.
-export async function imageLibraryAdminView() {
-  const { source, hint, unreadable } = await libraryKey();
-  return { enabled: (await instanceSettings()).imageLibrary, source, hint, unreadable, envKey: !!envKey() };
-}
-// Pexels keys are letters and digits (56 today); a little room either way.
-const keySchema = z.string().trim().min(20).max(200).regex(/^[A-Za-z0-9]+$/, "Ungültiger API-Schlüssel.");
-export async function saveImageLibraryKey(user: Identity, raw: unknown) {
-  requireAdmin(user);
-  if (user.apiScope) throw new HttpError(403, "Mit einem API-Token nicht erlaubt.");
-  const parsed = z.object({ apiKey: z.unknown() }).parse(raw ?? {});
-  if (parsed.apiKey === null) {
-    await orm.delete(instanceSettingsTable).where(eq(instanceSettingsTable.key, KEY_SETTING));
-    await audit(user.id, "admin.imageLibrary", "instance", "key removed");
-    return await imageLibraryAdminView();
-  }
-  const key = keySchema.safeParse(parsed.apiKey);
-  if (!key.success) throw new HttpError(400, "Bitte einen gültigen Pexels-API-Schlüssel eingeben.");
-  const value: StoredKey = { cipher: sealSecret(key.data, KEY_AAD), hint: keyHint(key.data) };
-  await orm
-    .insert(instanceSettingsTable)
-    .values({ key: KEY_SETTING, value: JSON.stringify(value) })
-    .onConflictDoUpdate({ target: instanceSettingsTable.key, set: { value: sql`excluded.value` } });
-  await audit(user.id, "admin.imageLibrary", "instance", "key replaced");
-  return await imageLibraryAdminView();
-}
+// The key itself (libraryKey, imageLibraryAdminView, saveImageLibraryKey) is
+// in modules/files/image-library-key.ts, re-exported above.
 
 /* ---------- Photos ---------- */
 

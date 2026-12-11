@@ -1765,6 +1765,52 @@
         "modules/mobile/mobile-widget-actions.ts",
         "modules/tasks/personal-tasks.ts"
       ]
+    },
+    {
+      "from": "modules/documents/version-history.ts",
+      "to": "modules/instance/snapshot-retention.ts",
+      "names": [
+        "retentionDays"
+      ],
+      "importers": [
+        "modules/admin/instance-ops.ts"
+      ]
+    },
+    {
+      "from": "modules/files/image-library.ts",
+      "to": "modules/files/image-library-key.ts",
+      "names": [
+        "imageLibraryAdminView",
+        "libraryKey",
+        "saveImageLibraryKey"
+      ],
+      "importers": [
+        "modules/api/api.ts"
+      ]
+    },
+    {
+      "from": "modules/documents/citations-server.ts",
+      "to": "modules/documents/bibliography-server.ts",
+      "names": [
+        "addToBibliography",
+        "bibliography",
+        "importBibliography",
+        "removeFromBibliography"
+      ],
+      "importers": [
+        "modules/api/api.ts"
+      ]
+    },
+    {
+      "from": "modules/documents/library-server.ts",
+      "to": "modules/documents/library-pages.ts",
+      "names": [
+        "libraryPages",
+        "spaceLibraryPages"
+      ],
+      "importers": [
+        "modules/mobile/mobile-widget-kinds.ts"
+      ]
     }
   ],
   "packages": [
