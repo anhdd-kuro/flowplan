@@ -42,6 +42,7 @@ import {
   READY_MS,
 } from "@/modules/shared/marketplace-handover";
 import { armDesktopMarketplace, marketplacePublishWay, nativeSaveFile } from "@/modules/ui/native-app";
+import { PACKAGE_LIMITS, type MarketplaceKind } from "@/modules/shared/marketplace-format";
 import type { MarketplaceClientConfig } from "@/modules/shared/marketplace-client-config";
 import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
@@ -109,7 +110,6 @@ export function MarketplaceLink({ config, path, className, children }: { config?
   );
 }
 
-export type MarketplaceKind ="document" | "database" | "workflow" | "whiteboard" | "appearance" | "link-rules";
 type T = (de: string, en: string) => string;
 export const kindLabel = (kind: string, t: T) =>
   ({
@@ -232,8 +232,8 @@ export function PublishDialog({ config, source, onClose }: { config: Marketplace
         setTitleDe(prefill.de);
         setTitleEn(prefill.en);
         const s = defaultSummary(d.kind, name);
-        setSummaryDe(s.de.slice(0, 300));
-        setSummaryEn(s.en.slice(0, 300));
+        setSummaryDe(s.de.slice(0, PACKAGE_LIMITS.summary));
+        setSummaryEn(s.en.slice(0, PACKAGE_LIMITS.summary));
         setCategory(templateCategoryIds.includes(d.category as never) ? d.category : "other");
       })
       .catch((e: Error) => live && setLoadError(e.message));
@@ -247,7 +247,7 @@ export function PublishDialog({ config, source, onClose }: { config: Marketplace
     setPictureError("");
     const next = [...pictures];
     for (const file of Array.from(files || [])) {
-      if (next.length >= 4) {
+      if (next.length >= PACKAGE_LIMITS.previews) {
         setPictureError(t("Höchstens 4 Bilder.", "At most 4 pictures."));
         break;
       }
@@ -255,7 +255,7 @@ export function PublishDialog({ config, source, onClose }: { config: Marketplace
         setPictureError(t("Nur PNG-, JPEG- oder WebP-Bilder.", "Only PNG, JPEG or WebP pictures."));
         continue;
       }
-      if (file.size > 1024 * 1024) {
+      if (file.size > PACKAGE_LIMITS.previewBytes) {
         setPictureError(t("Jedes Bild darf höchstens 1 MB groß sein.", "Each picture may be 1 MB at most."));
         continue;
       }
@@ -397,22 +397,22 @@ export function PublishDialog({ config, source, onClose }: { config: Marketplace
         >
           <label className={FIELD}>
             {t("Titel (Deutsch, optional)", "Title (German, optional)")}
-            <input className={INPUT} value={titleDe} onChange={(e) => setTitleDe(e.target.value)} maxLength={120} lang="de" />
+            <input className={INPUT} value={titleDe} onChange={(e) => setTitleDe(e.target.value)} maxLength={PACKAGE_LIMITS.title} lang="de" />
           </label>
           <label className={FIELD}>
             {t("Titel (Englisch)", "Title (English)")}
-            <input className={INPUT} value={titleEn} onChange={(e) => setTitleEn(e.target.value)} maxLength={120} lang="en" required aria-describedby="marketplace-title-en-hint" />
+            <input className={INPUT} value={titleEn} onChange={(e) => setTitleEn(e.target.value)} maxLength={PACKAGE_LIMITS.title} lang="en" required aria-describedby="marketplace-title-en-hint" />
             <span id="marketplace-title-en-hint" className="muted text-sm font-normal">
               {t("Pflicht – der Marketplace zeigt ihn auf englischen Seiten, den deutschen auf deutschen.", "Required – the marketplace shows it on English pages, the German one on German pages.")}
             </span>
           </label>
           <label className={FIELD}>
             {t("Kurzbeschreibung (Deutsch)", "Summary (German)")}
-            <textarea className={TEXTAREA} value={summaryDe} onChange={(e) => setSummaryDe(e.target.value)} maxLength={300} rows={2} />
+            <textarea className={TEXTAREA} value={summaryDe} onChange={(e) => setSummaryDe(e.target.value)} maxLength={PACKAGE_LIMITS.summary} rows={2} />
           </label>
           <label className={FIELD}>
             {t("Kurzbeschreibung (Englisch)", "Summary (English)")}
-            <textarea className={TEXTAREA} value={summaryEn} onChange={(e) => setSummaryEn(e.target.value)} maxLength={300} rows={2} />
+            <textarea className={TEXTAREA} value={summaryEn} onChange={(e) => setSummaryEn(e.target.value)} maxLength={PACKAGE_LIMITS.summary} rows={2} />
           </label>
           <div className="display-grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <label className={FIELD}>
@@ -452,7 +452,7 @@ export function PublishDialog({ config, source, onClose }: { config: Marketplace
                   </button>
                 </figure>
               ))}
-              {pictures.length < 4 && (
+              {pictures.length < PACKAGE_LIMITS.previews && (
                 <label className="button compact marketplace-add-picture">
                   {t("Bild hinzufügen", "Add picture")}
                   <input

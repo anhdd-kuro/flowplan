@@ -17279,6 +17279,131 @@
         "mon-subhead",
         "mon-small"
       ]
+    },
+    {
+      "from": "modules/marketplace/marketplace-package.ts",
+      "names": [
+        "fixedHost"
+      ],
+      "to": [
+        "modules/workflows/catalog.ts"
+      ],
+      "note": "The package preview uses the identical host parser of workflow graph validation."
+    },
+    {
+      "from": "modules/marketplace/marketplace-package.ts",
+      "names": [
+        "publicWorkflow"
+      ],
+      "to": [
+        "modules/marketplace/marketplace-package.ts"
+      ],
+      "note": "Person and address references share the same title redaction."
+    },
+    {
+      "from": "modules/marketplace/plugins.ts",
+      "names": [
+        "pluginView"
+      ],
+      "to": [
+        "modules/marketplace/plugins.ts"
+      ],
+      "note": "All plugin views include their stored settings."
+    },
+    {
+      "from": "modules/marketplace/marketplace-check.ts",
+      "names": [
+        "CHECK_LIMITS"
+      ],
+      "to": [
+        "modules/marketplace/marketplace-check.ts"
+      ],
+      "note": "Use the handover byte limit for dry runs."
+    },
+    {
+      "from": "app/api/[...path]/handler.ts",
+      "names": [
+        "handlePOST"
+      ],
+      "to": [
+        "app/api/[...path]/handler.ts"
+      ],
+      "note": "Both marketplace upload routes use the handover byte limit."
+    },
+    {
+      "from": "modules/marketplace/ui/marketplace-signin-receiver.tsx",
+      "names": [
+        "MarketplaceSignInReceiver"
+      ],
+      "to": [
+        "modules/marketplace/ui/marketplace-signin-receiver.tsx"
+      ],
+      "note": "Use the shared handover hash for the sign-in prefix check."
+    },
+    {
+      "from": "modules/marketplace/marketplace-config.ts",
+      "names": [
+        "marketplaceConfig"
+      ],
+      "to": [
+        "modules/marketplace/marketplace-config.ts"
+      ],
+      "note": "Read both instance switches from one settings snapshot."
+    },
+    {
+      "from": "modules/editor-kit/ui/marketplace.tsx",
+      "names": [
+        "MarketplaceKind"
+      ],
+      "to": [
+        "modules/shared/marketplace-format.ts"
+      ],
+      "note": "Port changes to the dialog union into MARKETPLACE_KINDS, from which MarketplaceKind is derived."
+    },
+    {
+      "from": "modules/editor-kit/ui/marketplace.tsx",
+      "names": [
+        "PublishDialog"
+      ],
+      "to": [
+        "modules/editor-kit/ui/marketplace.tsx",
+        "modules/shared/marketplace-format.ts"
+      ],
+      "note": "The publish form uses the package limits for previews and localized metadata."
+    },
+    {
+      "from": "modules/shared/marketplace-handover.ts",
+      "names": [
+        "MAX_PACKAGE_BYTES",
+        "publishMeta",
+        "packageTitle",
+        "publishTitles"
+      ],
+      "to": [
+        "modules/shared/marketplace-handover.ts",
+        "modules/shared/marketplace-format.ts"
+      ],
+      "note": "Metadata and package size caps come from the shared package format."
+    },
+    {
+      "from": "modules/marketplace/marketplace-package.ts",
+      "names": [
+        "readPackage"
+      ],
+      "to": [
+        "modules/marketplace/marketplace-package.ts"
+      ],
+      "note": "Read the numbered preview slots up to the package preview limit."
+    },
+    {
+      "from": "modules/marketplace/marketplace-official.ts",
+      "names": [
+        "envelope"
+      ],
+      "to": [
+        "modules/marketplace/marketplace-official.ts"
+      ],
+      "note": "The catalog generator uses the same title, summary and tag caps as uploaded packages."
     }
   ]
 }

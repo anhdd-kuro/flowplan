@@ -46,7 +46,9 @@ import { pendingRestore } from "@/modules/admin/instance-backup";
 import { linkedDatabaseData } from "@/modules/databases/linked-databases";
 import { carriedPresence, editorLeft, editorPresence, presenceAfterSync, publishEditorPresence } from "@/modules/documents/editor-presence";
 import { marketplaceOrigin, requireMarketplace } from "@/modules/marketplace/marketplace-config";
-import { buildPackage, importPackage, packageDraft, packagePreview, readPackage, MARKETPLACE_KINDS } from "@/modules/marketplace/marketplace-package";
+import { MAX_PACKAGE_BYTES } from "@/modules/shared/marketplace-handover";
+import { MARKETPLACE_KINDS } from "@/modules/shared/marketplace-format";
+import { buildPackage, importPackage, packageDraft, packagePreview, readPackage } from "@/modules/marketplace/marketplace-package";
 import { checkPackage, requireMarketplaceCheck } from "@/modules/marketplace/marketplace-check";
 import { inlineThreads, inlineMentionCandidates } from "@/modules/comments/inline-comments";
 import { after } from "next/server";
@@ -1949,7 +1951,7 @@ async function handlePOST(
       const data = await readFormData(req);
       const file = data.get("file");
       if (!(file instanceof File)) throw new HttpError(400, "Datei fehlt.");
-      if (file.size > 25 * 1024 * 1024) throw new HttpError(413, "Die Vorlage darf höchstens 25 MB groß sein.");
+      if (file.size > MAX_PACKAGE_BYTES) throw new HttpError(413, "Die Vorlage darf höchstens 25 MB groß sein.");
       return NextResponse.json(
         await checkPackage(user, Buffer.from(await file.arrayBuffer()), { workspaceId: data.get("workspaceId") || null, dryRun: data.get("dryRun") !== "0" }),
         { headers: { "Cache-Control": "no-store" } },
@@ -2229,7 +2231,7 @@ async function handlePOST(
       const data = await readFormData(req);
       const file = data.get("file");
       if (!(file instanceof File)) throw new HttpError(400, "Datei fehlt.");
-      if (file.size > 25 * 1024 * 1024) throw new HttpError(413, "Die Vorlage darf höchstens 25 MB groß sein.");
+      if (file.size > MAX_PACKAGE_BYTES) throw new HttpError(413, "Die Vorlage darf höchstens 25 MB groß sein.");
       const pkg = await readPackage(Buffer.from(await file.arrayBuffer()));
       if (data.get("preview") === "1") return NextResponse.json(packagePreview(pkg), { headers: { "Cache-Control": "no-store" } });
       return NextResponse.json(

@@ -112,7 +112,7 @@ const manifestOf = (row: PluginRow) => pluginManifestSchema.parse(JSON.parse(row
 const permissionsOf = (row: PluginRow) => z.array(z.string()).catch([]).parse(JSON.parse(row.permissions));
 const settingsOf = (row: PluginRow) => z.record(z.string(), z.unknown()).catch({}).parse(JSON.parse(row.settings));
 // What the browser needs: absolute frame addresses, granted permissions.
-export function pluginView(row: PluginRow, withSettings = true) {
+function pluginView(row: PluginRow) {
   const manifest = manifestOf(row);
   const entry = (path: string) => new URL(path, row.url).href;
   return {
@@ -133,7 +133,7 @@ export function pluginView(row: PluginRow, withSettings = true) {
     requested: manifest.permissions,
     size: manifest.size,
     settingsSchema: manifest.settings,
-    settings: withSettings ? settingsOf(row) : {},
+    settings: settingsOf(row),
     enabled: !!row.enabled,
     public: !!row.public,
   };

@@ -36,7 +36,7 @@ import { layoutGraph, workflowTemplates, type Gap } from "@/modules/workflows/te
 import { GRAPH_FORMAT, GRAPH_VERSION } from "@/modules/workflows/graph";
 import { TEMPLATE_FORMAT } from "@/modules/templates/template-exchange";
 import { BOARD_TEMPLATE_FORMAT, cleanTemplateItems, portableTemplateItems } from "@/modules/whiteboards/whiteboard-user-templates";
-import { LINK_RULES_FORMAT, LOOK_FORMAT, MARKETPLACE_FORMAT, type MarketplaceKind } from "./marketplace-package";
+import { LINK_RULES_FORMAT, LOOK_FORMAT, MARKETPLACE_FORMAT, PACKAGE_LIMITS, type MarketplaceKind } from "@/modules/shared/marketplace-format";
 import { packageMinVersion } from "./marketplace-config";
 import { workflowMeta, workflowMetaBytes, WORKFLOW_META_PATH } from "./marketplace-workflow-meta";
 import { STUDY_META_PATH, studyMetaBytes, templateStudyMeta } from "./marketplace-study-meta";
@@ -99,15 +99,15 @@ async function envelope(m: Meta, version: string, previews: Map<string, Buffer>)
   const manifest = {
     format: MARKETPLACE_FORMAT,
     kind: m.kind,
-    title: m.title.slice(0, 120),
+    title: m.title.slice(0, PACKAGE_LIMITS.title),
     // The marketplace shows the title in the visitor's language; `title`
     // stays the one in the content's language (older readers use only it).
-    titles: { de: m.title.slice(0, 120), en: (m.titleEn || m.title).slice(0, 120) },
-    summary: { de: m.summary.de.slice(0, 300), en: m.summary.en.slice(0, 300) },
+    titles: { de: m.title.slice(0, PACKAGE_LIMITS.title), en: (m.titleEn || m.title).slice(0, PACKAGE_LIMITS.title) },
+    summary: { de: m.summary.de.slice(0, PACKAGE_LIMITS.summary), en: m.summary.en.slice(0, PACKAGE_LIMITS.summary) },
     // Package text, not interface text (kept out of the language catalogues).
     description: { de: descriptionDe, en: descriptionEn },
     category: m.category,
-    tags: [...new Set(m.tags)].slice(0, 10).map((t) => t.slice(0, 32)),
+    tags: [...new Set(m.tags)].slice(0, PACKAGE_LIMITS.tags).map((t) => t.slice(0, PACKAGE_LIMITS.tag)),
     minVersion: packageMinVersion(version),
     language,
     payload: m.payload,
