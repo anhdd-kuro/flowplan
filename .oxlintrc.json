@@ -1478,6 +1478,16 @@
       }
     },
     {
+      "files": ["modules/settings/ui/admin/monitoring-errors.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["button", "compact", "danger", "icon-button", "mon-card", "mon-card-body", "mon-errgroup", "mon-error-actions", "mon-error-body", "mon-error-hint", "mon-error-main", "mon-error-stack", "mon-error-what", "mon-error-where", "mon-errors", "mon-errors-card", "mon-range", "mon-subhead", "muted", "primary", "setting-group", "setting-group-actions"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["text-[0.8125rem]", "text-[1.0625rem]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/settings/ui/admin/monitoring-advice.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": ["error", { "allow": ["setting-group", "mon-card", "mon-card-body", "muted", "button", "compact", "primary"] }],

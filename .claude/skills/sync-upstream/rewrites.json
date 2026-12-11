@@ -18279,6 +18279,32 @@
         "modules/settings/ui/admin/monitoring-advice.tsx"
       ],
       "note": "Tailwind: Recommendation lists, shared actions, thresholds and rule switches use utilities in the component."
+    },
+    {
+      "from": "app/admin-monitoring.css",
+      "names": [
+        ".mon-errors-tools",
+        ".mon-errors-slot",
+        ".mon-error-marks",
+        ".mon-error-digest",
+        ".mon-error-count",
+        ".mon-error-trend",
+        ".mon-error-count strong",
+        "@container main (max-width: 640px) › .mon-error-count"
+      ],
+      "classes": [
+        "mon-errors-tools",
+        "mon-errors-slot",
+        "mon-error-marks",
+        "mon-error-digest",
+        "mon-error-count",
+        "mon-error-trend"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-errors.tsx",
+        "modules/ui/ui/tailwind.css"
+      ],
+      "note": "Tailwind: error list toolbar, time-slot filter, status marks, count, trend and weekly digest divider. Restart rows keep the shared disclosure styles."
     }
   ]
 }

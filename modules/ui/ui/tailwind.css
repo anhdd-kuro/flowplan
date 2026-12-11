@@ -1679,6 +1679,8 @@
 @source "../../settings/ui/admin/monitoring-icon-colors.ts";
 @source "../../settings/ui/admin/monitoring-event-list.tsx";
 @source "../../settings/ui/admin/monitoring-restarts.tsx";
+@source "../../settings/ui/admin/monitoring-errors.tsx";
+@custom-variant monitoring-narrow (@container main (width <= 40rem));
 @source "../../settings/ui/admin/monitoring-operations.tsx";
 @source "../../settings/ui/admin/monitoring-advice.tsx";
 @theme inline reference {

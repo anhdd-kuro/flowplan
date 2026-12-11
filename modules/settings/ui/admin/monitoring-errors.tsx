@@ -141,9 +141,9 @@ export function ErrorDetailsCard({ range, refreshKey, slot, onSlot }: { range: R
           </EmptyState>
         ) : (
           <>
-            <div className="mon-errors-tools">
+            <div className="mb-2 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-[0.8125rem]">
               {slot ? (
-                <span className="mon-errors-slot">
+                <span className="inline-flex items-center gap-1 rounded-full border border-tile-edge-strong bg-blue-light py-0.5 pr-1 pl-2.5 text-foreground">
                   {t(`Nur ${slotLabel}`, `Only ${slotLabel}`)}
                   <button type="button" className="icon-button" onClick={() => onSlot(null)} aria-label={t("Filter aufheben", "Clear filter")} title={t("Filter aufheben", "Clear filter")}>
                     <X size={14} aria-hidden />
@@ -188,7 +188,7 @@ function DigestSwitch({ enabled, onData }: { enabled: boolean; onData: (d: Error
   const [on, setOn] = useState(enabled);
   useEffect(() => setOn(enabled), [enabled]);
   return (
-    <div className="mon-error-digest">
+    <div className="mt-3 border-t border-border pt-1">
       <SettingRow
         label={t("Wöchentliche Fehlerübersicht", "Weekly error summary")}
         description={t(
@@ -273,7 +273,7 @@ function ErrorGroup({
               {g.message && <span> {g.message}</span>}
             </span>
             {(reported || muted) && (
-              <span className="mon-error-marks">
+              <span className="flex flex-wrap gap-1.5">
                 {reported && <StatusBadge tone="info">{t("Gemeldet", "Reported")}</StatusBadge>}
                 {muted && <StatusBadge tone="off">{t(`Stumm bis ${dateTime(muted)}`, `Muted until ${dateTime(muted)}`)}</StatusBadge>}
               </span>
@@ -284,9 +284,9 @@ function ErrorGroup({
               {g.dbCode ? ` · ${g.dbCode}` : ""}
             </small>
           </span>
-          <span className="mon-error-count">
-            <strong>{num(n)}</strong>
-            <span className="mon-error-trend" aria-hidden>
+          <span className="display-grid w-23 justify-items-end gap-0.5 monitoring-narrow:w-auto monitoring-narrow:grid-flow-col monitoring-narrow:items-center monitoring-narrow:justify-start monitoring-narrow:gap-2.5">
+            <strong className="text-[1.0625rem] font-semibold tabular-nums">{num(n)}</strong>
+            <span className="block w-23" aria-hidden>
               <Sparkline values={values} label={t("Verlauf im Zeitraum", "Trend in the range")} tone={2} height={22} />
             </span>
           </span>
