@@ -2745,6 +2745,10 @@
       "upstream": "30b74f2ce568320aa74947a8ff775f228c788bbe",
       "fork": "8a4a48e1d501bd4a513762041ae1af0db7b97e4b"
     },
+    "tests/personal-font.test.ts": {
+      "upstream": "c386d5bcbb0b37068bf8d29003123b54e4197f7f",
+      "fork": "3f76e2239e27403f0ed4a40299888dd5f669a20a"
+    },
     "tests/personal-look.test.ts": {
       "upstream": "57a671c40ed807d6451f2cd4947b25680c632349",
       "fork": "bf2751555ef380bc0e1b04e0c57ece9fe7dc6204"

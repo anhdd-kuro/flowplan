@@ -559,7 +559,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     // lookChoice, plainLook, personalLook).
     look: await workspaceLook(workspace.id),
     ...(await userLook(user.id)),
-    // "Schriftart" (#512, modules/settings/personal-font.ts): this person's typeface,
+    // "Schriftart" (#512, modules/appearance/personal-font.ts): this person's typeface,
     // over the workspace's interface font.
     uiFont: await userFont(user.id),
     // "Textgröße" (#857, modules/shared/text-size-pref.ts): how large this person
@@ -1430,7 +1430,7 @@ async function runCommand(
       case "profile.personalLook":
         result = await setPersonalLook(user, b.look, b.patch);
         break;
-      // The typeface this person reads Flowplan in (#512, modules/settings/personal-font.ts).
+      // The typeface this person reads Flowplan in (#512, modules/appearance/personal-font.ts).
       case "profile.font":
         result = await setUserFont(user, b.font);
         break;

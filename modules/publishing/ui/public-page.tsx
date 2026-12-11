@@ -26,7 +26,7 @@ import { SharePasswordForm } from "./share-password-form";
 import { one } from "@/modules/platform/db";
 import { database, publicRows as rows } from "@/modules/api/api";
 import { publicPage, publicFile, publicBoardItem, publishedLinkPages, publicationNotice, shareAppearance } from "@/modules/publishing/publication";
-import { PersonalFontStyle } from "@/modules/settings/ui/personal-font-style";
+import { PersonalFontStyle } from "@/modules/appearance/ui/personal-font-style";
 import { renderedTheme } from "@/modules/publishing/custom-domains";
 import { workspaceLook } from "@/modules/appearance/workspace-fonts";
 import { WorkspaceThemeStyle } from "@/modules/appearance/ui/workspace-theme-style";

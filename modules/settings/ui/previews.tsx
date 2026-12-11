@@ -18,7 +18,7 @@ import {
 import { usePageIconPref } from "@/modules/documents/page-icon-pref-client";
 import { useFullWidthPages } from "@/modules/document-model/page-width-pref-client";
 import { useStrikeDoneTasks } from "@/modules/documents/done-strike-pref-client";
-import { personalFontOf } from "@/modules/settings/personal-font";
+import { personalFontOf } from "@/modules/appearance/personal-font";
 import { bundledFont, SYSTEM_FONT } from "@/modules/appearance/theme-fonts";
 import { aiSummary, storageSummary } from "@/modules/admin/limits-summary";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";

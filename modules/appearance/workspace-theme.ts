@@ -294,7 +294,7 @@ export function parseTheme(raw: unknown): WorkspaceTheme | null {
 // 2 as Flowplan's own look) and users.personal_look (the colours, kept while
 // another choice is active). An own look is derived exactly like a
 // workspace's (palette, contrast, the mark follows the accent); it has no
-// typefaces – the personal font (modules/settings/personal-font.ts) stays as it is.
+// typefaces – the personal font (modules/appearance/personal-font.ts) stays as it is.
 export type LookChoice = "workspace" | "flowplan" | "own";
 export const LOOK_CHOICES = ["workspace", "flowplan", "own"] as const satisfies readonly LookChoice[];
 export const lookChoiceOf = (plainLook: unknown): LookChoice => (Number(plainLook) === 2 ? "own" : Number(plainLook) ? "flowplan" : "workspace");

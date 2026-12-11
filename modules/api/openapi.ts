@@ -30,7 +30,7 @@ import { whiteboardCanvasSchema } from "@/modules/shared/whiteboard-canvas-pref"
 import { pageOpenSchema } from "@/modules/database-model/page-open-pref";
 import { workspaceOrderInput } from "@/modules/workspaces/workspace-order";
 import { pageModeSchema, spacePageModeSchema } from "@/modules/shared/page-mode";
-import { PERSONAL_FONTS, personalFontSchema } from "@/modules/settings/personal-font";
+import { PERSONAL_FONTS, personalFontSchema } from "@/modules/appearance/personal-font";
 import { textSizeSchema } from "@/modules/shared/text-size-pref";
 import { SIDEBAR_TOOL_IDS, hiddenSidebarToolsSchema } from "@/modules/shared/sidebar-tools-pref";
 import { notificationSoundSchema } from "@/modules/shared/notification-sound";

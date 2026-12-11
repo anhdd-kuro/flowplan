@@ -1,10 +1,10 @@
-// The person's "Schriftart" (#512, modules/settings/personal-font.ts), kept in
+// The person's "Schriftart" (#512, modules/appearance/personal-font.ts), kept in
 // users.ui_font (NULL: never chosen or "Standard" – the workspace's
 // interface font or Flowplan's own applies).
 import { eq } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { usersTable } from "@/modules/platform/db-schema/users";
-import { personalFontOf, personalFontSchema } from "@/modules/settings/personal-font";
+import { personalFontOf, personalFontSchema } from "@/modules/appearance/personal-font";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userFont(userId: string) {

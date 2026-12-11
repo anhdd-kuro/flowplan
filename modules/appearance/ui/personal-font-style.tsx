@@ -1,8 +1,9 @@
-// "Schriftart" (#512, modules/settings/personal-font.ts) as a style element: this
+// "Schriftart" (#512, modules/appearance/personal-font.ts) as a style element: this
 // person's typeface over the workspace's look. Rendered on the server with
 // the page (no flash of the default face) and again when the choice
 // changes; nothing for the default. Works in server and client components.
-import { personalFontCss, type PersonalFont } from "@/modules/settings/personal-font";
+import type { PersonalFont } from "@/modules/shared/types";
+import { personalFontCss } from "@/modules/appearance/personal-font";
 
 export function PersonalFontStyle({ font }: { font: PersonalFont | undefined }) {
   const css = personalFontCss(font ?? null);

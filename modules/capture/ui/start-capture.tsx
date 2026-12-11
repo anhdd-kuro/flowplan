@@ -18,7 +18,7 @@ import { isQueueable, useOfflineQueue } from "@/modules/offline/ui/offline-queue
 import { QuickCapture } from "./quick-capture";
 import { WorkspaceThemeStyle } from "@/modules/appearance/ui/workspace-theme-style";
 import { shownLook } from "@/modules/appearance/workspace-theme";
-import { PersonalFontStyle } from "@/modules/settings/ui/personal-font-style";
+import { PersonalFontStyle } from "@/modules/appearance/ui/personal-font-style";
 import { api, friendlyError, isTransient } from "@/modules/ui/ui/ui";
 import { BrandMark } from "@/modules/ui/ui/brand-mark";
 import { setMotionPrefLocal } from "@/modules/ui/motion-pref-client";

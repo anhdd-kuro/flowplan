@@ -18179,6 +18179,14 @@
         "modules/whiteboards/ui/prototype-player.tsx"
       ],
       "note": "Tailwind: The prototype circle and the HTML link icon share fill and stroke."
+    },
+    {
+      "from": "tests/personal-font.test.ts",
+      "names": [],
+      "to": [
+        "tests/personal-font.test.ts"
+      ],
+      "note": "The personal font tests import the preference from its appearance module."
     }
   ]
 }

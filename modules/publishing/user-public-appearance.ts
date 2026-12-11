@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { pageIconPrefOf } from "@/modules/shared/page-icon-pref";
-import { personalFontOf } from "@/modules/settings/personal-font";
+import { personalFontOf } from "@/modules/appearance/personal-font";
 import { strikeDoneTasksOf } from "@/modules/ui/done-strike-pref";
 import { DEFAULT_PUBLIC_APPEARANCE, publicAppearanceOf, type PublicAppearance } from "./public-appearance";
 

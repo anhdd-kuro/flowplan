@@ -9,7 +9,7 @@ import { ArrowSquareOut, CaretRight, Check, Copy, FolderSimple, Globe, Link as L
 import type { Page, Role, Space } from "@/modules/shared/types";
 import type { ShareLink } from "@/modules/publishing/share-links";
 import type { PublicAppearance, PublicAppearanceChange } from "@/modules/publishing/public-appearance";
-import { PERSONAL_FONTS, personalFontOf } from "@/modules/settings/personal-font";
+import { PERSONAL_FONTS, personalFontOf } from "@/modules/appearance/personal-font";
 import { SYSTEM_FONT, bundledFont } from "@/modules/appearance/theme-fonts";
 import { Select } from "@/modules/ui/ui/select";
 import { pageLocationHash } from "@/modules/ui/page-location";

@@ -387,6 +387,7 @@ export type PageCounts = {
   days: number;
   spaces: Record<string, { pages: number; days: number }>;
 };
+export type PersonalFont = string | null;
 export type Bootstrap = {
   user: Identity;
   localAccount?: boolean;
@@ -406,9 +407,9 @@ export type Bootstrap = {
   plainLook?: boolean;
   lookChoice?: import("@/modules/appearance/workspace-theme").LookChoice;
   personalLook?: import("@/modules/appearance/workspace-theme").PersonalLook | null;
-  // "Schriftart" (#512, modules/settings/personal-font.ts): this person's typeface
+  // "Schriftart" (#512, modules/appearance/personal-font.ts): this person's typeface
   // for the interface and text, null: the default.
-  uiFont?: import("@/modules/settings/personal-font").PersonalFont;
+  uiFont?: PersonalFont;
   // "Textgröße" (#857, modules/shared/text-size-pref.ts): the size of the text of
   // pages, records and comments for this person.
   textSize?: import("./text-size-pref").TextSize;

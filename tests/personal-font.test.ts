@@ -1,4 +1,4 @@
-// "Schriftart" (#512, modules/settings/personal-font.ts, modules/appearance/user-font.ts): a typeface
+// "Schriftart" (#512, modules/appearance/personal-font.ts, modules/appearance/user-font.ts): a typeface
 // per person for the interface and the text of documents – saved on the
 // server, validated, delivered with the bootstrap and set over the
 // workspace's interface font; headings and code keep theirs.
@@ -12,7 +12,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-personal-fo
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const font = await import("../modules/settings/personal-font");
+const font = await import("../modules/appearance/personal-font");
 const { BUNDLED_FONTS, DEFAULT_FONTS, SYSTEM_FONT, fontStack } = await import("../modules/appearance/theme-fonts");
 const { themeCss } = await import("../modules/appearance/workspace-theme");
 const { commandActions } = await import("../modules/api/openapi");
