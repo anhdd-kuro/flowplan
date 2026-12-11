@@ -3141,7 +3141,7 @@
       "to": [
         "modules/notebooks/notebook.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. New helpers: SHEET_COLUMNS, sheetOf, sheetCount (the checks of notebookCommand), upsertPaper (the notebooks upsert of copyNotebook and importNotebook). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. New helpers: SHEET_COLUMNS, sheetOf, sheetCount (the checks of notebookCommand), upsertPaper (the notebooks upsert of copyNotebook and importNotebook). Port an upstream SQL change into the query; the column names are the SQL's. notebookPaper, notebookSheets and SHEET_COLUMNS are cut verbatim into modules/notebooks/notebook-read.ts (redirects.json); notebook.ts imports them back for its remaining commands and re-exports notebookPaper, notebookSheets and parseBackground for its remaining callers."
     },
     {
       "from": "modules/notebooks/page-ink-store.ts",
@@ -3182,7 +3182,7 @@
       "to": [
         "modules/notebooks/ink-export.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. Port an upstream SQL change into the query; the column names are the SQL's. surfaceInk is cut verbatim into modules/notebooks/ink-pictures.ts (redirects.json, with inkPicture, withInkPictures, pictureUrls and the InkPicture/InkRecords types); ink-export.ts re-exports them for its remaining callers and modules/study/study-session.ts imports withInkPictures from the leaf."
     },
     {
       "from": "modules/notebooks/notebook-organize.ts",
@@ -3252,7 +3252,7 @@
       "to": [
         "modules/notebooks/notebook-library.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. StickerRow is the inferred row; stickerOf and templateOf read one whole sticker or template (SELECT *). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. StickerRow is the inferred row; stickerOf and templateOf read one whole sticker or template (SELECT *). Port an upstream SQL change into the query; the column names are the SQL's. pageFileIds and imageDataUrls (with the private readUpload they and serverImageLoader use) are cut verbatim into modules/notebooks/notebook-images.ts (redirects.json); notebook-library.ts imports readUpload back and re-exports pageFileIds and imageDataUrls for its remaining callers, and modules/notebooks/ink-pictures.ts imports them from the leaf."
     },
     {
       "from": "modules/journal/journal.ts",
@@ -18725,10 +18725,11 @@
       ],
       "to": [
         "modules/notebooks/ink-export.ts",
+        "modules/notebooks/ink-pictures.ts",
         "modules/notebooks/sheet-paper.ts",
         "modules/shared/ink/model.ts"
       ],
-      "note": "Notebook sheet dimensions and the light blank PDF backing are resolved in sheet-paper.ts. Image-file lookups use inkFiles on the sheet items and missing ink uses emptyInk."
+      "note": "Notebook sheet dimensions and the light blank PDF backing are resolved in sheet-paper.ts. Image-file lookups use inkFiles on the sheet items and missing ink uses emptyInk. inkPicture is cut verbatim into modules/notebooks/ink-pictures.ts (redirects.json); publicNotebookSheets stays in ink-export.ts, which re-exports inkPicture for its remaining callers."
     },
     {
       "from": "app/admin-monitoring.css",
@@ -19267,9 +19268,10 @@
       ],
       "to": [
         "modules/notebooks/ink-export.ts",
+        "modules/notebooks/ink-pictures.ts",
         "modules/shared/ink/model.ts"
       ],
-      "note": "List picture files directly from the sheet items."
+      "note": "List picture files directly from the sheet items. pictureUrls is cut verbatim into modules/notebooks/ink-pictures.ts (with surfaceInk and inkPicture)."
     },
     {
       "from": "modules/notebooks/ui/tape-cards.tsx",
@@ -19936,6 +19938,39 @@
         "tests/error-details.test.ts"
       ],
       "note": "noteWorkerRun moved from ops-events.ts to worker-run-notes.ts (cutting the database runtime cycle); import it from its new file. All assertions stay in place."
+    },
+    {
+      "from": "modules/notebooks/notebook.ts",
+      "names": [
+        "notebookPaper",
+        "notebookSheets",
+        "SHEET_COLUMNS"
+      ],
+      "to": [
+        "modules/notebooks/notebook-read.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. Cut verbatim out of modules/notebooks/notebook.ts into modules/notebooks/notebook-read.ts (redirects.json); notebook.ts imports SHEET_COLUMNS (and parsePaper, parseBackground) back and re-exports notebookPaper and notebookSheets for its remaining callers, and modules/notebooks/ink-pictures.ts and modules/notebooks/ink-export.ts import notebookPaper and notebookSheets from the leaf."
+    },
+    {
+      "from": "modules/notebooks/ink-export.ts",
+      "names": [
+        "surfaceInk"
+      ],
+      "to": [
+        "modules/notebooks/ink-pictures.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. Cut verbatim out of modules/notebooks/ink-export.ts into modules/notebooks/ink-pictures.ts (redirects.json); ink-export.ts re-exports inkPicture and withInkPictures for its remaining callers, and modules/study/study-session.ts imports withInkPictures from the leaf."
+    },
+    {
+      "from": "modules/notebooks/notebook-library.ts",
+      "names": [
+        "pageFileIds",
+        "imageDataUrls"
+      ],
+      "to": [
+        "modules/notebooks/notebook-images.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. Cut verbatim out of modules/notebooks/notebook-library.ts into modules/notebooks/notebook-images.ts (redirects.json), with the private readUpload; notebook-library.ts re-exports pageFileIds and imageDataUrls for its remaining callers, and modules/notebooks/ink-pictures.ts imports them from the leaf."
     }
   ]
 }

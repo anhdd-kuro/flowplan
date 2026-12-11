@@ -32,6 +32,9 @@ import { forEachAsync } from "@/modules/shared/each-async";
 import { copyRecordings, recordingsArchive, recordingsArchiveSchema, restoreRecordings } from "./notebook-audio";
 import { cleanLinks, cleanOutline, cleanTapes, cleanTitle, mergePdfOutline, parseLinks, parseOutline, parseTapes, type NotebookLink, type NotebookTape, type OutlineEntry } from "./notebook-organize-model";
 import { organizeCommand, ORGANIZE_ACTIONS, trashSheets } from "./notebook-organize";
+import { backgroundSchema, notebookPaper, notebookSheets, parseBackground, parsePaper, SHEET_COLUMNS } from "./notebook-read";
+
+export { notebookPaper, notebookSheets, parseBackground } from "./notebook-read";
 
 export { MAX_SHEETS, MAX_IMPORT_PAGES };
 
@@ -91,66 +94,6 @@ export const remapAttachments = (ids: string[], files: Map<string, string>) =>
     return copy ? [copy.toLowerCase()] : [];
   });
 
-const backgroundSchema = z.object({
-  file: z.uuid(),
-  page: z.number().int().min(1).max(100000),
-  width: z.number().finite().min(10).max(14400),
-  height: z.number().finite().min(10).max(14400),
-});
-export function parseBackground(value: string | null | undefined): NotebookBackground | null {
-  if (!value) return null;
-  try {
-    const parsed = backgroundSchema.safeParse(JSON.parse(value));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-}
-const parsePaper = (value: string | null | undefined): PaperOverride => {
-  try {
-    return cleanPaper(JSON.parse(value || "{}"));
-  } catch {
-    return {};
-  }
-};
-
-export async function notebookPaper(pageId: string): Promise<Paper> {
-  const [notebook] = await orm.select({ paper: notebooksTable.paper }).from(notebooksTable).where(eq(notebooksTable.page_id, pageId)).limit(1);
-  return fullPaper(JSON.parse(notebook?.paper || "{}"));
-}
-// The columns of a sheet as stored.
-const SHEET_COLUMNS = {
-  id: notebookSheetsTable.id,
-  position: notebookSheetsTable.position,
-  paper: notebookSheetsTable.paper,
-  background: notebookSheetsTable.background,
-  title: notebookSheetsTable.title,
-  bookmark: notebookSheetsTable.bookmark,
-  links: notebookSheetsTable.links,
-  tapes: notebookSheetsTable.tapes,
-};
-export async function notebookSheets(pageId: string): Promise<NotebookSheet[]> {
-  const rows = await orm
-    .select(SHEET_COLUMNS)
-    .from(notebookSheetsTable)
-    .where(eq(notebookSheetsTable.page_id, pageId))
-    .orderBy(notebookSheetsTable.position, notebookSheetsTable.created_at);
-  const ids = new Set(rows.map((s) => s.id));
-  return rows.map((s) => {
-    const links = parseLinks(s.links, ids);
-    const tapes = parseTapes(s.tapes);
-    return {
-      id: s.id,
-      position: s.position,
-      paper: parsePaper(s.paper),
-      background: parseBackground(s.background),
-      ...(s.title ? { title: s.title } : {}),
-      ...(s.bookmark ? { bookmark: true } : {}),
-      ...(links.length ? { links } : {}),
-      ...(tapes.length ? { tapes } : {}),
-    };
-  });
-}
 // The table of contents, without entries of sheets that are gone.
 export async function notebookOutline(pageId: string, sheets?: NotebookSheet[]): Promise<OutlineEntry[]> {
   const [notebook] = await orm.select({ outline: notebooksTable.outline }).from(notebooksTable).where(eq(notebooksTable.page_id, pageId)).limit(1);

@@ -21,7 +21,7 @@ import type { StudySettings } from "@/modules/shared/study-schema";
 import { isBuried } from "./study-actions";
 import { groupOf, optimizerNote, subdeckValue } from "./study-params";
 import type { Identity, Page, View } from "@/modules/shared/types";
-import { withInkPictures } from "@/modules/notebooks/ink-export";
+import { withInkPictures } from "@/modules/notebooks/ink-pictures";
 import { mapAsync } from "@/modules/shared/each-async";
 import { cardsOfRows, deckOf, drainStudyCards, rowsOf, studyable, type Deck, type StudyableCard } from "./study-deck";
 import { effective, zoneFor, zoneInput } from "./study-personal";
@@ -59,7 +59,7 @@ async function todayOf(userId: string, pageId: string, day: string) {
 //   filters, no hidden properties – §17.9), never others'.
 const clean = (side: CardSide | undefined): CardSide | undefined => (side && "html" in side ? { html: cleanHtml(side.html) } : side);
 // Handwriting on a card (#812): the drawing blocks of the record's document
-// as pictures, drawn here from the record's own ink (modules/notebooks/ink-export.ts) –
+// as pictures, drawn here from the record's own ink (modules/notebooks/ink-pictures.ts) –
 // read-only, the same in focus mode, offline copies and public links.
 const INK_SIDES = ["front", "back", "hint", "extra", "context", "note"] as const;
 export async function withCardInk<T extends Pick<ShownCard, "rowId" | (typeof INK_SIDES)[number]>>(card: T, page: Pick<Page, "id" | "kind" | "title">): Promise<T> {

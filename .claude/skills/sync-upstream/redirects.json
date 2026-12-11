@@ -1824,6 +1824,43 @@
       "importers": [
         "modules/calls/store.ts"
       ]
+    },
+    {
+      "from": "modules/notebooks/ink-export.ts",
+      "to": "modules/notebooks/ink-pictures.ts",
+      "names": [
+        "InkPicture",
+        "InkRecords",
+        "inkPicture",
+        "withInkPictures"
+      ],
+      "importers": [
+        "modules/study/study-session.ts"
+      ]
+    },
+    {
+      "from": "modules/notebooks/notebook.ts",
+      "to": "modules/notebooks/notebook-read.ts",
+      "names": [
+        "notebookPaper",
+        "notebookSheets",
+        "parseBackground"
+      ],
+      "importers": [
+        "modules/notebooks/ink-export.ts",
+        "modules/notebooks/ink-pictures.ts"
+      ]
+    },
+    {
+      "from": "modules/notebooks/notebook-library.ts",
+      "to": "modules/notebooks/notebook-images.ts",
+      "names": [
+        "imageDataUrls",
+        "pageFileIds"
+      ],
+      "importers": [
+        "modules/notebooks/ink-pictures.ts"
+      ]
     }
   ],
   "packages": [
