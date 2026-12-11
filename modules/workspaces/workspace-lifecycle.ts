@@ -1,8 +1,9 @@
-import { revokeRecordSharesOfPage } from "@/modules/publishing/record-share";
 import { spacePageModeOf } from "@/modules/shared/page-mode";
 import { FOR_ALL_WORKSPACES } from "@/modules/shared/template-rules";
-import { forgetPagePresence } from "@/modules/document-model/page-presence";
-import { duplicatePages } from "@/modules/documents/page-tree";
+import { duplicatePages } from "./duplicate-pages";
+import { purgePages, revokePage } from "./page-purge";
+
+export { purgePages };
 import { placeAfter } from "./space-order";
 import { claimTicketPrefix } from "@/modules/database-model/ticket-refs";
 import { z } from "zod";
@@ -50,11 +51,10 @@ import { removePages } from "@/modules/platform/search-store";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember, spaceRole } from "./permissions";
 import type { Field, Identity, Page, Space } from "@/modules/shared/types";
-import { dropLiveProjectionsOfRoot } from "@/modules/document-model/shared-live";
-import { emptyIntoParent, storedDescendants } from "./subspaces";
+import { emptyIntoParent } from "./subspace-empty";
+import { storedDescendants } from "./subspace-descendants";
 import { canManageSpace, storedAncestors } from "./space-manage";
 import { pinnedIds } from "./subspace-tree";
-import { fileHeirs } from "@/modules/files/file-usage";
 import { inWorkspaceOrder } from "./user-workspace-order";
 
 export { canManageSpace };
@@ -80,98 +80,6 @@ function confirmName(input: unknown, name: string) {
       409,
       "Der Name stimmt nicht mehr überein. Bitte neu laden und den aktuellen Namen bestätigen.",
     );
-}
-async function revokePage(pageId: string) {
-  await orm.delete(publicationPagesTable).where(or(eq(publicationPagesTable.root_id, pageId), eq(publicationPagesTable.page_id, pageId)));
-  await orm.delete(publicationsTable).where(eq(publicationsTable.page_id, pageId));
-  await dropLiveProjectionsOfRoot(pageId);
-  await orm.delete(shareLinksTable).where(eq(shareLinksTable.root_id, pageId));
-  await orm.delete(shareLinkPagesTable).where(eq(shareLinkPagesTable.page_id, pageId));
-  await revokeRecordSharesOfPage(pageId);
-  await orm.update(pagesTable).set({ public_token: null }).where(eq(pagesTable.id, pageId));
-  await orm.update(formsTable).set({ enabled: 0 }).where(eq(formsTable.page_id, pageId));
-  await orm.delete(notificationsTable).where(eq(notificationsTable.page_id, pageId));
-  await orm.delete(presenceTable).where(eq(presenceTable.page_id, pageId));
-  forgetPagePresence(pageId);
-}
-// Only invoked inside the command transaction. File removal is queued until commit.
-// `whole`: the workspace goes with them (purgeWorkspace), nothing is left
-// that could still use a file.
-export async function purgePages(workspaceId: string, pages: Page[], whole = false) {
-  const ids = new Set(pages.map((page) => page.id));
-  // Files of these pages that other pages still show (#944: an image moved
-  // to another page by copying its address, a record or a board using it)
-  // stay and belong to one of those pages from now on – its rights and its
-  // workspace's storage, as for any file of that page. Only the others are
-  // deleted. One scan of the workspace for the whole batch, and none when
-  // the pages have no files.
-  const files: string[] = [];
-  for (const page of pages)
-    for (const f of await orm.select({ id: filesTable.id }).from(filesTable).where(eq(filesTable.page_id, page.id))) files.push(f.id);
-  const heirs = whole || !files.length ? new Map<string, string>() : await fileHeirs(workspaceId, files, ids);
-  for (const [fileId, heir] of heirs) {
-    await orm.update(filesTable).set({ page_id: heir }).where(eq(filesTable.id, fileId));
-    await orm.insert(searchDirtyTable).values({ page_id: heir, row_id: `f:${fileId}` }).onConflictDoNothing();
-  }
-  // Sever pairs before deleting their endpoints. Remaining relation fields stay visible,
-  // but their references to deleted records are removed as referential cleanup.
-  for (const page of pages)
-    await orm.delete(twoWayRelationsTable).where(or(eq(twoWayRelationsTable.left_page, page.id), eq(twoWayRelationsTable.right_page, page.id)));
-  for (const db of await orm
-    .select({ page_id: databasesTable.page_id, fields: databasesTable.fields })
-    .from(databasesTable)
-    .innerJoin(pagesTable, eq(pagesTable.id, databasesTable.page_id))
-    .where(eq(pagesTable.workspace_id, workspaceId))) {
-    if (ids.has(db.page_id)) continue;
-    const fields = (JSON.parse(db.fields) as Field[]).filter(
-      (field) => field.type === "relation" && ids.has(field.relationPage || ""),
-    );
-    if (!fields.length) continue;
-    for (const row of await orm.select({ id: rowsTable.id, cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.page_id, db.page_id))) {
-      const cells = JSON.parse(row.cells);
-      let changed = false;
-      for (const field of fields)
-        if (Array.isArray(cells[field.id]) && cells[field.id].length) {
-          cells[field.id] = [];
-          changed = true;
-        }
-      if (changed)
-        await orm
-          .update(rowsTable)
-          .set({ cells: JSON.stringify(cells), version: sql`${rowsTable.version} + 1`, updated_at: nowText() })
-          .where(eq(rowsTable.id, row.id));
-    }
-  }
-  for (const page of pages) {
-    await revokePage(page.id);
-    // What is left of the page's files (the ones still used moved above).
-    await orm
-      .insert(pendingFileDeletionsTable)
-      .select(orm.select({ id: filesTable.id }).from(filesTable).where(eq(filesTable.page_id, page.id)))
-      .onConflictDoNothing();
-    await orm
-      .delete(formSubmissionsTable)
-      .where(inArray(formSubmissionsTable.form_token, orm.select({ token: formsTable.token }).from(formsTable).where(eq(formsTable.page_id, page.id))));
-    await orm.delete(grantsTable).where(eq(grantsTable.resource_id, page.id));
-    await orm.update(pagesTable).set({ parent_id: null }).where(and(eq(pagesTable.parent_id, page.id), eq(pagesTable.workspace_id, workspaceId)));
-  }
-  // What does not go with the page by itself (no foreign key): search and AI
-  // entries, reminders, rules and logs naming the page or its records.
-  for (const page of pages) {
-    // Raw: table names from a list.
-    for (const table of ["automation_runs", "ticket_messages", "calendar_sync_items"])
-      await run(`DELETE FROM ${table} WHERE row_id IN (SELECT id FROM rows WHERE page_id=?)`, page.id);
-    for (const table of ["task_reminders", "ai_auto_dirty", "ai_embeddings", "offline_changes", "webhooks"])
-      await run(`DELETE FROM ${table} WHERE page_id=?`, page.id);
-    await orm.delete(aiAccessRulesTable).where(and(eq(aiAccessRulesTable.target_id, page.id), eq(aiAccessRulesTable.kind, "page")));
-    await orm.delete(aiBlocksTable).where(and(eq(aiBlocksTable.target_id, page.id), eq(aiBlocksTable.kind, "page")));
-    await orm.delete(inviteGrantsTable).where(eq(inviteGrantsTable.resource_id, page.id));
-    await orm.delete(timeRatesTable).where(and(eq(timeRatesTable.kind, "project"), eq(timeRatesTable.target_id, page.id)));
-    await orm.update(inboundMessagesTable).set({ page_id: null, row_id: null }).where(eq(inboundMessagesTable.page_id, page.id));
-  }
-  // The full-text index in one pass per batch (a scan, page_id is not indexed).
-  await removePages([...ids]);
-  for (const page of pages) await orm.delete(pagesTable).where(eq(pagesTable.id, page.id));
 }
 // A space in the trash with all its pages, for good. Inside a transaction.
 // With its sub-spaces (#818), the deepest first; one already gone is skipped.

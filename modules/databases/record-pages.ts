@@ -21,8 +21,9 @@ import { all, one, run } from "@/modules/platform/db";
 import { requireRecordParent } from "@/modules/record-access/record-parent";
 import { rowRole } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
-import { trashPageTree } from "@/modules/documents/page-trash";
-import { purgePages } from "@/modules/workspaces/workspace-lifecycle";
+import { trashPageTree } from "@/modules/documents/page-trash-tree";
+import { purgePages } from "@/modules/workspaces/page-purge";
+import { requireProtectedMovable } from "@/modules/page-locks/protected-move";
 import { claimTicketPrefix } from "@/modules/database-model/ticket-refs";
 import { applyMovePlan, moveForeignMeta } from "@/modules/documents/meta-scope-server";
 import { filterAsync } from "@/modules/shared/each-async";
@@ -93,7 +94,6 @@ export async function moveRecordSubPages(user: Identity, source: Page, target: P
     const ids = tree.map((p) => p.id);
     // Protected sub-pages (#950): only unlocked, only into a space with a
     // protection password.
-    const { requireProtectedMovable } = await import("@/modules/page-locks/protected-pages");
     await requireProtectedMovable(user, ids, target.space_id);
     const to = { workspaceId: target.workspace_id, spaceId: target.space_id };
     const foreign = await moveForeignMeta(ids, to);
@@ -109,7 +109,6 @@ export async function adoptRecordSubPages(user: Identity, database: Page, rowId:
   if (!tree.length) return;
   if (page.space_id !== database.space_id) {
     // Protected sub-pages (#950): as when the record moves.
-    const { requireProtectedMovable } = await import("@/modules/page-locks/protected-pages");
     await requireProtectedMovable(user, tree.map((p) => p.id), page.space_id);
     for (const p of tree) await run("UPDATE pages SET space_id=? WHERE id=?", page.space_id, p.id);
   }

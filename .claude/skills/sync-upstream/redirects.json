@@ -1950,17 +1950,6 @@
       ]
     },
     {
-      "from": "modules/workflows/store.ts",
-      "to": "modules/workflows/workflow-record.ts",
-      "names": [
-        "createWorkflowRecord",
-        "hashGraph"
-      ],
-      "importers": [
-        "modules/workflows/archive.ts"
-      ]
-    },
-    {
       "from": "modules/notifications/webhooks.ts",
       "to": "modules/notifications/webhook-emit.ts",
       "names": [
@@ -2334,7 +2323,8 @@
         "withSubspaces"
       ],
       "importers": [
-        "modules/ai/access-read.ts"
+        "modules/ai/access-read.ts",
+        "modules/workspaces/workspace-lifecycle.ts"
       ]
     },
     {
@@ -2368,6 +2358,93 @@
       ],
       "importers": [
         "modules/ai/journal-completed.ts"
+      ]
+    },
+    {
+      "from": "modules/workflows/store.ts",
+      "to": "modules/workflows/workflow-record.ts",
+      "names": [
+        "createWorkflowRecord",
+        "hashGraph"
+      ],
+      "importers": [
+        "modules/workflows/archive.ts",
+        "modules/workspaces/seed.ts"
+      ]
+    },
+    {
+      "from": "modules/publishing/record-share.ts",
+      "to": "modules/publishing/record-share-revoke.ts",
+      "names": [
+        "revokeRecordSharesOfPage",
+        "revokeRecordSharesOfRow"
+      ],
+      "importers": [
+        "modules/documents/page-trash-tree.ts",
+        "modules/workspaces/page-purge.ts"
+      ]
+    },
+    {
+      "from": "modules/workspaces/workspace-lifecycle.ts",
+      "to": "modules/workspaces/page-purge.ts",
+      "names": [
+        "purgePages"
+      ],
+      "importers": [
+        "modules/databases/record-pages.ts"
+      ]
+    },
+    {
+      "from": "modules/documents/page-trash.ts",
+      "to": "modules/documents/page-trash-tree.ts",
+      "names": [
+        "trashPageTree"
+      ],
+      "importers": [
+        "modules/databases/record-pages.ts"
+      ]
+    },
+    {
+      "from": "modules/workspaces/subspaces.ts",
+      "to": "modules/workspaces/subspace-empty.ts",
+      "names": [
+        "emptyIntoParent"
+      ],
+      "importers": [
+        "modules/workspaces/workspace-lifecycle.ts"
+      ]
+    },
+    {
+      "from": "modules/documents/page-tree.ts",
+      "to": "modules/workspaces/duplicate-pages.ts",
+      "names": [
+        "duplicatePages"
+      ],
+      "importers": [
+        "modules/workspaces/workspace-lifecycle.ts"
+      ]
+    },
+    {
+      "from": "modules/page-locks/protected-pages.ts",
+      "to": "modules/page-locks/protected-move.ts",
+      "names": [
+        "requireProtectedMovable",
+        "requireProtectionIn",
+        "spaceProtection"
+      ],
+      "importers": [
+        "modules/databases/record-pages.ts",
+        "modules/workspaces/subspace-empty.ts"
+      ]
+    },
+    {
+      "from": "modules/workflows/store.ts",
+      "to": "modules/workflows/workflow-exists.ts",
+      "names": [
+        "hasWorkflowRecord"
+      ],
+      "importers": [
+        "modules/documents/page-trash-tree.ts"
       ]
     }
   ],

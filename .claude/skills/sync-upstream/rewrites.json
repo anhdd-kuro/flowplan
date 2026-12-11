@@ -4110,7 +4110,7 @@
       "to": [
         "modules/page-locks/protected-pages.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); protected_at IS NOT NULL (partial index pages_protected) is the literal protectedPages() of page-locks-indexes.ts; requireProtectedMovable keeps the old row type by assertion (space_id string). Raw: spaceRow's and protectedLockInfo's SELECT * FROM spaces (read as a Space), requireReader's SELECT * FROM pages (read as a Page), the statements checkAttempt and attemptsAlert hand to refuseKeeping (text), TREE with markTreeDirty and reindexIfShielded (WITH RECURSIVE). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); protected_at IS NOT NULL (partial index pages_protected) is the literal protectedPages() of page-locks-indexes.ts; requireProtectedMovable keeps the old row type by assertion (space_id string). Raw: spaceRow's and protectedLockInfo's SELECT * FROM spaces (read as a Space), requireReader's SELECT * FROM pages (read as a Page), the statements checkAttempt and attemptsAlert hand to refuseKeeping (text), TREE with markTreeDirty and reindexIfShielded (WITH RECURSIVE). Port an upstream SQL change into the query; the column names are the SQL's. spaceProtection, requireProtectionIn and requireProtectedMovable are cut verbatim into modules/page-locks/protected-move.ts (redirects.json), which modules/databases/record-pages.ts and modules/workspaces/subspace-empty.ts import instead of loading this module; this module re-exports the three."
     },
     {
       "from": "modules/page-locks/page-lock-check.ts",
@@ -5079,7 +5079,7 @@
       "to": [
         "modules/workflows/store.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the draft's row lock is .for(\"update\"), the pause's row count is changes(), the upserts are onConflictDoNothing/onConflictDoUpdate with excluded.*. Kept raw: workflowState's SELECT * FROM workflow_versions and runDetail's SELECT * FROM workflow_steps (whole rows into the answer), every SELECT * FROM pages (Page to the permission checks), workflowRow's SELECT * FROM workflows, workflowVersion's SELECT * FROM workflow_versions (spread into the answer), runDetail's SELECT * FROM workflow_runs, and listRuns' filtered SELECT * FROM workflow_runs (built per query, LIKE … ESCAPE). hasWorkflowRecord is new (replaces two SELECT 1). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the draft's row lock is .for(\"update\"), the pause's row count is changes(), the upserts are onConflictDoNothing/onConflictDoUpdate with excluded.*. Kept raw: workflowState's SELECT * FROM workflow_versions and runDetail's SELECT * FROM workflow_steps (whole rows into the answer), every SELECT * FROM pages (Page to the permission checks), workflowRow's SELECT * FROM workflows, workflowVersion's SELECT * FROM workflow_versions (spread into the answer), runDetail's SELECT * FROM workflow_runs, and listRuns' filtered SELECT * FROM workflow_runs (built per query, LIKE … ESCAPE). hasWorkflowRecord is new (replaces two SELECT 1) and stands in modules/workflows/workflow-exists.ts (redirects.json), which modules/documents/page-trash-tree.ts imports instead of loading the store; this module re-exports it. Port an upstream SQL change into the query."
     },
     {
       "from": "modules/workflows/store.ts",
@@ -6304,7 +6304,7 @@
       "to": [
         "modules/publishing/record-share.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); sharesOf reads the columns it lists instead of SELECT *, record_share_fields is an upsert with excluded.fields. Raw: the whole-row reads of recordScope (record_shares, pages, rows), readableRelationTarget (pages) and recordFile (files). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); sharesOf reads the columns it lists instead of SELECT *, record_share_fields is an upsert with excluded.fields. Raw: the whole-row reads of recordScope (record_shares, pages, rows), readableRelationTarget (pages) and recordFile (files). Port an upstream SQL change into the query; the column names are the SQL's. revokeRecordSharesOfPage and revokeRecordSharesOfRow are cut verbatim into modules/publishing/record-share-revoke.ts (redirects.json); record-share.ts re-exports them."
     },
     {
       "from": "modules/publishing/share-canvas.ts",
@@ -7404,7 +7404,7 @@
       "to": [
         "modules/workspaces/subspaces.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); spaceProperty() and setParent() (new) are the repeated page_property_defs check and parent_id/version update. Raw: every SELECT * FROM spaces and pages (read as Spaces and Pages; storedDescendants' sql.jsonValues() list). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); spaceProperty() and setParent() (new) are the repeated page_property_defs check and parent_id/version update. Raw: every SELECT * FROM spaces and pages (read as Spaces and Pages; storedDescendants' sql.jsonValues() list). Port an upstream SQL change into the query; the column names are the SQL's. emptyIntoParent is cut verbatim into modules/workspaces/subspace-empty.ts and storedDescendants into modules/workspaces/subspace-descendants.ts (redirects.json); subspaces.ts re-exports both and imports storedDescendants back for its own walks. emptyIntoParent's protected-pages check reads requireProtectedMovable from modules/page-locks/protected-move.ts."
     },
     {
       "from": "modules/workspaces/subspaces.ts",
@@ -7492,7 +7492,7 @@
       "to": [
         "modules/workspaces/seed.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); setIcon() and setHtml() (new) are the repeated icon and html updates; parent_id IS NOT DISTINCT FROM is an sql fragment. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); setIcon() and setHtml() (new) are the repeated icon and html updates; parent_id IS NOT DISTINCT FROM is an sql fragment. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's. createPage reads createWorkflowRecord from modules/workflows/workflow-record.ts directly (redirects.json), not through the workflow store."
     },
     {
       "from": "modules/workspaces/sample-space.ts",
@@ -7535,7 +7535,7 @@
       "to": [
         "modules/workspaces/workspace-lifecycle.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (space_trash_pages in modules/workspaces/db-schema, the others in modules/platform/db-schema); pagesOf(), spacesOf() and bumped() (new) are the id lists of a workspace and the version+1 of a space; resource_id IN (pages UNION spaces) is two IN lists joined by OR; the INSERT … SELECT of pending_file_deletions and space_trash_pages are insert().select(); purgePages' database read selects page_id and fields only. Raw: every SELECT * FROM spaces and pages (read as Spaces and Pages), and the deletes over table names from a list (purgePages, removeFromWorkspace). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (space_trash_pages in modules/workspaces/db-schema, the others in modules/platform/db-schema); pagesOf(), spacesOf() and bumped() (new) are the id lists of a workspace and the version+1 of a space; resource_id IN (pages UNION spaces) is two IN lists joined by OR; the INSERT … SELECT of pending_file_deletions and space_trash_pages are insert().select(); purgePages' database read selects page_id and fields only. Raw: every SELECT * FROM spaces and pages (read as Spaces and Pages), and the deletes over table names from a list (purgePages, removeFromWorkspace). Port an upstream SQL change into the query; the column names are the SQL's. revokePage and purgePages are cut verbatim into modules/workspaces/page-purge.ts (redirects.json); workspace-lifecycle.ts imports purgePages back, re-exports it and uses revokePage for trashSpace, and no longer imports storedDescendants or emptyIntoParent from ./subspaces.ts but from ./subspace-descendants.ts and ./subspace-empty.ts. duplicateSpace copies its pages through the registration in modules/workspaces/duplicate-pages.ts (modules/documents/page-tree.ts registers duplicatePages there; redirects.json), so the lifecycle need not import page-tree."
     },
     {
       "from": "app/globals.css",
@@ -10200,7 +10200,7 @@
       "to": [
         "modules/documents/page-trash.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: the WITH RECURSIVE sub-tree read in trashPageTree. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: the WITH RECURSIVE sub-tree read in trashPageTree. Port an upstream SQL change into the query; the column names are the SQL's. trashPageTree is cut verbatim into modules/documents/page-trash-tree.ts (redirects.json), which pauses workflow pages through pauseWorkflow of modules/workflows/run-control.ts (the store's trashWorkflows loop, whose hasWorkflowRecord check stands in modules/workflows/workflow-exists.ts, loaded with import() as before) instead of loading the workflow store; page-trash.ts re-exports trashPageTree."
     },
     {
       "from": "modules/documents/version-history.ts",
@@ -10369,7 +10369,7 @@
       "to": [
         "modules/documents/page-tree.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: the WITH RECURSIVE tree of duplicatePageTree and SELECT * FROM rows in duplicatePages (copied by column). Port an upstream SQL change into the query; the column names are the SQL's. duplicatePages and placeCopies run pageFileIds, pageFiles, documentHtml, setDocument and setPosition, prepared once with placeholders (a hot path, #675)."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: the WITH RECURSIVE tree of duplicatePageTree and SELECT * FROM rows in duplicatePages (copied by column). Port an upstream SQL change into the query; the column names are the SQL's. duplicatePages and placeCopies run pageFileIds, pageFiles, documentHtml, setDocument and setPosition, prepared once with placeholders (a hot path, #675). duplicatePages also registers itself in modules/workspaces/duplicate-pages.ts (redirects.json) for duplicateSpace (modules/workspaces/workspace-lifecycle.ts); page-tree.ts keeps the implementation."
     },
     {
       "from": "modules/documents/query-block-server.ts",
@@ -17556,7 +17556,7 @@
       "names": [
         "pauseWorkflow"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the draft's row lock is .for(\"update\"), the pause's row count is changes(), the upserts are onConflictDoNothing/onConflictDoUpdate with excluded.*. Kept raw: workflowState's SELECT * FROM workflow_versions and runDetail's SELECT * FROM workflow_steps (whole rows into the answer), every SELECT * FROM pages (Page to the permission checks), workflowRow's SELECT * FROM workflows, workflowVersion's SELECT * FROM workflow_versions (spread into the answer), runDetail's SELECT * FROM workflow_runs, and listRuns' filtered SELECT * FROM workflow_runs (built per query, LIKE … ESCAPE). hasWorkflowRecord is new (replaces two SELECT 1). Port an upstream SQL change into the query. Workflow untangle moved these declarations to run-control.ts."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the draft's row lock is .for(\"update\"), the pause's row count is changes(), the upserts are onConflictDoNothing/onConflictDoUpdate with excluded.*. Kept raw: workflowState's SELECT * FROM workflow_versions and runDetail's SELECT * FROM workflow_steps (whole rows into the answer), every SELECT * FROM pages (Page to the permission checks), workflowRow's SELECT * FROM workflows, workflowVersion's SELECT * FROM workflow_versions (spread into the answer), runDetail's SELECT * FROM workflow_runs, and listRuns' filtered SELECT * FROM workflow_runs (built per query, LIKE … ESCAPE). hasWorkflowRecord is new (replaces two SELECT 1) and stands in modules/workflows/workflow-exists.ts (redirects.json), which modules/documents/page-trash-tree.ts imports instead of loading the store; this module re-exports it. Port an upstream SQL change into the query. Workflow untangle moved these declarations to run-control.ts."
     },
     {
       "from": "modules/workflows/inline.ts",

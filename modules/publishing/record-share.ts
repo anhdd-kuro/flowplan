@@ -579,19 +579,7 @@ export async function recordShareCommand(user: Identity, action: string, raw: un
 
 // ---- Ending access along with the record or its database ----
 
-// The database page is deleted or leaves the workspace: every record share
-// in it ends (like the page's own links, modules/workspaces/workspace-lifecycle.ts).
-export async function revokeRecordSharesOfPage(pageId: string) {
-  const tokens = (await orm.select({ token: recordSharesTable.token }).from(recordSharesTable).where(eq(recordSharesTable.page_id, pageId))).map((s) => s.token);
-  if (!tokens.length) return;
-  await dropLiveProjections(tokens);
-  await orm.delete(recordSharesTable).where(eq(recordSharesTable.page_id, pageId));
-}
-// A record moves to another database: its shares end (the foreign key
-// removes them when it is deleted).
-export async function revokeRecordSharesOfRow(rowId: string) {
-  const tokens = (await orm.select({ token: recordSharesTable.token }).from(recordSharesTable).where(eq(recordSharesTable.row_id, rowId))).map((s) => s.token);
-  if (!tokens.length) return;
-  await dropLiveProjections(tokens);
-  await orm.delete(recordSharesTable).where(eq(recordSharesTable.row_id, rowId));
-}
+// The revoke functions live in ./record-share-revoke.ts (cut out so that
+// deleting a page need not load this module); re-exported for the callers
+// that already read them here.
+export { revokeRecordSharesOfPage, revokeRecordSharesOfRow } from "./record-share-revoke";
