@@ -28,7 +28,7 @@ import { isTagField } from "@/modules/shared/tag-field";
 import { pageTagNames } from "@/modules/documents/page-properties-server";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { taskRecordContexts } from "@/modules/tasks/task-record-context";
-import { clip, pageAccess, untitled, type Access } from "./mobile-widgets";
+import { clip, pageAccess, untitled, type Access } from "./widget-page-access";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
 export const MAX_TAGS = 3;

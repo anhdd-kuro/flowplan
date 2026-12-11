@@ -2649,6 +2649,74 @@
       "importers": [
         "modules/import-export/space-git-export.ts"
       ]
+    },
+    {
+      "from": "modules/chat/chat-files.ts",
+      "to": "modules/chat/chat-file-read.ts",
+      "names": [
+        "readableChatFile"
+      ],
+      "importers": [
+        "modules/files/file-access.ts"
+      ]
+    },
+    {
+      "from": "modules/workspaces/seed.ts",
+      "to": "modules/workspaces/page-create.ts",
+      "names": [
+        "createPage",
+        "databaseSetup",
+        "defaultFields",
+        "defaultViews",
+        "flashcardsSetup",
+        "databaseKinds",
+        "DatabaseKind"
+      ],
+      "importers": [
+        "modules/documents/page-tree.ts",
+        "modules/workflows/store.ts"
+      ]
+    },
+    {
+      "from": "modules/mobile/mobile-widgets.ts",
+      "to": "modules/mobile/widget-page-access.ts",
+      "names": [
+        "clip",
+        "untitled",
+        "spaceInfo",
+        "pageAccess",
+        "Access"
+      ],
+      "importers": [
+        "modules/mobile/widget-task-context.ts"
+      ]
+    },
+    {
+      "from": "modules/notebooks/notebook.ts",
+      "to": "modules/notebooks/notebook-sheet-store.ts",
+      "names": [
+        "createNotebook",
+        "insertSheet",
+        "notebookOutline",
+        "notebookPaper",
+        "notebookSheets",
+        "order",
+        "parseBackground",
+        "placeSheets",
+        "remapLinks",
+        "remapOutline",
+        "sheetPlace",
+        "writeOrder",
+        "writeOutline",
+        "withPaperFiles",
+        "writeSheetMeta",
+        "NotebookBackground",
+        "NotebookSheet",
+        "SheetPlace"
+      ],
+      "importers": [
+        "modules/notebooks/notebook-organize.ts"
+      ]
     }
   ],
   "packages": [
