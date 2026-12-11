@@ -79,7 +79,7 @@ export async function aiRuleView(user: Identity, raw: unknown, now = Date.now())
     effectiveModel: ModelPolicy | null = null;
   const names = new Map<string, string>();
   if (scope === "user") {
-    const { adminUserIds } = await import("@/modules/auth/auth");
+    const { adminUserIds } = await import("@/modules/auth/admin-users");
     const who = await quotaPerson({ id, isAdmin: (await adminUserIds()).includes(id) });
     people = [id];
     inheritedQuota = personalLimits(
@@ -293,7 +293,7 @@ export async function adminQuotaView(period: QuotaPeriod = "month", now = Date.n
     .where(and(eq(u.disabled, 0), isNull(u.demo_until), not(like(u.subject, "deleted:%"))))
     .orderBy(asc(u.name))
     .limit(5000);
-  const { adminUserIds } = await import("@/modules/auth/auth");
+  const { adminUserIds } = await import("@/modules/auth/admin-users");
   const admins = new Set(await adminUserIds());
   const groupsOf = await allGroupKeys();
   const full = new Set((await orm.selectDistinct({ user_id: membersTable.user_id }).from(membersTable).where(notGuest())).map((r) => r.user_id));

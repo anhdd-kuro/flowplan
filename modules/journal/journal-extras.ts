@@ -39,97 +39,24 @@ import {
 import { Temporal, validZone } from "@/modules/shared/date-values";
 import { safeFetch } from "@/modules/platform/safe-fetch";
 import type { Field, Identity, Page, Row, View } from "@/modules/shared/types";
-import { DEFAULT_SIDEBAR_MODE, SIDEBAR_MODES, sidebarMode, type SidebarMode } from "@/modules/shared/journal-nav";
-import { DAY_TITLE_FORMATS, MAX_DAY_TITLE_PATTERN, type DayTitleFormat } from "./journal-title";
+import { DEFAULT_SIDEBAR_MODE, sidebarMode, type SidebarMode } from "@/modules/shared/journal-nav";
+import { type DayTitleFormat } from "./journal-title";
 import { dropLiveProjections } from "@/modules/document-model/shared-live";
 import { JOURNAL_TREE } from "@/modules/page-locks/lock-descendants";
 import { journalLocked, settingsRow } from "@/modules/page-locks/page-locks";
+import { defaultTrackers, journalOptionsSchema, journalSettings, trackerSchema, type JournalOptions, type Tracker } from "./journal-settings";
+// The trackers and options of a journal and how they are read
+// (./journal-settings.ts), re-exported for the callers that take them
+// from here.
+export { defaultTrackers, journalOptionsSchema, journalSettings, trackerSchema, type JournalOptions, type Tracker };
 
 let cachedSchema: Awaited<ReturnType<typeof documentSchema>> | undefined;
 const schema = () => (cachedSchema ??= documentSchema());
 
-export const trackerSchema = z.object({
-  id: z.string().regex(/^[a-z0-9-]{1,40}$/),
-  name: z.string().trim().min(1).max(40),
-  // mood: 1–5 faces; scale: 1–5 points; number: a value with unit; check: yes/no
-  kind: z.enum(["mood", "scale", "number", "check"]),
-  unit: z.string().trim().max(12).optional(),
-});
-export type Tracker = z.infer<typeof trackerSchema>;
-// The default tracker, named in the language of the request (#308).
-export const defaultTrackers = (): Tracker[] => [{ id: "mood", name: ct("Stimmung", "Mood"), kind: "mood" }];
-// The default tracker as stored before #308 – German whatever the language;
-// shown in the reader's language until someone renames it.
-const localizedTracker = (tracker: Tracker): Tracker =>
-  tracker.id === "mood" && tracker.kind === "mood" && tracker.name === "Stimmung" ? { ...tracker, name: ct("Stimmung", "Mood") } : tracker;
 export const TEMPLATE_LIMIT = 50_000;
 
-// What the bar above each day shows.
-export const journalOptionsSchema = z.object({
-  place: z.boolean().default(true),
-  events: z.boolean().default(true),
-  // "An diesem Tag erledigt" below each day (modules/journal/journal-completed.ts).
-  completed: z.boolean().default(true),
-  // "Tage mit erledigten Aufgaben behalten" (#547): a day that holds nothing
-  // of its own but its "An diesem Tag erledigt" list stays (a log of done
-  // work, #169). Off: such a day counts as empty (modules/journal/journal-days.ts
-  // emptyJournalDay), for the automatic tidying and "Leere Tage suchen".
-  keepCompleted: z.boolean().default(false),
-  // "Seite des Tages anlegen": when the day starts (auto) or with the first
-  // keystroke, ticked task, tracker value or file (write; modules/journal/journal-days.ts).
-  create: z.enum(["auto", "write"]).default("auto"),
-  // How the days appear in the page tree (modules/shared/journal-nav.ts).
-  sidebar: z.enum(SIDEBAR_MODES).default(DEFAULT_SIDEBAR_MODE),
-  // "Übernommene Aufgaben" (#247): where the open tasks of the day before go
-  // in a new day – at the top, after the template, or directly below the
-  // template's heading `carriedHeading` (after the template without it).
-  carried: z.enum(["top", "end", "heading"]).default("top"),
-  carriedHeading: z.string().trim().max(200).default(""),
-  // "Offene Aufgaben" (#469): the open tasks of the day before move to the
-  // new day (move, the default) or are copied there, the originals staying
-  // on their day marked as carried over (copy; modules/journal/journal.ts).
-  carry: z.enum(["move", "copy"]).default("move"),
-  // "Titel des Tages" (#560, #571): the automatic title of new days, a
-  // preset or the custom pattern `dayTitleCustom` (modules/journal/journal-title.ts).
-  // Existing days keep theirs. The pattern stays stored when another form
-  // is picked, so its days still count as untouched.
-  dayTitleFormat: z.enum(DAY_TITLE_FORMATS).default("long"),
-  dayTitleCustom: z.string().trim().max(MAX_DAY_TITLE_PATTERN).default(""),
-  // "Termine aus" (#830): the sources the day's appointments leave out –
-  // database ids and EVENTS_ICS for the journal's iCal calendar. The
-  // excluded ones are stored, so a database created later counts at once.
-  eventsOff: z.array(z.string().min(1).max(80)).max(1000).default([]),
-  // A database's date property chosen for its appointments when it has
-  // several (database id → field id); without one the rule of
-  // eventSchedule applies (calendar view, timeline view, first date).
-  eventDates: z
-    .record(z.string().min(1).max(80), z.string().min(1).max(80))
-    .refine((value) => Object.keys(value).length <= 1000)
-    .default({}),
-});
 // The id of the journal's iCal calendar in `eventsOff`.
 export const EVENTS_ICS = "ics";
-export type JournalOptions = z.infer<typeof journalOptionsSchema>;
-export async function journalSettings(journalId: string) {
-  const row = await settingsRow(journalId);
-  let trackers = defaultTrackers();
-  try {
-    if (row) trackers = z.array(trackerSchema).parse(JSON.parse(row.trackers)).map(localizedTracker);
-  } catch {}
-  let options: JournalOptions;
-  try {
-    options = journalOptionsSchema.parse(JSON.parse(row?.options || "{}"));
-  } catch {
-    options = journalOptionsSchema.parse({});
-  }
-  return {
-    template: row?.template || "",
-    trackers,
-    locked: !!row?.lock_hash,
-    icsUrl: row?.ics_url || "",
-    options,
-  };
-}
 export async function setJournalOptions(journal: Page, input: unknown) {
   await ensureSettings(journal.id);
   const options = journalOptionsSchema.parse({ ...(await journalSettings(journal.id)).options, ...(input as object) });

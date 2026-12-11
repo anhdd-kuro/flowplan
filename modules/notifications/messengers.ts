@@ -44,7 +44,7 @@ import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { messengerSettingsTable } from "./db-schema/messenger-settings";
 import { telegramLinksTable } from "./db-schema/telegram-links";
-import { adminUserIds } from "@/modules/auth/auth";
+import { adminUserIds } from "@/modules/auth/admin-users";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { pickLocale, translate, type Locale } from "@/modules/i18n/i18n";

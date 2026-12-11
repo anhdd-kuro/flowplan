@@ -15,7 +15,7 @@ import { AI_DEFAULTS, AI_FEATURE_IDS, AI_PROVIDER_KINDS, AI_REASON_TEXT, DEVICE_
 import { aiDeviceExcludedPages, aiExcludedPages } from "./access";
 import type { AiConfig } from "./providers";
 import { featureAllowed, instanceAiSettings, instanceKey, normalizeUrl, userAiSettings, userAllowedByPolicy, userKey, type AiProviderSettings } from "./settings";
-import { checkAiUrl } from "./transport";
+import { checkAiUrl } from "./ai-url";
 import { privateAddress } from "@/modules/platform/safe-fetch";
 import { isIP } from "node:net";
 import { mapAsync } from "@/modules/shared/each-async";

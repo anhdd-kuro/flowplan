@@ -29,7 +29,7 @@ import { ldapAccountsTable } from "@/modules/platform/db-schema/ldap-accounts";
 import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
 import { sessionsTable } from "@/modules/platform/db-schema/sessions";
 import { usersTable } from "@/modules/platform/db-schema/users";
-import { adminGroup } from "./auth";
+import { adminGroup } from "./admin-users";
 import { HttpError } from "@/modules/platform/http-error";
 import { addressKey } from "@/modules/platform/client-address";
 import { beginAttempt, clearFailures, localLoginEnabled, passwordLogin, slowDown } from "./local-auth";

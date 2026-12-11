@@ -9,7 +9,7 @@
 import { desc, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { ssoGroupReportsTable } from "./db-schema/sso-group-reports";
-import { adminGroup } from "./auth";
+import { adminGroup } from "./admin-users";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 

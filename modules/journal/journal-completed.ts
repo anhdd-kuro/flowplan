@@ -34,7 +34,7 @@ import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { taskDoneLogTable } from "@/modules/platform/db-schema/task-done-log";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { journalSettings } from "./journal-extras";
+import { journalSettings } from "./journal-settings";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { dayOrDraft } from "@/modules/journal/journal-day-state";
 import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";

@@ -118,7 +118,7 @@ const OPENED_ACCESS = /^(allowSignup|publicDemo|inviteLinks|admin\.emergency) on
 // when recorded – they were an admin at that moment) or by another admin.
 async function adminTwoFactorOff(e: SecurityEvent, account: string | null, marked: boolean) {
   if (!account) return;
-  const { adminUserIds } = await import("./auth");
+  const { adminUserIds } = await import("./admin-users");
   if (!marked && !(await adminUserIds()).includes(account)) return;
   // The incident is the admin account's (its steps end its sessions), also
   // when another admin reset it.
@@ -204,7 +204,7 @@ async function newDevice(e: SecurityEvent) {
   });
   const { securityEvent } = await import("./security-events");
   securityEvent("login.new_device", { actorId: e.actorId, detail: where, address: "", at: e.at });
-  const { adminUserIds } = await import("./auth");
+  const { adminUserIds } = await import("./admin-users");
   if ((await adminUserIds()).includes(e.actorId!)) await openIncident("admin_new_device", `${e.actorId}:${e.device}`, e, where);
   else void dispatch();
 }
@@ -277,7 +277,7 @@ function mayReport(now: number) {
 async function report(incident: string, rule: SecurityRule, detail: string, now: number) {
   if (!mayReport(now)) return;
   try {
-    const { adminUserIds } = await import("./auth");
+    const { adminUserIds } = await import("./admin-users");
     const { incidentThreshold } = await import("@/modules/notifications/notification-prefs");
     const { incidentPasses } = await import("@/modules/platform/notification-kinds");
     const { de: title, severity } = securityRules[rule];

@@ -23,7 +23,7 @@ import { recoveryCodesTable } from "@/modules/auth/db-schema/recovery-codes";
 import { userTotpTable } from "@/modules/auth/db-schema/user-totp";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { securityEvent } from "./security-events";
-import { adminUserIds } from "./auth";
+import { adminUserIds } from "./admin-users";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { addressKey } from "@/modules/platform/client-address";
