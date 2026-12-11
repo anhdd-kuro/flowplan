@@ -9455,12 +9455,14 @@
       "from": "modules/auth/my-sessions.ts",
       "names": [
         "mySessions",
-        "endMySessions"
+        "endMySessions",
+        "publicId"
       ],
       "to": [
-        "modules/auth/my-sessions.ts"
+        "modules/auth/my-sessions.ts",
+        "modules/auth/auth.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. publicId is sessionPublicId in modules/auth/auth.ts, shared with my-security's sessionId so both listings name a session the same way."
     },
     {
       "from": "modules/auth/desktop-sign-in.ts",
@@ -9499,12 +9501,14 @@
     {
       "from": "modules/auth/my-security.ts",
       "names": [
-        "mySecurity"
+        "mySecurity",
+        "sessionId"
       ],
       "to": [
-        "modules/auth/my-security.ts"
+        "modules/auth/my-security.ts",
+        "modules/auth/auth.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. sessionId is sessionPublicId in modules/auth/auth.ts, shared with my-sessions' publicId so both listings name a session the same way."
     },
     {
       "from": "modules/auth/avatars.ts",

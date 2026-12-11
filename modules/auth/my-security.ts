@@ -4,7 +4,6 @@
 // people with access to one's pages), the HTML files whose scripts always
 // run for one (#425, added by the route: RememberedHtmlFile) and the latest sign-ins and
 // changes of the account (modules/auth/security-events.ts).
-import { createHash } from "node:crypto";
 import { and, asc, count as countRows, desc, eq, gt, gte, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { apiTokensTable } from "@/modules/platform/db-schema/api-tokens";
@@ -19,7 +18,7 @@ import { sessionsTable } from "@/modules/platform/db-schema/sessions";
 import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
-import { hash } from "./auth";
+import { hash, sessionPublicId } from "./auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { isLocalAccount } from "./local-auth";
 import { isLdapAccount } from "./ldap-auth";
@@ -42,8 +41,6 @@ export type SecurityCheck = {
 
 // The kinds of security events the page lists.
 const ACTIVITY_KINDS = ['login.success','login.failure','login.refused','login.new_device','session.revoked','account.password','account.password_reset','account.passkey_added','account.passkey_removed','account.passkey_app_link','account.passkey_app_link_used','account.2fa_on','account.2fa_off','account.token_created','account.token_revoked','account.messenger_added','account.messenger_removed','account.email_change_requested','account.email_change_cancelled','account.email_changed','account.reactivated','admin.granted','admin.revoked','share.public','data.export'];
-
-const sessionId = (tokenHash: string) => createHash("sha256").update(`session:${tokenHash}`).digest("hex").slice(0, 20);
 
 export async function mySecurity(user: Identity, currentToken: string | undefined, now = Date.now()) {
   if (user.apiScope) throw new HttpError(403, "Mit einem API-Token nicht möglich.");
@@ -193,7 +190,7 @@ export async function mySecurity(user: Identity, currentToken: string | undefine
     checks,
     sessions: {
       count: sessions.length,
-      stale: stale.map((s) => ({ id: sessionId(s.token), device: deviceLabel(s.agent || ""), lastSeen: s.last_seen ?? s.created_at })),
+      stale: stale.map((s) => ({ id: sessionPublicId(s.token), device: deviceLabel(s.agent || ""), lastSeen: s.last_seen ?? s.created_at })),
     },
     tokens: tokens.map((t) => ({
       id: t.id,

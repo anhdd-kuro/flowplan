@@ -1,20 +1,15 @@
 // The signed-in person's own sessions ("devices"), to see where they are
 // signed in and to sign out a single device or all others.
-import { createHash } from "node:crypto";
 import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { mobileDevicesTable } from "@/modules/platform/db-schema/mobile-devices";
 import { sessionsTable } from "@/modules/platform/db-schema/sessions";
 import { securityEvent } from "./security-events";
-import { hash } from "./auth";
+import { hash, sessionPublicId } from "./auth";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
 import { deviceName } from "./device-name";
 export { deviceName };
-
-// A short public id for a session: derived from the stored token hash, so it
-// can neither sign in nor be turned back into the hash.
-const publicId = (tokenHash: string) => createHash("sha256").update(`session:${tokenHash}`).digest("hex").slice(0, 20);
 
 export async function mySessions(user: Identity, currentToken: string | undefined) {
   const current = currentToken ? hash(currentToken) : "";
@@ -34,7 +29,7 @@ export async function mySessions(user: Identity, currentToken: string | undefine
     .where(and(eq(t.user_id, user.id), gt(t.expires, Date.now())))
     .orderBy(desc(sql`coalesce(${t.last_seen}, ${t.created_at}, 0)`));
   return rows.map((s) => ({
-    id: publicId(s.token),
+    id: sessionPublicId(s.token),
     current: s.token === current,
     ...deviceName(s.agent),
     createdAt: s.created_at,
@@ -54,7 +49,7 @@ export async function endMySessions(user: Identity, currentToken: string | undef
   const t = sessionsTable;
   const sessions = await orm.select({ token: t.token }).from(t).where(eq(t.user_id, user.id));
   const ended = sessions.filter((s) =>
-    target.others === true ? s.token !== current : typeof target.id === "string" && publicId(s.token) === target.id,
+    target.others === true ? s.token !== current : typeof target.id === "string" && sessionPublicId(s.token) === target.id,
   );
   if (!ended.length && target.others !== true) throw new HttpError(404, "Diese Sitzung gibt es nicht mehr.");
   for (const s of ended) await orm.delete(t).where(and(eq(t.token, s.token), eq(t.user_id, user.id)));

@@ -140,6 +140,12 @@ export async function identityFromToken(token: string, requestHeaders?: Headers)
 export function sessionUnlockKey(sessionHash: string) {
   return createHash("sha256").update(`space-unlock:${sessionHash}`).digest("base64url");
 }
+// The public id of a session in the person's own listings (the devices list
+// and the security check): derived from the stored token hash, so it can
+// neither sign in nor be turned back into the hash. Both listings share it,
+// so an id from one names the same session in the other.
+export const sessionPublicId = (tokenHash: string) =>
+  createHash("sha256").update(`session:${tokenHash}`).digest("hex").slice(0, 20);
 export async function currentUser() {
   const user = await currentIdentity();
   // The caller's role only, for the error details (modules/platform/request-context.ts).
