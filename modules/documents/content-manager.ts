@@ -20,7 +20,7 @@ import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, memberRole, pageRole, workspaceRoles } from "@/modules/workspaces/permissions";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
-import { canManageSpace } from "@/modules/workspaces/workspace-lifecycle";
+import { canManageSpace } from "@/modules/workspaces/space-manage";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 
 export const CONTENT_FILTERS = ["stale", "unowned", "overdue", "archived"] as const;

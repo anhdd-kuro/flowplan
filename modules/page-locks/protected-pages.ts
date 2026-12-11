@@ -94,12 +94,12 @@ function checkPassword(stored: string, password: string) {
 const workspaceOwner = async (user: Identity, workspaceId: string) =>
   (await memberRole(user, workspaceId)) === "owner" && !(await isGuest(user, workspaceId));
 // Sets, changes and removes the password: who manages the space (its owner,
-// owners of spaces above it, workspace owners – modules/workspaces/workspace-lifecycle.ts).
+// owners of spaces above it, workspace owners – modules/workspaces/space-manage.ts).
 export async function mayManageProtection(user: Identity, space: Space) {
   if (user.apiScope) return false;
-  // Loaded when needed: modules/workspaces/workspace-lifecycle.ts reaches this module
-  // again through its imports.
-  const { canManageSpace } = await import("@/modules/workspaces/workspace-lifecycle");
+  // Loaded when needed, as before: the manage check
+  // (modules/workspaces/space-manage.ts) is not loaded with this module.
+  const { canManageSpace } = await import("@/modules/workspaces/space-manage");
   return await canManageSpace(user, space);
 }
 // Removes a password nobody knows any more (a reset): workspace owners,

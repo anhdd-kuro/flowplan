@@ -230,8 +230,8 @@ export async function spaceAccess(user: Identity, b: Record<string, unknown>): P
   const s = await one<Space>("SELECT * FROM spaces WHERE id=?", z.uuid().parse(b.spaceId));
   if (!s) throw new HttpError(404, "Bereich nicht gefunden.");
   // A sub-space's own access (#818): also who manages it (as grant.set).
-  // Loaded when needed (modules/workspaces/workspace-lifecycle.ts reaches this module).
-  if (s.parent_id && (await (await import("./workspace-lifecycle")).canManageSpace(user, s))) await requireMember(user, s.workspace_id, "editor");
+  // Loaded when needed (modules/workspaces/space-manage.ts).
+  if (s.parent_id && (await (await import("./space-manage")).canManageSpace(user, s))) await requireMember(user, s.workspace_id, "editor");
   else await requireMember(user, s.workspace_id, "owner");
   const gr = grantsTable;
   const grants = (await orm

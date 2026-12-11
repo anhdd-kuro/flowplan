@@ -1683,6 +1683,20 @@
         "storeSettings",
         "stampAutomation"
       ]
+    },
+    {
+      "from": "modules/workspaces/workspace-lifecycle.ts",
+      "to": "modules/workspaces/space-manage.ts",
+      "names": [
+        "canManageSpace"
+      ]
+    },
+    {
+      "from": "modules/workspaces/subspaces.ts",
+      "to": "modules/workspaces/space-manage.ts",
+      "names": [
+        "storedAncestors"
+      ]
     }
   ],
   "packages": [

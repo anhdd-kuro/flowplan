@@ -36,7 +36,10 @@ import { requireProtectedMovable } from "@/modules/page-locks/protected-pages";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { isComputedProperty } from "@/modules/document-model/page-properties";
 import { CARD_DATES, MAX_CARD_PROPERTIES, OVERVIEWS, SUBSPACE_DEPTH, cardFieldsOf, pinnedIds, type CardFields } from "./subspace-tree";
+import { storedAncestors } from "./space-manage";
 import type { Identity, Page, Space } from "@/modules/shared/types";
+
+export { storedAncestors };
 
 const uuid = z.string().uuid();
 const json = (list: string[]) => JSON.stringify(list);
@@ -48,20 +51,6 @@ const spaceProperty = async (propertyId: string, space: Pick<Space, "id" | "work
 };
 // A space's parent set, its version counted up.
 const setParent = (parentId: string | null) => ({ parent_id: parentId, version: q`${spacesTable.version} + 1` });
-
-// The spaces above `space`, nearest first (at most a few).
-export async function storedAncestors(space: Pick<Space, "id" | "parent_id">): Promise<Space[]> {
-  const out: Space[] = [];
-  const seen = new Set([space.id]);
-  for (let parentId = space.parent_id; parentId && !seen.has(parentId) && out.length <= SUBSPACE_DEPTH + 2; ) {
-    const parent = await one<Space>("SELECT * FROM spaces WHERE id=?", parentId);
-    if (!parent) break;
-    seen.add(parent.id);
-    out.push(parent);
-    parentId = parent.parent_id;
-  }
-  return out;
-}
 
 // Every sub-space below `spaceId`, trash included, children first.
 export async function storedDescendants(spaceId: string): Promise<Space[]> {

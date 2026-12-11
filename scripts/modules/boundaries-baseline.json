@@ -153,7 +153,7 @@
     "modules/auth/e2ee-markdown.ts -> modules/document-model/task-status.ts",
     "modules/auth/e2ee-server.ts -> modules/document-model/document-live.ts",
     "modules/auth/e2ee-server.ts -> modules/workspaces/permissions.ts",
-    "modules/auth/e2ee-server.ts -> modules/workspaces/workspace-lifecycle.ts",
+    "modules/auth/e2ee-server.ts -> modules/workspaces/space-manage.ts",
     "modules/auth/email-change.ts -> modules/notifications/mail.ts",
     "modules/auth/emergency-access.ts -> modules/import-export/markdown-export.ts",
     "modules/auth/emergency-access.ts -> modules/notifications/mail.ts",

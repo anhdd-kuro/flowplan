@@ -34,7 +34,7 @@ import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { memberRole, pageRole, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { canSharePage } from "@/modules/workspaces/page-share";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
-import { canManageSpace } from "@/modules/workspaces/workspace-lifecycle";
+import { canManageSpace } from "@/modules/workspaces/space-manage";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 import { assertSettingsCaller, userAiSettings } from "./settings";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";
