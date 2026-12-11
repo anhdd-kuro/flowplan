@@ -1693,6 +1693,7 @@
 @source "../../settings/ui/admin/monitoring-restarts.tsx";
 @source "../../settings/ui/admin/monitoring-errors.tsx";
 @source "../../settings/ui/admin/error-issue-dialog.tsx";
+@source "../../settings/ui/admin/monitoring-security.tsx";
 @source "../../settings/ui/admin/monitoring-disclosure.ts";
 @theme inline reference {
   --color-monitoring-stack: color-mix(in srgb, var(--bg) 96%, var(--text));
