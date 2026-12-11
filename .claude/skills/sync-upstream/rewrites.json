@@ -16881,6 +16881,26 @@
         "modules/settings/ui/admin/monitoring-kpis.tsx"
       ],
       "note": "Tailwind: the five overview key figures own their grid, links, labels, values, trends, warning meter and delta tones. The 340px container rule still applies to the shared health list."
+    },
+    {
+      "from": "modules/settings/ui/admin/monitoring-usage.tsx",
+      "names": [
+        "Traffic"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-traffic.tsx"
+      ],
+      "note": "Traffic owns the requests and errors card. UsageTab still handles navigation to the selected error bucket."
+    },
+    {
+      "from": "app/admin-monitoring.css",
+      "names": [
+        ".mon [data-pickable]"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-traffic.tsx"
+      ],
+      "note": "Only the error plot accepts bucket selections. The card styles its data-pickable descendant, leaving the shared LineChart unchanged."
     }
   ]
 }

@@ -4,16 +4,16 @@
 // range picked at the top, active people, sign-ins, AI usage and storage.
 // A time slot picked in the error chart opens Fehler & Sicherheit with
 // the errors of that slot (monitoring.tsx).
-import { Info, Sparkle } from "@phosphor-icons/react";
+import { Sparkle } from "@phosphor-icons/react";
 import type { MonitoringUsageTab } from "@/modules/admin/admin-monitoring";
 import { AI_FEATURES } from "@/modules/shared/features";
 import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { BarChart, ChartTable, Donut, Legend, LineChart } from "@/modules/ui/ui/charts";
 import { EmptyState, UsageMeter } from "@/modules/ui/ui/form-primitives";
-import { RequestsChart, rangeLabel } from "./live";
+import { Traffic } from "./monitoring-traffic";
 import { useLive } from "./use-live";
-import { bytes, compact, dateTime, longDay, ms, num, shortDay, weekday } from "./monitoring-format";
+import { bytes, compact, dateTime, longDay, num, shortDay, weekday } from "./monitoring-format";
 import { Card, Grid, ShareBar, TabFrame, type Range } from "./monitoring-parts";
 
 export default function UsageTab({ range, onRange, onPickErrors }: { range: Range; onRange: (range: Range) => void; onPickErrors: (from: number, to: number) => void }) {
@@ -34,46 +34,6 @@ export default function UsageTab({ range, onRange, onPickErrors }: { range: Rang
 }
 
 /* ---------- Charts ---------- */
-
-function Traffic({ d, onPick }: { d: MonitoringUsageTab; onPick: (at: number) => void }) {
-  const t = useT();
-  const pts = d.requests.points;
-  const total = pts.reduce((a, p) => a + (p.requests || 0), 0),
-    errors = pts.reduce((a, p) => a + (p.errors || 0), 0);
-  const long = d.requests.range === "7d";
-  return (
-    <Card
-      id="traffic"
-      wide
-      title={t("Anfragen & Fehler", "Requests & errors")}
-      description={t(
-        `Pro Minute, ${rangeLabel(d.requests.range, t)} · ${num(total)} Anfragen, ${num(errors)} Fehler (5xx) · zuletzt ${d.collecting.enabled ? num(d.kpis.requestsPerMinute) : "–"}/Min. · p50 ${ms(d.kpis.p50)}, p95 ${ms(d.kpis.p95)} in der letzten Stunde`,
-        `Per minute, ${rangeLabel(d.requests.range, t)} · ${num(total)} requests, ${num(errors)} errors (5xx) · last ${d.collecting.enabled ? num(d.kpis.requestsPerMinute) : "–"}/min · p50 ${ms(d.kpis.p50)}, p95 ${ms(d.kpis.p95)} in the last hour`,
-      )}
-    >
-      {!d.collecting.since ? (
-        <EmptyState icon={<Info size={20} />} title={t("Noch keine Anfragen gezählt.", "No requests counted yet.")}>
-          {d.collecting.enabled ? t("Die Zählung beginnt mit dieser Version; die erste Minute erscheint in Kürze.", "Counting starts with this version; the first minute appears shortly.") : t("Die Statistik ist ausgeschaltet.", "Statistics are switched off.")}
-        </EmptyState>
-      ) : (
-        <>
-          <RequestsChart requests={d.requests} />
-          <h3 className="mon-subhead">{long ? t("Fehler (5xx) je Stunde", "Errors (5xx) per hour") : d.requests.range === "24h" ? t("Fehler (5xx) je 5 Minuten", "Errors (5xx) per 5 minutes") : t("Fehler (5xx) je Minute", "Errors (5xx) per minute")}</h3>
-          <RequestsChart
-            requests={d.requests}
-            kind="errors"
-            onPick={onPick}
-          />
-          <ChartTable
-            caption={t("Anfragen und Fehler", "Requests and errors")}
-            head={[t("Zeit", "Time"), t("Anfragen", "Requests"), t("Fehler (5xx)", "Errors (5xx)"), "p95"]}
-            rows={pts.filter((p) => p.requests !== null).slice(-60).reverse().map((p) => [dateTime(p.at), num(p.requests || 0), num(p.errors || 0), ms(p.p95)])}
-          />
-        </>
-      )}
-    </Card>
-  );
-}
 
 function People({ d }: { d: MonitoringUsageTab }) {
   const t = useT();

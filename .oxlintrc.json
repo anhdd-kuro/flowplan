@@ -1396,6 +1396,16 @@
       }
     },
     {
+      "files": ["modules/settings/ui/admin/monitoring-traffic.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": "error",
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": "error",
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/settings/ui/admin/monitoring-kpis.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": ["error", { "allow": ["mon-kpi"] }],

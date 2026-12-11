@@ -22,9 +22,9 @@ export type Range = "1h" | "24h" | "7d";
 /* ---------- Card ---------- */
 
 // A card of a tab's grid; `wide` spans both columns.
-export function Card({ id, title, description, actions, wide, children }: { id: string; title: string; description?: ReactNode; actions?: ReactNode; wide?: boolean; children: ReactNode }) {
+export function Card({ id, title, description, actions, wide, className, children }: { id: string; title: string; description?: ReactNode; actions?: ReactNode; wide?: boolean; className?: string; children: ReactNode }) {
   return (
-    <section className={`setting-group mon-card${wide ? " wide" : ""}`} id={id} aria-labelledby={`${id}-title`}>
+    <section className={`setting-group mon-card${wide ? " wide" : ""}${className ? ` ${className}` : ""}`} id={id} aria-labelledby={`${id}-title`}>
       <header>
         <div>
           <h2 id={`${id}-title`}>{title}</h2>

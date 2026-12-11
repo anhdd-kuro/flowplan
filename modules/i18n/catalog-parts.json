@@ -1773,6 +1773,10 @@
    "settings",
    "shared"
   ],
+  "modules/settings/ui/admin/monitoring-traffic.tsx": [
+   "settings",
+   "shared"
+  ],
   "modules/settings/ui/admin/monitoring-usage.tsx": [
    "settings",
    "shared"

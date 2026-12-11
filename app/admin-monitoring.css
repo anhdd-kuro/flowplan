@@ -98,9 +98,6 @@
 }
 
 /* ---------- Errors in detail: one row per kind, opened in place ---------- */
-.mon [data-pickable] {
-  cursor: pointer;
-}
 .mon-errors-tools {
   display: flex;
   flex-wrap: wrap;
