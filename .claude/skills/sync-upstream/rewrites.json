@@ -287,7 +287,7 @@
       "to": [
         "tests/calendar-sync-caldav-series.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. The iCalendar event helpers moved to ical-event.ts."
     },
     {
       "from": "tests/calendar-sync.test.ts",
@@ -16881,6 +16881,88 @@
         "modules/settings/ui/admin/monitoring-kpis.tsx"
       ],
       "note": "Tailwind: the five overview key figures own their grid, links, labels, values, trends, warning meter and delta tones. The 340px container rule still applies to the shared health list."
+    },
+    {
+      "from": "modules/calendar/calendar-feed.ts",
+      "to": [
+        "modules/calendar/ical-format.ts"
+      ],
+      "names": [
+        "text",
+        "fold",
+        "utc",
+        "day",
+        "nextDay"
+      ],
+      "note": "Calendar feeds and CalDAV use the same iCalendar formatting rules."
+    },
+    {
+      "from": "modules/calendar/caldav.ts",
+      "to": [
+        "modules/calendar/ical-format.ts"
+      ],
+      "names": [
+        "compact"
+      ],
+      "note": "Calendar feeds and CalDAV use the same iCalendar formatting rules."
+    },
+    {
+      "from": "modules/calendar/caldav-client.ts",
+      "to": [
+        "modules/calendar/ical-format.ts"
+      ],
+      "names": [
+        "compactDate"
+      ],
+      "note": "Calendar feeds and CalDAV use the same iCalendar formatting rules."
+    },
+    {
+      "from": "tests/calendar-sync-caldav.test.ts",
+      "names": [],
+      "to": [
+        "tests/calendar-sync-caldav.test.ts"
+      ],
+      "note": "Import event parsing and writing from ical-event.ts and DAV requests from caldav-client.ts."
+    },
+    {
+      "from": "modules/calendar/ui/calendar-sync-dialog.tsx",
+      "to": [
+        "modules/calendar/calendar-sync-view.ts"
+      ],
+      "names": [
+        "ExternalCalendar"
+      ],
+      "note": "The calendar UI uses the provider and external calendar types from the sync contract."
+    },
+    {
+      "from": "modules/calendar/ui/calendar-wizard.tsx",
+      "to": [
+        "modules/calendar/calendar-sync-view.ts"
+      ],
+      "names": [
+        "ExternalCalendar"
+      ],
+      "note": "The calendar UI uses the provider and external calendar types from the sync contract."
+    },
+    {
+      "from": "modules/calendar/calendar-sync-view.ts",
+      "to": [
+        "modules/calendar/calendar-sync-view.ts"
+      ],
+      "names": [
+        "CalendarSyncProvider"
+      ],
+      "note": "CalendarSyncProvider is derived from calendarProviders in the sync view contract."
+    },
+    {
+      "from": "modules/calendar/calendar-sync.ts",
+      "to": [
+        "modules/calendar/calendar-sync-view.ts"
+      ],
+      "names": [
+        "CalendarProvider"
+      ],
+      "note": "CalendarSyncProvider derives the provider type from the shared provider list."
     }
   ]
 }

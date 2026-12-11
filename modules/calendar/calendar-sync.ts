@@ -58,7 +58,9 @@ import { replaceRowDocument } from "@/modules/document-model/row-document";
 import type { Attendee } from "@/modules/database-model/synced-attendees";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 import { privateAddress, safeSend } from "@/modules/platform/safe-fetch";
-import { CalDavClient, DavAuthError, DavChanged, DavFailed, DavTokenInvalid, canonicalUrl, excludeIcsOccurrence, icsOccurrences, newIcsEvent, patchIcsEvent, ridStart, type DavRequest } from "./caldav-client";
+import { calendarProviders, oauthProviders, type CalendarInfo, type CalendarSyncProvider, type CalendarSyncStatus, type UnsyncedReason } from "./calendar-sync-view";
+import { CalDavClient, DavAuthError, DavChanged, DavFailed, DavTokenInvalid, canonicalUrl, type DavRequest } from "./caldav-client";
+import { excludeIcsOccurrence, icsOccurrences, newIcsEvent, patchIcsEvent, ridStart } from "./ical-event";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { ct } from "@/modules/platform/content-locale";
@@ -72,10 +74,6 @@ import { workersPaused } from "@/modules/instance/instance-read-only";
 import { allow } from "@/modules/platform/action-limits";
 import { hostAllowed } from "@/modules/notifications/messengers";
 
-// Google and Microsoft sign in with OAuth; CalDAV with an app password.
-export const oauthProviders = ["google", "microsoft"] as const;
-export const calendarProviders = [...oauthProviders, "caldav"] as const;
-export type CalendarProvider = (typeof calendarProviders)[number];
 type OAuthProvider = (typeof oauthProviders)[number];
 export const SYNC_INTERVAL_MS = 10 * 60_000;
 const DAY_MS = 86_400_000;
@@ -135,7 +133,7 @@ function tenant() {
   const value = process.env.MS_CALENDAR_TENANT || "common";
   return /^[A-Za-z0-9.-]{1,100}$/.test(value) ? value : "common";
 }
-function providerConfig(provider: CalendarProvider): ProviderConfig | null {
+function providerConfig(provider: CalendarSyncProvider): ProviderConfig | null {
   if (provider === "caldav") return null;
   if (provider === "google") {
     const clientId = process.env.GOOGLE_CALENDAR_CLIENT_ID || "",
@@ -168,22 +166,22 @@ function providerConfig(provider: CalendarProvider): ProviderConfig | null {
 }
 // The providers that connect through an OAuth redirect (the route's /connect/:provider).
 export const providerSchema = z.enum(oauthProviders);
-function requireProvider(provider: CalendarProvider) {
+function requireProvider(provider: CalendarSyncProvider) {
   const config = providerConfig(provider);
   if (!config) throw new HttpError(503, "Diese Kalenderverbindung ist auf dieser Instanz nicht eingerichtet.");
   return config;
 }
 // CalDAV needs no app registration: on unless FLOWPLAN_CALDAV_SYNC=off.
 export const caldavEnabled = () => (process.env.FLOWPLAN_CALDAV_SYNC || "").trim().toLowerCase() !== "off";
-export const providerConfigured = (provider: CalendarProvider) => (provider === "caldav" ? caldavEnabled() : !!providerConfig(provider));
-const redirectUri = (provider: CalendarProvider) => `${appUrl()}/api/calendar-sync/callback/${provider}`;
+export const providerConfigured = (provider: CalendarSyncProvider) => (provider === "caldav" ? caldavEnabled() : !!providerConfig(provider));
+const redirectUri = (provider: CalendarSyncProvider) => `${appUrl()}/api/calendar-sync/callback/${provider}`;
 
 /* ---------- OAuth connection ---------- */
 
 type ConnectionRow = {
   id: string;
   user_id: string;
-  provider: CalendarProvider;
+  provider: CalendarSyncProvider;
   account: string;
   refresh_token: string;
   access_token: string | null;
@@ -413,7 +411,6 @@ export type EventContent = { title: string; allDay: boolean; start: string; end:
 // own text can look like HTML ("<b>"), so its echo is matched against both.
 // `etag`: the version of a CalDAV event, for If-Match on the next change.
 export type RemoteEvent = EventContent & { id: string; deleted: boolean; updated: string; attendees: Attendee[]; plain?: string; etag?: string };
-type CalendarInfo = { id: string; name: string; primary: boolean; color?: string };
 
 const addDays = (date: string, days: number) => Temporal.PlainDate.from(date.slice(0, 10)).add({ days }).toString();
 // Moved to modules/database-model/calendar-event-text.ts (#844); still exported from here.
@@ -1165,7 +1162,7 @@ export async function connectCalDav(user: Identity, input: unknown) {
   return { id: cid, account, calendars: calendars.map((c, i) => ({ id: c.url, name: c.name, primary: i === 0 })) };
 }
 
-const adapters: Record<CalendarProvider, Adapter> = { google, microsoft, caldav };
+const adapters: Record<CalendarSyncProvider, Adapter> = { google, microsoft, caldav };
 
 /* ---------- Connections and mappings ---------- */
 
@@ -1294,7 +1291,7 @@ function unsyncedIn(raw: string | null): SyncResult["unsynced"] {
 // What the settings and the mapping dialog show: all the person's mappings,
 // also those of a page in the trash or of a view that is gone, so they can
 // still be ended (#964).
-export async function calendarSyncStatus(user: Identity, pageId?: string | null) {
+export async function calendarSyncStatus(user: Identity, pageId?: string | null): Promise<CalendarSyncStatus> {
   const rows = await orm
     .select({
       id: calendarSyncMappingsTable.id,
@@ -1331,7 +1328,7 @@ export async function calendarSyncStatus(user: Identity, pageId?: string | null)
         .from(calendarConnectionsTable)
         .where(eq(calendarConnectionsTable.user_id, user.id))
         .orderBy(asc(calendarConnectionsTable.created_at))
-    ).map((c) => ({ id: c.id, provider: c.provider as CalendarProvider, account: c.account, lastError: c.last_error, createdAt: c.created_at })),
+    ).map((c) => ({ id: c.id, provider: c.provider as CalendarSyncProvider, account: c.account, lastError: c.last_error, createdAt: c.created_at })),
     mappings: rows.map((m) => ({
       id: m.id,
       connectionId: m.connection_id,
@@ -1445,10 +1442,6 @@ const editable = (ctx: Context, row: LiveRow) => ctx.canWrite && (row.role === "
 // What the calendar shows of a record. With the view's event text (#844)
 // title and description carry the chosen properties, so a changed property
 // changes the hash and the event goes out again.
-// Why a record of the view stays out of the calendar (#965): shown in the
-// sync status, never skipped silently. A record without any date is simply
-// not an event.
-export type UnsyncedReason = "no-start" | "invalid-date";
 // The dates a record goes to the calendar with (#965), more forgiving than
 // the calendar view's range: start and end of which only one has a time are
 // an all-day event over their days, an end before the start is left out (a

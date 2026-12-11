@@ -4,7 +4,12 @@
 // tested without React (#964).
 import type { Field, View } from "@/modules/shared/types";
 
-export type CalendarSyncProvider = "google" | "microsoft" | "caldav";
+// Google and Microsoft sign in with OAuth; CalDAV with an app password.
+export const oauthProviders = ["google", "microsoft"] as const;
+export const calendarProviders = [...oauthProviders, "caldav"] as const;
+export type CalendarSyncProvider = (typeof calendarProviders)[number];
+export type CalendarInfo = { id: string; name: string; primary: boolean; color?: string };
+export const providerName = (provider: string) => (provider === "google" ? "Google Calendar" : provider === "caldav" ? "CalDAV" : "Microsoft Outlook / 365");
 export type CalendarSyncMapping = {
   id: string;
   connectionId: string;
@@ -26,6 +31,9 @@ export type CalendarSyncMapping = {
   // Records of the view the last run left out, by reason (#965).
   unsynced: Partial<Record<UnsyncedReason, number>>;
 };
+// Why a record of the view stays out of the calendar (#965): shown in the
+// sync status, never skipped silently. A record without any date is simply
+// not an event.
 export type UnsyncedReason = "no-start" | "invalid-date";
 export type CalendarSyncStatus = {
   providers: { id: CalendarSyncProvider; configured: boolean }[];

@@ -7,6 +7,7 @@
 //
 // Served from proxy.ts, because route handlers do not accept the WebDAV
 // methods PROPFIND and REPORT.
+import { addDays, compactDate, fold, icsText, unText, utc } from "./ical-format";
 import { serverError } from "@/modules/platform/request-context";
 import { assertFieldsWritable } from "@/modules/record-access/field-access";
 import { createHash, randomBytes } from "node:crypto";
@@ -121,32 +122,6 @@ const ctag = (ctx: Context, rows: Row[]) => hash(rows.map((r) => etag(ctx, r)).j
 
 /* ---------- iCalendar ---------- */
 
-// Shared with the CalDAV client of the calendar sync (modules/calendar/caldav-client.ts).
-export const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
-// One pass: "\\n" is a backslash and an n, not a line break.
-export const unText = (s: string) => s.replace(/\\([nN,;\\])/g, (_, c: string) => (c === "n" || c === "N" ? "\n" : c));
-const utc = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-const compact = (date: string) => date.slice(0, 10).replace(/-/g, "");
-const addDays = (date: string, days: number) => {
-  const d = new Date(`${date.slice(0, 10)}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
-export function fold(line: string) {
-  if (Buffer.byteLength(line) <= 75) return line;
-  const parts: string[] = [];
-  let current = "";
-  for (const char of line) {
-    if (Buffer.byteLength(current + char) > (parts.length ? 74 : 75)) {
-      parts.push(current);
-      current = "";
-    }
-    current += char;
-  }
-  parts.push(current);
-  return parts.join("\r\n ");
-}
-
 function eventIcs(ctx: Context, row: Row) {
   const range = calendarRange(row, ctx.fields, ctx.view, ctx.zone)!;
   const name = cellText(row.cells[ctx.fields[0]?.id || ""]) || "Ohne Titel";
@@ -164,7 +139,7 @@ function eventIcs(ctx: Context, row: Row) {
     `DESCRIPTION:${icsText(ctx.decor ? ctx.decor.description(row, link) : link)}`,
   ];
   if (range.timed) lines.push(`DTSTART:${utc(range.start)}`, `DTEND:${utc(range.end)}`);
-  else lines.push(`DTSTART;VALUE=DATE:${compact(range.start)}`, `DTEND;VALUE=DATE:${compact(addDays(range.end, 1))}`);
+  else lines.push(`DTSTART;VALUE=DATE:${compactDate(range.start)}`, `DTEND;VALUE=DATE:${compactDate(addDays(range.end, 1))}`);
   const rule = parseRecurrence((row as Row & { recurrence?: string }).recurrence);
   if (rule) lines.push(...icsRecurrenceLines(rule, range.start, range.timed, ctx.zone));
   lines.push("END:VEVENT", "END:VCALENDAR");

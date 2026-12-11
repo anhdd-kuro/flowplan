@@ -34,7 +34,7 @@ import {
   Notebook,
   PlugsConnected,
 } from "@phosphor-icons/react";
-import { datedViews, mappingState, sameCalendar, type CalendarSyncStatus } from "@/modules/calendar/calendar-sync-view";
+import { providerName, type CalendarInfo, datedViews, mappingState, sameCalendar, type CalendarSyncStatus } from "@/modules/calendar/calendar-sync-view";
 import {
   ICS_REFRESH_MIN,
   SYNC_INTERVAL_MIN,
@@ -58,13 +58,11 @@ import { api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { showToast } from "@/modules/ui/ui/toast";
 import { StepDialog, type StepDialogStep } from "@/modules/ui/ui/step-dialog";
-import { providerName } from "./calendar-connections";
 import { CALENDAR_CHANGED_EVENT, type ConnectCalendar } from "./calendar-wizard-event";
 import "@/modules/scheduling/ui/scheduling-wizards.css";
 
 type T = (de: string, en: string) => string;
-type ExternalCalendar = { id: string; name: string; primary: boolean };
-type Connected = { id: string; account: string; calendars: ExternalCalendar[]; created: boolean };
+type Connected = { id: string; account: string; calendars: CalendarInfo[]; created: boolean };
 type Change = (patch: Partial<CalendarDraft>) => void;
 export type CalendarWizardPage = { id: string; title: string };
 
@@ -128,7 +126,7 @@ export function CalendarWizard({
   const [missing, setMissing] = useState<CalendarProblem[]>([]);
   const [tested, setTested] = useState<{ url: string; events: number } | null>(null);
   const [connected, setConnected] = useState<Connected | null>(null);
-  const [calendars, setCalendars] = useState<ExternalCalendar[] | null>(null);
+  const [calendars, setCalendars] = useState<CalendarInfo[] | null>(null);
   const [done, setDone] = useState<ReactNode>(null);
   const urlField = useRef<HTMLInputElement>(null);
   const touched = useRef(false);
@@ -157,7 +155,7 @@ export function CalendarWizard({
     if (!connectionId || draft.kind !== "account") return;
     let gone = false;
     setCalendars(null);
-    api<{ calendars: ExternalCalendar[] }>(`/api/calendar-sync/calendars?connection=${connectionId}`)
+    api<{ calendars: CalendarInfo[] }>(`/api/calendar-sync/calendars?connection=${connectionId}`)
       .then((r) => {
         if (gone) return;
         setCalendars(r.calendars);
@@ -228,7 +226,7 @@ export function CalendarWizard({
     setBusy(true);
     setError("");
     try {
-      const r = await api<{ id: string; account: string; calendars: ExternalCalendar[] }>("/api/calendar-sync/caldav", caldavPayload(draft));
+      const r = await api<{ id: string; account: string; calendars: CalendarInfo[] }>("/api/calendar-sync/caldav", caldavPayload(draft));
       const created = !status?.connections.some((c) => c.id === r.id);
       // Another account than the one connected here before: that one goes again.
       if (connected?.created && connected.id !== r.id) await api("/api/command", { action: "calendarSync.disconnect", connectionId: connected.id }).catch(() => {});
@@ -600,7 +598,7 @@ function SignInStep({ kind }: { kind: CalendarDraft["kind"] }) {
   );
 }
 
-function SyncStep({ draft, change, calendars, status }: StepProps & { calendars: ExternalCalendar[] | null; status: CalendarSyncStatus | null }) {
+function SyncStep({ draft, change, calendars, status }: StepProps & { calendars: CalendarInfo[] | null; status: CalendarSyncStatus | null }) {
   const t = useT();
   if (draft.kind === "ics")
     return (
@@ -767,7 +765,7 @@ function Choices({
   databases: readonly CalendarWizardPage[];
   status: CalendarSyncStatus | null;
   connected: Connected | null;
-  calendars: ExternalCalendar[] | null;
+  calendars: CalendarInfo[] | null;
   full?: boolean;
 }) {
   const t = useT();

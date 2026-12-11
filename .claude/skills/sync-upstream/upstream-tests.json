@@ -2035,7 +2035,11 @@
     },
     "tests/calendar-sync-caldav-series.test.ts": {
       "upstream": "17a7987083d2dd55fe53cddd4c92089eab01eae7",
-      "fork": "5059d24c390d5e045212584f7fbb6605e19d7f90"
+      "fork": "f268dae1bbad12a2c1bc17d60352c78eab8ec10f"
+    },
+    "tests/calendar-sync-caldav.test.ts": {
+      "upstream": "9486e3fccb69fc5146a5d71fda89b8939e5a3514",
+      "fork": "a7113fd4d5275a1621387e374d6be210deb08e08"
     },
     "tests/calendar-sync.test.ts": {
       "upstream": "5bca84a8541767a3bdd48fdb79928d17886b2807",

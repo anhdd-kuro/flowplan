@@ -350,6 +350,9 @@
    "calendar",
    "shared"
   ],
+  "modules/calendar/ui/calendar-mapping-status.tsx": [
+   "calendar"
+  ],
   "modules/calendar/ui/calendar-subscribe.tsx": [
    "calendar",
    "shared"

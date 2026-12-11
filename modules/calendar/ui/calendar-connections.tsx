@@ -4,10 +4,8 @@
 // (modules/calendar/calendar-sync.ts) and the database views synced with them. CalDAV
 // connects with server address, username and app password (no sign-in page).
 // A new connection is made in "Kalender verbinden" (modules/calendar/ui/calendar-wizard.tsx).
-import { clockOptions } from "@/modules/ui/clock";
 import { useCallback, useEffect, useState } from "react";
 import { CalendarBlank, CalendarCheck } from "@phosphor-icons/react";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { CONTROL, EmptyState, StatusBadge } from "@/modules/ui/ui/form-primitives";
@@ -15,52 +13,9 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { api } from "@/modules/ui/ui/ui";
 import { CALENDAR_CHANGED_EVENT, connectCalendar } from "./calendar-wizard-event";
-import { mappingState, unsyncedCount, type CalendarSyncMapping, type CalendarSyncStatus } from "@/modules/calendar/calendar-sync-view";
+import { MappingStatus, syncedAt } from "./calendar-mapping-status";
+import { mappingState, providerName, type CalendarSyncStatus } from "@/modules/calendar/calendar-sync-view";
 
-export type { CalendarSyncStatus } from "@/modules/calendar/calendar-sync-view";
-
-export const providerName = (provider: string) => (provider === "google" ? "Google Calendar" : provider === "caldav" ? "CalDAV" : "Microsoft Outlook / 365");
-export const syncedAt = (ms: number | null) =>
-  ms ? new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) : "–";
-
-// Where a sync stands (#964): paused while its database is in the trash or
-// its view is gone, the error of the last run with the next try, or fine.
-export function MappingStatus({ mapping: m }: { mapping: CalendarSyncMapping }) {
-  const t = useT();
-  const state = mappingState(m);
-  if (state === "paused")
-    return (
-      <span className="error calendar-sync-error">
-        {m.pageDeleted
-          ? t("Pausiert: Die Datenbank liegt im Papierkorb.", "Paused: the database is in the trash.")
-          : t("Pausiert: Die Ansicht gibt es nicht mehr oder sie hat kein Datum.", "Paused: the view is gone or has no date.")}
-      </span>
-    );
-  // Records left out are said, never skipped silently (#965).
-  const left = unsyncedCount(m);
-  const unsynced = left > 0 && (
-    <span className="muted calendar-sync-unsynced">
-      {left === 1 ? t("1 Eintrag übersprungen", "1 record skipped") : t(`${left} Einträge übersprungen`, `${left} records skipped`)}:{" "}
-      {[
-        m.unsynced["no-start"] && t("Ende ohne Beginn", "an end without a start"),
-        m.unsynced["invalid-date"] && t("ungültiges Datum", "an invalid date"),
-      ]
-        .filter(Boolean)
-        .join(", ")}
-    </span>
-  );
-  if (state === "error")
-    return (
-      <>
-        <span className="error calendar-sync-error">
-          {serverMessage(m.lastError!)}
-          {m.nextAt > Date.now() && ` · ${t("nächster Versuch", "next try")} ${syncedAt(m.nextAt)}`}
-        </span>
-        {unsynced}
-      </>
-    );
-  return unsynced || null;
-}
 export function CalendarConnections({ onError }: { onError: (message: string) => void }) {
   const t = useT();
   const [status, setStatus] = useState<CalendarSyncStatus | null>(null);
