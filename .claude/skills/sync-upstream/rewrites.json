@@ -5563,7 +5563,22 @@
       "to": [
         "modules/notifications/webhooks.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); HOOK_ROW, hookOf and deliveries (new) are HookRow's columns (SELECT * FROM webhooks before), a workspace's webhook by id and the delivery join of deliveryColumns; the Slack thread record is insert().select() from pages (one row when the page exists, instead of SELECT … WHERE EXISTS); the digest claim keeps IS DISTINCT FROM in sql``. Raw: SELECT * FROM users of hookReader (the whole row becomes an Identity) and SELECT * FROM pages of readerMaySee (the whole row goes to pageRole and journalLocked). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); HOOK_ROW, hookOf and deliveries (new) are HookRow's columns (SELECT * FROM webhooks before), a workspace's webhook by id and the delivery join of deliveryColumns; the Slack thread record is insert().select() from pages (one row when the page exists, instead of SELECT … WHERE EXISTS); the digest claim keeps IS DISTINCT FROM in sql``. Raw: SELECT * FROM users of hookReader (the whole row becomes an Identity) and SELECT * FROM pages of readerMaySee (the whole row goes to pageRole and journalLocked). Port an upstream SQL change into the query. hookReader, readerMaySee, queueDelivery, emitWebhook, mentionWebhook and queueWorkflowMessage are cut verbatim into modules/notifications/webhook-emit.ts (redirects.json); webhooks.ts imports them back, re-exports emitWebhook, mentionWebhook and queueWorkflowMessage for its remaining callers and registers the dispatch (dispatchWebhooks) and the workflow mention event (mentionEvent of modules/workflows/hooks.ts) in the leaf when it loads."
+    },
+    {
+      "from": "modules/notifications/webhooks.ts",
+      "names": [
+        "hookReader",
+        "readerMaySee",
+        "queueDelivery",
+        "emitWebhook",
+        "mentionWebhook",
+        "queueWorkflowMessage"
+      ],
+      "to": [
+        "modules/notifications/webhook-emit.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: SELECT * FROM users of hookReader (the whole row becomes an Identity) and SELECT * FROM pages of readerMaySee (the whole row goes to pageRole and journalLocked). Cut verbatim out of modules/notifications/webhooks.ts into modules/notifications/webhook-emit.ts (redirects.json) so the document, board and workflow code need not load the delivery path (safe fetch, signing); webhooks.ts imports them back, re-exports emitWebhook, mentionWebhook and queueWorkflowMessage for its remaining callers, and registers dispatchWebhooks and the workflow mention event in the leaf (the two lines that call them through the holder instead of directly). Port an upstream SQL change into the query."
     },
     {
       "from": "modules/notifications/push.ts",
@@ -6491,7 +6506,43 @@
       "to": [
         "modules/mobile/widget-push.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the pending-and-budget condition is sendable() (new), pending_since IS NOT NULL is pendingWidgetPush() of mobile-indexes.ts (partial index mobile_widget_push_pending). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the pending-and-budget condition is sendable() (new), pending_since IS NOT NULL is pendingWidgetPush() of mobile-indexes.ts (partial index mobile_widget_push_pending). Port an upstream SQL change into the query; the column names are the SQL's. The flush is cut verbatim into modules/mobile/widget-push-flush.ts (redirects.json); widget-push.ts re-exports it, and modules/notifications/push.ts imports the leaf directly."
+    },
+    {
+      "from": "modules/mobile/widget-push.ts",
+      "names": [
+        "widgetPushWaiting",
+        "expandWidgetMarks",
+        "forget",
+        "flushWidgetPushes",
+        "outcome"
+      ],
+      "to": [
+        "modules/mobile/widget-push-flush.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the pending-and-budget condition is sendable() (new), pending_since IS NOT NULL is pendingWidgetPush() of mobile-indexes.ts (partial index mobile_widget_push_pending). Cut verbatim out of modules/mobile/widget-push.ts into modules/mobile/widget-push-flush.ts (redirects.json) so modules/notifications/push.ts need not load mobile-devices.ts; widget-push.ts re-exports the file, and deviceIdentity and openWidgetToken come from ./device-identity.ts and ./widget-token.ts. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/mobile/device-session.ts",
+      "names": [
+        "sessionUser",
+        "deviceIdentity"
+      ],
+      "to": [
+        "modules/mobile/device-identity.ts"
+      ],
+      "note": "Raw: deviceIdentity's SELECT u.* (read as a User). Cut verbatim out of modules/mobile/device-session.ts into modules/mobile/device-identity.ts (redirects.json) so the widget push flush need not load the device-token session handling (touchSession of modules/auth/auth.ts); device-session.ts re-exports deviceIdentity and imports sessionUser back for deviceFromToken. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/mobile/mobile-devices.ts",
+      "names": [
+        "openWidgetToken",
+        "widgetTokenAad"
+      ],
+      "to": [
+        "modules/mobile/widget-token.ts"
+      ],
+      "note": "Cut verbatim out of modules/mobile/mobile-devices.ts into modules/mobile/widget-token.ts (redirects.json); openSecret is the one of modules/platform/secrets.ts (secret-box.ts re-exports it and mobile-devices.ts imported it from there before). mobile-devices.ts re-exports both for storeWidgetToken and its other callers. Port an upstream SQL change into the query."
     },
     {
       "from": "modules/mobile/mobile-devices.ts",
@@ -6514,7 +6565,7 @@
       "to": [
         "modules/mobile/mobile-devices.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the installation read and its removal with the push subscription are installation() and removeDevice() (new); \"end\" IS NULL is runningTimeEntries() of mobile-indexes.ts (partial index time_entries_running). Raw: deviceIdentity's and deviceFromToken's SELECT u.* (read as a User), runningTimer's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the installation read and its removal with the push subscription are installation() and removeDevice() (new); \"end\" IS NULL is runningTimeEntries() of mobile-indexes.ts (partial index time_entries_running). Raw: deviceIdentity's and deviceFromToken's SELECT u.* (read as a User), runningTimer's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's. deviceIdentity and sessionUser are cut verbatim into modules/mobile/device-identity.ts (redirects.json); device-session.ts re-exports deviceIdentity and imports sessionUser back. openWidgetToken and widgetTokenAad are cut verbatim into modules/mobile/widget-token.ts (redirects.json; openSecret of modules/platform/secrets.ts, re-exported by secret-box.ts before); mobile-devices.ts re-exports both."
     },
     {
       "from": "modules/mobile/mobile-capture.ts",

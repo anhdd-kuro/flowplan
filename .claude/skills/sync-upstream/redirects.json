@@ -1824,6 +1824,57 @@
       "importers": [
         "modules/calls/store.ts"
       ]
+    },
+    {
+      "from": "modules/notifications/webhooks.ts",
+      "to": "modules/notifications/webhook-emit.ts",
+      "names": [
+        "emitWebhook",
+        "mentionWebhook",
+        "queueWorkflowMessage",
+        "quietly"
+      ],
+      "importers": [
+        "modules/document-model/row-document.ts",
+        "modules/whiteboards/whiteboard.ts",
+        "modules/workflows/nodes/notify.ts"
+      ]
+    },
+    {
+      "from": "modules/mobile/widget-push.ts",
+      "to": "modules/mobile/widget-push-flush.ts",
+      "names": [
+        "WIDGET_PUSH_DEBOUNCE_MS",
+        "WIDGET_PUSH_INTERVAL_MS",
+        "expandWidgetMarks",
+        "flushWidgetPushes",
+        "widgetMessage",
+        "widgetPushWaiting"
+      ],
+      "importers": [
+        "modules/notifications/push.ts"
+      ]
+    },
+    {
+      "from": "modules/mobile/device-session.ts",
+      "to": "modules/mobile/device-identity.ts",
+      "names": [
+        "deviceIdentity"
+      ],
+      "importers": [
+        "modules/mobile/widget-push-flush.ts"
+      ]
+    },
+    {
+      "from": "modules/mobile/mobile-devices.ts",
+      "to": "modules/mobile/widget-token.ts",
+      "names": [
+        "openWidgetToken",
+        "widgetTokenAad"
+      ],
+      "importers": [
+        "modules/mobile/widget-push-flush.ts"
+      ]
     }
   ],
   "packages": [

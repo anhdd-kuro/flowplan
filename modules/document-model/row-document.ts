@@ -15,7 +15,7 @@ import type { Identity, Row } from "@/modules/shared/types";
 import { documentChanged } from "./document-live";
 import { recordDocumentAuthors } from "@/modules/document-model/document-authors";
 import { upgradePageChips } from "@/modules/document-model/page-chip-upgrade";
-import { mentionWebhook } from "@/modules/notifications/webhooks";
+import { mentionWebhook } from "@/modules/notifications/webhook-emit";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
 import { documentRevision } from "@/modules/document-model/document-revision";
 import { replacedState } from "@/modules/document-model/document-lineage";

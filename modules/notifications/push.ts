@@ -365,11 +365,11 @@ export async function flushPushQueue(
   await flushPushTests(send, sendExpo, sendRelay, relay);
   // Live Activities (modules/mobile/live-activity-push.ts) – loaded only when some exist.
   const live = relay.enabled && (await orm.select({ one: q`1` }).from(pushLiveQueueTable).where(lte(pushLiveQueueTable.available_at, now)).limit(1)).length > 0;
-  // Widget pushes (modules/mobile/widget-push.ts) – likewise.
-  const widgets = relay.enabled && (await (await import("@/modules/mobile/widget-push")).widgetPushWaiting(now));
+  // Widget pushes (modules/mobile/widget-push-flush.ts) – likewise.
+  const widgets = relay.enabled && (await (await import("@/modules/mobile/widget-push-flush")).widgetPushWaiting(now));
   if (!jobs.length) {
     if (live) await (await import("@/modules/mobile/live-activity-push")).flushLiveActivities(sendRelay, now);
-    if (widgets) await (await import("@/modules/mobile/widget-push")).flushWidgetPushes(sendRelay, now);
+    if (widgets) await (await import("@/modules/mobile/widget-push-flush")).flushWidgetPushes(sendRelay, now);
     return;
   }
   const keys = pushKeys();
@@ -527,7 +527,7 @@ export async function flushPushQueue(
     await forEachAsync(viaRelay, async ({ job }, i) => await relayOutcome(job, results[i]));
   }
   if (live) await (await import("@/modules/mobile/live-activity-push")).flushLiveActivities(sendRelay, Date.now());
-  if (widgets) await (await import("@/modules/mobile/widget-push")).flushWidgetPushes(sendRelay, Date.now());
+  if (widgets) await (await import("@/modules/mobile/widget-push-flush")).flushWidgetPushes(sendRelay, Date.now());
 }
 type RelayJob = {
   id: number;
