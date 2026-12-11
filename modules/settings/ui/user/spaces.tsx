@@ -9,7 +9,7 @@ import { moveSpaceBy } from "@/modules/workspaces/space-moves";
 import type { Space } from "@/modules/shared/types";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { SpaceIcon } from "@/modules/workspaces/ui/space-appearance";
-import { SpaceManager } from "@/modules/workspaces/ui/space-manager";
+import { SpaceManager } from "@/modules/settings/ui/space-manager";
 import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { EmptyState, StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { useUserSettings } from "../user-context";

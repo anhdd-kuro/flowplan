@@ -618,7 +618,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     onboarding: !user.demo && !(await orm.select({ onboarded_at: usersTable.onboarded_at }).from(usersTable).where(eq(usersTable.id, user.id)).limit(1))[0]?.onboarded_at,
     // The checklist "Erste Schritte" after the introduction (null: none)
     // and the person's "Beispielbereich" (modules/onboarding/getting-started.ts,
-    // modules/workspaces/sample-space.ts).
+    // modules/api/sample-space.ts).
     gettingStarted: await gettingStarted(user, workspace.id),
     sampleSpace: user.demo ? null : await sampleSpaceOf(user, workspace.id),
     // p.* goes into the response: raw.
@@ -1045,7 +1045,7 @@ async function runCommand(
       case "gettingStarted.hide":
         result = await gettingStartedCommand(user, action, b);
         break;
-      // The "Beispielbereich" of the introduction (modules/workspaces/sample-space.ts).
+      // The "Beispielbereich" of the introduction (modules/api/sample-space.ts).
       case "sample.create":
       case "sample.remove":
         result = await sampleSpaceCommand(user, action, b);
@@ -5150,7 +5150,7 @@ import { commentAttachments, commentMentions, MAX_COMMENT_TEXT, richCommentSchem
 import { attachmentNote, trashDroppedAttachments } from "@/modules/document-model/comment-extras";
 import { gettingStartedAfterCommand } from "@/modules/onboarding/getting-started-events";
 import { gettingStarted, gettingStartedCommand } from "@/modules/onboarding/getting-started";
-import { sampleSpaceCommand, sampleSpaceOf } from "@/modules/workspaces/sample-space";
+import { sampleSpaceCommand, sampleSpaceOf } from "@/modules/api/sample-space";
 import {
   archivedThreadsSchema,
   importInlineComments,

@@ -86,7 +86,7 @@
     },
     {
       "from": "modules/page-locks/protected-pages.ts",
-      "to": "modules/page-locks/lock-ancestors.ts",
+      "to": "modules/workspaces/lock-ancestors.ts",
       "names": [
         "underProtection",
         "protectingRoot"
@@ -102,14 +102,14 @@
     },
     {
       "from": "modules/journal/journal-extras.ts",
-      "to": "modules/page-locks/lock-descendants.ts",
+      "to": "modules/workspaces/lock-descendants.ts",
       "names": [
         "JOURNAL_TREE"
       ]
     },
     {
       "from": "modules/journal/journal-extras.ts",
-      "to": "modules/page-locks/page-locks.ts",
+      "to": "modules/workspaces/page-locks.ts",
       "names": [
         "inPinJournal",
         "pinJournalPageIds",
@@ -124,7 +124,7 @@
     },
     {
       "from": "modules/journal/journal-extras.ts",
-      "to": "modules/page-locks/page-lock-check.ts",
+      "to": "modules/workspaces/page-lock-check.ts",
       "names": [
         "settingsRow",
         "PageLock",
@@ -729,7 +729,7 @@
     },
     {
       "from": "modules/contacts/contacts.ts",
-      "to": "modules/database-model/database-setup.ts",
+      "to": "modules/shared/database-setup.ts",
       "names": [
         "CONTACT_FIELDS"
       ]
@@ -1555,7 +1555,7 @@
     },
     {
       "from": "modules/workflows/runner.ts",
-      "to": "modules/page-locks/lock-ancestors.ts",
+      "to": "modules/workspaces/lock-ancestors.ts",
       "names": [
         "behindJournalPin"
       ]
@@ -1635,7 +1635,7 @@
     },
     {
       "from": "modules/page-locks/protected-pages.ts",
-      "to": "modules/page-locks/page-lock-check.ts",
+      "to": "modules/workspaces/page-lock-check.ts",
       "names": [
         "PROTECTED_LOCKED",
         "PROTECTED_TOKEN",
@@ -1645,7 +1645,7 @@
     },
     {
       "from": "modules/page-locks/protected-pages.ts",
-      "to": "modules/page-locks/protected-tree.ts",
+      "to": "modules/workspaces/protected-tree.ts",
       "names": [
         "anyProtected",
         "protectedRoots",
@@ -1656,7 +1656,7 @@
     },
     {
       "from": "modules/auth/e2ee-server.ts",
-      "to": "modules/auth/e2ee-encrypted.ts",
+      "to": "modules/workspaces/e2ee-encrypted.ts",
       "names": [
         "encryptedPageIds"
       ]
@@ -2474,7 +2474,7 @@
     },
     {
       "from": "modules/publishing/record-share.ts",
-      "to": "modules/document-model/record-share-revoke.ts",
+      "to": "modules/workspaces/record-share-revoke.ts",
       "names": [
         "revokeRecordSharesOfPage",
         "revokeRecordSharesOfRow"
@@ -2526,7 +2526,7 @@
     },
     {
       "from": "modules/page-locks/protected-pages.ts",
-      "to": "modules/page-locks/protected-move.ts",
+      "to": "modules/workspaces/protected-move.ts",
       "names": [
         "requireProtectedMovable",
         "requireProtectionIn",
@@ -2921,7 +2921,7 @@
     },
     {
       "from": "modules/publishing/record-share.ts",
-      "to": "modules/document-model/record-share-revoke.ts",
+      "to": "modules/workspaces/record-share-revoke.ts",
       "names": [
         "revokeRecordSharesOfRow"
       ],
@@ -3296,6 +3296,17 @@
         "EncryptedTitleInput"
       ],
       "importers": []
+    },
+    {
+      "from": "modules/database-model/ticket-refs.ts",
+      "to": "modules/workspaces/ticket-prefixes.ts",
+      "names": [
+        "claimTicketPrefix",
+        "prefixes"
+      ],
+      "importers": [
+        "modules/workspaces/workspace-lifecycle.ts"
+      ]
     }
   ],
   "packages": [

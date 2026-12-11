@@ -6,7 +6,7 @@
 import { useId, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
-import { Hint } from "@/modules/publishing/ui/share-hint";
+import { Hint } from "./share-hint";
 import { Avatar } from "@/modules/ui/ui/ui";
 
 export type ShareRequestEntry = { email: string; requestedBy: string[]; messages: string[]; createdAt: number; expiresAt: number };

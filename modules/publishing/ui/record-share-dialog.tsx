@@ -9,7 +9,7 @@ import { ArrowSquareOut, CaretRight, Check, Copy, Globe, Link as LinkIcon, ListC
 import type { RecordShares } from "@/modules/publishing/record-share";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { ExpiryEditor, PasswordEditor, formatExpiry } from "./link-protection";
-import { Hint } from "./share-hint";
+import { Hint } from "@/modules/workspaces/ui/share-hint";
 import { ShareLinks } from "./share-links";
 import { clientPublicBase } from "@/modules/publishing/public-pages";
 import { PublicSharingNote, usePublicSharing } from "./public-sharing-note";

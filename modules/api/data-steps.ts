@@ -31,6 +31,10 @@ import { packVersion, versionHtml } from "@/modules/document-model/version-paylo
 // the serving process finds them registered as it did through the
 // engine's and the inline walker's own import of ./nodes.
 import "@/modules/workflows/nodes/index";
+// The steps modules/workspaces reads from notebooks, workflows and documents
+// (a new notebook or workflow page, copying a page tree, emptying a
+// sub-space): registered here for every entry point, as above.
+import "./space-content-steps";
 // The command runner the task actions of the database rules write
 // through (modules/workflows/command-runner.ts): every entry point
 // loads this file before the database is opened, and the automation

@@ -2765,7 +2765,7 @@ const dialogScenes: Scene[] = [
     group: "Dialogs",
     title: "Manage a space",
     path: "#home",
-    covers: ["modules/workspaces/ui/space-manager.tsx"],
+    covers: ["modules/settings/ui/space-manager.tsx"],
     steps: async (page, ctx) => {
       if (ctx.phone) await openDrawer(page);
       await button(page, "Manage space Teamspace").click();

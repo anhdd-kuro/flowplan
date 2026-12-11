@@ -10,7 +10,7 @@ import { Check, Copy, DotsThree, Link as LinkIcon, PencilSimple, Plus, Trash, X 
 import type { ShareLink } from "@/modules/publishing/share-links";
 import { ExpiryEditor, PasswordEditor, ProtectionChips, fromLocalInput } from "./link-protection";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
-import { Hint } from "./share-hint";
+import { Hint } from "@/modules/workspaces/ui/share-hint";
 import { useFeatureModules } from "@/modules/feature-modules/feature-modules-client";
 import { clientPublicBase } from "@/modules/publishing/public-pages";
 import type { PublicSharingStatus } from "@/modules/publishing/public-sharing";

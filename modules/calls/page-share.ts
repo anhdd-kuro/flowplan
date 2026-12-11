@@ -175,7 +175,7 @@ export async function shareCandidates(user: Identity, callId: string, clientId: 
   const text = z.string().trim().max(100).catch("").parse(q ?? "");
   const here = z.uuid().safeParse(current);
   const { workspaceRoles } = await import("@/modules/workspaces/permissions");
-  const { encryptedPageIds } = await import("@/modules/auth/e2ee-server");
+  const { encryptedPageIds } = await import("@/modules/workspaces/e2ee-encrypted");
   const { pinJournalPageIds } = await import("@/modules/page-locks/page-locks");
   const roles = await workspaceRoles(user, row.workspace_id);
   const hidden = new Set([...(await encryptedPageIds(row.workspace_id)), ...(await pinJournalPageIds(row.workspace_id))]);

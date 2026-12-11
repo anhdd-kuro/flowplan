@@ -108,7 +108,6 @@
     "scim_users": "auth",
     "search_meta": "search",
     "search_visits": "document-model",
-    "share_live": "document-model",
     "share_live_requests": "publishing",
     "share_requests": "publishing",
     "share_uploads": "publishing",

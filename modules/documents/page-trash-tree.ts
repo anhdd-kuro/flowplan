@@ -18,7 +18,7 @@ import { hasWorkflowRecord } from "@/modules/document-model/workflow-exists";
 import { pauseWorkflow } from "@/modules/platform/workflow-page-hooks";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { revokeRecordSharesOfPage } from "@/modules/document-model/record-share-revoke";
+import { revokeRecordSharesOfPage } from "@/modules/workspaces/record-share-revoke";
 import { dropLiveProjectionsOfRoot } from "@/modules/document-model/shared-live";
 import { forEachAsync } from "@/modules/shared/each-async";
 import type { Identity } from "@/modules/shared/types";

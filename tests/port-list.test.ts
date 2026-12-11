@@ -72,7 +72,7 @@ const DIFF = lines(
   "+  return 2;",
 );
 const FROM = "modules/journal/journal-extras.ts";
-const TO = "modules/page-locks/page-locks.ts";
+const TO = "modules/workspaces/page-locks.ts";
 // The fork at HEAD: the lock code (with its private helper) lives in TO.
 const FORK_TEXT: Record<string, string> = {
   [FROM]: lines('import { db } from "@/modules/platform/db";', "export function journalTitle() {", '  return "j";', "}", "export function standalone2() {}"),
@@ -509,10 +509,10 @@ test("the page-lock checks are recorded in modules/page-locks/page-lock-check.ts
   assert.deepEqual(forkPathOf("lib/journal-extras.ts", assigned), { path: "modules/journal/journal-extras.ts" });
   assert.deepEqual(forkPathOf("lib/protected-pages.ts", assigned), { path: "modules/page-locks/protected-pages.ts" });
   assert.deepEqual(forkPathOf("lib/e2ee-server.ts", assigned), { path: "modules/auth/e2ee-server.ts" });
-  const CHECK = "modules/page-locks/page-lock-check.ts";
-  const LOCK = "modules/page-locks/page-locks.ts";
-  const TREE = "modules/page-locks/protected-tree.ts";
-  const ENCRYPTED = "modules/auth/e2ee-encrypted.ts";
+  const CHECK = "modules/workspaces/page-lock-check.ts";
+  const LOCK = "modules/workspaces/page-locks.ts";
+  const TREE = "modules/workspaces/protected-tree.ts";
+  const ENCRYPTED = "modules/workspaces/e2ee-encrypted.ts";
   const forkSets: Record<string, string[]> = {
     "modules/journal/journal-options.ts": ["journalSettings"],
     [LOCK]: ["inPinJournal", "pinJournalPageIds", "PIN_JOURNAL_NOT_SHARED", "shieldsCover", "pageShielded", "SHIELDED_FILE", "LOCKED_NOTICE", "lockedNotification", "lockedPageIds"],

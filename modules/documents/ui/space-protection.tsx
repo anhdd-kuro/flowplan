@@ -4,7 +4,7 @@
 // removes it (every protected page of the space opens again). Pages are
 // marked "Geschützt" in their page menu. A lock against glances on the
 // server – not encryption: for that there are encrypted spaces.
-// Loaded with the dialog (modules/workspaces/ui/space-manager.tsx).
+// Loaded with the dialog (modules/settings/ui/space-manager.tsx).
 import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
 import { LockKey } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";

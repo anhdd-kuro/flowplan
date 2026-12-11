@@ -18,7 +18,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { ExpiryEditor, PasswordEditor, formatExpiry } from "./link-protection";
 import { PagePeople, type Shares } from "@/modules/workspaces/ui/page-people";
 import { PublicationDomain } from "./publication-domain";
-import { Hint } from "./share-hint";
+import { Hint } from "@/modules/workspaces/ui/share-hint";
 import { ShareLinks } from "./share-links";
 import { Modal } from "@/modules/ui/ui/ui";
 import { PublicSharingNote, usePublicSharing } from "./public-sharing-note";

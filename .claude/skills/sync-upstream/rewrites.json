@@ -94,7 +94,7 @@
         "TREE"
       ],
       "to": [
-        "modules/page-locks/lock-descendants.ts"
+        "modules/workspaces/lock-descendants.ts"
       ],
       "note": "The private TREE query uses the identical JOURNAL_TREE definition shared with journal PINs."
     },
@@ -486,7 +486,7 @@
         "enclosingLocks"
       ],
       "to": [
-        "modules/page-locks/lock-ancestors.ts"
+        "modules/workspaces/lock-ancestors.ts"
       ],
       "note": "Page lock reads share the bounded ancestor traversal."
     },
@@ -498,7 +498,7 @@
         "protectedAbove"
       ],
       "to": [
-        "modules/page-locks/lock-ancestors.ts",
+        "modules/workspaces/lock-ancestors.ts",
         "modules/page-locks/protected-pages.ts"
       ],
       "note": "The ancestor queries share a recursive walk; setPageProtected starts the inherited-only check at the parent."
@@ -1046,7 +1046,7 @@
       "to": [
         "tests/comment-mentions.test.ts"
       ],
-      "note": "Layout: a comment names modules/page-locks/page-locks.ts, where the page lock guards moved from journal-extras.ts (3706b8dd4)."
+      "note": "Layout: a comment names modules/workspaces/page-locks.ts, where the page lock guards moved from journal-extras.ts (3706b8dd4)."
     },
     {
       "from": "tests/comms-stats.test.ts",
@@ -4220,14 +4220,14 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
-      "from": "modules/page-locks/page-locks.ts",
+      "from": "modules/workspaces/page-locks.ts",
       "names": [
         "pinJournalPageIds",
         "lockedNotification",
         "lockedPageIds"
       ],
       "to": [
-        "modules/page-locks/page-locks.ts"
+        "modules/workspaces/page-locks.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the NOT EXISTS of lockedPageIds is notExists(). Raw: JOURNAL_TREE (WITH RECURSIVE), pinJournalPageIds' tree walk over JOURNAL_TREE, lockedNotification's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -4255,10 +4255,10 @@
       "to": [
         "modules/page-locks/protected-pages.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); protected_at IS NOT NULL (partial index pages_protected) is the literal protectedPages() of page-locks-indexes.ts; requireProtectedMovable keeps the old row type by assertion (space_id string). Raw: spaceRow's and protectedLockInfo's SELECT * FROM spaces (read as a Space), requireReader's SELECT * FROM pages (read as a Page), the statements checkAttempt and attemptsAlert hand to refuseKeeping (text), TREE with markTreeDirty and reindexIfShielded (WITH RECURSIVE). Port an upstream SQL change into the query; the column names are the SQL's. spaceProtection, requireProtectionIn and requireProtectedMovable are cut verbatim into modules/page-locks/protected-move.ts (redirects.json), which modules/databases/record-pages.ts and modules/workspaces/subspace-empty.ts import instead of loading this module; this module re-exports the three."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); protected_at IS NOT NULL (partial index pages_protected) is the literal protectedPages() of page-locks-indexes.ts; requireProtectedMovable keeps the old row type by assertion (space_id string). Raw: spaceRow's and protectedLockInfo's SELECT * FROM spaces (read as a Space), requireReader's SELECT * FROM pages (read as a Page), the statements checkAttempt and attemptsAlert hand to refuseKeeping (text), TREE with markTreeDirty and reindexIfShielded (WITH RECURSIVE). Port an upstream SQL change into the query; the column names are the SQL's. spaceProtection, requireProtectionIn and requireProtectedMovable are cut verbatim into modules/workspaces/protected-move.ts (redirects.json), which modules/databases/record-pages.ts and modules/workspaces/subspace-empty.ts import instead of loading this module; this module re-exports the three."
     },
     {
-      "from": "modules/page-locks/page-lock-check.ts",
+      "from": "modules/workspaces/page-lock-check.ts",
       "names": [
         "settingsRow",
         "pageLock",
@@ -4268,19 +4268,19 @@
         "unlockedUntil"
       ],
       "to": [
-        "modules/page-locks/page-lock-check.ts"
+        "modules/workspaces/page-lock-check.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); journalUnlockRow (new) is the SELECT until FROM journal_unlocks of pageLock and journalUnlock; unlockedUntil owns the session gate and active unlock query used by spaceUnlocked. Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
-      "from": "modules/page-locks/protected-tree.ts",
+      "from": "modules/workspaces/protected-tree.ts",
       "names": [
         "anyProtected",
         "protectedRoots",
         "withDescendants"
       ],
       "to": [
-        "modules/page-locks/protected-tree.ts"
+        "modules/workspaces/protected-tree.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); protected_at IS NOT NULL (partial index pages_protected) is the literal protectedPages() of page-locks-indexes.ts; protectedRoots keeps the old row type by assertion (space_id string). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -6467,7 +6467,7 @@
       "to": [
         "modules/publishing/record-share.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); sharesOf reads the columns it lists instead of SELECT *, record_share_fields is an upsert with excluded.fields. Raw: the whole-row reads of recordScope (record_shares, pages, rows), readableRelationTarget (pages) and recordFile (files). Port an upstream SQL change into the query; the column names are the SQL's. revokeRecordSharesOfPage and revokeRecordSharesOfRow are cut verbatim into modules/publishing/record-share-revoke.ts (redirects.json); record-share.ts re-exports them."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); sharesOf reads the columns it lists instead of SELECT *, record_share_fields is an upsert with excluded.fields. Raw: the whole-row reads of recordScope (record_shares, pages, rows), readableRelationTarget (pages) and recordFile (files). Port an upstream SQL change into the query; the column names are the SQL's. revokeRecordSharesOfPage and revokeRecordSharesOfRow are cut verbatim into modules/workspaces/record-share-revoke.ts (redirects.json); record-share.ts re-exports them."
     },
     {
       "from": "modules/publishing/share-canvas.ts",
@@ -7023,9 +7023,10 @@
         "saveLive"
       ],
       "to": [
-        "modules/document-model/shared-live.ts"
+        "modules/document-model/shared-live.ts",
+        "modules/workspaces/live-projections.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (share_live in modules/document-model/db-schema). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (share_live in modules/platform/db-schema, moved there from document-model so that workspaces may delete projections). dropLiveProjections and dropLiveProjectionsOfRoot (with tokenPrefix, which liveKey uses) are cut verbatim into modules/workspaces/live-projections.ts; shared-live.ts re-exports them. Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/document-model/dashboard-tiles.ts",
@@ -7099,13 +7100,13 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema. Raw: the SELECT * FROM pages (read as a Page for pageRole()). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
-      "from": "modules/document-model/page-presence.ts",
+      "from": "modules/workspaces/page-presence.ts",
       "names": [
         "notePresence",
         "pagePresence"
       ],
       "to": [
-        "modules/document-model/page-presence.ts"
+        "modules/workspaces/page-presence.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema. Raw: pagePresence's users read (the ids as one JSON parameter, sql.jsonValues()). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -7576,7 +7577,7 @@
       "to": [
         "modules/workspaces/subspaces.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); spaceProperty() and setParent() (new) are the repeated page_property_defs check and parent_id/version update. Raw: every SELECT * FROM spaces and pages (read as Spaces and Pages; storedDescendants' sql.jsonValues() list). Port an upstream SQL change into the query; the column names are the SQL's. emptyIntoParent is cut verbatim into modules/workspaces/subspace-empty.ts and storedDescendants into modules/workspaces/subspace-descendants.ts (redirects.json); subspaces.ts re-exports both and imports storedDescendants back for its own walks. emptyIntoParent's protected-pages check reads requireProtectedMovable from modules/page-locks/protected-move.ts."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); spaceProperty() and setParent() (new) are the repeated page_property_defs check and parent_id/version update. Raw: every SELECT * FROM spaces and pages (read as Spaces and Pages; storedDescendants' sql.jsonValues() list). Port an upstream SQL change into the query; the column names are the SQL's. emptyIntoParent is cut verbatim into modules/workspaces/subspace-empty.ts and storedDescendants into modules/workspaces/subspace-descendants.ts (redirects.json); subspaces.ts re-exports both and imports storedDescendants back for its own walks. emptyIntoParent's protected-pages check reads requireProtectedMovable from modules/workspaces/protected-move.ts. emptyIntoParent maps the tags and properties of the moved pages through the same registry (mapForeignMeta in modules/api/space-content-steps.ts: moveForeignMeta, then applyMovePlan with the plan \"auto\", in this order), so subspace-empty.ts does not import meta-scope-server."
     },
     {
       "from": "modules/workspaces/subspaces.ts",
@@ -7664,17 +7665,17 @@
       "to": [
         "modules/workspaces/seed.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); setIcon() and setHtml() (new) are the repeated icon and html updates; parent_id IS NOT DISTINCT FROM is an sql fragment. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's. createPage reads createWorkflowRecord from modules/workflows/workflow-record.ts directly (redirects.json), not through the workflow store."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); setIcon() and setHtml() (new) are the repeated icon and html updates; parent_id IS NOT DISTINCT FROM is an sql fragment. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's. createPage reads createWorkflowRecord from modules/workflows/workflow-record.ts directly (redirects.json), not through the workflow store. createPage sets a notebook and a workflow page up through modules/workspaces/space-content-registry.ts (modules/api/space-content-steps.ts registers createNotebook and createWorkflowRecord there; the data steps and the job worker load it), so page-create.ts imports neither notebooks nor workflows: port an upstream change of those two calls into space-content-steps.ts."
     },
     {
-      "from": "modules/workspaces/sample-space.ts",
+      "from": "modules/api/sample-space.ts",
       "names": [
         "sampleSpaceOf",
         "createSampleSpace",
         "removeSampleSpace"
       ],
       "to": [
-        "modules/workspaces/sample-space.ts"
+        "modules/api/sample-space.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (sample_spaces in modules/workspaces/db-schema, the others in modules/platform/db-schema). Raw: removeSampleSpace's SELECT * FROM spaces and pages (read as a Space and Pages for purgeSpace()/purgePages()). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -7687,7 +7688,7 @@
       "to": [
         "modules/workspaces/starter-content.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: the SELECT * FROM users, spaces and pages and the s.*,w.name joins (read as Users, Spaces and Pages for spaceRole() and duplicatePages()). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: the SELECT * FROM users, spaces and pages and the s.*,w.name joins (read as Users, Spaces and Pages for spaceRole() and duplicatePages()). Port an upstream SQL change into the query; the column names are the SQL's. copyStarterContent copies the pages through the same registry (modules/api/space-content-steps.ts registers duplicatePages), looked up before its try so a missing registration fails loudly instead of giving the account the built-in pages."
     },
     {
       "from": "modules/workspaces/workspace-lifecycle.ts",
@@ -10198,12 +10199,12 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: the SELECT * reads of spaces in encryptedSpace and of pages in metadataOnly, afterEncryptedPageCreate and encryptedArchive (rows handed on); identityOf, requireIdentity and the e2ee_snapshots reads name their columns. Port an upstream SQL change into the query; the column names are the SQL's. guardEncryptedCommand reads the pages’ spaces in one IN query per 500 ids instead of one per id."
     },
     {
-      "from": "modules/auth/e2ee-encrypted.ts",
+      "from": "modules/workspaces/e2ee-encrypted.ts",
       "names": [
         "encryptedPageIds"
       ],
       "to": [
-        "modules/auth/e2ee-encrypted.ts"
+        "modules/workspaces/e2ee-encrypted.ts"
       ],
       "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -19820,7 +19821,7 @@
         "behindJournalPin"
       ],
       "to": [
-        "modules/page-locks/lock-ancestors.ts"
+        "modules/workspaces/lock-ancestors.ts"
       ],
       "note": "The background ancestry check uses Drizzle and lives with the page locks used by workflows, publishing and journal cleanup."
     },
@@ -20417,6 +20418,14 @@
         "tests/journal-pin-shares.test.ts"
       ],
       "note": "The lock screen JournalLockScreen (with its StepUpDialog and the journal-pin-reset call) moved verbatim from modules/journal/ui/journal-parts.tsx to modules/page-locks/ui/journal-lock-screen.tsx (redirects.json), so the databases module can show it without importing journal; the test reads that file for the step-up check."
+    },
+    {
+      "from": "tests/page-open-pref.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-open-pref.test.ts"
+      ],
+      "note": "The sub-space overview moved from workspaces/ui to documents/ui (it shows covers and tags, which workspaces below them must not import); the test reads it at the new path."
     }
   ]
 }

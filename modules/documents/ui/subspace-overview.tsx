@@ -16,7 +16,7 @@ import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { PageIcon, api } from "@/modules/ui/ui/ui";
 import { relativeTime } from "@/modules/ui/ui/format";
 import { CoverFrame } from "@/modules/document-model/ui/cover-frame";
-import { SubspaceIcon } from "./space-appearance";
+import { SubspaceIcon } from "@/modules/workspaces/ui/space-appearance";
 import { TagSymbol } from "@/modules/document-model/ui/tag-symbol";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";

@@ -30,12 +30,12 @@ import { pagePropertyValuesTable } from "@/modules/platform/db-schema/page-prope
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { pageRole, requireMember, spaceRole } from "./permissions";
-import { lockedPageIds } from "@/modules/page-locks/page-locks";
+import { lockedPageIds } from "./page-locks";
 import { emptyIntoParent } from "./subspace-empty";
 
 export { emptyIntoParent };
 import { isEncryptedPage } from "./encrypted-space";
-import { isComputedProperty } from "@/modules/document-model/page-properties";
+import { isComputedProperty } from "@/modules/shared/page-properties";
 import { CARD_DATES, MAX_CARD_PROPERTIES, OVERVIEWS, SUBSPACE_DEPTH, cardFieldsOf, pinnedIds, type CardFields } from "./subspace-tree";
 import { storedAncestors } from "./space-manage";
 import { storedDescendants, withSubspaces } from "./subspace-descendants";

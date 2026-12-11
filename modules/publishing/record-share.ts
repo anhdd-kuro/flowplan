@@ -579,7 +579,7 @@ export async function recordShareCommand(user: Identity, action: string, raw: un
 
 // ---- Ending access along with the record or its database ----
 
-// The revoke functions live in ./record-share-revoke.ts (cut out so that
+// The revoke functions live in modules/workspaces/record-share-revoke.ts (cut out so that
 // deleting a page need not load this module); re-exported for the callers
 // that already read them here.
-export { revokeRecordSharesOfPage, revokeRecordSharesOfRow } from "./record-share-revoke";
+export { revokeRecordSharesOfPage, revokeRecordSharesOfRow } from "@/modules/workspaces/record-share-revoke";

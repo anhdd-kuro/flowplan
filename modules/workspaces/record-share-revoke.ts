@@ -5,7 +5,7 @@
 import { eq } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { recordSharesTable } from "@/modules/platform/db-schema/record-shares";
-import { dropLiveProjections } from "@/modules/document-model/shared-live";
+import { dropLiveProjections } from "./live-projections";
 
 // The database page is deleted or leaves the workspace: every record share
 // in it ends (like the page's own links, modules/workspaces/workspace-lifecycle.ts).

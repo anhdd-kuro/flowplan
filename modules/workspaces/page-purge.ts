@@ -30,10 +30,10 @@ import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
 import { timeRatesTable } from "@/modules/platform/db-schema/time-rates";
 import { twoWayRelationsTable } from "@/modules/platform/db-schema/two-way-relations";
 import { removePages } from "@/modules/platform/search-store";
-import { dropLiveProjectionsOfRoot } from "@/modules/document-model/shared-live";
-import { forgetPagePresence } from "@/modules/document-model/page-presence";
-import { revokeRecordSharesOfPage } from "@/modules/publishing/record-share-revoke";
-import { fileHeirs } from "@/modules/workspaces/file-usage";
+import { dropLiveProjectionsOfRoot } from "./live-projections";
+import { forgetPagePresence } from "./page-presence";
+import { revokeRecordSharesOfPage } from "./record-share-revoke";
+import { fileHeirs } from "./file-usage";
 import type { Field, Page } from "@/modules/shared/types";
 
 export async function revokePage(pageId: string) {
