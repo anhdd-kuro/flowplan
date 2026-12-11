@@ -1500,7 +1500,7 @@ export function NetboxDialog({ board, onClose }: { board: BoardApi; onClose: () 
           {t("Adresse und Token in diesem Browser merken", "Remember the address and token in this browser")}
         </label>
         {error && (
-          <p className={IMPORT_ERROR} role="alert">
+          <p className={`m-0 ${IMPORT_ERROR}`} role="alert">
             {error}
           </p>
         )}

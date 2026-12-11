@@ -349,9 +349,12 @@ async function seedRackBoard(api, origin, command, where) {
     doc.getMap("items").set(key, map);
   }
   await command({ action: "whiteboard.sync", pageId: board.id, generation: data.whiteboard.generation, update: Buffer.from(Y.encodeStateAsUpdate(doc, before)).toString("base64") });
+  // A retried prepare whose earlier save committed: the workspace keeps that
+  // device, so remove it before saving it again.
+  await deleteRackTemplates(api, origin, board.id);
   const saved = await api.post(`/api/whiteboards/${board.id}/rack-templates`, {
     headers: { origin },
-    data: { action: "save", name: "Eigener Switch", device: { kind: "switch", height: 1, powerW: 30, ports: [port("q1", "1", "rj45", "front"), port("q2", "2", "rj45", "front")] }, fill: "#1971c2" },
+    data: { action: "save", name: RACK_TEMPLATE, device: { kind: "switch", height: 1, powerW: 30, ports: [port("q1", "1", "rj45", "front"), port("q2", "2", "rj45", "front")] }, fill: "#1971c2" },
   });
   if (!saved.ok()) throw new Error(`rack-templates: ${saved.status()} ${await saved.text()}`);
   return { rackBoardId: board.id };
@@ -1559,12 +1562,19 @@ const timelineEditor = async (page, ctx, which = 0) => {
 // lives in the workspace, not on the board: removed by workspace-look's
 // prepare with the board.
 const RACK_PAGES = ["Serverraum"];
+// Only the fixture's own device: other templates of the workspace stay.
+const RACK_TEMPLATE = "Eigener Switch";
 const purgeRackTemplates = async (admin, boardId) => {
   if (!boardId) return;
-  const url = `/api/whiteboards/${boardId}/rack-templates`;
-  const list = await (await admin.api.get(url)).json();
-  for (const template of list.templates || []) await admin.api.post(url, { headers: { origin: admin.origin }, data: { action: "delete", templateId: template.id } });
+  await deleteRackTemplates(admin.api, admin.origin, boardId);
 };
+async function deleteRackTemplates(api, origin, boardId) {
+  const url = `/api/whiteboards/${boardId}/rack-templates`;
+  const list = await (await api.get(url)).json();
+  for (const template of list.templates || []) {
+    if (template.name === RACK_TEMPLATE) await api.post(url, { headers: { origin }, data: { action: "delete", templateId: template.id } });
+  }
+}
 const rackPrepare = async (command, ids, admin) => {
   if (ids.rackBoardId) return;
   await purgeFixtures(command, admin, RACK_PAGES);

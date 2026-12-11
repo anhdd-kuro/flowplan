@@ -81,7 +81,8 @@ export const LIB_SEARCH = "flex items-center gap-1.5 px-2.5 border border-border
 export const LIB_SEARCH_INPUT = "flex-1 min-w-0 py-2 px-0 border-0 border-none border-current rounded-none shadow-off outline-none [background:transparent] text-foreground font-wb-field";
 export const libResults = (dock: boolean) => `flex-1 min-h-0 overflow-y-auto overscroll-contain pr-0.5 ${dock ? "max-h-[52dvh]" : ""}`;
 export const LIB_HEADING = "mt-2.5 mb-1.5 mx-0 text-xs font-semibold tracking-[0.04em] uppercase text-muted-foreground";
-export const libNote = (dock: boolean) => `m-0 text-xs leading-[1.4] ${dock ? "mt-2" : ""}`;
+// Docked, the note is a modal paragraph of the old CSS (.modal p.muted): text-md.
+export const libNote = (dock: boolean) => `m-0 leading-[1.4] ${dock ? "mt-2 text-md" : "text-xs"}`;
 // An import dialog's error and its buttons (the Mermaid/PlantUML import of
 // diagram-panels.tsx, the NetBox import of rack-panels.tsx).
 export const IMPORT_ERROR = "text-wb-import-error dark:text-wb-import-error-dark";
