@@ -1933,6 +1933,10 @@
       "upstream": "af913d564745fbb36c5c7688efa66bb6bcf8f102",
       "fork": "0246e22ba3d22b699ca183a1d18cc443252dcc5a"
     },
+    "tests/browser/expand-viewer.spec.ts": {
+      "upstream": "d7b82fbf627f1afb6547a16da17d7434d64793bd",
+      "fork": "8f850d2ac828b14fcdded79bf44fb1d0d2b28d32"
+    },
     "tests/browser/feature-media.spec.ts": {
       "upstream": "fa605a55b95abd5fca271e3a2c62bf5cc4590ce3",
       "fork": "93a757d81522af1121634d6407b9de6d6a816195"
@@ -1940,6 +1944,10 @@
     "tests/browser/feedback.spec.ts": {
       "upstream": "6d312645638da11228e382479b9f06df70d9df73",
       "fork": "6cc12ed5a6a88986ad98988ca76a857dd84d910f"
+    },
+    "tests/browser/files-image-viewer.spec.ts": {
+      "upstream": "7204ba3607fdac9d8030f84c13514fbd1e2fd75d",
+      "fork": "5746af9f5f922a44d05a7f597c80e3ab5b43b341"
     },
     "tests/browser/hints-errors-focus.spec.ts": {
       "upstream": "298a2ed9ed51b2ae6fa0ea1a7befe9253cdca354",
@@ -1981,6 +1989,18 @@
       "upstream": "9017129b27dd23129f67248a19d2e246d349f3e6",
       "fork": "8028cae4492f1bbd9acd3e06eba6e7c56252c6ed"
     },
+    "tests/browser/page-tree-drag-render.spec.ts": {
+      "upstream": "585f240a5b76a2ed9c3f4fad596c7a23c49554f9",
+      "fork": "44c5d77e28de9d4dc0b5b29d659881ab49fafbda"
+    },
+    "tests/browser/safe-areas.spec.ts": {
+      "upstream": "2c367797ea1c00a593ffb9ae29a97bc21e51ef39",
+      "fork": "ee2a7ca51af374369c227139b9f84fcc29191c9c"
+    },
+    "tests/browser/sidebar-and-records.spec.ts": {
+      "upstream": "8eb64be5d8ffc24388d0b2d33cacd6dee8fa7333",
+      "fork": "bb3fb149435404c98f05106282559fce8173bb3e"
+    },
     "tests/browser/subspaces.spec.ts": {
       "upstream": "5709faa00c7ab6a5a400736b4eec5cabbc12ce33",
       "fork": "bb36b07f34ddc1a5eeae9a6c4a0d77479577944c"
@@ -1988,6 +2008,10 @@
     "tests/browser/test-servers.ts": {
       "upstream": "65854bf39e24767ebdcac9c66ddd2258f9ab1e39",
       "fork": "4f637593a04992aef951f92e32ed09b7c973921d"
+    },
+    "tests/browser/time-undo-start.spec.ts": {
+      "upstream": "d0bd1b2872008e59eab308d94fe32db2730a3672",
+      "fork": "2c8dd8cddfd514280cbaa3f8ea25b4e5131f75f6"
     },
     "tests/browser/token-colours.spec.ts": {
       "upstream": "06e33eb83c5e812e26363485c06f5e0703a68020",
@@ -2900,6 +2924,10 @@
     "tests/time-reports.test.ts": {
       "upstream": "5afbd50d3fa97001c58748884623c6132a0e143d",
       "fork": "4461ac5ef0c83783731b1630342002c5cefcc6d2"
+    },
+    "tests/time-undo-start-1030.test.ts": {
+      "upstream": "34542e80db1c1fb81f9a687785e44dc23fa7d601",
+      "fork": "6f50be8c40567c540a3fa7ad412f4bc474eff163"
     },
     "tests/tracker-import.test.ts": {
       "upstream": "40baaa534cbab0e585580c61f26971b66c4cdfe2",

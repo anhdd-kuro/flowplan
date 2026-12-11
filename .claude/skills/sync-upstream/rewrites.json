@@ -16054,6 +16054,62 @@
         "tests/html-scripts-trust.test.ts"
       ],
       "note": "Untangle (viewers): HTML_PREVIEW_REMEMBERED_HEADER is read from modules/files/html-files.ts, its owner with the viewer that reads the header (redirects.json)."
+    },
+    {
+      "from": "tests/time-undo-start-1030.test.ts",
+      "names": [],
+      "to": [
+        "tests/time-undo-start-1030.test.ts"
+      ],
+      "note": "Postgres (CI postgres-tests): reset() wrote the time total with json_set(), SQLite-only SQL that the fork's Postgres layer refuses; it reads the cells, sets spent to 0 and writes them back, as the fork's other tests do. Upstream's assertions stay."
+    },
+    {
+      "from": "tests/browser/time-undo-start.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/time-undo-start.spec.ts"
+      ],
+      "note": "Upstream's spec looked for the record dialog by the record's title (name /Rechnung/), but the record dialog is named \"Eintrag\" in upstream as in the fork (the Modal title in database-view.tsx); the spec takes the dialog \"Eintrag\" that shows \"Rechnung\". Upstream's steps stay."
+    },
+    {
+      "from": "tests/browser/expand-viewer.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/expand-viewer.spec.ts"
+      ],
+      "note": "Two races of upstream's spec: (1) the viewer's dialog is named after the item it shows (upstream too): after ArrowRight it is \"Ablauf\", so the counter and the picture are no longer inside the dialog \"breit.png\"; the spec reads them from the open viewer (.expand-viewer-count, img.expand-viewer-content), as its later steps do. (2) The panel's width was measured while it still scaled in (menu-in): the spec polls it. Upstream's expectations stay."
+    },
+    {
+      "from": "tests/browser/files-image-viewer.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/files-image-viewer.spec.ts"
+      ],
+      "note": "#1046 (upstream) gives the viewer a 6px margin on phones (app/expand-viewer.css), so the click beside the image at 8,8 hit the panel and the viewer stayed open; the spec clicks at 4,4, inside the margin, as expand-viewer.spec.ts does."
+    },
+    {
+      "from": "tests/browser/page-tree-drag-render.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/page-tree-drag-render.spec.ts"
+      ],
+      "note": "Phone drag: a tap right after page.goto can come before the workspace has hydrated and reach no handler (CI: the drawer stayed at -390, the sidebar did not collapse, the drag found the drawer closed); the spec first waits for hydrated() (__flowplanWorkspaceRenders of the e2e build), as upstream's database-drop.spec.ts does. drag() also waits until the handle is the element under its own centre: right after \"Unterseiten öffnen\" the level unfolds (Collapse, modules/ui/ui/motion.tsx) and the row below still covers the handle, so the touch lifted that row (reproduced 5 of 5 on the production build). Upstream's steps and expectations stay."
+    },
+    {
+      "from": "tests/browser/safe-areas.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/safe-areas.spec.ts"
+      ],
+      "note": "Landscape without the sidebar: a tap right after page.goto can come before the workspace has hydrated and reach no handler (CI: the drawer stayed at -390, the sidebar did not collapse, the drag found the drawer closed); the spec first waits for hydrated() (__flowplanWorkspaceRenders of the e2e build), as upstream's database-drop.spec.ts does. Upstream's expectations stay."
+    },
+    {
+      "from": "tests/browser/sidebar-and-records.spec.ts",
+      "names": [],
+      "to": [
+        "tests/browser/sidebar-and-records.spec.ts"
+      ],
+      "note": "Long press on phones: a tap right after page.goto can come before the workspace has hydrated and reach no handler (CI: the drawer stayed at -390, the sidebar did not collapse, the drag found the drawer closed); the spec first waits for hydrated() (__flowplanWorkspaceRenders of the e2e build), as upstream's database-drop.spec.ts does. Upstream's expectations stay."
     }
   ]
 }

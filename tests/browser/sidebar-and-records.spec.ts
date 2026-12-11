@@ -2,6 +2,14 @@ import { test, expect, type Page } from "@playwright/test";
 import { newRecordButton } from "./database-controls";
 import { openSidebarTool } from "./sidebar-tools";
 
+// A tap before the workspace has hydrated reaches no handler (as in
+// database-drop.spec.ts): the drawer or the sidebar would stay as it was.
+async function hydrated(page: Page) {
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __flowplanWorkspaceRenders?: number }).__flowplanWorkspaceRenders ?? -1), { timeout: 20_000 })
+    .toBeGreaterThan(0);
+}
+
 async function setup(page: Page, kind: string, title: string) {
   const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
   await page.request.post("/api/auth/demo", { headers: { origin } });
@@ -153,6 +161,7 @@ test("on phones a long press opens the page menu", async ({ page }, info) => {
   const title = `Langdruck ${Date.now()}`;
   const { host } = await setup(page, "document", title);
   await page.goto("/#home");
+  await hydrated(page);
   await page.locator(".topbar").getByRole("button", { name: "Navigation öffnen" }).click();
   // Measured once the drawer has slid in (it crosses the whole screen).
   await expect.poll(async () => Math.round((await page.locator("aside.sidebar").boundingBox())?.x ?? -1)).toBe(0);

@@ -78,9 +78,10 @@ test("images and diagrams open in the viewer, with zoom, previous and next", asy
   // Two items: the wide image and the diagram (the small image gains nothing).
   await expect(viewer.locator(".expand-viewer-count")).toHaveText("1 / 2");
   // The viewport with a small margin.
-  const panel = (await viewer.locator(".expand-viewer-panel").boundingBox())!;
+  // Measured once it has scaled in (menu-in, app/expand-viewer.css).
   const size = page.viewportSize()!;
-  expect(panel.width).toBeGreaterThan(size.width - 40);
+  await expect.poll(async () => (await viewer.locator(".expand-viewer-panel").boundingBox())!.width).toBeGreaterThan(size.width - 40);
+  const panel = (await viewer.locator(".expand-viewer-panel").boundingBox())!;
   expect(panel.height).toBeGreaterThan(size.height - 40);
   // From the original file at full resolution, fitted.
   const img = viewer.locator("img.expand-viewer-content");
@@ -110,10 +111,11 @@ test("images and diagrams open in the viewer, with zoom, previous and next", asy
   await expect.poll(width).toBeGreaterThan(fittedWidth);
   await page.keyboard.press("0");
   // Next: the diagram, drawn as a vector picture, with its own actions.
+  // The dialog is named after the item shown: no longer "breit.png".
   await page.keyboard.press("ArrowRight");
-  await expect(viewer.locator(".expand-viewer-count")).toHaveText("2 / 2");
+  await expect(page.locator(".expand-viewer-count")).toHaveText("2 / 2");
   await expect(page.getByRole("dialog", { name: "Ablauf" })).toBeVisible();
-  await expect(img).toHaveAttribute("src", /^data:image\/svg\+xml/);
+  await expect(page.locator("img.expand-viewer-content")).toHaveAttribute("src", /^data:image\/svg\+xml/);
   for (const name of ["Als SVG herunterladen", "Als PNG herunterladen", "Quelltext kopieren"])
     await expect(page.locator(".expand-viewer").getByRole("button", { name })).toBeVisible();
   await page.screenshot({ path: `test-results/expand-viewer-${info.project.name}.png` });

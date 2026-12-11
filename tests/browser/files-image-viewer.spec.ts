@@ -71,7 +71,8 @@ test("an image of a Files property opens in the viewer, which Escape and a click
   // A click beside the image closes it as well (the record stays).
   await link.click();
   await expect(viewer).toBeVisible();
-  await viewer.click({ position: { x: 8, y: 8 } });
+  // Within the viewer's margin: 6px on phones since #1046 (app/expand-viewer.css).
+  await viewer.click({ position: { x: 4, y: 4 } });
   await expect(viewer).toHaveCount(0);
   await expect(link).toBeVisible();
 

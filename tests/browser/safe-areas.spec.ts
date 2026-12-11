@@ -15,6 +15,14 @@ const insets = (page: Page, css: string) =>
     else document.addEventListener("DOMContentLoaded", add);
   }, css);
 
+// A tap before the workspace has hydrated reaches no handler (as in
+// database-drop.spec.ts): the drawer or the sidebar would stay as it was.
+async function hydrated(page: Page) {
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __flowplanWorkspaceRenders?: number }).__flowplanWorkspaceRenders ?? -1), { timeout: 20_000 })
+    .toBeGreaterThan(0);
+}
+
 async function setup(page: Page) {
   const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
   await page.request.post("/api/auth/demo", { headers: { origin } });
@@ -104,6 +112,7 @@ test("in landscape nothing sits under the notch, also without the sidebar", asyn
   await insets(page, ":root{--safe-left:47px!important;--safe-right:47px!important;--safe-bottom:21px!important}");
   const { db, row } = await setup(page);
   await page.goto(`/#page=${db.id}`);
+  await hydrated(page);
   await page.locator(".sidebar-hide").click();
   await expect(page.locator(".app-shell.desktop-collapsed")).toBeVisible();
   expect((await box(page, ".topbar")).left).toBeGreaterThanOrEqual(47);

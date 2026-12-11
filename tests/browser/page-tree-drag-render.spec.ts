@@ -14,6 +14,14 @@ import { test, expect, type CDPSession, type Page } from "@playwright/test";
 
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 
+// A tap before the workspace has hydrated reaches no handler (as in
+// database-drop.spec.ts): the drawer or the sidebar would stay as it was.
+async function hydrated(page: Page) {
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __flowplanWorkspaceRenders?: number }).__flowplanWorkspaceRenders ?? -1), { timeout: 20_000 })
+    .toBeGreaterThan(0);
+}
+
 async function fixture(page: Page) {
   await page.request.post("/api/auth/demo", { headers: { origin } });
   await page.request.post("/api/command", { headers: { origin }, data: { action: "profile.onboarded" } });
@@ -227,6 +235,7 @@ test("phone: a held page follows the finger as a copy, the hints switch without 
   for (let i = 0; i < 6; i++) ids.push(await create(`Baum ${stamp} ${i}`));
   const [a, b, c, d, e, source] = ids;
   await page.goto(`/#page=${a}`);
+  await hydrated(page);
   await page.locator(".topbar").getByRole("button", { name: "Navigation öffnen" }).click();
   await page.locator(row(c)).evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
   await page.waitForTimeout(400);
@@ -235,6 +244,16 @@ test("phone: a held page follows the finger as a copy, the hints switch without 
   const cdp = await page.context().newCDPSession(page);
 
   const drag = async (path: [string, "before" | "inside" | "after"][], check?: () => Promise<void>) => {
+    // The finger lands on the handle itself: not while an unfolding level
+    // (Collapse, modules/ui/ui/motion.tsx) still lets the row below cover it.
+    await expect
+      .poll(() =>
+        handle.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }),
+      )
+      .toBe(true);
     const hbox = (await handle.boundingBox())!;
     const x = hbox.x + hbox.width / 2;
     let y = hbox.y + hbox.height / 2;
