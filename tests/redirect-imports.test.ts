@@ -133,6 +133,36 @@ test("exportsOf reads a fork file's exports; unknown for a missing file", () => 
   assert.equal(exportsOf("modules/ui/ui/no-such-file.tsx"), null);
 });
 
+test("redirects.json records the page-lock checks at their upstream origins, not at the re-exporting files", () => {
+  const redirects = JSON.parse(readFileSync(".claude/skills/sync-upstream/redirects.json", "utf8")).redirects;
+  // Upstream callers import the lock checks from lib/journal-extras.ts; in
+  // the fork they live in page-lock-check.ts (the names that stayed in the
+  // older split still point at page-locks.ts).
+  const journal = redirect("modules/x/caller.ts", 'import { journalLocked, settingsRow, inPinJournal, journalSettings } from "@/modules/journal/journal-extras";\n', redirects);
+  assert.equal(
+    journal.text,
+    [
+      'import { journalSettings } from "@/modules/journal/journal-extras";',
+      'import { journalLocked, settingsRow } from "@/modules/page-locks/page-lock-check";',
+      'import { inPinJournal } from "@/modules/page-locks/page-locks";',
+      "",
+    ].join("\n"),
+  );
+  const prot = redirect("modules/x/caller.ts", 'import { spaceUnlocked, PROTECTED_LOCKED, anyProtected } from "@/modules/page-locks/protected-pages";\n', redirects);
+  assert.equal(
+    prot.text,
+    [
+      'import { anyProtected } from "@/modules/page-locks/protected-pages";',
+      'import { spaceUnlocked, PROTECTED_LOCKED } from "@/modules/page-locks/page-lock-check";',
+      "",
+    ].join("\n"),
+  );
+  // page-locks.ts re-exports the checks for its other callers: an import
+  // from there is already where HEAD imports from and stays as it is.
+  const reexport = 'import { journalLocked } from "@/modules/page-locks/page-locks";\n';
+  assert.deepEqual(redirect("modules/x/caller.ts", reexport, redirects), { text: reexport, notes: [] });
+});
+
 test("redirects.json lists the dropdown menu package and its fork file exists", () => {
   const map = JSON.parse(readFileSync(".claude/skills/sync-upstream/redirects.json", "utf8")) as { packages: { from: string; to: string }[] };
   const entry = map.packages.find((p) => p.from === "@radix-ui/react-dropdown-menu");

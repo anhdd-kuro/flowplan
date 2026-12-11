@@ -90,22 +90,28 @@
       "from": "modules/journal/journal-extras.ts",
       "to": "modules/page-locks/page-locks.ts",
       "names": [
-        "settingsRow",
         "inPinJournal",
         "pinJournalPageIds",
         "PIN_JOURNAL_NOT_SHARED",
-        "PageLock",
-        "pageLock",
-        "journalUnlock",
-        "lockingJournal",
-        "journalLocked",
-        "requireUnlocked",
         "shieldsCover",
         "pageShielded",
         "SHIELDED_FILE",
         "LOCKED_NOTICE",
         "lockedNotification",
         "lockedPageIds"
+      ]
+    },
+    {
+      "from": "modules/journal/journal-extras.ts",
+      "to": "modules/page-locks/page-lock-check.ts",
+      "names": [
+        "settingsRow",
+        "PageLock",
+        "pageLock",
+        "journalUnlock",
+        "lockingJournal",
+        "journalLocked",
+        "requireUnlocked"
       ]
     },
     {
@@ -1579,19 +1585,6 @@
       "names": [
         "SHEET_HANDLE",
         "SheetDragOptions"
-      ]
-    },
-    {
-      "from": "modules/page-locks/page-locks.ts",
-      "to": "modules/page-locks/page-lock-check.ts",
-      "names": [
-        "settingsRow",
-        "PageLock",
-        "pageLock",
-        "journalUnlock",
-        "lockingJournal",
-        "journalLocked",
-        "requireUnlocked"
       ]
     },
     {

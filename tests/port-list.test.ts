@@ -264,6 +264,92 @@ test("forgetQuotaPerson is recorded as rewritten in modules/ai/quota-forget.ts",
   );
 });
 
+// The lock checks moved out of modules/page-locks/page-locks.ts and
+// modules/page-locks/protected-pages.ts into the leaf
+// modules/page-locks/page-lock-check.ts, which both re-exporting files
+// re-export them from. Their upstream origins are lib/journal-extras.ts
+// (the page-locks split's source file) and lib/protected-pages.ts: an
+// upstream edit to a moved name is moved/rewritten in page-lock-check.ts,
+// not in the re-exporting file, and names that stayed keep their files.
+test("the page-lock checks are recorded in modules/page-locks/page-lock-check.ts at their upstream origins", async () => {
+  const { readFileSync } = await import("node:fs");
+  const conf = (name: string) => JSON.parse(readFileSync(`.claude/skills/sync-upstream/${name}`, "utf8"));
+  const assigned = conf("modules.json");
+  assert.deepEqual(forkPathOf("lib/journal-extras.ts", assigned), { path: "modules/journal/journal-extras.ts" });
+  assert.deepEqual(forkPathOf("lib/protected-pages.ts", assigned), { path: "modules/page-locks/protected-pages.ts" });
+  const CHECK = "modules/page-locks/page-lock-check.ts";
+  const LOCK = "modules/page-locks/page-locks.ts";
+  const forkSets: Record<string, string[]> = {
+    "modules/journal/journal-extras.ts": ["journalSettings"],
+    [LOCK]: ["inPinJournal", "pinJournalPageIds", "PIN_JOURNAL_NOT_SHARED", "shieldsCover", "pageShielded", "SHIELDED_FILE", "LOCKED_NOTICE", "lockedNotification", "lockedPageIds"],
+    [CHECK]: ["PROTECTED_LOCKED", "PROTECTED_TOKEN", "spaceUnlocked", "unlockedUntil", "settingsRow", "journalUnlockRow", "PageLock", "pageLock", "journalUnlock", "lockingJournal", "journalLocked", "requireUnlocked"],
+    "modules/page-locks/protected-pages.ts": ["anyProtected", "lockedProtectedRoots", "protectedTreeIds", "spaceProtection", "unlockFor", "unlockSpace"],
+  };
+  const fork = { names: (p: string) => (p in forkSets ? new Set(forkSets[p]) : null) };
+  const classify = (file: string, names: string[]): Item[] => {
+    const forkFile = (forkPathOf(file, assigned) as { path: string }).path;
+    const decl = (n: number) => (name: string) => `export async function ${name}() {\n  return ${n};\n}`;
+    const files = parseFiles([
+      { id: "base", file, text: lines(...names.map(decl(1))) },
+      { id: "tip", file, text: lines(...names.map(decl(2))) },
+    ]);
+    const diff = lines(
+      `diff --git a/${file} b/${file}`,
+      `--- a/${file}`,
+      `+++ b/${file}`,
+      ...names.flatMap((name, i) => [`@@ -${i * 3 + 2} +${i * 3 + 2} @@ export async function ${name}() {`, "-  return 1;", "+  return 2;"]),
+    );
+    return analyzeFile({
+      file,
+      status: "M",
+      forkFile,
+      baseDecls: files.get("base"),
+      tipDecls: files.get("tip"),
+      hunks: parseHunks(diff).get(file),
+      fork,
+      redirects: conf("redirects.json").redirects,
+      rewrites: conf("rewrites.json").rewrites,
+    }) as Item[];
+  };
+
+  const journalNames = ["settingsRow", "PageLock", "pageLock", "journalUnlock", "lockingJournal", "journalLocked", "requireUnlocked", "journalUnlockRow", "inPinJournal", "pinJournalPageIds", "lockedPageIds", "journalSettings"];
+  const journal = classify("lib/journal-extras.ts", journalNames);
+  assert.deepEqual(
+    journal.map((i) => [i.declaration, i.category, i.to]),
+    [
+      ["settingsRow", "rewritten", CHECK],
+      ["PageLock", "moved", CHECK],
+      ["pageLock", "rewritten", CHECK],
+      ["journalUnlock", "rewritten", CHECK],
+      ["lockingJournal", "moved", CHECK],
+      ["journalLocked", "moved", CHECK],
+      ["requireUnlocked", "moved", CHECK],
+      ["journalUnlockRow", "moved", CHECK],
+      ["inPinJournal", "moved", LOCK],
+      ["pinJournalPageIds", "rewritten", LOCK],
+      ["lockedPageIds", "rewritten", LOCK],
+      ["journalSettings", "rewritten", "modules/journal/journal-extras.ts"],
+    ],
+  );
+  // journalUnlockRow is the fork's private helper: derived from the leaf's names.
+  assert.equal(byName(journal).journalUnlockRow.derived, true);
+
+  const protectedNames = ["PROTECTED_LOCKED", "PROTECTED_TOKEN", "spaceUnlocked", "unlockedUntil", "anyProtected", "lockedProtectedRoots", "unlockSpace"];
+  const prot = classify("lib/protected-pages.ts", protectedNames);
+  assert.deepEqual(
+    prot.map((i) => [i.declaration, i.category, i.to]),
+    [
+      ["PROTECTED_LOCKED", "moved", CHECK],
+      ["PROTECTED_TOKEN", "moved", CHECK],
+      ["spaceUnlocked", "rewritten", CHECK],
+      ["unlockedUntil", "rewritten", CHECK],
+      ["anyProtected", "rewritten", "modules/page-locks/protected-pages.ts"],
+      ["lockedProtectedRoots", "auto", undefined],
+      ["unlockSpace", "auto", undefined],
+    ],
+  );
+});
+
 // ---------------------------------------------------------------- style sheets
 // A style sheet is attributed rule by rule (css-rules.mjs); CSS entries of
 // rewrites.json (a module converted to Tailwind) make its rules `rewritten`.
