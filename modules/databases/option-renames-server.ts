@@ -10,7 +10,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { all, nowText, one, run, sql } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { databaseSnapshot } from "./database-operations";
-import { databaseSettings } from "./database-settings";
+import { databaseSettings } from "./database-settings-store";
 import { assertFieldsWritable } from "@/modules/record-access/field-access";
 import { isTagField } from "@/modules/shared/tag-field";
 import { pageRole } from "@/modules/workspaces/permissions";

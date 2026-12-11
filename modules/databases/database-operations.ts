@@ -511,7 +511,7 @@ export async function bulkRows(
 }
 import { exportInlineComments } from "@/modules/document-model/inline-comment-archive";
 import { rowChanged } from "@/modules/workflows/automations";
-import { databaseSettings } from "./database-settings";
+import { databaseSettings } from "./database-settings-store";
 import { versionSettings } from "./database-version-settings";
 import { isTagField, tagCell } from "./tag-fields";
 import { mapAsync } from "@/modules/shared/each-async";

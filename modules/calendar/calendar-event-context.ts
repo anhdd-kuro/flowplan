@@ -10,7 +10,7 @@ import { usersTable } from "@/modules/platform/db-schema/users";
 import { visibleFields } from "@/modules/record-access/field-access";
 import { relatedData } from "@/modules/database-model/related-data";
 import { computedCells } from "@/modules/database-model/database";
-import { databaseSettings } from "@/modules/databases/database-settings";
+import { databaseSettings } from "@/modules/databases/database-settings-store";
 import { ct } from "@/modules/platform/content-locale";
 import { cellText } from "@/modules/shared/cell-text";
 import type { CellLabelContext } from "@/modules/database-model/cell-label";

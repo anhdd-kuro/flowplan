@@ -1,23 +1,20 @@
 // Stored settings of a database (modules/database-model/database-settings-schema.ts).
 import { z } from "zod";
-import { one, run } from "@/modules/platform/db";
+import { one } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { settingsSchema, type Automation, type DatabaseSettings, type TaskAction } from "@/modules/database-model/database-settings-schema";
+import { settingsSchema, type DatabaseSettings, type TaskAction } from "@/modules/database-model/database-settings-schema";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { validZone } from "@/modules/shared/date-values";
 import { validateCellPatch } from "./database-operations";
+import { databaseSettings, stampAutomation, storeSettings } from "./database-settings-store";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
-const TOKENS = new Set(["@today", "@now", "@actor", "@creator", "@clear"]);
+// Reading, writing and stamping the stored settings lives in
+// ./database-settings-store.ts, which the readers import without loading
+// this module; re-exported here for this module's callers.
+export { databaseSettings, stampAutomation, storeSettings };
 
-export async function databaseSettings(pageId: string): Promise<DatabaseSettings> {
-  const raw = await one<{ settings: string }>("SELECT settings FROM databases WHERE page_id=?", pageId);
-  try {
-    return settingsSchema.parse(JSON.parse(raw?.settings || "{}"));
-  } catch {
-    return {};
-  }
-}
+const TOKENS = new Set(["@today", "@now", "@actor", "@creator", "@clear"]);
 
 // Changes some settings; the rest stays. `null` removes a setting.
 export async function updateDatabaseSettings(user: Identity, page: Page, fields: Field[], input: unknown) {
@@ -131,22 +128,6 @@ async function checkTaskAction(user: Identity, page: Page, fields: Field[], acti
     if (!field || !["select", "multiselect"].includes(field.type)) throw unknown();
     if (value && !(field.options || []).includes(value)) throw new HttpError(400, "Eine Regel setzt einen Wert, der nicht zur Eigenschaft passt.");
   }
-}
-// Who a rule acts for and since when: kept while the rule stays the same
-// (switching it on or off included), otherwise the person saving it takes
-// it over, so nobody can make a rule act with someone else's rights.
-export function stampAutomation(user: Identity, a: Automation, before: Automation | undefined) {
-  const essence = (x: Automation) => JSON.stringify({ ...x, enabled: undefined, createdBy: undefined, since: undefined });
-  if (before?.createdBy && before.since && essence(before) === essence(a)) {
-    a.createdBy = before.createdBy;
-    a.since = before.since;
-  } else {
-    a.createdBy = user.id;
-    a.since = new Date().toISOString();
-  }
-}
-export async function storeSettings(pageId: string, settings: DatabaseSettings) {
-  await run("UPDATE databases SET settings=?,version=version+1 WHERE page_id=?", JSON.stringify(settings), pageId);
 }
 // What clients see: whether Git is connected, never the token or secret
 // (those come from /api/git-config for people who may edit).

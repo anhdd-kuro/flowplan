@@ -30,7 +30,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { Temporal } from "@/modules/shared/date-values";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { databaseSettings } from "@/modules/databases/database-settings";
+import { databaseSettings } from "@/modules/databases/database-settings-store";
 import { type Automation, type TaskAction } from "@/modules/database-model/database-settings-schema";
 import { taskFields } from "@/modules/tasks/task-database-fields";
 import { ensureRowDocument } from "@/modules/document-model/row-document";

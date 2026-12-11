@@ -15,7 +15,7 @@ import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { cellText } from "@/modules/shared/cell-text";
 import { ct } from "@/modules/platform/content-locale";
-import { databaseSettings } from "@/modules/databases/database-settings";
+import { databaseSettings } from "@/modules/databases/database-settings-store";
 import { doneRule, isDone } from "@/modules/database-model/database-settings-schema";
 import { unwritableFieldIds, visibleFields } from "@/modules/record-access/field-access";
 import { pageAccess, rank, recentTimers, sourceEvents, url, type WidgetEvent } from "@/modules/mobile/mobile-widgets";

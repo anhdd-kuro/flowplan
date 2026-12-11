@@ -23,7 +23,7 @@ import type { ApplyMode } from "@/modules/database-model/record-placeholders";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { applyTemplate, auditApply, fillNewRecord } from "@/modules/databases/record-template-apply";
 import { recordStatusChange } from "../status-log";
-import { databaseSettings } from "@/modules/databases/database-settings";
+import { databaseSettings } from "@/modules/databases/database-settings-store";
 import type { Field, Filter, Identity, Page, Row } from "@/modules/shared/types";
 import type { WorkflowCondition, WorkflowConditionGroup } from "../catalog";
 import { hasPlaceholders, isEmpty, renderCompare, renderValue } from "../placeholders";

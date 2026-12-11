@@ -15,7 +15,7 @@ import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { visibleRows } from "@/modules/record-access/row-access";
 import { hiddenFieldsFor, unwritableFieldIds } from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";
-import { databaseSettings } from "@/modules/databases/database-settings";
+import { databaseSettings } from "@/modules/databases/database-settings-store";
 import { doneRule, dueField, isDone } from "@/modules/database-model/database-settings-schema";
 import { ticketId } from "@/modules/database-model/ticket-ids";
 import { priorityField, priorityRank } from "@/modules/database-model/task-order";

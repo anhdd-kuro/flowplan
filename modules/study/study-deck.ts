@@ -21,7 +21,7 @@ import { studyDirtyTable } from "./db-schema/study-dirty";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { databaseSettings, storeSettings } from "@/modules/databases/database-settings";
+import { databaseSettings, storeSettings } from "@/modules/databases/database-settings-store";
 import { hiddenFieldsFor, stripCells } from "@/modules/record-access/field-access";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { cleanHtml, escaped } from "@/modules/document-model/document-server";

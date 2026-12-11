@@ -35,7 +35,7 @@ import { pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { captureTargets, writable } from "@/modules/capture/capture";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { journalLocked } from "@/modules/page-locks/page-locks";
-import { databaseSettings } from "@/modules/databases/database-settings";
+import { databaseSettings } from "@/modules/databases/database-settings-store";
 import { doneRule } from "@/modules/database-model/database-settings-schema";
 import { hiddenFieldsFor, unwritableFieldIds } from "@/modules/record-access/field-access";
 import { filterAsync } from "@/modules/shared/each-async";

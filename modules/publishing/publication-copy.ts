@@ -27,7 +27,7 @@ import { fileIdOf } from "@/modules/database-model/file-cells";
 import type { Field, Identity, Page, Row, Space, View } from "@/modules/shared/types";
 import { localUpload, publishUpload } from "@/modules/platform/storage";
 import { pageModule, requireModule } from "@/modules/feature-modules/instance-modules";
-import { databaseSettings, storeSettings } from "@/modules/databases/database-settings";
+import { databaseSettings, storeSettings } from "@/modules/databases/database-settings-store";
 import { fittingStudySettings } from "@/modules/shared/study-schema";
 import { splitViewSource, viewSource } from "@/modules/files/image-view";
 
