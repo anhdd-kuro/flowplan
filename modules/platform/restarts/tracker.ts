@@ -32,6 +32,7 @@
 // of another key is only taken over once it ended (its exit marker) or its
 // heartbeat is older than STALE_MS – it may still be running elsewhere.
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { readMetricFile, type ReadMetricFile } from "../linux-metrics-files";
 import { hostname } from "node:os";
 import { getHeapStatistics } from "node:v8";
 import { resolve } from "node:path";
@@ -49,14 +50,6 @@ export const LOG_LINES = 200;
 
 /* ---------- Memory of the container ---------- */
 
-type Read = (path: string) => string | null;
-const readText: Read = (path) => {
-  try {
-    return readFileSync(path, "utf8").trim();
-  } catch {
-    return null;
-  }
-};
 const num = (text: string | null | undefined) => (text && /^\d+$/.test(text.trim()) ? Number(text.trim()) : null);
 const field = (text: string | null, name: string) => num(new RegExp(`^${name} (\\d+)$`, "m").exec(text ?? "")?.[1]);
 
@@ -72,7 +65,7 @@ export type ContainerMemory = {
   // memory.oom_control on newer kernels); null where not readable.
   oomKills: number | null;
 };
-export function containerMemory(read: Read = readText, root = "/sys/fs/cgroup"): ContainerMemory {
+export function containerMemory(read: ReadMetricFile = readMetricFile, root = "/sys/fs/cgroup"): ContainerMemory {
   const v2 = read(`${root}/memory.max`);
   if (v2 !== null) {
     const current = num(read(`${root}/memory.current`));
@@ -127,7 +120,7 @@ export type Heartbeat = {
 };
 // The host is "nearly out of memory" below this share of MemAvailable.
 export const HOST_LOW_SHARE = 0.05;
-export function hostMemory(read: Read = readText): { total: number | null; available: number | null } {
+export function hostMemory(read: ReadMetricFile = readMetricFile): { total: number | null; available: number | null } {
   const text = read("/proc/meminfo");
   const kb = (name: string) => {
     const v = new RegExp(`^${name}:\\s+(\\d+) kB$`, "m").exec(text ?? "")?.[1];
@@ -170,7 +163,7 @@ type State = {
 const holder = globalThis as unknown as { flowplanRestartTracker?: State };
 const state = () => holder.flowplanRestartTracker;
 
-export function heartbeat(s: State, now = Date.now(), read: Read = readText): Heartbeat {
+export function heartbeat(s: State, now = Date.now(), read: ReadMetricFile = readMetricFile): Heartbeat {
   const m = process.memoryUsage();
   const c = containerMemory(read);
   const host = hostMemory(read);
@@ -318,7 +311,7 @@ export function classifyRun(run: Pick<PreviousRun, "heartbeat" | "exit" | "oomKi
 // others' once they ended or went stale): heartbeat, exit marker and the
 // last lines; their files go. Each run is taken by one process only (the
 // rename of its heartbeat file).
-export function claimPreviousRuns(now = Date.now(), options: { read?: Read; ownKey?: string; ownRun?: string } = {}): PreviousRun[] {
+export function claimPreviousRuns(now = Date.now(), options: { read?: ReadMetricFile; ownKey?: string; ownRun?: string } = {}): PreviousRun[] {
   const own = options.ownKey ?? fileKey();
   const ownRun = options.ownRun ?? runId();
   const out: PreviousRun[] = [];

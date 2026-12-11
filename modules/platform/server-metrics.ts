@@ -32,7 +32,7 @@
 //   container's memory (cgroup memory.current – the whole container, not
 //   the process) is the same figure in each row of a host: the sums take it
 //   once per host (perMinute), and the processes' RSS apart.
-import { readFileSync } from "node:fs";
+import { readMetricFile, type ReadMetricFile } from "./linux-metrics-files";
 import { availableParallelism, hostname, totalmem } from "node:os";
 import { performance, type EventLoopUtilization } from "node:perf_hooks";
 import { asc, desc, eq, gte, lt, sql } from "drizzle-orm";
@@ -152,18 +152,10 @@ export function noteStream(delta: 1 | -1) {
 
 /* ---------- Limits ---------- */
 
-type Read = (path: string) => string | null;
-const readText: Read = (path) => {
-  try {
-    return readFileSync(path, "utf8").trim();
-  } catch {
-    return null;
-  }
-};
 // Limits of the container from cgroup v2 (memory.max, cpu.max) or v1
 // (memory.limit_in_bytes, cpu.cfs_quota_us/cfs_period_us); null where none
 // is set. `cores` falls back to the cores of the host.
-export function cgroupLimits(read: Read = readText): { memory: number | null; cpu: number | null; memoryUsed: number | null } {
+export function cgroupLimits(read: ReadMetricFile = readMetricFile): { memory: number | null; cpu: number | null; memoryUsed: number | null } {
   let memory: number | null = null,
     cpu: number | null = null,
     memoryUsed: number | null = null;
@@ -196,7 +188,7 @@ export function cgroupLimits(read: Read = readText): { memory: number | null; cp
 // file cache (pages of files read or written, given back under pressure).
 // Without a cgroup of its own (no container) nulls: v2's memory.current
 // only exists in a cgroup namespace, and v1's root is the whole machine.
-export function cgroupMemory(read: Read = readText): { used: number | null; anon: number | null; file: number | null } {
+export function cgroupMemory(read: ReadMetricFile = readMetricFile): { used: number | null; anon: number | null; file: number | null } {
   const num = (v: string | null | undefined) => (v && /^\d+$/.test(v) ? Number(v) : null);
   const stat = (text: string | null, keys: string[]) => {
     for (const key of keys) {
