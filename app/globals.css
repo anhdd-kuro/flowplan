@@ -17052,54 +17052,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
 }
 
 /* Monitoring → Server and KI → Statistik (monitoring-server.tsx, ai-statistics.tsx). */
-.mon-finding {
-  display: grid;
-  gap: 4px;
-  margin-bottom: 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--surface);
-  font-size: 13.5px;
-}
-.mon-finding p {
-  margin: 0;
-}
-.mon-server-columns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 28px;
-}
-@container main (max-width: 767.98px) {
-  .mon-server-columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.mon-shares {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.mon-shares li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 3px 12px;
-  font-size: 13px;
-}
-.mon-shares li > span {
-  display: grid;
-  min-width: 0;
-}
-.mon-shares small {
-  color: var(--muted);
-  font-size: 12px;
-}
-.mon-shares strong {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
 .mon-share {
   grid-column: 1 / -1;
   display: block;
@@ -17115,10 +17067,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
 .mon-small {
   margin: 8px 0 0;
   font-size: 12.5px;
-}
-.mon-route {
-  font-size: 12px;
-  word-break: break-all;
 }
 /* Monitoring → Empfehlungen (monitoring-advice.tsx). */
 .mon-advice {
