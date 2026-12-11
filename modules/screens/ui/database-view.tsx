@@ -13,7 +13,7 @@ import { serverMessage } from "@/modules/i18n/server-message";
 import { setPageModeOverride } from "@/modules/document-model/read-mode";
 import { useOpenMode } from "@/modules/document-model/page-mode-client";
 import { pinnedColumnLeft, pinnedColumnWidth, SELECTION_COLUMN, tableWidth } from "@/modules/databases/pinned-column";
-import { defaultColumnWidth } from "@/modules/databases/column-widths";
+import { clampColumnWidth, COLUMN_MAX, COLUMN_MIN, defaultColumnWidth, draggedColumnWidth } from "@/modules/databases/column-widths";
 import { formulaHref, isLinkField, LINK_FORMAT, type LinkFieldType } from "@/modules/database-model/cell-links";
 import { isEmptyValue } from "@/modules/database-model/empty-value";
 import { RecordPropertyValue } from "@/modules/databases/ui/record-property-value";
@@ -5259,8 +5259,8 @@ function DatabaseViewBody({
                         aria-orientation="vertical"
                         aria-label={t(`${f.name}: Spaltenbreite`, `${f.name}: column width`)}
                         aria-valuenow={columnWidth(f)}
-                        aria-valuemin={80}
-                        aria-valuemax={800}
+                        aria-valuemin={COLUMN_MIN}
+                        aria-valuemax={COLUMN_MAX}
                         tabIndex={0}
                         draggable={false}
                         onPointerDown={(e) => {
@@ -5273,7 +5273,7 @@ function DatabaseViewBody({
                             e.currentTarget.closest("th")?.getBoundingClientRect().width || 0,
                           );
                           const startWidth =
-                            index === 0 && shown >= 80
+                            index === 0 && shown >= COLUMN_MIN
                               ? Math.min(columnWidth(f), shown)
                               : columnWidth(f);
                           setResize({
@@ -5287,17 +5287,7 @@ function DatabaseViewBody({
                           if (resize?.id === f.id)
                             setResize({
                               ...resize,
-                              width: Math.max(
-                                80,
-                                Math.min(
-                                  800,
-                                  Math.round(
-                                    resize.startWidth +
-                                      e.clientX -
-                                      resize.startX,
-                                  ),
-                                ),
-                              ),
+                              width: draggedColumnWidth(resize, e.clientX),
                             });
                         }}
                         onPointerUp={(e) => {
@@ -5306,17 +5296,7 @@ function DatabaseViewBody({
                             void updateView({
                               columnWidths: {
                                 ...view.columnWidths,
-                                [f.id]: Math.max(
-                                  80,
-                                  Math.min(
-                                    800,
-                                    Math.round(
-                                      resize.startWidth +
-                                        e.clientX -
-                                        resize.startX,
-                                    ),
-                                  ),
-                                ),
+                                [f.id]: draggedColumnWidth(resize, e.clientX),
                               },
                             });
                             setResize(null);
@@ -5331,14 +5311,7 @@ function DatabaseViewBody({
                             void updateView({
                               columnWidths: {
                                 ...view.columnWidths,
-                                [f.id]: Math.max(
-                                  80,
-                                  Math.min(
-                                    800,
-                                    columnWidth(f) +
-                                      (e.key === "ArrowRight" ? 20 : -20),
-                                  ),
-                                ),
+                                [f.id]: clampColumnWidth(columnWidth(f) + (e.key === "ArrowRight" ? 20 : -20)),
                               },
                             });
                           }
@@ -6633,14 +6606,14 @@ function DatabaseViewBody({
                             type="number"
                             className="column-width-input"
                             aria-label={t(`${f.name} Breite in Pixeln`, `${f.name} width in pixels`)}
-                            min={80}
-                            max={800}
+                            min={COLUMN_MIN}
+                            max={COLUMN_MAX}
                             disabled={!viewEditable}
                             key={`${view.id}-${f.id}-${view.columnWidths?.[f.id]}`}
                             value={columnWidth(f)}
                             onCommit={(text) => {
                               const width = Number(text);
-                              if (width >= 80 && width <= 800 && width !== columnWidth(f))
+                              if (width >= COLUMN_MIN && width <= COLUMN_MAX && width !== columnWidth(f))
                                 void updateView({
                                   columnWidths: {
                                     ...view.columnWidths,

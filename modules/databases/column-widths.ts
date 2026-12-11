@@ -8,6 +8,14 @@ export const COLUMN_MAX = 800;
 export const TITLE_COLUMN = 280;
 export const OTHER_COLUMN = 180;
 
+export function clampColumnWidth(width: number): number {
+  return Math.max(COLUMN_MIN, Math.min(COLUMN_MAX, width));
+}
+
+export function draggedColumnWidth(start: { startWidth: number; startX: number }, clientX: number): number {
+  return clampColumnWidth(Math.round(start.startWidth + clientX - start.startX));
+}
+
 // Date columns (#523) start as wide as their format needs: measured in the
 // table (11 px text, the calendar icon and its gap, 24 px padding and the
 // border) with some room to spare. "24. Sept. 2026" needs about 117 px,

@@ -1,4 +1,4 @@
-import { COLUMN_MAX, COLUMN_MIN } from "./column-widths";
+import { clampColumnWidth, COLUMN_MIN } from "./column-widths";
 import type { View } from "@/modules/shared/types";
 
 // The menu of a table column's header (#796, modules/databases/ui/column-header-menu.tsx):
@@ -28,5 +28,5 @@ const OPEN_MARK = 20;
 // edge, its padding and indent included), between COLUMN_MIN and COLUMN_MAX.
 export function fitColumnWidth(extent: number, title = false) {
   if (!Number.isFinite(extent) || extent <= 0) return COLUMN_MIN;
-  return Math.max(COLUMN_MIN, Math.min(COLUMN_MAX, Math.ceil(extent) + FIT_PADDING + (title ? OPEN_MARK : 0)));
+  return clampColumnWidth(Math.ceil(extent) + FIT_PADDING + (title ? OPEN_MARK : 0));
 }
