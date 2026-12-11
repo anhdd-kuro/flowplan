@@ -2070,6 +2070,16 @@
       }
     },
     {
+      "files": ["modules/calendar/ui/caldav-profile.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["setting-row", "wide", "setting-control", "sr-only", "muted", "small", "button", "primary", "totp-qr"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["text-[0.875rem]", "flex-[1_1_12.5rem]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": "error"
+      }
+    },
+    {
       "files": ["modules/drawio/ui/drawio-editor.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": ["error", { "allow": ["drawio-dialog", "drawio-maximized", "drawio-size", "drawio-frame", "drawio-privacy", "icon-button", "math-validation"] }],

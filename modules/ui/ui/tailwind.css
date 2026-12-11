@@ -1811,6 +1811,7 @@
 @source "../../whiteboards/ui/player-dialog.tsx";
 @source "../../whiteboards/ui/draft-field.tsx";
 @source "../../drawio/ui/drawio-editor.tsx";
+@source "../../calendar/ui/caldav-profile.tsx";
 
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
