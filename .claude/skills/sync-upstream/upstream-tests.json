@@ -807,7 +807,7 @@
     "tests/chat-calls.test.ts": "0c949670b450b92bf5265272e4b4dc53107d29ff",
     "tests/chat-client.test.ts": "8587ef23690b006f0c8dcad910c082562f1db24f",
     "tests/chat-extras.test.ts": "15e53dbdc38b7c32e8da146972d89c63a66019f8",
-    "tests/chat-files.test.ts": "518144c1cbf9f2a7de8cb3bd75c8069f0cd345c5",
+    "tests/chat-files.test.ts": "5ae0e5d3aacb266433930c4a437eca3f6cd2927c",
     "tests/chat-paste.test.ts": "910af16202bbde2bdb667f444305b7bae39a1db7",
     "tests/chat-presence.test.ts": "9e087ac441733ec6deff789979e45f7143c15c82",
     "tests/chat-settings.test.ts": "65973793cd04e9cf630b8746b0977ade22db6cb8",
@@ -822,7 +822,7 @@
     "tests/clipper-odd-pages.test.ts": "02371cbc4b56e192a938400b9ac28e1bc2a99e84",
     "tests/clipper-sources.test.ts": "82fa2eb1ed8350ccfcd13d3dfdcc3ed1fa636c3d",
     "tests/clipper-write-rules.test.ts": "9352d02c94083ef279a9299c67d3270137b94603",
-    "tests/clips.test.ts": "4928a5b1c331b426763160789e800fe6f6932f33",
+    "tests/clips.test.ts": "a8aa0f8c21b69c69dad71a4c161da43c0fa4b95a",
     "tests/clock.test.ts": "56cc855404eaca155df3d5f97f540703403c6b4f",
     "tests/cluster-concurrency.test.ts": "987b5718dc93200652ec401bd4a5407431672b37",
     "tests/cluster-runtime.test.ts": "aa4c56526656cdbb12444bd8b02cb5675ff562c7",
@@ -1821,7 +1821,7 @@
     "tests/workspace-order.test.ts": "69f457b45bbe2df31c3a9db6cfcc5f24bbd8589f",
     "tests/workspace-roles.test.ts": "b9c238700f57d104f25dcf0fb1b20ab92d167f1a",
     "tests/workspace-setup.test.ts": "e711cad6972cceb1aab8f7d2058a3a8ec0b0781a",
-    "tests/workspace-theme.test.ts": "dfa97f3fbfca948ee4316eba05dbe8f906961dbd",
+    "tests/workspace-theme.test.ts": "6b0bc2258e106d795034752463996903048ec75f",
     "tests/wrap-cells.test.ts": "cd6c4d7f15dd24a666d15ae85ef2ba692747399d",
     "tests/zip-import-batches.test.ts": "ccf4d1c51809c1d48b9f3dd57779874f79e819cc",
     "tests/zip-import-disk.test.ts": "2d938f7f9844aa7e9f0991c3e63738039bd9d087",
@@ -2090,7 +2090,7 @@
       "fork": "b82e5ed7775a62b187e97b5a3c2516f1aa05b350"
     },
     "tests/chat-files.test.ts": {
-      "upstream": "518144c1cbf9f2a7de8cb3bd75c8069f0cd345c5",
+      "upstream": "5ae0e5d3aacb266433930c4a437eca3f6cd2927c",
       "fork": "40e64b18f0b06870440da7d036fad998e7be64f6"
     },
     "tests/chat-presence.test.ts": {
@@ -2118,7 +2118,7 @@
       "fork": "f87cbc134c64deb49bbfb289b6ff8c67872b1861"
     },
     "tests/clips.test.ts": {
-      "upstream": "4928a5b1c331b426763160789e800fe6f6932f33",
+      "upstream": "a8aa0f8c21b69c69dad71a4c161da43c0fa4b95a",
       "fork": "5b845b5f5c0c5daf680a786af82795374b4c12a7"
     },
     "tests/clock.test.ts": {
@@ -3102,7 +3102,7 @@
       "fork": "f5a3cf8d013fdea33c30e2e9515ed4bd618637df"
     },
     "tests/workspace-theme.test.ts": {
-      "upstream": "dfa97f3fbfca948ee4316eba05dbe8f906961dbd",
+      "upstream": "6b0bc2258e106d795034752463996903048ec75f",
       "fork": "af5898b6029bb5341f630982cfc893051dbefbcd"
     },
     "tests/zip-import.test.ts": {
