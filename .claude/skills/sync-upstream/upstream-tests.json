@@ -2393,6 +2393,10 @@
       "upstream": "966135ea8c4fa4c75cca53407425b7bdc80d4a48",
       "fork": "355416ccdb100757e3f91bdaf59019abaa023e7b"
     },
+    "tests/inbound-mail.test.ts": {
+      "upstream": "d7dba5725639b8483d3152f90eaf86f81b706e79",
+      "fork": "f85ce12df4afd16df9325b492488fe2d618e3fb7"
+    },
     "tests/incident-alerts.test.ts": {
       "upstream": "6a4bafcc9de7cd65c45e551d0200fe7cec046c49",
       "fork": "fc2ec1ba335d804de11bc0b745051d01a3983020"
@@ -3036,6 +3040,10 @@
     "tests/workflows-engine.test.ts": {
       "upstream": "45f886233d92751020f60d332665e1f1da1c0cb5",
       "fork": "140e38883f825d84df1f84bf766a9ce11113a972"
+    },
+    "tests/workflows-external.test.ts": {
+      "upstream": "5796908987b74b28a5813481e0f4259b6c6fea5a",
+      "fork": "236394932b39cc965241c45dbf9c9929258c39d7"
     },
     "tests/workflows-journal-midnight.test.ts": {
       "upstream": "1343d7aaaa8496d45b04e92a8c9a2aaef23aea8d",

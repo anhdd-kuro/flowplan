@@ -21,7 +21,8 @@ process.env.FLOWPLAN_WORKFLOW_HTTP_ALLOW_PRIVATE = "true";
 const { run, one, all, id } = await import("../modules/platform/db");
 const { drainWorkflows } = await import("../modules/workflows/queue");
 const { receiveWorkflowHook, hookSignature } = await import("../modules/workflows/inbound");
-const { receiveInboundMail, parseInboundPayload } = await import("../modules/capture/inbound-mail");
+const { parseInboundPayload } = await import("../modules/capture/inbound-payload");
+const { receiveInboundMail } = await import("../modules/capture/inbound-mail");
 const { mailVerdict, parseAuthResults, verdictFromResults, sendgridVerdict } = await import("../modules/capture/mail-auth");
 const { securityWritesSettled } = await import("../modules/auth/security-events");
 const { workflowArchive } = await import("../modules/workflows/archive");
@@ -479,7 +480,8 @@ test("inbound e-mail to a workflow: allow-list, sender check, never mapped to an
   assert.deepEqual(outputs.map((o) => o.s).sort(), ["doppelt", "echt"]);
   assert.ok(outputs.every((o) => o.a === "pass"));
   const trigger = JSON.parse((await one<{ output: string }>("SELECT output FROM workflow_steps WHERE run_id=? AND port='out' ORDER BY created_at LIMIT 1", (await runsOf(pageId))[0].id))!.output);
-  assert.equal(trigger.mail.attachments[0].name, "a.txt");
+  const file = trigger.mail.attachments[0].file;
+  assert.deepEqual(trigger.mail.attachments, [{ file, url: `/api/files/${file}`, name: "a.txt", size: 6, mime: "text/plain" }]);
   assert.ok(await one("SELECT 1 FROM files WHERE id=? AND page_id=?", trigger.mail.attachments[0].file, pageId));
   assert.ok(!trigger.mail.html.includes("<script"));
   // Runs run as the workflow's runner, never as the sender.

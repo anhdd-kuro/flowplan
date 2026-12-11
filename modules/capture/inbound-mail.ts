@@ -38,7 +38,7 @@ import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { createPage } from "@/modules/workspaces/seed";
-import { cleanHtml, htmlState } from "@/modules/document-model/document-server";
+import { escaped, cleanHtml, htmlState } from "@/modules/document-model/document-server";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { rowCreated } from "@/modules/workflows/automations";
 import { emitWebhook } from "@/modules/notifications/webhooks";
@@ -48,11 +48,12 @@ import { sanitizeFileName, stripLocation, verifiedMime } from "@/modules/files/u
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 import { claimOnce } from "@/modules/platform/replay-guard";
 import { ct } from "@/modules/platform/content-locale";
-import { addresses, parseHeaders, parseMime, parseDate, type MimeAttachment } from "./mime-parse";
+import type { MimeAttachment } from "./mime-parse";
+import { fromMime, type InboundMail, type SignatureFields } from "./inbound-payload";
 import { ImapClient, type ImapOptions } from "./imap";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
-import { mailVerdict, sendgridVerdict, type MailVerdict } from "./mail-auth";
+import type { MailVerdict } from "./mail-auth";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
 import { publishUpload } from "@/modules/platform/storage";
@@ -68,18 +69,6 @@ const MAX_ADDRESSES = 50;
 const MAX_SENDERS = 100;
 const HOUR = 3_600_000;
 
-export type InboundMail = {
-  from: string;
-  to: string[];
-  subject: string;
-  text: string;
-  html: string;
-  messageId: string;
-  date: Date | null;
-  attachments: MimeAttachment[];
-  // The sender check of the receiving server or provider (modules/capture/mail-auth.ts).
-  auth?: MailVerdict;
-};
 type AddressRow = {
   id: string;
   workspace_id: string;
@@ -277,7 +266,6 @@ const sameHex = (expected: string, actual: string) => {
     b = Buffer.from(actual.trim().toLowerCase(), "utf8");
   return a.length === b.length && timingSafeEqual(a, b);
 };
-export type SignatureFields = { timestamp: string; token: string; signature: string };
 // With a signing key, a delivery needs either X-Flowplan-Signature
 // (sha256=HMAC of the raw body, like Flowplan's own webhooks) or Mailgun's
 // signature fields (HMAC of timestamp + token, at most 15 minutes old, each
@@ -311,222 +299,15 @@ export async function verifyInboundSignature(
   throw new HttpError(401, "Signatur ungültig.");
 }
 
-/* ---------- Provider formats ---------- */
-
-const str = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
-const list = (v: unknown): string[] => (Array.isArray(v) ? v.flatMap((x) => addresses(str(x))) : addresses(str(v)));
-const fromBase64 = (v: unknown) => Buffer.from(str(v), "base64");
-const cid = (v: unknown) => str(v).trim().replace(/^<|>$/g, "");
-const toAttachment = (filename: string, contentType: string, data: Buffer, contentId = "", inline = false): MimeAttachment => ({
-  filename: filename || "attachment",
-  contentType: (contentType || "application/octet-stream").split(";")[0].trim().toLowerCase(),
-  data,
-  contentId,
-  inline: inline || !!contentId,
-});
-function fromMime(raw: Buffer | string): InboundMail {
-  const m = parseMime(raw);
-  return { from: m.from, to: [...m.to, ...m.cc, ...envelopeRecipients(m.headers)], subject: m.subject, text: m.text, html: m.html, messageId: m.messageId, date: m.date, attachments: m.attachments, auth: mailVerdict(m.headers, m.from) };
-}
-function envelopeRecipients(headers: Map<string, string[]>) {
-  return ["delivered-to", "x-original-to", "envelope-to", "x-envelope-to"].flatMap((name) => (headers.get(name) || []).flatMap(addresses));
-}
-
-// Postmark inbound JSON.
-function postmark(b: Record<string, unknown>): InboundMail {
-  const headers = Array.isArray(b.Headers) ? (b.Headers as { Name?: string; Value?: string }[]) : [];
-  const head = (name: string) => headers.find((h) => str(h.Name).toLowerCase() === name)?.Value || "";
-  const full = (v: unknown) => (Array.isArray(v) ? (v as { Email?: string }[]).map((x) => str(x.Email).toLowerCase()).filter(Boolean) : []);
-  const from = str((b.FromFull as { Email?: string } | undefined)?.Email).toLowerCase() || addresses(str(b.From))[0] || "";
-  return {
-    auth: mailVerdict(headers.map((h) => [str(h.Name), str(h.Value)] as [string, string]), from),
-    from,
-    to: [...(full(b.ToFull).length ? full(b.ToFull) : list(b.To)), ...full(b.CcFull), ...list(b.OriginalRecipient)],
-    subject: str(b.Subject),
-    text: str(b.TextBody),
-    html: str(b.HtmlBody),
-    messageId: cid(head("message-id")) || str(b.MessageID),
-    date: parseDate(str(b.Date)),
-    attachments: (Array.isArray(b.Attachments) ? (b.Attachments as Record<string, unknown>[]) : []).map((a) =>
-      toAttachment(str(a.Name), str(a.ContentType), fromBase64(a.Content), cid(a.ContentID)),
-    ),
-  };
-}
-// The generic JSON format (also what a Cloudflare Email Worker can send):
-// either `raw` (the whole message, as text or base64 in `rawBase64`) or the
-// parsed fields.
-function genericJson(b: Record<string, unknown>): InboundMail {
-  if (typeof b.raw === "string" && b.raw) return fromMime(b.raw);
-  if (typeof b.rawBase64 === "string" && b.rawBase64) return fromMime(fromBase64(b.rawBase64));
-  const from = addresses(str(b.from))[0] || "";
-  return {
-    auth: typeof b.authenticationResults === "string" ? mailVerdict([["authentication-results", b.authenticationResults]], from) : "unknown",
-    from,
-    to: [...list(b.to), ...list(b.cc)],
-    subject: str(b.subject),
-    text: str(b.text),
-    html: str(b.html),
-    messageId: cid(b.messageId ?? b["message-id"] ?? b.messageID),
-    date: parseDate(str(b.date)),
-    attachments: (Array.isArray(b.attachments) ? (b.attachments as Record<string, unknown>[]) : []).map((a) =>
-      toAttachment(str(a.filename ?? a.name), str(a.contentType ?? a.type), fromBase64(a.content ?? a.data), cid(a.contentId ?? a.cid), a.inline === true),
-    ),
-  };
-}
-
-async function fileData(value: FormDataEntryValue | null) {
-  return value && typeof value !== "string" ? Buffer.from(await value.arrayBuffer()) : null;
-}
-const formText = (form: FormData, ...names: string[]) => {
-  for (const name of names) {
-    const v = form.get(name);
-    if (typeof v === "string" && v) return v;
-  }
-  return "";
-};
-// Mailgun "store and notify"/forward: body-plain, body-html, attachment-N,
-// content-id-map; body-mime for the MIME route.
-async function mailgun(form: FormData): Promise<InboundMail> {
-  const mime = formText(form, "body-mime");
-  if (mime) return fromMime(mime);
-  let headers: [string, string][] = [];
-  try {
-    headers = JSON.parse(formText(form, "message-headers") || "[]");
-  } catch {
-    headers = [];
-  }
-  const head = (name: string) => headers.find((h) => Array.isArray(h) && str(h[0]).toLowerCase() === name)?.[1] || "";
-  let cidMap: Record<string, string> = {};
-  try {
-    cidMap = JSON.parse(formText(form, "content-id-map") || "{}");
-  } catch {
-    cidMap = {};
-  }
-  const byField = new Map(Object.entries(cidMap).map(([c, field]) => [field, cid(c)]));
-  const attachments: MimeAttachment[] = [];
-  for (const [name, value] of form.entries()) {
-    if (!/^attachment-\d+$/.test(name) || typeof value === "string") continue;
-    attachments.push(toAttachment(value.name, value.type, Buffer.from(await value.arrayBuffer()), byField.get(name) || ""));
-  }
-  const from = addresses(formText(form, "from", "From", "sender"))[0] || "";
-  return {
-    auth: mailVerdict(headers.filter((h) => Array.isArray(h)).map((h) => [str(h[0]), str(h[1])] as [string, string]), from),
-    from,
-    to: [...addresses(formText(form, "To", "to")), ...addresses(formText(form, "Cc", "cc")), ...addresses(formText(form, "recipient"))],
-    subject: formText(form, "subject", "Subject"),
-    text: formText(form, "body-plain", "stripped-text"),
-    html: formText(form, "body-html", "stripped-html"),
-    messageId: cid(formText(form, "Message-Id", "message-id") || head("message-id")),
-    date: parseDate(formText(form, "Date", "date") || head("date")),
-    attachments,
-  };
-}
-// SendGrid Inbound Parse: from, to, subject, text, html, headers,
-// attachment-info and attachmentN files; `email` in raw mode.
-async function sendgrid(form: FormData): Promise<InboundMail> {
-  const raw = formText(form, "email");
-  if (raw) return fromMime(raw);
-  const headers = parseHeaders(formText(form, "headers"));
-  let info: Record<string, { filename?: string; name?: string; type?: string; "content-id"?: string }> = {};
-  try {
-    info = JSON.parse(formText(form, "attachment-info") || "{}");
-  } catch {
-    info = {};
-  }
-  let envelope: { to?: string[] } = {};
-  try {
-    envelope = JSON.parse(formText(form, "envelope") || "{}");
-  } catch {
-    envelope = {};
-  }
-  const attachments: MimeAttachment[] = [];
-  for (const [name, value] of form.entries()) {
-    if (!/^attachment\d+$/.test(name) || typeof value === "string") continue;
-    const meta = info[name] || {};
-    attachments.push(
-      toAttachment(meta.filename || meta.name || value.name, meta.type || value.type, Buffer.from(await value.arrayBuffer()), cid(meta["content-id"])),
-    );
-  }
-  const from = addresses(formText(form, "from"))[0] || "";
-  return {
-    auth: headers.get("authentication-results")?.length ? mailVerdict(headers, from) : sendgridVerdict(formText(form, "SPF"), formText(form, "dkim"), from),
-    from,
-    to: [...addresses(formText(form, "to")), ...addresses(formText(form, "cc")), ...(envelope.to || []).flatMap((t) => addresses(str(t)))],
-    subject: formText(form, "subject"),
-    text: formText(form, "text"),
-    html: formText(form, "html"),
-    messageId: cid(headers.get("message-id")?.[0]),
-    date: parseDate(headers.get("date")?.[0] || ""),
-    attachments,
-  };
-}
-async function genericForm(form: FormData): Promise<InboundMail> {
-  const raw = formText(form, "raw");
-  if (raw) return fromMime(raw);
-  const attachments: MimeAttachment[] = [];
-  for (const [, value] of form.entries()) {
-    if (typeof value === "string") continue;
-    attachments.push(toAttachment(value.name, value.type, (await fileData(value))!));
-  }
-  return {
-    from: addresses(formText(form, "from"))[0] || "",
-    to: [...addresses(formText(form, "to")), ...addresses(formText(form, "cc"))],
-    subject: formText(form, "subject"),
-    text: formText(form, "text"),
-    html: formText(form, "html"),
-    messageId: cid(formText(form, "messageId", "message-id")),
-    date: parseDate(formText(form, "date")),
-    attachments,
-  };
-}
-
-export type InboundPayload = { mail: InboundMail; provider: string; signature?: SignatureFields };
-// Turns a provider's POST into one mail. The format is recognised from the
-// content type and the field names.
-export async function parseInboundPayload(contentType: string, body: Buffer): Promise<InboundPayload> {
-  const type = contentType.split(";")[0].trim().toLowerCase();
-  if (type === "message/rfc822" || type === "text/plain") return { mail: fromMime(body), provider: "mime" };
-  if (type === "application/json" || type.endsWith("+json")) {
-    let b: unknown;
-    try {
-      b = JSON.parse(body.toString("utf8"));
-    } catch {
-      throw new HttpError(400, "Ungültige Anfrage.");
-    }
-    if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Ungültige Anfrage.");
-    const o = b as Record<string, unknown>;
-    if ("FromFull" in o || "TextBody" in o || "HtmlBody" in o || "MessageID" in o) return { mail: postmark(o), provider: "postmark" };
-    return { mail: genericJson(o), provider: "generic" };
-  }
-  if (type === "multipart/form-data" || type === "application/x-www-form-urlencoded") {
-    let form: FormData;
-    try {
-      form = await new Response(new Uint8Array(body), { headers: { "content-type": contentType } }).formData();
-    } catch {
-      throw new HttpError(400, "Ungültige Anfrage.");
-    }
-    const signature = form.get("signature")
-      ? { timestamp: formText(form, "timestamp"), token: formText(form, "token"), signature: formText(form, "signature") }
-      : undefined;
-    if (form.has("body-plain") || form.has("body-html") || form.has("body-mime") || form.has("recipient") || form.has("attachment-count"))
-      return { mail: await mailgun(form), provider: "mailgun", signature };
-    if (form.has("envelope") || form.has("attachment-info") || form.has("email") || form.has("charsets"))
-      return { mail: await sendgrid(form), provider: "sendgrid", signature };
-    return { mail: await genericForm(form), provider: "generic", signature };
-  }
-  throw new HttpError(415, "Format nicht unterstützt.");
-}
-
 /* ---------- Content ---------- */
 
-const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const textHtml = (text: string) =>
   text
     .replace(/\r\n/g, "\n")
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean)
-    .map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`)
+    .map((p) => `<p>${escaped(p).replace(/\n/g, "<br>")}</p>`)
     .join("");
 
 // Mail HTML is foreign content: structure and links stay; scripts, styles,
@@ -605,7 +386,6 @@ export async function receiveInboundMail(token: string, mail: InboundMail, now =
   await takeRate(address.id, now);
   const from = (mail.from || "").trim().toLowerCase();
   if (!senderAllowed(JSON.parse(address.senders) as string[], from)) {
-    // Logged, not stored.
     await audit(address.created_by, "inbound.rejected", address.id, `sender: ${from.slice(0, 254) || "?"}`);
     await noteError(address.id, `Absender abgelehnt: ${from.slice(0, 254) || "?"}`);
     return { status: "rejected", reason: "sender" };
@@ -630,20 +410,13 @@ export async function receiveInboundMail(token: string, mail: InboundMail, now =
   }
 }
 
-async function storeMail(address: AddressRow, mail: InboundMail, from: string, messageId: string, now: number): Promise<ReceiveResult> {
-  const user = await creatorIdentity(address.created_by);
-  // Raw: the whole row, read as a Page.
-  const target = await one<Page>("SELECT * FROM pages WHERE id=?", address.page_id);
-  // The address acts with the rights of the person who created it.
-  const role = user && target && !target.deleted_at ? (await pageRole(user, target)) : null;
-  if (!user || !target || target.deleted_at || target.locked || (role !== "editor" && role !== "owner"))
-    throw new HttpError(409, "Das Ziel dieses E-Mail-Eingangs ist nicht mehr beschreibbar.");
-  // Attachments: at most 20, 10 MB each, 25 MB together; the rest is named
-  // in the text instead.
+type PreparedAttachment = MimeAttachment & { mime: string };
+
+async function prepareAttachments(address: AddressRow, attachments: MimeAttachment[], now: number) {
   const skipped: string[] = [];
-  const kept: (MimeAttachment & { mime: string })[] = [];
+  const kept: PreparedAttachment[] = [];
   let total = 0;
-  for (const a of mail.attachments) {
+  for (const a of attachments) {
     const name = sanitizeFileName(a.filename, "Anhang");
     if (kept.length >= INBOUND_MAX_ATTACHMENTS || a.data.length > INBOUND_FILE_BYTES || total + a.data.length > INBOUND_TOTAL_BYTES || !a.data.length) {
       skipped.push(name);
@@ -658,6 +431,32 @@ async function storeMail(address: AddressRow, mail: InboundMail, from: string, m
     await enforceQuota(address.workspace_id, total);
     await takeAnonymousBudget(`mail:${address.token}`, total, undefined, now);
   }
+  return { kept, skipped };
+}
+
+async function storeAttachments(owner: string, kept: PreparedAttachment[]) {
+  const dir = resolve(process.env.FLOWPLAN_DATA_DIR || "./data", "uploads");
+  if (kept.length) mkdirSync(dir, { recursive: true });
+  return mapAsync(kept, async (a) => {
+    const fid = id(),
+      path = resolve(dir, fid);
+    writeFileSync(path, a.data);
+    onTransactionRollback(() => unlinkSync(path));
+    await publishUpload(fid);
+    await orm.insert(filesTable).values({ id: fid, page_id: owner, name: a.filename, mime: a.mime, size: a.data.length, created_by: null });
+    return { ...a, file: fid, url: `/api/files/${fid}` };
+  });
+}
+
+async function storeMail(address: AddressRow, mail: InboundMail, from: string, messageId: string, now: number): Promise<ReceiveResult> {
+  const user = await creatorIdentity(address.created_by);
+  // Raw: the whole row, read as a Page.
+  const target = await one<Page>("SELECT * FROM pages WHERE id=?", address.page_id);
+  // The address acts with the rights of the person who created it.
+  const role = user && target && !target.deleted_at ? (await pageRole(user, target)) : null;
+  if (!user || !target || target.deleted_at || target.locked || (role !== "editor" && role !== "owner"))
+    throw new HttpError(409, "Das Ziel dieses E-Mail-Eingangs ist nicht mehr beschreibbar.");
+  const { kept, skipped } = await prepareAttachments(address, mail.attachments, now);
   const database = target.kind === "database";
   const subject = mail.subject.replace(/\s+/g, " ").trim();
   const title = (subject || ct(`E-Mail von ${from}`, `E-mail from ${from}`)).slice(0, 300);
@@ -668,17 +467,7 @@ async function storeMail(address: AddressRow, mail: InboundMail, from: string, m
   const emailField = fields.find((f) => f.type === "email");
   const owner = database ? target.id : (await createPage(target.workspace_id, target.space_id, user.id, title, "document", target.id));
   // Files go where the new content lives: the new page, or the database.
-  const dir = resolve(process.env.FLOWPLAN_DATA_DIR || "./data", "uploads");
-  if (kept.length) mkdirSync(dir, { recursive: true });
-  const stored = await mapAsync(kept, async (a) => {
-    const fid = id(),
-      path = resolve(dir, fid);
-    writeFileSync(path, a.data);
-    onTransactionRollback(() => unlinkSync(path));
-    await publishUpload(fid);
-    await orm.insert(filesTable).values({ id: fid, page_id: owner, name: a.filename, mime: a.mime, size: a.data.length, created_by: null });
-    return { ...a, url: `/api/files/${fid}` };
-  });
+  const stored = await storeAttachments(owner, kept);
   const inlineFiles = new Map(
     stored.filter((a) => a.contentId && a.mime.startsWith("image/")).map((a) => [a.contentId.toLowerCase(), a.url]),
   );
@@ -690,13 +479,13 @@ async function storeMail(address: AddressRow, mail: InboundMail, from: string, m
   const rest = stored.filter((a) => !used.has(a.url));
   const listed = database && filesField ? [] : rest;
   const date = mail.date && mail.date.getTime() <= now ? mail.date : new Date(now);
-  const meta = `<p><strong>${esc(ct("Von", "From"))}:</strong> ${esc(from)}<br><strong>${esc(ct("Datum", "Date"))}:</strong> ${esc(date.toISOString().slice(0, 16).replace("T", " "))} UTC</p>`;
+  const meta = `<p><strong>${escaped(ct("Von", "From"))}:</strong> ${escaped(from)}<br><strong>${escaped(ct("Datum", "Date"))}:</strong> ${escaped(date.toISOString().slice(0, 16).replace("T", " "))} UTC</p>`;
   const attachmentsHtml = listed.length
-    ? `<hr><p><strong>${esc(ct("Anhänge", "Attachments"))}</strong></p>` +
-      listed.map((a) => (a.mime.startsWith("image/") ? `<p><img src="${a.url}" alt="${esc(a.filename)}"></p>` : `<p><a href="${a.url}">${esc(a.filename)}</a></p>`)).join("")
+    ? `<hr><p><strong>${escaped(ct("Anhänge", "Attachments"))}</strong></p>` +
+      listed.map((a) => (a.mime.startsWith("image/") ? `<p><img src="${a.url}" alt="${escaped(a.filename)}"></p>` : `<p><a href="${a.url}">${escaped(a.filename)}</a></p>`)).join("")
     : "";
   const skippedHtml = skipped.length
-    ? `<p><em>${esc(ct("Nicht übernommene Anhänge (zu groß oder zu viele)", "Attachments not kept (too large or too many)"))}: ${esc(skipped.join(", "))}</em></p>`
+    ? `<p><em>${escaped(ct("Nicht übernommene Anhänge (zu groß oder zu viele)", "Attachments not kept (too large or too many)"))}: ${escaped(skipped.join(", "))}</em></p>`
     : "";
   const html = meta + body + attachmentsHtml + skippedHtml;
   let rowId: string | undefined;
@@ -741,35 +530,9 @@ async function workflowMail(address: AddressRow, mail: InboundMail, from: string
   // Raw: the whole row, read as a Page.
   const target = await one<Page>("SELECT * FROM pages WHERE id=?", address.page_id);
   if (!target || target.deleted_at) throw new HttpError(409, "Das Ziel dieses E-Mail-Eingangs ist nicht mehr beschreibbar.");
-  const skipped: string[] = [];
-  const kept: (MimeAttachment & { mime: string })[] = [];
-  let total = 0;
-  for (const a of mail.attachments) {
-    const name = sanitizeFileName(a.filename, "Anhang");
-    if (kept.length >= INBOUND_MAX_ATTACHMENTS || a.data.length > INBOUND_FILE_BYTES || total + a.data.length > INBOUND_TOTAL_BYTES || !a.data.length) {
-      skipped.push(name);
-      continue;
-    }
-    const mime = verifiedMime(a.contentType, a.data);
-    const data = stripLocation(a.data, mime);
-    total += data.length;
-    kept.push({ ...a, filename: name, data, mime });
-  }
-  if (total) {
-    await enforceQuota(address.workspace_id, total);
-    await takeAnonymousBudget(`mail:${address.token}`, total, undefined, now);
-  }
-  const dir = resolve(process.env.FLOWPLAN_DATA_DIR || "./data", "uploads");
-  if (kept.length) mkdirSync(dir, { recursive: true });
-  const files = await mapAsync(kept, async (a) => {
-    const fid = id(),
-      path = resolve(dir, fid);
-    writeFileSync(path, a.data);
-    onTransactionRollback(() => unlinkSync(path));
-    await publishUpload(fid);
-    await orm.insert(filesTable).values({ id: fid, page_id: target.id, name: a.filename, mime: a.mime, size: a.data.length, created_by: null });
-    return { name: a.filename, size: a.data.length, mime: a.mime, file: fid, url: `/api/files/${fid}` };
-  });
+  const { kept, skipped } = await prepareAttachments(address, mail.attachments, now);
+  const stored = await storeAttachments(target.id, kept);
+  const files = stored.map((a) => ({ name: a.filename, size: a.data.length, mime: a.mime, file: a.file, url: a.url }));
   const date = mail.date && mail.date.getTime() <= now ? mail.date : new Date(now);
   await emitWorkflowEvent("mail.received", {
     workspaceId: address.workspace_id,

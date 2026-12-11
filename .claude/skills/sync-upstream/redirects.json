@@ -112,6 +112,16 @@
       ]
     },
     {
+      "from": "modules/capture/inbound-mail.ts",
+      "to": "modules/capture/inbound-payload.ts",
+      "names": [
+        "InboundMail",
+        "SignatureFields",
+        "InboundPayload",
+        "parseInboundPayload"
+      ]
+    },
+    {
       "from": "modules/databases/row-documents.ts",
       "to": "modules/record-access/require-row.ts",
       "names": [

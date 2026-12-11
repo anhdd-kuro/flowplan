@@ -18,6 +18,7 @@ const { run, one, all, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
 const { command } = await import("../modules/api/api");
+const { parseInboundPayload } = await import("../modules/capture/inbound-payload");
 const inbound = await import("../modules/capture/inbound-mail");
 const { POST } = await import("../app/api/inbound-mail/[token]/handler");
 
@@ -55,7 +56,7 @@ await run(
 const save = async (input: Record<string, unknown>, user = ana) =>
   (await command(user, { action: "inbound.save", workspaceId: wid, ...input })) as { id: string };
 const tokenOf = async (addressId: string) => (await one<{ token: string }>("SELECT token FROM inbound_addresses WHERE id=?", addressId))!.token;
-const mail = (over: Partial<import("../modules/capture/inbound-mail").InboundMail> = {}) => ({
+const mail = (over: Partial<import("../modules/capture/inbound-payload").InboundMail> = {}) => ({
   from: "ada@example.org",
   to: ["inbox@example.test"],
   subject: "Hallo",
@@ -279,7 +280,7 @@ async function encode(form: FormData) {
 }
 
 test("webhook adapters: generic JSON, Postmark, Mailgun, SendGrid, raw MIME and generic multipart", async () => {
-  const generic = await inbound.parseInboundPayload(
+  const generic = await parseInboundPayload(
     "application/json",
     Buffer.from(
       JSON.stringify({
@@ -300,10 +301,10 @@ test("webhook adapters: generic JSON, Postmark, Mailgun, SendGrid, raw MIME and 
   assert.equal(generic.mail.attachments[0].contentId, "img1");
   assert.ok(generic.mail.attachments[0].data.equals(PNG));
 
-  const raw = await inbound.parseInboundPayload("application/json", Buffer.from(JSON.stringify({ raw: fixture("related-inline.eml").toString("latin1") })));
+  const raw = await parseInboundPayload("application/json", Buffer.from(JSON.stringify({ raw: fixture("related-inline.eml").toString("latin1") })));
   assert.equal(raw.mail.subject, "Foto vom Büro");
 
-  const postmark = await inbound.parseInboundPayload(
+  const postmark = await parseInboundPayload(
     "application/json; charset=utf-8",
     Buffer.from(
       JSON.stringify({
@@ -341,7 +342,7 @@ test("webhook adapters: generic JSON, Postmark, Mailgun, SendGrid, raw MIME and 
   mg.set("token", "abc");
   mg.set("signature", "def");
   const mgBody = await encode(mg);
-  const mailgun = await inbound.parseInboundPayload(mgBody.type, mgBody.body);
+  const mailgun = await parseInboundPayload(mgBody.type, mgBody.body);
   assert.equal(mailgun.provider, "mailgun");
   assert.equal(mailgun.mail.messageId, "mg-1@example.org");
   assert.deepEqual(mailgun.signature, { timestamp: "1700000000", token: "abc", signature: "def" });
@@ -359,13 +360,13 @@ test("webhook adapters: generic JSON, Postmark, Mailgun, SendGrid, raw MIME and 
   sg.set("attachment-info", JSON.stringify({ attachment1: { filename: "s.pdf", type: "application/pdf" } }));
   sg.set("attachment1", new File([PDF], "s.pdf", { type: "application/pdf" }));
   const sgBody = await encode(sg);
-  const sendgrid = await inbound.parseInboundPayload(sgBody.type, sgBody.body);
+  const sendgrid = await parseInboundPayload(sgBody.type, sgBody.body);
   assert.equal(sendgrid.provider, "sendgrid");
   assert.equal(sendgrid.mail.messageId, "sg-1@example.org");
   assert.ok(sendgrid.mail.to.includes("inbox+tok@example.test"));
   assert.equal(sendgrid.mail.attachments[0].filename, "s.pdf");
 
-  const mime = await inbound.parseInboundPayload("message/rfc822", fixture("multipart-attachment.eml"));
+  const mime = await parseInboundPayload("message/rfc822", fixture("multipart-attachment.eml"));
   assert.equal(mime.provider, "mime");
   assert.equal(mime.mail.attachments[0].filename, "Bericht Übersicht.pdf");
   assert.ok(mime.mail.to.includes("inbox+abcdefghijklmnopqrstuvwxyz234567@mail.example.test"), "Delivered-To counts as recipient");
@@ -376,12 +377,12 @@ test("webhook adapters: generic JSON, Postmark, Mailgun, SendGrid, raw MIME and 
   plain.set("text", "x");
   plain.set("attachments", new File([PDF], "f.pdf", { type: "application/pdf" }));
   const plainBody = await encode(plain);
-  const multipart = await inbound.parseInboundPayload(plainBody.type, plainBody.body);
+  const multipart = await parseInboundPayload(plainBody.type, plainBody.body);
   assert.equal(multipart.provider, "generic");
   assert.equal(multipart.mail.attachments.length, 1);
 
-  await assert.rejects(inbound.parseInboundPayload("application/xml", Buffer.from("<x/>")), (e: any) => e.status === 415);
-  await assert.rejects(inbound.parseInboundPayload("application/json", Buffer.from("{")), (e: any) => e.status === 400);
+  await assert.rejects(parseInboundPayload("application/xml", Buffer.from("<x/>")), (e: any) => e.status === 415);
+  await assert.rejects(parseInboundPayload("application/json", Buffer.from("{")), (e: any) => e.status === 400);
 });
 
 test("POST /api/inbound-mail/<token>: stores, checks the signing key, refuses unknown tokens", async () => {
