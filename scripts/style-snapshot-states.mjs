@@ -1656,6 +1656,38 @@ const settingsStart = async (page, ctx, hash = "#settings") => {
   await visible(page.locator(hash === "#settings" ? ".sv-start-setup a" : ".sv-start-tile").first());
   await settle(page);
 };
+// Fixed live metrics keep chart paths and text widths stable across both snapshots.
+const livePanelsState = (mode) => async (page, ctx) => {
+  const at = FIXED_TIME.getTime();
+  const points = [0, 1].map((i) => ({ at: at - (1 - i) * 300_000, active: i, cpu: 0.2, memory: 0.4, disk: 0.5, rss: 4096, requests: 20, errors: i, clientErrors: 1 }));
+  const metrics = {
+    collecting: { enabled: mode !== "dark" }, server: { points }, requests: { range: "24h", bucketMs: 300_000, points },
+    kpis: { activeToday: 4, active24h: 6, activeNow: 2, requestsPerMinute: 4, requestsHour: 20, p95: 12, errorRate: 0.05, errorsHour: 1 },
+    slowRoutes: [{ route: "/api/health", p95: 12 }],
+    recommendations: [{ id: "snapshot", title: ["Statistik prüfen", "Check statistics"] }],
+    glance: {
+      storage: { total: 4096, databaseBytes: 3072, uploadBytes: 1024, weekDelta: null, trend: [], workspaces: [{ name: "Studio", bytes: 1024 }] },
+      accounts: { total: 4, sessions: 2, perDay: [{ day: "2026-10-15", created: 1 }] },
+      signins: { ok: 4, failed: 1, points: [{ at, ok: 4, failed: 1 }] },
+      backups: { enabled: true, runs: [{ at, failed: true }] },
+      background: { queues: { search: 1, push: 0, aiFields: 0, aiIndex: 0, webhooksRetrying: 0 }, deliveries: { days: [] }, workers: { active: 2, failing: [] } },
+    },
+  };
+  await page.route("**/api/admin/monitoring?view=live&range=24h", (route) => route.fulfill({ json: metrics }));
+  await settingsStart(page, ctx, "#settings/instance");
+  const panels = page.locator("#sv-glance-panels");
+  const fifth = panels.locator("[data-panel]").nth(4);
+  if (mode === "expanded" || mode === "collapsed") {
+    const toggle = page.locator('button[aria-controls="sv-glance-panels"]');
+    await visible(toggle);
+    if (mode === "expanded") await toggle.click();
+    await fifth.waitFor({ state: mode === "expanded" ? "visible" : "hidden" });
+  } else {
+    await visible(panels.locator('[data-panel="backups"]'));
+    if (mode === "hover") await panels.locator('[data-panel="people"] h3 a').hover();
+  }
+  await settle(page);
+};
 const notifyChannel = async (page, ctx, channel) => {
   await go(page, ctx, "#settings/notifications");
   const tabs = page.getByRole("tablist", { name: ja("Channel") });
@@ -3959,6 +3991,10 @@ export const STATES = [
       await p.locator(".sv-start-setup a").nth(1).hover();
     },
   },
+  { name: "settings-live-hover", open: livePanelsState("hover") },
+  { name: "settings-live-dark", dark: true, open: livePanelsState("dark") },
+  { name: "phone-settings-live-collapsed", phone: true, open: livePanelsState("collapsed") },
+  { name: "phone-settings-live-expanded", phone: true, open: livePanelsState("expanded") },
   { name: "settings-instance-dark", dark: true, open: (p, c) => settingsStart(p, c, "#settings/instance") },
   { name: "phone-settings-instance", phone: true, open: (p, c) => settingsStart(p, c, "#settings/instance") },
   {
