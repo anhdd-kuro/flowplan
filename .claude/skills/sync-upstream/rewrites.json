@@ -18442,6 +18442,44 @@
         "modules/whiteboards/ui/pen-options.tsx"
       ],
       "note": "Tailwind: Pen and highlighter palette, width previews and opacity controls. The opacity class anchors the following checkbox and the browser test."
+    },
+    {
+      "from": "app/admin-monitoring.css",
+      "names": [
+        ".mon-comms-head",
+        ".mon-comms-head .mon-subhead",
+        ".mon-comms .mon-note",
+        ".mon-comms-totals",
+        ".mon-comms-charts",
+        ".mon-comms-chart",
+        ".mon-comms-chart h4",
+        ".mon-comms-chart > .mon-small"
+      ],
+      "prefixes": [
+        "mon-comms-head",
+        "mon-comms-chart",
+        "mon-comms-totals"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-comms.tsx"
+      ],
+      "note": "Chat and calls card spacing, heading and charts use utilities. The gallery waits for the chart grid class.",
+      "classes": [
+        "mon-comms",
+        "mon-comms-live"
+      ]
+    },
+    {
+      "from": "app/admin-monitoring.css",
+      "names": [
+        "@container main (max-width: 875px) › .mon-grid, .mon-comms-charts"
+      ],
+      "to": [
+        "app/admin-monitoring.css",
+        "modules/settings/ui/admin/monitoring-comms.tsx",
+        "modules/ui/ui/tailwind.css"
+      ],
+      "note": "The monitoring grid and communications charts share the inclusive main-container breakpoint."
     }
   ]
 }
