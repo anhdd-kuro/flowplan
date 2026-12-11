@@ -1,3 +1,4 @@
+import { isDateFieldType } from "./date-field-types";
 import { z } from "zod";
 import { cellText } from "@/modules/shared/cell-text";
 import { MAX_FLOW_UNIT, cleanFlowUnit, flowGraph, type FlowGraph } from "@/modules/document-model/flow-diagram";
@@ -141,8 +142,7 @@ export const chartGroupField = (f: Field) =>
   !["files", "checklist"].includes(f.type);
 export const chartNumberField = (f: Field) =>
   ["number", "formula", "rollup"].includes(f.type);
-export const chartDateField = (f?: Field) =>
-  !!f && ["date", "created_at", "updated_at"].includes(f.type);
+export const chartDateField = (f?: Field) => isDateFieldType(f?.type);
 export function defaultChart(fields: Field[]): ChartConfig {
   return {
     kind: "bar",

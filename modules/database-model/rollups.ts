@@ -1,3 +1,4 @@
+import { isDateFieldType } from "./date-field-types";
 import { isEmptyValue } from "./empty-value";
 import type { Field } from "@/modules/shared/types";
 export const rollupAggregates = [
@@ -80,8 +81,7 @@ export function allowedAggregates(field?: Field): RollupAggregate[] {
       (numericAggregates.has(a) &&
         ["number", "formula", "rollup"].includes(field.type)) ||
       (checkboxAggregates.has(a) && field.type === "checkbox") ||
-      (dateAggregates.has(a) &&
-        ["date", "created_at", "updated_at"].includes(field.type)),
+      (dateAggregates.has(a) && isDateFieldType(field.type)),
   );
 }
 export const emptyRollupValue = (v: unknown) => isEmptyValue(v);
