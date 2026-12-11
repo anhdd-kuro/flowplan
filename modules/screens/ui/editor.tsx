@@ -9,6 +9,7 @@ import { serverMessage } from "@/modules/i18n/server-message";
 import { reveal } from "@/modules/ui/motion";
 import { nativeScan, nativeScanAvailable } from "@/modules/ui/native-app";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
+import type { BlockHit as BlockSearchHit } from "@/modules/documents/block-links";
 import { MentionPicker, linkJournalDay, type MentionChoice, type ReferenceOptionProps } from "@/modules/documents/ui/mention-picker";
 import { DateChipDialog } from "@/modules/documents/ui/date-chip-dialog";
 import { DATE_CHIP, DateChip, chipValue } from "@/modules/document-model/date-chip-node";
@@ -4920,14 +4921,7 @@ function from64(value: string) {
 
 // Headings and blocks for "@" (#88): this page's headings, and the
 // headings and blocks of other pages the server finds ("Page › Heading").
-type BlockHit = {
-  pageId: string;
-  pageTitle: string;
-  blockId: string | null;
-  // Among the page's linkable blocks (for a block without an id yet).
-  index: number;
-  text: string;
-  level: number | null;
+type BlockHit = BlockSearchHit & {
   // A heading of this page: its position here.
   pos?: number;
 };
@@ -4947,7 +4941,7 @@ function ownHeadingReferences(
     : [];
 }
 function useBlockReferences(workspaceId: string, query: string, pageId: string) {
-  const [hits, setHits] = useState<BlockHit[]>([]);
+  const [hits, setHits] = useState<BlockSearchHit[]>([]);
   const term = query.trim();
   useEffect(() => {
     if (!workspaceId || [...term].length < 2) {
@@ -4956,7 +4950,7 @@ function useBlockReferences(workspaceId: string, query: string, pageId: string) 
     }
     let active = true;
     const timer = setTimeout(() => {
-      api<BlockHit[]>(`/api/blocks?workspace=${workspaceId}&q=${encodeURIComponent(term)}&exclude=${pageId}`)
+      api<BlockSearchHit[]>(`/api/blocks?workspace=${workspaceId}&q=${encodeURIComponent(term)}&exclude=${pageId}`)
         .then((found) => active && setHits(found.slice(0, 20)))
         .catch(() => active && setHits([]));
     }, 250);
