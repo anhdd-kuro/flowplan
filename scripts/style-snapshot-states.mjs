@@ -1591,6 +1591,32 @@ const connectedTableMenu = async (page, ctx, layout) => {
   } else await visible(bar.getByRole("dialog", { name: "Table colours" }));
   await settle(page);
 };
+// Use the two notes on the existing board. Releasing on empty canvas opens
+// the picker. Keeping the pointer down over the other note shows the target.
+const connectState = async (page, ctx, state) => {
+  await go(page, ctx, `#page=${ctx.ids.connectedTableId}`);
+  const wb = page.locator(".whiteboard");
+  await wb.locator('[data-item="second"]').click();
+  const handle = wb.locator('[data-connect-handle="right"]');
+  await handle.hover();
+  if (state !== "hover") {
+    await page.mouse.down();
+    if (state === "target") {
+      const note = await wb.locator('[data-item="note"]').boundingBox();
+      await page.mouse.move(note.x + note.width / 2, note.y + note.height / 2, { steps: 5 });
+      await visible(wb.locator('[data-connect-target="note"][data-connect-fixed]'));
+    } else {
+      const { x, y, width, height } = await handle.boundingBox();
+      await page.mouse.move(x + width + 32, y + height, { steps: 5 });
+      await page.mouse.up();
+      const choices = wb.locator("[role=menuitem][data-choice]");
+      await visible(choices.first().and(page.locator(":focus")));
+      await page.keyboard.press("ArrowRight");
+      await visible(choices.nth(1).and(page.locator(":focus-visible")));
+    }
+  }
+  await settle(page);
+};
 const disabledArrangePrepare = async (command, ids, admin) => {
   await connectedTablePrepare(command, ids, admin);
   await aiOn(command, ids);
@@ -7061,6 +7087,10 @@ export const STATES = [
   // import with a preview and a skipped line, the timeline editor with its own
   // bars or bound to a database, the style bar's "On click"; dark, and on
   // phones (sheets; the editor's narrow rows).
+  { name: "wb-connect-handle-hover", prepare: connectedTablePrepare, open: (p, c) => connectState(p, c, "hover") },
+  { name: "wb-connect-target", prepare: connectedTablePrepare, open: (p, c) => connectState(p, c, "target") },
+  { name: "wb-connect-picker-keyboard", prepare: connectedTablePrepare, open: (p, c) => connectState(p, c, "picker") },
+  { name: "wb-connect-picker-dark", dark: true, prepare: connectedTablePrepare, open: (p, c) => connectState(p, c, "picker") },
   { name: "wb-shape-library", prepare: diagramPrepare, open: shapeLibrary },
   { name: "wb-shape-library-dark", dark: true, prepare: diagramPrepare, open: shapeLibrary },
   { name: "phone-wb-shape-library", phone: true, prepare: diagramPrepare, open: shapeLibrary },
