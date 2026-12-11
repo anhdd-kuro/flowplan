@@ -2591,6 +2591,16 @@
       "importers": [
         "modules/calls/call-features.ts"
       ]
+    },
+    {
+      "from": "modules/workflows/nodes/records.ts",
+      "to": "modules/workflows/apply-template-once.ts",
+      "names": [
+        "applyTemplateOnce"
+      ],
+      "importers": [
+        "modules/workflows/inline.ts"
+      ]
     }
   ],
   "packages": [
