@@ -7,7 +7,7 @@
 // the "write:block" permission, database queries a granted database and a
 // signed-in reader (never on published pages).
 import { PluginBlock } from "@/modules/document-model/plugin-node";
-import { onEditableChange } from "./editor-editable";
+import { onEditableChange, nodeViewStopsEvent } from "./editor-editable";
 import { cn } from "@/modules/ui/cn";
 import { tr, PAGE_LOCALE } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";
@@ -276,7 +276,7 @@ export const PluginBlockView = PluginBlock.extend<{ pageId: string; title: () =>
           handle.destroy();
         },
         ignoreMutation: () => true,
-        stopEvent: (event) => !(event.type === "dragstart" && (event.target as HTMLElement)?.dataset?.dragHandle !== undefined),
+        stopEvent: nodeViewStopsEvent,
       };
     };
   },

@@ -214,7 +214,7 @@ test("stale requests and departures cannot resurrect cursors; leases expire", as
 });
 test("a closed live channel takes its tab's cursor along; the tab, if still there, shows it again", async () => {
   const { editorLeft } = await import("../modules/documents/editor-presence");
-  const { documentKey } = await import("../modules/document-model/document-live");
+  const { documentKey } = await import("../modules/shared/live-key");
   const f = await fixture(),
     a = f.request(),
     b = f.request({ cursor: null });
@@ -453,7 +453,8 @@ test("audience: streams on other instances count (cluster bus); a stale instance
 test("a save carries the cursor: presence updated and sent to the others like a request of its own", async () => {
   const { carriedPresence, presenceAfterSync } = await import("../modules/documents/editor-presence");
   const { command } = await import("../modules/api/api");
-  const { documentKey, watchDocument } = await import("../modules/document-model/document-live");
+  const { watchDocument } = await import("../modules/document-model/document-live");
+  const { documentKey } = await import("../modules/shared/live-key");
   const f = await fixture();
   const base = new Y.Doc();
   await run("UPDATE documents SET state=? WHERE page_id=?", Y.encodeStateAsUpdate(base), f.page);

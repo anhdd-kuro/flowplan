@@ -10,7 +10,7 @@ import dynamic from "next/dynamic";
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
 import { RecentPagesBlock, StatusBadge, SubPagesBlock, TocBlock, badgeColor, badgeText } from "@/modules/document-model/page-blocks-node";
 import { loadView } from "@/modules/ui/ui/view-fallback";
-import { useEditorEditable } from "@/modules/editor-kit/ui/editor-editable";
+import { useEditorEditable, nodeViewStopsEvent } from "@/modules/editor-kit/ui/editor-editable";
 import type { Editor } from "@tiptap/core";
 
 const PageBlockView = dynamic(() => loadView(() => import("./page-blocks-view")), { ssr: false, loading: () => <div className="page-list-loading" aria-busy="true" /> });
@@ -62,7 +62,7 @@ const blockView = <T extends typeof TocBlock>(node: T) =>
     addNodeView() {
       return ReactNodeViewRenderer(BlockView, {
         // The block's own fields and buttons keep their events.
-        stopEvent: ({ event }) => !(event.type === "dragstart" && (event.target as HTMLElement)?.dataset?.dragHandle !== undefined),
+        stopEvent: ({ event }) => nodeViewStopsEvent(event),
       });
     },
   });

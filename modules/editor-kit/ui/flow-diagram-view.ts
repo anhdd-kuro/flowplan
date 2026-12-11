@@ -4,7 +4,7 @@
 import { FlowDiagram } from "@/modules/document-model/flow-diagram-node";
 import { MAX_FLOW_SOURCE, MAX_FLOW_UNIT, flowSvg, parseFlow } from "@/modules/document-model/flow-diagram";
 import { tr } from "@/modules/i18n/locale-tag";
-import { onEditableChange } from "./editor-editable";
+import { onEditableChange, nodeViewStopsEvent } from "./editor-editable";
 import { cn } from "@/modules/ui/cn";
 
 // The text fields' look (unit U4+, Tailwind): the type as the old `font` shorthand set it.
@@ -162,8 +162,7 @@ export const FlowDiagramView = FlowDiagram.extend({
           clearTimeout(timer);
         },
         ignoreMutation: () => true,
-        // Typing and clicks belong to the diagram's controls, not the editor.
-        stopEvent: (event) => !(event.type === "dragstart" && (event.target as HTMLElement)?.dataset?.dragHandle !== undefined),
+        stopEvent: nodeViewStopsEvent,
       };
     };
   },

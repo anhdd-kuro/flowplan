@@ -1909,6 +1909,10 @@
       "upstream": "68ca8a4fc34f24bea511595c17241daee859ad22",
       "fork": "b2d4df8cc161da15b96b2371dbb54366f19cde5b"
     },
+    "tests/auto-link.test.ts": {
+      "upstream": "2a0cc3ee3b570a1401ac59b958d9d63666fc29ee",
+      "fork": "7012b439872418ca6556fe21cc92a7a0c0b590a0"
+    },
     "tests/automations.test.ts": {
       "upstream": "1677422dbe0a5827b0a308c3146b2203f49d4c55",
       "fork": "015e675379a8316efbe2a3935c5795318beac1fb"
@@ -2176,6 +2180,10 @@
     "tests/css-tokens.test.ts": {
       "upstream": "927d08eb6edbf3e8621d6a01b6b5319605792e01",
       "fork": "eea28f71312ef3b165ef4d0951ed08acc5f15f61"
+    },
+    "tests/cursors.test.ts": {
+      "upstream": "786d61736721b3a54f7180d023284f0e7c1beb64",
+      "fork": "a005963aedee123dd577163bd3727b7662e3bf83"
     },
     "tests/custom-domains.test.ts": {
       "upstream": "dfe484cfdef2ef7207edc44921e9a1eca800b7c1",
@@ -2511,7 +2519,7 @@
     },
     "tests/mcp-write-tools.test.ts": {
       "upstream": "cd9fe6674ce6c71ba2e859ea3586ddbbf913c8c1",
-      "fork": "11e36526bb1f5a4e3d18d7f3d8d76072ab68dc83"
+      "fork": "a77eff8b4e104287186c372f13bdb2a39be060a0"
     },
     "tests/mcp.test.ts": {
       "upstream": "fb849013d7a544962123637f072f3717d947a941",
@@ -2669,6 +2677,10 @@
       "upstream": "589ba08167ea2523f86c94d57166ab46cacd2723",
       "fork": "a872d2938b9f4dbd361c3d1044c5043dac15d25c"
     },
+    "tests/page-link-icons.test.ts": {
+      "upstream": "1d775fc32c48bba57ea2e0dbe0573abccb4341c0",
+      "fork": "5cb2cc544c237b67c4c59be056c4b521990b1dc3"
+    },
     "tests/page-placeholders.test.ts": {
       "upstream": "6b35a77b17b7bf8ccb45004205e0fa2b8cf8e85b",
       "fork": "9e2a03ffb964c1c3d374af01cdaa2b78d0e9ef8e"
@@ -2748,6 +2760,10 @@
     "tests/record-placeholders.test.ts": {
       "upstream": "429b9d5313d7b7a4a827864b31417b6ea28ababd",
       "fork": "915c311e23b44c81382f0cec86c3744b754c88c5"
+    },
+    "tests/request-dedupe.test.ts": {
+      "upstream": "fe8a4a6eb53afb71e370ab70c17ad84c58c7a6d0",
+      "fork": "c5e1e2c313a0fc2407aaaba3cc71220b82248de0"
     },
     "tests/row-patch.test.ts": {
       "upstream": "c0a192257967fe69a1e7159a6cd9560f68c618c4",

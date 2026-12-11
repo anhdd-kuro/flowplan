@@ -5,9 +5,10 @@
 // days, monthly on the due date's day or the last day, yearly, every N …,
 // counted from the due date or from when it was ticked off.
 import { tr } from "@/modules/i18n/locale-tag";
-import { localToday, dueLabel } from "../document-model/task-due";
-import { REPEAT_WEEKDAYS, firstTaskDue, formatTaskRepeat, nextTaskDue, parseTaskRepeat, type TaskRepeat } from "../document-model/task-repeat";
+import { localToday, dueLabel } from "@/modules/document-model/task-due";
+import { REPEAT_WEEKDAYS, firstTaskDue, formatTaskRepeat, nextTaskDue, parseTaskRepeat, type TaskRepeat } from "@/modules/document-model/task-repeat";
 import type { EditorView } from "@tiptap/pm/view";
+import { openTaskPopover } from "./task-popover";
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text = "") => {
   const node = document.createElement(tag);
@@ -27,17 +28,14 @@ const CHOICES: [string, string, string, string, string][] = [
 const isWorkweek = (rule: TaskRepeat) => rule.freq === "weekly" && rule.weekdays?.join() === "1,2,3,4,5";
 
 export function pickDate(view: EditorView, pos: number, anchor: HTMLElement) {
-  document.querySelector(".task-due-popover")?.remove();
-  const task = () => {
-    const node = view.state.doc.nodeAt(pos);
-    return node?.type.name === "taskItem" ? node : null;
-  };
-  const start = task();
-  if (!start) return;
-  const current = (start.attrs.due as string | null) || null;
-  const box = el("div", "task-due-popover");
-  box.setAttribute("role", "dialog");
-  box.setAttribute("aria-label", tr("Fälligkeit und Wiederholung", "Due date and repeat"));
+  const popover = openTaskPopover(view, pos, anchor, {
+    className: "task-due-popover",
+    label: tr("Fälligkeit und Wiederholung", "Due date and repeat"),
+    width: 300,
+  });
+  if (!popover) return;
+  const { box, task, patch, finish } = popover;
+  const current = (task()?.attrs.due as string | null) || null;
   const dateRow = el("div", "task-due-row");
   const input = el("input", "task-due-picker");
   input.type = "date";
@@ -45,35 +43,9 @@ export function pickDate(view: EditorView, pos: number, anchor: HTMLElement) {
   input.value = current || localToday();
   dateRow.append(input);
   box.append(dateRow);
-  const rect = anchor.getBoundingClientRect();
-  Object.assign(box.style, {
-    position: "fixed",
-    left: `${Math.max(8, Math.min(rect.left, window.innerWidth - 300))}px`,
-    top: `${rect.bottom + 4}px`,
-    zIndex: "1000",
-  });
-  const patch = (attrs: Record<string, unknown>) => {
-    const node = task();
-    if (!node) return;
-    view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs }));
-  };
   const set = (value: string | null) => {
     patch({ due: value });
-    view.focus();
-  };
-  let done = false;
-  const finish = () => {
-    if (done) return;
-    done = true;
-    box.remove();
-    document.removeEventListener("pointerdown", outside, true);
-    document.removeEventListener("keydown", escape, true);
-  };
-  const outside = (event: Event) => {
-    if (!box.contains(event.target as Node)) finish();
-  };
-  const escape = (event: KeyboardEvent) => {
-    if (event.key === "Escape") finish();
+    finish(true);
   };
   if (current) {
     const remove = el("button", "task-due-remove", tr("Datum entfernen", "Remove date"));
@@ -81,7 +53,6 @@ export function pickDate(view: EditorView, pos: number, anchor: HTMLElement) {
     remove.addEventListener("click", (event) => {
       event.preventDefault();
       set(null);
-      finish();
     });
     dateRow.append(remove);
   }
@@ -100,7 +71,7 @@ export function pickDate(view: EditorView, pos: number, anchor: HTMLElement) {
   };
   const render = () => {
     const node = task();
-    if (!node) return finish();
+    if (!node) return finish(false);
     const rule = parseTaskRepeat(node.attrs.repeat);
     const due = (node.attrs.due as string | null) || null;
     repeatBox.replaceChildren();
@@ -200,18 +171,9 @@ export function pickDate(view: EditorView, pos: number, anchor: HTMLElement) {
   };
   render();
 
-  document.body.append(box);
-  document.addEventListener("pointerdown", outside, true);
-  document.addEventListener("keydown", escape, true);
-  input.addEventListener("change", () => {
-    set(input.value || null);
-    finish();
-  });
+  input.addEventListener("change", () => set(input.value || null));
   input.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      set(input.value || null);
-      finish();
-    }
+    if (event.key === "Enter") set(input.value || null);
   });
   // Touch screens: a task with a date gets the popover first, so "Datum
   // entfernen" and the repeat can be reached – the system picker (a sheet

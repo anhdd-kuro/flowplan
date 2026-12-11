@@ -48,7 +48,6 @@ import { idempotencyHeaders } from "@/modules/platform/idempotency-key";
 import { CommentFiles, CommentPreviews } from "./comment-body";
 import { PageIcon } from "@/modules/ui/ui/ui";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
-export { CommentBody } from "./comment-body";
 import { AutoLinkRules } from "@/modules/editor-kit/auto-link-plugin";
 import { EmojiSuggest, useEmojiSuggest } from "@/modules/ui/ui/emoji-suggest";
 const Mention = Node.create({
@@ -150,7 +149,6 @@ export function CommentComposer({
   disabled?: boolean;
   // Files can be attached (#450); off where uploads are not possible.
   attachments?: boolean;
-  // Files to attach right away (dropped on the field before it opened).
   // Dropped or pasted on the plain field before (modules/files/dropped-files.ts).
   initialFiles?: Dropped;
 }) {
@@ -172,7 +170,6 @@ export function CommentComposer({
   const fileInput = useRef<HTMLInputElement>(null);
   const live = useRef({ onChange, mention, choices, choice, files, previews, content });
   live.current = { onChange, mention, choices, choice, files, previews, content };
-  // The editor's text with the current attachments and previews.
   const emit = (doc: CommentNode, next: { files?: CommentAttachment[]; previews?: CommentLinkPreview[] } = {}) => {
     const attachments = next.files ?? live.current.files,
       shown = next.previews ?? live.current.previews;

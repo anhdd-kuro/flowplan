@@ -14,9 +14,10 @@ import {
   findAutoLinks,
   hasNestedQuantifier,
   ruleProblems,
-  type AutoLinkRule,
 } from "../modules/editor-kit/auto-link";
-import { autoLinkKey, autoLinkPlugin, setAutoLinkRules, undoAutoLink, workspaceAutoLinkRules } from "../modules/editor-kit/auto-link-plugin";
+import type { AutoLinkRule } from "../modules/shared/types";
+import { autoLinkKey, autoLinkPlugin, undoAutoLink } from "../modules/editor-kit/auto-link-plugin";
+import { setAutoLinkRules, workspaceAutoLinkRules } from "../modules/editor-kit/auto-link-active";
 
 const rule = (pattern: string, template: string, extra: Partial<AutoLinkRule> = {}): AutoLinkRule => ({ id: pattern, name: "", pattern, template, enabled: true, ...extra });
 const JIRA = rule("\\bABC-\\d+\\b", "https://jira.example/browse/{match}");

@@ -14,7 +14,8 @@ import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { documentSchema } from "./document-schema";
 import { htmlState, stateHtml } from "./document-server";
-import { documentKey, documentChanged, publishDocumentUpdate } from "@/modules/document-model/document-live";
+import { documentChanged, publishDocumentUpdate } from "@/modules/document-model/document-live";
+import { documentKey } from "@/modules/shared/live-key";
 import { HttpError } from "@/modules/platform/http-error";
 
 let cachedSchema: Awaited<ReturnType<typeof documentSchema>> | undefined;

@@ -115,7 +115,8 @@ export function readSlashRecents(): string[] {
   try {
     const stored = JSON.parse(localStorage.getItem(RECENTS_KEY) || "[]");
     return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === "string").slice(0, MAX_RECENTS) : [];
-  } catch {
+  } catch (error) {
+    console.warn("Slash menu: recently used blocks unreadable.", error instanceof Error ? error.name : "unknown");
     return [];
   }
 }
@@ -123,7 +124,9 @@ export function rememberSlashCommand(id: string, current = readSlashRecents()): 
   const next = [id, ...current.filter((other) => other !== id)].slice(0, MAX_RECENTS);
   try {
     localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
-  } catch {}
+  } catch (error) {
+    console.warn("Slash menu: recently used blocks not stored.", error instanceof Error ? error.name : "unknown");
+  }
   return next;
 }
 

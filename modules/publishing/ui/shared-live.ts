@@ -1,6 +1,7 @@
 "use client";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { registerSave, takeRide, type Ride } from "@/modules/editor-kit/cursor-ride";
+import { guestPresenceKey, PRESENCE_EVENT } from "@/modules/editor-kit/live-state";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 
@@ -145,7 +146,7 @@ export function useSharedLive({
         if (type === "ready") live.current = true;
         else if (type === "check") void run();
         else if (type === "presence")
-          window.dispatchEvent(new CustomEvent("flowplan:presence", { detail: `guest:${pageId}:${rowId || ""}` }));
+          window.dispatchEvent(new CustomEvent(PRESENCE_EVENT, { detail: guestPresenceKey(pageId, rowId) }));
         else if (type === "revoked") {
           live.current = false;
           source.close();

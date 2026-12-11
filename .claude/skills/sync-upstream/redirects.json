@@ -993,6 +993,75 @@
         "entities",
         "decode"
       ]
+    },
+    {
+      "from": "modules/app-shell/ui/mobile-tab-bar.tsx",
+      "to": "modules/ui/ui/keyboard-area.ts",
+      "names": [
+        "remeasureKeyboard",
+        "scrollPane",
+        "onKeyboardMove"
+      ]
+    },
+    {
+      "from": "modules/editor-kit/ui/slash-menu.tsx",
+      "to": "modules/ui/ui/keyboard-area.ts",
+      "names": [
+        "popoverArea"
+      ]
+    },
+    {
+      "from": "modules/document-model/document-live.ts",
+      "to": "modules/shared/live-key.ts",
+      "names": [
+        "documentKey"
+      ]
+    },
+    {
+      "from": "modules/editor-kit/auto-link.ts",
+      "to": "modules/shared/types.ts",
+      "names": [
+        "AutoLinkRule"
+      ]
+    },
+    {
+      "from": "modules/editor-kit/auto-link-plugin.ts",
+      "to": "modules/editor-kit/auto-link-active.ts",
+      "names": [
+        "setAutoLinkRules",
+        "workspaceAutoLinkRules"
+      ]
+    },
+    {
+      "from": "modules/editor-kit/task-due-plugin.ts",
+      "to": "modules/document-model/task-due.ts",
+      "names": [
+        "localToday",
+        "dueLabel",
+        "dueState"
+      ]
+    },
+    {
+      "from": "modules/editor-kit/ui/comment-composer.tsx",
+      "to": "modules/editor-kit/ui/comment-body.tsx",
+      "names": [
+        "CommentBody"
+      ]
+    },
+    {
+      "from": "modules/editor-kit/ui/page-link-icons.tsx",
+      "to": "modules/editor-kit/ui/page-link-icons-store.tsx",
+      "names": [
+        "setLinkTargetPages",
+        "linkTargetInfo",
+        "subscribeLinkTargets",
+        "useLinkTargetsVersion",
+        "linkIconFor",
+        "linkIconElement",
+        "destroyLinkIcon",
+        "LinkTargetIcon",
+        "decorateLinkIcons"
+      ]
     }
   ],
   "packages": [

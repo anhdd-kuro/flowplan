@@ -2,7 +2,7 @@
 // saved to the block a moment after typing stops.
 import { FunctionPlot } from "@/modules/document-model/function-plot-node";
 import { parsePlot, plotJson, type PlotConfig } from "@/modules/math/plot-config";
-import { onEditableChange } from "@/modules/editor-kit/ui/editor-editable";
+import { onEditableChange, nodeViewStopsEvent } from "@/modules/editor-kit/ui/editor-editable";
 
 export const FunctionPlotView = FunctionPlot.extend({
   addNodeView() {
@@ -55,7 +55,7 @@ export const FunctionPlotView = FunctionPlot.extend({
         },
         ignoreMutation: () => true,
         // Inputs, buttons and dragging belong to the graph, not the editor.
-        stopEvent: (event) => !(event.type === "dragstart" && (event.target as HTMLElement)?.dataset?.dragHandle !== undefined),
+        stopEvent: nodeViewStopsEvent,
       };
     };
   },

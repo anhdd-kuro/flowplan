@@ -20,7 +20,7 @@ import { Plus } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { TagSymbol } from "@/modules/document-model/ui/tag-symbol";
 import { placeAtCaret } from "@/modules/ui/caret-popover";
-import { popoverArea } from "@/modules/editor-kit/ui/slash-menu";
+import { popoverArea } from "@/modules/ui/ui/keyboard-area";
 import { TAG_MENTION, tagChoices, tagTriggerAt, type TagTrigger } from "@/modules/document-model/tag-mention";
 import type { PageTag } from "@/modules/document-model/page-properties";
 

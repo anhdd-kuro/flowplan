@@ -18,12 +18,9 @@
 // y-tiptap.
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
-import {
-  absolutePositionToRelativePosition,
-  relativePositionToAbsolutePosition,
-  ySyncPluginKey,
-} from "@tiptap/y-tiptap";
+import { ySyncPluginKey } from "@tiptap/y-tiptap";
 import * as Y from "yjs";
+import { liveBinding, toAbsolute, toRelative } from "./yjs-positions";
 
 type Relative = { anchor: Y.RelativePosition; head: Y.RelativePosition };
 
@@ -60,18 +57,12 @@ export const RemoteSelection = Extension.create({
           if (!doc) return {};
           const capture = () => {
             if (before) return;
-            const sync = ySyncPluginKey.getState(view.state);
+            const binding = liveBinding(view.state);
             const selection = view.state.selection;
-            if (!sync?.binding?.mapping.size || sync.snapshot || sync.prevSnapshot || !(selection instanceof TextSelection))
-              return;
-            try {
-              before = {
-                anchor: absolutePositionToRelativePosition(selection.anchor, sync.type, sync.binding.mapping),
-                head: absolutePositionToRelativePosition(selection.head, sync.type, sync.binding.mapping),
-              };
-            } catch {
-              before = null;
-            }
+            if (!binding || !(selection instanceof TextSelection)) return;
+            const anchor = toRelative(binding, selection.anchor),
+              head = toRelative(binding, selection.head);
+            before = anchor && head ? { anchor, head } : null;
           };
           const clear = () => {
             before = null;
@@ -93,18 +84,15 @@ export const RemoteSelection = Extension.create({
             const meta = tr.getMeta(ySyncPluginKey);
             return meta?.isChangeOrigin && !meta.isUndoRedoOperation;
           });
-          const sync = ySyncPluginKey.getState(state);
-          if (!remote || !sync?.binding || !(state.selection instanceof TextSelection)) return null;
-          if (!positionAlive(sync.doc, before.anchor) || !positionAlive(sync.doc, before.head)) return null;
-          try {
-            const anchor = relativePositionToAbsolutePosition(sync.doc, sync.type, before.anchor, sync.binding.mapping),
-              head = relativePositionToAbsolutePosition(sync.doc, sync.type, before.head, sync.binding.mapping);
-            if (anchor === null || head === null) return null;
-            if (anchor === state.selection.anchor && head === state.selection.head) return null;
-            return state.tr.setSelection(TextSelection.between(state.doc.resolve(anchor), state.doc.resolve(head)));
-          } catch {
-            return null;
-          }
+          const binding = liveBinding(state);
+          if (!remote || !binding || !(state.selection instanceof TextSelection)) return null;
+          if (!positionAlive(binding.doc, before.anchor) || !positionAlive(binding.doc, before.head)) return null;
+          const anchor = toAbsolute(binding, before.anchor),
+            head = toAbsolute(binding, before.head);
+          if (anchor === null || head === null) return null;
+          if (anchor < 0 || head < 0 || anchor > state.doc.content.size || head > state.doc.content.size) return null;
+          if (anchor === state.selection.anchor && head === state.selection.head) return null;
+          return state.tr.setSelection(TextSelection.between(state.doc.resolve(anchor), state.doc.resolve(head)));
         },
       }),
     ];

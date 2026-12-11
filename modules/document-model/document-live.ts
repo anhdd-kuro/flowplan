@@ -8,6 +8,7 @@ import { onBus, publish } from "@/modules/platform/cluster/bus";
 import { pagesChanged } from "@/modules/workspaces/workspace-live";
 import { audienceEvent, documentRoom, joinAudience } from "@/modules/platform/live-audience";
 import type { CursorPeer } from "./cursor-protocol";
+import { documentPrefix } from "@/modules/shared/live-key";
 
 type Listener = { clientId: string; send: (event: string) => void };
 
@@ -20,9 +21,6 @@ const documents = (hub.flowplanDocuments ??= new Map());
 // get "check" (fetch your projection) and "presence" signals.
 const prefixes = (hub.flowplanDocumentPrefixes ??= new Map());
 
-export function documentKey(pageId: string, rowId: string | null | undefined, generation: string) {
-  return `${pageId}:${rowId || ""}:${generation}`;
-}
 
 function send(listeners: Set<Listener>, payload: unknown, except?: string) {
   const event = `data: ${JSON.stringify(payload)}\n\n`;
@@ -124,7 +122,7 @@ export function documentChanged(pageId: string, rowId?: string | null, except?: 
   pagesChanged([pageId]);
 }
 function changedHere(pageId: string, rowId?: string | null, except?: string) {
-  const prefix = `${pageId}:${rowId || ""}:`;
+  const prefix = documentPrefix(pageId, rowId);
   const guests = prefixes.get(`${pageId}:${rowId || ""}`);
   if (guests) send(guests, { type: "check" }, except);
   for (const key of documents.keys())
@@ -141,7 +139,7 @@ export function threadsChanged(pageId: string, rowId?: string | null) {
   signal({ k: "threads", pageId, rowId });
 }
 function threadsHere(pageId: string, rowId?: string | null) {
-  const prefix = `${pageId}:${rowId || ""}:`;
+  const prefix = documentPrefix(pageId, rowId);
   for (const key of documents.keys())
     if (key.startsWith(prefix)) {
       const listeners = documents.get(key);

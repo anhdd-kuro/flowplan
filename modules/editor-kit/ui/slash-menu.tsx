@@ -4,9 +4,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType
 import { createPortal } from "react-dom";
 import { CaretLeft, CaretRight, ClockCounterClockwise } from "@phosphor-icons/react";
 import type { SlashCommand, SlashGroup, SlashSection } from "@/modules/editor-kit/slash-commands";
-import { placeAtCaret, visibleArea, type Area, type Placement } from "@/modules/ui/caret-popover";
-import { safeInsets } from "@/modules/ui/ui/safe-area";
-import { onKeyboardMove, remeasureKeyboard } from "@/modules/app-shell/ui/mobile-tab-bar";
+import { placeAtCaret, type Placement } from "@/modules/ui/caret-popover";
+import { onKeyboardMove, popoverArea, remeasureKeyboard } from "@/modules/ui/ui/keyboard-area";
 
 export type SlashItem = SlashCommand & {
   id: string;
@@ -31,34 +30,6 @@ export const slashGroupLabels = (t: T): Record<SlashGroup, string> => ({
   extensions: t("Erweiterungen", "Extensions"),
   advanced: t("Weitere", "More"),
 });
-
-// The part of the screen a popover next to the caret may use: the visible
-// area (the visual viewport, which the keyboard shrinks), below the status
-// bar and above a toolbar fixed at the bottom – docked on the keyboard, or
-// the document's toolbar and the tab bar on phones.
-export function popoverArea(menu?: Element | null): Area {
-  const vv = window.visualViewport;
-  const viewport = vv ? { offsetTop: vv.offsetTop, height: vv.height } : { offsetTop: 0, height: window.innerHeight };
-  const safe = safeInsets();
-  const full = visibleArea(viewport, { safeTop: safe.top });
-  let toolbarTop: number | null = null;
-  for (const bar of document.querySelectorAll<HTMLElement>(".editor-toolbar, .mobile-tab-bar")) {
-    // A hidden tab bar slides away (data-hidden) and is not in the way.
-    if (menu?.contains(bar) || bar.hasAttribute("data-hidden") || getComputedStyle(bar).position !== "fixed") continue;
-    const rect = bar.getBoundingClientRect();
-    // Only a bar along the bottom edge (not one at the top of the screen).
-    if (!rect.height || rect.top <= (full.top + full.bottom) / 2 || rect.top >= full.bottom) continue;
-    toolbarTop = Math.min(toolbarTop ?? Infinity, rect.top);
-  }
-  // Where the shell last measured the keyboard's top edge (mobile-tab-bar.tsx):
-  // also the measurements iOS delivers late, without a viewport event.
-  const docked = document.documentElement.classList.contains("keyboard-docked");
-  const keyboardEnd = docked ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--keyboard-visible-end")) : NaN;
-  if (Number.isFinite(keyboardEnd) && keyboardEnd > 0) toolbarTop = Math.min(toolbarTop ?? Infinity, keyboardEnd);
-  const area = visibleArea(viewport, { safeTop: safe.top, toolbarTop });
-  // Without a bar the home indicator keeps its room.
-  return toolbarTop == null && !document.documentElement.classList.contains("keyboard-docked") ? { ...area, bottom: area.bottom - safe.bottom } : area;
-}
 
 // The block menu next to the caret: sections of blocks that follow typing
 // after "/", arrow keys move across the sections, Enter chooses. From the

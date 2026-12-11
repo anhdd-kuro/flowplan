@@ -139,7 +139,8 @@ import { toolbarGroupLabel } from "@/modules/documents/toolbar-layout-labels";
 import { collaborationCursors } from "@/modules/editor-kit/collaboration-cursors";
 import { registerSave, takeRide, type Ride } from "@/modules/editor-kit/cursor-ride";
 import type { CursorPeer } from "@/modules/document-model/cursor-protocol";
-import { AUDIENCE_EVENT, audienceOthers, CURSOR_EVENT, setAudience, setLiveState, THREADS_EVENT, threadsKey, type LiveCursor, type LiveState } from "@/modules/editor-kit/live-state";
+import { AUDIENCE_EVENT, audienceOthers, CURSOR_EVENT, PRESENCE_EVENT, setAudience, setLiveState, THREADS_EVENT, threadsKey, type LiveCursor, type LiveState } from "@/modules/editor-kit/live-state";
+import { documentKey } from "@/modules/shared/live-key";
 import { sameAsServer } from "@/modules/documents/yjs-compare";
 import { RemoteSelection } from "@/modules/editor-kit/remote-selection";
 import {
@@ -1742,7 +1743,7 @@ export default function DocumentEditor({
   // typing on at the latest 10 s after the first unsaved change. Until then
   // the text is kept on this device (IndexedDB); leaving the page, a tick or
   // a moved block (below) send it at once.
-  const liveKey = `${pageId}:${rowId || ""}:${generation}`;
+  const liveKey = documentKey(pageId, rowId, generation);
   const firstUnsaved = useRef(0);
   // When the save waiting in saveTimer goes out (modules/editor-kit/cursor-ride.ts).
   const saveAt = useRef(0);
@@ -1819,7 +1820,7 @@ export default function DocumentEditor({
     const params = new URLSearchParams({ page: pageId, generation, client: liveId });
     if (rowId) params.set("row", rowId);
     const source = new EventSource(`/api/documents/live?${params}`);
-    const key = `${pageId}:${rowId || ""}:${generation}`;
+    const key = documentKey(pageId, rowId, generation);
     source.onmessage = (event) => {
       let message: { type: string; update?: string; others?: boolean; peer?: LiveCursor["peer"] };
       try {
@@ -1848,7 +1849,7 @@ export default function DocumentEditor({
         lastPoll.current = 0;
         void sync();
       } else if (message.type === "presence")
-        window.dispatchEvent(new CustomEvent("flowplan:presence", { detail: key }));
+        window.dispatchEvent(new CustomEvent(PRESENCE_EVENT, { detail: key }));
       // Someone else's cursor (modules/editor-kit/collaboration-cursors.ts draws it), and
       // whether anyone else is here at all.
       else if (message.type === "cursor" && message.peer)

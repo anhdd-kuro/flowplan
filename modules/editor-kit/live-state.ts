@@ -4,10 +4,11 @@
 // threads (modules/comments/ui/inline-comments.tsx) – rely on its signals then and
 // only ask now and then.
 import type { CursorPeer } from "@/modules/document-model/cursor-protocol";
+import { documentPrefix } from "@/modules/shared/live-key";
 
 export type LiveState = { key: string; open: boolean };
 export const LIVE_EVENT = "flowplan:live-state";
-// "pageId:rowId:generation" (modules/document-model/document-live.ts documentKey()).
+// documentKey() of modules/shared/live-key.ts.
 const open = new Set<string>();
 
 export function setLiveState(key: string, isOpen: boolean) {
@@ -22,7 +23,7 @@ export function setLiveState(key: string, isOpen: boolean) {
 export const liveOpen = (key: string) => open.has(key);
 // Any generation of this page or record.
 export function liveOpenFor(pageId: string, rowId?: string | null) {
-  const prefix = `${pageId}:${rowId || ""}:`;
+  const prefix = documentPrefix(pageId, rowId);
   for (const key of open) if (key.startsWith(prefix)) return true;
   return false;
 }
@@ -45,3 +46,8 @@ export const audienceOthers = (key: string) => !alone.has(key);
 // A cursor of someone else, as the live channel brought it (null: it went).
 export const CURSOR_EVENT = "flowplan:cursor";
 export type LiveCursor = { key: string; peer: { id: string; cursor: null } | CursorPeer };
+// The live channel's signal that someone arrived or went (its "presence"
+// event): the cursors ask at once. Members' editors send the document's key,
+// a guest's shared page its guest key.
+export const PRESENCE_EVENT = "flowplan:presence";
+export const guestPresenceKey = (pageId: string, rowId?: string | null) => `guest:${pageId}:${rowId || ""}`;
