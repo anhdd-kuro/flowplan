@@ -1,6 +1,6 @@
 // The record a page goes below. Cut verbatim out of
 // modules/databases/record-pages.ts, which re-exports it, so that
-// modules/import-export/sheet-database-place.ts can check a record parent
+// modules/files/sheet-database-place.ts can check a record parent
 // without loading record-pages (one definition of the check).
 import { HttpError } from "@/modules/platform/http-error";
 import { requireRow } from "@/modules/record-access/require-row";

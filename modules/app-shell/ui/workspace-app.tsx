@@ -474,6 +474,9 @@ const DashboardView = dynamic(() => loadView(() => import("@/modules/home/ui/das
 // The media library (#164): loaded when opened (#796: with its menus, not
 // with every page).
 const MediaLibrary = dynamic(() => loadView(() => import("@/modules/files/ui/media-library").then((m) => ({ default: m.MediaLibrary }))), { ssr: false, loading: () => <ListSkeleton rows={4} /> });
+// Its "Als Eintrag in Datenbank …" and "In Seite einfügen …" (#947): the dialog
+// shows the pickers of documents and databases, which the library must not import.
+const MediaTargetDialog = dynamic(() => loadView(() => import("./media-target-dialog").then((m) => ({ default: m.MediaTargetDialog }))), { ssr: false });
 // A space as a library (#329): loaded when a library opens.
 const LibraryView = dynamic(() => loadView(() => import("@/modules/documents/ui/library-view")), { ssr: false, loading: () => <ListSkeleton rows={4} /> });
 // The workspace's library with all shelves and its search (#library).
@@ -7625,8 +7628,7 @@ export default function WorkspaceApp({
               onOpen={(id) => void openPage(id)}
               onOpenTrash={() => go("trash")}
               onUpload={canCreate ? () => setFileUploadDialog(true) : undefined}
-              spaces={boot.spaces}
-              pages={activePages}
+              renderTarget={(props) => <MediaTargetDialog {...props} spaces={boot.spaces} pages={activePages} />}
             />
           )}
           {screen === "subspace" &&

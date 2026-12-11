@@ -26,7 +26,7 @@ import { removeEntry } from "@/modules/platform/search-store";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
-import { hiddenFileIds, hiddenRowFileIds } from "@/modules/databases/row-files";
+import { hiddenFileIds, hiddenRowFileIds } from "./file-containers";
 import { mayDeleteFiles, mediaEntries } from "./media-library";
 import { usedFileIds } from "./file-usage";
 import type { Identity, Page } from "@/modules/shared/types";

@@ -11,11 +11,10 @@ import { MoveTargetPicker, searchHoldsEscape } from "@/modules/documents/ui/move
 import { FileFieldPicker, initialFileField, type FileFieldOptions, type FileFieldValue } from "@/modules/databases/ui/page-to-record";
 import { moveTargets, parseTargetValue } from "@/modules/database-model/move-targets";
 import { serverMessage } from "@/modules/i18n/server-message";
-import type { MediaItem } from "@/modules/files/media-library";
+import type { MediaTargetProps } from "@/modules/files/ui/media-library";
 
 type TargetSpace = Parameters<typeof moveTargets>[0]["spaces"][number];
 type TargetPage = Parameters<typeof moveTargets>[0]["pages"][number];
-export type MediaTargetMode = "record" | "page";
 
 export function MediaTargetDialog({
   mode,
@@ -25,15 +24,9 @@ export function MediaTargetDialog({
   pages,
   onClose,
   onDone,
-}: {
-  mode: MediaTargetMode;
-  file: MediaItem;
-  workspaceId: string;
+}: MediaTargetProps & {
   spaces: readonly TargetSpace[];
   pages: readonly TargetPage[];
-  onClose: () => void;
-  // Done: what to say, and the page to open from the message.
-  onDone: (message: string, pageId: string) => void;
 }) {
   const t = useT();
   const [value, setValue] = useState("");

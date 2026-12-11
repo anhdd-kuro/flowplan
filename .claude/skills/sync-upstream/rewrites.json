@@ -7199,7 +7199,7 @@
       "to": [
         "modules/import-export/sheet-database.ts"
       ],
-      "note": "Drizzle: the UPDATE databases and INSERT INTO rows of the import are the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: requireDatabaseRights' SELECT * FROM spaces (the whole row as a Space). Port an upstream SQL change into the query; the column names are the SQL's. requireDatabaseRights is cut verbatim into modules/import-export/sheet-database-place.ts (redirects.json) with databasePlace and canMakeDatabase; sheet-database.ts imports requireDatabaseRights and databasePlace back and re-exports canMakeDatabase for its remaining callers."
+      "note": "Drizzle: the UPDATE databases and INSERT INTO rows of the import are the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: requireDatabaseRights' SELECT * FROM spaces (the whole row as a Space). Port an upstream SQL change into the query; the column names are the SQL's. requireDatabaseRights is cut verbatim into modules/files/sheet-database-place.ts (redirects.json) with databasePlace and canMakeDatabase; sheet-database.ts imports requireDatabaseRights and databasePlace back and re-exports canMakeDatabase for its remaining callers."
     },
     {
       "from": "modules/import-export/sheet-database.ts",
@@ -7207,9 +7207,9 @@
         "requireDatabaseRights"
       ],
       "to": [
-        "modules/import-export/sheet-database-place.ts"
+        "modules/files/sheet-database-place.ts"
       ],
-      "note": "Raw: requireDatabaseRights' SELECT * FROM spaces (the whole row as a Space). Port an upstream SQL change into the query; the column names are the SQL's. Cut verbatim out of modules/import-export/sheet-database.ts into modules/import-export/sheet-database-place.ts (redirects.json), with databasePlace and canMakeDatabase; sheet-database.ts imports requireDatabaseRights back, and modules/files/media-library.ts imports canMakeDatabase from the leaf (dynamically, as before)."
+      "note": "Raw: requireDatabaseRights' SELECT * FROM spaces (the whole row as a Space). Port an upstream SQL change into the query; the column names are the SQL's. Cut verbatim out of modules/import-export/sheet-database.ts into modules/files/sheet-database-place.ts (redirects.json), with databasePlace and canMakeDatabase; sheet-database.ts imports requireDatabaseRights back, and modules/files/media-library.ts imports canMakeDatabase from the leaf (dynamically, as before)."
     },
     {
       "from": "modules/import-export/importers/write.ts",

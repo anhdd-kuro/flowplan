@@ -16,6 +16,7 @@ import { orm } from "@/modules/platform/orm";
 import { filesTable } from "@/modules/platform/db-schema/files";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { createFilePage, filePagePlace } from "./file-pages";
+import { fileContainers } from "./file-containers";
 import { createFileRecord, fileFieldChoiceOf, resolveFileField } from "./file-records";
 import { placeholderForUpload, storePlaceholder } from "./image-placeholders";
 import { enforceQuota } from "@/modules/instance/workspace-quota";
@@ -81,7 +82,7 @@ export const uploadFilePlace = async (user: Identity, fields: UploadFields) =>
 // refuses the upload does so before the file is read.
 export async function checkUploadFields(user: Identity, fields: UploadFields) {
   if (fields.get("purpose") === "chat") {
-    if (fields.has("channelId")) await (await import("@/modules/chat/chat-files")).chatUploadTarget(user, fields.get("channelId"));
+    if (fields.has("channelId")) await fileContainers().chatUploadTarget(user, fields.get("channelId"));
   } else if (fields.get("purpose") === "page") {
     if (fields.has("spaceId")) await uploadFilePlace(user, fields);
   } else if (fields.get("purpose") === "record") {
@@ -99,7 +100,7 @@ export async function checkUploadStart(user: Identity, fields: UploadFields, fil
   if (file.size > maxUpload * 1024 * 1024) throw uploadTooLarge(maxUpload, user);
   if (fields.get("purpose") === "chat") {
     // A file straight into a conversation (#951, modules/chat/chat-files.ts).
-    const channel = await (await import("@/modules/chat/chat-files")).chatUploadTarget(user, fields.get("channelId"));
+    const channel = await fileContainers().chatUploadTarget(user, fields.get("channelId"));
     await enforceQuota(channel.workspace_id, file.size);
   } else if (fields.get("purpose") === "page") {
     const place = await uploadFilePlace(user, fields);
@@ -121,7 +122,7 @@ export async function acceptUpload(user: Identity, fields: UploadFields, file: U
   if (fields.get("purpose") === "chat") {
     // A file straight into a conversation (#951, modules/chat/chat-files.ts): no
     // page, readable for the conversation's readers once a message shows it.
-    const { chatUploadTarget, storeChatUpload } = await import("@/modules/chat/chat-files");
+    const { chatUploadTarget, storeChatUpload } = fileContainers();
     const channel = await chatUploadTarget(user, fields.get("channelId"));
     if (!file) throw new HttpError(400, "Datei fehlt.");
     return await storeChatUpload(user, channel, file);

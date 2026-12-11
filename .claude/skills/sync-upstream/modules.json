@@ -306,7 +306,7 @@
   "components/media-duplicates.tsx": "files",
   "components/media-library.tsx": "files",
   "components/media-picker.tsx": "files",
-  "components/media-target-dialog.tsx": "files",
+  "components/media-target-dialog.tsx": "app-shell",
   "components/meeting-block.tsx": "meetings",
   "components/meeting-note-button.tsx": "journal",
   "components/meeting-popover.tsx": "ui",

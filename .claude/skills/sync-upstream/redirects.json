@@ -2131,7 +2131,7 @@
     },
     {
       "from": "modules/import-export/sheet-database.ts",
-      "to": "modules/import-export/sheet-database-place.ts",
+      "to": "modules/files/sheet-database-place.ts",
       "names": [
         "canMakeDatabase"
       ],
@@ -2146,7 +2146,7 @@
         "requireRecordParent"
       ],
       "importers": [
-        "modules/import-export/sheet-database-place.ts"
+        "modules/files/sheet-database-place.ts"
       ]
     },
     {
@@ -2858,6 +2858,31 @@
       ],
       "importers": [
         "modules/files/file-records.ts"
+      ]
+    },
+    {
+      "from": "modules/databases/row-files.ts",
+      "to": "modules/files/file-containers.ts",
+      "names": [
+        "hiddenFileIds",
+        "hiddenRowFileIds"
+      ],
+      "importers": [
+        "modules/files/file-access.ts",
+        "modules/files/file-links.ts",
+        "modules/files/file-trash.ts",
+        "modules/files/image-placeholders.ts",
+        "modules/files/media-library.ts"
+      ]
+    },
+    {
+      "from": "modules/databases/row-files.ts",
+      "to": "modules/files/file-containers.ts",
+      "names": [
+        "trashedFileIds"
+      ],
+      "importers": [
+        "modules/databases/row-files.ts"
       ]
     }
   ],
