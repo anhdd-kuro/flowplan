@@ -169,7 +169,7 @@ export function withFoldedSections(
   for (const pos of positions) {
     const s = sections.find((x) => x.pos === pos);
     if (!s || !folded.has(s.id) || !s.hidden) continue;
-    for (const start of blockStarts) if (start >= s.headingEnd && start < s.end) out.add(start);
+    for (const start of blockStarts) if (hides(s, start)) out.add(start);
   }
   return [...out].sort((a, b) => a - b);
 }

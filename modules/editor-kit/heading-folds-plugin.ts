@@ -82,7 +82,7 @@ const blocksLabel = (n: number) => (n === 1 ? tr("… 1 Block", "… 1 block") :
 function buildDecorations(doc: PMNode, sections: FoldSection[], folded: ReadonlySet<string>): DecorationSet {
   const decorations: Decoration[] = [];
   const ranges = hiddenRanges(sections, folded);
-  const hiddenHeading = (s: FoldSection) => ranges.some((r) => r !== s && s.pos >= r.headingEnd && s.pos < r.end);
+  const hiddenHeading = (s: FoldSection) => ranges.some((r) => r !== s && hides(r, s.pos));
   for (const s of sections) {
     if (!s.hidden || hiddenHeading(s)) continue;
     const isFolded = folded.has(s.id);
