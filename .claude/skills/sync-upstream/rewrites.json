@@ -2,6 +2,86 @@
   "$comment": "Upstream declarations the fork re-implemented instead of moving. Read by port-list.mjs: an upstream change to one of them is reported as `rewritten` with its diff, to be ported by hand. `from` is the fork path of the upstream file (after move.mjs), `names` the top-level declarations (exported or not; \"(module scope)\" for top-level statements such as a loop), `to` the fork file or files that hold the fork's version, `note` what the fork did, in one sentence. Moved code (same text, other file) goes to redirects.json instead. Styles the fork re-implemented (a module converted to Tailwind) are CSS entries: `from` the fork path of the style sheet, and `names: [\"*\"]` (every rule), `selectors` (rules with one of these selectors) and/or `prefixes` (rules using a class with one of these prefixes, in any style sheet), `to` what holds the styles now; see css-rules.mjs.",
   "rewrites": [
     {
+      "from": "tests/calls-media.test.ts",
+      "names": ["(module scope)"],
+      "to": ["tests/calls-media.test.ts"],
+      "note": "Recording permission coverage includes a stored moderator flag with a current listen-only context right."
+    },
+    {
+      "from": "modules/calls/page-share.ts",
+      "names": [
+        "stopPageShare"
+      ],
+      "to": [
+        "modules/calls/page-share.ts",
+        "modules/calls/store.ts"
+      ],
+      "note": "The participant store checks the stored moderator flag together with the current context right to speak. The feature retains its Drizzle query and denial message."
+    },
+    {
+      "from": "modules/calls/media.ts",
+      "names": [
+        "removeQuestion"
+      ],
+      "to": [
+        "modules/calls/media.ts",
+        "modules/calls/store.ts"
+      ],
+      "note": "The participant store checks the stored moderator flag together with the current context right to speak. The feature retains its Drizzle query and denial message."
+    },
+    {
+      "from": "modules/calls/recording.ts",
+      "names": [
+        "requestRecording"
+      ],
+      "to": [
+        "modules/calls/recording.ts",
+        "modules/calls/store.ts"
+      ],
+      "note": "The participant store checks the stored moderator flag together with the current context right to speak. The feature retains its Drizzle query and denial message."
+    },
+    {
+      "from": "modules/calls/spotlight.ts",
+      "names": [
+        "setSpotlight"
+      ],
+      "to": [
+        "modules/calls/spotlight.ts",
+        "modules/calls/store.ts"
+      ],
+      "note": "The participant store checks the stored moderator flag together with the current context right to speak. The feature retains its Drizzle query and denial message."
+    },
+    {
+      "from": "modules/calls/polls.ts",
+      "names": [
+        "moderator"
+      ],
+      "to": [
+        "modules/calls/store.ts"
+      ],
+      "note": "The participant store checks the stored moderator flag together with the current context right to speak."
+    },
+    {
+      "from": "modules/calls/roles.ts",
+      "names": [
+        "moderator"
+      ],
+      "to": [
+        "modules/calls/store.ts"
+      ],
+      "note": "The participant store checks the stored moderator flag together with the current context right to speak."
+    },
+    {
+      "from": "modules/calls/media.ts",
+      "names": [
+        "moderator"
+      ],
+      "to": [
+        "modules/calls/store.ts"
+      ],
+      "note": "The participant store checks the stored moderator flag together with the current context right to speak."
+    },
+    {
       "from": "modules/i18n/ui/i18n.tsx",
       "names": [
         "useT"
@@ -7050,16 +7130,6 @@
       "note": "Tailwind (U3): the rules of the facade's menus and dialogs (.dropdown*, .modal*, .dialog-actions; selectors naming no other class) moved to modules/ui/ui/facade.css, in their order, imported by the Tailwind entry into @layer legacy in front of globals.css. Values on the theme's scales: spacing --spacing(n); 11px → --text-xs, 18px → 1.125rem; radii 12/9/5px → rem; shadow offsets and blur in rem; max-width 767.98px → max-phone, 600px/620px → max-sm. Two ties with module rules of the same specificity are kept by rules at the end of facade.css (.dropdown.task-status-menu, .dropdown:is(.block-menu, .readers-menu, .text-menu-sub)). Port an upstream edit of one of these rules to facade.css."
     },
     {
-      "from": "modules/calls/spotlight.ts",
-      "names": [
-        "setSpotlight"
-      ],
-      "to": [
-        "modules/calls/spotlight.ts"
-      ],
-      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
-    },
-    {
       "from": "modules/calls/media-status.ts",
       "names": [
         "noteMediaServerVersion",
@@ -7202,7 +7272,6 @@
         "pageShareView",
         "startPageShare",
         "guestLink",
-        "stopPageShare",
         "endPageShare",
         "guestsChanged",
         "guestShareUnlock",
@@ -7287,7 +7356,6 @@
         "question",
         "voteQuestion",
         "answerQuestion",
-        "removeQuestion",
         "openBreakouts",
         "moveToRoom",
         "closeBreakouts",
@@ -7307,7 +7375,6 @@
         "recording",
         "activeRecording",
         "requester",
-        "requestRecording",
         "answerConsent",
         "answerGuestConsent",
         "presentIn",

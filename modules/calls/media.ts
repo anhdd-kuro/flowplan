@@ -39,7 +39,7 @@ import { revokeCallTokens } from "./app-tokens";
 import { bestEffort, roomName } from "./livekit";
 import { routeFeatures, routeOfRow } from "./route";
 import { BREAKOUT_MAX_ROOMS, BREAKOUT_MESSAGE_MAX, QUESTION_MAX, QUESTIONS_MAX, assignBreakouts, breakoutEndsAt, mayRemoveQuestion, type SpeakerLevel } from "./media-rules";
-import { announce, breakoutOf, contextOf, participant, personIdentities, registerCallTick, removedFrom, type Breakout, type CallRow } from "./store";
+import { canModerate, requireModerator, announce, breakoutOf, contextOf, participant, personIdentities, registerCallTick, removedFrom, type Breakout, type CallRow } from "./store";
 import { prepareBreakoutBoard } from "./breakout-board";
 
 export const MEDIA_TEXTS = {
@@ -58,18 +58,12 @@ export const MEDIA_TEXTS = {
 // A person's row in call_members.
 const memberOf = (callId: string, userId: string) => and(eq(callMembersTable.call_id, callId), eq(callMembersTable.user_id, userId));
 
-async function moderator(user: Identity, callId: string, clientId: string) {
-  const p = await participant(user, callId, clientId);
-  if (!p.member.moderator || p.right !== "speak") throw new HttpError(403, MEDIA_TEXTS.moderators);
-  return p;
-}
-
 // ---- Moderation ----
 
 // Everyone's microphone off: the browsers mute themselves; LiveKit also
 // mutes what it still receives. Each person can unmute again.
 export async function muteAll(user: Identity, callId: string, clientId: string) {
-  const { row, member } = await moderator(user, callId, clientId);
+  const { row, member } = await requireModerator(user, callId, clientId, MEDIA_TEXTS.moderators);
   deliver({ callId, except: user.id, payload: { type: "mute", by: user.name.slice(0, 200) } });
   await bestEffort("mute", (api) => api.muteAll(roomName(callId, Number(member.room) || 0), user.id));
   // The others' media states follow with their own updates.
@@ -77,7 +71,7 @@ export async function muteAll(user: Identity, callId: string, clientId: string) 
   return { ok: true };
 }
 export async function lowerHands(user: Identity, callId: string, clientId: string) {
-  const { row } = await moderator(user, callId, clientId);
+  const { row } = await requireModerator(user, callId, clientId, MEDIA_TEXTS.moderators);
   await orm.update(callMembersTable).set({ hand_at: null }).where(and(eq(callMembersTable.call_id, callId), isNotNull(callMembersTable.hand_at)));
   await orm.update(callDevicesTable).set({ hand_at: null }).where(and(eq(callDevicesTable.call_id, callId), isNotNull(callDevicesTable.hand_at)));
   await announce(row);
@@ -85,7 +79,7 @@ export async function lowerHands(user: Identity, callId: string, clientId: strin
 }
 // Out of the call, and kept out while it runs – on all their devices.
 export async function removeParticipant(user: Identity, callId: string, clientId: string, targetId: string) {
-  const { row } = await moderator(user, callId, clientId);
+  const { row } = await requireModerator(user, callId, clientId, MEDIA_TEXTS.moderators);
   const target = z.uuid().parse(targetId);
   if (target === user.id) throw new HttpError(400, MEDIA_TEXTS.self);
   const [member] = await orm.select({ room: callMembersTable.room }).from(callMembersTable).where(memberOf(callId, target)).limit(1);
@@ -108,7 +102,7 @@ export async function removeParticipant(user: Identity, callId: string, clientId
 // A running call becomes a webinar (or a meeting again). Who started it
 // presents; people let speak stay on stage; everyone else listens.
 export async function setWebinar(user: Identity, callId: string, clientId: string, on: boolean) {
-  const { row } = await moderator(user, callId, clientId);
+  const { row } = await requireModerator(user, callId, clientId, MEDIA_TEXTS.moderators);
   const route = routeOfRow(row);
   if (on && !routeFeatures(route).webinar) throw new HttpError(409, route === "plan" ? MEDIA_TEXTS.needsPlan : MEDIA_TEXTS.noMediaServer);
   if (!!row.webinar === on) return { ok: true };
@@ -177,7 +171,7 @@ export async function voteQuestion(user: Identity, callId: string, clientId: str
   return { ok: true };
 }
 export async function answerQuestion(user: Identity, callId: string, clientId: string, questionId: unknown, answered: boolean) {
-  const { row } = await moderator(user, callId, clientId);
+  const { row } = await requireModerator(user, callId, clientId, MEDIA_TEXTS.moderators);
   const q = await question(callId, questionId);
   await orm.update(callQuestionsTable).set({ answered: answered ? 1 : 0 }).where(eq(callQuestionsTable.id, q.id));
   await announce(row);
@@ -186,7 +180,7 @@ export async function answerQuestion(user: Identity, callId: string, clientId: s
 export async function removeQuestion(user: Identity, callId: string, clientId: string, questionId: unknown) {
   const { row, member, right } = await participant(user, callId, clientId);
   const q = await question(callId, questionId);
-  if (!mayRemoveQuestion({ moderator: !!member.moderator && right === "speak", author: q.user_id === user.id })) throw new HttpError(403, MEDIA_TEXTS.moderators);
+  if (!mayRemoveQuestion({ moderator: canModerate(member.moderator, right), author: q.user_id === user.id })) throw new HttpError(403, MEDIA_TEXTS.moderators);
   await orm.delete(callQuestionsTable).where(eq(callQuestionsTable.id, q.id));
   await announce(row);
   return { ok: true };
@@ -208,7 +202,7 @@ export const breakoutSchema = z.object({
 // Opens breakout rooms (or reassigns while open).
 export async function openBreakouts(user: Identity, callId: string, clientId: string, body: unknown, now = Date.now(), random = Math.random) {
   const b = breakoutSchema.parse(body);
-  const { row } = await moderator(user, callId, clientId);
+  const { row } = await requireModerator(user, callId, clientId, MEDIA_TEXTS.moderators);
   const people = await orm
     .select({ user_id: callMembersTable.user_id, room: callMembersTable.room, moderator: callMembersTable.moderator })
     .from(callMembersTable)
@@ -245,7 +239,7 @@ export async function openBreakouts(user: Identity, callId: string, clientId: st
 }
 // A moderator moves one person (themselves too) into another room.
 export async function moveToRoom(user: Identity, callId: string, clientId: string, targetId: unknown, room: unknown) {
-  const { row } = await moderator(user, callId, clientId);
+  const { row } = await requireModerator(user, callId, clientId, MEDIA_TEXTS.moderators);
   const b = breakoutOf(row);
   if (!b) throw new HttpError(409, MEDIA_TEXTS.noBreakouts);
   const target = z.uuid().parse(targetId);
@@ -259,13 +253,13 @@ export async function moveToRoom(user: Identity, callId: string, clientId: strin
 // A message to everyone in every room.
 export async function broadcast(user: Identity, callId: string, clientId: string, text: unknown, now = Date.now()) {
   const message = z.string().trim().min(1).max(BREAKOUT_MESSAGE_MAX).parse(text);
-  await moderator(user, callId, clientId);
+  await requireModerator(user, callId, clientId, MEDIA_TEXTS.moderators);
   deliver({ callId, payload: { type: "broadcast", text: message, name: user.name.slice(0, 200), at: now } });
   return { ok: true };
 }
 // Everyone back into the main room.
 export async function closeBreakouts(user: Identity | null, callId: string, clientId: string | null) {
-  if (user && clientId) await moderator(user, callId, clientId);
+  if (user && clientId) await requireModerator(user, callId, clientId, MEDIA_TEXTS.moderators);
   await orm.update(callsTable).set({ breakout: null }).where(eq(callsTable.id, callId));
   await orm
     .update(callDevicesTable)

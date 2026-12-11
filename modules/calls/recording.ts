@@ -61,7 +61,7 @@ import { identityOwner, mediaServerApi, parseRoomName, roomName, type MediaEvent
 import { mediaServerConfig } from "@/modules/instance/media-config";
 import { routeOfRow, usesMediaServer } from "./route";
 import { consentOutcome, recordingDeleteAt, type RecordingStatus } from "./media-rules";
-import { announce, callRow, contextOf, participant, registerCallTick, type CallRow } from "./store";
+import { requireModerator, announce, callRow, contextOf, participant, registerCallTick, type CallRow } from "./store";
 import { callTranscriber } from "./transcription";
 
 export const RECORDING_TEXTS = {
@@ -323,10 +323,7 @@ async function requester(r: RecordingRow): Promise<Identity | null> {
 export const recordInput = z.object({ kind: z.enum(["av", "audio"]).default("av"), transcript: z.boolean().default(false) });
 export async function requestRecording(user: Identity, callId: string, clientId: string, body: unknown, now = Date.now()) {
   const b = recordInput.parse(body ?? {});
-  const { row, member, right } = await participant(user, callId, clientId);
-  // Only who moderates the call asks (the flag follows the context's
-  // rights on every keepalive, modules/calls/store.ts).
-  if (!member.moderator || right !== "speak") throw new HttpError(403, RECORDING_TEXTS.moderators);
+  const { row } = await requireModerator(user, callId, clientId, RECORDING_TEXTS.moderators);
   if (!mediaServerConfig()?.egress || !mediaServerApi()) throw new HttpError(409, RECORDING_TEXTS.noEgress);
   // A call peer to peer (who started it has no plan with the media server, modules/calls/route.ts).
   if (!usesMediaServer(routeOfRow(row))) throw new HttpError(409, RECORDING_TEXTS.needsPlan);
