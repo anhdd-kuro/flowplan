@@ -5201,7 +5201,7 @@
       "to": [
         "modules/workflows/automations.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts), with helpers storedFields, rowsOf, firstRun (automation_runs claim, changes()) and databasesWith (the settings LIKE). Kept raw: SELECT * FROM pages (the Page of the rules) and SELECT * FROM users (the Identity a scheduled rule acts as). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts), with helpers storedFields, rowsOf, firstRun (automation_runs claim, changes()) and databasesWith (the settings LIKE). Kept raw: SELECT * FROM pages (the Page of the rules) and SELECT * FROM users (the Identity a scheduled rule acts as). Port an upstream SQL change into the query. Fork: runRuleAutomations no longer runs the rules' task actions; it returns { fired, tasks } and every caller in modules/workflows/automations.ts (rowChanged, rowCreated, rowCreatedRules, processOverdueAutomations, processScheduledAutomations) runs `for (const t of ran.tasks) await runTaskActions(t)` right after it. Port a new upstream caller with that loop, else its task actions are silently skipped."
     },
     {
       "from": "modules/workflows/automation-task.ts",
@@ -5877,7 +5877,7 @@
       "to": [
         "modules/workflows/inline.ts"
       ],
-      "note": "Japanese (ja) UI language, the fork default: a run without a person is in DEFAULT_LOCALE instead of \"de\". Database rules render dates in runnerLocale (the actor, else the rule creator; a scheduled rule its creator) instead of always \"de\"."
+      "note": "Japanese (ja) UI language, the fork default: a run without a person is in DEFAULT_LOCALE instead of \"de\". Database rules render dates in runnerLocale (the actor, else the rule creator; a scheduled rule its creator) instead of always \"de\". Fork: runRuleAutomations no longer runs the rules' task actions; it returns { fired, tasks } and every caller in modules/workflows/automations.ts (rowChanged, rowCreated, rowCreatedRules, processOverdueAutomations, processScheduledAutomations) runs `for (const t of ran.tasks) await runTaskActions(t)` right after it. Port a new upstream caller with that loop, else its task actions are silently skipped."
     },
     {
       "from": "modules/ai/device-prompts.ts",
