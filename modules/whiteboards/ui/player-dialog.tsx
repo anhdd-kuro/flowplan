@@ -25,7 +25,7 @@ export function PlayerDialog({ url, onClose }: { url: string | null; onClose: ()
           referrerPolicy="strict-origin-when-cross-origin"
         />
       </div>
-      <p className="text-md text-pretty text-muted-foreground">
+      <p className="muted">
         <a href={url} target="_blank" rel="noopener noreferrer nofollow">
           {t("Beim Anbieter öffnen", "Open at the provider")}
         </a>
