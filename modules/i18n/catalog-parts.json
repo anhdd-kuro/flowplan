@@ -1742,6 +1742,9 @@
    "settings",
    "shared"
   ],
+  "modules/settings/ui/admin/monitoring-kpis.tsx": [
+   "settings"
+  ],
   "modules/settings/ui/admin/monitoring-litestream.tsx": [
    "settings",
    "shared"

@@ -1396,6 +1396,16 @@
       }
     },
     {
+      "files": ["modules/settings/ui/admin/monitoring-kpis.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["mon-kpi"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[*rem]", "*:*-[*rem]", "grid-rows-[auto_auto_1fr]", "font-[620]", "tracking-[-0.02em]", "leading-[1.2]", "leading-[1.35]", "bg-position-[initial]", "*:[grid-column:span_*]", "*:[transform:scaleX(-1)]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/settings/ui/settings-tabs.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": "error",

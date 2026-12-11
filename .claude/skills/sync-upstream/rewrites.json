@@ -16826,6 +16826,61 @@
         "modules/whiteboards/ui/rack-cable.tsx"
       ],
       "note": "Tailwind (whiteboards part 5): rackItemClass styles the interactive wrapper around shared rack/device SVG, hides unselected cables and leaves static drawings alone. RackWorld styles the focus ring. RackCable keeps the hit path separate, highlights both endpoints and styles preview and board labels. The shared nonempty connector label wins font-size (13px), and dark canvas labels retain their board stylesheet colours and shadow. The device card keyframes remain in this sheet."
+    },
+    {
+      "from": "modules/settings/ui/admin/monitoring-overview.tsx",
+      "names": [
+        "Kpis",
+        "splitUnit",
+        "KpiTile",
+        "Delta"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-kpis.tsx"
+      ],
+      "note": "The monitoring overview renders its five key figures through monitoring-kpis.tsx, which owns their formatting and responsive tile styles."
+    },
+    {
+      "from": "app/admin-monitoring.css",
+      "names": [
+        ".mon-kpis",
+        ".mon-kpi",
+        ".mon-kpi:hover",
+        ".mon-kpi.tone-error",
+        ".mon-kpi-label",
+        ".mon-kpi-label svg",
+        ".mon-kpi.tone-error .mon-kpi-label svg",
+        ".mon-kpi-value",
+        ".mon-kpi-value small",
+        ".mon-kpi-foot",
+        ".mon-kpi-notes",
+        ".mon-kpi-note",
+        ".mon-kpi-trend",
+        ".mon-kpi-meter",
+        ".mon-kpi-meter.bad .mon-share-fill",
+        ".mon-delta",
+        ".mon-delta svg",
+        ".mon-delta.good",
+        ".mon-delta.bad, .mon-kpi-bad",
+        "[data-theme=\"dark\"] .mon-kpi-meter.bad .mon-share-fill",
+        "[dir=\"rtl\"] .mon-delta svg",
+        "@container main (max-width: 1040px) › .mon-kpis",
+        "@container main (max-width: 1040px) › .mon-kpi",
+        "@container main (max-width: 1040px) › .mon-kpi:nth-child(n + 4)",
+        "@container main (max-width: 640px) › .mon-kpis",
+        "@container main (max-width: 640px) › .mon-kpi, .mon-kpi:nth-child(n + 4)",
+        "@container main (max-width: 640px) › .mon-kpi:last-child",
+        "@container main (max-width: 640px) › .mon-kpi-value",
+        "@container main (max-width: 340px) › .mon-health ul, .mon-kpis"
+      ],
+      "prefixes": [
+        "mon-kpi",
+        "mon-delta"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-kpis.tsx"
+      ],
+      "note": "Tailwind: the five overview key figures own their grid, links, labels, values, trends, warning meter and delta tones. The 340px container rule still applies to the shared health list."
     }
   ]
 }

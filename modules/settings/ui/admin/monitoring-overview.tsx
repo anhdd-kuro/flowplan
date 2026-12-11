@@ -4,7 +4,7 @@
 // first – the warnings, the health of each part, five key figures (each
 // leads to its tab), the recommendations, the latest events and the quick
 // actions. Loaded only while this tab is open (monitoring.tsx).
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import dynamic from "next/dynamic";
 import {
   ArrowClockwise,
@@ -18,14 +18,10 @@ import {
   EnvelopeSimple,
   FolderSimple,
   Gear,
-  HardDrives,
   Info,
   Megaphone,
   PaperPlaneTilt,
   Sparkle,
-  TrendDown,
-  TrendUp,
-  Users,
   VideoCamera,
   WarningCircle,
   type Icon,
@@ -35,15 +31,15 @@ import type { SystemOverview } from "@/modules/admin/cluster/system";
 import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
-import { Sparkline } from "@/modules/ui/ui/sparkline";
 import { EmptyState, SaveState, useSaveState, type Tone } from "@/modules/ui/ui/form-primitives";
 import { useAdmin } from "../admin-context";
 import { useLive } from "./use-live";
-import { ago, bytes, compact, dateTime, dayAt, ms, num, percent, uptime } from "./monitoring-format";
+import { ago, bytes, dateTime, ms, num, percent, uptime } from "./monitoring-format";
 import { pushTile, relayHost } from "./push-format";
+import { Kpis } from "./monitoring-kpis";
 import { Recommendations } from "./monitoring-advice";
 import { useDocs } from "./parts";
-import { Card, EventList, Grid, ShareBar, sum, TabFrame, TONE_ICON, TONE_WORD, useOps, workerName, type Ops } from "./monitoring-parts";
+import { Card, EventList, Grid, TabFrame, TONE_ICON, TONE_WORD, useOps, workerName, type Ops } from "./monitoring-parts";
 
 export default function OverviewTab() {
   const t = useT();
@@ -238,150 +234,6 @@ function Health({ d }: { d: MonitoringOverviewTab }) {
         })}
       </ul>
     </section>
-  );
-}
-
-/* ---------- KPIs ---------- */
-
-// Five tiles: the value, a change against the period before where the data
-// has one (no comparison is invented: deliveries are kept only 7 days, the
-// people of a past day are not stored), and a small trend or meter. Each
-// tile links to its card below; the trends are there as a table too.
-function Kpis({ d }: { d: MonitoringOverviewTab }) {
-  const t = useT();
-  const k = d.kpis;
-  const on = d.collecting.enabled;
-  const since = d.collecting.since;
-  const disk = d.storage.disk;
-  const diskShare = disk ? 1 - disk.free / disk.total : null;
-  const [storageValue, storageUnit] = splitUnit(bytes(d.storage.total));
-  const delivered = d.deliveries.days.map((x) => x.webhooks + x.push + x.mail);
-  const tokens = d.ai.days.map((x) => x.tokensIn + x.tokensOut);
-  const tokensTotal = tokens.reduce((a, n) => a + n, 0);
-  // This week against the week before – only when both were counted.
-  const tokensDelta = since !== null && d.ai.days.length === 14 && since <= dayAt(d.ai.days[0].day) - 12 * 3_600_000 ? sum(tokens.slice(7)) - sum(tokens.slice(0, 7)) : null;
-  const e = d.errorsDay;
-  const errorsDelta = e.previous ? e.errors - e.previous.errors : null;
-  const sign = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "±");
-  return (
-    <div className="mon-kpis" id="kpis" role="group" aria-label={t("Kennzahlen", "Key figures")}>
-      <KpiTile
-        href="#settings/instance/monitoring/people"
-        icon={Users}
-        label={t("Aktiv 24 Std.", "Active 24 h")}
-        value={num(k.active24h)}
-        unit={k.active24h === 1 ? t("Person", "person") : t("Personen", "people")}
-        note={t(`${num(k.activeNow)} gerade aktiv · ${num(k.activeToday)} seit Mitternacht`, `${num(k.activeNow)} active now · ${num(k.activeToday)} since midnight`)}
-      >
-        <Sparkline values={d.active.slice(-24).map((p) => p.people)} label={t("Aktive Personen je Stunde, 24 Std.", "Active people per hour, 24 h")} height={26} />
-      </KpiTile>
-      <KpiTile
-        href="#settings/instance/monitoring/storage"
-        icon={HardDrives}
-        label={t("Speicher", "Storage")}
-        value={storageValue}
-        unit={storageUnit}
-        delta={
-          d.storage.weekDelta === null ? undefined : (
-            <Delta direction={d.storage.weekDelta > 0 ? "up" : d.storage.weekDelta < 0 ? "down" : "same"}>
-              {t(`${d.storage.weekDelta >= 0 ? "+" : "−"}${bytes(Math.abs(d.storage.weekDelta))} in 7 Tagen`, `${d.storage.weekDelta >= 0 ? "+" : "−"}${bytes(Math.abs(d.storage.weekDelta))} in 7 days`)}
-            </Delta>
-          )
-        }
-        note={diskShare === null ? undefined : <span className={diskShare >= 0.9 ? "mon-kpi-bad" : undefined}>{t(`Datenträger ${percent(diskShare)} belegt`, `disk ${percent(diskShare)} used`)}</span>}
-      >
-        {diskShare !== null ? (
-          <ShareBar share={diskShare} className={`mon-kpi-meter${diskShare >= 0.9 ? " bad" : ""}`} />
-        ) : (
-          <Sparkline values={d.storage.trend.map((p) => p.bytes)} label={t("Speicher je Tag, 30 Tage", "Storage per day, 30 days")} height={26} />
-        )}
-      </KpiTile>
-      <KpiTile
-        href="#settings/instance/monitoring/deliveries"
-        icon={PaperPlaneTilt}
-        label={t("Zustellungen 7 Tage", "Deliveries 7 days")}
-        value={num(sum(delivered))}
-        note={<span className={d.deliveries.failed ? "mon-kpi-bad" : undefined}>{t(`${num(d.deliveries.failed)} aufgegeben`, `${num(d.deliveries.failed)} given up`)}</span>}
-      >
-        <Sparkline values={delivered} label={t("Zustellungen je Tag, 7 Tage", "Deliveries per day, 7 days")} height={26} />
-      </KpiTile>
-      <KpiTile
-        href="#settings/instance/monitoring/ai"
-        icon={Sparkle}
-        label={t("KI-Tokens 14 Tage", "AI tokens 14 days")}
-        value={compact(tokensTotal)}
-        delta={
-          tokensDelta === null ? undefined : (
-            <Delta direction={tokensDelta > 0 ? "up" : tokensDelta < 0 ? "down" : "same"} title={t("Letzte 7 Tage im Vergleich zu den 7 Tagen davor", "Last 7 days compared with the 7 days before")}>
-              {t(`${sign(tokensDelta)}${compact(Math.abs(tokensDelta))} zur Vorwoche`, `${sign(tokensDelta)}${compact(Math.abs(tokensDelta))} vs. last week`)}
-            </Delta>
-          )
-        }
-        note={!d.health.ai.enabled ? t("KI ausgeschaltet", "AI switched off") : t(`${num(sum(d.ai.days.map((x) => x.requests)))} Anfragen`, `${num(sum(d.ai.days.map((x) => x.requests)))} requests`)}
-      >
-        <Sparkline values={tokens} label={t("KI-Tokens je Tag, 14 Tage", "AI tokens per day, 14 days")} height={26} />
-      </KpiTile>
-      <KpiTile
-        href="#settings/instance/monitoring/errors"
-        icon={WarningCircle}
-        tone={on && e.errors ? "error" : undefined}
-        label={t("Fehler 24 Std.", "Errors 24 h")}
-        value={on ? num(e.errors) : "–"}
-        unit="5xx"
-        delta={
-          !on || errorsDelta === null ? undefined : (
-            <Delta direction={errorsDelta > 0 ? "up" : errorsDelta < 0 ? "down" : "same"} bad={errorsDelta > 0} good={errorsDelta < 0}>
-              {errorsDelta ? t(`${sign(errorsDelta)}${num(Math.abs(errorsDelta))} zum Vortag`, `${sign(errorsDelta)}${num(Math.abs(errorsDelta))} vs. the day before`) : t("wie am Vortag", "same as the day before")}
-            </Delta>
-          )
-        }
-        note={on ? t(`Quote ${percent(e.requests ? e.errors / e.requests : 0)} · ${num(e.requests)} Anfragen`, `rate ${percent(e.requests ? e.errors / e.requests : 0)} · ${num(e.requests)} requests`) : t("Statistik aus", "statistics off")}
-      >
-        <Sparkline values={e.hourly} label={t("Fehler (5xx) je Stunde, 24 Std.", "Errors (5xx) per hour, 24 h")} tone={2} height={26} />
-      </KpiTile>
-    </div>
-  );
-}
-
-// "6,6 MB" → ["6,6", "MB"]
-const splitUnit = (text: string): [string, string] => {
-  const at = text.lastIndexOf(" ");
-  return at < 0 ? [text, ""] : [text.slice(0, at), text.slice(at + 1)];
-};
-
-function KpiTile({ href, icon: TileIcon, label, value, unit, delta, note, tone, children }: { href: string; icon: Icon; label: string; value: string; unit?: string; delta?: ReactNode; note?: ReactNode; tone?: "error"; children?: ReactNode }) {
-  return (
-    <a className={`mon-kpi${tone ? ` tone-${tone}` : ""}`} href={href}>
-      <span className="mon-kpi-label">
-        <TileIcon size={15} aria-hidden />
-        {label}
-      </span>
-      <span className="mon-kpi-value">
-        {value}
-        {unit && <small> {unit}</small>}
-      </span>
-      <span className="mon-kpi-foot">
-        <span className="mon-kpi-notes">
-          {delta}
-          {note && <span className="mon-kpi-note">{note}</span>}
-        </span>
-        {children && (
-          <span className="mon-kpi-trend" aria-hidden>
-            {children}
-          </span>
-        )}
-      </span>
-    </a>
-  );
-}
-
-function Delta({ direction, bad, good, title, children }: { direction: "up" | "down" | "same"; bad?: boolean; good?: boolean; title?: string; children: ReactNode }) {
-  const Arrow = direction === "up" ? TrendUp : direction === "down" ? TrendDown : null;
-  return (
-    <span className={`mon-delta${bad ? " bad" : good ? " good" : ""}`} title={title}>
-      {Arrow && <Arrow size={12} weight="bold" aria-hidden />}
-      {children}
-    </span>
   );
 }
 

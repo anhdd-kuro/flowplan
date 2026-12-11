@@ -1784,6 +1784,29 @@ const settingsSection = async (page, ctx, hash, ready) => {
   await visible(page.locator(ready));
   await settle(page);
 };
+// Keep the figures and chart geometry stable while exercising both error
+// trends, the high-disk meter, and the storage fallback without a disk.
+const monitoringFigures = (mode) => async (page, ctx) => {
+  await page.route("**/api/admin/monitoring?view=overview", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    const declining = mode === "dark";
+    await route.fulfill({ response, json: {
+      ...data,
+      collecting: { ...data.collecting, enabled: true, since: 0 },
+      kpis: { ...data.kpis, active24h: 12, activeNow: 2, activeToday: 6 },
+      active: [{ people: 2 }, { people: 4 }],
+      storage: { ...data.storage, total: 1048576, weekDelta: -1024, disk: mode === "phone" ? null : { free: 5, total: 100 }, trend: [{ bytes: 1024 }, { bytes: 2048 }] },
+      deliveries: { ...data.deliveries, failed: 1, days: [{ webhooks: 2, push: 1, mail: 3 }] },
+      errorsDay: { ...data.errorsDay, errors: 4, requests: 100, previous: { errors: declining ? 6 : 2 }, hourly: [1, 0, 3] },
+    } });
+  });
+  await settingsSection(page, ctx, "#settings/instance/monitoring/overview", "#kpis > a:nth-child(5)");
+  const links = page.locator("#kpis > a");
+  if (await links.count() !== 5) throw new Error("Expected five monitoring figures");
+  if (mode === "rtl") await page.locator("#kpis").evaluate((el) => el.setAttribute("dir", "rtl"));
+  if (mode === "wide" || mode === "dark") await (mode === "dark" ? links.last() : links.first()).hover();
+};
 // The start page's search results: a list of section tiles (the tiles of
 // modules/settings/ui/shell.tsx).
 const settingsSearch = async (page, ctx, query, tile = ".settings-tile") => {
@@ -4069,6 +4092,10 @@ export const STATES = [
       await p.locator(".sv-start-setup a").nth(1).hover();
     },
   },
+  { name: "monitoring-figures-wide", width: 1800, open: monitoringFigures("wide") },
+  { name: "monitoring-figures-dark", dark: true, open: monitoringFigures("dark") },
+  { name: "phone-monitoring-figures-rtl", phone: true, width: 320, open: monitoringFigures("rtl") },
+  { name: "phone-monitoring-figures", phone: true, open: monitoringFigures("phone") },
   { name: "settings-tabs-hover-focus", open: settingsTabsState("hover-focus") },
   { name: "settings-tabs-security-dark", dark: true, open: settingsTabsState("security") },
   { name: "phone-settings-tabs-last", phone: true, open: settingsTabsState("phone") },
