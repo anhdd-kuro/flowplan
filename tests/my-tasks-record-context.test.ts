@@ -22,12 +22,14 @@ const { myTasks, indexRowTasks } = await import("../modules/tasks/doc-tasks");
 const { allWorkspaceTasks } = await import("../modules/tasks/all-workspace-tasks");
 const { crossRecords } = await import("../modules/tasks/cross-records");
 const { homeData, homeAction } = await import("../modules/home/home-widgets");
-const { withContentLocale } = await import("../modules/platform/content-locale");
+const { withContentLocale, enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 const { requirePage } = await import("../modules/workspaces/permissions");
 
 const person = async (name: string) => {
   const uid = id();
-  await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, name, `${name}@example.test`);
+  await run("INSERT INTO users(id,subject,name,email,locale) VALUES(?,?,?,?,'de')", uid, uid, name, `${name}@example.test`);
   return { id: uid, name, email: `${name}@example.test`, groups: [], isAdmin: false, disabled: 0, created_at: "" } as Identity;
 };
 const anna = await person("Anna");

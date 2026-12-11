@@ -59,9 +59,10 @@ test("while the title is edited, the text around the field drops the line – al
 });
 
 test("the field is one line high for a short title, not a 100 px textarea", () => {
-  const field = rules.find((r) => r.selectors.includes(".my-task-title-edit"))!;
-  assert.match(field.body, /min-height:\s*0;/);
-  assert.match(field.body, /field-sizing:\s*content;/);
+  // The fork: the field's rule is utilities in task-title-edit.tsx (Tailwind, U4+): min-h-0, field-sizing-content.
+  const field = /className="([^"]*\bmy-task-title-edit\b[^"]*)"/.exec(edit)?.[1] ?? "";
+  assert.match(field, /(^|\s)min-h-0(\s|$)/);
+  assert.match(field, /(^|\s)field-sizing-content(\s|$)/);
   assert.match(edit, /rows=\{1\}/);
 });
 

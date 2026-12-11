@@ -13,6 +13,9 @@ import type { Identity, Page } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-task-move-journal-"));
 const { id, run, one, all } = await import("../modules/platform/db");
+const { enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { myTasks } = await import("../modules/tasks/doc-tasks");
@@ -20,7 +23,7 @@ const { taskMoveTargets } = await import("../modules/api/my-task-move");
 
 async function account(name: string): Promise<Identity> {
   const uid = id();
-  await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, name, `${name}@test.invalid`);
+  await run("INSERT INTO users(id,subject,name,email,locale) VALUES(?,?,?,?,'de')", uid, uid, name, `${name}@test.invalid`);
   return { id: uid, name, email: `${name}@test.invalid`, groups: [], isAdmin: false, disabled: 0, created_at: "" } as Identity;
 }
 const anna = await account("Anna"),

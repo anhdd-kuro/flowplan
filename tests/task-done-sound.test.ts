@@ -75,7 +75,8 @@ test("the command is documented for the API and the SDKs", () => {
 
 test("the surfaces chime on ticking off only, documents and databases do not", () => {
   const myTasks = read("modules/tasks/ui/my-tasks-actions.ts");
-  assert.match(myTasks, /if \(applied\.checked === true && !task\.checked\) taskTicked\(true\);/);
+  // #1026: the tick is also what the undo keeps, so the condition is a constant (`ticking`).
+  assert.match(myTasks, /const ticking = applied\.checked === true && !task\.checked;[\s\S]*?if \(ticking\) taskTicked\(true\);/);
   assert.match(myTasks, /if \(checked && !record\.done\) taskTicked\(true\);/);
   assert.match(read("modules/home/ui/widgets.tsx"), /taskTicked\(true\);\s*setDone\(/);
   for (const file of ["modules/screens/ui/editor.tsx", "modules/documents/ui/query-block-view.tsx"]) assert.doesNotMatch(read(file), /taskTicked|task-done-sound/, file);

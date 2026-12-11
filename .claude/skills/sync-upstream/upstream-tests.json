@@ -2017,6 +2017,10 @@
       "upstream": "f1069e4924521b17bae2fa71f581e180ac1a4476",
       "fork": "e31fa01cf85118489cb4f8c522ba8a9073b9caa0"
     },
+    "tests/capture-all-day-1038.test.ts": {
+      "upstream": "aef291e4f589927f2e23419d1581c20fc001d572",
+      "fork": "66e98f3bdef88cc8e711e68085efa19fe06a229e"
+    },
     "tests/capture-improve.test.ts": {
       "upstream": "c5db8d95c651324020309ae7e2d85068b6ee4c78",
       "fork": "c1871ad3fda86145059e0baca6fe49b96cefeb9e"
@@ -2216,6 +2220,10 @@
     "tests/excalidraw-markdown.test.ts": {
       "upstream": "473b745f3a8eaba335479e71533d30e4e2d12241",
       "fork": "57176191af2c4f34eb41ad71e0f0894ded393dd4"
+    },
+    "tests/expand-viewer-1046.test.ts": {
+      "upstream": "2406cc27dbb9849c21e7bf0ef0974d038b7b9c38",
+      "fork": "d7ec1569d0460ff64d25307ec0c3621eefdad86c"
     },
     "tests/export-formats.test.ts": {
       "upstream": "23ac6e654a2cdaa3a3bea9d79de29950d6cb14c6",
@@ -2517,6 +2525,10 @@
       "upstream": "8b309289384cf930c528fd0080128e65926399da",
       "fork": "e158e0f5e96842014c32eabcc0818f567974ab00"
     },
+    "tests/my-task-move-journal.test.ts": {
+      "upstream": "b90f7f8a85b5ec8f5610d51cbcf19905a2e77b1a",
+      "fork": "662260316ccc8a730646c88d43b80c679d5063c7"
+    },
     "tests/my-task-repeat.test.ts": {
       "upstream": "3499a7dba1542963705a9dc0f536c460161ae9b1",
       "fork": "545aaa3a1530df294c1eca595a32610e68a2f38b"
@@ -2525,9 +2537,17 @@
       "upstream": "10be850e161a1e6fdff988057a14a04f02f65bff",
       "fork": "174fbd76234d4bae444481e9cf5799b6214fb7d8"
     },
+    "tests/my-task-title-strike.test.ts": {
+      "upstream": "aa24770714d85def61be66d303b75d8cbbe0f110",
+      "fork": "d7a5eae280d332c08fade83690c774dc319397d0"
+    },
     "tests/my-tasks-fold-edit.test.ts": {
       "upstream": "dc1b7c1b25ba9fb58378fc7d9cb5eb34e56db1de",
       "fork": "31dad665cc0ef0b95fd6ff4ce6699ef9aeb169f2"
+    },
+    "tests/my-tasks-record-context.test.ts": {
+      "upstream": "7932cf8fdee4423b29a58c0aac235c90a634c636",
+      "fork": "c774ddcf3c96b1520cabe4a5c0dfb22a2a21e1e5"
     },
     "tests/no-sync-database.test.ts": {
       "upstream": "a3457a1b016cfb21d1999ae1a3534b74716cc57d",
@@ -2831,7 +2851,7 @@
     },
     "tests/task-done-sound.test.ts": {
       "upstream": "a5e8855447d6961f9620f512727c8c087417734a",
-      "fork": "6224c53db69cf01e39f8836a6d8b2f87c5b67fd8"
+      "fork": "1e78d5e13c0d8c6b097996a7aad0b5e013224624"
     },
     "tests/task-reminders.test.ts": {
       "upstream": "ac6e8be14d96724a9a057fd8e6a941a26b3f66bd",

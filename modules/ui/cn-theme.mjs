@@ -75,6 +75,9 @@ export const UTILITY_GROUPS = {
   "animate-tasks": ["animate-my-task-flash"],
   "font-tasks": ["font-task-card-title", "font-task-title-edit"],
   "max-h": ["max-h-tasks-target-panel", "max-h-tasks-filters-panel"],
+  // The dialogs "In Seite verschieben" and "Wiederholen" (#1036): nested rules for the heading and
+  // the task named below it.
+  "task-dialog": ["task-dialog", "task-move-dialog"],
   // Settings (unit U4+): a start card's shadow and a tile's when hovered, the chosen channel of
   // the notification preview (one shadow each); the channel's font (a `font` shorthand).
   "shadow-settings": ["shadow-settings-card", "shadow-settings-card-hover", "shadow-scope-on"],

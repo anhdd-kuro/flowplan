@@ -150,6 +150,8 @@ test("a document's items in order; read-only images get their button", async () 
     Node: win.Node,
     CustomEvent: win.CustomEvent,
   });
+  // German texts expected: the page language, as a browser reports it, is German.
+  win.document.documentElement.lang = "de";
   const { collectExpandItems, decorateExpandImages, EXPAND_EVENT, resolveExpand } = await import("../modules/ui/expand-items");
   document.body.innerHTML = `
     <div class="document-editor">

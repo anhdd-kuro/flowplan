@@ -22,7 +22,9 @@ process.env.FLOWPLAN_OCR = "0";
 const { id, run, one } = await import("../modules/platform/db");
 const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { withContentLocale } = await import("../modules/platform/content-locale");
+const { withContentLocale, enterContentLocale } = await import("../modules/platform/content-locale");
+// German texts expected: content outside of a request in German, not in the default language.
+enterContentLocale("de");
 const D = await import("../modules/capture/desktop-capture");
 const P = await import("../modules/database-model/capture-parse");
 const sync = await import("../modules/calendar/calendar-sync");
@@ -30,7 +32,7 @@ const sync = await import("../modules/calendar/calendar-sync");
 sync.calendarSyncTesting({ sleep: async () => {} });
 
 const uid = id();
-await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "owner", "owner@test.invalid");
+await run("INSERT INTO users(id,subject,name,email,locale) VALUES(?,?,?,?,'de')", uid, uid, "owner", "owner@test.invalid");
 const owner: Identity = { id: uid, name: "owner", email: "owner@test.invalid", groups: [], isAdmin: false, disabled: 0, created_at: "" } as Identity;
 const wid = await createWorkspace(owner.id, "Capture");
 const sid = (await bootstrap(owner, wid)).spaces[0].id;

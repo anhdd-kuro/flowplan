@@ -1599,7 +1599,7 @@
       "to": [
         "tests/task-done-sound.test.ts"
       ],
-      "note": "Layout: TASK_TICKED_ATTR and TASK_TICK_SURFACES moved to modules/ui/task-tick.ts (U27, redirects.json); redirect-imports.mjs re-points named imports only, not a namespace import's member (sound.* → tick.*). Untangle (tasks): the chime on ticking a task or record off moved from my-tasks.tsx to modules/tasks/ui/my-tasks-actions.ts (change, tick)."
+      "note": "Layout: TASK_TICKED_ATTR and TASK_TICK_SURFACES moved to modules/ui/task-tick.ts (U27, redirects.json); redirect-imports.mjs re-points named imports only, not a namespace import's member (sound.* → tick.*). Untangle (tasks): the chime on ticking a task or record off moved from my-tasks.tsx to modules/tasks/ui/my-tasks-actions.ts (change, tick). #1026: my-tasks-actions.ts keeps the tick as `const ticking` (the undo needs it), so the check reads `if (ticking) taskTicked(true)` after that constant."
     },
     {
       "from": "tests/tasks-to-database.test.ts",
@@ -15287,6 +15287,46 @@
         "tests/docker-data-lock.test.ts"
       ],
       "note": "Flake fix: the fake node sets its TERM trap before it prints FAKE_NODE_SAY. The test sends SIGTERM as soon as it sees that line; with the trap set after the echo, a signal landing between the two killed the shell by the signal (exit -1 instead of FAKE_NODE_TERM_CODE 7)."
+    },
+    {
+      "from": "tests/capture-all-day-1038.test.ts",
+      "names": [],
+      "to": [
+        "tests/capture-all-day-1038.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de'), the language of upstream's expected texts. The task database of the test is created with German state names."
+    },
+    {
+      "from": "tests/my-task-move-journal.test.ts",
+      "names": [],
+      "to": [
+        "tests/my-task-move-journal.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de'), the language of upstream's expected texts."
+    },
+    {
+      "from": "tests/my-tasks-record-context.test.ts",
+      "names": [],
+      "to": [
+        "tests/my-tasks-record-context.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de'), the language of upstream's expected texts. The undo test needs the German state name \"Erledigt\"."
+    },
+    {
+      "from": "tests/expand-viewer-1046.test.ts",
+      "names": [],
+      "to": [
+        "tests/expand-viewer-1046.test.ts"
+      ],
+      "note": "Japanese default (3c60a0169): the test sets <html lang=\"de\"> on its window before loading expand-items.ts, whose tr() reads the page language in a browser, so the Expand labels are German as upstream expects."
+    },
+    {
+      "from": "tests/my-task-title-strike.test.ts",
+      "names": [],
+      "to": [
+        "tests/my-task-title-strike.test.ts"
+      ],
+      "note": "Tailwind (U4+ tasks): the title field's rule (min-height: 0, field-sizing: content) is utilities in modules/tasks/ui/task-title-edit.tsx (min-h-0, field-sizing-content), so the test reads the class list of the textarea there instead of the .my-task-title-edit rule of app/globals.css."
     }
   ]
 }
