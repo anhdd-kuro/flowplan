@@ -1567,6 +1567,38 @@ const playerPrepare = async (command, ids, admin) => {
   inDatabase(admin, (db) => db.prepare("UPDATE pages SET updated_at=? WHERE id=?").run(at, board.id));
   ids.playerBoardId = board.id;
 };
+const minimapState = async (page, ctx, mode) => {
+  await page.addInitScript(() => localStorage.setItem("flowplan-board-minimap", "1"));
+  await go(page, ctx, `#page=${ctx.ids.playerBoardId}`);
+  const board = page.locator(".whiteboard");
+  const map = board.getByRole("slider", { name: /^Minimap:/ });
+  if (mode === "panel") {
+    await board.getByRole("button", { name: "View and actions", exact: true }).click();
+    await board.getByRole("button", { name: "Frames", exact: true }).click();
+    await visible(board.locator(":scope > .wb-side-panel"));
+    const smallFont = await page.addStyleTag({ content: "html { font-size: 12px !important }" });
+    try {
+      const panel = await board.locator(":scope > .wb-side-panel").boundingBox();
+      const minimap = await board.locator(".wb-minimap").boundingBox();
+      if (!panel || !minimap || minimap.x + minimap.width > panel.x)
+        throw new Error("Frames panel overlaps the minimap at a 12px root font size");
+    } finally {
+      await smallFont.evaluate((el) => el.remove());
+    }
+  }
+  if (mode === "dark") await visible(page.locator(".wb-dark-canvas .wb-minimap"));
+  if (mode === "phone") await visible(page.locator(".wb-layout-dock .wb-minimap"));
+  await visible(map);
+  const size = await map.boundingBox();
+  if (size.width !== (mode === "phone" ? 150 : 200) || size.height !== (mode === "phone" ? 100 : 136))
+    throw new Error("Unexpected minimap dimensions");
+  if (mode === "focus") {
+    await page.keyboard.press("Tab");
+    await map.focus();
+    await visible(map.and(page.locator(":focus-visible")));
+  }
+  await settle(page);
+};
 const zoomDockState = async (page, ctx, mode) => {
   await go(page, ctx, `#page=${ctx.ids.playerBoardId}`);
   const board = page.locator(".whiteboard");
@@ -7282,6 +7314,10 @@ export const STATES = [
   // import with a preview and a skipped line, the timeline editor with its own
   // bars or bound to a database, the style bar's "On click"; dark, and on
   // phones (sheets; the editor's narrow rows).
+  { name: "wb-minimap-focus", locale: "en-US", prepare: playerPrepare, open: (p, c) => minimapState(p, c, "focus") },
+  { name: "wb-minimap-panel", locale: "en-US", prepare: playerPrepare, open: (p, c) => minimapState(p, c, "panel") },
+  { name: "wb-minimap-dark", locale: "en-US", dark: true, prepare: playerPrepare, open: (p, c) => minimapState(p, c, "dark") },
+  { name: "phone-wb-minimap", locale: "en-US", phone: true, prepare: playerPrepare, open: (p, c) => minimapState(p, c, "phone") },
   { name: "wb-zoom-focus", locale: "en-US", prepare: playerPrepare, open: (p, c) => zoomDockState(p, c, "focus") },
   { name: "wb-zoom-open-dark", locale: "en-US", dark: true, prepare: playerPrepare, open: (p, c) => zoomDockState(p, c, "open") },
   { name: "wb-zoom-narrow-rtl", locale: "en-US", prepare: playerPrepare, open: (p, c) => zoomDockState(p, c, "narrow") },

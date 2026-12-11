@@ -352,45 +352,6 @@ a.wb-mention:hover {
   }
 }
 
-/* ---------- Minimap ---------- */
-.wb-minimap {
-  --wb-mini-frame: #ffffff;
-  --wb-mini-item: #adb5bd;
-  --wb-mini-line: #868e96;
-  position: absolute;
-  right: calc(12px + var(--wb-inset-right, 0px));
-  bottom: calc(12px + var(--wb-inset-bottom, 0px));
-  z-index: 3;
-  padding: 4px;
-  border-radius: 10px;
-  background: #f8f9fa;
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  touch-action: none;
-}
-.wb-minimap svg {
-  display: block;
-  cursor: pointer;
-  border-radius: 6px;
-}
-.wb-minimap svg:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-}
-.wb-minimap-view {
-  fill: color-mix(in srgb, var(--blue) 10.196%, transparent);
-  stroke: var(--blue);
-  stroke-width: 1.5;
-}
-/* Next to the frames panel instead of under it. */
-.whiteboard:not(.wb-layout-dock):has(> .wb-side-panel) .wb-minimap {
-  right: calc(324px + var(--wb-inset-right, 0px));
-}
-.whiteboard.wb-layout-dock .wb-minimap {
-  bottom: calc(74px + var(--wb-inset-bottom, 0px));
-  right: calc(8px + var(--wb-inset-right, 0px));
-}
-
 /* ---------- Side panel (frames) ---------- */
 .wb-side-panel {
   position: absolute;
@@ -1135,12 +1096,6 @@ p.wb-frame-notes {
   background: var(--surface);
   color: var(--text);
   box-shadow: 0 0 0 1px var(--border);
-}
-.wb-dark-canvas .wb-minimap {
-  --wb-mini-frame: var(--surface);
-  --wb-mini-item: #5c5a66;
-  --wb-mini-line: var(--muted);
-  background: var(--bg);
 }
 
 /* ---------- Tables: colours and links (#455) ---------- */

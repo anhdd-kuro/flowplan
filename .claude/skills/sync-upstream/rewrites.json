@@ -17598,6 +17598,26 @@
         "modules/whiteboards/ui/zoom-styles.ts"
       ],
       "note": "Tailwind: zoom toolbar, narrow-board presentation label and expanded actions toggle. The reset width also applies inside the phone actions menu. Shared toolbar, separator and status rules remain in globals.css."
+    },
+    {
+      "from": "app/whiteboard-board.css",
+      "names": [
+        ".wb-minimap",
+        ".wb-minimap svg",
+        ".wb-minimap svg:focus-visible",
+        ".wb-minimap-view",
+        ".whiteboard:not(.wb-layout-dock):has(> .wb-side-panel) .wb-minimap",
+        ".whiteboard.wb-layout-dock .wb-minimap",
+        ".wb-dark-canvas .wb-minimap"
+      ],
+      "prefixes": [
+        "wb-minimap"
+      ],
+      "to": [
+        "modules/whiteboards/ui/minimap.tsx",
+        "modules/ui/ui/tailwind.css"
+      ],
+      "note": "Tailwind: The minimap carries its SVG, focus, viewport and placement styles. Its palette follows the board canvas and its side-panel offset applies only to a direct panel on an undocked board."
     }
   ]
 }

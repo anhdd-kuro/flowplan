@@ -73,8 +73,18 @@ export function Minimap({
   const sx = (x: number) => ox + (x - world.x) * scale,
     sy = (y: number) => oy + (y - world.y) * scale;
   return (
-    <div className="wb-minimap" onPointerDown={(e) => e.stopPropagation()}>
+    <div
+      className={
+        "wb-minimap wb-mini-palette absolute z-3 touch-none p-1 rounded-md border border-border shadow-raised bg-wb-minimap bg-position-[initial] " +
+        "right-[calc(0.75rem+var(--wb-inset-right,0rem))] bottom-[calc(0.75rem+var(--wb-inset-bottom,0rem))] " +
+        "[.whiteboard:not(.wb-layout-dock):has(>.wb-side-panel)_&]:right-wb-frames-clearance " +
+        "wb-dock:right-[calc(0.5rem+var(--wb-inset-right,0rem))] wb-dock:bottom-[calc(4.625rem+var(--wb-inset-bottom,0rem))] " +
+        "[.wb-dark-canvas_&]:bg-background"
+      }
+      onPointerDown={(e) => e.stopPropagation()}
+    >
       <svg
+        className="block cursor-pointer rounded-[0.375rem] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary focus-visible:outline-offset-2"
         ref={ref}
         width={width}
         height={height}
@@ -113,7 +123,8 @@ export function Minimap({
           );
         })}
         <rect
-          className="wb-minimap-view"
+          className="wb-minimap-view fill-wb-minimap-view stroke-primary"
+          strokeWidth={1.5}
           x={sx(viewport.x)}
           y={sy(viewport.y)}
           width={Math.max(2, viewport.w * scale)}

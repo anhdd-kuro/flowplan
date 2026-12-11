@@ -1179,6 +1179,16 @@
       }
     },
     {
+      "files": ["modules/whiteboards/ui/minimap.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["wb-minimap", "wb-minimap-view"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[calc(*rem*)]", "*:*-[calc(*rem*)]", "rounded-[0.375rem]", "bg-position-[initial]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/whiteboards/ui/zoom-styles.ts"],
       "rules": {
         "shadcn/no-unknown-classes": ["error", { "allow": ["wb-zoom", "wb-sep", "wb-status"] }],
