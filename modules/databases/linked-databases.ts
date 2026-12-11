@@ -11,7 +11,7 @@ import {
   linkedViewsSchema,
   parseLinkedAttributes,
 } from "./linked-views";
-import { pageData } from "@/modules/api/api";
+import { pageData } from "@/modules/api/page-data";
 import { database } from "@/modules/databases/database-row";
 import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { moveRow, validateViewRowOrders } from "./row-order-server";

@@ -273,7 +273,7 @@
     "modules/databases/cell-patch.ts -> modules/documents/page-aliases.ts",
     "modules/databases/database-operations.ts -> modules/notebooks/page-ink-store.ts",
     "modules/databases/database-operations.ts -> modules/workflows/automations.ts",
-    "modules/databases/linked-databases.ts -> modules/api/api.ts",
+    "modules/databases/linked-databases.ts -> modules/api/page-data.ts",
     "modules/databases/page-open.ts -> modules/api/api.ts",
     "modules/databases/page-open.ts -> modules/documents/page-activity.ts",
     "modules/databases/page-to-record.ts -> modules/capture/capture.ts",
