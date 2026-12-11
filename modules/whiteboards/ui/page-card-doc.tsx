@@ -3,7 +3,8 @@
 // read-only renderer (modules/documents/ui/read-only-document.tsx – the one of the
 // database feed, publications and templates) over the sanitized HTML of
 // /api/pages/<id>/preview?full=1, kept and refreshed by card-preview.tsx.
-// Loaded with the first large card (render.tsx), not with every board.
+// Loaded with the first large card (the board passes it to render.tsx as
+// fullCard), not with every board.
 // Pictures are the workspace's files (/api/files/<id>, with the session).
 import { LockSimple } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
