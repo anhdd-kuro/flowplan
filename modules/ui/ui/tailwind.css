@@ -1426,6 +1426,20 @@
 /* Whiteboards, part 1 (unit U4+, modules/whiteboards/ui/facilitation.tsx:
  * private mode, planning poker, timer music). wb-dock: the board's docked
  * layout for phones and narrow panes (.whiteboard.wb-layout-dock, whiteboard.tsx). */
+/* A page displayed on a light canvas keeps its document palette in dark mode. */
+@utility wb-page-palette {
+  [data-theme="dark"] .whiteboard:not(.wb-dark-canvas) & {
+    --bg: #fcfbf8;
+    --surface: #f6f4ef;
+    --hover: #ebe8e0;
+    --border: #e4e0d6;
+    --text: #1d1c22;
+    --muted: #6f6b78;
+    --secondary: #5e5a66;
+    color: #212529;
+    color-scheme: light;
+  }
+}
 @utility wb-mini-palette {
   --wb-mini-frame: #ffffff;
   --wb-mini-item: #adb5bd;
@@ -1440,6 +1454,8 @@
 @theme inline reference {
   /* The Frames panel is 300px wide with a 12px inset and a 12px gap. */
   --spacing-wb-frames-clearance: calc(324px + var(--wb-inset-right, 0px));
+  --color-wb-page-line: #e9ecef;
+  --color-wb-page-note: #868e96;
   --color-wb-minimap: #f8f9fa;
   --color-wb-minimap-view: color-mix(in srgb, var(--blue) 10.196%, transparent);
   --color-wb-private-edge: color-mix(in srgb, var(--blue) 45%, var(--border));
@@ -1677,6 +1693,8 @@
 @source "../../whiteboards/ui/arrange-styles.ts";
 @source "../../whiteboards/ui/zoom-styles.ts";
 @source "../../whiteboards/ui/minimap.tsx";
+@source "../../whiteboards/ui/page-card-styles.ts";
+@source "../../whiteboards/ui/page-card-doc.tsx";
 @source "../../whiteboards/ui/player-styles.ts";
 @source "../../whiteboards/ui/prototype-player.tsx";
 @source "../../whiteboards/ui/player-dialog.tsx";

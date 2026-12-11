@@ -1567,6 +1567,62 @@ const playerPrepare = async (command, ids, admin) => {
   inDatabase(admin, (db) => db.prepare("UPDATE pages SET updated_at=? WHERE id=?").run(at, board.id));
   ids.playerBoardId = board.id;
 };
+const PAGE_CARD_PAGES = ["Page preview board", "Page preview document"];
+const pageCardPrepare = async (command, ids, admin) => {
+  if (ids.pageCardBoardId) return;
+  await purgeFixtures(command, admin, PAGE_CARD_PAGES);
+  const where = { workspaceId: ids.workspaceId, spaceId: ids.spaceId };
+  const board = await command({ action: "page.create", ...where, kind: "whiteboard", title: PAGE_CARD_PAGES[0] });
+  const page = await command({ action: "page.create", ...where, kind: "document", title: PAGE_CARD_PAGES[1] });
+  const { whiteboard } = await (await admin.api.get(`/api/pages/${board.id}`)).json();
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, Buffer.from(whiteboard.state, "base64"));
+  const before = Y.encodeStateVector(doc);
+  doc.getMap("items").set("preview", new Y.Map(Object.entries({ type: "card", x: 0, y: 0, w: 330, h: 240, pageId: page.id })));
+  await command({ action: "whiteboard.sync", pageId: board.id, generation: whiteboard.generation, update: Buffer.from(Y.encodeStateAsUpdate(doc, before)).toString("base64") });
+  const at = new Date(FIXED_TIME.getTime() - 5000).toISOString().slice(0, 19).replace("T", " ");
+  inDatabase(admin, (db) => db.prepare("UPDATE pages SET updated_at=? WHERE id IN (?, ?)").run(at, board.id, page.id));
+  Object.assign(ids, { pageCardBoardId: board.id, pageCardDocId: page.id });
+};
+const pageCardState = (mode) => async (page, ctx) => {
+  const notes = {
+    loading: "Loading …", locked: "Locked – open the page to read it.", encrypted: "Encrypted – open the page to read it.",
+    denied: "No access to the content.", empty: "This page is still empty.",
+  };
+  // Pin the preview response so short-lived and access-dependent states can be captured.
+  await page.route(`**/api/pages/${ctx.ids.pageCardDocId}/preview?full=1`, (route) => {
+    if (mode === "loading") return;
+    const html = "<h2>Preview heading</h2><pre>Preview code</pre>" + "<p>Page content</p>".repeat(12);
+    return route.fulfill({ status: mode === "denied" ? 403 : 200, json: { html: mode === "empty" ? "" : html, locked: mode === "locked", encrypted: mode === "encrypted" } });
+  });
+  await go(page, ctx, `#page=${ctx.ids.pageCardBoardId}`);
+  if (mode === "light-canvas") {
+    // Keep the toggle local to this snapshot's browser context.
+    await page.route("**/api/command", (route) => route.request().postDataJSON()?.action === "profile.whiteboardCanvas"
+      ? route.fulfill({ json: { ok: true } }) : route.fallback());
+    const menu = page.getByRole("button", { name: "View and actions", exact: true });
+    await menu.click();
+    await page.getByRole("button", { name: "Dark canvas", exact: true }).click();
+    await menu.click();
+    await visible(page.locator('[data-theme="dark"] .whiteboard:not(.wb-dark-canvas) .wb-pagecard'));
+  }
+  const card = page.locator(".wb-item.wb-card");
+  if (notes[mode]) {
+    const note = card.locator(".wb-pagecard-note");
+    await visible(note.and(page.getByText(notes[mode], { exact: true }).or(page.getByText(ja(notes[mode]), { exact: true }))));
+  } else {
+    await visible(card.getByText("Preview heading", { exact: true }));
+  }
+  if (mode === "selected") {
+    await card.locator(".wb-pagecard-head").click();
+    await visible(page.locator(".wb-item.selected [data-wb-scroll]"));
+  }
+  await settle(page);
+  const touchAction = await card.locator("[data-wb-scroll]").evaluate((el) => getComputedStyle(el).touchAction);
+  if (touchAction !== (mode === "selected" ? "pan-y" : "none")) throw new Error(`Unexpected card touch action: ${touchAction}`);
+  if (mode === "light-canvas" && await card.locator(".wb-pagecard-doc").evaluate((el) => getComputedStyle(el).colorScheme) !== "light")
+    throw new Error("Expected the document to use the light canvas palette");
+};
 const minimapState = async (page, ctx, mode) => {
   await page.addInitScript(() => localStorage.setItem("flowplan-board-minimap", "1"));
   await go(page, ctx, `#page=${ctx.ids.playerBoardId}`);
@@ -7341,6 +7397,10 @@ export const STATES = [
   // import with a preview and a skipped line, the timeline editor with its own
   // bars or bound to a database, the style bar's "On click"; dark, and on
   // phones (sheets; the editor's narrow rows).
+  ...["ready", "selected", "light-canvas", "locked", "loading", "encrypted", "denied", "empty", "phone"].map((mode) => ({
+    name: `wb-pagecard-${mode}`, locale: "en-US", dark: mode === "light-canvas" || mode === "locked",
+    phone: mode === "phone", prepare: pageCardPrepare, open: pageCardState(mode),
+  })),
   { name: "wb-minimap-focus", locale: "en-US", prepare: playerPrepare, open: (p, c) => minimapState(p, c, "focus") },
   { name: "wb-minimap-panel", locale: "en-US", prepare: playerPrepare, open: (p, c) => minimapState(p, c, "panel") },
   { name: "wb-minimap-dark", locale: "en-US", dark: true, prepare: playerPrepare, open: (p, c) => minimapState(p, c, "dark") },
@@ -7577,8 +7637,8 @@ export const STATES = [
       // left; the rack states' own device first (it needs their board).
       await aiOff(command);
       await purgeRackTemplates(admin, ids.rackBoardId);
-      await purgeFixtures(command, admin, [...MODERATION_PAGES, ...DIAGRAM_PAGES, playerBoardTitle, "Connected table", ...RACK_PAGES]);
-      for (const key of ["moderationId", "diagramBoardId", "diagramDataId", "rackBoardId", "connectedTableId"]) delete ids[key];
+      await purgeFixtures(command, admin, [...MODERATION_PAGES, ...DIAGRAM_PAGES, ...PAGE_CARD_PAGES, playerBoardTitle, "Connected table", ...RACK_PAGES]);
+      for (const key of ["moderationId", "diagramBoardId", "diagramDataId", "rackBoardId", "connectedTableId", "pageCardBoardId", "pageCardDocId"]) delete ids[key];
       // The administration's states above undone: the account back, banners and maintenance gone.
       inDatabase(admin, (db) => db.prepare("UPDATE users SET demo_until=NULL").run());
       for (const banner of (await adminOps(admin, { action: "banners.list" })).banners) await adminOps(admin, { action: "banners.delete", id: banner.id });

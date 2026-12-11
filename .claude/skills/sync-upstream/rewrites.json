@@ -17835,6 +17835,31 @@
         "modules/settings/ui/admin/monitoring-event-list.tsx"
       ],
       "note": "Overview and security render the same Tailwind event list."
+    },
+    {
+      "from": "app/whiteboard-board.css",
+      "names": [
+        ".wb-card-body.wb-pagecard",
+        ".wb-pagecard-head",
+        ".wb-pagecard-head strong",
+        ".wb-pagecard-scroll",
+        ".wb-item.selected .wb-pagecard-scroll",
+        ".document-editor.wb-pagecard-doc",
+        ".wb-pagecard-note",
+        ".wb-dark-canvas .wb-pagecard-scroll",
+        ".wb-dark-canvas .wb-pagecard-note",
+        "[data-theme=\"dark\"] .whiteboard:not(.wb-dark-canvas) .wb-pagecard-doc"
+      ],
+      "prefixes": [
+        "wb-pagecard"
+      ],
+      "to": [
+        "modules/whiteboards/ui/page-card-styles.ts",
+        "modules/whiteboards/ui/page-card-doc.tsx",
+        "modules/ui/ui/tailwind.css",
+        "app/whiteboard-board.css"
+      ],
+      "note": "Tailwind: page card frame, heading, selected scroll area, document sizing and status. The shared card title rule truncates the heading. The light canvas document palette stays scoped to dark mode. Imported document descendants retain their cascade in the board sheet."
     }
   ]
 }

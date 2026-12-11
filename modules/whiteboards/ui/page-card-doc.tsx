@@ -8,15 +8,16 @@
 import { LockSimple } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { ReadOnlyDocument } from "@/modules/documents/ui/read-only-document";
+import { PAGE_CARD_NOTE } from "./page-card-styles";
 import { useCardDocument } from "./card-preview";
 
 export default function PageCardDocument({ pageId }: { pageId: string }) {
   const t = useT();
   const doc = useCardDocument(pageId);
-  if (doc.state === "loading") return <span className="wb-pagecard-note">{t("Wird geladen …", "Loading …")}</span>;
+  if (doc.state === "loading") return <span className={PAGE_CARD_NOTE}>{t("Wird geladen …", "Loading …")}</span>;
   if (doc.state === "encrypted" || doc.state === "locked" || doc.state === "denied")
     return (
-      <span className="wb-pagecard-note">
+      <span className={PAGE_CARD_NOTE}>
         <LockSimple size={14} aria-hidden="true" />
         {doc.state === "encrypted"
           ? t("Verschlüsselt – öffne die Seite, um sie zu lesen.", "Encrypted – open the page to read it.")
@@ -25,6 +26,6 @@ export default function PageCardDocument({ pageId }: { pageId: string }) {
             : t("Kein Zugriff auf den Inhalt.", "No access to the content.")}
       </span>
     );
-  if (!doc.html) return <span className="wb-pagecard-note">{t("Diese Seite ist noch leer.", "This page is still empty.")}</span>;
-  return <ReadOnlyDocument html={doc.html} pageId={pageId} className="wb-pagecard-doc" />;
+  if (!doc.html) return <span className={PAGE_CARD_NOTE}>{t("Diese Seite ist noch leer.", "This page is still empty.")}</span>;
+  return <ReadOnlyDocument html={doc.html} pageId={pageId} className="wb-pagecard-doc wb-page-palette min-h-0 text-md leading-[1.6] select-none" />;
 }
