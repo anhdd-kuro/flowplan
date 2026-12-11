@@ -18112,6 +18112,14 @@
         "modules/onboarding/onboarding-goals.ts"
       ],
       "note": "StarterId comes from starterSpecs, exposed through STARTERS. A missing goal uses the other goal’s starter list."
+    },
+    {
+      "from": "tests/personal-font.test.ts",
+      "names": [],
+      "to": [
+        "tests/personal-font.test.ts"
+      ],
+      "note": "The personal font tests import the preference from its appearance module."
     }
   ]
 }

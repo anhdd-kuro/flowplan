@@ -1697,7 +1697,7 @@ function migrate(d: DatabaseSync) {
   // Schema 132 – "Auch Aufgaben ohne Person aus meinen Seiten" in My tasks
   // (#511, modules/tasks/unassigned-tasks-pref.ts).
   migrateUnassignedTasksPref(d);
-  // Schema 133 – "Schriftart" per person (#512, modules/settings/personal-font.ts).
+  // Schema 133 – "Schriftart" per person (#512, modules/appearance/personal-font.ts).
   migratePersonalFont(d);
   // Schema 134 – failures of third-party services, counted apart from the
   // server errors (#514, modules/platform/error-details.ts).
@@ -2747,7 +2747,7 @@ function migrateTextSize(d: DatabaseSync) {
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "text_size"))
     d.exec("ALTER TABLE users ADD COLUMN text_size TEXT");
 }
-// Schema 133 – users.ui_font (#512, modules/settings/personal-font.ts): the typeface
+// Schema 133 – users.ui_font (#512, modules/appearance/personal-font.ts): the typeface
 // this person reads Flowplan in (NULL: the default – the workspace's
 // interface font or Flowplan's own –, otherwise an id of PERSONAL_FONTS).
 // An older version would ignore it, hence the number.

@@ -376,7 +376,7 @@ import type { ChatContext } from "@/modules/chat/ui/chat-view";
 import { PROTECTABLE_KINDS } from "@/modules/page-locks/protected-kinds";
 import { PAGE_REMINDER_EVENT, openPageReminder, type PageReminderTarget } from "@/modules/notifications/ui/page-reminder-open";
 import { queueDrawioOpen, setDrawioEditor } from "@/modules/drawio/editor-session";
-import { PersonalFontStyle } from "@/modules/settings/ui/personal-font-style";
+import { PersonalFontStyle } from "@/modules/appearance/ui/personal-font-style";
 import { TextSizeStyle } from "@/modules/appearance/ui/text-size-style";
 import { setTextSizeLocal, useTextSize } from "@/modules/appearance/text-size-pref-client";
 import { textSizeOf } from "@/modules/shared/text-size-pref";

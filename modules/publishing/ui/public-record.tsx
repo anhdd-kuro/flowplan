@@ -16,7 +16,7 @@ import { PublicOutline } from "@/modules/documents/ui/document-outline";
 import { PageIcon } from "@/modules/ui/ui/ui";
 import { publicFile, publishedHtml, publishedLinkPages, shareAppearance } from "@/modules/publishing/publication";
 import { publicAppearanceClasses } from "@/modules/publishing/public-appearance";
-import { PersonalFontStyle } from "@/modules/settings/ui/personal-font-style";
+import { PersonalFontStyle } from "@/modules/appearance/ui/personal-font-style";
 import { recordHtml, recordReferenceNames, recordSharePages, recordSubPagesPlace, recordTitle, type RecordScope } from "@/modules/publishing/record-share";
 import { publicHiddenFieldIds, stripCells } from "@/modules/record-access/field-access";
 import { computedCells } from "@/modules/database-model/database";

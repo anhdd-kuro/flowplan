@@ -69,7 +69,7 @@ import type { UpdateNotesLevel } from "@/modules/shared/update-notes-pref";
 import type { StartScreen } from "@/modules/shared/start-screen";
 import { setStartScreenLocal, startScreen as startScreenNow, useStartScreen } from "@/modules/ui/start-screen-client";
 import { openWhatsNew, setUpdateNotesLevelLocal, updateNotesLevel, useUpdateNotesLevel } from "@/modules/instance/update-notes-client";
-import { PERSONAL_FONTS, personalFontOf } from "@/modules/settings/personal-font";
+import { PERSONAL_FONTS, personalFontOf } from "@/modules/appearance/personal-font";
 import { DEFAULT_FONTS, SYSTEM_FONT, bundledFont, bundledFontFaces, customFontId, fontStack } from "@/modules/appearance/theme-fonts";
 import type { Bootstrap } from "@/modules/shared/types";
 import type { LookChoice, PersonalLook } from "@/modules/appearance/workspace-theme";
@@ -913,7 +913,7 @@ export default function AppearanceSection() {
   );
 }
 
-// "Schriftart" (#512, modules/settings/personal-font.ts): each choice shown in its own
+// "Schriftart" (#512, modules/appearance/personal-font.ts): each choice shown in its own
 // face, as in a workspace's look (modules/settings/ui/user/workspace-look.tsx).
 // The @font-face rules are only declared here; a browser downloads a face
 // when the open list shows text in it.

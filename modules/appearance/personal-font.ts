@@ -11,6 +11,7 @@
 // workspace's interface font or Flowplan's own), delivered with the
 // bootstrap and rendered with the page, so the first paint has it.
 // Pure: no React, no DOM, no database (modules/appearance/user-font.ts stores it).
+import type { PersonalFont } from "@/modules/shared/types";
 import { z } from "zod";
 import { BUNDLED_FONTS, DEFAULT_FONTS, SYSTEM_FONT, bundledFontFaces, fontStack } from "@/modules/appearance/theme-fonts";
 
@@ -27,7 +28,6 @@ export const personalFontSchema = z
   .string()
   .refine((v) => PERSONAL_FONTS.includes(v), "Unbekannte Schrift.")
   .nullable();
-export type PersonalFont = string | null;
 
 // What a stored value means: anything not on the list is the default.
 export function personalFontOf(value: unknown): PersonalFont {

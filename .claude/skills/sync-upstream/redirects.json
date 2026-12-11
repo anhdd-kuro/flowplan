@@ -1425,6 +1425,13 @@
       "names": [
         "gettingStartedAfterCommand"
       ]
+    },
+    {
+      "from": "modules/appearance/personal-font.ts",
+      "to": "modules/shared/types.ts",
+      "names": [
+        "PersonalFont"
+      ]
     }
   ],
   "packages": [
