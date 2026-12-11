@@ -2,6 +2,28 @@
   "$comment": "Upstream declarations the fork re-implemented instead of moving. Read by port-list.mjs: an upstream change to one of them is reported as `rewritten` with its diff, to be ported by hand. `from` is the fork path of the upstream file (after move.mjs), `names` the top-level declarations (exported or not; \"(module scope)\" for top-level statements such as a loop), `to` the fork file or files that hold the fork's version, `note` what the fork did, in one sentence. Moved code (same text, other file) goes to redirects.json instead. Styles the fork re-implemented (a module converted to Tailwind) are CSS entries: `from` the fork path of the style sheet, and `names: [\"*\"]` (every rule), `selectors` (rules with one of these selectors) and/or `prefixes` (rules using a class with one of these prefixes, in any style sheet), `to` what holds the styles now; see css-rules.mjs.",
   "rewrites": [
     {
+      "from": "modules/databases/column-fit.ts",
+      "names": [
+        "fitColumnWidth"
+      ],
+      "to": [
+        "modules/databases/column-fit.ts",
+        "modules/databases/column-widths.ts"
+      ],
+      "note": "Content fitting uses the shared table column width clamp after adding padding."
+    },
+    {
+      "from": "modules/databases/database-schema.ts",
+      "names": [
+        "view"
+      ],
+      "to": [
+        "modules/databases/database-schema.ts",
+        "modules/databases/column-widths.ts"
+      ],
+      "note": "Saved table column widths use the same bounds as the resize controls."
+    },
+    {
       "from": "modules/workspaces/subspace-tree.ts",
       "names": [
         "spaceDescendants",
@@ -2409,9 +2431,10 @@
       ],
       "to": [
         "modules/screens/ui/database-view.tsx",
-        "modules/databases/ui/record-recurrence.tsx"
+        "modules/databases/ui/record-recurrence.tsx",
+        "modules/databases/column-widths.ts"
       ],
-      "note": "The nested recurrenceControl is now RecordRecurrence beside RecordRepeat. Port recurrence rendering and row.recurrence command changes there. The first-date condition, permission check and auto-open decision stay in DatabaseViewBody."
+      "note": "The nested recurrenceControl is now RecordRecurrence beside RecordRepeat. Port recurrence rendering and row.recurrence command changes there. The first-date condition, permission check and auto-open decision stay in DatabaseViewBody. Table column resize calculations and bounds live in column-widths.ts."
     },
     {
       "from": "modules/screens/ui/database-view.tsx",

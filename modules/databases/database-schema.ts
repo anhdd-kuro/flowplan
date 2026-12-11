@@ -9,6 +9,7 @@ import { filterSchema, filterGroupSchema } from "@/modules/database-model/databa
 import { z } from "zod";
 import { OPTION_COLORS } from "@/modules/database-model/option-colors";
 import { MAX_ORDERED_ROWS } from "@/modules/database-model/row-order";
+import { COLUMN_MAX, COLUMN_MIN } from "./column-widths";
 import { LIST_TITLE_MAX, LIST_TITLE_MIN } from "./list-title-width";
 import { rollupAggregates } from "@/modules/database-model/rollups";
 import { calculationsSchema } from "./database-summary";
@@ -183,7 +184,7 @@ export const view = z
       .refine((order) => Object.keys(order).length <= 1000)
       .optional(),
     columnWidths: z
-      .record(z.string(), z.number().int().min(80).max(800))
+      .record(z.string(), z.number().int().min(COLUMN_MIN).max(COLUMN_MAX))
       .optional(),
     // List: the width of the title part of the rows (#932,
     // modules/databases/list-title-width.ts); unset is the automatic layout.
