@@ -12,6 +12,21 @@
       "note": "The instance fallback supplies only the required inputs and takes every other default from instanceSettingsSchema."
     },
     {
+      "from": "modules/mobile/mobile-devices.ts",
+      "names": [
+        "deviceIdentity",
+        "deviceFromToken",
+        "requireDevice",
+        "unregisterByDeviceToken",
+        "hashToken"
+      ],
+      "to": [
+        "modules/mobile/mobile-devices.ts",
+        "modules/mobile/device-session.ts"
+      ],
+      "note": "Device lookups share the bearer token hash and read-only identity projection. Only deviceFromToken refreshes the session."
+    },
+    {
       "from": "modules/home/home-layout.ts",
       "names": [
         "homeLayout"
