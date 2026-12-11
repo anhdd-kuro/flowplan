@@ -1693,7 +1693,7 @@
 @source "../../settings/ui/admin/monitoring-errors.tsx";
 @source "../../settings/ui/admin/monitoring-disclosure.ts";
 @theme inline reference {
-  --color-monitoring-stack: color-mix(in srgb, var(--text) 4%, var(--bg));
+  --color-monitoring-stack: color-mix(in srgb, var(--bg) 96%, var(--text));
   --color-monitoring-error: #b23b37;
   --color-monitoring-error-dark: #f19a96;
 }
