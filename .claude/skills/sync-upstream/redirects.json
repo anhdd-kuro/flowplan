@@ -2183,6 +2183,48 @@
         "modules/tasks/my-task-properties.ts",
         "modules/templates/page-placeholders.ts"
       ]
+    },
+    {
+      "from": "modules/notifications/push.ts",
+      "to": "modules/notifications/push-endpoints.ts",
+      "names": [
+        "EXPO_ENDPOINT",
+        "RELAY_ENDPOINT"
+      ],
+      "importers": [
+        "modules/mobile/mobile-devices.ts"
+      ]
+    },
+    {
+      "from": "modules/auth/dormant-accounts.ts",
+      "to": "modules/auth/dormant-state.ts",
+      "names": [
+        "lockedOut"
+      ],
+      "importers": [
+        "modules/auth/local-auth.ts"
+      ]
+    },
+    {
+      "from": "modules/auth/unconfirmed-deletion.ts",
+      "to": "modules/auth/unconfirmed-keep.ts",
+      "names": [
+        "keepConfirmed",
+        "takeKeepToken"
+      ],
+      "importers": [
+        "modules/auth/local-auth.ts"
+      ]
+    },
+    {
+      "from": "modules/auth/auth.ts",
+      "to": "modules/auth/hash.ts",
+      "names": [
+        "hash"
+      ],
+      "importers": [
+        "modules/auth/unconfirmed-keep.ts"
+      ]
     }
   ],
   "packages": [

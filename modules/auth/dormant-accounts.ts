@@ -29,22 +29,18 @@ import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { mailConfig, mailEscape, mailLayout, queueMail } from "@/modules/notifications/mail";
+import { dispatchPushNow } from "@/modules/notifications/push-dispatch";
+import { DORMANT, LOCKED, isDormant, lockedOut, type Disabled } from "./dormant-state";
+export { DORMANT, LOCKED, isDormant, lockedOut };
 import { securityEvent } from "./security-events";
 import { signValue, validSignature } from "@/modules/platform/secret-box";
 import { userLocale } from "@/modules/i18n/user-locale";
 import { translate, type Locale } from "@/modules/i18n/i18n";
 
-export const DORMANT = "inactive";
-export const LOCKED = "admin";
 export const REACTIVATION_HOURS = 24;
 const HOUR = 3600_000;
 // How long the request button of a sign-in stays valid.
 const REQUEST_MS = 15 * 60_000;
-
-type Disabled = { disabled: number; disabled_reason?: string | null };
-// Locked (not merely resting): no sign-in, no link, no request.
-export const lockedOut = (u: Disabled | undefined | null) => !u || (!!u.disabled && u.disabled_reason !== DORMANT);
-export const isDormant = (u: Disabled | undefined | null) => !!u?.disabled && u.disabled_reason === DORMANT;
 
 const validAddress = (email: string | null | undefined) => /^[^\s@]+@[^\s@]+$/.test(email || "");
 // "j•••@example.org": enough to recognise one's own address.
@@ -183,8 +179,7 @@ export async function requestReactivation(token: unknown, locale: Locale) {
   }
   await audit("", "user.reactivationRequested", userId!, "");
   try {
-    const { dispatchPush } = await import("@/modules/notifications/push");
-    void dispatchPush();
+    void dispatchPushNow();
   } catch {}
 }
 

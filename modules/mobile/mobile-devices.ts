@@ -50,7 +50,7 @@ import { openTasksEverywhere } from "@/modules/tasks/doc-tasks";
 import { sortTasks } from "@/modules/database-model/task-order";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { EXPO_ENDPOINT, RELAY_ENDPOINT } from "@/modules/notifications/push";
+import { EXPO_ENDPOINT, RELAY_ENDPOINT } from "@/modules/notifications/push-endpoints";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 import { liveTokenAad, relayConfig, relayTokenAad, relayTokenSchema, strictOrigin, validDeviceKey } from "@/modules/notifications/push-relay";
 import { hiddenRowIds } from "@/modules/record-access/row-access";

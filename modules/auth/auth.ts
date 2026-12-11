@@ -34,8 +34,8 @@ import { addInviteGroups } from "@/modules/workspaces/invite-groups";
 import { cookieName } from "./session-cookie";
 
 export { cookieName } from "./session-cookie";
-export const hash = (value: string) =>
-  createHash("sha256").update(value).digest("hex");
+import { hash } from "./hash";
+export { hash };
 export function adminGroup() {
   return process.env.OIDC_ADMIN_GROUP || "flowplan-admins";
 }

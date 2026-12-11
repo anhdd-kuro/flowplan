@@ -37,9 +37,8 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { and, eq, exists, isNotNull, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { all, id as newId, transaction } from "@/modules/platform/db";
+import { all, transaction } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
-import { auditTable } from "@/modules/platform/db-schema/audit";
 import { authTokensTable } from "@/modules/auth/db-schema/auth-tokens";
 import { commentsTable } from "@/modules/platform/db-schema/comments";
 import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
@@ -59,6 +58,8 @@ import { userLocale } from "@/modules/i18n/user-locale";
 import { localeTag, translate, type Locale } from "@/modules/i18n/i18n";
 import { allow } from "@/modules/platform/action-limits";
 import { deleteInactiveAccount } from "./account-deletion";
+import { auditEntry, dropKeepTokens, KEEP_KIND, keepConfirmed, takeKeepToken } from "./unconfirmed-keep";
+export { keepConfirmed, takeKeepToken };
 import { fireBeforeDeletion } from "./dead-man-switch";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
@@ -68,7 +69,6 @@ const DAY = 86_400_000;
 export const UNCONFIRMED_NOTICE_DAYS = 14;
 export const UNCONFIRMED_REMINDER_DAYS = 3;
 export const UNCONFIRMED_AUTO_MIN_DAYS = 7;
-const KEEP_KIND = "verify-keep";
 const MAX_ACCOUNTS = 5000;
 
 // Password sign-in (modules/auth/local-auth.ts localLoginEnabled, not imported: that
@@ -92,8 +92,6 @@ const at = authTokensTable,
 // Ends a marking that stands; whether there was one.
 const cancel = async (userId: string, now: number) =>
   await changes(orm.update(ud).set({ cancelled_at: now }).where(and(eq(ud.user_id, userId), isNull(ud.cancelled_at))));
-const dropKeepTokens = async (userId: string) => await orm.delete(at).where(and(eq(at.user_id, userId), eq(at.kind, KEEP_KIND)));
-
 // Every account whose address counts as unconfirmed (see above), with its
 // marking if any.
 async function candidates(now: number, only?: string[]): Promise<Candidate[]> {
@@ -200,17 +198,6 @@ async function issueKeepLink(userId: string, due: number, now: number) {
   await orm.insert(at).values({ id: hash(token), user_id: userId, kind: KEEP_KIND, expires: due });
   return `${appUrl().replace(/\/$/, "")}/api/auth/verify?token=${token}`;
 }
-// The link from the e-mail (modules/auth/local-auth.ts verifyEmail): whose it is,
-// once.
-export async function takeKeepToken(token: string, now = Date.now()) {
-  if (!token || token.length > 200) return null;
-  const which = and(eq(at.id, hash(token)), eq(at.kind, KEEP_KIND));
-  const [row] = await orm.select({ user_id: at.user_id, expires: at.expires }).from(at).where(which).limit(1);
-  if (!row || Number(row.expires) < now) return null;
-  if (!(await changes(orm.delete(at).where(which)))) return null;
-  return row.user_id;
-}
-
 const dateText = (due: number, locale: Locale) =>
   new Date(due).toLocaleDateString(localeTag(locale), { day: "numeric", month: "long", year: "numeric" });
 
@@ -247,9 +234,6 @@ async function warningMail(c: Pick<Candidate, "id" | "name" | "email">, due: num
   });
 }
 
-async function auditEntry(actor: string | null, action: string, resource: string, detail: string) {
-  await orm.insert(auditTable).values({ id: newId(), actor_id: actor, action, resource_id: resource, detail });
-}
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 // Marks accounts (an administrator's choice, or the automatic rule with
@@ -297,19 +281,6 @@ export async function cancelUnconfirmed(admin: Identity, userId: string, now = D
   const email = (await orm.select({ email: usersTable.email }).from(usersTable).where(eq(usersTable.id, userId)).limit(1))[0]?.email || "";
   await auditEntry(admin.id, "admin.cancelUnconfirmedDeletion", userId, email);
   securityEvent("admin.deletion_cancelled", { actorId: admin.id, detail: `unconfirmed account ${userId}` });
-}
-
-// The address is confirmed (modules/auth/local-auth.ts confirmAddress and the other
-// ways): a marking ends. Without one nothing happens.
-export async function keepConfirmed(userId: string) {
-  const [row] = await orm.select({ cancelled_at: ud.cancelled_at }).from(ud).where(eq(ud.user_id, userId)).limit(1);
-  if (!row) return false;
-  if (!(await changes(orm.delete(ud).where(eq(ud.user_id, userId))))) return false;
-  await dropKeepTokens(userId);
-  if (row.cancelled_at !== null) return false;
-  await auditEntry(userId, "user.unconfirmedConfirmed", userId, "");
-  securityEvent("account.deletion_averted", { actorId: userId, detail: "address confirmed" });
-  return true;
 }
 
 // The notice after signing in: the day, while the marking stands.
