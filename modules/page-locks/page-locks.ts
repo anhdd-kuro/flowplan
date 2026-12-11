@@ -14,7 +14,8 @@ import { encryptedPageIds } from "@/modules/auth/e2ee-server";
 import type { Identity, Page } from "@/modules/shared/types";
 import { someAsync } from "@/modules/shared/each-async";
 import { keepUntil } from "@/modules/platform/read-memo";
-import { anyProtected, lockedProtectedRoots, PROTECTED_LOCKED, PROTECTED_TOKEN, protectedRoots, spaceUnlocked, withDescendants } from "./protected-pages";
+import { enclosingLocks } from "./lock-ancestors";
+import { anyProtected, lockedProtectedRoots, PROTECTED_LOCKED, PROTECTED_TOKEN, protectedTreeIds, spaceUnlocked } from "./protected-pages";
 
 type SettingsRow = {
   page_id: string;
@@ -36,7 +37,7 @@ export const JOURNAL_TREE = `WITH RECURSIVE tree(id) AS (SELECT ? UNION SELECT p
 // shared or published (modules/publishing/share-links.ts, modules/publishing/publication.ts) – whether or
 // not the person has entered the PIN or unlocked the space.
 export async function inPinJournal(page: Pick<Page, "id">) {
-  return await someAsync(await enclosingLocks(page as Page), async (lock) => !!lock.protected_at || !!(await settingsRow(lock.id))?.lock_hash);
+  return await someAsync(await enclosingLocks(page.id), async (lock) => !!lock.protected_at || !!(await settingsRow(lock.id))?.lock_hash);
 }
 // Ids of every page in a journal with a PIN in the workspace, and of every
 // protected page and the pages below it (#950).
@@ -50,25 +51,10 @@ export async function pinJournalPageIds(workspaceId: string) {
   for (const journal of journals)
     // Raw: WITH RECURSIVE (the query builder has none).
     for (const page of await all<{ id: string }>(`${JOURNAL_TREE} SELECT id FROM tree`, journal.id)) ids.add(page.id);
-  const roots = (await protectedRoots(workspaceId)).map((r) => r.id);
-  if (roots.length) for (const page of await withDescendants(roots)) ids.add(page);
+  for (const pageId of await protectedTreeIds(workspaceId)) ids.add(pageId);
   return ids;
 }
 export const PIN_JOURNAL_NOT_SHARED = "Ein Journal mit PIN oder eine geschützte Seite lässt sich nicht freigeben oder veröffentlichen.";
-// The journals a page lies in – the journal itself, its days and any page
-// below, nested journals included – and the protected pages above it or
-// the page itself (#950), nearest first.
-type EnclosingLock = { id: string; kind: string; protected_at: string | null; space_id: string };
-async function enclosingLocks(page: Pick<Page, "id">) {
-  // Raw: WITH RECURSIVE (the query builder has none).
-  return await all<EnclosingLock>(
-    `WITH RECURSIVE up(id,parent_id,kind,protected_at,space_id,depth) AS (
-       SELECT id,parent_id,kind,protected_at,space_id,0 FROM pages WHERE id=?
-       UNION ALL SELECT p.id,p.parent_id,p.kind,p.protected_at,p.space_id,up.depth+1 FROM pages p JOIN up ON p.id=up.parent_id WHERE up.depth<64)
-     SELECT id,kind,protected_at,space_id FROM up WHERE kind='journal' OR protected_at IS NOT NULL ORDER BY depth`,
-    page.id,
-  );
-}
 // What keeps the page closed for the person: a journal whose PIN they have
 // not entered (the page itself, a day or any page below a journal), or a
 // protected page whose space this session has not unlocked (#950; API
@@ -84,7 +70,7 @@ async function journalUnlockRow(userId: string, journalId: string) {
 }
 export type PageLock = { id: string; protectedSpace: string | null };
 export async function pageLock(user: Identity, page: Pick<Page, "id">): Promise<PageLock | null> {
-  for (const lock of await enclosingLocks(page)) {
+  for (const lock of await enclosingLocks(page.id)) {
     if (lock.protected_at) {
       if (!(await spaceUnlocked(user, lock.space_id))) return { id: lock.id, protectedSpace: lock.space_id };
     }
@@ -102,7 +88,7 @@ export async function pageLock(user: Identity, page: Pick<Page, "id">): Promise<
 // a reload. null: no PIN journal above, or not unlocked.
 export async function journalUnlock(user: Identity, page: Pick<Page, "id">) {
   let out: { journalId: string; until: number } | null = null;
-  for (const lock of await enclosingLocks(page)) {
+  for (const lock of await enclosingLocks(page.id)) {
     if (lock.kind !== "journal" || !(await settingsRow(lock.id))?.lock_hash) continue;
     const unlock = await journalUnlockRow(user.id, lock.id);
     if (!unlock) return null;
@@ -130,7 +116,7 @@ export async function requireUnlocked(user: Identity, page: Page) {
 // ("protected:<space>" – one unlock opens all of a space's).
 async function pageShields(pageId: string) {
   const out = new Set<string>();
-  for (const lock of await enclosingLocks({ id: pageId })) {
+  for (const lock of await enclosingLocks(pageId)) {
     if (lock.protected_at) out.add(`protected:${lock.space_id}`);
     if (lock.kind === "journal" && (await settingsRow(lock.id))?.lock_hash) out.add(`journal:${lock.id}`);
   }
