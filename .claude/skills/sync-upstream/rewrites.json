@@ -7458,7 +7458,17 @@
       "to": [
         "modules/calls/breakout-board.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's. boardOptions is cut verbatim into modules/calls/breakout-board-options.ts (redirects.json); breakout-board.ts imports it back for roomsBoard and re-exports it for its remaining callers."
+    },
+    {
+      "from": "modules/calls/breakout-board.ts",
+      "names": [
+        "boardOptions"
+      ],
+      "to": [
+        "modules/calls/breakout-board-options.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's. Cut verbatim out of modules/calls/breakout-board.ts into modules/calls/breakout-board-options.ts (redirects.json); breakout-board.ts re-exports it (and boardOf) for its remaining callers, and modules/calls/store.ts imports boardOf and boardOptions from the leaf."
     },
     {
       "from": "modules/calls/captions.ts",

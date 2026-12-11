@@ -72,7 +72,7 @@ import { contextAccess, contextRight, CALL_CONTEXT_KINDS, type CallContext, type
 import { delivered, isDirect, overBudget, refusal, signalSchema } from "./signal";
 import { deliver } from "./hub";
 import { iceConfig, type IceConfig } from "./turn";
-import { boardOf, boardOptions, type BoardOptions, type BreakoutBoard } from "./breakout-board";
+import { boardOf, boardOptions, type BoardOptions, type BreakoutBoard } from "./breakout-board-options";
 import { extraParticipants } from "./extras";
 import { silencedPeople } from "@/modules/chat/chat-presence";
 import { endRings, noteRings, ringsOpen } from "./ring-end";

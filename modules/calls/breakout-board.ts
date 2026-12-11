@@ -24,16 +24,16 @@
 // Who draws in a frame is the board's business: whoever may edit the board;
 // the others follow and watch.
 import { HttpError } from "@/modules/platform/http-error";
-import { and, eq, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import type { WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import type { Identity } from "@/modules/shared/types";
+import { boardOptions, type BreakoutBoard } from "./breakout-board-options";
 
-export type BreakoutBoard = { pageId: string; frames: string[] };
+export { boardOf, boardOptions, type BoardOptions, type BreakoutBoard } from "./breakout-board-options";
 export type BoardChoice = "context" | "new";
-export type BoardOptions = { context: boolean; create: boolean };
 
 export const BREAKOUT_BOARD_TEXTS = {
   noBoard: "Für diesen Anruf gibt es kein Whiteboard mit denselben Rechten.",
@@ -63,27 +63,6 @@ export function breakoutFrameRects(count: number, items: Pick<WhiteboardItem, "t
 // The frame of a room (1 … n); null in the main room or without a board.
 export function roomFrame(board: BreakoutBoard | null | undefined, room: number) {
   return board && room > 0 ? (board.frames[room - 1] ?? null) : null;
-}
-
-// A board kept in the call's breakout state, checked (it is JSON).
-export function boardOf(value: unknown): BreakoutBoard | null {
-  if (!value || typeof value !== "object") return null;
-  const { pageId, frames } = value as Record<string, unknown>;
-  if (typeof pageId !== "string" || !Array.isArray(frames)) return null;
-  return { pageId, frames: frames.filter((f): f is string => typeof f === "string").slice(0, 20) };
-}
-
-// What the call's context offers (for the moderators' breakout form).
-export async function boardOptions(context: { kind: string; id: string }): Promise<BoardOptions> {
-  if (context.kind === "page") {
-    const [page] = await orm.select({ kind: pagesTable.kind }).from(pagesTable).where(and(eq(pagesTable.id, context.id), isNull(pagesTable.deleted_at))).limit(1);
-    return { context: page?.kind === "whiteboard", create: !!page };
-  }
-  if (context.kind === "channel") {
-    const [channel] = await orm.select({ space_id: chatChannelsTable.space_id, private: chatChannelsTable.private, kind: chatChannelsTable.kind }).from(chatChannelsTable).where(eq(chatChannelsTable.id, context.id)).limit(1);
-    return { context: false, create: !!channel?.space_id && !channel.private && channel.kind === "channel" };
-  }
-  return { context: false, create: false };
 }
 
 // The board for the rooms: the context's whiteboard, or a new one with the
