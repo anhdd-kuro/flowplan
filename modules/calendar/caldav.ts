@@ -10,7 +10,6 @@
 import { addDays, fold, unText, utc } from "./ical-format";
 import { serverError } from "@/modules/platform/request-context";
 import { assertFieldsWritable } from "@/modules/record-access/field-access";
-import { createHash, randomBytes } from "node:crypto";
 import { Temporal } from "@js-temporal/polyfill";
 import { and, eq, sql } from "drizzle-orm";
 import { all, id, one, transaction, nowText } from "@/modules/platform/db";
@@ -22,7 +21,7 @@ import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { readOnlyRefusal } from "@/modules/instance/instance-read-only";
 import { HttpError } from "@/modules/platform/http-error";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
-import { pageRole, requirePage } from "@/modules/workspaces/permissions";
+import { pageRole } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { visibleRows, assertRowAccess } from "@/modules/record-access/row-access";
 import { queryRows } from "@/modules/database-model/database";
@@ -37,44 +36,9 @@ import { maintainRowOrders } from "@/modules/databases/row-order-server";
 import { cellsFromFilters } from "@/modules/database-model/filter-cells";
 import { validFilterCells } from "@/modules/databases/database-operations";
 import type { Field, Identity, Page, Row, View } from "@/modules/shared/types";
+import { appUrl, BASE, hash, viewOf } from "./caldav-access";
 
-const hash = (s: string) => createHash("sha256").update(s).digest("hex");
-const appUrl = () => (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
-const BASE = "/api/caldav";
-
-/* ---------- Accesses ---------- */
-
-const accessOf = (userId: string, pageId: string, viewId: string) =>
-  and(eq(caldavAccessesTable.user_id, userId), eq(caldavAccessesTable.page_id, pageId), eq(caldavAccessesTable.view_id, viewId));
-
-export async function createCalDavAccess(user: Identity, pageId: string, viewId: string) {
-  // A credential of its own would outlive the API token (as for CardDAV).
-  if (user.apiScope) throw new HttpError(403, "Mit einem API-Token nicht erlaubt.");
-  const page = await requirePage(user, pageId);
-  const view = await viewOf(page.id, viewId);
-  if (!view) throw new HttpError(404, "Kalenderansicht nicht gefunden.");
-  const password = randomBytes(18).toString("base64url");
-  await orm.delete(caldavAccessesTable).where(accessOf(user.id, page.id, viewId));
-  const access = id();
-  await orm.insert(caldavAccessesTable).values({ id: access, user_id: user.id, page_id: page.id, view_id: viewId, token_hash: hash(password), created_at: Date.now() });
-  return {
-    server: `${appUrl()}${BASE}`,
-    calendar: `${appUrl()}${BASE}/calendars/${access}/`,
-    username: user.email || user.name,
-    password,
-  };
-}
-export async function revokeCalDavAccess(user: Identity, pageId: string, viewId: string) {
-  await orm.delete(caldavAccessesTable).where(accessOf(user.id, pageId, viewId));
-}
-export async function hasCalDavAccess(user: Identity, pageId: string, viewId: string) {
-  return !!(await orm.select({ one: sql`1` }).from(caldavAccessesTable).where(accessOf(user.id, pageId, viewId)).limit(1)).length;
-}
-
-async function viewOf(pageId: string, viewId: string) {
-  const [raw] = await orm.select({ views: databasesTable.views }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
-  return (JSON.parse(raw?.views || "[]") as View[]).find((v) => v.id === viewId && v.type === "calendar");
-}
+export { createCalDavAccess, hasCalDavAccess, revokeCalDavAccess } from "./caldav-access";
 
 /* ---------- Context of a request ---------- */
 

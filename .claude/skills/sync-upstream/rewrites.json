@@ -3587,17 +3587,26 @@
     {
       "from": "modules/calendar/caldav.ts",
       "names": [
-        "createCalDavAccess",
-        "revokeCalDavAccess",
-        "hasCalDavAccess",
-        "viewOf",
         "authenticate",
         "handleCalDav"
       ],
       "to": [
         "modules/calendar/caldav.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: SELECT * FROM users, pages and rows (read as an Identity, a Page and Rows) in authenticate, events and handleCalDav. The person/page/view filter is the helper accessOf(). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: SELECT * FROM users, pages and rows (read as an Identity, a Page and Rows) in authenticate, events and handleCalDav. The person/page/view filter is the helper accessOf(). Port an upstream SQL change into the query. createCalDavAccess, revokeCalDavAccess, hasCalDavAccess and viewOf are cut verbatim into modules/calendar/caldav-access.ts (redirects.json); caldav.ts imports hash, appUrl, BASE and viewOf back from it and re-exports the three access functions for its remaining callers."
+    },
+    {
+      "from": "modules/calendar/caldav.ts",
+      "names": [
+        "createCalDavAccess",
+        "revokeCalDavAccess",
+        "hasCalDavAccess",
+        "viewOf"
+      ],
+      "to": [
+        "modules/calendar/caldav-access.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: SELECT * FROM users, pages and rows (read as an Identity, a Page and Rows) in authenticate, events and handleCalDav. The person/page/view filter is the helper accessOf(). Port an upstream SQL change into the query. Cut verbatim out of modules/calendar/caldav.ts into modules/calendar/caldav-access.ts (redirects.json); caldav.ts re-exports the access functions for its remaining callers and imports viewOf back for authenticate, and modules/api/api.ts imports createCalDavAccess and revokeCalDavAccess from the leaf."
     },
     {
       "from": "modules/calendar/caldav-profile.ts",
@@ -3641,11 +3650,6 @@
         "withDav",
         "davError",
         "connectCalDav",
-        "ownConnection",
-        "viewsOf",
-        "saveCalendarMapping",
-        "deleteCalendarMapping",
-        "disconnectCalendar",
         "mappedViews",
         "calendarSyncStatus",
         "identityOf",
@@ -3661,7 +3665,21 @@
       "to": [
         "modules/calendar/calendar-sync.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). calendar_connections and calendar_oauth_flows are calendar's (modules/calendar/db-schema); calendar_sync_mappings and calendar_sync_items stay in platform (admin, database-model, feature-modules, mobile and scheduling read them). Raw: SELECT * FROM users, pages and rows (read as an Identity, a Page and Rows) in identityOf, contextOf and rowsOf. New helpers: databaseOf, dropMapping, itemOf. Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). calendar_connections and calendar_oauth_flows are calendar's (modules/calendar/db-schema); calendar_sync_mappings and calendar_sync_items stay in platform (admin, database-model, feature-modules, mobile and scheduling read them). Raw: SELECT * FROM users, pages and rows (read as an Identity, a Page and Rows) in identityOf, contextOf and rowsOf. New helpers: databaseOf, dropMapping, itemOf. Port an upstream SQL change into the query. ownConnection, viewsOf, saveCalendarMapping, deleteCalendarMapping and disconnectCalendar are cut verbatim into modules/calendar/calendar-mappings.ts (redirects.json); calendar-sync.ts imports ownConnection, viewsOf, databaseOf, caldavSecret and davCalendar back from it and re-exports the mapping commands for its remaining callers."
+    },
+    {
+      "from": "modules/calendar/calendar-sync.ts",
+      "names": [
+        "ownConnection",
+        "viewsOf",
+        "saveCalendarMapping",
+        "deleteCalendarMapping",
+        "disconnectCalendar"
+      ],
+      "to": [
+        "modules/calendar/calendar-mappings.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). calendar_connections and calendar_oauth_flows are calendar's (modules/calendar/db-schema); calendar_sync_mappings and calendar_sync_items stay in platform (admin, database-model, feature-modules, mobile and scheduling read them). Raw: SELECT * FROM users, pages and rows (read as an Identity, a Page and Rows) in identityOf, contextOf and rowsOf. New helpers: databaseOf, dropMapping, itemOf. Port an upstream SQL change into the query. Cut verbatim out of modules/calendar/calendar-sync.ts into modules/calendar/calendar-mappings.ts (redirects.json); calendar-sync.ts re-exports the mapping commands for its remaining callers and imports ownConnection and viewsOf back, and modules/api/api.ts imports saveCalendarMapping, deleteCalendarMapping and disconnectCalendar from the leaf."
     },
     {
       "from": "modules/capture/capture.ts",
@@ -8261,13 +8279,22 @@
         "saveBanner",
         "deleteBanner",
         "showBannerAgain",
-        "bannersFor",
         "dismissBanner"
       ],
       "to": [
         "modules/admin/instance-banners.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (instance_banners and instance_banner_seen in modules/admin/db-schema, users in modules/platform/db-schema); b.* reads select BannerRow's columns (the rows only reach toBanner/stateOf); bannersFor's MIN over a UNION ALL is one min(case …) per column, the smaller taken in TypeScript (Drizzle parenthesizes UNION parts, which SQLite refuses). Raw: dismissBanner's upsert with sql.greatest (dialect SQL). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (instance_banners and instance_banner_seen in modules/admin/db-schema, users in modules/platform/db-schema); b.* reads select BannerRow's columns (the rows only reach toBanner/stateOf); bannersFor's MIN over a UNION ALL is one min(case …) per column, the smaller taken in TypeScript (Drizzle parenthesizes UNION parts, which SQLite refuses). Raw: dismissBanner's upsert with sql.greatest (dialect SQL). Port an upstream SQL change into the query; the column names are the SQL's. bannersFor is cut verbatim into modules/admin/banners-for.ts (redirects.json), with the Banner type, its tones, audiences and surfaces, BANNER_ROW, BannerRow and toBanner; instance-banners.ts imports those back from it and re-exports bannersFor for its remaining callers."
+    },
+    {
+      "from": "modules/admin/instance-banners.ts",
+      "names": [
+        "bannersFor"
+      ],
+      "to": [
+        "modules/admin/banners-for.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (instance_banners and instance_banner_seen in modules/admin/db-schema, users in modules/platform/db-schema); b.* reads select BannerRow's columns (the rows only reach toBanner/stateOf); bannersFor's MIN over a UNION ALL is one min(case …) per column, the smaller taken in TypeScript (Drizzle parenthesizes UNION parts, which SQLite refuses). Raw: dismissBanner's upsert with sql.greatest (dialect SQL). Port an upstream SQL change into the query; the column names are the SQL's. Cut verbatim out of modules/admin/instance-banners.ts into modules/admin/banners-for.ts (redirects.json); instance-banners.ts re-exports it for its remaining callers, and modules/api/api.ts imports bannersFor from the leaf."
     },
     {
       "from": "modules/admin/restarts/history.ts",

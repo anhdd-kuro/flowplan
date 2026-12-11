@@ -1824,6 +1824,54 @@
       "importers": [
         "modules/calls/store.ts"
       ]
+    },
+    {
+      "from": "modules/admin/instance-banners.ts",
+      "to": "modules/admin/banners-for.ts",
+      "names": [
+        "BANNER_AUDIENCES",
+        "BANNER_SURFACES",
+        "BANNER_TONES",
+        "Banner",
+        "bannersFor"
+      ],
+      "importers": [
+        "modules/api/api.ts"
+      ]
+    },
+    {
+      "from": "modules/issues/git-integration.ts",
+      "to": "modules/issues/git-setup.ts",
+      "names": [
+        "gitSetup"
+      ],
+      "importers": [
+        "modules/api/api.ts"
+      ]
+    },
+    {
+      "from": "modules/calendar/caldav.ts",
+      "to": "modules/calendar/caldav-access.ts",
+      "names": [
+        "createCalDavAccess",
+        "hasCalDavAccess",
+        "revokeCalDavAccess"
+      ],
+      "importers": [
+        "modules/api/api.ts"
+      ]
+    },
+    {
+      "from": "modules/calendar/calendar-sync.ts",
+      "to": "modules/calendar/calendar-mappings.ts",
+      "names": [
+        "deleteCalendarMapping",
+        "disconnectCalendar",
+        "saveCalendarMapping"
+      ],
+      "importers": [
+        "modules/api/api.ts"
+      ]
     }
   ],
   "packages": [
