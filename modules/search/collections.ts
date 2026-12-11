@@ -35,7 +35,7 @@ import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { textMatch } from "@/modules/platform/search-store";
-import { refreshSearchIndex } from "./search-index";
+import { refreshSearchIndex } from "./index-maintenance";
 import { registerSearchPort } from "@/modules/platform/search-port";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";

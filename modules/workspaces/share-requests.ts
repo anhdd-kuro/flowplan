@@ -22,7 +22,7 @@
 // address has an account or already has access; the addresses are shown
 // only to those who decide, who see them in Share → People anyway.
 import { z } from "zod";
-import { and, asc, count, eq, gt, isNull, lte, notExists, notLike, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, isNull, lte, notExists, notLike, sql, type SQL } from "drizzle-orm";
 import { all, audit, id, lockMembership, one, run } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { accessRequestsTable } from "@/modules/platform/db-schema/access-requests";
@@ -36,12 +36,15 @@ import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { limitInviter, requireAllowed } from "@/modules/platform/action-limits";
 import { isGuest, pageRole, requirePage } from "./permissions";
-import { canSharePage, sharePage } from "./page-share";
+import { canSharePage } from "./share-rights";
+import { sharePage } from "./page-share";
 import { encryptedSpace } from "./encrypted-space";
-import { journalLocked, requireUnlocked } from "./page-lock-check";
+import { requireUnlocked } from "./page-lock-check";
 import { notificationsChanged } from "@/modules/workspaces/workspace-live";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
 import type { Identity, Page } from "@/modules/shared/types";
+import { type RequestRow, REQUEST } from "./share-request-view";
+export { mayRequestShare, shareRequestsFor } from "./share-request-view";
 
 export const SHARE_REQUEST_DAYS = 30;
 // Open requests of one person for one page, and in all.
@@ -53,10 +56,7 @@ export const SHARE_REQUEST_MESSAGE = 500;
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 
-type RequestRow = { id: string; workspace_id: string; page_id: string; email: string; message: string; requested_by: string; created_at: number; expires_at: number };
 const ar = accessRequestsTable;
-// The columns of RequestRow.
-const REQUEST = { id: ar.id, workspace_id: ar.workspace_id, page_id: ar.page_id, email: ar.email, message: ar.message, requested_by: ar.requested_by, created_at: ar.created_at, expires_at: ar.expires_at };
 const found = async (query: PromiseLike<unknown[]>) => (await query).length > 0;
 const anyRequest = (where: SQL | undefined) => found(orm.select({ one: sql`1` }).from(ar).where(where).limit(1));
 const requestsFor = (pageId: string, email: string) => and(eq(ar.page_id, pageId), eq(ar.email, email));
@@ -75,18 +75,6 @@ const withdrawInput = z.object({ requestId: z.uuid() });
 
 const notRequester = () => new HttpError(403, ct("Zugang anfragen können nur Mitglieder mit Zugriff auf die Seite.", "Only members with access to the page can request access."));
 const gone = () => new HttpError(409, ct("Diese Anfrage ist schon entschieden, zurückgezogen oder abgelaufen.", "This request has already been decided, withdrawn or has expired."));
-
-// Who may ask: a member (not a guest, not through a token or a share link)
-// who can read the page but not add people to it – outside encrypted
-// spaces and behind a journal PIN only once it is entered.
-export async function mayRequestShare(user: Identity, page: Page) {
-  if (user.apiScope || user.demo) return false;
-  if (!(await pageRole(user, page))) return false;
-  if (await isGuest(user, page.workspace_id)) return false;
-  if (await canSharePage(user, page)) return false;
-  if (await encryptedSpace(page.space_id)) return false;
-  return !(await journalLocked(user, page));
-}
 
 async function personOf(userId: string): Promise<Identity | null> {
   const account = await one<Identity>("SELECT * FROM users WHERE id=? AND disabled=0 AND demo_until IS NULL", userId);
@@ -131,36 +119,6 @@ export async function sweepShareRequests(now = Date.now()) {
   await orm.delete(ar).where(lte(ar.expires_at, now));
   for (const r of expired) if (!(await anyRequest(requestsFor(r.page_id, r.email)))) await dropNotices(r.page_id, r.email);
   return expired.length;
-}
-
-// What the Share dialog shows about requests (modules/workspaces/page-share.ts pageShares):
-// to those who decide every open request of the page, grouped by address;
-// to someone who may ask only their own.
-export async function shareRequestsFor(user: Identity, page: Page, manage: boolean, now = Date.now()) {
-  if (manage) {
-    const rows: (RequestRow & { name: string })[] = await orm
-      .select({ ...REQUEST, name: usersTable.name })
-      .from(ar)
-      .innerJoin(usersTable, eq(usersTable.id, ar.requested_by))
-      .where(and(eq(ar.page_id, page.id), gt(ar.expires_at, now)))
-      .orderBy(asc(ar.created_at));
-    const byEmail = new Map<string, { email: string; requestedBy: string[]; messages: string[]; createdAt: number; expiresAt: number }>();
-    for (const r of rows) {
-      const entry = byEmail.get(r.email) ?? { email: r.email, requestedBy: [], messages: [], createdAt: r.created_at, expiresAt: r.expires_at };
-      if (!entry.requestedBy.includes(r.name)) entry.requestedBy.push(r.name);
-      if (r.message) entry.messages.push(r.message);
-      entry.expiresAt = Math.max(entry.expiresAt, r.expires_at);
-      byEmail.set(r.email, entry);
-    }
-    return { requests: [...byEmail.values()], mayRequest: false, mine: [] };
-  }
-  if (!(await mayRequestShare(user, page))) return { requests: [], mayRequest: false, mine: [] };
-  const mine = await orm
-    .select({ id: ar.id, email: ar.email, created_at: ar.created_at, expires_at: ar.expires_at })
-    .from(ar)
-    .where(and(eq(ar.page_id, page.id), eq(ar.requested_by, user.id), gt(ar.expires_at, now)))
-    .orderBy(asc(ar.created_at));
-  return { requests: [], mayRequest: true, mine: mine.map((r) => ({ id: r.id, email: r.email, createdAt: r.created_at, expiresAt: r.expires_at })) };
 }
 
 async function sharesAfter(user: Identity, pageId: string) {

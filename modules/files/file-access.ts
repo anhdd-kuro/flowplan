@@ -10,7 +10,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { fileContainers, hiddenFileIds } from "./file-containers";
-import { readableThroughLink } from "./file-links";
+import { readableThroughLink } from "./file-link-access";
 import type { Identity } from "@/modules/shared/types";
 
 export type StoredFile = { id: string; page_id: string; name: string; mime: string };

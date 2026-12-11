@@ -20,9 +20,7 @@ import { Temporal } from "@js-temporal/polyfill";
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, or, sql as dsql } from "drizzle-orm";
 import { all, one, sql } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
-import { calendarSyncMappingsTable } from "@/modules/platform/db-schema/calendar-sync-mappings";
 import { captureTargetsTable } from "@/modules/platform/db-schema/capture-targets";
-import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { docTasksTable } from "@/modules/platform/db-schema/doc-tasks";
 import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { favoritesTable } from "@/modules/platform/db-schema/favorites";
@@ -35,7 +33,6 @@ import { pageVisitsTable } from "@/modules/platform/db-schema/page-visits";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { rowFavoritesTable } from "@/modules/platform/db-schema/row-favorites";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
-import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { timeEntriesTable } from "@/modules/platform/db-schema/time-entries";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { widgetCounterDaysTable } from "./db-schema/widget-counter-days";
@@ -46,8 +43,6 @@ import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { cellText } from "@/modules/shared/cell-text";
 import { contentLocale, ct } from "@/modules/platform/content-locale";
-import { calendarRange } from "@/modules/database-model/database-calendar";
-import { queryRows } from "@/modules/database-model/database";
 import { doneRule, dueField, isDone, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import { scheduleFields } from "@/modules/database-model/database-timeline";
 import { validZone } from "@/modules/shared/date-values";
@@ -61,11 +56,9 @@ import { formatFieldNumber } from "@/modules/database-model/field-format";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { isLocale, localeTag, pickLocale, type Locale } from "@/modules/i18n/i18n";
 import { hasOwnEntry, hasEntryData, journalSettings, dayEntry } from "@/modules/journal/journal-extras";
-import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { occurrenceDates, parseRecurrence } from "@/modules/shared/recurrence";
-import { relatedData } from "@/modules/database-model/related-data";
 import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";
 import { fixedLanguage } from "@/modules/platform/user-locale";
 import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
@@ -90,6 +83,8 @@ import {
 import { filterAsync, flatMapAsync, mapAsync } from "@/modules/shared/each-async";
 import { clip, pageAccess, spaceInfo, untitled, type Access } from "./widget-page-access";
 import { captureTargetList, listedPage, rank, readablePages, workspaceIds } from "@/modules/document-model/readable-pages";
+import { url, parse, shift, type Context, databaseOf, requireAccess, status, headingOf, loadView, rowTitle, calendarSourceList, type WidgetEvent, zonedDay, sourceEvents, chosenSources } from "./widget-data";
+export { url, parse, shift, type Context, requireAccess, status, headingOf, rowTitle, calendarSourceList, type WidgetEvent, zonedDay, sourceEvents, chosenSources } from "./widget-data";
 
 export { clip, pageAccess, spaceInfo, untitled, type Access };
 export { captureTargetList, listedPage, rank, readablePages, workspaceIds };
@@ -124,79 +119,20 @@ export function limitWidgets(user: Pick<Identity, "id">, what: keyof typeof LIMI
     throw new HttpError(429, ct("Zu viele Anfragen in kurzer Zeit. Bitte später erneut versuchen.", "Too many requests in a short time. Please try again later."));
 }
 
-// ---- Shared helpers ----
-
-export const url = (pageId: string, rowId?: string | null) => `/${pageLocationHash({ pageId, ...(rowId ? { rowId } : {}) })}`;
-export const parse = <T>(text: string | null | undefined, fallback: T): T => {
-  try {
-    return text ? (JSON.parse(text) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-};
 function localToday(zone: string) {
   return Temporal.Now.plainDateISO(zone).toString();
 }
-export const shift = (date: string, days: number) => Temporal.PlainDate.from(date).add({ days }).toString();
 
-export type Context = { user: Identity; today: string; zone: string; now: number };
 export function widgetContext(user: Identity, today?: string, zone?: string, now = Date.now()): Context {
   const tz = zone && validZone(zone) ? zone : "UTC";
   return { user, today: today || localToday(tz), zone: tz, now };
 }
 
-// A database's stored properties, views and settings; a record's cells.
-async function databaseOf(pageId: string) {
-  const d = databasesTable;
-  const [database] = await orm.select({ fields: d.fields, views: d.views, settings: d.settings }).from(d).where(eq(d.page_id, pageId)).limit(1);
-  return database;
-}
 async function cellsOf(rowId: string, pageId: string) {
   const [row] = await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, pageId))).limit(1);
   return row;
 }
 const te = timeEntriesTable;
-
-export async function requireAccess(user: Identity, pageId: string | null | undefined) {
-  const access = await pageAccess(user, pageId);
-  if (!access) throw new HttpError(404, ct("Seite nicht gefunden.", "Page not found."));
-  return access;
-}
-// A page only as a status, never with content.
-export const status = (a: Access) => (a.encrypted ? { encrypted: true as const } : { locked: true as const });
-// The page's title as a heading: none for encrypted pages, and behind a PIN
-// only the journal's own name (the sidebar shows it too).
-export const headingOf = (a: Access, max = 40) =>
-  a.encrypted || (a.locked && a.page.kind !== "journal") ? "" : clip(a.page.title || untitled(), max);
-
-// A database with the rows of one view as the person sees them.
-type Loaded = { page: Page; fields: Field[]; shown: Field[]; views: View[]; view: View; rows: Row[]; settings: unknown };
-async function loadView(user: Identity, page: Page, viewKey?: string, now = new Date()): Promise<Loaded> {
-  if (page.kind !== "database") throw new HttpError(400, ct("Keine Datenbank.", "Not a database."));
-  const raw = await databaseOf(page.id);
-  if (!raw) throw new HttpError(404, ct("Datenbank nicht gefunden.", "Database not found."));
-  const fields = parse<Field[]>(raw.fields, []);
-  const views = parse<View[]>(raw.views, []);
-  const view =
-    (viewKey ? views.find((v) => v.id === viewKey) : views.find((v) => v.default) || views.find((v) => v.type !== "form")) ||
-    ({ id: "", name: "", type: "table", filters: [], sorts: [] } as View);
-  if (viewKey && view.id !== viewKey) throw new HttpError(404, ct("Ansicht nicht gefunden.", "View not found."));
-  // Raw: whole record rows, read as Rows for visibleRows() and queryRows().
-  const rows = (await all<Row & { cells: string }>("SELECT * FROM rows WHERE page_id=? LIMIT 5000", page.id)).map(
-    (r) => ({ ...r, cells: parse<Record<string, unknown>>(r.cells as unknown as string, {}) }) as Row,
-  );
-  const { related, relatedSchemas } = await relatedData(user, page);
-  const shown = await visibleFields(user, page, fields);
-  return {
-    page,
-    fields,
-    shown,
-    views,
-    view,
-    rows: queryRows(await visibleRows(user, page, rows), fields, view, "", related, relatedSchemas, now),
-    settings: parse(raw.settings, undefined),
-  };
-}
 
 // A property value as a short text.
 const names = new Map<string, string>();
@@ -231,10 +167,6 @@ export async function valueText(field: Field, value: unknown): Promise<string> {
       return typeof value === "object" && !Array.isArray(value) ? "" : cellText(value);
   }
 }
-export const rowTitle = (loaded: Pick<Loaded, "fields" | "shown">, row: Row) => {
-  const first = loaded.fields[0];
-  return first && loaded.shown.includes(first) ? clip(cellText(row.cells[first.id])) || untitled() : untitled();
-};
 
 // What an action sends back unchanged: links and identities are never cut.
 const KEEP_WHOLE = new Set(["url", "id", "pageId", "rowId", "fieldId", "viewId", "notificationId", "key", "source", "due", "day", "start", "end", "createdAt"]);
@@ -523,115 +455,6 @@ export function fitDetails<T extends { items: (WidgetTask & { context?: unknown;
   return data;
 }
 
-// ---- 3. Today / calendar and 11. Meeting now ----
-
-type CalendarSource = { pageId: string; viewId: string; name: string; database: string; synced: string | null };
-// Calendar and timeline views of readable databases, and the views synced
-// with a Google or Microsoft 365 calendar.
-export async function calendarSourceList(user: Identity, limit = 60): Promise<CalendarSource[]> {
-  const synced = new Map(
-    (
-      await orm
-        .select({ page_id: calendarSyncMappingsTable.page_id, view_id: calendarSyncMappingsTable.view_id, calendar_name: calendarSyncMappingsTable.calendar_name })
-        .from(calendarSyncMappingsTable)
-        .where(eq(calendarSyncMappingsTable.user_id, user.id))
-    ).map((m) => [`${m.page_id}:${m.view_id}`, m.calendar_name]),
-  );
-  const out: CalendarSource[] = [];
-  for (const page of await readablePages(user, ["database"], 400)) {
-    if (page.pinLocked || page.encrypted) continue;
-    const raw = await databaseOf(page.id);
-    const fields = parse<Field[]>(raw?.fields, []);
-    for (const view of parse<View[]>(raw?.views, [])) {
-      const key = `${page.id}:${view.id}`;
-      if (!synced.has(key) && view.type !== "calendar" && view.type !== "timeline") continue;
-      if (!scheduleFields(fields, view).start) continue;
-      out.push({ pageId: page.id, viewId: view.id, name: clip(view.name, 40), database: clip(page.title || untitled(), 40), synced: synced.get(key) || null });
-      if (out.length >= limit) return out;
-    }
-  }
-  return out;
-}
-
-export type WidgetEvent = {
-  title: string;
-  day: string;
-  start: string;
-  end: string;
-  timed: boolean;
-  startMs: number | null;
-  endMs: number | null;
-  pageId: string;
-  rowId: string;
-  calendar: string;
-  url: string;
-};
-export const zonedDay = (ms: number, zone: string) => Temporal.Instant.fromEpochMilliseconds(ms).toZonedDateTimeISO(zone).toPlainDate().toString();
-
-// Entries of one calendar source on the given days (repeating ones too).
-export async function sourceEvents(user: Identity, src: { pageId: string; viewId?: string }, days: string[], zone: string, label?: string): Promise<WidgetEvent[]> {
-  const access = await pageAccess(user, src.pageId);
-  if (!access || access.locked || access.encrypted || access.page.kind !== "database") return [];
-  let loaded: Loaded;
-  try {
-    loaded = await loadView(user, access.page, src.viewId);
-  } catch {
-    return [];
-  }
-  const view = { ...loaded.view };
-  const { start } = scheduleFields(loaded.shown, view);
-  if (!start) return [];
-  view.dateField = start.id;
-  const events: WidgetEvent[] = [];
-  const first = days[0],
-    last = days[days.length - 1];
-  for (const row of loaded.rows as (Row & { recurrence?: string | null })[]) {
-    const range = calendarRange(row, loaded.shown, view, zone);
-    if (!range) continue;
-    const rule = parseRecurrence(row.recurrence);
-    const startDay = range.timed ? zonedDay(range.startMs, zone) : range.start;
-    const endDay = range.timed ? zonedDay(Math.max(range.startMs, range.endMs - 1), zone) : range.end;
-    const occurrences: { from: string; shiftDays: number }[] = [];
-    if (startDay <= last && endDay >= first) occurrences.push({ from: startDay, shiftDays: 0 });
-    if (rule) {
-      const length = Temporal.PlainDate.from(startDay).until(endDay, { largestUnit: "days" }).days;
-      for (const d of occurrenceDates(startDay, rule, shift(first, -length), last, 60))
-        if (d !== startDay && shift(d, length) >= first && d <= last)
-          occurrences.push({ from: d, shiftDays: Temporal.PlainDate.from(startDay).until(d, { largestUnit: "days" }).days });
-    }
-    for (const o of occurrences) {
-      const startMs = range.timed
-        ? Temporal.Instant.fromEpochMilliseconds(range.startMs).toZonedDateTimeISO(zone).add({ days: o.shiftDays }).epochMilliseconds
-        : null;
-      const endMs = range.timed ? startMs! + (range.endMs - range.startMs) : null;
-      for (const d of days) {
-        const covered = range.timed ? zonedDay(startMs!, zone) <= d && d <= zonedDay(Math.max(startMs!, endMs! - 1), zone) : o.from <= d && d <= shift(o.from, Temporal.PlainDate.from(startDay).until(endDay, { largestUnit: "days" }).days);
-        if (!covered) continue;
-        events.push({
-          title: rowTitle(loaded, row),
-          day: d,
-          start: range.timed ? new Date(startMs!).toISOString() : o.from,
-          end: range.timed ? new Date(endMs!).toISOString() : shift(o.from, Temporal.PlainDate.from(startDay).until(endDay, { largestUnit: "days" }).days),
-          timed: range.timed,
-          startMs,
-          endMs,
-          pageId: access.page.id,
-          rowId: row.id,
-          calendar: clip(label || access.page.title || untitled(), 40),
-          url: url(access.page.id, row.id),
-        });
-        // A multi-day entry shows once, on its first day in the range.
-        break;
-      }
-    }
-    if (events.length >= 200) break;
-  }
-  return events;
-}
-export async function chosenSources(user: Identity, sources: { pageId: string; viewId?: string }[]) {
-  if (sources.length) return sources.map((s) => ({ ...s, label: undefined as string | undefined }));
-  return (await calendarSourceList(user, 20)).map((s) => ({ pageId: s.pageId, viewId: s.viewId, label: s.synced || s.database }));
-}
 const sortEvents = (a: WidgetEvent, b: WidgetEvent) =>
   a.day.localeCompare(b.day) || Number(a.timed) - Number(b.timed) || (a.startMs ?? 0) - (b.startMs ?? 0) || a.title.localeCompare(b.title);
 

@@ -20,13 +20,15 @@ import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { securityEvent } from "@/modules/platform/security-recorder";
 import { inviteToken } from "./invite-token";
 import { HttpError } from "@/modules/platform/http-error";
-import { memberRole, requirePage } from "./permissions";
-import { canManageSpace, removeFromWorkspace } from "./workspace-lifecycle";
+import { requirePage } from "./permissions";
+import { removeFromWorkspace } from "./workspace-lifecycle";
 import { queueShareMail } from "./share-mail";
 import { limitInviter, mailAllowed } from "@/modules/platform/action-limits";
 import { isGuest } from "./permissions";
-import type { Identity, Page, Role, Space } from "@/modules/shared/types";
+import type { Identity, Role } from "@/modules/shared/types";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
+import { canSharePage } from "./share-rights";
+export { canSharePage } from "./share-rights";
 
 const rank: Record<string, number> = { viewer: 1, editor: 2, owner: 3 };
 const found = async (query: PromiseLike<unknown[]>) => (await query).length > 0;
@@ -49,13 +51,6 @@ const input = z.object({
   role: z.enum(["editor", "viewer"]),
 });
 
-// Workspace owners and the owner of the space share pages.
-export async function canSharePage(user: Identity, page: Page) {
-  if (user.apiScope) return false;
-  if ((await memberRole(user, page.workspace_id)) === "owner") return true;
-  const space = await one<Space>("SELECT * FROM spaces WHERE id=?", page.space_id);
-  return !!space && await canManageSpace(user, space);
-}
 async function requireSharer(user: Identity, pageId: string) {
   const page = await requirePage(user, pageId);
   if (!(await canSharePage(user, page)))
@@ -69,8 +64,7 @@ async function requireSharer(user: Identity, pageId: string) {
 export async function pageShares(user: Identity, pageId: string) {
   const page = await requirePage(user, pageId);
   const manage = await canSharePage(user, page);
-  // Loaded when needed: modules/workspaces/share-requests.ts builds on this module.
-  const requests = await (await import("./share-requests")).shareRequestsFor(user, page, manage);
+  const requests = await (await import("./share-request-view")).shareRequestsFor(user, page, manage);
   // Who else has access is for those who manage it; members see names,
   // guests see nobody else.
   if (!manage && await isGuest(user, page.workspace_id)) return { manage, people: [], pending: [], ...requests };

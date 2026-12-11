@@ -4005,6 +4005,87 @@
         "mediaServerApi",
         "setMediaServerApi"
       ]
+    },
+    {
+      "from": "modules/files/file-links.ts",
+      "to": "modules/files/file-link-access.ts",
+      "names": [
+        "LinkedFile",
+        "readableThroughLink"
+      ],
+      "importers": [
+        "modules/files/file-access.ts"
+      ]
+    },
+    {
+      "from": "modules/workspaces/seed.ts",
+      "to": "modules/workspaces/workspace-create.ts",
+      "names": [
+        "seedWelcome",
+        "seedExamples",
+        "createWorkspace"
+      ],
+      "importers": [
+        "modules/workspaces/starter-content.ts"
+      ]
+    },
+    {
+      "from": "modules/workspaces/page-share.ts",
+      "to": "modules/workspaces/share-rights.ts",
+      "names": [
+        "canSharePage"
+      ],
+      "importers": [
+        "modules/workspaces/share-requests.ts"
+      ]
+    },
+    {
+      "from": "modules/workspaces/share-requests.ts",
+      "to": "modules/workspaces/share-request-view.ts",
+      "names": [
+        "mayRequestShare",
+        "shareRequestsFor"
+      ],
+      "importers": [
+        "modules/workspaces/page-share.ts"
+      ]
+    },
+    {
+      "from": "modules/search/search-index.ts",
+      "to": "modules/search/index-maintenance.ts",
+      "names": [
+        "documentText",
+        "ensureSearchIndex",
+        "processSearchIndex",
+        "drainSearchIndex",
+        "refreshSearchIndex",
+        "startSearchWorker"
+      ],
+      "importers": [
+        "modules/search/collections.ts"
+      ]
+    },
+    {
+      "from": "modules/mobile/mobile-widgets.ts",
+      "to": "modules/mobile/widget-data.ts",
+      "names": [
+        "url",
+        "parse",
+        "shift",
+        "Context",
+        "requireAccess",
+        "status",
+        "headingOf",
+        "rowTitle",
+        "calendarSourceList",
+        "WidgetEvent",
+        "zonedDay",
+        "sourceEvents",
+        "chosenSources"
+      ],
+      "importers": [
+        "modules/mobile/mobile-widget-kinds.ts"
+      ]
     }
   ],
   "packages": [

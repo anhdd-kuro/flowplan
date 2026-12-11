@@ -39,28 +39,23 @@ import { toPlain } from "@/modules/shared/inline-markdown";
 import { cellText } from "@/modules/shared/cell-text";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
+import { clip, pageAccess, spaceInfo, untitled } from "./widget-page-access";
+import { listedPage, readablePages, workspaceIds } from "@/modules/document-model/readable-pages";
 import {
   calendarSourceList,
   chosenSources,
-  clip,
   headingOf,
-  listedPage,
-  pageAccess,
   parse,
-  readablePages,
   requireAccess,
   rowTitle,
   shift,
   sourceEvents,
-  spaceInfo,
   status,
-  untitled,
   url,
-  workspaceIds,
   zonedDay,
   type Context,
   type WidgetEvent,
-} from "./mobile-widgets";
+} from "./widget-data";
 import type { WidgetConfig, WidgetKind } from "./mobile-widget-schema";
 
 const iso = (ms: number) => new Date(ms).toISOString();

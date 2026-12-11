@@ -26,7 +26,7 @@ import { forEachAsync } from "@/modules/shared/each-async";
 import { instanceSettings, type InstanceSettings } from "@/modules/instance/instance-settings";
 import { spaceRole } from "./permissions";
 import { protectedTreeIds } from "./protected-tree";
-import { createWorkspace, seedExamples, seedWelcome } from "./seed";
+import { createWorkspace, seedExamples, seedWelcome } from "./workspace-create";
 import { spaceContentSteps } from "./space-content-registry";
 import type { Identity, Page, Space, User } from "@/modules/shared/types";
 

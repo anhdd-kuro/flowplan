@@ -4387,14 +4387,6 @@
     {
       "from": "modules/search/search-index.ts",
       "names": [
-        "spaceOf",
-        "indexPage",
-        "indexRow",
-        "indexExtra",
-        "ranOnce",
-        "markRan",
-        "ensureSearchIndex",
-        "processSearchIndex",
         "searchWorkspace",
         "recentlyVisited"
       ],
@@ -4625,8 +4617,7 @@
     {
       "from": "modules/files/file-links.ts",
       "names": [
-        "linkFile",
-        "readableThroughLink"
+        "linkFile"
       ],
       "to": [
         "modules/files/file-links.ts"
@@ -6819,12 +6810,10 @@
       "names": [
         "spaceInfo",
         "workspaceIds",
-        "loadView",
         "personName",
         "captureData",
         "tasksData",
         "myRecordTasks",
-        "calendarSourceList",
         "meetingNote",
         "meetingData",
         "pinnedData",
@@ -7574,7 +7563,6 @@
         "personOf",
         "dropNotices",
         "sweepShareRequests",
-        "shareRequestsFor",
         "requestShare",
         "withdrawShareRequest",
         "decideShareRequest"
@@ -7588,9 +7576,6 @@
       "from": "modules/workspaces/seed.ts",
       "names": [
         "createPage",
-        "seedWelcome",
-        "seedExamples",
-        "createWorkspace",
         "ensureWorkspace"
       ],
       "to": [
@@ -21339,6 +21324,66 @@
         "modules/api/my-tasks-batch.ts"
       ],
       "note": "The API dispatcher passes its command function directly to nested task actions so they run in the same transaction without importing the dispatcher."
+    },
+    {
+      "from": "modules/files/file-links.ts",
+      "names": [
+        "readableThroughLink"
+      ],
+      "to": [
+        "modules/files/file-link-access.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Stays raw: SELECT * FROM pages (read as a Page) here and in linkReadableFile. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/workspaces/seed.ts",
+      "names": [
+        "seedWelcome",
+        "seedExamples",
+        "createWorkspace"
+      ],
+      "to": [
+        "modules/workspaces/workspace-create.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); setIcon() and setHtml() (new) are the repeated icon and html updates; parent_id IS NOT DISTINCT FROM is an sql fragment. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's. createPage reads createWorkflowRecord from modules/workflows/workflow-record.ts directly (redirects.json), not through the workflow store. createPage sets a notebook and a workflow page up through modules/workspaces/space-content-registry.ts (modules/api/space-content-steps.ts registers createNotebook and createWorkflowRecord there; the data steps and the job worker load it), so page-create.ts imports neither notebooks nor workflows: port an upstream change of those two calls into space-content-steps.ts."
+    },
+    {
+      "from": "modules/workspaces/share-requests.ts",
+      "names": [
+        "shareRequestsFor"
+      ],
+      "to": [
+        "modules/workspaces/share-request-view.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); REQUEST (the columns of RequestRow), anyRequest() and requestsFor() are new. Raw: personOf's SELECT * FROM users (read as an Identity), withdrawShareRequest's SELECT * FROM pages (read as a Page for pageRole), shareRequestDeciders' UNION, and the notifications inserts of requestShare and decideShareRequest (NOTIFICATION_FIELDS is SQL text). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/search/search-index.ts",
+      "names": [
+        "spaceOf",
+        "indexPage",
+        "indexRow",
+        "indexExtra",
+        "ranOnce",
+        "markRan",
+        "ensureSearchIndex",
+        "processSearchIndex"
+      ],
+      "to": [
+        "modules/search/index-maintenance.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (search_meta in modules/search/db-schema, the others in modules/platform/db-schema); spaceOf (new) is the SELECT space_id FROM pages of indexPage and indexExtra, ranOnce and markRan (new) read and write search_meta; the string concatenations of indexExtra are sql`` fragments; withIcons reads rows with inArray() instead of sql.jsonValues(); indexPage, indexRow and the file entry of indexExtra keep the old row types by assertion. Raw: the INSERT INTO search_dirty … SELECT statements of ensureSearchIndex (bulk data steps), every statement on search_index (FTS: termMatches, the candidates and snippets of searchWorkspace), searchWorkspace's and recentlyVisited's SELECT * / p.* FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's; processSearchIndex reads search_dirty raw (bound LIMIT: a negative limit keeps each database's answer); fork fix: indexExtra coalesces a NULL file name, type or text-comment author, so such an entry no longer stops the batch."
+    },
+    {
+      "from": "modules/mobile/mobile-widgets.ts",
+      "names": [
+        "loadView",
+        "calendarSourceList"
+      ],
+      "to": [
+        "modules/mobile/widget-data.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (widget_counter_days and widget_focus in modules/mobile/db-schema); the database and record reads are databaseOf() and cellsOf() (new), te is time_entries; \"end\" IS NULL is runningTimeEntries() of mobile-indexes.ts. Raw: the whole-row reads – pageAccess's and journalData's SELECT * FROM pages, readablePages', myRecordTasks' and pinnedData's SELECT p.* / * FROM pages (read as Pages for pageRole()), loadView's, myRecordTasks', habitDay's (sql.jsonKey()) and formsData's SELECT * FROM rows (read as Rows for visibleRows()), focusRow's SELECT * FROM widget_focus. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
