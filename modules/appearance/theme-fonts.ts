@@ -104,24 +104,31 @@ const LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U
 const LATIN_EXT = "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF";
 export const FONT_DIR = "/fonts/theme";
 
+const FONT_SUBSETS = [
+  { name: "latin", range: LATIN },
+  { name: "latin-ext", range: LATIN_EXT },
+];
+
+function faceFiles(face: Face) {
+  return FONT_SUBSETS.map(({ name, range }) => ({
+    file: `${face.file.replace("{subset}", name)}.woff2`,
+    range,
+  }));
+}
+
 // The @font-face rules of a bundled face (none for the built-in ones).
 export function bundledFontFaces(id: string) {
   const font = bundledFont(id);
   if (!font) return "";
   return font.faces
     .flatMap((face) =>
-      (
-        [
-          ["latin", LATIN],
-          ["latin-ext", LATIN_EXT],
-        ] as const
-      ).map(
-        ([subset, range]) =>
-          `@font-face{font-family:"${font.name}";font-style:${face.style};font-display:swap;font-weight:${face.weight};src:url("${FONT_DIR}/${face.file.replace("{subset}", subset)}.woff2") format("woff2");unicode-range:${range}}`,
+      faceFiles(face).map(
+        ({ file, range }) =>
+          `@font-face{font-family:"${font.name}";font-style:${face.style};font-display:swap;font-weight:${face.weight};src:url("${FONT_DIR}/${file}") format("woff2");unicode-range:${range}}`,
       ),
     )
     .join("\n");
 }
 // Every file of public/fonts/theme the catalogue names (tests check both ways).
 export const bundledFontFiles = () =>
-  BUNDLED_FONTS.flatMap((f) => f.faces.flatMap((face) => ["latin", "latin-ext"].map((subset) => `${face.file.replace("{subset}", subset)}.woff2`)));
+  BUNDLED_FONTS.flatMap((font) => font.faces.flatMap(faceFiles).map(({ file }) => file));
