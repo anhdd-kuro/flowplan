@@ -80,6 +80,9 @@
   --text-md-plus: 13.5px;
   --text-base: 14px;
   --text-lg: 15px;
+  /* Monitoring captions and values keep their size on phones. */
+  --text-monitoring-small: 12.5px;
+  --text-monitoring-value: 13.5px;
   --font-ui: "Instrument Sans", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
     "Noto Sans SC", sans-serif;

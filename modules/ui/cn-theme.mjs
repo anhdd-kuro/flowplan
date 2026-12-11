@@ -10,7 +10,7 @@
 // TODO(U0b): when tailwind.css maps the scale with `@theme inline`,
 // scripts/cn-tables.mjs reads it (`css`); this list then only adds the
 // safelist that keeps the scale's group in the tables.
-export const TEXT_SIZES = ["2xs", "xs", "xs-plus", "sm", "sm-plus", "md", "md-plus", "base", "lg"];
+export const TEXT_SIZES = ["2xs", "xs", "xs-plus", "sm", "sm-plus", "md", "md-plus", "base", "lg", "monitoring-small", "monitoring-value"];
 // The `@utility` classes of modules/ui/ui/tailwind.css, by the group whose
 // property they set: `cn build` does not read @utility, and a class it does
 // not know conflicts with nothing (`cn("position-fixed relative")` kept both).

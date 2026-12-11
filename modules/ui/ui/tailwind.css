@@ -1722,8 +1722,8 @@
 @source "../../settings/ui/admin/ai-statistics.tsx";
 /* These notes and values keep their dimensions across root sizes and the phone type scale. */
 @theme inline reference {
-  --text-monitoring-small: 12.5px;
-  --text-monitoring-value: 13.5px;
+  --text-monitoring-small: var(--text-monitoring-small);
+  --text-monitoring-value: var(--text-monitoring-value);
   --spacing-monitoring-note: 8px;
   --spacing-monitoring-subhead: 14px;
   --spacing-monitoring-subhead-end: 4px;
